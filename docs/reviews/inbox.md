@@ -2530,3 +2530,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Recommendation:** A as the base (density, everything on one screen), with C's timeline as a Run detail tab; W1, closest to depictio.
 - **Open:** wordmark font licences [to be validated]; the board data is illustrative.
 - **State:** waiting for Thomas; the rollout to every page (T3c) starts once chosen.
+
+### #164 · To review: multi-user defaults taken overnight (T5, 2026-11-29)
+
+- **What:** the six defaults of the [decision log entry of 2026-11-29](../decisions/log.md) (admins do not read private runs, invite-only, read-only shares, token out of argv, runner allowlist, one SQLite replica).
+- **Open:** reuse `single` mode plus OIDC or keep the new `central` mode name (built as `central`); porting depictio's OIDC code (MIT, same author) into Spectio [licence to be validated].
+- **Next, needing Thomas:** the deployment to `datasci-spectio-dev-internal` with a link only Thomas can use, then the IT request (OIDC client, DNS name, certificate).
+- **State:** applied; waiting for review.
