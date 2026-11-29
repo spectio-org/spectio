@@ -93,10 +93,10 @@ Decided with Thomas on 2026-11-26. It runs in dev mode ([autopilot §15](autopil
 3. **Ask IT** for a dedicated OIDC client, a DNS name and a certificate. They need the active deployment's URL. Then switch to EMBL OIDC.
 - **Users.** Thomas first, then 2 or 3 pilot colleagues.
 - **Network.** The login node reaches the internal ingress over outgoing HTTPS (`docs/research/runner-channel-spike-2026-11-25.md`); its certificate is self-signed for now.
-- **Still open, with options to present:**
-  - who may add to the catalog;
-  - who sees whose runs;
-  - where groups come from. A user can be in several groups, but EMBL OIDC exposes one; the lead option is groups assigned by an admin, possibly seeded from cluster UNIX groups.
+- **Decided (Thomas, 2026-11-29, [decision log](../decisions/log.md)):**
+  - catalog: every user adds personal entries; admins publish to the shared catalog;
+  - runs: private by default, visible to the user's groups once shared;
+  - groups: assigned by an admin, seeded from cluster UNIX groups (EMBL OIDC exposes one group only).
 
 ### T6. CLI and plugins
 

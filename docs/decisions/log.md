@@ -1517,3 +1517,13 @@ Same day, after Thomas tried it: a step's or link's details are docked beside th
   - integration PRs never wait for CI;
   - a feature is done when it works in the deployed app.
 - **Why.** On 2026-11-26 a small error-message fix took four security rounds and a row-height change three review passes. Review and fix loops cost more than the code, and features moved too slowly.
+
+## 2026-11-29 — Next wave kickoff: T2, T3 and T5 first; multi-user rules (Thomas)
+
+- **Decision.**
+  - The wave starts with T2 (MosaiCatcher), T3 (UI redesign) and T5 (multi-user). T1, T4 and T6 follow.
+  - No Spectio SLURM jobs on login1 on 2026-11-30 and 2026-12-01, 9:00–18:00: MosaiCatcher measures run durations there. Minikube or local only; login1 at night or from 2026-12-02.
+  - Catalog: every user adds personal entries; admins publish entries to the shared catalog.
+  - Runs: private by default, visible to the user's groups once shared.
+  - Groups: assigned by an admin, seeded from the cluster's UNIX groups.
+- **Why.** The answers to the three open questions of [next-wave T5](../playbooks/next-wave.md#t5-multi-user-on-kubernetes-355) let the track run unattended. Group membership cannot come from EMBL OIDC, which exposes one group only.
