@@ -27,10 +27,11 @@ from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import quote
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from sqlalchemy import Connection, select
 
+from spectio_server import authz
 from spectio_server.api.models import TaskFiles
 from spectio_server.api.problems import Invalid, Problem, not_found
 from spectio_server.api.runs_read import read
@@ -58,7 +59,7 @@ from spectio_server.store.schema import (
 )
 
 log = logging.getLogger(__name__)
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(authz.check_run)])  # P4 §4: the task's run, one check
 
 HEADERS = {  # of every file and listing route
     "X-Content-Type-Options": "nosniff",

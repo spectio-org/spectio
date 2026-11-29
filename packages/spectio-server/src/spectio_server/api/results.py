@@ -38,10 +38,11 @@ from pathlib import PurePosixPath
 from typing import Annotated, Any
 from urllib.parse import quote
 
-from fastapi import APIRouter, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import Response, StreamingResponse
 from starlette.types import Receive, Scope, Send
 
+from spectio_server import authz
 from spectio_server.api.models import Results, ResultStat
 from spectio_server.api.problems import Invalid, Problem, not_found
 from spectio_server.api.runs_read import read, results_of, run_row
@@ -61,7 +62,7 @@ from spectio_server.files.pool import READ_TIMEOUT_S
 from spectio_server.projector.runs import TERMINAL
 
 log = logging.getLogger(__name__)
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(authz.check_run)])  # P4 §4: one check for the family
 
 MAX_RAW = 1 << 30  # the largest results file served, 1 GiB
 MAX_IMAGE = 20 << 20  # the largest served as an image (api §5.3, step 6)

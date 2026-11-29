@@ -23,12 +23,13 @@ from datetime import datetime, timedelta
 from pathlib import PurePosixPath
 from typing import Any
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from sqlalchemy import Connection, Row, select
 
 from spectio.config import Settings
 from spectio.runner.rundir import run_paths
+from spectio_server import authz
 from spectio_server.api import models
 from spectio_server.api.problems import Problem, not_found
 from spectio_server.api.runs_read import (
@@ -56,7 +57,7 @@ from spectio_server.files.taskfiles import AttemptFiles, TaskDir, check_work_rel
 from spectio_server.graph import bioflow, document, static
 from spectio_server.store.schema import attempts, events, run_output_events, run_stages, tasks
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(authz.check_run)])  # P4 §4: one check for the family
 
 FEATURE = "graph_view"
 FLOW_BEGIN = "spectio.engine.nextflow.onFlowBegin"

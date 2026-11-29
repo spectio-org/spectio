@@ -1,0 +1,415 @@
+"""The authorization matrix of P4 plan §4 (T5 Lot 1): per route family, what the owner of a
+run, a member of a group it is shared with, another user and an instance admin may do — and
+that single mode, where one implicit user owns everything, is unchanged.
+
+Central mode is the app built with `SPECTIO_AUTH_MODE=central`; its sessions are bound to a
+principal, so this file builds its own clients (`client_for` signs in the implicit user).
+Alice owns the run; bob is in the group it is shared with; carol is another user; dave is an
+instance admin, who by the plan's default does NOT read alice's private run: `can` has no role
+exception. An invisible run answers the run family's own 404 (`no run <id>`), so a caller
+learns nothing of its existence; a run the caller can see but not change answers 403.
+"""
+
+import asyncio
+from datetime import UTC, datetime
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import insert, select, update
+
+from spectio.config import Settings
+from spectio_server import authz
+from spectio_server.app import create_app
+from spectio_server.auth.middleware import cookie_name
+from spectio_server.store.schema import (
+    environments,
+    group_members,
+    groups,
+    principals,
+    run_shares,
+    runners,
+    runs,
+    tasks,
+    users,
+)
+from spectio_server.store.writer import Writer
+
+from .conftest import ENGINE_VERSIONS, SYNTHETIC, QuietEngine
+
+RUNS = "/api/v1/runs"
+CENTRAL = "central"
+
+
+def gate(run_id: str) -> str:
+    """The 404 detail of a run the caller cannot see (`runs_read.run_row`'s own text)."""
+    return f"no run {run_id[:64]!r}"
+
+
+def behind(response: Any, run_id: str) -> None:
+    """The response is the authz gate itself: 404, the run family's own text, nothing leaked."""
+    assert response.status_code == 404, response.text
+    assert response.json()["detail"] == gate(run_id), response.text
+
+
+def not_behind(response: Any, run_id: str) -> None:
+    """The gate passed: the route itself answered, whatever it answered."""
+    assert not (response.status_code == 404 and response.json().get("detail") == gate(run_id)), (
+        response.text
+    )
+
+
+def launch(client: TestClient, location: Path = SYNTHETIC / "nextflow") -> str:
+    body = {"workflow": {"location": str(location), "engine": "nextflow"}}
+    response = client.post(RUNS, json=body)
+    assert response.status_code == 201, response.text
+    return str(response.json()["id"])
+
+
+def end(writer: Writer, run_id: str, state: str = "failed") -> None:
+    """The run ended: a state the delete and notification routes take seriously."""
+    now = datetime.now(UTC)
+    writer.submit(
+        lambda conn: conn.execute(
+            update(runs)
+            .where(runs.c.id == run_id)
+            .values(state=state, state_changed_at=now, ended_at=now)
+        )
+    ).result()
+
+
+@pytest.fixture
+def central(settings: Settings, writer: Writer, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    """The app in central mode and one client per persona, each with its own session.
+
+    Alice owns the run under test; bob is the group member it is shared with; carol another
+    user; dave an instance admin. `usr_*` IDs, not `new_id`, so a failure names its persona."""
+    monkeypatch.setenv("SPECTIO_AUTH_MODE", CENTRAL)
+    app = create_app(settings, writer, web_dir=Path("/nonexistent/web/dist"))
+    app.state.engine_versions = lambda: dict(ENGINE_VERSIONS)
+    app.state.target_engine = QuietEngine()
+    origin = f"http://127.0.0.1:{settings.port}"
+    cookie = cookie_name(f"127.0.0.1:{settings.port}")
+    ids: dict[str, str] = {}
+    clients: dict[str, TestClient] = {}
+    now = datetime.now(UTC)
+
+    def person(name: str, role: str) -> TestClient:
+        pid = f"usr_{name}"
+
+        def write(conn: Any) -> None:
+            conn.execute(
+                insert(principals).values(
+                    id=pid, kind="user", display_name=name, created_at=now, created_by=pid
+                )
+            )
+            conn.execute(insert(users).values(principal_id=pid, instance_role=role, created_at=now))
+
+        writer.submit(write).result()
+        ids[name] = pid
+        client = TestClient(app, base_url=origin, headers={"Origin": origin})
+        client.cookies.set(cookie, app.state.sessions.create(pid))
+        clients[name] = client
+        return client
+
+    for name, role in (("alice", "user"), ("bob", "user"), ("carol", "user"), ("dave", "admin")):
+        person(name, role)
+    return SimpleNamespace(app=app, ids=ids, clients=clients, settings=settings, writer=writer)
+
+
+def share(central: SimpleNamespace, run_id: str, member: str = "bob") -> str:
+    """Share the run with a group `member` is in; the group's ID, as `can` needs it."""
+    now = datetime.now(UTC)
+    grp = f"grp_{member}s_team"
+
+    def write(conn: Any) -> None:
+        conn.execute(
+            insert(groups).values(
+                id=grp,
+                name=f"{member}s-team",
+                source="admin",
+                created_at=now,
+                created_by=central.ids["dave"],
+            )
+        )
+        conn.execute(
+            insert(group_members).values(
+                group_id=grp, principal_id=central.ids[member], role="member"
+            )
+        )
+        conn.execute(
+            insert(run_shares).values(
+                run_id=run_id, group_id=grp, shared_by=central.ids["alice"], created_at=now
+            )
+        )
+
+    central.writer.submit(write).result()
+    return grp
+
+
+@pytest.fixture
+def alice_run(central: SimpleNamespace) -> str:
+    """A run alice launched, so one she owns (P4 §1: a run belongs to whoever launched it)."""
+    return launch(central.clients["alice"])
+
+
+def test_single_mode_is_one_user_who_owns_everything() -> None:
+    """`can` short-circuits in single mode: the implicit user reads and writes everything,
+    exactly as before multi-user; list queries filter nothing."""
+    one = authz.Principal(id="usr_implicit", single=True)
+    run = authz.Run(id="run_x", owner="someone_else", shared=frozenset())
+    assert authz.can(one, "read", run)
+    assert authz.can(one, "write", run)
+    assert authz.visible_runs(one) is None
+    other = authz.Principal(id="usr_other")  # deny by default, no role exception
+    assert not authz.can(other, "read", run)
+    assert not authz.can(other, "write", run)
+    assert not authz.can(other, "launch", run)  # an unknown action is denied
+    assert not authz.can(
+        authz.Principal(id="usr_admin", role="admin"), "read", run
+    )  # an admin reads no private run
+
+
+def test_the_read_matrix(central: SimpleNamespace, alice_run: str) -> None:
+    """The read families of plan §4: the owner reads; another user and an admin read nothing
+    of a private run (404, the family's own text); a share is what lets the group member in."""
+    c = central.clients
+    read_paths = [
+        f"{RUNS}/{alice_run}",
+        f"{RUNS}/{alice_run}/logs",
+        f"{RUNS}/{alice_run}/graph",
+        f"{RUNS}/{alice_run}/provenance",
+        f"{RUNS}/{alice_run}/results",
+        f"{RUNS}/{alice_run}/processes",
+        f"{RUNS}/{alice_run}/stages",
+        f"{RUNS}/{alice_run}/tasks",
+        f"{RUNS}/{alice_run}:launch-template",
+    ]
+    for path in read_paths:
+        not_behind(c["alice"].get(path), alice_run)  # the owner: the route answers her
+        behind(c["carol"].get(path), alice_run)  # another user: nothing of it
+        behind(c["dave"].get(path), alice_run)  # an admin: the same nothing (plan default)
+        behind(c["bob"].get(path), alice_run)  # not yet shared: the same nothing
+    share(central, alice_run)
+    for path in read_paths:
+        not_behind(c["bob"].get(path), alice_run)  # the share let the group member in
+
+
+def test_the_lists_show_only_what_one_may_read(central: SimpleNamespace, alice_run: str) -> None:
+    """`GET /runs` and `GET /runs:summary` answer the runs of the caller alone (P4 §4)."""
+    mine = central.clients["carol"].get(RUNS).json()["items"]
+    assert [r["id"] for r in mine if r["id"] == alice_run] == []
+    hers = central.clients["alice"].get(RUNS).json()["items"]
+    assert [r["id"] for r in hers if r["id"] == alice_run] == [alice_run]
+    carol_run = launch(central.clients["carol"])  # her own run is in her lists, not alice's
+    assert [
+        r["id"]
+        for r in central.clients["carol"].get(RUNS).json()["items"]
+        if r["id"] in (alice_run, carol_run)
+    ] == [carol_run]
+    assert [
+        r["id"]
+        for r in central.clients["alice"].get(RUNS).json()["items"]
+        if r["id"] in (alice_run, carol_run)
+    ] == [alice_run]
+
+
+def test_task_scoped_routes_check_the_tasks_run(central: SimpleNamespace, alice_run: str) -> None:
+    """The task-scoped families (taskfiles, workdir) resolve the task's run and check it: the
+    same 404 for a run the caller cannot see, the route's own answer once they can."""
+    now = datetime.now(UTC)
+
+    def write(conn: Any) -> None:
+        conn.execute(
+            insert(tasks).values(
+                id="tsk_matrix",
+                created_at=now,
+                run_id=alice_run,
+                process_or_rule="MATRIX",
+                tag="S1",
+                state="running",
+            )
+        )
+
+    central.writer.submit(write).result()
+    task_paths = [
+        "/api/v1/tasks/tsk_matrix/attempts/1/files",
+        "/api/v1/tasks/tsk_matrix/attempts/1/workdir",
+    ]
+    for path in task_paths:
+        behind(central.clients["carol"].get(path), alice_run)
+        not_behind(central.clients["alice"].get(path), alice_run)
+    share(central, alice_run)
+    for path in task_paths:
+        not_behind(central.clients["bob"].get(path), alice_run)
+
+
+def test_the_write_matrix(central: SimpleNamespace, alice_run: str) -> None:
+    """The write families of plan §4: only the owner changes a run. A group member who can
+    read it is told 403; another user and an admin hear the 404, as if it did not exist."""
+    c = central.clients
+    share(central, alice_run)  # bob reads, but a share grants no write (plan §1)
+    assert c["alice"].patch(f"{RUNS}/{alice_run}", json={"pinned": True}).status_code == 200
+    for method, path, kwargs in (
+        ("patch", f"{RUNS}/{alice_run}", {"json": {"pinned": True}}),
+        ("post", f"{RUNS}/{alice_run}:cancel", {}),
+        ("post", f"{RUNS}/{alice_run}:relaunch", {"json": {"mode": "resume"}}),
+    ):
+        refused = c["bob"].request(method, path, **kwargs)
+        assert (refused.status_code, refused.json()["type"]) == (403, "/problems/forbidden"), path
+        behind(c["carol"].request(method, path, **kwargs), alice_run)
+        behind(c["dave"].request(method, path, **kwargs), alice_run)
+
+
+def test_delete_of_a_run_one_cannot_even_see(central: SimpleNamespace, alice_run: str) -> None:
+    """`POST /runs:delete` names only the caller's own runs: another user's ID is a missing
+    one, the same 404, and the run survives; the owner's delete works as in single mode."""
+    end(central.writer, alice_run)  # only an ended run may be deleted
+    behind(central.clients["carol"].post(f"{RUNS}:delete", json={"ids": [alice_run]}), alice_run)
+    assert central.clients["alice"].get(f"{RUNS}/{alice_run}").status_code == 200
+    gone = central.clients["alice"].post(f"{RUNS}:delete", json={"ids": [alice_run]})
+    assert gone.status_code == 200 and gone.json()["deleted"] == [alice_run], gone.text
+    behind(central.clients["alice"].get(f"{RUNS}/{alice_run}"), alice_run)  # deleted: same 404
+
+
+def test_a_launch_belongs_to_whoever_launched_it(central: SimpleNamespace) -> None:
+    """`POST /runs` is every signed-in user's: the run it creates is the caller's alone (P4 §1),
+    invisible to the others as any run of hers is."""
+    carol_run = launch(central.clients["carol"])
+    assert central.clients["carol"].get(f"{RUNS}/{carol_run}").status_code == 200
+    behind(central.clients["alice"].get(f"{RUNS}/{carol_run}"), carol_run)
+    behind(central.clients["dave"].get(f"{RUNS}/{carol_run}"), carol_run)
+
+
+def test_computes_and_cluster_serve_the_callers_own_runner(
+    central: SimpleNamespace, alice_run: str
+) -> None:
+    """The computes and cluster families serve a user's own runner (plan §4): without one the
+    answer is 409, an admin's role is no exception, and the owner's client is served."""
+    c = central.clients
+    for name in ("alice", "bob", "carol", "dave"):
+        response = c[name].get("/api/v1/computes")
+        assert (response.status_code, response.json()["type"]) == (
+            409,
+            "/problems/no-runner-connected",
+        ), name
+        assert c[name].get("/api/v1/cluster/facts").status_code == 409, name
+
+    def give(conn: Any) -> None:
+        env = conn.execute(select(environments.c.id).limit(1)).scalar()
+        conn.execute(
+            insert(runners).values(
+                id="rnr_alice",
+                environment_id=env,
+                principal_id=central.ids["alice"],
+                version="0.0.1",
+                owner_principal_id=central.ids["alice"],
+                created_at=datetime.now(UTC),
+                created_by=central.ids["alice"],
+            )
+        )
+
+    central.writer.submit(give).result()
+    assert c["alice"].get("/api/v1/computes").status_code == 200
+    assert c["alice"].get("/api/v1/cluster/facts").status_code == 200
+    assert c["bob"].get("/api/v1/computes").status_code == 409
+
+
+def test_the_shared_catalog_is_written_by_an_admin_only(central: SimpleNamespace) -> None:
+    """The catalog family: reads are for everyone, writes in central mode are an instance
+    admin's (plan §4); a user and a group member are told 403."""
+    entry = {"name": "hello", "engine": "nextflow", "location": "/pipelines/hello"}
+    for name in ("alice", "bob", "carol", "dave"):
+        assert central.clients[name].get("/api/v1/catalog").status_code == 200, name
+    for name in ("alice", "bob", "carol"):
+        response = central.clients[name].post("/api/v1/catalog", json=entry)
+        assert (response.status_code, response.json()["type"]) == (403, "/problems/forbidden"), name
+    published = central.clients["dave"].post("/api/v1/catalog", json=entry)
+    assert published.status_code == 201, published.text
+
+
+def test_the_stream_publishes_only_what_one_may_read(
+    central: SimpleNamespace, alice_run: str
+) -> None:
+    """The stream's fan-out filters with `can` (P4 §4): the owner's and the shared group
+    member's subscribers get the run's frame, another user's gets silence; a subscriber of
+    single mode, as every one of 0.0.1's, gets everything."""
+    grp = share(central, alice_run)
+    ids = central.ids
+    personas = {
+        "alice": authz.Principal(id=ids["alice"]),
+        "bob": authz.Principal(id=ids["bob"], groups=frozenset({grp})),
+        "carol": authz.Principal(id=ids["carol"]),
+        "implicit": authz.Principal(id="usr_implicit", single=True),
+    }
+    stream = central.app.state.stream
+
+    async def scenario() -> dict[str, list[str]]:
+        subs = {name: stream.subscribe(p) for name, p in personas.items()}
+        stream.notify({alice_run: {"tsk_matrix"}})
+        await stream.flush()
+        found = {}
+        for name, sub in subs.items():
+            frames = []
+            while not sub.queue.empty():
+                frames.append(sub.queue.get_nowait())
+            stream.close(sub)
+            found[name] = frames
+        return found
+
+    frames = asyncio.run(scenario())
+    assert frames["alice"] and alice_run in frames["alice"][0]
+    assert frames["bob"] and alice_run in frames["bob"][0]  # the share grants the stream too
+    assert frames["carol"] == []  # silence: no error, nothing leaked
+    assert frames["implicit"] and alice_run in frames["implicit"][0]
+
+
+def test_notifications_of_only_what_one_may_read(central: SimpleNamespace, alice_run: str) -> None:
+    """`/me/notifications` answers the caller's runs alone, and `mark-read` moves the caller's
+    own mark, no one else's (P4 §4)."""
+    end(central.writer, alice_run)  # a failed run is an item
+    c = central.clients
+    assert [i["run_id"] for i in c["alice"].get("/api/v1/me/notifications").json()["items"]] == [
+        alice_run
+    ]
+    assert [i["run_id"] for i in c["carol"].get("/api/v1/me/notifications").json()["items"]] == []
+    up_to = datetime.now(UTC).isoformat()
+    marked = c["carol"].post("/api/v1/me/notifications:mark-read", json={"up_to": up_to})
+    assert marked.status_code == 200, marked.text
+    assert c["carol"].get("/api/v1/me/notifications").json()["unread"] == 0  # her own mark
+    assert c["alice"].get("/api/v1/me/notifications").json()["unread"] == 1  # not alice's
+    share(central, alice_run)
+    assert alice_run in [
+        i["run_id"] for i in c["bob"].get("/api/v1/me/notifications").json()["items"]
+    ]
+
+
+def test_a_session_bound_to_no_one_is_refused(central: SimpleNamespace) -> None:
+    """Central mode refuses a session that names no principal, or a disabled user (P4 §2):
+    the request is unauthenticated, exactly as with no session cookie at all."""
+    settings = central.settings
+    origin = f"http://127.0.0.1:{settings.port}"
+    cookie = cookie_name(f"127.0.0.1:{settings.port}")
+
+    def signed(secret: str) -> TestClient:
+        client = TestClient(central.app, base_url=origin, headers={"Origin": origin})
+        client.cookies.set(cookie, secret)
+        return client
+
+    nobody = signed(central.app.state.sessions.create())  # a session that names no one
+    assert nobody.get(RUNS).status_code == 401
+    alice = signed(central.app.state.sessions.create(central.ids["alice"]))
+    assert alice.get(RUNS).status_code == 200
+
+    def disable(conn: Any) -> None:
+        conn.execute(
+            update(users)
+            .where(users.c.principal_id == central.ids["alice"])
+            .values(disabled_at=datetime.now(UTC))
+        )
+
+    central.writer.submit(disable).result()
+    again = signed(central.app.state.sessions.create(central.ids["alice"]))
+    assert again.get(RUNS).status_code == 401

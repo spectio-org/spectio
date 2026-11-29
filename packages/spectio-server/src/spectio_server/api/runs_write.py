@@ -54,8 +54,8 @@ from spectio_server.mounts import (
     suggested_binds,
     unmounted_paths,
 )
-from spectio_server.store.runs import EngineConflict, first, insert_run, module_source
-from spectio_server.store.schema import principals, runner_commands
+from spectio_server.store.runs import EngineConflict, insert_run, module_source
+from spectio_server.store.schema import runner_commands
 from spectio_server.store.writer import Writer
 from spectio_server.targets import TargetIn, launch_module, launch_rule, require_flag
 
@@ -333,7 +333,9 @@ def _create(
     writer: Writer = request.app.state.writer
     try:
         writer.submit(
-            lambda conn: _insert(conn, manifest, source, found, payload, now, runs_root)
+            lambda conn: _insert(
+                conn, manifest, source, found, payload, now, runs_root, request.state.principal.id
+            )
         ).result()
     except BaseException:
         shutil.rmtree(paths.run_dir, ignore_errors=True)  # no run directory without its row
@@ -449,6 +451,7 @@ def _insert(
     payload: dict[str, Any],
     now: datetime,
     runs_root: Path,
+    owner: str,
 ) -> None:
     outdir = schema_defaults(found.schema).get("outdir")
     try:
@@ -464,6 +467,7 @@ def _insert(
             workflow_version=found.version,
             workflow_version_source=found.version_source,
             default_outdir=outdir if isinstance(outdir, str) else None,
+            owner=owner,  # a run belongs to whoever launched it (P4 §1)
         )
     except EngineConflict as exc:
         raise Invalid(
@@ -480,6 +484,6 @@ def _insert(
             payload=payload,
             state="pending",
             created_at=now,
-            created_by=first(conn, principals),
+            created_by=owner,
         )
     )

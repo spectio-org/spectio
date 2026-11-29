@@ -5,9 +5,10 @@ was cancelled or waits at a gate (`awaiting_review`). An ended run is at its `en
 later than its `state_changed_at` (the server's clock), else its `state_changed_at` (an adopted
 run's `state_changed_at` is when Spectio adopted it); a waiting run is at its
 `state_changed_at` (amended 2026-11-11). Each item names the run's engine. Newest
-first, at most 50. The one principal's `notifications_read_at` is the mark: an item newer than it
-is unread. Behind the session, as every route; `mark-read` is a write
-(Origin and JSON body, dev-env §15.3 req. 7).
+first, at most 50. The caller principal's `notifications_read_at` is the mark: an item newer than
+it is unread (P4 §4: in single mode the one implicit principal, so this behaves exactly as
+before). Items come from the runs the caller can see (`authz`). Behind the session, as every
+route; `mark-read` is a write (Origin and JSON body, dev-env §15.3 req. 7).
 """
 
 from typing import Any
@@ -16,9 +17,9 @@ from fastapi import APIRouter, Request, Response
 from pydantic import AwareDatetime, BaseModel, ConfigDict
 from sqlalchemy import Connection, case, func, select, type_coerce, update
 
+from spectio_server import authz
 from spectio_server.api import models
 from spectio_server.api.runs_read import read
-from spectio_server.store.runs import first
 from spectio_server.store.schema import (
     UTCDateTime,
     principals,
@@ -62,23 +63,28 @@ class MarkReadIn(BaseModel):
     up_to: AwareDatetime
 
 
-def _read_at(conn: Connection) -> Any:
-    who = principals.c.id == first(conn, principals)  # the one principal of 0.0.1
-    return conn.execute(select(principals.c.notifications_read_at).where(who)).scalar()
+def _read_at(conn: Connection, who_id: str) -> Any:
+    return conn.execute(
+        select(principals.c.notifications_read_at).where(principals.c.id == who_id)
+    ).scalar()
 
 
-def _answer(conn: Connection, after: AwareDatetime | None = None) -> dict[str, Any]:
-    mark = _read_at(conn)
+def _answer(conn: Connection, who_id: str, visible: Any, after: AwareDatetime | None = None) -> Any:
+    mark = _read_at(conn, who_id)
     query = (
         select(runs.c.id, runs.c.name, runs.c.state, workflows.c.engine, AT.label("at"))
         .join(workflow_versions, workflow_versions.c.id == runs.c.workflow_version_id)
         .join(workflows, workflows.c.id == workflow_versions.c.workflow_id)
-        .where(NOTIFYING)
+        .where(NOTIFYING, *() if visible is None else (visible,))
     )
     if after is not None:
         query = query.where(AT > after)
     rows = conn.execute(query.order_by(AT.desc(), runs.c.id.desc()).limit(LIMIT)).all()
-    unread = select(func.count()).select_from(runs).where(NOTIFYING)
+    unread = (
+        select(func.count())
+        .select_from(runs)
+        .where(NOTIFYING, *() if visible is None else (visible,))
+    )
     if mark is not None:
         unread = unread.where(AT > mark)
     items = [
@@ -100,25 +106,34 @@ def _answer(conn: Connection, after: AwareDatetime | None = None) -> dict[str, A
     }
 
 
+def _me(request: Request) -> tuple[str, Any]:
+    """The caller's principal and their runs' WHERE clause (P4 §4)."""
+    principal = request.state.principal
+    return principal.id, authz.visible_runs(principal)
+
+
 @router.get("/me/notifications", response_model=models.Notifications)
 def notifications(
     request: Request, response: Response, after: AwareDatetime | None = None
 ) -> dict[str, Any]:
     response.headers["Cache-Control"] = "no-store"
+    who, visible = _me(request)
     with read(request) as conn:
-        return _answer(conn, after)
+        return _answer(conn, who, visible, after)
 
 
-def _mark(conn: Connection, up_to: AwareDatetime) -> dict[str, Any]:
-    mark = _read_at(conn)
+def _mark(conn: Connection, up_to: AwareDatetime, who_id: str, visible: Any) -> dict[str, Any]:
+    mark = _read_at(conn, who_id)
     if mark is None or up_to > mark:
-        who = principals.c.id == first(conn, principals)
-        conn.execute(update(principals).where(who).values(notifications_read_at=up_to))
-    return _answer(conn)
+        conn.execute(
+            update(principals).where(principals.c.id == who_id).values(notifications_read_at=up_to)
+        )
+    return _answer(conn, who_id, visible)
 
 
 @router.post("/me/notifications:mark-read", response_model=models.Notifications)
 def mark_read(body: MarkReadIn, request: Request, response: Response) -> dict[str, Any]:
     response.headers["Cache-Control"] = "no-store"
     writer: Writer = request.app.state.writer
-    return writer.submit(lambda conn: _mark(conn, body.up_to)).result()
+    who, visible = _me(request)
+    return writer.submit(lambda conn: _mark(conn, body.up_to, who, visible)).result()

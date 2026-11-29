@@ -38,12 +38,13 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any, Literal
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import PlainTextResponse, Response, StreamingResponse
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
 from spectio.runner.observed import check_observed_launch_dir
+from spectio_server import authz
 from spectio_server.api.problems import Problem
 from spectio_server.api.runs_read import read, run_row
 from spectio_server.api.taskfiles import HEADERS, in_pool
@@ -65,7 +66,7 @@ from spectio_server.files.taskfiles import HEAD_FILES, Cleaned, recorded_root, r
 from spectio_server.projector.runs import TERMINAL
 from spectio_server.store.schema import runs
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(authz.check_run)])  # P4 §4: one check for the family
 
 SPECTIO_LOG = PurePosixPath(".spectio/nextflow.log")
 NEXTFLOW_LOG = PurePosixPath(".nextflow.log")

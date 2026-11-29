@@ -29,7 +29,14 @@ from spectio_server.store.db import (
     open_db,
     preferred_db_dir,
 )
-from spectio_server.store.schema import environments, principals, projects, runners, sessions
+from spectio_server.store.schema import (
+    environments,
+    principals,
+    projects,
+    runners,
+    sessions,
+    users,
+)
 from spectio_server.store.writer import Writer
 
 __all__ = [
@@ -103,6 +110,8 @@ def ensure_tenancy(
                 id=usr, kind="user", display_name=user, created_at=now, created_by=usr
             )
         )
+        # Its `users` row (P4 §1): the implicit user of single mode, an instance admin.
+        conn.execute(insert(users).values(principal_id=usr, instance_role="admin", created_at=now))
         conn.execute(
             insert(projects).values(
                 id=new_id("prj"),
@@ -124,7 +133,12 @@ def ensure_tenancy(
     if tenancy is None:
         conn.execute(
             insert(runners).values(
-                id=new_id("rnr"), environment_id=env, principal_id=usr, version=version, **mine
+                id=new_id("rnr"),
+                environment_id=env,
+                principal_id=usr,
+                version=version,
+                owner_principal_id=usr,  # its owner in multi-user mode (P4 §4)
+                **mine,
             )
         )
     return tenancy is None

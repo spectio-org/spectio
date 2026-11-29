@@ -205,7 +205,7 @@ def test_dropped_client_still_counts(writer: Writer, settings: Settings) -> None
     async def scenario() -> tuple[int, int]:
         sub = stream.open()
         sub.queue.put_nowait("x")
-        stream._publish("y")  # full: dropped from the fan-out
+        stream._publish(None, "y")  # full: dropped from the fan-out
         held = stream.clients
         stream.close(sub)
         return held, stream.clients

@@ -115,7 +115,9 @@ class SessionStore:
             )
         )
 
-    def create(self) -> str:
+    def create(self, principal_id: str | None = None) -> str:
+        """A new session secret; `principal_id` (P4 §1) is who it belongs to, None no one — the
+        row of a session created before multi-user, which central mode refuses."""
         secret = _new()
         now = self.clock()
 
@@ -123,7 +125,11 @@ class SessionStore:
             self._expired(conn, now)  # rows never met again would stay for ever
             conn.execute(
                 insert(sessions).values(
-                    id=new_id("ses"), digest=_digest(secret), created_at=now, last_seen_at=now
+                    id=new_id("ses"),
+                    digest=_digest(secret),
+                    created_at=now,
+                    last_seen_at=now,
+                    principal_id=principal_id,
                 )
             )
 
@@ -178,15 +184,20 @@ class SessionStore:
             ).result()
         )
 
-    def valid(self, secret: str) -> bool:
-        """Whether this is a live session; it is then seen now, in the database once a minute."""
+    def whois(self, secret: str) -> Row[Any] | None:
+        """The live session's row (its `principal_id` among the columns; None: not a session, or
+        expired); it is then seen now, in the database once a minute."""
         now = self.clock()
         row = self._live(secret, now)
         if row is None:
-            return False
+            return None
         if now - row.last_seen_at >= SEEN_EVERY:
             self._seen(row.id, now)
-        return True
+        return row
+
+    def valid(self, secret: str) -> bool:
+        """Whether this is a live session; it is then seen now, in the database once a minute."""
+        return self.whois(secret) is not None
 
     def revoke(self, secret: str) -> None:
         row = self._find(secret)

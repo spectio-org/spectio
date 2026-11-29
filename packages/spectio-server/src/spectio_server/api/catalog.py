@@ -14,10 +14,11 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 
 from spectio import envfile
 from spectio.catalog import MAX_ENTRIES, Entry
+from spectio_server import authz
 from spectio_server.api import models
 from spectio_server.api.computes import profiles_view
 from spectio_server.api.environments import Store, etag, if_match, offline
@@ -25,7 +26,8 @@ from spectio_server.api.problems import Invalid, Problem
 from spectio_server.files.pool import Stalled
 
 log = logging.getLogger(__name__)
-router = APIRouter()
+# P4 §4: reads are for everyone; a shared catalog is written by an instance admin, in central mode
+router = APIRouter(dependencies=[Depends(authz.check_shared_catalog)])
 
 CatalogFile = envfile.File[Entry]
 Change = Callable[[CatalogFile], list[Entry]]  # the current file → its new entries

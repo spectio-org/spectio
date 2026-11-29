@@ -20,9 +20,10 @@ import os
 from pathlib import PurePosixPath
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
 
+from spectio_server import authz
 from spectio_server.api.models import Provenance
 from spectio_server.api.problems import not_found
 from spectio_server.api.runs_read import read, results_of, run_row
@@ -41,7 +42,7 @@ from spectio_server.files.confine import (
     size_of,
 )
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(authz.check_run)])  # P4 §4: one check for the family
 
 MAX_SAMPLE_DEPTH = 2  # a sample folder at most this many levels below the results root
 MAX_SAMPLES = 200  # samples answered at once; more is a warning, the rest is not read

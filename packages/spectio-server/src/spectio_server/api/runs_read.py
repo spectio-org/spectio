@@ -19,7 +19,7 @@ from datetime import datetime
 from importlib.metadata import version
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import Connection, Float, Row, Select, and_, func, literal, or_, select
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.sql.functions import FunctionElement
@@ -27,7 +27,7 @@ from sqlalchemy.sql.functions import FunctionElement
 from spectio.config import Settings
 from spectio.runner.local import checkable
 from spectio.runner.rundir import RUN_ID
-from spectio_server import efficiency
+from spectio_server import authz, efficiency
 from spectio_server.api import models
 from spectio_server.api.problems import Invalid, not_found
 from spectio_server.failure import Context, build_failures, dir_run_id, task_resources
@@ -54,7 +54,7 @@ from spectio_server.store.schema import (
     workflows,
 )
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(authz.check_run)])  # P4 §4: one check for the family
 
 Limit = Annotated[int, Query(ge=1, le=200)]
 Cursor = Annotated[str | None, Query(max_length=512)]
@@ -483,6 +483,8 @@ def list_runs(
     states = _states(state, RUN_STATES)
     keys = _run_keys(sort)
     query = _runs_query(*(key.label(f"_key{i}") for i, (key, _, _) in enumerate(keys)))
+    if (visible := authz.visible_runs(request.state.principal)) is not None:
+        query = query.where(visible)  # P4 §4: the caller's own and shared runs only
     if sort == "-ended_at":
         query = query.where(runs.c.ended_at.is_not(None))
     if states is not None:
@@ -509,12 +511,11 @@ def list_runs(
 @router.get("/runs:summary", response_model=models.Summary)
 def runs_summary(request: Request, group_by: Literal["state"] = "state") -> dict[str, Any]:
     """Counts by state over all the runs, with no time window (0.0.1: no `since`, `project`)."""
+    query = select(runs.c.state, func.count()).where(runs.c.deleted_at.is_(None))
+    if (visible := authz.visible_runs(request.state.principal)) is not None:
+        query = query.where(visible)  # P4 §4: the caller's own and shared runs only
     with read(request) as conn:
-        rows = conn.execute(
-            select(runs.c.state, func.count())
-            .where(runs.c.deleted_at.is_(None))
-            .group_by(runs.c.state)
-        ).all()
+        rows = conn.execute(query.group_by(runs.c.state)).all()
     return {"groups": [{"key": key, "count": n} for key, n in rows]}
 
 
