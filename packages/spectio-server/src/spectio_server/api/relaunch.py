@@ -28,7 +28,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, JsonValue
 from sqlalchemy import Connection, insert, select
 
@@ -43,6 +43,7 @@ from spectio.runner.rundir import (
     write_run_manifest,
 )
 from spectio_sdk.targets import RunTarget
+from spectio_server import authz
 from spectio_server.api import models
 from spectio_server.api.computes import profiles_view
 from spectio_server.api.extras import read_kept
@@ -60,12 +61,12 @@ from spectio_server.failure import dir_run_id
 from spectio_server.files.pool import READ_TIMEOUT_S, Stalled
 from spectio_server.ids import new_id
 from spectio_server.resume import check_dirs, launch_payload, row_refusal
-from spectio_server.store.runs import first, insert_run, module_source
-from spectio_server.store.schema import principals, run_inputs, runner_commands
+from spectio_server.store.runs import insert_run, module_source
+from spectio_server.store.schema import run_inputs, runner_commands
 from spectio_server.store.writer import Writer
 from spectio_server.targets import local_module, pooled, registry_module, require_flag
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(authz.check_run)])  # P4 §4: one check for the family
 
 CONFIG_PARAMS = ("custom_config_base",)  # nf-core's: where institutional configs load from
 CONFIG_OPTIONS = {"nextflow": ("-c", "-config"), "snakemake": ("--configfile", "--configfiles")}
@@ -130,6 +131,7 @@ def _insert_child(
     payload: dict[str, Any],
     now: datetime,
     runs_root: Path,
+    owner: str,
 ) -> None:
     parent = run_row(conn, parent_id)
     reason = row_refusal(conn, parent)  # again, in this BEGIN IMMEDIATE transaction
@@ -146,6 +148,8 @@ def _insert_child(
         workflow_name=parent.workflow_name,
         workflow_version=parent.workflow_version,
         workflow_version_source=parent.workflow_version_source,  # the parent's, as its version
+        owner=owner,  # the Resume child belongs to whoever relaunches (P4 §1), the check_run
+        # dependency having found them the owner of the parent
     )
     conn.execute(
         insert(runner_commands).values(
@@ -156,7 +160,7 @@ def _insert_child(
             payload=payload,
             state="pending",
             created_at=now,
-            created_by=first(conn, principals),
+            created_by=owner,
         )
     )
 
@@ -250,7 +254,14 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
     try:
         writer.submit(
             lambda conn: _insert_child(
-                conn, run_id, manifest, source, payload, now, settings.runs_root
+                conn,
+                run_id,
+                manifest,
+                source,
+                payload,
+                now,
+                settings.runs_root,
+                request.state.principal.id,
             )
         ).result()
     except BaseException:

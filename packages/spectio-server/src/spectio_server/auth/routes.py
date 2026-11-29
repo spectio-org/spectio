@@ -23,6 +23,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from spectio_server import authz
 from spectio_server.api.problems import problem
 from spectio_server.auth.middleware import cookie_name
 
@@ -90,7 +91,7 @@ def exchange(body: Exchange, request: Request) -> Response:
     name = cookie_name(request.headers.get("host"))  # no Domain: this host only (req. 3)
     answer.set_cookie(
         name,
-        state.sessions.create(),
+        state.sessions.create(authz.ticket_principal(state)),  # P4 §2: whose session this is
         max_age=int(state.sessions.max_age.total_seconds()),  # the absolute lifetime (#375)
         httponly=True,
         samesite="strict",

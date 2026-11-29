@@ -4,11 +4,15 @@ route; a host with no SLURM answers `scheduler: null`, never an error."""
 
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 
+from spectio_server import authz
 from spectio_server.api import models
 
-router = APIRouter(tags=["cluster"])
+router = APIRouter(
+    tags=["cluster"],
+    dependencies=[Depends(authz.check_runner)],  # P4 §4: the caller's runner
+)
 
 
 @router.get("/cluster/facts", response_model=models.ClusterFacts)

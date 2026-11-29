@@ -10,6 +10,11 @@ dropped (its stream ends, and its `EventSource` reconnects and refetches). A com
 
 The frame is a strict subset of api §8.5: `{run_id, seq_through, counts: {<process>: {<state>:
 n}}, changed: {tasks: [<task ID>]}}`, with no `id:` line and no replay (no `Last-Event-ID`).
+
+A subscriber carries the principal of its session (P4 §4): a frame is published only to the
+subscribers who can read the run, an invisible one answering the same silence as the list
+queries. Subscribers without a principal (the direct callers of `subscribe` in the tests) see
+every frame, as single mode's one implicit user does.
 """
 
 import asyncio
@@ -24,8 +29,10 @@ from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy import Engine, func, select
 
+from spectio_server import authz
 from spectio_server.api.problems import Problem
-from spectio_server.store.schema import runs, tasks
+from spectio_server.authz import Principal, Run
+from spectio_server.store.schema import run_shares, runs, tasks
 from spectio_server.store.writer import Changes
 
 log = logging.getLogger(__name__)
@@ -41,6 +48,7 @@ KEEP_ALIVE = ": keep-alive\n\n"
 @dataclass(eq=False)
 class Subscriber:
     queue: "asyncio.Queue[str]"
+    principal: Principal | None = None  # None: every frame (the implicit user)
     dropped: bool = False
 
 
@@ -48,6 +56,7 @@ class Subscriber:
 class Stream:
     engine: Engine
     queue_size: int = QUEUE_SIZE
+    central: bool = False  # central mode: every frame carries its run, a subscriber may join later
     subscribers: set[Subscriber] = field(default_factory=set)
     clients: int = 0  # open connections, dropped ones included: the cap counts these
     _pending: Changes = field(default_factory=dict)
@@ -62,9 +71,9 @@ class Stream:
             for run_id, task_ids in changes.items():
                 self._pending.setdefault(run_id, set()).update(task_ids)
 
-    def subscribe(self) -> Subscriber:
+    def subscribe(self, principal: Principal | None = None) -> Subscriber:
         """A new client, on the running event loop; starts the pump if it is not running."""
-        sub = Subscriber(asyncio.Queue(self.queue_size))
+        sub = Subscriber(asyncio.Queue(self.queue_size), principal)
         self.subscribers.add(sub)
         if self._pump is None or self._pump.done():
             self._pump = asyncio.get_running_loop().create_task(self._run())
@@ -73,32 +82,45 @@ class Stream:
     def unsubscribe(self, sub: Subscriber) -> None:
         self.subscribers.discard(sub)
 
-    def open(self) -> Subscriber:
+    def open(self, principal: Principal | None = None) -> Subscriber:
         """A new connection: it holds a slot of the cap until `close`, even once dropped."""
         self.clients += 1
-        return self.subscribe()
+        return self.subscribe(principal)
 
     def close(self, sub: Subscriber) -> None:
         self.unsubscribe(sub)
         self.clients -= 1
 
     async def flush(self) -> None:
-        """Send one frame per run changed since the last flush."""
+        """Send one frame per run changed since the last flush, to the subscribers who may
+        read the run (P4 §4)."""
         with self._lock:
             pending, self._pending = self._pending, {}
         if pending:
-            for frame in await asyncio.to_thread(self._frames, pending):
-                self._publish(frame)
+            # the owner and shares are read only when a subscriber needs them checked
+            scoped = self.central or any(
+                sub.principal is not None and not sub.principal.single for sub in self.subscribers
+            )
+            for resource, frame in await asyncio.to_thread(self._frames, pending, scoped):
+                self._publish(resource, frame)
 
-    def _publish(self, frame: str) -> None:
+    def _publish(self, resource: Run | None, frame: str) -> None:
         for sub in list(self.subscribers):
+            if (
+                sub.principal is not None
+                and not sub.principal.single
+                and (resource is None or not authz.can(sub.principal, "read", resource))
+            ):
+                continue  # a run this subscriber cannot read: no frame, not an error
             try:
                 sub.queue.put_nowait(frame)
             except asyncio.QueueFull:  # a slow client: drop it, never wait for it
                 sub.dropped = True
                 self.subscribers.discard(sub)
 
-    def _frames(self, pending: Changes) -> list[str]:
+    def _frames(self, pending: Changes, scoped: bool) -> list[tuple[Run | None, str]]:
+        """(the run as `can` needs it, frame) per changed run; the resource is None when no
+        subscriber needs the check, and then only single-mode subscribers get the frame."""
         found = []
         with self.engine.connect() as conn:
             for run_id, task_ids in pending.items():
@@ -118,7 +140,18 @@ class Stream:
                     "counts": counts,
                     "changed": {"tasks": sorted(task_ids)},
                 }
-                found.append(f"event: spectio.run.delta\ndata: {json.dumps(data)}\n\n")
+                resource: Run | None = None
+                if scoped:
+                    owner = conn.execute(
+                        select(runs.c.owner_principal_id).where(runs.c.id == run_id)
+                    ).scalar()
+                    shared = frozenset(
+                        conn.execute(
+                            select(run_shares.c.group_id).where(run_shares.c.run_id == run_id)
+                        ).scalars()
+                    )
+                    resource = Run(id=run_id, owner=owner, shared=shared)
+                found.append((resource, f"event: spectio.run.delta\ndata: {json.dumps(data)}\n\n"))
         return found
 
     async def _run(self) -> None:
@@ -151,7 +184,8 @@ async def events_stream(request: Request) -> StreamingResponse:
     stream: Stream = request.app.state.stream
     if stream.clients >= MAX_CLIENTS:
         raise Problem(429, "rate-limited", "Too many streams", "Close another Spectio tab.")
-    sub = stream.open()  # no `await` since the check: concurrent opens cannot both pass it
+    sub = stream.open(request.state.principal)  # no `await` since the check: concurrent opens
+    # cannot both pass it
 
     async def frames() -> AsyncIterator[str]:
         yield KEEP_ALIVE

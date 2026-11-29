@@ -18,11 +18,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 from sqlalchemy import Connection, Row, or_, select, update
 
 from spectio.runner.rundir import RUN_ID, private_dir, run_paths
+from spectio_server import authz
 from spectio_server.api import models
 from spectio_server.api.problems import Problem, not_found
 from spectio_server.api.runs_read import context, read, run_detail, run_row
@@ -30,7 +31,7 @@ from spectio_server.projector.runs import TERMINAL
 from spectio_server.store.schema import launches, runs
 from spectio_server.store.writer import Writer, note_change
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(authz.check_run)])  # P4 §4: one check for the family
 log = logging.getLogger(__name__)
 
 MAX_DELETE = 200
@@ -107,10 +108,12 @@ def _directory_refusals(
     return errors
 
 
-def _mark(conn: Connection, body: DeleteIn, runs_root: Path) -> list[str]:
+def _mark(conn: Connection, body: DeleteIn, runs_root: Path, owner: str | None) -> list[str]:
     """Check every run, then mark them all deleted; the IDs whose directory goes: each run's
     own, then each lineage root outside the request (deleted already, since no live run may
-    share its directories), whose directory the Resume child ran in."""
+    share its directories), whose directory the Resume child ran in. `owner` is the caller's
+    principal (None in single mode): an ID that is not an owned run is a missing one, so a
+    run the caller cannot even see answers the same 404 (`authz`, P4 §4)."""
     rows: dict[str, Any] = {
         r.id: r
         for r in conn.execute(
@@ -121,7 +124,11 @@ def _mark(conn: Connection, body: DeleteIn, runs_root: Path) -> list[str]:
                 runs.c.launch_dir,
                 runs.c.work_dir,
                 runs.c.lineage_id,
-            ).where(runs.c.id.in_(body.ids), runs.c.deleted_at.is_(None))
+            ).where(
+                runs.c.id.in_(body.ids),
+                runs.c.deleted_at.is_(None),
+                *() if owner is None else (runs.c.owner_principal_id == owner,),
+            )
         )
     }
     missing = [i for i in body.ids if i not in rows]
@@ -181,7 +188,9 @@ def remove_run_dir(runs_root: Path, run_id: str) -> DirResult:
 def delete_runs(body: DeleteIn, request: Request) -> dict[str, Any]:
     runs_root: Path = request.app.state.settings.runs_root
     writer: Writer = request.app.state.writer
-    doomed = writer.submit(lambda conn: _mark(conn, body, runs_root)).result()
+    principal = request.state.principal
+    owner = None if principal.single else principal.id
+    doomed = writer.submit(lambda conn: _mark(conn, body, runs_root, owner)).result()
     log.info("runs deleted: %s", ", ".join(body.ids))
     directories = []
     for run_id in doomed:

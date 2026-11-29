@@ -9,24 +9,24 @@ monitor only: `422 not-in-this-version` (api §5.1 note of 2026-10-28).
 
 from typing import Any
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import Connection, insert, select
 
+from spectio_server import authz
 from spectio_server.api import models
 from spectio_server.api.problems import Problem
 from spectio_server.api.runs_read import context, read, run_detail, run_row
 from spectio_server.ids import new_id
 from spectio_server.projector.runs import Projection
-from spectio_server.store.runs import first
-from spectio_server.store.schema import launches, principals, runner_commands
+from spectio_server.store.schema import launches, runner_commands
 from spectio_server.store.writer import Writer
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(authz.check_run)])  # P4 §4: one check for the family
 
 CANCELLABLE = frozenset({"queued", "running"})  # api §5.1 also lists paused, awaiting_review
 
 
-def _cancel(conn: Connection, run_id: str) -> int:
+def _cancel(conn: Connection, run_id: str, person: str) -> int:
     run = run_row(conn, run_id)
     if run.origin == "cli-observed":
         raise Problem(
@@ -44,7 +44,6 @@ def _cancel(conn: Connection, run_id: str) -> int:
         .limit(1)
     ).scalar_one()
     p = Projection.load(conn, launch_id)
-    person = first(conn, principals)  # the one principal of 0.0.1 (sign-in: P1 Task 16)
     p.move("cancelling", source="api", actor_kind="person", actor_principal_id=person)
     p.finish()
     conn.execute(
@@ -65,6 +64,8 @@ def _cancel(conn: Connection, run_id: str) -> int:
 @router.post("/runs/{run_id}:cancel", status_code=202, response_model=models.RunDetail)
 def cancel_run(request: Request, run_id: str, response: Response) -> dict[str, Any]:
     writer: Writer = request.app.state.writer
-    response.status_code = writer.submit(lambda conn: _cancel(conn, run_id)).result()
+    # the caller, the run event's actor (P4 §1): in single mode the one implicit principal
+    person = request.state.principal.id
+    response.status_code = writer.submit(lambda conn: _cancel(conn, run_id, person)).result()
     with read(request) as conn:
         return run_detail(conn, run_id, context(request))

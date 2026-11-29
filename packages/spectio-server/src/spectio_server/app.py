@@ -34,7 +34,7 @@ from spectio.catalog import catalog_path
 from spectio.computes import COMPUTES, PROFILES
 from spectio.config import Settings
 from spectio.envfile import environments_path
-from spectio_server import health, static, targets
+from spectio_server import authz, health, static, targets
 from spectio_server.api import (
     browser,
     cancel,
@@ -146,6 +146,10 @@ def create_app(
     )
     app.state.settings = settings
     app.state.writer = writer
+    # P4 §0: `single` (the default: one implicit user who owns everything) or central mode, where
+    # `authz` checks every route family. Lot 2 moves the setting into the `Settings` with the
+    # rest of the authentication mode.
+    app.state.auth_mode = os.environ.get("SPECTIO_AUTH_MODE", authz.SINGLE)
     app.state.files = FilePool() if files is None else files  # dev-env §15.3 req. 13
     app.state.home = extras.home_roots()  # read once, from the password database (api §5.7)
     app.state.imaging_slots = results.ImagingSlots(results.IMAGING_SLOTS)  # api §5.3.1
@@ -196,7 +200,7 @@ def create_app(
             return page
 
     if reason is None:
-        app.state.stream = stream.Stream(writer.engine)
+        app.state.stream = stream.Stream(writer.engine, central=app.state.auth_mode != authz.SINGLE)
         writer.on_commit = app.state.stream.notify  # the writer thread, after each commit
         # relaunch first: `GET /runs/{id}:launch-template` before `GET /runs/{run_id}`
         app.state.reports = {}  # the reports of ended runs (P1 Task 31)

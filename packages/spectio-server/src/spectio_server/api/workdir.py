@@ -13,9 +13,10 @@ work directory recorded, no such file), `410 log-cleaned`, `409 run-dir-unreacha
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 
+from spectio_server import authz
 from spectio_server.api.models import ResultStat, WorkDir
 from spectio_server.api.problems import Problem
 from spectio_server.api.results import (
@@ -37,7 +38,7 @@ from spectio_server.files import results as files
 from spectio_server.files.confine import MAX_READ, TAIL, NotAllowed
 from spectio_server.files.taskfiles import TaskDir, attempt_dir, check_work_rel
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(authz.check_run)])  # P4 §4: the task's run, one check
 BASE = "/tasks/{task_id}/attempts/{n}/workdir"
 
 

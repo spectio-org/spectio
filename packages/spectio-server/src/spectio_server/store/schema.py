@@ -186,6 +186,11 @@ runners = Table(
     Column("version", String),
     Column("last_heartbeat_at", UTCDateTime()),
     Column("status", String),
+    # P4 T5 Lot 1: whose runner this is (a compute is served to its owner only, plan §4), the
+    # UNIX groups of its account (an admin turns them into groups later) and its host.
+    Column("owner_principal_id", String, ForeignKey("principals.id")),
+    Column("unix_groups", Json),
+    Column("host", String),
 )
 
 workflows = Table(
@@ -261,11 +266,15 @@ runs = Table(
     Column("config_file", Json),
     # The Nextflow entry script other than `main.nf` (#351); null: `main.nf`, or Snakemake
     Column("main_script", String),
+    # P4 T5 Lot 1: the owner, the only one who launches, cancels, resumes, deletes or shares the
+    # run (plan §1); backfilled to `created_by`, which stays the audit trail of creation.
+    Column("owner_principal_id", String, ForeignKey("principals.id")),
     _check("runs", "state", RUN_STATES),
     _check("runs", "origin", RUN_ORIGINS, nullable=True),
     Index("ix_runs_project_created", "project_id", "created_at"),
     Index("ix_runs_state_project", "state", "project_id"),
     Index("ix_runs_parent", "parent_run_id"),
+    Index("ix_runs_owner", "owner_principal_id"),
 )
 
 run_inputs = Table(
@@ -467,6 +476,8 @@ snakemake_jobs = Table(
 
 # Browser sessions (#375, auth §2): the SHA-256 of the session secret, never the secret, with when
 # the session started and when it was last seen. Keyed by their own id, so no created_by.
+# `principal_id` (P4 T5 Lot 1, migration `0019_multi_user`): who the session belongs to; null only
+# for a row older than the migration, which central mode refuses.
 sessions = Table(
     "sessions",
     metadata,
@@ -474,5 +485,114 @@ sessions = Table(
     Column("digest", LargeBinary, nullable=False),
     Column("created_at", UTCDateTime(), nullable=False),
     Column("last_seen_at", UTCDateTime(), nullable=False),
+    Column("principal_id", String, ForeignKey("principals.id")),
     UniqueConstraint("digest", name="uq_sessions_digest"),
+)
+
+# P4 multi-user (plan §1, migration `0019_multi_user`): only what T5 needs of api §7. `single`
+# mode ignores all of it: one implicit user owns everything, exactly as before.
+INSTANCE_ROLES = ("admin", "user")
+GROUP_SOURCES = ("admin", "unix")
+GROUP_MEMBER_ROLES = ("member", "admin")
+RUNNER_CREDENTIAL_KINDS = ("registration", "runner")
+
+# The instance-level half of a user principal; `instance_role` is about the instance, never about
+# a run: an admin does not read someone else's private run by default (plan §4).
+users = Table(
+    "users",
+    metadata,
+    Column("principal_id", String, ForeignKey("principals.id"), primary_key=True),
+    Column("email", String),
+    Column("instance_role", String, nullable=False),
+    Column("disabled_at", UTCDateTime()),
+    Column("created_at", UTCDateTime(), nullable=False),
+    UniqueConstraint("email", name="uq_users_email"),
+    _check("users", "instance_role", INSTANCE_ROLES),
+)
+
+# The link between a person and an OIDC login (lot 2 mints these). Natural key, as `sessions`.
+identities = Table(
+    "identities",
+    metadata,
+    Column("principal_id", String, ForeignKey("principals.id"), nullable=False),
+    Column("issuer", String, primary_key=True),
+    Column("subject", String, primary_key=True),
+)
+
+# A group someone may share a run with. Flat, no `parent_id` yet (plan §1).
+groups = Table(
+    "groups",
+    metadata,
+    *_base(),
+    Column("name", String, nullable=False),
+    Column("source", String, nullable=False),
+    UniqueConstraint("name", name="uq_groups_name"),
+    _check("groups", "source", GROUP_SOURCES),
+)
+
+group_members = Table(
+    "group_members",
+    metadata,
+    Column("group_id", String, ForeignKey("groups.id"), primary_key=True),
+    Column("principal_id", String, ForeignKey("principals.id"), primary_key=True),
+    Column("role", String, nullable=False),
+    _check("group_members", "role", GROUP_MEMBER_ROLES),
+    Index("ix_group_members_principal", "principal_id"),
+)
+
+# A run with no row is private; sharing grants read to every member of the group (plan §1).
+run_shares = Table(
+    "run_shares",
+    metadata,
+    Column("run_id", String, ForeignKey("runs.id"), primary_key=True),
+    Column("group_id", String, ForeignKey("groups.id"), primary_key=True),
+    Column("shared_by", String, ForeignKey("principals.id")),
+    Column("created_at", UTCDateTime(), nullable=False),
+)
+
+# The catalog of central mode (local mode keeps `catalog.toml`): an entry per owner and name, a
+# null owner marking a shared, published one. Lot 1 creates the table only.
+catalog_entries = Table(
+    "catalog_entries",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("owner_principal_id", String, ForeignKey("principals.id")),
+    Column("name", String, nullable=False),
+    Column("body", Json),
+    Column("published_by", String, ForeignKey("principals.id")),
+    Column("published_at", UTCDateTime()),
+    Column("created_at", UTCDateTime(), nullable=False),
+    UniqueConstraint("owner_principal_id", "name", name="uq_catalog_entries_owner_name"),
+)
+
+# A runner's registration token and secret, stored hashed like `sessions` (lot 3 exchanges them).
+runner_credentials = Table(
+    "runner_credentials",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("runner_id", String, ForeignKey("runners.id"), nullable=False),
+    Column("digest", LargeBinary, nullable=False),
+    Column("kind", String, nullable=False),
+    Column("expires_at", UTCDateTime()),
+    Column("revoked_at", UTCDateTime()),
+    Column("last_used_at", UTCDateTime()),
+    Column("created_at", UTCDateTime(), nullable=False),
+    UniqueConstraint("digest", name="uq_runner_credentials_digest"),
+    _check("runner_credentials", "kind", RUNNER_CREDENTIAL_KINDS),
+)
+
+# Instance-level actions (sign-in, admin changes, catalog publication, runner registration):
+# append-only, no update or delete route, never pruned (plan §1; admin §3.4). Lot 5 writes it.
+audit_log = Table(
+    "audit_log",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("principal_id", String, ForeignKey("principals.id")),
+    Column("action", String, nullable=False),
+    Column("object_type", String),
+    Column("object_id", String),
+    Column("diff", Json),
+    Column("ip", String),
+    Column("created_at", UTCDateTime(), nullable=False),
+    Index("ix_audit_log_created", "created_at"),
 )

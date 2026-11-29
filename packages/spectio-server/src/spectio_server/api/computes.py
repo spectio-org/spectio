@@ -16,7 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 
 from spectio import envfile
 from spectio.catalog import Entry
@@ -32,13 +32,14 @@ from spectio.computes import (
 )
 from spectio.config import Settings
 from spectio.environments import NO_SLURM, RESERVED, Snapshot
+from spectio_server import authz
 from spectio_server.api import models
 from spectio_server.api.environments import Store, etag, if_match, offline
 from spectio_server.api.problems import Invalid, Problem
 from spectio_server.files.pool import Stalled
 
 log = logging.getLogger(__name__)
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(authz.check_runner)])  # P4 §4: the caller's own runner
 
 BUILTIN = RESERVED - {"new"}
 CEntry = tuple[Compute, bool, bool, str | None]  # compute, builtin, usable, reason

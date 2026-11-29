@@ -8,6 +8,10 @@ and `auth/links`, which checks the server key. The health probes (`health.PATHS`
 too: a platform, not a browser, probes them, with no session (admin §3.5). The Host
 allow-list (`auth.host`, req. 4), then the cross-site check (`api.browser`), run before this
 one; the write checks of req. 7 (`auth.writes`) run after it, on the exempt writes too.
+
+The session's principal (P4 §4) is bound to `request.state.principal` here: the routes and
+`authz` never look it up again. A session that names no principal, or a disabled user, is
+refused in central mode; single mode answers the one implicit user, as before.
 """
 
 from collections.abc import Awaitable, Callable
@@ -15,7 +19,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from spectio_server import health
+from spectio_server import authz, health
 from spectio_server.api.problems import problem
 from spectio_server.auth import host
 
@@ -57,7 +61,16 @@ def install(app: FastAPI) -> None:
         if request.url.path in health.PATHS or (request.method, request.url.path) in EXEMPT:
             return await call_next(request)
         secret = request.cookies.get(cookie_name(request.headers.get("host")))
-        # off the event loop: the session is a row of the database (#375)
-        if secret is None or not await run_in_threadpool(request.app.state.sessions.valid, secret):
+        # off the event loop: the session and its principal are rows of the database (#375, P4 §4)
+        if secret is None:
             return unauthenticated()
+        row = await run_in_threadpool(request.app.state.sessions.whois, secret)
+        if row is None:
+            return unauthenticated()
+        principal = await run_in_threadpool(
+            authz.principal_for, request.app.state, row.principal_id
+        )
+        if principal is None:  # central mode: a session bound to no one, or to a disabled user
+            return unauthenticated()
+        request.state.principal = principal
         return await call_next(request)

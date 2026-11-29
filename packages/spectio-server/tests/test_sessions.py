@@ -291,7 +291,7 @@ def test_sessions_table_is_in_the_migration(settings: Settings) -> None:
             if index[2]
             for r in raw.execute(f"PRAGMA index_info({index[1]})")
         }
-    assert columns == {"id", "digest", "created_at", "last_seen_at"}
+    assert columns == {"id", "digest", "created_at", "last_seen_at", "principal_id"}  # P4 §1
     assert "digest" in unique
 
 

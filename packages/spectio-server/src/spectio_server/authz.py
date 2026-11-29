@@ -1,0 +1,212 @@
+"""Authorization (P4 plan §4): one function, `can(principal, action, resource)`, and one check
+per route family, applied as a router dependency.
+
+`single` mode short-circuits: one implicit user owns everything, exactly as before this change.
+Central mode denies by default. An admin's `instance_role` is about the instance (who edits the
+groups, the catalog), never about a run: an admin does not read someone else's private run.
+
+An invisible run answers `404`, not `403`, so a caller learns nothing of its existence; a run
+the caller can see but not change answers `403`. List queries filter with `visible_runs`, the
+same rule as `can` in SQL.
+"""
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from fastapi import Request
+from sqlalchemy import ColumnElement, Connection, Engine, or_, select
+
+from spectio_server.api.problems import Problem, not_found
+from spectio_server.store.schema import (
+    group_members,
+    principals,
+    run_shares,
+    runners,
+    runs,
+    tasks,
+    users,
+)
+
+SINGLE = "single"  # the other mode names of plan §0 arrive with lot 2's settings
+
+
+@dataclass(frozen=True)
+class Principal:
+    """Who is asking: the session's principal, its instance role and the groups it belongs to.
+    `single`: the one implicit user of single mode, to whom `can` answers yes."""
+
+    id: str
+    single: bool = False
+    role: str = "user"
+    groups: frozenset[str] = field(default_factory=frozenset)
+
+
+@dataclass(frozen=True)
+class Run:
+    """A run as `can` needs it: its owner and the groups it is shared with."""
+
+    id: str
+    owner: str | None
+    shared: frozenset[str]
+
+
+def can(principal: Principal, action: str, resource: Run) -> bool:
+    """The one policy function (plan §4): `read` is the owner and any member of a group the run
+    is shared with; `write` is the owner alone; anything else is denied. Deny by default, and
+    no `role` exception: an admin is an instance admin, not a reader of private runs."""
+    if principal.single:
+        return True
+    if action == "read":
+        return resource.owner == principal.id or bool(principal.groups & resource.shared)
+    if action == "write":
+        return resource.owner == principal.id
+    return False
+
+
+def visible_runs(principal: Principal) -> ColumnElement[bool] | None:
+    """The `can(principal, 'read', …)` of a list query, as a WHERE clause; None in single mode,
+    where every run is visible."""
+    if principal.single:
+        return None
+    return or_(
+        runs.c.owner_principal_id == principal.id,
+        runs.c.id.in_(
+            select(run_shares.c.run_id).where(run_shares.c.group_id.in_(principal.groups))
+        ),
+    )
+
+
+def implicit_user(engine: Engine) -> str:
+    """The principal of the one implicit user of single mode: the row of `users`, or, in a
+    database created before migration 0019, the oldest user principal."""
+    with engine.connect() as conn:
+        found = conn.execute(select(users.c.principal_id).limit(1)).scalar()
+        if found is None:
+            found = conn.execute(
+                select(principals.c.id)
+                .where(principals.c.kind == "user")
+                .order_by(principals.c.created_at)
+                .limit(1)
+            ).scalar()
+    if found is None:
+        raise RuntimeError("no user principal: the boot creates one first")
+    return str(found)
+
+
+def _implicit(state: Any) -> str:
+    try:
+        return str(state.implicit_user)
+    except AttributeError:
+        found = implicit_user(state.writer.engine)
+        state.implicit_user = found
+        return found
+
+
+def ticket_principal(state: Any) -> str | None:
+    """The principal a link exchange binds its new session to (plan §2): in single mode the one
+    implicit user, whoever minted the ticket; None in central mode, until lot 2's OIDC mints
+    the ticket with its principal — such a session stays unbound and is refused."""
+    return _implicit(state) if state.auth_mode == SINGLE else None
+
+
+def principal_for(state: Any, principal_id: str | None) -> Principal | None:
+    """The principal of a live session (plan §4), or None when it names none, or a user who is
+    unknown or disabled: the session middleware refuses those. Single mode answers the implicit
+    user whoever the row names, since 0.0.1's sessions name no one."""
+    if state.auth_mode == SINGLE:
+        return Principal(id=principal_id or _implicit(state), single=True)
+    if principal_id is None:
+        return None
+    with state.writer.engine.connect() as conn:
+        row = conn.execute(
+            select(users.c.instance_role, users.c.disabled_at).where(
+                users.c.principal_id == principal_id
+            )
+        ).first()
+        if row is None or row.disabled_at is not None:
+            return None
+        groups = frozenset(
+            conn.execute(
+                select(group_members.c.group_id).where(group_members.c.principal_id == principal_id)
+            ).scalars()
+        )
+        return Principal(id=principal_id, role=str(row.instance_role), groups=groups)
+
+
+def _run_resource(conn: Connection, run_id: str) -> Run | None:
+    """The run as `can` needs it; None when it does not exist (or is deleted)."""
+    row = conn.execute(
+        select(runs.c.owner_principal_id).where(runs.c.id == run_id, runs.c.deleted_at.is_(None))
+    ).first()
+    if row is None:
+        return None
+    shared = frozenset(
+        conn.execute(select(run_shares.c.group_id).where(run_shares.c.run_id == run_id)).scalars()
+    )
+    return Run(id=run_id, owner=row.owner_principal_id, shared=shared)
+
+
+def check_run(request: Request) -> None:
+    """The one check of every run-scoped route family (plan §4), a router dependency: the
+    signed-in principal must be able to read the run a GET names, or write the one any other
+    method names — `run_id` directly, or the `task_id` of a task-scoped route, looked up. An
+    invisible or unknown run answers 404 (`runs_read.run_row`'s own text), so existence is not
+    leaked; a run the caller can see but not change answers 403."""
+    principal: Principal = request.state.principal
+    if principal.single:
+        return
+    engine = request.app.state.writer.engine
+    run_id = request.path_params.get("run_id")
+    if run_id is None:  # a task-scoped route: its task's run (the route's own 404 when unknown)
+        task_id = request.path_params.get("task_id")
+        if task_id is None:
+            return  # the family's route names no run (workflows:inspect): nothing to check
+        with engine.connect() as conn:
+            run_id = conn.execute(select(tasks.c.run_id).where(tasks.c.id == task_id)).scalar()
+        if run_id is None:
+            return
+    with engine.connect() as conn:
+        resource = _run_resource(conn, str(run_id))
+    if resource is None:
+        raise not_found(f"no run {str(run_id)[:64]!r}")
+    if not can(principal, "read" if request.method == "GET" else "write", resource):
+        if request.method != "GET" and can(principal, "read", resource):
+            raise Problem(
+                403, "forbidden", "Forbidden", f"run {resource.id[:64]!r} is not yours to change"
+            )
+        raise not_found(f"no run {resource.id[:64]!r}")
+
+
+def check_runner(request: Request) -> None:
+    """The one check of the computes and cluster families (plan §4): they serve the caller's
+    own runner; a user with none connected is told so, with 409."""
+    principal: Principal = request.state.principal
+    if principal.single:
+        return
+    with request.app.state.writer.engine.connect() as conn:
+        found = conn.execute(
+            select(runners.c.id).where(runners.c.owner_principal_id == principal.id).limit(1)
+        ).first()
+    if found is None:
+        raise Problem(
+            409,
+            "no-runner-connected",
+            "No runner connected",
+            "This instance serves computes to a user's own runner; connect one first.",
+        )
+
+
+def check_shared_catalog(request: Request) -> None:
+    """The one check of the catalog family (plan §4): in 0.0.1 the catalog is one shared
+    `catalog.toml`, so reads are for everyone and writes, in central mode, are an instance
+    admin's (personal `catalog_entries` arrive with lot 2)."""
+    principal: Principal = request.state.principal
+    if principal.single or request.method == "GET":
+        return
+    if principal.role != "admin":
+        raise Problem(
+            403,
+            "forbidden",
+            "Forbidden",
+            "The shared catalog is written by an instance administrator only",
+        )

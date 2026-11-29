@@ -103,13 +103,16 @@ def insert_run(
     failure: dict[str, Any] | None = None,
     native_id: str | None = None,
     default_outdir: str | None = None,
+    owner: str | None = None,
 ) -> str:
     """Insert the run of manifest `m` and its launch 1; return the launch's ID. A Resume's child
     (`m.parent_run_id`, P1 Task 30) runs in its lineage's directories: those of its parent's row,
     or, when the rebuild finds no such row, the parent's own. Its results directory (P1 Task 31)
     follows from its launch directory and its parameters, `default_outdir` standing for a
     Nextflow `outdir` it does not set (the schema's default); a child's is its parent's row's.
-    Its `environment` is the manifest's snapshot, through the validators (FU-P3-86a)."""
+    Its `environment` is the manifest's snapshot, through the validators (FU-P3-86a). `owner` is
+    the run's owner (P4 §1): the caller's principal; null names the implicit user, the default
+    also of every run created before multi-user."""
     mine = {"created_at": now, "created_by": first(conn, principals)}
     project = first(conn, projects)
     engine = m.workflow.engine
@@ -173,6 +176,7 @@ def insert_run(
             config_file=column(KeptConfig, m.config_file),
             main_script=m.workflow.main_script,
             **lineage,
+            owner_principal_id=owner or mine["created_by"],
             **{**mine, "created_at": m.created_at},
         )
     )
@@ -218,6 +222,7 @@ def insert_observed_run(conn: Connection, run: ObservedRun, now: datetime) -> No
             origin="cli-observed",
             launch_dir=run.launch_dir,
             engine_version=run.engine_version,
+            owner_principal_id=mine["created_by"],
             **mine,
         )
     )
