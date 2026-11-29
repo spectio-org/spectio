@@ -1,0 +1,349 @@
+"""The runner channel's routes (P4 plan §3; T5 Lot 3), central mode only.
+
+`router` (`/runner/*`) is what a runner calls, outside the session middleware: every route but
+`connect` takes the runner credential (`runner_identity`) and acts for that credential's owner
+alone. A runner is never connected to: it long-polls `GET /runner/poll`, which returns the
+commands of its owner's runs and the file requests queued for it, and answers with `POST
+/runner/reply/<id>` and `POST /runner/events`. A command, launch or run of another owner is
+refused with 403 and audited, whether it exists or not.
+
+`api_router` is the signed-in user's side: mint a registration token, list and revoke one's
+runners. `files_router` reads a run's files through the owner's runner (`files.channel`); the
+run family's own check (`authz.check_run`) decides who may read the run, a share included, and
+the read still goes to the owner's runner only. Path names are checked here (`safe_rel`) and
+again by the runner, which walks them without following a link.
+"""
+
+import base64
+import time
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Query, Request, Response
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+
+from spectio.runner.wire import (
+    batch_from_json,
+    command_to_json,
+    launch_to_json,
+    report_from_json,
+)
+from spectio_server import authz
+from spectio_server.api.problems import Invalid, Problem, not_found
+from spectio_server.auth.runner_credentials import RunnerIdentity
+from spectio_server.files.channel import offline
+from spectio_server.files.confine import NotAllowed, safe_rel
+from spectio_server.sink import NotOwner
+from spectio_server.store.schema import runners, runs
+
+POLL_MAX_S = 30.0
+READ_MAX = 8 * 1024 * 1024  # what one read returns, as the spike's runner (8 MiB)
+LIST_MAX = 1000
+
+router = APIRouter(prefix="/runner", tags=["runner"])
+api_router = APIRouter(tags=["runner"])
+files_router = APIRouter(dependencies=[Depends(authz.check_run)], tags=["runner"])
+
+
+def _ip(request: Request) -> str | None:
+    return request.client.host if request.client else None
+
+
+def runner_identity(request: Request) -> RunnerIdentity:
+    """The credential's runner and owner, or 401: the one check of every `/runner` route but
+    `connect`."""
+    header = request.headers.get("authorization", "")
+    scheme, _, credential = header.partition(" ")
+    identity: RunnerIdentity | None = (
+        request.app.state.runner_credentials.authenticate(credential.strip())
+        if scheme.lower() == "bearer" and credential.strip()
+        else None
+    )
+    if identity is None:
+        raise Problem(
+            401, "unauthenticated", "Runner credential required", "Connect the runner again."
+        )
+    request.app.state.channel.seen(identity.runner_id)
+    return identity
+
+
+Identity = Annotated[RunnerIdentity, Depends(runner_identity)]
+
+
+def _refuse(request: Request, identity: RunnerIdentity, action: str) -> Problem:
+    request.app.state.runner_credentials.refused(
+        identity.owner_id, action, identity.runner_id, _ip(request)
+    )
+    return Problem(403, "forbidden", "Forbidden", "That is not this runner's owner's.")
+
+
+class Connect(BaseModel):
+    token: str = Field(max_length=200)
+    version: str | None = Field(None, max_length=64)
+    host: str | None = Field(None, max_length=255)
+    unix_groups: list[Annotated[str, Field(max_length=64)]] = Field(
+        default_factory=list, max_length=128
+    )
+
+
+@router.post("/connect")
+def connect(request: Request, body: Connect) -> dict[str, str]:
+    """Redeem a registration token: the runner's id and a credential, shown once."""
+    found = request.app.state.runner_credentials.redeem(
+        body.token, body.version, body.host, body.unix_groups, _ip(request)
+    )
+    if found is None:
+        raise Problem(
+            401,
+            "invalid-registration",
+            "Registration token refused",
+            "The token is unknown, used, expired or revoked: mint another one.",
+        )
+    return {"runner_id": found[0], "credential": found[1]}
+
+
+@router.get("/poll")
+def poll(
+    request: Request, identity: Identity, wait: Annotated[float, Query(ge=0, le=POLL_MAX_S)] = 0
+) -> dict[str, Any]:
+    """The commands of the owner's runs, leased to this runner, and the file requests queued for
+    it; held up to `wait` seconds when there are none."""
+    state = request.app.state
+    deadline = time.monotonic() + wait
+    while True:
+        commands = state.runner_sink.lease_for(identity.runner_id, identity.owner_id)
+        requests = state.channel.take(identity.runner_id)
+        left = deadline - time.monotonic()
+        if commands or requests or left <= 0:
+            break
+        state.channel.wait(min(1.0, left))
+        state.channel.seen(identity.runner_id)
+    return {
+        "commands": [command_to_json(c) for c in commands],
+        "requests": [
+            {"id": r.id, "run_id": r.run_id, "op": r.op, "args": r.args} for r in requests
+        ],
+    }
+
+
+class Reply(BaseModel):
+    ok: bool
+    detail: str | None = Field(None, max_length=2000)
+    result: dict[str, Any] | None = None
+    error: str | None = Field(None, max_length=64)
+
+
+@router.post("/reply/{reply_id}", status_code=204)
+def reply(request: Request, reply_id: str, body: Reply, identity: Identity) -> Response:
+    """Answer a command (`cmd_…`) or a file request (`req_…`) of this runner; anything else, a
+    command of another owner included, is refused."""
+    state = request.app.state
+    if reply_id.startswith("req_"):
+        answer = {"ok": body.ok, "result": body.result, "error": body.error, "detail": body.detail}
+        if not state.channel.answer(identity.runner_id, reply_id, answer):
+            raise _refuse(request, identity, "runner.reply-refused")
+    else:
+        try:
+            state.runner_sink.ack_for(identity.owner_id, identity.runner_id, reply_id, body.ok)
+        except NotOwner:
+            raise _refuse(request, identity, "runner.reply-refused") from None
+    return Response(status_code=204)
+
+
+class Events(BaseModel):
+    launch_id: str = Field(max_length=64)
+    events: list[dict[str, Any]] = Field(max_length=5000)
+    cursor: dict[str, int]
+    drops: dict[str, int] = Field(default_factory=dict)
+
+
+@router.post("/events", status_code=204)
+def events(request: Request, body: Events, identity: Identity) -> Response:
+    """One read of a launch's spool, into the same projector as the local runner's."""
+    try:
+        batch = batch_from_json(body.model_dump())
+    except ValueError as exc:
+        raise Invalid("events", str(exc)) from None
+    try:
+        request.app.state.runner_sink.ingest_for(identity.owner_id, body.launch_id, batch)
+    except NotOwner:
+        raise _refuse(request, identity, "runner.events-refused") from None
+    return Response(status_code=204)
+
+
+@router.get("/launches")
+def launches(request: Request, identity: Identity) -> dict[str, Any]:
+    refs = request.app.state.runner_sink.launches_for(identity.owner_id)
+    return {"launches": [launch_to_json(r) for r in refs]}
+
+
+@router.get("/cursor/{launch_id}")
+def cursor(request: Request, launch_id: str, identity: Identity) -> dict[str, Any]:
+    try:
+        found = request.app.state.runner_sink.cursor_for(identity.owner_id, launch_id)
+    except NotOwner:
+        raise _refuse(request, identity, "runner.cursor-refused") from None
+    return {"cursor": found}
+
+
+@router.post("/head/{launch_id}", status_code=204)
+def head(request: Request, launch_id: str, body: dict[str, Any], identity: Identity) -> Response:
+    try:
+        report = report_from_json(body)
+    except ValueError as exc:
+        raise Invalid("body", str(exc)) from None
+    try:
+        request.app.state.runner_sink.head_report_for(identity.owner_id, launch_id, report)
+    except NotOwner:
+        raise _refuse(request, identity, "runner.head-refused") from None
+    return Response(status_code=204)
+
+
+# the signed-in user's side
+
+
+class RegisterToken(BaseModel):
+    runner_id: str | None = Field(None, max_length=64)  # reconnect one of the caller's runners
+
+
+@api_router.post("/runners:register-token", status_code=201)
+def register_token(request: Request, body: RegisterToken, response: Response) -> dict[str, Any]:
+    """A one-time registration token for the caller's own runner, shown once."""
+    principal: authz.Principal = request.state.principal
+    found = request.app.state.runner_credentials.mint_registration(
+        principal.id, body.runner_id, _ip(request)
+    )
+    if found is None:
+        raise not_found("no such runner")
+    token, runner_id, expires = found
+    central = request.app.state.central
+    server = central.public_url or f"{request.url.scheme}://{request.headers.get('host', '')}"
+    response.headers["Cache-Control"] = "no-store"
+    return {
+        "token": token,
+        "runner_id": runner_id,
+        "expires_at": expires.isoformat(),
+        "command": f"spectio runner connect {server} --token {token}",
+    }
+
+
+@api_router.get("/runners")
+def list_runners(request: Request) -> dict[str, Any]:
+    """The caller's own runners."""
+    principal: authz.Principal = request.state.principal
+    channel = request.app.state.channel
+    with request.app.state.writer.engine.connect() as conn:
+        rows = conn.execute(
+            select(runners).where(runners.c.owner_principal_id == principal.id)
+        ).all()
+    return {
+        "runners": [
+            {
+                "id": r.id,
+                "host": r.host,
+                "version": r.version,
+                "status": r.status,
+                "online": channel.online(r.id),
+            }
+            for r in rows
+        ]
+    }
+
+
+@api_router.post("/runners/{runner_id}:revoke", status_code=204)
+def revoke_runner(request: Request, runner_id: str) -> Response:
+    """Revoke a runner's credentials: its owner, or an instance admin."""
+    principal: authz.Principal = request.state.principal
+    if not request.app.state.runner_credentials.revoke(
+        runner_id, principal.id, principal.role == "admin", _ip(request)
+    ):
+        raise not_found("no such runner")
+    return Response(status_code=204)
+
+
+# a run's files, through its owner's runner
+
+Root = Annotated[str, Query(pattern="^(launch|work)$")]
+
+
+def _owner_runner(request: Request, run_id: str) -> str:
+    """The most recent online runner of the run's owner: where its files are. Never another
+    user's, whoever asks."""
+    state = request.app.state
+    with state.writer.engine.connect() as conn:
+        owner = conn.execute(select(runs.c.owner_principal_id).where(runs.c.id == run_id)).scalar()
+        found = (
+            []
+            if owner is None
+            else list(
+                conn.execute(
+                    select(runners.c.id)
+                    .where(runners.c.owner_principal_id == owner)
+                    .order_by(runners.c.last_heartbeat_at.desc())
+                ).scalars()
+            )
+        )
+    for runner_id in found:
+        if state.channel.online(runner_id):
+            return str(runner_id)
+    raise offline()
+
+
+def _rel(path: str) -> list[str]:
+    try:
+        return list(safe_rel(path).parts) if path else []
+    except NotAllowed as exc:
+        raise Problem(422, "file-not-allowed", "File not allowed", str(exc)) from None
+
+
+def _ask(request: Request, run_id: str, op: str, args: dict[str, Any]) -> dict[str, Any]:
+    runner_id = _owner_runner(request, run_id)
+    answer = request.app.state.channel.call(runner_id, run_id, op, args)
+    if answer["ok"]:
+        return dict(answer["result"] or {})
+    code = answer.get("error")
+    if code == "not-allowed":
+        raise Problem(422, "file-not-allowed", "File not allowed", "not a name this runner serves")
+    if code == "not-found":
+        raise not_found("no such file")
+    raise Problem(502, "runner-error", "Runner error", "The runner could not read that.")
+
+
+@files_router.get("/runs/{run_id}/runner-files")
+def list_files(
+    request: Request, run_id: str, root: Root = "launch", path: str = ""
+) -> dict[str, Any]:
+    """A directory of the run, as its owner's runner lists it."""
+    return _ask(request, run_id, "list", {"root": root, "path": _rel(path), "cap": LIST_MAX})
+
+
+@files_router.get("/runs/{run_id}/runner-file")
+def read_file(
+    request: Request,
+    run_id: str,
+    path: str,
+    root: Root = "launch",
+    offset: Annotated[int, Query(ge=0)] = 0,
+    length: Annotated[int, Query(ge=1, le=READ_MAX)] = 65536,
+) -> Response:
+    """Up to `length` bytes of a regular file of the run, as its owner's runner reads it."""
+    parts = _rel(path)
+    if not parts:
+        raise Problem(422, "file-not-allowed", "File not allowed", "not a file")
+    result = _ask(
+        request,
+        run_id,
+        "read",
+        {"root": root, "path": parts, "offset": offset, "length": length},
+    )
+    data = base64.b64decode(str(result.get("data_b64", "")), validate=True)[:length]
+    return Response(
+        data,
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": "attachment",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+            "X-Spectio-Size": str(result.get("size", len(data))),
+        },
+    )

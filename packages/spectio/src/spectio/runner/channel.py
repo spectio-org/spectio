@@ -1,0 +1,410 @@
+"""The runner's side of the outgoing channel (P4 plan §3; T5 Lot 3): `spectio runner connect`.
+
+The runner on the login node never receives a connection. It redeems a one-time registration
+token for a runner credential (`connect`, kept 0600 in the data directory), then long-polls
+`GET /runner/poll`: the commands of its owner's runs come back in the poll, and so do the file
+requests the server's UI makes. Everything else the local runner does through the database
+(`RunnerSink`) goes up as a request: `ChannelSink` is that sink over HTTPS, so `RunnerLoop` runs
+unchanged. The server's launch directories are ignored: each is derived from this runner's own
+runs root (`wire.launch_from_json`).
+
+A file request is read under this account and confined to one root of one run (`read_confined`,
+`list_confined`): the walk goes from the runs root's descriptor one component at a time with
+`O_NOFOLLOW`, refuses `..` and any name that is not one plain component, serves regular files of
+this user only, and caps a read at 8 MiB (the spike's `runner.py`, runner-channel-spike-2026-11-25).
+
+The credential travels in an `Authorization` header: a server that is not `https` is refused,
+except on loopback.
+"""
+
+import base64
+import errno
+import grp
+import http.client
+import json
+import logging
+import os
+import socket
+import stat
+import threading
+from collections import deque
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+from spectio.runner import wire
+from spectio.runner.observed import ObservedRun
+from spectio.runner.rundir import private_dir, read_small, run_paths, write_file
+from spectio.runner.types import Command, HeadReport, LaunchRef, SpoolBatch
+
+log = logging.getLogger(__name__)
+
+CREDENTIAL_FILE = "runner-channel.json"
+READ_MAX = 8 * 1024 * 1024
+LIST_MAX = 1000
+POLL_WAIT_S = 25
+HTTP_TIMEOUT_S = 60
+NAME_MAX = 255
+LOOPBACK = frozenset({"127.0.0.1", "localhost", "::1"})
+ROOTS = ("launch", "work")
+
+_DIR = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+_FILE = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_NOCTTY | os.O_CLOEXEC
+
+
+class ChannelError(Exception):
+    """The server refused, or could not be reached: the message is safe to print."""
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+class Refused(Exception):
+    """A request the runner will not serve; `code` is what it answers (`not-allowed`,
+    `not-found`)."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+# the confined reads
+
+
+def _parts(parts: Any) -> list[str]:
+    if not isinstance(parts, list) or len(parts) > 64:
+        raise Refused("not-allowed")
+    for part in parts:
+        if (
+            not isinstance(part, str)
+            or part in ("", ".", "..")
+            or "/" in part
+            or "\x00" in part
+            or len(part.encode(errors="replace")) > NAME_MAX
+        ):
+            raise Refused("not-allowed")
+    return list(parts)
+
+
+def _step(fd: int, name: str, flags: int) -> int:
+    try:
+        return os.open(name, flags, dir_fd=fd)
+    except FileNotFoundError:
+        raise Refused("not-found") from None
+    except NotADirectoryError:
+        raise Refused("not-allowed") from None
+    except OSError as exc:
+        if exc.errno in (errno.ELOOP, errno.EMLINK):  # a symlink, never followed
+            raise Refused("not-allowed") from None
+        if exc.errno == errno.ENOENT:
+            raise Refused("not-found") from None
+        raise Refused("not-allowed") from None
+
+
+def _open_dir(runs_root: Path, run_id: str, root: str, parts: Sequence[str]) -> int:
+    """A descriptor on `runs_root/<run_id>/<root>/<parts…>`: each step opened from the one
+    before with `O_NOFOLLOW`, so no directory is a link, whatever the order of events."""
+    if root not in ROOTS:
+        raise Refused("not-allowed")
+    try:
+        run_paths(runs_root, run_id)  # the run ID's grammar
+    except ValueError:
+        raise Refused("not-allowed") from None
+    try:
+        fd = os.open(runs_root, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)  # as configured
+    except OSError:
+        raise Refused("not-found") from None
+    try:
+        for name in (run_id, root, *parts):
+            child = _step(fd, name, _DIR)
+            os.close(fd)
+            fd = child
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def read_confined(
+    runs_root: Path, run_id: str, root: str, parts: Any, offset: int, length: int
+) -> dict[str, Any]:
+    """`length` bytes at `offset` of a regular file of this user under the run's `root`."""
+    names = _parts(parts)
+    if not names or offset < 0 or length < 1:
+        raise Refused("not-allowed")
+    length = min(length, READ_MAX)
+    dir_fd = _open_dir(runs_root, run_id, root, names[:-1])
+    try:
+        fd = _step(dir_fd, names[-1], _FILE)
+    finally:
+        os.close(dir_fd)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_uid != os.geteuid():
+            raise Refused("not-allowed")
+        data = os.pread(fd, length, offset)
+    finally:
+        os.close(fd)
+    return {
+        "data_b64": base64.b64encode(data).decode("ascii"),
+        "size": st.st_size,
+        "offset": offset,
+        "eof": offset + len(data) >= st.st_size,
+    }
+
+
+def list_confined(runs_root: Path, run_id: str, root: str, parts: Any, cap: int) -> dict[str, Any]:
+    """The entries of a directory under the run's `root`: files and folders; a link shows as
+    `link`, never followed."""
+    fd = _open_dir(runs_root, run_id, root, _parts(parts))
+    entries: list[dict[str, Any]] = []
+    truncated = False
+    try:
+        for name in sorted(os.listdir(fd)):
+            if len(entries) >= min(cap, LIST_MAX):
+                truncated = True
+                break
+            try:
+                st = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            except OSError:
+                continue
+            kind = (
+                "dir"
+                if stat.S_ISDIR(st.st_mode)
+                else "file"
+                if stat.S_ISREG(st.st_mode)
+                else "link"
+                if stat.S_ISLNK(st.st_mode)
+                else None
+            )
+            if kind is None or st.st_uid != os.geteuid():
+                continue
+            entries.append(
+                {
+                    "name": name.encode(errors="replace").decode(errors="replace"),
+                    "type": kind,
+                    "size": st.st_size if kind == "file" else None,
+                    "mtime": st.st_mtime,
+                }
+            )
+    finally:
+        os.close(fd)
+    return {"entries": entries, "truncated": truncated}
+
+
+def answer_request(runs_root: Path, request: dict[str, Any]) -> dict[str, Any]:
+    """The reply body for one file request; a refusal is a reply too, never an exception."""
+    try:
+        args = request["args"]
+        run_id = str(request["run_id"])
+        if request["op"] == "read":
+            result = read_confined(
+                runs_root,
+                run_id,
+                args["root"],
+                args["path"],
+                int(args["offset"]),
+                int(args["length"]),
+            )
+        elif request["op"] == "list":
+            result = list_confined(
+                runs_root, run_id, args["root"], args["path"], int(args.get("cap", LIST_MAX))
+            )
+        else:
+            raise Refused("not-allowed")
+        return {"ok": True, "result": result}
+    except Refused as exc:
+        return {"ok": False, "error": exc.code}
+    except (KeyError, TypeError, ValueError):
+        return {"ok": False, "error": "not-allowed"}
+    except OSError:
+        return {"ok": False, "error": "io-error"}
+
+
+# the HTTP side
+
+
+def check_server(server: str) -> str:
+    """The server's origin, `https` (or loopback, for a local proof): the credential is a bearer
+    secret."""
+    parts = urlsplit(server)
+    if parts.scheme not in ("http", "https") or not parts.hostname or parts.path not in ("", "/"):
+        raise ChannelError(f"{server!r} is not a server origin, like https://spectio.example")
+    if parts.scheme == "http" and parts.hostname not in LOOPBACK:
+        raise ChannelError("the runner credential is sent over https only")
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+class Http:
+    def __init__(self, server: str, credential: str | None = None) -> None:
+        self.origin = check_server(server)
+        self.credential = credential
+
+    def call(
+        self, method: str, path: str, body: Any = None, timeout: float = HTTP_TIMEOUT_S
+    ) -> Any:
+        parts = urlsplit(self.origin)
+        cls = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
+        conn = cls(parts.netloc, timeout=timeout)
+        headers = {"Accept": "application/json"}
+        payload = None
+        if body is not None:
+            payload = json.dumps(body).encode()
+            headers["Content-Type"] = "application/json"
+        if self.credential:
+            headers["Authorization"] = f"Bearer {self.credential}"
+        try:
+            conn.request(method, path, payload, headers)
+            response = conn.getresponse()
+            raw = response.read(32 * 1024 * 1024)
+        except (OSError, http.client.HTTPException) as exc:
+            raise ChannelError(f"the server cannot be reached: {exc}") from None
+        finally:
+            conn.close()
+        if response.status >= 400:
+            try:
+                detail = json.loads(raw).get("detail", "")
+            except (ValueError, AttributeError):
+                detail = ""
+            raise ChannelError(f"the server answered {response.status}: {detail}", response.status)
+        return json.loads(raw) if raw else None
+
+
+def _store(data_dir: Path, record: dict[str, str]) -> None:
+    with private_dir(data_dir) as fd:
+        write_file(fd, CREDENTIAL_FILE, json.dumps(record).encode())
+
+
+def load(data_dir: Path) -> dict[str, str] | None:
+    """The stored `{server, runner_id, credential}`, or None when this runner never connected."""
+    with private_dir(data_dir) as fd:
+        raw = read_small(fd, CREDENTIAL_FILE, cap=4096)
+    if raw is None:
+        return None
+    try:
+        record = json.loads(raw)
+        return {k: str(record[k]) for k in ("server", "runner_id", "credential")}
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def unix_groups() -> list[str]:
+    names = []
+    for gid in os.getgroups():
+        try:
+            names.append(grp.getgrgid(gid).gr_name)
+        except KeyError:
+            continue
+    return sorted(set(names))
+
+
+def connect(server: str, token: str, data_dir: Path, version: str) -> dict[str, str]:
+    """Redeem the registration token and keep the credential it returns, 0600, replacing the
+    previous one. The token is burned by the server whatever happens next."""
+    http_ = Http(server)
+    answer = http_.call(
+        "POST",
+        "/runner/connect",
+        {
+            "token": token,
+            "version": version,
+            "host": socket.gethostname(),
+            "unix_groups": unix_groups(),
+        },
+    )
+    record = {
+        "server": http_.origin,
+        "runner_id": str(answer["runner_id"]),
+        "credential": str(answer["credential"]),
+    }
+    _store(data_dir, record)
+    return record
+
+
+class ChannelSink:
+    """`RunnerSink` over the channel: a poll thread (`poll_loop`) feeds `lease_commands` and
+    answers file requests; the rest are calls the runner loop makes itself."""
+
+    def __init__(self, http_: Http, runs_root: Path) -> None:
+        self.http = http_
+        self.runs_root = runs_root
+        self._commands: deque[Command] = deque()
+        self._seen: set[str] = set()
+        self._lock = threading.Lock()
+
+    # the poll thread
+
+    def poll_once(self, wait_s: float = POLL_WAIT_S) -> int:
+        """One poll: queue its commands, answer its file requests. The number of items."""
+        got = self.http.call("GET", f"/runner/poll?wait={wait_s:g}", timeout=wait_s + 30)
+        for body in got.get("commands", []):
+            try:
+                command = wire.command_from_json(body, self.runs_root)
+            except ValueError:
+                log.warning("a command the server sent is not readable: skipped")
+                continue
+            with self._lock:
+                if command.id not in self._seen:  # a redelivery waits for its first
+                    self._seen.add(command.id)
+                    self._commands.append(command)
+        for request in got.get("requests", []):
+            self.http.call(
+                "POST",
+                f"/runner/reply/{request['id']}",
+                answer_request(self.runs_root, request),
+            )
+        return len(got.get("commands", [])) + len(got.get("requests", []))
+
+    def poll_loop(self, stop: threading.Event) -> None:
+        delay = 1.0
+        while not stop.is_set():
+            try:
+                self.poll_once()
+                delay = 1.0
+            except ChannelError as exc:
+                if exc.status == 401:
+                    log.error("the server refused this runner's credential: connect it again")
+                    return
+                log.warning("channel: %s", exc)
+                stop.wait(delay)
+                delay = min(delay * 2, 30.0)
+
+    # RunnerSink
+
+    def lease_commands(self) -> list[Command]:
+        with self._lock:
+            found = list(self._commands)
+            self._commands.clear()
+        return found
+
+    def ack(self, command_id: str, ok: bool, detail: str | None) -> None:
+        self.http.call("POST", f"/runner/reply/{command_id}", {"ok": ok, "detail": detail})
+        with self._lock:
+            self._seen.discard(command_id)
+
+    def active_launches(self) -> list[LaunchRef]:
+        found = self.http.call("GET", "/runner/launches")
+        refs = []
+        for body in found.get("launches", []):
+            try:
+                refs.append(wire.launch_from_json(body, self.runs_root))
+            except ValueError:
+                log.warning("a launch the server sent is not readable: skipped")
+        return refs
+
+    def cursor(self, launch_id: str) -> dict[str, int]:
+        found = self.http.call("GET", f"/runner/cursor/{launch_id}")
+        return {str(k): int(v) for k, v in found["cursor"].items()}
+
+    def ingest(self, launch_id: str, batch: SpoolBatch) -> None:
+        self.http.call(
+            "POST", "/runner/events", {"launch_id": launch_id, **wire.batch_to_json(batch)}
+        )
+
+    def head_report(self, launch_id: str, report: HeadReport) -> None:
+        self.http.call("POST", f"/runner/head/{launch_id}", wire.report_to_json(report))
+
+    def add_observed(self, run: ObservedRun) -> bool:
+        return False  # runs started from a terminal are not carried (wire.py)

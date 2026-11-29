@@ -49,6 +49,11 @@ ENGINES = get_args(Engine)
 T = TypeVar("T")
 
 
+class NotOwner(Exception):
+    """A runner named a command, launch or run that is not its owner's (P4 §3 rule 4): refused,
+    and nothing is written."""
+
+
 class StoreSink:
     def __init__(
         self,
@@ -58,8 +63,12 @@ class StoreSink:
         data_dir: Path | None = None,
         files: FilePool | None = None,
         queue_watched: bool = False,
+        central: bool = False,
     ) -> None:
         self.writer = writer
+        # Central mode (P4 §3): the server's own runner leases and reads nothing; each user's
+        # runner does, through the `*_for` methods, scoped to its owner.
+        self.central = central
         self.queue_watched = queue_watched  # `squeue` is configured: the stall watch is on (#385)
         self.runs_root = runs_root
         self._roots = runs_roots(runs_root)  # once: `_ref` runs on the writer (SEC-P3T25-01)
@@ -70,7 +79,62 @@ class StoreSink:
         return self.writer.submit(fn).result()
 
     def lease_commands(self) -> list[Command]:
-        return self._do(self._lease)
+        return [] if self.central else self._do(self._lease)
+
+    def lease_for(self, runner_id: str, owner: str) -> list[Command]:
+        """The due commands of `owner`'s runs, leased to `runner_id`: a runner's poll."""
+        return self._do(lambda conn: self._lease(conn, owner, runner_id))
+
+    def ack_for(self, owner: str, runner_id: str, command_id: str, ok: bool) -> None:
+        """Answer a command this runner holds a lease on; `NotOwner` for any other."""
+
+        def write(conn: Connection) -> None:
+            row = conn.execute(
+                select(
+                    runner_commands.c.runner_id, runner_commands.c.state, runs.c.owner_principal_id
+                )
+                .join(runs, runs.c.id == runner_commands.c.run_id)
+                .where(runner_commands.c.id == command_id)
+            ).first()
+            if (
+                row is None
+                or row.owner_principal_id != owner
+                or row.runner_id != runner_id
+                or row.state != "leased"
+            ):
+                raise NotOwner(command_id)
+            _answer(conn, command_id, ok)
+
+        self._do(write)
+
+    def launches_for(self, owner: str) -> list[LaunchRef]:
+        return self._do(lambda conn: self._active(conn, owner))
+
+    def cursor_for(self, owner: str, launch_id: str) -> dict[str, int]:
+        def read(conn: Connection) -> dict[str, int]:
+            _own_launch(conn, owner, launch_id)
+            return load_cursor(conn, launch_id)
+
+        return self._do(read)
+
+    def ingest_for(self, owner: str, launch_id: str, batch: SpoolBatch) -> None:
+        """What a runner uploads for one launch of its owner. An event that names another run is
+        refused whole: the batch is a single transaction, so nothing of it is written."""
+
+        def write(conn: Connection) -> None:
+            run_id = _own_launch(conn, owner, launch_id)
+            if any(event.run != run_id for event in batch.events):
+                raise NotOwner(launch_id)
+            ingest(conn, launch_id, batch, self.sources, self.queue_watched)
+
+        self._do(write)
+
+    def head_report_for(self, owner: str, launch_id: str, report: HeadReport) -> None:
+        def write(conn: Connection) -> None:
+            _own_launch(conn, owner, launch_id)
+            apply_head_report(conn, launch_id, report)
+
+        self._do(write)
 
     def ack(self, command_id: str, ok: bool, detail: str | None) -> None:
         if detail:
@@ -78,18 +142,17 @@ class StoreSink:
         self._do(lambda conn: _answer(conn, command_id, ok))
 
     def active_launches(self) -> list[LaunchRef]:
+        return [] if self.central else self._do(lambda conn: self._active(conn, None))
+
+    def _active(self, conn: Connection, owner: str | None) -> list[LaunchRef]:
         """The launches of every run that has not ended, and of every head not yet reported
         ended: a run can end (its engine's own end, a cancel) before its head, which the runner
         keeps watching, or `forget` would drop a SIGKILL still due (CR-P3T09-R5-03)."""
         head_left = launches.c.head_native_id.is_not(None) & launches.c.exited_at.is_(None)
-        active = or_(runs.c.state.not_in(TERMINAL), head_left)
-        return self._do(
-            lambda conn: [
-                ref
-                for row in conn.execute(_launch_query().where(active))
-                if (ref := self._ref(row)) is not None
-            ]
-        )
+        query = _launch_query().where(or_(runs.c.state.not_in(TERMINAL), head_left))
+        if owner is not None:
+            query = query.where(runs.c.owner_principal_id == owner)
+        return [ref for row in conn.execute(query) if (ref := self._ref(row)) is not None]
 
     def cursor(self, launch_id: str) -> dict[str, int]:
         return self._do(lambda conn: load_cursor(conn, launch_id))
@@ -118,15 +181,20 @@ class StoreSink:
             return False
         return found.state in TERMINAL
 
-    def _lease(self, conn: Connection) -> list[Command]:
+    def _lease(
+        self, conn: Connection, owner: str | None = None, runner_id: str | None = None
+    ) -> list[Command]:
         now = datetime.now(UTC)
         due = or_(
             runner_commands.c.state == "pending",
             and_(runner_commands.c.state == "leased", runner_commands.c.lease_until < now),
         )
-        found = conn.execute(
-            select(runner_commands).where(due).order_by(runner_commands.c.created_at)
-        ).all()
+        query = select(runner_commands).where(due)
+        if owner is not None:  # a runner gets its owner's commands only (P4 §3 rule 4)
+            query = query.join(runs, runs.c.id == runner_commands.c.run_id).where(
+                runs.c.owner_principal_id == owner
+            )
+        found = conn.execute(query.order_by(runner_commands.c.created_at)).all()
         refs = {
             row.id: self._ref(row)
             for row in conn.execute(
@@ -142,6 +210,8 @@ class StoreSink:
                     values["payload"] = cleared
             else:
                 values = {"state": "leased", "lease_until": now + LEASE}
+                if runner_id is not None:
+                    values["runner_id"] = runner_id
                 commands.append(Command(row.id, row.kind, ref, row.payload or {}))
             conn.execute(
                 update(runner_commands)
@@ -207,6 +277,18 @@ def _launch_query() -> Any:
         .join(workflow_versions, workflow_versions.c.id == runs.c.workflow_version_id)
         .join(workflows, workflows.c.id == workflow_versions.c.workflow_id)
     )
+
+
+def _own_launch(conn: Connection, owner: str, launch_id: str) -> str:
+    """The run of this launch, when `owner` owns it; `NotOwner` otherwise (no such launch too)."""
+    row = conn.execute(
+        select(launches.c.run_id, runs.c.owner_principal_id)
+        .join(runs, runs.c.id == launches.c.run_id)
+        .where(launches.c.id == launch_id)
+    ).first()
+    if row is None or row.owner_principal_id != owner:
+        raise NotOwner(launch_id)
+    return str(row.run_id)
 
 
 def _answer(conn: Connection, command_id: str, ok: bool) -> None:

@@ -18,15 +18,20 @@ from fastapi import FastAPI, Request, Response
 
 from spectio_server import health
 from spectio_server.api.problems import problem
+from spectio_server.auth import middleware
 
 MAX_BODY = 1048576
+RUNNER_MAX_BODY = 16 * 1048576  # a runner's reply carries up to 8 MiB of a file, base64
 
 
 def refusal(request: Request) -> Response | None:
     if request.method in ("GET", "HEAD") or request.url.path in health.PATHS:
         return None
+    # a runner (P4 §3) sends no Origin: no browser holds its bearer credential, so no site can
+    # forge its writes; every other rule below still applies to it
+    runner = middleware.is_runner_path(request)
     origin = request.headers.get("origin")
-    if origin is None:
+    if origin is None and not runner:
         return problem(403, "cross-site", "Origin required", "A write needs an Origin header.")
     if "transfer-encoding" in request.headers:
         return problem(411, "length-required", "Length required", "Send a Content-Length.")
@@ -36,10 +41,9 @@ def refusal(request: Request) -> Response | None:
         return problem(
             415, "unsupported-media-type", "Unsupported media type", "Send application/json."
         )
-    if length is not None and not (
-        length.isascii() and length.isdigit() and int(length) <= MAX_BODY
-    ):
-        return problem(413, "request-too-large", "Request too large", f"At most {MAX_BODY} bytes.")
+    limit = RUNNER_MAX_BODY if runner else MAX_BODY
+    if length is not None and not (length.isascii() and length.isdigit() and int(length) <= limit):
+        return problem(413, "request-too-large", "Request too large", f"At most {limit} bytes.")
     return None
 
 

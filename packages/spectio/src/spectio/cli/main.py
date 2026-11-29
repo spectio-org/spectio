@@ -11,12 +11,16 @@ from spectio.cli.doctor import run_doctor
 from spectio.cli.init import run_init
 from spectio.cli.login import run_login, run_logout
 from spectio.cli.open import run_open
+from spectio.cli.runner import run_connect
 from spectio.cli.serve import DETACH_WAIT_S, run_detach, run_serve
 from spectio.config import Settings
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 
 Opt = typer.Option
+
+runner_app = typer.Typer(no_args_is_help=True, add_completion=False, help="This node's runner.")
+app.add_typer(runner_app, name="runner")
 
 
 def _print_version(value: bool) -> None:
@@ -141,3 +145,19 @@ def open_(
 ) -> None:
     """On the laptop: open your server on a cluster login node, through an SSH tunnel."""
     raise typer.Exit(run_open(host, node, remote_cmd, local_port, not no_browser))
+
+
+@runner_app.command("connect")
+def runner_connect(
+    server: Annotated[str, typer.Argument(help="The central server, https://<host>")],
+    token: Annotated[
+        str | None, Opt(help="One-time token from Profile; omit to reuse the stored credential")
+    ] = None,
+) -> None:
+    """Bind this runner to your account on a central server and serve it over HTTPS."""
+    try:
+        settings = Settings()
+    except ValueError as exc:  # a bad spectio.toml or SPECTIO_* value
+        typer.echo(f"fail config {exc}")
+        raise typer.Exit(1) from exc
+    raise typer.Exit(run_connect(server, token, settings))

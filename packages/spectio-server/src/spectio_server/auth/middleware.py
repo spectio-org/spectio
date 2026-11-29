@@ -12,7 +12,8 @@ one; the write checks of req. 7 (`auth.writes`) run after it, on the exempt writ
 The session's principal (P4 §4) is bound to `request.state.principal` here: the routes and
 `authz` never look it up again. A session that names no principal, or a disabled user, is
 refused in central mode; single mode answers the one implicit user, as before. Central mode
-also lets through `GET /auth/config` and the login and callback of each OIDC provider.
+also lets through `GET /auth/config` and the login and callback of each OIDC provider, and
+the runner routes (`/runner/*`), which check the runner credential instead (`runner_routes`).
 """
 
 import re
@@ -41,9 +42,19 @@ EXEMPT = frozenset(
 CENTRAL_EXEMPT = re.compile(r"/api/v1/auth/(config|oidc/[a-z0-9_-]+/(login|callback))")
 
 
+def is_runner_path(request: Request) -> bool:
+    """A `/runner/*` path of central mode (P4 §3): called by a runner, never a browser."""
+    return (
+        request.url.path.startswith("/runner/")
+        and getattr(request.app.state, "central", None) is not None
+    )
+
+
 def exempt(request: Request) -> bool:
     path = request.url.path
     if path in health.PATHS or (request.method, path) in EXEMPT:
+        return True
+    if is_runner_path(request):  # the runner credential, checked by each route, replaces it
         return True
     return (
         request.method == "GET"
