@@ -1527,3 +1527,14 @@ Same day, after Thomas tried it: a step's or link's details are docked beside th
   - Runs: private by default, visible to the user's groups once shared.
   - Groups: assigned by an admin, seeded from the cluster's UNIX groups.
 - **Why.** The answers to the three open questions of [next-wave T5](../playbooks/next-wave.md#t5-multi-user-on-kubernetes-355) let the track run unattended. Group membership cannot come from EMBL OIDC, which exposes one group only.
+
+## 2026-11-29 — Multi-user defaults taken overnight (Claude, for Thomas's review)
+
+- **Decision.** Defaults applied while building P4 lots 1 to 5 ([plan](../plans/P4-multi-user.md)); each can be reversed:
+  - an admin does not read private runs;
+  - pilot users are invited: an admin creates the user by email before the first OIDC sign-in;
+  - members of a shared run read it; they cannot relaunch a copy;
+  - a runner's registration token comes from `SPECTIO_RUNNER_TOKEN` or a hidden prompt, never from argv;
+  - a runner launches only pipelines under its `[runner] allowed_locations` (default: the user's home, `https://github.com/`, `https://git.embl.de/`);
+  - the central server runs one replica on SQLite until Postgres is wired.
+- **Why.** The security passes of lots 1 to 3 asked for them (route walk, token in `ps`, a compromised server launching code as the user), and the rest are the plan's defaults.
