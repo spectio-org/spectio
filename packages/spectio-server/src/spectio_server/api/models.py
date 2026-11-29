@@ -741,6 +741,62 @@ class Results(BaseModel):
     reports: list[ResultReport]
 
 
+# --- The provenance of a run's results (T2a, MosaiCatcher's format) -------------------------
+
+
+class ProvenancePipeline(BaseModel):
+    """The pipeline of one invocation, as its record names it (a missing field is null)."""
+
+    version: str | None
+    commit: str | None
+
+
+class ProvenanceContainer(BaseModel):
+    """The container an invocation ran, when it ran one (a missing field is null)."""
+
+    image: str | None  # `container.uri`, else `container.image_path`
+    digest: str | None
+
+
+class ProvenanceInvocation(BaseModel):
+    """The last invocation of one sample folder: its ids, its status, its times, its pipeline
+    and its container, each null when the record does not say."""
+
+    run_id: str | None
+    invocation_id: str | None
+    status: str | None
+    started: str | None  # the record's `start`
+    ended: str | None  # the record's `end`
+    pipeline: ProvenancePipeline
+    container: ProvenanceContainer
+
+
+class ProvenanceOutput(BaseModel):
+    """One key output of a sample's `manifest.json`, as the manifest records it."""
+
+    path: str  # relative to the sample folder
+    role: str | None
+    size: int | None
+
+
+class ProvenanceSample(BaseModel):
+    """One sample folder's provenance: the last invocation, how many there were, and the
+    manifest's key outputs; `last_invocation` is null when none of its lines could be read."""
+
+    sample: str  # the folder's path below the results root
+    last_invocation: ProvenanceInvocation | None
+    invocations: int  # the lines of `invocations.jsonl` that parsed
+    outputs: list[ProvenanceOutput]
+
+
+class Provenance(BaseModel):
+    """The pipeline provenance of a run's results (T2a), one entry per sample folder; `warnings`
+    names the files and lines that could not be read, and is left out when there are none."""
+
+    samples: list[ProvenanceSample]
+    warnings: list[str] = []
+
+
 # --- The workflow graph (issue #160; api §5.11), behind the `graph_view` feature -------------
 
 
