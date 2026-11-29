@@ -718,6 +718,42 @@ export function getLaunchTemplate(id: string, signal?: AbortSignal): Promise<Lau
   return call(`${run(id)}:launch-template`, { signal });
 }
 
+/** Schema `ProvenanceOutput`: one key output of a sample's `manifest.json`. */
+export interface ProvenanceOutput {
+  path: string;
+  role: string | null;
+  size: number | null;
+}
+
+/** Schema `ProvenanceInvocation`: the last invocation of one sample folder. */
+export interface ProvenanceInvocation {
+  run_id: string | null;
+  invocation_id: string | null;
+  status: string | null;
+  started: string | null;
+  ended: string | null;
+  pipeline: { version: string | null; commit: string | null };
+  container: { image: string | null; digest: string | null };
+}
+
+/** Schema `ProvenanceSample`: one sample folder's provenance. */
+export interface ProvenanceSample {
+  sample: string;
+  last_invocation: ProvenanceInvocation | null;
+  invocations: number;
+  outputs: ProvenanceOutput[];
+}
+
+/** `GET /api/v1/runs/{id}/provenance` (T2a): empty `samples` when the pipeline writes none. */
+export interface Provenance {
+  samples: ProvenanceSample[];
+  warnings?: string[];
+}
+
+export function getProvenance(id: string, signal?: AbortSignal): Promise<Provenance> {
+  return call(`${run(id)}/provenance`, { signal });
+}
+
 /** A Nextflow attempt's work directory, read in place of the run's results by the same calls
  * (`GET /tasks/{id}/attempts/{n}/workdir`, api §5.3, FU-P3-85e): no reports, no report viewer. */
 export interface WorkRoot {

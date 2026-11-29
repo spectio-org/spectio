@@ -1,8 +1,8 @@
 import { Button } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import type { ApiError, ResultReport, Results, RunDetail } from "../api";
-import { listResults } from "../api";
+import type { ApiError, Provenance, ProvenanceSample, ResultReport, Results, RunDetail } from "../api";
+import { getProvenance, listResults } from "../api";
 import { Icon } from "../icons";
 import { Ago, ago } from "../shell/Ago";
 import { FoldSection } from "../shell/FoldSection";
@@ -45,7 +45,82 @@ function multiqcMissing(run: RunDetail): string | null {
   return null;
 }
 
-function Contents({ run, results }: { run: RunDetail; results: Results }) {
+/** "120 B", "2.4 KiB", "3.1 MiB". */
+function fileSize(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KiB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MiB`;
+}
+
+/** One sample's provenance: a compact row, and its manifest outputs behind a button. */
+function ProvenanceRow({ s }: { s: ProvenanceSample }) {
+  const [open, setOpen] = useState(false);
+  const last = s.last_invocation;
+  const listId = `prov-${s.sample}`;
+  const pipeline = [last?.pipeline.version, last?.pipeline.commit?.slice(0, 7)].filter(Boolean).join(" ");
+  return (
+    <li className="sp-prov-row">
+      <span className="sp-results-what">
+        <span>{s.sample}</span>
+        <span className="sp-muted">
+          {pipeline || "pipeline not recorded"} · {s.invocations} {s.invocations === 1 ? "invocation" : "invocations"}
+          {last?.status ? ` · ${last.status}` : ""}
+        </span>
+        {last?.container.image && (
+          <span className="sp-muted sp-mono">
+            {last.container.image}
+            {last.container.digest && (
+              <>
+                {" "}
+                {last.container.digest}{" "}
+                <CopyButton text={last.container.digest} label="Copy digest" name={`Copy the container digest of ${s.sample}`} />
+              </>
+            )}
+          </span>
+        )}
+        {s.outputs.length > 0 && (
+          <button type="button" className="sp-prov-toggle" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
+            {open ? "Hide" : "Show"} {s.outputs.length} {s.outputs.length === 1 ? "output" : "outputs"} of {s.sample}
+          </button>
+        )}
+        {open && (
+          <ul id={listId} className="sp-results-list">
+            {s.outputs.map((o) => (
+              <li key={o.path}>
+                <span className="sp-mono">{o.path}</span>
+                <span className="sp-muted">
+                  {o.role ?? "no role"}
+                  {o.size !== null && ` · ${fileSize(o.size)}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </span>
+    </li>
+  );
+}
+
+/** The pipeline provenance of the run's results; nothing when none is written or the read fails. */
+function ProvenanceBlock({ provenance }: { provenance: Provenance }) {
+  return (
+    <>
+      <h3 className="sp-results-h">Provenance</h3>
+      <ul className="sp-results-list">
+        {provenance.samples.map((s) => (
+          <ProvenanceRow key={s.sample} s={s} />
+        ))}
+      </ul>
+      {provenance.warnings?.map((w) => (
+        <p key={w} className="sp-muted">
+          {w}
+        </p>
+      ))}
+    </>
+  );
+}
+
+function Contents({ run, results, provenance }: { run: RunDetail; results: Results; provenance: Provenance | null }) {
   if (!results.exists) {
     return (
       <div className="sp-results-state">
@@ -126,6 +201,7 @@ function Contents({ run, results }: { run: RunDetail; results: Results }) {
           </ul>
         </>
       )}
+      {provenance && provenance.samples.length > 0 && <ProvenanceBlock provenance={provenance} />}
       <Link to="/runs/$id/results" params={{ id: run.id }} className="sp-results-all">
         Browse all results <Icon name="arrowRight" />
       </Link>
@@ -141,6 +217,7 @@ function Contents({ run, results }: { run: RunDetail; results: Results }) {
 export function ResultsSection({ run }: { run: RunDetail }) {
   const [results, setResults] = useState<Results | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [provenance, setProvenance] = useState<Provenance | null>(null);
   const root = run.results_dir;
   useEffect(() => {
     if (!root) return;
@@ -151,6 +228,10 @@ export function ResultsSection({ run }: { run: RunDetail }) {
         setError(null);
       })
       .catch((e: ApiError) => controller.signal.aborted || setError(e.message));
+    // provenance is optional: a 404 or any error shows nothing
+    getProvenance(run.id, controller.signal)
+      .then((found) => setProvenance(Array.isArray(found.samples) ? found : null))
+      .catch(() => setProvenance(null));
     return () => controller.abort();
   }, [run.id, root, run.state]);
 
@@ -181,7 +262,7 @@ export function ResultsSection({ run }: { run: RunDetail }) {
             </Button>
             {!DEPICTIO_PUSH_ENABLED && <span className="sp-muted">coming with #361</span>}
           </span>
-          {error ? <p role="alert">The results could not be read: {error}</p> : results ? <Contents run={run} results={results} /> : <p className="sp-muted">Loading the results…</p>}
+          {error ? <p role="alert">The results could not be read: {error}</p> : results ? <Contents run={run} results={results} provenance={provenance} /> : <p className="sp-muted">Loading the results…</p>}
         </div>
       )}
     </FoldSection>
