@@ -2523,3 +2523,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Open:** how a user's runner proves who it is and is paired to their account (#12–#14); how the central server reaches files that only the login node sees (logs, results, previews: through the runner); Postgres; what 0.0.1's token link becomes.
 - **Recommendation:** after 0.0.1 is shared, one planning step: a spec review focused on "central server, runner per user", then a spike with the server on a local Kubernetes cluster and one runner on the login node.
 - **State:** decided direction; the planning step is not scheduled yet.
+
+### #163 · To choose: the UI redesign direction and the wordmark (T3, 2026-11-29)
+
+- **What:** three directions for Run detail, each running and finished: [A · Ops console](../../design/ui-canvas/Redesign-A.dc.html) (dense, icon rail, KPI strip, SLURM queue panel, log docked), [B · Calm document](../../design/ui-canvas/Redesign-B.dc.html) (one column, status in sentences, stepper, slim log bar), [C · Timeline and inspector](../../design/ui-canvas/Redesign-C.dc.html) (execution timeline with queue waits and ETA, side inspector, log follows the selection). Three [wordmarks](../../design/ui-canvas/Wordmarks.dc.html): W1 wide caps, W2 soft lowercase, W3 spectrum bar.
+- **Recommendation:** A as the base (density, everything on one screen), with C's timeline as a Run detail tab; W1, closest to depictio.
+- **Open:** wordmark font licences [to be validated]; the board data is illustrative.
+- **State:** waiting for Thomas; the rollout to every page (T3c) starts once chosen.
