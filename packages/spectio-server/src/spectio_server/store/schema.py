@@ -519,6 +519,22 @@ identities = Table(
     Column("subject", String, primary_key=True),
 )
 
+# One OIDC sign-in in flight (P4 plan §2, migration `0020_oidc_logins`): `id` is the SHA-256 of
+# the `state` sent to the provider, never the state; `browser` the digest of the cookie that binds
+# the callback to the browser that started it. Read once and deleted (a replay finds nothing);
+# rows older than the TTL are swept at every start and never match.
+oidc_logins = Table(
+    "oidc_logins",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("provider", String, nullable=False),
+    Column("nonce", String, nullable=False),
+    Column("code_verifier", String, nullable=False),
+    Column("return_to", String, nullable=False),
+    Column("browser", String, nullable=False),
+    Column("created_at", UTCDateTime(), nullable=False),
+)
+
 # A group someone may share a run with. Flat, no `parent_id` yet (plan §1).
 groups = Table(
     "groups",

@@ -59,7 +59,9 @@ from spectio_server.api import (
     workdir,
     workflows,
 )
-from spectio_server.auth import host, middleware, routes, writes
+from spectio_server.auth import host, middleware, oidc_routes, routes, writes
+from spectio_server.auth.central import Central
+from spectio_server.auth.oidc import Oidc
 from spectio_server.auth.secrets import ServerKey, SessionStore, TicketStore
 from spectio_server.cluster import Facts
 from spectio_server.failure import Accounting, Measures
@@ -115,7 +117,10 @@ def shared_host() -> str | None:
 
 def no_api_reason(settings: Settings) -> str | None:
     """Why the `/api/v1` routers may not be mounted on a TCP port here, or None when they may:
-    `spectio serve` then listens on a Unix socket instead."""
+    `spectio serve` then listens on a Unix socket instead. Central mode (P4 §0) is the server
+    other people reach on a port, behind its ingress: its API is always mounted."""
+    if os.environ.get("SPECTIO_AUTH_MODE") == authz.CENTRAL:
+        return None
     if settings.executor != "local":
         return NO_API
     shared = shared_host()
@@ -147,9 +152,16 @@ def create_app(
     app.state.settings = settings
     app.state.writer = writer
     # P4 §0: `single` (the default: one implicit user who owns everything) or central mode, where
-    # `authz` checks every route family. Lot 2 moves the setting into the `Settings` with the
-    # rest of the authentication mode.
+    # `authz` checks every route family and the settings of `auth.central` apply (a bad one
+    # refuses to start). They are read from the environment, as the mode always was.
     app.state.auth_mode = os.environ.get("SPECTIO_AUTH_MODE", authz.SINGLE)
+    if app.state.auth_mode not in (authz.SINGLE, authz.CENTRAL):
+        raise ValueError(f"SPECTIO_AUTH_MODE must be {authz.SINGLE} or {authz.CENTRAL}")
+    app.state.central = (
+        Central.from_env(os.environ) if app.state.auth_mode == authz.CENTRAL else None
+    )
+    if app.state.central is not None:
+        app.state.oidc = Oidc(app.state.central.providers)
     app.state.files = FilePool() if files is None else files  # dev-env §15.3 req. 13
     app.state.home = extras.home_roots()  # read once, from the password database (api §5.7)
     app.state.imaging_slots = results.ImagingSlots(results.IMAGING_SLOTS)  # api §5.3.1
@@ -185,6 +197,8 @@ def create_app(
     app.include_router(routes.pages)
     app.include_router(health.router)  # the probes, outside the API prefix (admin §3.5)
     app.include_router(routes.router, prefix=API)
+    if app.state.central is not None:
+        app.include_router(oidc_routes.router, prefix=API)
 
     # one scan, on TCP only: the start text reads it back (CR-P3T17-04)
     reason = None if on_socket else no_api_reason(settings)

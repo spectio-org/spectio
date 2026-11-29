@@ -455,10 +455,14 @@ def test_a_session_bound_to_no_one_is_refused(central: SimpleNamespace) -> None:
 
 LOT2 = "path and URL confinement to the caller's runner comes in P4 lot 2/3"
 SESSION = "session bootstrap: the session middleware exempts it, there is no principal yet"
+PUBLIC_AUTH = "public sign-in route: no session yet and no run; the state and nonce guard it"
 ALLOWLIST = {  # {path: reason}: the /api routes with no effective `check_*` dependency
     "/api/v1/auth/magic-links:exchange": SESSION,
     "/api/v1/auth/links": SESSION,
     "/api/v1/auth/session:sign-out": SESSION,
+    "/api/v1/auth/config": "public: which sign-in methods exist, never a secret or a user",
+    "/api/v1/auth/oidc/{provider_id}/login": PUBLIC_AUTH,
+    "/api/v1/auth/oidc/{provider_id}/callback": PUBLIC_AUTH,
     "/api/v1/runs": "GET lists `visible_runs`, POST makes the caller the owner: the principal",
     "/api/v1/runs:summary": "counts `visible_runs` of the principal",
     "/api/v1/runs:delete": "deletes only runs the principal owns (`owner_principal_id`)",

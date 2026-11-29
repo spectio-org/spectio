@@ -27,7 +27,8 @@ from spectio_server.store.schema import (
     users,
 )
 
-SINGLE = "single"  # the other mode names of plan §0 arrive with lot 2's settings
+SINGLE = "single"
+CENTRAL = "central"  # the settings of central mode: `auth.central`
 
 
 @dataclass(frozen=True)
@@ -102,11 +103,30 @@ def _implicit(state: Any) -> str:
         return found
 
 
-def ticket_principal(state: Any) -> str | None:
-    """The principal a link exchange binds its new session to (plan §2): in single mode the one
-    implicit user, whoever minted the ticket; None in central mode, until lot 2's OIDC mints
-    the ticket with its principal — such a session stays unbound and is refused."""
-    return _implicit(state) if state.auth_mode == SINGLE else None
+def ticket_principal(state: Any, ticket: Any = None) -> str | None:
+    """The principal a link exchange binds its new session to (plan §2). Single mode: the one
+    implicit user, whoever minted the ticket. Central mode: the principal the ticket carries,
+    when it is a live user, and, for a `bootstrap` ticket, an `admin` while the bootstrap link is
+    on (`SPECTIO_BOOTSTRAP_LINK`); None otherwise, and the exchange refuses: a central session is
+    never unbound."""
+    if state.auth_mode == SINGLE:
+        return _implicit(state)
+    principal_id = getattr(ticket, "principal_id", None)
+    if principal_id is None or getattr(ticket, "kind", None) not in ("bootstrap", "oidc"):
+        return None
+    if ticket.kind == "bootstrap" and not state.central.bootstrap_link:
+        return None
+    with state.writer.engine.connect() as conn:
+        row = conn.execute(
+            select(users.c.instance_role, users.c.disabled_at).where(
+                users.c.principal_id == principal_id
+            )
+        ).first()
+    if row is None or row.disabled_at is not None:
+        return None
+    if ticket.kind == "bootstrap" and row.instance_role != "admin":
+        return None
+    return str(principal_id)
 
 
 def principal_for(state: Any, principal_id: str | None) -> Principal | None:
