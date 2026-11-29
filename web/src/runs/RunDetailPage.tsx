@@ -74,10 +74,10 @@ const LOGS: { source: LogSource; label: string }[] = [
 /** The run's log sources: Head errors only when its head wrote head.err (FU-P3-124). */
 const logsOf = (run: RunDetail) => LOGS.filter((l) => l.source !== "head-err" || run.head_logs.includes("head-err"));
 
-const TABS = ["summary", "tasks", "parameters", "logs", "graph"] as const;
+const TABS = ["summary", "results", "tasks", "parameters", "logs", "graph"] as const;
 type Tab = (typeof TABS)[number];
 
-type RunSearch = { tab?: Exclude<Tab, "summary">; source?: LogSource; from?: "summary"; process?: string; task?: string; attempt?: number } & GraphSearch;
+type RunSearch = { tab?: Tab; source?: LogSource; from?: "summary"; process?: string; task?: string; attempt?: number } & GraphSearch;
 
 /** The run's URL keeps its tab, the log source on Logs (?tab=logs&source=engine, with &from=summary
  * when the Summary's last lines opened it: Logs then shows Back to Summary) and the process
@@ -90,7 +90,8 @@ export function runSearch(search: Record<string, unknown>): RunSearch {
 }
 
 function tabSearch(search: Record<string, unknown>): RunSearch {
-  const tab = TABS.find((t) => t !== "summary" && t === search.tab) as Exclude<Tab, "summary"> | undefined;
+  // "summary" stays in the URL: a finished run opens on Results unless a tab is chosen
+  const tab = TABS.find((t) => t === search.tab);
   if (tab === "tasks" && typeof search.process === "string" && search.process !== "") return { tab, process: search.process };
   if (tab === "graph") return { tab, ...graphSearch(search) };
   if (tab !== "logs") return tab ? { tab } : {};
@@ -579,7 +580,7 @@ function ParamsList({ params }: { params: RunDetail["params"] }) {
 
 /** The Summary's aside (LiteRunDetail, LiteRunFailed; UX-PAR-23): the parts the 0.0.1 API serves.
  * Results and reports come with P1 Task 31. */
-function SummaryAside({ run, server, onLogs, logOpener }: { run: RunDetail; server: ServerVersion | null; onLogs: (s: LogSource) => void; logOpener: Ref<HTMLButtonElement> }) {
+function SummaryAside({ run, server, onLogs, logOpener, resultsTab }: { run: RunDetail; server: ServerVersion | null; onLogs: (s: LogSource) => void; logOpener: Ref<HTMLButtonElement>; resultsTab: boolean }) {
   const head = run.head;
   const errs = run.state === "failed" && run.head_logs.includes("head-err"); // FU-P3-124
   const params = Object.keys(run.params).length;
@@ -611,7 +612,7 @@ function SummaryAside({ run, server, onLogs, logOpener }: { run: RunDetail; serv
           </p>
         </FoldSection>
       )}
-      {run.origin !== "cli-observed" && <ResultsSection run={run} />}
+      {run.origin !== "cli-observed" && !resultsTab && <ResultsSection run={run} />}
       <FoldSection id="params" screen="run" icon="sliders" title="Parameters" summary={`${params} set at launch`} defaultOpen={false} card>
         <ParamsList params={run.params} />
       </FoldSection>
@@ -1203,7 +1204,10 @@ export function RunDetailPage({ id }: { id: string }) {
   const search = runSearch(useSearch({ from: "/runs/$id" }));
   const navigate = useNavigate({ from: "/runs/$id" });
   const graphOn = useFeatures().includes(GRAPH_VIEW);
-  const tab: Tab = search.tab === "graph" && !graphOn ? "summary" : search.tab ?? "summary";
+  // a finished run has a Results tab, first, and opens on it unless the URL names a tab
+  const resultsTab = run?.state === "succeeded" && run.origin !== "cli-observed";
+  const hidden = (search.tab === "graph" && !graphOn) || (search.tab === "results" && !resultsTab);
+  const tab: Tab = hidden ? "summary" : search.tab ?? (resultsTab ? "results" : "summary");
   const logSource = search.source ?? "engine";
   // the last log source shown, so Logs reopens on it after another tab (also after Back or Forward)
   const lastSource = useRef(logSource);
@@ -1351,12 +1355,18 @@ export function RunDetailPage({ id }: { id: string }) {
 
       <Tabs className="sp-run-tabs" value={tab} onChange={(t) => go(TABS.find((x) => x === t) ?? "summary")} keepMounted={false}>
         <Tabs.List>
+          {resultsTab && <Tabs.Tab value="results">Results</Tabs.Tab>}
           <Tabs.Tab value="summary">Summary</Tabs.Tab>
           <Tabs.Tab value="tasks">{w.Units}</Tabs.Tab>
           <Tabs.Tab value="parameters">Parameters</Tabs.Tab>
           <Tabs.Tab value="logs">Logs</Tabs.Tab>
           {graphOn && <Tabs.Tab value="graph">Graph</Tabs.Tab>}
         </Tabs.List>
+        {resultsTab && (
+          <Tabs.Panel value="results" pt="md">
+            <ResultsSection run={run} />
+          </Tabs.Panel>
+        )}
         <Tabs.Panel value="summary" pt="md">
           <div className="sp-detail-grid">
             <div className="sp-runs">
@@ -1372,7 +1382,7 @@ export function RunDetailPage({ id }: { id: string }) {
               )}
               <StagesOrProcesses run={run} stages={stages} processes={processes} onTasks={() => go("tasks")} onOpen={(view) => setViews([view])} />
             </div>
-            <SummaryAside run={run} server={server} onLogs={showLogs} logOpener={logOpener} />
+            <SummaryAside run={run} server={server} onLogs={showLogs} logOpener={logOpener} resultsTab={resultsTab} />
           </div>
         </Tabs.Panel>
         <Tabs.Panel value="tasks" pt="md" ref={panels.tasks} tabIndex={-1}>

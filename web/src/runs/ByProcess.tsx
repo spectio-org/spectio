@@ -5,7 +5,7 @@ import { usePhone } from "../shell/layout";
 import { bytes, isLow, isNear, percent } from "./resources";
 import { Low, NameTip, NearLimit, ProcessName, Progress, progressText } from "./RunState";
 import { Facts } from "./SlurmFacts";
-import { lastSegment, type words, formatDuration } from "./stateWord";
+import { lastSegment, plural, type words, formatDuration } from "./stateWord";
 
 // The By process (Snakemake: By rule) view of the Tasks tab (ui-spec §4.4 note 2026-11-07; boards
 // LiteRunEfficiency, MLiteRunEfficiency): one row per process or rule from `/processes`
@@ -90,6 +90,10 @@ export function wasteLines(processes: Process[], w: Words): string[] {
     .map((p) => `${p.efficiency!.measured} ${p.efficiency!.measured === 1 ? w.unit : w.units} of ${lastSegment(p.process)} used under 25 % of their memory.`);
 }
 
+/** A rule with no job in this run: no counts and no job in its efficiency (T2, next-wave.md). */
+const isUnused = (p: Process): boolean =>
+  Object.values(p.counts).every((n) => n === 0) && (p.efficiency?.jobs.total ?? 0) === 0;
+
 function sorted(processes: Process[], key: Key, ascending: boolean): Process[] {
   // the API's pipeline_order; without it, the API's own order (a stable sort of equal keys)
   const by = key === "pipeline" ? (p: Process) => p.pipeline_order ?? null : COLUMNS.find((c) => c.key === key)!.sort;
@@ -137,8 +141,18 @@ export function ByProcess({ processes, w, onShow }: { processes: Process[]; w: W
   const [key, setKey] = useState<Key>("pipeline");
   const [ascending, setAscending] = useState(true);
   const label = `${w.Units} by ${w.group}`;
-  const rows = sorted(processes, key, ascending);
+  const [showUnused, setShowUnused] = useState(false);
+  const unusedList = useId();
+  const unused = processes.filter(isUnused);
+  const rows = sorted(showUnused ? processes : processes.filter((p) => !isUnused(p)), key, ascending);
   const waste = wasteLines(processes, w);
+  // one button, after the list: "3 unused rules" shows them in place, aria-expanded says so
+  const unusedToggle = unused.length > 0 && (
+    <button type="button" className="sp-link-button" aria-expanded={showUnused} aria-controls={unusedList} onClick={() => setShowUnused(!showUnused)}>
+      {showUnused ? "Hide " : ""}
+      {plural(unused.length, `unused ${w.group}`, `unused ${w.groups}`)}
+    </button>
+  );
   const sortBy = (k: Key) => {
     setAscending(k === key ? !ascending : true);
     setKey(k);
@@ -189,7 +203,7 @@ export function ByProcess({ processes, w, onShow }: { processes: Process[]; w: W
           </select>
         </label>
         {foot}
-        <ul className="sp-cards-list" aria-label={label}>
+        <ul id={unusedList} className="sp-cards-list" aria-label={label}>
           {rows.map((p) => (
             <li key={p.process} className="sp-row-card">
               <Show process={p.process} w={w} onShow={onShow} />
@@ -201,6 +215,7 @@ export function ByProcess({ processes, w, onShow }: { processes: Process[]; w: W
             </li>
           ))}
         </ul>
+        {unusedToggle}
       </section>
     );
   }
@@ -208,7 +223,7 @@ export function ByProcess({ processes, w, onShow }: { processes: Process[]; w: W
     <section className="sp-runs" aria-label={label}>
       {order}
       <div className="sp-table-wrap">
-        <table className="sp-table" data-density="compact" aria-label={label}>
+        <table id={unusedList} className="sp-table" data-density="compact" aria-label={label}>
           <thead>
             <tr>
               {COLUMNS.map((c) => (
@@ -242,6 +257,7 @@ export function ByProcess({ processes, w, onShow }: { processes: Process[]; w: W
           </tbody>
         </table>
       </div>
+      {unusedToggle}
       {foot}
     </section>
   );

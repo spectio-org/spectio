@@ -1,3 +1,4 @@
+import { Button } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { ApiError, ResultReport, Results, RunDetail } from "../api";
@@ -13,6 +14,9 @@ import { CopyButton } from "./CopyMenu";
 // `GET /runs/{id}/results` when the run changes state.
 
 const MULTIQC = "multiqc_report.html";
+
+/** "Send to depictio" waits for #361; no server feature names it yet, so the switch is here. */
+const DEPICTIO_PUSH_ENABLED = false;
 
 /** The reports as rows: MultiQC's, then one row per folder of two or more reports (a link to that
  * folder in the browser), and every other report alone. */
@@ -170,6 +174,12 @@ export function ResultsSection({ run }: { run: RunDetail }) {
           <span className="sp-copy-line">
             <span className="sp-mono">{root}</span>
             <CopyButton text={root} label="Copy" name="Copy the results directory" />
+          </span>
+          <span className="sp-actions">
+            <Button variant="light" size="xs" disabled={!DEPICTIO_PUSH_ENABLED}>
+              Send to depictio
+            </Button>
+            {!DEPICTIO_PUSH_ENABLED && <span className="sp-muted">coming with #361</span>}
           </span>
           {error ? <p role="alert">The results could not be read: {error}</p> : results ? <Contents run={run} results={results} /> : <p className="sp-muted">Loading the results…</p>}
         </div>
