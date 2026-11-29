@@ -12,7 +12,6 @@ learns nothing of its existence; a run the caller can see but not change answers
 
 import asyncio
 from datetime import UTC, datetime
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -21,15 +20,12 @@ from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 from sqlalchemy import insert, select, update
 
-from spectio.config import Settings
 from spectio_server import authz
-from spectio_server.app import create_app
 from spectio_server.auth.middleware import cookie_name
 from spectio_server.store.schema import (
     environments,
     group_members,
     groups,
-    principals,
     run_shares,
     runners,
     runs,
@@ -38,35 +34,7 @@ from spectio_server.store.schema import (
 )
 from spectio_server.store.writer import Writer
 
-from .conftest import ENGINE_VERSIONS, SYNTHETIC, QuietEngine
-
-RUNS = "/api/v1/runs"
-CENTRAL = "central"
-
-
-def gate(run_id: str) -> str:
-    """The 404 detail of a run the caller cannot see (`runs_read.run_row`'s own text)."""
-    return f"no run {run_id[:64]!r}"
-
-
-def behind(response: Any, run_id: str) -> None:
-    """The response is the authz gate itself: 404, the run family's own text, nothing leaked."""
-    assert response.status_code == 404, response.text
-    assert response.json()["detail"] == gate(run_id), response.text
-
-
-def not_behind(response: Any, run_id: str) -> None:
-    """The gate passed: the route itself answered, whatever it answered."""
-    assert not (response.status_code == 404 and response.json().get("detail") == gate(run_id)), (
-        response.text
-    )
-
-
-def launch(client: TestClient, location: Path = SYNTHETIC / "nextflow") -> str:
-    body = {"workflow": {"location": str(location), "engine": "nextflow"}}
-    response = client.post(RUNS, json=body)
-    assert response.status_code == 201, response.text
-    return str(response.json()["id"])
+from .conftest import RUNS, behind, launch, not_behind
 
 
 def end(writer: Writer, run_id: str, state: str = "failed") -> None:
@@ -79,45 +47,6 @@ def end(writer: Writer, run_id: str, state: str = "failed") -> None:
             .values(state=state, state_changed_at=now, ended_at=now)
         )
     ).result()
-
-
-@pytest.fixture
-def central(settings: Settings, writer: Writer, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
-    """The app in central mode and one client per persona, each with its own session.
-
-    Alice owns the run under test; bob is the group member it is shared with; carol another
-    user; dave an instance admin. `usr_*` IDs, not `new_id`, so a failure names its persona."""
-    monkeypatch.setenv("SPECTIO_AUTH_MODE", CENTRAL)
-    app = create_app(settings, writer, web_dir=Path("/nonexistent/web/dist"))
-    app.state.engine_versions = lambda: dict(ENGINE_VERSIONS)
-    app.state.target_engine = QuietEngine()
-    origin = f"http://127.0.0.1:{settings.port}"
-    cookie = cookie_name(f"127.0.0.1:{settings.port}")
-    ids: dict[str, str] = {}
-    clients: dict[str, TestClient] = {}
-    now = datetime.now(UTC)
-
-    def person(name: str, role: str) -> TestClient:
-        pid = f"usr_{name}"
-
-        def write(conn: Any) -> None:
-            conn.execute(
-                insert(principals).values(
-                    id=pid, kind="user", display_name=name, created_at=now, created_by=pid
-                )
-            )
-            conn.execute(insert(users).values(principal_id=pid, instance_role=role, created_at=now))
-
-        writer.submit(write).result()
-        ids[name] = pid
-        client = TestClient(app, base_url=origin, headers={"Origin": origin})
-        client.cookies.set(cookie, app.state.sessions.create(pid))
-        clients[name] = client
-        return client
-
-    for name, role in (("alice", "user"), ("bob", "user"), ("carol", "user"), ("dave", "admin")):
-        person(name, role)
-    return SimpleNamespace(app=app, ids=ids, clients=clients, settings=settings, writer=writer)
 
 
 def share(central: SimpleNamespace, run_id: str, member: str = "bob") -> str:
@@ -318,17 +247,56 @@ def test_computes_and_cluster_serve_the_callers_own_runner(
     assert c["bob"].get("/api/v1/computes").status_code == 409
 
 
-def test_the_shared_catalog_is_written_by_an_admin_only(central: SimpleNamespace) -> None:
-    """The catalog family: reads are for everyone, writes in central mode are an instance
-    admin's (plan §4); a user and a group member are told 403."""
+def test_the_catalog_is_personal_and_shared(central: SimpleNamespace) -> None:
+    """The catalog family (plan §4): every user adds personal entries, theirs alone — an
+    admin's list shows none; publishing an entry to the shared catalog is an instance admin's,
+    and so are its writes. A user's PUT names their own entry first; a shared entry they can
+    read but not change answers 403, as a run does."""
+    c = central.clients
     entry = {"name": "hello", "engine": "nextflow", "location": "/pipelines/hello"}
     for name in ("alice", "bob", "carol", "dave"):
-        assert central.clients[name].get("/api/v1/catalog").status_code == 200, name
-    for name in ("alice", "bob", "carol"):
-        response = central.clients[name].post("/api/v1/catalog", json=entry)
-        assert (response.status_code, response.json()["type"]) == (403, "/problems/forbidden"), name
-    published = central.clients["dave"].post("/api/v1/catalog", json=entry)
+        assert c[name].get("/api/v1/catalog").json()["items"] == [], name
+        assert c[name].get("/api/v1/catalog").json()["file"] is None, name
+    made = c["alice"].post("/api/v1/catalog", json=entry)
+    assert made.status_code == 201, made.text  # a personal entry, every user's
+    for name in ("bob", "carol", "dave"):  # theirs alone, an admin's list included
+        assert [i["name"] for i in c[name].get("/api/v1/catalog").json()["items"]] == [], name
+    assert [i["name"] for i in c["alice"].get("/api/v1/catalog").json()["items"]] == ["hello"]
+    refused = c["alice"].post("/api/v1/catalog/hello:publish")
+    assert (refused.status_code, refused.json()["type"]) == (403, "/problems/forbidden")
+    own = c["dave"].post("/api/v1/catalog", json=entry)
+    assert own.status_code == 201, own.text
+    published = c["dave"].post("/api/v1/catalog/hello:publish")
     assert published.status_code == 201, published.text
+    for name in ("bob", "carol"):  # every user reads the shared one
+        assert [i["name"] for i in c[name].get("/api/v1/catalog").json()["items"]] == ["hello"], (
+            name
+        )
+    # alice's own hello and the shared one: the same name, two rows
+    assert [i["name"] for i in c["alice"].get("/api/v1/catalog").json()["items"]] == [
+        "hello",
+        "hello",
+    ]
+    assert [i["name"] for i in c["dave"].get("/api/v1/catalog").json()["items"]] == [
+        "hello",
+        "hello",  # his personal copy and the shared one, the same name, two rows
+    ]
+    tag = {"If-Match": published.headers["etag"]}
+    for name in ("bob", "carol"):  # readable, not writable; alice's own is hers
+        response = c[name].put("/api/v1/catalog/hello", json=entry, headers=tag)
+        assert (response.status_code, response.json()["type"]) == (403, "/problems/forbidden"), name
+        assert c[name].delete("/api/v1/catalog/hello", headers=tag).status_code == 403, name
+    changed = c["alice"].put(
+        "/api/v1/catalog/hello", json=entry, headers={"If-Match": made.headers["etag"]}
+    )
+    assert changed.status_code == 200, changed.text  # her own entry
+    assert (
+        c["alice"]
+        .delete("/api/v1/catalog/hello", headers={"If-Match": changed.headers["etag"]})
+        .status_code
+        == 204
+    )
+    assert c["bob"].get("/api/v1/catalog/hello").json()["name"] == "hello"  # the shared one back
 
 
 def test_the_stream_publishes_only_what_one_may_read(

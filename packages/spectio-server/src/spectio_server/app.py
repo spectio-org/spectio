@@ -36,6 +36,7 @@ from spectio.config import Settings
 from spectio.envfile import environments_path
 from spectio_server import authz, health, static, targets
 from spectio_server.api import (
+    admin_groups,
     browser,
     cancel,
     catalog,
@@ -51,6 +52,7 @@ from spectio_server.api import (
     provenance,
     relaunch,
     results,
+    run_shares,
     runs_manage,
     runs_read,
     runs_write,
@@ -243,6 +245,8 @@ def create_app(
             cancel,
             computes,
             catalog,
+            run_shares,
+            admin_groups,
             cluster,
             targets,
             me,

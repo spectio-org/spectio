@@ -12,6 +12,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -29,7 +30,7 @@ from spectio_server.auth.middleware import cookie_name
 from spectio_server.projector.ingest import ingest
 from spectio_server.stages.freeze import StageSources
 from spectio_server.store.runs import insert_run
-from spectio_server.store.schema import run_stages, runs, tasks
+from spectio_server.store.schema import principals, run_stages, runs, tasks, users
 from spectio_server.store.writer import Writer
 
 from ..conftest import free_port
@@ -278,3 +279,73 @@ def served(served_app: FastAPI) -> Iterator[str]:
     yield f"http://127.0.0.1:{port}"
     server.should_exit = True
     thread.join(10)
+
+
+# --- The central mode of P4 plan §4 (T5): shared by the authz and sharing tests ---------------
+
+RUNS = "/api/v1/runs"
+CENTRAL = "central"
+
+
+def gate(run_id: str) -> str:
+    """The 404 detail of a run the caller cannot see (`runs_read.run_row`'s own text)."""
+    return f"no run {run_id[:64]!r}"
+
+
+def behind(response: Any, run_id: str) -> None:
+    """The response is the authz gate itself: 404, the run family's own text, nothing leaked."""
+    assert response.status_code == 404, response.text
+    assert response.json()["detail"] == gate(run_id), response.text
+
+
+def not_behind(response: Any, run_id: str) -> None:
+    """The gate passed: the route itself answered, whatever it answered."""
+    assert not (response.status_code == 404 and response.json().get("detail") == gate(run_id)), (
+        response.text
+    )
+
+
+def launch(client: TestClient, location: Path = SYNTHETIC / "nextflow") -> str:
+    body = {"workflow": {"location": str(location), "engine": "nextflow"}}
+    response = client.post(RUNS, json=body)
+    assert response.status_code == 201, response.text
+    return str(response.json()["id"])
+
+
+@pytest.fixture
+def central(settings: Settings, writer: Writer, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    """The app in central mode and one client per persona, each with its own session.
+
+    Alice owns the run under test; bob is the group member it is shared with; carol another
+    user; dave an instance admin. `usr_*` IDs, not `new_id`, so a failure names its persona."""
+    monkeypatch.setenv("SPECTIO_AUTH_MODE", CENTRAL)
+    app = create_app(settings, writer, web_dir=Path("/nonexistent/web/dist"))
+    app.state.engine_versions = lambda: dict(ENGINE_VERSIONS)
+    app.state.target_engine = QuietEngine()
+    origin = f"http://127.0.0.1:{settings.port}"
+    cookie = cookie_name(f"127.0.0.1:{settings.port}")
+    ids: dict[str, str] = {}
+    clients: dict[str, TestClient] = {}
+    now = datetime.now(UTC)
+
+    def person(name: str, role: str) -> TestClient:
+        pid = f"usr_{name}"
+
+        def write(conn: Any) -> None:
+            conn.execute(
+                insert(principals).values(
+                    id=pid, kind="user", display_name=name, created_at=now, created_by=pid
+                )
+            )
+            conn.execute(insert(users).values(principal_id=pid, instance_role=role, created_at=now))
+
+        writer.submit(write).result()
+        ids[name] = pid
+        client = TestClient(app, base_url=origin, headers={"Origin": origin})
+        client.cookies.set(cookie, app.state.sessions.create(pid))
+        clients[name] = client
+        return client
+
+    for name, role in (("alice", "user"), ("bob", "user"), ("carol", "user"), ("dave", "admin")):
+        person(name, role)
+    return SimpleNamespace(app=app, ids=ids, clients=clients, settings=settings, writer=writer)
