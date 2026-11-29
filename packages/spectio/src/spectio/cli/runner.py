@@ -1,0 +1,62 @@
+"""`spectio runner connect` (P4 plan §3; T5 Lot 3): bind this login-node runner to one user of a
+central server, then serve its commands and file reads over the outgoing channel
+(`spectio.runner.channel`). The token comes from "Connect a runner" in the user's Profile: one
+use, 15 minutes. It is read from `SPECTIO_RUNNER_TOKEN` or a hidden prompt (stdin when it is
+not a terminal), never from argv, where `ps` would show it. With none and a credential kept by
+the last connect, that credential is used again. A runner with no `[runner] allowed_locations`
+gets the default one in its `spectio.toml`: the launches a server sends stay inside it."""
+
+import getpass
+import logging
+import os
+import threading
+from importlib.metadata import version
+
+import typer
+
+from spectio.config import Settings, default_allowed_locations, write_config
+from spectio.runner import channel
+from spectio.runner.local import LocalLauncher
+from spectio.runner.loop import RunnerLoop
+from spectio.runner.tmux import TmuxLauncher
+
+
+def run_connect(server: str, settings: Settings) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    token = os.environ.get("SPECTIO_RUNNER_TOKEN") or None
+    try:
+        if token is None and channel.load(settings.data_dir) is None:
+            token = getpass.getpass("Registration token (from Profile): ").strip() or None
+        if token is not None:
+            record = channel.connect(server, token, settings.data_dir, version("spectio"))
+            typer.echo(f"connected as runner {record['runner_id']} to {record['server']}")
+        else:
+            stored = channel.load(settings.data_dir)
+            origin = channel.check_server(server)
+            if stored is None or stored["server"] != origin:
+                typer.echo(
+                    f"no credential for {origin}: set SPECTIO_RUNNER_TOKEN (from your Profile)"
+                )
+                return 2
+            record = stored
+    except channel.ChannelError as exc:
+        typer.echo(f"refused: {exc}")
+        return 2
+    if settings.runner.allowed_locations is None:
+        settings.runner.allowed_locations = default_allowed_locations()
+        write_config(settings)
+        typer.echo(f"[runner] allowed_locations written: {settings.runner.allowed_locations}")
+    sink = channel.ChannelSink(
+        channel.Http(record["server"], record["credential"]), settings.runs_root
+    )
+    launcher = LocalLauncher() if settings.executor == "local" else TmuxLauncher()
+    loop = RunnerLoop(sink, launcher, settings, tick_s=settings.runner.spool_s)
+    stop = threading.Event()
+    poller = threading.Thread(target=sink.poll_loop, args=(stop,), name="spectio-channel")
+    poller.daemon = True
+    poller.start()
+    try:
+        loop.run(stop)
+    except KeyboardInterrupt:
+        stop.set()
+    return 0

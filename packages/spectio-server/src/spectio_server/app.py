@@ -34,7 +34,7 @@ from spectio.catalog import catalog_path
 from spectio.computes import COMPUTES, PROFILES
 from spectio.config import Settings
 from spectio.envfile import environments_path
-from spectio_server import authz, health, static, targets
+from spectio_server import authz, health, runner_routes, static, targets
 from spectio_server.api import (
     admin_groups,
     browser,
@@ -64,10 +64,13 @@ from spectio_server.api import (
 from spectio_server.auth import host, middleware, oidc_routes, routes, writes
 from spectio_server.auth.central import Central
 from spectio_server.auth.oidc import Oidc
+from spectio_server.auth.runner_credentials import RunnerCredentials
 from spectio_server.auth.secrets import ServerKey, SessionStore, TicketStore
 from spectio_server.cluster import Facts
 from spectio_server.failure import Accounting, Measures
+from spectio_server.files.channel import ChannelFiles
 from spectio_server.files.pool import FilePool
+from spectio_server.sink import StoreSink
 from spectio_server.stall import StallWatch
 from spectio_server.store.writer import Writer
 
@@ -201,6 +204,20 @@ def create_app(
     app.include_router(routes.router, prefix=API)
     if app.state.central is not None:
         app.include_router(oidc_routes.router, prefix=API)
+        # P4 §3: each user's runner binds to its owner and talks over this outgoing channel
+        app.state.runner_credentials = RunnerCredentials(writer)
+        app.state.channel = ChannelFiles()
+        app.state.runner_sink = StoreSink(
+            writer,
+            settings.runs_root,
+            settings.data_dir / "overlays",
+            settings.data_dir,
+            queue_watched=settings.slurm.squeue is not None,
+            central=True,
+        )
+        app.include_router(runner_routes.router)  # `/runner/*`: the credential, not the session
+        for channel_router in (runner_routes.api_router, runner_routes.files_router):
+            app.include_router(channel_router, prefix=API)
 
     # one scan, on TCP only: the start text reads it back (CR-P3T17-04)
     reason = None if on_socket else no_api_reason(settings)

@@ -185,6 +185,8 @@ def boot(settings: Settings, db_dir: Path) -> Booted:
                 settings.data_dir,
                 stage_files,
                 queue_watched=settings.slurm.squeue is not None,
+                # central mode (P4 §3): the user's runners serve the commands, not this one
+                central=os.environ.get("SPECTIO_AUTH_MODE") == authz.CENTRAL,
             ),
             launcher,
             settings,

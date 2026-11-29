@@ -1286,6 +1286,52 @@ def test_loop_hands_the_main_script_to_the_launcher(
         loop_mod.LaunchPayload.model_validate({"location": "/p", "main_script": "../x.nf"})
 
 
+def test_a_launch_outside_the_runners_allowed_locations_is_refused(
+    runs_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """P4 §3: with `[runner] allowed_locations` set, a channel launch elsewhere fails with an
+    error event; unset (a local server's runner), nothing is checked."""
+    from spectio.config import RunnerOpts
+
+    monkeypatch.setattr(loop_mod, "check_engine", lambda *a: None)
+    engines = EngineOpts(nextflow_cmd="nextflow-x")
+    inside = runs_root.parent / "pipeline"
+    for allowed, ok in (
+        ([str(runs_root.parent / "elsewhere"), "https://github.com/"], False),
+        ([str(runs_root.parent)], True),
+        (None, True),
+    ):
+        settings = Settings(
+            runs_root=runs_root,
+            executor="local",
+            engines=engines,
+            runner=RunnerOpts(allowed_locations=allowed),
+        )
+        sink, recorder = FakeSink(), Recorder()
+        loop = RunnerLoop(sink, recorder, settings, tick_s=0.05)
+        sink.launch(runs_root, RUN_A)
+        make_run_dirs(runs_root, RUN_A)
+        loop.tick()
+        assert bool(recorder.specs) is ok, allowed
+        if not ok:
+            assert "allowed_locations" in str(sink.acks[-1][2] or sink.last("lch_a").failure)
+        shutil.rmtree(runs_root / RUN_A)
+    assert inside.name == "pipeline"
+    assert loop_mod.location_allowed("https://github.com/x/y", ["https://github.com/"])
+    assert not loop_mod.location_allowed("https://evil.example/x", ["https://github.com/"])
+    (runs_root.parent / "link").symlink_to("/etc")
+    assert not loop_mod.location_allowed(str(runs_root.parent / "link"), [str(runs_root.parent)])
+
+
+def test_a_launch_payload_checks_profile_and_param_names() -> None:
+    for bad in ({"profiles": ["-x"]}, {"profiles": ["a,b"]}, {"params": {"--x": 1}}):
+        with pytest.raises(ValueError):
+            loop_mod.LaunchPayload.model_validate({"location": "/p", **bad})
+    loop_mod.LaunchPayload.model_validate(
+        {"location": "/p", "profiles": ["test", "docker"], "params": {"input": "a.csv", "x.y": 1}}
+    )
+
+
 def test_snakemake_tail_hides_the_conda_create_command() -> None:
     """SEC-SMKFAIL-07: `Could not create conda environment …` quotes conda's command line."""
     from spectio.text import hide_snakemake_commands
