@@ -22,8 +22,9 @@ from typing import Any
 
 from sqlalchemy import Connection, func, insert, select, update
 
+from spectio_server.audit import record
 from spectio_server.ids import new_id
-from spectio_server.store.schema import audit_log, identities, principals, users
+from spectio_server.store.schema import identities, principals, users
 
 
 class Rejected(Exception):
@@ -44,19 +45,14 @@ def audit(
     diff: dict[str, Any] | None = None,
     ip: str | None = None,
 ) -> None:
-    """One row of `audit_log`: append-only, never read back here (plan §1)."""
-    conn.execute(
-        insert(audit_log).values(
-            id=new_id("aud"),
-            principal_id=principal_id,
-            action=action,
-            object_type="user" if principal_id or object_id else None,
-            object_id=object_id or principal_id,
-            diff=diff,
-            ip=ip,
-            created_at=datetime.now(UTC),
-        )
-    )
+    """One row of `audit_log` for the auth routes (plan §1): the one `record()` of T5 lot 5,
+    with the user as both actor and (by default) target."""
+    target: tuple[str, str] | None = None
+    if object_id is not None:
+        target = ("user", object_id)
+    elif principal_id is not None:
+        target = ("user", principal_id)
+    record(conn, principal_id, action, target, diff, ip=ip)
 
 
 def _display_name(claims: dict[str, Any], email: str) -> str:

@@ -16,7 +16,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import Connection, Row, delete, insert, select
 
-from spectio_server import authz
+from spectio_server import audit, authz
 from spectio_server.api import models
 from spectio_server.api.problems import Problem, not_found
 from spectio_server.api.runs_read import read, run_row
@@ -98,6 +98,10 @@ def add_share(request: Request, run_id: str, group_id: str) -> dict[str, Any]:
                     created_at=now,
                 )
             )
+            # a share change is the one action in both logs (plan §1): an audit row and a run
+            # event of source `api`, which the run's history answers
+            audit.record(conn, principal.id, "run.shared", ("run", run_id), {"group": group_id})
+            audit.run_event(conn, run_id, "spectio.run.shared", principal.id, {"group": group_id})
             note_change(conn, run_id)
             log.info("run %s shared with %s by %s", run_id, group_id, principal.id)
             return _share(group, None if principal.single else principal.id, now)
@@ -119,6 +123,12 @@ def remove_share(request: Request, run_id: str, group_id: str) -> Response:
         )
         if gone.rowcount == 0:
             raise not_found(f"no share of run {run_id[:64]!r} with group {group_id[:64]!r}")
+        audit.record(
+            conn, request.state.principal.id, "run.unshared", ("run", run_id), {"group": group_id}
+        )
+        audit.run_event(
+            conn, run_id, "spectio.run.unshared", request.state.principal.id, {"group": group_id}
+        )
         note_change(conn, run_id)
         log.info("run %s no longer shared with %s", run_id, group_id)
 

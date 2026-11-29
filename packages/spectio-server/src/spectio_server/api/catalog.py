@@ -23,7 +23,7 @@ from sqlalchemy import Connection, delete, func, insert, or_, select, update
 
 from spectio import envfile
 from spectio.catalog import MAX_ENTRIES, Entry
-from spectio_server import authz
+from spectio_server import audit, authz
 from spectio_server.api import models
 from spectio_server.api.computes import profiles_view
 from spectio_server.api.environments import Store, etag, if_match, offline
@@ -315,9 +315,10 @@ def publish_entry(name: str, request: Request, response: Response) -> dict[str, 
                 "Catalog entry exists",
                 f"A shared catalog entry named {name} exists.",
             )
+        shared_id = new_id("cat")
         conn.execute(
             insert(catalog_entries).values(
-                id=new_id("cat"),
+                id=shared_id,
                 owner_principal_id=None,
                 name=name,
                 body=mine.body,
@@ -325,6 +326,10 @@ def publish_entry(name: str, request: Request, response: Response) -> dict[str, 
                 published_at=datetime.now(UTC),
                 created_at=datetime.now(UTC),
             )
+        )
+        # the audit row names the entry, never its body: a field could hold a secret
+        audit.record(
+            conn, principal.id, "catalog.published", ("catalog_entry", shared_id), {"name": name}
         )
         log.info("catalog publish %s: shared by %s", name, principal.id)
         return Entry.model_validate(dict(mine.body))
