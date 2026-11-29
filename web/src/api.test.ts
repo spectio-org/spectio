@@ -35,10 +35,12 @@ const run = {
     name: "slurm",
     label: "SLURM (from spectio init)",
     executor: "slurm",
-    slurm: { partition: "htc", account: null, time_min: null, mem_mib: null },
+    slurm: { partition: "htc", account: null, time_min: null, mem_mib: null, constraint: null, gres: null },
     local: { cpus: null, mem_mib: null },
     software: null,
     apptainer_args: null,
+    compute: null,
+    execution_profile: null,
     state: "recorded",
   },
   pinned: false,
@@ -201,6 +203,7 @@ const SAMPLES: Record<string, object> = {
     non_default: [],
     code_loading: [],
     environment: "local",
+    execution_profile: "default",
     environment_notice: null,
     target: null,
     default_resources: null,
@@ -209,7 +212,7 @@ const SAMPLES: Record<string, object> = {
   TemplateWorkflow: { location: "", revision: null, engine: "nextflow", main_script: null },
   Failure: failure,
   Scheduler: scheduler,
-  Resources: resources,
+  "Resources-Output": resources,
   WorkflowRef: run.workflow,
   RunEnvironment: run.environment satisfies RunEnvironment,
   EnvironmentSlurm: run.environment.slurm,
@@ -272,9 +275,12 @@ const SAMPLES: Record<string, object> = {
   } satisfies Task,
 };
 
+// Fields the schema declares but does not list as required (they default to null).
+const OPTIONAL: Record<string, string[]> = { EnvironmentSlurm: ["constraint", "gres"] };
+
 test.each(Object.keys(SAMPLES))("the client's %s has the snapshot's fields", (name) => {
   const schema = schemas[name];
   expect(schema, name).toBeDefined();
   expect(Object.keys(SAMPLES[name]).sort()).toEqual(Object.keys(schema.properties).sort());
-  expect([...(schema.required ?? [])].sort()).toEqual(Object.keys(schema.properties).sort());
+  expect([...(schema.required ?? [])].sort()).toEqual(Object.keys(schema.properties).filter((k) => !OPTIONAL[name]?.includes(k)).sort());
 });
