@@ -3,7 +3,7 @@
 // be the schema's properties, so a field added to or dropped from a response model fails here.
 import { expect, test } from "vitest";
 import snapshot from "../../packages/spectio-server/openapi/0.0.1.json";
-import type { RunEnvironment, CodeLoading, Efficiency, EngineSettings, Failure, LaunchTemplate, Me, Notification, Notifications, Process, ProcessEfficiency, ResultEntry, ResultReport, ResultStat, Results, Resources, Run, RunConfigFile, RunDefaultResources, RunDetail, Scheduler, ServerVersion, Slurm, SlurmAllocated, SlurmRequest, Stage, Task, TaskFile, TaskFiles, TaskOutput } from "./api";
+import type { RunEnvironment, CodeLoading, Efficiency, EngineSettings, Failure, LaunchTemplate, Me, Notification, Notifications, Process, ProcessEfficiency, ProvenanceInvocation, ProvenanceOutput, ProvenanceSample, ResultEntry, ResultReport, ResultStat, Results, Resources, Run, RunConfigFile, RunDefaultResources, RunDetail, Scheduler, ServerVersion, Slurm, SlurmAllocated, SlurmRequest, Stage, Task, TaskFile, TaskFiles, TaskOutput } from "./api";
 
 const schemas = snapshot.components.schemas as unknown as Record<
   string,
@@ -244,6 +244,19 @@ const SAMPLES: Record<string, object> = {
     efficiency: processEfficiency,
     pipeline_order: 0,
   } satisfies Process,
+  ProvenanceOutput: { path: "", role: null, size: null } satisfies ProvenanceOutput,
+  ProvenanceInvocation: {
+    run_id: null,
+    invocation_id: null,
+    status: null,
+    started: null,
+    ended: null,
+    pipeline: { version: null, commit: null },
+    container: { image: null, digest: null },
+  } satisfies ProvenanceInvocation,
+  ProvenancePipeline: { version: null, commit: null },
+  ProvenanceContainer: { image: null, digest: null },
+  ProvenanceSample: { sample: "", last_invocation: null, invocations: 0, outputs: [] } satisfies ProvenanceSample,
   Stage: { id: "", position: 0, name: null, source: "detected", state: "running", task_counts: {} } satisfies Stage,
   Task: {
     id: "",

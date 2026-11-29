@@ -1,6 +1,7 @@
 // The Summary's "Results and reports" section and the results browser (P1 Task 32 part two;
 // ui-spec §4.4 run tools note; boards LiteRunDetail and LiteResults; api §5, Task 31's routes).
 import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { DETAIL, app, fetched, json, run, serve, stubStream } from "../testing";
 
@@ -31,8 +32,9 @@ const LISTING = {
   ],
 };
 
-function detail(over: Record<string, unknown> = {}, results: unknown = LISTING) {
+function detail(over: Record<string, unknown> = {}, results: unknown = LISTING, provenance?: unknown) {
   return serve({
+    ...(provenance === undefined ? {} : { [`${URL_}/provenance`]: provenance }),
     [`${URL_}/processes`]: { items: [] },
     [`${URL_}/stages`]: { items: [] },
     [`${URL_}/logs`]: () => new Response(""),
@@ -214,4 +216,55 @@ test("Send to depictio is shown disabled, with its note in plain text, until #36
   const results = await section();
   expect(within(results).getByRole("button", { name: "Send to depictio" })).toBeDisabled();
   expect(within(results).getByText("coming with #361")).toBeInTheDocument();
+});
+
+const SAMPLE = {
+  sample: "HG00733",
+  last_invocation: {
+    run_id: "r1",
+    invocation_id: "i2",
+    status: "success",
+    started: T,
+    ended: T,
+    pipeline: { version: "2.1.0", commit: "0123456789abcdef" },
+    container: { image: "docker://mosaicatcher:2.1", digest: "sha256:abc123" },
+  },
+  invocations: 2,
+  outputs: [
+    { path: "counts/HG00733.txt.gz", role: "counts", size: 2048 },
+    { path: "plots/summary.pdf", role: null, size: null },
+  ],
+};
+
+test("a sample's provenance is one row, with a copyable digest and its outputs behind a button", async () => {
+  const user = userEvent.setup();
+  detail({}, LISTING, { samples: [SAMPLE], warnings: ["HG00733/config/x: line 3 not read"] });
+  app(`/runs/${ID}`);
+  const results = await section();
+  expect(await within(results).findByRole("heading", { name: "Provenance" })).toBeInTheDocument();
+  expect(within(results).getByText("HG00733")).toBeInTheDocument();
+  expect(within(results).getByText("2.1.0 0123456 · 2 invocations · success")).toBeInTheDocument();
+  expect(within(results).getByText(/docker:\/\/mosaicatcher:2.1/)).toBeInTheDocument();
+  expect(within(results).getByText("HG00733/config/x: line 3 not read")).toBeInTheDocument();
+  expect(within(results).getByRole("button", { name: "Copy the container digest of HG00733" })).toBeInTheDocument();
+  const toggle = within(results).getByRole("button", { name: "Show 2 outputs of HG00733" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(within(results).queryByText("counts/HG00733.txt.gz")).toBeNull();
+  await user.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(within(results).getByText("counts/HG00733.txt.gz")).toBeInTheDocument();
+  expect(within(results).getByText("counts · 2.0 KiB")).toBeInTheDocument();
+  expect(within(results).getByText("no role")).toBeInTheDocument();
+});
+
+test.each([
+  ["no samples", { samples: [] }],
+  ["a 404", undefined],
+])("no Provenance block with %s", async (_name, provenance) => {
+  const mock = detail({}, LISTING, provenance);
+  app(`/runs/${ID}`);
+  const results = await section();
+  await within(results).findByRole("link", { name: "Open the MultiQC report" });
+  await waitFor(() => expect(fetched(mock)).toContain(`${URL_}/provenance`));
+  expect(within(results).queryByRole("heading", { name: "Provenance" })).toBeNull();
 });

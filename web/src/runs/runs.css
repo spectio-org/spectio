@@ -1666,6 +1666,19 @@
 .sp-results a:hover {
   text-decoration: underline;
 }
+.sp-prov-toggle {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--sp-text-link);
+  cursor: pointer;
+}
+.sp-prov-toggle:hover {
+  text-decoration: underline;
+}
 .sp-results-all {
   display: inline-flex;
   align-items: center;
