@@ -394,12 +394,23 @@ def test_the_local_runner_of_a_central_server_leases_nothing(bound: SimpleNamesp
 # file reads
 
 
-def ask(client: TestClient, run_id: str, path: str, **params: Any) -> Any:
-    return client.get(f"{RUNS}/{run_id}/runner-file", params={"path": path, **params})
+def ask(
+    client: TestClient,
+    run_id: str,
+    path: str,
+    headers: dict[str, str] | None = None,
+    **params: Any,
+) -> Any:
+    return client.get(
+        f"{RUNS}/{run_id}/runner-file", params={"path": path, **params}, headers=headers
+    )
 
 
 def serving(
-    person: Person, central: SimpleNamespace, call: Callable[[], Any]
+    person: Person,
+    central: SimpleNamespace,
+    call: Callable[[], Any],
+    forged: dict[str, Any] | None = None,
 ) -> tuple[Any, dict[str, Any]]:
     """`call()` in a thread, while this person's runner polls and answers like the real one."""
     box: dict[str, Any] = {}
@@ -412,6 +423,7 @@ def serving(
             request = got[0]
             break
     reply = channel.answer_request(central.settings.runs_root, request) if request else {}
+    reply = forged or reply
     if request:
         posted = person.runner.post(
             f"/runner/reply/{request['id']}", json=reply, headers=person.auth()
@@ -620,3 +632,150 @@ def test_a_run_shared_with_a_group_is_read_through_the_owners_runner(
     assert response.status_code == 200 and response.content == b"hello channel"
     assert carol_runner_asked.take(bound.carol.runner_id) == []
     assert request["run_id"] == bound.alice.run_id
+
+
+def test_scripts_and_env_dumps_are_withheld_and_the_wrapper_is_redacted(
+    bound: SimpleNamespace,
+) -> None:
+    alice = bound.alice
+    make_files(bound, alice.run_id)
+    launch = bound.settings.runs_root / alice.run_id / "launch"
+    (launch / ".command.sh").write_text("echo hi\n")
+    (launch / ".command.env").write_text("SECRET=1\n")
+    (launch / "sub" / ".COMMAND.SH").write_text("echo hi\n")
+    (launch / ".command.run").write_text(
+        "#!/bin/bash\nexport API_KEY=hunter2\necho done\n\x1b]0;x\x07"
+    )
+    (launch / ".spectio").mkdir()
+    (launch / ".spectio" / "extra.config").write_text("secret = 1\n")
+    (launch / ".spectio" / "head.out").write_text("head\n")
+    for path in (".command.sh", ".command.env", "sub/.COMMAND.SH", ".spectio/extra.config"):
+        refused = ask(alice.browser, alice.run_id, path)  # never asked of the runner
+        assert refused.status_code == 422, path
+        assert refused.json()["type"] == "/problems/file-not-allowed"
+    assert bound.app.state.channel.take(alice.runner_id) == []
+    script = ask(alice.browser, alice.run_id, ".command.run", headers={"Sec-Fetch-Dest": "script"})
+    assert script.status_code == 422
+    wrapper, request = serving(
+        alice, bound, lambda: ask(alice.browser, alice.run_id, ".command.run")
+    )
+    assert wrapper.status_code == 200, wrapper.text
+    assert b"hunter2" not in wrapper.content and b"\x1b" not in wrapper.content
+    assert b"API_KEY=" in wrapper.content and b"echo done" in wrapper.content
+    assert request["args"]["offset"] == 0
+    cut, _ = serving(
+        alice, bound, lambda: ask(alice.browser, alice.run_id, ".command.run", offset=3, length=4)
+    )
+    assert cut.content == wrapper.content[3:7]
+    assert int(cut.headers["x-spectio-size"]) == len(wrapper.content)
+    served, _ = serving(alice, bound, lambda: ask(alice.browser, alice.run_id, ".spectio/head.out"))
+    assert served.content == b"head\n"
+
+    def entries(path: str) -> set[str]:
+        listed, _ = serving(
+            alice,
+            bound,
+            lambda: alice.browser.get(f"{RUNS}/{alice.run_id}/runner-files", params={"path": path}),
+        )
+        return {e["name"] for e in listed.json()["entries"]}
+
+    top = entries("")
+    assert {".command.run", ".spectio", "out.txt"} <= top
+    assert not top & {".command.sh", ".command.env"}
+    assert entries(".spectio") == {"head.out"}
+    assert entries("sub") == {"deep.txt"}
+    deep = alice.browser.get(f"{RUNS}/{alice.run_id}/runner-files", params={"path": ".spectio/x"})
+    assert deep.status_code == 422
+
+
+def test_a_malformed_runner_answer_is_a_502(bound: SimpleNamespace) -> None:
+    alice = bound.alice
+    make_files(bound, alice.run_id)
+    for result in (
+        {"data_b64": "!!not base64!!", "size": 3},
+        {"data_b64": "aGk=", "size": "many"},
+        {"data_b64": "aGk=", "size": [1]},
+    ):
+        response, _ = serving(
+            alice,
+            bound,
+            lambda: ask(alice.browser, alice.run_id, "out.txt"),
+            forged={"ok": True, "result": result},
+        )
+        assert response.status_code == 502, result
+
+
+def test_connect_takes_a_small_body(central: SimpleNamespace) -> None:
+    big = central.alice.runner.post("/runner/connect", json={"token": "x", "pad": "a" * 70000})
+    assert big.status_code == 413
+    assert central.alice.runner.post("/runner/connect", json={"token": "x"}).status_code == 401
+
+
+def test_the_pasted_command_keeps_the_token_out_of_argv(central: SimpleNamespace) -> None:
+    minted = central.alice.browser.post(REGISTER, json={}).json()
+    assert "--token" not in minted["command"]
+    assert minted["command"].startswith(f"SPECTIO_RUNNER_TOKEN={minted['token']} spectio runner")
+
+
+def test_a_runner_holds_one_poll_and_the_server_a_few(
+    bound: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    alice, bob = bound.alice, bound.bob
+    channel_state = bound.app.state.channel
+    done: dict[str, float] = {}
+
+    def long_poll(name: str, person: Person) -> threading.Thread:
+        def run() -> None:
+            start = time.monotonic()
+            got = person.poll(wait=3)
+            done[name] = time.monotonic() - start
+            assert got["requests"] == []
+
+        thread = threading.Thread(target=run)
+        thread.start()
+        return thread
+
+    def live(count: int) -> None:
+        for _ in range(200):
+            if len(channel_state._polls) == count:
+                return
+            time.sleep(0.01)
+        raise AssertionError("poll not registered")
+
+    alice.poll()  # drain her launch command
+    first = long_poll("first", alice)
+    live(1)
+    second = long_poll("second", alice)  # supersedes: the first returns empty at once
+    first.join(2)
+    assert not first.is_alive() and done["first"] < 2.5
+    assert len(channel_state._polls) == 1
+    monkeypatch.setattr("spectio_server.files.channel.POLLS", 1)
+    refused = bob.runner.get("/runner/poll?wait=3", headers=bob.auth())
+    assert refused.status_code == 429
+    second.join(5)
+    assert channel_state._polls == {}
+    assert bob.poll(wait=0)["commands"]  # a poll with no wait is never refused
+
+
+def test_pending_file_reads_of_a_runner_are_capped(
+    bound: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    alice = bound.alice
+    make_files(bound, alice.run_id)
+    alice.poll()
+    monkeypatch.setattr("spectio_server.files.channel.BACKLOG", 1)
+    box: dict[str, Any] = {}
+    thread = threading.Thread(
+        target=lambda: box.update(response=ask(alice.browser, alice.run_id, "out.txt"))
+    )
+    thread.start()
+    for _ in range(200):
+        if bound.app.state.channel._queue.get(alice.runner_id):
+            break
+        time.sleep(0.01)
+    assert ask(alice.browser, alice.run_id, "out.txt").status_code == 429
+    got = alice.poll(wait=2)["requests"]
+    reply = channel.answer_request(bound.settings.runs_root, got[0])
+    alice.runner.post(f"/runner/reply/{got[0]['id']}", json=reply, headers=alice.auth())
+    thread.join(10)
+    assert box["response"].status_code == 200

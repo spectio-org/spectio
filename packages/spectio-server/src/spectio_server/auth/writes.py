@@ -22,6 +22,7 @@ from spectio_server.auth import middleware
 
 MAX_BODY = 1048576
 RUNNER_MAX_BODY = 16 * 1048576  # a runner's reply carries up to 8 MiB of a file, base64
+CONNECT_MAX_BODY = 65536  # `/runner/connect` redeems a token before any credential: a small body
 
 
 def refusal(request: Request) -> Response | None:
@@ -42,6 +43,8 @@ def refusal(request: Request) -> Response | None:
             415, "unsupported-media-type", "Unsupported media type", "Send application/json."
         )
     limit = RUNNER_MAX_BODY if runner else MAX_BODY
+    if request.url.path == "/runner/connect":
+        limit = CONNECT_MAX_BODY
     if length is not None and not (length.isascii() and length.isdigit() and int(length) <= limit):
         return problem(413, "request-too-large", "Request too large", f"At most {limit} bytes.")
     return None

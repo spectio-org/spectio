@@ -30,15 +30,19 @@ from spectio.runner.wire import (
 )
 from spectio_server import authz
 from spectio_server.api.problems import Invalid, Problem, not_found
+from spectio_server.api.results import refuse_script
 from spectio_server.auth.runner_credentials import RunnerIdentity
 from spectio_server.files.channel import offline
-from spectio_server.files.confine import NotAllowed, safe_rel
+from spectio_server.files.confine import MAX_READ, NotAllowed, safe_rel
+from spectio_server.files.redact import redact_command_run, strip_escapes
+from spectio_server.files.taskfiles import SPECTIO_SERVED
 from spectio_server.sink import NotOwner
 from spectio_server.store.schema import runners, runs
 
 POLL_MAX_S = 30.0
 READ_MAX = 8 * 1024 * 1024  # what one read returns, as the spike's runner (8 MiB)
 LIST_MAX = 1000
+WITHHELD = frozenset({".command.sh", ".command.env"})  # scripts and environment dumps
 
 router = APIRouter(prefix="/runner", tags=["runner"])
 api_router = APIRouter(tags=["runner"])
@@ -109,15 +113,26 @@ def poll(
     """The commands of the owner's runs, leased to this runner, and the file requests queued for
     it; held up to `wait` seconds when there are none."""
     state = request.app.state
+    ticket = state.channel.begin_poll(identity.runner_id) if wait else 0
+    if ticket is None:
+        raise Problem(
+            429, "too-many-requests", "Too many requests", "Too many runners are polling."
+        )
     deadline = time.monotonic() + wait
-    while True:
-        commands = state.runner_sink.lease_for(identity.runner_id, identity.owner_id)
-        requests = state.channel.take(identity.runner_id)
-        left = deadline - time.monotonic()
-        if commands or requests or left <= 0:
-            break
-        state.channel.wait(min(1.0, left))
-        state.channel.seen(identity.runner_id)
+    try:
+        while True:
+            commands = state.runner_sink.lease_for(identity.runner_id, identity.owner_id)
+            requests = state.channel.take(identity.runner_id)
+            left = deadline - time.monotonic()
+            if commands or requests or left <= 0:
+                break
+            state.channel.wait(min(1.0, left))
+            if not state.channel.polling(identity.runner_id, ticket):  # a newer poll took over
+                break
+            state.channel.seen(identity.runner_id)
+    finally:
+        if ticket:
+            state.channel.end_poll(identity.runner_id, ticket)
     return {
         "commands": [command_to_json(c) for c in commands],
         "requests": [
@@ -223,7 +238,7 @@ def register_token(request: Request, body: RegisterToken, response: Response) ->
         "token": token,
         "runner_id": runner_id,
         "expires_at": expires.isoformat(),
-        "command": f"spectio runner connect {server} --token {token}",
+        "command": f"SPECTIO_RUNNER_TOKEN={token} spectio runner connect {server}",
     }
 
 
@@ -309,12 +324,40 @@ def _ask(request: Request, run_id: str, op: str, args: dict[str, Any]) -> dict[s
     raise Problem(502, "runner-error", "Runner error", "The runner could not read that.")
 
 
+def _withheld(parts: list[str]) -> bool:
+    """A path whose content is never served, as the local file routes: a script or an
+    environment dump, and everything of `.spectio/` but its served files."""
+    names = [p.casefold() for p in parts]
+    if names[-1] in WITHHELD:
+        return True
+    return names[0] == ".spectio" and not (len(parts) == 2 and parts[1] in SPECTIO_SERVED)
+
+
+def _is_spectio_dir(parts: list[str], name: str) -> bool:
+    return not parts and name.casefold() == ".spectio"  # listed, its content filtered
+
+
+def _not_served() -> Problem:
+    return Problem(422, "file-not-allowed", "File not allowed", "not a file this server serves")
+
+
 @files_router.get("/runs/{run_id}/runner-files")
 def list_files(
     request: Request, run_id: str, root: Root = "launch", path: str = ""
 ) -> dict[str, Any]:
-    """A directory of the run, as its owner's runner lists it."""
-    return _ask(request, run_id, "list", {"root": root, "path": _rel(path), "cap": LIST_MAX})
+    """A directory of the run, as its owner's runner lists it, withheld names left out."""
+    parts = _rel(path)
+    if len(parts) > 1 and _withheld(parts):
+        raise _not_served()
+    result = _ask(request, run_id, "list", {"root": root, "path": parts, "cap": LIST_MAX})
+    result["entries"] = [
+        e
+        for e in result.get("entries", [])
+        if isinstance(e, dict)
+        and isinstance(e.get("name"), str)
+        and (_is_spectio_dir(parts, e["name"]) or not _withheld([*parts, e["name"]]))
+    ]
+    return result
 
 
 @files_router.get("/runs/{run_id}/runner-file")
@@ -326,24 +369,44 @@ def read_file(
     offset: Annotated[int, Query(ge=0)] = 0,
     length: Annotated[int, Query(ge=1, le=READ_MAX)] = 65536,
 ) -> Response:
-    """Up to `length` bytes of a regular file of the run, as its owner's runner reads it."""
+    """Up to `length` bytes of a regular file of the run, as its owner's runner reads it.
+    `.command.run` is read whole (`MAX_READ`), its assignment values hidden and escapes
+    removed (`redact_command_run`, `strip_escapes`), and then cut."""
+    refuse_script(request)
     parts = _rel(path)
     if not parts:
         raise Problem(422, "file-not-allowed", "File not allowed", "not a file")
+    if _withheld(parts):
+        raise _not_served()
+    wrapper = parts[-1].casefold() == ".command.run"
     result = _ask(
         request,
         run_id,
         "read",
-        {"root": root, "path": parts, "offset": offset, "length": length},
+        {
+            "root": root,
+            "path": parts,
+            "offset": 0 if wrapper else offset,
+            "length": MAX_READ if wrapper else length,
+        },
     )
-    data = base64.b64decode(str(result.get("data_b64", "")), validate=True)[:length]
+    try:
+        data = base64.b64decode(str(result.get("data_b64", "")), validate=True)
+        size: Any = int(result.get("size", len(data)))
+    except (ValueError, TypeError):  # binascii.Error is a ValueError
+        raise Problem(
+            502, "runner-error", "Runner error", "The runner's answer is malformed."
+        ) from None
+    if wrapper:
+        data = strip_escapes(redact_command_run(data.decode("utf-8", "replace"))).encode()
+        size, data = len(data), data[offset : offset + length]
     return Response(
-        data,
+        data[:length],
         media_type="application/octet-stream",
         headers={
             "Content-Disposition": "attachment",
             "X-Content-Type-Options": "nosniff",
             "Cache-Control": "no-store",
-            "X-Spectio-Size": str(result.get("size", len(data))),
+            "X-Spectio-Size": str(size),
         },
     )

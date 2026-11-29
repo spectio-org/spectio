@@ -150,14 +150,13 @@ def open_(
 @runner_app.command("connect")
 def runner_connect(
     server: Annotated[str, typer.Argument(help="The central server, https://<host>")],
-    token: Annotated[
-        str | None, Opt(help="One-time token from Profile; omit to reuse the stored credential")
-    ] = None,
 ) -> None:
-    """Bind this runner to your account on a central server and serve it over HTTPS."""
+    """Bind this runner to your account on a central server and serve it over HTTPS. The
+    one-time token from Profile is read from SPECTIO_RUNNER_TOKEN, else asked for (hidden)
+    when no credential is stored; it is never an argument."""
     try:
         settings = Settings()
     except ValueError as exc:  # a bad spectio.toml or SPECTIO_* value
         typer.echo(f"fail config {exc}")
         raise typer.Exit(1) from exc
-    raise typer.Exit(run_connect(server, token, settings))
+    raise typer.Exit(run_connect(server, settings))

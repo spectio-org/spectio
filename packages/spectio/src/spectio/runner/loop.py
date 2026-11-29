@@ -22,7 +22,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
-from typing import Literal, TypeVar
+from typing import Annotated, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
@@ -118,14 +118,26 @@ class LaunchPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     location: str
-    profiles: list[str] = []
-    params: dict[str, JsonValue] = {}
+    profiles: list[Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")]] = []
+    params: dict[Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_.-]{0,127}$")], JsonValue] = {}
     resume_of: ResumePayload | None = None
     environment: Snapshot | None = None
     target: RunTarget | None = None  # one module or one rule (api §5.10)
     default_resources: DefaultResources | None = None  # api §5.7 (FU-P3-110b)
     config_file: ConfigFilePayload | None = None
     main_script: str | None = Field(None, pattern=rf"^{MAIN_SCRIPT.pattern}$")  # #351
+
+
+def location_allowed(location: str, allowed: list[str]) -> bool:
+    """Whether `location` is under one of the runner's `allowed_locations`: a URL by prefix, a
+    path by its resolved form (a link out of an allowed directory is outside)."""
+    real = os.path.realpath(location)
+    return any(
+        location.startswith(prefix)
+        if "://" in prefix
+        else Path(real).is_relative_to(os.path.realpath(prefix))
+        for prefix in allowed
+    )
 
 
 def extra_file(payload: LaunchPayload) -> ExtraFile | None:
@@ -395,6 +407,16 @@ class RunnerLoop:
         try:
             payload = LaunchPayload.model_validate(command.payload)
             registry = from_registry(payload.target, ref.engine)  # api §5.10
+            allowed = self.settings.runner.allowed_locations
+            if (
+                allowed is not None
+                and not registry
+                and not location_allowed(payload.location, allowed)
+            ):
+                raise ValueError(
+                    f"{payload.location!r} is outside this runner's allowed_locations "
+                    "([runner] in spectio.toml): launch refused"
+                )
             if not registry and not Path(payload.location).is_absolute():
                 raise ValueError(f"{payload.location!r} is not an absolute path")
             environment = payload.environment or as_snapshot(

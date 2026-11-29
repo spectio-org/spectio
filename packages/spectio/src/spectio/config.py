@@ -135,6 +135,14 @@ class ServerOpts(_Model):
 class RunnerOpts(_Model):
     head_watch_s: Seconds = 5
     spool_s: Seconds = 2
+    # Where a launch of a central server may run a pipeline from: path prefixes and URL
+    # prefixes (P4 plan §3). Unset: no limit, as for a local server's own runner; `spectio
+    # runner connect` writes `default_allowed_locations()` when it is unset.
+    allowed_locations: list[str] | None = None
+
+
+def default_allowed_locations() -> list[str]:
+    return [str(Path.home()), "https://github.com/", "https://git.embl.de/"]
 
 
 class AuthOpts(_Model):

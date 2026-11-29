@@ -22,7 +22,8 @@ from spectio_server.ids import new_id
 
 ONLINE_S = 60.0  # a runner polls for 25 s at a time: one missed poll is not offline
 TIMEOUT_S = 15.0  # what a caller waits for the runner's answer
-BACKLOG = 32  # requests waiting for one runner
+BACKLOG = 8  # requests waiting for one runner: each holds a server thread up to TIMEOUT_S
+POLLS = 64  # runners that may hold a long poll at once: each holds a server thread
 
 
 def offline(detail: str = "The runner of this run's owner is not connected.") -> Problem:
@@ -48,8 +49,30 @@ class ChannelFiles:
         self._seen: dict[str, float] = {}
         self._queue: dict[str, list[Request]] = {}
         self._by_id: dict[str, Request] = {}
+        self._polls: dict[str, int] = {}  # runner id -> the one live long poll's ticket
+        self._ticket = 0
 
     # the runner's side: poll and reply
+
+    def begin_poll(self, runner_id: str) -> int | None:
+        """A ticket for a long poll of this runner, which supersedes its older one; None (429)
+        when `POLLS` other runners hold one."""
+        with self._cond:
+            if runner_id not in self._polls and len(self._polls) >= POLLS:
+                return None
+            self._ticket += 1
+            self._polls[runner_id] = self._ticket
+            self._cond.notify_all()  # wakes the superseded poll
+            return self._ticket
+
+    def polling(self, runner_id: str, ticket: int) -> bool:
+        with self._cond:
+            return self._polls.get(runner_id) == ticket
+
+    def end_poll(self, runner_id: str, ticket: int) -> None:
+        with self._cond:
+            if self._polls.get(runner_id) == ticket:
+                del self._polls[runner_id]
 
     def seen(self, runner_id: str) -> None:
         with self._cond:
@@ -101,14 +124,16 @@ class ChannelFiles:
     ) -> dict[str, Any]:
         """Ask `runner_id` and wait for its answer: `{"ok": true, "result": …}` or
         `{"ok": false, "error": <code>, "detail": …}`. `503 runner-offline` when the runner is
-        not connected, its queue is full, or it does not answer in time."""
+        not connected or does not answer in time, and `429` when its queue is full."""
         if not self.online(runner_id):
             raise offline()
         request = Request(new_id("req"), runner_id, run_id, op, args)
         with self._cond:
             queue = self._queue.setdefault(runner_id, [])
             if len(queue) >= BACKLOG:
-                raise offline("The runner is not keeping up with its requests.")
+                raise Problem(
+                    429, "too-many-requests", "Too many requests", "Too many reads wait for it."
+                )
             queue.append(request)
             self._by_id[request.id] = request
             self._cond.notify_all()
