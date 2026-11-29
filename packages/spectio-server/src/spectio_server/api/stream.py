@@ -56,6 +56,7 @@ class Subscriber:
 class Stream:
     engine: Engine
     queue_size: int = QUEUE_SIZE
+    central: bool = False  # central mode: every frame carries its run, a subscriber may join later
     subscribers: set[Subscriber] = field(default_factory=set)
     clients: int = 0  # open connections, dropped ones included: the cap counts these
     _pending: Changes = field(default_factory=dict)
@@ -97,7 +98,7 @@ class Stream:
             pending, self._pending = self._pending, {}
         if pending:
             # the owner and shares are read only when a subscriber needs them checked
-            scoped = any(
+            scoped = self.central or any(
                 sub.principal is not None and not sub.principal.single for sub in self.subscribers
             )
             for resource, frame in await asyncio.to_thread(self._frames, pending, scoped):
@@ -106,10 +107,9 @@ class Stream:
     def _publish(self, resource: Run | None, frame: str) -> None:
         for sub in list(self.subscribers):
             if (
-                resource is not None
-                and sub.principal is not None
+                sub.principal is not None
                 and not sub.principal.single
-                and not authz.can(sub.principal, "read", resource)
+                and (resource is None or not authz.can(sub.principal, "read", resource))
             ):
                 continue  # a run this subscriber cannot read: no frame, not an error
             try:
@@ -120,7 +120,7 @@ class Stream:
 
     def _frames(self, pending: Changes, scoped: bool) -> list[tuple[Run | None, str]]:
         """(the run as `can` needs it, frame) per changed run; the resource is None when no
-        subscriber needs the check, so the frame may go to every subscriber."""
+        subscriber needs the check, and then only single-mode subscribers get the frame."""
         found = []
         with self.engine.connect() as conn:
             for run_id, task_ids in pending.items():

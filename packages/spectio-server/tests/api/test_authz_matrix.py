@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 from sqlalchemy import insert, select, update
 
@@ -366,6 +367,43 @@ def test_the_stream_publishes_only_what_one_may_read(
     assert frames["implicit"] and alice_run in frames["implicit"][0]
 
 
+@pytest.mark.parametrize("central_stream", [True, False])
+def test_a_subscriber_joining_mid_flush_sees_no_run_it_may_not_read(
+    central: SimpleNamespace, alice_run: str, central_stream: bool
+) -> None:
+    """`flush` decides whether to build the runs' owners and shares before it reads them in a
+    thread; a central-mode subscriber who joins after that gets no frame of a run it cannot
+    read: not with the central flag (the resource is always built), and not without it (a
+    frame with no resource goes to single-mode subscribers alone)."""
+    stream = central.app.state.stream
+    assert stream.central  # the app in central mode builds its stream so
+    stream.central = central_stream
+    carol = authz.Principal(id=central.ids["carol"])
+    joined: list[Any] = []
+    publish = stream._publish
+
+    def late(resource: Any, frame: str) -> None:
+        if not joined:  # the join happens after the frames are built, before the first publish
+            joined.append(stream.subscribe(carol))
+        publish(resource, frame)
+
+    stream._publish = late
+
+    async def scenario() -> tuple[list[str], list[str]]:
+        implicit = stream.subscribe(authz.Principal(id="usr_implicit", single=True))
+        stream.notify({alice_run: {"tsk_matrix"}})
+        await stream.flush()
+        found = []
+        for sub in (implicit, joined[0]):
+            found.append([sub.queue.get_nowait() for _ in range(sub.queue.qsize())])
+            stream.close(sub)
+        return found[0], found[1]
+
+    implicit_frames, carol_frames = asyncio.run(scenario())
+    assert implicit_frames and alice_run in implicit_frames[0]
+    assert carol_frames == []
+
+
 def test_notifications_of_only_what_one_may_read(central: SimpleNamespace, alice_run: str) -> None:
     """`/me/notifications` answers the caller's runs alone, and `mark-read` moves the caller's
     own mark, no one else's (P4 §4)."""
@@ -413,3 +451,44 @@ def test_a_session_bound_to_no_one_is_refused(central: SimpleNamespace) -> None:
     central.writer.submit(disable).result()
     again = signed(central.app.state.sessions.create(central.ids["alice"]))
     assert again.get(RUNS).status_code == 401
+
+
+LOT2 = "path and URL confinement to the caller's runner comes in P4 lot 2/3"
+SESSION = "session bootstrap: the session middleware exempts it, there is no principal yet"
+ALLOWLIST = {  # {path: reason}: the /api routes with no effective `check_*` dependency
+    "/api/v1/auth/magic-links:exchange": SESSION,
+    "/api/v1/auth/links": SESSION,
+    "/api/v1/auth/session:sign-out": SESSION,
+    "/api/v1/runs": "GET lists `visible_runs`, POST makes the caller the owner: the principal",
+    "/api/v1/runs:summary": "counts `visible_runs` of the principal",
+    "/api/v1/runs:delete": "deletes only runs the principal owns (`owner_principal_id`)",
+    "/api/v1/version": "the server's version: no run, no user data",
+    "/api/v1/me": "uses the principal directly: it answers the caller's own identity",
+    "/api/v1/me/notifications": "uses the principal directly: it lists the caller's runs only",
+    "/api/v1/me/notifications:mark-read": "uses the principal directly: the caller's own mark",
+    "/api/v1/events/stream": "the stream filters each frame with `can` per subscriber",
+    "/api/v1/workflows:inspect": LOT2,
+    "/api/v1/workflows:graph": LOT2,
+    "/api/v1/workflows:source": LOT2,
+    "/api/v1/targets:inspect": LOT2,
+    "/api/v1/features": LOT2,
+}
+
+
+def test_every_api_route_has_a_check_or_an_allowlisted_reason(central: SimpleNamespace) -> None:
+    """Deny by default is opt-in per router, so a new router forgets it silently: every
+    `/api` route carries a `check_*` dependency (`authz`) or is named in ALLOWLIST with why.
+    `check_run` counts only on a path that names a run or a task: it is a no-op on any other."""
+    bare = {}
+    for ctx in iter_route_contexts(central.app.routes):
+        if not isinstance(ctx.original_route, APIRoute) or not ctx.path.startswith("/api/"):
+            continue
+        run_scoped = "{run_id}" in ctx.path or "{task_id}" in ctx.path
+        checked = any(
+            (name := getattr(dep.call, "__name__", "")).startswith("check_")
+            and (run_scoped or name != "check_run")
+            for dep in ctx.dependant.dependencies
+        )
+        if not checked:
+            bare[ctx.path] = sorted(ctx.methods)
+    assert bare.keys() == ALLOWLIST.keys(), bare  # an entry no route needs any more is stale

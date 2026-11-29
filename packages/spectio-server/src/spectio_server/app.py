@@ -200,7 +200,7 @@ def create_app(
             return page
 
     if reason is None:
-        app.state.stream = stream.Stream(writer.engine)
+        app.state.stream = stream.Stream(writer.engine, central=app.state.auth_mode != authz.SINGLE)
         writer.on_commit = app.state.stream.notify  # the writer thread, after each commit
         # relaunch first: `GET /runs/{id}:launch-template` before `GET /runs/{run_id}`
         app.state.reports = {}  # the reports of ended runs (P1 Task 31)
