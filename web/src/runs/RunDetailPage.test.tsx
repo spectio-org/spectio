@@ -349,7 +349,7 @@ test("UX-PAR-23: the Summary aside opens the head by hand and tails the engine l
 
 test("the log tail of an ended run reads Empty., and its lines carry the level tint", async () => {
   detail({ state: "succeeded", ended_at: "2026-10-31T08:00:00+00:00" }, { [`${URL_}/logs?source=engine`]: () => new Response("") });
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=summary`);
   const log = await screen.findByRole("region", { name: "Engine log · last lines" });
   expect(await within(log).findByText("Empty.")).toBeInTheDocument();
 });
@@ -457,7 +457,7 @@ test("UX-PAR-29: the Cancel dialog says what stops and how, for the server's exe
 
 test("P3-parB: a run that has ended but whose head end is not yet reported shows Head Ending, not Alive", async () => {
   detail({ state: "succeeded", head: { session: "18823.3644058", node: "login1", alive: true, exit_code: null, checked: true } });
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=summary`);
   expect(await screen.findByText("Ending")).toBeInTheDocument();
   expect(screen.queryByText("Alive")).toBeNull();
 });
@@ -531,7 +531,7 @@ test("P3-parC: the tab and the log source are in the URL: a log view can be link
   await userEvent.click(screen.getByRole("tab", { name: "Tasks" }));
   await waitFor(() => expect(router.state.location.search).toEqual({ tab: "tasks" }));
   await userEvent.click(screen.getByRole("tab", { name: "Summary" }));
-  await waitFor(() => expect(router.state.location.search).toEqual({}));
+  await waitFor(() => expect(router.state.location.search).toEqual({ tab: "summary" }));
 });
 
 test("FU-P3-109: the URL is the source of truth: Back and Forward step through the tabs and log sources", async () => {
@@ -628,7 +628,7 @@ test("FU-P3-88a: the last lines open the full log; Back to Summary returns, with
   expect(router.state.location.search).toEqual({ tab: "logs", source: "head-out", from: "summary" });
   await userEvent.click(screen.getByRole("button", { name: "Back to Summary" }));
   expect(screen.getByRole("tab", { name: "Summary" })).toHaveAttribute("aria-selected", "true");
-  expect(router.state.location.search).toEqual({});
+  expect(router.state.location.search).toEqual({ tab: "summary" });
   const back = await screen.findByRole("region", { name: "Engine log · last lines" });
   await waitFor(() => expect(within(back).getByRole("button", { name: /^Open the full engine log/ })).toHaveFocus());
 });
@@ -918,7 +918,7 @@ test("a Nextflow process with no task reads 'No task (condition or empty input)'
       },
     },
   );
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=summary`);
   const table = await screen.findByRole("table", { name: "Processes" });
   const row = within(table).getByRole("button", { name: "Open process NFCORE:RNASEQ:UMITOOLS_DEDUP" }).closest("tr")!;
   expect(within(row).getByText("No task (condition or empty input)")).toBeInTheDocument();
@@ -975,7 +975,7 @@ test("#161: a module run names its module and version, and says it publishes no 
       [URL_]: { ...DETAIL, ...run({ target: MODULE_TARGET, state: "succeeded", ended_at: "2026-10-31T08:00:00+00:00" }), stages_note: "This run targets one module" },
     },
   );
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=summary`);
   const header = await runHeader();
   expect(within(header).getByRole("group", { name: "Target: module nf-core/fastqc 0.0.0-6d1763b" })).toBeInTheDocument();
   expect(within(header).getByText("checksum: after install")).toBeInTheDocument();
@@ -984,6 +984,7 @@ test("#161: a module run names its module and version, and says it publishes no 
   expect(within(header).queryByText("Pipeline directory")).toBeNull();
   expect(await screen.findByText("This run targets one module")).toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Stages" })).toBeNull();
+  await userEvent.click(screen.getByRole("tab", { name: "Results" }));
   expect(
     await screen.findByText(/^This module run publishes no results directory: its outputs are in the task's work directory/),
   ).toBeInTheDocument();
@@ -1245,4 +1246,25 @@ test("#353 (#385 round 2): with a task in the run, failed and retried show even 
   const chips = within(await runHeader()).getByRole("list", { name: "Tasks by state" });
   expect(within(chips).getByText("0 failed")).toBeInTheDocument();
   expect(within(chips).getByText("0 retried")).toBeInTheDocument();
+});
+
+test("T2: a finished run opens on its Results tab, first; a tab in the URL wins, and Summary stays reachable", async () => {
+  detail({ state: "succeeded", ended_at: "2026-10-31T08:00:00+00:00", results_dir: "/scratch/rnaseq/results" }, { [`${URL_}/results`]: { path: "", exists: true, entries: [], reports: [], truncated: false } });
+  const router = app(`/runs/${ID}`);
+  const tabs = await screen.findAllByRole("tab");
+  expect(tabs[0]).toHaveAccessibleName("Results");
+  expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+  expect(await screen.findByRole("region", { name: "Results and reports" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("tab", { name: "Summary" }));
+  await waitFor(() => expect(router.state.location.search).toEqual({ tab: "summary" }));
+  expect(screen.getByRole("tab", { name: "Summary" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.queryByRole("region", { name: "Results and reports" })).toBeNull();
+});
+
+test("T2: a running run has no Results tab and opens on the Summary, with its Results section", async () => {
+  detail({ state: "running", results_dir: "/scratch/rnaseq/results" }, { [`${URL_}/results`]: { path: "", exists: false, entries: [], reports: [], truncated: false } });
+  app(`/runs/${ID}`);
+  expect(await screen.findByRole("tab", { name: "Summary" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.queryByRole("tab", { name: "Results" })).toBeNull();
+  expect(await screen.findByRole("region", { name: "Results and reports" })).toBeInTheDocument();
 });

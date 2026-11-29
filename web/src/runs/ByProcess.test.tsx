@@ -240,3 +240,29 @@ test("#385: the header says Tasks, every sortable header has a sort icon, the on
   expect(within(table).getByRole("columnheader", { name: /Peak memory/ })).toHaveClass("sp-num");
   expect(table.textContent).toContain("48 / 48");
 });
+
+test("T2: rules with no job in the run hide behind one '2 unused rules' button, which expands them in place", async () => {
+  serve({
+    [`${URL_}/processes`]: {
+      items: [
+        ...PROCESSES.items,
+        { process: "mosaic_count", stage_id: null, counts: {}, retries: 0, pipeline_order: 2 },
+        { process: "plot_unused", stage_id: null, counts: { succeeded: 0 }, retries: 0, pipeline_order: 3 },
+      ],
+    },
+    [`${URL_}/stages`]: { items: [] },
+    [`${URL_}/tasks`]: TASKS,
+    [`${URL_}/logs`]: () => new Response(""),
+    [URL_]: { ...DETAIL, ...(r => ({ ...r, workflow: { ...r.workflow, engine: "snakemake" } }))(run({ state: "succeeded", ended_at: "2026-10-31T09:00:00+00:00" })), params: {} },
+  });
+  app(`/runs/${ID}?tab=tasks`);
+  await userEvent.click(await screen.findByRole("tab", { name: "By rule" }));
+  const table = screen.getByRole("table", { name: "Jobs by rule" });
+  expect(within(table).getAllByRole("row")).toHaveLength(3); // the header and the two rules used
+  expect(within(table).queryByText("mosaic_count")).toBeNull();
+  const toggle = screen.getByRole("button", { name: "2 unused rules" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await userEvent.click(toggle);
+  expect(within(table).getAllByRole("row")).toHaveLength(5);
+  expect(screen.getByRole("button", { name: "Hide 2 unused rules" })).toHaveAttribute("aria-expanded", "true");
+});
