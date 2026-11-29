@@ -66,27 +66,43 @@ class ServerKey:
         return hmac.compare_digest(_digest(candidate), _digest(self.value))
 
 
+@dataclass(frozen=True)
+class Ticket:
+    """What a burned ticket carried (P4 §2): whose session it opens, and how it was minted.
+    `kind` is `bootstrap` (the admin link of `auth/links`, central mode) or `oidc` (the hand-off
+    of a verified login); a plain single-mode ticket carries neither."""
+
+    principal_id: str | None = None
+    kind: str | None = None
+
+
 class TicketStore:
-    """Link tickets by digest, each with its expiry."""
+    """Link tickets by digest, each with its expiry and what it carries."""
 
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
         self.clock = clock
-        self._expiry: dict[bytes, float] = {}
+        self._expiry: dict[bytes, tuple[float, Ticket]] = {}
         self._lock = threading.Lock()
 
-    def mint(self) -> str:
+    def mint(
+        self, principal_id: str | None = None, kind: str | None = None, ttl_s: float = TICKET_TTL_S
+    ) -> str:
         ticket = _new()
         with self._lock:
             now = self.clock()
-            self._expiry = {d: t for d, t in self._expiry.items() if t > now}
-            self._expiry[_digest(ticket)] = now + TICKET_TTL_S
+            self._expiry = {d: v for d, v in self._expiry.items() if v[0] > now}
+            self._expiry[_digest(ticket)] = (now + ttl_s, Ticket(principal_id, kind))
         return ticket
+
+    def take(self, ticket: str) -> Ticket | None:
+        """What a ticket minted here, still valid, carries; it is burned: once only."""
+        with self._lock:
+            found = self._expiry.pop(_digest(ticket), None)
+            return found[1] if found is not None and self.clock() <= found[0] else None
 
     def burn(self, ticket: str) -> bool:
         """True once for a ticket minted here less than 15 minutes ago."""
-        with self._lock:
-            expiry = self._expiry.pop(_digest(ticket), None)
-            return expiry is not None and self.clock() <= expiry
+        return self.take(ticket) is not None
 
 
 class SessionStore:

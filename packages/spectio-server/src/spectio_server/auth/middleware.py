@@ -11,9 +11,11 @@ one; the write checks of req. 7 (`auth.writes`) run after it, on the exempt writ
 
 The session's principal (P4 §4) is bound to `request.state.principal` here: the routes and
 `authz` never look it up again. A session that names no principal, or a disabled user, is
-refused in central mode; single mode answers the one implicit user, as before.
+refused in central mode; single mode answers the one implicit user, as before. Central mode
+also lets through `GET /auth/config` and the login and callback of each OIDC provider.
 """
 
+import re
 from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, Request, Response
@@ -32,6 +34,22 @@ EXEMPT = frozenset(
         ("POST", "/api/v1/auth/links"),
     }
 )
+
+
+# Central mode only (P4 §2): the sign-in page's method list, and the two routes of an OIDC login.
+# `EXEMPT` stays the four of single mode; these exist on no other app.
+CENTRAL_EXEMPT = re.compile(r"/api/v1/auth/(config|oidc/[a-z0-9_-]+/(login|callback))")
+
+
+def exempt(request: Request) -> bool:
+    path = request.url.path
+    if path in health.PATHS or (request.method, path) in EXEMPT:
+        return True
+    return (
+        request.method == "GET"
+        and getattr(request.app.state, "central", None) is not None
+        and CENTRAL_EXEMPT.fullmatch(path) is not None
+    )
 
 
 def cookie_name(host_header: str | None) -> str:
@@ -58,7 +76,7 @@ def install(app: FastAPI) -> None:
     async def session(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        if request.url.path in health.PATHS or (request.method, request.url.path) in EXEMPT:
+        if exempt(request):
             return await call_next(request)
         secret = request.cookies.get(cookie_name(request.headers.get("host")))
         # off the event loop: the session and its principal are rows of the database (#375, P4 §4)

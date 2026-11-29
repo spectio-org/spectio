@@ -3,7 +3,9 @@ architecture §7.1, §7.2; dev-env §15.3 req. 1 and "Server restart").
 
 The start, in order, each refusal a `ServeError` (exit 2) before anything is left behind:
 
-1. the bind address must be 127.0.0.1 (req. 1); the runs root the user's, not writable by
+1. the bind address must be 127.0.0.1 (req. 1), except in central mode (P4 §0,
+   `SPECTIO_AUTH_MODE=central`), which binds `[server] host` for its ingress and answers only the
+   hosts of `SPECTIO_ALLOWED_HOSTS` (`auth.central`); the runs root the user's, not writable by
    others (req. 10);
 2. the database directory and its parents checked (`checked_db_dir`), then `<db dir>/serve.lock`
    (flock, node-local): one server per user and node;
@@ -59,6 +61,7 @@ from spectio.runner.local import LocalLauncher
 from spectio.runner.loop import RunnerLoop
 from spectio.runner.rundir import open_private, private_dir, read_small
 from spectio.runner.tmux import TmuxLauncher
+from spectio_server import authz
 from spectio_server.app import create_app, no_api_reason
 from spectio_server.auth.routes import NO_PASTE, link_url
 from spectio_server.auth.secrets import ServerKey
@@ -220,18 +223,18 @@ def _lock(db_dir: Path) -> int:
     return fd
 
 
-def _bind(port: int) -> socket.socket:
+def _bind(port: int, host: str = LOOPBACK) -> socket.socket:
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # not past a live listener
-        sock.bind((LOOPBACK, port))
+        sock.bind((host, port))
         sock.listen(128)
     except OSError as exc:
         sock.close()
         owner = port_owner(port)
         who = "uid unknown" if owner is None else f"uid {owner}"
         raise ServeError(
-            f"port {port} on 127.0.0.1 is taken ({who}): stop that server, or record another "
+            f"port {port} on {host} is taken ({who}): stop that server, or record another "
             f"port with spectio init --port; Spectio never picks one itself ({exc.strerror})"
         ) from exc
     return sock
@@ -343,7 +346,9 @@ def started(
 ) -> Iterator[Started]:
     """The server, booted and bound, not yet serving: `Started.run()` serves until stopped.
     Without `mint_link` no first ticket is minted (a detached pane, SEC-PRE-05)."""
-    if settings.server.host != LOOPBACK:
+    central = os.environ.get("SPECTIO_AUTH_MODE") == authz.CENTRAL  # P4 §0: behind an ingress
+    bind = settings.server.host if central else LOOPBACK
+    if settings.server.host != LOOPBACK and not central:
         raise ServeError(
             f"0.0.1 binds to 127.0.0.1 only: remove host = {settings.server.host!r} "
             "from [server] in spectio.toml, or unset SPECTIO_SERVER_HOST"
@@ -362,7 +367,7 @@ def started(
             stack.callback(os.close, _lock(db_dir))
             socket_path = None if behind is None else db_dir / SOCKET
             if socket_path is None:
-                sock = stack.enter_context(_bind(settings.port))
+                sock = stack.enter_context(_bind(settings.port, bind))
             else:
                 sock = stack.enter_context(_bind_unix(socket_path))
                 st = os.lstat(socket_path)
@@ -388,14 +393,17 @@ def started(
         api.state.engine_versions.warm()  # off the first inspect's path (CR-P3FU109-01)
         config = uvicorn.Config(
             api,
-            host=LOOPBACK,
+            host=bind,
             port=settings.port,
             lifespan="off",
             proxy_headers=False,  # every client is on loopback: never trust X-Forwarded-*
             access_log=False,  # a query string can hold a location or a token (FU-P3-17)
             timeout_graceful_shutdown=5,  # an open event stream never holds a stop (Task 18)
         )
-        link = link_url(settings.port, api.state.tickets.mint()) if mint_link else None
+        # central mode mints its links on demand, for the first admin (`auth.routes`)
+        link = (
+            link_url(settings.port, api.state.tickets.mint()) if mint_link and not central else None
+        )
         no_api = api.state.no_api
         server = Started(sock, uvicorn.Server(config), booted, no_api, link, socket_path)
         thread = threading.Thread(

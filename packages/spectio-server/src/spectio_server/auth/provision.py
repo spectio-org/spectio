@@ -1,0 +1,160 @@
+"""Who a verified OIDC login is (P4 plan §2, "Rules of the callback"; T5 Lot 2), and the audit
+rows of sign-in.
+
+Ported in intent from depictio's `sso_sync.provision_sso_login` (MIT licence, Copyright (c)
+2023-2026 Thomas Weber; **[licence to be validated]**), minus its group sync (plan §1: EMBL's
+OIDC exposes one group only) and minus its account creation: Spectio is invite-only.
+
+The account is found by (`issuer`, `subject`). The first login of an identity matches a user an
+admin created by email, and only with `email_verified` true: an unverified address could be
+anyone's. An unknown email is refused (`registration_disabled`). A user who already has an
+identity at this issuer is not matched again by email under another `sub`: the address is no
+proof of being the person invited. `SPECTIO_ADMIN_EMAILS` names who is `admin` at first sign-in,
+so the OIDC login of the person who set the instance up takes over the bootstrap admin row (the
+admin with no email and no identity) or, that gone, gets a row of its own.
+
+This runs inside the writer (`Writer.submit`), in one transaction with its audit row.
+"""
+
+from collections.abc import Collection
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import Connection, func, insert, select, update
+
+from spectio_server.ids import new_id
+from spectio_server.store.schema import audit_log, identities, principals, users
+
+
+class Rejected(Exception):
+    """A verified login that Spectio refuses. `code` is what the browser is told."""
+
+    def __init__(self, reason: str, code: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.code = code
+
+
+def audit(
+    conn: Connection,
+    action: str,
+    *,
+    principal_id: str | None = None,
+    object_id: str | None = None,
+    diff: dict[str, Any] | None = None,
+    ip: str | None = None,
+) -> None:
+    """One row of `audit_log`: append-only, never read back here (plan §1)."""
+    conn.execute(
+        insert(audit_log).values(
+            id=new_id("aud"),
+            principal_id=principal_id,
+            action=action,
+            object_type="user" if principal_id or object_id else None,
+            object_id=object_id or principal_id,
+            diff=diff,
+            ip=ip,
+            created_at=datetime.now(UTC),
+        )
+    )
+
+
+def _display_name(claims: dict[str, Any], email: str) -> str:
+    for key in ("name", "preferred_username"):
+        value = claims.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()[:200]
+    return email.split("@", 1)[0]
+
+
+def _bind(conn: Connection, principal_id: str, issuer: str, subject: str) -> None:
+    conn.execute(
+        insert(identities).values(principal_id=principal_id, issuer=issuer, subject=subject)
+    )
+
+
+def provision(
+    conn: Connection, issuer: str, claims: dict[str, Any], admin_emails: Collection[str]
+) -> str:
+    """The principal ID of this verified login, or `Rejected`."""
+    subject = str(claims["sub"])
+    bound = conn.execute(
+        select(identities.c.principal_id).where(
+            identities.c.issuer == issuer, identities.c.subject == subject
+        )
+    ).scalar()
+    if bound is not None:  # a returning identity needs no email
+        user = conn.execute(
+            select(users.c.disabled_at).where(users.c.principal_id == bound)
+        ).first()
+        if user is None or user.disabled_at is not None:
+            raise Rejected(f"user {bound} is disabled", "account_disabled")
+        return str(bound)
+
+    email = claims.get("email")
+    if not isinstance(email, str) or "@" not in email:
+        raise Rejected("the id_token carries no email", "email_unverified")
+    email = email.strip().lower()
+    if claims.get("email_verified") is not True:  # `"true"` and 1 are not `true`
+        raise Rejected(f"email {email} is not verified by the provider", "email_unverified")
+
+    row = conn.execute(
+        select(users.c.principal_id, users.c.disabled_at).where(func.lower(users.c.email) == email)
+    ).first()
+    now = datetime.now(UTC)
+    admin = email in {e.lower() for e in admin_emails}
+    if row is None and admin:
+        # the bootstrap admin: an admin row with no email that no identity has claimed
+        taken = select(identities.c.principal_id)
+        row = conn.execute(
+            select(users.c.principal_id, users.c.disabled_at)
+            .where(
+                users.c.email.is_(None),
+                users.c.instance_role == "admin",
+                users.c.disabled_at.is_(None),
+                users.c.principal_id.not_in(taken),
+            )
+            .order_by(users.c.created_at)
+            .limit(1)
+        ).first()
+        if row is None:
+            pid = new_id("usr")
+            conn.execute(
+                insert(principals).values(
+                    id=pid,
+                    kind="user",
+                    display_name=_display_name(claims, email),
+                    created_at=now,
+                    created_by=pid,
+                )
+            )
+            conn.execute(
+                insert(users).values(
+                    principal_id=pid, email=email, instance_role="admin", created_at=now
+                )
+            )
+            _bind(conn, pid, issuer, subject)
+            return pid
+        conn.execute(
+            update(users).where(users.c.principal_id == row.principal_id).values(email=email)
+        )
+    if row is None:
+        raise Rejected(f"no user was invited with email {email}", "registration_disabled")
+    if row.disabled_at is not None:
+        raise Rejected(f"user {row.principal_id} is disabled", "account_disabled")
+    if conn.execute(
+        select(identities.c.subject).where(
+            identities.c.principal_id == row.principal_id, identities.c.issuer == issuer
+        )
+    ).first():
+        raise Rejected(
+            f"user {row.principal_id} already signs in with another subject", "identity_mismatch"
+        )
+    if admin:
+        conn.execute(
+            update(users)
+            .where(users.c.principal_id == row.principal_id)
+            .values(instance_role="admin")
+        )
+    _bind(conn, row.principal_id, issuer, subject)
+    return str(row.principal_id)

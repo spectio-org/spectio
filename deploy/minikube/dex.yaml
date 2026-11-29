@@ -1,0 +1,124 @@
+# Dex for the local multi-user proof (docs/plans/P4-multi-user.md §5; T5 Lot 2). Development
+# only: in-memory storage, static users with the password `password`, one public client.
+#
+#   minikube addons enable ingress
+#   kubectl create namespace spectio-dev
+#   kubectl -n spectio-dev create secret tls dex-tls --cert=dex.spectio.test.pem --key=dex.spectio.test-key.pem
+#   kubectl apply -f deploy/minikube/dex.yaml
+#
+# `spectio.test` and `dex.spectio.test` point at `minikube ip` in /etc/hosts; one mkcert CA signs
+# both certificates and is mounted into the Spectio pod (SSL_CERT_FILE) so that the server
+# verifies this Dex. Spectio's side, as environment of its pod:
+#
+#   SPECTIO_AUTH_MODE=central
+#   SPECTIO_ALLOWED_HOSTS=spectio.test
+#   SPECTIO_PUBLIC_URL=https://spectio.test
+#   SPECTIO_TRUSTED_PROXIES=<the ingress controller's pod range>  [to be validated on minikube]
+#   SPECTIO_ADMIN_EMAILS=thomas@spectio.test
+#   SPECTIO_OIDC_PROVIDERS=[{"id":"dex","label":"Dex","issuer":"https://dex.spectio.test","client_id":"spectio","token_endpoint_auth_method":"none"}]
+#
+# The static passwords return `email` and `email_verified: true` and no groups: the shape EMBL's
+# OIDC is expected to have **[EMBL's claims to be validated with IT]**. Spectio accepts a user
+# only when an admin invited the email (alice and bob are invited by the scenario's setup;
+# thomas is the admin through SPECTIO_ADMIN_EMAILS). The image tag and the config keys follow
+# Dex's documentation and are **[to be validated]** on a first apply.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dex
+  namespace: spectio-dev
+data:
+  config.yaml: |
+    issuer: https://dex.spectio.test
+    storage:
+      type: memory
+    web:
+      http: 0.0.0.0:5556
+    telemetry:
+      http: 0.0.0.0:5558  # /healthz/ready, for the readiness probe
+    oauth2:
+      skipApprovalScreen: true
+      # PKCE is Spectio's proof for a public client; Dex enforces the S256 challenge it was sent
+      responseTypes: ["code"]
+    enablePasswordDB: true
+    staticClients:
+      - id: spectio
+        name: Spectio
+        public: true
+        redirectURIs:
+          - https://spectio.test/api/v1/auth/oidc/dex/callback
+    staticPasswords:
+      # bcrypt of "password" (Dex's documented example hash); development only
+      - email: thomas@spectio.test
+        hash: "$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W"
+        username: thomas
+        userID: 3b1f7a52-6a4e-4a7c-9a55-0000000000a1
+      - email: alice@spectio.test
+        hash: "$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W"
+        username: alice
+        userID: 3b1f7a52-6a4e-4a7c-9a55-0000000000a2
+      - email: bob@spectio.test
+        hash: "$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W"
+        username: bob
+        userID: 3b1f7a52-6a4e-4a7c-9a55-0000000000a3
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dex
+  namespace: spectio-dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: dex}
+  template:
+    metadata:
+      labels: {app: dex}
+    spec:
+      containers:
+        - name: dex
+          image: ghcr.io/dexidp/dex:v2.41.1
+          args: ["dex", "serve", "/etc/dex/config.yaml"]
+          ports:
+            - {name: http, containerPort: 5556}
+          readinessProbe:
+            httpGet: {path: /healthz/ready, port: 5558}
+          volumeMounts:
+            - {name: config, mountPath: /etc/dex, readOnly: true}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+      volumes:
+        - name: config
+          configMap: {name: dex}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dex
+  namespace: spectio-dev
+spec:
+  selector: {app: dex}
+  ports:
+    - {name: http, port: 5556, targetPort: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dex
+  namespace: spectio-dev
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [dex.spectio.test]
+      secretName: dex-tls
+  rules:
+    - host: dex.spectio.test
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: dex, port: {number: 5556}}

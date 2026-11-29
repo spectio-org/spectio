@@ -211,7 +211,9 @@ def test_link_js_drops_the_ticket(anon: TestClient) -> None:
     script = anon.get("/auth/link.js")
     assert script.headers["content-type"].startswith("text/javascript")
     js = script.text
-    for needle in ("location.hash", "history.replaceState", EXCHANGE, 'location.replace("/")'):
+    # a token link has no `&next=`, so the target stays the default `/` (P4 §2: OIDC adds one)
+    needles = ("location.hash", "history.replaceState", EXCHANGE, 'let target = "/"')
+    for needle in (*needles, "location.replace(target)"):
         assert needle in js
     assert js.index("history.replaceState") < js.index("fetch(")  # dropped before the post
 
