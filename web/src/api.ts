@@ -189,7 +189,8 @@ export interface RunEnvironment {
     account: string | null;
     time_min: number | null;
     mem_mib: number | null;
-    /** A SLURM constraint and GRES (#401); absent in a snapshot from before them. */
+    /** A SLURM constraint and GRES (#401): optional in the schema (they default to null), so a
+     * snapshot from before them lacks them. */
     constraint?: string | null;
     gres?: string | null;
   } | null;
@@ -197,6 +198,9 @@ export interface RunEnvironment {
   /** The software a Snakemake launch deploys with (inbox #161); null unless `state` is `recorded`. */
   software: ("conda" | "apptainer")[] | null;
   apptainer_args: string | null;
+  /** The compute and the execution profile the environment was resolved from (#408). */
+  compute: string | null;
+  execution_profile: string | null;
   state: "recorded" | "not_recorded" | "not_readable";
 }
 
@@ -355,6 +359,8 @@ export interface LaunchTemplate {
   code_loading: CodeLoading[];
   /** The run's environment by name, or the default when that name is gone (FU-P3-86c). */
   environment: string;
+  /** The run's execution profile by name (#408). */
+  execution_profile: string;
   /** Why the default is chosen instead of the run's environment. */
   environment_notice: string | null;
   /** The run's target, kept by the copy (api §5.10). */
