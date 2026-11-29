@@ -71,6 +71,8 @@ MODELS = {
     ("/api/v1/tasks/{task_id}/attempts/{n}/workdir/stat/{path}", "get", "200"): "ResultStat",
     ("/api/v1/features", "get", "200"): "FeatureList",  # issue #160
     ("/api/v1/runs/{run_id}/graph", "get", "200"): "GraphDocument",
+    ("/api/v1/runs/{run_id}/history", "get", "200"): "RunHistory",  # T5 lot 5
+    ("/api/v1/admin/audit", "get", "200"): "AuditList",  # T5 lot 5
     ("/api/v1/runs/{run_id}/processes/{name}/outputs", "get", "200"): "ProcessOutputs",
     ("/api/v1/workflows:graph", "get", "200"): "GraphDocument",
 }

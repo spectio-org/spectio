@@ -262,6 +262,40 @@ class AdminGroupList(BaseModel):
     items: list[AdminGroup]
 
 
+class AuditEntry(BaseModel):
+    """One row of the audit log (P4 §1): who did what to which object, when. The diff is
+    redacted data — names, IDs, counts — never a secret."""
+
+    id: str
+    principal_id: str | None
+    action: str
+    object_type: str | None
+    object_id: str | None
+    diff: dict[str, JsonValue] | None
+    ip: str | None
+    created_at: str
+
+
+class AuditList(BaseModel):
+    items: list[AuditEntry]
+    next: str | None
+
+
+class RunHistoryEvent(BaseModel):
+    """One `events` row of source `api` (P4 §1): a user action on the run, with its actor."""
+
+    seq: int
+    type: str
+    actor_principal_id: str | None
+    actor_kind: str | None
+    payload: dict[str, JsonValue] | None
+    created_at: str
+
+
+class RunHistory(BaseModel):
+    items: list[RunHistoryEvent]
+
+
 class Run(BaseModel):
     id: str
     name: str | None

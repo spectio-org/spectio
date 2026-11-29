@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Connection, Row, delete, insert, select
 
 from spectio.environments import Name
-from spectio_server import authz
+from spectio_server import audit, authz
 from spectio_server.api import models
 from spectio_server.api.problems import Invalid, Problem, not_found
 from spectio_server.ids import new_id
@@ -126,6 +126,13 @@ def create_group(body: GroupIn, request: Request) -> dict[str, Any]:
                     group_id=group_id, principal_id=principal_id, role="member"
                 )
             )
+        audit.record(
+            conn,
+            principal.id,
+            "group.created",
+            ("group", group_id),
+            {"name": str(body.name), "members": list(body.members)},
+        )
         log.info("group %s (%s) created with %d members", group_id, body.name, len(body.members))
         return {
             "id": group_id,
@@ -151,10 +158,12 @@ def delete_group(request: Request, group_id: str) -> Response:
     writer: Writer = request.app.state.writer
 
     def change(conn: Connection) -> None:
-        _group(conn, group_id)
+        principal = request.state.principal
+        group = _group(conn, group_id)
         conn.execute(delete(group_members).where(group_members.c.group_id == group_id))
         conn.execute(delete(run_shares).where(run_shares.c.group_id == group_id))
         conn.execute(delete(groups).where(groups.c.id == group_id))
+        audit.record(conn, principal.id, "group.deleted", ("group", group_id), {"name": group.name})
         log.info("group %s deleted", group_id)
 
     writer.submit(change).result()
@@ -166,6 +175,7 @@ def delete_group(request: Request, group_id: str) -> Response:
 )
 def add_member(request: Request, group_id: str, principal_id: str) -> dict[str, Any]:
     writer: Writer = request.app.state.writer
+    principal = request.state.principal
 
     def change(conn: Connection) -> dict[str, Any]:
         _group(conn, group_id)
@@ -182,6 +192,13 @@ def add_member(request: Request, group_id: str, principal_id: str) -> dict[str, 
                     group_id=group_id, principal_id=principal_id, role="member"
                 )
             )
+            audit.record(
+                conn,
+                principal.id,
+                "group.member_added",
+                ("group", group_id),
+                {"member": principal_id},
+            )
             log.info("user %s added to group %s", principal_id, group_id)
             return {"principal_id": principal_id, "role": "member"}
         return {"principal_id": principal_id, "role": found.role}
@@ -192,6 +209,7 @@ def add_member(request: Request, group_id: str, principal_id: str) -> dict[str, 
 @router.delete("/admin/groups/{group_id}/members/{principal_id}", status_code=204)
 def remove_member(request: Request, group_id: str, principal_id: str) -> Response:
     writer: Writer = request.app.state.writer
+    principal = request.state.principal
 
     def change(conn: Connection) -> None:
         _group(conn, group_id)
@@ -203,6 +221,13 @@ def remove_member(request: Request, group_id: str, principal_id: str) -> Respons
         )
         if gone.rowcount == 0:
             raise not_found(f"user {principal_id[:64]!r} is no member of group {group_id[:64]!r}")
+        audit.record(
+            conn,
+            principal.id,
+            "group.member_removed",
+            ("group", group_id),
+            {"member": principal_id},
+        )
         log.info("user %s removed from group %s", principal_id, group_id)
 
     writer.submit(change).result()
