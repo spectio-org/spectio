@@ -18,6 +18,7 @@ from sqlalchemy import ColumnElement, Connection, Engine, or_, select
 
 from spectio_server.api.problems import Problem, not_found
 from spectio_server.store.schema import (
+    catalog_entries,
     group_members,
     principals,
     run_shares,
@@ -216,14 +217,53 @@ def check_runner(request: Request) -> None:
         )
 
 
-def check_shared_catalog(request: Request) -> None:
-    """The one check of the catalog family (plan §4): in 0.0.1 the catalog is one shared
-    `catalog.toml`, so reads are for everyone and writes, in central mode, are an instance
-    admin's (personal `catalog_entries` arrive with lot 2)."""
+def check_admin(request: Request) -> None:
+    """The one check of the admin families (plan §4): instance admins alone manage the groups
+    and publish to the shared catalog; in single mode the implicit user is the admin."""
     principal: Principal = request.state.principal
-    if principal.single or request.method == "GET":
+    if principal.single or principal.role == "admin":
         return
-    if principal.role != "admin":
+    raise Problem(403, "forbidden", "Forbidden", "This action is an instance administrator's alone")
+
+
+def writable_catalog_entry(conn: Connection, principal: Principal, name: str) -> Any:
+    """The entry a catalog write names (plan §4): the caller's own — and an instance admin's
+    the shared one, which is theirs alone, personal copy or not. None when neither exists;
+    a shared entry for a non-admin, so the check answers 403, not a leaking 404."""
+    mine = conn.execute(
+        select(
+            catalog_entries.c.id, catalog_entries.c.owner_principal_id, catalog_entries.c.body
+        ).where(
+            catalog_entries.c.owner_principal_id == principal.id, catalog_entries.c.name == name
+        )
+    ).first()
+    shared = conn.execute(
+        select(
+            catalog_entries.c.id, catalog_entries.c.owner_principal_id, catalog_entries.c.body
+        ).where(catalog_entries.c.owner_principal_id.is_(None), catalog_entries.c.name == name)
+    ).first()
+    if principal.role == "admin" and shared is not None:
+        return shared
+    return mine if mine is not None else shared
+
+
+def check_catalog(request: Request) -> None:
+    """The one check of the catalog family (plan §4): reads answer the caller's own entries plus
+    the shared ones (the routes filter by owner), a POST makes the entry the caller's own, and a
+    PUT or DELETE must name an entry the caller owns — a shared entry is an instance admin's
+    alone. An entry the caller cannot see answers the family's own 404, so its existence is not
+    leaked. Single mode keeps one shared `catalog.toml`, exactly as before (plan §0)."""
+    principal: Principal = request.state.principal
+    if principal.single or request.method in ("GET", "POST"):
+        return
+    name = request.path_params.get("name")  # the publish route carries its own admin check
+    if name is None:
+        return
+    with request.app.state.writer.engine.connect() as conn:
+        row = writable_catalog_entry(conn, principal, str(name))
+    if row is None:
+        raise not_found(f"no catalog entry {str(name)[:64]!r}")
+    if row.owner_principal_id is None and principal.role != "admin":
         raise Problem(
             403,
             "forbidden",

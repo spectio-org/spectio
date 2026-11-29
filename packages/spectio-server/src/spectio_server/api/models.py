@@ -222,7 +222,44 @@ class CatalogItem(BaseModel):
 
 class CatalogList(BaseModel):
     items: list[CatalogItem]
-    file: EnvironmentsFile  # the same five states as environments.toml
+    # the file's states (single mode); null: the table of central mode (plan §0)
+    file: EnvironmentsFile | None
+
+
+class RunShareGroup(BaseModel):
+    id: str
+    name: str
+
+
+class RunShare(BaseModel):
+    """One group a run is shared with (P4 §1): read-only for the group's members."""
+
+    group: RunShareGroup
+    shared_by: str | None
+    created_at: str
+
+
+class RunShareList(BaseModel):
+    items: list[RunShare]
+
+
+class AdminGroupMember(BaseModel):
+    principal_id: str
+    role: str
+
+
+class AdminGroup(BaseModel):
+    """One group as the admin pages read it (P4 §1): what a run is shared with."""
+
+    id: str
+    name: str
+    source: str
+    members: list[AdminGroupMember]
+    created_at: str
+
+
+class AdminGroupList(BaseModel):
+    items: list[AdminGroup]
 
 
 class Run(BaseModel):
