@@ -95,6 +95,11 @@ ROUTES = (
     "/catalog/new",
     "/catalog/{name}",
     "/profile",
+    "/admin",  # P4: the admin pages, central mode (the web hides them from non-admins)
+    "/admin/users",
+    "/admin/groups",
+    "/admin/audit",
+    "/admin/runners",
 )
 ASSET = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,199}")
 TYPES = {
