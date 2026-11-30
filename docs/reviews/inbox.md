@@ -2529,11 +2529,13 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** three directions for Run detail, each running and finished: [A · Ops console](../../design/ui-canvas/Redesign-A.dc.html) (dense, icon rail, KPI strip, SLURM queue panel, log docked), [B · Calm document](../../design/ui-canvas/Redesign-B.dc.html) (one column, status in sentences, stepper, slim log bar), [C · Timeline and inspector](../../design/ui-canvas/Redesign-C.dc.html) (execution timeline with queue waits and ETA, side inspector, log follows the selection). Three [wordmarks](../../design/ui-canvas/Wordmarks.dc.html): W1 wide caps, W2 soft lowercase, W3 spectrum bar.
 - **Recommendation:** A as the base (density, everything on one screen), with C's timeline as a Run detail tab; W1, closest to depictio.
 - **Open:** wordmark font licences [to be validated]; the board data is illustrative.
-- **State:** waiting for Thomas; the rollout to every page (T3c) starts once chosen.
+- **Thomas (2026-11-30):** accepted the recommendation: direction A as the base, C's timeline as a Run detail tab, wordmark W1.
+- **State:** decided; the rollout (T3c) starts with Run detail.
 
 ### #164 · To review: multi-user defaults taken overnight (T5, 2026-11-29)
 
 - **What:** the six defaults of the [decision log entry of 2026-11-29](../decisions/log.md) (admins do not read private runs, invite-only, read-only shares, token out of argv, runner allowlist, one SQLite replica).
 - **Open:** reuse `single` mode plus OIDC or keep the new `central` mode name (built as `central`); porting depictio's OIDC code (MIT, same author) into Spectio [licence to be validated].
 - **Next, needing Thomas:** the deployment to `datasci-spectio-dev-internal` with a link only Thomas can use, then the IT request (OIDC client, DNS name, certificate).
-- **State:** applied; waiting for review.
+- **Thomas (2026-11-30):** accepted the six defaults; the deployment waits for his cluster access (the `k8s` context does not answer unattended).
+- **State:** decided.
