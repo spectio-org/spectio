@@ -8,13 +8,14 @@ import { Icon } from "../icons";
 import { LiveStatus, nextSeq, useFrames } from "../live";
 import { sharedSummary } from "../shared";
 import { failureText, Pipeline, RunLink, StateWord, runName, stateContext, tasksText } from "../runs/RunState";
-import { NoRuns, RunCard } from "../runs/RunsPage";
+import { RunCard } from "../runs/RunsPage";
 import { ACTIVE, executorLabel, isTerminal, plural, tone, words } from "../runs/stateWord";
 import { useServer } from "../server";
 import { PipelineMark } from "../shell/EngineMark";
 import { Ago } from "../shell/Ago";
 import { usePhone } from "../shell/layout";
 import { PageHead } from "../shell/PageHead";
+import { GetStarted, Welcome } from "./GetStarted";
 import { HomeCard } from "./HomeCard";
 
 const CARD_ORDER: RunState[] = ["running", "queued", "cancelling", "failed", "succeeded", "cancelled"];
@@ -136,6 +137,7 @@ export function HomePage() {
 
   const groups = summary?.groups ?? [];
   const total = groups.reduce((n, g) => n + g.count, 0);
+  const empty = summary !== null && total === 0;
   const pipelines = [...new Map(recent.map((r) => [r.workflow.location, r])).values()].slice(0, 6);
 
   return (
@@ -145,15 +147,18 @@ export function HomePage() {
         title={greeting()}
         sub={
           <>
-            <span>{activeLine(groups)}</span>
+            <span>{empty ? "Nothing has run yet" : activeLine(groups)}</span>
             <LiveStatus />
           </>
         }
         phoneTitle="page"
+        // the welcome carries the filled button while nothing has run
         primary={
-          <Button component={Link} to="/launch">
-            Launch a workflow
-          </Button>
+          empty ? undefined : (
+            <Button component={Link} to="/launch">
+              Launch a workflow
+            </Button>
+          )
         }
       />
       {error && (
@@ -165,7 +170,15 @@ export function HomePage() {
         </div>
       )}
       {summary === null && !error && <p className="sp-muted">Loading…</p>}
-      {summary !== null && total === 0 && <NoRuns />}
+      {empty && (
+        <>
+          <Welcome />
+          <div className="sp-home-grid">
+            <GetStarted runs={recent} total={total} />
+            <div className="sp-runs">{server && <WhereRunsGo server={server} />}</div>
+          </div>
+        </>
+      )}
       {total > 0 && (
         <>
           <ul className="sp-cards" aria-label="Runs by state">
@@ -189,84 +202,85 @@ export function HomePage() {
           </ul>
           <div className="sp-home-grid">
             <div className="sp-runs">
-              <HomeCard
-                id="home-active"
-                icon="pulse"
-                title="Active runs"
-                meta={`${active.length} active`}
-                actions={
-                  <Link to="/runs" className="sp-link sp-link-end">
-                    All runs <Icon name="arrowRight" />
-                  </Link>
-                }
-              >
-                {active.length === 0 ? (
-                  <p className="sp-muted">No run is active.</p>
-                ) : phone ? (
-                  <ul className="sp-run-cards" aria-label="Active runs">
-                    {active.map((run) => (
-                      <RunCard key={run.id} run={run} />
-                    ))}
-                  </ul>
-                ) : (
-                  <ul className="sp-list">
-                    {active.map((run) => {
-                      const context = activeContext(run);
-                      return (
-                      <li key={run.id} data-rail="" data-tone={tone(run.state)} className="sp-row">
-                        <PipelineMark engine={run.workflow.engine} name={run.workflow.name} size={22} />
-                        <span>
-                          <RunLink run={run} />
-                          <span className="sp-muted">
-                            {[run.workflow.name ?? run.workflow.location, run.workflow.version].filter(Boolean).join(" ")} · started{" "}
-                            <Ago iso={run.started_at ?? run.created_at} />
+              {/* a card with nothing to show is left out: the count cards and the subtitle already say so */}
+              {active.length > 0 && (
+                <HomeCard
+                  id="home-active"
+                  icon="pulse"
+                  title="Active runs"
+                  meta={`${active.length} active`}
+                  actions={
+                    <Link to="/runs" className="sp-link sp-link-end">
+                      All runs <Icon name="arrowRight" />
+                    </Link>
+                  }
+                >
+                  {phone ? (
+                    <ul className="sp-run-cards" aria-label="Active runs">
+                      {active.map((run) => (
+                        <RunCard key={run.id} run={run} />
+                      ))}
+                    </ul>
+                  ) : (
+                    <ul className="sp-list">
+                      {active.map((run) => {
+                        const context = activeContext(run);
+                        return (
+                        <li key={run.id} data-rail="" data-tone={tone(run.state)} className="sp-row">
+                          <PipelineMark engine={run.workflow.engine} name={run.workflow.name} size={22} />
+                          <span>
+                            <RunLink run={run} />
+                            <span className="sp-muted">
+                              {[run.workflow.name ?? run.workflow.location, run.workflow.version].filter(Boolean).join(" ")} · started{" "}
+                              <Ago iso={run.started_at ?? run.created_at} />
+                            </span>
                           </span>
-                        </span>
-                        <span>
-                          <StateWord state={run.state} />
-                          {context && <span className="sp-muted">{context}</span>}
-                        </span>
-                      </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </HomeCard>
-              <HomeCard id="home-ended" icon="history" title="Finished recently" meta={plural(ended.length, "run", "runs")}>
-                {ended.length === 0 ? (
-                  <p className="sp-muted">No run has ended yet.</p>
-                ) : phone ? (
-                  <ul className="sp-run-cards" aria-label="Finished recently">
-                    {ended.map((run) => (
-                      <RunCard key={run.id} run={run} />
-                    ))}
-                  </ul>
-                ) : (
-                  <ul className="sp-list sp-ended">
-                    {ended.map((run) => {
-                      const context = endedContext(run);
-                      return (
-                      <li key={run.id} data-rail="" data-tone={tone(run.state)} className="sp-row">
-                        <span className="sp-ended-state">
-                          <StateWord state={run.state} />
-                        </span>
-                        <PipelineMark engine={run.workflow.engine} name={run.workflow.name} size={20} />
-                        <span>
-                          <RunLink run={run} />
-                          <span className="sp-muted">
-                            <span>{run.workflow.name ?? run.workflow.location}</span>
-                            {context && ` · ${context}`}
+                          <span>
+                            <StateWord state={run.state} />
+                            {context && <span className="sp-muted">{context}</span>}
                           </span>
-                        </span>
-                        <span>
-                          <Ago iso={run.ended_at} />
-                        </span>
-                      </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </HomeCard>
+                        </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </HomeCard>
+              )}
+              {ended.length > 0 && (
+                <HomeCard id="home-ended" icon="history" title="Finished recently" meta={plural(ended.length, "run", "runs")}>
+                  {phone ? (
+                    <ul className="sp-run-cards" aria-label="Finished recently">
+                      {ended.map((run) => (
+                        <RunCard key={run.id} run={run} />
+                      ))}
+                    </ul>
+                  ) : (
+                    <ul className="sp-list sp-ended">
+                      {ended.map((run) => {
+                        const context = endedContext(run);
+                        return (
+                        <li key={run.id} data-rail="" data-tone={tone(run.state)} className="sp-row">
+                          <span className="sp-ended-state">
+                            <StateWord state={run.state} />
+                          </span>
+                          <PipelineMark engine={run.workflow.engine} name={run.workflow.name} size={20} />
+                          <span>
+                            <RunLink run={run} />
+                            <span className="sp-muted">
+                              <span>{run.workflow.name ?? run.workflow.location}</span>
+                              {context && ` · ${context}`}
+                            </span>
+                          </span>
+                          <span>
+                            <Ago iso={run.ended_at} />
+                          </span>
+                        </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </HomeCard>
+              )}
             </div>
             <div className="sp-runs">
               <HomeCard
