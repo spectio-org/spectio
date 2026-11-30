@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { app, json, serve, stubStream, viewport } from "../../testing";
 import { initialsOf } from "./Avatar";
+import { nameOf } from "./ProfileBadge";
 
 const ME_URL = "/api/v1/me";
 const SIGN_OUT = "/api/v1/auth/session:sign-out";
@@ -37,7 +38,7 @@ test("initials: two letters from a name, a dotted email or a single word", () =>
   expect(initialsOf("")).toBe("?");
 });
 
-test("single mode: the foot has the account, the status, a short host line and the theme switch", async () => {
+test("single mode: the foot has the account, the status, a short host line", async () => {
   serve({ [ME_URL]: SINGLE_ME });
   app("/");
   const foot = within(await sidebar());
@@ -46,16 +47,6 @@ test("single mode: the foot has the account, the status, a short host line and t
   expect(await foot.findByText("Spectio 0.0.1 · online")).toBeInTheDocument();
   expect(foot.getByText(/^Local · server on login1$/)).toBeInTheDocument(); // no account line
   expect(foot.queryByText(/your account/)).toBeNull();
-  expect(foot.getByRole("switch", { name: "Dark mode" })).toHaveAttribute("aria-checked", "false");
-});
-
-test("the theme switch of the foot flips the scheme", async () => {
-  serve({ [ME_URL]: SINGLE_ME });
-  app("/");
-  const toggle = await within(await sidebar()).findByRole("switch", { name: "Dark mode" });
-  await userEvent.click(toggle);
-  expect(document.documentElement).toHaveAttribute("data-mantine-color-scheme", "dark");
-  expect(toggle).toHaveAttribute("aria-checked", "true");
 });
 
 test("the account menu in single mode: Profile and Sign out, no Admin", async () => {
@@ -132,5 +123,11 @@ test("folded to the rail, the account and the status keep their names", async ()
   const foot = within(await sidebar());
   expect(await foot.findByRole("button", { name: /amartin/ })).toBeInTheDocument();
   expect(await foot.findByRole("button", { name: "Spectio 0.0.1 · online" })).toBeInTheDocument();
-  expect(foot.getByRole("switch", { name: "Dark mode" })).toBeInTheDocument();
+});
+
+test("the bootstrap admin is named by their email, not by the server's Unix user", () => {
+  const principal = { user: "spectio", uid: 10001, display_name: "spectio", email: "thomas@spectio.test" };
+  expect(nameOf({ principal } as unknown as Parameters<typeof nameOf>[0])).toBe("thomas@spectio.test");
+  expect(nameOf({ principal: { ...principal, display_name: "Thomas" } } as unknown as Parameters<typeof nameOf>[0])).toBe("Thomas");
+  expect(nameOf({ principal: { user: "amartin", uid: 1, display_name: "amartin" } } as unknown as Parameters<typeof nameOf>[0])).toBe("amartin");
 });

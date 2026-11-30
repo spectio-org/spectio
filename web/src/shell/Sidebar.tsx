@@ -7,7 +7,6 @@ import { useFrames } from "../live";
 import { ACTIVE, executorLabel } from "../runs/stateWord";
 import { ProfileBadge } from "./account/ProfileBadge";
 import { ServerStatus } from "./account/ServerStatus";
-import { ThemeToggle } from "./account/ThemeToggle";
 
 /** The 0.0.1 sections (Compute and Profiles: ui-spec §4.8.1, FU-P3-86f, #408), with the icons and section colours of LiteSidebar and MLiteTabbar (G1).
  * Home is active on `/` only; Runs and Launch also on the pages under them (UX-PAR-06). */
@@ -109,7 +108,6 @@ export function Sidebar({ open, onFold, server, down }: Props) {
             {server ? `${executorLabel(server.executor)} · server on ${server.node}` : down}
           </span>
         )}
-        <ThemeToggle />
       </div>
     </nav>
   );

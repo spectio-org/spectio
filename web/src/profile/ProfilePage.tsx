@@ -183,6 +183,7 @@ export function ProfilePage() {
       ) : (
         <>
           <Identity me={me} focus={retried} />
+          {!central && (
           <Card id="prof-who" icon="person" title="Who the server runs as">
             <dl className="sp-facts">
               <div><dt>Unix user</dt><dd>{me.principal.user}</dd></div>
@@ -190,6 +191,7 @@ export function ProfilePage() {
             </dl>
             <p className="sp-sub">You are the only principal: runs, files and settings are this user's.</p>
           </Card>
+          )}
           <Card id="prof-session" icon="clock" title="This session">
             {out === "yes" ? (
               <p role="status" className="sp-note" tabIndex={-1} ref={focusIt}>{SIGNED_OUT}</p>

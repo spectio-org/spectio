@@ -23,10 +23,12 @@ export function useMe(): Me | null {
   return me;
 }
 
-/** The name a person is shown by: the display name, else the email, else the Unix user. */
+/** The name a person is shown by: their display name, else the email, else the Unix user. A
+ * display name that is just the server's Unix user (the bootstrap admin's) is not theirs. */
 export function nameOf(me: Me | null): string {
   const p = me?.principal;
-  return p?.display_name || p?.email || p?.user || "Account";
+  const own = p?.display_name && p.display_name !== p.user ? p.display_name : null;
+  return own || p?.email || p?.user || "Account";
 }
 
 const ROLES = { admin: "Admin", user: "User" } as const;
