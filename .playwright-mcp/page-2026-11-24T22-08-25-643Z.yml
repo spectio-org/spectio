@@ -1,0 +1,85 @@
+- generic [ref=f5e3]:
+  - banner [ref=f5e4]:
+    - link "Spectio, home" [ref=f5e5] [cursor=pointer]:
+      - /url: /
+    - navigation "Breadcrumb" [ref=f5e14]:
+      - list [ref=f5e15]:
+        - listitem [ref=f5e16]:
+          - link "Home" [ref=f5e17] [cursor=pointer]:
+            - /url: /
+        - listitem [ref=f5e18]:
+          - generic [ref=f5e21]: Runs
+    - button "Search runs, pipelines and pages" [ref=f5e22]:
+      - generic [ref=f5e26]: Search
+      - generic [aria-hidden] [ref=f5e27]: ⌘K
+    - button "Notifications" [ref=f5e28] [cursor=pointer]
+    - switch "Dark theme" [ref=f5e32] [cursor=pointer]
+    - link "Profile" [ref=f5e36] [cursor=pointer]:
+      - /url: /profile
+  - generic [ref=f5e40]:
+    - navigation "Main" [ref=f5e41]:
+      - generic [ref=f5e42]:
+        - generic [ref=f5e43]: Workspace
+        - button "Fold the sidebar" [expanded] [ref=f5e44] [cursor=pointer]
+      - generic [ref=f5e47]:
+        - link "Home" [ref=f5e48] [cursor=pointer]:
+          - /url: /
+        - link "Runs" [ref=f5e52] [cursor=pointer]:
+          - /url: /runs
+        - link "Launch" [ref=f5e56] [cursor=pointer]:
+          - /url: /launch
+        - link "Environments" [ref=f5e60] [cursor=pointer]:
+          - /url: /environments
+      - generic [ref=f5e64]:
+        - generic [ref=f5e65]: Connecting…
+        - status
+    - main [ref=f5e68]:
+      - generic [ref=f5e69]:
+        - generic [ref=f5e70]:
+          - generic [ref=f5e75]:
+            - heading "Runs" [level=1] [ref=f5e76]
+            - paragraph [ref=f5e77]:
+              - generic [ref=f5e78]: 0 runs
+              - generic [ref=f5e79]: ·0 active
+              - text: ·connecting…
+          - link "Launch a workflow" [ref=f5e81] [cursor=pointer]:
+            - /url: /launch
+        - group "Filter runs" [ref=f5e84]:
+          - searchbox "Filter by run name" [ref=f5e91]
+          - radiogroup "Show runs" [ref=f5e92]:
+            - generic [ref=f5e94]:
+              - radio "All, 0" [checked]
+              - generic [ref=f5e96] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f5e97]:
+                  - text: All
+                  - generic [ref=f5e100]: "0"
+                - generic [ref=f5e101]: All, 0
+            - generic [ref=f5e102]:
+              - radio "Active, 0"
+              - generic [ref=f5e104] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f5e105]:
+                  - text: Active
+                  - generic [ref=f5e108]: "0"
+                - generic [ref=f5e109]: Active, 0
+            - generic [ref=f5e110]:
+              - radio "Failed, 0"
+              - generic [ref=f5e112] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f5e113]:
+                  - text: Failed
+                  - generic [ref=f5e116]: "0"
+                - generic [ref=f5e117]: Failed, 0
+            - generic [ref=f5e118]:
+              - radio "Succeeded, 0"
+              - generic [ref=f5e120] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f5e121]:
+                  - text: Succeeded
+                  - generic [ref=f5e124]: "0"
+                - generic [ref=f5e125]: Succeeded, 0
+            - generic [ref=f5e126]:
+              - radio "Cancelled, 0"
+              - generic [ref=f5e128] [cursor=pointer]:
+                - generic [aria-hidden] [ref=f5e129]:
+                  - text: Cancelled
+                  - generic [ref=f5e132]: "0"
+                - generic [ref=f5e133]: Cancelled, 0
+        - paragraph [ref=f5e134]: Loading the runs…

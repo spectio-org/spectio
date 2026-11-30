@@ -19,7 +19,10 @@ the runner routes (`/runner/*`), which check the runner credential instead (`run
 import re
 from collections.abc import Awaitable, Callable
 
+from urllib.parse import quote
+
 from fastapi import FastAPI, Request, Response
+from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
 from spectio_server import authz, health
@@ -82,6 +85,22 @@ def unauthenticated() -> Response:
     )
 
 
+def refuse(request: Request) -> Response:
+    """No session: in central mode a browser opening a page (not `/api`) is sent to the sign-in
+    page with its path as `next` (link.js keeps it only when it is a path of this origin);
+    everything else, and single mode, gets the 401 problem."""
+    path = request.url.path
+    if (
+        request.method == "GET"
+        and getattr(request.app.state, "central", None) is not None
+        and not path.startswith("/api/")
+        and "text/html" in request.headers.get("accept", "")
+    ):
+        target = path + (f"?{request.url.query}" if request.url.query else "")
+        return RedirectResponse(f"/auth/link?next={quote(target, safe='')}", status_code=303)
+    return unauthenticated()
+
+
 def install(app: FastAPI) -> None:
     @app.middleware("http")
     async def session(
@@ -92,10 +111,10 @@ def install(app: FastAPI) -> None:
         secret = request.cookies.get(cookie_name(request.headers.get("host")))
         # off the event loop: the session and its principal are rows of the database (#375, P4 §4)
         if secret is None:
-            return unauthenticated()
+            return refuse(request)
         row = await run_in_threadpool(request.app.state.sessions.whois, secret)
         if row is None:
-            return unauthenticated()
+            return refuse(request)
         principal = await run_in_threadpool(
             authz.principal_for, request.app.state, row.principal_id
         )

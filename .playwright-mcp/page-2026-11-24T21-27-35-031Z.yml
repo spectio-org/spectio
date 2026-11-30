@@ -1,0 +1,195 @@
+- generic [ref=f2e3]:
+  - banner [ref=f2e4]:
+    - link "Spectio, home" [ref=f2e5] [cursor=pointer]:
+      - /url: /
+      - generic [ref=f2e11]: Spectio
+    - navigation "Breadcrumb" [ref=f2e13]:
+      - list [ref=f2e14]:
+        - listitem [ref=f2e15]:
+          - link "Home" [ref=f2e16] [cursor=pointer]:
+            - /url: /
+        - listitem [ref=f2e17]:
+          - generic [ref=f2e20]: Launch
+    - button "Search runs, pipelines and pages" [ref=f2e21]:
+      - generic [ref=f2e25]: Search
+      - generic [aria-hidden] [ref=f2e26]: ⌘K
+    - button "Notifications, 8 unread" [ref=f2e290] [cursor=pointer]:
+      - generic [aria-hidden] [ref=f2e207]: "8"
+    - switch "Dark theme" [ref=f2e31] [cursor=pointer]
+    - link "Profile" [ref=f2e35] [cursor=pointer]:
+      - /url: /profile
+  - generic [ref=f2e39]:
+    - navigation "Main" [ref=f2e40]:
+      - generic [ref=f2e41]:
+        - generic [ref=f2e42]: Workspace
+        - button "Fold the sidebar" [expanded] [ref=f2e43] [cursor=pointer]
+      - generic [ref=f2e46]:
+        - link "Home" [ref=f2e47] [cursor=pointer]:
+          - /url: /
+        - link "Runs , 1 active run" [ref=f2e291] [cursor=pointer]:
+          - /url: /runs
+          - generic [ref=f2e54]: Runs
+          - generic [aria-hidden] [ref=f2e209]: "1"
+          - generic [ref=f2e210]: ", 1 active run"
+        - link "Launch" [ref=f2e55] [cursor=pointer]:
+          - /url: /launch
+        - link "Environments" [ref=f2e59] [cursor=pointer]:
+          - /url: /environments
+      - generic [ref=f2e63]:
+        - generic [ref=f2e64]: Spectio 0.0.1 · online
+        - status [ref=f2e213]: SLURM · server on login1.cluster.embl.de · your account tweber
+    - main [ref=f2e67]:
+      - generic [ref=f2e68]:
+        - generic [ref=f2e69]:
+          - generic [ref=f2e74]:
+            - heading "Launch a workflow" [level=1] [ref=f2e75]
+            - paragraph [ref=f2e76]: "A directory or a Git repository: Spectio guesses the engine and builds the form from its schema."
+          - generic [ref=f2e78]:
+            - generic [aria-hidden] [ref=f2e79]: Load a pipeline first
+            - button "Launch" [disabled] [ref=f2e80]
+        - generic [ref=f2e86]:
+          - generic [ref=f2e87]:
+            - radiogroup "What to run" [ref=f2e214]:
+              - generic [ref=f2e215] [cursor=pointer]:
+                - generic [ref=f2e219]:
+                  - generic [ref=f2e220]: Whole pipeline
+                  - generic [ref=f2e221]: Every step of a Nextflow or Snakemake pipeline
+                - radio "Whole pipeline" [checked] [ref=f2e222]
+              - generic [ref=f2e223] [cursor=pointer]:
+                - generic [ref=f2e227]:
+                  - generic [ref=f2e228]: One step
+                  - generic [ref=f2e229]: A Nextflow module, or one Snakemake rule and what it needs
+                - radio "One step" [ref=f2e230]
+            - region "Pipeline" [ref=f2e88]:
+              - heading [level=2] [ref=f2e89]:
+                - button "Pipeline" [expanded] [ref=f2e90] [cursor=pointer]
+              - generic [ref=f2e98]:
+                - generic [ref=f2e231]:
+                  - generic [ref=f2e232]:
+                    - generic [ref=f2e233]: From your catalog
+                    - combobox "From your catalog" [ref=f2e235] [cursor=pointer]:
+                      - option "None" [selected]
+                      - 'option "Nextflow · No chunks: an empty fan-out · Nextflow"'
+                      - option "Nextflow · 5 chunks, scale 3 · Nextflow"
+                      - option "Nextflow · ALIGN fails once for S07, then succeeds · Nextflow"
+                      - option "Nextflow · All stages succeed · Nextflow"
+                      - 'option "Nextflow · QC_STATS OOM-killed every time: the run fails · Nextflow"'
+                      - option "Nextflow · QC_STATS OOM-killed once, retried with more memory · Nextflow"
+                      - 'option "Nextflow · QC_STATS hits its time limit: the run fails · Nextflow"'
+                      - 'option "Nextflow · COMPARE exits 1: fix, then resume · Nextflow"'
+                      - 'option "Snakemake · No chunks: an empty fan-out · Snakemake"'
+                      - option "Snakemake · 5 chunks, scale 3 · Snakemake"
+                      - option "Snakemake · ALIGN fails once for S07, then succeeds · Snakemake"
+                      - option "Snakemake · All stages succeed · Snakemake"
+                      - 'option "Snakemake · QC_STATS OOM-killed every time: the run fails · Snakemake"'
+                      - option "Snakemake · QC_STATS OOM-killed once, retried with more memory · Snakemake"
+                      - 'option "Snakemake · QC_STATS hits its time limit: the run fails · Snakemake"'
+                      - 'option "Snakemake · COMPARE exits 1: fix, then resume · Snakemake"'
+                  - button "Manage catalog" [ref=f2e236] [cursor=pointer]
+                - group "Try a test pipeline" [ref=f2e239]:
+                  - button "Use snakemake-workflow-template, https://github.com/snakemake-workflows/snakemake-workflow-template" [ref=f2e241] [cursor=pointer]:
+                    - img "Snakemake" [ref=f2e242]
+                    - generic [ref=f2e243]: snakemake-workflow-template
+                    - generic [ref=f2e244]: https://github.com/snakemake-workflows/snakemake-workflow-template
+                  - button "Use nf-core/demo, https://github.com/nf-core/demo" [ref=f2e245] [cursor=pointer]:
+                    - img "nf-core" [ref=f2e246]
+                    - generic [ref=f2e247]: nf-core/demo
+                    - generic [ref=f2e248]: https://github.com/nf-core/demo
+                - generic [ref=f2e103]:
+                  - generic [ref=f2e104]:
+                    - generic [ref=f2e105]: Pipeline
+                    - textbox "Pipeline" [ref=f2e107]: https://github.com/snakemake-workflows/snakemake-workflow-template
+                    - paragraph [ref=f2e108]: An absolute path your account can read, a GitHub or nf-core name such as nf-core/rnaseq, or an https:// or ssh URL.
+                  - generic [ref=f2e109]:
+                    - generic [ref=f2e110]: Revision *
+                    - textbox "Revision" [active] [ref=f2e112]: main
+                    - paragraph [ref=f2e113]: Tag, branch or commit; required for a Git repository.
+                  - button "Load" [ref=f2e114] [cursor=pointer]
+                - generic [ref=f2e117]:
+                  - generic [ref=f2e118]:
+                    - paragraph [ref=f2e119]: Engine
+                    - group "Engine" [ref=f2e120]:
+                      - button "Nextflow" [ref=f2e121] [cursor=pointer]
+                      - button "Snakemake" [ref=f2e125] [cursor=pointer]
+                      - paragraph [ref=f2e129]: Load the pipeline to guess the engine
+                  - generic [ref=f2e130]:
+                    - generic [ref=f2e131]:
+                      - generic [ref=f2e132]: Profile
+                      - combobox "Profile" [ref=f2e134] [cursor=pointer]:
+                        - option "(none)" [selected]
+                      - paragraph [ref=f2e135]: From the pipeline's own configuration; passed to the engine as its profile.
+                    - generic [ref=f2e136]:
+                      - generic [ref=f2e137]: Run name (optional)
+                      - textbox "Run name (optional)" [ref=f2e139]
+                      - paragraph [ref=f2e140]: Left empty, Spectio names the run after the pipeline.
+            - region "Where it runs" [ref=f2e141]:
+              - heading [level=2] [ref=f2e142]:
+                - button "Where it runs" [expanded] [ref=f2e143] [cursor=pointer]
+              - generic [ref=f2e151]:
+                - group "Environment" [ref=f2e250]:
+                  - generic [ref=f2e252] [cursor=pointer]:
+                    - radio "SLURM (from spectio init), SLURM" [checked] [ref=f2e253]
+                    - generic [ref=f2e254]:
+                      - generic [ref=f2e255]:
+                        - generic [ref=f2e256]: SLURM (from spectio init)
+                        - generic [ref=f2e257]:
+                          - generic [ref=f2e258]: Default
+                          - button "Actions for SLURM (from spectio init)" [ref=f2e259]
+                      - generic [ref=f2e262]: SLURM · partition htc-el8 · SLURM account korbel
+                  - generic [ref=f2e265] [cursor=pointer]:
+                    - radio "Login node, Local" [ref=f2e266]
+                    - generic [ref=f2e267]:
+                      - generic [ref=f2e268]:
+                        - generic [ref=f2e269]: Login node
+                        - button "Actions for Login node" [ref=f2e271]
+                      - generic [ref=f2e274]: Login node · on login1.cluster.embl.de · at most 2 CPUs and 8 GiB
+                  - generic [ref=f2e277] [cursor=pointer]:
+                    - radio "SLURM htc-el10, SLURM" [ref=f2e278]
+                    - generic [ref=f2e279]:
+                      - generic [ref=f2e280]:
+                        - generic [ref=f2e281]: SLURM htc-el10
+                        - button "Actions for SLURM htc-el10" [ref=f2e283]
+                      - generic [ref=f2e286]: SLURM · partition htc-el10 · SLURM account korbel
+                  - button "+ New environment" [ref=f2e289] [cursor=pointer]
+                - heading [level=3] [ref=f2e156]:
+                  - button "Run resources The pipeline's defaults" [ref=f2e157] [cursor=pointer]:
+                    - generic [ref=f2e158]: Run resources
+                    - generic [ref=f2e159]: The pipeline's defaults
+                - heading [level=3] [ref=f2e165]:
+                  - button "Extra config file No extra config file" [ref=f2e166] [cursor=pointer]:
+                    - generic [ref=f2e167]: Extra config file
+                    - generic [ref=f2e168]: No extra config file
+                - generic [ref=f2e173]:
+                  - term [ref=f2e174]: Engine head
+                  - definition [ref=f2e175]: Not chosen yet
+                  - term [ref=f2e176]: Tasks
+                  - definition [ref=f2e177]: sent to SLURM by the engine · partition htc-el8
+                  - term [ref=f2e178]: Run directory
+                  - definition [ref=f2e179]: /scratch/tweber/spectio-try/runs/<run ID>
+                - paragraph [ref=f2e180]: The login node and the run directory are fixed for this server.
+          - complementary "Launch" [ref=f2e181]:
+            - region "Summary" [ref=f2e182]:
+              - heading "Summary" [level=3] [ref=f2e183]
+              - generic [ref=f2e184]:
+                - term [ref=f2e185]: Pipeline
+                - definition [ref=f2e186]: Not loaded yet
+                - term [ref=f2e187]: Engine
+                - definition [ref=f2e188]: Not chosen yet
+                - term [ref=f2e189]: Environment
+                - definition [ref=f2e190]: SLURM (from spectio init) · SLURM
+                - term [ref=f2e191]: Run resources
+                - definition [ref=f2e192]: from the environment
+                - term [ref=f2e193]: Extra config
+                - definition [ref=f2e194]: none
+                - term [ref=f2e195]: Engine head
+                - definition [ref=f2e196]: Not chosen yet
+                - term [ref=f2e197]: Tasks
+                - definition [ref=f2e198]: sent to SLURM by the engine · partition htc-el8
+                - term [ref=f2e199]: Run directory
+                - definition [ref=f2e200]: /scratch/tweber/spectio-try/runs/<run ID>
+              - heading "Before Launch" [level=3] [ref=f2e201]
+              - status "Before Launch" [ref=f2e202]:
+                - list [ref=f2e203]:
+                  - listitem [ref=f2e204]:
+                    - link "Load a pipeline first" [ref=f2e205] [cursor=pointer]:
+                      - /url: "#launch-location"

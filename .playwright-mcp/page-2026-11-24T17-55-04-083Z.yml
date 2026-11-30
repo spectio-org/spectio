@@ -1,0 +1,122 @@
+- generic [ref=f3e3]:
+  - banner [ref=f3e4]:
+    - link "Spectio, home" [ref=f3e5] [cursor=pointer]:
+      - /url: /
+      - generic [ref=f3e11]: Spectio
+    - navigation "Breadcrumb" [ref=f3e13]:
+      - list [ref=f3e14]:
+        - listitem [ref=f3e15]:
+          - link "Home" [ref=f3e16] [cursor=pointer]:
+            - /url: /
+        - listitem [ref=f3e17]:
+          - generic [ref=f3e20]: Launch
+    - button "Search runs, pipelines and pages" [ref=f3e21]:
+      - generic [ref=f3e25]: Search
+      - generic [aria-hidden] [ref=f3e26]: ⌘K
+    - button "Notifications" [ref=f3e27] [cursor=pointer]
+    - switch "Dark theme" [ref=f3e31] [cursor=pointer]
+    - link "Profile" [ref=f3e35] [cursor=pointer]:
+      - /url: /profile
+  - generic [ref=f3e39]:
+    - navigation "Main" [ref=f3e40]:
+      - generic [ref=f3e41]:
+        - generic [ref=f3e42]: Workspace
+        - button "Fold the sidebar" [expanded] [ref=f3e43] [cursor=pointer]
+      - generic [ref=f3e46]:
+        - link "Home" [ref=f3e47] [cursor=pointer]:
+          - /url: /
+        - link "Runs" [ref=f3e51] [cursor=pointer]:
+          - /url: /runs
+        - link "Launch" [ref=f3e55] [cursor=pointer]:
+          - /url: /launch
+        - link "Environments" [ref=f3e59] [cursor=pointer]:
+          - /url: /environments
+      - generic [ref=f3e63]:
+        - generic [ref=f3e64]: Connecting…
+        - status
+    - main [ref=f3e67]:
+      - generic [ref=f3e68]:
+        - generic [ref=f3e69]:
+          - generic [ref=f3e74]:
+            - heading "Launch a workflow" [level=1] [ref=f3e75]
+            - paragraph [ref=f3e76]: "A directory or a Git repository: Spectio guesses the engine and builds the form from its schema."
+          - generic [ref=f3e78]:
+            - generic [aria-hidden] [ref=f3e79]: Load a pipeline first
+            - button "Launch" [disabled] [ref=f3e80]
+        - generic [ref=f3e86]:
+          - generic [ref=f3e87]:
+            - region "Pipeline" [ref=f3e88]:
+              - heading [level=2] [ref=f3e89]:
+                - button "Pipeline" [expanded] [ref=f3e90] [cursor=pointer]
+              - generic [ref=f3e98]:
+                - paragraph [ref=f3e101]: Loading the catalog…
+                - generic [ref=f3e103]:
+                  - generic [ref=f3e104]:
+                    - generic [ref=f3e105]: Pipeline
+                    - textbox "Pipeline" [ref=f3e107]
+                    - paragraph [ref=f3e108]: An absolute path your account can read, a GitHub or nf-core name such as nf-core/rnaseq, or an https:// or ssh URL.
+                  - button "Load" [ref=f3e109] [cursor=pointer]
+                - generic [ref=f3e112]:
+                  - generic [ref=f3e113]:
+                    - paragraph [ref=f3e114]: Engine
+                    - group "Engine" [ref=f3e115]:
+                      - button "Nextflow" [ref=f3e116] [cursor=pointer]
+                      - button "Snakemake" [ref=f3e120] [cursor=pointer]
+                      - paragraph [ref=f3e124]: Load the pipeline to guess the engine
+                  - generic [ref=f3e125]:
+                    - generic [ref=f3e126]:
+                      - generic [ref=f3e127]: Profile
+                      - combobox "Profile" [ref=f3e129] [cursor=pointer]:
+                        - option "(none)" [selected]
+                      - paragraph [ref=f3e130]: From the pipeline's own configuration; passed to the engine as its profile.
+                    - generic [ref=f3e131]:
+                      - generic [ref=f3e132]: Run name (optional)
+                      - textbox "Run name (optional)" [ref=f3e134]
+                      - paragraph [ref=f3e135]: Left empty, Spectio names the run after the pipeline.
+            - region "Where it runs" [ref=f3e136]:
+              - heading [level=2] [ref=f3e137]:
+                - button "Where it runs" [expanded] [ref=f3e138] [cursor=pointer]
+              - generic [ref=f3e146]:
+                - paragraph [ref=f3e148]: Loading environments…
+                - heading [level=3] [ref=f3e151]:
+                  - button "Run resources The pipeline's defaults" [ref=f3e152] [cursor=pointer]:
+                    - generic [ref=f3e153]: Run resources
+                    - generic [ref=f3e154]: The pipeline's defaults
+                - heading [level=3] [ref=f3e160]:
+                  - button "Extra config file No extra config file" [ref=f3e161] [cursor=pointer]:
+                    - generic [ref=f3e162]: Extra config file
+                    - generic [ref=f3e163]: No extra config file
+                - generic [ref=f3e168]:
+                  - term [ref=f3e169]: Engine head
+                  - definition [ref=f3e170]: Not chosen yet
+                  - term [ref=f3e171]: Tasks
+                  - definition [ref=f3e172]: …
+                  - term [ref=f3e173]: Run directory
+                  - definition [ref=f3e174]: …
+                - paragraph [ref=f3e175]: The login node and the run directory are fixed for this server.
+          - complementary "Launch" [ref=f3e176]:
+            - region "Summary" [ref=f3e177]:
+              - heading "Summary" [level=3] [ref=f3e178]
+              - generic [ref=f3e179]:
+                - term [ref=f3e180]: Pipeline
+                - definition [ref=f3e181]: Not loaded yet
+                - term [ref=f3e182]: Engine
+                - definition [ref=f3e183]: Not chosen yet
+                - term [ref=f3e184]: Environment
+                - definition [ref=f3e185]: …
+                - term [ref=f3e186]: Run resources
+                - definition [ref=f3e187]: from the environment
+                - term [ref=f3e188]: Extra config
+                - definition [ref=f3e189]: none
+                - term [ref=f3e190]: Engine head
+                - definition [ref=f3e191]: Not chosen yet
+                - term [ref=f3e192]: Tasks
+                - definition [ref=f3e193]: …
+                - term [ref=f3e194]: Run directory
+                - definition [ref=f3e195]: …
+              - heading "Before Launch" [level=3] [ref=f3e196]
+              - status "Before Launch" [ref=f3e197]:
+                - list [ref=f3e198]:
+                  - listitem [ref=f3e199]:
+                    - link "Load a pipeline first" [ref=f3e200] [cursor=pointer]:
+                      - /url: "#launch-location"
