@@ -1,0 +1,33 @@
+[ 1073798ms] [ERROR] Failed to load resource: net::ERR_INCOMPLETE_CHUNKED_ENCODING @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1076804ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1079810ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1082816ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1085826ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1090851ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1095862ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1100877ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1105887ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1110904ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1115917ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1120927ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1125939ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1130950ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1135967ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1140980ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1145994ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1151009ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1156022ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1161033ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1166050ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1171066ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1176081ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1181096ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1186114ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1191134ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1196148ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1201160ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1206183ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1211204ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1216219ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1221226ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ http://127.0.0.1:18080/api/v1/events/stream:1
+[ 1224234ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ http://127.0.0.1:18080/api/v1/events/stream:1

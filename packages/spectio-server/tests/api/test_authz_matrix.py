@@ -467,3 +467,18 @@ def test_every_api_route_has_a_check_or_an_allowlisted_reason(central: SimpleNam
         if not checked:
             bare[ctx.path] = sorted(ctx.methods)
     assert bare.keys() == ALLOWLIST.keys(), bare  # an entry no route needs any more is stale
+
+
+def test_a_browser_without_a_session_is_sent_to_sign_in_in_central_mode(
+    central: SimpleNamespace,
+) -> None:
+    """Central mode: a page opened with no session redirects to the sign-in page, with its path
+    as `next`; the API keeps answering the 401 problem."""
+    from fastapi.testclient import TestClient
+
+    anon = TestClient(central.app, base_url=str(central.clients["alice"].base_url))
+    page = anon.get("/runs/x?tab=results", headers={"Accept": "text/html"}, follow_redirects=False)
+    assert page.status_code == 303
+    assert page.headers["location"] == "/auth/link?next=%2Fruns%2Fx%3Ftab%3Dresults"
+    api = anon.get("/api/v1/runs", headers={"Accept": "text/html"}, follow_redirects=False)
+    assert api.status_code == 401

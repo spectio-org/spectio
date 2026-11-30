@@ -1,0 +1,56 @@
+- generic [ref=f3e3]:
+  - banner [ref=f3e4]:
+    - link "Spectio, home" [ref=f3e5] [cursor=pointer]:
+      - /url: /
+      - generic [ref=f3e11]: Spectio
+    - navigation "Breadcrumb" [ref=f3e13]:
+      - list [ref=f3e14]:
+        - listitem [ref=f3e15]:
+          - link "Home" [ref=f3e16] [cursor=pointer]:
+            - /url: /
+        - listitem [ref=f3e17]:
+          - generic [ref=f3e20]: Runs
+    - button "Search runs, pipelines and pages" [ref=f3e21]:
+      - generic [ref=f3e25]: Search
+      - generic [aria-hidden] [ref=f3e26]: ⌘K
+    - button "Notifications" [ref=f3e27] [cursor=pointer]
+    - switch "Dark theme" [ref=f3e31] [cursor=pointer]
+    - link "Profile" [ref=f3e35] [cursor=pointer]:
+      - /url: /profile
+  - generic [ref=f3e39]:
+    - navigation "Main" [ref=f3e40]:
+      - generic [ref=f3e41]:
+        - generic [ref=f3e42]: Workspace
+        - button "Fold the sidebar" [expanded] [ref=f3e43] [cursor=pointer]
+      - generic [ref=f3e46]:
+        - link "Home" [ref=f3e47] [cursor=pointer]:
+          - /url: /
+        - link "Runs" [ref=f3e51] [cursor=pointer]:
+          - /url: /runs
+        - link "Launch" [ref=f3e55] [cursor=pointer]:
+          - /url: /launch
+        - link "Environments" [ref=f3e59] [cursor=pointer]:
+          - /url: /environments
+      - generic [ref=f3e63]:
+        - generic [ref=f3e64]: Connecting…
+        - status
+    - main [ref=f3e67]:
+      - generic [ref=f3e68]:
+        - generic [ref=f3e69]:
+          - generic [ref=f3e74]:
+            - heading "Runs" [level=1] [ref=f3e75]
+            - paragraph [ref=f3e76]:
+              - generic [ref=f3e77]: 0 runs
+              - generic [ref=f3e78]: ·0 active
+              - text: ·connecting…
+          - link "Launch a workflow" [ref=f3e80] [cursor=pointer]:
+            - /url: /launch
+        - group "Filter runs" [ref=f3e83]:
+          - searchbox "Filter by run name" [ref=f3e90]
+          - group "Show runs" [ref=f3e91]:
+            - button "All0" [pressed] [ref=f3e92] [cursor=pointer]
+            - button "Active0" [ref=f3e93] [cursor=pointer]
+            - button "Failed0" [ref=f3e94] [cursor=pointer]
+            - button "Succeeded0" [ref=f3e95] [cursor=pointer]
+            - button "Cancelled0" [ref=f3e96] [cursor=pointer]
+        - paragraph [ref=f3e97]: Loading the runs…
