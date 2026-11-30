@@ -1,10 +1,11 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { useIsAdmin, useWho } from "../access";
-import { type ServerVersion, runsSummary } from "../api";
+import type { ServerVersion } from "../api";
 import { Icon } from "../icons";
 import { useFrames } from "../live";
 import { ACTIVE, executorLabel } from "../runs/stateWord";
+import { sharedSummary } from "../shared";
 import { ProfileBadge } from "./account/ProfileBadge";
 import { ServerStatus } from "./account/ServerStatus";
 
@@ -29,12 +30,12 @@ export const marked = (to: string, item: string | null) => (to === item ? { "ari
 /** The number of active runs, from `GET /runs:summary`, refreshed on stream frames (UX-PAR-07). */
 function useActiveCount(): number {
   const [count, setCount] = useState(0);
-  const load = useCallback(() => {
-    runsSummary()
+  const load = useCallback((since = 0) => {
+    sharedSummary(since)
       .then((s) => setCount((s.groups ?? []).filter((g) => ACTIVE.includes(g.key)).reduce((n, g) => n + g.count, 0)))
       .catch(() => setCount(0));
   }, []);
-  useEffect(load, [load]);
+  useEffect(() => load(), [load]);
   useFrames(load);
   return count;
 }

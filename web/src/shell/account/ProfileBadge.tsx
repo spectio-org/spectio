@@ -3,7 +3,8 @@ import { Menu } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useIsAdmin, useWho } from "../../access";
-import { type Me, getMe, signOut } from "../../api";
+import { type Me, signOut } from "../../api";
+import { sharedMe } from "../../shared";
 import { Icon } from "../../icons";
 import { Avatar } from "./Avatar";
 
@@ -12,7 +13,7 @@ export function useMe(): Me | null {
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
     let current = true;
-    getMe().then(
+    sharedMe().then(
       (m) => current && setMe(m),
       () => {},
     );
@@ -33,7 +34,7 @@ export function nameOf(me: Me | null): string {
 
 const ROLES = { admin: "Admin", user: "User" } as const;
 
-/** The sidebar's account entry: avatar, name and role; its menu holds Profile, Admin (for an
+/** The sidebar's account entry: avatar, name and role; its menu holds Account, Admin (for an
  * instance admin) and Sign out. Folded to the rail, only the avatar shows and the text stays in
  * the accessibility tree. */
 export function ProfileBadge({ open }: { open: boolean }) {
@@ -63,8 +64,8 @@ export function ProfileBadge({ open }: { open: boolean }) {
           </button>
         </Menu.Target>
         <Menu.Dropdown>
-          <Menu.Item component={Link} to="/profile" leftSection={<Icon name="person" />}>
-            Profile
+          <Menu.Item component={Link} to="/account" leftSection={<Icon name="person" />}>
+            Account
           </Menu.Item>
           {admin && (
             <Menu.Item component={Link} to="/admin/users" leftSection={<Icon name="shield" />}>

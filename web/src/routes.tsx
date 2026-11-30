@@ -22,7 +22,7 @@ import { fromSearch, listSearch } from "./compute/Managed";
 import { ProfileItemPage, ProfilesPage } from "./compute/ProfilesPage";
 import { HomePage } from "./home/HomePage";
 import { LaunchPage } from "./launch/LaunchPage";
-import { ProfilePage } from "./profile/ProfilePage";
+import { AccountPage } from "./profile/ProfilePage";
 import { useRecentRuns } from "./launch/TryPipelines";
 import { FilePreview } from "./runs/FilePreview";
 import { ReportViewer, reportSearch } from "./runs/ReportViewer";
@@ -183,7 +183,15 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: "/catalog", component: CatalogPage }),
   createRoute({ getParentRoute: () => root, path: "/catalog/new", component: () => <CatalogEntryPage name={null} /> }),
   createRoute({ getParentRoute: () => root, path: "/catalog/$name", component: CatalogEntryRoute }),
-  createRoute({ getParentRoute: () => root, path: "/profile", component: ProfilePage }),
+  createRoute({ getParentRoute: () => root, path: "/account", component: AccountPage }),
+  // The page was called Profile, which clashes with Profiles (execution profiles): old links land on Account
+  createRoute({
+    getParentRoute: () => root,
+    path: "/profile",
+    beforeLoad: () => {
+      throw redirect({ to: "/account" });
+    },
+  }),
   // Central mode, instance admins (P4 lot 5): the pages gate themselves, the server refuses the rest
   createRoute({
     getParentRoute: () => root,

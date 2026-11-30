@@ -285,12 +285,13 @@ def test_refused_checkout_says_why(tmp_path: Path, caplog: pytest.LogCaptureFixt
     ]
 
 
-def test_profile_page_is_a_screen(web: TestClient) -> None:
-    """A Reload of the Profile page answers the screens (ui-spec §4.10.1, FU-P3-112;
-    DW-P3B14-01: it was a 404)."""
-    r = web.get("/profile")
-    assert r.status_code == 200
-    assert r.text == INDEX
+def test_account_page_is_a_screen(web: TestClient) -> None:
+    """A Reload of the Account page answers the screens (ui-spec §4.10.1, FU-P3-112;
+    DW-P3B14-01: it was a 404); /profile, its old path, is served too and the web redirects it."""
+    for path in ("/account", "/profile"):
+        r = web.get(path)
+        assert r.status_code == 200
+        assert r.text == INDEX
 
 
 def test_every_web_route_is_served() -> None:

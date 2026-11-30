@@ -6,6 +6,7 @@ import { AccessContext, SINGLE, type Who } from "../access";
 import { NO_ACCESS, type ServerVersion, getAccess, getAuthConfig, getVersion } from "../api";
 import { useLiveStatus } from "../live";
 import { ServerContext } from "../server";
+import { sharedMe } from "../shared";
 import { CrumbContext, NO_CRUMB, type PageCrumb } from "./crumb";
 import { LayoutContext } from "./layout";
 import { Sidebar } from "./Sidebar";
@@ -51,7 +52,7 @@ export function AppShell() {
   useEffect(() => {
     let current = true;
     getAuthConfig()
-      .then((config) => (config?.mode === "central" ? getAccess() : null))
+      .then((config) => (config?.mode === "central" ? getAccess(sharedMe) : null))
       .then((access) => current && setWho({ central: access !== null, access: access ?? NO_ACCESS, ready: true }));
     return () => {
       current = false;

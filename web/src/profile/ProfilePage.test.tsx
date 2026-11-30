@@ -1,4 +1,4 @@
-// The Profile page of 0.0.1 (FU-P3-112; ui-spec §4.10.1; boards LiteProfile, MLiteProfile): who
+// The Account page of 0.0.1 (FU-P3-112; ui-spec §4.10.1; boards LiteProfile, MLiteProfile): who
 // the server runs as, this session and Sign out, the config paths with Copy, and the theme.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -33,19 +33,26 @@ async function topBar(selector: string) {
   return document.querySelector<HTMLElement>(selector)!;
 }
 
-test("the avatar in the top bar is a link to /profile", async () => {
+test("the avatar in the top bar is a link to /account", async () => {
   serve({ [ME_URL]: ME });
   app("/");
   const bar = await topBar("header.sp-topbar");
-  const avatar = await within(bar).findByRole("link", { name: "Profile" });
-  expect(avatar).toHaveAttribute("href", "/profile");
+  const avatar = await within(bar).findByRole("link", { name: "Account" });
+  expect(avatar).toHaveAttribute("href", "/account");
   await userEvent.click(avatar);
-  expect(await screen.findByRole("heading", { level: 1, name: "Profile" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { level: 1, name: "Account" })).toBeInTheDocument();
 });
 
-test("/profile names who the server runs as and this session", async () => {
+test("/profile redirects to /account, the page's name, which does not clash with Profiles", async () => {
   serve({ [ME_URL]: ME });
-  app("/profile");
+  const router = app("/profile");
+  expect(await screen.findByRole("heading", { level: 1, name: "Account" })).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/account");
+});
+
+test("/account names who the server runs as and this session", async () => {
+  serve({ [ME_URL]: ME });
+  app("/account");
   const who = (await screen.findByRole("heading", { name: "Who the server runs as" })).closest("section")!;
   expect(within(who).getByText("amartin")).toBeInTheDocument();
   expect(within(who).getByText("1000")).toBeInTheDocument();
@@ -54,19 +61,19 @@ test("/profile names who the server runs as and this session", async () => {
   expect(session).toHaveTextContent(`Expires${ago(ME.session.expires_at)}`); // #375: a real end
   expect(session).not.toHaveTextContent("server stops");
   const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
-  expect(within(crumbs).getByText("Profile")).toHaveAttribute("aria-current", "page");
+  expect(within(crumbs).getByText("Account")).toHaveAttribute("aria-current", "page");
 });
 
 test("a session with no end date says it ends when you sign out", async () => {
   serve({ [ME_URL]: { ...ME, session: { ...ME.session, expires_at: null } } });
-  app("/profile");
+  app("/account");
   const session = (await screen.findByRole("heading", { name: "This session" })).closest("section")!;
   expect(session).toHaveTextContent("Ends when you sign out");
 });
 
 test("Sign out of this session posts, then says how to sign in again", async () => {
   const mock = serve({ [ME_URL]: ME, [SIGN_OUT]: () => new Response(null, { status: 204 }) });
-  app("/profile");
+  app("/account");
   await userEvent.click(await screen.findByRole("button", { name: "Sign out of this session" }));
   const out = mock.mock.calls.find(([input]) => String(input).endsWith(SIGN_OUT));
   expect(out?.[1]?.method).toBe("POST");
@@ -79,7 +86,7 @@ test("Sign out of this session posts, then says how to sign in again", async () 
 
 test("a failed sign-out stays signed in and says why", async () => {
   serve({ [ME_URL]: ME, [SIGN_OUT]: () => json(500, { title: "Server error", detail: "boom" }) });
-  app("/profile");
+  app("/account");
   await userEvent.click(await screen.findByRole("button", { name: "Sign out of this session" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Could not sign out. boom");
   expect(screen.getByRole("button", { name: "Sign out of this session" })).toBeInTheDocument();
@@ -89,7 +96,7 @@ test("the config paths are read-only text, each with its own Copy button", async
   serve({ [ME_URL]: ME });
   const writeText = vi.fn(async () => {});
   vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
-  app("/profile");
+  app("/account");
   const paths = (await screen.findByRole("heading", { name: "Config paths" })).closest("section")!;
   expect(within(paths).queryByRole("textbox")).toBeNull();
   for (const path of Object.values(ME.paths)) expect(within(paths).getByText(path)).toBeInTheDocument();
@@ -110,7 +117,7 @@ test("the config paths are read-only text, each with its own Copy button", async
 
 test("the theme is three native radios: Light, Dark, System", async () => {
   serve({ [ME_URL]: ME });
-  app("/profile");
+  app("/account");
   const group = await screen.findByRole("radiogroup", { name: "Theme" });
   const radios = within(group).getAllByRole("radio");
   expect(radios.map((r) => r.tagName)).toEqual(["INPUT", "INPUT", "INPUT"]);
@@ -126,7 +133,7 @@ test("the theme is three native radios: Light, Dark, System", async () => {
 test("a failed read says why and retries; the theme still works", async () => {
   let fail = true;
   serve({ [ME_URL]: () => (fail ? json(500, { title: "Server error", detail: "boom" }) : json(200, ME)) });
-  app("/profile");
+  app("/account");
   expect(await screen.findByRole("alert")).toHaveTextContent("Your profile could not be read. boom");
   expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeInTheDocument();
   fail = false;
@@ -136,27 +143,27 @@ test("a failed read says why and retries; the theme still works", async () => {
   expect(screen.getByRole("heading", { name: "Your account" })).toHaveFocus();
 });
 
-test("phone (360 px): the title is the top bar's h1 and the avatar links to /profile", async () => {
+test("phone (360 px): the title is the top bar's h1 and the avatar links to /account", async () => {
   viewport(360);
   serve({ [ME_URL]: ME });
-  app("/profile");
+  app("/account");
   const bar = await topBar("header.sp-mtopbar");
-  expect(await within(bar).findByRole("heading", { level: 1, name: "Profile" })).toBeInTheDocument();
-  expect(within(bar).getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
+  expect(await within(bar).findByRole("heading", { level: 1, name: "Account" })).toBeInTheDocument();
+  expect(within(bar).getByRole("link", { name: "Account" })).toHaveAttribute("href", "/account");
   expect(await within(bar).findByText("Single-user mode · amartin")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Sign out of this session" })).toBeInTheDocument();
 });
 
-test("FU-P3-116: /profile names the browser tab, as the other pages do", async () => {
+test("FU-P3-116: /account names the browser tab, as the other pages do", async () => {
   serve({ [ME_URL]: ME });
-  app("/profile");
-  await screen.findByRole("heading", { level: 1, name: "Profile" });
-  await waitFor(() => expect(document.title).toBe("Profile · Spectio"));
+  app("/account");
+  await screen.findByRole("heading", { level: 1, name: "Account" });
+  await waitFor(() => expect(document.title).toBe("Account · Spectio"));
 });
 
 test("UI-16: each card has the shared card head with its tile and fold; Copy and the theme are Mantine controls", async () => {
   serve({ [ME_URL]: ME });
-  app("/profile");
+  app("/account");
   const paths = (await screen.findByRole("heading", { name: "Config paths" })).closest("section")!;
   expect(paths.querySelector(".sp-cardhead .sp-cardhead-tile svg")).not.toBeNull();
   const fold = within(paths).getByRole("button", { name: "Config paths" });
@@ -184,7 +191,7 @@ const CENTRAL = {
 
 test("the profile card in single mode: avatar, the Unix user and how you sign in, no role or groups", async () => {
   serve({ [ME_URL]: ME });
-  app("/profile");
+  app("/account");
   const card = (await screen.findByRole("heading", { name: "Your account" })).closest("section")!;
   expect(card).toHaveTextContent("AM"); // initials of amartin
   expect(card).toHaveTextContent("amartin");
@@ -198,7 +205,7 @@ test("the profile card in central mode: name, email, provider, role and groups",
     "/api/v1/auth/config": { mode: "central", methods: ["oidc"], providers: [] },
     [ME_URL]: { ...CENTRAL, principal: { ...CENTRAL.principal, provider: "EMBL SSO" } },
   });
-  app("/profile");
+  app("/account");
   const card = (await screen.findByRole("heading", { name: "Your account" })).closest("section")!;
   expect(within(card).getByText("Anna Martin")).toBeInTheDocument();
   const facts = card.querySelector("dl")!;
@@ -216,7 +223,7 @@ test("a central account without groups says None, and without a provider says Si
     "/api/v1/auth/config": { mode: "central", methods: ["oidc"], providers: [] },
     [ME_URL]: { ...CENTRAL, principal: { ...CENTRAL.principal, role: "user", groups: [] } },
   });
-  app("/profile");
+  app("/account");
   const facts = (await screen.findByRole("heading", { name: "Your account" })).closest("section")!.querySelector("dl")!;
   expect(facts).toHaveTextContent("GroupsNone");
   expect(facts).toHaveTextContent("Sign-inSingle sign-on");

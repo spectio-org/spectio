@@ -2,8 +2,10 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
+import { resetShared } from "./shared";
 
 afterEach(cleanup);
+afterEach(resetShared);
 
 window.matchMedia ??= (query: string) =>
   ({

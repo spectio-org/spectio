@@ -49,12 +49,12 @@ test("single mode: the foot has the account, the status, a short host line", asy
   expect(foot.queryByText(/your account/)).toBeNull();
 });
 
-test("the account menu in single mode: Profile and Sign out, no Admin", async () => {
+test("the account menu in single mode: Account and Sign out, no Admin", async () => {
   serve({ [ME_URL]: SINGLE_ME });
   app("/");
   await userEvent.click(await within(await sidebar()).findByRole("button", { name: /amartin/ }));
   const menu = await screen.findByRole("menu");
-  expect(within(menu).getByRole("menuitem", { name: "Profile" })).toHaveAttribute("href", "/profile");
+  expect(within(menu).getByRole("menuitem", { name: "Account" })).toHaveAttribute("href", "/account");
   expect(within(menu).queryByRole("menuitem", { name: "Admin" })).toBeNull();
   expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
 });

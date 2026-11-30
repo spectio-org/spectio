@@ -3,9 +3,10 @@ import { Link, useNavigate, useRouterState, useSearch } from "@tanstack/react-ro
 import { useMediaQuery } from "@mantine/hooks";
 import type { CellKeyDownEvent, ColDef, FullWidthCellKeyDownEvent, SortChangedEvent } from "ag-grid-community";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { type Page, type Run, type RunsSort, type ServerVersion, type Summary, listRuns, runsSummary, setPinned } from "../api";
+import { type Page, type Run, type RunsSort, type ServerVersion, type Summary, listRuns, setPinned } from "../api";
 import { type IconName, Icon } from "../icons";
-import { LiveStatus, useFrames } from "../live";
+import { LiveStatus, nextSeq, useFrames } from "../live";
+import { sharedSummary } from "../shared";
 import { useServer } from "../server";
 import { Scope, ScopeText, TargetTail, targetText } from "./target";
 import { usePhone } from "../shell/layout";
@@ -487,11 +488,11 @@ export function RunsPage() {
   const query = useRef(new AbortController());
   const loads = useRef(0);
   const load = useCallback(
-    (merge = false) => {
+    (merge = false, since = 0) => {
       const { signal } = query.current;
       const mine = ++loads.current;
       const stale = () => signal.aborted || mine !== loads.current;
-      Promise.all([listRuns({ state: states, q, sort, target, limit: PAGE }, signal), runsSummary(signal)])
+      Promise.all([listRuns({ state: states, q, sort, target, limit: PAGE }, signal), sharedSummary(since)])
         .then(([page, sum]) => {
           if (stale()) return;
           setList((shown) => (merge ? refresh(shown, page, !sort) : { rows: page.items ?? [], next: page.next ?? null }));
@@ -508,7 +509,7 @@ export function RunsPage() {
     load();
     return () => controller.abort();
   }, [load]);
-  useFrames(() => load(true));
+  useFrames((frame) => load(true, frame));
 
   const runs = list?.rows ?? null;
   const next = list?.next ?? null;
@@ -548,7 +549,7 @@ export function RunsPage() {
       setPinned(run.id, !run.pinned)
         .then(() => {
           setSaid([]);
-          load(true);
+          load(true, nextSeq());
         })
         .catch((e: Error) => {
           pinning.current = null;
@@ -579,7 +580,7 @@ export function RunsPage() {
     setList((l) => l && { ...l, rows: l.rows.filter((r) => !gone.has(r.id)) });
     setSelected(new Set());
     setSaid(lines);
-    load(true);
+    load(true, nextSeq());
     setTimeout(() => saidLine.current?.focus());
   };
   const onSort = (e: SortChangedEvent<Run>) => {

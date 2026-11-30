@@ -192,7 +192,7 @@ test("UI-04: the top bar keys share one face and one 20 px icon", async () => {
     within(bar).getByRole("button", { name: "Search runs, pipelines and pages" }),
     within(bar).getByRole("button", { name: /notifications/i }),
     within(bar).getByRole("switch", { name: "Dark theme" }),
-    within(bar).getByRole("link", { name: "Profile" }),
+    within(bar).getByRole("link", { name: "Account" }),
   ];
   for (const key of keys) {
     const icons = key.querySelectorAll("svg");

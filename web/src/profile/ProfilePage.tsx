@@ -3,7 +3,9 @@ import "./profile.css";
 import { Button, type MantineColorScheme, Radio, useMantineColorScheme } from "@mantine/core";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useWho } from "../access";
-import { type Me, getMe, signOut } from "../api";
+import { type Me, signOut } from "../api";
+import { nextSeq } from "../live";
+import { sharedMe } from "../shared";
 import { Icon, type IconName } from "../icons";
 import { copyText } from "../runs/CopyMenu";
 import { Ago } from "../shell/Ago";
@@ -15,11 +17,11 @@ import { Avatar } from "../shell/account/Avatar";
 import { nameOf } from "../shell/account/ProfileBadge";
 import { ErrorPanel, SkeletonRows } from "../shell/States";
 
-// The Profile page of 0.0.1 (FU-P3-112; ui-spec §4.10.1; boards LiteProfile, MLiteProfile), from
+// The Account page of 0.0.1 (FU-P3-112; ui-spec §4.10.1; boards LiteProfile, MLiteProfile), from
 // the avatar in the top bar, in single-user mode: who the server runs as, this session and Sign
 // out, the config paths (read-only, each with Copy) and the theme. `GET /me` answers paths only.
 
-const TITLE = "Profile";
+const TITLE = "Account";
 const SUB = "Single-user mode: this server runs as your Unix user";
 const SUB_CENTRAL = "Your account on this server";
 const SIGNED_OUT =
@@ -145,7 +147,7 @@ function Theme() {
   );
 }
 
-export function ProfilePage() {
+export function AccountPage() {
   const phone = usePhone();
   const { central } = useWho();
   const [me, setMe] = useState<Me | null>(null);
@@ -159,11 +161,11 @@ export function ProfilePage() {
   // UX-P3FU112-01: the control that had focus is replaced (Retry by "Loading…", Sign out by its
   // status), so focus moves to the text that replaces it rather than falling back to the page.
   const [retried, setRetried] = useState(false);
-  const load = useCallback(() => {
+  const load = useCallback((since = 0) => {
     setError(null);
-    getMe().then(setMe, (e: Error) => setError(e.message));
+    sharedMe(since).then(setMe, (e: Error) => setError(e.message));
   }, []);
-  useEffect(load, [load]);
+  useEffect(() => load(), [load]);
   const leave = () => {
     setOut("busy");
     signOut().then(
@@ -175,7 +177,7 @@ export function ProfilePage() {
     <div className="sp-page sp-prof">
       <PageHead section="home" icon="person" title={TITLE} sub={phone ? me && `${central ? "Central mode" : "Single-user mode"} · ${nameOf(me)}` : central ? SUB_CENTRAL : SUB} />
       {error ? (
-        <ErrorPanel onRetry={() => (setRetried(true), load())}>Your profile could not be read. {error}</ErrorPanel>
+        <ErrorPanel onRetry={() => (setRetried(true), load(nextSeq()))}>Your profile could not be read. {error}</ErrorPanel>
       ) : !me ? (
         <div tabIndex={-1} ref={retried ? focusIt : undefined}>
           <SkeletonRows label="Loading your profile…" />
