@@ -38,3 +38,8 @@ web/node_modules/
 web/node_modules
 web/dist/
 web/demo/dist/
+
+# local tool output, never committed
+.playwright-mcp/
+.autopilot/.usage.*
+/-H
