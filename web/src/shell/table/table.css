@@ -35,7 +35,8 @@
   text-align: center;
   color: var(--sp-text-muted);
 }
-.sp-atable tr[data-expandable] {
+.sp-atable tr[data-expandable],
+.sp-atable tr[data-clickable] {
   cursor: pointer;
 }
 .sp-atable-detail td {

@@ -1022,8 +1022,10 @@ export interface CatalogItem {
   profiles?: string[];
   default_profile?: string | null;
   etag: string;
+  /** Central mode's list only: the caller's own entry, or one shared by an admin. */
+  scope?: "mine" | "shared" | null;
 }
-export type CatalogBody = Omit<CatalogItem, "etag">;
+export type CatalogBody = Omit<CatalogItem, "etag" | "scope">;
 
 /** Schema `CatalogList`: the entries in name order, and the file's state (empty unless `ok`);
  * `file` is null in central mode, where the catalog is a table, not a file (P4 plan §0). */

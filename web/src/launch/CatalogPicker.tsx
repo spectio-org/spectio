@@ -1,26 +1,28 @@
 import "../catalog/catalog.css";
-import { Button, Drawer, Modal, NativeSelect, Skeleton } from "@mantine/core";
+import { Button, Drawer, Modal, Skeleton, TextInput } from "@mantine/core";
+import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { CatalogItem, CatalogList as List } from "../api";
-import { CatalogForm, type Draft, EMPTY, fromItem } from "../catalog/CatalogForm";
-import { CatalogList, WAITS_ID, entryLabel, focusHeading, waitsFor } from "../catalog/CatalogList";
+import { CatalogForm, type Draft, fromItem } from "../catalog/CatalogForm";
+import { waitsFor } from "../catalog/CatalogList";
+import { CatalogTable } from "../catalog/CatalogTable";
+import { ENGINES, SCOPES, defaultsLine, entryLabel, searchText, where } from "../catalog/entry";
+import { Icon } from "../icons";
+import { EngineMark } from "../shell/EngineMark";
 import { usePhone } from "../shell/layout";
 
-// The catalog at Launch (FU-P3-87e; ui-spec §4.7.1 "At Launch"; boards LiteLaunch, MLiteLaunch):
-// the "From your catalog" picker and its states, Manage catalog and Save to catalog in dialogs
-// (full-height sheets on the phone), both on the list and form of the Catalog page (FU-P3-87d).
+// The catalog at Launch (FU-P3-87e; ui-spec §4.7.1 "At Launch"): a gallery of the catalog's
+// pipelines to pick from, a searchable table of them in a dialog, a last card for a path or a
+// repository typed by hand, and Save to catalog in a dialog (a full-height sheet on the phone).
 // Choosing an entry only tells the form; Launch fills its fields and Load inspects.
 
-const ENGINES = { nextflow: "Nextflow", snakemake: "Snakemake" } as const;
 const FILE_LINES: Record<string, string> = {
-  refused: "Spectio does not read your catalog file: see Manage catalog",
-  invalid: "Your catalog file has a mistake: see Manage catalog",
+  refused: "Spectio does not read your catalog file: see the catalog",
+  invalid: "Your catalog file has a mistake: see the catalog",
   unreachable: "Your catalog cannot be read right now",
 };
-export const where = (e: CatalogItem) => `${e.location}${e.revision ? `@${e.revision}` : ""}`;
 /** "From the catalog: rnaseq-test · profile test · parameters from conf/test.yaml" */
-const entryLine = (e: CatalogItem) =>
-  ["From the catalog: " + e.name, e.profile && `profile ${e.profile}`, e.params_file && `parameters from ${e.params_file}`].filter(Boolean).join(" · ");
+const entryLine = (e: CatalogItem) => ["From the catalog: " + e.name, defaultsLine(e)].filter(Boolean).join(" · ");
 
 /** A pipeline's name as an entry name (§4.7.1): lowercase, every other character a `-`, cut to
  * 32, with `-2`, `-3` added on a clash. */
@@ -34,7 +36,7 @@ export function uniqueName(name: string, taken: string[]): string {
 }
 
 /** A dialog, a full-height sheet on the phone (`aria-modal`, focus returned to its opener). */
-function Sheet({ opened, onClose, title, focusTitle, children }: { opened: boolean; onClose: () => void; title: string; focusTitle?: boolean; children: ReactNode }) {
+function Sheet({ opened, onClose, title, focusTitle, wide, children }: { opened: boolean; onClose: () => void; title: string; focusTitle?: boolean; wide?: boolean; children: ReactNode }) {
   const phone = usePhone();
   const heading = { tabIndex: -1, "data-autofocus": focusTitle || undefined };
   if (phone) {
@@ -52,7 +54,7 @@ function Sheet({ opened, onClose, title, focusTitle, children }: { opened: boole
     );
   }
   return (
-    <Modal.Root opened={opened} onClose={onClose} size="lg" centered>
+    <Modal.Root opened={opened} onClose={onClose} size={wide ? "xl" : "lg"} centered>
       <Modal.Overlay />
       <Modal.Content>
         <Modal.Header>
@@ -79,14 +81,53 @@ interface Props {
   children?: ReactNode;
 }
 
-export function CatalogPicker({ data, failed, onRetry, chosen, onChoose, onClear, children }: Props) {
-  const phone = usePhone();
-  const [managing, setManaging] = useState(false);
-  const manage = (
-    <Button variant="default" className="launch-cat-manage" fullWidth={phone} onClick={() => setManaging(true)}>
-      Manage catalog
-    </Button>
+const focusLocation = () => document.getElementById("launch-location")?.focus();
+const cardKey = (e: CatalogItem) => `${e.scope ?? ""}:${e.name}`;
+
+/** One pipeline of the catalog as a card: a native button that picks it. */
+function PipelineCard({ entry, selected, onPick }: { entry: CatalogItem; selected: boolean; onPick: () => void }) {
+  const at = `launch-card-at-${entry.name}`;
+  return (
+    <button type="button" className="launch-card" aria-pressed={selected} aria-label={`Use ${entryLabel(entry)}`} aria-describedby={at} onClick={onPick}>
+      <CardBody entry={entry} at={at} />
+    </button>
   );
+}
+
+function CardBody({ entry, at }: { entry: CatalogItem; at: string }) {
+  return (
+    <>
+      <span className="launch-card-top">
+        <EngineMark engine={entry.engine} size={18} named />
+        <span className="launch-card-engine">{ENGINES[entry.engine]}</span>
+        {entry.scope && <span className="sp-chip launch-card-scope">{SCOPES[entry.scope]}</span>}
+      </span>
+      <span className="launch-card-name">{entryLabel(entry)}</span>
+      <span id={at} className="sp-mono launch-card-at">{where(entry)}</span>
+    </>
+  );
+}
+
+export function CatalogPicker({ data, failed, onRetry, chosen, onChoose, onClear, children }: Props) {
+  const [browsing, setBrowsing] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const [query, setQuery] = useState("");
+  const change = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
+  const pick = (entry: CatalogItem, fromDialog = false) => {
+    setChanging(false);
+    setBrowsing(false);
+    refocus.current = fromDialog;
+    if (entry.name !== chosen?.name) onChoose(entry.name);
+  };
+  // after a pick in the dialog, its opener is gone: the focus goes to the selected card's Change
+  useEffect(() => {
+    if (!refocus.current || !chosen || changing || browsing) return;
+    refocus.current = false;
+    const t = setTimeout(() => change.current?.focus(), 250);
+    return () => clearTimeout(t);
+  }, [chosen, changing, browsing]);
+  const edit = <Link to="/catalog" className="launch-cat-edit">Edit the catalog</Link>;
   let body: ReactNode;
   if (failed) {
     body = (
@@ -109,33 +150,63 @@ export function CatalogPicker({ data, failed, onRetry, chosen, onChoose, onClear
           {FILE_LINES[data.file.state]}{" "}
           {data.file.state === "unreachable" && <Button variant="default" onClick={onRetry}>Retry</Button>}
         </p>
-        {manage}
+        {edit}
       </div>
     );
   } else if (data.items.length === 0) {
     body = (
-      <div className="launch-cat-row">
-        <p role="status">Your catalog is empty. Load a pipeline, then Save to catalog.</p>
-        {manage}
-      </div>
+      <p role="status">
+        Your catalog is empty. <Link to="/catalog/new">Add a pipeline</Link>
+      </p>
     );
   } else {
-    body = (
+    const q = query.trim().toLowerCase();
+    const shown = q ? data.items.filter((e) => searchText(e).toLowerCase().includes(q)) : data.items;
+    body = chosen && !changing ? (
       <>
-        <div className="launch-cat-row">
-          <NativeSelect
-            className="sp-grow"
-            label="From your catalog"
-            inputWrapperOrder={["label", "input", "description", "error"]}
-            data={[{ value: "", label: "None" }, ...data.items.map((e) => ({ value: e.name, label: `${entryLabel(e)} · ${ENGINES[e.engine]}` }))]}
-            value={chosen?.name ?? ""}
-            onChange={(e) => onChoose(e.currentTarget.value || null)}
-            description={chosen && <span className="sp-mono sp-cat-location">{where(chosen)}</span>}
-          />
-          {manage}
-          {chosen && <Button variant="subtle" fullWidth={phone} onClick={onClear}>Clear and start empty</Button>}
+        <div className="launch-picked">
+          <div className="launch-card" data-selected>
+            <CardBody entry={chosen} at="launch-picked-at" />
+            <span className="launch-card-check"><Icon name="check" /></span>
+          </div>
+          <div className="launch-picked-actions">
+            <Button variant="default" ref={change} onClick={() => setChanging(true)}>Change</Button>
+            <Button variant="subtle" onClick={onClear}>Clear and start empty</Button>
+            {edit}
+          </div>
         </div>
-        {chosen && <p role="status" className="sp-muted">{entryLine(chosen)}</p>}
+        <p role="status" className="sp-muted">{entryLine(chosen)}</p>
+      </>
+    ) : (
+      <>
+        <div className="launch-cat-bar">
+          <TextInput
+            type="search"
+            className="sp-grow"
+            aria-label="Search your catalog"
+            placeholder="Search your catalog"
+            value={query}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+            leftSection={<Icon name="search" />}
+          />
+          <Button variant="default" leftSection={<Icon name="table" />} onClick={() => setBrowsing(true)}>Browse catalog</Button>
+          {edit}
+        </div>
+        <div className="launch-gallery" role="group" aria-label="Pipelines in your catalog">
+          {shown.map((e) => (
+            <PipelineCard key={cardKey(e)} entry={e} selected={e.name === chosen?.name} onPick={() => pick(e)} />
+          ))}
+          <button type="button" className="launch-card launch-card-path" onClick={focusLocation}>
+            <span className="launch-card-top">
+              <Icon name="folder" />
+              <span className="launch-card-engine">Not in the catalog</span>
+            </span>
+            <span className="launch-card-name">Path or Git repository</span>
+            <span className="launch-card-at">Type it in Pipeline, below</span>
+          </button>
+        </div>
+        {q && shown.length === 0 && <p role="status" className="sp-muted">No pipeline matches {query.trim()}.</p>}
+        {changing && chosen && <Button variant="subtle" onClick={() => setChanging(false)}>Keep {entryLabel(chosen)}</Button>}
       </>
     );
   }
@@ -143,58 +214,23 @@ export function CatalogPicker({ data, failed, onRetry, chosen, onChoose, onClear
     <div className="launch-cat">
       {body}
       {children}
-      <ManageCatalog opened={managing} onClose={() => setManaging(false)} data={data} onReload={onRetry} />
-    </div>
-  );
-}
-
-/** Manage catalog (§4.7.1): the list in a dialog; Add and Edit put the form in its place, with Back. */
-function ManageCatalog({ opened, onClose, data, onReload }: { opened: boolean; onClose: () => void; data: List | null; onReload: () => Promise<unknown> }) {
-  const [editing, setEditing] = useState<{ draft: Draft; etag: string | null; opener: string } | null>(null);
-  const [said, setSaid] = useState("");
-  const close = () => (setEditing(null), onClose());
-  const back = (say: string, focus: string | null, opener?: string) => {
-    setEditing(null);
-    void onReload().then(() => (setSaid(say), focusHeading(focus, opener)));
-  };
-  const why = waitsFor(data);
-  return (
-    <Sheet opened={opened} onClose={close} title="Manage catalog" focusTitle={!editing}>
-      <p role="status" className="sp-sr">{said}</p>
-      {editing ? (
-        <EditInPlace editing={editing} onBack={back} onReload={onReload} />
-      ) : (
-        <>
-          <Button
-            mb="sm"
-            onClick={() => !why && setEditing({ draft: EMPTY, etag: null, opener: "Add pipeline" })}
-            aria-disabled={why ? true : undefined}
-            data-disabled={why ? true : undefined}
-            aria-describedby={why ? WAITS_ID : undefined}
-          >
-            Add pipeline
-          </Button>
-          <CatalogList
-            data={data}
-            onReload={onReload}
-            onChanged={(say, focus) => back(say, focus)}
-            onEdit={(e) => setEditing({ draft: fromItem(e), etag: e.etag, opener: `Edit ${e.name}` })}
+      <Sheet opened={browsing} onClose={() => setBrowsing(false)} title="Browse catalog" focusTitle wide>
+        {data && (
+          <CatalogTable
+            className="launch-browse"
+            label="Catalog"
+            items={data.items}
+            storageKey="spectio.launch.browse.columns.v1"
+            emptyLabel="Your catalog is empty"
+            onRowClick={(e) => pick(e, true)}
+            nameCell={(e) => (
+              <button type="button" className="sp-cat-open" aria-label={`Pick ${e.name}`} onClick={() => pick(e, true)}>
+                {entryLabel(e)}
+              </button>
+            )}
           />
-        </>
-      )}
-    </Sheet>
-  );
-}
-
-function EditInPlace({ editing, onBack, onReload }: { editing: { draft: Draft; etag: string | null; opener: string }; onBack: (say: string, focus: string | null, opener?: string) => void; onReload: () => Promise<unknown> }) {
-  const at = useRef<HTMLDivElement>(null);
-  useEffect(() => void requestAnimationFrame(() => at.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus()), []);
-  const name = editing.etag ? editing.draft.name : null;
-  const cancel = () => onBack("", name, editing.opener);
-  return (
-    <div ref={at}>
-      <Button variant="subtle" mb="sm" onClick={cancel}>Back</Button>
-      <CatalogForm initial={editing.draft} etag={editing.etag} onSaved={(saved) => onBack(`Saved ${saved.name}`, saved.name)} onCancel={cancel} onReload={() => void onReload()} />
+        )}
+      </Sheet>
     </div>
   );
 }

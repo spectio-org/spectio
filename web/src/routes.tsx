@@ -180,7 +180,7 @@ const routes = [
       throw redirect({ to: "/profiles" });
     },
   }),
-  createRoute({ getParentRoute: () => root, path: "/catalog", component: CatalogPage }),
+  createRoute({ getParentRoute: () => root, path: "/catalog", component: CatalogPage, validateSearch: listSearch }),
   createRoute({ getParentRoute: () => root, path: "/catalog/new", component: () => <CatalogEntryPage name={null} /> }),
   createRoute({ getParentRoute: () => root, path: "/catalog/$name", component: CatalogEntryRoute }),
   createRoute({ getParentRoute: () => root, path: "/account", component: AccountPage }),

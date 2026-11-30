@@ -12,7 +12,9 @@ import { DONE, LIVE, SMK, install, isPaused, reset, setPaused } from "./server";
 import "./demo.css";
 
 install();
-const router = createAppRouter(createMemoryHistory({ initialEntries: [`/runs/${LIVE}?tab=graph&level=process&overlay=state`] }));
+// `?go=/launch` opens another screen first
+const start = new URLSearchParams(window.location.search).get("go") ?? `/runs/${LIVE}?tab=graph&level=process&overlay=state`;
+const router = createAppRouter(createMemoryHistory({ initialEntries: [start] }));
 
 const RUNS = [
   { id: LIVE, label: "Live run (Nextflow)" },

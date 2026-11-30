@@ -358,6 +358,21 @@
               }
             ],
             "title": "Revision"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mine",
+                  "shared"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
           }
         },
         "required": [

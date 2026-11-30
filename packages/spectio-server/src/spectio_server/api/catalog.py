@@ -132,7 +132,7 @@ def _gone(name: str) -> Problem:
     return not_found(f"no catalog entry {name[:64]!r}")
 
 
-@router.get("/catalog", response_model=models.CatalogList)
+@router.get("/catalog", response_model=models.CatalogList, response_model_exclude_unset=True)
 def list_catalog(
     request: Request, scope: Literal["all", "personal", "shared"] = "all"
 ) -> dict[str, Any]:
@@ -151,14 +151,19 @@ def list_catalog(
         where.append(catalog_entries.c.owner_principal_id.is_(None))
     with request.app.state.writer.engine.connect() as conn:
         rows = conn.execute(
-            select(catalog_entries.c.body)
+            select(catalog_entries.c.body, catalog_entries.c.owner_principal_id)
             .where(or_(*where))
             .order_by(catalog_entries.c.name, catalog_entries.c.id)
         ).fetchall()
-    return {"items": [_item(_entry(r)) for r in rows], "file": None}
+    # `scope`: whose the entry is, for the picker's Mine / Shared badge
+    items = [
+        {**_item(_entry(r)), "scope": "shared" if r.owner_principal_id is None else "mine"}
+        for r in rows
+    ]
+    return {"items": items, "file": None}
 
 
-@router.get("/catalog/{name}", response_model=models.CatalogItem)
+@router.get("/catalog/{name}", response_model=models.CatalogItem, response_model_exclude_unset=True)
 def get_entry(request: Request, response: Response, name: str) -> dict[str, Any]:
     if not _tabled(request):
         entry = _get(_read(request), name)
@@ -173,7 +178,12 @@ def get_entry(request: Request, response: Response, name: str) -> dict[str, Any]
     return _item(entry)
 
 
-@router.post("/catalog", status_code=201, response_model=models.CatalogItem)
+@router.post(
+    "/catalog",
+    status_code=201,
+    response_model=models.CatalogItem,
+    response_model_exclude_unset=True,
+)
 def create_entry(body: Entry, request: Request, response: Response) -> dict[str, Any]:
     if body.name == "new":  # the screen route `/catalog/new`
         raise Invalid("name", "new is a reserved name")
@@ -225,7 +235,7 @@ def create_entry(body: Entry, request: Request, response: Response) -> dict[str,
     return _item(body)
 
 
-@router.put("/catalog/{name}", response_model=models.CatalogItem)
+@router.put("/catalog/{name}", response_model=models.CatalogItem, response_model_exclude_unset=True)
 def replace_entry(name: str, body: Entry, request: Request, response: Response) -> dict[str, Any]:
     tags = if_match(request, "catalog entry")
     if body.name != name:
@@ -291,6 +301,7 @@ def delete_entry(name: str, request: Request) -> Response:
     "/catalog/{name}:publish",
     status_code=201,
     response_model=models.CatalogItem,
+    response_model_exclude_unset=True,
     dependencies=[Depends(authz.check_admin)],
 )
 def publish_entry(name: str, request: Request, response: Response) -> dict[str, Any]:

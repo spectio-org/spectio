@@ -218,6 +218,8 @@ class CatalogItem(BaseModel):
     profiles: list[str] | None  # the execution profiles it offers (#408); null: all
     default_profile: str | None
     etag: str
+    # central mode's list only: the caller's own entry, or one shared by an admin
+    scope: Literal["mine", "shared"] | None = None
 
 
 class CatalogList(BaseModel):
