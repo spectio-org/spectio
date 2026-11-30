@@ -1,0 +1,100 @@
+/* The admin table (shell/table): Mantine's Table in Spectio's tokens, with the density and display menus. */
+.sp-atable > .sp-toolbar {
+  margin-bottom: var(--mantine-spacing-sm);
+}
+.sp-atable-frame {
+  overflow-x: auto;
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-raised);
+  box-shadow: var(--sp-shadow);
+}
+.sp-atable-frame th {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--sp-text-muted);
+  text-align: left;
+  background: var(--sp-surface-subtle);
+}
+/* the first cell of a row heads it: it reads as a cell, not as a column header */
+.sp-atable-frame tbody th {
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  color: var(--sp-text-primary);
+  background: none;
+}
+.sp-atable-fixed {
+  width: 36px;
+  white-space: nowrap;
+}
+.sp-atable-actions {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+.sp-atable-empty {
+  text-align: center;
+  color: var(--sp-text-muted);
+}
+.sp-atable tr[data-expandable] {
+  cursor: pointer;
+}
+.sp-atable-detail td {
+  background: var(--sp-surface-sunken);
+}
+.sp-sortheader {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+}
+.sp-sortheader:not([data-active]) .sp-icon {
+  opacity: 0.5;
+}
+.sp-sortheader:focus-visible {
+  outline: 2px solid var(--sp-accent);
+  outline-offset: 2px;
+}
+.sp-atable-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  margin-bottom: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm);
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-subtle);
+  font-weight: 600;
+}
+.sp-atable-bulk-actions {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+}
+/* Compact density: strictly one line per row; the details row and the fixed cells keep their layout. */
+.sp-atable[data-density="compact"] th {
+  white-space: nowrap;
+}
+.sp-atable[data-density="compact"] [data-col] {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-atable[data-density="compact"] [data-col][data-primary] {
+  max-width: 420px;
+}
+.sp-display-density {
+  padding: 0 var(--mantine-spacing-sm) var(--mantine-spacing-xs);
+}
+.sp-display-columns {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.sp-display-always {
+  margin-left: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
