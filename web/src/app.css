@@ -921,15 +921,14 @@ button.launch-chip:focus-visible,
 }
 .launch-cat-edit {
   font-size: var(--mantine-font-size-sm);
-  color: var(--sp-text-secondary);
 }
 .launch-gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: var(--mantine-spacing-sm);
-  max-height: 22rem;
-  padding: var(--mantine-spacing-xs); /* room for the focus outline inside the scroll area */
-  overflow-y: auto;
+}
+.launch-see-all {
+  align-self: flex-start;
 }
 .launch-card {
   position: relative;
@@ -1018,8 +1017,6 @@ button.launch-card:focus-visible {
 @media (max-width: 767.98px) {
   .launch-gallery {
     grid-template-columns: 1fr;
-    max-height: none; /* the page scrolls, not the gallery */
-    overflow: visible;
   }
   .launch-picked .launch-card {
     max-width: none;

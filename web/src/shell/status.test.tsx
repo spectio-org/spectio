@@ -12,7 +12,7 @@ test("the sidebar foot reads Server not reached while the stream reconnects, the
   const mock = serve({});
   app("/launch");
   const sidebar = await screen.findByRole("navigation", { name: "Main" });
-  expect(await within(sidebar).findByText("Spectio 0.0.1 · online")).toBeInTheDocument();
+  expect(await within(sidebar).findByText("v0.0.1")).toBeInTheDocument();
   const stream = FakeEventSource.last!;
   expect(stream).not.toBeNull();
   stream.open();
@@ -20,25 +20,25 @@ test("the sidebar foot reads Server not reached while the stream reconnects, the
 
   stream.fail();
   expect(await within(sidebar).findByText("Server not reached")).toBeInTheDocument();
-  expect(within(sidebar).queryByText(/online/)).toBeNull();
+  expect(within(sidebar).queryByText(/online/i)).toBeNull();
 
   serve({ "/api/v1/version": { ...VERSION, version: "0.0.2" } });
   stream.open();
-  expect(await within(sidebar).findByText("Spectio 0.0.2 · online")).toBeInTheDocument();
+  expect(await within(sidebar).findByText("v0.0.2")).toBeInTheDocument();
 });
 
 test("a failed re-read of /version after a reconnection reads Server not reached, not online", async () => {
   serve({});
   app("/launch");
   const sidebar = await screen.findByRole("navigation", { name: "Main" });
-  expect(await within(sidebar).findByText("Spectio 0.0.1 · online")).toBeInTheDocument();
+  expect(await within(sidebar).findByText("v0.0.1")).toBeInTheDocument();
   const stream = FakeEventSource.last!;
   stream.open();
   stream.fail();
   serve({ "/api/v1/version": () => json(500, { title: "Internal error", detail: "boom" }) });
   stream.open();
   expect(await within(sidebar).findByText("Server not reached")).toBeInTheDocument();
-  expect(within(sidebar).queryByText(/online/)).toBeNull();
+  expect(within(sidebar).queryByText(/online/i)).toBeNull();
 });
 
 test("a first /version that failed is read again once the stream is live", async () => {
@@ -48,7 +48,7 @@ test("a first /version that failed is read again once the stream is live", async
   expect(await within(sidebar).findByText("Server not reached")).toBeInTheDocument();
   serve({});
   FakeEventSource.last!.open();
-  expect(await within(sidebar).findByText("Spectio 0.0.1 · online")).toBeInTheDocument();
+  expect(await within(sidebar).findByText("v0.0.1")).toBeInTheDocument();
 });
 
 test("the phone node pill goes offline while the stream reconnects, and back online", async () => {

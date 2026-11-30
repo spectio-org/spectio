@@ -210,7 +210,7 @@ test("UI-04: sidebar items share the 25 px icon, the fold key and status keep th
   }
   const fold = within(sidebar).getByRole("button", { name: "Fold the sidebar" });
   expect(fold.querySelector("svg")).toHaveAttribute("width", "20");
-  expect(sidebar.querySelector(".sp-status svg")).toHaveAttribute("width", "16");
+  expect(sidebar.querySelector(".sp-status .sp-dot")).not.toBeNull(); // a dot, not an icon
 });
 
 test("#161 (inbox Thomas): the home link is the official logo, 28 px, its wordmark in the theme's colour", async () => {

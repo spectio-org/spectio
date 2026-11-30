@@ -23,9 +23,17 @@ export function ServerStatus({ open, server, down }: Props) {
     <Popover position="right-end" offset={10} width={300} shadow="md" withinPortal closeOnEscape trapFocus returnFocus>
       <Popover.Target>
         <button type="button" className="sp-status" data-down={!!down || undefined}>
-          {server ? <Icon name="check" /> : <span className="sp-dot" aria-hidden="true" />}
-          <span className={open ? undefined : "sp-sr"}>
-            {server ? `Spectio ${server.version} · online` : down ? "Server not reached" : "Connecting…"}
+          <span className="sp-dot" aria-hidden="true" />
+          <span className={open ? "sp-status-text" : "sp-sr"}>
+            {server ? (
+              <>
+                Online <span className="sp-status-version">v{server.version.replace(/^v/, "")}</span>
+              </>
+            ) : down ? (
+              "Server not reached"
+            ) : (
+              "Connecting…"
+            )}
           </span>
         </button>
       </Popover.Target>

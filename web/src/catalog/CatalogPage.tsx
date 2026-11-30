@@ -12,7 +12,7 @@ import { CatalogForm, EMPTY, fromItem } from "./CatalogForm";
 import { CatalogList, DeleteAsk, WAITS_ID, entryLabel, focusHeading, waitsFor } from "./CatalogList";
 
 // The Catalog pages (FU-P3-87d; ui-spec §4.7.1): `/catalog`, the list, reached from Home and
-// headed Launch › Catalog (the sidebar marks Launch); `/catalog/new` and `/catalog/<name>`, the
+// headed Home › Catalog (the sidebar marks Catalog); `/catalog/new` and `/catalog/<name>`, the
 // form. The focus rules are those of the Environments pages (§4.8.1).
 
 /** What the list says and focuses when it opens next: after Save, "Saved <name>"; after Cancel,
@@ -50,7 +50,7 @@ export function CatalogPage() {
   );
   return (
     <div className="sp-page">
-      <PageHead section="launch" icon="list" title="Catalog" sub={`Pipelines saved under a name, to pick at Launch${count ? ` · ${count}` : ""}`} primary={add} />
+      <PageHead section="catalog" title="Catalog" sub={`Pipelines saved under a name, to pick at Launch${count ? ` · ${count}` : ""}`} primary={add} />
       <p role="status" className="sp-sr">{said}</p>
       {error ? (
         <ErrorPanel onRetry={() => (setError(null), load())}>The catalog could not be read. {error}</ErrorPanel>
@@ -94,7 +94,7 @@ export function CatalogEntryPage({ name }: { name: string | null }) {
   if (failed) {
     return (
       <div className="sp-page">
-        <PageHead section="launch" title={name} />
+        <PageHead section="catalog" title={name} />
         <ErrorPanel onRetry={() => (setFailed(null), reload())}>{name} could not be read. {failed.text}</ErrorPanel>
       </div>
     );
@@ -103,7 +103,7 @@ export function CatalogEntryPage({ name }: { name: string | null }) {
   return (
     <div className="sp-page">
       <PageHead
-        section="launch"
+        section="catalog"
         title={item ? entryLabel(item) : "Add pipeline"}
         sub="A path or a repository under a name, with the profile and parameters Launch fills in"
       />

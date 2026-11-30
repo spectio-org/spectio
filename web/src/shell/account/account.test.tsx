@@ -44,7 +44,7 @@ test("single mode: the foot has the account, the status, a short host line", asy
   const foot = within(await sidebar());
   const account = await foot.findByRole("button", { name: /amartin/ });
   expect(account).toHaveTextContent("Single user");
-  expect(await foot.findByText("Spectio 0.0.1 · online")).toBeInTheDocument();
+  expect(await foot.findByText("v0.0.1")).toBeInTheDocument();
   expect(foot.getByText(/^Local · server on login1$/)).toBeInTheDocument(); // no account line
   expect(foot.queryByText(/your account/)).toBeNull();
 });
@@ -95,7 +95,7 @@ test("Sign out in the menu posts the sign-out; a failure says why", async () => 
 test("the status badge opens the server popover: version, mode, executor and the two links", async () => {
   serve({ [ME_URL]: SINGLE_ME });
   app("/");
-  const badge = await within(await sidebar()).findByRole("button", { name: "Spectio 0.0.1 · online" });
+  const badge = await within(await sidebar()).findByRole("button", { name: "Online v0.0.1" });
   await userEvent.click(badge);
   const info = await screen.findByRole("dialog");
   expect(info).toHaveTextContent("Version0.0.1");
@@ -111,7 +111,7 @@ test("the status badge opens the server popover: version, mode, executor and the
 test("central mode: the popover names the mode Central", async () => {
   serve(central("admin"));
   app("/");
-  await userEvent.click(await within(await sidebar()).findByRole("button", { name: "Spectio 0.0.1 · online" }));
+  await userEvent.click(await within(await sidebar()).findByRole("button", { name: "Online v0.0.1" }));
   const info = await screen.findByRole("dialog");
   await vi.waitFor(() => expect(info).toHaveTextContent("ModeCentral"));
 });
@@ -122,7 +122,7 @@ test("folded to the rail, the account and the status keep their names", async ()
   app("/");
   const foot = within(await sidebar());
   expect(await foot.findByRole("button", { name: /amartin/ })).toBeInTheDocument();
-  expect(await foot.findByRole("button", { name: "Spectio 0.0.1 · online" })).toBeInTheDocument();
+  expect(await foot.findByRole("button", { name: "Online v0.0.1" })).toBeInTheDocument();
 });
 
 test("the bootstrap admin is named by their email, not by the server's Unix user", () => {

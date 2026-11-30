@@ -135,6 +135,8 @@ const LIGHT = {
   "section-launch-bg": v("coral-50"),
   "section-environments": v("sky-600"),
   "section-environments-bg": v("sky-50"),
+  "section-catalog": v("amber-700"),
+  "section-catalog-bg": v("amber-50"),
   shadow:
     "0 0 0 1px rgba(15,16,32,0.11), 0 1px 2px rgba(15,16,32,0.05), 0 10px 28px -18px rgba(15,16,32,0.18)",
 };
@@ -184,6 +186,8 @@ const DARK: typeof LIGHT = {
   "section-launch-bg": "rgba(240,130,161,.14)",
   "section-environments": v("sky-400"),
   "section-environments-bg": "rgba(95,168,207,.16)",
+  "section-catalog": v("amber-400"),
+  "section-catalog-bg": "rgba(250,188,111,.14)",
   shadow: "0 0 0 1px rgba(236,237,245,.12), 0 10px 28px -18px rgba(0,0,0,.6)",
 };
 
@@ -272,7 +276,9 @@ export const theme = createTheme({
     // run-state colour (ui-spec §3.4).
     Tabs: { defaultProps: { color: "violet", variant: "pills", radius: "md" } },
     SegmentedControl: { defaultProps: { color: "violet", radius: "md" } },
-    // The colour is --mantine-color-anchor, the link token (roles, above); app.css underlines on focus.
+    // The one link style: the accent colour (--mantine-color-anchor, the link token in roles above),
+    // underlined on hover; shell.css's base `a` rule gives plain anchors and router Links the same
+    // look, and the focus ring.
     Anchor: { defaultProps: { underline: "hover" } },
     Modal: sheet,
     // A drawer sits on a viewport edge: square corners (bottom sheets round their top in runs.css).

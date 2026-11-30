@@ -16,13 +16,11 @@ interface Crumb {
 const SECTIONS: Record<string, { label: string; to: To }> = {
   runs: { label: "Runs", to: "/runs" },
   launch: { label: "Launch", to: "/launch" },
+  catalog: { label: "Catalog", to: "/catalog" },
   compute: { label: "Compute", to: "/compute" },
   profiles: { label: "Profiles", to: "/profiles" },
   admin: { label: "Administration", to: "/admin/users" },
 };
-
-/** The Catalog pages are Launch's, without a `NAV` item (ui-spec §4.7.1): Home › Launch › Catalog. */
-const CATALOG: Crumb[] = [SECTIONS.launch, { label: "Catalog", to: "/catalog" }];
 
 const RUN_PAGES: Record<string, string> = { report: "Report", results: "Results", workdir: "Work directory" };
 
@@ -36,10 +34,6 @@ export function crumbsFor(pathname: string, item: string | null = null, file: st
   const crumbs: Crumb[] = [{ label: "Home", to: "/" }];
   let previous = "";
   for (const segment of pathname.split("/").filter(Boolean)) {
-    if (crumbs.length === 1 && segment === "catalog") {
-      crumbs.push(...CATALOG);
-      continue;
-    }
     const tool =
       crumbs[1]?.to !== "/runs"
         ? undefined

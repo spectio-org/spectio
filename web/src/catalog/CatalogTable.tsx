@@ -3,7 +3,8 @@ import { type ReactNode, useMemo, useRef } from "react";
 import type { CatalogItem } from "../api";
 import { EngineMark } from "../shell/EngineMark";
 import { AdminTable, type AdminTableColumn } from "../shell/table/AdminTable";
-import { ENGINES, SCOPES, defaultsLine, entryLabel, runsWith, searchText, where } from "./entry";
+import { ScopeBadge } from "./ScopeBadge";
+import { ENGINES, defaultsLine, entryLabel, runsWith, searchText, where } from "./entry";
 
 // The catalog as one searchable, sortable table (ui-spec §4.7.1): the Catalog page's default view,
 // and the table of the Launch picker's "Browse catalog" dialog. The caller says how the name
@@ -61,7 +62,7 @@ export function CatalogTable({ label, items, storageKey, nameCell, rowActions, o
       { key: "defaults", label: "Defaults", sortValue: defaultsLine, render: defaultsLine },
       { key: "profiles", label: "Runs with", defaultVisible: false, sortValue: (e) => runsWith(e), render: (e) => runsWith(e)?.replace(/^runs with /, "") },
       ...(hasScope
-        ? [{ key: "scope" as const, label: "Whose", alwaysVisible: true, sortValue: (e: CatalogItem) => e.scope, render: (e: CatalogItem) => e.scope && <span className="sp-chip">{SCOPES[e.scope]}</span> }]
+        ? [{ key: "scope" as const, label: "Whose", alwaysVisible: true, sortValue: (e: CatalogItem) => e.scope, render: (e: CatalogItem) => e.scope && <ScopeBadge scope={e.scope} /> }]
         : []),
     ],
     [hasScope],

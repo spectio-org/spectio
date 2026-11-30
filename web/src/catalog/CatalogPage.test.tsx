@@ -29,7 +29,7 @@ const ITEMS = [
   entry("strandseq-qc", { label: "Strand-seq QC", engine: "snakemake", location: "ssh://git@git.demo-lab.org/mylab/strandseq-qc.git", revision: "v1.4.0" }),
 ];
 
-test("/catalog?view=cards: Launch is marked, the head reads Launch › Catalog, cards name their actions", async () => {
+test("/catalog?view=cards: Catalog is marked, the head reads Home › Catalog, cards name their actions", async () => {
   serve({ [API]: list(ITEMS), "/api/v1/version": SLURM });
   app("/catalog?view=cards");
   const row = (await screen.findByRole("heading", { name: "Liver time course QC" })).closest("article")!;
@@ -45,10 +45,12 @@ test("/catalog?view=cards: Launch is marked, the head reads Launch › Catalog, 
   expect(screen.getByRole("link", { name: "Add pipeline" })).toHaveAttribute("href", "/catalog/new");
   expect(screen.queryByRole("link", { name: "Back to Launch" })).toBeNull(); // the breadcrumb is the way up (ui-spec §12.5, UI-03)
   const nav = screen.getByRole("navigation", { name: "Main" });
-  expect(within(nav).getByRole("link", { name: "Launch" })).toHaveAttribute("aria-current", "page");
-  expect(within(nav).getAllByRole("link")).toHaveLength(5); // no NAV item for the catalog
+  expect(within(nav).getByRole("link", { name: "Catalog" })).toHaveAttribute("aria-current", "page");
+  expect(within(nav).getByRole("link", { name: "Launch" })).not.toHaveAttribute("aria-current");
+  expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Home", "Runs", "Launch", "Catalog", "Compute", "Profiles"]);
   const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
-  expect(within(crumbs).getByRole("link", { name: "Launch" })).toHaveAttribute("href", "/launch");
+  expect(within(crumbs).getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
+  expect(document.documentElement.dataset.pageSection).toBe("catalog");
   expect(within(crumbs).getByText("Catalog")).toHaveAttribute("aria-current", "page");
 });
 
@@ -220,7 +222,8 @@ test("Edit: Name is read only, PUT carries If-Match, a 412 shows Reload; Cancel 
   expect(new Headers(sent[0].headers).get("if-match")).toBe('"rnaseq-test-1"');
   expect(JSON.parse(String(sent[0].body))).toMatchObject({ name: "rnaseq-test", label: "RNA-seq test" });
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-  await waitFor(() => expect(screen.getByRole("link", { name: "Edit rnaseq-test" })).toHaveFocus());
+  // Cancel returns to the list (the table): the row menu's button is the opener
+  await waitFor(() => expect(screen.getByRole("button", { name: "Actions for rnaseq-test" })).toHaveFocus());
 });
 
 test("phone: a row is a link to the entry's page, which stacks Delete under the form", async () => {
@@ -244,8 +247,8 @@ test("/catalog is a table by default: sortable, searchable, rows name their acti
   expect(row).toHaveTextContent("Nextflow");
   expect(row).toHaveTextContent("nf-core/rnaseq@3.27.0");
   expect(row).toHaveTextContent("profile test · parameters from conf/test.yaml");
-  expect(within(row).getByRole("link", { name: "Edit rnaseq-test" })).toHaveAttribute("href", "/catalog/rnaseq-test");
-  expect(within(row).getByRole("button", { name: "Delete rnaseq-test" })).toBeInTheDocument();
+  expect(within(row).queryByRole("button", { name: "Delete rnaseq-test" })).toBeNull();
+  expect(within(row).getByRole("button", { name: "Actions for rnaseq-test" })).toBeInTheDocument();
   expect(screen.getByRole("radio", { name: "Table" })).toBeChecked();
   await userEvent.click(within(table).getByRole("button", { name: /Location/ }));
   expect(names()[0]).toBe("Liver time course QCliver-qc"); // "/g/..." sorts before "nf-core" and "ssh:"
@@ -258,11 +261,30 @@ test("/catalog is a table by default: sortable, searchable, rows name their acti
   expect(screen.queryByRole("table")).toBeNull();
 });
 
-test("the table's Delete asks first, as the cards' does", async () => {
+test("the table's row has one Actions menu: Edit opens the entry, Delete asks first, focus returns to the menu button", async () => {
   serve({ [`${API}/rnaseq-test`]: () => new Response(null, { status: 204 }), [API]: list(ITEMS) });
   app("/catalog");
-  await userEvent.click(await screen.findByRole("button", { name: "Delete rnaseq-test" }));
-  expect(await screen.findByRole("dialog", { name: "Delete rnaseq-test?" })).toBeInTheDocument();
+  const more = await screen.findByRole("button", { name: "Actions for rnaseq-test" });
+  await userEvent.click(more);
+  expect(await screen.findByRole("menuitem", { name: "Edit" })).toHaveAttribute("href", "/catalog/rnaseq-test");
+  await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+  const dialog = await screen.findByRole("dialog", { name: "Delete rnaseq-test?" });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Actions for rnaseq-test" })).toHaveFocus());
+});
+
+test("the table's menu closes on Escape and returns the focus; a click on the row opens Edit", async () => {
+  serve({ [`${API}/rnaseq-test`]: ITEMS[1], [API]: list(ITEMS) });
+  app("/catalog");
+  const more = await screen.findByRole("button", { name: "Actions for rnaseq-test" });
+  await userEvent.click(more);
+  await screen.findByRole("menuitem", { name: "Edit" });
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("menuitem", { name: "Edit" })).toBeNull());
+  expect(more).toHaveFocus();
+  const row = screen.getByRole("link", { name: "rnaseq-test" }).closest("tr")!;
+  await userEvent.click(within(row).getByText("nf-core/rnaseq@3.27.0"));
+  expect(await screen.findByRole("heading", { level: 1, name: "rnaseq-test" })).toBeInTheDocument();
 });
 
 test("central mode: each entry says whose it is, Mine or Shared, in the table and the cards", async () => {
@@ -272,6 +294,9 @@ test("central mode: each entry says whose it is, Mine or Shared, in the table an
   const table = await screen.findByRole("table", { name: "Catalog" });
   expect(within(table).getByRole("link", { name: "rnaseq-test" }).closest("tr")).toHaveTextContent("Mine");
   expect(within(table).getByRole("link", { name: "Liver time course QC" }).closest("tr")).toHaveTextContent("Shared");
+  // one badge everywhere: a person for Mine, a group for Shared, each its own colour (data-scope)
+  expect(table.querySelector('.sp-scope[data-scope="mine"] svg')).not.toBeNull();
+  expect(table.querySelector('.sp-scope[data-scope="shared"] svg')).not.toBeNull();
   await userEvent.click(screen.getByRole("radio", { name: "Cards" }));
   expect((await screen.findByRole("heading", { name: "rnaseq-test" })).closest("article")).toHaveTextContent("Mine");
 });

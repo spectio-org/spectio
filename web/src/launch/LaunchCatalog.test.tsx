@@ -258,6 +258,25 @@ test("the gallery: a search filters the cards, the last card focuses Pipeline, a
   expect(pipeline()).toHaveFocus();
 });
 
+test("the gallery shows six cards at most, the path card among them; See all N opens Browse catalog; a search still filters everything", async () => {
+  const many = Array.from({ length: 9 }, (_, i) => entry(`pipe-${i}`, { label: `Pipe ${i}`, engine: i === 8 ? "snakemake" : "nextflow" }));
+  launchWith(list(many));
+  const cards = async () => within(await gallery()).getAllByRole("button");
+  expect(await cards()).toHaveLength(6);
+  expect(screen.getByRole("button", { name: "See all 9" })).toBeInTheDocument();
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search your catalog" }), "nextflow");
+  expect(await cards()).toHaveLength(6); // search results are capped too
+  expect(screen.getByRole("button", { name: "See all 8" })).toBeInTheDocument();
+  await userEvent.clear(screen.getByRole("searchbox", { name: "Search your catalog" }));
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search your catalog" }), "snake");
+  expect(await cards()).toHaveLength(2); // a pipeline beyond the first six is still found
+  expect(screen.queryByRole("button", { name: /^See all/ })).toBeNull();
+  await userEvent.clear(screen.getByRole("searchbox", { name: "Search your catalog" }));
+  await userEvent.click(screen.getByRole("button", { name: "See all 9" }));
+  const dialog = await screen.findByRole("dialog", { name: "Browse catalog" });
+  expect(within(dialog).getAllByRole("button", { name: /^Pick pipe-/ })).toHaveLength(9);
+});
+
 test("Browse catalog: a searchable, sortable table in a dialog; a row picks the entry as a card does; focus goes on", async () => {
   const { mock } = launchWith(list([LIVER, RNASEQ, entry("strand-qc", { label: "Strand QC", engine: "snakemake", location: "/g/strand", revision: null })]));
   await gallery();
