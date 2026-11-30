@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
+import { useIsAdmin } from "../access";
 import { type ServerVersion, runsSummary } from "../api";
 import { Icon } from "../icons";
 import { useFrames } from "../live";
@@ -49,6 +50,8 @@ interface Props {
 export function Sidebar({ open, onFold, server, down }: Props) {
   const active = useActiveCount();
   const mark = useMarkedItem();
+  const admin = useIsAdmin();
+  const inAdmin = useRouterState({ select: (s) => s.location.pathname.startsWith("/admin") });
   return (
     <nav className="sp-sidebar" data-open={open} aria-label="Main">
       <div className="sp-sidebar-head">
@@ -86,6 +89,12 @@ export function Sidebar({ open, onFold, server, down }: Props) {
             )}
           </Link>
         ))}
+        {admin && (
+          <Link to="/admin/users" className="sp-nav-item" data-section="home" {...marked("/admin/users", inAdmin ? "/admin/users" : null)}>
+            <Icon name="person" size="sidebar" />
+            <span className={open ? undefined : "sp-sr"}>Admin</span>
+          </Link>
+        )}
       </div>
       <div className="sp-sidebar-foot">
         <span className="sp-status" data-down={!!down || undefined}>

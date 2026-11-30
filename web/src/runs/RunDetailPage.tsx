@@ -25,7 +25,9 @@ import { type GraphSearch, graphSearch } from "./graph/settings";
 
 // the graph, with React Flow and dagre: a lazy chunk, out of the main bundle (issue #160)
 const GraphPanel = lazy(() => import("./graph/GraphPanel").then((m) => ({ default: m.GraphPanel })));
+import { useWho } from "../access";
 import { useServer } from "../server";
+import { HistoryPanel } from "./RunSharing";
 import { usePageCrumb } from "../shell/crumb";
 import { FoldSection } from "../shell/FoldSection";
 import { CardHead } from "../shell/CardHead";
@@ -75,7 +77,7 @@ const LOGS: { source: LogSource; label: string }[] = [
 /** The run's log sources: Head errors only when its head wrote head.err (FU-P3-124). */
 const logsOf = (run: RunDetail) => LOGS.filter((l) => l.source !== "head-err" || run.head_logs.includes("head-err"));
 
-const TABS = ["summary", "results", "tasks", "parameters", "logs", "graph"] as const;
+const TABS = ["summary", "results", "tasks", "parameters", "logs", "graph", "history"] as const;
 type Tab = (typeof TABS)[number];
 
 type RunSearch = { tab?: Tab; source?: LogSource; from?: "summary"; process?: string; task?: string; attempt?: number } & GraphSearch;
@@ -1207,7 +1209,8 @@ export function RunDetailPage({ id }: { id: string }) {
   const graphOn = useFeatures().includes(GRAPH_VIEW);
   // a finished run has a Results tab, first, and opens on it unless the URL names a tab
   const resultsTab = run?.state === "succeeded" && run.origin !== "cli-observed";
-  const hidden = (search.tab === "graph" && !graphOn) || (search.tab === "results" && !resultsTab);
+  const { central } = useWho();
+  const hidden = (search.tab === "graph" && !graphOn) || (search.tab === "history" && !central) || (search.tab === "results" && !resultsTab);
   const tab: Tab = hidden ? "summary" : search.tab ?? (resultsTab ? "results" : "summary");
   const logSource = search.source ?? "engine";
   // the last log source shown, so Logs reopens on it after another tab (also after Back or Forward)
@@ -1362,6 +1365,7 @@ export function RunDetailPage({ id }: { id: string }) {
           <Tabs.Tab value="parameters">Parameters</Tabs.Tab>
           <Tabs.Tab value="logs">Logs</Tabs.Tab>
           {graphOn && <Tabs.Tab value="graph">Graph</Tabs.Tab>}
+          {central && <Tabs.Tab value="history">History</Tabs.Tab>}
         </Tabs.List>
         {resultsTab && (
           <Tabs.Panel value="results" pt="md">
@@ -1410,6 +1414,11 @@ export function RunDetailPage({ id }: { id: string }) {
             onBack={search.from ? backToSummary : undefined}
           />
         </Tabs.Panel>
+        {central && (
+          <Tabs.Panel value="history" pt="md">
+            <HistoryPanel runId={run.id} />
+          </Tabs.Panel>
+        )}
         {graphOn && (
           <Tabs.Panel value="graph" pt="md">
             <Suspense fallback={<p className="sp-muted">Loading the graph…</p>}>

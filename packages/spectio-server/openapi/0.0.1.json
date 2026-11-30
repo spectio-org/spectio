@@ -84,6 +84,74 @@
         "title": "AdminGroupMember",
         "type": "object"
       },
+      "AdminUser": {
+        "description": "One person who may sign in (P4 \u00a72, \u00a74): an email an admin invited, or the bootstrap\nadmin, whose email is still null until their first sign-in.",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "disabled_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disabled At"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "instance_role": {
+            "enum": [
+              "admin",
+              "user"
+            ],
+            "title": "Instance Role",
+            "type": "string"
+          },
+          "principal_id": {
+            "title": "Principal Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "principal_id",
+          "email",
+          "instance_role",
+          "disabled_at",
+          "created_at"
+        ],
+        "title": "AdminUser",
+        "type": "object"
+      },
+      "AdminUserList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminUser"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AdminUserList",
+        "type": "object"
+      },
       "AuditEntry": {
         "description": "One row of the audit log (P4 \u00a71): who did what to which object, when. The diff is\nredacted data \u2014 names, IDs, counts \u2014 never a secret.",
         "properties": {
@@ -2104,6 +2172,24 @@
         "title": "InspectIn",
         "type": "object"
       },
+      "Invite": {
+        "additionalProperties": false,
+        "description": "`POST /admin/users`: the email address to invite, nothing else.",
+        "properties": {
+          "email": {
+            "maxLength": 320,
+            "minLength": 3,
+            "pattern": "^[^@\\s]+@[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "Invite",
+        "type": "object"
+      },
       "JobCount": {
         "properties": {
           "done": {
@@ -2422,6 +2508,25 @@
         "title": "Me",
         "type": "object"
       },
+      "MeGroup": {
+        "description": "One group the caller belongs to (P4 \u00a74): what a run can be shared with.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "MeGroup",
+        "type": "object"
+      },
       "MePaths": {
         "properties": {
           "config_file": {
@@ -2663,6 +2768,62 @@
       },
       "Principal": {
         "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "groups": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MeGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "admin",
+                  "user"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
           "uid": {
             "title": "Uid",
             "type": "integer"
@@ -4227,6 +4388,17 @@
               }
             ],
             "title": "Origin"
+          },
+          "owner_principal_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Principal Id"
           },
           "params": {
             "additionalProperties": {
@@ -6476,6 +6648,94 @@
           }
         },
         "summary": "Add Member"
+      }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "operationId": "list_users_api_v1_admin_users_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Users"
+      },
+      "post": {
+        "description": "Pre-create the invited person (plan \u00a72): a user row with their email, that their first\nsign-in \u2014 and only that \u2014 matches (`provision`). The email is kept lower-case, one address\none user.",
+        "operationId": "invite_api_v1_admin_users_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Invite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUser"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Invite"
+      }
+    },
+    "/api/v1/admin/users/{principal_id}:disable": {
+      "post": {
+        "description": "Disable the user: their next request and their next sign-in are refused (plan \u00a72);\na second disable changes nothing. Their runs stay.",
+        "operationId": "disable_api_v1_admin_users__principal_id__disable_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "principal_id",
+            "required": true,
+            "schema": {
+              "title": "Principal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disable"
       }
     },
     "/api/v1/auth/links": {

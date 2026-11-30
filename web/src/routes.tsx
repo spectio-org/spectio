@@ -11,6 +11,10 @@ import {
 } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { WorkRoot } from "./api";
+import { AuditPage } from "./admin/AuditPage";
+import { GroupsPage } from "./admin/GroupsPage";
+import { RunnersPage } from "./admin/RunnersPage";
+import { UsersPage } from "./admin/UsersPage";
 import { CatalogEntryPage, CatalogPage } from "./catalog/CatalogPage";
 import { ComputeItemPage, ComputePage } from "./compute/ComputePage";
 import { fromSearch, listSearch } from "./compute/Managed";
@@ -162,6 +166,18 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: "/catalog/new", component: () => <CatalogEntryPage name={null} /> }),
   createRoute({ getParentRoute: () => root, path: "/catalog/$name", component: CatalogEntryRoute }),
   createRoute({ getParentRoute: () => root, path: "/profile", component: ProfilePage }),
+  // Central mode, instance admins (P4 lot 5): the pages gate themselves, the server refuses the rest
+  createRoute({
+    getParentRoute: () => root,
+    path: "/admin",
+    beforeLoad: () => {
+      throw redirect({ to: "/admin/users" });
+    },
+  }),
+  createRoute({ getParentRoute: () => root, path: "/admin/users", component: UsersPage }),
+  createRoute({ getParentRoute: () => root, path: "/admin/groups", component: GroupsPage }),
+  createRoute({ getParentRoute: () => root, path: "/admin/audit", component: AuditPage }),
+  createRoute({ getParentRoute: () => root, path: "/admin/runners", component: RunnersPage }),
 ];
 
 const routeTree = root.addChildren(routes);

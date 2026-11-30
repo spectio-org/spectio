@@ -2,7 +2,8 @@ import "./shell.css";
 import { useMediaQuery } from "@mantine/hooks";
 import { Outlet } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { type ServerVersion, getVersion } from "../api";
+import { AccessContext, SINGLE, type Who } from "../access";
+import { NO_ACCESS, type ServerVersion, getAccess, getAuthConfig, getVersion } from "../api";
 import { useLiveStatus } from "../live";
 import { ServerContext } from "../server";
 import { CrumbContext, NO_CRUMB, type PageCrumb } from "./crumb";
@@ -45,6 +46,17 @@ export function AppShell() {
       .catch((e: Error) => controller.signal.aborted || setDown(e.message));
     return () => controller.abort();
   }, [reads]);
+  // The multi-user mode and who the caller is in it (P4): single mode answers no `auth/config`.
+  const [who, setWho] = useState<Who>(SINGLE);
+  useEffect(() => {
+    let current = true;
+    getAuthConfig()
+      .then((config) => (config?.mode === "central" ? getAccess() : null))
+      .then((access) => current && setWho({ central: access !== null, access: access ?? NO_ACCESS, ready: true }));
+    return () => {
+      current = false;
+    };
+  }, []);
   const reached = live === "reconnecting" || down ? null : server;
   const unreached = live === "reconnecting" ? "The live stream is reconnecting." : down;
 
@@ -58,20 +70,22 @@ export function AppShell() {
 
   return (
     <ServerContext.Provider value={server}>
-      <CrumbContext.Provider value={setCrumb}>
-        <LayoutContext.Provider value={{ phone, titleRow: phone ? titleRow : null }}>
-          <div className="sp-shell" data-layout={phone ? "phone" : tablet ? "tablet" : "desktop"}>
-            <TopBar phone={phone} server={reached} down={unreached} crumb={crumb} titleRow={setTitleRow} />
-            <div className="sp-body">
-              {!phone && <Sidebar open={open} onFold={() => setChosen(!open)} server={reached} down={unreached} />}
-              <main className="sp-main">
-                <Outlet />
-              </main>
+      <AccessContext.Provider value={who}>
+        <CrumbContext.Provider value={setCrumb}>
+          <LayoutContext.Provider value={{ phone, titleRow: phone ? titleRow : null }}>
+            <div className="sp-shell" data-layout={phone ? "phone" : tablet ? "tablet" : "desktop"}>
+              <TopBar phone={phone} server={reached} down={unreached} crumb={crumb} titleRow={setTitleRow} />
+              <div className="sp-body">
+                {!phone && <Sidebar open={open} onFold={() => setChosen(!open)} server={reached} down={unreached} />}
+                <main className="sp-main">
+                  <Outlet />
+                </main>
+              </div>
+              {phone && <TabBar />}
             </div>
-            {phone && <TabBar />}
-          </div>
-        </LayoutContext.Provider>
-      </CrumbContext.Provider>
+          </LayoutContext.Provider>
+        </CrumbContext.Provider>
+      </AccessContext.Provider>
     </ServerContext.Provider>
   );
 }

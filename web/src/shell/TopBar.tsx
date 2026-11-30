@@ -7,7 +7,7 @@ import type { PageCrumb } from "./crumb";
 import { NotificationsBell } from "./NotificationsBell";
 import { SearchDialog } from "./SearchDialog";
 
-type To = "/" | "/runs" | "/launch" | "/compute" | "/profiles" | "/catalog";
+type To = "/" | "/runs" | "/launch" | "/compute" | "/profiles" | "/catalog" | "/admin/users";
 interface Crumb {
   label: string;
   to?: To;
@@ -18,6 +18,7 @@ const SECTIONS: Record<string, { label: string; to: To }> = {
   launch: { label: "Launch", to: "/launch" },
   compute: { label: "Compute", to: "/compute" },
   profiles: { label: "Profiles", to: "/profiles" },
+  admin: { label: "Administration", to: "/admin/users" },
 };
 
 /** The Catalog pages are Launch's, without a `NAV` item (ui-spec §4.7.1): Home › Launch › Catalog. */

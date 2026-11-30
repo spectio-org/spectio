@@ -2745,3 +2745,10 @@ ol.sp-steps > li + li::before {
     position: static;
   }
 }
+
+/* The Share dialog's group list (central mode): a plain fieldset, one checkbox per group. */
+.sp-share-groups {
+  margin: 0 0 var(--mantine-spacing-md);
+  padding: 0;
+  border: 0;
+}

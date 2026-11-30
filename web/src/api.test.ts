@@ -3,7 +3,7 @@
 // be the schema's properties, so a field added to or dropped from a response model fails here.
 import { expect, test } from "vitest";
 import snapshot from "../../packages/spectio-server/openapi/0.0.1.json";
-import type { RunEnvironment, CodeLoading, Efficiency, EngineSettings, Failure, LaunchTemplate, Me, Notification, Notifications, Process, ProcessEfficiency, ProvenanceInvocation, ProvenanceOutput, ProvenanceSample, ResultEntry, ResultReport, ResultStat, Results, Resources, Run, RunConfigFile, RunDefaultResources, RunDetail, Scheduler, ServerVersion, Slurm, SlurmAllocated, SlurmRequest, Stage, Task, TaskFile, TaskFiles, TaskOutput } from "./api";
+import type { AdminGroup, AdminGroupList, AdminGroupMember, AuditEntry, AuditList, RunHistory, RunHistoryEvent, RunShare, RunShareList, RunEnvironment, CodeLoading, Efficiency, EngineSettings, Failure, LaunchTemplate, Me, Notification, Notifications, Process, ProcessEfficiency, ProvenanceInvocation, ProvenanceOutput, ProvenanceSample, ResultEntry, ResultReport, ResultStat, Results, Resources, Run, RunConfigFile, RunDefaultResources, RunDetail, Scheduler, ServerVersion, Slurm, SlurmAllocated, SlurmRequest, Stage, Task, TaskFile, TaskFiles, TaskOutput } from "./api";
 
 const schemas = snapshot.components.schemas as unknown as Record<
   string,
@@ -57,7 +57,7 @@ const run = {
 } satisfies Run;
 
 const me = {
-  principal: { user: "", uid: 0 },
+  principal: { user: "", uid: 0, id: "p", email: null, display_name: null, role: "admin", groups: [] },
   session: { started_at: null, expires_at: null },
   paths: { config_file: "", data_dir: "", db_dir: "", observed_dir: "" },
 } satisfies Me;
@@ -167,6 +167,7 @@ const SAMPLES: Record<string, object> = {
   Run: run,
   RunDetail: {
     ...run,
+    owner_principal_id: null,
     params: {},
     stages_note: null,
     stall: null,
@@ -247,6 +248,16 @@ const SAMPLES: Record<string, object> = {
     efficiency: processEfficiency,
     pipeline_order: 0,
   } satisfies Process,
+  AdminGroupMember: { principal_id: "", role: "member" } satisfies AdminGroupMember,
+  AdminGroup: { id: "", name: "", source: "admin", members: [], created_at: "" } satisfies AdminGroup,
+  AdminGroupList: { items: [] } satisfies AdminGroupList,
+  AuditEntry: { id: "", principal_id: null, action: "", object_type: null, object_id: null, diff: null, ip: null, created_at: "" } satisfies AuditEntry,
+  AuditList: { items: [], next: null } satisfies AuditList,
+  RunShareGroup: { id: "", name: "" },
+  RunShare: { group: { id: "", name: "" }, shared_by: null, created_at: "" } satisfies RunShare,
+  RunShareList: { items: [] } satisfies RunShareList,
+  RunHistoryEvent: { seq: 1, type: "", actor_principal_id: null, actor_kind: null, payload: null, created_at: "" } satisfies RunHistoryEvent,
+  RunHistory: { items: [] } satisfies RunHistory,
   ProvenanceOutput: { path: "", role: null, size: null } satisfies ProvenanceOutput,
   ProvenanceInvocation: {
     run_id: null,
@@ -276,7 +287,11 @@ const SAMPLES: Record<string, object> = {
 };
 
 // Fields the schema declares but does not list as required (they default to null).
-const OPTIONAL: Record<string, string[]> = { EnvironmentSlurm: ["constraint", "gres"] };
+const OPTIONAL: Record<string, string[]> = {
+  EnvironmentSlurm: ["constraint", "gres"],
+  Principal: ["display_name", "email", "groups", "id", "role"],
+  RunDetail: ["owner_principal_id"],
+};
 
 test.each(Object.keys(SAMPLES))("the client's %s has the snapshot's fields", (name) => {
   const schema = schemas[name];

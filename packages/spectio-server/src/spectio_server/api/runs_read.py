@@ -73,6 +73,7 @@ _RUN_COLUMNS = (
     runs.c.name,
     runs.c.state,
     runs.c.origin,
+    runs.c.owner_principal_id,  # the run's owner (P4 §1): the detail names who may share it
     runs.c.created_at,
     runs.c.started_at,
     runs.c.ended_at,
@@ -295,6 +296,7 @@ def run_detail(conn: Connection, run_id: str, ctx: Context) -> dict[str, Any]:
     reason = resume_refusal(conn, row, ctx)
     return {
         **found,
+        "owner_principal_id": row.owner_principal_id,  # P4 §1: the one who may share the run
         "params": params or {},
         "stages_note": note if isinstance(note, str) else None,
         "stall": run_stall(conn, row, ctx),

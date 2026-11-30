@@ -15,6 +15,7 @@ import { extrasFacts } from "./RunDetailExtras";
 import { ResumeAction } from "./ResumeDialog";
 import { KpiStrip, StageProgress } from "./RunOverview";
 import { Ago } from "../shell/Ago";
+import { ShareButton, SharedWith, useOwns, useShares } from "./RunSharing";
 import { Progress, StateWord, runName } from "./RunState";
 import { TargetLine } from "./target";
 import { duration, engineName, executorLabel, isTerminal, plural, runWord, shortId, stagesLine, sum, tone, words } from "./stateWord";
@@ -222,6 +223,8 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
   const [deleting, setDeleting] = useState(false);
   const [copied, copy] = useCopyStatus();
   const more = useRef<HTMLButtonElement>(null);
+  const { shares, load: reloadShares } = useShares(run.id);
+  const owns = useOwns(run);
   const pin = () =>
     setPinned(run.id, !run.pinned)
       .then((r) => {
@@ -286,6 +289,7 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
             <strong className="sp-run-pipeline">{pipeline}</strong>
             <span className="sp-muted">{[engine, ...run.profiles].join(" · ")}</span>
             {run.target && <TargetLine target={run.target} />}
+            <SharedWith shares={shares} />
             <p className="sp-sub">
               <span>
                 Run <span className="sp-mono">{shortId(run.id)}</span>
@@ -303,6 +307,7 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
             </div>
             {run.target && <TargetLine target={run.target} />}
             <p className="sp-run-line">{[pipeline, engine, ...run.profiles].join(" · ")}</p>
+            <SharedWith shares={shares} />
             <p className="sp-sub sp-page-sub">
               {state}
               {progress}
@@ -341,6 +346,7 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
               )}
             </Menu.Dropdown>
           </Menu>
+          {owns && <ShareButton run={run} shares={shares} onChange={reloadShares} fullWidth={phone} />}
           {!phone && primary}
           <span role="status" className="sp-copy-status">
             {copied}

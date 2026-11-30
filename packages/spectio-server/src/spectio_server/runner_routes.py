@@ -276,6 +276,30 @@ def revoke_runner(request: Request, runner_id: str) -> Response:
     return Response(status_code=204)
 
 
+@api_router.get("/admin/runners", dependencies=[Depends(authz.check_admin)])
+def list_all_runners(request: Request) -> dict[str, Any]:
+    """Every runner of the instance, each with its owner (P4 §4): an instance admin's view of
+    the users' runners, central mode only, where a runner is one user's."""
+    channel = request.app.state.channel
+    with request.app.state.writer.engine.connect() as conn:
+        rows = conn.execute(
+            select(runners).order_by(runners.c.owner_principal_id, runners.c.id)
+        ).all()
+    return {
+        "runners": [
+            {
+                "id": r.id,
+                "host": r.host,
+                "version": r.version,
+                "status": r.status,
+                "online": channel.online(r.id),
+                "owner_principal_id": r.owner_principal_id,
+            }
+            for r in rows
+        ]
+    }
+
+
 # a run's files, through its owner's runner
 
 Root = Annotated[str, Query(pattern="^(launch|work)$")]
