@@ -95,7 +95,7 @@ def test_req4_refused_before_auth(authed_client: TestClient, settings: Settings,
 def test_req4_bootstrap_routes_checked_too(
     settings: Settings, writer: Writer, method: str, path: str
 ) -> None:
-    """The four routes the session check exempts are behind the Host check all the same."""
+    """The routes the session check exempts are behind the Host check all the same."""
     client = client_for(settings, writer, signed_in=False)
     ticket = client.app.state.tickets.mint()  # type: ignore[attr-defined]
     host = "evil.example"

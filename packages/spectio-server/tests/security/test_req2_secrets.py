@@ -109,10 +109,11 @@ def test_req2_every_route_needs_session(
     assert client.get("/api/v1/runs").status_code == 401
 
 
-def test_req2_exemptions_are_the_four() -> None:
+def test_req2_exemptions_are_the_five() -> None:
     assert {
         ("GET", "/auth/link"),
         ("GET", "/auth/link.js"),
+        ("GET", "/auth/link.css"),
         ("POST", EXCHANGE),
         ("POST", LINKS),
     } == set(EXEMPT)
@@ -200,11 +201,23 @@ def test_reused_or_expired_link_message(anon: TestClient) -> None:
         "This link was already used or has expired. Run `spectio login --print-link` on the "
         "cluster for a new one."
     )
-    for answer in (page, anon.get("/auth/link.js")):
+    for answer in (page, anon.get("/auth/link.js"), anon.get("/auth/link.css")):
         assert answer.headers["cache-control"] == "no-store"
         assert answer.headers["referrer-policy"] == "no-referrer"
         assert answer.headers["content-security-policy"] == "default-src 'self'"
     assert "set-cookie" not in page.headers
+
+
+def test_link_css_is_served_without_a_session(anon: TestClient) -> None:
+    """The page's own stylesheet: static, same-origin (its CSP is `default-src 'self'`, so no
+    inline style), and it loads nothing of another origin."""
+    sheet = anon.get("/auth/link.css")
+    assert sheet.status_code == 200
+    assert sheet.headers["content-type"].startswith("text/css")
+    assert "set-cookie" not in sheet.headers
+    assert 'rel="stylesheet" href="/auth/link.css"' in anon.get("/auth/link").text
+    assert "url(" not in sheet.text and "@import" not in sheet.text
+    assert anon.post("/auth/link.css").status_code in (401, 405)  # GET only
 
 
 def test_link_js_drops_the_ticket(anon: TestClient) -> None:

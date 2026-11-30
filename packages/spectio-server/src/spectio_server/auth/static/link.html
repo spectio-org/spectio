@@ -3,16 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Spectio · sign in</title>
+<link rel="stylesheet" href="/auth/link.css">
 <script src="/auth/link.js" defer></script>
 </head>
 <body>
 <main>
-<p id="wait">Signing in…</p>
-<p id="expired" hidden>This link was already used or has expired. Run <code>spectio login --print-link</code> on the cluster for a new one.</p>
-<p id="refused" hidden>Sign-in was refused. Only people an administrator invited can sign in: ask one to add your email address, then try again.</p>
+<h1 class="brand">Spectio</h1>
+<p class="heading">Sign in</p>
+<p id="wait" class="notice" role="status">Signing in…</p>
+<p id="expired" class="error" role="alert" hidden>This link was already used or has expired. Run <code>spectio login --print-link</code> on the cluster for a new one.</p>
+<p id="refused" class="error" role="alert" hidden></p>
 <div id="sso" hidden></div>
-<p>Spectio never asks you to paste a link.</p>
+<p class="fine">Spectio never asks you to paste a link.</p>
 </main>
 </body>
 </html>

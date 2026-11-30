@@ -2,8 +2,8 @@
 
 Every request needs the session cookie that the link exchange set, named after the `Host` port
 (`cookie_name`, req. 3; P1 Task 13), or gets a 401 problem with
-no data, whatever its path, before any route runs. Four routes are exempt (P1 Assumption 8):
-the bootstrap page and its script, which carry no data, the exchange, which checks its ticket,
+no data, whatever its path, before any route runs. Five routes are exempt (P1 Assumption 8):
+the bootstrap page, its script and its stylesheet, which carry no data, the exchange, which checks its ticket,
 and `auth/links`, which checks the server key. The health probes (`health.PATHS`) are exempt
 too: a platform, not a browser, probes them, with no session (admin §3.5). The Host
 allow-list (`auth.host`, req. 4), then the cross-site check (`api.browser`), run before this
@@ -34,6 +34,7 @@ EXEMPT = frozenset(
     {
         ("GET", "/auth/link"),
         ("GET", "/auth/link.js"),
+        ("GET", "/auth/link.css"),
         ("POST", "/api/v1/auth/magic-links:exchange"),
         ("POST", "/api/v1/auth/links"),
     }
@@ -41,7 +42,7 @@ EXEMPT = frozenset(
 
 
 # Central mode only (P4 §2): the sign-in page's method list, and the two routes of an OIDC login.
-# `EXEMPT` stays the four of single mode; these exist on no other app.
+# `EXEMPT` stays the five of single mode; these exist on no other app.
 CENTRAL_EXEMPT = re.compile(r"/api/v1/auth/(config|oidc/[a-z0-9_-]+/(login|callback))")
 
 

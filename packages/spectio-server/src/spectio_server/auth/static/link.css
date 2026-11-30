@@ -1,0 +1,156 @@
+/* Adapted from depictio depictio/viewer/src/auth/styles/auth.css (MIT, same author) */
+/* Adapted from depictio depictio/viewer/src/auth/components/AuthCard.tsx (MIT, same author) */
+/* Adapted from depictio depictio/viewer/src/auth/components/SignInProviders.tsx (MIT, same author) */
+/* The sign-in page: a centred card, light and dark with the system. No font, image or script of
+   another origin (the page's CSP is default-src 'self'). */
+:root {
+  color-scheme: light dark;
+  --bg: #f4f6fa;
+  --bg-glow: rgba(66, 133, 244, 0.10);
+  --card: rgba(255, 255, 255, 0.92);
+  --card-border: rgba(0, 0, 0, 0.08);
+  --card-shadow: 0 24px 60px rgba(15, 23, 42, 0.18), 0 8px 20px rgba(15, 23, 42, 0.10),
+    0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+  --text: #1c1e24;
+  --muted: #5f6672;
+  --btn-bg: #ffffff;
+  --btn-border: #d4d8df;
+  --btn-hover-border: #4285f4;
+  --btn-hover-shadow: 0 4px 12px rgba(66, 133, 244, 0.12);
+  --focus: #4285f4;
+  --error-bg: #fdecec;
+  --error-border: #f3b4b4;
+  --error-text: #8a1c1c;
+  --code-bg: rgba(0, 0, 0, 0.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161a;
+    --bg-glow: rgba(66, 133, 244, 0.14);
+    --card: rgba(37, 38, 43, 0.88);
+    --card-border: rgba(255, 255, 255, 0.08);
+    --card-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 8px 20px rgba(0, 0, 0, 0.4),
+      0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+    --text: #e8eaee;
+    --muted: #a0a7b3;
+    --btn-bg: #2c2e33;
+    --btn-border: #424650;
+    --btn-hover-border: #6ea1f8;
+    --btn-hover-shadow: 0 4px 12px rgba(110, 161, 248, 0.18);
+    --focus: #6ea1f8;
+    --error-bg: #3a1f22;
+    --error-border: #7a3a40;
+    --error-text: #f5b8bc;
+    --code-bg: rgba(255, 255, 255, 0.10);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: radial-gradient(ellipse at 50% 0%, var(--bg-glow), transparent 60%), var(--bg);
+  color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+main {
+  width: 420px;
+  max-width: 100%;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.brand {
+  margin: 0;
+  text-align: center;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.heading {
+  margin: 0;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--muted);
+}
+main p { margin: 0; }
+[hidden] { display: none !important; }
+
+code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--code-bg);
+  font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  text-align: center;
+  color: var(--muted);
+}
+.error {
+  padding: 10px 12px;
+  border: 1px solid var(--error-border);
+  border-radius: 8px;
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+
+#sso {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.provider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 1px solid var(--btn-border);
+  border-radius: 8px;
+  background: var(--btn-bg);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.provider:hover {
+  border-color: var(--btn-hover-border);
+  box-shadow: var(--btn-hover-shadow);
+  transform: translateY(-1px);
+}
+.provider:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.provider svg { flex: none; }
+
+.fine {
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .provider { transition: none; }
+  .provider:hover { transform: none; }
+}
+@media (max-width: 480px) {
+  main { padding: 24px 20px; }
+}
