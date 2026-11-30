@@ -18,6 +18,7 @@ backup from an older revision.
 import fcntl
 import hashlib
 import json
+import logging
 import os
 import sqlite3
 import tempfile
@@ -37,6 +38,7 @@ STAMP = "%Y%m%dT%H%M%SZ"
 PREFIX = "spectio-"
 BEFORE_RESTORE = f"{DB_FILE}.before-restore"
 LOCK = "serve.lock"
+log = logging.getLogger(__name__)
 
 
 class BackupError(Exception):
@@ -80,6 +82,17 @@ def _check(path: Path) -> str:
     return str(row[0])
 
 
+def _clear(path: Path, *tables: str) -> None:
+    """Delete every row of the given tables of the database file `path` (those that exist)."""
+    with closing(sqlite3.connect(path)) as conn:
+        for table in tables:
+            if conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)
+            ).fetchone():
+                conn.execute(f"DELETE FROM {table}")  # noqa: S608 - fixed names from this module
+        conn.commit()
+
+
 def backup(db_dir: Path, dest: Path, now: datetime | None = None) -> Backup:
     """Copy `db_dir/spectio.db` into `dest` and apply the retention."""
     check_sqlite_version(sqlite3.sqlite_version)
@@ -101,6 +114,8 @@ def backup(db_dir: Path, dest: Path, now: datetime | None = None) -> Backup:
             dst.execute(
                 "PRAGMA journal_mode=DELETE"
             )  # the copy is one file: no -wal or -shm to read it
+        # sign-ins in flight hold the nonce and the PKCE verifier in clear: never in a backup
+        _clear(tmp, "oidc_logins")
         revision = _check(tmp)
         digest = _sha256(tmp)
         size = tmp.stat().st_size
@@ -179,6 +194,8 @@ def restore(file: Path, db_dir: Path) -> Backup:
             ) as conn:  # the store's mode (open_db sets it only on an empty file)
                 if conn.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
                     raise BackupError("the restored database cannot be put in WAL mode")
+            # sessions revoked since the backup must not come back; in-flight sign-ins are stale
+            _clear(tmp, "sessions", "oidc_logins")
             if target.exists():
                 os.replace(target, db_dir / BEFORE_RESTORE)
             for suffix in ("-wal", "-shm"):  # the old database's, never the new one's
@@ -189,4 +206,8 @@ def restore(file: Path, db_dir: Path) -> Backup:
             raise
     finally:
         os.close(lock)
+    log.warning(
+        "restore: all sessions were cleared, users sign in again; revocations made after the "
+        "backup (users disabled, runner credentials revoked) must be applied again"
+    )
     return Backup(file, revision, meta["sha256"], int(meta.get("size", 0)))

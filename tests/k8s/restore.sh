@@ -3,7 +3,8 @@
 # a group, a share, a catalog entry and audit rows; back up (`spectio admin backup` in the backup
 # sidecar); delete a user, the group, the share and the run; scale the Deployment to zero, restore in
 # a one-off pod; scale up; the users, the run, the share, the catalog entry and the audit rows are
-# back and a session cookie issued before the backup still works.
+# back, and the session cookies issued before the backup are refused (a restore clears the sessions,
+# so that a session revoked since the backup cannot come back): the users sign in again.
 #
 #   kubectl --context spectio apply -k deploy/k8s/overlays/minikube-central   # after certs.sh
 #   bash tests/k8s/restore.sh
@@ -52,6 +53,8 @@ out=$(kc exec deploy/spectio -c backup -- spectio admin backup --to /backups)
 say "$out"
 file=$(basename "$(printf '%s\n' "$out" | sed -n 's/^backup \([^ ]*\) revision.*/\1/p')")
 [ -n "$file" ] || fail "no backup file in the answer"
+# the name goes into a sed expression and a pod command: nothing else than a backup's name
+printf '%s\n' "$file" | grep -Eq '^spectio-[0-9]{8}T[0-9]{6}Z\.db$' || fail "not a backup file name: $file"
 kc exec deploy/spectio -c backup -- ls /backups >/dev/null
 
 say "-- damage: delete the run, the group and its share, bob and the audit log"
@@ -95,11 +98,19 @@ kc delete pod spectio-restore >/dev/null
 say "-- scale up"
 kc scale deploy/spectio --replicas=1 >/dev/null
 kc rollout status deploy/spectio --timeout=240s >/dev/null
-for _ in $(seq 1 30); do api "$WORK/alice" GET /me; [ "$CODE" != 200 ] || break; sleep 2; done
+# wait until the server answers, with any code (000 and 502 to 504: not yet)
+for _ in $(seq 1 60); do
+  api "$WORK/alice" GET /me
+  case "$CODE" in 000 | 502 | 503 | 504) sleep 2 ;; *) break ;; esac
+done
+
+say "-- sessions are cleared, the users sign in again"
+expect "alice's cookie from before the backup is refused" 401
+api "$WORK/bob" GET /me; expect "bob's cookie from before the backup is refused" 401
+for who in alice bob thomas; do sign_in "$who" "$WORK/$who" || fail "$who cannot sign in after the restore"; done
+api "$WORK/alice" GET /me; expect "alice signs in again" 200
 
 say "-- what must be back"
-expect "alice's cookie from before the backup still works" 200
-api "$WORK/bob" GET /me; expect "bob's session from before the backup works again" 200
 api "$WORK/alice" GET "/runs/$run"; expect "the run is back" 200
 api "$WORK/bob" GET "/runs/$run"; expect "the share is back: bob reads the run" 200
 api "$WORK/alice" GET "/runs/$run/shares"; expect "the share list" 200
@@ -114,4 +125,4 @@ audit_after=$(audit_rows)
 [ "$audit_after" -ge "$audit_before" ] || fail "audit rows: $audit_after after, $audit_before before"
 say "ok   audit rows: $audit_before before the backup, $audit_after now"
 
-echo "PASS restore: backup $file; users, group, share, run, catalog entry and $audit_after audit rows back after a restore; old session cookies valid"
+echo "PASS restore: backup $file; users, group, share, run, catalog entry and $audit_after audit rows back after a restore; sessions cleared, users sign in again"
