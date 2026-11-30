@@ -155,6 +155,8 @@ export interface Me {
     display_name?: string | null;
     role?: "admin" | "user";
     groups?: { id: string; name: string }[];
+    /** The sign-in provider's label, when the server names it; the page says "Single sign-on" otherwise. */
+    provider?: string | null;
   };
   /** `expires_at`: when the session ends if it is not used again (#375); null: only a sign-out ends it. */
   session: { started_at: string | null; expires_at: string | null };

@@ -131,9 +131,9 @@ test("a failed read says why and retries; the theme still works", async () => {
   expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeInTheDocument();
   fail = false;
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-  await waitFor(() => expect(screen.getByText("amartin")).toBeInTheDocument());
+  await waitFor(() => expect(screen.getAllByText("amartin").length).toBeGreaterThan(0));
   // UX-P3FU112-01: Retry is gone once the profile loads, so focus moves to the first card's heading
-  expect(screen.getByRole("heading", { name: "Who the server runs as" })).toHaveFocus();
+  expect(screen.getByRole("heading", { name: "Your account" })).toHaveFocus();
 });
 
 test("phone (360 px): the title is the top bar's h1 and the avatar links to /profile", async () => {
@@ -168,4 +168,57 @@ test("UI-16: each card has the shared card head with its tile and fold; Copy and
   expect(within(paths).getByRole("button", { name: "Copy the config file path" })).toHaveClass("mantine-Button-root");
   const group = screen.getByRole("radiogroup", { name: "Theme" });
   expect(within(group).getByRole("radio", { name: "Dark" })).toHaveClass("mantine-Radio-radio");
+});
+
+const CENTRAL = {
+  ...ME,
+  principal: {
+    ...ME.principal,
+    id: "prn_1",
+    email: "anna.martin@embl.de",
+    display_name: "Anna Martin",
+    role: "admin",
+    groups: [{ id: "grp_1", name: "Demo lab" }, { id: "grp_2", name: "Core facility" }],
+  },
+};
+
+test("the profile card in single mode: avatar, the Unix user and how you sign in, no role or groups", async () => {
+  serve({ [ME_URL]: ME });
+  app("/profile");
+  const card = (await screen.findByRole("heading", { name: "Your account" })).closest("section")!;
+  expect(card).toHaveTextContent("AM"); // initials of amartin
+  expect(card).toHaveTextContent("amartin");
+  expect(card).toHaveTextContent("Unix account (single-user mode)");
+  expect(within(card).queryByText("Groups")).toBeNull();
+  expect(within(card).queryByText("Role")).toBeNull();
+});
+
+test("the profile card in central mode: name, email, provider, role and groups", async () => {
+  serve({
+    "/api/v1/auth/config": { mode: "central", methods: ["oidc"], providers: [] },
+    [ME_URL]: { ...CENTRAL, principal: { ...CENTRAL.principal, provider: "EMBL SSO" } },
+  });
+  app("/profile");
+  const card = (await screen.findByRole("heading", { name: "Your account" })).closest("section")!;
+  expect(within(card).getByText("Anna Martin")).toBeInTheDocument();
+  const facts = card.querySelector("dl")!;
+  expect(facts).toHaveTextContent("Emailanna.martin@embl.de");
+  expect(facts).toHaveTextContent("Sign-inEMBL SSO");
+  expect(facts).toHaveTextContent("RoleAdmin");
+  expect(facts).toHaveTextContent("GroupsDemo lab, Core facility");
+  // the theme and sign-out parts stay below the card
+  expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Sign out of this session" })).toBeInTheDocument();
+});
+
+test("a central account without groups says None, and without a provider says Single sign-on", async () => {
+  serve({
+    "/api/v1/auth/config": { mode: "central", methods: ["oidc"], providers: [] },
+    [ME_URL]: { ...CENTRAL, principal: { ...CENTRAL.principal, role: "user", groups: [] } },
+  });
+  app("/profile");
+  const facts = (await screen.findByRole("heading", { name: "Your account" })).closest("section")!.querySelector("dl")!;
+  expect(facts).toHaveTextContent("GroupsNone");
+  expect(facts).toHaveTextContent("Sign-inSingle sign-on");
+  expect(facts).toHaveTextContent("RoleUser");
 });

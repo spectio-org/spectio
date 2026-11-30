@@ -1168,3 +1168,107 @@ body {
   flex-direction: column;
   gap: var(--mantine-spacing-xs);
 }
+
+/* The account entry and the server status of the sidebar's foot (shell/account). */
+.sp-acct {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  border: none;
+  border-radius: var(--mantine-radius-md);
+  background: transparent;
+  color: var(--sp-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sp-acct:hover {
+  background: var(--sp-surface-subtle);
+}
+.sp-sidebar[data-open="false"] .sp-acct {
+  padding: var(--mantine-spacing-xs);
+}
+.sp-acct-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sp-acct-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-acct-role {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.sp-acct-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--sp-accent-subtle);
+  color: var(--sp-accent);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+}
+.sp-acct-avatar[data-size="lg"] {
+  width: 56px;
+  height: 56px;
+  font-size: var(--mantine-font-size-lg);
+}
+.sp-acct-theme {
+  align-self: flex-start;
+  margin-left: var(--mantine-spacing-xs);
+}
+.sp-sidebar[data-open="false"] .sp-acct-theme {
+  align-self: center;
+  margin-left: 0;
+}
+button.sp-status {
+  border: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.sp-server-info {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+  margin: 0 0 var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-server-info > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+}
+.sp-server-info dt {
+  color: var(--sp-text-muted);
+}
+.sp-server-info dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.sp-server-links {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-server-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-height: 32px;
+  color: var(--sp-accent);
+}
