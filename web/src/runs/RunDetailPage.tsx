@@ -37,6 +37,7 @@ import { CopyButton, useCopyStatus } from "./CopyMenu";
 import { type Detail, DetailSheet } from "./DetailSheet";
 import { taskSearch } from "./explorer";
 import { FailureSummary } from "./FailureSummary";
+import { LogDock } from "./LogDock";
 import { LogLines, LogViewer, ToolButton } from "./LogViewer";
 import { ByProcess } from "./ByProcess";
 import { bytes, isLow, isNear, nearLimit, percent, resourcesLine } from "./resources";
@@ -1423,6 +1424,8 @@ export function RunDetailPage({ id }: { id: string }) {
           </Tabs.Panel>
         )}
       </Tabs>
+      {/* the Logs tab has the full viewer; the dock follows the run on every other tab */}
+      {tab !== "logs" && <LogDock runId={run.id} state={run.state} sources={logsOf(run)} onOpenLogs={showLogs} />}
     </div>
   );
 }

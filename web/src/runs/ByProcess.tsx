@@ -1,3 +1,4 @@
+import { SegmentedControl } from "@mantine/core";
 import { type ReactNode, useId, useState } from "react";
 import type { Process, ProcessEfficiency } from "../api";
 import { Icon } from "../icons";
@@ -49,6 +50,34 @@ const COLUMNS: { key: Key; label: (w: Words) => string; sort: (p: Process) => nu
   { key: "peak", label: () => "Peak memory", sort: (p) => p.efficiency?.used.peak_rss_bytes_max ?? null, num: true },
   { key: "longest", label: () => "Longest", sort: (p) => p.efficiency?.used.elapsed_s_max ?? null, num: true },
 ];
+
+type Density = "compact" | "comfortable";
+const DENSITY_KEY = "spectio.runs.processDensity";
+/** The remembered display mode; localStorage can throw (private window, blocked data). */
+function readDensity(): Density {
+  try {
+    return window.localStorage.getItem(DENSITY_KEY) === "comfortable" ? "comfortable" : "compact";
+  } catch {
+    return "compact";
+  }
+}
+function saveDensity(d: Density) {
+  try {
+    window.localStorage.setItem(DENSITY_KEY, d);
+  } catch {
+    /* not remembered */
+  }
+}
+
+/** A column with nothing in it: every row's value is 0, false or unknown. The jobs column counts
+ * the jobs of the run, so it is empty only when no process has one. */
+function isZeroColumn(c: (typeof COLUMNS)[number], processes: Process[]): boolean {
+  if (c.key === "name") return false;
+  return processes.every((p) => {
+    const v = c.key === "jobs" ? (p.efficiency?.jobs.total ?? null) : c.sort(p);
+    return v === null || v === 0;
+  });
+}
 
 /** The cells of one process, in the columns' order after the name. */
 function cells(e: ProcessEfficiency | undefined): ReactNode[] {
@@ -153,6 +182,25 @@ export function ByProcess({ processes, w, onShow }: { processes: Process[]; w: W
       {plural(unused.length, `unused ${w.group}`, `unused ${w.groups}`)}
     </button>
   );
+  const [density, setDensity] = useState<Density>(readDensity);
+  const [showZero, setShowZero] = useState(false);
+  const zeroColumns = COLUMNS.filter((c) => isZeroColumn(c, processes));
+  const columns = showZero ? COLUMNS : COLUMNS.filter((c) => !zeroColumns.includes(c));
+  const chooseDensity = (d: Density) => {
+    setDensity(d);
+    saveDensity(d);
+  };
+  // beside the display mode: the hidden columns, one button that shows them in place and says so
+  const tools = (
+    <div className="sp-process-tools">
+      <SegmentedControl size="sm" aria-label="Display" value={density} onChange={(v) => chooseDensity(v as Density)} data={[{ value: "compact", label: "Compact" }, { value: "comfortable", label: "Comfortable" }]} />
+      {zeroColumns.length > 0 && (
+        <button type="button" className="sp-chip sp-chip-button" aria-pressed={showZero} aria-controls={unusedList} onClick={() => setShowZero(!showZero)}>
+          {showZero ? `Showing ${zeroColumns.length} all-zero ${zeroColumns.length === 1 ? "column" : "columns"} · Hide` : `${zeroColumns.length} all-zero ${zeroColumns.length === 1 ? "column" : "columns"} hidden · Show`}
+        </button>
+      )}
+    </div>
+  );
   const sortBy = (k: Key) => {
     setAscending(k === key ? !ascending : true);
     setKey(k);
@@ -222,11 +270,12 @@ export function ByProcess({ processes, w, onShow }: { processes: Process[]; w: W
   return (
     <section className="sp-runs" aria-label={label}>
       {order}
+      {tools}
       <div className="sp-table-wrap">
-        <table id={unusedList} className="sp-table" data-density="compact" aria-label={label}>
+        <table id={unusedList} className="sp-table" data-density={density} aria-label={label}>
           <thead>
             <tr>
-              {COLUMNS.map((c) => (
+              {columns.map((c) => (
                 <th
                   key={c.key}
                   scope="col"
@@ -247,11 +296,13 @@ export function ByProcess({ processes, w, onShow }: { processes: Process[]; w: W
                 <td>
                   <Show process={p.process} w={w} onShow={onShow} />
                 </td>
-                {cells(p.efficiency).map((cell, i) => (
-                  <td key={COLUMNS[i + 1].key} className={COLUMNS[i + 1].num ? "sp-num sp-nowrap-cell" : "sp-nowrap-cell"}>
-                    {cell}
-                  </td>
-                ))}
+                {cells(p.efficiency).map((cell, i) =>
+                  columns.includes(COLUMNS[i + 1]) ? (
+                    <td key={COLUMNS[i + 1].key} className={COLUMNS[i + 1].num ? "sp-num sp-nowrap-cell" : "sp-nowrap-cell"}>
+                      {cell}
+                    </td>
+                  ) : null,
+                )}
               </tr>
             ))}
           </tbody>

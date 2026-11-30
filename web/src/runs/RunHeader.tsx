@@ -13,6 +13,7 @@ import { type CopyItem, CopyButton, useCopyStatus } from "./CopyMenu";
 import { DeleteRuns } from "./DeleteRuns";
 import { extrasFacts } from "./RunDetailExtras";
 import { ResumeAction } from "./ResumeDialog";
+import { KpiStrip, StageProgress } from "./RunOverview";
 import { Ago } from "../shell/Ago";
 import { Progress, StateWord, runName } from "./RunState";
 import { TargetLine } from "./target";
@@ -301,6 +302,7 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
               <span className="sp-id">{shortId(run.id)}</span>
             </div>
             {run.target && <TargetLine target={run.target} />}
+            <p className="sp-run-line">{[pipeline, engine, ...run.profiles].join(" · ")}</p>
             <p className="sp-sub sp-page-sub">
               {state}
               {progress}
@@ -346,6 +348,8 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
         </div>
       </div>
       {phone && primary && <div className="sp-run-bar">{primary}</div>}
+      <StageProgress run={run} stages={stages} />
+      <KpiStrip run={run} processes={processes} />
       {ended && (
         <DeleteRuns
           runs={[run]}

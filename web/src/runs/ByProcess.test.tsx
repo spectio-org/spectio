@@ -8,6 +8,7 @@ import { DETAIL, app, run, serve, stubStream, viewport } from "../testing";
 beforeEach(stubStream);
 afterEach(() => vi.unstubAllGlobals());
 
+const DENSITY = "spectio.runs.processDensity";
 const ID = "run_01JBC6Q4ZK7M8N2P3R5S7T9V1W";
 const URL_ = `/api/v1/runs/${ID}`;
 const GIB = 1024 ** 3;
@@ -42,9 +43,9 @@ const TASKS = {
   next: null,
 };
 
-function served() {
+function served(processes: unknown = PROCESSES) {
   return serve({
-    [`${URL_}/processes`]: PROCESSES,
+    [`${URL_}/processes`]: processes,
     [`${URL_}/stages`]: { items: [] },
     [`${URL_}/tasks`]: TASKS,
     [`${URL_}/logs`]: () => new Response(""),
@@ -265,4 +266,73 @@ test("T2: rules with no job in the run hide behind one '2 unused rules' button, 
   await userEvent.click(toggle);
   expect(within(table).getAllByRole("row")).toHaveLength(5);
   expect(screen.getByRole("button", { name: "Hide 2 unused rules" })).toHaveAttribute("aria-expanded", "true");
+});
+
+const NO_ASK = { cpus: null, mem_bytes: 36 * GIB, time_limit_s: null, varies: false };
+const UNASKED = {
+  items: PROCESSES.items.map((p) => ({ ...p, efficiency: eff({ requested: NO_ASK }) })),
+};
+
+test("columns with nothing in them are hidden behind a chip that shows them", async () => {
+  served(UNASKED);
+  app(`/runs/${ID}?tab=tasks`);
+  await userEvent.click(await screen.findByRole("tab", { name: "By process" }));
+  const table = screen.getByRole("table", { name: "Tasks by process" });
+  for (const hidden of ["CPUs asked", "Time limit", "Requests"]) expect(within(table).queryByRole("button", { name: `Sort by ${hidden}` })).toBeNull();
+  expect(within(table).getByRole("button", { name: "Sort by Memory asked" })).toBeInTheDocument();
+  const chip = screen.getByRole("button", { name: "3 all-zero columns hidden · Show" });
+  expect(chip).toHaveAttribute("aria-pressed", "false");
+  await userEvent.click(chip);
+  for (const shown of ["CPUs asked", "Time limit", "Requests"]) expect(within(table).getByRole("button", { name: `Sort by ${shown}` })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Showing 3 all-zero columns · Hide" })).toHaveAttribute("aria-pressed", "true");
+  // every body row keeps one cell per header
+  for (const row of within(table).getAllByRole("row").slice(1)) expect(within(row).getAllByRole("cell")).toHaveLength(13);
+});
+
+test("no chip when every column has something in it", async () => {
+  served();
+  app(`/runs/${ID}?tab=tasks`);
+  await userEvent.click(await screen.findByRole("tab", { name: "By process" }));
+  expect(screen.queryByRole("button", { name: /all-zero/ })).toBeNull();
+});
+
+/** A Map-backed localStorage (this node's own is off without --localstorage-file). */
+function stubStorage(seed: Record<string, string> = {}) {
+  const map = new Map(Object.entries(seed));
+  vi.stubGlobal("localStorage", { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) });
+  return map;
+}
+
+test("Compact and Comfortable: Compact by default, the choice is remembered", async () => {
+  const stored = stubStorage();
+  served();
+  app(`/runs/${ID}?tab=tasks`);
+  await userEvent.click(await screen.findByRole("tab", { name: "By process" }));
+  const table = screen.getByRole("table", { name: "Tasks by process" });
+  expect(screen.getByRole("radio", { name: "Compact" })).toBeChecked();
+  expect(table).toHaveAttribute("data-density", "compact");
+  await userEvent.click(screen.getByRole("radio", { name: "Comfortable" }));
+  expect(table).toHaveAttribute("data-density", "comfortable");
+  expect(stored.get(DENSITY)).toBe("comfortable");
+});
+
+test("the remembered display mode is read back", async () => {
+  stubStorage({ [DENSITY]: "comfortable" });
+  served();
+  app(`/runs/${ID}?tab=tasks`);
+  await userEvent.click(await screen.findByRole("tab", { name: "By process" }));
+  expect(screen.getByRole("table", { name: "Tasks by process" })).toHaveAttribute("data-density", "comfortable");
+});
+
+test("a blocked localStorage does not break the table", async () => {
+  const blocked = () => {
+    throw new Error("blocked");
+  };
+  vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked });
+  served();
+  app(`/runs/${ID}?tab=tasks`);
+  await userEvent.click(await screen.findByRole("tab", { name: "By process" }));
+  expect(screen.getByRole("table", { name: "Tasks by process" })).toHaveAttribute("data-density", "compact");
+  await userEvent.click(screen.getByRole("radio", { name: "Comfortable" }));
+  expect(screen.getByRole("table", { name: "Tasks by process" })).toHaveAttribute("data-density", "comfortable");
 });
