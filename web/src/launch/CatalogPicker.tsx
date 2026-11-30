@@ -102,7 +102,7 @@ export function CatalogPicker({ data, failed, onRetry, chosen, onChoose, onClear
         <Skeleton height={58} />
       </div>
     );
-  } else if (FILE_LINES[data.file.state]) {
+  } else if (data.file && FILE_LINES[data.file.state]) {
     body = (
       <div className="launch-cat-row">
         <p className="sp-note">

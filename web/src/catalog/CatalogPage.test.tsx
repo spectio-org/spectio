@@ -322,3 +322,11 @@ test("#408: a catalog row says which profiles the pipeline runs with, and the de
   app("/catalog");
   expect(await screen.findByText(/runs with gpu-h100, local \(default gpu-h100\)/)).toBeInTheDocument();
 });
+
+test("central mode: a catalog with no file lists its entries and names no file", async () => {
+  serve({ [API]: { items: ITEMS, file: null } });
+  app("/catalog");
+  expect(await screen.findByRole("heading", { name: "Liver time course QC" })).toBeInTheDocument();
+  expect(screen.queryByText(/^Saved in/)).toBeNull();
+  expect(screen.queryByText(/^This page failed/)).toBeNull();
+});
