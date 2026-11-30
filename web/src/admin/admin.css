@@ -1,0 +1,70 @@
+/* The admin pages (P4 lot 5): the section links, then tables and forms in the shared look. */
+.sp-admin {
+  max-width: 1100px;
+}
+.sp-admin-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+  margin-bottom: var(--mantine-spacing-md);
+}
+.sp-admin-link {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-xl);
+  color: var(--sp-text-secondary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.sp-admin-link[aria-current="page"] {
+  color: var(--sp-text-primary);
+  background: var(--sp-surface-sunken);
+}
+.sp-admin-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-md);
+}
+.sp-admin-form > .mantine-InputWrapper-root {
+  flex: 1 1 14rem;
+}
+.sp-admin-groups {
+  display: grid;
+  gap: var(--mantine-spacing-md);
+}
+.sp-admin-group {
+  padding: var(--mantine-spacing-lg);
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-md);
+}
+.sp-admin-group header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-admin-group h2 {
+  margin: 0;
+  font-size: var(--mantine-font-size-lg);
+}
+.sp-admin-members {
+  margin: var(--mantine-spacing-sm) 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-admin-members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) 0;
+  overflow-wrap: anywhere;
+}
+.sp-admin-diff {
+  overflow-wrap: anywhere;
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-admin-more {
+  margin-top: var(--mantine-spacing-md);
+}

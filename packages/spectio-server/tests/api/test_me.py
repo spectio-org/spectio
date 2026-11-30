@@ -9,12 +9,17 @@ import os
 import pwd
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 
 from spectio.config import Settings, config_path
+from spectio_server import authz
 from spectio_server.auth.middleware import cookie_name
 from spectio_server.auth.secrets import SessionStore
+from spectio_server.store.schema import users
 from spectio_server.store.writer import Writer
 
 from .conftest import client_for
@@ -35,7 +40,13 @@ def test_me_names_the_principal_the_session_and_the_paths(
     answer = authed_client.get(ME)
     assert answer.status_code == 200
     body = answer.json()
-    assert body["principal"] == {"user": pwd.getpwuid(os.getuid()).pw_name, "uid": os.getuid()}
+    assert body["principal"]["user"] == pwd.getpwuid(os.getuid()).pw_name
+    assert body["principal"]["uid"] == os.getuid()
+    # P4 §4: in single mode the implicit user, an admin of no group
+    engine = authed_client.app.state.writer.engine  # type: ignore[attr-defined]
+    assert body["principal"]["id"] == authz.implicit_user(engine)
+    assert body["principal"]["role"] == "admin"
+    assert body["principal"]["groups"] == []
     started = datetime.fromisoformat(body["session"]["started_at"])
     assert timedelta(0) <= datetime.now(UTC) - started < timedelta(minutes=1)
     expires = datetime.fromisoformat(body["session"]["expires_at"])
@@ -47,6 +58,33 @@ def test_me_names_the_principal_the_session_and_the_paths(
         "observed_dir": str(Path.home() / ".spectio" / "observed"),
     }
     assert answer.headers["cache-control"] == "no-store"
+
+
+def test_me_names_the_caller_in_central_mode(central: SimpleNamespace) -> None:
+    """P4 §4: in central mode `principal` also names who the caller is — id, email, display
+    name, instance role and the groups the caller belongs to — what the multi-user screens
+    read (`web/src/access.ts`)."""
+
+    def email_of(conn: Any) -> None:
+        conn.execute(
+            update(users)
+            .where(users.c.principal_id == central.ids["alice"])
+            .values(email="alice@spectio.test")
+        )
+
+    central.writer.submit(email_of).result()
+    made = central.clients["dave"].post(
+        "/api/v1/admin/groups", json={"name": "alices-team", "members": [central.ids["alice"]]}
+    )
+    assert made.status_code == 201, made.text
+    mine = central.clients["alice"].get(ME).json()["principal"]
+    assert mine["id"] == central.ids["alice"]
+    assert mine["email"] == "alice@spectio.test"
+    assert mine["display_name"] == "alice"
+    assert mine["role"] == "user"
+    assert mine["groups"] == [{"id": made.json()["id"], "name": "alices-team"}]
+    dave = central.clients["dave"].get(ME).json()["principal"]
+    assert dave["id"] == central.ids["dave"] and dave["role"] == "admin"
 
 
 def test_me_holds_no_secret_and_no_file_contents(

@@ -38,6 +38,7 @@ from spectio_server import authz, health, runner_routes, static, targets
 from spectio_server.api import (
     admin_audit,
     admin_groups,
+    admin_users,
     browser,
     cancel,
     catalog,
@@ -268,6 +269,7 @@ def create_app(
             run_history,
             admin_groups,
             admin_audit,
+            admin_users,
             cluster,
             targets,
             me,

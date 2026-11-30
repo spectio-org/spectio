@@ -262,6 +262,21 @@ class AdminGroupList(BaseModel):
     items: list[AdminGroup]
 
 
+class AdminUser(BaseModel):
+    """One person who may sign in (P4 §2, §4): an email an admin invited, or the bootstrap
+    admin, whose email is still null until their first sign-in."""
+
+    principal_id: str
+    email: str | None
+    instance_role: Literal["admin", "user"]
+    disabled_at: str | None
+    created_at: str
+
+
+class AdminUserList(BaseModel):
+    items: list[AdminUser]
+
+
 class AuditEntry(BaseModel):
     """One row of the audit log (P4 §1): who did what to which object, when. The diff is
     redacted data — names, IDs, counts — never a secret."""
@@ -400,6 +415,7 @@ class Stall(BaseModel):
 
 
 class RunDetail(Run):
+    owner_principal_id: str | None = None  # the run's owner (P4 §1): the one who may share it
     params: dict[str, JsonValue]
     stages_note: str | None  # why declared stages were not applied (P1 Task 27)
     stall: Stall | None  # null unless the stall check found one (FU-P3-126)
@@ -477,9 +493,23 @@ class ServerVersion(BaseModel):
     features: Features
 
 
+class MeGroup(BaseModel):
+    """One group the caller belongs to (P4 §4): what a run can be shared with."""
+
+    id: str
+    name: str
+
+
 class Principal(BaseModel):
     user: str
     uid: int
+    # P4 §4: who the caller is in multi-user mode; in single mode the one implicit user, an
+    # admin of no group. The 0.0.1 fields (`user`, `uid`) stay: the Unix user the server runs as.
+    id: str | None = None
+    email: str | None = None
+    display_name: str | None = None
+    role: Literal["admin", "user"] | None = None
+    groups: list[MeGroup] = []
 
 
 class MeSession(BaseModel):

@@ -146,7 +146,16 @@ export type TargetInspected =
 
 /** `GET /api/v1/me` in 0.0.1 (schema `Me`, api §5.8): paths only, never a secret. */
 export interface Me {
-  principal: { user: string; uid: number };
+  principal: {
+    user: string;
+    uid: number;
+    /** Central mode (P4): the signed-in principal; in single mode the implicit admin. */
+    id?: string;
+    email?: string | null;
+    display_name?: string | null;
+    role?: "admin" | "user";
+    groups?: { id: string; name: string }[];
+  };
   /** `expires_at`: when the session ends if it is not used again (#375); null: only a sign-out ends it. */
   session: { started_at: string | null; expires_at: string | null };
   paths: { config_file: string; data_dir: string; db_dir: string; observed_dir: string };
@@ -255,6 +264,8 @@ export interface EngineSettings {
 
 /** Schema `RunDetail`: `GET /runs/{id}` and `POST /runs/{id}:cancel`. */
 export interface RunDetail extends Run {
+  /** The run's owner in central mode (P4 §1): the one who may share it. Absent from a server that does not send it. */
+  owner_principal_id?: string | null;
   params: { [key: string]: Json };
   /** Why declared stages were not applied: two matching overlays, overlapping globs. */
   stages_note: string | null;
@@ -1050,3 +1061,127 @@ export const listNotifications = (signal?: AbortSignal): Promise<Notifications> 
 /** Marks every item up to `upTo` read (api §5.10); answers the list as `GET` does. */
 export const markNotificationsRead = (upTo: string): Promise<Notifications> =>
   call("/me/notifications:mark-read", sendJson("POST", { up_to: upTo }));
+
+// ---- Multi-user, central mode only (P4 lots 2, 4, 5) ------------------------------------------
+
+/** `GET /auth/config` (central mode only; answered without a session): the sign-in methods. */
+export interface AuthConfig {
+  mode: "single" | "central";
+  methods: ("oidc" | "token_link")[];
+  providers: { id: string; label: string }[];
+}
+/** The server's mode: the config in central mode, null in single mode, where the route does not exist. */
+export const getAuthConfig = (): Promise<AuthConfig | null> => call<AuthConfig>("/auth/config").catch(() => null);
+
+/** Who the caller is in central mode, read from `GET /me`'s `principal` beside the 0.0.1 fields:
+ * `role` and `groups` (the groups the caller belongs to, the ones a run can be shared with).
+ * Absent in single mode and from a server that does not send them: no admin, no owner. */
+export interface Access {
+  id: string | null;
+  role: "admin" | "user" | null;
+  groups: { id: string; name: string }[];
+}
+export const NO_ACCESS: Access = { id: null, role: null, groups: [] };
+export async function getAccess(): Promise<Access> {
+  const me = await getMe().catch(() => null);
+  const p = (me?.principal ?? {}) as Partial<{ id: string; role: "admin" | "user"; groups: { id: string; name: string }[] }>;
+  return { id: p.id ?? null, role: p.role ?? null, groups: p.groups ?? [] };
+}
+
+/** Schema `AdminGroupMember`, `AdminGroup`, `AdminGroupList`. */
+export interface AdminGroupMember {
+  principal_id: string;
+  role: string;
+}
+export interface AdminGroup {
+  id: string;
+  name: string;
+  source: string;
+  members: AdminGroupMember[];
+  created_at: string;
+}
+export interface AdminGroupList {
+  items: AdminGroup[];
+}
+export const listAdminGroups = (): Promise<AdminGroupList> => call("/admin/groups");
+export const createGroup = (name: string, members: string[] = []): Promise<AdminGroup> =>
+  call("/admin/groups", sendJson("POST", { name, members }));
+export const deleteGroup = (id: string): Promise<null> => call(`/admin/groups/${encodeURIComponent(id)}`, { method: "DELETE" });
+export const addGroupMember = (group: string, principal: string): Promise<AdminGroupMember> =>
+  call(`/admin/groups/${encodeURIComponent(group)}/members/${encodeURIComponent(principal)}`, { method: "PUT" });
+export const removeGroupMember = (group: string, principal: string): Promise<null> =>
+  call(`/admin/groups/${encodeURIComponent(group)}/members/${encodeURIComponent(principal)}`, { method: "DELETE" });
+
+/** Schema `AuditEntry`, `AuditList`: newest first, `next` the cursor of the page after. */
+export interface AuditEntry {
+  id: string;
+  principal_id: string | null;
+  action: string;
+  object_type: string | null;
+  object_id: string | null;
+  diff: { [key: string]: Json } | null;
+  ip: string | null;
+  created_at: string;
+}
+export interface AuditList {
+  items: AuditEntry[];
+  next: string | null;
+}
+export function listAudit(filter: { actor?: string; action?: string; cursor?: string | null }, signal?: AbortSignal): Promise<AuditList> {
+  const q = new URLSearchParams({ limit: "50" });
+  if (filter.actor) q.set("actor", filter.actor);
+  if (filter.action) q.set("action", filter.action);
+  if (filter.cursor) q.set("cursor", filter.cursor);
+  return call(`/admin/audit?${q}`, { signal });
+}
+
+/** Schema `RunShareGroup`, `RunShare`, `RunShareList`: the groups a run is shared with. */
+export interface RunShare {
+  group: { id: string; name: string };
+  shared_by: string | null;
+  created_at: string;
+}
+export interface RunShareList {
+  items: RunShare[];
+}
+export const listShares = (id: string, signal?: AbortSignal): Promise<RunShareList> => call(`${run(id)}/shares`, { signal });
+export const addShare = (id: string, group: string): Promise<RunShare> => call(`${run(id)}/shares/${encodeURIComponent(group)}`, { method: "PUT" });
+export const removeShare = (id: string, group: string): Promise<null> => call(`${run(id)}/shares/${encodeURIComponent(group)}`, { method: "DELETE" });
+
+/** Schema `RunHistoryEvent`, `RunHistory`: the user actions on a run, oldest first. */
+export interface RunHistoryEvent {
+  seq: number;
+  type: string;
+  actor_principal_id: string | null;
+  actor_kind: string | null;
+  payload: { [key: string]: Json } | null;
+  created_at: string;
+}
+export interface RunHistory {
+  items: RunHistoryEvent[];
+}
+export const getRunHistory = (id: string, signal?: AbortSignal): Promise<RunHistory> => call(`${run(id)}/history`, { signal });
+
+/** One runner of the caller's (`GET /runners`); `POST /runners/{id}:revoke` ends its credential. */
+export interface RunnerRow {
+  id: string;
+  host: string | null;
+  version: string | null;
+  status: string;
+  online: boolean;
+}
+export const listRunners = (signal?: AbortSignal): Promise<{ runners: RunnerRow[] }> => call("/runners", { signal });
+export const revokeRunner = (id: string): Promise<null> => call(`/runners/${encodeURIComponent(id)}:revoke`, { method: "POST" });
+
+/** The users of the instance, invite-only (P4 §2, §4 `admin/users`). Contract assumed by the pages:
+ * `GET /admin/users`, `POST /admin/users` with `{ email }`, `POST /admin/users/{id}:disable`. */
+export interface AdminUser {
+  principal_id: string;
+  email: string | null;
+  instance_role: "admin" | "user";
+  disabled_at: string | null;
+  created_at: string;
+}
+export const listUsers = (): Promise<{ items: AdminUser[] }> => call("/admin/users");
+export const inviteUser = (email: string): Promise<AdminUser> => call("/admin/users", sendJson("POST", { email }));
+export const disableUser = (id: string): Promise<null> => call(`/admin/users/${encodeURIComponent(id)}:disable`, { method: "POST" });
