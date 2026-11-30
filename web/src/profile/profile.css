@@ -7,7 +7,7 @@
 .sp-prof-card {
   padding: var(--mantine-spacing-lg);
   border: 1px solid var(--sp-line-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   box-shadow: none;
 }
 .sp-prof-body {

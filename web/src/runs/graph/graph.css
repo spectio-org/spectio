@@ -21,7 +21,7 @@
   gap: 2px;
   padding: 2px;
   border-radius: 8px;
-  background: var(--sp-surface-sunken);
+  background: var(--sp-well);
 }
 .sp-gbtn {
   display: inline-flex;
@@ -41,8 +41,8 @@
 .sp-gbtn[aria-checked="true"] {
   font-weight: 600;
   color: var(--sp-text-primary);
-  background: var(--sp-surface-raised);
-  box-shadow: var(--sp-shadow);
+  background: var(--sp-key);
+  box-shadow: var(--sp-shadow-key);
 }
 .sp-gbtn:focus-visible,
 .sp-gnode-btn:focus-visible {

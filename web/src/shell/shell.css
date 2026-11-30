@@ -32,6 +32,186 @@ body {
   margin-inline-start: var(--mantine-spacing-sm);
 }
 
+/* The Mantine components in the paper language: opaque panels with a hairline ring and a soft shadow,
+   pill buttons, fields on a hairline with an accent ring, a well for hover and for the heads of tabs
+   and tables. The theme (theme.ts) sets the radii, shadows and defaults; these rules add what a
+   theme prop cannot. Each sits at one class of specificity, so a page's own rule overrides it.
+   Adapted from depictio viewer/src/chrome/variants/glass/glass.css and pages/pages.css (MIT, same author) */
+
+/* Buttons: pills, a firm label. The default is the light accent; a filled one carries a soft glow in
+   its own colour; a default or outline one is paper on a hairline. */
+.mantine-Button-root {
+  font-weight: 600;
+}
+.mantine-Button-root[data-variant="filled"]:not([data-disabled], :disabled) {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 30%, transparent),
+    0 8px 18px -10px color-mix(in srgb, var(--button-bg, var(--sp-accent)) 80%, transparent);
+}
+.mantine-Button-root:is([data-variant="default"], [data-variant="outline"]) {
+  border-color: var(--sp-line-hairline);
+  background: var(--sp-surface-raised);
+  color: var(--sp-text-primary);
+}
+.mantine-Button-root:is([data-variant="default"], [data-variant="outline"]):hover:not([data-disabled], :disabled) {
+  background: linear-gradient(var(--sp-well), var(--sp-well)), var(--sp-surface-raised);
+}
+.mantine-ActionIcon-root[data-variant="subtle"]:hover:not([data-disabled], :disabled) {
+  background: var(--sp-well);
+}
+
+/* Fields: 12 px on a hairline, darker on hover, the accent and a soft ring on focus. The field's
+   variables live on its wrapper, at the specificity of Mantine's own, so an error keeps its red. */
+[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant="default"] {
+  --input-bd: var(--sp-input-line);
+  --input-bg: var(--sp-surface-raised);
+  --input-bd-focus: var(--sp-line-focus);
+}
+.mantine-Input-input {
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+.mantine-Input-wrapper:not([data-error]) .mantine-Input-input:hover:not(:focus, :focus-within, [data-disabled], :disabled) {
+  border-color: var(--sp-input-line-hover);
+}
+.mantine-Input-input:is(:focus, :focus-within) {
+  box-shadow: var(--sp-focus-ring);
+}
+.mantine-InputWrapper-label {
+  font-weight: 600;
+  color: var(--sp-text-primary);
+}
+.mantine-Input-section {
+  color: var(--sp-text-faint);
+}
+.mantine-MultiSelect-pill {
+  border-radius: var(--mantine-radius-xl);
+  font-weight: 600;
+}
+/* The native fields of the runs filters hold the same line. */
+.sp-filters input[type="search"]:focus-visible,
+.sp-search-field:focus-within,
+.sp-select select:focus-visible,
+.launch-native:focus-visible {
+  border-color: var(--sp-line-focus);
+  box-shadow: var(--sp-focus-ring);
+}
+
+/* Dialogs, sheets, menus, popovers and a select's list: paper on a hairline. */
+:is(.mantine-Modal-content, .mantine-Modal-header, .mantine-Drawer-content, .mantine-Drawer-header) {
+  background: var(--sp-surface-raised);
+}
+:is(.mantine-Modal-content, .mantine-Popover-dropdown, .mantine-Menu-dropdown, .mantine-Combobox-dropdown) {
+  border: 1px solid var(--sp-line-hairline);
+}
+:is(.mantine-Popover-dropdown, .mantine-Menu-dropdown, .mantine-Combobox-dropdown) {
+  background: var(--sp-surface-raised);
+}
+.mantine-Menu-dropdown {
+  --menu-item-hover: var(--sp-well);
+}
+.mantine-Menu-dropdown,
+.mantine-Combobox-dropdown {
+  padding: var(--mantine-spacing-xs);
+}
+.mantine-Menu-item,
+.mantine-Combobox-option {
+  border-radius: var(--mantine-radius-md);
+  font-weight: 500;
+}
+.mantine-Menu-item {
+  min-height: 36px;
+}
+.mantine-Menu-label {
+  font-weight: 600;
+  color: var(--sp-text-faint);
+}
+.mantine-Menu-divider {
+  border-color: var(--sp-line-hairline);
+}
+
+/* Tabs: one strip on a well, the open tab a raised pill (the strip scrolls inside itself on a phone). */
+.mantine-Tabs-list {
+  flex-wrap: nowrap;
+  gap: calc(var(--mantine-spacing-xs) / 2);
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-well);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mantine-Tabs-list::-webkit-scrollbar {
+  display: none;
+}
+.mantine-Tabs-tab {
+  flex: none;
+  height: 36px;
+  padding: 0 var(--mantine-spacing-lg);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  color: var(--sp-text-secondary);
+}
+.mantine-Tabs-root .mantine-Tabs-tab:hover:not([data-active], [data-disabled]) {
+  background: var(--sp-well);
+  color: var(--sp-text-primary);
+}
+.mantine-Tabs-root .mantine-Tabs-tab[data-active] {
+  background: var(--sp-key);
+  color: var(--sp-text-primary);
+  box-shadow: var(--sp-shadow-key);
+}
+.mantine-Tabs-root .mantine-Tabs-tab[data-active] .mantine-Tabs-tabSection {
+  color: var(--sp-accent-fg);
+}
+
+/* Segmented controls: a well and a raised pill, whatever colour the control was given. */
+.mantine-SegmentedControl-root {
+  padding: var(--mantine-spacing-xs);
+  background: var(--sp-well);
+}
+[data-mantine-color-scheme] .mantine-SegmentedControl-root .mantine-SegmentedControl-indicator {
+  background: var(--sp-key);
+  box-shadow: var(--sp-shadow-key);
+}
+.mantine-SegmentedControl-label {
+  font-weight: 600;
+}
+.mantine-SegmentedControl-label[data-active] {
+  color: var(--sp-text-primary);
+}
+.mantine-SegmentedControl-control::before {
+  display: none;
+}
+
+/* Tables: rows on the card, the head a soft well, a hairline between rows. */
+.mantine-Table-table {
+  --table-border-color: var(--sp-line-hairline);
+  --table-hover-color: var(--sp-well);
+  font-variant-numeric: tabular-nums;
+}
+.mantine-Table-thead .mantine-Table-th {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--sp-text-muted);
+  white-space: nowrap;
+}
+.mantine-Table-thead .mantine-Table-th:first-child {
+  border-radius: var(--mantine-radius-md) 0 0 var(--mantine-radius-md);
+}
+.mantine-Table-thead .mantine-Table-th:last-child {
+  border-radius: 0 var(--mantine-radius-md) var(--mantine-radius-md) 0;
+}
+
+/* Badges: a chip, not a shouted label. */
+.mantine-Badge-root {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 /* Brand: the official logo, its wordmark reading the theme's text colour (#161, inbox Thomas). */
 .sp-home {
   display: flex;
@@ -62,7 +242,7 @@ body {
   cursor: pointer;
 }
 .sp-key:hover:not(:disabled) {
-  background: var(--sp-surface-sunken);
+  background: var(--sp-well);
 }
 .sp-key:disabled,
 .sp-search:disabled {
@@ -96,7 +276,7 @@ body {
   align-items: center;
   gap: var(--mantine-spacing-sm);
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm) var(--mantine-spacing-sm) var(--mantine-spacing-lg);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
   box-shadow: var(--sp-shadow);
 }
@@ -227,7 +407,7 @@ body {
   flex-direction: column;
   gap: var(--mantine-spacing-sm);
   overflow: hidden;
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
   box-shadow: var(--sp-shadow);
 }
@@ -282,7 +462,7 @@ body {
   padding: 0;
 }
 .sp-nav-item:hover {
-  background: var(--sp-surface-subtle);
+  background: var(--sp-well);
 }
 .sp-nav-item[data-section="home"] svg,
 .sp-tab[data-section="home"][aria-current="page"] svg {

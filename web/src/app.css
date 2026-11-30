@@ -563,9 +563,9 @@
   min-width: 0;
   height: 36px;
   padding: 0 var(--mantine-spacing-md);
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-sm);
-  background: var(--mantine-color-body);
+  border: 1px solid var(--sp-input-line);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-raised);
   color: inherit;
   font: inherit;
   font-size: var(--mantine-font-size-sm);
@@ -745,9 +745,9 @@
   gap: var(--mantine-spacing-xs);
   margin-bottom: var(--mantine-spacing-md);
   padding: var(--mantine-spacing-xs);
-  border: 1px solid var(--sp-line-border);
+  border: 1px solid transparent;
   border-radius: var(--mantine-radius-md);
-  background: var(--sp-surface-subtle);
+  background: var(--sp-well);
 }
 .launch-seg label {
   display: inline-flex;
@@ -763,8 +763,8 @@
 }
 .launch-seg label:has(input:checked) {
   color: var(--sp-text-primary);
-  background: var(--sp-surface-raised);
-  box-shadow: 0 0 0 1px var(--sp-line-hairline);
+  background: var(--sp-key);
+  box-shadow: var(--sp-shadow-key);
 }
 /* Chips: the Try modules, the module's facts, the rules not run. */
 .launch-chips {

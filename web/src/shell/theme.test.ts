@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { DEFAULT_THEME, defaultCssVariablesResolver, mergeMantineTheme, rem } from "@mantine/core";
 import { rawPx } from "../rawPx";
-import { cssVariablesResolver, theme } from "./theme";
+import { SCALES, cssVariablesResolver, theme } from "./theme";
 
 // Vitest loads no CSS here, so the stylesheets are read as text (the suite runs from web/).
 const appCss = readFileSync("src/app.css", "utf8");
@@ -60,14 +60,21 @@ describe.each(["failed", "review"])("the %s colour", (color) => {
   });
 });
 
+test("the light accent button (the default Button) reads at AA", () => {
+  // Mantine tints the button with its colour at 10 %, over the page, and writes in shade 6.
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(SCALES.violet[6].slice(i, i + 2), 16));
+  const tint = `#${[r, g, b].map((c) => Math.round(0.9 * 255 + 0.1 * c).toString(16).padStart(2, "0")).join("")}`;
+  expect(contrast(SCALES.violet[6], tint)).toBeGreaterThanOrEqual(4.5);
+});
+
 test("the accent is the primary colour", () => {
   expect(merged.primaryColor).toBe("violet");
 });
 
 test("the scales are on a 4 px base", () => {
   expect(merged.spacing).toMatchObject({ xs: rem(4), sm: rem(8), md: rem(12), lg: rem(16), xl: rem(24) });
-  // lg equals md, so a Mantine default that reads lg stays on the scale; xl is the pill (ui-spec §12.2).
-  expect(merged.radius).toMatchObject({ xs: rem(4), sm: rem(8), md: rem(12), lg: rem(12), xl: rem(9999) });
+  // md is a field or a key, lg a card or a panel, xl the pill (ui-spec §12.2).
+  expect(merged.radius).toMatchObject({ xs: rem(4), sm: rem(8), md: rem(12), lg: rem(18), xl: rem(9999) });
   expect(ours.variables).toMatchObject({ "--sp-space-2xl": rem(32), "--sp-space-3xl": rem(48) });
   expect(merged.defaultRadius).toBe("sm");
   expect(merged.fontSizes).toMatchObject({ xs: rem(12), sm: rem(13), md: rem(14), lg: rem(16), xl: rem(20) });
@@ -80,19 +87,21 @@ test("the scales are on a 4 px base", () => {
 
 test("the components' defaults", () => {
   const props = (name: string) => merged.components[name]?.defaultProps;
-  expect(props("Button")).toMatchObject({ size: "sm", radius: "sm" });
+  // Paper: pill buttons whose default is the light accent, 12 px fields, paper panels.
+  expect(props("Button")).toMatchObject({ size: "sm", radius: "xl", variant: "light" });
   expect(props("ActionIcon")).toMatchObject({ variant: "subtle", size: "input-sm" });
-  expect(props("Tabs")).toMatchObject({ color: "violet" });
+  expect(props("Tabs")).toMatchObject({ color: "violet", variant: "pills" });
   expect(props("SegmentedControl")).toMatchObject({ color: "violet" });
   expect(props("Anchor")).toMatchObject({ underline: "hover" });
-  expect(props("Modal")).toMatchObject({ padding: "lg" });
-  for (const name of ["Modal", "Popover", "Menu"]) {
-    expect(props(name)).toMatchObject({ radius: "md", shadow: "md" });
+  expect(props("Modal")).toMatchObject({ padding: "lg", radius: rem(24) });
+  for (const name of ["Popover", "Menu", "Combobox"]) {
+    expect(props(name)).toMatchObject({ radius: "lg", shadow: "md" });
   }
+  for (const name of ["Card", "Paper"]) expect(props(name)).toMatchObject({ radius: "lg" });
   // A drawer sits on a viewport edge: square corners (CR-P3UI01-01).
   expect(props("Drawer")).toMatchObject({ radius: 0, shadow: "md", padding: "lg" });
   expect(props("Tooltip")).toMatchObject({ withArrow: false });
-  expect(props("Input")).toMatchObject({ size: "sm" });
+  expect(props("Input")).toMatchObject({ size: "sm", radius: "md" });
 });
 
 test("one global focus ring, which reaches the portals", () => {

@@ -107,7 +107,7 @@
 .sp-card {
   min-width: 0;
   padding: var(--mantine-spacing-lg) var(--mantine-spacing-lg);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
   box-shadow: var(--sp-shadow);
 }
@@ -124,7 +124,7 @@
   --sp-head-h: 3rem;
   min-width: 0;
   overflow-x: auto;
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
   box-shadow: var(--sp-shadow);
 }
@@ -139,7 +139,7 @@
   font-size: var(--mantine-font-size-sm);
   font-weight: 600;
   color: var(--sp-text-muted);
-  background: var(--sp-surface-subtle);
+  background: var(--sp-surface-head);
   border-bottom: 1px solid var(--sp-line-divider);
 }
 .sp-table td {
@@ -190,7 +190,7 @@
 }
 .sp-table[data-density="compact"] th:first-child {
   z-index: 3;
-  background: var(--sp-surface-subtle);
+  background: var(--sp-surface-head);
 }
 
 .sp-run-link {
@@ -246,7 +246,7 @@
   min-width: 0;
   height: 40px;
   padding: 0 var(--mantine-spacing-md);
-  border: 1px solid var(--sp-line-input);
+  border: 1px solid var(--sp-input-line);
   border-radius: var(--mantine-radius-md);
   font: inherit;
   color: inherit;
@@ -258,7 +258,7 @@
   gap: var(--mantine-spacing-xs);
   padding: var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-md);
-  background: var(--sp-surface-sunken);
+  background: var(--sp-well);
 }
 .sp-segments button {
   min-height: 36px;
@@ -274,8 +274,8 @@
 .sp-segments button[aria-pressed="true"] {
   font-weight: 600;
   color: var(--sp-text-primary);
-  background: var(--sp-surface-raised);
-  box-shadow: var(--sp-shadow);
+  background: var(--sp-key);
+  box-shadow: var(--sp-shadow-key);
 }
 .sp-segments .sp-count {
   margin-left: var(--mantine-spacing-sm);
@@ -292,7 +292,7 @@
 }
 .sp-cards li {
   padding: var(--mantine-spacing-lg) var(--mantine-spacing-lg);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
   box-shadow: var(--sp-shadow);
 }
@@ -325,7 +325,7 @@
   justify-content: space-between;
   gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
   padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
   box-shadow: var(--sp-shadow);
 }
@@ -364,7 +364,7 @@
 }
 .sp-stage {
   margin-bottom: var(--mantine-spacing-sm);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
   box-shadow: var(--sp-shadow);
 }
@@ -408,7 +408,7 @@
   transform: rotate(180deg);
 }
 .sp-stage > .sp-table-wrap {
-  border-radius: 0 0 var(--mantine-radius-md) var(--mantine-radius-md);
+  border-radius: 0 0 var(--mantine-radius-lg) var(--mantine-radius-lg);
   box-shadow: inset 0 1px 0 var(--sp-line-divider);
 }
 /* one mono size in the log viewer, 12/18 (UI-11) */
@@ -431,7 +431,7 @@
 }
 .sp-empty {
   padding: var(--mantine-spacing-xl) var(--mantine-spacing-xl);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   text-align: center;
   background: var(--sp-surface-subtle);
 }
@@ -460,7 +460,7 @@
   gap: var(--mantine-spacing-sm);
   height: 40px;
   padding: 0 var(--mantine-spacing-md);
-  border: 1px solid var(--sp-line-input);
+  border: 1px solid var(--sp-input-line);
   border-radius: var(--mantine-radius-md);
   color: var(--sp-text-muted);
   background: var(--sp-surface-raised);
@@ -544,7 +544,7 @@
 }
 .sp-ended {
   gap: 0;
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   overflow: hidden;
   box-shadow: var(--sp-shadow);
 }
@@ -765,7 +765,7 @@
 /* Why it failed (LiteRunFailed; UX-PAR-25). */
 .sp-why {
   padding: var(--mantine-spacing-lg) var(--mantine-spacing-lg) var(--mantine-spacing-lg) calc(var(--mantine-spacing-lg) + 4px);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
 }
 .sp-card.sp-why,
@@ -819,7 +819,7 @@
   min-width: 0;
   max-width: 360px;
   padding: 0 var(--mantine-spacing-md);
-  border: 1px solid var(--sp-line-input);
+  border: 1px solid var(--sp-input-line);
   border-radius: var(--mantine-radius-md);
   font: inherit;
   color: var(--sp-text-primary);
@@ -895,7 +895,7 @@
   gap: var(--mantine-spacing-xs);
   min-width: 0;
   padding: var(--mantine-spacing-md) var(--mantine-spacing-lg) var(--mantine-spacing-md) calc(var(--mantine-spacing-lg) + 4px);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
   font-size: var(--mantine-font-size-sm);
   color: var(--sp-text-secondary);
@@ -1095,7 +1095,7 @@
 .sp-log-frame {
   padding: var(--mantine-spacing-lg);
   border: 1px solid var(--sp-line-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
 }
 /* the log toolbar holds many tools: the search keeps a usable width, the levels one row */
 .sp-logs .sp-toolbar-search,
@@ -1291,7 +1291,7 @@
 }
 /* On the phone the sheet rises from the bottom, rounded on its free edge only. */
 .sp-sheet-bottom {
-  border-radius: var(--mantine-radius-md) var(--mantine-radius-md) 0 0;
+  border-radius: var(--mantine-radius-lg) var(--mantine-radius-lg) 0 0;
 }
 .sp-sheet-name {
   margin: 0;
@@ -1313,7 +1313,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   box-shadow: 0 0 0 1px var(--sp-line-border);
 }
 .sp-sheet-list li + li {
@@ -1567,7 +1567,7 @@
   height: 70vh;
   min-height: 420px;
   border: 0;
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   box-shadow: 0 0 0 1px var(--sp-line-border);
   background: #fff;
 }
@@ -1889,7 +1889,7 @@
 .sp-bottom-sheet {
   height: auto;
   max-height: 90dvh;
-  border-radius: var(--mantine-radius-md) var(--mantine-radius-md) 0 0;
+  border-radius: var(--mantine-radius-lg) var(--mantine-radius-lg) 0 0;
 }
 
 /* P1 Task 35: process and rule states, checkpoints, the By process view and efficiency
@@ -1931,8 +1931,8 @@
 .sp-view-tabs [role="tab"][aria-selected="true"] {
   font-weight: 600;
   color: var(--sp-text-primary);
-  background: var(--sp-surface-raised);
-  box-shadow: var(--sp-shadow);
+  background: var(--sp-key);
+  box-shadow: var(--sp-shadow-key);
 }
 .sp-order {
   /* By process: Pipeline order / A to Z (ui-spec §4.4 note 2026-11-08) */
@@ -2212,7 +2212,7 @@
   align-items: center;
   gap: var(--mantine-spacing-md);
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-subtle);
 }
 .sp-bulk .mantine-Button-root[aria-disabled="true"] {
@@ -2673,7 +2673,7 @@ ol.sp-steps > li + li::before {
   min-width: 0;
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
   border: 1px solid var(--sp-line-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
 }
 .sp-kpi[data-tone] {
@@ -2708,7 +2708,7 @@ ol.sp-steps > li + li::before {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--sp-line-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
   box-shadow: var(--sp-shadow);
 }
