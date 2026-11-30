@@ -1,0 +1,140 @@
+# T1 corpus proposal for Spectio proof-testing — 2026-11-30.
+# All picks are NEW; none repeat current-corpus.yaml, and every entry there stays (see notes.md).
+# "sources" = pages the facts were read from. Unverified points are marked [to be validated].
+
+matrix:
+  git_source: "all picks pinned to a tag or commit from GitHub orgs nf-core / snakemake-workflows / snakemake"
+  conda_and_apptainer: "nf-core/bacass nextflow.config defines both profiles (conda.enabled=true, apptainer.enabled=true); Snakemake picks run --sdm conda"
+  parameter_schema: "nf-core/chipseq ships nextflow_schema.json (seen in repo root listing); rnafusion and hic also do"
+  configfile: "all six snakemake-workflows picks run --configfile under .test/ (paths verified via API listings)"
+  several_profiles: "nf-core/bacass defines 28 profiles (verified in nextflow.config); smrnaseq adds protocol profiles (illumina/nexttflex/qiaseq/cats)"
+  entry_other_than_main_nf: "[to be validated] every checked nf-core root has main.nf (chipseq, rnafusion, hic, quantms); non-default entry scripts are covered on the Snakemake side: accel-amplicon-trimming .test/Snakefile_1+Snakefile_2, star-arriba-fusion-calling and dna-seq-short-read-circle-map .test/Snakefile"
+  fail_and_resume: "nf-core/bacass docs/usage.md documents -resume; kill a test run mid-way and rerun with -resume"
+
+nextflow_pipelines:  # nf-core, all run: nextflow run nf-core/<name> -profile test,<conda|apptainer|docker|singularity>
+  - name: bacass
+    git: https://github.com/nf-core/bacass.git
+    pin: {tag: "2.7.0", released: "2026-11-03"}
+    software: [conda, apptainer, singularity, docker]  # all four profiles verified in nextflow.config (28 profiles)
+    size: "not stated; docs/usage.md: test profile 'Includes links to test data so needs no other parameters'"
+    sources: [https://api.github.com/repos/nf-core/bacass/releases/latest, https://github.com/nf-core/bacass/blob/master/nextflow.config, https://github.com/nf-core/bacass/blob/master/docs/usage.md]
+
+  - name: smrnaseq
+    git: https://github.com/nf-core/smrnaseq.git
+    pin: {tag: "2.4.1", released: "2026-01-07"}
+    software: [conda, docker, singularity]  # README badges "run with conda/docker/singularity"; apptainer [to be validated]
+    size: "not stated"
+    sources: [https://api.github.com/repos/nf-core/smrnaseq/releases/latest, https://github.com/nf-core/smrnaseq]
+
+  - name: chipseq
+    git: https://github.com/nf-core/chipseq.git
+    pin: {tag: "2.1.0", released: "2024-10-07"}
+    software: [conda, docker, singularity]  # README: "It uses Docker/Singularity containers..."; apptainer [to be validated]
+    size: "not stated"
+    sources: [https://api.github.com/repos/nf-core/chipseq/releases/latest, https://github.com/nf-core/chipseq, https://api.github.com/repos/nf-core/chipseq/contents/]
+
+  - name: epitopeprediction
+    git: https://github.com/nf-core/epitopeprediction.git
+    pin: {tag: "3.2.0", released: "2026-10-15"}
+    software: [conda, apptainer, singularity, docker]  # verified in nextflow.config (27 profiles, incl. conda/apptainer/test)
+    size: "not stated"
+    sources: [https://api.github.com/repos/nf-core/epitopeprediction/releases/latest, https://github.com/nf-core/epitopeprediction/blob/master/nextflow.config]
+
+  - name: funcscan
+    git: https://github.com/nf-core/funcscan.git
+    pin: {tag: "4.0.0", released: "2026-06-27"}
+    software: [conda, apptainer, singularity, docker]  # verified in nextflow.config (28 profiles)
+    size: "not stated; AMR databases may dominate runtime [to be validated]"
+    sources: [https://api.github.com/repos/nf-core/funcscan/releases/latest, https://github.com/nf-core/funcscan/blob/master/nextflow.config]
+
+  - name: rnafusion
+    git: https://github.com/nf-core/rnafusion.git
+    pin: {tag: "4.2.0", released: "2026-11-12"}
+    software: [conda, apptainer, singularity, docker]  # verified in nextflow.config (17 profiles)
+    size: "not stated"
+    sources: [https://api.github.com/repos/nf-core/rnafusion/releases/latest, https://github.com/nf-core/rnafusion/blob/master/nextflow.config, https://api.github.com/repos/nf-core/rnafusion/contents/]
+
+  - name: pairgenomealign
+    git: https://github.com/nf-core/pairgenomealign.git
+    pin: {tag: "3.0.5", released: "2026-11-16"}
+    software: [conda, apptainer, singularity, docker]  # verified in nextflow.config (17 profiles: test, test_reads, test_small, test_full)
+    size: "not stated; test_small profile exists for a smaller run"
+    sources: [https://api.github.com/repos/nf-core/pairgenomealign/releases/latest, https://github.com/nf-core/pairgenomealign/blob/master/nextflow.config]
+
+  - name: hic
+    git: https://github.com/nf-core/hic.git
+    pin: {tag: "3.0.0", released: "2026-11-27"}
+    software: [conda, apptainer, singularity, docker]  # verified in nextflow.config (15 profiles: test, test_full)
+    size: "not stated"
+    sources: [https://api.github.com/repos/nf-core/hic/releases/latest, https://github.com/nf-core/hic/blob/master/nextflow.config, https://api.github.com/repos/nf-core/hic/contents/]
+
+snakemake_pipelines:  # snakemake-workflows org; test command per entry, all with --sdm conda (Snakemake 9 syntax)
+  - name: species-quantification
+    git: https://github.com/snakemake-workflows/species-quantification.git
+    pin: {tag: "v1.0.0", released: "2021-09-06"}
+    test: "snakemake --directory .test --configfile .test/config/config.yaml --sdm conda --cores 2"
+    software: [conda]  # standard catalog layout (workflow/ + .snakemake-workflow-catalog.yml); no envs/ at root
+    size: ".test ships config/, data/, resources/ (listings verified)"
+    sources: [https://api.github.com/repos/snakemake-workflows/species-quantification/releases/latest, https://api.github.com/repos/snakemake-workflows/species-quantification/contents/.test, https://api.github.com/repos/snakemake-workflows/species-quantification/contents/.test/config, https://api.github.com/repos/snakemake-workflows/species-quantification/contents/]
+
+  - name: rna-seq-xengsort
+    git: https://github.com/snakemake-workflows/rna-seq-xengsort.git
+    pin: {tag: "v1.2.0", released: "2026-09-25"}
+    test: "snakemake --directory .test --configfile .test/config/config.yaml --sdm conda --cores 2"
+    software: [conda]
+    size: ".test ships config/ and ngs-test-data/ (listing verified)"
+    sources: [https://api.github.com/repos/snakemake-workflows/rna-seq-xengsort/releases/latest, https://api.github.com/repos/snakemake-workflows/rna-seq-xengsort/contents/.test, https://api.github.com/repos/snakemake-workflows/rna-seq-xengsort/contents/.test/config]
+
+  - name: rna-longseq-de-isoform
+    git: https://github.com/snakemake-workflows/rna-longseq-de-isoform.git
+    pin: {tag: "v2.6.0", released: "2026-04-20"}
+    test: "snakemake --directory .test --configfile .test/config-simple/config.yml --sdm conda --cores 2"
+    software: [conda]
+    size: ".test test data via ngs-test-data git submodule (submodules: true, as in corpus); also ships .test/profile/config.yaml"
+    sources: [https://api.github.com/repos/snakemake-workflows/rna-longseq-de-isoform/releases/latest, https://api.github.com/repos/snakemake-workflows/rna-longseq-de-isoform/contents/.test, https://api.github.com/repos/snakemake-workflows/rna-longseq-de-isoform/contents/.test/config-simple, https://api.github.com/repos/snakemake-workflows/rna-longseq-de-isoform/contents/.test/profile]
+
+  - name: star-arriba-fusion-calling
+    git: https://github.com/snakemake-workflows/star-arriba-fusion-calling.git
+    pin: {tag: "v1.0.2", released: "2026-04-09"}
+    test: "snakemake --snakefile .test/Snakefile --directory .test --configfile .test/config/config.yaml --sdm conda --cores 2"
+    software: [conda]
+    size: ".test ships Snakefile (1677 B), config/ and resources/ (listing verified)"
+    sources: [https://api.github.com/repos/snakemake-workflows/star-arriba-fusion-calling/releases/latest, https://api.github.com/repos/snakemake-workflows/star-arriba-fusion-calling/contents/.test, https://api.github.com/repos/snakemake-workflows/star-arriba-fusion-calling/contents/.test/config]
+
+  - name: dna-seq-short-read-circle-map
+    git: https://github.com/snakemake-workflows/dna-seq-short-read-circle-map.git
+    pin: {tag: "v1.3.0", released: "2024-04-23"}
+    test: "snakemake --snakefile .test/Snakefile --directory .test --configfile .test/config/config.yaml --sdm conda --cores 2"
+    software: [conda]
+    size: ".test ships Snakefile + config/; input reads not visible in .test listing [to be validated: local or remote]"
+    sources: [https://api.github.com/repos/snakemake-workflows/dna-seq-short-read-circle-map/releases/latest, https://api.github.com/repos/snakemake-workflows/dna-seq-short-read-circle-map/contents/.test, https://api.github.com/repos/snakemake-workflows/dna-seq-short-read-circle-map/contents/.test/config]
+
+  - name: accel-amplicon-trimming
+    git: https://github.com/snakemake-workflows/accel-amplicon-trimming.git
+    pin: {commit: "babe6dd0b18004c2b93bf10943a5e77ebd85409b", date: "2018-11-23"}  # no releases/tags; head of master
+    test: "snakemake --snakefile .test/Snakefile_1 --directory .test --configfile .test/config.yaml --sdm conda --cores 2 [to be validated: exact invocation; 2018-era envs may not solve]"
+    software: [conda]
+    size: ".test is tiny (Snakefile_1/_2 671/665 B, config.yaml 760 B, fastq/, primer fasta 12/11 B)"
+    sources: [https://api.github.com/repos/snakemake-workflows/accel-amplicon-trimming/commits/master, https://api.github.com/repos/snakemake-workflows/accel-amplicon-trimming/contents/.test]
+
+nextflow_modules:  # nf-core/modules — one pin for all three; repo has no tags/releases
+  git: https://github.com/nf-core/modules.git
+  pin: {commit: "6ea5fbfee413dbf4b9fe7911fe882b34a321dc74", date: "2026-11-30"}
+  test: "nf-test harness (repo root: nf-test.config + tests/config); per-module tests/main.nf.test [to be validated: exact command and test-data location]"
+  software: [conda]  # each module ships environment.yml
+  modules:
+    - {name: fastqc,        files: "main.nf (2663 B), environment.yml (206 B), meta.yml, tests/main.nf.test + snapshot"}
+    - {name: multiqc,      files: "main.nf, environment.yml (205 B), meta.yml, tests/"}
+    - {name: samtools/index, files: "main.nf (1345 B), environment.yml (344 B), meta.yml, tests/"}
+  sources: [https://api.github.com/repos/nf-core/modules/commits/master, https://api.github.com/repos/nf-core/modules/contents/, https://api.github.com/repos/nf-core/modules/contents/modules/nf-core/fastqc, https://api.github.com/repos/nf-core/modules/contents/modules/nf-core/fastqc/tests, https://api.github.com/repos/nf-core/modules/contents/modules/nf-core/multiqc, https://api.github.com/repos/nf-core/modules/contents/modules/nf-core/samtools/index]
+
+snakemake_modules:  # snakemake/snakemake-wrappers — one tag for all three
+  git: https://github.com/snakemake/snakemake-wrappers.git
+  pin: {tag: "v9.20.0", released: "2026-11-10"}
+  test: "run the Snakefile inside <wrapper>/test with --sdm conda --cores 1 [to be validated: upstream drives these via pytest]"
+  software: [conda]  # each wrapper ships environment.yaml + environment.linux-64.pin.txt
+  modules:
+    - {name: bio/fastqc,     test: "test/Snakefile (497 B) + test/reads/ with tiny fastqs (listing verified)"}
+    - {name: bio/cutadapt/se, test: "test/ dir present (listing verified)"}
+    - {name: bio/multiqc,   test: "test/ dir present (listing verified)"}
+  sources: [https://api.github.com/repos/snakemake/snakemake-wrappers/releases/latest, https://api.github.com/repos/snakemake/snakemake-wrappers/contents/bio, https://api.github.com/repos/snakemake/snakemake-wrappers/contents/bio/fastqc, https://api.github.com/repos/snakemake/snakemake-wrappers/contents/bio/fastqc/test, https://api.github.com/repos/snakemake/snakemake-wrappers/contents/bio/cutadapt/se, https://api.github.com/repos/snakemake/snakemake-wrappers/contents/bio/multiqc]
