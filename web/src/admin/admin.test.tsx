@@ -232,7 +232,7 @@ test("Runners: list and revoke after confirming", async () => {
   });
   app("/admin/runners");
   const user = userEvent.setup();
-  expect(await screen.findByText("Online")).toBeInTheDocument();
+  expect(await within(await screen.findByRole("table")).findByText("Online")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Revoke login1" }));
   const dialog = await screen.findByRole("dialog", { name: "Revoke this runner?" });
   await user.click(within(dialog).getByRole("button", { name: "Revoke" }));

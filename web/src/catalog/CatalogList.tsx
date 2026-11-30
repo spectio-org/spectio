@@ -1,15 +1,17 @@
 import "../compute/compute.css";
 import "./catalog.css";
-import { Button, Drawer, Modal } from "@mantine/core";
-import { Link } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { ActionIcon, Button, Drawer, Menu, Modal } from "@mantine/core";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { type ReactNode, useRef, useState } from "react";
 import { ApiError, type CatalogItem, type CatalogList as List, deleteCatalogEntry } from "../api";
+import { Icon } from "../icons";
 import { EngineMark } from "../shell/EngineMark";
 import { Toolbar } from "../shell/Toolbar";
 import { usePhone } from "../shell/layout";
 import { EmptyState, SkeletonRows } from "../shell/States";
 import { CatalogTable } from "./CatalogTable";
-import { ENGINES, SCOPES, entryLabel, runsWith } from "./entry";
+import { ENGINES, entryLabel, runsWith } from "./entry";
+import { ScopeBadge } from "./ScopeBadge";
 
 // The one catalog list (ui-spec §4.7.1; boards LiteCatalog, LiteCatalogStates, MLiteCatalog): the
 // Catalog page's, as a table (the default) or as cards (`?view=cards`).
@@ -39,8 +41,12 @@ const PROBLEMS: Record<string, string> = {
 export const problem = (e: Error) => (e instanceof ApiError ? (PROBLEMS[String(e.status)] ?? PROBLEMS[e.slug ?? ""]) : undefined) ?? e.message;
 
 const headingId = (name: string) => `cat-${name}`;
-const byLabel = (label: string) =>
-  [...document.querySelectorAll<HTMLElement>("a, button")].find((el) => (el.getAttribute("aria-label") ?? el.textContent) === label);
+const byLabel = (label: string) => {
+  const els = [...document.querySelectorAll<HTMLElement>("a, button")];
+  const named = (l: string) => els.find((el) => (el.getAttribute("aria-label") ?? el.textContent) === l);
+  // the table's Edit is in the row's menu: its button is the opener
+  return named(label) ?? (label.startsWith("Edit ") ? named(`Actions for ${label.slice(5)}`) : undefined);
+};
 /** Focus the opener (its label), else the entry's heading, else the page's (or dialog's) h1 (§4.8.1). */
 export const focusHeading = (name: string | null, opener?: string) =>
   requestAnimationFrame(() => ((opener && byLabel(opener)) || document.getElementById(name ? headingId(name) : "") || document.querySelector("h1"))?.focus());
@@ -48,7 +54,7 @@ export const focusHeading = (name: string | null, opener?: string) =>
 export { entryLabel };
 
 /** Delete asks first: a dialog, a bottom sheet on the phone; a 412 or a 409 in place, with Reload. */
-export function DeleteAsk({ entry, onClose, onDeleted, onReload }: { entry: CatalogItem | null; onClose: () => void; onDeleted: () => void; onReload: () => void }) {
+export function DeleteAsk({ entry, onClose, onDeleted, onReload, onClosed }: { entry: CatalogItem | null; onClose: () => void; onDeleted: () => void; onReload: () => void; onClosed?: () => void }) {
   const phone = usePhone();
   const [error, setError] = useState<string | null>(null);
   const close = () => (setError(null), onClose());
@@ -68,7 +74,7 @@ export function DeleteAsk({ entry, onClose, onDeleted, onReload }: { entry: Cata
       </div>
     </>
   );
-  const props = { opened: !!entry, onClose: close, title: entry && `Delete ${entry.name}?`, returnFocus: true };
+  const props = { opened: !!entry, onClose: close, title: entry && `Delete ${entry.name}?`, returnFocus: true, transitionProps: { onExited: onClosed } };
   return phone ? (
     <Drawer {...props} position="bottom" classNames={{ content: "sp-bottom-sheet", title: "sp-sheet-title" }}>{body}</Drawer>
   ) : (
@@ -92,7 +98,10 @@ interface Props {
 
 export function CatalogList({ data, view = "table", viewToggle, onChanged, onReload }: Props) {
   const phone = usePhone();
+  const navigate = useNavigate();
   const [asking, setAsking] = useState<CatalogItem | null>(null);
+  const asked = useRef<string | null>(null);
+  asked.current = asking?.name ?? asked.current;
   const items = data?.items ?? [];
   const state = data?.file?.state ?? "ok";
   const why = waitsFor(data);
@@ -106,6 +115,24 @@ export function CatalogList({ data, view = "table", viewToggle, onChanged, onRel
       <Button component={Link} to={`/catalog/${entry.name}`} variant="default" size="sm" aria-label={`Edit ${entry.name}`}>Edit</Button>
       <Button variant="default" size="sm" aria-label={`Delete ${entry.name}`} onClick={() => setAsking(entry)}>Delete</Button>
     </div>
+  );
+  // The table's row: one "⋯" menu (Edit, Delete); the menu hands the focus back to its button.
+  const menu = (entry: CatalogItem) => (
+    <Menu position="bottom-end" withinPortal returnFocus>
+      <Menu.Target>
+        <ActionIcon variant="subtle" size="input-sm" aria-label={`Actions for ${entry.name}`}>
+          <Icon name="more" />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item component={Link} to={`/catalog/${entry.name}`} leftSection={<Icon name="file" />}>
+          Edit
+        </Menu.Item>
+        <Menu.Item color="failed" leftSection={<Icon name="trash" />} onClick={() => setAsking(entry)}>
+          Delete
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   );
   return (
     <>
@@ -128,7 +155,8 @@ export function CatalogList({ data, view = "table", viewToggle, onChanged, onRel
               <Link to="/catalog/$name" params={{ name: entry.name }} className="sp-cat-name">{entryLabel(entry)}</Link>
             </span>
           )}
-          rowActions={phone ? undefined : actions}
+          rowActions={phone ? undefined : menu}
+          onRowClick={(entry) => navigate({ to: "/catalog/$name", params: { name: entry.name } })}
         />
       )}
       {items.length > 0 && view === "cards" && (
@@ -144,7 +172,7 @@ export function CatalogList({ data, view = "table", viewToggle, onChanged, onRel
                       {/* The phone (UX-PRE-FU87-09): the whole card opens the entry; its actions are there. */}
                       {phone ? <Link to="/catalog/$name" params={{ name: entry.name }} className="sp-env-link">{entryLabel(entry)}</Link> : entryLabel(entry)}
                     </h2>
-                    {entry.scope && <span className="sp-chip">{SCOPES[entry.scope]}</span>}
+                    {entry.scope && <ScopeBadge scope={entry.scope} />}
                     <span className="sp-chip">
                       <EngineMark engine={entry.engine} size={16} named /> {ENGINES[entry.engine]}
                     </span>
@@ -166,7 +194,7 @@ export function CatalogList({ data, view = "table", viewToggle, onChanged, onRel
         <EmptyState icon="list">Your catalog is empty. Add pipeline saves a path or a repository under a name, to pick at Launch.</EmptyState>
       )}
       {data?.file && <p className="sp-env-hint">Saved in <span className="sp-mono">{data.file.path}</span></p>}
-      <DeleteAsk entry={asking} onClose={() => setAsking(null)} onDeleted={() => asking && removed(asking)} onReload={onReload} />
+      <DeleteAsk entry={asking} onClose={() => setAsking(null)} onDeleted={() => asking && removed(asking)} onReload={onReload} onClosed={() => asked.current && byLabel(`Actions for ${asked.current}`)?.focus()} />
     </>
   );
 }

@@ -9,22 +9,18 @@ import { sharedSummary } from "../shared";
 import { ProfileBadge } from "./account/ProfileBadge";
 import { ServerStatus } from "./account/ServerStatus";
 
-/** The 0.0.1 sections (Compute and Profiles: ui-spec §4.8.1, FU-P3-86f, #408), with the icons and section colours of LiteSidebar and MLiteTabbar (G1).
- * Home is active on `/` only; Runs and Launch also on the pages under them (UX-PAR-06). */
+/** The 0.0.1 sections (Catalog between Launch and Compute; Compute and Profiles: ui-spec §4.8.1, FU-P3-86f, #408), with the icons and section colours of LiteSidebar and MLiteTabbar (G1).
+ * Home is active on `/` only; Runs, Launch and Catalog also on the pages under them (UX-PAR-06). */
 export const NAV = [
   { to: "/", label: "Home", section: "home", icon: "home", exact: true },
   { to: "/runs", label: "Runs", section: "runs", icon: "runs", exact: false },
   { to: "/launch", label: "Launch", section: "launch", icon: "launch", exact: false },
+  { to: "/catalog", label: "Catalog", section: "catalog", icon: "catalog", exact: false },
   { to: "/compute", label: "Compute", section: "environments", icon: "server", exact: false },
   { to: "/profiles", label: "Profiles", section: "environments", icon: "sliders", exact: false },
 ] as const;
 
-/** The `NAV` item marked on a page outside its path: the Catalog pages are Launch's (ui-spec §4.7.1). */
-export function useMarkedItem(): string | null {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  return pathname === "/catalog" || pathname.startsWith("/catalog/") ? "/launch" : null;
-}
-/** The props that mark a `NAV` link as current, as the router does for its active link. */
+/** The props that mark a link as current on a page outside its path (Admin), as the router does for its active link. */
 export const marked = (to: string, item: string | null) => (to === item ? { "aria-current": "page" as const, "data-status": "active" } : {});
 
 /** The number of active runs, from `GET /runs:summary`, refreshed on stream frames (UX-PAR-07). */
@@ -52,7 +48,6 @@ interface Props {
  * it is the icon rail; labels stay in the accessibility tree, so no link loses its name. */
 export function Sidebar({ open, onFold, server, down }: Props) {
   const active = useActiveCount();
-  const mark = useMarkedItem();
   const admin = useIsAdmin();
   const { central } = useWho();
   const inAdmin = useRouterState({ select: (s) => s.location.pathname.startsWith("/admin") });
@@ -79,7 +74,6 @@ export function Sidebar({ open, onFold, server, down }: Props) {
             activeOptions={{ exact: item.exact }}
             className="sp-nav-item"
             data-section={item.section}
-            {...marked(item.to, mark)}
           >
             <Icon name={item.icon} size="sidebar" />
             <span className={open ? undefined : "sp-sr"}>{item.label}</span>

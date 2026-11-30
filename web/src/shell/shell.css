@@ -10,6 +10,21 @@ body {
   color: var(--sp-text-primary);
   font-family: var(--sp-font-body);
 }
+/* One link style (Anchor's, theme.ts): the link token, no underline until hover or keyboard focus,
+   a focus ring. `:where` keeps it at zero specificity, so a nav item, a card or a button that is an
+   anchor keeps its own colour and underline. */
+:where(a) {
+  color: var(--sp-text-link);
+  text-decoration: none;
+  border-radius: var(--mantine-radius-xs);
+}
+:where(a:hover, a:focus-visible) {
+  text-decoration: underline;
+}
+:where(a:focus-visible) {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
 .sp-sr {
   position: absolute;
   width: 1px;
@@ -58,6 +73,58 @@ body {
 }
 .mantine-ActionIcon-root[data-variant="subtle"]:hover:not([data-disabled], :disabled) {
   background: var(--sp-well);
+}
+
+/* The section colour: <html data-page-section> (AppShell) names the page's section, and Mantine's
+   primary colour (light and filled buttons, icon buttons, checks, switches) becomes that section's:
+   the sidebar icon's colour, its tint, and a deeper shade to fill under a white label. Pages without
+   a section keep the violet. */
+html[data-page-section] {
+  --sect: var(--sp-accent);
+}
+html[data-page-section="home"] {
+  --sect: var(--sp-section-home);
+  --sect-bg: var(--sp-section-home-bg);
+  --sect-fill: var(--sp-indigo-600);
+}
+html[data-page-section="runs"] {
+  --sect: var(--sp-section-runs);
+  --sect-bg: var(--sp-section-runs-bg);
+  --sect-fill: var(--sp-violet-600);
+}
+html[data-page-section="launch"] {
+  --sect: var(--sp-section-launch);
+  --sect-bg: var(--sp-section-launch-bg);
+  --sect-fill: var(--sp-coral-600);
+}
+html[data-page-section="catalog"] {
+  --sect: var(--sp-section-catalog);
+  --sect-bg: var(--sp-section-catalog-bg);
+  --sect-fill: var(--sp-amber-800);
+}
+html[data-page-section="environments"] {
+  --sect: var(--sp-section-environments);
+  --sect-bg: var(--sp-section-environments-bg);
+  --sect-fill: var(--sp-sky-600);
+}
+html[data-page-section][data-mantine-color-scheme] {
+  --sect-text: color-mix(in srgb, var(--sect) 65%, var(--sp-text-primary));
+  --mantine-primary-color-filled: var(--sect-fill);
+  --mantine-primary-color-filled-hover: color-mix(in srgb, var(--sect-fill) 88%, #000);
+  --mantine-primary-color-light: var(--sect-bg);
+  --mantine-primary-color-light-hover: color-mix(in srgb, var(--sect) 22%, transparent);
+  --mantine-primary-color-light-color: var(--sect-text);
+  --mantine-color-violet-filled: var(--sect-fill);
+  --mantine-color-violet-filled-hover: color-mix(in srgb, var(--sect-fill) 88%, #000);
+  --mantine-color-violet-light: var(--sect-bg);
+  --mantine-color-violet-light-hover: color-mix(in srgb, var(--sect) 22%, transparent);
+  --mantine-color-violet-light-color: var(--sect-text);
+  --mantine-color-violet-outline: var(--sect-fill);
+  --mantine-color-violet-text: var(--sect-text);
+}
+/* The segment picked (the Table and Cards switch) reads in the section's colour. */
+html[data-page-section] .mantine-SegmentedControl-label[data-active] {
+  color: var(--sect-text);
 }
 
 /* Fields: 12 px on a hairline, darker on hover, the accent and a soft ring on focus. The field's
@@ -480,6 +547,10 @@ body {
 .sp-tab[data-section="environments"][aria-current="page"] svg {
   color: var(--sp-section-environments);
 }
+.sp-nav-item[data-section="catalog"] svg,
+.sp-tab[data-section="catalog"][aria-current="page"] svg {
+  color: var(--sp-section-catalog);
+}
 .sp-nav-item[aria-current="page"],
 .sp-tab[aria-current="page"] {
   color: var(--sp-text-primary);
@@ -495,6 +566,9 @@ body {
 }
 [data-section="environments"][aria-current="page"] {
   background: var(--sp-section-environments-bg);
+}
+[data-section="catalog"][aria-current="page"] {
+  background: var(--sp-section-catalog-bg);
 }
 .sp-sidebar-foot {
   margin-top: auto;
@@ -524,9 +598,34 @@ body {
   background: var(--sp-down-bg);
   color: var(--sp-down-fg);
 }
-/* In the sidebar foot the status card starts on the items' 16 px inset. */
+/* In the sidebar foot the server status is depictio's quiet paper pill: a well, a small green dot,
+   "Online" and the version muted. Not reached (down) keeps its red; connecting a muted dot. */
 .sp-sidebar-foot .sp-status {
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+  border: 0;
+  background: var(--sp-well);
+  color: var(--sp-text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sp-sidebar-foot .sp-status[data-down] {
+  background: var(--sp-down-bg);
+  color: var(--sp-down-fg);
+}
+.sp-sidebar-foot .sp-status .sp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sp-ok-rail);
+}
+.sp-sidebar-foot .sp-status[data-down] .sp-dot {
+  background: var(--sp-state-failed);
+}
+.sp-status-version {
+  margin-inline-start: var(--mantine-spacing-xs);
+  font-weight: 400;
+  color: var(--sp-text-muted);
 }
 .sp-dot {
   width: 7px;
@@ -710,6 +809,10 @@ body {
 .sp-head-tile[data-section="environments"] {
   color: var(--sp-section-environments);
   background: var(--sp-section-environments-bg);
+}
+.sp-head-tile[data-section="catalog"] {
+  color: var(--sp-section-catalog);
+  background: var(--sp-section-catalog-bg);
 }
 
 /* Engine marks (ui-spec §4.3; UX-PAR-01): on white, never recoloured. */

@@ -1,6 +1,6 @@
 import "./shell.css";
 import { useMediaQuery } from "@mantine/hooks";
-import { Outlet } from "@tanstack/react-router";
+import { Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AccessContext, SINGLE, type Who } from "../access";
 import { NO_ACCESS, type ServerVersion, getAccess, getAuthConfig, getVersion } from "../api";
@@ -19,6 +19,14 @@ import { TopBar } from "./TopBar";
 export const PHONE = "(max-width: 767.98px)";
 export const TABLET = "(max-width: 1199.98px)";
 const NOW = { getInitialValueInEffect: false };
+
+/** The section a path belongs to, as NAV names it (Home on `/` only); null for the pages outside the
+ * sections (Account, Admin, not found). */
+export function sectionOf(pathname: string): string | null {
+  const first = pathname.split("/")[1];
+  if (!first) return "home";
+  return { runs: "runs", launch: "launch", catalog: "catalog", compute: "environments", profiles: "environments" }[first] ?? null;
+}
 
 /** The Paper shell (ui-spec §7): top bar, foldable sidebar or phone tab bar, and the page. */
 export function AppShell() {
@@ -60,6 +68,16 @@ export function AppShell() {
   }, []);
   const reached = live === "reconnecting" || down ? null : server;
   const unreached = live === "reconnecting" ? "The live stream is reconnecting." : down;
+
+  // The section colour: one attribute on <html>, so shell.css gives every button of the page, and of
+  // its dialogs, the section's colour.
+  const section = useRouterState({ select: (s) => sectionOf(s.location.pathname) });
+  useEffect(() => {
+    const root = document.documentElement;
+    if (section) root.dataset.pageSection = section;
+    else delete root.dataset.pageSection;
+    return () => void delete root.dataset.pageSection;
+  }, [section]);
 
   const phone = useMediaQuery(PHONE, false, NOW) ?? false;
   const tablet = useMediaQuery(TABLET, false, NOW) ?? false;

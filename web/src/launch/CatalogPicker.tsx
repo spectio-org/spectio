@@ -6,7 +6,8 @@ import type { CatalogItem, CatalogList as List } from "../api";
 import { CatalogForm, type Draft, fromItem } from "../catalog/CatalogForm";
 import { waitsFor } from "../catalog/CatalogList";
 import { CatalogTable } from "../catalog/CatalogTable";
-import { ENGINES, SCOPES, defaultsLine, entryLabel, searchText, where } from "../catalog/entry";
+import { ScopeBadge } from "../catalog/ScopeBadge";
+import { ENGINES, defaultsLine, entryLabel, searchText, where } from "../catalog/entry";
 import { Icon } from "../icons";
 import { EngineMark } from "../shell/EngineMark";
 import { usePhone } from "../shell/layout";
@@ -82,6 +83,8 @@ interface Props {
 }
 
 const focusLocation = () => document.getElementById("launch-location")?.focus();
+/** The gallery shows six cards at most, the path card among them; the rest is in "See all". */
+const GALLERY_CARDS = 6;
 const cardKey = (e: CatalogItem) => `${e.scope ?? ""}:${e.name}`;
 
 /** One pipeline of the catalog as a card: a native button that picks it. */
@@ -100,7 +103,7 @@ function CardBody({ entry, at }: { entry: CatalogItem; at: string }) {
       <span className="launch-card-top">
         <EngineMark engine={entry.engine} size={18} named />
         <span className="launch-card-engine">{ENGINES[entry.engine]}</span>
-        {entry.scope && <span className="sp-chip launch-card-scope">{SCOPES[entry.scope]}</span>}
+        {entry.scope && <ScopeBadge scope={entry.scope} className="launch-card-scope" />}
       </span>
       <span className="launch-card-name">{entryLabel(entry)}</span>
       <span id={at} className="sp-mono launch-card-at">{where(entry)}</span>
@@ -161,7 +164,8 @@ export function CatalogPicker({ data, failed, onRetry, chosen, onChoose, onClear
     );
   } else {
     const q = query.trim().toLowerCase();
-    const shown = q ? data.items.filter((e) => searchText(e).toLowerCase().includes(q)) : data.items;
+    const matches = q ? data.items.filter((e) => searchText(e).toLowerCase().includes(q)) : data.items;
+    const shown = matches.slice(0, GALLERY_CARDS - 1);
     body = chosen && !changing ? (
       <>
         <div className="launch-picked">
@@ -205,7 +209,12 @@ export function CatalogPicker({ data, failed, onRetry, chosen, onChoose, onClear
             <span className="launch-card-at">Type it in Pipeline, below</span>
           </button>
         </div>
-        {q && shown.length === 0 && <p role="status" className="sp-muted">No pipeline matches {query.trim()}.</p>}
+        {matches.length > shown.length && (
+          <Button variant="default" className="launch-see-all" onClick={() => setBrowsing(true)}>
+            See all {matches.length}
+          </Button>
+        )}
+        {q && matches.length === 0 && <p role="status" className="sp-muted">No pipeline matches {query.trim()}.</p>}
         {changing && chosen && <Button variant="subtle" onClick={() => setChanging(false)}>Keep {entryLabel(chosen)}</Button>}
       </>
     );

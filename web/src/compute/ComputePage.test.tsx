@@ -34,12 +34,12 @@ const list = (items: unknown[], state = "ok", detail: string | null = null) => (
 });
 const MINE = [item("embl-slurm", { label: "EMBL cluster", apptainer_args: "--bind /g" }), item("gpu-box")];
 
-test("Compute and Profiles are in the main navigation, after Launch; the old Environments link lands on Profiles", async () => {
+test("Compute and Profiles are in the main navigation, after Catalog; the old Environments link lands on Profiles", async () => {
   serve({ [API]: list([...BUILTINS]), "/api/v1/execution-profiles": list([]), "/api/v1/version": SLURM });
   const router = app("/environments");
   const nav = await screen.findByRole("navigation", { name: "Main" });
   await waitFor(() => expect(router.state.location.pathname).toBe("/profiles"));
-  expect(within(nav).getAllByRole("link").map((a) => a.textContent).slice(-3)).toEqual(["Launch", "Compute", "Profiles"]);
+  expect(within(nav).getAllByRole("link").map((a) => a.textContent).slice(-3)).toEqual(["Catalog", "Compute", "Profiles"]);
   expect(within(nav).getByRole("link", { name: "Profiles" })).toHaveAttribute("aria-current", "page");
 });
 

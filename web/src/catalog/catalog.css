@@ -47,3 +47,22 @@
   flex-wrap: nowrap;
   justify-content: flex-end;
 }
+/* Whose an entry is (ScopeBadge): Mine on the accent's tint, Shared on the sky's. */
+.sp-scope {
+  --scope: var(--sp-accent);
+  --scope-bg: var(--sp-accent-subtle);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding: 1px var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-xl);
+  background: var(--scope-bg);
+  color: color-mix(in srgb, var(--scope) 70%, var(--sp-text-primary));
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sp-scope[data-scope="shared"] {
+  --scope: var(--sp-section-environments);
+  --scope-bg: var(--sp-section-environments-bg);
+}
