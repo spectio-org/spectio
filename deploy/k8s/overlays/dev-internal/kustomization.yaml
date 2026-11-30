@@ -1,0 +1,30 @@
+# Central Spectio in the namespace datasci-spectio-dev-internal (docs/plans/P4-multi-user.md §6), without OIDC for now:
+# Thomas signs in with the admin bootstrap link only. The image is the one image.yml publishes from autopilot/integration.
+# From the repository root (client-side check: `kubectl kustomize deploy/k8s/overlays/dev-internal`):
+#
+#   kubectl --context k8s apply -k deploy/k8s/overlays/dev-internal
+#
+# The namespace is the cluster's (it carries the quota: requests and limits 4 CPU / 8Gi, 10Gi of storage, 30 pods), so it is
+# not created here. Everything marked [to be validated] is a question for EMBL IT (deploy/k8s/README.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: datasci-spectio-dev-internal
+resources:
+  - ../../base
+  - networkpolicy.yaml
+images:
+  - name: spectio:dev
+    newName: ghcr.io/spectio-org/spectio
+    newTag: dev
+configMapGenerator:
+  - name: spectio-config
+    behavior: merge
+    envs: [config.env]
+patches:
+  - path: deployment.patch.yaml
+  - target: {kind: Ingress, name: spectio}
+    patch: |
+      - {op: replace, path: /spec/ingressClassName, value: internal-users}
+      - {op: replace, path: /spec/rules/0/host, value: spectio.spectio.invalid}
+      # no secretName: the ingress controller's default certificate (the spike's setup); a real one is to be validated with IT
+      - {op: replace, path: /spec/tls, value: [{hosts: [spectio.spectio.invalid]}]}

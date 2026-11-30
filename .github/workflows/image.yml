@@ -1,0 +1,93 @@
+name: image
+
+# Publishes the Spectio server image to ghcr.io/spectio-org/spectio: :dev from autopilot/integration, :main from main,
+# and :sha-<short> for both. Built as dev/minikube/up.sh builds spectio:dev (same Dockerfile, same pins from
+# dev/versions.env, target engines), linux/amd64 only. Authenticated by the run's GITHUB_TOKEN, no other secret.
+on:
+  push:
+    branches: [autopilot/integration, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/spectio-org/spectio
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: {persist-credentials: false}
+      - name: Tags
+        id: tags
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          case "$REF_NAME" in
+            autopilot/integration) channel=dev ;;
+            main) channel=main ;;
+            *) echo "::error::Only autopilot/integration and main are published, not $REF_NAME"; exit 1 ;;
+          esac
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          echo "short=${SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: "0.11.32" # = UV_VERSION in dev/versions.env
+          checksum: aab924fd522efd06f1c5f3b93a243864fc453132c94b2dc49f1371b528a4b967 # = UV_SHA256
+          enable-cache: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: {node-version: "24.22.1"} # = NODE_VERSION in dev/versions.env
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with: {distribution: temurin, java-version: "21"} # = JAVA_MAJOR
+      - name: Wheels (the web screens, then the three wheels; nf-spectio is compiled with the -dist Nextflow)
+        run: |
+          . dev/versions.env
+          build=dev/minikube/.build
+          mkdir -p "$build/wheels" "$HOME/nf"
+          curl -fsSL -o "$HOME/nf/nextflow" "https://github.com/nextflow-io/nextflow/releases/download/v${NEXTFLOW_VERSION}/nextflow-${NEXTFLOW_VERSION}-dist"
+          echo "${NEXTFLOW_SHA256}  $HOME/nf/nextflow" | sha256sum -c -
+          chmod 0755 "$HOME/nf/nextflow"
+          export NEXTFLOW="$HOME/nf/nextflow"
+          npm --prefix web ci --ignore-scripts --no-audit --no-fund
+          (cd web && ./node_modules/.bin/vite build --configLoader runner)
+          for p in spectio-sdk spectio spectio-server; do
+            uv build "packages/$p" --wheel --out-dir "$build/wheels" --quiet
+          done
+          # a wheel without the bridges gives an image whose runs all fail (see up.sh)
+          unzip -l "$build"/wheels/spectio-[0-9]*.whl | grep -q 'spectio/_bridges/nf-spectio-'
+          uv export --frozen --no-dev --no-emit-project --no-emit-workspace --no-header > "$build/requirements.txt"
+          cp dev/snakemake.lock.txt dev/snakemake.lock.arm64.txt "$build/"
+      - name: Log in to ghcr.io
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Build and push
+        env:
+          CHANNEL: ${{ steps.tags.outputs.channel }}
+          SHORT: ${{ steps.tags.outputs.short }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          . dev/versions.env
+          docker build --platform linux/amd64 --target engines -f dev/minikube/Dockerfile \
+            -t "$IMAGE:$CHANNEL" -t "$IMAGE:sha-$SHORT" \
+            --label "org.opencontainers.image.source=$REPO_URL" \
+            --label "org.opencontainers.image.revision=$SHA" \
+            --build-arg "PYTHON_VERSION=$PYTHON_VERSION" \
+            --build-arg "NEXTFLOW_VERSION=$NEXTFLOW_VERSION" --build-arg "NEXTFLOW_SHA256=$NEXTFLOW_SHA256" \
+            --build-arg "SNAKEMAKE_VERSION=$SNAKEMAKE_VERSION" \
+            --build-arg "SNAKEMAKE_EXECUTOR_SLURM_VERSION=$SNAKEMAKE_EXECUTOR_SLURM_VERSION" \
+            dev/minikube/.build
+          docker push "$IMAGE:$CHANNEL"
+          docker push "$IMAGE:sha-$SHORT"

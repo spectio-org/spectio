@@ -1,0 +1,28 @@
+# The image is pulled from ghcr.io (public package: [to be validated]; else an imagePullSecret). The base's root init
+# container (chown of the volumes) is replaced by fsGroup: the kubelet makes the volumes group-owned by 10001, which needs a
+# CSI driver that honours fsGroup [to be validated with IT]. Resources fit the namespace quota: requests 0.55 CPU / 1088Mi,
+# limits 2.25 CPU / 4.5Gi, 7Gi of storage in the two PVCs of the base, one pod.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spectio
+spec:
+  template:
+    spec:
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+      initContainers:
+        - $patch: delete
+          name: own-volumes
+      containers:
+        - name: spectio
+          imagePullPolicy: Always
+          resources:
+            requests: {cpu: 500m, memory: 1Gi, ephemeral-storage: 512Mi}
+            limits: {cpu: "2", memory: 4Gi, ephemeral-storage: 2Gi}
+        - name: backup
+          imagePullPolicy: Always
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 512Mi}
