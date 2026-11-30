@@ -45,7 +45,7 @@ test("Compute and Profiles are in the main navigation, after Launch; the old Env
 
 test("the list: one card per compute, badges in words, actions named with the card", async () => {
   serve({ [API]: list([...BUILTINS, ...MINE]), "/api/v1/version": SLURM });
-  app("/compute");
+  app("/compute?view=cards");
   const card = (await screen.findByRole("heading", { name: "EMBL cluster" })).closest("article")!;
   expect(card).toHaveTextContent("embl-slurm");
   expect(card).toHaveTextContent("SLURM account mylab · deploys with conda and apptainer");
@@ -97,7 +97,7 @@ test("Delete asks first; after it, focus on the next card's heading and a polite
     },
     [API]: () => json(200, list(items)),
   });
-  app("/compute");
+  app("/compute?view=cards");
   await userEvent.click(await screen.findByRole("button", { name: "Delete embl-slurm" }));
   const dialog = await screen.findByRole("dialog", { name: "Delete embl-slurm?" });
   expect(dialog).toHaveTextContent("Runs that used it keep their settings");
@@ -214,7 +214,7 @@ test("editing: 412 says the compute changed, with Reload; after Save, the list w
   expect(screen.getByRole("button", { name: "Reload" })).toHaveAccessibleDescription("Reload discards your changes");
   status = 200;
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(screen.getByRole("heading", { name: "gpu-box" })).toHaveFocus());
+  await waitFor(() => expect(document.getElementById("env-gpu-box")).toHaveFocus());
   expect(screen.getByText("Saved gpu-box")).toHaveAttribute("role", "status");
 });
 
@@ -283,7 +283,7 @@ test("FU-P3-111: a duplicate's name stays within 32 characters", async () => {
 
 test("FU-P3-111: each kind has its icon; Cards and Table are a SegmentedControl kept in the URL", async () => {
   serve({ [API]: list([...BUILTINS, ...MINE]), "/api/v1/version": SLURM });
-  const router = app("/compute");
+  const router = app("/compute?view=cards");
   const card = (await screen.findByRole("heading", { name: "EMBL cluster" })).closest("article")!;
   expect(card.querySelector('[data-kind="slurm"] svg')).toHaveAttribute("aria-hidden", "true");
   expect(screen.getByRole("heading", { name: "Login node" }).closest("article")!.querySelector('[data-kind="local"] svg')).not.toBeNull();
@@ -297,7 +297,19 @@ test("FU-P3-111: each kind has its icon; Cards and Table are a SegmentedControl 
   expect(within(row).getByRole("link", { name: "Edit embl-slurm" })).toBeInTheDocument();
   expect(screen.queryByRole("article")).toBeNull();
   await userEvent.click(within(views).getByRole("radio", { name: "Cards" }));
-  await waitFor(() => expect(router.state.location.search).toEqual({}));
+  await waitFor(() => expect(router.state.location.search).toEqual({ view: "cards" }));
+});
+
+test("Compute opens in the Table view by default; the Cards switch and ?view=cards still win", async () => {
+  serve({ [API]: list([...BUILTINS, ...MINE]), "/api/v1/version": SLURM });
+  const router = app("/compute");
+  expect(await screen.findByRole("table", { name: "Compute, built-ins first" })).toBeInTheDocument();
+  expect(screen.queryByRole("article")).toBeNull();
+  expect(within(screen.getByRole("radiogroup", { name: "Show computes as" })).getByRole("radio", { name: "Table" })).toBeChecked();
+  await userEvent.click(screen.getByRole("radio", { name: "Cards" }));
+  await waitFor(() => expect(router.state.location.search).toEqual({ view: "cards" }));
+  expect((await screen.findAllByRole("article")).length).toBeGreaterThan(0);
+  expect(screen.queryByRole("table")).toBeNull();
 });
 
 test("FU-P3-111: Cancel from the form returns to the table view", async () => {
@@ -309,10 +321,10 @@ test("FU-P3-111: Cancel from the form returns to the table view", async () => {
   expect(await screen.findByRole("table")).toBeInTheDocument();
 });
 
-test("phone: cards by default, a card is one link to its page with no action buttons; the table has no Actions", async () => {
+test("phone: with ?view=cards, a card is one link to its page with no action buttons; the table has no Actions", async () => {
   viewport(390);
   serve({ [API]: list([...BUILTINS, ...MINE]), "/api/v1/version": SLURM });
-  app("/compute");
+  app("/compute?view=cards");
   const link = await screen.findByRole("link", { name: "EMBL cluster" });
   expect(link).toHaveAttribute("href", "/compute/embl-slurm");
   const card = link.closest("article")!;

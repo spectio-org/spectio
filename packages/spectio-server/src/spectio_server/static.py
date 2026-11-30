@@ -94,7 +94,8 @@ ROUTES = (
     "/catalog",
     "/catalog/new",
     "/catalog/{name}",
-    "/profile",
+    "/account",
+    "/profile",  # the web redirects it to /account
     "/admin",  # P4: the admin pages, central mode (the web hides them from non-admins)
     "/admin/users",
     "/admin/groups",

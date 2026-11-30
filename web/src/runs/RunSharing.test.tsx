@@ -107,5 +107,7 @@ test("single mode shows no Share, no chip and no History tab", async () => {
   await screen.findByRole("heading", { level: 1 });
   expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
   expect(screen.queryByRole("tab", { name: "History" })).toBeNull();
-  expect(fetched(mock).some((u) => u.includes("/shares") || u.includes("/history") || u === "/api/v1/me")).toBe(false);
+  // the avatar in the sidebar reads /me once; nothing else does in single mode
+  expect(fetched(mock).some((u) => u.includes("/shares") || u.includes("/history"))).toBe(false);
+  expect(fetched(mock).filter((u) => u === "/api/v1/me")).toHaveLength(1);
 });

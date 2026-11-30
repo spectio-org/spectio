@@ -47,7 +47,7 @@ const MINE = [profile("gpu-h100", { label: "One H100 per job", engine_profiles: 
 
 test("the list: each profile with its compute, its resources in words and its engine profiles", async () => {
   serve({ [API]: list([...BUILTINS, ...MINE]), [COMPUTES]: CLUSTERS, "/api/v1/version": SLURM });
-  app("/profiles");
+  app("/profiles?view=cards");
   const card = (await screen.findByRole("heading", { name: "One H100 per job" })).closest("article")!;
   expect(card).toHaveTextContent("gpu-h100");
   expect(within(card).getByText("EMBL cluster")).toHaveClass("sp-chip");
@@ -83,7 +83,7 @@ test("Delete: a profile a catalog entry lists is refused by the server, and the 
     [API]: list([...BUILTINS, ...MINE]),
     [COMPUTES]: CLUSTERS,
   });
-  app("/profiles");
+  app("/profiles?view=cards");
   await userEvent.click(await screen.findByRole("button", { name: "Delete gpu-h100" }));
   const dialog = await screen.findByRole("dialog", { name: "Delete gpu-h100?" });
   expect(dialog).toHaveTextContent("remove it from the entry first");
@@ -126,7 +126,7 @@ test("the form: the compute starts as the server's, its software is what the com
     resources: { partition: "gpu-el10", constraint: null, gres: "gpu:H100:1", time_min: 240, mem_mib: 65536, cpus: 8 },
     engine_profiles: { nextflow: "singularity", snakemake: "slurm-prof" },
   });
-  expect((await screen.findByRole("heading", { name: "gpu-h100" })).closest("article")).toHaveTextContent("EMBL cluster");
+  await waitFor(() => expect(document.getElementById("env-gpu-h100")!.closest("article, tr")).toHaveTextContent("EMBL cluster"));
 });
 
 test("the form: a 422 on a resource lands on its field; a missing name or compute says why Save waits", async () => {
@@ -169,7 +169,7 @@ test("editing: the compute and the resources are read back; Save sends If-Match;
   expect(screen.getByLabelText("Memory per job")).toHaveValue("64");
   expect(screen.getByText(/execution-profiles\.toml; comments in it are not kept/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(screen.getByRole("heading", { name: "One H100 per job" })).toHaveFocus());
+  await waitFor(() => expect(document.getElementById("env-gpu-h100")).toHaveFocus());
   expect(sent[0]!.etag).toBe('"gpu-h100-1"');
   expect(sent[0]!.body).toMatchObject({ compute: "embl-slurm", resources: { partition: "gpu-el10", time_min: 240 } });
   expect(screen.getByText("Saved gpu-h100")).toHaveAttribute("role", "status");
@@ -202,4 +202,11 @@ test("phone: the page stacks Duplicate and Delete, named with the profile", asyn
   app("/profiles/gpu-h100");
   const more = await screen.findByRole("group", { name: "More for this profile" });
   expect([...more.querySelectorAll("a, button")].map((b) => b.textContent)).toEqual(["Duplicate gpu-h100", "Delete gpu-h100"]);
+});
+
+test("Profiles opens in the Table view by default", async () => {
+  serve({ [API]: list([...BUILTINS, ...MINE]), [COMPUTES]: CLUSTERS, "/api/v1/version": SLURM });
+  app("/profiles");
+  expect(await screen.findByRole("table", { name: "Profiles, built-ins first" })).toBeInTheDocument();
+  expect(screen.queryByRole("article")).toBeNull();
 });

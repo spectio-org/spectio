@@ -11,12 +11,15 @@ export interface Frame {
   run_id: string;
 }
 type Status = "connecting" | "live" | "reconnecting";
-type Listener = (frame: Frame | null) => void; // null: (re)connected, so refetch everything
+type Listener = (frame: Frame | null, seq: number) => void; // null: (re)connected, so refetch everything
 
 let source: EventSource | null = null;
 let state: { status: Status; at: number } = { status: "connecting", at: Date.now() };
 const listeners = new Set<Listener>();
 const watchers = new Set<() => void>();
+let seq = 0;
+/** A number above every one handed out so far: a frame's, or a read that must reach the server (`shared`). */
+export const nextSeq = () => ++seq;
 
 function set(status: Status, at = state.at) {
   if (status === state.status && at === state.at) return;
@@ -30,7 +33,7 @@ function open() {
   source = es;
   es.onopen = () => {
     set("live", Date.now());
-    listeners.forEach((l) => l(null));
+    listeners.forEach((l) => l(null, 0));
   };
   es.onerror = () => {
     set("reconnecting");
@@ -49,7 +52,8 @@ function open() {
     }
     if (typeof frame?.run_id !== "string") return;
     set("live", Date.now());
-    listeners.forEach((l) => l(frame));
+    const at = nextSeq();
+    listeners.forEach((l) => l(frame, at));
   });
 }
 
@@ -62,21 +66,27 @@ export function resetLive() {
 }
 
 /** Calls `refetch` after each frame (for `runId` only, when given) and on each (re)connection,
- * at most once a second. `enabled` false: stops listening (a terminal run). */
-export function useFrames(refetch: () => void, runId?: string, enabled = true) {
+ * at most once a second; it is told the number of the latest frame, 0 when only the stream
+ * connected, which a page that has just read can skip. `enabled` false: stops listening (a
+ * terminal run). */
+export function useFrames(refetch: (frame: number) => void, runId?: string, enabled = true) {
   const latest = useRef(refetch);
   latest.current = refetch;
   useEffect(() => {
     if (!enabled) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let last = 0;
+    let framed = 0;
     const fire = () => {
       timer = null;
       last = Date.now();
-      latest.current();
+      const frame = framed;
+      framed = 0;
+      latest.current(frame);
     };
-    const listener: Listener = (frame) => {
+    const listener: Listener = (frame, at) => {
       if (frame && runId && frame.run_id !== runId) return;
+      framed = Math.max(framed, at);
       if (timer) return;
       timer = setTimeout(fire, Math.max(0, 1000 - (Date.now() - last)));
     };

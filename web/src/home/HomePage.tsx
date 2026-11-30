@@ -3,9 +3,10 @@ import "./home.css";
 import { Button } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Run, type RunState, type ServerVersion, type Summary, listRuns, runsSummary } from "../api";
+import { type Run, type RunState, type ServerVersion, type Summary, listRuns } from "../api";
 import { Icon } from "../icons";
-import { LiveStatus, useFrames } from "../live";
+import { LiveStatus, nextSeq, useFrames } from "../live";
+import { sharedSummary } from "../shared";
 import { failureText, Pipeline, RunLink, StateWord, runName, stateContext, tasksText } from "../runs/RunState";
 import { NoRuns, RunCard } from "../runs/RunsPage";
 import { ACTIVE, executorLabel, isTerminal, plural, tone, words } from "../runs/stateWord";
@@ -112,10 +113,10 @@ export function HomePage() {
   useEffect(() => {
     document.title = "Home · Spectio";
   }, []);
-  const load = useCallback(() => {
+  const load = useCallback((since = 0) => {
     const mine = ++loads.current;
     Promise.all([
-      runsSummary(),
+      sharedSummary(since),
       listRuns({ state: ACTIVE.join(","), limit: 20 }),
       listRuns({ sort: "-ended_at", limit: 5 }),
       listRuns({ limit: 50 }),
@@ -130,7 +131,7 @@ export function HomePage() {
       })
       .catch((e: Error) => mine === loads.current && setError(e.message));
   }, []);
-  useEffect(load, [load]);
+  useEffect(() => load(), [load]);
   useFrames(load);
 
   const groups = summary?.groups ?? [];
@@ -158,7 +159,7 @@ export function HomePage() {
       {error && (
         <div role="alert" className="sp-empty">
           <p>The runs could not be read: {error}</p>
-          <Button variant="default" onClick={load}>
+          <Button variant="default" onClick={() => load(nextSeq())}>
             Retry
           </Button>
         </div>

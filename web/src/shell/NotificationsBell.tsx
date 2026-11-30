@@ -6,11 +6,11 @@ import {
   type NotificationKind,
   type Notifications,
   type RunState,
-  listNotifications,
   markNotificationsRead,
 } from "../api";
 import { Icon } from "../icons";
-import { useFrames } from "../live";
+import { nextSeq, useFrames } from "../live";
+import { sharedNotifications } from "../shared";
 import { TONE_ICONS } from "../runs/RunState";
 import { engineName, runWord, tone } from "../runs/stateWord";
 import { ago, isoDay } from "./Ago";
@@ -51,8 +51,8 @@ export function NotificationsBell({ phone, className = "sp-key" }: { phone: bool
   const rows = useRef<(HTMLAnchorElement | null)[]>([]);
   const titleId = useId();
 
-  const load = useCallback(() => {
-    listNotifications().then(
+  const load = useCallback((since = 0) => {
+    sharedNotifications(since).then(
       (answer) => {
         setFound(answer);
         setError(null);
@@ -60,7 +60,7 @@ export function NotificationsBell({ phone, className = "sp-key" }: { phone: bool
       (e: Error) => setError(e.message),
     );
   }, []);
-  useEffect(load, [load]);
+  useEffect(() => load(), [load]);
   useFrames(load);
 
   // The popover's head mounts on each open: focus moves to its first control, the All / Unread segment
@@ -140,7 +140,7 @@ export function NotificationsBell({ phone, className = "sp-key" }: { phone: bool
         />
         {markAll}
       </div>
-      {error && <ErrorPanel onRetry={load}>Notifications could not be loaded: {error}</ErrorPanel>}
+      {error && <ErrorPanel onRetry={() => load(nextSeq())}>Notifications could not be loaded: {error}</ErrorPanel>}
       {markError && (
         <div className="sp-notif-error" role="alert">
           <span>Could not mark as read: {markError}</span>

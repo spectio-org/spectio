@@ -1,8 +1,11 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { FakeEventSource, app, json, run, serve, stubStream } from "../testing";
+import { FakeEventSource, app, fetched, json, run, serve, stubStream } from "../testing";
 
-beforeEach(stubStream);
+beforeEach(() => {
+  stubStream();
+  window.localStorage.clear(); // a card folded by one test is not folded in the next
+});
 afterEach(() => vi.unstubAllGlobals());
 
 const ended = run({
@@ -191,4 +194,23 @@ test("CR-E (#385): a cancelled run's row has no dangling separator, and an activ
   const hand = within(active).getByRole("link", { name: "Open run observed-run" }).closest("li")!;
   expect(hand).toHaveTextContent("from a terminal");
   expect(hand.textContent).not.toContain("from a terminal ·");
+});
+
+test("each page load asks /me, /me/notifications and /runs:summary once, though several parts of the page show them", async () => {
+  const mock = serve({
+    "/api/v1/me/notifications": { items: [], unread: 0 },
+    "/api/v1/me": { principal: { user: "amartin" }, paths: {} },
+    "/api/v1/runs:summary": { groups: [{ key: "running", count: 4 }] },
+    "/api/v1/runs": { items: [], next: null },
+  });
+  app("/");
+  await screen.findByRole("list", { name: "Runs by state" });
+  FakeEventSource.last!.open(); // the stream connecting does not read again what was just read
+  await new Promise((r) => setTimeout(r, 50));
+  const paths = ["/api/v1/me", "/api/v1/me/notifications", "/api/v1/runs:summary?group_by=state"];
+  const count = (path: string) => fetched(mock).filter((u) => u === path).length;
+  expect(paths.map(count)).toEqual([1, 1, 1]);
+  // a run's frame still refreshes them, the sidebar and the page sharing one summary read
+  FakeEventSource.last!.frame({ run_id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V3Y" });
+  await waitFor(() => expect(paths.map(count)).toEqual([1, 2, 2]));
 });

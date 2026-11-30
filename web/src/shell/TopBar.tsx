@@ -119,10 +119,10 @@ function ThemeSwitch({ className = "sp-key" }: { className?: string }) {
   );
 }
 
-/** The avatar: a link to the Profile page (ui-spec §4.10.1, FU-P3-112). */
+/** The avatar: a link to the Account page (ui-spec §4.10.1, FU-P3-112). */
 function Avatar() {
   return (
-    <Link to="/profile" className="sp-key sp-avatar" aria-label="Profile">
+    <Link to="/account" className="sp-key sp-avatar" aria-label="Account">
       <span className="sp-key-face">
         <Icon name="person" size="nav" />
       </span>
@@ -173,7 +173,7 @@ export function TopBar({ phone, server, down, crumb, titleRow }: Props) {
             </span>
           </button>
           <NotificationsBell phone />
-          {/* Below 390 px the theme switch hides so the row fits; the Profile page sets it too (FU-P3-112). */}
+          {/* Below 390 px the theme switch hides so the row fits; the Account page sets it too (FU-P3-112). */}
           <ThemeSwitch className="sp-key sp-narrow-hide" />
           <Avatar />
         </div>

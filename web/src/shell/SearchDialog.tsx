@@ -38,7 +38,7 @@ interface Hit {
 
 const GROUPS: Group[] = ["Runs", "Pipelines", "Pages"];
 const KIND: Record<Group, string> = { Runs: "Run", Pipelines: "Pipeline", Pages: "Page" };
-const page = (label: string, to: "/" | "/runs" | "/launch" | "/catalog" | "/compute" | "/profiles" | "/profile"): Hit => ({
+const page = (label: string, to: "/" | "/runs" | "/launch" | "/catalog" | "/compute" | "/profiles" | "/account"): Hit => ({
   key: to,
   group: "Pages",
   label,
@@ -53,7 +53,7 @@ const PAGES = [
   page("Pipelines (catalog)", "/catalog"),
   page("Compute", "/compute"),
   page("Profiles", "/profiles"),
-  page("Profile", "/profile"),
+  page("Account", "/account"),
 ];
 
 /** A short run ID: 6 characters of the ULID alphabet (Crockford base32), in any case. */

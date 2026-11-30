@@ -1085,8 +1085,8 @@ export interface Access {
   groups: { id: string; name: string }[];
 }
 export const NO_ACCESS: Access = { id: null, role: null, groups: [] };
-export async function getAccess(): Promise<Access> {
-  const me = await getMe().catch(() => null);
+export async function getAccess(read: () => Promise<Me> = getMe): Promise<Access> {
+  const me = await read().catch(() => null);
   const p = (me?.principal ?? {}) as Partial<{ id: string; role: "admin" | "user"; groups: { id: string; name: string }[] }>;
   return { id: p.id ?? null, role: p.role ?? null, groups: p.groups ?? [] };
 }

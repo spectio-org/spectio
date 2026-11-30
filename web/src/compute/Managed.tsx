@@ -65,10 +65,11 @@ export interface Kind<T extends Item, C> {
  * the opener (its label: "Edit <name>", "New compute"), else the card's heading. */
 let next: { focus: string | null; say: string; opener?: string } | null = null;
 
-/** `?view=table` (FU-P3-111): the list's view, cards when absent. */
-export const listSearch = (search: Record<string, unknown>): { view?: "table" } => (search.view === "table" ? { view: "table" } : {});
+type View = { view?: "table" | "cards" };
+/** `?view=table|cards` (FU-P3-111): the list's view, the table when absent. */
+export const listSearch = (search: Record<string, unknown>): View => (search.view === "table" || search.view === "cards" ? { view: search.view } : {});
 /** The list's last view, so the form returns to it. */
-let shownView: { view?: "table" } = {};
+let shownView: View = {};
 
 /** The new-and-duplicate route's `?from=<name>`. */
 export const fromSearch = (search: Record<string, unknown>): { from?: string } =>
@@ -205,7 +206,7 @@ export function ManagedList<T extends Item, C>({ kind }: { kind: Kind<T, C> }) {
   );
   const extra = (item: T) => kind.extra?.(item, data!.context) ?? null;
   const unusable = (item: T) => kind.unusable(item, data!.context);
-  const show = (table: boolean) => navigate({ to: kind.path, search: table ? { view: "table" } : {}, replace: true });
+  const show = (table: boolean) => navigate({ to: kind.path, search: { view: table ? "table" : "cards" }, replace: true });
   return (
     <div className="sp-page">
       <PageHead
@@ -221,7 +222,7 @@ export function ManagedList<T extends Item, C>({ kind }: { kind: Kind<T, C> }) {
             size="sm"
             aria-label={`Show ${kind.nounPlural} as`}
             data={["Cards", "Table"]}
-            value={view.view === "table" ? "Table" : "Cards"}
+            value={view.view === "cards" ? "Cards" : "Table"}
             onChange={(v) => show(v === "Table")}
           />
         }
@@ -236,7 +237,7 @@ export function ManagedList<T extends Item, C>({ kind }: { kind: Kind<T, C> }) {
         </div>
       )}
       {why && <p id="env-waits" className="sp-env-hint">{kind.newLabel}, Edit, Duplicate and Delete: {why.toLowerCase()}</p>}
-      {data && view.view !== "table" && <div className="sp-envs">
+      {data && view.view === "cards" && <div className="sp-envs">
         {items.map((item) => (
           <article key={item.name} className="sp-card sp-env">
             <div className="sp-env-top">
@@ -256,7 +257,7 @@ export function ManagedList<T extends Item, C>({ kind }: { kind: Kind<T, C> }) {
           </article>
         ))}
       </div>}
-      {data && view.view === "table" && (
+      {data && view.view !== "cards" && (
         <div className="sp-table-wrap">
           <table className="sp-table sp-env-table">
             <caption className="sp-sr">{kind.title}, built-ins first</caption>
