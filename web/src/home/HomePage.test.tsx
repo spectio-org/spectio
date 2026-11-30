@@ -47,11 +47,83 @@ test("home shows the count cards, the active runs, the runs that ended and the p
   expect(within(pipelines).getByRole("img", { name: "Snakemake" })).toBeInTheDocument();
 });
 
-test('home with no run reads "No runs yet."', async () => {
-  serve({ "/api/v1/runs:summary": { groups: [] }, "/api/v1/runs": { items: [], next: null } });
+const compute = (over: Record<string, unknown> = {}) => ({
+  name: "local",
+  label: "This machine",
+  executor: "local",
+  slurm: null,
+  local: { cpus: null, mem_mib: null },
+  software: ["conda"],
+  apptainer_args: "",
+  builtin: true,
+  usable: true,
+  unusable_reason: null,
+  etag: '"a"',
+  ...over,
+});
+const FILE = { path: "~/.spectio/computes.toml", state: "ok", detail: null };
+
+test("home with no run welcomes and lists the three steps with their state", async () => {
+  serve({
+    "/api/v1/runs:summary": { groups: [] },
+    "/api/v1/runs": { items: [], next: null },
+    "/api/v1/computes": { items: [compute()], file: FILE },
+  });
   app("/");
-  expect(await screen.findByText("No runs yet.")).toBeInTheDocument();
+  const welcome = await screen.findByRole("region", { name: "Launch, watch and steer your pipelines" });
+  expect(within(welcome).getByRole("link", { name: "Launch a workflow" })).toHaveAttribute("href", "/launch");
+  // one "Launch a workflow" only: the head leaves its button to the welcome
+  expect(screen.getAllByRole("link", { name: "Launch a workflow" })).toHaveLength(1);
+  const steps = within(await screen.findByRole("list", { name: "Steps to your first run" })).getAllByRole("listitem");
+  expect(steps).toHaveLength(3);
+  // 1. the built-in compute counts as done; the catalog is empty; nothing has run
+  expect(await within(steps[0]).findByText("This machine is ready.")).toBeInTheDocument();
+  expect(steps[0]).toHaveAttribute("data-state", "done");
+  expect(within(steps[0]).getByRole("link", { name: "Manage computes" })).toHaveAttribute("href", "/compute");
+  expect(await within(steps[1]).findByText(/catalog is empty/)).toBeInTheDocument();
+  expect(steps[1]).toHaveAttribute("data-state", "todo");
+  expect(within(steps[1]).getByRole("link", { name: "Add a pipeline" })).toHaveAttribute("href", "/catalog/new");
+  expect(steps[2]).toHaveAttribute("data-state", "todo");
+  expect(within(steps[2]).getByRole("link", { name: "Launch your first run" })).toHaveAttribute("href", "/launch");
+  expect(screen.getByText("1 of 3 done")).toBeInTheDocument();
+  // the test pipelines hint, and where runs go
+  expect(screen.getByRole("link", { name: /How to get the synthetic test pipelines/ })).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Where your runs go" })).toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Active runs" })).toBeNull();
+});
+
+test("a pipeline in the catalog marks step 2 done; a read that fails leaves its step open", async () => {
+  serve({
+    "/api/v1/runs:summary": { groups: [] },
+    "/api/v1/runs": { items: [], next: null },
+    "/api/v1/computes": () => json(500, { title: "Boom", detail: "no" }),
+    "/api/v1/catalog": {
+      items: [{ name: "plate-qc", etag: '"p"' }],
+      file: { path: "~/.spectio/catalog.toml", state: "ok", detail: null },
+    },
+  });
+  app("/");
+  const steps = within(await screen.findByRole("list", { name: "Steps to your first run" })).getAllByRole("listitem");
+  expect(await within(steps[1]).findByText("1 pipeline in your catalog.")).toBeInTheDocument();
+  expect(steps[1]).toHaveAttribute("data-state", "done");
+  expect(within(steps[1]).getByRole("link", { name: "Open your catalog" })).toHaveAttribute("href", "/catalog");
+  expect(await within(steps[0]).findByText("The computes could not be read.")).toBeInTheDocument();
+  expect(steps[0]).toHaveAttribute("data-state", "unknown");
+  expect(within(steps[0]).getByRole("link", { name: "Set up a compute" })).toHaveAttribute("href", "/compute");
+  expect(screen.getByText("1 of 3 done")).toBeInTheDocument();
+});
+
+test("a card with nothing to show is left out of Home", async () => {
+  serve({
+    "/api/v1/runs:summary": { groups: [{ key: "succeeded", count: 1 }] },
+    "/api/v1/runs?sort=-ended_at": { items: [ended], next: null },
+    "/api/v1/runs?state=": { items: [], next: null },
+    "/api/v1/runs": { items: [ended], next: null },
+  });
+  app("/");
+  expect(await screen.findByRole("region", { name: "Finished recently" })).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Active runs" })).toBeNull();
+  expect(screen.queryByRole("list", { name: "Steps to your first run" })).toBeNull();
 });
 
 test("a finished run whose failure has no message still says why (UX-PAR-16)", async () => {

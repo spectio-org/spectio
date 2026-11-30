@@ -100,3 +100,177 @@
   align-items: flex-end;
   text-align: right;
 }
+
+/* The welcome of an empty Home: a paper card with a faint accent wash, the pitch at the left and
+   the three things Spectio works with drawn as one pipeline at the right (hidden on the phone).
+   Adapted from depictio depictio/viewer/src/landing/LandingHint.tsx (MIT, same author). */
+.sp-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mantine-spacing-xl);
+  padding: calc(var(--mantine-spacing-xl) * 1.5);
+  background: linear-gradient(115deg, var(--sp-surface-raised) 45%, color-mix(in srgb, var(--sp-accent-subtle) 70%, var(--sp-surface-raised)));
+}
+.sp-hero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-md);
+  max-width: 58ch;
+}
+.sp-hero .sp-hero-title {
+  margin: 0;
+  font-family: var(--sp-font-display);
+  font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--sp-text-primary);
+}
+.sp-hero-lead {
+  margin: 0 0 var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.6;
+  color: var(--sp-text-secondary);
+}
+.sp-hero-flow {
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-hero-flow li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  width: 88px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}
+/* the dashed link from one node to the next, drawn behind the tiles */
+.sp-hero-flow li + li::before {
+  content: "";
+  position: absolute;
+  top: 28px;
+  right: 50%;
+  width: 100%;
+  border-top: 2px dashed var(--sp-line-border);
+}
+.sp-hero-node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--mantine-radius-md);
+  color: var(--sp-text-secondary);
+  background: var(--sp-surface-raised);
+  box-shadow: var(--sp-shadow);
+}
+.sp-hero-flow li:last-child .sp-hero-node {
+  color: var(--sp-accent-fg);
+  background: var(--sp-accent-subtle);
+  box-shadow: 0 0 0 1px var(--sp-accent), var(--sp-shadow);
+}
+@media (max-width: 767.98px) {
+  .sp-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--mantine-spacing-lg);
+  }
+  .sp-hero-flow {
+    display: none;
+  }
+  .sp-hero-text .mantine-Button-root {
+    width: 100%;
+  }
+}
+
+/* Get started: three step cards in a column, the next one lifted by the accent. */
+.sp-start-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-start-step {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-subtle);
+  box-shadow: 0 0 0 1px var(--sp-line-hairline);
+}
+.sp-start-step[data-next] {
+  background: var(--sp-surface-raised);
+  box-shadow: 0 0 0 1px var(--sp-accent), var(--sp-shadow);
+}
+.sp-start-step-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-weight: 600;
+  color: var(--sp-text-secondary);
+  background: var(--sp-surface-raised);
+  box-shadow: 0 0 0 1px var(--sp-line-border);
+}
+.sp-start-step[data-next] .sp-start-step-marker {
+  color: var(--sp-accent-fg);
+  background: var(--sp-accent-subtle);
+  box-shadow: 0 0 0 1px var(--sp-accent);
+}
+.sp-start-step[data-state="done"] .sp-start-step-marker {
+  color: var(--sp-state-succeeded-fg);
+  background: var(--sp-state-succeeded-bg);
+  box-shadow: 0 0 0 1px var(--sp-state-succeeded);
+}
+.sp-start-step-title {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  color: var(--sp-text-primary);
+}
+.sp-start-step-status {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+}
+.sp-start-step-action {
+  white-space: nowrap;
+}
+@media (max-width: 767.98px) {
+  .sp-start-step {
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: start;
+  }
+  .sp-start-step-action {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The test pipelines, under the steps. */
+.sp-start-try {
+  margin-top: var(--mantine-spacing-lg);
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid var(--sp-line-divider);
+}
+.sp-start-try-title {
+  margin: 0 0 var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--sp-text-secondary);
+}
+.sp-start-try .launch-try,
+.sp-start-try .launch-try-none {
+  margin-bottom: 0;
+}
