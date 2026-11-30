@@ -1,0 +1,26 @@
+# Central mode on the local minikube, with Dex as the OIDC provider (P4 plan §5; T5 Lot 6).
+# Development only. Before the first apply: `bash certs.sh` (a throwaway CA and the three TLS
+# secrets, none committed). Then, from the repository root:
+#
+#   kubectl --context spectio apply -k deploy/k8s/overlays/minikube-central
+#   bash tests/k8s/dex_login.sh    # the checks reach it by port-forward, see tests/k8s/lib.sh
+#
+# Image: spectio:dev, built into minikube by dev/minikube/up.sh (imagePullPolicy Never).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: spectio-central
+resources:
+  - namespace.yaml
+  - ../../base
+  - dex.yaml
+configMapGenerator:
+  - name: spectio-config
+    behavior: merge
+    envs: [config.env]
+patches:
+  - path: deployment.patch.yaml
+  - target: {kind: Ingress, name: spectio}
+    patch: |
+      - {op: replace, path: /spec/rules/0/host, value: spectio.test}
+      - {op: replace, path: /spec/tls/0/hosts/0, value: spectio.test}
+      - {op: add, path: /metadata/annotations, value: {nginx.ingress.kubernetes.io/ssl-redirect: "true"}}

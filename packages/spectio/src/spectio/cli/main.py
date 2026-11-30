@@ -7,6 +7,7 @@ from typing import Annotated
 
 import typer
 
+from spectio.cli.admin import run_admin
 from spectio.cli.doctor import run_doctor
 from spectio.cli.init import run_init
 from spectio.cli.login import run_login, run_logout
@@ -21,6 +22,8 @@ Opt = typer.Option
 
 runner_app = typer.Typer(no_args_is_help=True, add_completion=False, help="This node's runner.")
 app.add_typer(runner_app, name="runner")
+admin_app = typer.Typer(no_args_is_help=True, add_completion=False, help="Operate the server.")
+app.add_typer(admin_app, name="admin")
 
 
 def _print_version(value: bool) -> None:
@@ -160,3 +163,20 @@ def runner_connect(
         typer.echo(f"fail config {exc}")
         raise typer.Exit(1) from exc
     raise typer.Exit(run_connect(server, settings))
+
+
+@admin_app.command("backup")
+def admin_backup(
+    to: Annotated[Path, Opt("--to", help="Directory that receives spectio-<stamp>.db")],
+) -> None:
+    """Copy the live database (SQLite online backup, integrity-checked, with its revision and
+    SHA-256 beside it); keeps the newest of each of 14 days and 8 weeks."""
+    raise typer.Exit(run_admin("backup", to))
+
+
+@admin_app.command("restore")
+def admin_restore(
+    file: Annotated[Path, typer.Argument(help="A spectio-<stamp>.db made by admin backup")],
+) -> None:
+    """Replace the database with a backup, after the checks; the server must be stopped."""
+    raise typer.Exit(run_admin("restore", file))

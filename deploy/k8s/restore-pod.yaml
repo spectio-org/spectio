@@ -1,0 +1,51 @@
+# One-off restore (docs/plans/P4-multi-user.md §6). The Deployment must be scaled to zero first:
+# the pod mounts the same ReadWriteOnce volumes, and `spectio admin restore` refuses while a
+# server holds serve.lock. BACKUP_FILE is a file name in /backups, spectio-YYYYMMDDTHHMMSSZ.db (nothing else: it goes into the
+# command line); the namespace is kubectl's.
+#
+#   kubectl -n spectio-central scale deploy/spectio --replicas=0
+#   sed "s/@BACKUP_FILE@/spectio-20261130T080000Z.db/" deploy/k8s/restore-pod.yaml | kubectl -n spectio-central apply -f -
+#   kubectl -n spectio-central wait pod/spectio-restore --for=jsonpath='{.status.phase}'=Succeeded
+#   kubectl -n spectio-central delete pod/spectio-restore
+#   kubectl -n spectio-central scale deploy/spectio --replicas=1
+#
+# A restore clears the sessions: every user signs in again; revocations made after the backup (users
+# disabled, runner credentials revoked) must be applied again.
+# tests/k8s/restore.sh does exactly this.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: spectio-restore
+  labels: {app.kubernetes.io/name: spectio-restore}
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  enableServiceLinks: false # the Service `spectio` would inject SPECTIO_PORT=tcp://..., which is a setting
+  securityContext:
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+    - name: restore
+      image: spectio:dev
+      imagePullPolicy: Never
+      command: ["/usr/bin/tini", "--", "spectio", "admin", "restore", "/backups/@BACKUP_FILE@"]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities: {drop: [ALL]}
+      volumeMounts:
+        - {name: data, mountPath: /var/lib/spectio}
+        - {name: backups, mountPath: /backups, readOnly: true}
+        - {name: tmp, mountPath: /tmp}
+        - {name: home, mountPath: /home/spectio}
+  volumes:
+    - name: data
+      persistentVolumeClaim: {claimName: spectio-data}
+    - name: backups
+      persistentVolumeClaim: {claimName: spectio-backups}
+    - name: tmp
+      emptyDir: {sizeLimit: 64Mi}
+    - name: home
+      emptyDir: {sizeLimit: 64Mi}

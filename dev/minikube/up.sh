@@ -8,7 +8,7 @@
 # Needs a running Docker (colima, Docker Desktop), minikube and kubectl; to build the wheels also uv, Node
 # (npm) and, for the nf-spectio bridge in the spectio wheel, Java 21 and Nextflow (dev/versions.env pins).
 # Nothing is installed: the wheels and the staged build context live in dev/minikube/.build (git-ignored).
-# The wheels are rebuilt when .build/wheels.sha differs from the checkout's (HEAD plus uncommitted changes under
+# The wheels are rebuilt when .build/wheels.sha differs from the checkout's (HEAD plus uncommitted and untracked changes under
 # packages/, web/, engine-bridges/, uv.lock).
 # Environment: NEXTFLOW (path of the -dist Nextflow that compiles nf-spectio; default: nextflow on the PATH),
 # MINIKUBE_PROFILE (spectio; `down` accepts only spectio or spectio-*, FORCE=1 overrides),
@@ -48,7 +48,9 @@ inotify=$(docker run --rm "$BUSYBOX_IMAGE" cat /proc/sys/fs/inotify/max_user_ins
 
 # 1. wheels: the web screens, then the three wheels (architecture-plugins-and-packaging.md §7.3)
 state=$( (cd "$repo" && git rev-parse HEAD && git status --porcelain=v1 -- packages web engine-bridges uv.lock &&
-  git diff HEAD -- packages web engine-bridges uv.lock) | shasum -a 256 | cut -c1-64)
+  git diff HEAD -- packages web engine-bridges uv.lock &&
+  git ls-files -o --exclude-standard -z -- packages web engine-bridges uv.lock | { xargs -0 shasum -a 256 2>/dev/null || true; }) |
+  shasum -a 256 | cut -c1-64)
 if [ "${1:-}" = --rebuild ] || [ "$(cat "$build/wheels.sha" 2>/dev/null || true)" != "$state" ] ||
   ! ls "$build"/wheels/spectio_server-*.whl >/dev/null 2>&1; then
   for cmd in uv npm java unzip; do command -v "$cmd" >/dev/null || die "$cmd is needed to build the wheels"; done
