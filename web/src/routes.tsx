@@ -10,6 +10,7 @@ import {
   useSearch,
 } from "@tanstack/react-router";
 import { useMemo } from "react";
+import type { ErrorComponentProps } from "@tanstack/react-router";
 import type { WorkRoot } from "./api";
 import { AuditPage } from "./admin/AuditPage";
 import { GroupsPage } from "./admin/GroupsPage";
@@ -29,6 +30,7 @@ import { ResultsBrowser, resultsSearch } from "./runs/ResultsBrowser";
 import { NotFound, RUN_ID, RunDetailPage, runSearch } from "./runs/RunDetailPage";
 import { RunsPage, runsSearch } from "./runs/RunsPage";
 import { AppShell } from "./shell/AppShell";
+import { ErrorPanel } from "./shell/States";
 
 // The four routes of 0.0.1 (mvp-0.0.1 §1) in the Paper shell (G4): home, the runs list and the
 // run detail (P1 Task 20), and the launch form (Task 19); and the report viewer (Task 31) and the
@@ -132,6 +134,22 @@ function CatalogEntryRoute() {
   return <CatalogEntryPage key={name} name={name} />;
 }
 
+/** A page that threw: the shell stays, the error and its stack are shown so they can be reported. */
+export function RouteError({ error }: ErrorComponentProps) {
+  const e = error instanceof Error ? error : new Error(String(error));
+  return (
+    <div className="sp-routeerror">
+      <ErrorPanel onRetry={() => window.location.reload()}>{`This page failed: ${e.message}`}</ErrorPanel>
+      {e.stack && (
+        <details className="sp-errorstack">
+          <summary>Details for a bug report</summary>
+          <pre>{e.stack}</pre>
+        </details>
+      )}
+    </div>
+  );
+}
+
 function NotFoundRoute() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return <NotFound run={pathname.startsWith("/runs/")} />;
@@ -183,7 +201,7 @@ const routes = [
 const routeTree = root.addChildren(routes);
 
 /** The app's router; tests pass a memory history. */
-export const createAppRouter = (history?: RouterHistory) => createRouter({ routeTree, history });
+export const createAppRouter = (history?: RouterHistory) => createRouter({ routeTree, history, defaultErrorComponent: RouteError });
 export const router = createAppRouter();
 
 declare module "@tanstack/react-router" {

@@ -3,7 +3,7 @@ import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { createAppRouter } from "../routes";
+import { RouteError, createAppRouter } from "../routes";
 import { DETAIL, json, run, serve, viewport } from "../testing";
 import { THEME_KEY, providerProps } from "./theme";
 
@@ -234,4 +234,31 @@ test("#161 (inbox Thomas): on the phone the logo reads at 24 px", async () => {
   const bar = (await screen.findByRole("img", { name: "Server on login1, online" })).closest("header")!;
   const logo = within(bar).getByRole("link", { name: "Spectio, home" }).querySelector("svg")!;
   expect(logo).toHaveAttribute("height", "24");
+});
+
+test("a null row in the runs list does not break the page", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) =>
+      String(input).endsWith("/api/v1/version")
+        ? new Response(JSON.stringify(VERSION), { status: 200 })
+        : new URL(String(input), "http://127.0.0.1").pathname === "/api/v1/runs"
+          ? new Response(JSON.stringify({ items: [null], next_cursor: null }), { status: 200, headers: { "content-type": "application/json" } })
+          : new Response(JSON.stringify({ title: "Not found", detail: "no such path" }), { status: 404 }),
+    ),
+  );
+  app("/runs");
+  expect(await screen.findByRole("heading", { name: /^Runs/ })).toBeInTheDocument();
+  expect(screen.queryByText(/^This page failed: /)).toBeNull();
+});
+
+test("a page that throws shows its error and its stack", () => {
+  const error = new Error("Cannot read properties of null (reading 'state')");
+  render(
+    <MantineProvider {...providerProps}>
+      <RouteError error={error} reset={() => {}} />
+    </MantineProvider>,
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent("This page failed: Cannot read properties of null (reading 'state')");
+  expect(screen.getByText("Details for a bug report")).toBeInTheDocument();
 });

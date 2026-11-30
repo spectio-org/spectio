@@ -297,14 +297,14 @@ const COLUMNS: ColDef<Run>[] = [
     width: 52,
     minWidth: 52,
     headerComponent: SelectAll,
-    cellRenderer: ({ data: run }: { data: Run }) => <SelectBox run={run} />,
+    cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <SelectBox run={run} />,
   },
   {
     headerName: "Run",
     colId: "name",
     flex: 1.6,
     minWidth: MIN_CHIP_COLUMN,
-    cellRenderer: ({ data: run }: { data: Run }) => (
+    cellRenderer: ({ data: run }: { data: Run | undefined }) => run && (
       <>
         <span className="sp-run-cell">
           <RunName run={run} />
@@ -327,16 +327,16 @@ const COLUMNS: ColDef<Run>[] = [
     colId: "state",
     flex: 0,
     width: 150,
-    cellRenderer: ({ data: run }: { data: Run }) => <StateWord state={run.state} />,
+    cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <StateWord state={run.state} />,
   },
   // Plain muted text, the size of the other cells — the badge stays on the phone's card (#161).
-  { headerName: "Scope", colId: "scope", flex: 0.8, minWidth: 110, cellRenderer: ({ data: run }: { data: Run }) => <ScopeText target={run.target} /> },
+  { headerName: "Scope", colId: "scope", flex: 0.8, minWidth: 110, cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <ScopeText target={run.target} /> },
   {
     headerName: "Workflow",
     colId: "workflow",
     flex: 1.4,
     minWidth: MIN_CHIP_COLUMN,
-    cellRenderer: ({ data: run }: { data: Run }) => <WorkflowCell run={run} />,
+    cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <WorkflowCell run={run} />,
   },
   // numbers and durations right-aligned, in tabular figures; words and dates left (ui-spec §12.8)
   {
@@ -345,9 +345,9 @@ const COLUMNS: ColDef<Run>[] = [
     width: 230,
     cellClass: "sp-num",
     headerClass: "ag-right-aligned-header",
-    cellRenderer: ({ data: run }: { data: Run }) => <TasksCell run={run} />,
+    cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <TasksCell run={run} />,
   },
-  { headerName: "Started", colId: "started_at", flex: 0, width: 170, cellClass: "sp-nowrap-cell", cellRenderer: ({ data: run }: { data: Run }) => <Started run={run} /> },
+  { headerName: "Started", colId: "started_at", flex: 0, width: 170, cellClass: "sp-nowrap-cell", cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <Started run={run} /> },
   {
     headerName: "Duration",
     colId: "duration",
@@ -451,7 +451,7 @@ export function RunsPage() {
   const states = FILTERS[filter].states?.join(",");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // what the last delete or pin said, focused after a delete: Delete… has gone with the selection
-  const arrived = useRouterState({ select: (s) => s.location.state.said });
+  const arrived = useRouterState({ select: (s) => s.location.state?.said });
   const [said, setSaid] = useState<string[]>(arrived ?? []);
   const saidLine = useRef<HTMLDivElement>(null);
   // the run whose pin was just pressed, and what it asked for: focus follows its row (FU-P3-116)
