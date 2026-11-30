@@ -482,3 +482,14 @@ def test_a_browser_without_a_session_is_sent_to_sign_in_in_central_mode(
     assert page.headers["location"] == "/auth/link?next=%2Fruns%2Fx%3Ftab%3Dresults"
     api = anon.get("/api/v1/runs", headers={"Accept": "text/html"}, follow_redirects=False)
     assert api.status_code == 401
+
+
+def test_the_sign_in_page_opens_after_the_providers_redirects(central: SimpleNamespace) -> None:
+    """Central mode: the callback's redirect to /auth/link arrives cross-site (the navigation went
+    through the provider); the static page opens, and other pages stay refused."""
+    from fastapi.testclient import TestClient
+
+    anon = TestClient(central.app, base_url=str(central.clients["alice"].base_url))
+    cross = {"Sec-Fetch-Site": "cross-site", "Referer": "https://dex.example/"}
+    assert anon.get("/auth/link", headers=cross).status_code == 200
+    assert anon.get("/api/v1/runs", headers=cross).status_code == 403

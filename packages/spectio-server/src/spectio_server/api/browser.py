@@ -10,8 +10,10 @@ site"](https://html.spec.whatwg.org/multipage/browsers.html#same-site) **[to be 
 this check stays. In central mode the origin is the public one, `https://<Host>` behind the
 ingress (`auth.host.scheme`), and the provider's redirect to `GET /auth/oidc/<id>/callback` is a
 cross-site navigation by nature: that one route is not refused here (its `state` is bound to the
-browser by a cookie, `auth.oidc_routes`). The health probes (`health.PATHS`) carry no data and
-no session: they pass (admin §3.5).
+browser by a cookie, `auth.oidc_routes`). Nor is `GET /auth/link`, where the callback sends the
+browser: a navigation that went through the provider keeps `Sec-Fetch-Site: cross-site` after
+its redirects, and that page is static, with no data (its script posts the exchange same-origin).
+The health probes (`health.PATHS`) carry no data and no session: they pass (admin §3.5).
 """
 
 import re
@@ -41,7 +43,7 @@ def refusal(request: Request) -> Response | None:
     if (
         request.method == "GET"
         and getattr(request.app.state, "central", None) is not None
-        and CALLBACK.fullmatch(request.url.path)
+        and (CALLBACK.fullmatch(request.url.path) or request.url.path == "/auth/link")
     ):
         return None
     host = request.headers.get("host", "")
