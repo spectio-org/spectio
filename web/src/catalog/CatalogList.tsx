@@ -2,15 +2,17 @@ import "../compute/compute.css";
 import "./catalog.css";
 import { Button, Drawer, Modal } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ApiError, type CatalogItem, type CatalogList as List, deleteCatalogEntry } from "../api";
 import { EngineMark } from "../shell/EngineMark";
+import { Toolbar } from "../shell/Toolbar";
 import { usePhone } from "../shell/layout";
 import { EmptyState, SkeletonRows } from "../shell/States";
+import { CatalogTable } from "./CatalogTable";
+import { ENGINES, SCOPES, entryLabel, runsWith } from "./entry";
 
 // The one catalog list (ui-spec §4.7.1; boards LiteCatalog, LiteCatalogStates, MLiteCatalog): the
-// Catalog page's, and later the Manage catalog dialog's on Launch (FU-P3-87e), which passes
-// `onEdit` so Edit opens the form in the dialog instead of the entry's page.
+// Catalog page's, as a table (the default) or as cards (`?view=cards`).
 
 const FILE_LINES: Record<string, (path: string, detail: string) => string> = {
   refused: (p, d) => `Spectio does not read ${p}: ${d}. Fix it with the command shown; Spectio will not change it.`,
@@ -43,8 +45,7 @@ const byLabel = (label: string) =>
 export const focusHeading = (name: string | null, opener?: string) =>
   requestAnimationFrame(() => ((opener && byLabel(opener)) || document.getElementById(name ? headingId(name) : "") || document.querySelector("h1"))?.focus());
 
-const ENGINES = { nextflow: "Nextflow", snakemake: "Snakemake" } as const;
-export const entryLabel = (e: CatalogItem) => e.label ?? e.name;
+export { entryLabel };
 
 /** Delete asks first: a dialog, a bottom sheet on the phone; a 412 or a 409 in place, with Reload. */
 export function DeleteAsk({ entry, onClose, onDeleted, onReload }: { entry: CatalogItem | null; onClose: () => void; onDeleted: () => void; onReload: () => void }) {
@@ -75,18 +76,21 @@ export function DeleteAsk({ entry, onClose, onDeleted, onReload }: { entry: Cata
   );
 }
 
+
 interface Props {
   /** null while the list loads. */
   data: List | null;
+  /** The table (default) or the cards. */
+  view?: "table" | "cards";
+  /** The view switch: in the table's toolbar, or in one of its own above the cards. */
+  viewToggle?: ReactNode;
   /** After a delete: what the polite region says and which heading takes the focus. */
   onChanged: (say: string, focus: string | null) => void;
   /** Retry (`unreachable`) and the Delete dialog's Reload. */
   onReload: () => void;
-  /** Edit in place (the Manage dialog); without it, Edit links to `/catalog/<name>`. */
-  onEdit?: (entry: CatalogItem) => void;
 }
 
-export function CatalogList({ data, onChanged, onReload, onEdit }: Props) {
+export function CatalogList({ data, view = "table", viewToggle, onChanged, onReload }: Props) {
   const phone = usePhone();
   const [asking, setAsking] = useState<CatalogItem | null>(null);
   const items = data?.items ?? [];
@@ -97,11 +101,12 @@ export function CatalogList({ data, onChanged, onReload, onEdit }: Props) {
     setAsking(null);
     onChanged(`Deleted ${entry.name}`, (items[i + 1] ?? items[i - 1])?.name ?? null);
   };
-  const edit = (entry: CatalogItem) => {
-    const look = { variant: "default", size: "sm", "aria-label": `Edit ${entry.name}` };
-    if (onEdit) return <Button {...look} onClick={() => onEdit(entry)}>Edit</Button>;
-    return <Button component={Link} to={`/catalog/${entry.name}`} {...look}>Edit</Button>;
-  };
+  const actions = (entry: CatalogItem) => (
+    <div className="sp-actions">
+      <Button component={Link} to={`/catalog/${entry.name}`} variant="default" size="sm" aria-label={`Edit ${entry.name}`}>Edit</Button>
+      <Button variant="default" size="sm" aria-label={`Delete ${entry.name}`} onClick={() => setAsking(entry)}>Delete</Button>
+    </div>
+  );
   return (
     <>
       {data === null && <SkeletonRows rows={2} height={120} label="Loading the catalog…" />}
@@ -112,43 +117,51 @@ export function CatalogList({ data, onChanged, onReload, onEdit }: Props) {
         </div>
       )}
       {why && <p id={WAITS_ID} className="sp-env-hint">Add pipeline: {why.toLowerCase()}</p>}
-      <div className="sp-envs">
-        {items.map((entry) => {
-          const runsWith = entry.profiles?.length
-            ? `runs with ${entry.profiles.join(", ")}${entry.default_profile ? ` (default ${entry.default_profile})` : ""}`
-            : null;
-          const extras = [entry.profile && `profile ${entry.profile}`, runsWith, entry.params_file && `parameters from ${entry.params_file}`].filter(Boolean);
-          return (
-            <article key={entry.name} className="sp-card sp-env">
-              <div className="sp-env-top">
-                <h2 id={headingId(entry.name)} tabIndex={-1}>
-                  {/* The phone (UX-PRE-FU87-09): the whole card opens the entry; its actions are there. */}
-                  {!phone ? entryLabel(entry) : onEdit ? (
-                    <button type="button" className="sp-env-link sp-cat-open" onClick={() => onEdit(entry)}>{entryLabel(entry)}</button>
-                  ) : (
-                    <Link to="/catalog/$name" params={{ name: entry.name }} className="sp-env-link">{entryLabel(entry)}</Link>
-                  )}
-                </h2>
-                <span className="sp-chip">
-                  <EngineMark engine={entry.engine} size={16} named /> {ENGINES[entry.engine]}
-                </span>
-              </div>
-              {entry.label && <span className="sp-mono">{entry.name}</span>}
-              <p className="sp-mono sp-cat-location">
-                {entry.location}
-                {entry.revision && <span className="sp-muted"> @{entry.revision}</span>}
-              </p>
-              {extras.length > 0 && <p className="sp-env-hint">{extras.join(" · ")}</p>}
-              {!phone && (
-                <div className="sp-actions">
-                  {edit(entry)}
-                  <Button variant="default" size="sm" aria-label={`Delete ${entry.name}`} onClick={() => setAsking(entry)}>Delete</Button>
-                </div>
-              )}
-            </article>
-          );
-        })}
-      </div>
+      {items.length > 0 && view === "table" && (
+        <CatalogTable
+          label="Catalog"
+          items={items}
+          storageKey="spectio.catalog.columns.v1"
+          toolbarExtra={viewToggle}
+          nameCell={(entry) => (
+            <span id={headingId(entry.name)} tabIndex={-1}>
+              <Link to="/catalog/$name" params={{ name: entry.name }} className="sp-cat-name">{entryLabel(entry)}</Link>
+            </span>
+          )}
+          rowActions={phone ? undefined : actions}
+        />
+      )}
+      {items.length > 0 && view === "cards" && (
+        <>
+          <Toolbar label="Catalog view" filters={viewToggle} caption={`${items.length}`} />
+          <div className="sp-envs">
+            {items.map((entry) => {
+              const extras = [entry.profile && `profile ${entry.profile}`, runsWith(entry), entry.params_file && `parameters from ${entry.params_file}`].filter(Boolean);
+              return (
+                <article key={`${entry.scope ?? ""}:${entry.name}`} className="sp-card sp-env">
+                  <div className="sp-env-top">
+                    <h2 id={headingId(entry.name)} tabIndex={-1}>
+                      {/* The phone (UX-PRE-FU87-09): the whole card opens the entry; its actions are there. */}
+                      {phone ? <Link to="/catalog/$name" params={{ name: entry.name }} className="sp-env-link">{entryLabel(entry)}</Link> : entryLabel(entry)}
+                    </h2>
+                    {entry.scope && <span className="sp-chip">{SCOPES[entry.scope]}</span>}
+                    <span className="sp-chip">
+                      <EngineMark engine={entry.engine} size={16} named /> {ENGINES[entry.engine]}
+                    </span>
+                  </div>
+                  {entry.label && <span className="sp-mono">{entry.name}</span>}
+                  <p className="sp-mono sp-cat-location">
+                    {entry.location}
+                    {entry.revision && <span className="sp-muted"> @{entry.revision}</span>}
+                  </p>
+                  {extras.length > 0 && <p className="sp-env-hint">{extras.join(" · ")}</p>}
+                  {!phone && actions(entry)}
+                </article>
+              );
+            })}
+          </div>
+        </>
+      )}
       {data && items.length === 0 && (state === "ok" || state === "missing") && (
         <EmptyState icon="list">Your catalog is empty. Add pipeline saves a path or a repository under a name, to pick at Launch.</EmptyState>
       )}

@@ -1,8 +1,9 @@
 import "../runs/runs.css";
-import { Button } from "@mantine/core";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Button, SegmentedControl } from "@mantine/core";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, type CatalogItem, type CatalogList as List, getCatalogEntry, listCatalog } from "../api";
+import { listSearch } from "../compute/Managed";
 import { usePageCrumb } from "../shell/crumb";
 import { usePhone } from "../shell/layout";
 import { PageHead } from "../shell/PageHead";
@@ -19,6 +20,8 @@ import { CatalogList, DeleteAsk, WAITS_ID, entryLabel, focusHeading, waitsFor } 
 let next: { focus: string | null; say: string; opener?: string } | null = null;
 
 export function CatalogPage() {
+  const navigate = useNavigate();
+  const cards = listSearch(useSearch({ strict: false })).view === "cards";
   const [data, setData] = useState<List | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [said, setSaid] = useState("");
@@ -36,6 +39,15 @@ export function CatalogPage() {
     <Button component={Link} to="/catalog/new">Add pipeline</Button>
   );
   const count = data && `${data.items.length} ${data.items.length === 1 ? "pipeline" : "pipelines"}`;
+  const toggle = (
+    <SegmentedControl
+      size="sm"
+      aria-label="Show pipelines as"
+      data={["Table", "Cards"]}
+      value={cards ? "Cards" : "Table"}
+      onChange={(v) => navigate({ to: "/catalog", search: { view: v === "Cards" ? "cards" : "table" }, replace: true })}
+    />
+  );
   return (
     <div className="sp-page">
       <PageHead section="launch" icon="list" title="Catalog" sub={`Pipelines saved under a name, to pick at Launch${count ? ` · ${count}` : ""}`} primary={add} />
@@ -43,7 +55,7 @@ export function CatalogPage() {
       {error ? (
         <ErrorPanel onRetry={() => (setError(null), load())}>The catalog could not be read. {error}</ErrorPanel>
       ) : (
-        <CatalogList data={data} onReload={load} onChanged={(say, focus) => load().then(() => (setSaid(say), focusHeading(focus)))} />
+        <CatalogList data={data} view={cards ? "cards" : "table"} viewToggle={toggle} onReload={load} onChanged={(say, focus) => load().then(() => (setSaid(say), focusHeading(focus)))} />
       )}
     </div>
   );

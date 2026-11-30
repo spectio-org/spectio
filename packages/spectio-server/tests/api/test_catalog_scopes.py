@@ -116,3 +116,20 @@ def test_single_mode_publishes_on_the_file(authed_client: TestClient) -> None:
     assert published.json()["name"] == "hello"
     assert published.headers["etag"] == made.headers["etag"]
     problem(authed_client.post(f"{CAT}/none:publish"), 404, "not-found")
+
+
+def test_the_list_says_whose_each_entry_is(central: SimpleNamespace) -> None:
+    """Central mode's list tags each item `scope`: `mine` for the caller's own entry, `shared` for
+    one an admin published (the picker's badge); single mode's items carry none."""
+    c = central.clients
+    assert c["dave"].post(CAT, json={**ENTRY, "name": "pub"}).status_code == 201
+    assert c["dave"].post(f"{CAT}/pub:publish").status_code == 201
+    assert c["alice"].post(CAT, json=ENTRY).status_code == 201
+    scopes = {i["name"]: i["scope"] for i in c["alice"].get(CAT).json()["items"]}
+    assert scopes == {"hello": "mine", "pub": "shared"}
+    assert [i["scope"] for i in c["bob"].get(CAT).json()["items"]] == ["shared"]
+
+
+def test_single_mode_items_have_no_scope(authed_client: TestClient) -> None:
+    assert authed_client.post(CAT, json=ENTRY).status_code == 201
+    assert "scope" not in authed_client.get(CAT).json()["items"][0]

@@ -10,3 +10,40 @@
   text-align: start;
   cursor: pointer;
 }
+/* The table's first cell: the entry's link or pick button, its short name under a label. */
+.sp-cat-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.sp-cat-name {
+  color: inherit;
+  text-decoration: none;
+}
+.sp-cat-name:hover {
+  text-decoration: underline;
+}
+.sp-cat-engine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  white-space: nowrap;
+}
+.sp-cat-open {
+  font-weight: 600;
+  color: inherit;
+}
+.sp-cat-open:hover {
+  text-decoration: underline;
+}
+.sp-cat-open:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+/* A table row's Edit and Delete sit side by side, never stacked. */
+.sp-atable-actions .sp-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}

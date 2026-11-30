@@ -142,6 +142,19 @@ const json = (status: number, body: unknown) =>
   });
 const missing = (what: string) => json(404, { type: "/problems/not-found", title: "Not found", detail: `${what} is not part of this demo` });
 
+const entry = (name: string, engine: "nextflow" | "snakemake", location: string, revision: string | null, more: Record<string, unknown> = {}) => ({
+  ...{ name, label: null, engine, location, revision, profile: null, params_file: null, etag: `"${name}-1"` },
+  ...more,
+});
+/** The catalog Launch offers: a few pipelines of a lab. */
+const CATALOG = [
+  entry("rnaseq", "nextflow", "https://github.com/nf-core/rnaseq", "3.14.0", { label: "RNA-seq", profile: "test", params_file: "conf/test.yaml" }),
+  entry("sarek", "nextflow", "https://github.com/nf-core/sarek", "3.4.2", { label: "Variant calling (Sarek)" }),
+  entry("mosaicatcher", "snakemake", "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", "v2.3.1", { label: "MosaiCatcher" }),
+  entry("liver-qc", "snakemake", "/g/demo-lab/pipelines/liver-tc-qc", null, { label: "Liver time course QC", params_file: "config/liver.yaml" }),
+  entry("strandseq-qc", "snakemake", "ssh://git@git.demo-lab.org/mylab/strandseq-qc.git", "v1.4.0"),
+];
+
 /** Answers one request of the app, by path; the demo has no writes. */
 export function answer(url: URL, method = "GET"): Response {
   const path = decodeURIComponent(url.pathname.slice(API.length));
@@ -149,7 +162,7 @@ export function answer(url: URL, method = "GET"): Response {
   if (method !== "GET") return json(403, { type: "/problems/forbidden", title: "Read-only demo", detail: "This demo does not launch, stop or change runs." });
   if (path === "/version") return json(200, { version: "0.0.2-demo", node: "login1", runs_root: "/scratch/demo/spectio-runs", account: "demo", executor: "local" });
   if (path === "/features") return json(200, { features: ["graph_view"] });
-  if (path === "/catalog") return json(200, { items: [], file: { path: "~/.spectio/catalog.toml", state: "missing", detail: null } });
+  if (path === "/catalog") return json(200, { items: CATALOG, file: { path: "~/.spectio/catalog.toml", state: "ok", detail: null } });
   if (path === "/me/notifications") return json(200, { items: [], unread: 0, read_up_to: null });
   if (path === "/workflows:source") {
     const block = sourceOf(q.get("name") ?? "");

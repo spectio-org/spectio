@@ -905,3 +905,136 @@ button.launch-chip:focus-visible,
 .launch-plan-node[data-target] > span:last-child {
   color: var(--sp-accent);
 }
+
+/* The catalog picker at Launch (ui-spec §4.7.1): a search row, a gallery of native-button cards
+   with a dashed last card for a typed path, and the chosen entry as one selected card. */
+.launch-cat-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+}
+.launch-cat-bar .sp-grow {
+  flex: 1 1 220px;
+}
+.launch-cat-edit {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+}
+.launch-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--mantine-spacing-sm);
+  max-height: 22rem;
+  padding: var(--mantine-spacing-xs); /* room for the focus outline inside the scroll area */
+  overflow-y: auto;
+}
+.launch-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-xs);
+  min-height: 44px;
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-raised);
+  color: var(--sp-text-primary);
+  font: inherit;
+  text-align: start;
+}
+button.launch-card {
+  cursor: pointer;
+}
+button.launch-card:hover {
+  border-color: var(--sp-section-launch);
+}
+button.launch-card:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+.launch-card[aria-pressed="true"],
+.launch-card[data-selected] {
+  border-color: var(--sp-section-launch);
+  background: var(--sp-section-launch-bg);
+}
+.launch-card-path {
+  border-style: dashed;
+  background: transparent;
+  color: var(--sp-text-secondary);
+}
+.launch-card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  width: 100%;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.launch-card-scope {
+  margin: 0 0 0 auto;
+}
+.launch-card-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.launch-card-at {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+}
+.launch-card[data-selected] .launch-card-top {
+  padding-right: var(--mantine-spacing-xl); /* clear of the check mark */
+}
+.launch-card-check {
+  position: absolute;
+  top: var(--mantine-spacing-sm);
+  right: var(--mantine-spacing-sm);
+  color: var(--sp-section-launch);
+}
+.launch-picked {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-md);
+}
+.launch-picked .launch-card {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+.launch-picked-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+}
+@media (max-width: 767.98px) {
+  .launch-gallery {
+    grid-template-columns: 1fr;
+    max-height: none; /* the page scrolls, not the gallery */
+    overflow: visible;
+  }
+  .launch-picked .launch-card {
+    max-width: none;
+  }
+  .launch-cat-bar .mantine-Button-root {
+    min-height: 44px;
+  }
+  .launch-card {
+    min-height: 56px;
+  }
+  /* the dialog's table keeps the name and the location, wrapped, instead of scrolling sideways */
+  .launch-browse .mantine-Table-table {
+    min-width: 0 !important;
+  }
+  .launch-browse [data-col="engine"],
+  .launch-browse [data-col="defaults"],
+  .launch-browse [data-col="profiles"] {
+    display: none;
+  }
+}

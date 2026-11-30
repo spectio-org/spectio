@@ -1,13 +1,9 @@
 // The Catalog pages (FU-P3-87d; ui-spec §4.7.1; boards LiteCatalog, LiteCatalogEntry,
 // LiteCatalogStates, MLiteCatalog): the list and its states, Delete and its focus, and the form.
-import { render, screen, waitFor, within } from "@testing-library/react";
-import { MantineProvider } from "@mantine/core";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { CatalogList as List } from "../api";
 import { VERSION, app, json, serve, stubStream, viewport } from "../testing";
-import { providerProps } from "../shell/theme";
-import { CatalogList } from "./CatalogList";
 
 beforeEach(stubStream);
 afterEach(() => vi.unstubAllGlobals());
@@ -33,9 +29,9 @@ const ITEMS = [
   entry("strandseq-qc", { label: "Strand-seq QC", engine: "snakemake", location: "ssh://git@git.demo-lab.org/mylab/strandseq-qc.git", revision: "v1.4.0" }),
 ];
 
-test("/catalog: Launch is marked, the head reads Launch › Catalog, rows name their actions", async () => {
+test("/catalog?view=cards: Launch is marked, the head reads Launch › Catalog, cards name their actions", async () => {
   serve({ [API]: list(ITEMS), "/api/v1/version": SLURM });
-  app("/catalog");
+  app("/catalog?view=cards");
   const row = (await screen.findByRole("heading", { name: "Liver time course QC" })).closest("article")!;
   expect(row).toHaveTextContent("liver-qc");
   expect(row).toHaveTextContent("Snakemake");
@@ -59,7 +55,7 @@ test("/catalog: Launch is marked, the head reads Launch › Catalog, rows name t
 test("loading, then an empty catalog", async () => {
   let answer: (r: Response) => void = () => {};
   serve({ [API]: () => new Promise<Response>((r) => (answer = r)) });
-  app("/catalog");
+  app("/catalog?view=cards");
   expect(await screen.findByText("Loading the catalog…")).toBeInTheDocument();
   answer(json(200, list([], "missing")));
   expect(await screen.findByText(/^Your catalog is empty\. Add pipeline saves a path or a repository/)).toBeInTheDocument();
@@ -69,7 +65,7 @@ test("loading, then an empty catalog", async () => {
 test("a list error says so, with Retry", async () => {
   let fail = true;
   serve({ [API]: () => (fail ? json(500, { title: "Server error", detail: "boom" }) : json(200, list(ITEMS))) });
-  app("/catalog");
+  app("/catalog?view=cards");
   expect(await screen.findByRole("alert")).toHaveTextContent("The catalog could not be read.");
   fail = false;
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -82,7 +78,7 @@ test.each([
   ["unreachable", null, "Spectio cannot read the cluster's files right now. Your catalog is not listed until they answer.", /waits until the cluster's files can be read/],
 ])("the file %s: its line, Add pipeline waits with its reason", async (state, detail, line, why) => {
   serve({ [API]: list([], state, detail) });
-  app("/catalog");
+  app("/catalog?view=cards");
   expect(await screen.findByText((_, el) => el?.classList.contains("sp-note") === true && el.textContent!.startsWith(line))).toBeInTheDocument();
   const add = screen.getByRole("button", { name: "Add pipeline" });
   expect(add).toHaveAttribute("aria-disabled", "true");
@@ -109,7 +105,7 @@ test("Delete asks first; after it, focus on the next row's heading and a polite 
     },
     [API]: () => json(200, list(items)),
   });
-  app("/catalog");
+  app("/catalog?view=cards");
   await userEvent.click(await screen.findByRole("button", { name: "Delete rnaseq-test" }));
   const dialog = await screen.findByRole("dialog", { name: "Delete rnaseq-test?" });
   expect(dialog).toHaveTextContent("Runs launched from it keep their pipeline.");
@@ -125,7 +121,7 @@ test.each([
   [409, "/problems/catalog-file-unusable", "The catalog file cannot be changed right now."],
 ])("a %i %s in the Delete dialog is shown in place with Reload", async (status, type, words) => {
   serve({ [`${API}/rnaseq-test`]: () => json(status, { type, title: "x", detail: "x" }), [API]: list(ITEMS) });
-  app("/catalog");
+  app("/catalog?view=cards");
   await userEvent.click(await screen.findByRole("button", { name: "Delete rnaseq-test" }));
   const dialog = await screen.findByRole("dialog");
   await userEvent.click(within(dialog).getByRole("button", { name: "Delete rnaseq-test" }));
@@ -135,7 +131,7 @@ test.each([
 
 test("a 500 in the Delete dialog does not claim nothing was deleted", async () => {
   serve({ [`${API}/rnaseq-test`]: () => json(500, { type: "/problems/internal", title: "Server error", detail: "boom" }), [API]: list(ITEMS) });
-  app("/catalog");
+  app("/catalog?view=cards");
   await userEvent.click(await screen.findByRole("button", { name: "Delete rnaseq-test" }));
   const dialog = await screen.findByRole("dialog");
   await userEvent.click(within(dialog).getByRole("button", { name: "Delete rnaseq-test" }));
@@ -175,7 +171,7 @@ test("Add pipeline: focus on the heading, Revision once Pipeline is a repository
   await userEvent.type(screen.getByLabelText("Name"), "rnaseq-2");
   await userEvent.click(screen.getByRole("radio", { name: "Snakemake" }));
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(screen.getByRole("heading", { name: "rnaseq-2" })).toHaveFocus());
+  await waitFor(() => expect(document.getElementById("cat-rnaseq-2")).toHaveFocus()); // the table row's name
   expect(bodies[1]).toMatchObject({ name: "rnaseq-2", engine: "snakemake" });
   expect(screen.getByText("Saved rnaseq-2")).toHaveAttribute("role", "status");
 });
@@ -212,7 +208,7 @@ test("Edit: Name is read only, PUT carries If-Match, a 412 shows Reload; Cancel 
     },
     [API]: list(ITEMS),
   });
-  app("/catalog");
+  app("/catalog?view=cards");
   await userEvent.click(await screen.findByRole("link", { name: "Edit rnaseq-test" }));
   await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "rnaseq-test" })).toHaveFocus());
   expect(screen.getByLabelText("Name")).toHaveAttribute("readonly");
@@ -230,7 +226,7 @@ test("Edit: Name is read only, PUT carries If-Match, a 412 shows Reload; Cancel 
 test("phone: a row is a link to the entry's page, which stacks Delete under the form", async () => {
   viewport(390);
   serve({ [`${API}/rnaseq-test`]: ITEMS[1], [API]: list(ITEMS) });
-  app("/catalog");
+  app("/catalog?view=cards");
   const link = await screen.findByRole("link", { name: "rnaseq-test" });
   expect(link).toHaveAttribute("href", "/catalog/rnaseq-test");
   expect(screen.queryByRole("button", { name: "Delete rnaseq-test" })).toBeNull();
@@ -238,26 +234,57 @@ test("phone: a row is a link to the entry's page, which stacks Delete under the 
   expect(await screen.findByRole("button", { name: "Delete rnaseq-test" })).toBeInTheDocument();
 });
 
-test("the list is shared: with onEdit, Edit is a button that calls it (the Manage dialog, FU-P3-87e)", async () => {
-  const onEdit = vi.fn();
-  render(
-    <MantineProvider {...providerProps}>
-      <CatalogList data={list(ITEMS) as List} onEdit={onEdit} onChanged={() => {}} onReload={() => {}} />
-    </MantineProvider>,
-  );
-  await userEvent.click(screen.getByRole("button", { name: "Edit rnaseq-test" }));
-  expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ name: "rnaseq-test" }));
+test("/catalog is a table by default: sortable, searchable, rows name their actions; Cards is the option", async () => {
+  serve({ [API]: list(ITEMS), "/api/v1/version": SLURM });
+  app("/catalog");
+  const table = await screen.findByRole("table", { name: "Catalog" });
+  const names = () => within(table).getAllByRole("rowheader").map((h) => h.textContent);
+  expect(names()).toEqual(["Liver time course QCliver-qc", "rnaseq-test", "Strand-seq QCstrandseq-qc"]);
+  const row = within(table).getByRole("link", { name: "rnaseq-test" }).closest("tr")!;
+  expect(row).toHaveTextContent("Nextflow");
+  expect(row).toHaveTextContent("nf-core/rnaseq@3.27.0");
+  expect(row).toHaveTextContent("profile test · parameters from conf/test.yaml");
+  expect(within(row).getByRole("link", { name: "Edit rnaseq-test" })).toHaveAttribute("href", "/catalog/rnaseq-test");
+  expect(within(row).getByRole("button", { name: "Delete rnaseq-test" })).toBeInTheDocument();
+  expect(screen.getByRole("radio", { name: "Table" })).toBeChecked();
+  await userEvent.click(within(table).getByRole("button", { name: /Location/ }));
+  expect(names()[0]).toBe("Liver time course QCliver-qc"); // "/g/..." sorts before "nf-core" and "ssh:"
+  await userEvent.click(within(table).getByRole("button", { name: /Location/ }));
+  expect(names()[0]).toBe("Strand-seq QCstrandseq-qc");
+  await userEvent.type(screen.getByRole("textbox", { name: "Search pipelines" }), "strand");
+  await waitFor(() => expect(names()).toEqual(["Strand-seq QCstrandseq-qc"]));
+  await userEvent.click(screen.getByRole("radio", { name: "Cards" }));
+  expect(await screen.findByRole("heading", { name: "rnaseq-test" })).toBeInTheDocument();
+  expect(screen.queryByRole("table")).toBeNull();
+});
+
+test("the table's Delete asks first, as the cards' does", async () => {
+  serve({ [`${API}/rnaseq-test`]: () => new Response(null, { status: 204 }), [API]: list(ITEMS) });
+  app("/catalog");
+  await userEvent.click(await screen.findByRole("button", { name: "Delete rnaseq-test" }));
+  expect(await screen.findByRole("dialog", { name: "Delete rnaseq-test?" })).toBeInTheDocument();
+});
+
+test("central mode: each entry says whose it is, Mine or Shared, in the table and the cards", async () => {
+  const items = [{ ...ITEMS[1], scope: "mine" }, { ...ITEMS[0], scope: "shared" }];
+  serve({ [API]: { items, file: null } });
+  app("/catalog");
+  const table = await screen.findByRole("table", { name: "Catalog" });
+  expect(within(table).getByRole("link", { name: "rnaseq-test" }).closest("tr")).toHaveTextContent("Mine");
+  expect(within(table).getByRole("link", { name: "Liver time course QC" }).closest("tr")).toHaveTextContent("Shared");
+  await userEvent.click(screen.getByRole("radio", { name: "Cards" }));
+  expect((await screen.findByRole("heading", { name: "rnaseq-test" })).closest("article")).toHaveTextContent("Mine");
 });
 
 test("UI-15: loading, empty and error are the shared states", async () => {
   let answer: (r: Response) => void = () => {};
   serve({ [API]: () => new Promise<Response>((r) => (answer = r)) });
-  app("/catalog");
+  app("/catalog?view=cards");
   expect((await screen.findByText("Loading the catalog…")).closest(".sp-skelrows")).not.toBeNull();
   answer(json(200, list([], "missing")));
   expect((await screen.findByText(/^Your catalog is empty/)).closest(".sp-emptystate")).not.toBeNull();
   serve({ [API]: () => json(500, { title: "Server error", detail: "boom" }) });
-  app("/catalog");
+  app("/catalog?view=cards");
   expect((await screen.findByRole("alert")).closest(".sp-errorpanel")).not.toBeNull();
 });
 
@@ -319,13 +346,13 @@ test("#408: the execution profiles cannot be read: the entry's own are kept, and
 
 test("#408: a catalog row says which profiles the pipeline runs with, and the default", async () => {
   serve({ [PROFILES]: profileList("gpu-h100"), [API]: list([entry("rnaseq", { profiles: ["gpu-h100", "local"], default_profile: "gpu-h100" })]) });
-  app("/catalog");
+  app("/catalog?view=cards");
   expect(await screen.findByText(/runs with gpu-h100, local \(default gpu-h100\)/)).toBeInTheDocument();
 });
 
 test("central mode: a catalog with no file lists its entries and names no file", async () => {
   serve({ [API]: { items: ITEMS, file: null } });
-  app("/catalog");
+  app("/catalog?view=cards");
   expect(await screen.findByRole("heading", { name: "Liver time course QC" })).toBeInTheDocument();
   expect(screen.queryByText(/^Saved in/)).toBeNull();
   expect(screen.queryByText(/^This page failed/)).toBeNull();

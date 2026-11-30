@@ -69,6 +69,10 @@ export interface AdminTableProps<T, K extends string> {
   toolbarExtra?: ReactNode;
   /** Per-row actions in a narrow last column outside the column picker. */
   rowActions?: (row: T) => ReactNode;
+  /** Clicking a row (not a control inside it) calls this: a table that picks one row. */
+  onRowClick?: (row: T) => void;
+  /** Extra class on the table's root, for a table in a dialog or a narrow place. */
+  className?: string;
   selection?: AdminTableSelection<T>;
   /** Shown when there is no row at all. */
   emptyLabel?: string;
@@ -106,6 +110,8 @@ export function AdminTable<T, K extends string>({
   renderDetail,
   toolbarExtra,
   rowActions,
+  onRowClick,
+  className,
   selection,
   emptyLabel = "Nothing here yet",
 }: AdminTableProps<T, K>) {
@@ -184,7 +190,7 @@ export function AdminTable<T, K extends string>({
     });
 
   return (
-    <div className="sp-atable" data-density={density}>
+    <div className={className ? `sp-atable ${className}` : "sp-atable"} data-density={density}>
       <Toolbar
         label={`${label}: search and display`}
         search={
@@ -266,7 +272,14 @@ export function AdminTable<T, K extends string>({
                   <Table.Tr
                     data-open={open || undefined}
                     data-expandable={renderDetail ? true : undefined}
-                    onClick={renderDetail ? (e) => !isInteractive(e.target) && toggleRow(key) : undefined}
+                    data-clickable={onRowClick ? true : undefined}
+                    onClick={
+                      onRowClick
+                        ? (e) => !isInteractive(e.target) && onRowClick(row)
+                        : renderDetail
+                          ? (e) => !isInteractive(e.target) && toggleRow(key)
+                          : undefined
+                    }
                   >
                     {selection && (
                       <Table.Td className="sp-atable-fixed">
@@ -281,13 +294,13 @@ export function AdminTable<T, K extends string>({
                       </Table.Td>
                     )}
                     {visibleColumns.map((col, i) => {
-                      const cell = { key: col.key, "data-col": col.key, "data-primary": i === 0 || undefined, onMouseEnter: compact ? titleIfClipped : undefined };
+                      const cell = { "data-col": col.key, "data-primary": i === 0 || undefined, onMouseEnter: compact ? titleIfClipped : undefined };
                       return i === 0 ? (
-                        <Table.Th scope="row" {...cell}>
+                        <Table.Th key={col.key} scope="row" {...cell}>
                           {col.render(row)}
                         </Table.Th>
                       ) : (
-                        <Table.Td {...cell}>{col.render(row)}</Table.Td>
+                        <Table.Td key={col.key} {...cell}>{col.render(row)}</Table.Td>
                       );
                     })}
                     {rowActions && <Table.Td className="sp-atable-actions">{rowActions(row)}</Table.Td>}

@@ -239,7 +239,7 @@ export function LaunchPage({
   const [catalog, setCatalog] = useState<CatalogList | null>(null);
   const [catalogFailed, setCatalogFailed] = useState(false);
   const [entryName, setEntryName] = useState<string | null>(null);
-  // only the name is kept, so an entry edited or deleted in Manage catalog is read afresh (CR-P3FU87E-01)
+  // only the name is kept, so an entry edited or deleted in the catalog is read afresh (CR-P3FU87E-01)
   const [fromName, setFromName] = useState<string | null>(null);
   // the params file inspected at Load: its report stays until the next Load or edit (CR-P3FU87E-02)
   const [paramsFile, setParamsFile] = useState<ParamsFile | null>(null);
@@ -568,7 +568,7 @@ export function LaunchPage({
           : { location: `Not loaded: ${(error as Error).message}` };
       // an entry whose pipeline is gone (UX-PRE-FU87-04): the picker keeps it
       const at = found.revision && !found.location ? "revision" : "location";
-      if (entry?.location === where && !copy) found[at] = `${found[at] ?? ""} From your catalog entry ${entry.name}: edit it in Manage catalog.`.trim();
+      if (entry?.location === where && !copy) found[at] = `${found[at] ?? ""} From your catalog entry ${entry.name}: edit it in the catalog.`.trim();
       setErrors(found);
     } finally {
       if (inFlight.current === controller) {

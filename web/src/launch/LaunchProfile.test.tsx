@@ -116,7 +116,7 @@ test("without a default in the list, the profile named like the server's executo
 
 test("the catalog entry's profiles are the only ones offered, and its default is preselected once the pipeline is loaded from it", async () => {
   const posted = launchWith(list([SLURM_P, LOCAL_P, GPU]), { "/api/v1/catalog": { items: [entry()], file: FILE() } });
-  await userEvent.selectOptions(await screen.findByRole("combobox", { name: "From your catalog" }), "rnaseq");
+  await userEvent.click(await screen.findByRole("button", { name: "Use rnaseq" }));
   await userEvent.click(screen.getByRole("button", { name: "Load" }));
   await screen.findByText("Loaded");
   const select = await profileSelect();
