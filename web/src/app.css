@@ -655,7 +655,9 @@
   box-shadow: inset 4px 0 0 var(--tone, transparent);
 }
 .sp-grid-runs .ag-cell {
-  padding-block: var(--sp-cell-py);
+  display: flex;
+  align-items: center;
+  padding-block: var(--mantine-spacing-xs);
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
 }

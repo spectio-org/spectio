@@ -830,7 +830,7 @@ test("#353: the arrow keys to a Workflow or a Run cell open its tooltip; the cel
   await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("fastqc-two"));
 });
 
-test("#353: every row has the one height, sized for the worst cell as runs.css lays it out", async () => {
+test("#353: every row has the one height, sized for the worst cell as runs.css lays it out (one line a row, 51 px)", async () => {
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), observed], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
@@ -843,15 +843,15 @@ test("#353: every row has the one height, sized for the worst cell as runs.css l
     expect(at, `${selector} in ${file}`).toBeGreaterThanOrEqual(0);
     return css.slice(at, css.indexOf("}", at));
   };
-  // two clamped name lines, the Run link's and the pipeline's, at the cell's 1.45 line height
-  expect(rule("./runs.css", ".sp-run-name .sp-run-link")).toContain("-webkit-line-clamp: 2;");
-  expect(rule("./runs.css", ".sp-grid-runs .sp-pipeline > span:last-child")).toContain("-webkit-line-clamp: 2;");
+  // one clamped line each, the Run link's and the pipeline's, at the cell's 1.45 line height
+  expect(rule("./runs.css", ".sp-run-name .sp-run-link")).toContain("-webkit-line-clamp: 1;");
+  expect(rule("./runs.css", ".sp-grid-runs .sp-pipeline > span:last-child")).toContain("-webkit-line-clamp: 1;");
   expect(rule("../app.css", ".sp-grid-runs .ag-cell")).toContain("line-height: 1.45;");
-  // a name (2 x 14 px lines), a chip (12 px line + 2 px), a line of 13 px, the gaps (xs = 4 px twice), the
-  // cell's padding (md = 12 px twice) and 3 px of borders; the padding and borders are literals here,
-  // tests/e2e/rowheight.spec.ts is the real guard on the sum (no cell scrolls, in Chromium)
-  const lines = 2 * 14 * 1.45 + (12 * 1.45 + 2) + 13 * 1.45;
-  expect(ROW_HEIGHT).toBe(Math.ceil(lines + 2 * 4 + 2 * 12 + 3));
+  // the Workflow cell of a run with a target: a name (14 px line) over a chip line (12 px line + 2 px),
+  // no gap, the cell's padding (xs = 4 px twice) and 3 px of borders; the padding and borders are
+  // literals here, tests/e2e/rowheight.spec.ts is the real guard on the sum (no cell scrolls, in Chromium)
+  const lines = 14 * 1.45 + (12 * 1.45 + 2);
+  expect(ROW_HEIGHT).toBe(Math.ceil(lines + 2 * 4 + 3));
 });
 
 test("CR-07 (#385): a run card has no empty context line when its state has no context", async () => {
