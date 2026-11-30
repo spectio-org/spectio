@@ -369,3 +369,10 @@ test("Try a test pipeline leaves out a location already in the catalog", async (
   expect(within(group).getByRole("button", { name: "Use a, /p/a" })).toBeInTheDocument();
   expect(within(group).queryByRole("button", { name: /liver/ })).toBeNull();
 });
+
+test("central mode: Launch reads a catalog with no file (the 30/11 crash)", async () => {
+  serve({ [API]: { items: [RNASEQ, LIVER], file: null } });
+  app("/launch");
+  expect(await screen.findByRole("button", { name: "Manage catalog" })).toBeInTheDocument();
+  expect(screen.queryByText(/^This page failed/)).toBeNull();
+});

@@ -1025,10 +1025,11 @@ export interface CatalogItem {
 }
 export type CatalogBody = Omit<CatalogItem, "etag">;
 
-/** Schema `CatalogList`: the entries in name order, and the file's state (empty unless `ok`). */
+/** Schema `CatalogList`: the entries in name order, and the file's state (empty unless `ok`);
+ * `file` is null in central mode, where the catalog is a table, not a file (P4 plan §0). */
 export interface CatalogList {
   items: CatalogItem[];
-  file: StoreFile;
+  file: StoreFile | null;
 }
 
 const entry = (name: string) => `/catalog/${encodeURIComponent(name)}`;

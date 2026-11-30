@@ -23,7 +23,7 @@ const WAITS: Record<string, string> = {
   unreachable: "Waits until the cluster's files can be read",
 };
 /** Why Add pipeline waits for this file state (§4.6 pattern), or null; `WAITS_ID` describes it. */
-export const waitsFor = (data: List | null) => (data && WAITS[data.file.state]) || null;
+export const waitsFor = (data: List | null) => (data?.file && WAITS[data.file.state]) || null;
 export const WAITS_ID = "cat-waits";
 
 // Only these known refusals are sure to have changed nothing, so only they say so; a network
@@ -90,7 +90,7 @@ export function CatalogList({ data, onChanged, onReload, onEdit }: Props) {
   const phone = usePhone();
   const [asking, setAsking] = useState<CatalogItem | null>(null);
   const items = data?.items ?? [];
-  const state = data?.file.state ?? "ok";
+  const state = data?.file?.state ?? "ok";
   const why = waitsFor(data);
   const removed = (entry: CatalogItem) => {
     const i = items.findIndex((e) => e.name === entry.name);
@@ -105,7 +105,7 @@ export function CatalogList({ data, onChanged, onReload, onEdit }: Props) {
   return (
     <>
       {data === null && <SkeletonRows rows={2} height={120} label="Loading the catalog…" />}
-      {data && FILE_LINES[state] && (
+      {data?.file && FILE_LINES[state] && (
         <div className="sp-note" role={state === "unreachable" ? undefined : "note"}>
           {FILE_LINES[state](data.file.path, data.file.detail ?? "")}{" "}
           {state === "unreachable" && <Button variant="default" size="xs" onClick={onReload}>Retry</Button>}
@@ -152,7 +152,7 @@ export function CatalogList({ data, onChanged, onReload, onEdit }: Props) {
       {data && items.length === 0 && (state === "ok" || state === "missing") && (
         <EmptyState icon="list">Your catalog is empty. Add pipeline saves a path or a repository under a name, to pick at Launch.</EmptyState>
       )}
-      {data && <p className="sp-env-hint">Saved in <span className="sp-mono">{data.file.path}</span></p>}
+      {data?.file && <p className="sp-env-hint">Saved in <span className="sp-mono">{data.file.path}</span></p>}
       <DeleteAsk entry={asking} onClose={() => setAsking(null)} onDeleted={() => asking && removed(asking)} onReload={onReload} />
     </>
   );
