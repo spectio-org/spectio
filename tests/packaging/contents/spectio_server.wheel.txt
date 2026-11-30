@@ -32,6 +32,7 @@ spectio_server/auth/host.py
 spectio_server/auth/middleware.py
 spectio_server/auth/routes.py
 spectio_server/auth/secrets.py
+spectio_server/auth/static/link.css
 spectio_server/auth/static/link.html
 spectio_server/auth/static/link.js
 spectio_server/auth/writes.py

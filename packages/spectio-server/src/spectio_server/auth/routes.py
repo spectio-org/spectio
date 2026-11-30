@@ -1,7 +1,7 @@
 """The token link (dev-env §15.3 "Access" and req. 2; auth §2.1; P1 Task 12).
 
-- `GET /auth/link` and `GET /auth/link.js`: the bootstrap page, static, with no data. Its script
-  reads the ticket from the fragment, drops it from the history and posts the exchange.
+- `GET /auth/link`, `GET /auth/link.js` and `GET /auth/link.css`: the bootstrap page, static,
+  with no data. Its script reads the ticket from the fragment, drops it from the history and posts the exchange.
 - `POST /api/v1/auth/magic-links:exchange` (`{"ticket"}`): burns the ticket and answers 204 with
   the session cookie (`HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age` the absolute lifetime of
   a session, named after the `Host` port: req. 3); a used, expired or unknown ticket gets 401
@@ -18,8 +18,8 @@ admin bootstrap ticket, for the first admin only and only while `SPECTIO_BOOTSTR
 and answers the public URL; the session cookie is `Secure` behind a trusted `https` ingress. Its
 sign-in and sign-out write `audit_log`.
 
-All five answer `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and a CSP of this
-origin only. The session middleware lets the first four through (`middleware.EXEMPT`).
+All six answer `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and a CSP of this
+origin only. The session middleware lets the first five through (`middleware.EXEMPT`).
 """
 
 import logging
@@ -41,6 +41,7 @@ log = logging.getLogger(__name__)
 STATIC = Path(__file__).parent / "static"
 PAGE = (STATIC / "link.html").read_bytes()
 SCRIPT = (STATIC / "link.js").read_bytes()
+STYLE = (STATIC / "link.css").read_bytes()
 HEADERS = {
     "Cache-Control": "no-store",
     "Referrer-Policy": "no-referrer",
@@ -70,6 +71,11 @@ def link_page() -> Response:
 @pages.get("/auth/link.js")
 def link_script() -> Response:
     return Response(SCRIPT, media_type="text/javascript; charset=utf-8", headers=HEADERS)
+
+
+@pages.get("/auth/link.css")
+def link_style() -> Response:
+    return Response(STYLE, media_type="text/css; charset=utf-8", headers=HEADERS)
 
 
 class Exchange(BaseModel):
