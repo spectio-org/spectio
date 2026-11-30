@@ -185,7 +185,7 @@ export function Bar({ done, all, lower = false }: { done: number; all: number; l
  * asked and the engine's unit after the count where the column holds both engines. */
 export function Progress({ done, total, lower = false, bar = false, unit }: { done: number; total: number; lower?: boolean; bar?: boolean; unit?: string }) {
   return (
-    <span className="sp-done">
+    <span className="sp-done" data-empty={!total || undefined}>
       {bar && !!total && <Bar done={done} all={total} lower={lower} />}
       {`${progressText(done, total, lower)}${unit && total ? ` ${unit}` : ""}`}
     </span>

@@ -117,6 +117,20 @@ function environmentFacts(run: RunDetail, server: ServerVersion | null): [string
   return [["Environment", value], ["Executor", executor]];
 }
 
+/** A fact that has no value yet, said in words and muted, never a lone dash. */
+const none = (word: string) => <span className="sp-none">{word}</span>;
+
+/** The facts that read the same whatever their value: wide ones (a path, a list) take the row. */
+const WIDE = new Set(["Pipeline directory", "Module directory", "Run directory", "Environment", "Engine settings", "Default resources", "Extra config file", "Resumed as"]);
+
+/** A path in monospace with its Copy button. */
+const pathFact = (path: string, name: string) => (
+  <span className="sp-copy-line">
+    <span className="sp-mono">{path}</span>
+    <CopyButton text={path} label="Copy" name={name} />
+  </span>
+);
+
 function Facts({ run, server }: { run: RunDetail; server: ServerVersion | null }) {
   const w = run.workflow;
   const ended = isTerminal(run.state);
@@ -130,10 +144,7 @@ function Facts({ run, server }: { run: RunDetail; server: ServerVersion | null }
       : [
           [
             module ? "Module directory" : "Pipeline directory",
-            <span className="sp-copy-line">
-              <span className="sp-mono">{w.location}</span>
-              <CopyButton text={w.location} label="Copy" name={module ? "Copy the module directory" : "Copy the pipeline directory"} />
-            </span>,
+            pathFact(w.location, module ? "Copy the module directory" : "Copy the pipeline directory"),
           ],
         ];
   const facts: [string, ReactNode][] = [
@@ -152,14 +163,18 @@ function Facts({ run, server }: { run: RunDetail; server: ServerVersion | null }
         <span>{[engine, ...run.profiles].join(" · ")}</span>
       </span>,
     ],
-    ["Started · ended", <><Ago iso={run.started_at} /> · {ended ? <Ago iso={run.ended_at} /> : "—"}</>],
-    ["Duration", duration(run.started_at, run.ended_at)],
-    ["Head session", <span className="sp-mono">{run.head?.session ?? "—"}</span>],
+    ["Started", run.started_at ? <Ago iso={run.started_at} /> : none("Not started")],
+    ["Ended", ended ? <Ago iso={run.ended_at} /> : none(run.started_at ? "Not ended" : "Not started")],
+    ["Duration", run.started_at ? duration(run.started_at, run.ended_at) : none("Not started")],
+    ["Head session", run.head?.session ? <span className="sp-mono">{run.head.session}</span> : none("None yet")],
     ["Head", headWord(run)],
-    ["Login node", run.head?.node ?? server?.node ?? "—"],
-    ["Exit code", run.head?.exit_code != null ? String(run.head.exit_code) : ended ? "—" : "— (still running)"],
+    ["Login node", run.head?.node ?? server?.node ?? none("Not known")],
+    [
+      "Exit code",
+      run.head?.exit_code != null ? String(run.head.exit_code) : ended ? none("Not recorded") : none(run.started_at ? "Still running" : "Not started"),
+    ],
     ...directory,
-    ["Run directory", <span className="sp-mono">{runDirectory(run, server) ?? "—"}</span>],
+    ["Run directory", runDirectory(run, server) ? pathFact(runDirectory(run, server)!, "Copy the run directory") : none("Not recorded")],
     ...environmentFacts(run, server),
     ...extrasFacts(run),
     ...engineSettings(run),
@@ -188,7 +203,7 @@ function Facts({ run, server }: { run: RunDetail; server: ServerVersion | null }
   return (
     <dl className="sp-facts">
       {facts.map(([name, value]) => (
-        <div key={name}>
+        <div key={name} data-wide={WIDE.has(name) || undefined}>
           <dt>{name}</dt>
           <dd>{value}</dd>
         </div>
@@ -264,13 +279,24 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
       {line && <span>{line}</span>}
     </>
   );
+  // a run that has not started has no progress and no duration: one "Not started", not "— · —"
   const progress = (
     <>
-      <span>
-        <Progress done={run.summary.tasks.done} total={run.summary.tasks.total} lower={run.summary.tasks.lower_bound} unit={units} />
-        {failed > 0 && ` · ${failed} failed`}
-      </span>
-      <span>{duration(run.started_at, run.ended_at)}</span>
+      {run.started_at || run.summary.tasks.total ? (
+        <>
+          <span>
+            {run.summary.tasks.total ? (
+              <Progress done={run.summary.tasks.done} total={run.summary.tasks.total} lower={run.summary.tasks.lower_bound} unit={units} />
+            ) : (
+              `No ${units} yet`
+            )}
+            {failed > 0 && ` · ${failed} failed`}
+          </span>
+          {run.started_at && <span>{duration(run.started_at, run.ended_at)}</span>}
+        </>
+      ) : (
+        <span>Not started</span>
+      )}
       {ended ? <span>ended <Ago iso={run.ended_at} /></span> : <LiveStatus />}
     </>
   );

@@ -2361,29 +2361,34 @@
   flex: none;
 }
 /* One row height (#353, ROW_HEIGHT in RunsPage.tsx): only text is clamped, never a box with a
-   chip or a warning. The run's name and the pipeline's name wrap to two lines, the target to one,
-   each with its full text in a tooltip on hover and focus; the chips sit on the line of the ID or
-   of the target. The cell's white space is normal, so a chip can never push the row taller. */
+   chip or a warning. The run's name, the pipeline's name and the target are one line each, cut with
+   an ellipsis, each with its full text in a tooltip on hover and focus; the short ID, the chip and the
+   pin keep their size beside the name. The cell's white space is normal, so a chip can never push
+   the row taller. */
 .sp-grid-runs .ag-cell {
   white-space: normal;
 }
 .sp-grid-runs .sp-run-cell {
-  align-items: flex-start;
-}
-.sp-run-name {
-  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
 }
+.sp-run-name {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.sp-grid-runs .sp-id,
+.sp-grid-runs .sp-run-cell .sp-chip {
+  flex: none;
+}
+/* the pin ends the cell, so the pins of the rows line up in one column; muted until pressed */
 .sp-grid-runs .sp-pin {
   flex: none;
-  margin-top: -2px;
+  margin-left: auto;
+  color: var(--sp-text-faint);
 }
-.sp-grid-runs .sp-run-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  margin-top: var(--mantine-spacing-xs);
+.sp-grid-runs .sp-pin:hover,
+.sp-grid-runs .sp-pin[aria-pressed="true"] {
+  color: var(--sp-accent);
 }
 .sp-grid-runs .sp-chip {
   margin: 0;
@@ -2395,16 +2400,16 @@
 .sp-grid-runs .sp-pipeline > span:last-child {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
   overflow: hidden;
   overflow-wrap: anywhere;
 }
 .sp-run-name .sp-run-link {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
   overflow: hidden;
   overflow-wrap: anywhere;
 }
@@ -2458,7 +2463,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--mantine-spacing-xs);
+  gap: 0;
   max-width: 100%;
   min-width: 0;
 }
@@ -2751,4 +2756,184 @@ ol.sp-steps > li + li::before {
   margin: 0 0 var(--mantine-spacing-md);
   padding: 0;
   border: 0;
+}
+
+/* Finish: the runs list and the run header as paper (depictio's glass listing: a panel with a
+   hairline ring and a soft shadow, hairline row dividers, muted heads, one line per row). */
+.sp-grid-runs {
+  overflow: hidden;
+  border-radius: var(--mantine-radius-lg);
+  box-shadow: var(--sp-shadow);
+}
+.sp-grid-runs .ag-root-wrapper {
+  border: 0;
+  border-radius: inherit;
+}
+.sp-grid-runs .ag-header-cell,
+.sp-grid-runs .ag-header-cell-text {
+  font-weight: 600;
+}
+/* Progress: a slim bar, then "24 / 32 jobs"; a muted dash when no task is known */
+.sp-prog-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+}
+.sp-prog-note {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+  white-space: nowrap;
+}
+.sp-grid-runs .sp-bar {
+  width: 56px;
+  height: 4px;
+  border-radius: var(--mantine-radius-xl);
+}
+.sp-grid-runs .sp-bar > span {
+  border-radius: inherit;
+}
+.sp-done[data-empty] {
+  color: var(--sp-text-faint);
+}
+/* the list's toolbar: the search at a readable width, the filters beside it on the same row */
+@media (min-width: 768px) {
+  .sp-runs > .sp-toolbar {
+    flex-wrap: wrap;
+    gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  }
+  .sp-runs > .sp-toolbar .sp-toolbar-search {
+    flex: 0 1 320px;
+    min-width: 200px;
+  }
+}
+
+/* A job or rule name that opens its sheet reads as a link: no underline until hover or focus */
+.sp-link-button.sp-open {
+  text-decoration: none;
+}
+.sp-link-button.sp-open:hover,
+.sp-link-button.sp-open:focus-visible {
+  text-decoration: underline;
+}
+.sp-open-task .sp-mono {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  color: inherit;
+}
+/* column heads stay on one line; the wrapper scrolls sideways where the table is wider */
+.sp-table th {
+  white-space: nowrap;
+}
+
+/* Run header: the figures as one band of tiles, the facts as a card of aligned rows. */
+.sp-kpis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+  box-shadow: 0 0 0 1px var(--sp-line-border);
+}
+.sp-kpi {
+  flex: 1 1 160px;
+  gap: 0;
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  /* a hairline on the left and the top of each tile: between the tiles, where they wrap too */
+  box-shadow: -1px 0 0 var(--sp-line-border), 0 -1px 0 var(--sp-line-border);
+}
+.sp-kpi[data-tone] {
+  border-left: 0;
+}
+.sp-kpi-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-kpi[data-tone] .sp-kpi-label::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.sp-kpi-value {
+  font-family: var(--sp-font-display);
+  font-size: var(--mantine-h3-font-size);
+  line-height: 1.3;
+}
+@media (max-width: 767.98px) {
+  .sp-kpi {
+    flex-basis: calc(50% - 1px);
+  }
+}
+
+/* Facts: a paper card; labels and values in aligned rows, two or three to a line. */
+.sp-run-head > .sp-foldsec {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+  border-top: 0;
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-subtle);
+  box-shadow: 0 0 0 1px var(--sp-line-border);
+}
+.sp-none {
+  color: var(--sp-text-faint);
+}
+.sp-facts .sp-copy-line {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.sp-facts .sp-copy-line .sp-mono {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-primary);
+}
+.sp-facts .sp-actions {
+  flex: none;
+}
+@media (min-width: 768px) {
+  .sp-facts {
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 0 var(--mantine-spacing-xl);
+  }
+  .sp-facts > div {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    gap: var(--mantine-spacing-md);
+    align-items: baseline;
+    padding: var(--mantine-spacing-sm) 0;
+    border-bottom: 1px solid var(--sp-line-divider);
+  }
+  .sp-facts > div[data-wide] {
+    grid-column: 1 / -1;
+  }
+  .sp-facts dt {
+    color: var(--sp-text-muted);
+  }
+  .sp-facts dd {
+    margin: 0;
+  }
+}
+/* the state counts under the Facts: one quiet row, each count opens the Tasks tab on its state */
+.sp-chips-row {
+  border-top: 0;
+  padding-top: 0;
+}
+.sp-chips-row .sp-chip {
+  margin: 0;
+}
+.sp-kpis[data-ended] {
+  width: fit-content;
+  max-width: 100%;
+}
+.sp-kpis[data-ended] .sp-kpi {
+  flex: 1 1 180px;
 }

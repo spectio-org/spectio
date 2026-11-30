@@ -149,23 +149,24 @@ export const headsWhere = (server: ServerVersion) =>
 const knownSoFar = (run: Run) =>
   run.workflow.engine === "nextflow" && !isTerminal(run.state) && !!run.summary.tasks.total;
 
-/** The progress cell: "24 / 32 jobs" in one format (the list holds both engines, so the unit is
- * inline), then under it the failed count and, for Nextflow, "known so far". */
+/** The progress cell: a slim bar then "24 / 32 jobs" in one format (the list holds both engines,
+ * so the unit is inline); a muted dash when no task is known. Under it, only when there is
+ * something to say, the failed count and, for Nextflow, "known so far". */
 function TasksCell({ run }: { run: Run }) {
   const t = run.summary.tasks;
   const failed = t.failed;
   const note = knownSoFar(run) ? "known so far" : null;
   return (
-    <>
-      <Progress done={t.done} total={t.total} lower={t.lower_bound} unit={words(run.workflow.engine).units} />
+    <span className="sp-prog-cell">
+      <Progress bar done={t.done} total={t.total} lower={t.lower_bound} unit={words(run.workflow.engine).units} />
       {(failed > 0 || note) && (
-        <span className="sp-muted">
+        <span className="sp-prog-note">
           {failed > 0 && <span className="sp-bad-inline">{failed} failed</span>}
           {failed > 0 && note && " · "}
           {note && <span>{note}</span>}
         </span>
       )}
-    </>
+    </span>
   );
 }
 /** Whether the grid's cell around `ref` is the focused element: AG Grid moves focus from cell to
@@ -290,36 +291,35 @@ const keep = () => 0;
  * cell's side padding, 2 x 12 px: 146.2, so 150. Below the width where every column fits, the grid
  * scrolls sideways and nothing is cut. */
 const MIN_CHIP_COLUMN = 150;
+/** The Run column's minimum: the name keeps a few characters beside the short ID (56 px), the
+ * "From a terminal" chip (119.4 px), the pin (25 px), the gaps and the cell's padding. */
+const MIN_RUN_COLUMN = 260;
 const COLUMNS: ColDef<Run>[] = [
   {
     colId: "select",
     headerName: "",
     flex: 0,
-    width: 52,
-    minWidth: 52,
+    width: 48,
+    minWidth: 48,
     headerComponent: SelectAll,
     cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <SelectBox run={run} />,
   },
   {
     headerName: "Run",
     colId: "name",
-    flex: 1.6,
-    minWidth: MIN_CHIP_COLUMN,
+    flex: 2.4,
+    minWidth: MIN_RUN_COLUMN,
     cellRenderer: ({ data: run }: { data: Run | undefined }) => run && (
-      <>
-        <span className="sp-run-cell">
-          <RunName run={run} />
-          <PinButton run={run} />
-        </span>
-        <span className="sp-run-meta">
-          {run.origin === "cli-observed" && (
-            <span className="sp-chip">
-              <Icon name="terminal" /> From a terminal
-            </span>
-          )}
-          <span className="sp-id">{shortId(run.id)}</span>
-        </span>
-      </>
+      <span className="sp-run-cell">
+        <RunName run={run} />
+        <span className="sp-id">{shortId(run.id)}</span>
+        {run.origin === "cli-observed" && (
+          <span className="sp-chip">
+            <Icon name="terminal" /> From a terminal
+          </span>
+        )}
+        <PinButton run={run} />
+      </span>
     ),
   },
   // One line: the state's icon and word only — why it failed is the run's page (#161, inbox Thomas).
@@ -327,15 +327,15 @@ const COLUMNS: ColDef<Run>[] = [
     headerName: "State",
     colId: "state",
     flex: 0,
-    width: 150,
+    width: 124,
     cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <StateWord state={run.state} />,
   },
   // Plain muted text, the size of the other cells — the badge stays on the phone's card (#161).
-  { headerName: "Scope", colId: "scope", flex: 0.8, minWidth: 110, cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <ScopeText target={run.target} /> },
+  { headerName: "Scope", colId: "scope", flex: 0.6, minWidth: 100, cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <ScopeText target={run.target} /> },
   {
     headerName: "Workflow",
     colId: "workflow",
-    flex: 1.4,
+    flex: 1.6,
     minWidth: MIN_CHIP_COLUMN,
     cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <WorkflowCell run={run} />,
   },
@@ -353,19 +353,20 @@ const COLUMNS: ColDef<Run>[] = [
     headerName: "Duration",
     colId: "duration",
     flex: 0,
-    width: 100,
+    width: 104,
     cellClass: "sp-num",
     headerClass: "ag-right-aligned-header",
     valueGetter: ({ data: run }) => (run ? duration(run.started_at, run.ended_at) : ""),
   },
 ];
 
-/** One height for every row of the list (#353), the worst cell's: a name of two clamped lines
- * (2 x 14 px x 1.45 = 40.6), a chip (12 px x 1.45 + 2 px of padding = 19.4) and a line of ID or
- * target (13 px x 1.45 = 18.85), the three 4 px apart when a narrow column wraps them: 86.8. The
- * cell adds its padding, 2 x 12 px, and AG Grid's 3 px of borders: 113.8, so 114. RunsPage.test.tsx
- * holds this sum to the CSS (the clamps, the line height). */
-export const ROW_HEIGHT = 114;
+/** One height for every row of the list (#353), the worst cell's: the Workflow cell of a run with
+ * a target, the pipeline's name on one clamped line (14 px x 1.45 = 20.3) and under it the target
+ * line, whose chip is the tallest thing on it (12 px x 1.45 + 2 px of padding = 19.4), with no gap
+ * between. The cell adds its padding, 2 x 4 px (the xs spacing), and AG Grid's 3 px of borders:
+ * 50.7, so 51. Every other row is one line, centred in it. RunsPage.test.tsx holds this sum to the
+ * CSS (the clamps, the line height). */
+export const ROW_HEIGHT = 51;
 
 const SORTABLE = new Set(["name", "state", "started_at", "duration"]);
 
@@ -727,6 +728,7 @@ export function RunsPage() {
           rowData={runs}
           columnDefs={columns}
           rowHeight={ROW_HEIGHT}
+          headerHeight={40}
           defaultColDef={{ sortable: false, suppressHeaderMenuButton: true }}
           getRowId={({ data }) => data.id}
           getRowStyle={({ data }) => (data ? { "--tone": `var(--sp-state-${tone(data.state)})` } : undefined)}
