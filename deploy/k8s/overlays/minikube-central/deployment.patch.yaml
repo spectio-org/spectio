@@ -1,0 +1,19 @@
+# The server verifies Dex's certificate against the throwaway CA, and reaches dex.spectio.test
+# (the issuer's host name) at the fixed ClusterIP of the dex Service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spectio
+spec:
+  template:
+    spec:
+      hostAliases:
+        - ip: 10.96.100.100
+          hostnames: [dex.spectio.test]
+      containers:
+        - name: spectio
+          volumeMounts:
+            - {name: ca, mountPath: /etc/spectio-ca, readOnly: true}
+      volumes:
+        - name: ca
+          secret: {secretName: spectio-ca}

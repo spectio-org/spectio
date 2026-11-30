@@ -1,0 +1,18 @@
+# Host, class and TLS secret are the overlay's.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: spectio
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [spectio.invalid]
+      secretName: spectio-tls
+  rules:
+    - host: spectio.invalid
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: spectio, port: {number: 8080}}

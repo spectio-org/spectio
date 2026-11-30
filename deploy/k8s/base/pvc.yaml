@@ -1,0 +1,21 @@
+# /var/lib/spectio holds the database: a BLOCK storage class (the store refuses NFS and other
+# network file systems: store/db.py), set by the overlay. Backups go to a second volume.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: spectio-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: spectio-backups
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi

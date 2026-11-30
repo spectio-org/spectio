@@ -137,7 +137,7 @@ Lots 2, 3 and 4 run in parallel after lot 1; lot 6 starts its manifests with lot
 
 ### Lot 2 · OIDC, bootstrap link, central mode, Dex
 
-- **Files:** `auth/oidc.py`, `auth/oidc_routes.py`, `auth/provision.py` (ported as in §2), a migration step for `oidc_logins`, `auth/host.py` and `api/browser.py` (configured hosts and origin), `serve.py` (settings), `deploy/minikube/dex.yaml`, `tests/security/test_oidc.py` with a fake provider.
+- **Files:** `auth/oidc.py`, `auth/oidc_routes.py`, `auth/provision.py` (ported as in §2), a migration step for `oidc_logins`, `auth/host.py` and `api/browser.py` (configured hosts and origin), `serve.py` (settings), `deploy/k8s/overlays/minikube-central/dex.yaml`, `tests/security/test_oidc.py` with a fake provider.
 - **Done when:** `uv run pytest packages/spectio-server/tests/security/test_oidc.py -q` passes (wrong `nonce`, `aud`, `iss`, `alg: none`, `HS256`, replayed `state`, unverified email, uninvited email, open-redirect `next`), and `tests/k8s/dex_login.sh` signs `alice` in against Dex on minikube and prints her `GET /me`.
 
 ### Lot 3 · Runner binding and channel

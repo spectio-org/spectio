@@ -1,0 +1,23 @@
+# The central multi-user Spectio server (docs/plans/P4-multi-user.md §6): one replica on SQLite,
+# a daily backup sidecar, an Ingress. The overlays set the namespace, the host, the image, the
+# OIDC provider and the storage class; nothing secret is here (secrets are made by the overlay's
+# scripts or by the cluster, never committed).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+configMapGenerator:
+  - name: spectio-config
+    literals:
+      - SPECTIO_AUTH_MODE=central
+      - SPECTIO_PORT=8080
+      - SPECTIO_SERVER_HOST=0.0.0.0
+      - SPECTIO_EXECUTOR=local
+generatorOptions:
+  disableNameSuffixHash: true # the Deployment names it; a changed value is applied by a rollout
+labels:
+  - pairs: {app.kubernetes.io/name: spectio, app.kubernetes.io/part-of: spectio}
+    includeSelectors: false
