@@ -2,6 +2,9 @@
 // The values are those of design/tokens/spectio-tokens.css (v0.2, 2026-10-25), which the G1 boards
 // in design/ui-canvas draw with. The shell's CSS reads the role tokens (surfaces, lines, text,
 // accent, sections), never a raw hex, so the dark scheme is one set of variables.
+// The material is depictio's "glass/paper" theme, in Spectio's own palette: opaque paper panels with
+// a hairline ring and a soft shadow, pill buttons, 12 px fields on a hairline with an accent ring, a
+// well (a faint tint) for hover and for the tab and table heads, light-variant accent buttons.
 import {
   type CSSVariablesResolver,
   type MantineColorsTuple,
@@ -110,6 +113,14 @@ const LIGHT = {
   "text-faint": v("ink-400"),
   "text-link": v("violet-700"),
   accent: v("violet-600"),
+  "well": "rgba(15,16,32,.06)",
+  // A raised key: the open tab, the segment picked (a white pill; a lifted well in dark).
+  key: "#FFFFFF",
+  "shade-a": "rgba(15,16,32,.05)",
+  "shade-b": "rgba(15,16,32,.18)",
+  "input-line": "rgba(15,16,32,.16)",
+  "input-line-hover": "rgba(15,16,32,.28)",
+  "accent-fg": v("violet-700"),
   "accent-subtle": v("violet-50"),
   "ok-fg": "#157A4B",
   "ok-bg": "#E8F6EF",
@@ -152,6 +163,13 @@ const DARK: typeof LIGHT = {
   "text-faint": "#8E92A8",
   "text-link": v("violet-300"),
   accent: v("violet-400"),
+  "well": "rgba(236,237,245,.08)",
+  key: "rgba(255,255,255,.12)",
+  "shade-a": "rgba(0,0,0,.3)",
+  "shade-b": "rgba(0,0,0,.6)",
+  "input-line": "rgba(236,237,245,.14)",
+  "input-line-hover": "rgba(236,237,245,.24)",
+  "accent-fg": v("violet-300"),
   "accent-subtle": "#261E45",
   "ok-fg": "#7FD3AA",
   "ok-bg": "#14302A",
@@ -188,15 +206,26 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
     // The two spacing steps above the theme's xl (ui-spec §12.2).
     "--sp-space-2xl": rem(32),
     "--sp-space-3xl": rem(48),
+    // Adapted from depictio viewer/src/chrome/variants/glass/glass.css and pages/pages.css (MIT, same
+    // author): the focus ring of a field, and the lift of a raised key (the open tab, the segment picked).
+    "--sp-focus-ring": "0 0 0 3px color-mix(in srgb, var(--sp-line-focus) 22%, transparent)",
+    // A table head: the well laid on the paper, so a sticky head stays opaque over the rows under it.
+    "--sp-surface-head": "linear-gradient(var(--sp-well), var(--sp-well)), var(--sp-surface-raised)",
+    "--sp-shadow-key":
+      "inset 0 1px 0 var(--sp-line-hairline), 0 0 0 1px var(--sp-line-hairline), 0 4px 12px -6px var(--sp-shade-b)",
   },
   light: roles(LIGHT, STATES_LIGHT),
   dark: { ...roles(DARK, STATES_DARK), ...stateColorsDark },
 });
 
-/** Overlays (dialogs, sheets, popovers, menus) share one radius and one shadow. */
-const overlay = { defaultProps: { radius: "md", shadow: "md" } };
-/** Dialogs and sheets have card padding (16); their 16 px title is in app.css. */
-const sheet = { defaultProps: { ...overlay.defaultProps, padding: "lg" } };
+/** Floating surfaces (menus, popovers, a select's list) are paper: the panel radius and the shared
+ * shadow (`shadows`, below: every Mantine shadow is the paper one). */
+const overlay = { defaultProps: { radius: "lg", shadow: "md" } };
+/** Dialogs and sheets round at 24 px and dim the page a little; they have card padding (16), their
+ * 16 px title is in app.css. */
+const sheet = {
+  defaultProps: { radius: rem(24), shadow: "md", padding: "lg", overlayProps: { color: "#0F1020", backgroundOpacity: 0.4 } },
+};
 
 export const theme = createTheme({
   colors: {
@@ -211,8 +240,16 @@ export const theme = createTheme({
   fontFamilyMonospace: "var(--sp-font-mono)",
   // The 4 px scales of the design system (ui-spec "Design system"): every screen reads these.
   spacing: { xs: rem(4), sm: rem(8), md: rem(12), lg: rem(16), xl: rem(24) },
-  // lg equals md, so a Mantine default that reads lg stays on the scale; xl is the pill.
-  radius: { xs: rem(4), sm: rem(8), md: rem(12), lg: rem(12), xl: rem(9999) },
+  // md is a field, a key or a menu row, lg a card or a panel, xl the pill.
+  radius: { xs: rem(4), sm: rem(8), md: rem(12), lg: rem(18), xl: rem(9999) },
+  // Every elevation is the paper one: a hairline ring and a soft shadow, never a grey drop shadow.
+  shadows: {
+    xs: "0 0 0 1px var(--sp-line-hairline)",
+    sm: "0 0 0 1px var(--sp-line-hairline), 0 1px 2px var(--sp-shade-a)",
+    md: "var(--sp-shadow)",
+    lg: "var(--sp-shadow)",
+    xl: "var(--sp-shadow)",
+  },
   defaultRadius: "sm",
   fontSizes: { xs: rem(12), sm: rem(13), md: rem(14), lg: rem(16), xl: rem(20) },
   lineHeights: { xs: "1.4", sm: "1.45", md: "1.5", lg: "1.5", xl: "1.4" },
@@ -226,16 +263,15 @@ export const theme = createTheme({
     },
   },
   components: {
-    Button: { defaultProps: { size: "sm", radius: "sm" } },
+    // Pill buttons; an action without a variant is the light accent (a soft accent tint), the
+    // filled one is for a page's single hero action.
+    Button: { defaultProps: { size: "sm", radius: "xl", variant: "light" } },
     // The height of a size-sm input and button (36 px), so an icon button lines up with them.
-    ActionIcon: { defaultProps: { size: "input-sm", variant: "subtle" } },
-    // Selection is the accent, never a run-state colour (ui-spec §3.4).
-    // A 36 px tab with a 14 px label: Mantine's own (xs · md padding, sm text) shrinks on this scale.
-    Tabs: {
-      defaultProps: { color: "violet" },
-      styles: { tab: { padding: "var(--mantine-spacing-sm) var(--mantine-spacing-lg)", fontSize: "var(--mantine-font-size-md)" } },
-    },
-    SegmentedControl: { defaultProps: { color: "violet" } },
+    ActionIcon: { defaultProps: { size: "input-sm", variant: "subtle", radius: "md" } },
+    // One paper strip, the open tab a raised pill (shell.css); selection is the accent, never a
+    // run-state colour (ui-spec §3.4).
+    Tabs: { defaultProps: { color: "violet", variant: "pills", radius: "md" } },
+    SegmentedControl: { defaultProps: { color: "violet", radius: "md" } },
     // The colour is --mantine-color-anchor, the link token (roles, above); app.css underlines on focus.
     Anchor: { defaultProps: { underline: "hover" } },
     Modal: sheet,
@@ -243,8 +279,13 @@ export const theme = createTheme({
     Drawer: { defaultProps: { ...sheet.defaultProps, radius: 0 } },
     Popover: overlay,
     Menu: overlay,
+    Combobox: overlay,
+    Card: { defaultProps: { radius: "lg" } },
+    Paper: { defaultProps: { radius: "lg" } },
+    Badge: { defaultProps: { radius: "sm" } },
+    Table: { defaultProps: { horizontalSpacing: "md" } },
     Tooltip: { defaultProps: { withArrow: false } },
-    Input: { defaultProps: { size: "sm" } },
+    Input: { defaultProps: { size: "sm", radius: "md" } },
   },
 });
 

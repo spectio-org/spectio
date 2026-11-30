@@ -4,7 +4,7 @@
 }
 .sp-atable-frame {
   overflow-x: auto;
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
   box-shadow: var(--sp-shadow);
 }
@@ -13,7 +13,7 @@
   font-weight: 600;
   color: var(--sp-text-muted);
   text-align: left;
-  background: var(--sp-surface-subtle);
+  background: var(--sp-surface-head);
 }
 /* the first cell of a row heads it: it reads as a cell, not as a column header */
 .sp-atable-frame tbody th {
