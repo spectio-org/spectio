@@ -1,10 +1,13 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { useIsAdmin } from "../access";
+import { useIsAdmin, useWho } from "../access";
 import { type ServerVersion, runsSummary } from "../api";
 import { Icon } from "../icons";
 import { useFrames } from "../live";
 import { ACTIVE, executorLabel } from "../runs/stateWord";
+import { ProfileBadge } from "./account/ProfileBadge";
+import { ServerStatus } from "./account/ServerStatus";
+import { ThemeToggle } from "./account/ThemeToggle";
 
 /** The 0.0.1 sections (Compute and Profiles: ui-spec §4.8.1, FU-P3-86f, #408), with the icons and section colours of LiteSidebar and MLiteTabbar (G1).
  * Home is active on `/` only; Runs and Launch also on the pages under them (UX-PAR-06). */
@@ -45,12 +48,13 @@ interface Props {
   down: string | null;
 }
 
-/** The foldable sidebar: "Workspace" eyebrow, the sections, server status in its foot. Folded,
+/** The foldable sidebar: "Workspace" eyebrow, the sections, account, server status and theme in its foot. Folded,
  * it is the icon rail; labels stay in the accessibility tree, so no link loses its name. */
 export function Sidebar({ open, onFold, server, down }: Props) {
   const active = useActiveCount();
   const mark = useMarkedItem();
   const admin = useIsAdmin();
+  const { central } = useWho();
   const inAdmin = useRouterState({ select: (s) => s.location.pathname.startsWith("/admin") });
   return (
     <nav className="sp-sidebar" data-open={open} aria-label="Main">
@@ -97,17 +101,15 @@ export function Sidebar({ open, onFold, server, down }: Props) {
         )}
       </div>
       <div className="sp-sidebar-foot">
-        <span className="sp-status" data-down={!!down || undefined}>
-          {server ? <Icon name="check" /> : <span className="sp-dot" aria-hidden="true" />}
-          <span className={open ? undefined : "sp-sr"}>
-            {server ? `Spectio ${server.version} · online` : down ? "Server not reached" : "Connecting…"}
+        <ProfileBadge open={open} />
+        <ServerStatus open={open} server={server} down={down} />
+        {/* Single mode keeps a short host line; central mode has it in the status popover. */}
+        {(!central || down) && (
+          <span className={open ? "sp-foot-text" : "sp-sr"} role="status">
+            {server ? `${executorLabel(server.executor)} · server on ${server.node}` : down}
           </span>
-        </span>
-        <span className={open ? "sp-foot-text" : "sp-sr"} role="status">
-          {server
-            ? `${executorLabel(server.executor)} · server on ${server.node} · your account ${server.account}`
-            : down}
-        </span>
+        )}
+        <ThemeToggle />
       </div>
     </nav>
   );

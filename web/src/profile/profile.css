@@ -64,3 +64,24 @@
     width: 100%;
   }
 }
+/* The profile card: the avatar beside the name and the role, then the facts. */
+.sp-prof-id {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  margin-bottom: var(--mantine-spacing-md);
+}
+.sp-prof-id-text {
+  min-width: 0;
+}
+.sp-prof-name {
+  margin: 0;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sp-prof-role {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}

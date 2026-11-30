@@ -2,6 +2,7 @@ import "../runs/runs.css";
 import "./profile.css";
 import { Button, type MantineColorScheme, Radio, useMantineColorScheme } from "@mantine/core";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { useWho } from "../access";
 import { type Me, getMe, signOut } from "../api";
 import { Icon, type IconName } from "../icons";
 import { copyText } from "../runs/CopyMenu";
@@ -10,6 +11,8 @@ import { usePageCrumb } from "../shell/crumb";
 import { usePhone } from "../shell/layout";
 import { CardHead } from "../shell/CardHead";
 import { PageHead } from "../shell/PageHead";
+import { Avatar } from "../shell/account/Avatar";
+import { nameOf } from "../shell/account/ProfileBadge";
 import { ErrorPanel, SkeletonRows } from "../shell/States";
 
 // The Profile page of 0.0.1 (FU-P3-112; ui-spec §4.10.1; boards LiteProfile, MLiteProfile), from
@@ -18,6 +21,7 @@ import { ErrorPanel, SkeletonRows } from "../shell/States";
 
 const TITLE = "Profile";
 const SUB = "Single-user mode: this server runs as your Unix user";
+const SUB_CENTRAL = "Your account on this server";
 const SIGNED_OUT =
   "Signed out of this session. To sign in again, open the link that spectio serve printed, or run spectio login --print-link.";
 
@@ -49,6 +53,40 @@ function Card({ id, icon, title, focus, children }: { id: string; icon: IconName
       <CardHead id={id} icon={icon} title={title} open={open} onToggle={() => setOpen((o) => !o)} />
       {open && <div id={`${id}-body`} className="sp-prof-body">{children}</div>}
     </section>
+  );
+}
+
+const ROLES = { admin: "Admin", user: "User" } as const;
+
+/** The profile card (ui-spec §4.10.1): who you are on this server, from the `/me` principal. In
+ * single mode that is the Unix user; in central mode the account, its role and its groups. */
+function Identity({ me, focus }: { me: Me; focus: boolean }) {
+  const { central } = useWho();
+  const p = me.principal;
+  const name = nameOf(me);
+  const role = p.role ? ROLES[p.role] : null;
+  const groups = p.groups ?? [];
+  return (
+    <Card id="prof-id" icon="person" title="Your account" focus={focus}>
+      <div className="sp-prof-id">
+        <Avatar name={name} size="lg" />
+        <div className="sp-prof-id-text">
+          <p className="sp-prof-name">{name}</p>
+          {central && role && <p className="sp-prof-role">{role}</p>}
+        </div>
+      </div>
+      <dl className="sp-facts">
+        {p.email && <div><dt>Email</dt><dd>{p.email}</dd></div>}
+        <div><dt>Sign-in</dt><dd>{central ? (p.provider ?? "Single sign-on") : "Unix account (single-user mode)"}</dd></div>
+        {central && role && <div><dt>Role</dt><dd>{role}</dd></div>}
+        {central && (
+          <div>
+            <dt>Groups</dt>
+            <dd>{groups.length ? groups.map((g) => g.name).join(", ") : "None"}</dd>
+          </div>
+        )}
+      </dl>
+    </Card>
   );
 }
 
@@ -109,6 +147,7 @@ function Theme() {
 
 export function ProfilePage() {
   const phone = usePhone();
+  const { central } = useWho();
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [out, setOut] = useState<"no" | "busy" | "failed" | "yes">("no");
@@ -134,7 +173,7 @@ export function ProfilePage() {
   };
   return (
     <div className="sp-page sp-prof">
-      <PageHead section="home" icon="person" title={TITLE} sub={phone ? me && `Single-user mode · ${me.principal.user}` : SUB} />
+      <PageHead section="home" icon="person" title={TITLE} sub={phone ? me && `${central ? "Central mode" : "Single-user mode"} · ${nameOf(me)}` : central ? SUB_CENTRAL : SUB} />
       {error ? (
         <ErrorPanel onRetry={() => (setRetried(true), load())}>Your profile could not be read. {error}</ErrorPanel>
       ) : !me ? (
@@ -143,7 +182,8 @@ export function ProfilePage() {
         </div>
       ) : (
         <>
-          <Card id="prof-who" icon="person" title="Who the server runs as" focus={retried}>
+          <Identity me={me} focus={retried} />
+          <Card id="prof-who" icon="person" title="Who the server runs as">
             <dl className="sp-facts">
               <div><dt>Unix user</dt><dd>{me.principal.user}</dd></div>
               <div><dt>UID</dt><dd>{me.principal.uid}</dd></div>
