@@ -133,7 +133,8 @@ test("with stages, the stage list and the header line", async () => {
   );
   app(`/runs/${ID}`);
   expect(await screen.findByText(/1 of 2 stages done · 1 running/)).toBeInTheDocument();
-  expect(screen.getByText("QC")).toBeInTheDocument();
+  // the stage's name is in the header's stage bar and in the Summary's stage list
+  expect(screen.getAllByText("QC")).toHaveLength(2);
   expect(screen.getByText("Declared")).toBeInTheDocument();
   expect(screen.queryByText(/No stages for this pipeline/)).toBeNull();
 });

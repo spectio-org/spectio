@@ -2602,3 +2602,146 @@ ol.sp-steps > li + li::before {
   font-size: var(--mantine-font-size-xs);
   color: var(--sp-text-secondary);
 }
+
+/* Direction A "Ops console" (Redesign-A): the header's one-line facts, stage bar and KPI strip. */
+.sp-run-line {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+  overflow-wrap: anywhere;
+}
+.sp-stageprog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-stageprog-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-stageprog-line .sp-bar {
+  flex: 1 1 160px;
+  width: auto;
+  min-width: 120px;
+}
+.sp-stageprog-stages {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-stageprog-stages li {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-stageprog-seg {
+  height: 6px;
+  border-radius: var(--mantine-radius-xs);
+  background: var(--tone-bg);
+  box-shadow: inset 0 0 0 1px var(--tone);
+}
+.sp-stageprog-stages li[data-state="completed"] .sp-stageprog-seg,
+.sp-stageprog-stages li[data-state="running"] .sp-stageprog-seg {
+  background: var(--tone);
+}
+.sp-stageprog-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.sp-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-raised);
+}
+.sp-kpi[data-tone] {
+  border-left: 3px solid var(--tone);
+}
+.sp-kpi-label,
+.sp-kpi-sub {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.sp-kpi-value {
+  font-size: var(--mantine-font-size-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 767.98px) {
+  .sp-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.sp-process-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+}
+/* The docked log: sticky at the bottom of the page on a desktop; stacked after the tabs on the phone. */
+.sp-logdock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-raised);
+  box-shadow: var(--sp-shadow);
+}
+.sp-logdock-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+}
+.sp-logdock-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--sp-text-primary);
+  background: none;
+  cursor: pointer;
+}
+.sp-logdock[data-open="false"] .sp-logdock-toggle svg {
+  transform: rotate(180deg);
+}
+.sp-logdock-body {
+  max-height: 40vh;
+  overflow: auto;
+  padding: 0 var(--mantine-spacing-md) var(--mantine-spacing-md);
+}
+@media (max-width: 767.98px) {
+  .sp-logdock {
+    position: static;
+  }
+}
