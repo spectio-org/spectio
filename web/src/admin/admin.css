@@ -29,25 +29,6 @@
 .sp-admin-form > .mantine-InputWrapper-root {
   flex: 1 1 14rem;
 }
-.sp-admin-groups {
-  display: grid;
-  gap: var(--mantine-spacing-md);
-}
-.sp-admin-group {
-  padding: var(--mantine-spacing-lg);
-  border: 1px solid var(--sp-line-border);
-  border-radius: var(--mantine-radius-md);
-}
-.sp-admin-group header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mantine-spacing-sm);
-}
-.sp-admin-group h2 {
-  margin: 0;
-  font-size: var(--mantine-font-size-lg);
-}
 .sp-admin-members {
   margin: var(--mantine-spacing-sm) 0;
   padding: 0;
@@ -67,4 +48,25 @@
 }
 .sp-admin-more {
   margin-top: var(--mantine-spacing-md);
+}
+/* Facts: the detail lines of an expanded row, muted terms beside their values */
+.sp-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+  margin: 0;
+}
+.sp-facts dt {
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sp-admin-problem {
+  margin: 0 0 var(--mantine-spacing-md);
+  color: var(--sp-state-failed-fg);
 }

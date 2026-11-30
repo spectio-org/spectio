@@ -1,6 +1,5 @@
 import "../runs/runs.css";
 import "./admin.css";
-import { Button, Modal } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { useIsAdmin, useWho } from "../access";
@@ -53,30 +52,5 @@ export function AdminPage({ title, sub, children }: { title: string; sub: string
         </>
       )}
     </div>
-  );
-}
-
-/** Asks before an action that cannot be undone from the page; Cancel has focus first, and focus
- * returns to the opener (Mantine's `returnFocus`). */
-export function Confirm({ title, children, confirm, opened, onClose, onConfirm }: {
-  title: string;
-  children: ReactNode;
-  confirm: string;
-  opened: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  return (
-    <Modal opened={opened} onClose={onClose} title={title} returnFocus centered classNames={{ title: "sp-sheet-title" }}>
-      <p>{children}</p>
-      <div className="sp-dialog-foot">
-        <Button variant="default" data-autofocus onClick={onClose}>
-          Cancel
-        </Button>
-        <Button color="failed" onClick={onConfirm}>
-          {confirm}
-        </Button>
-      </div>
-    </Modal>
   );
 }

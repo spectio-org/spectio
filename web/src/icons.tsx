@@ -97,6 +97,9 @@ export const ICONS = {
   binary: "M6 3h9l4 4v14H6z M14 3v5h5 M9 12v4 M12.5 12h1.5v4 M9 18h.01",
   cpu: "M7 7h10v10H7z M10 10h4v4h-4z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4",
   memory: "M3 8h18v8H3z M7 8v8 M11 8v8 M15 8v8 M6 16v3 M18 16v3",
+  // the admin tables' menus and dialogs
+  lock: "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4",
+  userPlus: "M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M3 21a7 7 0 0 1 14 0 M19 8v6 M16 11h6",
 } as const;
 
 export type IconName = keyof typeof ICONS;
