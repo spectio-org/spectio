@@ -6,7 +6,7 @@ Wave T2 asks for "an inventory of what exists (spec, code, UI) and a proposal. N
 
 [`checking-scenarios.md`](../specs/checking-scenarios.md) owns the gate model:
 
-- A gate is a review at the end of a stage, declared in `spectio.yml` and linked with `stages[].gate` ([§7](../specs/checking-scenarios.md#7-the-generic-model-in-spectioyml), [§12.2](../specs/checking-scenarios.md#122-gate--stage-link)).
+- A gate is a review at the end of a stage, declared in `spectio.yml` and linked with `stages[].gate` ([§7](../specs/checking-scenarios.md#7-the-generic-model-in-spectioyml), [§12.2](../specs/checking-scenarios.md#122-gate-stage-link)).
 - Checks are one vocabulary, with severity `block`, `warn` or `info` ([§4](../specs/checking-scenarios.md#4-checks-one-vocabulary)); decisions are `approve`, `apply`, `go_back`, `stop` ([§5](../specs/checking-scenarios.md#5-decisions-one-set-of-verbs)).
 - Five review views; every gate opens on Summary ([§8](../specs/checking-scenarios.md#8-five-review-views)).
 - Watched stages and live checks run during the run, file by file, without a gate ([§11](../specs/checking-scenarios.md#11-watched-stages-and-live-checks)).
@@ -48,7 +48,7 @@ Nothing opens or decides a gate today. What exists points at them:
 
 ## 5. Proposal for MosaiCatcher
 
-The lab overlay already declares seven stages, `setup` to `report`, none gated ([mosaicatcher.spectio.yml](../../tests/pipelines/real/stages/overlays/mosaicatcher.spectio.yml)). Candidate gates, to discuss before anything is built:
+The lab overlay already declares seven stages, `setup` to `report`, none gated (mosaicatcher.spectio.yml (`tests/pipelines/real/stages/overlays/mosaicatcher.spectio.yml`)). Candidate gates, to discuss before anything is built:
 
 | Gate | After stage | Input | Decision rule | Decider |
 |---|---|---|---|---|

@@ -2526,7 +2526,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 
 ### #163 · To choose: the UI redesign direction and the wordmark (T3, 2026-11-29)
 
-- **What:** three directions for Run detail, each running and finished: [A · Ops console](../../design/ui-canvas/Redesign-A.dc.html) (dense, icon rail, KPI strip, SLURM queue panel, log docked), [B · Calm document](../../design/ui-canvas/Redesign-B.dc.html) (one column, status in sentences, stepper, slim log bar), [C · Timeline and inspector](../../design/ui-canvas/Redesign-C.dc.html) (execution timeline with queue waits and ETA, side inspector, log follows the selection). Three [wordmarks](../../design/ui-canvas/Wordmarks.dc.html): W1 wide caps, W2 soft lowercase, W3 spectrum bar.
+- **What:** three directions for Run detail, each running and finished: A · Ops console (`design/ui-canvas/Redesign-A.dc.html`) (dense, icon rail, KPI strip, SLURM queue panel, log docked), B · Calm document (`design/ui-canvas/Redesign-B.dc.html`) (one column, status in sentences, stepper, slim log bar), C · Timeline and inspector (`design/ui-canvas/Redesign-C.dc.html`) (execution timeline with queue waits and ETA, side inspector, log follows the selection). Three wordmarks (`design/ui-canvas/Wordmarks.dc.html`): W1 wide caps, W2 soft lowercase, W3 spectrum bar.
 - **Recommendation:** A as the base (density, everything on one screen), with C's timeline as a Run detail tab; W1, closest to depictio.
 - **Open:** wordmark font licences [to be validated]; the board data is illustrative.
 - **Thomas (2026-11-30):** accepted the recommendation: direction A as the base, C's timeline as a Run detail tab, wordmark W1.
