@@ -1,6 +1,7 @@
 import "../runs/runs.css";
 import "./profile.css";
 import { Button, type MantineColorScheme, Radio, useMantineColorScheme } from "@mantine/core";
+import { Link } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useWho } from "../access";
 import { type Me, signOut } from "../api";
@@ -217,6 +218,9 @@ export function AccountPage() {
         </>
       )}
       <Theme />
+      <p className="sp-sub">
+        <Link to="/about">About Spectio</Link>
+      </p>
     </div>
   );
 }

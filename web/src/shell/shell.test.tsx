@@ -222,7 +222,7 @@ test("#161 (inbox Thomas): the home link is the official logo, 28 px, its wordma
   const home = within(bar).getByRole("link", { name: "Spectio, home" });
   const logo = home.querySelector("svg")!;
   expect(logo).toHaveAttribute("height", "28");
-  expect(logo.getAttribute("width")).toBe(String(Math.round(28 * (130.09 / 31.65))));
+  expect(logo.getAttribute("width")).toBe(String(Math.round(28 * (1221.7 / 177.2))));
   // the emblem keeps its four brand colours
   const brand = logo.querySelectorAll('path[fill="#5A4FCF"], path[fill="#8B5CF6"], path[fill="#EC5F87"], path[fill="#F9A947"]');
   expect(brand).toHaveLength(4);

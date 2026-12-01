@@ -531,6 +531,10 @@ body {
 .sp-nav-item svg {
   flex: none;
 }
+/* About closes the list, set apart from the working sections */
+.sp-nav-about {
+  margin-top: var(--mantine-spacing-md);
+}
 /* the active item takes the section's tint and a firmer label (the tint is below) */
 .sp-nav-item[aria-current="page"] {
   font-weight: 600;

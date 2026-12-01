@@ -12,6 +12,7 @@ import {
 import { useMemo } from "react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { type WorkRoot, getExecutionProfile } from "./api";
+import { AboutPage } from "./about/AboutPage";
 import { AuditPage } from "./admin/AuditPage";
 import { GroupsPage } from "./admin/GroupsPage";
 import { RunnersPage } from "./admin/RunnersPage";
@@ -252,6 +253,7 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: "/catalog/new", component: () => <CatalogEntryPage name={null} /> }),
   createRoute({ getParentRoute: () => root, path: "/catalog/$name", component: CatalogEntryRoute }),
   createRoute({ getParentRoute: () => root, path: "/account", component: AccountPage }),
+  createRoute({ getParentRoute: () => root, path: "/about", component: AboutPage }),
   // The page was called Profile, which clashes with Profiles (execution profiles): old links land on Account
   createRoute({
     getParentRoute: () => root,

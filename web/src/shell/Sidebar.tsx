@@ -94,6 +94,10 @@ export function Sidebar({ open, onFold, server, down }: Props) {
             <span className="sp-fade">Admin</span>
           </Link>
         )}
+        <Link to="/about" className="sp-nav-item sp-nav-about" data-section="home">
+          <Icon name="info" size="sidebar" />
+          <span className="sp-fade">About</span>
+        </Link>
       </div>
       <div className="sp-sidebar-foot">
         <ProfileBadge />

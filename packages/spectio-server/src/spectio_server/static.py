@@ -98,6 +98,7 @@ ROUTES = (
     "/catalog/new",
     "/catalog/{name}",
     "/account",
+    "/about",  # the About page: logo, what Spectio is, version and links
     "/profile",  # the web redirects it to /account
     "/admin",  # P4: the admin pages, central mode (the web hides them from non-admins)
     "/admin/users",
