@@ -37,6 +37,7 @@ import {
   listExecutionProfiles,
 } from "../api";
 import { type Resolved, label as envLabel, resolve, summary as envSummary } from "../environments/fields";
+import { findEntry } from "../catalog/entry";
 import { Icon, groupIcon } from "../icons";
 import { runName } from "../runs/RunState";
 import { engineName, executorLabel, plural, shortId } from "../runs/stateWord";
@@ -293,8 +294,8 @@ export function LaunchPage({
     void loadCatalog();
     return () => inFlight.current?.abort();
   }, []);
-  const entry = catalog?.items.find((e) => e.name === entryName) ?? null;
-  const fromEntry = catalog?.items.find((e) => e.name === fromName) ?? null;
+  const entry = (catalog && findEntry(catalog.items, entryName)) ?? null;
+  const fromEntry = (catalog && findEntry(catalog.items, fromName)) ?? null;
   // The chosen profile: the user's or Copy's, else the entry's default, else the server's (ui-spec
   // §4.8.1). A pipeline's entry lists the profiles it runs with; a profile whose compute is not
   // usable is not offered.
@@ -478,7 +479,7 @@ export function LaunchPage({
 
   /** An entry chosen in the picker only fills the form; Load inspects it. None keeps the fields. */
   function choose(name: string | null) {
-    const found = catalog?.items.find((e) => e.name === name);
+    const found = catalog && findEntry(catalog.items, name);
     if (!found) {
       if (picked === null) setPicked(profile); // the profile shown stays
       setEntryName(null);

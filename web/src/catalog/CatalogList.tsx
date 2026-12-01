@@ -2,7 +2,7 @@ import "../compute/compute.css";
 import "./catalog.css";
 import { ActionIcon, Button, Drawer, Menu, Modal } from "@mantine/core";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { ApiError, type CatalogItem, type CatalogList as List, deleteCatalogEntry } from "../api";
 import { Icon } from "../icons";
 import { EngineMark } from "../shell/EngineMark";
@@ -10,7 +10,7 @@ import { Toolbar } from "../shell/Toolbar";
 import { usePhone } from "../shell/layout";
 import { EmptyState, SkeletonRows } from "../shell/States";
 import { CatalogTable } from "./CatalogTable";
-import { ENGINES, entryLabel, runsWith } from "./entry";
+import { ENGINES, entryLabel, mergeScopes, runsWith } from "./entry";
 import { ScopeBadge } from "./ScopeBadge";
 
 // The one catalog list (ui-spec §4.7.1; boards LiteCatalog, LiteCatalogStates, MLiteCatalog): the
@@ -102,7 +102,7 @@ export function CatalogList({ data, view = "table", viewToggle, onChanged, onRel
   const [asking, setAsking] = useState<CatalogItem | null>(null);
   const asked = useRef<string | null>(null);
   asked.current = asking?.name ?? asked.current;
-  const items = data?.items ?? [];
+  const items = useMemo(() => mergeScopes(data?.items ?? []), [data]);
   const state = data?.file?.state ?? "ok";
   const why = waitsFor(data);
   const removed = (entry: CatalogItem) => {
@@ -172,7 +172,7 @@ export function CatalogList({ data, view = "table", viewToggle, onChanged, onRel
                       {/* The phone (UX-PRE-FU87-09): the whole card opens the entry; its actions are there. */}
                       {phone ? <Link to="/catalog/$name" params={{ name: entry.name }} className="sp-env-link">{entryLabel(entry)}</Link> : entryLabel(entry)}
                     </h2>
-                    {entry.scope && <ScopeBadge scope={entry.scope} />}
+                    {entry.scope && <ScopeBadge scope={entry.scope} alsoShared={entry.alsoShared} />}
                     <span className="sp-chip">
                       <EngineMark engine={entry.engine} size={16} named /> {ENGINES[entry.engine]}
                     </span>

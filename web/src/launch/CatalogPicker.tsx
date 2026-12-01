@@ -7,7 +7,7 @@ import { CatalogForm, type Draft, fromItem } from "../catalog/CatalogForm";
 import { waitsFor } from "../catalog/CatalogList";
 import { CatalogTable } from "../catalog/CatalogTable";
 import { ScopeBadge } from "../catalog/ScopeBadge";
-import { ENGINES, defaultsLine, entryLabel, searchText, where } from "../catalog/entry";
+import { ENGINES, type CatalogRow, defaultsLine, entryLabel, mergeScopes, searchText, where } from "../catalog/entry";
 import { Icon } from "../icons";
 import { EngineMark } from "../shell/EngineMark";
 import { usePhone } from "../shell/layout";
@@ -85,10 +85,10 @@ interface Props {
 const focusLocation = () => document.getElementById("launch-location")?.focus();
 /** The gallery shows six cards at most, the path card among them; the rest is in "See all". */
 const GALLERY_CARDS = 6;
-const cardKey = (e: CatalogItem) => `${e.scope ?? ""}:${e.name}`;
+const cardKey = (e: CatalogRow) => `${e.scope ?? ""}:${e.name}`;
 
 /** One pipeline of the catalog as a card: a native button that picks it. */
-function PipelineCard({ entry, selected, onPick }: { entry: CatalogItem; selected: boolean; onPick: () => void }) {
+function PipelineCard({ entry, selected, onPick }: { entry: CatalogRow; selected: boolean; onPick: () => void }) {
   const at = `launch-card-at-${entry.name}`;
   return (
     <button type="button" className="launch-card" aria-pressed={selected} aria-label={`Use ${entryLabel(entry)}`} aria-describedby={at} onClick={onPick}>
@@ -97,13 +97,13 @@ function PipelineCard({ entry, selected, onPick }: { entry: CatalogItem; selecte
   );
 }
 
-function CardBody({ entry, at }: { entry: CatalogItem; at: string }) {
+function CardBody({ entry, at }: { entry: CatalogRow; at: string }) {
   return (
     <>
       <span className="launch-card-top">
         <EngineMark engine={entry.engine} size={18} named />
         <span className="launch-card-engine">{ENGINES[entry.engine]}</span>
-        {entry.scope && <ScopeBadge scope={entry.scope} className="launch-card-scope" />}
+        {entry.scope && <ScopeBadge scope={entry.scope} alsoShared={entry.alsoShared} className="launch-card-scope" />}
       </span>
       <span className="launch-card-name">{entryLabel(entry)}</span>
       <span id={at} className="sp-mono launch-card-at">{where(entry)}</span>
@@ -164,13 +164,14 @@ export function CatalogPicker({ data, failed, onRetry, chosen, onChoose, onClear
     );
   } else {
     const q = query.trim().toLowerCase();
-    const matches = q ? data.items.filter((e) => searchText(e).toLowerCase().includes(q)) : data.items;
+    const rows = mergeScopes(data.items);
+    const matches = q ? rows.filter((e) => searchText(e).toLowerCase().includes(q)) : rows;
     const shown = matches.slice(0, GALLERY_CARDS - 1);
     body = chosen && !changing ? (
       <>
         <div className="launch-picked">
           <div className="launch-card" data-selected>
-            <CardBody entry={chosen} at="launch-picked-at" />
+            <CardBody entry={rows.find((r) => r.name === chosen.name) ?? chosen} at="launch-picked-at" />
             <span className="launch-card-check"><Icon name="check" /></span>
           </div>
           <div className="launch-picked-actions">
@@ -228,7 +229,7 @@ export function CatalogPicker({ data, failed, onRetry, chosen, onChoose, onClear
           <CatalogTable
             className="launch-browse"
             label="Catalog"
-            items={data.items}
+            items={mergeScopes(data.items)}
             storageKey="spectio.launch.browse.columns.v1"
             emptyLabel="Your catalog is empty"
             onRowClick={(e) => pick(e, true)}
