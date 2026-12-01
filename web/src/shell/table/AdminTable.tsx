@@ -1,6 +1,6 @@
 // Adapted from depictio depictio/viewer/src/admin/AdminTable.tsx (MIT, same author)
 import "./table.css";
-import { ActionIcon, Button, Checkbox, Table, TextInput } from "@mantine/core";
+import { ActionIcon, Button, Checkbox, NativeSelect, Table, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { Fragment, type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Icon, type IconName } from "../../icons";
@@ -40,6 +40,12 @@ export interface AdminTableColumn<T, K extends string> extends ColumnDef<K> {
   align?: "right";
   /** A pictogram before the header's text (CPUs, memory…). */
   icon?: IconName;
+  /** A filter in the column's filter row: a search inside the column ("text"), or a choice among the
+   * values the rows have ("select"). Both match on `filterValue`, else on the sort value. */
+  filter?: "text" | "select";
+  filterValue?: (row: T) => string | null | undefined;
+  /** The label of a "select" filter's value, when it is not the value itself. */
+  filterLabel?: (value: string) => string;
   render: (row: T) => ReactNode;
 }
 
@@ -92,6 +98,8 @@ export interface AdminTableProps<T, K extends string> {
   hideCount?: boolean;
   /** Draws no surface of its own: the table sits in a panel but keeps its display menu. */
   bare?: boolean;
+  /** The column filters (a funnel in the toolbar shows or hides their row); true: shown at first. */
+  filtersOpen?: boolean;
 }
 
 function compareValues(a: string | number | null | undefined, b: string | number | null | undefined, dir: SortDir): number {
@@ -136,6 +144,7 @@ export function AdminTable<T, K extends string>({
   onQueryChange,
   hideCount,
   bare,
+  filtersOpen,
 }: AdminTableProps<T, K>) {
   const columnState = useTableColumns<K>(storageKey, columns);
   const { isVisible } = columnState;
@@ -159,6 +168,13 @@ export function AdminTable<T, K extends string>({
   const [debouncedSearch] = useDebouncedValue(search, 200);
   const [sortKey, setSortKey] = useState<K>(defaultSort.key);
   const [sortDir, setSortDir] = useState<SortDir>(defaultSort.dir ?? "asc");
+  // per-column filters: only a visible column's filter applies, and its control shows in the filter row
+  const filterable = useMemo(() => columns.filter((c) => c.filter), [columns]);
+  const [filtersShown, setFiltersShown] = useState(!!filtersOpen);
+  const [filters, setFilters] = useState<Partial<Record<K, string>>>({});
+  const valueOf = useCallback((col: AdminTableColumn<T, K>, row: T) => String(col.filterValue?.(row) ?? col.sortValue?.(row) ?? ""), []);
+  const activeFilters = useMemo(() => filterable.filter((c) => isVisible(c.key) && (filters[c.key] ?? "") !== ""), [filterable, filters, isVisible]);
+  const setFilter = (key: K, value: string) => setFilters((prev) => ({ ...prev, [key]: value }));
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   // the details toggle, the selection box, the visible columns and the actions
   const totalColumns = visibleColumns.length + (renderDetail ? 1 : 0) + (selection ? 1 : 0) + (rowActions ? 1 : 0);
@@ -184,11 +200,20 @@ export function AdminTable<T, K extends string>({
 
   const shown = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
-    const filtered = q ? rows.filter((r) => searchText(r).toLowerCase().includes(q)) : rows;
+    const searched = q ? rows.filter((r) => searchText(r).toLowerCase().includes(q)) : rows;
+    const filtered = activeFilters.length
+      ? searched.filter((r) =>
+          activeFilters.every((c) => {
+            const want = filters[c.key] ?? "";
+            const have = valueOf(c, r);
+            return c.filter === "select" ? have === want : have.toLowerCase().includes(want.trim().toLowerCase());
+          }),
+        )
+      : searched;
     const value = columns.find((c) => c.key === activeKey)?.sortValue;
     if (!value) return filtered;
     return [...filtered].sort((a, b) => compareValues(value(a), value(b), activeDir));
-  }, [rows, debouncedSearch, searchText, columns, activeKey, activeDir]);
+  }, [rows, debouncedSearch, searchText, columns, activeKey, activeDir, activeFilters, filters, valueOf]);
 
   // selected ids, pruned so they only hold rows currently shown (a reload or a new search drops the others)
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -238,6 +263,17 @@ export function AdminTable<T, K extends string>({
         actions={
           <>
             {toolbarExtra}
+            {filterable.length > 0 && (
+              <ActionIcon
+                variant={filtersShown || activeFilters.length ? "light" : "default"}
+                size="lg"
+                aria-label="Column filters"
+                aria-pressed={filtersShown}
+                onClick={() => setFiltersShown((v) => !v)}
+              >
+                <Icon name="filter" />
+              </ActionIcon>
+            )}
             {!embedded && <TableDisplayMenu columns={columnState} density={density} defaultDensity={DEFAULT_DENSITY} onDensityChange={setDensity} />}
           </>
         }
@@ -277,6 +313,38 @@ export function AdminTable<T, K extends string>({
               ))}
               {rowActions && <Table.Th className="sp-atable-actions" aria-label="Actions" />}
             </Table.Tr>
+            {filtersShown && filterable.length > 0 && (
+              <Table.Tr className="sp-atable-filterrow">
+                {selection && <Table.Td className="sp-atable-fixed" />}
+                {renderDetail && <Table.Td className="sp-atable-fixed" />}
+                {visibleColumns.map((col) => (
+                  <Table.Td key={col.key} data-col={col.key}>
+                    {col.filter === "text" && (
+                      <TextInput
+                        size="xs"
+                        aria-label={`Filter ${col.label}`}
+                        placeholder="Filter"
+                        value={filters[col.key] ?? ""}
+                        onChange={(e) => setFilter(col.key, e.currentTarget.value)}
+                      />
+                    )}
+                    {col.filter === "select" && (
+                      <NativeSelect
+                        size="xs"
+                        aria-label={`Filter ${col.label}`}
+                        value={filters[col.key] ?? ""}
+                        onChange={(e) => setFilter(col.key, e.currentTarget.value)}
+                        data={[
+                          { value: "", label: "All" },
+                          ...[...new Set(rows.map((r) => valueOf(col, r)).filter(Boolean))].sort().map((v) => ({ value: v, label: col.filterLabel?.(v) ?? v })),
+                        ]}
+                      />
+                    )}
+                  </Table.Td>
+                ))}
+                {rowActions && <Table.Td className="sp-atable-actions" />}
+              </Table.Tr>
+            )}
           </Table.Thead>
           <Table.Tbody>
             {shown.length === 0 && (

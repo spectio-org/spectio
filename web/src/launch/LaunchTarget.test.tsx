@@ -117,13 +117,13 @@ test("the mode cards are radios, and the title follows the mode and the kind of 
 
 test("one step: the kind of step replaces the engine picker, the catalog and the test pipelines", async () => {
   page();
-  expect(screen.getByRole("group", { name: "Pipelines in your catalog" })).toBeInTheDocument();
-  expect(await screen.findByText("The catalog could not be read.")).toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "Pipelines in your Launchpad" })).toBeInTheDocument();
+  expect(await screen.findByText("The Launchpad could not be read.")).toBeInTheDocument();
   await singleMode();
   const kind = screen.getByRole("radiogroup", { name: "Kind of step" });
   expect(within(kind).getByRole("radio", { name: "Nextflow module" })).toBeChecked();
-  expect(screen.queryByRole("group", { name: "Pipelines in your catalog" })).toBeNull();
-  expect(screen.queryByText("The catalog could not be read.")).toBeNull();
+  expect(screen.queryByRole("group", { name: "Pipelines in your Launchpad" })).toBeNull();
+  expect(screen.queryByText("The Launchpad could not be read.")).toBeNull();
   expect(screen.getByRole("textbox", { name: /^Module/ })).toHaveAccessibleDescription(
     "A registry module such as nf-core/fastqc, or a module directory.",
   );

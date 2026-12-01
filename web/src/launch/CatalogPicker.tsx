@@ -2,7 +2,7 @@ import "../catalog/catalog.css";
 import { Button, Drawer, Modal, Skeleton } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import type { CatalogItem, CatalogList as List, Run } from "../api";
+import type { CatalogItem, CatalogList as List } from "../api";
 import { CatalogForm, type Draft, fromItem } from "../catalog/CatalogForm";
 import { waitsFor } from "../catalog/CatalogList";
 import { CatalogTable } from "../catalog/CatalogTable";
@@ -17,9 +17,9 @@ import { IconChip, RowActions } from "../shell/ui";
 // the phone). Choosing an entry only tells the form; Launch fills its fields and Load inspects.
 
 const FILE_LINES: Record<string, string> = {
-  refused: "Spectio does not read your catalog file: see the catalog",
-  invalid: "Your catalog file has a mistake: see the catalog",
-  unreachable: "Your catalog cannot be read right now",
+  refused: "Spectio does not read your Launchpad file: see the Launchpad",
+  invalid: "Your Launchpad file has a mistake: see the Launchpad",
+  unreachable: "Your Launchpad cannot be read right now",
 };
 
 /** A pipeline's name as an entry name (§4.7.1): lowercase, every other character a `-`, cut to
@@ -72,8 +72,6 @@ interface Props {
   onRetry: () => Promise<unknown>;
   /** The entry the form holds, its row marked while Change shows the table again. */
   chosen: CatalogItem | null;
-  /** The server's recent runs, for the table's Last run column; null while they load or when they cannot be read. */
-  runs: Run[] | null;
   /** An entry picked: by its row or its Use icon. */
   onPick: (entry: CatalogItem) => void;
   /** The "Path or Git repository" entry above the table: it opens that field. */
@@ -85,13 +83,13 @@ interface Props {
   picked?: ReactNode;
 }
 
-export function CatalogPicker({ data, failed, onRetry, runs, chosen, onPick, pathOpen, onPath, onKeep, picked }: Props) {
+export function CatalogPicker({ data, failed, onRetry, chosen, onPick, pathOpen, onPath, onKeep, picked }: Props) {
   let note: ReactNode = null;
   let rows: CatalogRow[] = [];
   if (failed) {
     note = (
       <p className="launch-cat-note" role="status">
-        <span className="sp-alert">The catalog could not be read.</span>
+        <span className="sp-alert">The Launchpad could not be read.</span>
         <Button variant="default" size="compact-sm" onClick={onRetry}>Retry</Button>
       </p>
     );
@@ -107,7 +105,7 @@ export function CatalogPicker({ data, failed, onRetry, runs, chosen, onPick, pat
   } else if (data.items.length === 0) {
     note = (
       <p className="launch-cat-note" role="status">
-        Your catalog is empty. <Link to="/catalog/new">Add a pipeline</Link>
+        Your Launchpad is empty. <Link to="/catalog/new">Add a pipeline</Link>
       </p>
     );
   } else {
@@ -116,12 +114,12 @@ export function CatalogPicker({ data, failed, onRetry, runs, chosen, onPick, pat
   return (
     <div className="launch-cat">
       {picked ?? (
-        <div className="launch-cat-pick" role="group" aria-label="Pipelines in your catalog">
+        <div className="launch-cat-pick" role="group" aria-label="Pipelines in your Launchpad">
           <button type="button" className="launch-path-entry" aria-expanded={pathOpen} aria-controls="launch-path" onClick={onPath}>
             <IconChip icon="folder" section="launch" />
             <span className="launch-path-entry-text">
               <span className="launch-path-entry-name">Path or Git repository</span>
-              <span className="launch-path-entry-sub">Not in the catalog: a directory on this machine, a GitHub name or a Git URL</span>
+              <span className="launch-path-entry-sub">Not in the Launchpad: a directory on this machine, a GitHub name or a Git URL</span>
             </span>
             <Icon name={pathOpen ? "chevronDown" : "chevronRight"} />
           </button>
@@ -129,10 +127,10 @@ export function CatalogPicker({ data, failed, onRetry, runs, chosen, onPick, pat
           {rows.length > 0 && (
             <CatalogTable
               className="launch-pick-table"
-              label="Catalog"
+              label="Launchpad"
+              filtersOpen
               items={rows}
-              runs={runs}
-              storageKey="spectio.launch.pick.columns.v1"
+              storageKey="spectio.launch.pick.columns.v2"
               isActive={(e) => e.name === chosen?.name}
               nameCell={(e) => (
                 <span>
@@ -164,14 +162,14 @@ export function SaveToCatalog({ data, failed, entry, pipeline, draft, onSaved }:
   onSaved: (item: CatalogItem) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const why = failed ? "Waits until the catalog can be read" : !data ? "Waits until the catalog is read" : waitsFor(data);
+  const why = failed ? "Waits until the Launchpad can be read" : !data ? "Waits until the Launchpad is read" : waitsFor(data);
   const initial: Draft = entry
     ? fromItem(entry)
     : { ...draft, name: uniqueName(pipeline, data?.items.map((e) => e.name) ?? []), label: "" };
   const saved = (item: CatalogItem) => (setOpen(false), onSaved(item));
   return (
     <span className="launch-cat-save">
-      {entry && <span className="sp-muted">In your catalog as {entry.name}</span>}
+      {entry && <span className="sp-muted">In your Launchpad as {entry.name}</span>}
       <Button
         variant="default"
         onClick={() => !why && setOpen(true)}
@@ -180,10 +178,10 @@ export function SaveToCatalog({ data, failed, entry, pipeline, draft, onSaved }:
         aria-describedby={why ? "cat-save-waits" : undefined}
         aria-label={entry ? `Edit ${entry.name}` : undefined}
       >
-        {entry ? "Edit" : "Save to catalog"}
+        {entry ? "Edit" : "Save to the Launchpad"}
       </Button>
       {why && <span id="cat-save-waits" className="sp-sr">{why}</span>}
-      <Sheet opened={open} onClose={() => setOpen(false)} title={entry ? `Edit ${entry.name}` : "Save to catalog"}>
+      <Sheet opened={open} onClose={() => setOpen(false)} title={entry ? `Edit ${entry.name}` : "Save to the Launchpad"}>
         {open && <CatalogForm initial={initial} etag={entry?.etag ?? null} onSaved={saved} onCancel={() => setOpen(false)} onReload={() => setOpen(false)} />}
       </Sheet>
     </span>

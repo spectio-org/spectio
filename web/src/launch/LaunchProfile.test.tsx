@@ -160,7 +160,7 @@ test("the catalog entry's profiles are the only ones offered, and its default is
   expect(cards(computeGroup())).toEqual(["SLURM (from spectio init)", "Login node"]);
   expect(cards(select)).toEqual(["One H100"]);
   expect(within(select).getByRole("radio", { name: "One H100" })).toBeChecked();
-  expect(screen.getByText("The profiles of the catalog entry rnaseq")).toBeInTheDocument();
+  expect(screen.getByText("The profiles of the pipeline rnaseq")).toBeInTheDocument();
   await pick(computeGroup(), "Login node");
   expect(within(await profileSelect()).getByRole("radio", { name: "Login node" })).toBeChecked();
   await userEvent.click((await launchButton()));

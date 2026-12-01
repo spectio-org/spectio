@@ -115,7 +115,7 @@ export function PipelinePage({ name, tab, onTab, onDeleted }: Props) {
     return (
       <div className="sp-page">
         <h1 className="sp-page-title" tabIndex={-1}>{failed.text}</h1>
-        <p>It may have been deleted in another tab. <Link to="/catalog">Your catalog</Link></p>
+        <p>It may have been deleted in another tab. <Link to="/catalog">The Launchpad</Link></p>
       </div>
     );
   }
@@ -314,7 +314,7 @@ function Facts({ item, read }: { item: CatalogItem; read: Read }) {
 }
 
 function Sharing({ scope, alsoShared }: { scope: "mine" | "shared" | null; alsoShared: boolean }) {
-  if (!scope) return <p className="sp-pl-share">Only you. This catalog is yours on this server; sharing starts with multi-user mode.</p>;
+  if (!scope) return <p className="sp-pl-share">Only you. Your Launchpad is yours on this server; sharing starts with multi-user mode.</p>;
   return (
     <div className="sp-pl-share">
       <ScopeBadge scope={scope} alsoShared={alsoShared} />
@@ -323,7 +323,7 @@ function Sharing({ scope, alsoShared }: { scope: "mine" | "shared" | null; alsoS
           ? alsoShared
             ? "Your own entry, and a copy shared by an admin. Launch uses yours."
             : "Your own entry: only you launch it from here."
-          : "Shared by an admin. You launch it as it is; to change it, duplicate it into your own catalog."}
+          : "Shared by an admin. You launch it as it is; to change it, duplicate it into your own Launchpad."}
       </p>
     </div>
   );
@@ -374,7 +374,7 @@ const VERSION_COLUMNS: AdminTableColumn<VersionRow, VersionCol>[] = [
       </span>
     ),
   },
-  { key: "others", label: "Also in the catalog as", sortValue: (v) => v.others.join(", "), render: (v) => (v.others.length ? v.others.join(", ") : <span className="sp-muted">—</span>) },
+  { key: "others", label: "Also in the Launchpad as", sortValue: (v) => v.others.join(", "), render: (v) => (v.others.length ? v.others.join(", ") : <span className="sp-muted">—</span>) },
   { key: "runs", label: "Runs", align: "right", sortValue: (v) => v.runs.length, render: (v) => v.runs.length },
   {
     key: "last",
@@ -417,7 +417,7 @@ function Versions({ item, versions, label }: { item: CatalogItem; versions: Vers
           />
         )}
       />
-      <p className="sp-pl-note sp-muted">The server lists no tags or branches: these are the revisions this catalog and the recent runs know. To launch another one, use Path or Git repository in Launch.</p>
+      <p className="sp-pl-note sp-muted">The server lists no tags or branches: these are the revisions your Launchpad and the recent runs know. To launch another one, use Path or Git repository in Launch.</p>
     </>
   );
 }

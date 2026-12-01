@@ -108,7 +108,7 @@ export function ReviewStep({ form }: { form: LaunchForm }) {
         {details && (
           <dl className="launch-review-kv">
             <dt>{oneModule ? "Module" : "Pipeline"}</dt>
-            <dd>{loaded ? `${loaded.name}${loaded.version ? ` ${loaded.version}` : ""}${fromEntry ? `, catalog entry ${fromEntry.name}` : ""}` : "Not loaded yet"}</dd>
+            <dd>{loaded ? `${loaded.name}${loaded.version ? ` ${loaded.version}` : ""}${fromEntry ? `, Launchpad pipeline ${fromEntry.name}` : ""}` : "Not loaded yet"}</dd>
             {targeting && (
               <>
                 <dt>Runs</dt>

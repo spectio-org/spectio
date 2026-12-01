@@ -1,7 +1,7 @@
 // The catalog at Launch (FU-P3-87e; ui-spec §4.7.1 "At Launch"): the table of the catalog's pipelines
 // (the Launchpad's, with a Use icon on each row), its search and the "Path or Git repository" entry,
 // fill on choose and Load to inspect, the engine as the user's choice, the
-// profile and params prefill, the reset rules, Save to catalog in a dialog, and Try leaving out
+// profile and params prefill, the reset rules, Save to the Launchpad in a dialog, and Try leaving out
 // saved locations.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -65,7 +65,7 @@ const go = async (step: string) => {
   await screen.findByRole("button", { name: `${step === "Review & launch" ? "Open" : "Edit"} ${step}` });
   if (!screen.queryByRole("group", { name: step })) await userEvent.click(screen.getByRole("button", { name: `${step === "Review & launch" ? "Open" : "Edit"} ${step}` }));
 };
-const gallery = () => screen.findByRole("group", { name: "Pipelines in your catalog" });
+const gallery = () => screen.findByRole("group", { name: "Pipelines in your Launchpad" });
 /** The Use icon of a row of the table, by its entry's label. */
 const card = async (label: string) => within(await gallery()).getByRole("button", { name: `Use ${label}` });
 /** The row of an entry, by its label. */
@@ -86,14 +86,14 @@ test("choosing an entry fills the form and inspects it at once with its params f
   expect(row).toHaveTextContent("3.27.0");
   expect(within(row).getByRole("img", { name: "Nextflow" })).toBeInTheDocument();
   await pick("rnaseq-test");
-  expect(screen.queryByRole("group", { name: "Pipelines in your catalog" })).toBeNull(); // the chosen entry is one card
+  expect(screen.queryByRole("group", { name: "Pipelines in your Launchpad" })).toBeNull(); // the chosen entry is one card
   expect(section()).toHaveTextContent("rnaseq-test");
   expect(section()).toHaveTextContent("3.27.0");
   expect(within(section()).getByRole("button", { name: "Change" })).toBeInTheDocument();
-  expect(within(section()).getByRole("link", { name: "Edit the catalog" })).toHaveAttribute("href", "/catalog");
+  expect(within(section()).getByRole("link", { name: "Manage pipelines" })).toHaveAttribute("href", "/catalog");
   expect(screen.queryByRole("button", { name: "Manage catalog" })).toBeNull();
   expect(screen.getByRole("button", { name: "Nextflow" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByText("Nextflow, from the catalog entry")).toBeInTheDocument();
+  expect(screen.getByText("Nextflow, from the Launchpad pipeline")).toBeInTheDocument();
   expect(section()).toHaveTextContent("profile test");
   expect(section()).toHaveTextContent("conf/test.yaml");
   expect(await screen.findByText("Loaded")).toBeInTheDocument(); // the choice inspects at once
@@ -153,7 +153,7 @@ test("Change shows the table again with the entry's row marked, and keeps the fo
   expect(await rowOf("Liver QC")).not.toHaveAttribute("data-active");
   expect(within(before()).getByText("Warning, not a blocker: conf/test.yaml sets custom_config_base: /g/lab/conf")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Keep rnaseq-test" }));
-  expect(screen.queryByRole("group", { name: "Pipelines in your catalog" })).toBeNull();
+  expect(screen.queryByRole("group", { name: "Pipelines in your Launchpad" })).toBeNull();
   expect(section()).toHaveTextContent("rnaseq-test");
   expect(screen.getByText(/2 values of conf\/test.yaml have no field in this form, and are not sent: foo, bar/)).toBeInTheDocument();
   await go("Parameters");
@@ -201,7 +201,7 @@ test("the entry's profile not in the pipeline: its line, and the execution profi
   await pick("rnaseq-test");
   await screen.findByText("Loaded");
   await go("Parameters");
-  expect(await screen.findByText("The catalog's profile embl is not in this pipeline: none selected")).toBeInTheDocument();
+  expect(await screen.findByText("The Launchpad's profile embl is not in this pipeline: none selected")).toBeInTheDocument();
   expect(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ })).toHaveValue("");
 });
 
@@ -217,7 +217,7 @@ test("the entry's profile not in the pipeline, the execution profile's is: the l
   await pick("rnaseq-test");
   await screen.findByText("Loaded");
   await go("Parameters");
-  expect(await screen.findByText("The catalog's profile embl is not in this pipeline: the execution profile's default docker is selected")).toBeInTheDocument();
+  expect(await screen.findByText("The Launchpad's profile embl is not in this pipeline: the execution profile's default docker is selected")).toBeInTheDocument();
   expect(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ })).toHaveValue("docker");
 });
 
@@ -227,7 +227,7 @@ test("an entry whose pipeline is gone: the error names the entry, and the picker
       json(422, { title: "Validation failed", errors: [{ field: "location", message: "/g/demo-lab/pipelines/liver is not a directory this account can read." }] }),
   });
   await pick("Liver QC");
-  expect(await screen.findByText("/g/demo-lab/pipelines/liver is not a directory this account can read. From your catalog entry liver-qc: edit it in the catalog.")).toBeInTheDocument();
+  expect(await screen.findByText("/g/demo-lab/pipelines/liver is not a directory this account can read. From your Launchpad pipeline liver-qc: edit it in the Launchpad.")).toBeInTheDocument();
   expect(section()).toHaveTextContent("Liver QC"); // the entry stays chosen
 });
 
@@ -274,7 +274,7 @@ test("every pipeline of the catalog is a row, whatever its number; a search narr
 
 test("the table is sortable and its row picks the entry as the Use icon does; focus goes on", async () => {
   const { mock } = launchWith(list([LIVER, RNASEQ, entry("strand-qc", { label: "Strand QC", engine: "snakemake", location: "/g/strand", revision: null })]));
-  const table = within(await gallery()).getByRole("table", { name: "Catalog" });
+  const table = within(await gallery()).getByRole("table", { name: "Launchpad" });
   const names = () => within(table).getAllByRole("rowheader").map((h) => h.querySelector(".sp-lp-name-text > span")?.textContent);
   expect(names()).toEqual(["Liver QC", "rnaseq-test", "Strand QC"]);
   await userEvent.click(within(table).getByRole("button", { name: /Pipeline/ }));
@@ -305,29 +305,29 @@ test("states: loading, a read error with Retry, an empty catalog", async () => {
   launchWith(() => (++calls === 1 ? new Promise<Response>((r) => (answer = r)) : json(200, list([]))));
   await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()); // the skeleton while it loads
   answer(json(500, { title: "boom", detail: "boom" }));
-  expect(await screen.findByText("The catalog could not be read.")).toBeInTheDocument();
+  expect(await screen.findByText("The Launchpad could not be read.")).toBeInTheDocument();
   await userEvent.click(within(section()).getByRole("button", { name: "Retry" }));
   const add = await within(section()).findByRole("link", { name: "Add a pipeline" });
   expect(add).toHaveAttribute("href", "/catalog/new");
   expect(add.closest("p")).toHaveAttribute("role", "status");
-  expect(add.closest("p")).toHaveTextContent("Your catalog is empty.");
+  expect(add.closest("p")).toHaveTextContent("Your Launchpad is empty.");
   expect(within(await gallery()).getAllByRole("button")).toHaveLength(1); // only the path card
   expect(screen.queryByRole("button", { name: "Browse catalog" })).toBeNull();
   expect(await pathField()).toBeEnabled(); // the free field works in every state
 });
 
 test.each([
-  ["refused", "Spectio does not read your catalog file: see the catalog", false],
-  ["invalid", "Your catalog file has a mistake: see the catalog", false],
-  ["unreachable", "Your catalog cannot be read right now", true],
+  ["refused", "Spectio does not read your Launchpad file: see the Launchpad", false],
+  ["invalid", "Your Launchpad file has a mistake: see the Launchpad", false],
+  ["unreachable", "Your Launchpad cannot be read right now", true],
 ])("the file %s: its line (UX-P3FU87C-06)", async (state, line, retry) => {
   launchWith(list([], state, "group-writable"));
   expect(await screen.findByText(line)).toBeInTheDocument();
   expect(!!within(section()).queryByRole("button", { name: "Retry" })).toBe(retry);
-  expect(within(section()).getByRole("link", { name: "Edit the catalog" })).toHaveAttribute("href", "/catalog");
+  expect(within(section()).getByRole("link", { name: "Manage pipelines" })).toHaveAttribute("href", "/catalog");
 });
 
-test("Save to catalog: a dialog prefilled with a unique name; on Save the entry is chosen and the card says so", async () => {
+test("Save to the Launchpad: a dialog prefilled with a unique name; on Save the entry is chosen and the card says so", async () => {
   const saved = entry("nf-core-rnaseq-2", { profile: null, params_file: null });
   let items: unknown[] = [entry("nf-core-rnaseq", { location: "/elsewhere", revision: null })];
   const posts: unknown[] = [];
@@ -346,9 +346,9 @@ test("Save to catalog: a dialog prefilled with a unique name; on Save the entry 
   await userEvent.click(loadButton());
   await screen.findByText("Loaded");
   await userEvent.click(screen.getByRole("button", { name: "Nextflow" }));
-  const save = screen.getByRole("button", { name: "Save to catalog" });
+  const save = screen.getByRole("button", { name: "Save to the Launchpad" });
   await userEvent.click(save);
-  const dialog = await screen.findByRole("dialog", { name: "Save to catalog" });
+  const dialog = await screen.findByRole("dialog", { name: "Save to the Launchpad" });
   const name = within(dialog).getByRole("textbox", { name: /^Name/ });
   await waitFor(() => expect(name).toHaveFocus());
   expect(name).toHaveValue("nf-core-rnaseq-2");
@@ -357,12 +357,12 @@ test("Save to catalog: a dialog prefilled with a unique name; on Save the entry 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(posts[0]).toMatchObject({ name: "nf-core-rnaseq-2", engine: "nextflow", revision: "3.27.0" });
   await waitFor(() => expect(section()).toHaveTextContent("nf-core-rnaseq-2"));
-  expect(screen.getByText("In your catalog as nf-core-rnaseq-2")).toBeInTheDocument();
+  expect(screen.getByText("In your Launchpad as nf-core-rnaseq-2")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Edit nf-core-rnaseq-2" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Save to catalog" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Save to the Launchpad" })).toBeNull();
 });
 
-/** Launch with a loaded pipeline not in the catalog; returns its Save to catalog button. */
+/** Launch with a loaded pipeline not in the catalog; returns its Save to the Launchpad button. */
 async function loadedNotSaved() {
   launchWith(list([]), { "/api/v1/workflows:inspect": { ...INSPECTED, params_file: null } });
   await screen.findByRole("link", { name: "Add a pipeline" });
@@ -370,7 +370,7 @@ async function loadedNotSaved() {
   await userEvent.type(screen.getByRole("textbox", { name: /Revision/ }), "3.27.0");
   await userEvent.click(loadButton());
   await screen.findByText("Loaded");
-  return screen.getByRole("button", { name: "Save to catalog" });
+  return screen.getByRole("button", { name: "Save to the Launchpad" });
 }
 
 test.each([
@@ -378,11 +378,11 @@ test.each([
   ["Escape", 1440],
   ["Cancel", 390],
   ["Escape", 390],
-])("Save to catalog: %s at %ipx closes the dialog and focus goes back to Save to catalog (CR-P3FU87E-04)", async (how, width) => {
+])("Save to the Launchpad: %s at %ipx closes the dialog and focus goes back to Save to the Launchpad (CR-P3FU87E-04)", async (how, width) => {
   viewport(width);
   const save = await loadedNotSaved();
   await userEvent.click(save);
-  const dialog = await screen.findByRole("dialog", { name: "Save to catalog" });
+  const dialog = await screen.findByRole("dialog", { name: "Save to the Launchpad" });
   expect(dialog).toHaveAttribute("aria-modal", "true");
   expect(!!dialog.closest(".sp-bottom-sheet")).toBe(width === 390); // the phone's full-height sheet
   await waitFor(() => expect(within(dialog).getByRole("textbox", { name: /^Name/ })).toHaveFocus());
@@ -392,16 +392,16 @@ test.each([
   await waitFor(() => expect(save).toHaveFocus());
 });
 
-test("Save to catalog waits while the catalog cannot be read", async () => {
+test("Save to the Launchpad waits while the catalog cannot be read", async () => {
   launchWith(() => json(500, { title: "boom" }), { "/api/v1/workflows:inspect": { ...INSPECTED, params_file: null } });
-  await screen.findByText("The catalog could not be read.");
+  await screen.findByText("The Launchpad could not be read.");
   await userEvent.type(await pathField(), "nf-core/rnaseq");
   await userEvent.type(screen.getByRole("textbox", { name: /Revision/ }), "3.27.0");
   await userEvent.click(loadButton());
   await screen.findByText("Loaded");
-  const save = screen.getByRole("button", { name: "Save to catalog" });
+  const save = screen.getByRole("button", { name: "Save to the Launchpad" });
   expect(save).toHaveAttribute("aria-disabled", "true");
-  expect(save).toHaveAccessibleDescription("Waits until the catalog can be read");
+  expect(save).toHaveAccessibleDescription("Waits until the Launchpad can be read");
   await userEvent.click(save);
   expect(screen.queryByRole("dialog")).toBeNull();
 });
@@ -419,7 +419,7 @@ test("Try a test pipeline leaves out a location already in the catalog", async (
 test("central mode: Launch reads a catalog with no file (the 30/11 crash)", async () => {
   serve({ [API]: { items: [RNASEQ, LIVER], file: null } });
   app("/launch/pipeline");
-  expect(await screen.findByRole("table", { name: "Catalog" })).toBeInTheDocument();
+  expect(await screen.findByRole("table", { name: "Launchpad" })).toBeInTheDocument();
   expect(screen.queryByText(/^This page failed/)).toBeNull();
 });
 

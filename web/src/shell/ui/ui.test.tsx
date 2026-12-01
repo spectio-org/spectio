@@ -121,8 +121,9 @@ test("the kit's stylesheet is sentence case, with no uppercase", () => {
 test("desktop and tablet: the shell is one viewport tall, only the page scrolls", () => {
   expect(shellCss).toMatch(/\.sp-shell:not\(\[data-layout="phone"\]\) \{[^}]*height: 100dvh;[^}]*overflow: hidden/);
   expect(shellCss).toMatch(/\.sp-main \{[^}]*overflow-y: auto/);
-  // the sidebar no longer sticks to the window: it fills the body and scrolls inside itself
-  expect(shellCss).toMatch(/\.sp-sidebar \{[^}]*overflow-y: auto/);
+  // the sidebar no longer sticks to the window: it fills the body; only its list of sections scrolls,
+  // so the account and status keep their place on the rail's axis
+  expect(shellCss).toMatch(/\.sp-nav-items \{[^}]*overflow-y: auto/);
   expect(shellCss).not.toMatch(/\.sp-sidebar \{[^}]*position: sticky/);
 });
 

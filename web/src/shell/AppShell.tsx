@@ -87,6 +87,7 @@ export function AppShell() {
   const open = chosen ?? !tablet;
   const [crumb, setCrumb] = useState<PageCrumb>(NO_CRUMB);
   const [titleRow, setTitleRow] = useState<HTMLElement | null>(null);
+  const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
   // Only the page scrolls on desktop and tablet (shell.css): a new page starts at its top.
   const main = useRef<HTMLElement>(null);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -98,9 +99,9 @@ export function AppShell() {
     <ServerContext.Provider value={server}>
       <AccessContext.Provider value={who}>
         <CrumbContext.Provider value={setCrumb}>
-          <LayoutContext.Provider value={{ phone, titleRow: phone ? titleRow : null }}>
+          <LayoutContext.Provider value={{ phone, titleRow: phone ? titleRow : null, headSlot: phone ? null : headSlot }}>
             <div className="sp-shell" data-layout={phone ? "phone" : tablet ? "tablet" : "desktop"}>
-              <TopBar phone={phone} server={reached} down={unreached} crumb={crumb} titleRow={setTitleRow} />
+              <TopBar phone={phone} server={reached} down={unreached} crumb={crumb} titleRow={setTitleRow} headSlot={setHeadSlot} />
               <div className="sp-body">
                 {!phone && <Sidebar open={open} onFold={() => setChosen(!open)} server={reached} down={unreached} />}
                 <main className="sp-main" ref={main}>

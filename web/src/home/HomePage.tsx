@@ -1,21 +1,24 @@
 import "../runs/runs.css";
+import "../catalog/catalog.css";
 import "./home.css";
 import { Button } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Run, type RunState, type ServerVersion, type Summary, listRuns } from "../api";
+import { type CatalogItem, type Run, type RunState, type ServerVersion, type Summary, listCatalog, listRuns } from "../api";
+import { Source, Version } from "../catalog/CatalogTable";
+import { entryLabel } from "../catalog/entry";
 import { Icon } from "../icons";
 import { LiveStatus, nextSeq, useFrames } from "../live";
 import { sharedSummary } from "../shared";
-import { failureText, Pipeline, RunLink, StateWord, runName, stateContext, tasksText } from "../runs/RunState";
+import { Bar, failureText, Pipeline, RunLink, StateWord, runName, stateContext, tasksText } from "../runs/RunState";
 import { RunCard } from "../runs/RunsPage";
 import { ACTIVE, executorLabel, isTerminal, plural, tone, words } from "../runs/stateWord";
 import { useServer } from "../server";
-import { PipelineMark } from "../shell/EngineMark";
+import { EngineMark, PipelineMark } from "../shell/EngineMark";
 import { Ago } from "../shell/Ago";
 import { usePhone } from "../shell/layout";
 import { PageHead } from "../shell/PageHead";
-import { RowActions } from "../shell/ui";
+import { IconChip, RowActions } from "../shell/ui";
 import { GetStarted, Welcome } from "./GetStarted";
 import { HomeCard } from "./HomeCard";
 
@@ -72,30 +75,32 @@ function endedContext(run: Run): string {
   return stateContext(run);
 }
 
-/** Where heads, tasks and run directories are, from `GET /version` (UX-PAR-11). */
+/** Where heads, tasks and run directories are, from `GET /version` (UX-PAR-11), drawn as the route a
+ * run takes: the server, its head (one tmux session or process per run), the executor that runs the tasks. */
 function WhereRunsGo({ server }: { server: ServerVersion }) {
   const local = server.executor === "local";
   const executor = executorLabel(server.executor);
+  const hops = [
+    { icon: "server", section: "home", name: server.node, note: `as ${server.account}` },
+    { icon: "terminal", section: "launch", name: local ? "Process" : "tmux", note: local ? "one per run" : "one session per run" },
+    { icon: local ? "laptop" : "cluster", section: "environments", name: executor, note: "runs the tasks" },
+  ] as const;
   return (
-    <HomeCard id="home-where" icon="server" section="environments" title="Where your runs go" meta={`${server.node} · ${executor}`}>
-      <ul className="sp-where">
-        <li>
-          <strong>Server</strong> Spectio {server.version} on {server.node}, under your account {server.account}
-        </li>
-        <li>
-          <strong>Heads</strong>{" "}
-          {local
-            ? `one process per run on ${server.node}, in its own session; Cancel stops it with signals`
-            : `one tmux session per run on ${server.node}, named spectio-<run ID>; attach to it by hand at any time`}
-        </li>
-        <li>
-          <strong>Tasks</strong>{" "}
-          {local ? `run on ${server.node} by Nextflow or Snakemake themselves` : `sent to ${executor} by Nextflow or Snakemake themselves`}
-        </li>
-        <li>
-          <strong>Run directories</strong> <span className="sp-mono">{server.runs_root}</span>
-        </li>
-      </ul>
+    <HomeCard id="home-where" icon="server" section="environments" title="Where your runs go" meta={`Spectio ${server.version} · ${executor}`}>
+      <ol className="sp-flow">
+        {hops.map((hop) => (
+          <li key={hop.name}>
+            <IconChip icon={hop.icon} size="lg" section={hop.section} />
+            <strong>{hop.name}</strong>
+            <span className="sp-muted">{hop.note}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="sp-flow-dir">
+        <Icon name="folder" />
+        <span className="sp-sr">Run directories: </span>
+        <span className="sp-mono">{server.runs_root}</span>
+      </p>
     </HomeCard>
   );
 }
@@ -110,6 +115,8 @@ export function HomePage() {
   const [ended, setEnded] = useState<Run[]>([]);
   const [recent, setRecent] = useState<Run[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // the Launchpad's pipelines, when it can be read: Your pipelines shows them, else the runs' directories
+  const [saved, setSaved] = useState<CatalogItem[]>([]);
   const loads = useRef(0); // only the latest refresh is shown: an older one can land last
 
   useEffect(() => {
@@ -135,6 +142,16 @@ export function HomePage() {
   }, []);
   useEffect(() => load(), [load]);
   useFrames(load);
+  useEffect(() => {
+    let current = true;
+    listCatalog().then(
+      (list) => current && setSaved(list.items ?? []),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, []);
 
   const groups = summary?.groups ?? [];
   const total = groups.reduce((n, g) => n + g.count, 0);
@@ -193,7 +210,10 @@ export function HomePage() {
                     search={{ state: isTerminal(state) ? state : "active" }}
                     aria-label={`${plural(n, "run", "runs")} ${ACTIVE_WORDS[state] ?? state}, show them`}
                   >
-                    <StateWord state={state} />
+                    <span className="sp-tile-top">
+                      <StateWord state={state} />
+                      <Icon name="arrowRight" />
+                    </span>
                     <strong>{n}</strong>
                     {detail && <span className="sp-muted">{detail}</span>}
                   </Link>
@@ -233,13 +253,15 @@ export function HomePage() {
                           <span>
                             <RunLink run={run} />
                             <span className="sp-muted">
-                              {[run.workflow.name ?? run.workflow.location, run.workflow.version].filter(Boolean).join(" ")} · started{" "}
-                              <Ago iso={run.started_at ?? run.created_at} />
+                              {[run.workflow.name ?? run.workflow.location, run.workflow.version].filter(Boolean).join(" ")}
                             </span>
                           </span>
                           <span>
                             <StateWord state={run.state} />
                             {context && <span className="sp-muted">{context}</span>}
+                            {run.state === "running" && run.summary.tasks.total > 0 && (
+                              <Bar done={run.summary.tasks.done} all={run.summary.tasks.total} lower={run.summary.tasks.lower_bound} />
+                            )}
                           </span>
                         </li>
                         );
@@ -290,33 +312,56 @@ export function HomePage() {
                 icon="route"
                 section="catalog"
                 title="Your pipelines"
-                meta={plural(pipelines.length, "directory", "directories")}
+                meta={saved.length > 0 ? plural(saved.length, "pipeline", "pipelines") : plural(pipelines.length, "directory", "directories")}
                 actions={
                   <Link to="/catalog" className="sp-link sp-link-end">
-                    Your catalog <Icon name="arrowRight" />
+                    Launchpad <Icon name="arrowRight" />
                   </Link>
                 }
               >
                 <ul className="sp-quick">
-                  {pipelines.map((run) => {
-                    const label = run.workflow.name ?? run.workflow.location;
-                    return (
-                      <li key={run.workflow.location}>
-                        <span className="sp-quick-text">
-                          <Pipeline run={run} size={18} />
-                          {run.workflow.name && <span className="sp-mono sp-muted">{run.workflow.location}</span>}
-                        </span>
-                        <RowActions
-                          name={`${label}, ${run.workflow.location}`}
-                          main={{
-                            label: "Launch",
-                            icon: "runs",
-                            renderRoot: (props) => <Link to="/launch" search={{ location: run.workflow.location }} {...props} />,
-                          }}
-                        />
-                      </li>
-                    );
-                  })}
+                  {saved.length > 0
+                    ? saved.slice(0, 6).map((entry) => (
+                        <li key={`${entry.scope ?? ""}:${entry.name}`} className="sp-quick-entry">
+                          <span className="sp-lp-mark">
+                            <EngineMark engine={entry.engine} size={22} />
+                          </span>
+                          <span className="sp-quick-text">
+                            <span className="sp-quick-title">
+                              <strong>{entryLabel(entry)}</strong>
+                              <Version revision={entry.revision} />
+                            </span>
+                            <Source location={entry.location} />
+                          </span>
+                          <RowActions
+                            name={entryLabel(entry)}
+                            main={{
+                              label: "Launch",
+                              icon: "runs",
+                              renderRoot: (props) => <Link to="/launch" search={{ pipeline: entry.name }} {...props} />,
+                            }}
+                          />
+                        </li>
+                      ))
+                    : pipelines.map((run) => {
+                        const label = run.workflow.name ?? run.workflow.location;
+                        return (
+                          <li key={run.workflow.location}>
+                            <span className="sp-quick-text">
+                              <Pipeline run={run} size={18} />
+                              {run.workflow.name && <span className="sp-mono sp-muted">{run.workflow.location}</span>}
+                            </span>
+                            <RowActions
+                              name={`${label}, ${run.workflow.location}`}
+                              main={{
+                                label: "Launch",
+                                icon: "runs",
+                                renderRoot: (props) => <Link to="/launch" search={{ location: run.workflow.location }} {...props} />,
+                              }}
+                            />
+                          </li>
+                        );
+                      })}
                 </ul>
               </HomeCard>
               {server && <WhereRunsGo server={server} />}

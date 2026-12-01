@@ -32,6 +32,83 @@
 .sp-home-card .sp-quick {
   margin: 0;
 }
+/* a Launchpad pipeline of Your pipelines: the Launchpad's row (mark, name and version, source) and Launch */
+.sp-home-card .sp-quick li.sp-quick-entry {
+  border-radius: 0;
+  box-shadow: inset 0 -1px 0 var(--sp-line-divider);
+}
+.sp-quick-title {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+}
+.sp-quick-title > :not(strong) {
+  flex: none;
+}
+.sp-quick-title strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Where your runs go, drawn: server, its head, the executor, with the run directory under them. */
+.sp-flow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-flow li {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+  text-align: center;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-flow li strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sp-text-primary);
+}
+.sp-flow li .sp-muted {
+  font-size: var(--mantine-font-size-xs);
+  overflow-wrap: anywhere;
+}
+/* the dashed link runs between two chips (48 px wide), centred on their vertical middle */
+.sp-flow li + li::before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  right: calc(50% + 24px + var(--mantine-spacing-xs));
+  width: calc(100% - 48px - 2 * var(--mantine-spacing-xs));
+  border-top: 2px dashed var(--sp-line-border);
+}
+.sp-flow-dir {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin: var(--mantine-spacing-lg) 0 0;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-well);
+  color: var(--sp-text-secondary);
+  font-size: var(--mantine-font-size-xs);
+  overflow-wrap: anywhere;
+}
+.sp-flow-dir > svg {
+  flex: none;
+}
 /* a pipeline of Your pipelines: its name and directory, and the row's Launch (RowActions) */
 .sp-home-card .sp-quick li {
   flex-direction: row;
@@ -55,9 +132,41 @@
   box-shadow: var(--sp-shadow);
 }
 
-/* Stat tiles: one height, the tone rail beside the card's own shadow (§3.1). */
+/* Stat tiles: large and clickable, one height, the tone rail beside the card's own shadow (§3.1).
+   The number is the tile; the arrow says it opens the runs in that state. */
 .sp-homepage .sp-cards {
   grid-auto-rows: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.sp-homepage .sp-cards li > a {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 132px;
+  transition: background-color 120ms ease;
+}
+.sp-homepage .sp-cards li > a:hover {
+  background: color-mix(in srgb, var(--tone) 7%, var(--sp-surface-raised));
+}
+.sp-homepage .sp-cards li > a:hover strong {
+  text-decoration: none;
+}
+.sp-homepage .sp-cards strong {
+  margin: 0;
+  font-size: calc(var(--mantine-h1-font-size) * 1.5);
+  line-height: 1;
+}
+.sp-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-tile-top > svg {
+  color: var(--sp-text-faint);
+}
+.sp-homepage .sp-cards li > a:hover .sp-tile-top > svg {
+  color: var(--tone);
 }
 .sp-homepage .sp-cards li[data-rail] {
   box-shadow: inset 4px 0 0 var(--tone), var(--sp-shadow);
@@ -74,7 +183,8 @@
   white-space: nowrap;
 }
 
-/* Lists of runs: 44 px rows inside the card, a divider between them, each line on one line. */
+/* Lists of runs: compact rows (depictio's), the state's bar at the left edge, a divider between them,
+   the name and its pipeline on one line. */
 .sp-home-card .sp-list {
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
@@ -85,8 +195,8 @@
 .sp-home-card .sp-list li,
 .sp-home-card .sp-list.sp-ended li[data-rail] {
   align-items: center;
-  min-height: 44px;
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+  min-height: 40px;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md) var(--mantine-spacing-xs) var(--mantine-spacing-lg);
   border-radius: 0;
   background: none;
   box-shadow: inset 4px 0 0 var(--tone), inset 0 -1px 0 var(--sp-line-divider);
@@ -95,6 +205,24 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+/* the name and, muted, its pipeline and context: one line */
+.sp-home-card .sp-list li > span:nth-last-child(2) {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-home-card .sp-list li > span:nth-last-child(2) > .sp-run-link {
+  flex: 0 1 auto;
+  font-weight: 600;
+}
+.sp-home-card .sp-list li > span:nth-last-child(2) > .sp-muted {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.sp-home-card .sp-list li > :last-child .sp-bar {
+  width: 100%;
+  min-width: 6rem;
 }
 /* not the pipelines' paths: those wrap and stay whole (FU-P3-109) */
 .sp-home-card .sp-cardhead-title,
@@ -105,7 +233,7 @@
   overflow-wrap: normal;
 }
 .sp-home-card .sp-ended-state {
-  flex: 0 0 120px;
+  flex: 0 0 8rem;
 }
 .sp-home-card .sp-list li > :last-child:not(:first-child) {
   align-items: flex-end;

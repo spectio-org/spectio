@@ -183,3 +183,23 @@
 .sp-atable-panel .sp-atable-frame tbody tr:last-child > * {
   border-bottom: 0;
 }
+
+/* The column filters: one row of small controls under the header pill. */
+.sp-atable-filterrow td {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm) var(--mantine-spacing-sm);
+  border: 0;
+  vertical-align: top;
+}
+.sp-atable-filterrow td:first-child {
+  padding-left: var(--mantine-spacing-lg);
+}
+.sp-atable-filterrow .mantine-TextInput-input,
+.sp-atable-filterrow .mantine-NativeSelect-input {
+  border-radius: var(--mantine-radius-xl);
+}
+.sp-atable-filterrow .mantine-TextInput-input {
+  min-width: 4.5rem;
+}
+.sp-atable-filterrow .mantine-NativeSelect-input {
+  min-width: 6.5rem;
+}

@@ -138,16 +138,16 @@ export function GetStarted({ runs, total }: { runs: Run[]; total: number }) {
       key: "catalog",
       icon: "catalog",
       section: "catalog",
-      title: "Save a pipeline in your catalog",
+      title: "Save a pipeline in the Launchpad",
       state: stateOf(catalog, (c) => c.items.length > 0),
       status:
         catalog === false
-          ? "The catalog could not be read."
+          ? "The Launchpad could not be read."
           : saved > 0
-            ? `${plural(saved, "pipeline", "pipelines")} in your catalog.`
-            : "Your catalog is empty.",
+            ? `${plural(saved, "pipeline", "pipelines")} in the Launchpad.`
+            : "Your Launchpad is empty.",
       to: saved > 0 ? "/catalog" : "/catalog/new",
-      action: saved > 0 ? "Open your catalog" : "Add a pipeline",
+      action: saved > 0 ? "Open the Launchpad" : "Add a pipeline",
     },
     {
       key: "run",

@@ -46,10 +46,10 @@ export function CatalogPage() {
   const count = rows !== null && `${rows} ${rows === 1 ? "pipeline" : "pipelines"}`;
   return (
     <div className="sp-page">
-      <PageHead section="catalog" title="Launchpad" sub={`Launch again in one click, or pick a pipeline to launch${count ? ` · ${count}` : ""}`} primary={add} />
+      <PageHead section="catalog" title="Launchpad" sub={`Your saved pipelines: launch one in a click, or add a path or Git repository.${count ? ` · ${count}` : ""}`} primary={add} />
       <p role="status" className="sp-sr">{said}</p>
       {error ? (
-        <ErrorPanel onRetry={() => (setError(null), load())}>The catalog could not be read. {error}</ErrorPanel>
+        <ErrorPanel onRetry={() => (setError(null), load())}>The Launchpad could not be read. {error}</ErrorPanel>
       ) : (
         <>
           <LaunchAgain runs={runs} items={data?.items ?? []} />
@@ -96,7 +96,7 @@ export function CatalogEntryPage({ name, from }: { name: string | null; from?: s
     return (
       <div className="sp-page">
         <h1 className="sp-page-title" tabIndex={-1}>{failed.text}</h1>
-        <p>It may have been deleted in another tab. <Link to="/catalog">Your catalog</Link></p>
+        <p>It may have been deleted in another tab. <Link to="/catalog">The Launchpad</Link></p>
       </div>
     );
   }
@@ -108,7 +108,7 @@ export function CatalogEntryPage({ name, from }: { name: string | null; from?: s
       </div>
     );
   }
-  if ((name && !item) || (from && !copy)) return <SkeletonRows label="Loading the catalog…" />;
+  if ((name && !item) || (from && !copy)) return <SkeletonRows label="Loading the Launchpad…" />;
   return (
     <div className="sp-page">
       <PageHead

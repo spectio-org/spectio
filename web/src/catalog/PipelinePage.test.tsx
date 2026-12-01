@@ -255,7 +255,7 @@ test("an entry that is gone: No entry named <name>, with a link to the catalog",
   serve({ [`${API}/gone`]: () => json(404, { type: "/problems/not-found", title: "Not found", detail: "No such catalog entry." }) });
   app("/catalog/gone");
   expect(await screen.findByRole("heading", { level: 1, name: "No entry named gone" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Your catalog" })).toHaveAttribute("href", "/catalog");
+  expect(screen.getByRole("link", { name: "The Launchpad" })).toHaveAttribute("href", "/catalog");
 });
 
 test("phone: the title is the top bar's, Launch is in the page, nothing scrolls sideways by design", async () => {

@@ -248,7 +248,8 @@ export function PipelineStep({ form, recent }: { form: LaunchForm; recent: Run[]
         icon="route"
         section="launch"
         title={targeting ? (kind === "module" ? "Module" : "Rule") : "Pipeline"}
-        actions={!targeting && catalog && !catalogFailed && <Link to="/catalog" className="launch-cat-edit">Edit the catalog</Link>}
+        description={targeting ? undefined : "Your saved pipelines: launch one in a click, or add a path or Git repository."}
+        actions={!targeting && catalog && !catalogFailed && <Link to="/catalog" className="launch-cat-edit">Manage pipelines</Link>}
       >
         <Stack gap="md">
           {targeting && (
@@ -268,7 +269,6 @@ export function PipelineStep({ form, recent }: { form: LaunchForm; recent: Run[]
               data={catalog}
               failed={catalogFailed}
               onRetry={loadCatalog}
-              runs={recent}
               chosen={entry}
               picked={picked}
               pathOpen={showPath}

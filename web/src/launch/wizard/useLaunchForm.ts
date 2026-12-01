@@ -194,9 +194,9 @@ export function useLaunchForm({
     picked !== null || !loaded || catalogIn
       ? null
       : fromCatalog && wanted && !inPipeline
-        ? `The catalog's profile ${fromCatalog} and the execution profile's default ${wanted} are not in this pipeline: none selected`
+        ? `The Launchpad's profile ${fromCatalog} and the execution profile's default ${wanted} are not in this pipeline: none selected`
         : fromCatalog
-          ? `The catalog's profile ${fromCatalog} is not in this pipeline: ${inPipeline ? `the execution profile's default ${wanted} is selected` : "none selected"}`
+          ? `The Launchpad's profile ${fromCatalog} is not in this pipeline: ${inPipeline ? `the execution profile's default ${wanted} is selected` : "none selected"}`
           : wanted && !inPipeline
             ? `The execution profile's default ${wanted} is not in this pipeline: none selected`
             : null;
@@ -452,7 +452,7 @@ export function useLaunchForm({
           : { location: `Not loaded: ${(error as Error).message}` };
       // an entry whose pipeline is gone (UX-PRE-FU87-04): the picker keeps it
       const at = found.revision && !found.location ? "revision" : "location";
-      if (via?.location === where && !copy) found[at] = `${found[at] ?? ""} From your catalog entry ${via.name}: edit it in the catalog.`.trim();
+      if (via?.location === where && !copy) found[at] = `${found[at] ?? ""} From your Launchpad pipeline ${via.name}: edit it in the Launchpad.`.trim();
       setErrors(found);
     } finally {
       if (inFlight.current === controller) {
@@ -756,7 +756,7 @@ export function useLaunchForm({
   const guessed = loaded && guessEngine(found);
   const entryEngine = (fromEntry ?? entry)?.engine;
   const engineNote = engine && engine === entryEngine && (!loaded || hasEntry(engine, found))
-    ? `${engineName(engine)}, from the catalog entry`
+    ? `${engineName(engine)}, from the Launchpad pipeline`
     : !loaded
     ? "Load the pipeline to guess the engine"
     : found.length === 0

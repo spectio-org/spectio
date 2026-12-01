@@ -9,10 +9,10 @@ import { AdminTable, type AdminTableColumn } from "../shell/table/AdminTable";
 import { Tag } from "../shell/ui";
 import { runWord, tone } from "../runs/stateWord";
 import { ScopeBadge } from "./ScopeBadge";
-import { ENGINES, type CatalogRow, type SourceKind, defaultsLine, entryLabel, lastRunOf, runsWith, searchText, sourceOf } from "./entry";
+import { ENGINES, SCOPES, type CatalogRow, type SourceKind, defaultsLine, entryLabel, lastRunOf, runsWith, searchText, sourceOf } from "./entry";
 
 // The Launchpad as one searchable, sortable table (ui-spec §4.7.1): the Launchpad's pipelines, and the
-// table of the Launch picker's "Browse catalog" dialog. One font; monospace only for the source and
+// table of the Launch picker (step 1). One font; monospace only for the source and
 // the version. Its columns read in the order of a Launch again card: name, version, source, last run. The caller says how the name cell acts (a link, a pick button) and what a row's
 // actions are. `runs` adds the Last run column.
 
@@ -73,9 +73,11 @@ interface Props {
   runs?: Run[] | null;
   /** Marks the row that is chosen (the Launch picker's). */
   isActive?: (entry: CatalogItem) => boolean;
+  /** The column filters are shown at first (the Launch picker's). */
+  filtersOpen?: boolean;
 }
 
-export function CatalogTable({ label, items, storageKey, nameCell, rowActions, onRowClick, toolbarExtra, emptyLabel, className, runs, isActive }: Props) {
+export function CatalogTable({ label, items, storageKey, nameCell, rowActions, onRowClick, toolbarExtra, emptyLabel, className, runs, isActive, filtersOpen }: Props) {
   const cell = useRef(nameCell);
   cell.current = nameCell;
   const hasScope = items.some((e) => e.scope);
@@ -87,6 +89,8 @@ export function CatalogTable({ label, items, storageKey, nameCell, rowActions, o
         label: "Pipeline",
         alwaysVisible: true,
         sortValue: (e) => entryLabel(e).toLowerCase(),
+        filter: "text",
+        filterValue: entryLabel,
         render: (e) => (
           <span className="sp-lp-name">
             <span className="sp-lp-mark">
@@ -100,10 +104,10 @@ export function CatalogTable({ label, items, storageKey, nameCell, rowActions, o
           </span>
         ),
       },
-      { key: "version", label: "Version", sortValue: (e) => e.revision, render: (e) => <Version revision={e.revision} /> },
-      { key: "source", label: "Source", sortValue: (e) => e.location, render: (e) => <Source location={e.location} /> },
+      { key: "version", label: "Version", sortValue: (e) => e.revision, filter: "select", filterValue: (e) => (e.revision ? "with" : "without"), filterLabel: (v) => (v === "with" ? "Versioned" : "No version"), render: (e) => <Version revision={e.revision} /> },
+      { key: "source", label: "Source", sortValue: (e) => e.location, filter: "text", filterValue: (e) => e.location, render: (e) => <Source location={e.location} /> },
       ...(hasScope
-        ? [{ key: "scope" as const, label: "Whose", alwaysVisible: true, sortValue: (e: CatalogRow) => e.scope, render: (e: CatalogRow) => e.scope && <ScopeBadge scope={e.scope} alsoShared={e.alsoShared} /> }]
+        ? [{ key: "scope" as const, label: "Whose", alwaysVisible: true, sortValue: (e: CatalogRow) => e.scope, filter: "select" as const, filterLabel: (v: string) => SCOPES[v as keyof typeof SCOPES], render: (e: CatalogRow) => e.scope && <ScopeBadge scope={e.scope} alsoShared={e.alsoShared} /> }]
         : []),
       ...(withRuns
         ? [
@@ -128,7 +132,7 @@ export function CatalogTable({ label, items, storageKey, nameCell, rowActions, o
             },
           ]
         : []),
-      { key: "engine", label: "Engine", defaultVisible: false, sortValue: (e) => ENGINES[e.engine], render: (e) => ENGINES[e.engine] },
+      { key: "engine", label: "Engine", defaultVisible: false, sortValue: (e) => ENGINES[e.engine], filter: "select", filterValue: (e) => e.engine, filterLabel: (v) => ENGINES[v as keyof typeof ENGINES], render: (e) => ENGINES[e.engine] },
       { key: "defaults", label: "Defaults", defaultVisible: false, sortValue: defaultsLine, render: defaultsLine },
       { key: "profiles", label: "Runs with", defaultVisible: false, sortValue: (e) => runsWith(e), render: (e) => runsWith(e)?.replace(/^runs with /, "") },
     ],
@@ -151,6 +155,7 @@ export function CatalogTable({ label, items, storageKey, nameCell, rowActions, o
       rowActions={rowActions}
       onRowClick={onRowClick}
       isActive={isActive}
+      filtersOpen={filtersOpen}
     />
   );
 }

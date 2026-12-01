@@ -16,10 +16,10 @@ import { entryLabel, mergeScopes } from "./entry";
 const FILE_LINES: Record<string, (path: string, detail: string) => string> = {
   refused: (p, d) => `Spectio does not read ${p}: ${d}. Fix it with the command shown; Spectio will not change it.`,
   invalid: (p, d) => `${p} has a mistake: ${d}. No pipeline is listed until it is fixed.`,
-  unreachable: () => "Spectio cannot read the cluster's files right now. Your catalog is not listed until they answer.",
+  unreachable: () => "Spectio cannot read the cluster's files right now. Your Launchpad is not listed until they answer.",
 };
 const WAITS: Record<string, string> = {
-  refused: "Waits until the catalog file can be read",
+  refused: "Waits until the Launchpad file can be read",
   invalid: "Waits until the mistake in the file is fixed",
   unreachable: "Waits until the cluster's files can be read",
 };
@@ -33,7 +33,7 @@ const UNCHANGED = " Reload reads it again; nothing was deleted.";
 const PROBLEMS: Record<string, string> = {
   "412": "This entry changed in another tab." + UNCHANGED,
   "catalog-file-changed": "The file changed on disk since this page read it." + UNCHANGED,
-  "catalog-file-unusable": "The catalog file cannot be changed right now." + UNCHANGED,
+  "catalog-file-unusable": "The Launchpad file cannot be changed right now." + UNCHANGED,
 };
 export const problem = (e: Error) => (e instanceof ApiError ? (PROBLEMS[String(e.status)] ?? PROBLEMS[e.slug ?? ""]) : undefined) ?? e.message;
 
@@ -55,7 +55,7 @@ export function DeleteAsk({ entry, onClose, onDeleted, onReload, onClosed }: { e
   const close = () => (setError(null), onClose());
   const body = entry && (
     <>
-      <p>It leaves your catalog and the picker at Launch. Runs launched from it keep their pipeline.</p>
+      <p>It leaves your Launchpad and the picker at Launch. Runs launched from it keep their pipeline.</p>
       {error && <p role="alert" className="sp-note sp-alert">{error}</p>}
       <div className="sp-actions">
         <Button variant="default" data-autofocus onClick={close}>Cancel</Button>
@@ -116,7 +116,7 @@ export function CatalogList({ data, runs, onChanged, onReload }: Props) {
   );
   return (
     <>
-      {data === null && <SkeletonRows rows={2} height={120} label="Loading the catalog…" />}
+      {data === null && <SkeletonRows rows={2} height={120} label="Loading the Launchpad…" />}
       {data?.file && FILE_LINES[state] && (
         <div className="sp-note" role={state === "unreachable" ? undefined : "note"}>
           {FILE_LINES[state](data.file.path, data.file.detail ?? "")}{" "}

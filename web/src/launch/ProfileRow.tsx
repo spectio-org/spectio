@@ -216,7 +216,7 @@ export function ProfileRow({ offered, computes, allProfiles, loaded, failed, cho
           {`Compute ${chosen.compute}, ${executorLabel(chosen.executor)} · ${line(chosen)}`}
         </p>
       )}
-      {fromEntry && <p className="sp-muted">{`The profiles of the catalog entry ${fromEntry}`}</p>}
+      {fromEntry && <p className="sp-muted">{`The profiles of the pipeline ${fromEntry}`}</p>}
       <p>
         <Link to="/compute">Manage profiles</Link>
       </p>

@@ -131,10 +131,12 @@ interface Props {
   crumb: PageCrumb;
   /** Receives the phone's title row, where a page puts its h1 (UX-PAR-08). */
   titleRow: (row: HTMLElement | null) => void;
+  /** Receives the desktop bar's centre slot, where a scrolled-away page head shows compactly. */
+  headSlot: (slot: HTMLElement | null) => void;
 }
 
 /** The floating top bar of the Paper shell (LiteTopbar), or its compact phone form (MLiteTopbar). */
-export function TopBar({ phone, server, down, crumb, titleRow }: Props) {
+export function TopBar({ phone, server, down, crumb, titleRow, headSlot }: Props) {
   const [searching, setSearching] = useState(false);
   // ⌘K / Ctrl+K opens the search from anywhere (FU-P3-89)
   useEffect(() => {
@@ -183,7 +185,12 @@ export function TopBar({ phone, server, down, crumb, titleRow }: Props) {
         <Logo height={28} />
       </Link>
       <span className="sp-rule" aria-hidden="true" />
-      <Breadcrumbs crumb={crumb} />
+      <div className="sp-topbar-mid">
+        <Breadcrumbs crumb={crumb} />
+        {/* A page head that has scrolled out of view shows here in its compact form (PageHead) and
+            the breadcrumb gives way: the same box, so the bar does not change height. */}
+        <div className="sp-topbar-head" ref={headSlot} />
+      </div>
       <button type="button" className="sp-search" aria-label="Search runs, pipelines and pages" aria-keyshortcuts="Meta+K Control+K" onClick={() => setSearching(true)}>
         <span className="sp-key-face">
           <Icon name="search" size="nav" />

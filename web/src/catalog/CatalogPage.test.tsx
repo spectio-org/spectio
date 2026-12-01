@@ -131,26 +131,26 @@ test("loading, then an empty catalog", async () => {
   let answer: (r: Response) => void = () => {};
   serve({ [API]: () => new Promise<Response>((r) => (answer = r)) });
   app("/catalog");
-  expect(await screen.findByText("Loading the catalog…")).toBeInTheDocument();
+  expect(await screen.findByText("Loading the Launchpad…")).toBeInTheDocument();
   answer(json(200, list([], "missing")));
   expect(await screen.findByText(/^No pipeline yet\. Add one from a path or a repository/)).toBeInTheDocument();
-  expect(screen.queryByText("Loading the catalog…")).toBeNull();
+  expect(screen.queryByText("Loading the Launchpad…")).toBeNull();
 });
 
 test("a list error says so, with Retry", async () => {
   let fail = true;
   serve({ [API]: () => (fail ? json(500, { title: "Server error", detail: "boom" }) : json(200, list(ITEMS))) });
   app("/catalog");
-  expect(await screen.findByRole("alert")).toHaveTextContent("The catalog could not be read.");
+  expect(await screen.findByRole("alert")).toHaveTextContent("The Launchpad could not be read.");
   fail = false;
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByRole("link", { name: "rnaseq-test" })).toBeInTheDocument();
 });
 
 test.each([
-  ["refused", "group-writable: chmod 600", `Spectio does not read ${PATH}: group-writable: chmod 600. Fix it with the command shown`, /waits until the catalog file can be read/],
+  ["refused", "group-writable: chmod 600", `Spectio does not read ${PATH}: group-writable: chmod 600. Fix it with the command shown`, /waits until the launchpad file can be read/],
   ["invalid", "Expected (at line 7, column 12)", `${PATH} has a mistake: Expected (at line 7, column 12). No pipeline is listed until it is fixed.`, /waits until the mistake in the file is fixed/],
-  ["unreachable", null, "Spectio cannot read the cluster's files right now. Your catalog is not listed until they answer.", /waits until the cluster's files can be read/],
+  ["unreachable", null, "Spectio cannot read the cluster's files right now. Your Launchpad is not listed until they answer.", /waits until the cluster's files can be read/],
 ])("the file %s: its line, Add pipeline waits with its reason", async (state, detail, line, why) => {
   serve({ [API]: list([], state, detail) });
   app("/catalog");
@@ -166,7 +166,7 @@ test("/catalog/<name> that is gone: No entry named <name>, with a link to the li
   serve({ [`${API}/wgs-2024`]: () => json(404, { type: "/problems/not-found", title: "Not found", detail: "No such catalog entry." }) });
   app("/catalog/wgs-2024");
   expect(await screen.findByRole("heading", { level: 1, name: "No entry named wgs-2024" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Your catalog" })).toHaveAttribute("href", "/catalog");
+  expect(screen.getByRole("link", { name: "The Launchpad" })).toHaveAttribute("href", "/catalog");
 });
 
 test("Delete asks first; after it, focus on the next row's name and a polite line", async () => {
@@ -194,7 +194,7 @@ test("Delete asks first; after it, focus on the next row's name and a polite lin
 test.each([
   [412, "/problems/etag-mismatch", "This entry changed in another tab."],
   [409, "/problems/catalog-file-changed", "The file changed on disk since this page read it."],
-  [409, "/problems/catalog-file-unusable", "The catalog file cannot be changed right now."],
+  [409, "/problems/catalog-file-unusable", "The Launchpad file cannot be changed right now."],
 ])("a %i %s in the Delete dialog is shown in place with Reload", async (status, type, words) => {
   serve({ [`${API}/rnaseq-test`]: () => json(status, { type, title: "x", detail: "x" }), [API]: list(ITEMS) });
   app("/catalog");
@@ -421,7 +421,7 @@ test("UI-15: loading, empty and error are the shared states", async () => {
   let answer: (r: Response) => void = () => {};
   serve({ [API]: () => new Promise<Response>((r) => (answer = r)) });
   app("/catalog");
-  expect((await screen.findByText("Loading the catalog…")).closest(".sp-skelrows")).not.toBeNull();
+  expect((await screen.findByText("Loading the Launchpad…")).closest(".sp-skelrows")).not.toBeNull();
   answer(json(200, list([], "missing")));
   expect((await screen.findByText(/^No pipeline yet/)).closest(".sp-emptystate")).not.toBeNull();
   serve({ [API]: () => json(500, { title: "Server error", detail: "boom" }) });

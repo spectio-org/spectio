@@ -430,6 +430,85 @@ body {
   font-weight: 600;
   color: var(--sp-text-primary);
 }
+/* The bar's middle: the breadcrumb, or, once the page's head has scrolled away, its compact form
+   (PageHead). Both live in this one box, so the swap never moves the bar. */
+.sp-topbar-mid {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+.sp-topbar-mid:has(.sp-compact-head) .sp-crumbs {
+  visibility: hidden;
+}
+.sp-topbar-head {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  pointer-events: none;
+}
+.sp-compact-head {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  max-width: 100%;
+  min-width: 0;
+  pointer-events: auto;
+  animation: sp-compact-in 150ms ease;
+}
+.sp-compact-tile {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--mantine-radius-md);
+}
+.sp-compact-tile[data-section="home"] {
+  color: var(--sp-section-home);
+  background: var(--sp-section-home-bg);
+}
+.sp-compact-tile[data-section="runs"] {
+  color: var(--sp-section-runs);
+  background: var(--sp-section-runs-bg);
+}
+.sp-compact-tile[data-section="launch"] {
+  color: var(--sp-section-launch);
+  background: var(--sp-section-launch-bg);
+}
+.sp-compact-tile[data-section="environments"] {
+  color: var(--sp-section-environments);
+  background: var(--sp-section-environments-bg);
+}
+.sp-compact-tile[data-section="catalog"] {
+  color: var(--sp-section-catalog);
+  background: var(--sp-section-catalog-bg);
+}
+.sp-compact-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 700;
+  color: var(--sp-text-primary);
+}
+@keyframes sp-compact-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-compact-head {
+    animation: none;
+  }
+}
 .sp-search {
   display: flex;
   align-items: center;
@@ -513,9 +592,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-sm);
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: thin;
+  overflow: hidden;
   border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
   box-shadow: var(--sp-shadow);
@@ -523,12 +600,6 @@ body {
 }
 .sp-sidebar[data-open="false"] {
   width: 60px;
-  /* a short window scrolls the rail without a scrollbar, which would push the centred avatar and
-     status pill off the rail's axis */
-  scrollbar-width: none;
-}
-.sp-sidebar[data-open="false"]::-webkit-scrollbar {
-  display: none;
 }
 /* A label that fades and gives its room back when the sidebar folds. It stays in the accessibility
    tree (opacity and width, not display), so no link loses its name. */
@@ -556,6 +627,7 @@ body {
   }
 }
 .sp-sidebar-head {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -580,10 +652,25 @@ body {
   border-radius: var(--mantine-radius-md);
   box-shadow: inset 0 0 0 1px var(--sp-line-border);
 }
+/* A short window scrolls the list of sections only (no scrollbar, which would push things off the
+   rail's axis): the fold key above it and the account and status below it stay put, on the axis. */
 .sp-nav-items {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-sm);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.sp-nav-items::-webkit-scrollbar {
+  display: none;
+}
+.sp-nav-item {
+  flex: none;
+}
+.sp-nav-item:focus-visible {
+  outline-offset: -2px;
 }
 .sp-nav-item {
   display: flex;
@@ -604,10 +691,6 @@ body {
 }
 .sp-sidebar[data-open="false"] .sp-nav-item {
   gap: 0;
-}
-/* About closes the list, set apart from the working sections */
-.sp-nav-about {
-  margin-top: var(--mantine-spacing-md);
 }
 /* the active item takes the section's tint and a firmer label (the tint is below) */
 .sp-nav-item[aria-current="page"] {
@@ -656,6 +739,7 @@ body {
   background: var(--sp-section-catalog-bg);
 }
 .sp-sidebar-foot {
+  flex: none;
   margin-top: auto;
   padding: var(--mantine-spacing-sm) 0 0;
   border-top: 1px solid var(--sp-line-divider);

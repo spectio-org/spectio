@@ -24,7 +24,7 @@ const profileKind = (compute: string | undefined): Kind<ExecutionProfile> => ({
   sub: "What a run asks for on a compute: CPUs, memory, time and GPU",
   tag: "profile ",
   idPrefix: "p",
-  deleteNote: "A profile that a catalog entry lists cannot be deleted: remove it from the entry first.",
+  deleteNote: "A profile that a Launchpad pipeline lists cannot be deleted: remove it from the entry first.",
   list: (signal) => listExecutionProfiles(signal),
   get: getExecutionProfile,
   remove: deleteExecutionProfile,

@@ -4,7 +4,7 @@ import { Tag } from "../shell/ui";
 import { SCOPES } from "./entry";
 
 /** Whose an entry is in central mode: a person for Mine, a group for Shared, as the kit's Tag. The
- * one badge of the Launchpad table, the Launch gallery and Browse catalog. */
+ * one badge of the Launchpad table, and the Launch picker. */
 export function ScopeBadge({ scope, className, alsoShared }: { scope: NonNullable<CatalogItem["scope"]>; className?: string; alsoShared?: boolean }) {
   if (alsoShared && scope === "mine") {
     return (
