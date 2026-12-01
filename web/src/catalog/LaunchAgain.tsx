@@ -1,5 +1,4 @@
 import "./catalog.css";
-import { Button } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 import type { CatalogItem, Run } from "../api";
@@ -7,11 +6,13 @@ import { Icon } from "../icons";
 import { recentPipelines } from "../launch/TryPipelines";
 import { Ago } from "../shell/Ago";
 import { EngineMark } from "../shell/EngineMark";
+import { RowActions } from "../shell/ui";
 import { Source, StateDot, Version } from "./CatalogTable";
 import { entryLabel, sameLocation } from "./entry";
 
 // "Launch again" (Launchpad B): the user's last three distinct pipelines, from the runs. Launch opens
-// the review step prefilled from that run, as "Copy to a new launch" does (`from=<run ID>`).
+// the review step prefilled from that run, as "Copy to a new launch" does (`from=<run ID>`). A card
+// reads like a table row: name and version, then the source, then the last run, then the action.
 
 const SHOWN = 3;
 /** The last path segment of a location, for a pipeline the catalog does not hold. */
@@ -43,7 +44,7 @@ export function LaunchAgain({ runs, items }: { runs: Run[] | null; items: Catalo
               </span>
               <div className="sp-lp-card-text">
                 <span className="sp-lp-card-title">
-                  <strong>{name}</strong>
+                  <strong title={name}>{name}</strong>
                   <Version revision={run.workflow.version ?? null} />
                 </span>
                 <Source location={run.workflow.location} />
@@ -52,15 +53,14 @@ export function LaunchAgain({ runs, items }: { runs: Run[] | null; items: Catalo
                   <Ago iso={run.created_at} />
                 </Link>
               </div>
-              <Button
-                renderRoot={(props) => <Link to="/launch/$step" params={{ step: "review" }} search={{ from: run.id }} {...props} />}
-                variant="filled"
-                className="sp-lp-go"
-                leftSection={<Icon name="runs" />}
-                aria-label={`Launch ${name} again`}
-              >
-                Launch
-              </Button>
+              <RowActions
+                name={`${name} again`}
+                main={{
+                  label: "Launch",
+                  icon: "runs",
+                  renderRoot: (props) => <Link to="/launch/$step" params={{ step: "review" }} search={{ from: run.id }} {...props} />,
+                }}
+              />
             </li>
           );
         })}

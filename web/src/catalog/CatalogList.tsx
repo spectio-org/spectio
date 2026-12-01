@@ -1,17 +1,17 @@
 import "../compute/compute.css";
 import "./catalog.css";
-import { ActionIcon, Button, Drawer, Menu, Modal } from "@mantine/core";
+import { Button, Drawer, Modal } from "@mantine/core";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { ApiError, type CatalogItem, type CatalogList as List, type Run, deleteCatalogEntry } from "../api";
-import { Icon } from "../icons";
 import { usePhone } from "../shell/layout";
+import { RowActions } from "../shell/ui";
 import { EmptyState, SkeletonRows } from "../shell/States";
 import { CatalogTable } from "./CatalogTable";
 import { entryLabel, mergeScopes } from "./entry";
 
 // The Launchpad's list (ui-spec §4.7.1; mockup Proposal-Launchpad-B): the pipelines as one table with
-// a Launch button, Edit and a menu on each row.
+// RowActions on each row: Launch, Edit and a menu with Duplicate and Delete.
 
 const FILE_LINES: Record<string, (path: string, detail: string) => string> = {
   refused: (p, d) => `Spectio does not read ${p}: ${d}. Fix it with the command shown; Spectio will not change it.`,
@@ -40,9 +40,7 @@ export const problem = (e: Error) => (e instanceof ApiError ? (PROBLEMS[String(e
 const headingId = (name: string) => `cat-${name}`;
 const byLabel = (label: string) => {
   const els = [...document.querySelectorAll<HTMLElement>("a, button")];
-  const named = (l: string) => els.find((el) => (el.getAttribute("aria-label") ?? el.textContent) === l);
-  // on the phone the table's Edit is in the row's menu: its button is the opener
-  return named(label) ?? (label.startsWith("Edit ") ? named(`Actions for ${label.slice(5)}`) : undefined);
+  return els.find((el) => (el.getAttribute("aria-label") ?? el.textContent) === label);
 };
 /** Focus the opener (its label), else the entry's heading, else the page's (or dialog's) h1 (§4.8.1). */
 export const focusHeading = (name: string | null, opener?: string) =>
@@ -92,7 +90,6 @@ interface Props {
 }
 
 export function CatalogList({ data, runs, onChanged, onReload }: Props) {
-  const phone = usePhone();
   const navigate = useNavigate();
   const [asking, setAsking] = useState<CatalogItem | null>(null);
   const asked = useRef<string | null>(null);
@@ -105,46 +102,18 @@ export function CatalogList({ data, runs, onChanged, onReload }: Props) {
     setAsking(null);
     onChanged(`Deleted ${entryLabel(entry)}`, (items[i + 1] ?? items[i - 1])?.name ?? null);
   };
-  // A row: Launch (the one filled button of a row), Edit, and a menu for what is rarer; on the phone
-  // Edit joins the menu. The menu hands the focus back to its button.
-  const actions = (entry: CatalogItem) => {
-    const name = entryLabel(entry);
-    return (
-      <div className="sp-actions sp-lp-actions">
-        <Button
-          renderRoot={(props) => <Link to="/launch" search={{ pipeline: entry.name }} {...props} />}
-          size="sm"
-          variant="filled"
-          leftSection={<Icon name="runs" />}
-          aria-label={`Launch ${name}`}
-        >
-          <span className="sp-lp-go-text">Launch</span>
-        </Button>
-        {!phone && (
-          <Button component={Link} to={`/catalog/${entry.name}`} variant="default" size="sm" leftSection={<Icon name="pencil" />} aria-label={`Edit ${name}`}>
-            Edit
-          </Button>
-        )}
-        <Menu position="bottom-end" withinPortal returnFocus>
-          <Menu.Target>
-            <ActionIcon variant="subtle" size="input-sm" aria-label={`Actions for ${name}`}>
-              <Icon name="more" />
-            </ActionIcon>
-          </Menu.Target>
-          <Menu.Dropdown>
-            {phone && (
-              <Menu.Item component={Link} to={`/catalog/${entry.name}`} leftSection={<Icon name="pencil" />}>
-                Edit
-              </Menu.Item>
-            )}
-            <Menu.Item color="failed" leftSection={<Icon name="trash" />} onClick={() => setAsking(entry)}>
-              Delete
-            </Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
-      </div>
-    );
-  };
+  // A row, as everywhere (RowActions): Launch and Edit as icons, Duplicate and Delete in the menu.
+  const actions = (entry: CatalogItem) => (
+    <RowActions
+      name={entryLabel(entry)}
+      main={{ label: "Launch", icon: "runs", renderRoot: (props) => <Link to="/launch" search={{ pipeline: entry.name }} {...props} /> }}
+      edit={{ label: "Edit", icon: "pencil", renderRoot: (props) => <Link to="/catalog/$name" params={{ name: entry.name }} {...props} /> }}
+      menu={[
+        { label: "Duplicate", icon: "copy", renderRoot: (props) => <Link to="/catalog/new" search={{ from: entry.name }} {...props} /> },
+        { label: "Delete", icon: "trash", destructive: true, onClick: () => setAsking(entry) },
+      ]}
+    />
+  );
   return (
     <>
       {data === null && <SkeletonRows rows={2} height={120} label="Loading the catalog…" />}

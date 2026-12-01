@@ -4,16 +4,18 @@ import { ProfileRow } from "../ProfileRow";
 import { ConfigFileRow, ResourcesRow } from "../RunExtras";
 import type { LaunchForm } from "./useLaunchForm";
 
-/** Step 3: the execution profile, then resources and an extra config file, each folded until needed.
+/** Step 3: the compute and the execution profile as cards, then resources and an extra config file, each folded until needed.
  * The login node, the engine head and the run directory are the server's: they are in the review's
  * Details. */
 export function WhereStep({ form }: { form: LaunchForm }) {
-  const { server, engine, errors, sending, profiles, profilesFailed, goTo, resources, setResources, configFile, setConfigFile, fromEntry, listed, offered, chosen, oneModule, extras, dropErrors, chooseProfile, configRefused, loadProfiles } = form;
+  const { server, engine, errors, sending, profiles, computes, profilesFailed, goTo, resources, setResources, configFile, setConfigFile, fromEntry, listed, offered, chosen, oneModule, extras, dropErrors, chooseProfile, configRefused, loadProfiles } = form;
   return (
     <Stack gap="lg">
       <SectionCard id="launch-where" icon="server" section="launch" title="Where it runs">
         <ProfileRow
           offered={offered}
+          computes={computes}
+          allProfiles={profiles?.items ?? []}
           loaded={profiles !== null}
           failed={profilesFailed}
           chosen={chosen}

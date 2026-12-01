@@ -7,7 +7,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { providerProps } from "../theme";
-import { FormError, IconChip, SectionCard, Tag } from ".";
+import { FormError, IconChip, RowActions, SectionCard, Tag } from ".";
 
 const wrap = (ui: React.ReactElement) => render(<MantineProvider {...providerProps}>{ui}</MantineProvider>);
 const shellCss = readFileSync("src/shell/shell.css", "utf8");
@@ -130,4 +130,43 @@ test("folding animates the width and fades the labels, unless the reader prefers
   expect(shellCss).toMatch(/\.sp-sidebar \{[^}]*transition: width 200ms/);
   expect(shellCss).toMatch(/\.sp-fade \{[^}]*transition:[^}]*opacity/);
   expect(shellCss).toMatch(/prefers-reduced-motion: reduce\) \{[^}]*\.sp-sidebar[^}]*transition: none !important/);
+});
+
+test("RowActions: icon-only main and Edit named after the row, a tooltip on focus; Delete is last in the menu, after a divider", async () => {
+  const launched: string[] = [];
+  wrap(
+    <RowActions
+      name="rnaseq"
+      main={{ label: "Launch", icon: "runs", onClick: () => launched.push("launch") }}
+      edit={{ label: "Edit", icon: "pencil", onClick: () => launched.push("edit") }}
+      menu={[
+        { label: "Delete", icon: "trash", destructive: true, onClick: () => launched.push("delete") },
+        { label: "Duplicate", icon: "copy", onClick: () => launched.push("duplicate") },
+      ]}
+    />,
+  );
+  const main = screen.getByRole("button", { name: "Launch rnaseq" });
+  expect(main).toHaveTextContent(""); // icon-only
+  await userEvent.tab();
+  expect(main).toHaveFocus();
+  expect(await screen.findByRole("tooltip")).toHaveTextContent("Launch");
+  await userEvent.click(main);
+  await userEvent.click(screen.getByRole("button", { name: "Edit rnaseq" }));
+  await userEvent.click(screen.getByRole("button", { name: "Actions for rnaseq" }));
+  const items = await screen.findAllByRole("menuitem");
+  // given Delete first, it is still drawn last, red, after a divider
+  expect(items.map((i) => i.textContent)).toEqual(["Duplicate", "Delete"]);
+  expect(items[1].previousElementSibling).toHaveClass("mantine-Menu-divider");
+  expect(items[1]).toHaveClass("sp-menu-danger");
+  await userEvent.click(items[1]);
+  expect(launched).toEqual(["launch", "edit", "delete"]);
+});
+
+test("each section re-points the accent: buttons, links and the focus ring follow the page's colour (shell.css)", () => {
+  for (const section of ["home", "runs", "launch", "environments", "catalog"]) {
+    expect(shellCss).toContain(`[data-page-section="${section}"] {`);
+  }
+  // Mantine's violet (what Button, Tabs, SegmentedControl, Switch and Chip resolve to) and the accent role
+  expect(shellCss).toMatch(/\[data-page-section\] \{[^}]*--mantine-color-violet-filled: var\(--sp-page-fill\)/);
+  expect(shellCss).toMatch(/\[data-page-section\] \{[^}]*--sp-accent: var\(--sp-page-fill\)/);
 });

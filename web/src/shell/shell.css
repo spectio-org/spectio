@@ -79,10 +79,69 @@ body {
   background: var(--sp-well);
 }
 
-/* The section colour lives on the icon chip, the page head's tile and the active nav item (the
-   --sp-section-* tokens); <html data-page-section> (AppShell) names the page's section for those that
-   need it. Buttons, switches, checks and the segment picked are always the brand violet (theme.ts
-   primaryColor), whatever the section. */
+/* The page's accent. AppShell writes <html data-page-section> from the route; this block re-points the
+   accent role and Mantine's violet (the colour Button, Tabs, SegmentedControl, Switch, Chip and the
+   primary colour all resolve to) at the section's colour, so every button, active toggle and link of
+   the page, and of its dialogs, follows it. Outside the sections (Account, Admin) nothing is set and
+   the accent stays the brand violet. A fill is a darker step than the nav tint, so a white label
+   reads at AA; Launchpad's amber fill carries an ink label instead. Red stays for danger only. */
+:root[data-mantine-color-scheme][data-page-section="home"] {
+  --sp-page: var(--sp-section-home);
+  --sp-page-bg: var(--sp-section-home-bg);
+  --sp-page-fill: var(--sp-indigo-600);
+  --sp-page-fill-hover: var(--sp-indigo-700);
+}
+:root[data-mantine-color-scheme][data-page-section="runs"] {
+  --sp-page: var(--sp-section-runs);
+  --sp-page-bg: var(--sp-section-runs-bg);
+  --sp-page-fill: var(--sp-violet-600);
+  --sp-page-fill-hover: var(--sp-violet-700);
+}
+:root[data-mantine-color-scheme][data-page-section="launch"] {
+  --sp-page: var(--sp-section-launch);
+  --sp-page-bg: var(--sp-section-launch-bg);
+  --sp-page-fill: var(--sp-violet-600);
+  --sp-page-fill-hover: var(--sp-violet-700);
+}
+:root[data-mantine-color-scheme][data-page-section="environments"] {
+  --sp-page: var(--sp-section-environments);
+  --sp-page-bg: var(--sp-section-environments-bg);
+  --sp-page-fill: var(--sp-sky-700);
+  --sp-page-fill-hover: var(--sp-sky-800);
+}
+:root[data-mantine-color-scheme][data-page-section="catalog"] {
+  --sp-page: var(--sp-section-catalog);
+  --sp-page-bg: var(--sp-section-catalog-bg);
+  --sp-page-fill: var(--sp-amber-500);
+  --sp-page-fill-hover: var(--sp-amber-600);
+  --sp-on-accent: var(--sp-ink-900);
+}
+:root[data-mantine-color-scheme][data-page-section] {
+  /* the text shade of the accent: the section colour pulled toward the text colour, AA on paper */
+  --sp-page-fg: color-mix(in srgb, var(--sp-page) 70%, var(--sp-text-primary));
+  --sp-accent: var(--sp-page-fill);
+  --sp-accent-fg: var(--sp-page-fg);
+  --sp-accent-subtle: var(--sp-page-bg);
+  --sp-line-focus: var(--sp-page);
+  --sp-text-link: var(--sp-page-fg);
+  --mantine-color-violet-filled: var(--sp-page-fill);
+  --mantine-color-violet-filled-hover: var(--sp-page-fill-hover);
+  --mantine-color-violet-light: var(--sp-page-bg);
+  --mantine-color-violet-light-hover: color-mix(in srgb, var(--sp-page) 16%, var(--sp-surface-raised));
+  --mantine-color-violet-light-color: var(--sp-page-fg);
+  --mantine-color-violet-outline: var(--sp-page-fg);
+  --mantine-color-violet-outline-hover: var(--sp-page-bg);
+  --mantine-color-violet-text: var(--sp-page-fg);
+  --mantine-primary-color-filled: var(--sp-page-fill);
+  --mantine-primary-color-filled-hover: var(--sp-page-fill-hover);
+  --mantine-primary-color-light: var(--sp-page-bg);
+  --mantine-primary-color-light-hover: color-mix(in srgb, var(--sp-page) 16%, var(--sp-surface-raised));
+  --mantine-primary-color-light-color: var(--sp-page-fg);
+}
+/* the label of a filled button: white, or ink on Launchpad's amber */
+.mantine-Button-root[data-variant="filled"]:not([data-disabled], :disabled) {
+  color: var(--sp-on-accent, var(--mantine-color-white));
+}
 
 /* Fields: 12 px on a hairline, darker on hover, the accent and a soft ring on focus. The field's
    variables live on its wrapper, at the specificity of Mantine's own, so an error keeps its red. */
@@ -207,7 +266,7 @@ body {
   line-height: calc(var(--input-height-sm, 36px) - 2 * var(--mantine-spacing-xs));
 }
 .mantine-SegmentedControl-label[data-active] {
-  color: var(--sp-text-primary);
+  color: var(--sp-accent-fg);
 }
 .mantine-SegmentedControl-control::before {
   display: none;
@@ -464,6 +523,12 @@ body {
 }
 .sp-sidebar[data-open="false"] {
   width: 60px;
+  /* a short window scrolls the rail without a scrollbar, which would push the centred avatar and
+     status pill off the rail's axis */
+  scrollbar-width: none;
+}
+.sp-sidebar[data-open="false"]::-webkit-scrollbar {
+  display: none;
 }
 /* A label that fades and gives its room back when the sidebar folds. It stays in the accessibility
    tree (opacity and width, not display), so no link loses its name. */
@@ -1546,11 +1611,15 @@ body {
 .sp-acct {
   align-self: stretch;
 }
+/* folded, the avatar and the status pill are centred on the rail's axis, not placed by paddings */
 .sp-sidebar[data-open="false"] .sp-acct {
+  justify-content: center;
   gap: 0;
-  padding-right: var(--sp-rail-avatar-x);
+  padding-inline: 0;
 }
 .sp-sidebar[data-open="false"] .sp-sidebar-foot .sp-status {
+  align-self: center;
+  justify-content: center;
   gap: 0;
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
 }

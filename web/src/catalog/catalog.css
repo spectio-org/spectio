@@ -62,7 +62,8 @@
   list-style: none;
 }
 .sp-lp-card {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--mantine-spacing-md);
   min-width: 0;
@@ -78,16 +79,25 @@
   gap: var(--mantine-spacing-xs);
   min-width: 0;
 }
+/* name and version on one line, centred on each other, in the table's order; a long name ends in
+   an ellipsis, the version stays whole, nothing wraps under the button */
 .sp-lp-card-title {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
 }
 .sp-lp-card-title strong {
+  min-width: 0;
+  overflow: hidden;
   font-size: var(--mantine-font-size-sm);
   font-weight: 600;
-  overflow-wrap: anywhere;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-lp-card-title .sp-tag {
+  flex: none;
 }
 /* the engine's logo on a white tile, in the table and on the cards */
 .sp-lp-mark {
@@ -121,9 +131,6 @@ a.sp-lp-last:hover {
 }
 .sp-lp-last time {
   white-space: nowrap;
-}
-.sp-lp-go {
-  flex: none;
 }
 .sp-lp-dot {
   width: 8px;
@@ -162,13 +169,6 @@ a.sp-lp-last:hover {
   flex: none;
   color: var(--sp-text-muted);
 }
-.sp-lp-actions {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--mantine-spacing-sm);
-}
 /* version Tags: green-ish and mono, as depictio's v2.18.0, in the table and on the cards */
 .sp-lp-table .sp-tag.sp-mono,
 .sp-lp-again .sp-tag.sp-mono {
@@ -183,7 +183,7 @@ a.sp-lp-last:hover {
     table-layout: fixed;
   }
   .sp-lp-table .sp-atable-actions {
-    width: 96px;
+    width: 8.5rem;
   }
   .sp-lp-table td[data-col],
   .sp-lp-table th[data-col]:not([data-col="name"]) {
@@ -192,23 +192,9 @@ a.sp-lp-last:hover {
   .sp-lp-meta {
     display: block;
   }
-  .sp-lp-actions .mantine-Button-root {
-    --button-padding-x: var(--mantine-spacing-sm);
-  }
   .sp-lp-mark-lg {
     width: 40px;
     height: 40px;
-  }
-  /* a row's Launch is its icon: its name is the button's aria-label */
-  .sp-lp-actions .sp-lp-go-text {
-    display: none;
-  }
-  .sp-lp-actions a.mantine-Button-root {
-    width: 36px;
-    padding: 0;
-  }
-  .sp-lp-actions .mantine-Button-section {
-    margin: 0;
   }
 }
 

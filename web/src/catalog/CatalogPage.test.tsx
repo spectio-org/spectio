@@ -323,16 +323,16 @@ test("Edit: Name is read only, PUT carries If-Match, a 412 is the card's error w
   await waitFor(() => expect(screen.getByRole("link", { name: "Edit rnaseq-test" })).toHaveFocus());
 });
 
-test("phone: a row is a link to the entry's page, which stacks Delete under the form; Edit moves into the row's menu", async () => {
+test("phone: a row is a link to the entry's page, which stacks Delete under the form; the row's icons and menu are the desktop's", async () => {
   viewport(390);
   serve({ [`${API}/rnaseq-test`]: ITEMS[1], [API]: list(ITEMS) });
   app("/catalog");
   const link = await screen.findByRole("link", { name: "rnaseq-test" });
   expect(link).toHaveAttribute("href", "/catalog/rnaseq-test");
-  expect(screen.queryByRole("link", { name: "Edit rnaseq-test" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Edit rnaseq-test" })).toHaveAttribute("href", "/catalog/rnaseq-test");
   expect(screen.queryByRole("button", { name: "Delete rnaseq-test" })).toBeNull();
   await openMenu("rnaseq-test");
-  expect(await screen.findByRole("menuitem", { name: "Edit" })).toHaveAttribute("href", "/catalog/rnaseq-test");
+  expect(await screen.findByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
   await userEvent.keyboard("{Escape}");
   await userEvent.click(link);
   expect(await screen.findByRole("button", { name: "Delete rnaseq-test" })).toBeInTheDocument();
@@ -352,13 +352,34 @@ test("/catalog is a table: sortable, searchable; Engine, Defaults and Runs with 
   await waitFor(() => expect(names(t)).toEqual(["Strand-seq QC"]));
 });
 
+test("a row's Launch and Edit are icons named after it; Duplicate and Delete (last, after a divider) are in its menu", async () => {
+  serve({ [API]: list(ITEMS) });
+  app("/catalog");
+  const row = (await screen.findByRole("link", { name: "rnaseq-test" })).closest("tr")!;
+  expect(within(row).getByRole("link", { name: "Launch rnaseq-test" })).toHaveAttribute("href", "/launch?pipeline=rnaseq-test");
+  expect(within(row).getByRole("link", { name: "Edit rnaseq-test" })).toHaveAttribute("href", "/catalog/rnaseq-test");
+  expect(within(row).queryByText("Launch")).toBeNull(); // icon-only: the verb is the label and the tooltip
+  await openMenu("rnaseq-test");
+  const items = await screen.findAllByRole("menuitem");
+  expect(items.map((i) => i.textContent)).toEqual(["Duplicate", "Delete"]);
+  expect(items[0]).toHaveAttribute("href", "/catalog/new?from=rnaseq-test");
+  expect(items[1].previousElementSibling).toHaveClass("mantine-Menu-divider");
+});
+
+test("Duplicate opens the form with the entry's fields under a free <name>-copy", async () => {
+  serve({ [`${API}/rnaseq-test`]: ITEMS[1], [API]: list(ITEMS) });
+  app("/catalog/new?from=rnaseq-test");
+  expect(await screen.findByLabelText("Name")).toHaveValue("rnaseq-test-copy");
+  expect(screen.getByRole("heading", { level: 1, name: "Duplicate pipeline" })).toBeInTheDocument();
+});
+
 test("the row's Launch, Edit and one menu: Delete asks first, focus returns to the menu button", async () => {
   serve({ [`${API}/rnaseq-test`]: () => new Response(null, { status: 204 }), [API]: list(ITEMS) });
   app("/catalog");
   const row = (await screen.findByRole("link", { name: "rnaseq-test" })).closest("tr")!;
   expect(within(row).queryByRole("button", { name: "Delete rnaseq-test" })).toBeNull();
   await openMenu("rnaseq-test");
-  expect(screen.queryByRole("menuitem", { name: "Edit" })).toBeNull(); // Edit is the row's own button
+  expect(screen.queryByRole("menuitem", { name: "Edit" })).toBeNull(); // Edit is the row's own icon
   await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
   const dialog = await screen.findByRole("dialog", { name: "Delete rnaseq-test?" });
   await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));

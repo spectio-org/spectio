@@ -111,3 +111,18 @@
   --tag-bg: var(--sp-state-paused-bg);
   --tag-fg: var(--sp-state-paused-fg);
 }
+
+/* RowActions: the main action, Edit and the "…" menu, on one line that never wraps. */
+.sp-rowactions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-rowaction {
+  flex: none;
+}
+.sp-rowaction-more {
+  color: var(--sp-text-secondary);
+}

@@ -157,6 +157,12 @@ function ProfileRoute() {
   return <ProfileItemPage key={name} name={name} />;
 }
 
+/** `/catalog/new`, and `?from=<name>` to duplicate an entry. */
+function CatalogNewRoute() {
+  const { from } = useSearch({ from: "/catalog/new" });
+  return <CatalogEntryPage key={from ?? ""} name={null} from={from} />;
+}
+
 function CatalogEntryRoute() {
   const { name } = useParams({ from: "/catalog/$name" });
   return <CatalogEntryPage key={name} name={name} />;
@@ -258,7 +264,7 @@ const routes = [
       throw redirect({ to: "/catalog", replace: true });
     },
   }),
-  createRoute({ getParentRoute: () => root, path: "/catalog/new", component: () => <CatalogEntryPage name={null} /> }),
+  createRoute({ getParentRoute: () => root, path: "/catalog/new", component: CatalogNewRoute, validateSearch: (s: Record<string, unknown>): { from?: string } => (typeof s.from === "string" ? { from: s.from } : {}) }),
   createRoute({ getParentRoute: () => root, path: "/catalog/$name", component: CatalogEntryRoute }),
   createRoute({ getParentRoute: () => root, path: "/account", component: AccountPage }),
   createRoute({ getParentRoute: () => root, path: "/about", component: AboutPage }),

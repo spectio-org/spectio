@@ -9,7 +9,8 @@ import { usePageCrumb } from "../shell/crumb";
 import { usePhone } from "../shell/layout";
 import { PageHead } from "../shell/PageHead";
 import { ErrorPanel, SkeletonRows } from "../shell/States";
-import { CatalogForm, EMPTY, fromItem } from "./CatalogForm";
+import { copyName } from "../compute/fields";
+import { CatalogForm, type Draft, EMPTY, fromItem } from "./CatalogForm";
 import { LaunchAgain } from "./LaunchAgain";
 import { mergeScopes } from "./entry";
 import { CatalogList, DeleteAsk, WAITS_ID, entryLabel, focusHeading, waitsFor } from "./CatalogList";
@@ -58,17 +59,18 @@ export function CatalogPage() {
   );
 }
 
-/** `/catalog/new` and `/catalog/<name>`. */
-export function CatalogEntryPage({ name }: { name: string | null }) {
+/** `/catalog/new` (`from=<name>` duplicates an entry: its fields under a free `<name>-copy`) and `/catalog/<name>`. */
+export function CatalogEntryPage({ name, from }: { name: string | null; from?: string }) {
   const navigate = useNavigate();
   const phone = usePhone();
   const [item, setItem] = useState<CatalogItem | null>(null);
   const [failed, setFailed] = useState<{ missing: boolean; text: string } | null>(null);
   const [round, setRound] = useState(0);
+  const [copy, setCopy] = useState<Draft | null>(null);
   const [asking, setAsking] = useState(false);
-  usePageCrumb(name ?? "Add pipeline");
+  usePageCrumb(name ?? (from ? "Duplicate pipeline" : "Add pipeline"));
   // Add and Edit open with focus on the page's heading (§4.8.1, inbox #146 item 10)
-  const ready = !name || !!item || !!failed;
+  const ready = (!name && (!from || !!copy)) || !!item || !!failed;
   useEffect(() => {
     if (ready) document.querySelector<HTMLElement>("h1")?.focus();
   }, [ready]);
@@ -78,6 +80,13 @@ export function CatalogEntryPage({ name }: { name: string | null }) {
         setFailed(e instanceof ApiError && e.status === 404 ? { missing: true, text: `No entry named ${name}` } : { missing: false, text: e.message }),
       );
   }, [name, round]);
+  useEffect(() => {
+    if (!from) return;
+    Promise.all([getCatalogEntry(from), listCatalog()]).then(
+      ([entry, list]) => setCopy({ ...fromItem(entry), name: copyName(entry.name, list.items.map((e) => e.name)) }),
+      (e: Error) => setFailed(e instanceof ApiError && e.status === 404 ? { missing: true, text: `No entry named ${from}` } : { missing: false, text: e.message }),
+    );
+  }, [from]);
   const reload = () => setRound((r) => r + 1);
   const toList = (say: string, focus: string | null, opener?: string) => ((next = { focus, say, opener }), navigate({ to: "/catalog" }));
   if (failed?.missing) {
@@ -96,20 +105,20 @@ export function CatalogEntryPage({ name }: { name: string | null }) {
       </div>
     );
   }
-  if (name && !item) return <SkeletonRows label="Loading the catalog…" />;
+  if ((name && !item) || (from && !copy)) return <SkeletonRows label="Loading the catalog…" />;
   return (
     <div className="sp-page">
       <PageHead
         section="catalog"
-        title={item ? entryLabel(item) : "Add pipeline"}
+        title={item ? entryLabel(item) : from ? "Duplicate pipeline" : "Add pipeline"}
         sub={item?.label ? <span className="sp-mono">{item.name}</span> : "Save a pipeline under a name to launch it in one click"}
       />
       <CatalogForm
         key={`${round}:${item?.etag ?? ""}`}
-        initial={item ? fromItem(item) : EMPTY}
+        initial={item ? fromItem(item) : (copy ?? EMPTY)}
         etag={item?.etag ?? null}
         onSaved={(saved) => toList(`Saved ${entryLabel(saved)}`, saved.name)}
-        onCancel={() => toList("", name, item ? `Edit ${entryLabel(item)}` : "Add pipeline")}
+        onCancel={() => toList("", name, item ? `Edit ${entryLabel(item)}` : from ? `Actions for ${from}` : "Add pipeline")}
         onReload={reload}
       />
       {/* The phone (UX-PRE-FU87-09): the entry's actions under its form, Delete last. */}

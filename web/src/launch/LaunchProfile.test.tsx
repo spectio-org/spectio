@@ -1,5 +1,5 @@
-// The Profile row of Launch (#408; ui-spec §4.8.1 "At Launch"; boards LiteLaunch, MLiteLaunch): its
-// states, the preselection (the catalog entry's default profile, else the server's), the lines that
+// The compute and profile cards of Launch's Where step (#408; ui-spec §4.8.1 "At Launch"; boards
+// LiteLaunch, MLiteLaunch): their states, the preselection (the catalog entry's default profile, else the server's), the lines that
 // follow the choice, the engine's profile prefill, and Copy's profile.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -94,23 +94,37 @@ const launchButton = async () => {
   await go("Review & launch");
   return screen.getByRole("button", { name: "Launch" });
 };
+/** The Profile group of cards (a radio group), on the Where step. */
 const profileSelect = async () => {
   await screen.findByRole("button", { name: "Edit Pipeline" });
   await go("Where & resources");
-  return screen.findByRole("combobox", { name: "Profile" });
+  return screen.findByRole("group", { name: "Profile" });
 };
+const computeGroup = () => screen.getByRole("group", { name: "Compute" });
+/** The cards of a group, by title. */
+const cards = (group: HTMLElement) => within(group).getAllByRole("radio").map((r) => r.closest("label")!.querySelector(".launch-pick-title")!.textContent);
+/** Pick a card of a group: its radio. */
+const pick = (group: HTMLElement, name: string) => userEvent.click(within(group).getByRole("radio", { name }));
+/** The profile's card, picked on whichever compute carries it. */
+const choose = async (name: string) => pick(await profileSelect(), name);
 
-test("a Profile select of the profiles on a usable compute; the server's default is chosen, its compute and resources are said; Launch sends it", async () => {
+test("compute and profile cards for the usable computes; the server's default is chosen, its compute and resources are said; Launch sends it", async () => {
   const posted = launchWith(list([SLURM_P, LOCAL_P, GPU, profile("on-broken", { compute: "broken" })]));
   const select = await profileSelect();
-  expect([...select.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["SLURM (from spectio init) · slurm", "Login node · local", "One H100 · slurm"]);
-  expect(select).toHaveValue("slurm");
-  expect(select).toHaveAccessibleDescription("Compute slurm, SLURM · SLURM's defaults for your account · deploys with conda and apptainer");
+  // the computes: a usable one is selectable, one that is not is drawn disabled, with its reason
+  expect(cards(computeGroup())).toEqual(["SLURM (from spectio init)", "Login node", "broken"]);
+  expect(within(computeGroup()).getByRole("radio", { name: "broken" })).toBeDisabled();
+  expect(within(computeGroup()).getByText(/sbatch not found/)).toBeInTheDocument();
+  // the profiles of the chosen compute, with their numbers as chips
+  expect(cards(select)).toEqual(["SLURM (from spectio init)", "One H100"]);
+  expect(within(select).getByRole("radio", { name: "SLURM (from spectio init)" })).toBeChecked();
+  expect(within(select).getByRole("radio", { name: "One H100" })).toHaveAccessibleDescription(/4 h/);
+  expect(within(select).getByRole("radio", { name: "One H100" })).toHaveAccessibleDescription(/1 × H100/);
+  expect(screen.getByText("Compute slurm, SLURM · SLURM's defaults for your account · deploys with conda and apptainer")).toBeInTheDocument();
   await load();
   expect(await tasksRow()).toHaveTextContent("sent to SLURM by Nextflow");
-  const chosen = await profileSelect(); // the step was left and entered again
-  await userEvent.selectOptions(chosen, "gpu-h100");
-  expect(chosen).toHaveAccessibleDescription(/Compute slurm, SLURM · partition gpu-el10 · GRES gpu:H100:1 · 4 h per job/);
+  await choose("One H100"); // the step was left and entered again
+  expect(screen.getByText(/Compute slurm, SLURM · partition gpu-el10 · GRES gpu:H100:1 · 4 h per job/)).toBeInTheDocument();
   expect(await tasksRow()).toHaveTextContent("sent to SLURM by Nextflow · partition gpu-el10 · GRES gpu:H100:1");
   // the summary names the profile, its compute and its resources
   const summary = within(screen.getByRole("region", { name: "Where & resources summary" }));
@@ -124,14 +138,16 @@ test("a Profile select of the profiles on a usable compute; the server's default
 
 test("a local profile: the Tasks row says where it runs", async () => {
   launchWith(list([SLURM_P, LOCAL_P]));
-  await userEvent.selectOptions(await profileSelect(), "local");
+  await profileSelect();
+  await pick(computeGroup(), "Login node");
   await load();
   expect(await tasksRow()).toHaveTextContent("run on login1 by Nextflow · at most 2 CPUs");
 });
 
 test("without a default in the list, the profile named like the server's executor is chosen", async () => {
   launchWith(list([LOCAL_P, SLURM_P], undefined));
-  expect(await profileSelect()).toHaveValue("slurm");
+  const group = await profileSelect();
+  expect(within(group).getByRole("radio", { name: "SLURM (from spectio init)" })).toBeChecked();
 });
 
 test("the catalog entry's profiles are the only ones offered, and its default is preselected once the pipeline is loaded from it", async () => {
@@ -141,10 +157,12 @@ test("the catalog entry's profiles are the only ones offered, and its default is
   await userEvent.click(await screen.findByRole("button", { name: "Use rnaseq" })); // inspects at once
   await screen.findByText("Loaded");
   const select = await profileSelect();
-  expect([...select.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Login node · local", "One H100 · slurm"]);
-  expect(select).toHaveValue("gpu-h100");
+  expect(cards(computeGroup())).toEqual(["SLURM (from spectio init)", "Login node"]);
+  expect(cards(select)).toEqual(["One H100"]);
+  expect(within(select).getByRole("radio", { name: "One H100" })).toBeChecked();
   expect(screen.getByText("The profiles of the catalog entry rnaseq")).toBeInTheDocument();
-  await userEvent.selectOptions(select, "local");
+  await pick(computeGroup(), "Login node");
+  expect(within(await profileSelect()).getByRole("radio", { name: "Login node" })).toBeChecked();
   await userEvent.click((await launchButton()));
   await waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0]).toMatchObject({ execution_profile: "local" });
@@ -176,7 +194,7 @@ test("the profiles are loading: a status line and a skeleton", async () => {
   expect(await screen.findByText("Loading profiles…")).toBeInTheDocument();
 });
 
-test("a 422 on execution_profile lands on the Profile select", async () => {
+test("a 422 on execution_profile lands on the Profile cards", async () => {
   launchWith(list([SLURM_P, LOCAL_P]), {
     "/api/v1/runs": () => json(422, { title: "Invalid", detail: "Invalid", errors: [{ field: "execution_profile", message: "slurm is not usable" }] }),
   });
@@ -184,7 +202,7 @@ test("a 422 on execution_profile lands on the Profile select", async () => {
   await load();
   await userEvent.click((await launchButton()));
   await go("Where & resources");
-  await waitFor(() => expect(screen.getByRole("combobox", { name: "Profile" })).toHaveAccessibleDescription(/slurm is not usable/));
+  await waitFor(() => expect(screen.getByRole("group", { name: "Profile" })).toHaveAccessibleDescription(/slurm is not usable/));
 });
 
 test("the execution profile's engine profile is preselected when the pipeline has it, until the engine's profile is changed", async () => {
@@ -194,7 +212,6 @@ test("the execution profile's engine profile is preselected when the pipeline ha
   await load();
   const engineProfile = async () => (await go("Parameters"), screen.getByRole("combobox", { name: /^(Nextflow|Snakemake) profile/ }));
   expect(await engineProfile()).toHaveValue("");
-  const choose = async (name: string) => userEvent.selectOptions(await profileSelect(), name);
   await choose("mylab");
   expect(await engineProfile()).toHaveValue("docker");
   await choose("embl-p");
@@ -231,5 +248,5 @@ test("Copy to a new launch preselects the run's profile, and the banner says whe
   app(`/launch?from=${ID}`);
   await screen.findByRole("button", { name: "Edit Where & resources" });
   await go("Where & resources");
-  await waitFor(() => expect(screen.getByRole("combobox", { name: "Profile" })).toHaveValue("local"));
+  await waitFor(() => expect(within(screen.getByRole("group", { name: "Profile" })).getByRole("radio", { name: "Login node" })).toBeChecked());
 });

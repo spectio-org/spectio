@@ -33,7 +33,7 @@ interface Props {
   onStep?: (step: StepId) => void;
   /** Drops the link's run to copy (Clear and start empty). */
   onClear?: () => void;
-  /** Leaves the wizard (the page head's Cancel). */
+  /** Leaves the wizard (Cancel, in the footer beside Back and Next). */
   onCancel?: () => void;
 }
 
@@ -76,17 +76,22 @@ export function LaunchWizard({ onLaunched, recent = null, start, step, onStep, o
   const nav = (
     <div className={phone ? "launch-bar" : "launch-wizard-bar"}>
       <div className="launch-bar-row launch-wizard-row">
-        {index > 0 && (
-          <Button type="button" variant="default" leftSection={<Icon name="chevronLeft" size="button" />} onClick={() => form.onStep(STEPS[index - 1].id)}>
-            Back
-          </Button>
-        )}
         <Text size="sm" c="dimmed" className="launch-step-count">{`Step ${index + 1} of ${STEPS.length}`}</Text>
         <span className="sp-grow" />
         {!last && why && (
           <span id="launch-step-reason" className="launch-head-reason" aria-hidden="true">
             {why}
           </span>
+        )}
+        {onCancel && (
+          <Button type="button" variant="default" onClick={() => (form.discardDraft(), onCancel())}>
+            Cancel
+          </Button>
+        )}
+        {index > 0 && (
+          <Button type="button" variant="default" leftSection={<Icon name="chevronLeft" size="button" />} onClick={() => form.onStep(STEPS[index - 1].id)}>
+            Back
+          </Button>
         )}
         <Button
           type="button"
@@ -113,15 +118,6 @@ export function LaunchWizard({ onLaunched, recent = null, start, step, onStep, o
         sub={targeting ? KINDS[kind].sub : "Pick a pipeline, set it up, choose where it runs, review."}
         phoneTitle="title"
         phonePrimary="none"
-        secondary={
-          onCancel
-            ? [
-                <Button key="cancel" variant="default" onClick={() => (form.discardDraft(), onCancel())}>
-                  Cancel
-                </Button>,
-              ]
-            : undefined
-        }
       />
       {prefillError && (
         <Text c="var(--sp-state-failed-fg)" role="alert">

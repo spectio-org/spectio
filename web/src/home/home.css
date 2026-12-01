@@ -32,6 +32,20 @@
 .sp-home-card .sp-quick {
   margin: 0;
 }
+/* a pipeline of Your pipelines: its name and directory, and the row's Launch (RowActions) */
+.sp-home-card .sp-quick li {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+}
+.sp-quick-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
 
 /* The empty state ("No runs yet.") is a card like the sections (the shell's sp-card look), not
    the grey block the runs list uses. */

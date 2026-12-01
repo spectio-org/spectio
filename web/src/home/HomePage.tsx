@@ -15,6 +15,7 @@ import { PipelineMark } from "../shell/EngineMark";
 import { Ago } from "../shell/Ago";
 import { usePhone } from "../shell/layout";
 import { PageHead } from "../shell/PageHead";
+import { RowActions } from "../shell/ui";
 import { GetStarted, Welcome } from "./GetStarted";
 import { HomeCard } from "./HomeCard";
 
@@ -297,19 +298,25 @@ export function HomePage() {
                 }
               >
                 <ul className="sp-quick">
-                  {pipelines.map((run) => (
-                    <li key={run.workflow.location}>
-                      <Link
-                        to="/launch"
-                        search={{ location: run.workflow.location }}
-                        className="sp-quick-link"
-                        aria-label={`Launch ${run.workflow.name ?? run.workflow.location}, ${run.workflow.location}`}
-                      >
-                        <Pipeline run={run} size={18} />
-                        {run.workflow.name && <span className="sp-mono sp-muted">{run.workflow.location}</span>}
-                      </Link>
-                    </li>
-                  ))}
+                  {pipelines.map((run) => {
+                    const label = run.workflow.name ?? run.workflow.location;
+                    return (
+                      <li key={run.workflow.location}>
+                        <span className="sp-quick-text">
+                          <Pipeline run={run} size={18} />
+                          {run.workflow.name && <span className="sp-mono sp-muted">{run.workflow.location}</span>}
+                        </span>
+                        <RowActions
+                          name={`${label}, ${run.workflow.location}`}
+                          main={{
+                            label: "Launch",
+                            icon: "runs",
+                            renderRoot: (props) => <Link to="/launch" search={{ location: run.workflow.location }} {...props} />,
+                          }}
+                        />
+                      </li>
+                    );
+                  })}
                 </ul>
               </HomeCard>
               {server && <WhereRunsGo server={server} />}

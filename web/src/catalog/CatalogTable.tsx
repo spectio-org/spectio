@@ -13,7 +13,7 @@ import { ENGINES, type CatalogRow, type SourceKind, defaultsLine, entryLabel, la
 
 // The Launchpad as one searchable, sortable table (ui-spec §4.7.1): the Launchpad's pipelines, and the
 // table of the Launch picker's "Browse catalog" dialog. One font; monospace only for the source and
-// the version. The caller says how the name cell acts (a link, a pick button) and what a row's
+// the version. Its columns read in the order of a Launch again card: name, version, source, last run. The caller says how the name cell acts (a link, a pick button) and what a row's
 // actions are. `runs` adds the Last run column.
 
 type Col = "name" | "source" | "version" | "scope" | "last" | "engine" | "defaults" | "profiles";
@@ -98,8 +98,8 @@ export function CatalogTable({ label, items, storageKey, nameCell, rowActions, o
           </span>
         ),
       },
-      { key: "source", label: "Source", sortValue: (e) => e.location, render: (e) => <Source location={e.location} /> },
       { key: "version", label: "Version", sortValue: (e) => e.revision, render: (e) => <Version revision={e.revision} /> },
+      { key: "source", label: "Source", sortValue: (e) => e.location, render: (e) => <Source location={e.location} /> },
       ...(hasScope
         ? [{ key: "scope" as const, label: "Whose", alwaysVisible: true, sortValue: (e: CatalogRow) => e.scope, render: (e: CatalogRow) => e.scope && <ScopeBadge scope={e.scope} alsoShared={e.alsoShared} /> }]
         : []),
