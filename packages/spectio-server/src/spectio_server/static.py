@@ -95,6 +95,7 @@ ROUTES = (
     "/profiles/new",
     "/profiles/{name}",
     "/catalog",
+    "/launchpad",  # the nav says Launchpad; the page is /catalog, this redirects there
     "/catalog/new",
     "/catalog/{name}",
     "/account",
