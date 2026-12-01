@@ -7,8 +7,7 @@ import { Icon } from "../icons";
 import { recentPipelines } from "../launch/TryPipelines";
 import { Ago } from "../shell/Ago";
 import { EngineMark } from "../shell/EngineMark";
-import { Tag } from "../shell/ui";
-import { StateDot } from "./CatalogTable";
+import { Source, StateDot, Version } from "./CatalogTable";
 import { entryLabel, sameLocation } from "./entry";
 
 // "Launch again" (Launchpad B): the user's last three distinct pipelines, from the runs. Launch opens
@@ -45,12 +44,9 @@ export function LaunchAgain({ runs, items }: { runs: Run[] | null; items: Catalo
               <div className="sp-lp-card-text">
                 <span className="sp-lp-card-title">
                   <strong>{name}</strong>
-                  {run.workflow.version && (
-                    <Tag icon="tag" className="sp-mono">
-                      {run.workflow.version}
-                    </Tag>
-                  )}
+                  <Version revision={run.workflow.version ?? null} />
                 </span>
+                <Source location={run.workflow.location} />
                 <Link to="/runs/$id" params={{ id: run.id }} className="sp-lp-last">
                   <StateDot state={run.state} />
                   <Ago iso={run.created_at} />

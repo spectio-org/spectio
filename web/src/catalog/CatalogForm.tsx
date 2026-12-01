@@ -257,7 +257,6 @@ export function CatalogForm({ initial, etag, onSaved, onCancel, onReload }: Prop
         <Button variant="default" onClick={onCancel}>Cancel</Button>
         {why && <span id="cat-save-why" className="sp-alert">{why}</span>}
       </div>
-      {etag && <p className="sp-env-hint">Saving rewrites ~/.spectio/catalog.toml; comments in it are not kept.</p>}
     </form>
   );
 }

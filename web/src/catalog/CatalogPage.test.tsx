@@ -73,7 +73,6 @@ test("/catalog is the Launchpad: marked in the nav, headed Home › Launchpad; a
   expect(within(crumbs).getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
   expect(document.documentElement.dataset.pageSection).toBe("catalog");
   expect(within(crumbs).getByText("Launchpad")).toHaveAttribute("aria-current", "page");
-  expect(screen.getByText(/^Saved in/)).toHaveTextContent(`Saved in ${PATH}`);
 });
 
 test("/launchpad lands on the same page", async () => {
@@ -134,7 +133,7 @@ test("loading, then an empty catalog", async () => {
   app("/catalog");
   expect(await screen.findByText("Loading the catalog…")).toBeInTheDocument();
   answer(json(200, list([], "missing")));
-  expect(await screen.findByText(/^Your catalog is empty\. Add pipeline saves a path or a repository/)).toBeInTheDocument();
+  expect(await screen.findByText(/^No pipeline yet\. Add one from a path or a repository/)).toBeInTheDocument();
   expect(screen.queryByText("Loading the catalog…")).toBeNull();
 });
 
@@ -159,7 +158,7 @@ test.each([
   const add = screen.getByRole("button", { name: "Add pipeline" });
   expect(add).toHaveAttribute("aria-disabled", "true");
   expect(add).toHaveAccessibleDescription(why);
-  expect(screen.queryByText(/Your catalog is empty/)).toBeNull();
+  expect(screen.queryByText(/No pipeline yet/)).toBeNull();
   if (state === "unreachable") expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
 });
 
@@ -312,7 +311,6 @@ test("Edit: Name is read only, PUT carries If-Match, a 412 is the card's error w
   await userEvent.click(await screen.findByRole("link", { name: "Edit rnaseq-test" }));
   await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "rnaseq-test" })).toHaveFocus());
   expect(screen.getByLabelText("Name")).toHaveAttribute("readonly");
-  expect(screen.getByText(/comments in it are not kept/)).toBeInTheDocument();
   await userEvent.type(screen.getByLabelText("Label (optional)"), "RNA-seq test");
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
   const alert = await screen.findByRole("alert");
@@ -398,7 +396,7 @@ test("UI-15: loading, empty and error are the shared states", async () => {
   app("/catalog");
   expect((await screen.findByText("Loading the catalog…")).closest(".sp-skelrows")).not.toBeNull();
   answer(json(200, list([], "missing")));
-  expect((await screen.findByText(/^Your catalog is empty/)).closest(".sp-emptystate")).not.toBeNull();
+  expect((await screen.findByText(/^No pipeline yet/)).closest(".sp-emptystate")).not.toBeNull();
   serve({ [API]: () => json(500, { title: "Server error", detail: "boom" }) });
   app("/catalog");
   expect((await screen.findByRole("alert")).closest(".sp-errorpanel")).not.toBeNull();
@@ -472,7 +470,6 @@ test("central mode: a catalog with no file lists its entries and names no file",
   serve({ [API]: { items: ITEMS, file: null } });
   app("/catalog");
   expect(await screen.findByRole("link", { name: "Liver time course QC" })).toBeInTheDocument();
-  expect(screen.queryByText(/^Saved in/)).toBeNull();
   expect(screen.queryByText(/^This page failed/)).toBeNull();
 });
 

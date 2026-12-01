@@ -851,6 +851,42 @@ body {
   background: var(--sp-section-catalog-bg);
 }
 
+/* The page head, the same on every page (Thomas 2026-12-01, "more visual and consistent"): a
+   bigger tile in the section's colour with a ring of it, a bolder title, and a hairline under the
+   head that separates it from the page. Desktop only; the phone keeps its title row. */
+@media (min-width: 768px) {
+  .sp-head {
+    align-items: center;
+    padding-bottom: var(--mantine-spacing-lg);
+    margin-bottom: var(--mantine-spacing-xs);
+    border-bottom: 1px solid var(--sp-line-hairline);
+  }
+  .sp-head-main {
+    align-items: center;
+  }
+  .sp-head-tile {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--mantine-radius-lg);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, currentColor 24%, transparent),
+      0 6px 16px -8px color-mix(in srgb, currentColor 45%, transparent);
+  }
+  .sp-head-tile svg {
+    width: 28px;
+    height: 28px;
+  }
+  .sp-head h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .sp-head .sp-page-sub {
+    margin-top: 2px;
+    font-size: var(--mantine-font-size-sm);
+  }
+}
+
 /* Engine marks (ui-spec §4.3; UX-PAR-01): on white, never recoloured. */
 .sp-engine-mark {
   flex-shrink: 0;

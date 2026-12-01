@@ -171,9 +171,8 @@ export function CatalogList({ data, runs, onChanged, onReload }: Props) {
         />
       )}
       {data && items.length === 0 && (state === "ok" || state === "missing") && (
-        <EmptyState icon="catalog">Your catalog is empty. Add pipeline saves a path or a repository under a name, to pick at Launch.</EmptyState>
+        <EmptyState icon="catalog">No pipeline yet. Add one from a path or a repository, then launch it in one click.</EmptyState>
       )}
-      {data?.file && <p className="sp-env-hint">Saved in <span className="sp-mono">{data.file.path}</span></p>}
       <DeleteAsk entry={asking} onClose={() => setAsking(null)} onDeleted={() => asking && removed(asking)} onReload={onReload} onClosed={() => asked.current && byLabel(`Actions for ${asked.current}`)?.focus()} />
     </>
   );

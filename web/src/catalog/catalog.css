@@ -85,7 +85,8 @@
   gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
 }
 .sp-lp-card-title strong {
-  font-size: var(--mantine-font-size-md);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 /* the engine's logo on a white tile, in the table and on the cards */
@@ -168,8 +169,9 @@ a.sp-lp-last:hover {
   justify-content: flex-end;
   gap: var(--mantine-spacing-sm);
 }
-/* version Tags: green-ish and mono, as depictio's v2.18.0 */
-.sp-lp-table .sp-tag.sp-mono {
+/* version Tags: green-ish and mono, as depictio's v2.18.0, in the table and on the cards */
+.sp-lp-table .sp-tag.sp-mono,
+.sp-lp-again .sp-tag.sp-mono {
   --tag-bg: var(--sp-state-succeeded-bg);
   --tag-fg: var(--sp-state-succeeded-fg);
 }
@@ -324,4 +326,14 @@ a.sp-lp-last:hover {
     justify-content: flex-start;
     gap: var(--mantine-spacing-md);
   }
+}
+/* a card's source stays on one line and ends in an ellipsis before the Launch button */
+.sp-lp-card .sp-lp-source {
+  max-width: 100%;
+  min-width: 0;
+}
+.sp-lp-card .sp-lp-source .sp-mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
