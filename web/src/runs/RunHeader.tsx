@@ -300,8 +300,34 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
       {ended ? <span>ended <Ago iso={run.ended_at} /></span> : <LiveStatus />}
     </>
   );
+  // the legend of the progress bar: the counts by state, each one a button to its tasks (P3-parD)
+  const legend = (
+    <div className="sp-chips-row">
+      <ul className="sp-counts" aria-label={`${Units} by state`}>
+        {taskChips(run, processes).map((chip) =>
+          chip.filter ? (
+            <li key={chip.label}>
+              <button
+                type="button"
+                className="sp-chip sp-chip-button"
+                data-tone={chip.tone}
+                aria-label={`Show the ${plural(chip.n, `${chip.label} ${unit}`, `${chip.label} ${units}`)}`}
+                onClick={() => onChip(chip.filter!)}
+              >
+                {chip.n} {chip.label}
+              </button>
+            </li>
+          ) : (
+            <li key={chip.label} className="sp-chip" data-tone={chip.tone}>
+              {chip.n} {chip.label}
+            </li>
+          ),
+        )}
+      </ul>
+    </div>
+  );
   return (
-    <header className="sp-card sp-run-head" data-rail="" data-tone={tone(run.state)}>
+    <header className="sp-card sp-run-head" data-tone={tone(run.state)}>
       {/* The phone: the name and state line in the top bar, with the way back (MLiteRunDetail; UX-PAR-08). */}
       <PhoneTitle title={runName(run)} sub={state} back={{ to: "/runs", label: "Runs" }} titleRef={titleRef} />
       <div className="sp-run-top">
@@ -329,15 +355,15 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
               <h1 ref={titleRef} tabIndex={-1} className="sp-page-title">
                 {runName(run)}
               </h1>
+              <span className="sp-run-state" data-tone={tone(run.state)}>
+                <StateWord state={run.state} />
+              </span>
               <span className="sp-id">{shortId(run.id)}</span>
             </div>
             {run.target && <TargetLine target={run.target} />}
             <p className="sp-run-line">{[pipeline, engine, ...run.profiles].join(" · ")}</p>
             <SharedWith shares={shares} />
-            <p className="sp-sub sp-page-sub">
-              {state}
-              {progress}
-            </p>
+            {line && <p className="sp-sub sp-page-sub">{line}</p>}
           </div>
         )}
         <div className="sp-run-actions">
@@ -380,7 +406,7 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
         </div>
       </div>
       {phone && primary && <div className="sp-run-bar">{primary}</div>}
-      <StageProgress run={run} stages={stages} />
+      <StageProgress run={run} stages={stages} headline={phone ? undefined : progress} legend={legend} />
       <KpiStrip run={run} processes={processes} />
       {ended && (
         <DeleteRuns
@@ -407,34 +433,10 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
         icon="info"
         title="Facts"
         summary={summary}
-        defaultOpen={summaryTab && !phone && run.state !== "failed"}
+        defaultOpen={false}
       >
         <Facts run={run} server={server} />
       </FoldSection>
-      <div className="sp-chips-row">
-        <span className="sp-chips-label">{Units}</span>
-        <ul className="sp-counts" aria-label={`${Units} by state`}>
-          {taskChips(run, processes).map((chip) =>
-            chip.filter ? (
-              <li key={chip.label}>
-                <button
-                  type="button"
-                  className="sp-chip sp-chip-button"
-                  data-tone={chip.tone}
-                  aria-label={`Show the ${plural(chip.n, `${chip.label} ${unit}`, `${chip.label} ${units}`)}`}
-                  onClick={() => onChip(chip.filter!)}
-                >
-                  {chip.n} {chip.label}
-                </button>
-              </li>
-            ) : (
-              <li key={chip.label} className="sp-chip" data-tone={chip.tone}>
-                {chip.n} {chip.label}
-              </li>
-            ),
-          )}
-        </ul>
-      </div>
     </header>
   );
 }

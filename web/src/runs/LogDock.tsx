@@ -2,14 +2,16 @@ import { SegmentedControl } from "@mantine/core";
 import { useEffect, useId, useState } from "react";
 import { type ApiError, type LogSource, type RunState, getLog } from "../api";
 import { Icon } from "../icons";
+import { IconChip } from "../shell/ui";
 import { useFrames } from "../live";
 import { LogViewer, ToolButton } from "./LogViewer";
 import { isTerminal } from "./stateWord";
 
-// The run's log as a docked, collapsible panel at the bottom of the page (direction A "Ops
-// console"): open while the run is active, collapsed once it has ended, whichever tab is shown.
-// The header is one native button with aria-expanded. The text is read only while the panel is
-// open, again on each frame of an active run; the Logs tab keeps the full view.
+// The run's log as a docked, collapsible panel at the bottom of the page (Run C): folded by
+// default, whatever the run's state, a slim bar sticky to the bottom of the viewport; it unfolds
+// upward, the bar staying where it is. The header is one native button with aria-expanded. The
+// text is read only while the panel is open, again on each frame of an active run; the Logs tab
+// keeps the full view.
 
 export function LogDock({
   runId,
@@ -24,9 +26,7 @@ export function LogDock({
   onOpenLogs: (source: LogSource) => void;
 }) {
   const ended = isTerminal(state);
-  // the viewer's own choice wins; before it, open while running and collapsed once ended
-  const [chosen, setChosen] = useState<boolean | null>(null);
-  const open = chosen ?? !ended;
+  const [open, setOpen] = useState(false);
   const [source, setSource] = useState<LogSource>("engine");
   const [text, setText] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -50,10 +50,12 @@ export function LogDock({
   return (
     <section className="sp-logdock" data-open={open} aria-label="Run log">
       <div className="sp-logdock-head">
-        <button type="button" className="sp-logdock-toggle" aria-expanded={open} aria-controls={body} onClick={() => setChosen(!open)}>
+        <button type="button" className="sp-logdock-toggle" aria-expanded={open} aria-controls={body} onClick={() => setOpen(!open)}>
+          <IconChip icon="terminal" size="sm" section="runs" />
+          <span className="sp-logdock-title">Log</span>
+          <span className="sp-muted">{open ? label : ended ? "folded, the run has ended" : "folded, live while the run goes on"}</span>
+          {!ended && <span className="sp-logdock-live" data-live={open || undefined} aria-hidden="true" />}
           <Icon name="chevronDown" />
-          <span>Log</span>
-          <span className="sp-muted">{open ? label : ended ? "collapsed, the run has ended" : "collapsed"}</span>
         </button>
         {open && (
           <>

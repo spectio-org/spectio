@@ -220,7 +220,7 @@ function FilePanel({ task, n, file, running, cleanup, onReload }: { task: Task; 
 
 /** The files of the task's last attempt, or of an earlier one picked in Attempt; `attempt`: the
  * one to open on (the sheet reopened from a URL). */
-export function TaskFiles({ run, task, attempt }: { run: RunDetail; task: Task; attempt?: number }) {
+export function TaskFiles({ run, task, attempt, onListing }: { run: RunDetail; task: Task; attempt?: number; onListing?: (listing: Listing | null) => void }) {
   const phone = usePhone();
   const base = useId();
   const snakemake = run.workflow.engine === "snakemake";
@@ -239,6 +239,7 @@ export function TaskFiles({ run, task, attempt }: { run: RunDetail; task: Task; 
     listTaskFiles(task.id, n, controller.signal)
       .then((found) => {
         setListing(found);
+        onListing?.(found);
         setPicked((name) => ((name === OUTPUTS && found.outputs) || found.files.some((f) => f.name === name) ? name : null));
       })
       .catch((e: ApiError) => controller.signal.aborted || setError(e));

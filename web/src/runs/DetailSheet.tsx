@@ -1,12 +1,15 @@
-import { Badge, Button, Drawer } from "@mantine/core";
+import { Button, Drawer } from "@mantine/core";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { type Counts, type Process, type RunDetail, type Stage, type Task, listTasks } from "../api";
-import { Icon } from "../icons";
+import { type Counts, type Process, type RunDetail, type Stage, type Task, type TaskFiles as Listing, getTaskFile, listTasks } from "../api";
+import { Icon, type IconName } from "../icons";
 import { useFrames } from "../live";
 import { usePhone } from "../shell/layout";
+import { IconChip, SectionCard, Tag, type TagTone } from "../shell/ui";
 import { bytes, nearLimit } from "./resources";
 import { efficiencyFacts } from "./ByProcess";
 import { CheckpointMark, NearLimit, TaskName, Word, taskLabel } from "./RunState";
+import { CopyButton } from "./CopyMenu";
+import { Meter, SegBar } from "./RunVisuals";
 import { Facts, SlurmFacts } from "./SlurmFacts";
 import { TaskFiles } from "./TaskFiles";
 import { taskName } from "./taskName";
@@ -166,20 +169,26 @@ function ProcessView({ run, stages, process, onOpen, onTasks }: { run: RunDetail
         <span>{stageLine(process.stage_id, stages)}</span>
       </p>
       {process.is_checkpoint && <p className="sp-muted">{CHECKPOINT_LINE}</p>}
+      <SegBar counts={process.counts} lower={process.lower_bound} size="lg" />
       <CountChips counts={process.counts} retries={process.retries} label={`${w.Units} of ${name} by state`} />
       {efficiency.length > 0 && (
-        <section aria-label="Efficiency">
-          <h3 className="sp-sheet-h">Efficiency</h3>
+        <SectionCard title="Efficiency" icon="pulse" section="runs" className="sp-sheet-card">
           <Facts facts={efficiency} />
-        </section>
+        </SectionCard>
       )}
-      <div>
-        <Button variant="default" aria-label={`Open ${name} in ${w.Units}`} onClick={() => onTasks(process.process)}>
-          Open in {w.Units}
-        </Button>
-      </div>
-      <h3 className="sp-sheet-h">{w.Units}</h3>
-      <ProcessTasks run={run} process={process.process} name={name} onOpen={(task) => onOpen({ kind: "task", task })} />
+      <SectionCard
+        title={w.Units}
+        icon="list"
+        section="runs"
+        className="sp-sheet-card"
+        actions={
+          <Button variant="default" size="xs" aria-label={`Open ${name} in ${w.Units}`} onClick={() => onTasks(process.process)}>
+            Open in {w.Units}
+          </Button>
+        }
+      >
+        <ProcessTasks run={run} process={process.process} name={name} onOpen={(task) => onOpen({ kind: "task", task })} />
+      </SectionCard>
     </>
   );
 }
@@ -197,8 +206,9 @@ function StageView({ run, stage, processes, onOpen }: { run: RunDetail; stage: S
         <span className="sp-chip">{stage.source === "declared" ? "Declared" : "Detected"}</span>
         <Word state={word} word={word} />
       </p>
+      <SegBar counts={stage.task_counts} size="lg" />
       <CountChips counts={stage.task_counts} retries={mine.reduce((n, p) => n + p.retries, 0)} label={`${w.Units} of ${name} by state`} />
-      <h3 className="sp-sheet-h">{w.Groups}</h3>
+      <SectionCard title={w.Groups} icon="layers" section="runs" className="sp-sheet-card">
       {mine.length === 0 ? (
         <p className="sp-muted">No {w.group} reported in this stage yet.</p>
       ) : (
@@ -219,6 +229,7 @@ function StageView({ run, stage, processes, onOpen }: { run: RunDetail; stage: S
           })}
         </ul>
       )}
+      </SectionCard>
     </>
   );
 }
@@ -233,6 +244,56 @@ function Pair({ asked, used, near }: { asked: string; used: string; near?: boole
   );
 }
 
+/** One resource as a row: its label, asked then used in words, and a meter of used over asked. */
+function MeterRow({ label, value, used, asked }: { label: string; value: ReactNode; used: number | null; asked: number | null }) {
+  return (
+    <div className="sp-meter-row">
+      <dt>{label}</dt>
+      <dd>
+        <span className="sp-meter-text">{value}</span>
+        <Meter used={used} asked={asked} />
+      </dd>
+    </div>
+  );
+}
+
+/** A task state as a Tag: the state's icon and word, in the tone of the state. */
+const STATE_TAG: Record<string, { tone: TagTone; icon: IconName }> = {
+  running: { tone: "info", icon: "play" },
+  succeeded: { tone: "ok", icon: "check" },
+  cached: { tone: "neutral", icon: "cached" },
+  stored: { tone: "neutral", icon: "cached" },
+  failed: { tone: "danger", icon: "cross" },
+  aborted: { tone: "paused", icon: "slash" },
+  submitted: { tone: "neutral", icon: "clock" },
+  pending: { tone: "neutral", icon: "pause" },
+};
+function StateTag({ state }: { state: string }) {
+  const { tone: t, icon } = STATE_TAG[state] ?? { tone: "neutral" as const, icon: "clock" as const };
+  return (
+    <Tag tone={t} icon={icon} className="sp-sheet-state">
+      {taskWord(state)}
+    </Tag>
+  );
+}
+
+/** The exit code the attempt's `.exitcode` file holds, read once the listing names it present. */
+function useExitCode(task: Task, listing: Listing | null): string | null {
+  const [code, setCode] = useState<string | null>(null);
+  const file = listing?.files.find((f) => f.kind === "exit" && f.state === "present");
+  const attempt = listing?.attempt;
+  useEffect(() => {
+    setCode(null);
+    if (!file || attempt === undefined) return;
+    const controller = new AbortController();
+    getTaskFile(task.id, attempt, file.name, controller.signal)
+      .then((text) => setCode(text.trim().split("\n")[0] ?? null))
+      .catch(() => undefined); // the row is extra: without it the files still say it
+    return () => controller.abort();
+  }, [task.id, attempt, file?.name]);
+  return code;
+}
+
 function TaskView({ run, stages, processes, task, attempt, onOpen }: { run: RunDetail; stages: Stage[]; processes: Process[]; task: Task; attempt?: number; onOpen: Props["onOpen"] }) {
   const w = words(run.workflow.engine);
   const known = processes.some((p) => p.process === task.process);
@@ -242,6 +303,8 @@ function TaskView({ run, stages, processes, task, attempt, onOpen }: { run: RunD
   // sacct while the run is live; the facts then show what the server has, for this task only
   // (another task's answer is never shown while the next one is read).
   const [fresh, setFresh] = useState<Task | null>(null);
+  const [listing, setListing] = useState<Listing | null>(null);
+  const exit = useExitCode(task, listing);
   const onSlurm = !!task.slurm;
   useEffect(() => {
     setFresh(null);
@@ -252,8 +315,8 @@ function TaskView({ run, stages, processes, task, attempt, onOpen }: { run: RunD
       .catch(() => undefined); // the list's own facts stay
     return () => controller.abort();
   }, [run.id, task.id, onSlurm]);
-  const facts: [string, ReactNode][] = [
-    ["ID", <span className="sp-mono">{task.id}</span>],
+  const cores = r.cpu_percent === null ? null : r.cpu_percent / 100;
+  const identity: [string, ReactNode][] = [
     ["Last attempt", task.attempt_n ?? "—"],
     [
       w.Group,
@@ -266,22 +329,48 @@ function TaskView({ run, stages, processes, task, attempt, onOpen }: { run: RunD
       ),
     ],
     ["Stage", stageLine(task.stage_id, stages)],
-    ["CPUs · CPU %", <Pair asked={r.cpus === null ? "—" : String(r.cpus)} used={r.cpu_percent === null ? "—" : `${Math.round(r.cpu_percent)} %`} />],
-    ["Memory, asked · peak", <Pair asked={bytes(r.memory_bytes)} used={bytes(r.peak_rss_bytes)} near={near.memory} />],
-    ["Time limit · duration", <Pair asked={formatDuration(r.time_s)} used={formatDuration(r.realtime_s)} near={near.time} />],
+  ];
+  const result: [string, ReactNode][] = [
+    ...(exit !== null ? ([["Exit code", <Tag key="exit" tone={exit === "0" ? "ok" : "danger"} icon={exit === "0" ? "check" : "cross"}>{exit}</Tag>]] as [string, ReactNode][]) : []),
+    ...(listing?.native_id ? ([["SLURM job ID", <span key="job" className="sp-mono">{listing.native_id}</span>]] as [string, ReactNode][]) : []),
   ];
   return (
     <>
-      <Facts facts={facts} />
+      <SectionCard title="Job" icon="process" section="runs" className="sp-sheet-card">
+        <Facts facts={identity} />
+      </SectionCard>
+      <SectionCard title="Resources" icon="cpu" section="runs" description="Asked, then used" className="sp-sheet-card">
+        <dl className="sp-meters">
+          <MeterRow
+            label="CPUs · CPU %"
+            value={<Pair asked={r.cpus === null ? "—" : String(r.cpus)} used={r.cpu_percent === null ? "—" : `${Math.round(r.cpu_percent)} %`} />}
+            used={cores}
+            asked={r.cpus}
+          />
+          <MeterRow label="Memory, asked · peak" value={<Pair asked={bytes(r.memory_bytes)} used={bytes(r.peak_rss_bytes)} near={near.memory} />} used={r.peak_rss_bytes} asked={r.memory_bytes} />
+        </dl>
+      </SectionCard>
+      <SectionCard title="Timings" icon="clock" section="runs" description="Time limit, then the time it took" className="sp-sheet-card">
+        <dl className="sp-meters">
+          <MeterRow label="Time limit · duration" value={<Pair asked={formatDuration(r.time_s)} used={formatDuration(r.realtime_s)} near={near.time} />} used={r.realtime_s} asked={r.time_s} />
+        </dl>
+      </SectionCard>
+      {result.length > 0 && (
+        <SectionCard title="Result" icon="flag" section="runs" className="sp-sheet-card">
+          <Facts facts={result} />
+        </SectionCard>
+      )}
       <SlurmFacts task={fresh?.id === task.id ? fresh : task} />
-      <h3 className="sp-sheet-h">Files</h3>
-      <TaskFiles run={run} task={task} attempt={attempt} />
+      <SectionCard title="Files" icon="folder" section="runs" description="Paths and the attempt's files" className="sp-sheet-card">
+        <TaskFiles run={run} task={task} attempt={attempt} onListing={setListing} />
+      </SectionCard>
     </>
   );
 }
 
 export function DetailSheet({ run, stages, processes, views, onOpen, onBack, onClose, onTasks }: Props) {
   const phone = usePhone();
+  const w = words(run.workflow.engine);
   const view = views[views.length - 1] ?? null;
   const shown = useRef<HTMLElement>(null);
   const last = useRef<Detail | null>(null);
@@ -301,19 +390,20 @@ export function DetailSheet({ run, stages, processes, views, onOpen, onBack, onC
     const stage = stages.find((s) => s.id === view.id);
     body = stage ? <StageView run={run} stage={stage} processes={processes} onOpen={onOpen} /> : null;
   } else if (view?.kind === "task") {
-    body = <TaskView run={run} stages={stages} processes={processes} task={view.task} attempt={view.attempt} onOpen={onOpen} />;
+    body = <TaskView key={view.task.id} run={run} stages={stages} processes={processes} task={view.task} attempt={view.attempt} onOpen={onOpen} />;
   }
   return (
     <Drawer.Root opened={view !== null} onClose={onClose} position={phone ? "bottom" : "right"} size={phone ? "90%" : 560} returnFocus>
       <Drawer.Overlay />
       <Drawer.Content className={phone ? "sp-sheet-bottom" : undefined}>
         <Drawer.Header className="sp-sheet-head">
+          <IconChip icon={view?.kind === "stage" ? "layers" : "process"} size="lg" section="runs" />
           {/* reopened from the URL, the focus trap starts on the title (data-autofocus), not on Close */}
           <div className="sp-sheet-titles">
             <Drawer.Title className="sp-sheet-title">
               {view?.kind === "task" ? (
                 <span {...(view.attempt ? { "data-autofocus": true, tabIndex: -1 } : {})}>
-                  {/* the rule alone is shown; its parts are the badges below, and the whole label names the sheet */}
+                  {/* the rule alone is shown; its parts are the tags below, and the whole label names the sheet */}
                   <span aria-hidden="true">{taskName(view.task).title}</span>
                   <span className="sp-sr">{name}</span>
                 </span>
@@ -321,19 +411,24 @@ export function DetailSheet({ run, stages, processes, views, onOpen, onBack, onC
                 name
               )}
             </Drawer.Title>
+            {view?.kind === "task" && (
+              <p className="sp-sheet-kind">
+                <span>{w.Unit}</span>
+                <span className="sp-mono">{view.task.id}</span>
+                <CopyButton text={view.task.id} label="Copy" name={`Copy the ${w.unit} ID`} />
+              </p>
+            )}
             {taskParts.length > 0 && (
               <ul className="sp-sheet-parts" aria-label={run.workflow.engine === "snakemake" ? "Wildcards" : "Tag"}>
                 {taskParts.map((p) => (
                   <li key={`${p.key}=${p.value}`}>
-                    <Badge component="span" variant="light" size="sm" tt="none">
-                      {p.key === null ? p.value : `${p.key}: ${p.value}`}
-                    </Badge>
+                    <Tag tone="brand">{p.key === null ? p.value : `${p.key}: ${p.value}`}</Tag>
                   </li>
                 ))}
               </ul>
             )}
           </div>
-          {view?.kind === "task" && <Word state={view.task.state} word={taskWord(view.task.state)} />}
+          {view?.kind === "task" && <StateTag state={view.task.state} />}
           <Drawer.CloseButton aria-label="Close" size={phone ? 44 : 36} icon={<Icon name="cross" />} />
         </Drawer.Header>
         <Drawer.Body>

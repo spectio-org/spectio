@@ -44,9 +44,13 @@ function detail(over: Record<string, unknown>, file?: () => Response) {
     [URL_]: { ...DETAIL, ...run({ environment: LONG }), default_resources: null, config_file: null, ...over },
   });
 }
+// Run C folds the Facts: the helper opens them
 const facts = async () => {
   await screen.findByRole("heading", { level: 1 });
-  return screen.getByRole("region", { name: /^Facts/ });
+  const region = screen.getByRole("region", { name: /^Facts/ });
+  const button = within(region).getByRole("button", { name: /^Facts/ });
+  if (button.getAttribute("aria-expanded") !== "true") await userEvent.click(button);
+  return region;
 };
 const fact = (name: string) => within(document.querySelector(".sp-facts") as HTMLElement).getByText(name, { selector: "dt" }).nextElementSibling as HTMLElement;
 

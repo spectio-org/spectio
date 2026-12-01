@@ -1,0 +1,596 @@
+/* The run detail as Run C (design/ui-canvas/Proposal-Run-C.dc.html): a header card with the state
+   pill, one segmented progress bar, its legend and a band of tiles; icon pill tabs; graphical
+   process rows; a log that folds into a bar at the bottom; a drawer of sections. Loaded after
+   runs.css, so a rule here wins at equal specificity. Colours are the --sp-* tokens; the section
+   accent is --sp-section-runs. Spacing, radius and font sizes are tokens or rem. */
+
+/* ---- the segmented bar: done, cached, running (striped), queued, failed -------------------- */
+.sp-seg {
+  display: flex;
+  gap: calc(var(--mantine-spacing-xs) / 2);
+  height: 0.4375rem;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--sp-well);
+}
+.sp-seg[data-size="lg"] {
+  height: 0.625rem;
+}
+.sp-seg[data-size="sm"] {
+  height: 0.3125rem;
+}
+.sp-seg > i {
+  display: block;
+  height: 100%;
+  min-width: 0.125rem;
+}
+.sp-seg > [data-seg="succeeded"] {
+  background: var(--sp-state-succeeded);
+}
+.sp-seg > [data-seg="cached"] {
+  background: var(--sp-state-cached);
+}
+.sp-seg > [data-seg="running"] {
+  background-color: var(--sp-state-running);
+  background-image: repeating-linear-gradient(45deg, color-mix(in srgb, var(--sp-surface-raised) 38%, transparent) 0 4px, transparent 4px 8px);
+  background-size: 11px 11px;
+  animation: sp-stripe 1s linear infinite;
+}
+.sp-seg > [data-seg="queued"] {
+  background: color-mix(in srgb, var(--sp-state-queued) 40%, transparent);
+}
+.sp-seg > [data-seg="failed"] {
+  background: var(--sp-state-failed);
+}
+.sp-seg[data-lower] {
+  background: repeating-linear-gradient(135deg, var(--sp-well) 0 3px, var(--sp-line-border) 3px 5px);
+}
+@keyframes sp-stripe {
+  to {
+    background-position: 11px 0;
+  }
+}
+@keyframes sp-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-seg > [data-seg="running"],
+  .sp-node-dot,
+  .sp-logdock-live {
+    animation: none;
+  }
+}
+
+/* ---- the state node ------------------------------------------------------------------------ */
+.sp-node {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  color: var(--sp-surface-mark); /* white in both schemes */
+  box-shadow: inset 0 0 0 2px var(--sp-line-border);
+}
+.sp-node[data-tone] > svg {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  color: var(--sp-surface-mark);
+}
+.sp-node[data-tone="succeeded"],
+.sp-node[data-tone="cached"] {
+  background: var(--tone);
+  box-shadow: none;
+}
+.sp-node[data-tone="failed"] {
+  background: var(--tone);
+  box-shadow: none;
+}
+.sp-node[data-tone="running"] {
+  box-shadow: inset 0 0 0 2px var(--tone);
+}
+.sp-node-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--tone);
+  animation: sp-pulse 1.6s ease-in-out infinite;
+}
+
+/* ---- the meter: used over asked ------------------------------------------------------------ */
+.sp-meter {
+  display: block;
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--sp-well);
+}
+.sp-meter > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sp-section-runs);
+}
+.sp-meter[data-near] > i {
+  background: var(--sp-state-review);
+}
+
+/* ---- icon pill tabs (the view switcher, the task filters) ---------------------------------- */
+.sp-pilltabs {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-xl);
+  background: var(--sp-well);
+}
+.sp-pilltabs button,
+.sp-segments.sp-pilltabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-height: 2rem;
+  padding: 0 var(--mantine-spacing-md);
+  border: 0;
+  border-radius: var(--mantine-radius-xl);
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--sp-text-secondary);
+  background: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sp-pilltabs button > svg {
+  color: var(--sp-text-faint);
+}
+.sp-pilltabs button:hover {
+  color: var(--sp-text-primary);
+  background: var(--sp-well);
+}
+.sp-pilltabs button[aria-selected="true"],
+.sp-segments.sp-pilltabs button[aria-pressed="true"] {
+  color: var(--sp-text-primary);
+  background: var(--sp-key);
+  box-shadow: var(--sp-shadow-key);
+}
+.sp-pilltabs button[aria-selected="true"] > svg {
+  color: var(--sp-section-runs);
+}
+.sp-segments.sp-pilltabs button[aria-pressed="true"] > svg {
+  color: var(--tone, var(--sp-section-runs));
+}
+.sp-segments.sp-pilltabs .sp-count {
+  margin-left: 0;
+  padding: 0 var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-xl);
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  background: var(--sp-well);
+}
+
+/* the run tabs: the same well and raised pill, the section colour on the open tab's icon */
+.sp-run-c .mantine-Tabs-root .mantine-Tabs-tab[data-active] .mantine-Tabs-tabSection {
+  color: var(--sp-section-runs);
+}
+.sp-run-c .mantine-Tabs-tabSection {
+  color: var(--sp-text-faint);
+}
+
+/* ---- the header card ----------------------------------------------------------------------- */
+.sp-run-c .sp-run-head {
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-lg) var(--mantine-spacing-xl) 0;
+  overflow: hidden;
+}
+.sp-run-c .sp-run-head h1 {
+  font-size: var(--mantine-h2-font-size);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.sp-run-c .sp-mark-tile {
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: var(--mantine-radius-lg);
+}
+.sp-run-c .sp-title-row {
+  align-items: center;
+}
+.sp-run-state .sp-state {
+  height: 1.75rem;
+  padding: 0 var(--mantine-spacing-md) 0 var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-xl);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--tone-fg);
+  background: var(--tone-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 28%, transparent);
+}
+.sp-run-c .sp-run-line {
+  margin-top: var(--mantine-spacing-xs);
+  color: var(--sp-text-muted);
+}
+.sp-run-c .sp-id {
+  font-size: var(--mantine-font-size-xs);
+}
+
+/* progress: the headline, the bar, the legend */
+.sp-run-c .sp-stageprog {
+  gap: var(--mantine-spacing-sm);
+}
+.sp-run-progress {
+  align-items: baseline;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+}
+.sp-run-progress > :first-child {
+  font-size: var(--mantine-font-size-xl);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.sp-run-progress > :first-child .sp-done {
+  font-weight: 700;
+}
+.sp-run-progress > * {
+  white-space: nowrap;
+  color: var(--sp-text-muted);
+}
+.sp-run-progress > :first-child {
+  color: var(--sp-text-primary);
+}
+.sp-run-progress > :last-child {
+  margin-left: auto;
+  color: var(--sp-text-secondary);
+}
+.sp-run-c .sp-chips-row {
+  padding: 0;
+}
+.sp-run-c .sp-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* a legend entry: its swatch, then its count in words; the chips with a filter are buttons */
+.sp-run-c .sp-counts .sp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mantine-radius-xs);
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  color: var(--sp-text-muted);
+  background: none;
+}
+.sp-run-c .sp-counts .sp-chip::before {
+  content: "";
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--mantine-radius-xs);
+  background: var(--tone);
+}
+.sp-run-c .sp-counts .sp-chip[data-tone="queued"]::before {
+  background: color-mix(in srgb, var(--sp-state-queued) 40%, transparent);
+}
+.sp-run-c .sp-counts .sp-chip[data-tone="review"]::before {
+  border-radius: 50%;
+}
+.sp-run-c .sp-counts button.sp-chip:hover {
+  color: var(--sp-text-primary);
+  text-decoration: underline;
+}
+
+/* the tiles: one band across the card, label and value on a line */
+.sp-run-c .sp-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  margin: 0 calc(-1 * var(--mantine-spacing-xl));
+  border-top: 1px solid var(--sp-line-divider);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.sp-run-c .sp-kpi {
+  flex-direction: row;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+  box-shadow: none;
+  border-left: 1px solid var(--sp-line-divider);
+}
+.sp-run-c .sp-kpi:first-child {
+  padding-left: var(--mantine-spacing-xl);
+  border-left: 0;
+}
+.sp-run-c .sp-kpi-label {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}
+.sp-run-c .sp-kpi-value {
+  font-family: var(--sp-font-body);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.sp-run-c .sp-kpi[data-tone] .sp-kpi-value {
+  color: var(--tone-fg);
+}
+.sp-run-c .sp-kpi[data-tone] .sp-kpi-label::before {
+  display: none;
+}
+.sp-run-c .sp-kpi-sub {
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-run-c .sp-kpis[data-ended] .sp-kpi {
+  box-shadow: none;
+}
+
+/* the facts, folded under the tiles: a slim row of the card */
+.sp-run-c .sp-run-head > .sp-foldsec {
+  margin: 0 calc(-1 * var(--mantine-spacing-xl));
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-xl);
+  border-top: 1px solid var(--sp-line-divider);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.sp-run-c .sp-run-head > .sp-foldsec[data-open="true"] {
+  padding-bottom: var(--mantine-spacing-lg);
+}
+
+/* ---- the Summary: a panel for the processes, the aside as a row of cards ------------------- */
+.sp-run-c .sp-fold-tile {
+  color: var(--sp-section-runs);
+  background: var(--sp-section-runs-bg);
+  box-shadow: none;
+}
+.sp-run-c .sp-detail-grid {
+  gap: var(--mantine-spacing-lg);
+}
+.sp-run-c .sp-aside .sp-card.sp-foldsec,
+.sp-run-c .sp-detail-grid > .sp-runs > .sp-card.sp-foldsec {
+  border-radius: var(--mantine-radius-lg);
+}
+
+/* the process rows: node and name, state, the bar with its count right-aligned, what is going on */
+.sp-ptable-wrap {
+  overflow-x: auto;
+}
+.sp-table.sp-ptable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.sp-ptable th {
+  background: var(--sp-surface-subtle);
+}
+.sp-ptable td {
+  padding-block: var(--mantine-spacing-sm);
+  vertical-align: middle;
+}
+.sp-ptable .sp-pname {
+  min-width: 11rem;
+}
+.sp-pname-in {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+}
+.sp-pname-in > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sp-pname-in .sp-open .sp-mono {
+  font-weight: 650;
+}
+.sp-ptable .sp-state-cell {
+  max-width: none;
+  white-space: nowrap;
+}
+.sp-pprog {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) auto;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  min-width: 14rem;
+}
+.sp-pprog .sp-done {
+  min-width: 4.5rem;
+  text-align: right;
+  font-weight: 600;
+  color: var(--sp-text-primary);
+}
+.sp-pprog > .sp-done:only-child {
+  grid-column: 1 / -1;
+  text-align: left;
+  font-weight: 400;
+  color: var(--sp-text-muted);
+}
+.sp-pnotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.sp-pnotes > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  white-space: nowrap;
+}
+.sp-pnotes svg {
+  color: var(--tone);
+}
+.sp-pnotes [data-tone="running"],
+.sp-pnotes [data-tone="failed"] {
+  color: var(--tone-fg);
+}
+.sp-faint {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-faint);
+}
+.sp-ptable tr[data-quiet] .sp-node {
+  opacity: 0.5;
+}
+
+/* ---- the log: a bar sticky to the bottom of the viewport, unfolding upward ------------------ */
+.sp-run-c .sp-logdock {
+  flex-direction: column-reverse;
+  margin-top: auto;
+  border: 0;
+  border-radius: var(--mantine-radius-lg) var(--mantine-radius-lg) 0 0;
+  box-shadow: var(--sp-shadow), 0 -0.75rem 1.5rem -1rem color-mix(in srgb, var(--sp-text-primary) 28%, transparent);
+}
+.sp-run-c .sp-logdock-head {
+  flex-wrap: nowrap;
+  min-height: 3rem;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+}
+.sp-run-c .sp-logdock[data-open="true"] .sp-logdock-head {
+  border-top: 1px solid var(--sp-line-divider);
+}
+.sp-run-c .sp-logdock-toggle {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: var(--mantine-spacing-md);
+  text-align: left;
+}
+.sp-run-c .sp-logdock-toggle > svg:last-child {
+  margin-left: auto;
+  color: var(--sp-text-faint);
+}
+.sp-logdock-title {
+  font-family: var(--sp-font-display);
+  font-size: var(--mantine-font-size-lg);
+}
+.sp-logdock-toggle .sp-muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+}
+.sp-logdock-live {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--sp-state-running);
+}
+.sp-logdock-live[data-live] {
+  animation: sp-pulse 1.6s ease-in-out infinite;
+}
+.sp-run-c .sp-logdock-body {
+  max-height: min(50vh, 28rem);
+  padding-top: var(--mantine-spacing-md);
+}
+.sp-run-c .sp-logdock-body[hidden] {
+  display: none;
+}
+@media (max-width: 767.98px) {
+  .sp-run-c .sp-logdock {
+    position: sticky;
+    bottom: var(--sp-tabbar-h, 0);
+  }
+}
+
+/* ---- the drawer: a head with the state and the id, then sections ---------------------------- */
+.sp-sheet-head {
+  align-items: center;
+  padding-block: var(--mantine-spacing-md);
+}
+.sp-sheet-titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-sheet-head .sp-sheet-title {
+  flex: none;
+  font-size: var(--mantine-font-size-xl);
+}
+.sp-sheet-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}
+.sp-sheet-kind .sp-mono {
+  color: var(--sp-text-secondary);
+}
+.sp-sheet-parts {
+  margin: 0;
+}
+.sp-sheet-state {
+  flex: none;
+  height: 1.75rem;
+  border-radius: var(--mantine-radius-xl);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 650;
+}
+.sp-sheet {
+  gap: var(--mantine-spacing-md);
+  padding-top: var(--mantine-spacing-md);
+}
+.sp-sheet-card.sp-sc {
+  padding: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-subtle);
+  box-shadow: 0 0 0 1px var(--sp-line-hairline);
+}
+.sp-sheet-card .sp-sc-title {
+  font-family: var(--sp-font-body);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 650;
+}
+.sp-sheet-card .sp-sc-head {
+  min-height: 0;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-sheet-card .sp-sc-body {
+  margin-top: var(--mantine-spacing-sm);
+}
+/* resources as meters: the label and the words, then the bar under them */
+.sp-meters {
+  display: grid;
+  gap: var(--mantine-spacing-md);
+  margin: 0;
+}
+.sp-meter-row dt {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  color: var(--sp-text-muted);
+}
+.sp-meter-row dd {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+  margin: var(--mantine-spacing-xs) 0 0;
+}
+.sp-meter-text {
+  font-variant-numeric: tabular-nums;
+}
+/* the file area is already a card of its own: its tabs and paths sit flat in the section */
+.sp-sheet-card .sp-files {
+  gap: var(--mantine-spacing-sm);
+}
+
+/* compute.css draws a green dot before every .sp-state (its Online pill); on the run page the state
+   already has its icon, so the dot goes (the sheet is in a portal, outside .sp-run-c) */
+.sp-run-c .sp-state::before,
+.sp-sheet .sp-state::before {
+  content: none;
+}

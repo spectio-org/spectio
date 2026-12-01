@@ -1,0 +1,119 @@
+import type { ReactNode } from "react";
+import type { Counts } from "../api";
+import { Icon, type IconName } from "../icons";
+import { sum, total, tone } from "./stateWord";
+
+// The small graphical pieces of the run page (Run C): the segmented progress bar, the state node,
+// the resource meter and the icon pill tabs. Local to runs/; the text beside each piece says the
+// value, so the drawing itself is decoration (aria-hidden).
+
+/** The task states as bar segments, in the order they are drawn. */
+const SEGMENTS = [
+  { key: "succeeded", states: ["succeeded"] },
+  { key: "cached", states: ["cached", "stored"] },
+  { key: "running", states: ["running"] },
+  { key: "queued", states: ["submitted"] },
+  { key: "failed", states: ["failed"] },
+] as const;
+
+/** One bar of a process, stage or run: done, cached, running (striped), queued and failed side by
+ * side over the total; `lower` hatches the rest, as a checkpoint may add more (ui-spec §5.2). */
+export function SegBar({ counts, lower = false, size = "md" }: { counts: Counts; lower?: boolean; size?: "sm" | "md" | "lg" }) {
+  const all = total(counts);
+  return (
+    <span className="sp-seg" data-size={size} data-lower={lower || undefined} aria-hidden="true">
+      {all > 0 &&
+        SEGMENTS.map(({ key, states }) => {
+          const n = sum(counts, ...states);
+          return n > 0 ? <i key={key} data-seg={key} style={{ width: `${(n / all) * 100}%` }} /> : null;
+        })}
+    </span>
+  );
+}
+
+/** The state of a row as a round node: a check once done, a cross once failed, a live dot while
+ * it runs, a hollow ring while it waits. */
+export function StateNode({ state }: { state: string }) {
+  const t = tone(state);
+  return (
+    <span className="sp-node" data-tone={t} aria-hidden="true">
+      {(t === "succeeded" || t === "cached") && <Icon name="check" size="mark" />}
+      {t === "failed" && <Icon name="cross" size="mark" />}
+      {t === "running" && <span className="sp-node-dot" />}
+    </span>
+  );
+}
+
+/** Used over asked as a bar: violet below 90 %, review above (near the limit). The values are in
+ * the text beside it. */
+export function Meter({ used, asked }: { used: number | null; asked: number | null }) {
+  const ratio = used !== null && asked !== null && asked > 0 ? Math.min(1, used / asked) : null;
+  return (
+    <span className="sp-meter" data-near={(ratio !== null && ratio > 0.9) || undefined} data-empty={ratio === null || undefined} aria-hidden="true">
+      {ratio !== null && <i style={{ width: `${ratio * 100}%` }} />}
+    </span>
+  );
+}
+
+export interface PillTab<K extends string> {
+  key: K;
+  label: string;
+  icon: IconName;
+}
+
+/** An icon pill tab bar (a well with a raised pill for the open tab, as depictio Projects'
+ * toggles): `<button role="tab">`, roving tabindex, arrows, Home and End. Each tab is
+ * `${id}-${key}` and controls `${id}-panel-${key}`. */
+export function PillTabs<K extends string>({
+  tabs,
+  value,
+  onChange,
+  label,
+  id,
+  trailing,
+}: {
+  tabs: PillTab<K>[];
+  value: K;
+  onChange: (key: K) => void;
+  label: string;
+  id: string;
+  trailing?: ReactNode;
+}) {
+  const move = (to: number, list: HTMLElement) => {
+    const next = tabs[(to + tabs.length) % tabs.length].key;
+    onChange(next);
+    list.querySelector<HTMLButtonElement>(`[data-view="${next}"]`)?.focus();
+  };
+  return (
+    <div
+      className="sp-pilltabs"
+      role="tablist"
+      aria-label={label}
+      onKeyDown={(event) => {
+        const at = tabs.findIndex((t) => t.key === value);
+        const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
+        if (to === undefined) return;
+        event.preventDefault();
+        move(to, event.currentTarget);
+      }}
+    >
+      {tabs.map((t) => (
+        <button
+          key={t.key}
+          type="button"
+          role="tab"
+          data-view={t.key}
+          id={`${id}-${t.key}`}
+          aria-controls={`${id}-panel-${t.key}`}
+          aria-selected={value === t.key}
+          tabIndex={value === t.key ? 0 : -1}
+          onClick={() => onChange(t.key)}
+        >
+          <Icon name={t.icon} />
+          {t.label}
+        </button>
+      ))}
+      {trailing}
+    </div>
+  );
+}

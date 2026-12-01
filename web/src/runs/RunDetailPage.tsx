@@ -1,6 +1,6 @@
 import { Button, Modal, SegmentedControl, Select, Tabs } from "@mantine/core";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { type KeyboardEvent, type ReactNode, type Ref, Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, type Ref, Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   ApiError,
   type LogSource,
@@ -18,7 +18,7 @@ import {
   listTasks,
   logUrl,
 } from "../api";
-import { Icon } from "../icons";
+import { Icon, type IconName } from "../icons";
 import { LiveStatus, useFrames } from "../live";
 import { GRAPH_VIEW, useFeatures } from "./graph/features";
 import { type GraphSearch, graphSearch } from "./graph/settings";
@@ -35,6 +35,7 @@ import { usePhone } from "../shell/layout";
 import { EmptyState, ErrorPanel } from "../shell/States";
 import { Toolbar, ToolbarSearch } from "../shell/Toolbar";
 import { useAccountingReads } from "./accounting";
+import { PillTabs, SegBar, StateNode } from "./RunVisuals";
 import { CopyButton, useCopyStatus } from "./CopyMenu";
 import { type Detail, DetailSheet } from "./DetailSheet";
 import { taskSearch } from "./explorer";
@@ -180,23 +181,44 @@ function Disclosure({ label, children }: { label: string; children: ReactNode })
   );
 }
 
+/** What a process is doing besides its bar, in words with an icon each: the running, queued and
+ * pending counts, failed, retried and cached; "nothing in flight" when every count is zero. */
+function ProcessNotes({ p }: { p: Process }) {
+  const note = (key: string, tone: string, icon: IconName, n: number) => ({ key, tone, icon, n, word: key });
+  const notes = [
+    note("running", "running", "play", sum(p.counts, "running")),
+    note("queued", "queued", "clock", sum(p.counts, "submitted")),
+    note("pending", "queued", "pause", sum(p.counts, "pending")),
+    note("failed", "failed", "cross", sum(p.counts, "failed")),
+    note("retried", "review", "reload", p.retries),
+    note("cached", "cached", "cached", sum(p.counts, "cached", "stored")),
+  ].filter((n) => n.n > 0);
+  if (!notes.length) return <span className="sp-faint">Nothing in flight</span>;
+  return (
+    <span className="sp-pnotes">
+      {notes.map((n) => (
+        <span key={n.key} data-tone={n.tone}>
+          <Icon name={n.icon} />
+          {n.n} {n.word}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function ProcessTable({ processes, ended, open, label, w, onOpen }: Rows) {
   const phone = usePhone();
   if (!processes.length) return <p className="sp-muted">No {w.unit} started.</p>;
   if (phone) return <ProcessCards processes={processes} ended={ended} open={open} label={label} w={w} onOpen={onOpen} />;
   return (
-    <div className="sp-table-wrap">
-      <table className="sp-table" aria-label={label}>
+    <div className="sp-table-wrap sp-ptable-wrap">
+      <table className="sp-table sp-ptable" aria-label={label}>
         <thead>
           <tr>
             <th scope="col">{w.Group}</th>
             <th scope="col">State</th>
-            <th scope="col" className="sp-num">{w.Units}</th>
-            <th scope="col" className="sp-num" data-narrow="">Running</th>
-            <th scope="col" className="sp-num" data-narrow="">Queued</th>
-            <th scope="col" className="sp-num" data-narrow="">Pending</th>
-            <th scope="col" className="sp-num">Failed</th>
-            <th scope="col" className="sp-num" data-narrow="">Retried</th>
+            <th scope="col">{w.Units}</th>
+            <th scope="col">Counts</th>
           </tr>
         </thead>
         <tbody>
@@ -206,22 +228,32 @@ function ProcessTable({ processes, ended, open, label, w, onOpen }: Rows) {
             const { state, word } = processState(p, ended, open);
             return (
               <tr key={p.process} data-quiet={p.status === "not_needed" || undefined}>
-                <td>
-                  <NameCell p={p} w={w} onOpen={onOpen} />
+                <td className="sp-pname">
+                  <div className="sp-pname-in">
+                    <StateNode state={state} />
+                    <span>
+                      <NameCell p={p} w={w} onOpen={onOpen} />
+                    </span>
+                  </div>
                 </td>
                 <td className="sp-state-cell">
                   <Word state={state} word={word} />
                 </td>
-                <td className="sp-num">
-                  {all ? <Progress bar done={done} total={all} lower={p.lower_bound} /> : noneText(p, w)}
+                <td>
+                  <div className="sp-pprog">
+                    {all ? (
+                      <>
+                        <SegBar counts={p.counts} lower={p.lower_bound} />
+                        <Progress done={done} total={all} lower={p.lower_bound} />
+                      </>
+                    ) : (
+                      <span className="sp-done">{noneText(p, w)}</span>
+                    )}
+                  </div>
                 </td>
-                <td className="sp-num" data-narrow="" data-running={sum(p.counts, "running") > 0 || undefined}>
-                  {sum(p.counts, "running")}
+                <td>
+                  <ProcessNotes p={p} />
                 </td>
-                <td className="sp-num" data-narrow="">{sum(p.counts, "submitted")}</td>
-                <td className="sp-num" data-narrow="">{sum(p.counts, "pending")}</td>
-                <td className="sp-num">{sum(p.counts, "failed")}</td>
-                <td className="sp-num" data-narrow="">{p.retries}</td>
               </tr>
             );
           })}
@@ -339,7 +371,7 @@ function StagesOrProcesses({
   const legendBox = <Disclosure label="What the states mean">{legend}</Disclosure>;
   if (!stages.length) {
     return (
-      <FoldSection id="processes" screen="run" icon="list" title={w.Groups} summary={plural(processes.length, w.group, w.groups)}>
+      <FoldSection id="processes" screen="run" icon="list" title={w.Groups} summary={plural(processes.length, w.group, w.groups)} card>
         {note}
         {!run.target && <p className="sp-muted">No stages for this pipeline: {w.groups} as the engine reports them.</p>}
         {run.target && run.target.kind !== "module" && listed.length > 0 && (
@@ -353,7 +385,7 @@ function StagesOrProcesses({
   const loose = processes.filter((p) => !stages.some((s) => s.id === p.stage_id));
   const running = stages.filter((s) => s.state === "running").length;
   return (
-    <FoldSection id="stages" screen="run" icon="layers" title="Stages" summary={`${plural(stages.length, "stage", "stages")} · ${running} running`}>
+    <FoldSection id="stages" screen="run" icon="layers" title="Stages" summary={`${plural(stages.length, "stage", "stages")} · ${running} running`} card>
       {note}
       <p className="sp-intro">
         {plural(stages.length, "stage", "stages")}, in order, each with its {w.groups} in the order {engine} first reported
@@ -624,13 +656,13 @@ function SummaryAside({ run, server, onLogs, logOpener, resultsTab }: { run: Run
 }
 
 /** The Tasks tab's state filters, as on LiteRunTasks; Retried waits for a retry filter on /tasks. */
-const TASK_FILTERS: { label: string; states: string[] | null }[] = [
-  { label: "All", states: null },
-  { label: "Running", states: ["running"] },
-  { label: "Queued", states: ["submitted"] },
-  { label: "Pending", states: ["pending"] },
-  { label: "Succeeded", states: ["succeeded"] },
-  { label: "Failed", states: ["failed"] },
+const TASK_FILTERS: { label: string; states: string[] | null; icon: IconName; tone: string }[] = [
+  { label: "All", states: null, icon: "list", tone: "queued" },
+  { label: "Running", states: ["running"], icon: "play", tone: "running" },
+  { label: "Queued", states: ["submitted"], icon: "clock", tone: "queued" },
+  { label: "Pending", states: ["pending"], icon: "pause", tone: "queued" },
+  { label: "Succeeded", states: ["succeeded"], icon: "check", tone: "succeeded" },
+  { label: "Failed", states: ["failed"], icon: "cross", tone: "failed" },
 ];
 
 const EFF_SOURCE = "From sacct when the job has ended; before that from the engine's trace or benchmark";
@@ -646,37 +678,20 @@ function efficiencyLine(t: Task): string | null {
   return `CPU eff. ${percent(e.cpu)}${flag(e.cpu, false)} · Mem eff. ${percent(e.mem)}${flag(e.mem, true)}`;
 }
 
-/** The Tasks tab's two views (ui-spec §4.4 note 2026-11-07): the list, and By process (By rule). */
+/** The Tasks tab's two views (ui-spec §4.4 note 2026-11-07): the list, and By process (By rule), as
+ * an icon pill tab bar (Run C). */
 function ViewTabs({ view, setView, w }: { view: "list" | "process"; setView: (v: "list" | "process") => void; w: Words }) {
-  const views = [
-    { key: "list" as const, label: `${w.Unit} list` },
-    { key: "process" as const, label: `By ${w.group}` },
-  ];
-  const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const next = view === "list" ? "process" : "list"; // two tabs: every arrow key moves to the other
-    setView(next);
-    event.currentTarget.querySelector<HTMLButtonElement>(`[data-view="${next}"]`)?.focus();
-  };
   return (
-    <div className="sp-segments sp-view-tabs" role="tablist" aria-label={`${w.Units} view`} onKeyDown={onKey}>
-      {views.map((v) => (
-        <button
-          key={v.key}
-          type="button"
-          role="tab"
-          data-view={v.key}
-          id={`view-${v.key}`}
-          aria-controls={`view-panel-${v.key}`}
-          aria-selected={view === v.key}
-          tabIndex={view === v.key ? 0 : -1}
-          onClick={() => setView(v.key)}
-        >
-          {v.label}
-        </button>
-      ))}
-    </div>
+    <PillTabs
+      id="view"
+      label={`${w.Units} view`}
+      value={view}
+      onChange={setView}
+      tabs={[
+        { key: "list", label: `${w.Unit} list`, icon: "list" },
+        { key: "process", label: `By ${w.group}`, icon: "process" },
+      ]}
+    />
   );
 }
 
@@ -780,9 +795,10 @@ function TasksPanel({
           <ViewTabs view={view} setView={setView} w={w} />
           {view === "list" && (
             <>
-              <div className="sp-segments" role="group" aria-label={`Show ${w.units}`}>
+              <div className="sp-segments sp-pilltabs" role="group" aria-label={`Show ${w.units}`}>
                 {TASK_FILTERS.map((f, i) => (
-                  <button key={f.label} type="button" aria-pressed={filter === i} onClick={() => setFilter(i)}>
+                  <button key={f.label} type="button" data-tone={f.tone} aria-pressed={filter === i} onClick={() => setFilter(i)}>
+                    <Icon name={f.icon} />
                     {f.label}
                     <span className="sp-count">{count(f.states)}</span>
                   </button>
@@ -1330,7 +1346,7 @@ export function RunDetailPage({ id }: { id: string }) {
   const w = words(run.workflow.engine);
 
   return (
-    <div className="sp-runs">
+    <div className="sp-runs sp-run-c">
       <RunHeader
         run={run}
         stages={stages}
@@ -1359,13 +1375,33 @@ export function RunDetailPage({ id }: { id: string }) {
 
       <Tabs className="sp-run-tabs" value={tab} onChange={(t) => go(TABS.find((x) => x === t) ?? "summary")} keepMounted={false}>
         <Tabs.List>
-          {resultsTab && <Tabs.Tab value="results">Results</Tabs.Tab>}
-          <Tabs.Tab value="summary">Summary</Tabs.Tab>
-          <Tabs.Tab value="tasks">{w.Units}</Tabs.Tab>
-          <Tabs.Tab value="parameters">Parameters</Tabs.Tab>
-          <Tabs.Tab value="logs">Logs</Tabs.Tab>
-          {graphOn && <Tabs.Tab value="graph">Graph</Tabs.Tab>}
-          {central && <Tabs.Tab value="history">History</Tabs.Tab>}
+          {resultsTab && (
+            <Tabs.Tab value="results" leftSection={<Icon name="folder" />}>
+              Results
+            </Tabs.Tab>
+          )}
+          <Tabs.Tab value="summary" leftSection={<Icon name="pulse" />}>
+            Summary
+          </Tabs.Tab>
+          <Tabs.Tab value="tasks" leftSection={<Icon name="list" />}>
+            {w.Units}
+          </Tabs.Tab>
+          <Tabs.Tab value="parameters" leftSection={<Icon name="sliders" />}>
+            Parameters
+          </Tabs.Tab>
+          <Tabs.Tab value="logs" leftSection={<Icon name="terminal" />}>
+            Logs
+          </Tabs.Tab>
+          {graphOn && (
+            <Tabs.Tab value="graph" leftSection={<Icon name="route" />}>
+              Graph
+            </Tabs.Tab>
+          )}
+          {central && (
+            <Tabs.Tab value="history" leftSection={<Icon name="history" />}>
+              History
+            </Tabs.Tab>
+          )}
         </Tabs.List>
         {resultsTab && (
           <Tabs.Panel value="results" pt="md">

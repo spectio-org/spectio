@@ -36,6 +36,12 @@ async function runHeader() {
   return (await screen.findByRole("heading", { level: 1 })).closest("header")!;
 }
 
+/** Run C folds the Facts on every tab: a test that reads a fact opens them first. */
+async function openFacts() {
+  const button = await screen.findByRole("button", { name: /^Facts/ });
+  if (button.getAttribute("aria-expanded") !== "true") await userEvent.click(button);
+}
+
 function detail(over: Record<string, unknown> = {}, more: Record<string, unknown> = {}) {
   return serve({
     [`${URL_}/processes`]: PROCESSES,
@@ -92,18 +98,21 @@ test("no Cancel on a terminal run, nor on a run started from a terminal", async 
   app(`/runs/${ID}`);
   await screen.findByRole("heading", { level: 1 });
   expect(screen.queryByRole("button", { name: "Cancel run" })).toBeNull();
+  await openFacts();
   expect(screen.getByText("Not checked (on login2, started from a terminal)")).toBeInTheDocument();
 });
 
 test("a run started from a terminal on this host and boot has its head checked", async () => {
   detail({ origin: "cli-observed", head: { session: null, node: "login1", alive: true, exit_code: null, checked: true } });
   app(`/runs/${ID}`);
+  await openFacts();
   expect(await screen.findByText("Alive")).toBeInTheDocument();
 });
 
 test("the facts say the head is not started yet while head is null", async () => {
   detail({ state: "queued", head: null, started_at: null });
   app(`/runs/${ID}`);
+  await openFacts();
   expect(await screen.findByText("Not started yet")).toBeInTheDocument();
 });
 
@@ -263,6 +272,7 @@ test("UX-PAR-20/21/22: a Snakemake run reads jobs and rules; facts sit in the he
   app(`/runs/${ID}`);
   const header = await runHeader();
   expect(within(header).getByText("24 / 32 jobs")).toBeInTheDocument();
+  await openFacts();
   expect(within(header).getByText("Snakemake 9.27.1 · test")).toBeInTheDocument();
   expect(within(header).getByText("wgs-germline (no version declared)")).toBeInTheDocument();
   expect(within(header).getAllByRole("img", { name: "Snakemake" }).length).toBeGreaterThan(0);
@@ -459,6 +469,7 @@ test("UX-PAR-29: the Cancel dialog says what stops and how, for the server's exe
 test("P3-parB: a run that has ended but whose head end is not yet reported shows Head Ending, not Alive", async () => {
   detail({ state: "succeeded", head: { session: "18823.3644058", node: "login1", alive: true, exit_code: null, checked: true } });
   app(`/runs/${ID}?tab=summary`);
+  await openFacts();
   expect(await screen.findByText("Ending")).toBeInTheDocument();
   expect(screen.queryByText("Alive")).toBeNull();
 });
@@ -469,6 +480,7 @@ test("P3-parC: an nf-core/ pipeline shows the nf-core mark in the header tile an
   detail();
   app(`/runs/${ID}`);
   const header = await runHeader();
+  await openFacts();
   expect(header.querySelector(".sp-mark-tile img")).toHaveAttribute("alt", "nf-core");
   const pipeline = within(header).getByText("nf-core/rnaseq 3.27.0").closest("dd")!;
   expect(within(pipeline).getByRole("img", { name: "nf-core" })).toBeInTheDocument();
@@ -756,6 +768,7 @@ test("P3-parD: the Facts' pipeline directory has a Copy button", async () => {
   detail();
   app(`/runs/${ID}`);
   await runHeader();
+  await openFacts();
   await userEvent.click(screen.getByRole("button", { name: "Copy the pipeline directory" }));
   expect(await navigator.clipboard.readText()).toBe("/g/demo-lab/pipelines/rnaseq");
 });
@@ -927,6 +940,7 @@ test("a Nextflow process with no task reads 'No task (condition or empty input)'
   // the legend waits behind its button (inbox #161)
   await userEvent.click(screen.getByRole("button", { name: "What the states mean" }));
   expect(screen.getByText(/Processes the script does not call in this run are not listed\./)).toBeInTheDocument();
+  await openFacts();
   expect(within(await runHeader()).getByText("Work directory cleaned after success (cleanup = true)")).toBeInTheDocument();
 });
 
@@ -978,6 +992,7 @@ test("#161: a module run names its module and version, and says it publishes no 
   );
   app(`/runs/${ID}?tab=summary`);
   const header = await runHeader();
+  await openFacts();
   expect(within(header).getByRole("group", { name: "Target: module nf-core/fastqc 0.0.0-6d1763b" })).toBeInTheDocument();
   expect(within(header).getByText("checksum: after install")).toBeInTheDocument();
   // a registry module has no directory to copy; the facts name the module
@@ -996,6 +1011,7 @@ test("#161: a local module run shows its directory as Module directory, with a C
   detail({ target: local }, { [URL_]: { ...DETAIL, ...run({ target: local }), stages_note: "This run targets one module" } });
   app(`/runs/${ID}`);
   const header = await runHeader();
+  await openFacts();
   expect(within(header).getByRole("group", { name: "Target: module spectio/hello 1.0.0 · local" })).toBeInTheDocument();
   expect(within(header).getByText("Module directory")).toBeInTheDocument();
   expect(within(header).queryByText("Pipeline directory")).toBeNull();
@@ -1170,14 +1186,14 @@ test("#385: a task waiting in the scheduler is Queued, in its own chip, filter a
   const chips = within(header).getByRole("list", { name: "Tasks by state" });
   expect(within(chips).getByText("4 queued")).toBeInTheDocument();
   expect(within(chips).getByText("3 pending")).toBeInTheDocument();
-  // the process table: Running | Queued | Pending | Failed | Retried, and a word that says what happens now
+  // the process table: the bar and its count, then what is going on in words (Counts)
   const table = await screen.findByRole("table", { name: "Processes" });
   const heads = within(table).getAllByRole("columnheader").map((h) => h.textContent);
-  expect(heads).toEqual(["Process", "State", "Tasks", "Running", "Queued", "Pending", "Failed", "Retried"]);
+  expect(heads).toEqual(["Process", "State", "Tasks", "Counts"]);
   const row = within(table).getByText("NFCORE:RNASEQ:ALIGN").closest("tr")!;
   expect(within(row).getByText("Queued")).toBeInTheDocument();
   expect(within(row).getByText("2 / 9")).toBeInTheDocument();
-  expect(within(row).getAllByRole("cell").map((c) => c.textContent).slice(3)).toEqual(["0", "4", "3", "0", "0"]);
+  expect(within(row).getAllByRole("cell")[3]).toHaveTextContent("4 queued3 pending");
   // the chip opens the Tasks tab on Queued, which asks for `submitted` only
   await userEvent.click(within(chips).getByRole("button", { name: "Show the 4 queued tasks" }));
   const filters = await screen.findByRole("group", { name: "Show tasks" });

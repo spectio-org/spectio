@@ -155,12 +155,14 @@ test("on the phone the primary sits in the pinned action bar, More actions stays
   expect(screen.getByRole("button", { name: "More actions" }).closest(".sp-run-bar")).toBeNull();
 });
 
-test("Facts are open on Summary and folded on the other tabs", async () => {
+test("Run C: Facts are folded on every tab, Summary included, and open on a click", async () => {
   detail({ state: "succeeded", ...ENDED });
   app(`/runs/${ID}?tab=tasks`);
   const facts = async () => within(await screen.findByRole("region", { name: "Facts" })).getByRole("button", { name: /^Facts/ });
   expect(await facts()).toHaveAttribute("aria-expanded", "false");
   await userEvent.click(screen.getByRole("tab", { name: "Summary" }));
+  expect(await facts()).toHaveAttribute("aria-expanded", "false");
+  await userEvent.click(await facts());
   await waitFor(async () => expect(await facts()).toHaveAttribute("aria-expanded", "true"));
 });
 

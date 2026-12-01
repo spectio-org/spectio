@@ -1,5 +1,7 @@
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
 import type { Efficiency, Slurm, SlurmAllocated, SlurmRequest, Task } from "../api";
+import type { IconName } from "../icons";
+import { SectionCard } from "../shell/ui";
 import { bytes, isLow, isNear, percent } from "./resources";
 import { formatDuration } from "./stateWord";
 import { Low, NearLimit } from "./RunState";
@@ -82,15 +84,11 @@ export function Facts({ facts, variant = "sp-sheet-facts" }: { facts: [string, R
   );
 }
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId();
+function Block({ title, icon, children }: { title: string; icon: IconName; children: ReactNode }) {
   return (
-    <section aria-labelledby={id}>
-      <h3 id={id} className="sp-sheet-h">
-        {title}
-      </h3>
+    <SectionCard title={title} icon={icon} section="runs" className="sp-sheet-card">
       {children}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -102,7 +100,7 @@ function SlurmBlock({ slurm }: { slurm: Slurm }) {
   }
   if (slurm.custom_options) facts.push(["Custom sbatch options set", "yes"]);
   return (
-    <Block title="SLURM">
+    <Block title="SLURM" icon="server">
       {facts.length ? <Facts facts={facts} /> : <p className="sp-muted">The engine set no request of its own.</p>}
     </Block>
   );
@@ -134,7 +132,7 @@ function EfficiencyBlock({ task, e }: { task: Task; e: Efficiency }) {
           ? `No accounting for this job${e.reason ? ` (${REASONS[e.reason]})` : ""}`
           : null;
   return (
-    <Block title="Efficiency">
+    <Block title="Efficiency" icon="pulse">
       {status && <p className="sp-muted">{status}</p>}
       <Facts facts={facts} />
     </Block>

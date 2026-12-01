@@ -68,23 +68,23 @@ test("no stage list without stages, no CPU or memory card before a job is measur
   expect(screen.queryByText("Memory use")).toBeNull();
 });
 
-test("the log dock is open while the run is active and toggles with a native button", async () => {
+test("Run C: the log dock is folded by default, even while the run is active, and toggles with a native button", async () => {
   served("running");
   app(`/runs/${ID}?tab=tasks`);
   const toggle = await screen.findByRole("button", { name: /^Log\b/ });
   expect(toggle.tagName).toBe("BUTTON");
-  expect(toggle).toHaveAttribute("aria-expanded", "true");
-  const dock = screen.getByRole("region", { name: "Run log" });
-  expect(await within(dock).findByText(/WARN slow/)).toBeInTheDocument();
-  await userEvent.click(toggle);
   expect(toggle).toHaveAttribute("aria-expanded", "false");
+  const dock = screen.getByRole("region", { name: "Run log" });
   expect(within(dock).queryByText(/WARN slow/)).toBeNull();
   await userEvent.click(toggle);
   expect(toggle).toHaveAttribute("aria-expanded", "true");
   expect(await within(dock).findByText(/WARN slow/)).toBeInTheDocument();
+  await userEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(within(dock).queryByText(/WARN slow/)).toBeNull();
 });
 
-test("the log dock is collapsed once the run has ended, and opens on demand", async () => {
+test("the log dock is folded once the run has ended too, and opens on demand", async () => {
   served("succeeded");
   app(`/runs/${ID}?tab=summary`);
   const toggle = await screen.findByRole("button", { name: /^Log\b/ });
@@ -94,6 +94,16 @@ test("the log dock is collapsed once the run has ended, and opens on demand", as
   await userEvent.click(toggle);
   expect(toggle).toHaveAttribute("aria-expanded", "true");
   expect(await within(dock).findByText(/WARN slow/)).toBeInTheDocument();
+});
+
+test("the folded dock is the first thing in its section, and the open log comes after the bar in the DOM but above it", async () => {
+  served("running");
+  app(`/runs/${ID}?tab=tasks`);
+  const toggle = await screen.findByRole("button", { name: /^Log\b/ });
+  const dock = screen.getByRole("region", { name: "Run log" });
+  // the bar is first for the keyboard; the CSS (column-reverse) puts it at the bottom
+  expect(dock.firstElementChild).toContainElement(toggle);
+  expect(dock.lastElementChild).toHaveClass("sp-logdock-body");
 });
 
 test("the Logs tab has its own viewer and no dock", async () => {

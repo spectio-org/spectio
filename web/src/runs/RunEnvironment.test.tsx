@@ -29,7 +29,12 @@ function show(environment: unknown, over: Record<string, unknown> = {}, executor
   });
   app(`/runs/${ID}`);
 }
-const fact = async (name: string) => (await screen.findByText(name, { selector: "dt" })).nextElementSibling!;
+// Run C folds the Facts: reading a fact opens them first
+const fact = async (name: string) => {
+  const button = await screen.findByRole("button", { name: /^Facts/ });
+  if (button.getAttribute("aria-expanded") !== "true") await userEvent.click(button);
+  return (await screen.findByText(name, { selector: "dt" })).nextElementSibling!;
+};
 
 test("a recorded environment: its name, executor badge and summary line; Executor reads the run", async () => {
   show(MYLAB);
