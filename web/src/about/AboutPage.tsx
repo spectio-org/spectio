@@ -1,7 +1,7 @@
 // Adapted from depictio depictio/viewer/src/about/AboutApp.tsx (MIT, same author)
 import "../runs/runs.css";
 import "./about.css";
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { useWho } from "../access";
 import { Icon, type IconName } from "../icons";
 import embl from "../assets/logos/logo-embl.png";
@@ -22,9 +22,9 @@ const DOES: { icon: IconName; section: SectionName; title: string; text: string 
   { icon: "server", section: "environments", title: "On your cluster", text: "Runs on SLURM and Kubernetes, with the profiles and resources you set." },
 ];
 
-const STEPS: { icon: IconName; section: SectionName; title: string; text: string }[] = [
-  { icon: "sector", section: "launch", title: "Mark out a sector", text: "The augur marks a portion of the sky, the templum." },
-  { icon: "birds", section: "runs", title: "Watch the signs", text: "He reads the flight of birds: avis and specere, to look." },
+const STEPS: { icon: IconName; section: SectionName; title: string; text: ReactNode }[] = [
+  { icon: "sector", section: "launch", title: "Mark out a sector", text: <>The augur marks a portion of the sky, the <em>templum</em>.</> },
+  { icon: "birds", section: "runs", title: "Watch the signs", text: <>He reads the flight of birds: <em>avis</em>, bird, and <em>specere</em>, to look.</> },
   { icon: "goNoGo", section: "catalog", title: "Go or no-go", text: "The act goes ahead only if the signs are good." },
 ];
 
