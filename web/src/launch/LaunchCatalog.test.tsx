@@ -57,9 +57,13 @@ function launchWith(catalog: unknown, more: Record<string, unknown> = {}) {
     "/api/v1/runs": (_url: URL, init?: RequestInit) => (posted.push(JSON.parse(String(init?.body))), json(201, { id: "run_1", name: "x", state: "queued" })),
     ...more,
   });
-  app("/launch");
+  app("/launch/pipeline");
   return { mock, posted };
 }
+const go = async (step: string) => {
+  await screen.findByRole("button", { name: `Go to ${step}` });
+  if (!screen.queryByRole("group", { name: step })) await userEvent.click(screen.getByRole("button", { name: `Go to ${step}` }));
+};
 const gallery = () => screen.findByRole("group", { name: "Pipelines in your catalog" });
 /** A catalog card of the gallery, by its entry's label. */
 const card = async (label: string) => within(await gallery()).getByRole("button", { name: `Use ${label}` });
@@ -70,7 +74,7 @@ const section = () => screen.getByRole("region", { name: "Pipeline" });
 const before = () => screen.getByRole("status", { name: "Before Launch" });
 const inspects = (mock: ReturnType<typeof serve>) => fetched(mock).filter((u) => u.startsWith("/api/v1/workflows:inspect"));
 
-test("choosing an entry only fills the form; Load inspects with its params file; Launch sends what the form holds", async () => {
+test("choosing an entry fills the form and inspects it at once with its params file; Launch sends what the form holds", async () => {
   const { mock, posted } = launchWith(list([LIVER, RNASEQ]));
   const cards = within(await gallery()).getAllByRole("button");
   expect(cards.map((c) => c.getAttribute("aria-label") ?? c.textContent)).toEqual(["Use Liver QC", "Use rnaseq-test", expect.stringContaining("Path or Git repository")]);
@@ -86,19 +90,19 @@ test("choosing an entry only fills the form; Load inspects with its params file;
   expect(screen.getByRole("button", { name: "Nextflow" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByText("Nextflow, from the catalog entry")).toBeInTheDocument();
   expect(screen.getByText("From the catalog: rnaseq-test · profile test · parameters from conf/test.yaml")).toHaveAttribute("role", "status");
-  expect(inspects(mock)).toEqual([]); // the choice fetches nothing
-  await userEvent.click(loadButton());
-  expect(await screen.findByText("Loaded")).toBeInTheDocument();
+  expect(await screen.findByText("Loaded")).toBeInTheDocument(); // the choice inspects at once
   expect(inspects(mock)).toEqual(["/api/v1/workflows:inspect?location=nf-core/rnaseq&revision=3.27.0&params_file=conf/test.yaml"]);
   // the engine stays the entry's, though the files allow both
   expect(screen.getByRole("button", { name: "Nextflow" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ })).toHaveValue("test");
-  expect(screen.getByRole("textbox", { name: /^depth/ })).toHaveValue("5");
   expect(screen.getByText("3 values of conf/test.yaml fill the form and read changed. 2 values of conf/test.yaml have no field in this form, and are not sent: foo, bar")).toBeInTheDocument();
+  await go("Parameters");
+  expect(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ })).toHaveValue("test");
+  expect(screen.getByRole("textbox", { name: /^depth/ })).toHaveValue("5");;
   expect(within(before()).getByText("Warning, not a blocker: conf/test.yaml sets custom_config_base: /g/lab/conf")).toBeInTheDocument();
   expect(within(before()).getByText("Warning, not a blocker: conf/test.yaml loads code or configuration · writable by others")).toBeInTheDocument();
   expect(within(screen.getByRole("region", { name: "Summary" })).getByText(/from the catalog entry rnaseq-test/)).toBeInTheDocument();
-  await userEvent.click(screen.getAllByRole("button", { name: "Launch" }).at(-1)!);
+  await go("Review & launch");
+  await userEvent.click(screen.getByRole("button", { name: "Launch" }));
   await waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0]).toMatchObject({
     workflow: { location: "https://github.com/nf-core/rnaseq", revision: "3.27.0", engine: "nextflow" },
@@ -111,7 +115,6 @@ test("a code_loading warning names what Launch sends: none for a hidden field or
   const hidden = { ...INSPECTED.schema, properties: { ...INSPECTED.schema.properties, custom_config_base: { type: "string", hidden: true } } };
   launchWith(list([RNASEQ]), { "/api/v1/workflows:inspect": { ...INSPECTED, schema: hidden } });
   await pick("rnaseq-test");
-  await userEvent.click(loadButton());
   await screen.findByText("Loaded");
   expect(screen.getByText(/have no field in this form, and are not sent: custom_config_base, foo, bar/)).toBeInTheDocument();
   expect(within(before()).queryByText(/sets custom_config_base/)).toBeNull();
@@ -121,9 +124,9 @@ test("a code_loading warning names what Launch sends: none for a hidden field or
 test("a code_loading warning goes when the value is changed in the form (SEC-P3FU87E-02)", async () => {
   launchWith(list([RNASEQ]));
   await pick("rnaseq-test");
-  await userEvent.click(loadButton());
   await screen.findByText("Loaded");
   expect(within(before()).getByText("Warning, not a blocker: conf/test.yaml sets custom_config_base: /g/lab/conf")).toBeInTheDocument();
+  await go("Parameters");
   await userEvent.clear(screen.getByRole("textbox", { name: /^custom_config_base/ }));
   expect(within(before()).queryByText(/sets custom_config_base/)).toBeNull();
 });
@@ -132,7 +135,6 @@ test("the params file itself not writable by others is still named before Launch
   const file = { ...INSPECTED.params_file, code_loading: [{ field: "params_file", value: "/data/rnaseq/conf/test.yaml", writable_by_others: false }] };
   launchWith(list([RNASEQ]), { "/api/v1/workflows:inspect": { ...INSPECTED, params_file: file } });
   await pick("rnaseq-test");
-  await userEvent.click(loadButton());
   await screen.findByText("Loaded");
   expect(within(before()).getByText("Warning, not a blocker: conf/test.yaml loads code or configuration")).toBeInTheDocument();
 });
@@ -140,17 +142,17 @@ test("the params file itself not writable by others is still named before Launch
 test("Change shows the gallery again with the entry selected, and keeps the form and the params file's report", async () => {
   launchWith(list([RNASEQ, LIVER]));
   await pick("rnaseq-test");
-  await userEvent.click(loadButton());
   await screen.findByText("Loaded");
   await userEvent.click(screen.getByRole("button", { name: "Change" }));
   expect(await card("rnaseq-test")).toHaveAttribute("aria-pressed", "true");
   expect(await card("Liver QC")).toHaveAttribute("aria-pressed", "false");
-  expect(screen.getByRole("textbox", { name: /^depth/ })).toHaveValue("5");
   expect(screen.getByText(/2 values of conf\/test.yaml have no field in this form, and are not sent: foo, bar/)).toBeInTheDocument();
   expect(within(before()).getByText("Warning, not a blocker: conf/test.yaml sets custom_config_base: /g/lab/conf")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Keep rnaseq-test" }));
   expect(screen.queryByRole("group", { name: "Pipelines in your catalog" })).toBeNull();
   expect(screen.getByText(/^From the catalog: rnaseq-test/)).toBeInTheDocument();
+  await go("Parameters");
+  expect(screen.getByRole("textbox", { name: /^depth/ })).toHaveValue("5");
 });
 
 test("an entry edited from the Loaded card: its Edit opens the new values and sends the new etag (CR-P3FU87E-01)", async () => {
@@ -165,7 +167,6 @@ test("an entry edited from the Loaded card: its Edit opens the new values and se
     },
   });
   await pick("rnaseq-test");
-  await userEvent.click(loadButton());
   await screen.findByText("Loaded");
   await userEvent.click(screen.getByRole("button", { name: "Edit rnaseq-test" }));
   const first = await screen.findByRole("dialog", { name: "Edit rnaseq-test" });
@@ -185,15 +186,16 @@ test("an entry edited from the Loaded card: its Edit opens the new values and se
 test("a params file that cannot be read is a line, and the pipeline loads with its defaults", async () => {
   launchWith(list([RNASEQ]), { "/api/v1/workflows:inspect": { ...INSPECTED, params_file: { path: "conf/test.yaml", values: null, code_loading: [], error: "not found" } } });
   await pick("rnaseq-test");
-  await userEvent.click(loadButton());
   expect(await screen.findByText("conf/test.yaml could not be read: not found")).toBeInTheDocument();
+  await go("Parameters");
   expect(screen.getByRole("textbox", { name: /^depth/ })).toHaveValue("");
 });
 
 test("the entry's profile not in the pipeline: its line, and the execution profile's rule", async () => {
   launchWith(list([entry("rnaseq-test", { profile: "embl" })]));
   await pick("rnaseq-test");
-  await userEvent.click(loadButton());
+  await screen.findByText("Loaded");
+  await go("Parameters");
   expect(await screen.findByText("The catalog's profile embl is not in this pipeline: none selected")).toBeInTheDocument();
   expect(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ })).toHaveValue("");
 });
@@ -208,7 +210,8 @@ test("the entry's profile not in the pipeline, the execution profile's is: the l
     "/api/v1/computes": { items: [c], file },
   });
   await pick("rnaseq-test");
-  await userEvent.click(loadButton());
+  await screen.findByText("Loaded");
+  await go("Parameters");
   expect(await screen.findByText("The catalog's profile embl is not in this pipeline: the execution profile's default docker is selected")).toBeInTheDocument();
   expect(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ })).toHaveValue("docker");
 });
@@ -219,7 +222,6 @@ test("an entry whose pipeline is gone: the error names the entry, and the picker
       json(422, { title: "Validation failed", errors: [{ field: "location", message: "/g/demo-lab/pipelines/liver is not a directory this account can read." }] }),
   });
   await pick("Liver QC");
-  await userEvent.click(loadButton());
   expect(await screen.findByText("/g/demo-lab/pipelines/liver is not a directory this account can read. From your catalog entry liver-qc: edit it in the catalog.")).toBeInTheDocument();
   expect(screen.getByText("From the catalog: liver-qc")).toBeInTheDocument(); // the entry stays chosen
 });
@@ -300,7 +302,7 @@ test("Browse catalog: a searchable, sortable table in a dialog; a row picks the 
   expect(pipeline()).toHaveValue("nf-core/rnaseq");
   expect(screen.getByRole("textbox", { name: /Revision/ })).toHaveValue("3.27.0");
   expect(screen.getByText(/^From the catalog: rnaseq-test/)).toBeInTheDocument();
-  expect(inspects(mock)).toEqual([]);
+  expect(inspects(mock)).toHaveLength(1); // a row picks the entry and inspects it at once
   await waitFor(() => expect(screen.getByRole("button", { name: "Change" })).toHaveFocus());
 });
 
@@ -436,7 +438,7 @@ test("Try a test pipeline leaves out a location already in the catalog", async (
 
 test("central mode: Launch reads a catalog with no file (the 30/11 crash)", async () => {
   serve({ [API]: { items: [RNASEQ, LIVER], file: null } });
-  app("/launch");
+  app("/launch/pipeline");
   expect(await screen.findByRole("button", { name: "Browse catalog" })).toBeInTheDocument();
   expect(screen.queryByText(/^This page failed/)).toBeNull();
 });

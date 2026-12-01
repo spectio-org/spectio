@@ -6,6 +6,8 @@ import { resetShared } from "./shared";
 
 afterEach(cleanup);
 afterEach(resetShared);
+// the Launch wizard's draft lives in sessionStorage: a test must not find the last one's
+afterEach(() => window.sessionStorage.clear());
 
 window.matchMedia ??= (query: string) =>
   ({

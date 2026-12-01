@@ -89,7 +89,7 @@ test("a page matches by name; arrow keys move through the results and Enter open
   await userEvent.keyboard("{ArrowUp}");
   expect(within(dialog).getByRole("searchbox")).toHaveFocus();
   await userEvent.keyboard("{ArrowDown}{Enter}");
-  await waitFor(() => expect(router.state.location.pathname).toBe("/launch"));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/launch/pipeline"));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 

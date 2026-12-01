@@ -21,7 +21,8 @@ import { ComputeItemPage, ComputePage, computeSearch } from "./compute/ComputePa
 import { fromSearch, listSearch, profileNewSearch } from "./compute/Managed";
 import { ProfileItemPage } from "./compute/ProfilesPage";
 import { HomePage } from "./home/HomePage";
-import { LaunchPage } from "./launch/LaunchPage";
+import { LaunchWizard } from "./launch/wizard/LaunchWizard";
+import { type StepId, parseStep } from "./launch/wizard/steps";
 import { AccountPage } from "./profile/ProfilePage";
 import { useRecentRuns } from "./launch/TryPipelines";
 import { FilePreview } from "./runs/FilePreview";
@@ -38,26 +39,52 @@ import { ErrorPanel } from "./shell/States";
 // Nextflow attempt's work directory (FU-P3-85e), which need `task` and `attempt`; and the
 // Compute and Profiles lists and forms (FU-P3-86f, #408); the Catalog list and form (FU-P3-87d); Profile (FU-P3-112).
 
-/** `/launch?location=<pipeline>`: Launch opens on that pipeline (Home's pipeline links);
- * `/launch?from=<run ID>`: Copy to a new launch, prefilled from that run. */
-export function launchSearch(search: Record<string, unknown>): { location?: string; from?: string } {
+/** What a link can ask of Launch. `/launch/<step>?location=<pipeline>&revision=<rev>`: open on that
+ * pipeline (Home's pipeline links); `pipeline=<entry name>`: a catalog entry; `from=<run ID>`: Copy to a
+ * new launch, prefilled from that run. `rev` is the short form of `revision`. */
+export interface LaunchSearch {
+  location?: string;
+  revision?: string;
+  pipeline?: string;
+  from?: string;
+}
+
+const ENTRY_NAME = /^[a-z][a-z0-9-]{0,31}$/;
+
+export function launchSearch(search: Record<string, unknown>): LaunchSearch {
   if (typeof search.from === "string" && RUN_ID.test(search.from)) return { from: search.from };
-  return typeof search.location === "string" && search.location !== "" ? { location: search.location } : {};
+  const text = (v: unknown) => (typeof v === "string" && v !== "" ? v : undefined);
+  const revision = text(search.revision) ?? text(search.rev);
+  if (typeof search.pipeline === "string" && ENTRY_NAME.test(search.pipeline)) return { pipeline: search.pipeline };
+  const location = text(search.location);
+  return location ? { location, ...(revision ? { revision } : {}) } : {};
+}
+
+/** The step a link without a step lands on: Parameters when the link says what to launch and it can be
+ * loaded at once (a run to copy, a catalog entry, a directory, a repository with its revision); else
+ * Pipeline. */
+export function launchLanding(search: LaunchSearch): StepId {
+  if (search.from || search.pipeline) return "parameters";
+  const { location = "", revision } = search;
+  return location.startsWith("/") || (location && revision) ? "parameters" : "pipeline";
 }
 
 function LaunchRoute() {
   const navigate = useNavigate();
+  const { step } = useParams({ from: "/launch/$step" });
   // the root route passes unknown keys through: the search is read through launchSearch again
-  const { location, from } = launchSearch(useSearch({ from: "/launch" }));
+  const search = launchSearch(useSearch({ from: "/launch/$step" }));
   const recent = useRecentRuns();
   return (
-    <LaunchPage
-      key={from ?? ""}
+    <LaunchWizard
+      key={search.from ?? ""}
       onLaunched={(id) => navigate({ to: "/runs/$id", params: { id } })}
       recent={recent}
-      initialLocation={location}
-      copyFrom={from}
-      onClear={() => navigate({ to: "/launch", search: {} })}
+      start={search}
+      step={parseStep(step) ?? "pipeline"}
+      onStep={(next) => navigate({ to: "/launch/$step", params: { step: next }, search: (prev) => prev })}
+      onClear={() => navigate({ to: "/launch/$step", params: { step: "pipeline" }, search: {} })}
+      onCancel={() => navigate({ to: "/" })}
     />
   );
 }
@@ -159,7 +186,24 @@ const root = createRootRoute({ component: AppShell, notFoundComponent: NotFoundR
 const routes = [
   createRoute({ getParentRoute: () => root, path: "/", component: HomePage }),
   createRoute({ getParentRoute: () => root, path: "/runs", component: RunsPage, validateSearch: runsSearch }),
-  createRoute({ getParentRoute: () => root, path: "/launch", component: LaunchRoute, validateSearch: launchSearch }),
+  // today's /launch?location=&from= links land on the step that fits (launchLanding), values kept
+  createRoute({
+    getParentRoute: () => root,
+    path: "/launch",
+    validateSearch: launchSearch,
+    beforeLoad: ({ search }) => {
+      throw redirect({ to: "/launch/$step", params: { step: launchLanding(search) }, search, replace: true });
+    },
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/launch/$step",
+    component: LaunchRoute,
+    validateSearch: launchSearch,
+    beforeLoad: ({ params, search }) => {
+      if (!parseStep(params.step)) throw redirect({ to: "/launch/$step", params: { step: "pipeline" }, search, replace: true });
+    },
+  }),
   createRoute({ getParentRoute: () => root, path: "/runs/$id", component: RunRoute, validateSearch: runSearch }),
   createRoute({ getParentRoute: () => root, path: "/runs/$id/report", component: ReportRoute, validateSearch: reportSearch }),
   createRoute({ getParentRoute: () => root, path: "/runs/$id/results", component: ResultsRoute, validateSearch: resultsSearch }),

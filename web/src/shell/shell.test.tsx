@@ -108,7 +108,8 @@ test("breadcrumbs follow the route", async () => {
   expect(within(crumbs).queryByText("run_01K8T2F1XT")).toBeNull();
 
   await router.navigate({ to: "/launch" });
-  expect(await within(crumbs).findByText("Launch")).toHaveAttribute("aria-current", "page");
+  expect(await within(crumbs).findByText("Pipeline")).toHaveAttribute("aria-current", "page"); // /launch opens its first step
+  expect(within(crumbs).getByRole("link", { name: "Launch" })).toHaveAttribute("href", "/launch");
   expect(within(crumbs).queryByRole("link", { name: "Runs" })).toBeNull();
 });
 

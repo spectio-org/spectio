@@ -68,19 +68,32 @@ function launchWith(profiles: unknown, more: Record<string, unknown> = {}) {
     "/api/v1/runs": (_url: URL, init?: RequestInit) => (posted.push(JSON.parse(String(init?.body))), json(201, { id: "run_1", name: "x", state: "queued" })),
     ...more,
   });
-  app("/launch");
+  app("/launch/where"); // these tests are about the Where step
   return posted;
 }
 async function load() {
+  await screen.findByRole("button", { name: "Go to Pipeline" });
+  await go("Pipeline");
   await userEvent.type(await screen.findByRole("textbox", { name: /^Pipeline/ }), "/data/rnaseq");
   await userEvent.click(screen.getByRole("button", { name: "Load" }));
   await screen.findByText(/form from nextflow_schema.json/);
   await userEvent.click(screen.getByRole("button", { name: "Nextflow" })); // main.nf and a Snakefile: no guess
+  await go("Where & resources");
 }
 const where = () => screen.getByRole("region", { name: "Where it runs" });
 const tasksRow = () => within(where()).getByText("Tasks").nextElementSibling!;
-const launchButton = () => screen.getAllByRole("button", { name: "Launch" }).at(-1)!;
-const profileSelect = () => screen.findByRole("combobox", { name: "Profile" });
+const go = async (title: string) => {
+  if (!screen.queryByRole("group", { name: title })) await userEvent.click(screen.getByRole("button", { name: `Go to ${title}` }));
+};
+const launchButton = async () => {
+  await go("Review & launch");
+  return screen.getByRole("button", { name: "Launch" });
+};
+const profileSelect = async () => {
+  await screen.findByRole("button", { name: "Go to Pipeline" });
+  await go("Where & resources");
+  return screen.findByRole("combobox", { name: "Profile" });
+};
 
 test("a Profile select of the profiles on a usable compute; the server's default is chosen, its compute and resources are said; Launch sends it", async () => {
   const posted = launchWith(list([SLURM_P, LOCAL_P, GPU, profile("on-broken", { compute: "broken" })]));
@@ -90,13 +103,14 @@ test("a Profile select of the profiles on a usable compute; the server's default
   expect(select).toHaveAccessibleDescription("Compute slurm, SLURM · SLURM's defaults for your account · deploys with conda and apptainer");
   await load();
   expect(tasksRow()).toHaveTextContent("sent to SLURM by Nextflow");
-  await userEvent.selectOptions(select, "gpu-h100");
-  expect(select).toHaveAccessibleDescription(/Compute slurm, SLURM · partition gpu-el10 · GRES gpu:H100:1 · 4 h per job/);
+  const chosen = await profileSelect(); // the step was left and entered again
+  await userEvent.selectOptions(chosen, "gpu-h100");
+  expect(chosen).toHaveAccessibleDescription(/Compute slurm, SLURM · partition gpu-el10 · GRES gpu:H100:1 · 4 h per job/);
   expect(tasksRow()).toHaveTextContent("sent to SLURM by Nextflow · partition gpu-el10 · GRES gpu:H100:1");
   // the summary names the profile, its compute and its resources
   const summary = within(screen.getByRole("region", { name: "Summary" }));
   expect(summary.getByText("Profile").nextElementSibling).toHaveTextContent("One H100 · compute slurm (SLURM) · partition gpu-el10 · GRES gpu:H100:1 · 4 h per job");
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
   await waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0]).toMatchObject({ execution_profile: "gpu-h100" });
   expect(posted[0]).not.toHaveProperty("environment");
@@ -116,15 +130,16 @@ test("without a default in the list, the profile named like the server's executo
 
 test("the catalog entry's profiles are the only ones offered, and its default is preselected once the pipeline is loaded from it", async () => {
   const posted = launchWith(list([SLURM_P, LOCAL_P, GPU]), { "/api/v1/catalog": { items: [entry()], file: FILE() } });
-  await userEvent.click(await screen.findByRole("button", { name: "Use rnaseq" }));
-  await userEvent.click(screen.getByRole("button", { name: "Load" }));
+  await screen.findByRole("button", { name: "Go to Pipeline" });
+  await go("Pipeline");
+  await userEvent.click(await screen.findByRole("button", { name: "Use rnaseq" })); // inspects at once
   await screen.findByText("Loaded");
   const select = await profileSelect();
   expect([...select.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Login node · local", "One H100 · slurm"]);
   expect(select).toHaveValue("gpu-h100");
   expect(screen.getByText("The profiles of the catalog entry rnaseq")).toBeInTheDocument();
   await userEvent.selectOptions(select, "local");
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
   await waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0]).toMatchObject({ execution_profile: "local" });
 });
@@ -144,7 +159,7 @@ test("the lists cannot be read: Retry, and Launch sends no profile", async () =>
   expect(screen.getByText("The server's default profile will be used")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   await load();
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
   await waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0]).not.toHaveProperty("execution_profile");
   expect(posted[0]).not.toHaveProperty("environment");
@@ -161,7 +176,8 @@ test("a 422 on execution_profile lands on the Profile select", async () => {
   });
   await profileSelect();
   await load();
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
+  await go("Where & resources");
   await waitFor(() => expect(screen.getByRole("combobox", { name: "Profile" })).toHaveAccessibleDescription(/slurm is not usable/));
 });
 
@@ -170,23 +186,24 @@ test("the execution profile's engine profile is preselected when the pipeline ha
   const embl = profile("embl-p", { engine_profiles: { nextflow: "embl", snakemake: null } });
   launchWith(list([SLURM_P, LOCAL_P, mine, embl]));
   await load();
-  const engineProfile = screen.getByRole("combobox", { name: /^Nextflow profile/ });
-  expect(engineProfile).toHaveValue("");
+  const engineProfile = async () => (await go("Parameters"), screen.getByRole("combobox", { name: /^(Nextflow|Snakemake) profile/ }));
+  expect(await engineProfile()).toHaveValue("");
   const choose = async (name: string) => userEvent.selectOptions(await profileSelect(), name);
   await choose("mylab");
-  expect(engineProfile).toHaveValue("docker");
+  expect(await engineProfile()).toHaveValue("docker");
   await choose("embl-p");
-  expect(engineProfile).toHaveValue("");
+  expect(await engineProfile()).toHaveValue("");
   expect(screen.getByText("The execution profile's default embl is not in this pipeline: none selected")).toBeInTheDocument();
   // Snakemake with a profile: the engine's profile owns the SLURM resources
+  await go("Pipeline");
   await userEvent.click(screen.getByRole("button", { name: "Snakemake" }));
   await choose("mylab");
-  const snakemakeProfile = screen.getByRole("combobox", { name: /^Snakemake profile/ });
-  expect(snakemakeProfile).toHaveValue("slurm");
+  expect(await engineProfile()).toHaveValue("slurm");
+  await go("Where & resources");
   expect(tasksRow()).toHaveTextContent("sent to SLURM by Snakemake · resources and partition from the profile slurm (this profile's are not passed)");
-  await userEvent.selectOptions(snakemakeProfile, "docker");
+  await userEvent.selectOptions(await engineProfile(), "docker");
   await choose("embl-p");
-  expect(snakemakeProfile).toHaveValue("docker"); // changed by the user: kept
+  expect(await engineProfile()).toHaveValue("docker"); // changed by the user: kept
 });
 
 test("Copy to a new launch preselects the run's profile, and the banner says when it is gone", async () => {
@@ -207,5 +224,7 @@ test("Copy to a new launch preselects the run's profile, and the banner says whe
     "/api/v1/runs?": { items: [], next: null },
   });
   app(`/launch?from=${ID}`);
+  await screen.findByRole("button", { name: "Go to Where & resources" });
+  await go("Where & resources");
   await waitFor(() => expect(screen.getByRole("combobox", { name: "Profile" })).toHaveValue("local"));
 });

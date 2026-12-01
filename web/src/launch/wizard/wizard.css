@@ -1,0 +1,169 @@
+/* The Launch wizard: stepper, footer bar, summary groups and review blocks (proposal §3.1, mockup
+   Launch A). Colours and radii are the theme's tokens. Loaded after launch.css. */
+.launch-steps {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  background: var(--sp-surface-raised);
+  border-radius: var(--mantine-radius-lg);
+  box-shadow: var(--sp-shadow);
+}
+.launch-steps [role="group"],
+.launch-steps .mantine-Stepper-steps {
+  width: 100%;
+}
+.launch-steps .mantine-Stepper-step {
+  flex: 1;
+  min-width: 0;
+}
+.launch-steps .mantine-Stepper-stepBody {
+  min-width: 0;
+}
+.launch-steps .mantine-Stepper-stepDescription {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.launch-steps-compact {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--mantine-spacing-sm);
+  align-items: baseline;
+}
+.launch-steps-progress {
+  grid-column: 1 / -1;
+  margin-top: var(--mantine-spacing-xs);
+}
+/* Back, the step count and Next at the foot of the step's card */
+.launch-wizard-bar {
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid var(--sp-line-border);
+}
+.launch-wizard-row {
+  flex-wrap: wrap;
+}
+.launch-step-count {
+  white-space: nowrap;
+}
+@media (max-width: 767.98px) {
+  .launch-wizard-row {
+    flex-direction: row;
+    align-items: center;
+  }
+  .launch-wizard-row .launch-head-reason {
+    display: none;
+  }
+  .launch-bar .launch-button {
+    width: auto;
+    height: 40px;
+  }
+}
+/* The summary: one group per step, each opened by its name */
+.launch-sum-head {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-sm);
+}
+.launch-sum-group {
+  border-top: 1px solid var(--sp-line-border);
+  padding: var(--mantine-spacing-sm) 0;
+}
+.launch-sum-group[data-current] {
+  box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
+  padding-left: var(--mantine-spacing-sm);
+}
+.launch-sum-step {
+  all: unset;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  width: 100%;
+  cursor: pointer;
+  border-radius: var(--mantine-radius-sm);
+  margin-bottom: var(--mantine-spacing-xs);
+}
+.launch-sum-step:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+.launch-sum-title {
+  font-weight: 600;
+}
+.launch-sum-line {
+  flex-basis: 100%;
+  font-size: var(--mantine-font-size-sm);
+}
+.launch-sum-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--sp-line-border);
+}
+.launch-sum-mark[data-state="ok"] {
+  color: var(--sp-state-succeeded-fg);
+  border-color: currentColor;
+}
+.launch-sum-mark[data-state="error"] {
+  color: var(--sp-state-failed-fg);
+  border-color: currentColor;
+}
+/* The review blocks */
+.launch-review-block {
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-lg);
+  padding: var(--mantine-spacing-md);
+}
+.launch-review-block header {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-sm);
+}
+.launch-review-block h3 {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+}
+.launch-review-edit {
+  margin-left: auto;
+}
+.launch-review-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-subtle);
+}
+.launch-review-kv {
+  display: grid;
+  grid-template-columns: minmax(110px, 160px) minmax(0, 1fr);
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  margin: 0;
+}
+.launch-review-kv dt {
+  color: var(--sp-text-secondary);
+}
+.launch-review-kv dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.launch-review-table {
+  width: 100%;
+  margin-top: var(--mantine-spacing-sm);
+  border-collapse: collapse;
+  font-size: var(--mantine-font-size-sm);
+}
+.launch-review-table th,
+.launch-review-table td {
+  text-align: left;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--sp-line-border);
+  overflow-wrap: anywhere;
+}
+.launch-review-table thead th {
+  color: var(--sp-text-secondary);
+  font-weight: 600;
+}

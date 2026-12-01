@@ -29,6 +29,9 @@ const RUN_PAGES: Record<string, string> = { report: "Report", results: "Results"
  * results browser with "Results", a work directory with "Work directory", and a file page below
  * either with `file`, the name `stat` answered (never the URL's `path`), "File" until then: the run
  * is named once (FU-P3-104, CR-P3FU104-01). */
+/** Launch's steps, the last crumb below Launch: Home > Launch > Parameters. */
+const LAUNCH_STEPS: Record<string, string> = { pipeline: "Pipeline", parameters: "Parameters", where: "Where & resources", review: "Review & launch" };
+
 export function crumbsFor(pathname: string, item: string | null = null, file: string | null = null): Crumb[] {
   const crumbs: Crumb[] = [{ label: "Home", to: "/" }];
   let previous = "";
@@ -41,7 +44,11 @@ export function crumbsFor(pathname: string, item: string | null = null, file: st
       continue;
     }
     const tool =
-      crumbs[1]?.to !== "/runs"
+      crumbs[1]?.to === "/launch"
+        ? crumbs.length === 2 && Object.hasOwn(LAUNCH_STEPS, segment)
+          ? LAUNCH_STEPS[segment]
+          : undefined
+        : crumbs[1]?.to !== "/runs"
         ? undefined
         : crumbs.length === 3 && Object.hasOwn(RUN_PAGES, segment)
           ? RUN_PAGES[segment]

@@ -80,7 +80,14 @@ const bodies = () =>
   fetchMock.mock.calls
     .map(([url, init]) => [String(url), init?.body ? JSON.parse(String(init.body)) : null] as const)
     .filter(([url]) => url !== "/api/v1/features");
-const launch = (name = "Launch") => screen.getAllByRole("button", { name }).at(-1)!;
+const go = async (step: string) => {
+  if (!screen.queryByRole("group", { name: step })) await userEvent.click(screen.getByRole("button", { name: `Go to ${step}` }));
+};
+/** Launch is on the last step: opens it, then gives the button. */
+const launch = async (name = "Launch") => {
+  await go("Review & launch");
+  return screen.getByRole("button", { name });
+};
 const singleMode = () => userEvent.click(screen.getByRole("radio", { name: "One step" }));
 const ruleKind = () => userEvent.click(screen.getByRole("radio", { name: "Snakemake rule" }));
 const title = () => screen.getByRole("heading", { level: 1 });
@@ -117,19 +124,21 @@ test("one step: the kind of step replaces the engine picker, the catalog and the
   expect(within(kind).getByRole("radio", { name: "Nextflow module" })).toBeChecked();
   expect(screen.queryByRole("group", { name: "Engine" })).toBeNull();
   expect(screen.queryByText("The catalog could not be read.")).toBeNull();
-  expect(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ })).toBeInTheDocument();
-  expect(screen.getByRole("textbox", { name: /^Run name/ })).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: /^Module/ })).toHaveAccessibleDescription(
     "A registry module such as nf-core/fastqc, or the absolute path of a module directory.",
   );
   // a Try chip fills the field
   await userEvent.click(screen.getByRole("button", { name: "Try nf-core/multiqc" }));
   expect(screen.getByRole("textbox", { name: /^Module/ })).toHaveValue("nf-core/multiqc");
-  expect(launch("Launch module")).toBeInTheDocument();
   await ruleKind();
   expect(screen.getByRole("textbox", { name: /^Snakemake pipeline/ })).toBeInTheDocument();
   expect(screen.queryByRole("group", { name: "Engine" })).toBeNull();
+  // the profile is on Parameters, the run's name on the review
+  await go("Parameters");
   expect(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ })).toBeInTheDocument();
+  await go("Review & launch");
+  expect(screen.getByRole("textbox", { name: /^Run name/ })).toBeInTheDocument();
+  expect(await launch("Launch rule")).toBeInTheDocument();
 });
 
 test("a registry module: Load pins the registry's version, its inputs are the parameters, Launch sends the target", async () => {
@@ -150,6 +159,7 @@ test("a registry module: Load pins the registry's version, its inputs are the pa
   expect(screen.getByText("Run FastQC on sequenced reads")).toBeInTheDocument();
   expect(screen.getByText("from the registry")).toBeInTheDocument();
   expect(screen.getByText("checksum: after install")).toBeInTheDocument();
+  await go("Parameters");
   expect(screen.getByRole("heading", { name: /Module inputs/ })).toBeInTheDocument();
   // the profile the launch sends is on screen for a module too (ui-spec §4.15, SEC-161W-01)
   expect(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ })).toBeInTheDocument();
@@ -160,7 +170,7 @@ test("a registry module: Load pins the registry's version, its inputs are the pa
   expect(screen.getByText("Runs module nf-core/fastqc 0.0.0-6d1763b, from the registry")).toBeInTheDocument();
   await userEvent.type(screen.getByRole("textbox", { name: /^reads/ }), "/data/a.fq.gz");
   await userEvent.type(screen.getByRole("textbox", { name: /^meta/ }), '{{"id": "a"}');
-  await userEvent.click(launch("Launch module"));
+  await userEvent.click(await launch("Launch module"));
   await waitFor(() => expect(onLaunched).toHaveBeenCalledWith("run_m"));
   const [, sent] = bodies().find(([url]) => url === "/api/v1/runs")!;
   expect(sent).toMatchObject({
@@ -205,7 +215,6 @@ test("a Snakemake rule: Load lists the rules, choosing one previews the jobs, La
   const choose = screen.getByRole("link", { name: "Choose a rule" });
   await userEvent.click(choose);
   expect(within(rules).getByRole("radio", { name: /^all/ })).toHaveFocus();
-  expect(launch("Launch rule")).toBeInTheDocument();
   await userEvent.click(within(rules).getByRole("radio", { name: /^qc_report/ }));
   const plan = await screen.findByRole("status", { name: /What will run/ });
   expect(plan).toHaveTextContent("dry run, 25 jobs");
@@ -221,7 +230,7 @@ test("a Snakemake rule: Load lists the rules, choosing one previews the jobs, La
   expect(within(rules).getByRole("radio", { name: "all" })).not.toHaveAttribute("data-needed");
   expect(screen.getByText("Runs rule qc_report and the jobs it needs")).toBeInTheDocument();
   expect(screen.getByText("snakemake … qc_report")).toBeInTheDocument();
-  await userEvent.click(launch("Launch qc_report"));
+  await userEvent.click(await launch("Launch qc_report"));
   await waitFor(() => expect(onLaunched).toHaveBeenCalledWith("run_r"));
   const [, sent] = bodies().find(([url]) => url === "/api/v1/runs")!;
   expect(sent).toMatchObject({ workflow: { location: "/data/synth", engine: "snakemake" }, target: { kind: "rule", name: "qc_report" } });
