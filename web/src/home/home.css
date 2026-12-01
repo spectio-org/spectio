@@ -384,3 +384,79 @@
 .sp-start-try .launch-try-none {
   margin-bottom: 0;
 }
+
+/* Home's KPIs (Thomas, 2026-12-01): three tiles, always the same, one layout: the state's icon in a
+   tinted square, the label, a large number, one detail line, the arrow that opens the runs. The
+   state colour is on the icon square and the rail only; the number stays in the text colour. */
+.sp-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--mantine-spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-kpis li {
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+  box-shadow: inset 0.25rem 0 0 var(--tone), var(--sp-shadow);
+}
+.sp-kpis li > a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mantine-spacing-lg);
+  height: 100%;
+  padding: var(--mantine-spacing-lg) var(--mantine-spacing-lg) var(--mantine-spacing-lg) var(--mantine-spacing-xl);
+  border-radius: inherit;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 120ms ease;
+}
+.sp-kpis li > a:hover {
+  background: color-mix(in srgb, var(--tone) 6%, var(--sp-surface-raised));
+}
+.sp-kpis li > a:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+.sp-kpi-icon {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--mantine-radius-lg);
+  color: var(--tone-fg);
+  background: var(--tone-bg);
+}
+.sp-kpi-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sp-kpi-label {
+  color: var(--sp-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+.sp-kpi-n {
+  font-family: var(--sp-font-display);
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.sp-kpi-detail {
+  overflow: hidden;
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-kpis li > a > svg {
+  align-self: start;
+  color: var(--sp-text-faint);
+}
+.sp-kpis li > a:hover > svg {
+  color: var(--tone);
+}

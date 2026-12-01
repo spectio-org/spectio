@@ -186,7 +186,7 @@ test("UX-PAR-11/12/13/16: subtitle words, linked cards with a detail line, a non
   const failedCard = within(cards).getByRole("link", { name: "3 runs failed, show them" });
   expect(failedCard).toHaveAttribute("href", "/runs?state=failed");
   expect(within(failedCard).getByText("latest: wgs-cohort-12")).toBeInTheDocument();
-  expect(within(cards).getByRole("link", { name: "4 runs running, show them" })).toHaveAttribute("href", "/runs?state=active");
+  expect(within(cards).getByRole("link", { name: "5 runs active, show them" })).toHaveAttribute("href", "/runs?state=active");
   expect(within(cards).getByText("1 started from a terminal")).toBeInTheDocument();
 
   const finished = screen.getByRole("region", { name: "Finished recently" });

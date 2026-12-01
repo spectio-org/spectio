@@ -7,12 +7,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type CatalogItem, type Run, type RunState, type ServerVersion, type Summary, listCatalog, listRuns } from "../api";
 import { Source, Version } from "../catalog/CatalogTable";
 import { entryLabel } from "../catalog/entry";
-import { Icon } from "../icons";
+import { Icon, type IconName } from "../icons";
 import { LiveStatus, nextSeq, useFrames } from "../live";
 import { sharedSummary } from "../shared";
 import { Bar, failureText, Pipeline, RunLink, StateWord, runName, stateContext, tasksText } from "../runs/RunState";
 import { RunCard } from "../runs/RunsPage";
-import { ACTIVE, executorLabel, isTerminal, plural, tone, words } from "../runs/stateWord";
+import { ACTIVE, executorLabel, plural, tone, words } from "../runs/stateWord";
 import { useServer } from "../server";
 import { EngineMark, PipelineMark } from "../shell/EngineMark";
 import { Ago } from "../shell/Ago";
@@ -22,7 +22,13 @@ import { IconChip, RowActions } from "../shell/ui";
 import { GetStarted, Welcome } from "./GetStarted";
 import { HomeCard } from "./HomeCard";
 
-const CARD_ORDER: RunState[] = ["running", "queued", "cancelling", "failed", "succeeded", "cancelled"];
+/** Home's three KPIs, always the same three in the same place (Thomas, 2026-12-01): every active
+ * state counts as Active, then Failed and Succeeded; each opens the Runs list filtered to it. */
+const KPIS: { key: "active" | "failed" | "succeeded"; label: string; icon: IconName; states: RunState[] }[] = [
+  { key: "active", label: "Active", icon: "play", states: ["running", "queued", "cancelling", "pausing", "paused", "awaiting_review"] as RunState[] },
+  { key: "failed", label: "Failed", icon: "cross", states: ["failed"] },
+  { key: "succeeded", label: "Succeeded", icon: "check", states: ["succeeded"] },
+];
 /** The words of the active states in the subtitle, in the cards' order (UX-PAR-13). */
 const ACTIVE_WORDS: Partial<Record<RunState, string>> = {
   running: "running",
@@ -32,11 +38,6 @@ const ACTIVE_WORDS: Partial<Record<RunState, string>> = {
   paused: "paused",
   awaiting_review: "awaiting review",
 };
-
-function greeting(now = new Date()) {
-  const hour = now.getHours();
-  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-}
 
 /** "4 runs running, 1 queued and 1 cancelling"; "No run is active" at zero. */
 export function activeLine(groups: Summary["groups"]): string {
@@ -162,7 +163,7 @@ export function HomePage() {
     <div className="sp-runs sp-homepage">
       <PageHead
         section="home"
-        title={greeting()}
+        title="Home"
         sub={
           <>
             <span>{empty ? "Nothing has run yet" : activeLine(groups)}</span>
@@ -199,23 +200,26 @@ export function HomePage() {
       )}
       {total > 0 && (
         <>
-          <ul className="sp-cards" aria-label="Runs by state">
-            {CARD_ORDER.filter((s) => groups.some((g) => g.key === s && g.count > 0)).map((state) => {
-              const n = groups.find((g) => g.key === state)?.count ?? 0;
-              const detail = cardDetail(state, active, ended);
+          <ul className="sp-kpis" aria-label="Runs by state">
+            {KPIS.map(({ key, label, icon, states }) => {
+              const n = groups.filter((g) => (states as string[]).includes(g.key)).reduce((sum, g) => sum + g.count, 0);
+              const detail = key === "active" ? (cardDetail("running", active, ended) ?? (n ? activeLine(groups) : null)) : cardDetail(key, active, ended);
               return (
-                <li key={state} data-rail="" data-tone={tone(state)}>
+                <li key={key} data-tone={tone(key === "active" ? "running" : key)}>
                   <Link
                     to="/runs"
-                    search={{ state: isTerminal(state) ? state : "active" }}
-                    aria-label={`${plural(n, "run", "runs")} ${ACTIVE_WORDS[state] ?? state}, show them`}
+                    search={{ state: key }}
+                    aria-label={`${plural(n, "run", "runs")} ${label.toLowerCase()}, show them`}
                   >
-                    <span className="sp-tile-top">
-                      <StateWord state={state} />
-                      <Icon name="arrowRight" />
+                    <span className="sp-kpi-icon" aria-hidden="true">
+                      <Icon name={icon} size="hero" />
                     </span>
-                    <strong>{n}</strong>
-                    {detail && <span className="sp-muted">{detail}</span>}
+                    <span className="sp-kpi-text">
+                      <span className="sp-kpi-label">{label}</span>
+                      <strong className="sp-kpi-n">{n}</strong>
+                      <span className="sp-kpi-detail">{detail ?? (n ? "\u00a0" : "none yet")}</span>
+                    </span>
+                    <Icon name="arrowRight" />
                   </Link>
                 </li>
               );
