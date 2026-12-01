@@ -1,4 +1,3 @@
-import { ActionIcon } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Compute, ExecutionProfile } from "../api";
@@ -6,17 +5,18 @@ import { label } from "../environments/fields";
 import { Icon, type IconName } from "../icons";
 import { EngineMark } from "../shell/EngineMark";
 import { IconChip, Tag } from "../shell/ui";
-import { withSearch } from "./search";
-import { type Kind, Waiting, duplicateWords, itemId, rowLabel, waits } from "./Managed";
+import { itemId } from "./Managed";
+import { ComputeRowActions, ProfileRowActions } from "./rowActions";
+import { computeTo, profileTo } from "./search";
 
 // The two looks of the Compute page. A compute is an IconChip with its executor's pictogram (a
 // rounded square in the section's blue); a profile is a receipt: a paper ticket with a round violet
 // sliders mark, its figures large and a dashed cut under its name. They are never drawn alike.
 
 export const EXECUTORS: Record<string, { icon: IconName; word: string }> = {
-  slurm: { icon: "cluster", word: "SLURM" },
+  slurm: { icon: "rack", word: "SLURM" },
   local: { icon: "laptop", word: "Local" },
-  kubernetes: { icon: "helm", word: "Kubernetes" },
+  kubernetes: { icon: "wheel", word: "Kubernetes" },
 };
 export const executorOf = (executor: string) => EXECUTORS[executor] ?? { icon: "server" as IconName, word: executor };
 export const SOFTWARE: Record<string, { icon: IconName; word: string }> = {
@@ -49,14 +49,14 @@ export const ComputeState = ({ compute }: { compute: Pick<Compute, "usable"> }) 
 
 export const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
-/** A compute in the grid of computes: a link that selects it (`?c=`). */
-export function ComputeTile({ compute, kind, profiles, onPick }: { compute: Compute; kind: Pick<Kind<Compute>, "idPrefix">; profiles: number | null; onPick: () => void }) {
+/** A compute in the grid of computes: its head is the link to its page, its foot the row's actions. */
+export function ComputeTile({ compute, profiles, waitsFor, onDelete }: { compute: Compute; profiles: number | null; waitsFor?: string; onDelete: (c: Compute) => void }) {
   return (
-    <Link to="/compute" search={withSearch({ c: compute.name })} id={itemId(kind, compute.name)} className="sp-tile" onClick={onPick}>
+    <div className="sp-tile">
       <span className="sp-tile-head">
         <ComputeChip compute={compute} />
         <span className="sp-tile-name">
-          <strong>{label(compute)}</strong>
+          <Link {...computeTo(compute.name)} id={itemId(COMPUTE_ROW, compute.name)} className="sp-tile-link">{label(compute)}</Link>
           {compute.label && <span className="sp-mono sp-env-hint">{compute.name}</span>}
         </span>
         {compute.builtin && <Tag icon="lock">Built-in</Tag>}
@@ -71,8 +71,9 @@ export function ComputeTile({ compute, kind, profiles, onPick }: { compute: Comp
       <span className="sp-tile-foot">
         <ComputeState compute={compute} />
         {profiles !== null && <Fact icon="sliders">{plural(profiles, "profile")}</Fact>}
+        <ComputeRowActions compute={compute} waitsFor={waitsFor} onDelete={onDelete} />
       </span>
-    </Link>
+    </div>
   );
 }
 
@@ -84,6 +85,9 @@ export function gpuOf(gres: string | null): { count: string; type: string | null
 const memFigure = (mib: number) => (mib % 1024 === 0 ? { value: String(mib / 1024), unit: "GiB" } : { value: String(mib), unit: "MiB" });
 const timeFigure = (min: number) =>
   min < 60 ? { value: String(min), unit: "min" } : { value: min % 60 ? `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}` : String(min / 60), unit: "h" };
+
+/** The pictogram of each figure of a profile. */
+export const FIGURE_ICONS: Record<string, IconName> = { cpus: "cpu", mem: "memory", time: "clock", gpu: "gpu" };
 
 /** The figures a profile sets, in the order of a receipt; what it leaves empty is left out. */
 export function figures(p: ExecutionProfile): { key: string; value: string; unit: string; caption: string }[] {
@@ -97,18 +101,16 @@ export function figures(p: ExecutionProfile): { key: string; value: string; unit
   ].filter((f): f is { key: string; value: string; unit: string; caption: string } => !!f);
 }
 
-/** A profile as a receipt: figures large, the rest as icon labels, its actions as buttons. */
-export function ProfileReceipt({ profile, compute, isDefault, why, onDelete }: {
+/** A profile as a receipt: figures large, the rest as icon labels, its actions as the row's. */
+export function ProfileReceipt({ profile, compute, isDefault, waitsFor, onDelete }: {
   profile: ExecutionProfile;
   /** The compute it is on, named in the receipt when the receipts of several computes share a grid. */
   compute?: Compute;
   isDefault: boolean;
-  /** Why the file cannot be changed, or null. */
-  why: string | null;
+  /** The id of the line saying why the file cannot be changed, or undefined. */
+  waitsFor?: string;
   onDelete: (p: ExecutionProfile) => void;
 }) {
-  const kind = PROFILE_ROW;
-  const path = (rest: string) => `/compute/profiles/${rest}`;
   const figs = figures(profile);
   const r = profile.resources;
   const { nextflow, snakemake } = profile.engine_profiles;
@@ -119,7 +121,9 @@ export function ProfileReceipt({ profile, compute, isDefault, why, onDelete }: {
           <Icon name="sliders" size="nav" />
         </span>
         <div className="sp-rc-name">
-          <h4 id={itemId(kind, profile.name)} tabIndex={-1}>{label(profile)}</h4>
+          <h4>
+            <Link id={itemId(PROFILE_ROW, profile.name)} {...profileTo(profile.compute, profile.name)}>{label(profile)}</Link>
+          </h4>
           {profile.label && <span className="sp-mono sp-env-hint">{profile.name}</span>}
         </div>
         {isDefault && <Tag tone="brand" icon="star">Default</Tag>}
@@ -130,7 +134,10 @@ export function ProfileReceipt({ profile, compute, isDefault, why, onDelete }: {
         <dl className="sp-rc-figs">
           {figs.map((f) => (
             <div key={f.key}>
-              <dt>{f.caption}</dt>
+              <dt>
+                <Icon name={FIGURE_ICONS[f.key]} />
+                {f.caption}
+              </dt>
               <dd>
                 <b>{f.value}</b>
                 {f.unit && <small>{f.unit}</small>}
@@ -161,16 +168,11 @@ export function ProfileReceipt({ profile, compute, isDefault, why, onDelete }: {
         )}
       </div>
       <div className="sp-rc-actions">
-        {!profile.builtin && <Waiting why={why} to={path(encodeURIComponent(profile.name))} icon="pencil" aria-label={rowLabel(kind, "Edit", profile.name)}>Edit</Waiting>}
-        <Waiting why={why} to={path(`new?from=${encodeURIComponent(profile.name)}`)} icon="copy" aria-label={rowLabel(kind, duplicateWords(profile), profile.name)}>{duplicateWords(profile)}</Waiting>
-        {!profile.builtin && (
-          <ActionIcon variant="light" color="failed" size="lg" aria-label={rowLabel(kind, "Delete", profile.name)} onClick={() => !why && onDelete(profile)} {...waits(why)}>
-            <Icon name="trash" />
-          </ActionIcon>
-        )}
+        <ProfileRowActions profile={profile} waitsFor={waitsFor} onDelete={onDelete} />
       </div>
     </li>
   );
 }
 
 const PROFILE_ROW = { tag: "profile ", idPrefix: "p" } as const;
+const COMPUTE_ROW = { tag: "", idPrefix: "c" } as const;

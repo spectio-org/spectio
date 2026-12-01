@@ -1,31 +1,29 @@
 import "../runs/runs.css";
 import "./compute.css";
-import { ActionIcon, Button } from "@mantine/core";
+import { Button } from "@mantine/core";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { type Compute, type ExecutionProfile, type StoreFile, deleteCompute, getCompute, listComputes, listExecutionProfiles } from "../api";
-import { label, memWords } from "../environments/fields";
-import { type IconName, Icon } from "../icons";
-import { useServer } from "../server";
 import { usePhone } from "../shell/layout";
+import { useServer } from "../server";
 import { PageHead } from "../shell/PageHead";
 import { ErrorPanel, SkeletonRows } from "../shell/States";
-import { SectionCard, Tag } from "../shell/ui";
 import { Toolbar, ToolbarSearch } from "../shell/Toolbar";
-import { ComputeChip, ComputeState, ComputeTile, executorOf } from "./Cards";
-import { type ComputeSearch as Search, computeSearch, withSearch } from "./search";
-import { ComputeTable, ProfileTable, ViewToggle } from "./ComputeTables";
+import { ComputeTile } from "./Cards";
 import { ComputeForm } from "./ComputeForm";
+import { ComputeTable, ProfileTable, ViewToggle } from "./ComputeTables";
 import { EMPTY_COMPUTE, computeFromItem } from "./fields";
-import { type Item, type Kind, DeleteAsk, FILE_LINES, ManagedItem, WAITS, Waiting, duplicateWords, focusAfter, itemId, rowLabel, takeNext, waits } from "./Managed";
-import { PROFILE_KIND, ProfileReceipts } from "./ProfilesPage";
+import { type Item, type Kind, type Leaving, DeleteAsk, FILE_LINES, ManagedItem, WAITS, Waiting, focusAfter, itemId, takeNext } from "./Managed";
+import { PROFILE_KIND, ProfileCards } from "./ProfilesPage";
+import { computeSearch, computeTo } from "./search";
+import { useBack } from "./back";
+import { Tabs, tabIds } from "./Tabs";
 
-// The Compute page (#408; ui-spec §4.8.1): two collapsible sections, Computes (the selected one's
-// settings under its table) and Execution profiles, each a table by default or cards (`?view=`,
-// `?pview=`; a phone always reads the cards). The selection is `?c=<name>`, so a reload keeps it.
+// The Compute page (#408; ui-spec §4.8.1; Thomas 2026-12-01): the computes as one table (or cards,
+// `?view=`), and the All profiles view (`?show=profiles`) for every profile at once. A compute opens
+// its own page, where its profiles live. A phone always reads the cards.
 
 const KIND: Kind<Compute> = {
-  path: "/compute",
   noun: "compute",
   nounPlural: "computes",
   newLabel: "New compute",
@@ -36,7 +34,7 @@ const KIND: Kind<Compute> = {
   list: (signal) => listComputes(signal),
   get: getCompute,
   remove: deleteCompute,
-  owner: (c) => c.name,
+  duplicateHref: (c) => `/compute/new?from=${encodeURIComponent(c.name)}`,
   form: ({ item, duplicate, ...rest }) => (
     <ComputeForm
       initial={{ ...(item ? computeFromItem(item) : EMPTY_COMPUTE), ...(duplicate && { name: duplicate.name, ...(duplicate.clearLabel && { label: "" }) }) }}
@@ -47,21 +45,6 @@ const KIND: Kind<Compute> = {
 
 export { computeSearch };
 
-const kindWord = (c: Compute) => executorOf(c.executor).word;
-
-/** The settings of a compute as facts: only the ones it has. */
-function facts(c: Compute, serverNode: string): { key: string; icon: IconName; value: string }[] {
-  const limits = [c.local?.cpus && `${c.local.cpus} CPUs`, c.local?.mem_mib && memWords(c.local.mem_mib)].filter(Boolean).join(" and ");
-  return [
-    { key: "Executor", icon: executorOf(c.executor).icon, value: c.executor === "slurm" ? "SLURM" : `Local, on ${serverNode}` },
-    c.executor === "slurm"
-      ? { key: "SLURM account", icon: "person", value: c.slurm?.account ?? "Your default account" }
-      : { key: "Limits", icon: "cpu", value: limits ? `At most ${limits}` : "No limit" },
-    { key: "Software", icon: "box", value: c.software.length ? c.software.join(" and ") : "None deployed" },
-    ...(c.apptainer_args ? [{ key: "Apptainer arguments", icon: "terminal" as IconName, value: c.apptainer_args }] : []),
-  ];
-}
-
 const fileNote = (file: StoreFile, noun: string) => FILE_LINES[file.state]?.(noun, file.path, file.detail ?? "") ?? null;
 
 export function ComputePage() {
@@ -69,15 +52,13 @@ export function ComputePage() {
   const phone = usePhone();
   const navigate = useNavigate();
   const search = computeSearch(useSearch({ strict: false }));
-  const { c, on } = search;
+  const all = search.show === "profiles";
   // The profiles are read with the computes but fail on their own: the list of computes still works
   const [data, setData] = useState<{ computes: { items: Compute[]; file: StoreFile }; profiles: { items: ExecutionProfile[]; file: StoreFile; default?: string } | string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [said, setSaid] = useState("");
   const [query, setQuery] = useState("");
-  const [pquery, setPquery] = useState("");
   const [asking, setAsking] = useState<{ kind: Pick<Kind<Item>, "noun" | "remove" | "deleteNote">; item: Item; compute: boolean } | null>(null);
-  const detail = useRef<HTMLHeadingElement>(null);
   const load = useCallback(
     () => Promise.all([listComputes(), listExecutionProfiles().catch((e: Error) => e.message)]).then(
         ([computes, profiles]) => (setData({ computes, profiles }), setError(null)),
@@ -91,15 +72,9 @@ export function ComputePage() {
       if (n) (setSaid(n.say), focusAfter(n.focus, n.opener));
     });
   }, [load]);
-  // Every change of the page's search keeps the rest of it (the views, the filter)
-  const go = useCallback((patch: Search, replace = true) => navigate({ to: "/compute", search: withSearch(patch), replace }), [navigate]);
-
-  const items = data?.computes.items ?? [];
-  const selected = items.find((i) => i.name === c) ?? items[0] ?? null;
-  // The URL always names the selection, also when it is the first by default or a deleted one
-  useEffect(() => {
-    if (data && selected && c !== selected.name) go({ c: selected.name });
-  }, [data, selected, c, go]);
+  // Every change of the page's search keeps the rest of it: the view and the segment
+  const go = (patch: { view?: "table" | "cards"; show?: "profiles" }, replace = false) =>
+    navigate({ to: "/compute", search: (prev: Record<string, unknown>) => Object.fromEntries(Object.entries({ ...computeSearch(prev), c: undefined, on: undefined, ...patch }).filter(([, v]) => v !== undefined)), replace });
 
   if (error) {
     return (
@@ -109,197 +84,124 @@ export function ComputePage() {
       </div>
     );
   }
+  const items = data?.computes.items ?? [];
   const cWhy = WAITS[data?.computes.file.state ?? "ok"] ?? null;
   const pData = data && typeof data.profiles !== "string" ? data.profiles : null;
   const pWhy = WAITS[pData?.file.state ?? "ok"] ?? null;
-  // A phone has no room for a table: it reads the cards
-  const cCards = phone || search.view === "cards";
-  const pCards = phone || search.pview === "cards";
-  const onCompute = items.find((i) => i.name === on) ?? null;
-  const q = query.trim().toLowerCase();
-  const shown = items.filter((i) => !q || [i.name, i.label ?? "", kindWord(i)].some((t) => t.toLowerCase().includes(q)));
-  const mine = items.filter((i) => !i.builtin).length;
   const allProfiles = pData?.items ?? [];
-  const onProfiles = onCompute ? allProfiles.filter((p) => p.compute === onCompute.name) : allProfiles;
-  const pq = pquery.trim().toLowerCase();
-  const pShown = onProfiles.filter((p) => !pq || [p.name, p.label ?? "", p.compute, ...p.software].some((t) => t.toLowerCase().includes(pq)));
-  const pick = () => phone && requestAnimationFrame(() => detail.current?.focus());
-  const done = (say: string, focus: string | null) => load().then(() => (setSaid(say), focusAfter(focus)));
+  const cards = phone || search.view === "cards";
+  const mine = items.filter((i) => !i.builtin).length;
+  const q = query.trim().toLowerCase();
+  const shown = items.filter((i) => !q || [i.name, i.label ?? "", i.executor].some((t) => t.toLowerCase().includes(q)));
+  const countOf = (name: string) => (pData ? allProfiles.filter((p) => p.compute === name).length : null);
+  // A new profile from here starts on the compute the server runs on, else the first one that works
+  const first = items.find((c) => c.usable && c.name === server?.executor) ?? items.find((c) => c.usable) ?? items[0];
   const removedCompute = (item: Item) => {
     const i = items.findIndex((e) => e.name === item.name);
     const after = items[i + 1] ?? items[i - 1];
     setAsking(null);
-    navigate({ to: "/compute", search: withSearch({ c: after?.name, ...(on === item.name && { on: undefined }) }), replace: true });
-    done(`Deleted ${item.name}`, after ? itemId(KIND, after.name) : null);
+    load().then(() => (setSaid(`Deleted ${item.name}`), focusAfter(after ? itemId(KIND, after.name) : null)));
   };
   const removedProfile = (item: Item) => {
-    const i = onProfiles.findIndex((e) => e.name === item.name);
-    const after = onProfiles[i + 1] ?? onProfiles[i - 1];
+    const i = allProfiles.findIndex((e) => e.name === item.name);
+    const after = allProfiles[i + 1] ?? allProfiles[i - 1];
     setAsking(null);
-    done(`Deleted ${item.name}`, after ? itemId(PROFILE_KIND, after.name) : "env-new-profile");
+    load().then(() => (setSaid(`Deleted ${item.name}`), focusAfter(after ? itemId(PROFILE_KIND, after.name) : "env-new-profile")));
   };
-
-  const node = server?.executor === "slurm" ? (server.node ?? "the server") : "this machine";
-  const noProfiles = onCompute ? `No profile uses ${label(onCompute)} yet. New profile saves the CPUs, memory, time and GPU a pipeline asks for there.` : "No profile yet. New profile saves the CPUs, memory, time and GPU a pipeline asks for on a compute.";
-  const countOf = (name: string) => (pData ? pData.items.filter((p) => p.compute === name).length : null);
-  const filterChip = onCompute && (
-    <Button variant="light" size="compact-sm" radius="xl" rightSection={<Icon name="cross" />} aria-label={`Show all profiles, not only those on ${onCompute.name}`} onClick={() => go({ on: undefined })}>
-      On {label(onCompute)}
-    </Button>
+  const toggle = phone ? null : <ViewToggle name={all ? "profiles" : "computes"} cards={cards} onChange={(v) => go({ view: v ? "cards" : "table" }, true)} />;
+  const primary = all ? (
+    <Waiting why={pWhy} to={first ? `/compute/${encodeURIComponent(first.name)}/profiles/new` : "/compute"} primary icon="plus" id="env-new-profile">New profile</Waiting>
+  ) : (
+    <Waiting why={cWhy} to="/compute/new" primary icon="plus">New compute</Waiting>
   );
-  const toggle = (name: string, cards: boolean, key: "view" | "pview") =>
-    phone ? null : <ViewToggle name={name} cards={cards} onChange={(v) => go({ [key]: v ? "cards" : "table" })} />;
-  const countPill = (shownN: number, total: number) => <span className="sp-count">{shownN === total ? total : `${shownN} of ${total}`}</span>;
 
   return (
     <div className="sp-page sp-ws-page">
-      <PageHead section="environments" title="Compute" sub={data && KIND.sub} />
+      <PageHead section="environments" title="Compute" sub={data && KIND.sub} primary={data ? primary : undefined} />
       <p role="status" className="sp-sr">{said}</p>
       {data === null && <SkeletonRows rows={2} height={120} label="Loading computes…" />}
       {data && (
         <>
-          <SectionCard
-            id="env-computes"
-            className="sp-ws-section"
-            collapsible
-            icon="cluster"
-            section="environments"
-            title={<>Computes {countPill(shown.length, items.length)}</>}
-            description="Where a run's tasks execute"
-            actions={<Waiting why={cWhy} to="/compute/new" primary icon="plus">New compute</Waiting>}
-          >
-            {fileNote(data.computes.file, "computes") && (
-              <div className="sp-note" role={data.computes.file.state === "unreachable" ? undefined : "note"}>
-                {fileNote(data.computes.file, "computes")}{" "}
-                {data.computes.file.state === "unreachable" && <Button variant="default" size="xs" onClick={load}>Retry</Button>}
-              </div>
-            )}
-            {cWhy && <p id="env-waits" className="sp-env-hint">New compute, Edit, Duplicate and Delete: {cWhy.toLowerCase()}</p>}
-            {cCards ? (
-              <div className="sp-ws-list">
-                <Toolbar
-                  label="Computes: search and display"
-                  search={<ToolbarSearch label="Search computes" value={query} onChange={setQuery} placeholder="Search computes…" />}
-                  actions={toggle("computes", true, "view")}
-                />
-                {shown.length === 0 ? (
-                  <p className="sp-env-hint sp-ws-none">No compute matches “{query}”.</p>
-                ) : (
-                  <ul className="sp-tiles" aria-label="All computes">
-                    {shown.map((item) => (
-                      <li key={item.name}>
-                        <ComputeTile compute={item} kind={KIND} profiles={countOf(item.name)} onPick={pick} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ) : (
-              <ComputeTable
-                computes={items}
-                profileCount={countOf}
-                selected={selected?.name ?? null}
-                why={cWhy}
-                query={query}
-                onQuery={setQuery}
-                toolbarExtra={toggle("computes", false, "view")}
-                onPick={(item) => go({ c: item.name }, false)}
-                onFilterProfiles={(item) => go({ on: item.name })}
-                onDelete={(item) => setAsking({ kind: KIND, item, compute: true })}
-              />
-            )}
-            {mine === 0 && !fileNote(data.computes.file, "computes") && (
-              <p className="sp-env-hint sp-ws-none">Only the built-in computes so far. New compute adds your own; profiles say what a run asks for on it.</p>
-            )}
-
-            {selected && (
-              <section className="sp-detail" aria-labelledby="env-detail">
-                <div className="sp-detail-head">
-                  <ComputeChip compute={selected} size="xl" />
-                  <div className="sp-detail-title">
-                    <h2 id="env-detail" ref={detail} tabIndex={-1}>{label(selected)}</h2>
-                    <span className="sp-detail-sub">
-                      {selected.label && <span className="sp-mono sp-env-hint">{selected.name}</span>}
-                      <ComputeState compute={selected} />
-                      <Tag>{kindWord(selected)}</Tag>
-                      {selected.builtin && <Tag icon="lock">Built-in</Tag>}
-                    </span>
+          <Tabs
+            label="Show"
+            base="computes"
+            value={all ? "profiles" : "computes"}
+            onChange={(key) => go({ show: key === "profiles" ? "profiles" : undefined })}
+            tabs={[
+              { key: "computes", label: "Computes", icon: "rack", count: items.length },
+              { key: "profiles", label: "All profiles", icon: "sliders", count: pData ? allProfiles.length : null },
+            ]}
+          />
+          <div role="tabpanel" id={tabIds("computes", all ? "profiles" : "computes").panel} aria-labelledby={tabIds("computes", all ? "profiles" : "computes").tab} className="sp-ctab-panel">
+            {!all && (
+              <>
+                {fileNote(data.computes.file, "computes") && (
+                  <div className="sp-note" role={data.computes.file.state === "unreachable" ? undefined : "note"}>
+                    {fileNote(data.computes.file, "computes")}{" "}
+                    {data.computes.file.state === "unreachable" && <Button variant="default" size="xs" onClick={load}>Retry</Button>}
                   </div>
-                  <div className="sp-actions sp-ws-actions">
-                    {!selected.builtin && <Waiting why={cWhy} to={`/compute/${encodeURIComponent(selected.name)}`} icon="pencil" aria-label={rowLabel(KIND, "Edit", selected.name)}>Edit</Waiting>}
-                    <Waiting why={cWhy} to={`/compute/new?from=${encodeURIComponent(selected.name)}`} icon="copy" aria-label={rowLabel(KIND, duplicateWords(selected), selected.name)}>{duplicateWords(selected)}</Waiting>
-                    {!selected.builtin && (
-                      <ActionIcon variant="light" color="failed" size="lg" aria-label={rowLabel(KIND, "Delete", selected.name)} onClick={() => !cWhy && setAsking({ kind: KIND, item: selected, compute: true })} {...waits(cWhy)}>
-                        <Icon name="trash" />
-                      </ActionIcon>
+                )}
+                {cWhy && <p id="env-waits" className="sp-env-hint">New compute, Edit, Duplicate and Delete: {cWhy.toLowerCase()}</p>}
+                {cards ? (
+                  <div className="sp-ws-list">
+                    <Toolbar
+                      label="Computes: search and display"
+                      search={<ToolbarSearch label="Search computes" value={query} onChange={setQuery} placeholder="Search computes…" />}
+                      actions={toggle}
+                    />
+                    {shown.length === 0 ? (
+                      <p className="sp-env-hint sp-ws-none">No compute matches “{query}”.</p>
+                    ) : (
+                      <ul className="sp-tiles" aria-label="All computes">
+                        {shown.map((item) => (
+                          <li key={item.name}>
+                            <ComputeTile compute={item} profiles={countOf(item.name)} waitsFor={cWhy ? "env-waits" : undefined} onDelete={(c) => setAsking({ kind: KIND, item: c, compute: true })} />
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </div>
-                </div>
-                {!selected.usable && (
-                  <p className="sp-detail-why">
-                    <Icon name="alert" />
-                    {`Not usable: ${selected.unusable_reason}`}
-                  </p>
-                )}
-                <dl className="sp-facts">
-                  {facts(selected, node).map((f) => (
-                    <div key={f.key}>
-                      <dt>{f.key}</dt>
-                      <dd>
-                        <Icon name={f.icon} />
-                        {f.value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            )}
-          </SectionCard>
-
-          <SectionCard
-            id="env-profiles"
-            className="sp-ws-section"
-            collapsible
-            icon="sliders"
-            section="brand"
-            title={<>Execution profiles {countPill(pShown.length, allProfiles.length)}</>}
-            description="What a run asks for on a compute: CPUs, memory, time and GPU"
-            actions={<Waiting why={pWhy} to={`/compute/profiles/new${onCompute ? `?compute=${encodeURIComponent(onCompute.name)}` : selected ? `?compute=${encodeURIComponent(selected.name)}` : ""}`} primary icon="plus" id="env-new-profile">New profile</Waiting>}
-          >
-            {pData && fileNote(pData.file, "profiles") && <div className="sp-note">{fileNote(pData.file, "profiles")}</div>}
-            {pWhy && <p id="env-waits-p" className="sp-env-hint">New profile, Edit, Duplicate and Delete on a profile: {pWhy.toLowerCase()}</p>}
-            {pData === null ? (
-              <ErrorPanel onRetry={load}>{`Profiles could not be read. ${data.profiles as string}`}</ErrorPanel>
-            ) : pCards ? (
-              <div className="sp-ws-list">
-                <Toolbar
-                  label="Profiles: search and display"
-                  search={<ToolbarSearch label="Search profiles" value={pquery} onChange={setPquery} placeholder="Search profiles…" />}
-                  actions={<>{filterChip}{toggle("profiles", true, "pview")}</>}
-                />
-                {pShown.length === 0 ? (
-                  <p className="sp-env-hint sp-ws-none">
-                    {onProfiles.length === 0 ? noProfiles : "No profile matches."}
-                  </p>
                 ) : (
-                  <ProfileReceipts computes={items} profiles={pShown} defaultName={pData.default} why={pWhy} onDelete={(p) => setAsking({ kind: PROFILE_KIND, item: p, compute: false })} />
+                  <ComputeTable
+                    computes={items}
+                    profileCount={countOf}
+                    waitsFor={cWhy ? "env-waits" : undefined}
+                    query={query}
+                    onQuery={setQuery}
+                    toolbarExtra={toggle}
+                    onDelete={(c) => setAsking({ kind: KIND, item: c, compute: true })}
+                  />
                 )}
-              </div>
-            ) : (
-              <ProfileTable
-                profiles={onProfiles}
-                computes={items}
-                defaultName={pData.default}
-                emptyLabel={noProfiles}
-                why={pWhy}
-                query={pquery}
-                onQuery={setPquery}
-                toolbarExtra={<>{filterChip}{toggle("profiles", false, "pview")}</>}
-                onFilterCompute={(name) => go({ on: name })}
-                onDelete={(p) => setAsking({ kind: PROFILE_KIND, item: p, compute: false })}
-              />
+                {mine === 0 && !fileNote(data.computes.file, "computes") && (
+                  <p className="sp-env-hint sp-ws-none">Only the built-in computes so far. New compute adds your own; its profiles say what a run asks for on it.</p>
+                )}
+              </>
             )}
-          </SectionCard>
+            {all && (
+              <>
+                {pData && fileNote(pData.file, "profiles") && <div className="sp-note">{fileNote(pData.file, "profiles")}</div>}
+                {pWhy && <p id="env-waits-p" className="sp-env-hint">New profile, Edit, Duplicate and Delete on a profile: {pWhy.toLowerCase()}</p>}
+                {pData === null ? (
+                  <ErrorPanel onRetry={load}>{`Profiles could not be read. ${data.profiles as string}`}</ErrorPanel>
+                ) : cards ? (
+                  <ProfileCards profiles={allProfiles} computes={items} query={query} onQuery={setQuery} toggle={toggle} defaultName={pData.default} waitsFor={pWhy ? "env-waits-p" : undefined} empty="No profile yet. A profile lives on a compute: open one and use New profile." onDelete={(p) => setAsking({ kind: PROFILE_KIND, item: p, compute: false })} />
+                ) : (
+                  <ProfileTable
+                    profiles={allProfiles}
+                    computes={items}
+                    defaultName={pData.default}
+                    showCompute
+                    emptyLabel="No profile yet. A profile lives on a compute: open one and use New profile."
+                    waitsFor={pWhy ? "env-waits-p" : undefined}
+                    query={query}
+                    onQuery={setQuery}
+                    toolbarExtra={toggle}
+                    onDelete={(p) => setAsking({ kind: PROFILE_KIND, item: p, compute: false })}
+                  />
+                )}
+              </>
+            )}
+          </div>
         </>
       )}
       <DeleteAsk item={asking?.item ?? null} kind={asking?.kind ?? KIND} onClose={() => setAsking(null)} onDeleted={() => asking && (asking.compute ? removedCompute : removedProfile)(asking.item)} onReload={load} />
@@ -307,4 +209,12 @@ export function ComputePage() {
   );
 }
 
-export const ComputeItemPage = ({ name, from }: { name: string | null; from?: string }) => <ManagedItem kind={KIND} name={name} from={from} />;
+/** `/compute/new` (`?from=<name>` to duplicate): the form of a new compute. Save opens the new compute; Back and Cancel
+ * return to where the user came from. */
+export function NewComputePage({ from }: { from?: string }) {
+  const navigate = useNavigate();
+  const back = useBack();
+  const leave = (how: Leaving, saved: Compute | null) =>
+    how === "saved" && saved ? navigate({ ...computeTo(saved.name), replace: true }) : back(() => navigate({ to: "/compute", replace: true }));
+  return <ManagedItem kind={KIND} name={null} from={from} leave={leave} />;
+}

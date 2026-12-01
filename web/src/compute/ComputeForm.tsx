@@ -78,7 +78,7 @@ export function ComputeForm({ initial, etag, onSaved, onCancel, onReload, readOn
       <SectionCard title="Where it runs" icon={executorOf(draft.executor).icon} section="environments" description="The executor tasks go to">
         {onSlurm ? (
           <div role="radiogroup" aria-label="Executor" className="sp-choices">
-            <ChoiceCard type="radio" name="executor" icon="cluster" title="SLURM" description="A cluster, through sbatch" checked={draft.executor === "slurm"} onChange={() => setExecutor("slurm")} disabled={readOnly} />
+            <ChoiceCard type="radio" name="executor" icon="rack" title="SLURM" description="A cluster, through sbatch" checked={draft.executor === "slurm"} onChange={() => setExecutor("slurm")} disabled={readOnly} />
             <ChoiceCard type="radio" name="executor" icon="laptop" title="Local" description={`On ${node}: keep tasks small`} checked={draft.executor === "local"} onChange={() => setExecutor("local")} disabled={readOnly} />
           </div>
         ) : (

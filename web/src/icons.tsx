@@ -111,6 +111,10 @@ export const ICONS = {
   box: "M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9",
   flask: "M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3 M8 15h8",
   pencil: "M4 20h4L19 9l-4-4L4 16z M13 7l4 4",
+  // Compute, re-picked from common practice: a server rack (SLURM, a cluster), a ship's wheel with
+  // seven spokes (Kubernetes' helm); `laptop` stays for a local machine
+  rack: "M4 3h16v5H4z M4 10h16v5H4z M4 17h16v4H4z M7.5 5.5h.01 M7.5 12.5h.01 M7.5 19h.01 M12 5.5h5 M12 12.5h5 M12 19h5",
+  wheel: "M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13 M12 9.8L12 2 M13.7 10.6L19.8 5.8 M14.1 12.5L21.7 14.2 M13 14L16.3 21 M11 14L7.7 21 M9.9 12.5L2.3 14.2 M10.3 10.6L4.2 5.8",
   star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
   // About, "The name": a marked sector of sky (the templum), birds in flight, a go and a no-go
   sector: "M12 21L3 7a11 11 0 0 1 18 0z M2 21h20",

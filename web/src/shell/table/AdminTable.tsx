@@ -3,7 +3,7 @@ import "./table.css";
 import { ActionIcon, Button, Checkbox, Table, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { Fragment, type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { Icon } from "../../icons";
+import { Icon, type IconName } from "../../icons";
 import { Toolbar } from "../Toolbar";
 import { SortHeader, type SortDir } from "./SortHeader";
 import { TableDisplayMenu, type TableDensity } from "./TableDisplayMenu";
@@ -38,6 +38,8 @@ export interface AdminTableColumn<T, K extends string> extends ColumnDef<K> {
   sortValue?: (row: T) => string | number | null | undefined;
   /** Numbers read right-aligned, in tabular figures; the header follows. */
   align?: "right";
+  /** A pictogram before the header's text (CPUs, memory…). */
+  icon?: IconName;
   render: (row: T) => ReactNode;
 }
 
@@ -270,7 +272,7 @@ export function AdminTable<T, K extends string>({
               {renderDetail && <Table.Th className="sp-atable-fixed" aria-label="Details" />}
               {visibleColumns.map((col) => (
                 <Table.Th key={col.key} data-col={col.key} data-align={col.align} aria-sort={col.sortValue ? (activeKey === col.key ? (activeDir === "asc" ? "ascending" : "descending") : "none") : undefined}>
-                  {col.sortValue ? <SortHeader label={col.label} active={activeKey === col.key} dir={activeDir} onClick={() => toggleSort(col.key)} /> : col.label}
+                  {col.sortValue ? <SortHeader label={col.label} icon={col.icon} active={activeKey === col.key} dir={activeDir} onClick={() => toggleSort(col.key)} /> : col.label}
                 </Table.Th>
               ))}
               {rowActions && <Table.Th className="sp-atable-actions" aria-label="Actions" />}

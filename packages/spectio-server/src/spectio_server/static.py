@@ -89,7 +89,9 @@ ROUTES = (
     "/compute",  # #408: computes and execution profiles; /environments stays, the web redirects it
     "/compute/new",
     "/compute/{name}",
-    "/compute/profiles/new",  # #454: the profile forms moved under Compute
+    "/compute/{name}/profiles/new",  # a profile belongs to one compute: its forms are below it
+    "/compute/{name}/profiles/{profile}",
+    "/compute/profiles/new",  # the former profile forms; the web redirects them
     "/compute/profiles/{name}",
     "/profiles",
     "/profiles/new",

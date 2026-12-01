@@ -1,19 +1,21 @@
-import { ActionIcon, SegmentedControl, UnstyledButton } from "@mantine/core";
+import { SegmentedControl } from "@mantine/core";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useMemo, useRef } from "react";
 import type { Compute, ExecutionProfile } from "../api";
 import { label } from "../environments/fields";
-import { Icon, type IconName } from "../icons";
+import { Icon } from "../icons";
 import { EngineMark } from "../shell/EngineMark";
 import { AdminTable, type AdminTableColumn } from "../shell/table/AdminTable";
 import { Tag } from "../shell/ui";
 import { ComputeChip, ComputeState, Fact, SOFTWARE, executorOf, figures, gpuOf, plural } from "./Cards";
-import { withSearch } from "./search";
-import { type Kind, duplicateWords, itemId, rowLabel } from "./Managed";
+import { type Kind, itemId } from "./Managed";
+import { ComputeRowActions, ProfileRowActions } from "./rowActions";
+import { computeTo, profileTo } from "./search";
 
-// The two tables of the Compute page (Thomas 2026-12-01: tables by default, designed as depictio's
-// Projects page): computes and execution profiles. The first cell of a row is its link, so the
-// row opens by keyboard too; the rest of the row is a mouse shortcut to the same link.
+// The two tables of the Compute pages (Thomas 2026-12-01: tables by default, designed as depictio's
+// Projects page): the computes, and the profiles (all of them, or those of one compute). The first
+// cell of a row is its link, so the row opens by keyboard too; the rest of the row is a mouse
+// shortcut to the same link. A row's actions are the app's one pattern (RowActions).
 
 const COMPUTE_ROW = { tag: "", idPrefix: "c" } as const satisfies Pick<Kind<never>, "tag" | "idPrefix">;
 const PROFILE_ROW = { tag: "profile ", idPrefix: "p" } as const satisfies Pick<Kind<never>, "tag" | "idPrefix">;
@@ -29,28 +31,6 @@ export function ViewToggle({ name, cards, onChange }: { name: string; cards: boo
       value={cards ? "Cards" : "Table"}
       onChange={(v) => onChange(v === "Cards")}
     />
-  );
-}
-
-/** An icon button for a row: a link (Edit, Duplicate) or a button (Delete); while the file cannot be
- * changed it is disabled and described by why. The label names the row. */
-function RowIcon({ icon, label: name, why, describedBy, to, color, onClick }: { icon: IconName; label: string; why: string | null; describedBy: string; to?: string; color?: string; onClick?: () => void }) {
-  const look = { variant: "subtle", color: color ?? "gray", size: "lg", "aria-label": name, title: name } as const;
-  if (why) {
-    return (
-      <ActionIcon {...look} aria-disabled data-disabled aria-describedby={describedBy}>
-        <Icon name={icon} />
-      </ActionIcon>
-    );
-  }
-  return to ? (
-    <ActionIcon {...look} component={Link} to={to}>
-      <Icon name={icon} />
-    </ActionIcon>
-  ) : (
-    <ActionIcon {...look} onClick={onClick}>
-      <Icon name={icon} />
-    </ActionIcon>
   );
 }
 
@@ -73,22 +53,21 @@ const Figure = ({ value, unit }: { value: string; unit: string }) => (
 
 type ComputeCol = "name" | "executor" | "software" | "state" | "profiles";
 
-export function ComputeTable({ computes, profileCount, selected, why, query, onQuery, toolbarExtra, onPick, onFilterProfiles, onDelete }: {
+export function ComputeTable({ computes, profileCount, waitsFor, query, onQuery, toolbarExtra, onDelete }: {
   computes: Compute[];
   /** Profiles on a compute, or null when the profiles could not be read. */
   profileCount: (name: string) => number | null;
-  selected: string | null;
-  why: string | null;
+  /** The id of the line saying why the file cannot be changed, or undefined. */
+  waitsFor?: string;
   query: string;
   onQuery: (q: string) => void;
   toolbarExtra: ReactNode;
-  onPick: (c: Compute) => void;
-  onFilterProfiles: (c: Compute) => void;
   onDelete: (c: Compute) => void;
 }) {
+  const navigate = useNavigate();
   // the columns must be stable; what changes between renders is read through a ref
-  const live = useRef({ selected, why, onPick, onFilterProfiles, onDelete, profileCount });
-  live.current = { selected, why, onPick, onFilterProfiles, onDelete, profileCount };
+  const live = useRef({ profileCount });
+  live.current = { profileCount };
   const columns = useMemo<AdminTableColumn<Compute, ComputeCol>[]>(
     () => [
       {
@@ -101,15 +80,7 @@ export function ComputeTable({ computes, profileCount, selected, why, query, onQ
             <ComputeChip compute={c} size="sm" />
             <span className="sp-tcell-text">
               <span className="sp-tcell-name">
-                <Link
-                  id={itemId(COMPUTE_ROW, c.name)}
-                  to="/compute"
-                  search={withSearch({ c: c.name })}
-                  aria-current={live.current.selected === c.name ? "page" : undefined}
-                  onClick={() => live.current.onPick(c)}
-                >
-                  {label(c)}
-                </Link>
+                <Link id={itemId(COMPUTE_ROW, c.name)} {...computeTo(c.name)}>{label(c)}</Link>
                 {c.builtin && <Tag icon="lock">Built-in</Tag>}
               </span>
               {c.label && <span className="sp-mono sp-env-hint">{c.name}</span>}
@@ -155,9 +126,9 @@ export function ComputeTable({ computes, profileCount, selected, why, query, onQ
           return n === 0 ? (
             <span className="sp-num sp-env-hint">0</span>
           ) : (
-            <UnstyledButton className="sp-countlink" aria-label={`Show ${plural(n, "profile")} on ${c.name}`} onClick={() => live.current.onFilterProfiles(c)}>
+            <Link className="sp-countlink" {...computeTo(c.name, "profiles")} aria-label={`Show ${plural(n, "profile")} on ${c.name}`}>
               {n}
-            </UnstyledButton>
+            </Link>
           );
         },
       },
@@ -182,15 +153,8 @@ export function ComputeTable({ computes, profileCount, selected, why, query, onQ
       query={query}
       onQueryChange={onQuery}
       toolbarExtra={toolbarExtra}
-      onRowClick={onPick}
-      isActive={(c) => c.name === selected}
-      rowActions={(c) => (
-        <span className="sp-row-actions">
-          {!c.builtin && <RowIcon icon="pencil" label={rowLabel(COMPUTE_ROW, "Edit", c.name)} why={why} describedBy="env-waits" to={`/compute/${encodeURIComponent(c.name)}`} />}
-          <RowIcon icon="copy" label={rowLabel(COMPUTE_ROW, duplicateWords(c), c.name)} why={why} describedBy="env-waits" to={`/compute/new?from=${encodeURIComponent(c.name)}`} />
-          {!c.builtin && <RowIcon icon="trash" color="failed" label={rowLabel(COMPUTE_ROW, "Delete", c.name)} why={why} describedBy="env-waits" onClick={() => onDelete(c)} />}
-        </span>
-      )}
+      onRowClick={(c) => navigate(computeTo(c.name))}
+      rowActions={(c) => <ComputeRowActions compute={c} waitsFor={waitsFor} onDelete={onDelete} />}
     />
   );
 }
@@ -205,21 +169,23 @@ const numeric = (key: string) => (p: ExecutionProfile) => {
   return f ? <Figure value={f.value} unit={f.unit} /> : <Dash />;
 };
 
-export function ProfileTable({ profiles, computes, defaultName, emptyLabel, why, query, onQuery, toolbarExtra, onFilterCompute, onDelete }: {
+export function ProfileTable({ profiles, computes, defaultName, showCompute, emptyLabel, waitsFor, query, onQuery, toolbarExtra, onDelete }: {
   profiles: ExecutionProfile[];
   computes: Compute[];
   defaultName: string | undefined;
+  /** The Compute column: on for every profile, off on a compute's own page. */
+  showCompute: boolean;
   emptyLabel: string;
-  why: string | null;
+  /** The id of the line saying why the file cannot be changed, or undefined. */
+  waitsFor?: string;
   query: string;
   onQuery: (q: string) => void;
   toolbarExtra: ReactNode;
-  onFilterCompute: (name: string) => void;
   onDelete: (p: ExecutionProfile) => void;
 }) {
   const navigate = useNavigate();
-  const live = useRef({ computes, defaultName, onFilterCompute });
-  live.current = { computes, defaultName, onFilterCompute };
+  const live = useRef({ computes, defaultName });
+  live.current = { computes, defaultName };
   const columns = useMemo<AdminTableColumn<ExecutionProfile, ProfileCol>[]>(
     () => [
       {
@@ -239,7 +205,7 @@ export function ProfileTable({ profiles, computes, defaultName, emptyLabel, why,
             </span>
             <span className="sp-tcell-text">
               <span className="sp-tcell-name">
-                <Link id={itemId(PROFILE_ROW, p.name)} to="/compute/profiles/$name" params={{ name: p.name }}>{label(p)}</Link>
+                <Link id={itemId(PROFILE_ROW, p.name)} {...profileTo(p.compute, p.name)}>{label(p)}</Link>
                 {p.builtin && <Tag icon="lock">Built-in</Tag>}
               </span>
               {p.label && <span className="sp-mono sp-env-hint">{p.name}</span>}
@@ -254,19 +220,20 @@ export function ProfileTable({ profiles, computes, defaultName, emptyLabel, why,
         render: (p) => {
           const c = live.current.computes.find((e) => e.name === p.compute);
           return (
-            <UnstyledButton className="sp-chipbtn" aria-label={`Show only profiles on ${p.compute}`} onClick={() => live.current.onFilterCompute(p.compute)}>
+            <Link className="sp-chipbtn" {...computeTo(p.compute, "profiles")}>
               {c && <ComputeChip compute={c} size="sm" />}
               {c ? label(c) : p.compute}
-            </UnstyledButton>
+            </Link>
           );
         },
       },
-      { key: "cpus", label: "CPUs", align: "right", sortValue: (p) => p.resources.cpus, render: numeric("cpus") },
-      { key: "mem", label: "Memory", align: "right", sortValue: (p) => p.resources.mem_mib, render: numeric("mem") },
-      { key: "time", label: "Time", align: "right", sortValue: (p) => p.resources.time_min, render: numeric("time") },
+      { key: "cpus", label: "CPUs", icon: "cpu", align: "right", sortValue: (p) => p.resources.cpus, render: numeric("cpus") },
+      { key: "mem", label: "Memory", icon: "memory", align: "right", sortValue: (p) => p.resources.mem_mib, render: numeric("mem") },
+      { key: "time", label: "Time", icon: "clock", align: "right", sortValue: (p) => p.resources.time_min, render: numeric("time") },
       {
         key: "gpu",
         label: "GPU",
+        icon: "gpu",
         align: "right",
         sortValue: (p) => Number(gpuOf(p.resources.gres)?.count ?? 0) || null,
         render: (p) => {
@@ -324,6 +291,7 @@ export function ProfileTable({ profiles, computes, defaultName, emptyLabel, why,
     ],
     [],
   );
+  const shownColumns = useMemo(() => (showCompute ? columns : columns.filter((c) => c.key !== "compute")), [columns, showCompute]);
   return (
     <AdminTable
       bare
@@ -333,8 +301,8 @@ export function ProfileTable({ profiles, computes, defaultName, emptyLabel, why,
       rows={profiles}
       rowKey={(p) => p.name}
       rowLabel={(p) => p.name}
-      columns={columns}
-      storageKey="spectio.compute.profiles.columns.v1"
+      columns={shownColumns}
+      storageKey={showCompute ? "spectio.compute.profiles.columns.v1" : "spectio.compute.compute-profiles.columns.v1"}
       defaultSort={{ key: "name" }}
       searchText={(p) => [p.name, p.label ?? "", p.compute, p.resources.partition ?? "", ...p.software, p.engine_profiles.nextflow ?? "", p.engine_profiles.snakemake ?? ""].join(" ")}
       searchPlaceholder="Search profiles"
@@ -342,14 +310,8 @@ export function ProfileTable({ profiles, computes, defaultName, emptyLabel, why,
       query={query}
       onQueryChange={onQuery}
       toolbarExtra={toolbarExtra}
-      onRowClick={(p) => navigate({ to: "/compute/profiles/$name", params: { name: p.name } })}
-      rowActions={(p) => (
-        <span className="sp-row-actions">
-          {!p.builtin && <RowIcon icon="pencil" label={rowLabel(PROFILE_ROW, "Edit", p.name)} why={why} describedBy="env-waits-p" to={`/compute/profiles/${encodeURIComponent(p.name)}`} />}
-          <RowIcon icon="copy" label={rowLabel(PROFILE_ROW, duplicateWords(p), p.name)} why={why} describedBy="env-waits-p" to={`/compute/profiles/new?from=${encodeURIComponent(p.name)}`} />
-          {!p.builtin && <RowIcon icon="trash" color="failed" label={rowLabel(PROFILE_ROW, "Delete", p.name)} why={why} describedBy="env-waits-p" onClick={() => onDelete(p)} />}
-        </span>
-      )}
+      onRowClick={(p) => navigate(profileTo(p.compute, p.name))}
+      rowActions={(p) => <ProfileRowActions profile={p} waitsFor={waitsFor} onDelete={onDelete} />}
     />
   );
 }

@@ -192,20 +192,6 @@
   flex-direction: column;
   gap: var(--mantine-spacing-md);
 }
-.sp-ws-listhead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mantine-spacing-md);
-}
-.sp-ws-listhead > :last-child {
-  flex: 0 1 20rem;
-  min-width: 0;
-}
-.sp-ws-count {
-  margin: 0;
-  font-size: var(--mantine-font-size-sm);
-}
 .sp-ws-none {
   margin: 0;
 }
@@ -222,6 +208,7 @@
   display: flex;
 }
 .sp-tile {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -237,13 +224,32 @@
 .sp-tile:hover {
   box-shadow: 0 0 0 1px var(--sp-input-line-hover);
 }
-.sp-tile[aria-current="page"] {
-  box-shadow: 0 0 0 2px var(--sp-section-environments);
-  background: linear-gradient(var(--sp-section-environments-bg), var(--sp-section-environments-bg)), var(--sp-surface-raised);
-}
-.sp-tile:focus-visible {
+.sp-tile:has(.sp-tile-link:focus-visible) {
   outline: 2px solid var(--sp-line-focus);
   outline-offset: 2px;
+}
+/* the name is the tile's link; its box covers the tile, the row's actions sit above it */
+.sp-tile-link {
+  color: var(--sp-text-primary);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.sp-tile-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--mantine-radius-lg);
+}
+.sp-tile-link:focus-visible {
+  outline: none;
+}
+.sp-tile-foot .sp-rowactions {
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
 }
 .sp-tile-head {
   display: flex;
@@ -255,11 +261,6 @@
   flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
-}
-.sp-tile-name strong {
-  font-size: var(--mantine-font-size-lg);
-  line-height: 1.25;
-  overflow-wrap: anywhere;
 }
 .sp-tile-facts,
 .sp-rc-tags {
@@ -315,45 +316,12 @@
   background: var(--sp-down-fg);
 }
 
-/* the selected compute */
-.sp-detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-md);
-  padding: var(--mantine-spacing-lg);
-  border-radius: var(--mantine-radius-lg);
-  background: var(--sp-surface-sunken);
-}
-.sp-detail-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--mantine-spacing-md);
-}
-.sp-detail-title {
-  display: flex;
-  flex: 1 1 14rem;
-  flex-direction: column;
-  gap: var(--mantine-spacing-xs);
-  min-width: 0;
-}
-.sp-detail-title h2 {
-  margin: 0;
-  font-size: var(--mantine-font-size-xl);
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
+/* a compute's head and facts */
 .sp-detail-sub {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--mantine-spacing-sm);
-}
-.sp-detail-title h2:focus-visible,
-.sp-ws-profileshead h3:focus-visible,
-.sp-rc-name h4:focus-visible {
-  outline: 2px solid var(--sp-line-focus);
-  outline-offset: 2px;
 }
 .sp-detail-why {
   display: flex;
@@ -365,9 +333,6 @@
   background: var(--sp-down-bg);
   color: var(--sp-down-fg);
   font-weight: 500;
-}
-.sp-ws-actions {
-  margin-left: auto;
 }
 .sp-facts {
   display: grid;
@@ -397,25 +362,6 @@
 }
 
 /* the profiles */
-.sp-ws-profiles {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-md);
-}
-.sp-ws-profileshead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mantine-spacing-sm);
-}
-.sp-ws-profileshead h3 {
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  margin: 0;
-  font-size: var(--mantine-font-size-xl);
-}
 .sp-count {
   padding: 0 var(--mantine-spacing-sm);
   border-radius: var(--mantine-radius-xl);
@@ -465,6 +411,18 @@
   font-size: var(--mantine-font-size-md);
   overflow-wrap: anywhere;
 }
+.sp-rc-name h4 a {
+  color: var(--sp-text-primary);
+  text-decoration: none;
+}
+.sp-rc-name h4 a:hover {
+  text-decoration: underline;
+}
+.sp-rc-name h4 a:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+  border-radius: 0.125rem;
+}
 .sp-rc-cut {
   margin: 0 calc(var(--mantine-spacing-md) * -1);
   border-top: 2px dashed var(--sp-line-border);
@@ -476,6 +434,9 @@
   margin: 0;
 }
 .sp-rc-figs dt {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
   order: 2;
   color: var(--sp-text-muted);
   font-size: var(--mantine-font-size-xs);
@@ -510,56 +471,72 @@
 }
 .sp-rc-actions {
   display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
+  justify-content: flex-end;
   margin-top: auto;
 }
-.sp-rc-actions > :last-child:not(:first-child) {
-  margin-left: auto;
-}
-.sp-table-scroll {
-  min-width: 0;
-  overflow-x: auto;
-}
-@media (max-width: 767.98px) {
-  .sp-ws-listhead {
-    flex-wrap: wrap;
-  }
-  .sp-ws-listhead > :last-child {
-    flex: 1 1 100%;
-  }
-}
-
-/* The two sections: Computes (blue, the executors' pictograms) and Execution profiles (violet, sliders). */
-.sp-ws-section {
+/* The page's accent for its tables and counts: the Compute section's blue */
+.sp-ws-page {
   --ws-accent: var(--sp-section-environments);
   --ws-accent-bg: var(--sp-section-environments-bg);
 }
-.sp-ws-section + .sp-ws-section {
-  --ws-accent: var(--sp-accent-fg);
-  --ws-accent-bg: var(--sp-accent-subtle);
-}
-.sp-ws-section .sp-sc-title {
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-}
-.sp-ws-section .sp-sc-body > * + * {
-  margin-top: var(--mantine-spacing-md);
-}
-.sp-ws-section .sp-count {
+.sp-ws-page .sp-count {
   background: var(--ws-accent-bg);
   color: var(--ws-accent);
 }
-.sp-ws-section .sp-atable-frame thead th {
+.sp-ws-page .sp-atable-frame thead th {
   background: linear-gradient(var(--ws-accent-bg), var(--ws-accent-bg)), var(--sp-surface-head);
 }
-.sp-ws-section .sp-atable-frame tbody tr[data-active],
-.sp-ws-section .sp-atable-frame tbody tr[data-active]:hover {
-  background: var(--ws-accent-bg);
-}
-.sp-ws-section .sp-sortheader[data-active] {
+.sp-ws-page .sp-sortheader[data-active] {
   color: var(--ws-accent);
+}
+
+/* The tabs: native buttons, the picked one underlined in the page's accent */
+.sp-ctabs {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  max-width: 100%;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--sp-line-divider);
+  scrollbar-width: none;
+}
+.sp-ctabs button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-height: 40px;
+  margin-bottom: -1px;
+  padding: 0 var(--mantine-spacing-md);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--sp-text-secondary);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.sp-ctabs button:hover {
+  color: var(--sp-text-primary);
+}
+.sp-ctabs button[aria-selected="true"] {
+  border-bottom-color: var(--sp-accent);
+  color: var(--sp-accent-fg);
+  font-weight: 600;
+}
+.sp-ctabs button:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: -2px;
+  border-radius: var(--mantine-radius-sm);
+}
+.sp-ctabs button .sp-count {
+  padding: 0 var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-ctab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
 }
 
 /* table cells */
@@ -684,4 +661,35 @@
 .sp-ctable .sp-atable-frame td,
 .sp-ctable .sp-atable-frame tbody th {
   vertical-align: middle;
+}
+
+/* a few profiles on the Overview: the name, then its figures */
+.sp-minilist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-minilist li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding-bottom: var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--sp-line-divider);
+}
+.sp-minilist li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.sp-minilist a {
+  color: var(--sp-text-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.sp-minilist a:hover {
+  text-decoration: underline;
 }

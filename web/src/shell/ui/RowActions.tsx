@@ -11,6 +11,9 @@ export interface RowAction {
   icon: IconName;
   onClick?: () => void;
   renderRoot?: (props: Record<string, unknown>) => ReactNode;
+  /** The id of the text that says why the action waits (a file that cannot be changed): the action stays
+   * focusable, does nothing and is described by it. */
+  waitsFor?: string;
 }
 
 /** A line of the row's "…" menu. A destructive one is drawn last, after a divider, in red. */
@@ -32,15 +35,19 @@ export interface RowActionsProps {
 // A tooltip must open on keyboard focus as well as on hover: the icon has no text.
 const EVENTS = { hover: true, focus: true, touch: true };
 
+const waiting = (a: RowAction) => (a.waitsFor ? { "aria-disabled": true, "data-disabled": true, "aria-describedby": a.waitsFor } : {});
+
 function IconAction({ action, name, variant }: { action: RowAction; name: string; variant: "light" | "default" }) {
+  const waits = !!action.waitsFor;
   return (
     <Tooltip label={action.label} events={EVENTS}>
       <ActionIcon
         variant={variant}
         aria-label={`${action.label} ${name}`}
-        onClick={action.onClick}
-        renderRoot={action.renderRoot}
+        onClick={waits ? undefined : action.onClick}
+        renderRoot={waits ? undefined : action.renderRoot}
         className="sp-rowaction"
+        {...waiting(action)}
       >
         <Icon name={action.icon} />
       </ActionIcon>
@@ -57,8 +64,9 @@ export function RowActions({ name, main, edit, menu = [] }: RowActionsProps) {
   const item = (a: RowMenuItem) => (
     <Menu.Item
       key={a.label}
-      onClick={a.onClick}
-      renderRoot={a.renderRoot}
+      onClick={a.waitsFor ? undefined : a.onClick}
+      renderRoot={a.waitsFor ? undefined : a.renderRoot}
+      {...waiting(a)}
       color={a.destructive ? "failed" : undefined}
       className={a.destructive ? "sp-menu-danger" : undefined}
       leftSection={<Icon name={a.icon} />}

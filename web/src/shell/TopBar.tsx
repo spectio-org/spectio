@@ -13,7 +13,8 @@ import { nameOf, useMe } from "./account/ProfileBadge";
 type To = "/" | "/runs" | "/launch" | "/compute" | "/catalog" | "/admin/users";
 interface Crumb {
   label: string;
-  to?: To;
+  to?: string;
+  search?: Record<string, string>;
 }
 
 const SECTIONS: Record<string, { label: string; to: To }> = {
@@ -35,15 +36,16 @@ const RUN_PAGES: Record<string, string> = { report: "Report", results: "Results"
 /** Launch's steps, the last crumb below Launch: Home > Launch > Parameters. */
 const LAUNCH_STEPS: Record<string, string> = { pipeline: "Pipeline", parameters: "Parameters", where: "Where & resources", review: "Review & launch" };
 
-export function crumbsFor(pathname: string, item: string | null = null, file: string | null = null): Crumb[] {
+export function crumbsFor(pathname: string, item: string | null = null, file: string | null = null, parents: Crumb[] = []): Crumb[] {
   const crumbs: Crumb[] = [{ label: "Home", to: "/" }];
   let previous = "";
   const segments = pathname.split("/").filter(Boolean);
   for (const segment of segments) {
-    // A profile's form lives below Compute: Home > Compute > Profiles > <profile>
-    if (crumbs.length === 2 && crumbs[1]?.to === "/compute" && segment === "profiles" && segments.length > 2) {
-      crumbs.push({ label: "Profiles", to: "/compute" });
-      previous = segment;
+    // Below Compute the pages name their own crumbs: Compute > <compute> > <profile>
+    if (crumbs.length >= 2 && crumbs[1]?.to === "/compute") {
+      if (crumbs.length === 2) crumbs.push(...parents);
+      if (crumbs.length > 2 + parents.length) continue;
+      crumbs.push({ label: item ?? "Not found" });
       continue;
     }
     const tool =
@@ -66,7 +68,7 @@ export function crumbsFor(pathname: string, item: string | null = null, file: st
 
 function Breadcrumbs({ crumb }: { crumb: PageCrumb }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const crumbs = crumbsFor(pathname, crumb.item, crumb.file);
+  const crumbs = crumbsFor(pathname, crumb.item, crumb.file, crumb.parents);
   return (
     <nav aria-label="Breadcrumb" className="sp-crumbs">
       <ol>
@@ -75,7 +77,7 @@ function Breadcrumbs({ crumb }: { crumb: PageCrumb }) {
             {i > 0 && <Icon name="chevronRight" />}
             {crumb.to ? (
               // exact: a section crumb above the page is never "current" (UX-PAR-06)
-              <Link to={crumb.to} activeOptions={{ exact: true }}>
+              <Link to={crumb.to as To} search={crumb.search as never} activeOptions={{ exact: true }}>
                 {crumb.label}
               </Link>
             ) : (

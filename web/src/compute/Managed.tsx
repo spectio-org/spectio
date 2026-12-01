@@ -1,10 +1,10 @@
 import "../runs/runs.css";
 import "./compute.css";
 import { Button, Drawer, Modal } from "@mantine/core";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { Fragment, type ReactNode, useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { Fragment, type ReactElement, type ReactNode, useEffect, useState } from "react";
 import { ApiError } from "../api";
-import { usePageCrumb } from "../shell/crumb";
+import { type PageCrumbParent, usePageCrumb } from "../shell/crumb";
 import { usePhone } from "../shell/layout";
 import { PageHead } from "../shell/PageHead";
 import { ErrorPanel, SkeletonRows } from "../shell/States";
@@ -27,8 +27,6 @@ export interface Item {
 
 /** What differs between the Compute forms and the Profile forms. */
 export interface Kind<T extends Item> {
-  /** The item pages' base: `<path>/new`, `<path>/<name>`. */
-  path: "/compute" | "/compute/profiles";
   /** "compute", "profile": for the sentences. */
   noun: string;
   nounPlural: string;
@@ -45,8 +43,8 @@ export interface Kind<T extends Item> {
   list: (signal?: AbortSignal) => Promise<{ items: T[] }>;
   get: (name: string) => Promise<T>;
   remove: (name: string, etag: string) => Promise<null>;
-  /** The compute the workspace selects when it opens again. */
-  owner: (item: T) => string;
+  /** Where Duplicate sends, for this item: the form for a new one, prefilled from it. */
+  duplicateHref: (item: T) => string;
   /** The form, prefilled from `item` (an edit or a duplicate) or empty. */
   form: (p: {
     item: T | null;
@@ -59,9 +57,12 @@ export interface Kind<T extends Item> {
   }) => ReactNode;
 }
 
-/** What the workspace says and focuses when it opens next: after Save, "Saved <name>"; after Cancel,
- * the opener (its label: "Edit <name>", "New compute"), else the element with that id. */
+/** What the page the user returns to says and focuses when it opens: after Save, "Saved <name>"; after
+ * Cancel, the opener (its label: "Edit <name>", "New compute"), else the element with that id. */
 let next: { focus: string | null; say: string; opener?: string } | null = null;
+export const setNext = (n: { focus: string | null; say: string; opener?: string }) => {
+  next = n;
+};
 export const takeNext = () => {
   const n = next;
   next = null;
@@ -145,9 +146,21 @@ export function DeleteAsk({ item, kind, onClose, onDeleted, onReload }: { item: 
   );
 }
 
-/** `<path>/new` (`?from=<name>` to duplicate) and `<path>/<name>`. */
-export function ManagedItem<T extends Item>({ kind, name, from, back }: { kind: Kind<T>; name: string | null; from?: string; back?: string }) {
-  const navigate = useNavigate();
+/** How a form page was left: Save, Cancel (and Back), or Delete on the phone's page. The page that owns the
+ * route sends the user where they came from. */
+export type Leaving = "saved" | "cancelled" | "deleted";
+
+/** A form page: a new item (`?from=<name>` to duplicate one) or the edit of one. */
+export function ManagedItem<T extends Item>({ kind, name, from, parents, belongs, leave }: {
+  kind: Kind<T>;
+  name: string | null;
+  from?: string;
+  /** The crumbs between Compute and this page (the compute of a profile). */
+  parents?: PageCrumbParent[];
+  /** An item the route does not name the parent of is not found there (a profile under another compute). */
+  belongs?: (item: T) => boolean;
+  leave: (how: Leaving, item: T | null) => void;
+}) {
   const phone = usePhone();
   const [item, setItem] = useState<T | null>(null);
   const [taken, setTaken] = useState<string[]>([]);
@@ -155,7 +168,7 @@ export function ManagedItem<T extends Item>({ kind, name, from, back }: { kind: 
   const [round, setRound] = useState(0);
   const [asking, setAsking] = useState(false);
   const wanted = name ?? from ?? null;
-  usePageCrumb(name ?? kind.newLabel);
+  usePageCrumb(item && name ? label(item) : name ? "…" : kind.newLabel, null, parents);
   // New, Edit and Duplicate open with focus on the page's heading (§4.8.1, inbox #146 item 10)
   const ready = !wanted || !!item || !!failed;
   useEffect(() => {
@@ -170,16 +183,15 @@ export function ManagedItem<T extends Item>({ kind, name, from, back }: { kind: 
     );
   }, [kind, name, wanted, round]);
   const reload = () => setRound((r) => r + 1);
-  /** Back to the workspace, on `select` (a compute's name) when there is one. */
-  const toList = (say: string, focus: string | null, select?: string, opener?: string) => (
-    (next = { focus, say, opener }), navigate({ to: "/compute", search: select ? { c: select } : {} })
-  );
-  const owner = (i: T | null) => (i ? kind.owner(i) : back);
   const opener = name ? rowLabel(kind, "Edit", name) : from ? rowLabel(kind, duplicateWords({ builtin: !!item?.builtin }), from) : kind.newLabel;
-  if (failed?.missing) {
+  const go = (how: Leaving, say: string, focus: string | null, shown: T | null = null, focusOpener?: string) => {
+    next = { focus, say, opener: focusOpener };
+    leave(how, shown);
+  };
+  if (failed?.missing || (item && name && belongs && !belongs(item))) {
     return (
       <div className="sp-page">
-        <h1 className="sp-page-title" tabIndex={-1}>{failed.text}</h1>
+        <h1 className="sp-page-title" tabIndex={-1}>{failed?.text ?? `No ${kind.noun} named ${name} here`}</h1>
         <p>It may have been deleted in another tab. <Link to="/compute">All computes</Link></p>
       </div>
     );
@@ -196,7 +208,8 @@ export function ManagedItem<T extends Item>({ kind, name, from, back }: { kind: 
   const builtin = !!(name && item?.builtin);
   // A duplicate gets a new name, `<name>-copy` (FU-P3-111); a built-in's label ("SLURM (from spectio init)") is not copied.
   const duplicate = item && !name ? { name: copyName(item.name, taken), clearLabel: item.builtin } : null;
-  const duplicateLink = name && `${kind.path}/new?from=${encodeURIComponent(name)}`;
+  const duplicateLink = name && item ? kind.duplicateHref(item) : null;
+  const cancel = () => go("cancelled", "", itemId(kind, wanted ?? ""), null, opener);
   // Duplicate here does not wait while the file is not usable (§4.8.1, inbox #141): this page does
   // not read the file's state; the create form's Save then gets 409 `...-file-unusable`.
   const more = phone && name && item && (
@@ -204,9 +217,13 @@ export function ManagedItem<T extends Item>({ kind, name, from, back }: { kind: 
       <h2 id="env-more">More for this {kind.noun}</h2>
       <Button component={Link} to={duplicateLink as string} variant="default" fullWidth>{duplicateWords(item)} {kind.tag}{name}</Button>
       {!item.builtin && <Button variant="default" fullWidth onClick={() => setAsking(true)}>Delete {kind.tag}{name}</Button>}
-      <DeleteAsk item={asking ? item : null} kind={kind} onClose={() => setAsking(false)} onDeleted={() => toList(`Deleted ${name}`, null, kind.idPrefix === "p" ? owner(item) : undefined)} onReload={reload} />
+      <DeleteAsk item={asking ? item : null} kind={kind} onClose={() => setAsking(false)} onDeleted={() => go("deleted", `Deleted ${name}`, null)} onReload={reload} />
     </div>
   );
+  const secondary = [
+    <Button key="back" variant="default" leftSection={<Icon name="chevronLeft" />} onClick={cancel}>Back</Button>,
+    ...(builtin && !phone ? [<Button key="dup" component={Link} to={duplicateLink as string} variant="default" aria-label={rowLabel(kind, "Duplicate to edit", name as string)}>Duplicate to edit</Button>] : []),
+  ] as [ReactElement] | [ReactElement, ReactElement];
   return (
     <div className="sp-page">
       <PageHead
@@ -214,7 +231,7 @@ export function ManagedItem<T extends Item>({ kind, name, from, back }: { kind: 
         title={name ? label(item!) : kind.newLabel}
         icon={kind.headIcon}
         sub={kind.sub}
-        secondary={builtin && !phone ? [<Button component={Link} to={duplicateLink as string} variant="default" aria-label={rowLabel(kind, "Duplicate to edit", name as string)}>Duplicate to edit</Button>] : undefined}
+        secondary={phone ? undefined : secondary}
       />
       <Fragment key={`${round}:${item?.etag ?? ""}`}>
       {kind.form({
@@ -222,8 +239,8 @@ export function ManagedItem<T extends Item>({ kind, name, from, back }: { kind: 
         duplicate,
         etag: name ? (item?.etag ?? null) : null,
         readOnly: builtin,
-        onSaved: (saved) => toList(`Saved ${saved.name}`, itemId(kind, saved.name), kind.owner(saved)),
-        onCancel: () => toList("", itemId(kind, wanted ?? ""), owner(item), opener),
+        onSaved: (saved) => go("saved", `Saved ${saved.name}`, itemId(kind, saved.name), saved),
+        onCancel: cancel,
         onReload: reload,
       })}
       </Fragment>

@@ -84,7 +84,7 @@ function ProfileFields({ initial, etag, onSaved, onCancel, onReload, readOnly = 
   const offered = compute?.software ?? ["conda", "apptainer"];
   return (
     <FormFrame kit={kit} etag={etag} readOnly={readOnly} saveLabel="Save" file="execution-profiles.toml" onCancel={onCancel} onReload={onReload}>
-      <SectionCard title="Identity" icon="tag" section="brand" description="How it is named">
+      <SectionCard title="Identity" icon="tag" section="environments" description="How it is named">
         <div className="sp-form-grid">
           {text("name", "Name", "Lowercase letters, digits and '-', up to 32. Used in links.", {
             readOnly: readOnly || !!etag,
@@ -112,7 +112,7 @@ function ProfileFields({ initial, etag, onSaved, onCancel, onReload, readOnly = 
           </p>
         )}
       </SectionCard>
-      <SectionCard title="Resources" icon="cpu" section="brand" description="Each is optional: empty means the default of the engine or SLURM">
+      <SectionCard title="Resources" icon="cpu" section="environments" description="Each is optional: empty means the default of the engine or SLURM">
         {slurm && picker && (
           <PlacementPicker
             facts={picker}
@@ -140,10 +140,10 @@ function ProfileFields({ initial, etag, onSaved, onCancel, onReload, readOnly = 
         </div>
         {slurm && <p className="sp-env-hint sp-form-below">A Snakemake workflow profile chosen at Launch replaces these resources and the partition.</p>}
       </SectionCard>
-      <SectionCard title="Software" icon="box" section="brand" description="One or both of the methods the compute has">
+      <SectionCard title="Software" icon="box" section="environments" description="One or both of the methods the compute has">
         <SoftwareChecks label="Software" value={draft.software} offered={offered} onChange={(v) => update({ software: v as Software[] })} error={shown["software"]} readOnly={readOnly} />
       </SectionCard>
-      <SectionCard title="Engine profiles" icon="route" section="brand" description="Optional: preselected at Launch when the pipeline has them">
+      <SectionCard title="Engine profiles" icon="route" section="environments" description="Optional: preselected at Launch when the pipeline has them">
         <div className="sp-form-grid">
           {text("nextflow", "Nextflow profiles (-profile)")}
           {text("snakemake", "Snakemake profile")}

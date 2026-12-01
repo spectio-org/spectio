@@ -4,6 +4,14 @@ import { createContext, useContext, useEffect } from "react";
 export interface PageCrumb {
   item: string | null;
   file: string | null;
+  /** Crumbs between the section and the item that the path cannot name: a profile's compute. */
+  parents?: PageCrumbParent[];
+}
+/** A crumb above the page's item: a label the API gave, and where it links. */
+export interface PageCrumbParent {
+  label: string;
+  to: string;
+  search?: Record<string, string>;
 }
 export const NO_CRUMB: PageCrumb = { item: null, file: null };
 
@@ -11,10 +19,11 @@ export const NO_CRUMB: PageCrumb = { item: null, file: null };
 export const CrumbContext = createContext<(crumb: PageCrumb) => void>(() => {});
 
 /** The page's own crumbs while it is shown. A URL's text is never a label (SEC-P3G4-02). */
-export function usePageCrumb(item: string | null, file: string | null = null) {
+export function usePageCrumb(item: string | null, file: string | null = null, parents?: PageCrumbParent[]) {
   const set = useContext(CrumbContext);
+  const key = JSON.stringify(parents ?? []);
   useEffect(() => {
-    set({ item, file });
+    set({ item, file, parents: parents?.length ? (JSON.parse(key) as PageCrumbParent[]) : undefined });
     return () => set(NO_CRUMB);
-  }, [item, file, set]);
+  }, [item, file, key, set]);
 }
