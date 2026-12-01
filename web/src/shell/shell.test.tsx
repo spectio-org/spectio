@@ -75,8 +75,8 @@ test("sidebar folds with a button[aria-expanded]", async () => {
     expect(within(sidebar).getByRole("link", { name })).toBeInTheDocument();
   }
   expect(within(sidebar).queryByRole("link", { name: "Profiles" })).toBeNull(); // they are on the Compute page
-  // The server's node from GET /version stays in the sidebar's foot.
-  expect(await within(sidebar).findByText(/^SLURM · server on login1/)).toBeInTheDocument();
+  // The server's node is in the status popover, not in the sidebar's foot.
+  expect(within(sidebar).queryByText(/server on login1/)).toBeNull();
 });
 
 test("the tablet rail is folded by default", async () => {

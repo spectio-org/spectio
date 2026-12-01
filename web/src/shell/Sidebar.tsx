@@ -1,10 +1,10 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { useIsAdmin, useWho } from "../access";
+import { useIsAdmin } from "../access";
 import type { ServerVersion } from "../api";
 import { Icon } from "../icons";
 import { useFrames } from "../live";
-import { ACTIVE, executorLabel } from "../runs/stateWord";
+import { ACTIVE } from "../runs/stateWord";
 import { sharedSummary } from "../shared";
 import { ProfileBadge } from "./account/ProfileBadge";
 import { ServerStatus } from "./account/ServerStatus";
@@ -48,7 +48,6 @@ interface Props {
 export function Sidebar({ open, onFold, server, down }: Props) {
   const active = useActiveCount();
   const admin = useIsAdmin();
-  const { central } = useWho();
   const inAdmin = useRouterState({ select: (s) => s.location.pathname.startsWith("/admin") });
   return (
     <nav className="sp-sidebar" data-open={open} aria-label="Main">
@@ -102,10 +101,10 @@ export function Sidebar({ open, onFold, server, down }: Props) {
       <div className="sp-sidebar-foot">
         <ProfileBadge />
         <ServerStatus server={server} down={down} />
-        {/* Single mode keeps a short host line; central mode has it in the status popover. */}
-        {(!central || down) && (
+        {/* The executor and the server's node are in the status popover; the foot says only why it is down. */}
+        {down && (
           <span className="sp-foot-text sp-fade" role="status">
-            {server ? `${executorLabel(server.executor)} · server on ${server.node}` : down}
+            {down}
           </span>
         )}
       </div>
