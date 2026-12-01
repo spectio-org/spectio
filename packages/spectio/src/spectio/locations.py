@@ -60,6 +60,8 @@ def git_url(location: str, schemes: tuple[str, ...] = GIT_SCHEMES) -> tuple[str,
         raise ValueError("not a URL: a port is not a number from 0 to 65535") from None
     if password is not None or (user is not None and url.scheme != "ssh"):
         raise ValueError("credentials do not belong in the URL")
+    if host.startswith("-") or (user or "").startswith("-"):  # ssh would read it as an option
+        raise ValueError("the URL names no valid host")
     if url.scheme == "file":
         if host not in ("", "localhost"):
             raise ValueError("a file:// URL names no host")
