@@ -35,9 +35,9 @@ export function nameOf(me: Me | null): string {
 const ROLES = { admin: "Admin", user: "User" } as const;
 
 /** The sidebar's account entry: avatar, name and role; its menu holds Account, Admin (for an
- * instance admin) and Sign out. Folded to the rail, only the avatar shows and the text stays in
- * the accessibility tree. */
-export function ProfileBadge({ open }: { open: boolean }) {
+ * instance admin) and Sign out. Folded to the rail, only the avatar shows (the sidebar fades the
+ * text out, it stays in the accessibility tree). */
+export function ProfileBadge() {
   const me = useMe();
   const { central, access } = useWho();
   const admin = useIsAdmin();
@@ -57,7 +57,7 @@ export function ProfileBadge({ open }: { open: boolean }) {
         <Menu.Target>
           <button type="button" className="sp-acct">
             <Avatar name={name} />
-            <span className={open ? "sp-acct-text" : "sp-sr"}>
+            <span className="sp-acct-text sp-fade">
               <span className="sp-acct-name">{name}</span>
               {role && <span className="sp-acct-role">{role}</span>}
             </span>

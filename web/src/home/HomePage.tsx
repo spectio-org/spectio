@@ -76,7 +76,7 @@ function WhereRunsGo({ server }: { server: ServerVersion }) {
   const local = server.executor === "local";
   const executor = executorLabel(server.executor);
   return (
-    <HomeCard id="home-where" icon="server" title="Where your runs go" meta={`${server.node} · ${executor}`}>
+    <HomeCard id="home-where" icon="server" section="environments" title="Where your runs go" meta={`${server.node} · ${executor}`}>
       <ul className="sp-where">
         <li>
           <strong>Server</strong> Spectio {server.version} on {server.node}, under your account {server.account}
@@ -207,6 +207,7 @@ export function HomePage() {
                 <HomeCard
                   id="home-active"
                   icon="pulse"
+                  section="runs"
                   title="Active runs"
                   meta={`${active.length} active`}
                   actions={
@@ -247,7 +248,7 @@ export function HomePage() {
                 </HomeCard>
               )}
               {ended.length > 0 && (
-                <HomeCard id="home-ended" icon="history" title="Finished recently" meta={plural(ended.length, "run", "runs")}>
+                <HomeCard id="home-ended" icon="history" section="runs" title="Finished recently" meta={plural(ended.length, "run", "runs")}>
                   {phone ? (
                     <ul className="sp-run-cards" aria-label="Finished recently">
                       {ended.map((run) => (
@@ -286,6 +287,7 @@ export function HomePage() {
               <HomeCard
                 id="home-pipelines"
                 icon="route"
+                section="catalog"
                 title="Your pipelines"
                 meta={plural(pipelines.length, "directory", "directories")}
                 actions={

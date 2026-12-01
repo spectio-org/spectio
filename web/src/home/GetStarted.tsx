@@ -2,9 +2,10 @@ import { Button, Skeleton } from "@mantine/core";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { type Run, listCatalog, listComputes } from "../api";
-import { Icon } from "../icons";
+import type { IconName } from "../icons";
 import { TryPipelines } from "../launch/TryPipelines";
 import { plural } from "../runs/stateWord";
+import { IconChip, type SectionName, Tag } from "../shell/ui";
 import { HomeCard } from "./HomeCard";
 
 // The landing of a server where nothing has run yet: a welcome and a three-step checklist, each
@@ -15,6 +16,8 @@ type StepState = "loading" | "done" | "todo" | "unknown";
 interface Step {
   key: string;
   title: string;
+  icon: IconName;
+  section: SectionName;
   state: StepState;
   /** What the read says: "This machine is ready", "No pipeline yet". */
   status: ReactNode;
@@ -50,10 +53,7 @@ export function Welcome() {
         <h2 id="home-welcome-title" className="sp-hero-title">
           Launch, watch and steer your pipelines
         </h2>
-        <p className="sp-hero-lead">
-          Spectio starts Nextflow and Snakemake runs on your machine or your cluster, follows every task as it happens, and keeps each
-          run's logs, results and history in one place.
-        </p>
+        <p className="sp-hero-lead">Start Nextflow and Snakemake runs on your machine or your cluster, and follow them in one place.</p>
         <Button component={Link} to="/launch" size="md" variant="filled">
           Launch a workflow
         </Button>
@@ -61,15 +61,13 @@ export function Welcome() {
       <ol className="sp-hero-flow" aria-hidden="true">
         {(
           [
-            ["server", "Compute"],
-            ["route", "Pipeline"],
-            ["play", "Run"],
+            ["server", "Compute", "environments"],
+            ["route", "Pipeline", "catalog"],
+            ["play", "Run", "runs"],
           ] as const
-        ).map(([icon, label]) => (
+        ).map(([icon, label, section]) => (
           <li key={label}>
-            <span className="sp-hero-node">
-              <Icon name={icon} size="tile" />
-            </span>
+            <IconChip icon={icon} size="xl" section={section} className="sp-hero-node" />
             {label}
           </li>
         ))}
@@ -78,15 +76,21 @@ export function Welcome() {
   );
 }
 
-function StepCard({ step, next, index }: { step: Step; next: boolean; index: number }) {
+function StepCard({ step, next }: { step: Step; next: boolean }) {
   const done = step.state === "done";
   return (
     <li className="sp-start-step" data-state={step.state} data-next={next || undefined}>
-      <span className="sp-start-step-marker" aria-hidden="true">
-        {done ? <Icon name="check" /> : index}
-      </span>
+      <IconChip icon={step.icon} size="lg" section={step.section} />
       <div className="sp-start-step-text">
-        <h4 className="sp-start-step-title">{step.title}</h4>
+        <h4 className="sp-start-step-title">
+          {step.title}
+          {done && (
+            <Tag tone="ok" icon="check">
+              Done
+            </Tag>
+          )}
+          {next && <Tag tone="brand">Next</Tag>}
+        </h4>
         {step.state === "loading" ? (
           <div role="status">
             <span className="sp-sr">Checking {step.title.toLowerCase()}…</span>
@@ -117,6 +121,8 @@ export function GetStarted({ runs, total }: { runs: Run[]; total: number }) {
   const steps: Step[] = [
     {
       key: "compute",
+      icon: "server",
+      section: "environments",
       title: "Pick where runs execute",
       state: stateOf(computes, () => usable.length > 0),
       status:
@@ -124,12 +130,14 @@ export function GetStarted({ runs, total }: { runs: Run[]; total: number }) {
           ? "The computes could not be read."
           : usable.length > 0
             ? `${usable.map((c) => c.label ?? c.name).slice(0, 2).join(" and ")} ${usable.length === 1 ? "is" : "are"} ready${usable.length > 2 ? `, and ${usable.length - 2} more` : ""}.`
-            : "No compute is ready yet. Add your machine or a SLURM cluster.",
+            : "No compute is ready yet.",
       to: "/compute",
       action: usable.length > 0 ? "Manage computes" : "Set up a compute",
     },
     {
       key: "catalog",
+      icon: "catalog",
+      section: "catalog",
       title: "Save a pipeline in your catalog",
       state: stateOf(catalog, (c) => c.items.length > 0),
       status:
@@ -137,12 +145,14 @@ export function GetStarted({ runs, total }: { runs: Run[]; total: number }) {
           ? "The catalog could not be read."
           : saved > 0
             ? `${plural(saved, "pipeline", "pipelines")} in your catalog.`
-            : "Your catalog is empty. Save a pipeline to launch it in one click.",
+            : "Your catalog is empty.",
       to: saved > 0 ? "/catalog" : "/catalog/new",
       action: saved > 0 ? "Open your catalog" : "Add a pipeline",
     },
     {
       key: "run",
+      icon: "play",
+      section: "runs",
       title: "Run it",
       state: total > 0 ? "done" : "todo",
       status: total > 0 ? `${plural(total, "run", "runs")} so far.` : "Nothing has run yet.",
@@ -154,10 +164,10 @@ export function GetStarted({ runs, total }: { runs: Run[]; total: number }) {
   const next = steps.find((s) => s.state === "todo" || s.state === "unknown")?.key;
 
   return (
-    <HomeCard id="home-start" icon="flag" title="Get started" meta={`${doneCount} of ${steps.length} done`}>
+    <HomeCard id="home-start" icon="flag" section="launch" title="Get started" meta={`${doneCount} of ${steps.length} done`}>
       <ol className="sp-start-steps" aria-label="Steps to your first run">
-        {steps.map((step, i) => (
-          <StepCard key={step.key} step={step} next={step.key === next} index={i + 1} />
+        {steps.map((step) => (
+          <StepCard key={step.key} step={step} next={step.key === next} />
         ))}
       </ol>
       <div className="sp-start-try">

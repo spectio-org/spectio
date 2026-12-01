@@ -53,7 +53,9 @@ export function Sidebar({ open, onFold, server, down }: Props) {
   return (
     <nav className="sp-sidebar" data-open={open} aria-label="Main">
       <div className="sp-sidebar-head">
-        {open && <span className="sp-eyebrow">Workspace</span>}
+        <span className="sp-eyebrow sp-fade" aria-hidden={!open || undefined}>
+          Workspace
+        </span>
         <button
           type="button"
           className="sp-key sp-fold"
@@ -75,7 +77,7 @@ export function Sidebar({ open, onFold, server, down }: Props) {
             data-section={item.section}
           >
             <Icon name={item.icon} size="sidebar" />
-            <span className={open ? undefined : "sp-sr"}>{item.label}</span>
+            <span className="sp-fade">{item.label}</span>
             {item.to === "/runs" && active > 0 && (
               <>
                 <span className="sp-badge" aria-hidden="true">
@@ -89,16 +91,16 @@ export function Sidebar({ open, onFold, server, down }: Props) {
         {admin && (
           <Link to="/admin/users" className="sp-nav-item" data-section="home" {...marked("/admin/users", inAdmin ? "/admin/users" : null)}>
             <Icon name="person" size="sidebar" />
-            <span className={open ? undefined : "sp-sr"}>Admin</span>
+            <span className="sp-fade">Admin</span>
           </Link>
         )}
       </div>
       <div className="sp-sidebar-foot">
-        <ProfileBadge open={open} />
-        <ServerStatus open={open} server={server} down={down} />
+        <ProfileBadge />
+        <ServerStatus server={server} down={down} />
         {/* Single mode keeps a short host line; central mode has it in the status popover. */}
         {(!central || down) && (
-          <span className={open ? "sp-foot-text" : "sp-sr"} role="status">
+          <span className="sp-foot-text sp-fade" role="status">
             {server ? `${executorLabel(server.executor)} · server on ${server.node}` : down}
           </span>
         )}

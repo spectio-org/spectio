@@ -68,7 +68,8 @@ test("sidebar folds with a button[aria-expanded]", async () => {
   await userEvent.click(fold);
   expect(fold).toHaveAttribute("aria-expanded", "false");
   expect(fold).toHaveAccessibleName("Unfold the sidebar");
-  expect(within(sidebar).queryByText("Workspace")).toBeNull();
+  // the eyebrow fades out with the fold and leaves the accessibility tree
+  expect(within(sidebar).getByText("Workspace")).toHaveAttribute("aria-hidden", "true");
   // Folded to the rail, every link keeps its name.
   for (const name of ["Home", "Runs", "Launch", "Compute"]) {
     expect(within(sidebar).getByRole("link", { name })).toBeInTheDocument();

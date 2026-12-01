@@ -108,8 +108,8 @@ export type IconName = keyof typeof ICONS;
 
 /** The four icon sizes (ui-audit D): inline with text and in buttons and menus 16, top bar, sidebar
  * and tab bar 20, a page head's tile 24; `mark` 12 only for the workflow graph's dense map badges
- * and chips (#160). */
-export const ICON_PX = { mark: 12, inline: 16, button: 16, nav: 20, sidebar: 25, tile: 24 } as const;
+ * and chips (#160); `hero` 32 only for the big chips of a landing (Home's welcome). */
+export const ICON_PX = { mark: 12, inline: 16, button: 16, nav: 20, sidebar: 25, tile: 24, hero: 32 } as const;
 export type IconSize = keyof typeof ICON_PX;
 const STROKE = 1.75;
 

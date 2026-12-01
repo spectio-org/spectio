@@ -25,9 +25,6 @@
     padding: var(--mantine-spacing-md);
   }
 }
-.sp-home-card-body {
-  margin-top: var(--mantine-spacing-sm);
-}
 .sp-home-card .sp-link-end {
   margin: 0;
   white-space: nowrap;
@@ -145,36 +142,25 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--mantine-spacing-xs);
-  width: 88px;
+  gap: var(--mantine-spacing-sm);
+  width: 112px;
   font-size: var(--mantine-font-size-sm);
-  color: var(--sp-text-muted);
+  font-weight: 500;
+  color: var(--sp-text-secondary);
 }
-/* the dashed link from one node to the next, drawn behind the tiles */
+/* The dashed link runs in the gap between two chips (48 px: 24 px of each li's side), never behind
+   one, so no icon is crossed whatever the chip's tint. */
 .sp-hero-flow li + li::before {
   content: "";
   position: absolute;
-  top: 28px;
-  right: 50%;
-  width: 100%;
+  top: 32px;
+  left: -24px;
+  width: 48px;
   border-top: 2px dashed var(--sp-line-border);
 }
-.sp-hero-node {
+.sp-hero-flow .sp-hero-node {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--mantine-radius-md);
-  color: var(--sp-text-secondary);
-  background: var(--sp-surface-raised);
-  box-shadow: var(--sp-shadow);
-}
-.sp-hero-flow li:last-child .sp-hero-node {
-  color: var(--sp-accent-fg);
-  background: var(--sp-accent-subtle);
-  box-shadow: 0 0 0 1px var(--sp-accent), var(--sp-shadow);
+  z-index: 1;
 }
 @media (max-width: 767.98px) {
   .sp-hero {
@@ -200,10 +186,10 @@
 }
 .sp-start-step {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--mantine-spacing-md);
-  padding: var(--mantine-spacing-md);
+  gap: var(--mantine-spacing-lg);
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg) var(--mantine-spacing-md) var(--mantine-spacing-md);
   border-radius: var(--mantine-radius-md);
   background: var(--sp-surface-subtle);
   box-shadow: 0 0 0 1px var(--sp-line-hairline);
@@ -212,29 +198,11 @@
   background: var(--sp-surface-raised);
   box-shadow: 0 0 0 1px var(--sp-accent), var(--sp-shadow);
 }
-.sp-start-step-marker {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  font-weight: 600;
-  color: var(--sp-text-secondary);
-  background: var(--sp-surface-raised);
-  box-shadow: 0 0 0 1px var(--sp-line-border);
-}
-.sp-start-step[data-next] .sp-start-step-marker {
-  color: var(--sp-accent-fg);
-  background: var(--sp-accent-subtle);
-  box-shadow: 0 0 0 1px var(--sp-accent);
-}
-.sp-start-step[data-state="done"] .sp-start-step-marker {
-  color: var(--sp-state-succeeded-fg);
-  background: var(--sp-state-succeeded-bg);
-  box-shadow: 0 0 0 1px var(--sp-state-succeeded);
-}
 .sp-start-step-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
   margin: 0;
   font-size: var(--mantine-font-size-md);
   font-weight: 600;
@@ -250,7 +218,7 @@
 }
 @media (max-width: 767.98px) {
   .sp-start-step {
-    grid-template-columns: 32px minmax(0, 1fr);
+    grid-template-columns: 48px minmax(0, 1fr);
     align-items: start;
   }
   .sp-start-step-action {

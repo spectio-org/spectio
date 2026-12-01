@@ -335,7 +335,7 @@
   .launch-aside {
     position: sticky;
     top: 8px;
-    max-height: calc(100vh - 16px);
+    max-height: calc(var(--sp-main-h) - 16px);
     overflow-y: auto;
     /* overflow makes the aside a scrollport that clips at its padding box, which cut the cards'
        --sp-shadow 1 px ring (their border) where they touched its edge (the Summary card's

@@ -1,0 +1,113 @@
+/* The UI kit (shell/ui): SectionCard, IconChip, Tag, FormError. Colours are the --sp-* role tokens,
+   so light and dark share these rules; spacing, radius and font sizes are the theme's tokens. */
+
+/* SectionCard: paper, a hairline ring and the soft shadow, the card radius. */
+.sp-sc {
+  min-width: 0;
+  padding: var(--mantine-spacing-lg);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+  box-shadow: var(--sp-shadow);
+}
+.sp-sc-head {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  min-height: 36px;
+}
+.sp-sc-head {
+  flex-wrap: wrap;
+}
+.sp-sc-text {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+.sp-sc-title {
+  margin: 0;
+  font-family: var(--sp-font-display);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--sp-text-primary);
+}
+.sp-sc-desc {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-sc-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-sc-fold svg {
+  transition: transform 200ms ease;
+}
+.sp-sc[data-open="false"] .sp-sc-fold svg {
+  transform: rotate(-90deg);
+}
+/* the error slot: right under the header */
+.sp-sc > .sp-form-error {
+  margin-top: var(--mantine-spacing-md);
+}
+.sp-sc-body {
+  margin-top: var(--mantine-spacing-md);
+}
+.sp-sc-body[hidden] {
+  display: none;
+}
+@media (max-width: 767.98px) {
+  .sp-sc {
+    padding: var(--mantine-spacing-md);
+  }
+  .sp-sc-desc {
+    white-space: normal;
+  }
+}
+
+/* Tag: light tint, sentence case, one radius. */
+.sp-tag {
+  --tag-bg: var(--sp-well);
+  --tag-fg: var(--sp-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--tag-bg);
+  color: var(--tag-fg);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.sp-tag[data-tone="brand"] {
+  --tag-bg: var(--sp-accent-subtle);
+  --tag-fg: var(--sp-accent-fg);
+}
+.sp-tag[data-tone="info"] {
+  --tag-bg: var(--sp-state-running-bg);
+  --tag-fg: var(--sp-state-running-fg);
+}
+.sp-tag[data-tone="ok"] {
+  --tag-bg: var(--sp-state-succeeded-bg);
+  --tag-fg: var(--sp-state-succeeded-fg);
+}
+.sp-tag[data-tone="warn"] {
+  --tag-bg: var(--sp-state-review-bg);
+  --tag-fg: var(--sp-state-review-fg);
+}
+.sp-tag[data-tone="danger"] {
+  --tag-bg: var(--sp-state-failed-bg);
+  --tag-fg: var(--sp-state-failed-fg);
+}
+.sp-tag[data-tone="paused"] {
+  --tag-bg: var(--sp-state-paused-bg);
+  --tag-fg: var(--sp-state-paused-fg);
+}

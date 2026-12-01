@@ -1,5 +1,5 @@
 import { ActionIcon, Menu } from "@mantine/core";
-import type { ReactElement, ReactNode } from "react";
+import { type ReactElement, type ReactNode, cloneElement } from "react";
 import { Icon, type IconName } from "../icons";
 import { PhoneTitle, usePhone } from "./layout";
 import { NAV } from "./Sidebar";
@@ -65,8 +65,10 @@ function MoreMenu({ items }: { items: MoreAction[] }) {
 
 /** The page head of ui-spec §12.5 (UI-03): the 48 px tile in the section's colour, the h1 with a
  * one-line subtitle, then the actions at the right: secondaries, "More actions", the primary. */
-export function PageHead({ section, title, sub, icon, primary, secondary, more, phoneTitle = "title-and-sub", phonePrimary = "bar" }: Props) {
+export function PageHead({ section, title, sub, icon, primary: given, secondary, more, phoneTitle = "title-and-sub", phonePrimary = "bar" }: Props) {
   const phone = usePhone();
+  // the primary is the view's one filled button, whatever the caller passed
+  const primary = given && (given.props.variant ? given : cloneElement(given, { variant: "filled" }));
   const subLine = sub && <p className="sp-sub sp-page-sub">{sub}</p>;
   const bar = phone && phonePrimary === "bar" && primary && <div className="sp-head-bar">{primary}</div>;
   // On the phone the secondaries and "More actions" stay in the page; only the primary moves to the bar.

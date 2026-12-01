@@ -64,3 +64,57 @@
 .demo-bar summary {
   cursor: pointer;
 }
+
+/* The UI kit showcase (?go=kit). */
+.kit-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--mantine-spacing-xl);
+}
+.kit-head {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-lg);
+}
+.kit-head-text {
+  flex: 1;
+}
+.kit-title {
+  margin: 0;
+  font-size: var(--mantine-font-size-xl);
+  font-weight: 600;
+}
+.kit-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) 0;
+}
+.kit-row + .kit-row {
+  border-top: 1px solid var(--sp-line-divider);
+}
+.kit-label {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}
+.kit-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-lg);
+}
+@media (max-width: 899px) {
+  .kit-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kit-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mantine-spacing-xs);
+  }
+  .kit-page {
+    padding: var(--mantine-spacing-md);
+  }
+}

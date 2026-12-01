@@ -67,6 +67,19 @@ test("the light accent button (the default Button) reads at AA", () => {
   expect(contrast(SCALES.violet[6], tint)).toBeGreaterThanOrEqual(4.5);
 });
 
+test("the primary (filled) button reads at AA in both schemes", () => {
+  // the brand violet: a white label on the fill of each scheme (the dark one is shade 6, not 4)
+  for (const scheme of ["light", "dark"] as const) {
+    expect(contrast("#FFFFFF", resolve("--mantine-primary-color-filled", scheme))).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test("Launch is the brand violet; red and rose are not a section colour", () => {
+  for (const scheme of ["light", "dark"] as const) {
+    expect(resolve("--sp-section-launch", scheme)).toBe(resolve("--sp-accent", scheme));
+  }
+});
+
 test("the accent is the primary colour", () => {
   expect(merged.primaryColor).toBe("violet");
 });
@@ -117,6 +130,7 @@ const SWEPT = [
   "src/shell/shell.css",
   "src/compute/compute.css",
   "src/home/home.css",
+  "src/shell/ui/ui.css",
   "src/profile/profile.css",
   "src/launch/launch.css",
 ];

@@ -37,14 +37,17 @@ export const STATE_COLORS = {
 
 /** In the dark scheme Mantine would fill and write text with the same shade (4), which cannot hold
  * a white label and read on a dark page at once: fill with 6 (white label 6.5:1 and 5.9:1) and
- * write text with 2, the dark `fg` token. */
-const stateColorsDark = Object.fromEntries(
-  Object.keys(STATE_COLORS).flatMap((c) => [
+ * write text with 2, the dark `fg` token. The brand violet gets the same fill (6, a white label at
+ * 5.3:1), so a primary button reads in both schemes; its text stays shade 4 on the dark page. */
+const stateColorsDark = Object.fromEntries([
+  ...Object.keys(STATE_COLORS).flatMap((c) => [
     [`--mantine-color-${c}-filled`, `var(--mantine-color-${c}-6)`],
     [`--mantine-color-${c}-filled-hover`, `var(--mantine-color-${c}-7)`],
     [`--mantine-color-${c}-text`, `var(--mantine-color-${c}-2)`],
   ]),
-);
+  ["--mantine-color-violet-filled", "var(--mantine-color-violet-6)"],
+  ["--mantine-color-violet-filled-hover", "var(--mantine-color-violet-7)"],
+]);
 
 const scaleVars = Object.fromEntries([
   ["--sp-ink-0", "#F7F7FB"],
@@ -131,8 +134,10 @@ const LIGHT = {
   "section-home-bg": v("indigo-50"),
   "section-runs": v("violet-600"),
   "section-runs-bg": v("violet-50"),
-  "section-launch": v("coral-500"),
-  "section-launch-bg": v("coral-50"),
+  // Launch is the brand violet: red and rose stay for danger and failure (they clash with the
+  // green engine logos), never an accent.
+  "section-launch": v("violet-600"),
+  "section-launch-bg": v("violet-50"),
   "section-environments": v("sky-600"),
   "section-environments-bg": v("sky-50"),
   "section-catalog": v("amber-700"),
@@ -182,8 +187,8 @@ const DARK: typeof LIGHT = {
   "section-home-bg": "rgba(126,118,218,.16)",
   "section-runs": v("violet-400"),
   "section-runs-bg": "rgba(165,128,248,.16)",
-  "section-launch": v("coral-400"),
-  "section-launch-bg": "rgba(240,130,161,.14)",
+  "section-launch": v("violet-400"),
+  "section-launch-bg": "rgba(165,128,248,.16)",
   "section-environments": v("sky-400"),
   "section-environments-bg": "rgba(95,168,207,.16)",
   "section-catalog": v("amber-400"),
@@ -204,8 +209,10 @@ const roles = (tokens: typeof LIGHT, stateTokens: Record<string, string>) => ({
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
   variables: {
     ...scaleVars,
-    "--sp-font-display": "'Outfit', system-ui, sans-serif",
+    // One family for all UI text: the display font is the body font (headings differ by weight and
+    // size, not by face). Monospace is for code, paths and versions only.
     "--sp-font-body": "'Inter', system-ui, sans-serif",
+    "--sp-font-display": "var(--sp-font-body)",
     "--sp-font-mono": "'JetBrains Mono', ui-monospace, monospace",
     // The two spacing steps above the theme's xl (ui-spec §12.2).
     "--sp-space-2xl": rem(32),
@@ -269,13 +276,27 @@ export const theme = createTheme({
   components: {
     // Pill buttons; an action without a variant is the light accent (a soft accent tint), the
     // filled one is for a page's single hero action.
+    // Primary = variant "filled" (the brand violet, one per view); secondary = this default or
+    // variant "default"; danger = color="failed", only for a destructive action (shell/ui/index.ts).
     Button: { defaultProps: { size: "sm", radius: "xl", variant: "light" } },
     // The height of a size-sm input and button (36 px), so an icon button lines up with them.
     ActionIcon: { defaultProps: { size: "input-sm", variant: "subtle", radius: "md" } },
     // One paper strip, the open tab a raised pill (shell.css); selection is the accent, never a
     // run-state colour (ui-spec §3.4).
     Tabs: { defaultProps: { color: "violet", variant: "pills", radius: "md" } },
-    SegmentedControl: { defaultProps: { color: "violet", radius: "md" } },
+    SegmentedControl: { defaultProps: { color: "violet", radius: "md", size: "sm" } },
+    Switch: { defaultProps: { color: "violet", size: "md", radius: "xl" } },
+    Chip: { defaultProps: { color: "violet", variant: "light", size: "sm", radius: "xl" } },
+    // Every field: size sm (36 px, the height of a Button) and the field radius.
+    Select: { defaultProps: { size: "sm", radius: "md" } },
+    MultiSelect: { defaultProps: { size: "sm", radius: "md" } },
+    TextInput: { defaultProps: { size: "sm", radius: "md" } },
+    PasswordInput: { defaultProps: { size: "sm", radius: "md" } },
+    NumberInput: { defaultProps: { size: "sm", radius: "md" } },
+    Textarea: { defaultProps: { size: "sm", radius: "md" } },
+    // A form-level error is an Alert; a light chip is a ThemeIcon (shell/ui).
+    Alert: { defaultProps: { variant: "light", radius: "md" } },
+    ThemeIcon: { defaultProps: { variant: "light", radius: "md" } },
     // The one link style: the accent colour (--mantine-color-anchor, the link token in roles above),
     // underlined on hover; shell.css's base `a` rule gives plain anchors and router Links the same
     // look, and the focus ring.
@@ -288,7 +309,8 @@ export const theme = createTheme({
     Combobox: overlay,
     Card: { defaultProps: { radius: "lg" } },
     Paper: { defaultProps: { radius: "lg" } },
-    Badge: { defaultProps: { radius: "sm" } },
+    // A Mantine Badge reads as a kit Tag (sentence case: shell.css).
+    Badge: { defaultProps: { radius: "sm", variant: "light" } },
     Table: { defaultProps: { horizontalSpacing: "md" } },
     Tooltip: { defaultProps: { withArrow: false } },
     Input: { defaultProps: { size: "sm", radius: "md" } },

@@ -229,15 +229,15 @@ test("UI-07: every Home section is a card with the shared card head (ui-spec §1
   app("/");
   for (const name of ["Active runs", "Finished recently", "Your pipelines", "Where your runs go"]) {
     const card = await screen.findByRole("region", { name });
-    expect(card).toHaveClass("sp-card");
+    expect(card).toHaveClass("sp-sc");
     expect(within(card).getByRole("heading", { level: 3, name })).toBeInTheDocument();
     expect(within(card).getByRole("button", { name })).toHaveAttribute("aria-expanded", "true");
   }
   // a section link sits in the card head, never on its own row
   const active = screen.getByRole("region", { name: "Active runs" });
-  expect(within(active).getByRole("link", { name: "All runs" }).closest(".sp-cardhead")).not.toBeNull();
+  expect(within(active).getByRole("link", { name: "All runs" }).closest(".sp-sc-head")).not.toBeNull();
   const pipelines = screen.getByRole("region", { name: "Your pipelines" });
-  expect(within(pipelines).getByRole("link", { name: "Your catalog" }).closest(".sp-cardhead")).not.toBeNull();
+  expect(within(pipelines).getByRole("link", { name: "Your catalog" }).closest(".sp-sc-head")).not.toBeNull();
   // folding hides the body and is remembered for Home
   fireEvent.click(within(active).getByRole("button", { name: "Active runs" }));
   expect(within(active).queryByRole("link", { name: "Open run rnaseq-a" })).toBeNull();

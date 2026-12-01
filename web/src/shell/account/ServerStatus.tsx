@@ -10,21 +10,20 @@ const ISSUES = "https://github.com/spectio-org/spectio/issues";
 const EXTERNAL = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 interface Props {
-  open: boolean;
   server: ServerVersion | null;
   down: string | null;
 }
 
 /** The sidebar's server status: a version badge, online or not, that opens a popover with the
  * version, the mode (central or single), the executor and the links to the docs and the issues. */
-export function ServerStatus({ open, server, down }: Props) {
+export function ServerStatus({ server, down }: Props) {
   const { central, ready } = useWho();
   return (
     <Popover position="right-end" offset={10} width={300} shadow="md" withinPortal closeOnEscape trapFocus returnFocus>
       <Popover.Target>
         <button type="button" className="sp-status" data-down={!!down || undefined}>
           <span className="sp-dot" aria-hidden="true" />
-          <span className={open ? "sp-status-text" : "sp-sr"}>
+          <span className="sp-status-text sp-fade">
             {server ? (
               <>
                 Online <span className="sp-status-version">v{server.version.replace(/^v/, "")}</span>

@@ -156,6 +156,8 @@ const CATALOG = [
 ];
 
 /** `?admin` opens the demo as an instance admin of a multi-user server: the Admin pages, with made-up people. */
+/** `?empty` : a server where nothing has run and nothing is saved, to see Home's welcome. */
+const EMPTY = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("empty");
 const ADMIN_DEMO = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("admin");
 const PEOPLE = [
   ["usr_ada", "admin@example.com", "admin"],
@@ -226,7 +228,7 @@ export function answer(url: URL, method = "GET"): Response {
   if (method !== "GET") return json(403, { type: "/problems/forbidden", title: "Read-only demo", detail: "This demo does not launch, stop or change runs." });
   if (path === "/version") return json(200, { version: "0.0.2-demo", node: "login1", runs_root: "/scratch/demo/spectio-runs", account: "demo", executor: "local" });
   if (path === "/features") return json(200, { features: ["graph_view"] });
-  if (path === "/catalog") return json(200, { items: CATALOG, file: { path: "~/.spectio/catalog.toml", state: "ok", detail: null } });
+  if (path === "/catalog") return json(200, { items: EMPTY ? [] : CATALOG, file: { path: "~/.spectio/catalog.toml", state: "ok", detail: null } });
   if (path === "/computes") return json(200, { items: COMPUTES, file: { path: "~/.spectio/computes.toml", state: "ok", detail: null } });
   if (path === "/execution-profiles") return json(200, { items: PROFILES, default: "slurm", file: { path: "~/.spectio/execution-profiles.toml", state: "ok", detail: null } });
   if (path === "/me/notifications") return json(200, { items: [], unread: 0, read_up_to: null });
@@ -236,12 +238,12 @@ export function answer(url: URL, method = "GET"): Response {
   }
   if (path === "/runs:summary") {
     const groups: Record<string, number> = {};
-    for (const r of [LIVE, DONE, SMK].map(runOf)) groups[String(r!.state)] = (groups[String(r!.state)] ?? 0) + 1;
+    for (const r of EMPTY ? [] : [LIVE, DONE, SMK].map(runOf)) groups[String(r!.state)] = (groups[String(r!.state)] ?? 0) + 1;
     return json(200, { groups: Object.entries(groups).map(([key, count]) => ({ key, count })) });
   }
   if (path === "/runs") {
     const states = q.get("state")?.split(",");
-    const items = [LIVE, DONE, SMK].map(runOf).filter((r) => !states || states.includes(String(r!.state)));
+    const items = (EMPTY ? [] : [LIVE, DONE, SMK].map(runOf)).filter((r) => !states || states.includes(String(r!.state)));
     return json(200, { items, next: null });
   }
   const work = /^\/tasks\/[^/]+\/attempts\/\d+\/workdir\/(stat|text|raw)\/(.+)$/.exec(path);
