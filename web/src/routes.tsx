@@ -17,7 +17,8 @@ import { AuditPage } from "./admin/AuditPage";
 import { GroupsPage } from "./admin/GroupsPage";
 import { RunnersPage } from "./admin/RunnersPage";
 import { UsersPage } from "./admin/UsersPage";
-import { CatalogEntryPage, CatalogPage } from "./catalog/CatalogPage";
+import { CatalogEntryPage, CatalogPage, useToList } from "./catalog/CatalogPage";
+import { PipelinePage, pipelineSearch } from "./catalog/PipelinePage";
 import { ComputeDetailPage } from "./compute/ComputeDetail";
 import { ComputePage, NewComputePage, computeSearch } from "./compute/ComputePage";
 import { fromSearch, listSearch } from "./compute/Managed";
@@ -167,8 +168,26 @@ function CatalogNewRoute() {
   return <CatalogEntryPage key={from ?? ""} name={null} from={from} />;
 }
 
-function CatalogEntryRoute() {
+/** `/catalog/<name>`: the pipeline's page, on the tab `?tab=` names. */
+function PipelineRoute() {
   const { name } = useParams({ from: "/catalog/$name" });
+  const { tab } = useSearch({ from: "/catalog/$name" });
+  const navigate = useNavigate();
+  const toList = useToList();
+  return (
+    <PipelinePage
+      key={name}
+      name={name}
+      tab={tab ?? "overview"}
+      onTab={(next) => navigate({ to: "/catalog/$name", params: { name }, search: next === "overview" ? {} : { tab: next } })}
+      onDeleted={(say) => toList(say, null)}
+    />
+  );
+}
+
+/** `/catalog/<name>/edit`: the entry's form. */
+function CatalogEditRoute() {
+  const { name } = useParams({ from: "/catalog/$name/edit" });
   return <CatalogEntryPage key={name} name={name} />;
 }
 
@@ -305,7 +324,8 @@ const routes = [
     },
   }),
   createRoute({ getParentRoute: () => root, path: "/catalog/new", component: CatalogNewRoute, validateSearch: (s: Record<string, unknown>): { from?: string } => (typeof s.from === "string" ? { from: s.from } : {}) }),
-  createRoute({ getParentRoute: () => root, path: "/catalog/$name", component: CatalogEntryRoute }),
+  createRoute({ getParentRoute: () => root, path: "/catalog/$name", component: PipelineRoute, validateSearch: pipelineSearch }),
+  createRoute({ getParentRoute: () => root, path: "/catalog/$name/edit", component: CatalogEditRoute }),
   createRoute({ getParentRoute: () => root, path: "/account", component: AccountPage }),
   createRoute({ getParentRoute: () => root, path: "/about", component: AboutPage }),
   // The page was called Profile, which clashes with Profiles (execution profiles): old links land on Account

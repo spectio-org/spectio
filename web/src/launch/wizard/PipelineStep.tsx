@@ -21,7 +21,7 @@ const sameRepo = (a: string, b: string) => {
   return norm(a) === norm(b);
 };
 
-/** Step 1: the catalog's pipelines as a gallery with a last card for a path or a repository; once one
+/** Step 1: the catalog's pipelines as the Launchpad's table under a "Path or Git repository" entry; once one
  * is loaded, that card alone, its engine and an engine choice only when the files do not settle it. */
 export function PipelineStep({ form, recent }: { form: LaunchForm; recent: Run[] | null }) {
   const { setFromName, location, setLocation, revision, setRevision, loaded, loading, engine, setEngine, setMainScript, errors, catalog, catalogFailed, setEntryName, paramsFile, goTo, singleOffered, single, kind, version, setVersion, pinned, module, rules, rule, plan, revisionField, loadCatalog, entry, fromEntry, profile, targeting, oneModule, moduleName, scripts, hasMain, entryChoice, entryScript, repo, github, defaultsMode, edit, switchMode, switchKind, chooseRule, choose, clear, load, pick, unplaced, placed, guessed, engineNote } = form;
@@ -44,15 +44,19 @@ export function PipelineStep({ form, recent }: { form: LaunchForm; recent: Run[]
   useEffect(() => {
     if (goTo === "location") setPathOpen(true);
   }, [goTo]);
-  // a pipeline loaded ends Change; the gallery is back only while the user asks for it
+  // a pipeline loaded ends Change; the table is back only while the user asks for it
   useEffect(() => {
     if (loaded) setChanging(false);
   }, [loaded]);
-  // after a pick in the dialog its opener is gone: the focus goes to the card's Change
+  // after a pick its row, and the Use icon the focus was on, are gone: the focus goes to the card's Change,
+  // unless the user has already moved it elsewhere
   useEffect(() => {
     if (!refocus.current || !showPicked) return;
     refocus.current = false;
-    const t = setTimeout(() => change.current?.focus(), 250);
+    const t = setTimeout(() => {
+      const lost = !document.activeElement || document.activeElement === document.body;
+      if (lost) change.current?.focus();
+    }, 0);
     return () => clearTimeout(t);
   }, [showPicked]);
 
@@ -264,6 +268,7 @@ export function PipelineStep({ form, recent }: { form: LaunchForm; recent: Run[]
               data={catalog}
               failed={catalogFailed}
               onRetry={loadCatalog}
+              runs={recent}
               chosen={entry}
               picked={picked}
               pathOpen={showPath}
@@ -272,9 +277,9 @@ export function PipelineStep({ form, recent }: { form: LaunchForm; recent: Run[]
                 setPathOpen(!showPath);
               }}
               onKeep={changing && (loaded || entry) ? () => setChanging(false) : undefined}
-              onPick={(e, fromDialog) => {
+              onPick={(e) => {
                 setChanging(false);
-                refocus.current = fromDialog;
+                refocus.current = true;
                 if (e.name !== entry?.name) choose(e.name);
               }}
             />

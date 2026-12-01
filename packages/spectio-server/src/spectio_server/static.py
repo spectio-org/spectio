@@ -100,6 +100,7 @@ ROUTES = (
     "/launchpad",  # the nav says Launchpad; the page is /catalog, this redirects there
     "/catalog/new",
     "/catalog/{name}",
+    "/catalog/{name}/edit",  # the entry's form; /catalog/{name} is the pipeline's page
     "/account",
     "/about",  # the About page: logo, what Spectio is, version and links
     "/profile",  # the web redirects it to /account

@@ -889,18 +889,9 @@ button.launch-chip:focus-visible,
   color: var(--sp-accent);
 }
 
-/* The catalog picker at Launch (ui-spec §4.7.1): a search row, a gallery of native-button cards with
-   a dashed last card that opens the path field. The cards are paper on a hairline; the pressed one is
-   in the brand violet; the engine's logo keeps its own colours. */
-.launch-cat-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-sm);
-}
-.launch-cat-bar .sp-grow {
-  flex: 1 1 220px;
-}
+/* The catalog picker at Launch (ui-spec §4.7.1): "Path or Git repository" as a dashed secondary entry,
+   then the Launchpad's table (search, engine logo and name, version, source, whose, last run) with a
+   Use icon on each row. The chosen pipeline's row, shown again by Change, is in the section's tint. */
 .launch-cat-edit {
   font-size: var(--mantine-font-size-sm);
 }
@@ -911,103 +902,72 @@ button.launch-chip:focus-visible,
   gap: var(--mantine-spacing-sm);
   color: var(--sp-text-secondary);
 }
-.launch-gallery {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--mantine-spacing-md);
-}
-.launch-see-all {
-  align-self: flex-start;
-}
-.launch-card {
-  position: relative;
+.launch-cat-pick {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: var(--mantine-spacing-sm);
-  min-height: 88px;
-  padding: var(--mantine-spacing-md);
-  border: 1px solid var(--sp-line-border);
-  border-radius: var(--mantine-radius-lg);
-  background: var(--sp-surface-raised);
-  color: var(--sp-text-primary);
-  font: inherit;
-  text-align: start;
+  gap: var(--mantine-spacing-md);
 }
-button.launch-card {
-  cursor: pointer;
-}
-button.launch-card:hover {
-  border-color: var(--sp-accent);
-}
-button.launch-card:focus-visible {
-  outline: 2px solid var(--sp-line-focus);
-  outline-offset: 2px;
-}
-.launch-card[aria-pressed="true"] {
-  border-color: var(--sp-accent);
-  background: var(--sp-accent-subtle);
-}
-.launch-card-path {
-  border-style: dashed;
-  background: transparent;
-}
-.launch-card-path[aria-expanded="true"] {
-  border-color: var(--sp-accent);
-}
-.launch-card-top {
+.launch-path-entry {
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-md);
   width: 100%;
-  min-width: 0;
+  min-height: 56px;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px dashed var(--sp-line-border);
+  border-radius: var(--mantine-radius-lg);
+  background: transparent;
+  color: var(--sp-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
-.launch-card-mark {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--mantine-radius-md);
-  background: var(--sp-surface-mark);
-  box-shadow: inset 0 0 0 1px var(--sp-line-hairline);
+.launch-path-entry:hover,
+.launch-path-entry[aria-expanded="true"] {
+  border-color: var(--sp-accent);
 }
-.launch-card-text {
+.launch-path-entry:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+.launch-path-entry-text {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
 }
-.launch-card-name {
+.launch-path-entry-name {
   font-weight: 600;
-  overflow-wrap: anywhere;
 }
-.launch-card-engine {
+.launch-path-entry-sub {
   font-size: var(--mantine-font-size-xs);
   color: var(--sp-text-muted);
 }
-.launch-card-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-xs);
+.launch-path-entry > svg {
+  flex: none;
+  color: var(--sp-text-muted);
+}
+/* the wizard's column is narrower than a page: the table wraps its cells instead of scrolling sideways */
+.launch-pick-table .mantine-Table-table {
+  min-width: 0 !important;
+}
+.launch-pick-table [data-col="source"] .sp-mono {
+  overflow-wrap: anywhere;
+}
+.launch-pick-table tr[data-active] > * {
+  background: var(--sp-accent-subtle);
 }
 @media (max-width: 767.98px) {
-  .launch-gallery {
-    grid-template-columns: 1fr;
-  }
-  .launch-cat-bar .mantine-Button-root {
-    min-height: 44px;
-  }
-  .launch-card {
+  .launch-path-entry {
     min-height: 64px;
   }
-  /* the dialog's table keeps the name and the location, wrapped, instead of scrolling sideways */
-  .launch-browse .mantine-Table-table {
+  /* the table keeps the name and the location, wrapped, instead of scrolling sideways */
+  .launch-pick-table .mantine-Table-table {
     min-width: 0 !important;
   }
-  .launch-browse [data-col="engine"],
-  .launch-browse [data-col="defaults"],
-  .launch-browse [data-col="profiles"] {
+  .launch-pick-table [data-col="engine"],
+  .launch-pick-table [data-col="defaults"],
+  .launch-pick-table [data-col="profiles"] {
     display: none;
   }
 }

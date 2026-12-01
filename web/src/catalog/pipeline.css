@@ -1,0 +1,352 @@
+/* The pipeline page (mockup Proposal-Pipeline-C): a header card, four figures, tabs, then cards. */
+.sp-pl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-lg);
+  padding: var(--mantine-spacing-lg);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+  box-shadow: var(--sp-shadow);
+}
+.sp-pl-mark {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--mantine-radius-lg);
+}
+.sp-pl-title {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+.sp-pl-title .sp-page-title {
+  margin: 0;
+}
+.sp-pl-name {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-pl-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-pl-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  color: var(--sp-accent-fg);
+  text-decoration: none;
+}
+.sp-pl-link:hover {
+  text-decoration: underline;
+}
+.sp-pl-link .sp-lp-source {
+  color: inherit;
+}
+/* the pinned version, green and mono, as in the Launchpad's table */
+.sp-pl-tags .sp-tag.sp-mono,
+.sp-pl-version .sp-tag.sp-mono {
+  --tag-bg: var(--sp-state-succeeded-bg);
+  --tag-fg: var(--sp-state-succeeded-fg);
+}
+.sp-pl-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+
+/* four figures from the runs, one band, hairlines between */
+.sp-pl-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  margin: 0;
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+  box-shadow: var(--sp-shadow);
+  overflow: hidden;
+}
+.sp-pl-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  box-shadow: inset 1px 0 0 var(--sp-line-hairline);
+}
+.sp-pl-stat dt {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}
+.sp-pl-stat dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  font-family: var(--sp-font-display);
+  font-size: var(--mantine-font-size-xl);
+  font-weight: 600;
+  color: var(--sp-text-primary);
+}
+.sp-pl-stat dd.sp-pl-hint {
+  font-family: var(--sp-font-body);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 400;
+  color: var(--sp-text-muted);
+}
+.sp-pl-bars {
+  display: inline-flex;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-pl-bar {
+  width: 6px;
+  height: 18px;
+  border-radius: var(--mantine-radius-xs);
+  background: var(--tone);
+}
+.sp-pl-last {
+  font-family: var(--sp-font-body);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  color: var(--sp-text-primary);
+}
+.sp-pl-ago {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+  color: var(--sp-text-muted);
+}
+
+/* the overview: the runs and parameters, with the facts and who launches it beside them */
+.sp-pl-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+}
+.sp-pl-main,
+.sp-pl-aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+}
+.sp-pl-runs {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-pl-runs li {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr) auto 7.5rem;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) 0;
+  box-shadow: inset 0 -1px 0 var(--sp-line-divider);
+}
+.sp-pl-runs li:last-child {
+  box-shadow: none;
+}
+.sp-pl-run-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  font-weight: 600;
+  color: var(--tone-fg, var(--sp-text-primary));
+}
+.sp-pl-run-name {
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--sp-text-primary);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-pl-run-name:hover {
+  text-decoration: underline;
+}
+.sp-pl-run-when {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-pl-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  margin: 0;
+}
+.sp-pl-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-pl-facts dt {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.sp-pl-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sp-pl-share {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+}
+.sp-pl-share p {
+  margin: 0;
+}
+.sp-pl-summary p,
+.sp-pl-read p {
+  margin: 0 0 var(--mantine-spacing-sm);
+}
+.sp-pl-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-pl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-pl-chips li {
+  padding: 0 var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-xl);
+  background: var(--sp-well);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+}
+.sp-pl-version {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-pl-note {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-pl-table .sp-atable-frame tbody th a {
+  color: inherit;
+  text-decoration: none;
+}
+.sp-pl-table .sp-atable-frame tbody th a:hover {
+  text-decoration: underline;
+}
+
+/* the parameters: one fold per group, a table in each */
+.sp-pl-params {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+.sp-pl-group {
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+  box-shadow: var(--sp-shadow);
+}
+.sp-pl-group > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  border-radius: var(--mantine-radius-lg);
+  cursor: pointer;
+  list-style: none;
+}
+.sp-pl-group > summary::-webkit-details-marker {
+  display: none;
+}
+.sp-pl-group > summary:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: -2px;
+}
+.sp-pl-group > summary svg {
+  color: var(--sp-text-muted);
+  transition: transform 120ms ease;
+}
+.sp-pl-group[open] > summary svg {
+  transform: rotate(90deg);
+}
+.sp-pl-group-title {
+  font-weight: 600;
+}
+.sp-pl-ptable {
+  overflow-x: auto;
+  padding: 0 var(--mantine-spacing-lg) var(--mantine-spacing-md);
+}
+.sp-pl-ptable table {
+  width: 100%;
+  min-width: 36rem;
+  border-collapse: collapse;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-pl-ptable th,
+.sp-pl-ptable td {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm) var(--mantine-spacing-sm) 0;
+  text-align: left;
+  vertical-align: top;
+  box-shadow: inset 0 -1px 0 var(--sp-line-divider);
+}
+.sp-pl-ptable thead th {
+  font-weight: 600;
+  color: var(--sp-text-muted);
+}
+.sp-pl-ptable tbody th {
+  font-weight: 600;
+}
+.sp-pl-pname {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-pl-value {
+  overflow-wrap: anywhere;
+}
+.sp-pl-source {
+  font-size: var(--mantine-font-size-xs);
+}
+
+@media (max-width: 767.98px) {
+  .sp-pl-head {
+    padding: var(--mantine-spacing-md);
+  }
+  .sp-pl-mark {
+    width: 56px;
+    height: 56px;
+  }
+  .sp-pl-actions {
+    width: 100%;
+  }
+  .sp-pl-actions .mantine-Button-root[data-variant="filled"] {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+  .sp-pl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-pl-runs li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--mantine-spacing-xs);
+  }
+  .sp-pl-runs li .sp-mono {
+    display: none;
+  }
+}

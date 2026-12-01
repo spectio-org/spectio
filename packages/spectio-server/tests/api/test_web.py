@@ -120,7 +120,7 @@ def test_compute_and_profile_pages_are_screens(web: TestClient) -> None:
 
 def test_catalog_pages_are_screens(web: TestClient) -> None:
     """The Catalog list and form answer the screens (ui-spec §4.7.1, FU-P3-87d)."""
-    for path in ("/catalog", "/catalog/new", "/catalog/rnaseq-test"):
+    for path in ("/catalog", "/catalog/new", "/catalog/rnaseq-test", "/catalog/rnaseq-test/edit"):
         r = web.get(path)
         assert r.status_code == 200, path
         assert r.text == INDEX

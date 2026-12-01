@@ -71,9 +71,11 @@ interface Props {
   className?: string;
   /** The server's recent runs, newest first (null while they load or cannot be read): given, the table has a Last run column. */
   runs?: Run[] | null;
+  /** Marks the row that is chosen (the Launch picker's). */
+  isActive?: (entry: CatalogItem) => boolean;
 }
 
-export function CatalogTable({ label, items, storageKey, nameCell, rowActions, onRowClick, toolbarExtra, emptyLabel, className, runs }: Props) {
+export function CatalogTable({ label, items, storageKey, nameCell, rowActions, onRowClick, toolbarExtra, emptyLabel, className, runs, isActive }: Props) {
   const cell = useRef(nameCell);
   cell.current = nameCell;
   const hasScope = items.some((e) => e.scope);
@@ -148,6 +150,7 @@ export function CatalogTable({ label, items, storageKey, nameCell, rowActions, o
       toolbarExtra={toolbarExtra}
       rowActions={rowActions}
       onRowClick={onRowClick}
+      isActive={isActive}
     />
   );
 }

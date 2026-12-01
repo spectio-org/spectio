@@ -1,5 +1,6 @@
-// The catalog at Launch (FU-P3-87e; ui-spec §4.7.1 "At Launch"): the gallery and its search, the
-// Browse catalog table, fill on choose and Load to inspect, the engine as the user's choice, the
+// The catalog at Launch (FU-P3-87e; ui-spec §4.7.1 "At Launch"): the table of the catalog's pipelines
+// (the Launchpad's, with a Use icon on each row), its search and the "Path or Git repository" entry,
+// fill on choose and Load to inspect, the engine as the user's choice, the
 // profile and params prefill, the reset rules, Save to catalog in a dialog, and Try leaving out
 // saved locations.
 import { screen, waitFor, within } from "@testing-library/react";
@@ -65,8 +66,11 @@ const go = async (step: string) => {
   if (!screen.queryByRole("group", { name: step })) await userEvent.click(screen.getByRole("button", { name: `${step === "Review & launch" ? "Open" : "Edit"} ${step}` }));
 };
 const gallery = () => screen.findByRole("group", { name: "Pipelines in your catalog" });
-/** A catalog card of the gallery, by its entry's label. */
+/** The Use icon of a row of the table, by its entry's label. */
 const card = async (label: string) => within(await gallery()).getByRole("button", { name: `Use ${label}` });
+/** The row of an entry, by its label. */
+const rowOf = async (label: string) => (await card(label)).closest("tr")!;
+const uses = async () => within(await gallery()).getAllByRole("button", { name: /^Use / }).map((b) => b.getAttribute("aria-label"));
 const pick = async (label: string) => userEvent.click(await card(label));
 const loadButton = () => screen.getByRole("button", { name: "Load" });
 const section = () => screen.getByRole("region", { name: "Pipeline" });
@@ -75,11 +79,14 @@ const inspects = (mock: ReturnType<typeof serve>) => fetched(mock).filter((u) =>
 
 test("choosing an entry fills the form and inspects it at once with its params file; Launch sends what the form holds", async () => {
   const { mock, posted } = launchWith(list([LIVER, RNASEQ]));
-  const cards = within(await gallery()).getAllByRole("button");
-  expect(cards.map((c) => c.getAttribute("aria-label") ?? c.textContent)).toEqual(["Use Liver QC", "Use rnaseq-test", expect.stringContaining("Path or Git repository")]);
-  expect(await card("rnaseq-test")).toHaveAccessibleDescription("nf-core/rnaseq@3.27.0");
+  expect(await uses()).toEqual(["Use Liver QC", "Use rnaseq-test"]);
+  expect(within(await gallery()).getByRole("button", { name: /Path or Git repository/ })).toHaveAttribute("aria-expanded", "false"); // above the table
+  const row = await rowOf("rnaseq-test");
+  expect(row).toHaveTextContent("nf-core/rnaseq");
+  expect(row).toHaveTextContent("3.27.0");
+  expect(within(row).getByRole("img", { name: "Nextflow" })).toBeInTheDocument();
   await pick("rnaseq-test");
-  expect(screen.queryByRole("group", { name: "Pipelines in your catalog" })).toBeNull(); // the chosen entry is one selected card
+  expect(screen.queryByRole("group", { name: "Pipelines in your catalog" })).toBeNull(); // the chosen entry is one card
   expect(section()).toHaveTextContent("rnaseq-test");
   expect(section()).toHaveTextContent("3.27.0");
   expect(within(section()).getByRole("button", { name: "Change" })).toBeInTheDocument();
@@ -137,13 +144,13 @@ test("the params file itself not writable by others is still named before Launch
   expect(within(before()).getByText("Warning, not a blocker: conf/test.yaml loads code or configuration")).toBeInTheDocument();
 });
 
-test("Change shows the gallery again with the entry selected, and keeps the form and the params file's report", async () => {
+test("Change shows the table again with the entry's row marked, and keeps the form and the params file's report", async () => {
   launchWith(list([RNASEQ, LIVER]));
   await pick("rnaseq-test");
   await screen.findByText("Loaded");
   await userEvent.click(screen.getByRole("button", { name: "Change" }));
-  expect(await card("rnaseq-test")).toHaveAttribute("aria-pressed", "true");
-  expect(await card("Liver QC")).toHaveAttribute("aria-pressed", "false");
+  expect(await rowOf("rnaseq-test")).toHaveAttribute("data-active", "true");
+  expect(await rowOf("Liver QC")).not.toHaveAttribute("data-active");
   expect(within(before()).getByText("Warning, not a blocker: conf/test.yaml sets custom_config_base: /g/lab/conf")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Keep rnaseq-test" }));
   expect(screen.queryByRole("group", { name: "Pipelines in your catalog" })).toBeNull();
@@ -228,7 +235,7 @@ test("reset rules: editing Pipeline unchooses the entry; another entry replaces 
   launchWith(list([LIVER, RNASEQ]));
   await pick("Liver QC");
   await userEvent.type(await pathField(), "-v2");
-  expect(await card("Liver QC")).toHaveAttribute("aria-pressed", "false"); // the gallery is back, nothing selected
+  expect(await rowOf("Liver QC")).not.toHaveAttribute("data-active"); // the table is back, nothing chosen
   await pick("rnaseq-test");
   await userEvent.click(screen.getByRole("button", { name: "Change" }));
   await pick("Liver QC"); // another entry replaces the form
@@ -240,80 +247,56 @@ test("reset rules: editing Pipeline unchooses the entry; another entry replaces 
   expect(await gallery()).toBeInTheDocument();
 });
 
-test("the gallery: a search filters the cards, the last card focuses Pipeline, a scope shows as a badge", async () => {
+test("the table: a search filters the rows, the Path entry focuses Pipeline, a scope shows as a badge", async () => {
   launchWith(list([LIVER, { ...RNASEQ, scope: "shared" }, entry("mine-one", { label: "Mine one", scope: "mine" })]));
-  const names = async () => within(await gallery()).getAllByRole("button").map((b) => b.getAttribute("aria-label"));
-  expect(await names()).toEqual(["Use Liver QC", "Use rnaseq-test", "Use Mine one", null]);
-  expect(await card("rnaseq-test")).toHaveTextContent("Shared");
-  expect(await card("Mine one")).toHaveTextContent("Mine");
-  expect(await card("Liver QC")).not.toHaveTextContent(/Mine|Shared/);
-  await userEvent.type(screen.getByRole("searchbox", { name: "Search your catalog" }), "snake");
-  expect(await names()).toEqual(["Use Liver QC", null]); // by engine
-  await userEvent.clear(screen.getByRole("searchbox", { name: "Search your catalog" }));
-  await userEvent.type(screen.getByRole("searchbox", { name: "Search your catalog" }), "zzz");
-  expect(await names()).toEqual([null]);
-  expect(screen.getByText("No pipeline matches zzz.")).toHaveAttribute("role", "status");
+  expect(await uses()).toEqual(["Use Liver QC", "Use Mine one", "Use rnaseq-test"]);
+  expect(await rowOf("rnaseq-test")).toHaveTextContent("Shared");
+  expect(await rowOf("Mine one")).toHaveTextContent("Mine");
+  expect(await rowOf("Liver QC")).not.toHaveTextContent(/Mine|Shared/);
+  const search = screen.getByRole("textbox", { name: "Search pipelines" });
+  await userEvent.type(search, "snake");
+  await waitFor(async () => expect(await uses()).toEqual(["Use Liver QC"])); // by engine
+  await userEvent.clear(search);
+  await userEvent.type(search, "zzz");
+  expect(await within(await gallery()).findByText("No match")).toBeInTheDocument();
   await userEvent.click(within(await gallery()).getByRole("button", { name: /Path or Git repository/ }));
   await waitFor(() => expect(screen.getByRole("textbox", { name: /^Pipeline/ })).toHaveFocus());
 });
 
-test("the gallery shows six cards at most, the path card among them; See all N opens Browse catalog; a search still filters everything", async () => {
+test("every pipeline of the catalog is a row, whatever its number; a search narrows them", async () => {
   const many = Array.from({ length: 9 }, (_, i) => entry(`pipe-${i}`, { label: `Pipe ${i}`, engine: i === 8 ? "snakemake" : "nextflow" }));
   launchWith(list(many));
-  const cards = async () => within(await gallery()).getAllByRole("button");
-  expect(await cards()).toHaveLength(6);
-  expect(screen.getByRole("button", { name: "See all 9" })).toBeInTheDocument();
-  await userEvent.type(screen.getByRole("searchbox", { name: "Search your catalog" }), "nextflow");
-  expect(await cards()).toHaveLength(6); // search results are capped too
-  expect(screen.getByRole("button", { name: "See all 8" })).toBeInTheDocument();
-  await userEvent.clear(screen.getByRole("searchbox", { name: "Search your catalog" }));
-  await userEvent.type(screen.getByRole("searchbox", { name: "Search your catalog" }), "snake");
-  expect(await cards()).toHaveLength(2); // a pipeline beyond the first six is still found
+  expect(await uses()).toHaveLength(9);
   expect(screen.queryByRole("button", { name: /^See all/ })).toBeNull();
-  await userEvent.clear(screen.getByRole("searchbox", { name: "Search your catalog" }));
-  await userEvent.click(screen.getByRole("button", { name: "See all 9" }));
-  const dialog = await screen.findByRole("dialog", { name: "Browse catalog" });
-  expect(within(dialog).getAllByRole("button", { name: /^Pick pipe-/ })).toHaveLength(9);
+  await userEvent.type(screen.getByRole("textbox", { name: "Search pipelines" }), "snake");
+  await waitFor(async () => expect(await uses()).toEqual(["Use Pipe 8"]));
 });
 
-test("Browse catalog: a searchable, sortable table in a dialog; a row picks the entry as a card does; focus goes on", async () => {
+test("the table is sortable and its row picks the entry as the Use icon does; focus goes on", async () => {
   const { mock } = launchWith(list([LIVER, RNASEQ, entry("strand-qc", { label: "Strand QC", engine: "snakemake", location: "/g/strand", revision: null })]));
-  await gallery();
-  const browse = screen.getByRole("button", { name: "Browse catalog" });
-  await userEvent.click(browse);
-  const dialog = await screen.findByRole("dialog", { name: "Browse catalog" });
-  expect(dialog).toHaveAttribute("aria-modal", "true");
-  await waitFor(() => expect(within(dialog).getByRole("heading", { name: "Browse catalog" })).toHaveFocus());
-  const table = within(dialog).getByRole("table", { name: "Catalog" });
-  const names = () => within(table).getAllByRole("rowheader").map((h) => h.querySelector("button")?.textContent);
+  const table = within(await gallery()).getByRole("table", { name: "Catalog" });
+  const names = () => within(table).getAllByRole("rowheader").map((h) => h.querySelector(".sp-lp-name-text > span")?.textContent);
   expect(names()).toEqual(["Liver QC", "rnaseq-test", "Strand QC"]);
   await userEvent.click(within(table).getByRole("button", { name: /Pipeline/ }));
   expect(names()).toEqual(["Strand QC", "rnaseq-test", "Liver QC"]); // the name, descending
-  await userEvent.type(within(dialog).getByRole("textbox", { name: "Search pipelines" }), "strand");
-  await waitFor(() => expect(names()).toEqual(["Strand QC"]));
-  await userEvent.clear(within(dialog).getByRole("textbox", { name: "Search pipelines" }));
-  await waitFor(() => expect(names()).toHaveLength(3));
-  // a row's cell, not its button: the row is the target
+  // a row's cell, not its icon: the row is the target
   await userEvent.click(within(table).getByText("nf-core/rnaseq"));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(section()).toHaveTextContent("rnaseq-test");
   expect(section()).toHaveTextContent("3.27.0");
+  await screen.findByText("Loaded");
   expect(inspects(mock)).toHaveLength(1); // a row picks the entry and inspects it at once
   await waitFor(() => expect(screen.getByRole("button", { name: "Change" })).toHaveFocus());
 });
 
-test("Browse catalog: the name button picks too, and Escape returns focus to the opener", async () => {
+test("the Use icon is a native button, reached by keyboard: Enter picks the entry", async () => {
   launchWith(list([LIVER, RNASEQ]));
-  await gallery();
-  const browse = screen.getByRole("button", { name: "Browse catalog" });
-  await userEvent.click(browse);
-  await userEvent.keyboard("{Escape}");
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  await waitFor(() => expect(browse).toHaveFocus());
-  await userEvent.click(browse);
-  await userEvent.click(await screen.findByRole("button", { name: "Pick liver-qc" }));
+  const use = await card("Liver QC");
+  expect(use.tagName).toBe("BUTTON");
+  use.focus();
+  await userEvent.keyboard("{Enter}");
   expect(section()).toHaveTextContent("Liver QC");
   expect(section()).toHaveTextContent("Snakemake");
+  await waitFor(() => expect(screen.getByRole("button", { name: "Change" })).toHaveFocus());
 });
 
 test("states: loading, a read error with Retry, an empty catalog", async () => {
@@ -436,27 +419,22 @@ test("Try a test pipeline leaves out a location already in the catalog", async (
 test("central mode: Launch reads a catalog with no file (the 30/11 crash)", async () => {
   serve({ [API]: { items: [RNASEQ, LIVER], file: null } });
   app("/launch/pipeline");
-  expect(await screen.findByRole("button", { name: "Browse catalog" })).toBeInTheDocument();
+  expect(await screen.findByRole("table", { name: "Catalog" })).toBeInTheDocument();
   expect(screen.queryByText(/^This page failed/)).toBeNull();
 });
 
-test("a Mine entry with a Shared copy shows once with both badges, in the gallery and Browse, and picks the own entry", async () => {
+test("a Mine entry with a Shared copy shows once with both badges and picks the own entry", async () => {
   const mine = entry("rnaseq-test", { scope: "mine", etag: '"mine-1"' });
   const shared = entry("rnaseq-test", { scope: "shared", etag: '"shared-1"' });
   const only = entry("shared-only", { label: "Shared only", scope: "shared" });
   launchWith(list([shared, mine, only]));
-  const names = async () => within(await gallery()).getAllByRole("button").map((b) => b.getAttribute("aria-label"));
-  expect(await names()).toEqual(["Use rnaseq-test", "Use Shared only", null]);
-  const both = await card("rnaseq-test");
+  expect(await uses()).toEqual(["Use rnaseq-test", "Use Shared only"]);
+  const both = await rowOf("rnaseq-test");
   expect(both).toHaveTextContent("Mine");
   expect(both).toHaveTextContent("Shared");
-  expect(both.querySelectorAll(".sp-tag[data-tone]")).toHaveLength(2);
-  expect((await card("Shared only")).querySelectorAll(".sp-tag[data-tone]")).toHaveLength(1);
-  expect(await card("Shared only")).not.toHaveTextContent("Mine");
-  await userEvent.click(screen.getByRole("button", { name: "Browse catalog" }));
-  const dialog = await screen.findByRole("dialog", { name: "Browse catalog" });
-  expect(within(dialog).getAllByRole("button", { name: /^Pick / })).toHaveLength(2);
-  await userEvent.click(within(dialog).getByRole("button", { name: "Pick rnaseq-test" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(both.querySelectorAll(".sp-whose")).toHaveLength(2);
+  expect((await rowOf("Shared only")).querySelectorAll(".sp-whose")).toHaveLength(1);
+  expect(await rowOf("Shared only")).not.toHaveTextContent("Mine");
+  await pick("rnaseq-test");
   expect(section()).toHaveTextContent("rnaseq-test");
 });

@@ -107,7 +107,7 @@ export function CatalogList({ data, runs, onChanged, onReload }: Props) {
     <RowActions
       name={entryLabel(entry)}
       main={{ label: "Launch", icon: "runs", renderRoot: (props) => <Link to="/launch" search={{ pipeline: entry.name }} {...props} /> }}
-      edit={{ label: "Edit", icon: "pencil", renderRoot: (props) => <Link to="/catalog/$name" params={{ name: entry.name }} {...props} /> }}
+      edit={{ label: "Edit", icon: "pencil", renderRoot: (props) => <Link to="/catalog/$name/edit" params={{ name: entry.name }} {...props} /> }}
       menu={[
         { label: "Duplicate", icon: "copy", renderRoot: (props) => <Link to="/catalog/new" search={{ from: entry.name }} {...props} /> },
         { label: "Delete", icon: "trash", destructive: true, onClick: () => setAsking(entry) },

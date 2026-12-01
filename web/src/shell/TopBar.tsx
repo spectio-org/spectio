@@ -41,8 +41,9 @@ export function crumbsFor(pathname: string, item: string | null = null, file: st
   let previous = "";
   const segments = pathname.split("/").filter(Boolean);
   for (const segment of segments) {
-    // Below Compute the pages name their own crumbs: Compute > <compute> > <profile>
-    if (crumbs.length >= 2 && crumbs[1]?.to === "/compute") {
+    // Below Compute and the Launchpad the pages name their own crumbs: Compute > <compute> > <profile>,
+    // Launchpad > <pipeline> > Edit
+    if (crumbs.length >= 2 && (crumbs[1]?.to === "/compute" || crumbs[1]?.to === "/catalog")) {
       if (crumbs.length === 2) crumbs.push(...parents);
       if (crumbs.length > 2 + parents.length) continue;
       crumbs.push({ label: item ?? "Not found" });

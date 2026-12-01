@@ -12,12 +12,13 @@ import { ErrorPanel, SkeletonRows } from "../shell/States";
 import { copyName } from "../compute/fields";
 import { CatalogForm, type Draft, EMPTY, fromItem } from "./CatalogForm";
 import { LaunchAgain } from "./LaunchAgain";
+import { handoff } from "./PipelinePage";
 import { mergeScopes } from "./entry";
 import { CatalogList, DeleteAsk, WAITS_ID, entryLabel, focusHeading, waitsFor } from "./CatalogList";
 
 // The Launchpad pages (FU-P3-87d; ui-spec §4.7.1; mockup Proposal-Launchpad-B): `/catalog` (and
 // `/launchpad`), the catalog's pipelines with "Launch again" above them, headed Home › Launchpad;
-// `/catalog/new` and `/catalog/<name>`, the form. The focus rules are those of the Environments pages (§4.8.1).
+// `/catalog/new` and `/catalog/<name>/edit`, the form (`/catalog/<name>` is the pipeline's page, PipelinePage.tsx). The focus rules are those of the Environments pages (§4.8.1).
 
 /** What the list says and focuses when it opens next: after Save, "Saved <name>"; after Cancel,
  * the opener (its label: "Edit <name>", "Add pipeline"), else the row's heading. */
@@ -59,7 +60,7 @@ export function CatalogPage() {
   );
 }
 
-/** `/catalog/new` (`from=<name>` duplicates an entry: its fields under a free `<name>-copy`) and `/catalog/<name>`. */
+/** `/catalog/new` (`from=<name>` duplicates an entry: its fields under a free `<name>-copy`) and `/catalog/<name>/edit`. */
 export function CatalogEntryPage({ name, from }: { name: string | null; from?: string }) {
   const navigate = useNavigate();
   const phone = usePhone();
@@ -68,7 +69,7 @@ export function CatalogEntryPage({ name, from }: { name: string | null; from?: s
   const [round, setRound] = useState(0);
   const [copy, setCopy] = useState<Draft | null>(null);
   const [asking, setAsking] = useState(false);
-  usePageCrumb(name ?? (from ? "Duplicate pipeline" : "Add pipeline"));
+  usePageCrumb(name ? "Edit" : from ? "Duplicate pipeline" : "Add pipeline", null, name && item ? [{ label: entryLabel(item), to: `/catalog/${encodeURIComponent(name)}` }] : undefined);
   // Add and Edit open with focus on the page's heading (§4.8.1, inbox #146 item 10)
   const ready = (!name && (!from || !!copy)) || !!item || !!failed;
   useEffect(() => {
@@ -89,6 +90,8 @@ export function CatalogEntryPage({ name, from }: { name: string | null; from?: s
   }, [from]);
   const reload = () => setRound((r) => r + 1);
   const toList = (say: string, focus: string | null, opener?: string) => ((next = { focus, say, opener }), navigate({ to: "/catalog" }));
+  // Edit leaves for the pipeline's page, which says what happened and gives the focus back to its Edit
+  const toPipeline = (say: string) => ((handoff.say = say), (handoff.focusEdit = true), navigate({ to: "/catalog/$name", params: { name: name ?? "" } }));
   if (failed?.missing) {
     return (
       <div className="sp-page">
@@ -117,8 +120,8 @@ export function CatalogEntryPage({ name, from }: { name: string | null; from?: s
         key={`${round}:${item?.etag ?? ""}`}
         initial={item ? fromItem(item) : (copy ?? EMPTY)}
         etag={item?.etag ?? null}
-        onSaved={(saved) => toList(`Saved ${entryLabel(saved)}`, saved.name)}
-        onCancel={() => toList("", name, item ? `Edit ${entryLabel(item)}` : from ? `Actions for ${from}` : "Add pipeline")}
+        onSaved={(saved) => (name ? toPipeline(`Saved ${entryLabel(saved)}`) : toList(`Saved ${entryLabel(saved)}`, saved.name))}
+        onCancel={() => (name ? toPipeline("") : toList("", name, from ? `Actions for ${from}` : "Add pipeline"))}
         onReload={reload}
       />
       {/* The phone (UX-PRE-FU87-09): the entry's actions under its form, Delete last. */}
@@ -131,4 +134,10 @@ export function CatalogEntryPage({ name, from }: { name: string | null; from?: s
       )}
     </div>
   );
+}
+
+/** The hand-off to the list from another page (the pipeline page's Delete): the line it says and where focus goes. */
+export function useToList() {
+  const navigate = useNavigate();
+  return (say: string, focus: string | null) => ((next = { focus, say }), navigate({ to: "/catalog" }));
 }

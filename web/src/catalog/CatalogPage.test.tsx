@@ -60,7 +60,7 @@ test("/catalog is the Launchpad: marked in the nav, headed Home › Launchpad; a
   expect(row).toHaveTextContent("nf-core/rnaseq");
   expect(row).toHaveTextContent("3.27.0");
   expect(within(row).getByRole("link", { name: "Launch rnaseq-test" })).toHaveAttribute("href", "/launch?pipeline=rnaseq-test");
-  expect(within(row).getByRole("link", { name: "Edit rnaseq-test" })).toHaveAttribute("href", "/catalog/rnaseq-test");
+  expect(within(row).getByRole("link", { name: "Edit rnaseq-test" })).toHaveAttribute("href", "/catalog/rnaseq-test/edit");
   expect(within(row).getByRole("img", { name: "Nextflow" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 1, name: "Launchpad" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Add pipeline" })).toHaveAttribute("href", "/catalog/new");
@@ -320,21 +320,26 @@ test("Edit: Name is read only, PUT carries If-Match, a 412 is the card's error w
   expect(new Headers(sent[0].headers).get("if-match")).toBe('"rnaseq-test-1"');
   expect(JSON.parse(String(sent[0].body))).toMatchObject({ name: "rnaseq-test", label: "RNA-seq test" });
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-  await waitFor(() => expect(screen.getByRole("link", { name: "Edit rnaseq-test" })).toHaveFocus());
+  // Cancel returns to the pipeline's page, with the focus on its Edit
+  await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "rnaseq-test" })).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole("link", { name: "Edit" })).toHaveFocus());
+  expect(screen.getByRole("link", { name: "Edit" })).toHaveAttribute("href", "/catalog/rnaseq-test/edit");
 });
 
-test("phone: a row is a link to the entry's page, which stacks Delete under the form; the row's icons and menu are the desktop's", async () => {
+test("phone: a row is a link to the pipeline's page; its icons and menu are the desktop's; the edit page stacks Delete under the form", async () => {
   viewport(390);
   serve({ [`${API}/rnaseq-test`]: ITEMS[1], [API]: list(ITEMS) });
   app("/catalog");
   const link = await screen.findByRole("link", { name: "rnaseq-test" });
   expect(link).toHaveAttribute("href", "/catalog/rnaseq-test");
-  expect(screen.getByRole("link", { name: "Edit rnaseq-test" })).toHaveAttribute("href", "/catalog/rnaseq-test");
+  expect(screen.getByRole("link", { name: "Edit rnaseq-test" })).toHaveAttribute("href", "/catalog/rnaseq-test/edit");
   expect(screen.queryByRole("button", { name: "Delete rnaseq-test" })).toBeNull();
   await openMenu("rnaseq-test");
   expect(await screen.findByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
   await userEvent.keyboard("{Escape}");
   await userEvent.click(link);
+  expect(await screen.findByRole("link", { name: "Edit" })).toHaveAttribute("href", "/catalog/rnaseq-test/edit");
+  await userEvent.click(screen.getByRole("link", { name: "Edit" }));
   expect(await screen.findByRole("button", { name: "Delete rnaseq-test" })).toBeInTheDocument();
 });
 
@@ -357,7 +362,7 @@ test("a row's Launch and Edit are icons named after it; Duplicate and Delete (la
   app("/catalog");
   const row = (await screen.findByRole("link", { name: "rnaseq-test" })).closest("tr")!;
   expect(within(row).getByRole("link", { name: "Launch rnaseq-test" })).toHaveAttribute("href", "/launch?pipeline=rnaseq-test");
-  expect(within(row).getByRole("link", { name: "Edit rnaseq-test" })).toHaveAttribute("href", "/catalog/rnaseq-test");
+  expect(within(row).getByRole("link", { name: "Edit rnaseq-test" })).toHaveAttribute("href", "/catalog/rnaseq-test/edit");
   expect(within(row).queryByText("Launch")).toBeNull(); // icon-only: the verb is the label and the tooltip
   await openMenu("rnaseq-test");
   const items = await screen.findAllByRole("menuitem");
@@ -386,7 +391,7 @@ test("the row's Launch, Edit and one menu: Delete asks first, focus returns to t
   await waitFor(() => expect(screen.getByRole("button", { name: "Actions for rnaseq-test" })).toHaveFocus());
 });
 
-test("the table's menu closes on Escape and returns the focus; a click on the row opens Edit", async () => {
+test("the table's menu closes on Escape and returns the focus; a click on the row opens the pipeline's page", async () => {
   serve({ [`${API}/rnaseq-test`]: ITEMS[1], [API]: list(ITEMS) });
   app("/catalog");
   const more = await screen.findByRole("button", { name: "Actions for rnaseq-test" });
@@ -398,6 +403,7 @@ test("the table's menu closes on Escape and returns the focus; a click on the ro
   const row = screen.getByRole("link", { name: "rnaseq-test" }).closest("tr")!;
   await userEvent.click(within(row).getByText("nf-core/rnaseq"));
   expect(await screen.findByRole("heading", { level: 1, name: "rnaseq-test" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Edit" })).toBeInTheDocument(); // the page, not the form
 });
 
 test("central mode: each entry says whose it is, Mine or Shared, as a Tag with its icon", async () => {
@@ -461,7 +467,7 @@ test("#408: unticking the default profile clears it, so the default is always on
     [`${API}/rnaseq`]: entry("rnaseq", { location: "/data/rnaseq", revision: null, profiles: ["slurm", "gpu-h100"], default_profile: "gpu-h100" }),
     [API]: list([]),
   });
-  app("/catalog/rnaseq");
+  app("/catalog/rnaseq/edit");
   const def = await screen.findByRole("combobox", { name: "Default profile" });
   expect(def).toHaveValue("gpu-h100");
   await userEvent.click(within(screen.getByRole("group", { name: /^Profiles/ })).getByRole("checkbox", { name: "gpu-h100" }));
@@ -474,7 +480,7 @@ test("#408: the execution profiles cannot be read: the entry's own are kept, and
     [`${API}/rnaseq`]: entry("rnaseq", { location: "/data/rnaseq", revision: null, profiles: ["gpu-h100"], default_profile: null }),
     [API]: list([]),
   });
-  app("/catalog/rnaseq");
+  app("/catalog/rnaseq/edit");
   const group = await screen.findByRole("group", { name: /^Profiles/ });
   expect(within(group).getByRole("checkbox", { name: "gpu-h100" })).toBeChecked();
 });
