@@ -19,7 +19,7 @@ interface Crumb {
 const SECTIONS: Record<string, { label: string; to: To }> = {
   runs: { label: "Runs", to: "/runs" },
   launch: { label: "Launch", to: "/launch" },
-  catalog: { label: "Catalog", to: "/catalog" },
+  catalog: { label: "Launchpad", to: "/catalog" },
   compute: { label: "Compute", to: "/compute" },
   admin: { label: "Administration", to: "/admin/users" },
 };

@@ -1,28 +1,29 @@
 import "../runs/runs.css";
-import { Button, SegmentedControl } from "@mantine/core";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { Button } from "@mantine/core";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, type CatalogItem, type CatalogList as List, getCatalogEntry, listCatalog } from "../api";
-import { listSearch } from "../compute/Managed";
+import { Icon } from "../icons";
+import { useRecentRuns } from "../launch/TryPipelines";
 import { usePageCrumb } from "../shell/crumb";
 import { usePhone } from "../shell/layout";
 import { PageHead } from "../shell/PageHead";
 import { ErrorPanel, SkeletonRows } from "../shell/States";
 import { CatalogForm, EMPTY, fromItem } from "./CatalogForm";
+import { LaunchAgain } from "./LaunchAgain";
 import { mergeScopes } from "./entry";
 import { CatalogList, DeleteAsk, WAITS_ID, entryLabel, focusHeading, waitsFor } from "./CatalogList";
 
-// The Catalog pages (FU-P3-87d; ui-spec §4.7.1): `/catalog`, the list, reached from Home and
-// headed Home › Catalog (the sidebar marks Catalog); `/catalog/new` and `/catalog/<name>`, the
-// form. The focus rules are those of the Environments pages (§4.8.1).
+// The Launchpad pages (FU-P3-87d; ui-spec §4.7.1; mockup Proposal-Launchpad-B): `/catalog` (and
+// `/launchpad`), the catalog's pipelines with "Launch again" above them, headed Home › Launchpad;
+// `/catalog/new` and `/catalog/<name>`, the form. The focus rules are those of the Environments pages (§4.8.1).
 
 /** What the list says and focuses when it opens next: after Save, "Saved <name>"; after Cancel,
  * the opener (its label: "Edit <name>", "Add pipeline"), else the row's heading. */
 let next: { focus: string | null; say: string; opener?: string } | null = null;
 
 export function CatalogPage() {
-  const navigate = useNavigate();
-  const cards = listSearch(useSearch({ strict: false })).view === "cards";
+  const runs = useRecentRuns();
   const [data, setData] = useState<List | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [said, setSaid] = useState("");
@@ -35,29 +36,23 @@ export function CatalogPage() {
   }, [load]);
   const why = waitsFor(data);
   const add = why ? (
-    <Button aria-disabled data-disabled aria-describedby={WAITS_ID}>Add pipeline</Button>
+    <Button aria-disabled data-disabled aria-describedby={WAITS_ID} leftSection={<Icon name="plus" />}>Add pipeline</Button>
   ) : (
-    <Button component={Link} to="/catalog/new">Add pipeline</Button>
+    <Button component={Link} to="/catalog/new" leftSection={<Icon name="plus" />}>Add pipeline</Button>
   );
   const rows = data && mergeScopes(data.items).length;
   const count = rows !== null && `${rows} ${rows === 1 ? "pipeline" : "pipelines"}`;
-  const toggle = (
-    <SegmentedControl
-      size="sm"
-      aria-label="Show pipelines as"
-      data={["Table", "Cards"]}
-      value={cards ? "Cards" : "Table"}
-      onChange={(v) => navigate({ to: "/catalog", search: { view: v === "Cards" ? "cards" : "table" }, replace: true })}
-    />
-  );
   return (
     <div className="sp-page">
-      <PageHead section="catalog" title="Catalog" sub={`Pipelines saved under a name, to pick at Launch${count ? ` · ${count}` : ""}`} primary={add} />
+      <PageHead section="catalog" title="Launchpad" sub={`Launch again in one click, or pick a pipeline to launch${count ? ` · ${count}` : ""}`} primary={add} />
       <p role="status" className="sp-sr">{said}</p>
       {error ? (
         <ErrorPanel onRetry={() => (setError(null), load())}>The catalog could not be read. {error}</ErrorPanel>
       ) : (
-        <CatalogList data={data} view={cards ? "cards" : "table"} viewToggle={toggle} onReload={load} onChanged={(say, focus) => load().then(() => (setSaid(say), focusHeading(focus)))} />
+        <>
+          <LaunchAgain runs={runs} items={data?.items ?? []} />
+          <CatalogList data={data} runs={runs} onReload={load} onChanged={(say, focus) => load().then(() => (setSaid(say), focusHeading(focus)))} />
+        </>
       )}
     </div>
   );
@@ -107,22 +102,22 @@ export function CatalogEntryPage({ name }: { name: string | null }) {
       <PageHead
         section="catalog"
         title={item ? entryLabel(item) : "Add pipeline"}
-        sub="A path or a repository under a name, with the profile and parameters Launch fills in"
+        sub={item?.label ? <span className="sp-mono">{item.name}</span> : "Save a pipeline under a name to launch it in one click"}
       />
       <CatalogForm
         key={`${round}:${item?.etag ?? ""}`}
         initial={item ? fromItem(item) : EMPTY}
         etag={item?.etag ?? null}
-        onSaved={(saved) => toList(`Saved ${saved.name}`, saved.name)}
-        onCancel={() => toList("", name, name ? `Edit ${name}` : "Add pipeline")}
+        onSaved={(saved) => toList(`Saved ${entryLabel(saved)}`, saved.name)}
+        onCancel={() => toList("", name, item ? `Edit ${entryLabel(item)}` : "Add pipeline")}
         onReload={reload}
       />
       {/* The phone (UX-PRE-FU87-09): the entry's actions under its form, Delete last. */}
       {phone && item && (
         <div role="group" aria-labelledby="cat-more" className="sp-env-more">
           <h2 id="cat-more">More for this entry</h2>
-          <Button variant="default" fullWidth onClick={() => setAsking(true)}>Delete {item.name}</Button>
-          <DeleteAsk entry={asking ? item : null} onClose={() => setAsking(false)} onDeleted={() => toList(`Deleted ${item.name}`, null)} onReload={reload} />
+          <Button variant="default" fullWidth onClick={() => setAsking(true)}>Delete {entryLabel(item)}</Button>
+          <DeleteAsk entry={asking ? item : null} onClose={() => setAsking(false)} onDeleted={() => toList(`Deleted ${entryLabel(item)}`, null)} onReload={reload} />
         </div>
       )}
     </div>

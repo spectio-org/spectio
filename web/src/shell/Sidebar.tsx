@@ -9,13 +9,13 @@ import { sharedSummary } from "../shared";
 import { ProfileBadge } from "./account/ProfileBadge";
 import { ServerStatus } from "./account/ServerStatus";
 
-/** The 0.0.1 sections (Catalog between Launch and Compute; Compute, with the execution profiles on it: ui-spec §4.8.1, FU-P3-86f, #408), with the icons and section colours of LiteSidebar and MLiteTabbar (G1).
- * Home is active on `/` only; Runs, Launch and Catalog also on the pages under them (UX-PAR-06). */
+/** The 0.0.1 sections (Launchpad, the catalog, between Launch and Compute; Compute, with the execution profiles on it: ui-spec §4.8.1, FU-P3-86f, #408), with the icons and section colours of LiteSidebar and MLiteTabbar (G1).
+ * Home is active on `/` only; Runs, Launch and Launchpad also on the pages under them (UX-PAR-06). */
 export const NAV = [
   { to: "/", label: "Home", section: "home", icon: "home", exact: true },
   { to: "/runs", label: "Runs", section: "runs", icon: "runs", exact: false },
   { to: "/launch", label: "Launch", section: "launch", icon: "launch", exact: false },
-  { to: "/catalog", label: "Catalog", section: "catalog", icon: "catalog", exact: false },
+  { to: "/catalog", label: "Launchpad", section: "catalog", icon: "catalog", exact: false },
   { to: "/compute", label: "Compute", section: "environments", icon: "server", exact: false },
 ] as const;
 

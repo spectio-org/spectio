@@ -250,6 +250,14 @@ const routes = [
     },
   }),
   createRoute({ getParentRoute: () => root, path: "/catalog", component: CatalogPage, validateSearch: listSearch }),
+  // The Catalog became the Launchpad (its route stays /catalog): the new name lands on it
+  createRoute({
+    getParentRoute: () => root,
+    path: "/launchpad",
+    beforeLoad: () => {
+      throw redirect({ to: "/catalog", replace: true });
+    },
+  }),
   createRoute({ getParentRoute: () => root, path: "/catalog/new", component: () => <CatalogEntryPage name={null} /> }),
   createRoute({ getParentRoute: () => root, path: "/catalog/$name", component: CatalogEntryRoute }),
   createRoute({ getParentRoute: () => root, path: "/account", component: AccountPage }),

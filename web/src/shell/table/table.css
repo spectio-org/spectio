@@ -150,3 +150,36 @@
 .sp-atable-bare .sp-atable-frame tbody tr:last-child {
   border-bottom: 0;
 }
+/* The panel look (depictio's Projects page): a pill search field, the table in a rounded panel with
+   a soft grey pill for its header row. Opt in with className="sp-atable-panel". */
+.sp-atable-panel > .sp-toolbar .sp-toolbar-search {
+  --input-radius: var(--mantine-radius-xl);
+}
+.sp-atable-panel > .sp-toolbar .sp-toolbar-search input {
+  border-radius: var(--mantine-radius-xl);
+}
+.sp-atable-panel .sp-atable-frame {
+  padding: var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-lg);
+  box-shadow: var(--sp-shadow), inset 0 0 0 1px var(--sp-line-hairline);
+}
+.sp-atable-panel .sp-atable-frame table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.sp-atable-panel .sp-atable-frame thead th {
+  background: var(--sp-well);
+  border-bottom: 0;
+}
+.sp-atable-panel .sp-atable-frame thead th:first-child {
+  border-radius: 999px 0 0 999px;
+}
+.sp-atable-panel .sp-atable-frame thead th:last-child {
+  border-radius: 0 999px 999px 0;
+}
+.sp-atable-panel .sp-atable-frame tbody tr > * {
+  border-bottom: 1px solid var(--sp-line-divider);
+}
+.sp-atable-panel .sp-atable-frame tbody tr:last-child > * {
+  border-bottom: 0;
+}

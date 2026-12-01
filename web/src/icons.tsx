@@ -116,6 +116,9 @@ export const ICONS = {
   sector: "M12 21L3 7a11 11 0 0 1 18 0z M2 21h20",
   birds: "M2 10c2-4 4-4 6 0 2-4 4-4 6 0 M10 19c2-4 4-4 6 0 2-4 4-4 6 0",
   goNoGo: "M2 13l4 4 6-8 M15 7l7 8 M22 7l-7 8",
+  // Launchpad: where a pipeline lives (a GitHub repository, any other Git remote)
+  github: "M9 19c-4.3 1.4-4.3-2.5-6-3 M15 22v-3.9a3.4 3.4 0 0 0-.9-2.6c3-.3 6.1-1.5 6.1-6.7A5.2 5.2 0 0 0 18.8 5 4.9 4.9 0 0 0 18.7 1.8S17.6 1.5 15 3.2a13 13 0 0 0-6 0C6.4 1.5 5.3 1.8 5.3 1.8A4.9 4.9 0 0 0 5.2 5 5.2 5.2 0 0 0 3.8 8.7c0 5.4 3.2 6.6 6.2 7a3.4 3.4 0 0 0-.9 2.6V22",
+  gitBranch: "M6 3v12 M18 9a3 3 0 1 0 0-.01 M6 21a3 3 0 1 0 0-.01 M18 9c0 6-12 3-12 9",
 } as const;
 
 export type IconName = keyof typeof ICONS;

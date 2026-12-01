@@ -287,14 +287,14 @@ test("Browse catalog: a searchable, sortable table in a dialog; a row picks the 
   const table = within(dialog).getByRole("table", { name: "Catalog" });
   const names = () => within(table).getAllByRole("rowheader").map((h) => h.querySelector("button")?.textContent);
   expect(names()).toEqual(["Liver QC", "rnaseq-test", "Strand QC"]);
-  await userEvent.click(within(table).getByRole("button", { name: /Engine/ }));
-  expect(names()).toEqual(["rnaseq-test", "Liver QC", "Strand QC"]); // Nextflow first
+  await userEvent.click(within(table).getByRole("button", { name: /Pipeline/ }));
+  expect(names()).toEqual(["Strand QC", "rnaseq-test", "Liver QC"]); // the name, descending
   await userEvent.type(within(dialog).getByRole("textbox", { name: "Search pipelines" }), "strand");
   await waitFor(() => expect(names()).toEqual(["Strand QC"]));
   await userEvent.clear(within(dialog).getByRole("textbox", { name: "Search pipelines" }));
   await waitFor(() => expect(names()).toHaveLength(3));
   // a row's cell, not its button: the row is the target
-  await userEvent.click(within(table).getByText("nf-core/rnaseq@3.27.0"));
+  await userEvent.click(within(table).getByText("nf-core/rnaseq"));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(section()).toHaveTextContent("rnaseq-test");
   expect(section()).toHaveTextContent("3.27.0");
@@ -450,8 +450,8 @@ test("a Mine entry with a Shared copy shows once with both badges, in the galler
   const both = await card("rnaseq-test");
   expect(both).toHaveTextContent("Mine");
   expect(both).toHaveTextContent("Shared");
-  expect(both.querySelectorAll(".sp-tag[data-tone]")).toHaveLength(2);
-  expect((await card("Shared only")).querySelectorAll(".sp-tag[data-tone]")).toHaveLength(1);
+  expect(both.querySelectorAll(".sp-whose")).toHaveLength(2);
+  expect((await card("Shared only")).querySelectorAll(".sp-whose")).toHaveLength(1);
   expect(await card("Shared only")).not.toHaveTextContent("Mine");
   await userEvent.click(screen.getByRole("button", { name: "Browse catalog" }));
   const dialog = await screen.findByRole("dialog", { name: "Browse catalog" });

@@ -38,6 +38,7 @@ const sims = (): Record<string, Sim> => ({ [LIVE]: state.live, [DONE]: state.don
 
 function runOf(id: string): Record<string, unknown> | null {
   if (id === SMK) return SMK_RUN;
+  if (EARLIER[id]) return earlierRun(id);
   const sim = sims()[id];
   if (!sim) return null;
   const end = finished(sim) ? Math.max(...sim.tasks.map((t) => t.end ?? 0)) : null;
@@ -146,14 +147,38 @@ const entry = (name: string, engine: "nextflow" | "snakemake", location: string,
   ...{ name, label: null, engine, location, revision, profile: null, params_file: null, etag: `"${name}-1"` },
   ...more,
 });
-/** The catalog Launch offers: a few pipelines of a lab. */
+/** The catalog Launch offers: nf-core, GitHub and local pipelines of a lab, some its own, some shared. */
 const CATALOG = [
-  entry("rnaseq", "nextflow", "https://github.com/nf-core/rnaseq", "3.14.0", { label: "RNA-seq", profile: "test", params_file: "conf/test.yaml", scope: "mine" }),
+  entry("rnaseq", "nextflow", "nf-core/rnaseq", "3.14.0", { label: "RNA-seq", profile: "test", params_file: "conf/test.yaml", scope: "mine" }),
   entry("sarek", "nextflow", "https://github.com/nf-core/sarek", "3.4.2", { label: "Variant calling (Sarek)", scope: "shared" }),
-  entry("mosaicatcher", "snakemake", "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", "v2.3.1", { label: "MosaiCatcher", scope: "shared" }),
+  entry("methylseq", "nextflow", "nf-core/methylseq", "2.6.0", { label: "Methylation", scope: "mine" }),
+  entry("scrnaseq", "nextflow", "nf-core/scrnaseq", "2.7.1", { label: "Single-cell RNA-seq", scope: "shared" }),
+  entry("mosaicatcher", "snakemake", "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", "v2.3.1", { label: "MosaiCatcher", scope: "mine", profiles: ["standard", "bigmem"], default_profile: "bigmem" }),
+  entry("breakpointr", "snakemake", "daewoooo/BreakpointR", "v1.2.0", { label: "BreakpointR", scope: "shared" }),
   entry("liver-qc", "snakemake", "/g/demo-lab/pipelines/liver-tc-qc", null, { label: "Liver time course QC", params_file: "config/liver.yaml", scope: "mine" }),
-  entry("strandseq-qc", "snakemake", "ssh://git@git.demo-lab.org/mylab/strandseq-qc.git", "v1.4.0", { scope: "mine" }),
+  entry("strandseq-qc", "snakemake", "ssh://git@git.demo-lab.org/mylab/strandseq-qc.git", "v1.4.0", { label: "Strand-seq QC", scope: "shared" }),
 ];
+
+/** Earlier runs of catalog pipelines, so the Launchpad's "Launch again" and Last run have something to show. */
+const EARLIER: Record<string, { name: string; hours: number; state: string; engine: string; location: string; wname: string | null; version: string }> = {
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W4: { name: "tumour-normal-batch2", hours: 30, state: "succeeded", engine: "nextflow", location: "https://github.com/nf-core/sarek", wname: "nf-core/sarek", version: "3.4.2" },
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W5: { name: "strandseq-rpe1", hours: 52, state: "failed", engine: "snakemake", location: "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", wname: "mosaicatcher-pipeline", version: "v2.3.1" },
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W6: { name: "methyl-pilot", hours: 200, state: "succeeded", engine: "nextflow", location: "nf-core/methylseq", wname: "nf-core/methylseq", version: "2.6.0" },
+};
+function earlierRun(id: string): Record<string, unknown> | null {
+  const e = EARLIER[id];
+  if (!e) return null;
+  const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+  return {
+    id, name: e.name, state: e.state, origin: "ui", created_at: at(e.hours), started_at: at(e.hours), ended_at: at(e.hours - 1),
+    workflow: { engine: e.engine, engine_version: e.engine === "nextflow" ? "26.10.4" : "9.27.1", location: e.location, name: e.wname, version: e.version },
+    profiles: e.engine === "nextflow" ? ["singularity"] : [],
+    failure: e.state === "failed" ? { kind: "task", detail: "A rule failed (exit 1)." } : null,
+    head: { session: null, node: "login1", alive: false, exit_code: e.state === "failed" ? 1 : 0, checked: true },
+    task_counts: { succeeded: 12 },
+    summary: { tasks: { done: 12, total: 12, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" },
+  };
+}
 
 const prop = (type: string, more: Record<string, unknown> = {}) => ({ type, ...more });
 /** What Launch's Load reads of a pipeline, by its location: a grouped schema, as nf-core's. */
@@ -308,6 +333,11 @@ export function answer(url: URL, method = "GET"): Response {
   if (path === "/version") return json(200, { version: "0.0.2-demo", node: "login1", runs_root: "/scratch/demo/spectio-runs", account: "demo", executor: "slurm" });
   if (path === "/features") return json(200, { features: ["graph_view"] });
   if (path === "/catalog") return json(200, { items: EMPTY ? [] : CATALOG, file: { path: "~/.spectio/catalog.toml", state: "ok", detail: null } });
+  const entryOf = path.match(/^\/catalog\/([^/]+)$/);
+  if (entryOf) {
+    const found = CATALOG.find((e) => e.name === entryOf[1]);
+    return found ? json(200, found) : missing("This entry");
+  }
   if (path === "/computes") return json(200, { items: COMPUTES, file: { path: "~/.spectio/computes.toml", state: "ok", detail: null } });
   const one = path.match(/^\/(computes|execution-profiles)\/([^/]+)$/);
   if (one) {
@@ -328,7 +358,7 @@ export function answer(url: URL, method = "GET"): Response {
   }
   if (path === "/runs") {
     const states = q.get("state")?.split(",");
-    const items = (EMPTY ? [] : [LIVE, DONE, SMK].map(runOf)).filter((r) => !states || states.includes(String(r!.state)));
+    const items = (EMPTY ? [] : [LIVE, DONE, SMK, ...Object.keys(EARLIER)].map(runOf)).filter((r) => !states || states.includes(String(r!.state)));
     return json(200, { items, next: null });
   }
   const work = /^\/tasks\/[^/]+\/attempts\/\d+\/workdir\/(stat|text|raw)\/(.+)$/.exec(path);
