@@ -7,7 +7,7 @@ import type { PageCrumb } from "./crumb";
 import { NotificationsBell } from "./NotificationsBell";
 import { SearchDialog } from "./SearchDialog";
 
-type To = "/" | "/runs" | "/launch" | "/compute" | "/profiles" | "/catalog" | "/admin/users";
+type To = "/" | "/runs" | "/launch" | "/compute" | "/catalog" | "/admin/users";
 interface Crumb {
   label: string;
   to?: To;
@@ -18,7 +18,6 @@ const SECTIONS: Record<string, { label: string; to: To }> = {
   launch: { label: "Launch", to: "/launch" },
   catalog: { label: "Catalog", to: "/catalog" },
   compute: { label: "Compute", to: "/compute" },
-  profiles: { label: "Profiles", to: "/profiles" },
   admin: { label: "Administration", to: "/admin/users" },
 };
 
@@ -33,7 +32,14 @@ const RUN_PAGES: Record<string, string> = { report: "Report", results: "Results"
 export function crumbsFor(pathname: string, item: string | null = null, file: string | null = null): Crumb[] {
   const crumbs: Crumb[] = [{ label: "Home", to: "/" }];
   let previous = "";
-  for (const segment of pathname.split("/").filter(Boolean)) {
+  const segments = pathname.split("/").filter(Boolean);
+  for (const segment of segments) {
+    // A profile's form lives below Compute: Home > Compute > Profiles > <profile>
+    if (crumbs.length === 2 && crumbs[1]?.to === "/compute" && segment === "profiles" && segments.length > 2) {
+      crumbs.push({ label: "Profiles", to: "/compute" });
+      previous = segment;
+      continue;
+    }
     const tool =
       crumbs[1]?.to !== "/runs"
         ? undefined

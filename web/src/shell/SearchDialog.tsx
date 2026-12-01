@@ -38,7 +38,7 @@ interface Hit {
 
 const GROUPS: Group[] = ["Runs", "Pipelines", "Pages"];
 const KIND: Record<Group, string> = { Runs: "Run", Pipelines: "Pipeline", Pages: "Page" };
-const page = (label: string, to: "/" | "/runs" | "/launch" | "/catalog" | "/compute" | "/profiles" | "/account"): Hit => ({
+const page = (label: string, to: "/" | "/runs" | "/launch" | "/catalog" | "/compute" | "/account"): Hit => ({
   key: to,
   group: "Pages",
   label,
@@ -52,7 +52,6 @@ const PAGES = [
   page("Launch", "/launch"),
   page("Pipelines (catalog)", "/catalog"),
   page("Compute", "/compute"),
-  page("Profiles", "/profiles"),
   page("Account", "/account"),
 ];
 

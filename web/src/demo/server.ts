@@ -189,6 +189,33 @@ function adminAnswer(path: string): Response | null {
   if (path === "/runners") return json(200, { runners: [{ id: "rnr_1", host: "login1", version: "0.0.2", status: "connected", online: true }] });
   return null;
 }
+const compute = (name: string, over: Record<string, unknown>) => ({
+  ...{ name, label: null, executor: "slurm", slurm: { account: "demo-lab" }, local: null, software: ["conda", "apptainer"], apptainer_args: "" },
+  ...{ builtin: false, usable: true, unusable_reason: null, etag: `"c-${name}"` },
+  ...over,
+});
+const COMPUTES = [
+  compute("slurm", { label: "SLURM (from spectio init)", slurm: { account: null }, builtin: true }),
+  compute("local", { label: "Login node", executor: "local", slurm: null, local: { cpus: 2, mem_mib: 8192 }, builtin: true }),
+  compute("embl-slurm", { label: "EMBL cluster", software: ["apptainer"], apptainer_args: "--bind /g" }),
+  compute("gpu-box", { label: "GPU workstation", executor: "local", slurm: null, local: { cpus: 16, mem_mib: 131072 } }),
+];
+const NO_RES = { partition: null, constraint: null, gres: null, time_min: null, mem_mib: null, cpus: null };
+const profile = (name: string, over: Record<string, unknown>) => ({
+  ...{ name, label: null, compute: "embl-slurm", resources: NO_RES, software: ["apptainer"], engine_profiles: { nextflow: null, snakemake: null } },
+  ...{ builtin: false, etag: `"p-${name}"` },
+  ...over,
+});
+const PROFILES = [
+  profile("slurm", { label: "SLURM (from spectio init)", compute: "slurm", software: ["conda", "apptainer"], builtin: true }),
+  profile("local", { label: "Login node", compute: "local", software: ["conda", "apptainer"], builtin: true }),
+  profile("gpu-h100", {
+    label: "One H100 per job",
+    resources: { ...NO_RES, partition: "gpu-el10", gres: "gpu:H100:1", time_min: 240, mem_mib: 65536, cpus: 8 },
+    engine_profiles: { nextflow: "singularity", snakemake: "slurm-prof" },
+  }),
+  profile("cpu-small", { label: "Small CPU job", resources: { ...NO_RES, partition: "htc", time_min: 60, mem_mib: 8192, cpus: 2 } }),
+];
 
 /** Answers one request of the app, by path; the demo has no writes. */
 export function answer(url: URL, method = "GET"): Response {
@@ -200,6 +227,8 @@ export function answer(url: URL, method = "GET"): Response {
   if (path === "/version") return json(200, { version: "0.0.2-demo", node: "login1", runs_root: "/scratch/demo/spectio-runs", account: "demo", executor: "local" });
   if (path === "/features") return json(200, { features: ["graph_view"] });
   if (path === "/catalog") return json(200, { items: CATALOG, file: { path: "~/.spectio/catalog.toml", state: "ok", detail: null } });
+  if (path === "/computes") return json(200, { items: COMPUTES, file: { path: "~/.spectio/computes.toml", state: "ok", detail: null } });
+  if (path === "/execution-profiles") return json(200, { items: PROFILES, default: "slurm", file: { path: "~/.spectio/execution-profiles.toml", state: "ok", detail: null } });
   if (path === "/me/notifications") return json(200, { items: [], unread: 0, read_up_to: null });
   if (path === "/workflows:source") {
     const block = sourceOf(q.get("name") ?? "");

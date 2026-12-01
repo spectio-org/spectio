@@ -129,10 +129,10 @@ test("the catalog entry's profiles are the only ones offered, and its default is
   expect(posted[0]).toMatchObject({ execution_profile: "local" });
 });
 
-test("a list with nothing usable: a line with a link to Profiles, and the summary says Not chosen yet", async () => {
+test("a list with nothing usable: a line with a link to Compute, and the summary says Not chosen yet", async () => {
   launchWith(list([profile("on-broken", { compute: "broken" })]));
   const line = await screen.findByText(/No profile can be used yet/);
-  expect(within(line).getByRole("link", { name: "See Profiles" })).toHaveAttribute("href", "/profiles");
+  expect(within(line).getByRole("link", { name: "See Compute" })).toHaveAttribute("href", "/compute");
   await load();
   expect(within(screen.getByRole("region", { name: "Summary" })).getByText("Profile").nextElementSibling).toHaveTextContent("Not chosen yet");
   expect(screen.getByRole("link", { name: "Choose where it runs" })).toBeInTheDocument();

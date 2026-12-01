@@ -11,15 +11,15 @@ import {
 } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
-import type { WorkRoot } from "./api";
+import { type WorkRoot, getExecutionProfile } from "./api";
 import { AuditPage } from "./admin/AuditPage";
 import { GroupsPage } from "./admin/GroupsPage";
 import { RunnersPage } from "./admin/RunnersPage";
 import { UsersPage } from "./admin/UsersPage";
 import { CatalogEntryPage, CatalogPage } from "./catalog/CatalogPage";
-import { ComputeItemPage, ComputePage } from "./compute/ComputePage";
-import { fromSearch, listSearch } from "./compute/Managed";
-import { ProfileItemPage, ProfilesPage } from "./compute/ProfilesPage";
+import { ComputeItemPage, ComputePage, computeSearch } from "./compute/ComputePage";
+import { fromSearch, listSearch, profileNewSearch } from "./compute/Managed";
+import { ProfileItemPage } from "./compute/ProfilesPage";
 import { HomePage } from "./home/HomePage";
 import { LaunchPage } from "./launch/LaunchPage";
 import { AccountPage } from "./profile/ProfilePage";
@@ -108,7 +108,7 @@ function WorkdirFileRoute() {
   return <FilePreview key={`${id}:${work.task}:${work.attempt}:${search.path ?? ""}`} id={id} search={search} work={work} />;
 }
 
-/** `/compute/new?from=<name>` and `/profiles/new?from=<name>`: the form, prefilled from that item (Duplicate). */
+/** `/compute/new?from=<name>` and `/compute/profiles/new?from=<name>&compute=<name>`: the form, prefilled from that item (Duplicate). */
 function NewComputeRoute() {
   const { from } = fromSearch(useSearch({ from: "/compute/new" }));
   return <ComputeItemPage key={from ?? ""} name={null} from={from} />;
@@ -120,12 +120,12 @@ function ComputeRoute() {
 }
 
 function NewProfileRoute() {
-  const { from } = fromSearch(useSearch({ from: "/profiles/new" }));
-  return <ProfileItemPage key={from ?? ""} name={null} from={from} />;
+  const { from, compute } = profileNewSearch(useSearch({ from: "/compute/profiles/new" }));
+  return <ProfileItemPage key={`${from ?? ""}:${compute ?? ""}`} name={null} from={from} compute={compute} />;
 }
 
 function ProfileRoute() {
-  const { name } = useParams({ from: "/profiles/$name" });
+  const { name } = useParams({ from: "/compute/profiles/$name" });
   return <ProfileItemPage key={name} name={name} />;
 }
 
@@ -166,18 +166,42 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: "/runs/$id/results/file", component: FileRoute, validateSearch: resultsSearch }),
   createRoute({ getParentRoute: () => root, path: "/runs/$id/workdir", component: WorkdirRoute, validateSearch: resultsSearch }),
   createRoute({ getParentRoute: () => root, path: "/runs/$id/workdir/file", component: WorkdirFileRoute, validateSearch: resultsSearch }),
-  createRoute({ getParentRoute: () => root, path: "/compute", component: ComputePage, validateSearch: listSearch }),
+  createRoute({ getParentRoute: () => root, path: "/compute", component: ComputePage, validateSearch: computeSearch }),
   createRoute({ getParentRoute: () => root, path: "/compute/new", component: NewComputeRoute, validateSearch: fromSearch }),
   createRoute({ getParentRoute: () => root, path: "/compute/$name", component: ComputeRoute }),
-  createRoute({ getParentRoute: () => root, path: "/profiles", component: ProfilesPage, validateSearch: listSearch }),
-  createRoute({ getParentRoute: () => root, path: "/profiles/new", component: NewProfileRoute, validateSearch: fromSearch }),
-  createRoute({ getParentRoute: () => root, path: "/profiles/$name", component: ProfileRoute }),
-  // Environments became Compute and Profiles (#408): an old link lands on the profiles
+  createRoute({ getParentRoute: () => root, path: "/compute/profiles/new", component: NewProfileRoute, validateSearch: profileNewSearch }),
+  createRoute({ getParentRoute: () => root, path: "/compute/profiles/$name", component: ProfileRoute }),
+  // Profiles joined Compute: their pages are the Compute workspace (a profile's table, on its compute)
+  // and the forms below /compute/profiles; an old /profiles link lands on the matching selection.
+  createRoute({
+    getParentRoute: () => root,
+    path: "/profiles",
+    beforeLoad: () => {
+      throw redirect({ to: "/compute", replace: true });
+    },
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/profiles/new",
+    validateSearch: fromSearch,
+    beforeLoad: ({ search }) => {
+      throw redirect({ to: "/compute/profiles/new", search: { from: search.from }, replace: true });
+    },
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/profiles/$name",
+    beforeLoad: async ({ params }) => {
+      const compute = await getExecutionProfile(params.name).then((p) => p.compute, () => undefined);
+      throw redirect({ to: "/compute", search: compute ? { c: compute } : {}, replace: true });
+    },
+  }),
+  // Environments became Compute and Profiles (#408), then one Compute section: an old link lands on it
   createRoute({
     getParentRoute: () => root,
     path: "/environments",
     beforeLoad: () => {
-      throw redirect({ to: "/profiles" });
+      throw redirect({ to: "/compute", replace: true });
     },
   }),
   createRoute({ getParentRoute: () => root, path: "/catalog", component: CatalogPage, validateSearch: listSearch }),
