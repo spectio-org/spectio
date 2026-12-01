@@ -51,12 +51,17 @@ function detail(over: Record<string, unknown> = {}, more: Record<string, unknown
 }
 
 /** The Align stage's table (open: the stage runs). */
-const alignTable = async () => screen.findByRole("table", { name: "Processes of Align" });
+const alignList = async () => screen.findByRole("list", { name: "Processes of Align" });
+/** Run C: a row shows its process at the right; that panel's Details opens the sheet. */
+const alignDetails = async () => {
+  await userEvent.click(within(await alignList()).getByRole("button", { name: `Show process ${ALIGN}` }));
+  return screen.findByRole("button", { name: `Open process ${ALIGN}` });
+};
 
 test("a process row is a button that opens its detail in a modal sheet; Close returns focus to it", async () => {
   detail();
   app(`/runs/${ID}`);
-  const open = within(await alignTable()).getByRole("button", { name: `Open process ${ALIGN}` });
+  const open = await alignDetails();
   await userEvent.click(open);
   const sheet = await screen.findByRole("dialog", { name: "ALIGN" });
   expect(sheet).toHaveAttribute("aria-modal", "true");
@@ -77,7 +82,7 @@ test("a process row is a button that opens its detail in a modal sheet; Close re
 test("Escape closes the sheet and returns focus to the opener", async () => {
   detail();
   app(`/runs/${ID}`);
-  const open = within(await alignTable()).getByRole("button", { name: `Open process ${ALIGN}` });
+  const open = await alignDetails();
   await userEvent.click(open);
   await screen.findByRole("dialog", { name: "ALIGN" });
   await userEvent.keyboard("{Escape}");
@@ -88,7 +93,7 @@ test("Escape closes the sheet and returns focus to the opener", async () => {
 test("the process's tasks are paged: one task and one state column under a header, then Load more", async () => {
   const mock = detail();
   app(`/runs/${ID}`);
-  await userEvent.click(within(await alignTable()).getByRole("button", { name: `Open process ${ALIGN}` }));
+  await userEvent.click(await alignDetails());
   const sheet = await screen.findByRole("dialog", { name: "ALIGN" });
   const list = await within(sheet).findByRole("list", { name: "Tasks of ALIGN" });
   // FU-P3-80: a visible header names the columns, and every row has the same two cells.
@@ -119,7 +124,7 @@ test("FU-P3-80: a frame for this run reads the process's tasks again, keeping Lo
     [URL_]: () => json(200, { ...DETAIL, ...run({ state }), params: {} }),
   });
   app(`/runs/${ID}`);
-  await userEvent.click(within(await alignTable()).getByRole("button", { name: `Open process ${ALIGN}` }));
+  await userEvent.click(await alignDetails());
   const sheet = await screen.findByRole("dialog", { name: "ALIGN" });
   const list = await within(sheet).findByRole("list", { name: "Tasks of ALIGN" });
   await userEvent.click(within(sheet).getByRole("button", { name: "Load more tasks" }));
@@ -149,7 +154,7 @@ test("CR-P3FU80-02: a failed re-read shows the alert above the rows, keeps them 
     [first]: () => (fail ? json(500, { detail: "boom" }) : json(200, { items: [task(1), task(2, "running")], next: "c2" })),
   });
   app(`/runs/${ID}`);
-  await userEvent.click(within(await alignTable()).getByRole("button", { name: `Open process ${ALIGN}` }));
+  await userEvent.click(await alignDetails());
   const sheet = await screen.findByRole("dialog", { name: "ALIGN" });
   const list = await within(sheet).findByRole("list", { name: "Tasks of ALIGN" });
   const row = within(list).getByRole("button", { name: "Open task ALIGN (S01), Succeeded" });
@@ -176,7 +181,7 @@ test("Load more ignores a second click while its page is in flight (CR-P3PARD-06
     },
   });
   app(`/runs/${ID}`);
-  await userEvent.click(within(await alignTable()).getByRole("button", { name: `Open process ${ALIGN}` }));
+  await userEvent.click(await alignDetails());
   const sheet = await screen.findByRole("dialog", { name: "ALIGN" });
   const list = await within(sheet).findByRole("list", { name: "Tasks of ALIGN" });
   const more = within(sheet).getByRole("button", { name: "Load more tasks" });
@@ -192,7 +197,7 @@ test("Load more ignores a second click while its page is in flight (CR-P3PARD-06
 test("Open in Tasks goes to the Tasks tab filtered on the process, kept in the URL", async () => {
   const mock = detail();
   const router = app(`/runs/${ID}`);
-  await userEvent.click(within(await alignTable()).getByRole("button", { name: `Open process ${ALIGN}` }));
+  await userEvent.click(await alignDetails());
   const sheet = await screen.findByRole("dialog", { name: "ALIGN" });
   await userEvent.click(within(sheet).getByRole("button", { name: "Open ALIGN in Tasks" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -217,7 +222,7 @@ test("the URL ?tab=tasks&process= opens the Tasks tab on that process; changing 
 test("a task row in the sheet opens the task detail: its facts and its files, no note about Tasks 28 and 29", async () => {
   detail();
   app(`/runs/${ID}`);
-  await userEvent.click(within(await alignTable()).getByRole("button", { name: `Open process ${ALIGN}` }));
+  await userEvent.click(await alignDetails());
   const sheet = await screen.findByRole("dialog", { name: "ALIGN" });
   await userEvent.click(await within(sheet).findByRole("button", { name: "Open task ALIGN (S02), Running" }));
   const taskSheet = await screen.findByRole("dialog", { name: "ALIGN (S02)" });
@@ -300,7 +305,7 @@ test("#385: a Snakemake job's sheet head has the rule as its title and one label
 test("#385: a Nextflow task's sheet head shows the tag as one badge", async () => {
   detail();
   app(`/runs/${ID}`);
-  await userEvent.click(within(await alignTable()).getByRole("button", { name: `Open process ${ALIGN}` }));
+  await userEvent.click(await alignDetails());
   const sheet = await screen.findByRole("dialog", { name: "ALIGN" });
   await userEvent.click(await within(sheet).findByRole("button", { name: "Open task ALIGN (S02), Running" }));
   const taskSheet = await screen.findByRole("dialog", { name: "ALIGN (S02)" });

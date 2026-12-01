@@ -33,10 +33,10 @@ export function SegBar({ counts, lower = false, size = "md" }: { counts: Counts;
 
 /** The state of a row as a round node: a check once done, a cross once failed, a live dot while
  * it runs, a hollow ring while it waits. */
-export function StateNode({ state }: { state: string }) {
+export function StateNode({ state, title }: { state: string; title?: string }) {
   const t = tone(state);
   return (
-    <span className="sp-node" data-tone={t} aria-hidden="true">
+    <span className="sp-node" data-tone={t} title={title} aria-hidden="true">
       {(t === "succeeded" || t === "cached") && <Icon name="check" size="mark" />}
       {t === "failed" && <Icon name="cross" size="mark" />}
       {t === "running" && <span className="sp-node-dot" />}

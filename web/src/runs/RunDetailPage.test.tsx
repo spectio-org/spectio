@@ -122,10 +122,10 @@ test("with no stage, the flat processes list and its line", async () => {
   expect(
     await screen.findByText("No stages for this pipeline: processes as the engine reports them."),
   ).toBeInTheDocument();
-  const table = screen.getByRole("table", { name: "Processes" });
-  const align = within(table).getByText("NFCORE:RNASEQ:ALIGN").closest("tr")!;
+  const list = screen.getByRole("list", { name: "Processes" });
+  const align = within(list).getByText("NFCORE:RNASEQ:ALIGN").closest("li")!;
   expect(within(align).getByText("Running")).toBeInTheDocument();
-  expect(within(within(table).getByText("NFCORE:RNASEQ:FASTQC").closest("tr")!).getByText("Succeeded")).toBeInTheDocument();
+  expect(within(within(list).getByText("NFCORE:RNASEQ:FASTQC").closest("li")!).getByText("Succeeded")).toBeInTheDocument();
 });
 
 test("with stages, the stage list and the header line", async () => {
@@ -280,8 +280,7 @@ test("UX-PAR-20/21/22: a Snakemake run reads jobs and rules; facts sit in the he
   const chips = within(header).getByRole("list", { name: "Jobs by state" }); // CR-P3PARA-07
   expect(within(chips).getByText("0 failed").closest("[data-tone]")).toHaveAttribute("data-tone", "failed");
   expect(within(chips).getByText("1 retried")).toBeInTheDocument();
-  expect(screen.getByRole("table", { name: "Rules" })).toBeInTheDocument();
-  expect(screen.getByRole("columnheader", { name: "Rule" })).toBeInTheDocument();
+  expect(screen.getByRole("list", { name: "Rules" })).toBeInTheDocument();
   // CR-P3PARA-03: the engine's mark beside the Pipeline fact.
   const pipeline = within(header).getByText("wgs-germline (no version declared)").closest("dd")!;
   expect(within(pipeline).getByRole("img", { name: "Snakemake" })).toBeInTheDocument();
@@ -868,8 +867,8 @@ test("with every rule up to date the run reads 'Nothing to run' (ui-spec §5.2, 
 test("a rule waiting for a checkpoint reads 'Waiting for checkpoint <rule>', not Pending", async () => {
   snakemakeRun();
   app(`/runs/${ID}`);
-  const table = await screen.findByRole("table", { name: "Rules" });
-  const row = (name: string) => within(table).getByRole("button", { name: `Open rule ${name}` }).closest("tr")!;
+  const list = await screen.findByRole("list", { name: "Rules" });
+  const row = (name: string) => within(list).getByRole("button", { name: `Show rule ${name}` }).closest("li")!;
   expect(within(row("segmentation_selection")).getByText("Waiting for checkpoint segmentation")).toBeInTheDocument();
   expect(within(row("segmentation_selection")).queryByText("Pending")).toBeNull();
   expect(within(row("samtools_faindex")).getByText("Up to date")).toBeInTheDocument();
@@ -879,8 +878,8 @@ test("a rule waiting for a checkpoint reads 'Waiting for checkpoint <rule>', not
   expect(mark.closest(".sp-checkpoint")!.querySelector("svg")).not.toBeNull();
   expect(within(row("plot_SV_calls")).getByText("0 / at least 3")).toBeInTheDocument();
   // Not needed is greyed and listed after the others
-  const names = within(table).getAllByRole("button", { name: /^Open rule / }).map((b) => b.getAttribute("aria-label"));
-  expect(names[names.length - 1]).toBe("Open rule regenotype_SNVs");
+  const names = within(list).getAllByRole("button", { name: /^Show rule / }).map((b) => b.getAttribute("aria-label"));
+  expect(names[names.length - 1]).toBe("Show rule regenotype_SNVs");
   expect(within(row("regenotype_SNVs")).getByText("Not needed in this run")).toBeInTheDocument();
   expect(row("regenotype_SNVs")).toHaveAttribute("data-quiet");
 });
@@ -888,8 +887,9 @@ test("a rule waiting for a checkpoint reads 'Waiting for checkpoint <rule>', not
 test("FU-P3-88a: a checkpoint rule's sheet shows the light mark and says what a checkpoint does", async () => {
   snakemakeRun();
   app(`/runs/${ID}`);
-  const table = await screen.findByRole("table", { name: "Rules" });
-  await userEvent.click(within(table).getByRole("button", { name: "Open rule segmentation" }));
+  const list = await screen.findByRole("list", { name: "Rules" });
+  await userEvent.click(within(list).getByRole("button", { name: "Show rule segmentation" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Open rule segmentation" })); // Details, in the selected rule's panel
   const sheet = await screen.findByRole("dialog");
   const mark = within(sheet).getByText("Checkpoint");
   expect(mark.closest(".sp-chip")).toBeNull();
@@ -933,8 +933,8 @@ test("a Nextflow process with no task reads 'No task (condition or empty input)'
     },
   );
   app(`/runs/${ID}?tab=summary`);
-  const table = await screen.findByRole("table", { name: "Processes" });
-  const row = within(table).getByRole("button", { name: "Open process NFCORE:RNASEQ:UMITOOLS_DEDUP" }).closest("tr")!;
+  const list = await screen.findByRole("list", { name: "Processes" });
+  const row = within(list).getByRole("button", { name: "Show process NFCORE:RNASEQ:UMITOOLS_DEDUP" }).closest("li")!;
   expect(within(row).getByText("No task (condition or empty input)")).toBeInTheDocument();
   expect(within(row).queryByText("Not run")).toBeNull();
   // the legend waits behind its button (inbox #161)
@@ -963,9 +963,9 @@ test("#161: a rule target run shows its steps to the target, and the rules it do
   app(`/runs/${ID}`);
   const header = await runHeader();
   expect(within(header).getByRole("group", { name: "Target: rule qc_report" })).toBeInTheDocument();
-  const table = await screen.findByRole("table", { name: "Rules" });
-  expect(within(table).queryByRole("button", { name: "Open rule merge" })).toBeNull();
-  expect(within(table).getByRole("button", { name: "Open rule qc_report" })).toBeInTheDocument();
+  const table = await screen.findByRole("list", { name: "Rules" });
+  expect(within(table).queryByRole("button", { name: "Show rule merge" })).toBeNull();
+  expect(within(table).getByRole("button", { name: "Show rule qc_report" })).toBeInTheDocument();
   expect(screen.getByText("This run targets rule qc_report")).toBeInTheDocument();
   expect(screen.queryByText(/No stages for this pipeline/)).toBeNull();
   // the chain to the target, in pipeline order, then the rules it does not need, dimmed
@@ -1073,7 +1073,9 @@ test("UI-10: the Tasks tab starts with one toolbar: the view, the state filters 
   app(`/runs/${ID}`);
   await userEvent.click(await screen.findByRole("tab", { name: "Tasks" }));
   const tools = screen.getByRole("group", { name: "Tasks tools" });
-  expect(within(tools).getByRole("tablist", { name: "Tasks view" })).toBeInTheDocument();
+  // the board puts the view switcher in the panel's head, at the right, not in the toolbar
+  expect(within(tools).queryByRole("tablist", { name: "Tasks view" })).toBeNull();
+  expect(within(screen.getByRole("region", { name: "Tasks" }).querySelector(".sp-panel-head") as HTMLElement).getByRole("tablist", { name: "Tasks view" })).toBeInTheDocument();
   expect(within(tools).getByRole("group", { name: "Show tasks" })).toBeInTheDocument();
   expect(within(tools).getByRole("textbox", { name: "Process" })).toBeInTheDocument();
   expect(document.querySelector("select")).toBeNull();
@@ -1186,14 +1188,13 @@ test("#385: a task waiting in the scheduler is Queued, in its own chip, filter a
   const chips = within(header).getByRole("list", { name: "Tasks by state" });
   expect(within(chips).getByText("4 queued")).toBeInTheDocument();
   expect(within(chips).getByText("3 pending")).toBeInTheDocument();
-  // the process table: the bar and its count, then what is going on in words (Counts)
-  const table = await screen.findByRole("table", { name: "Processes" });
-  const heads = within(table).getAllByRole("columnheader").map((h) => h.textContent);
-  expect(heads).toEqual(["Process", "State", "Tasks", "Counts"]);
-  const row = within(table).getByText("NFCORE:RNASEQ:ALIGN").closest("tr")!;
+  // the process rows: the count and the bar, the state word; the selected process shows its figures
+  const list = await screen.findByRole("list", { name: "Processes" });
+  const row = within(list).getByText("NFCORE:RNASEQ:ALIGN").closest("li")!;
   expect(within(row).getByText("Queued")).toBeInTheDocument();
   expect(within(row).getByText("2 / 9")).toBeInTheDocument();
-  expect(within(row).getAllByRole("cell")[3]).toHaveTextContent("4 queued3 pending");
+  const figures = within(screen.getByRole("region", { name: "ALIGN, selected process" })).getByLabelText("ALIGN figures");
+  expect(within(figures).getByText("Queued").nextElementSibling).toHaveTextContent("4");
   // the chip opens the Tasks tab on Queued, which asks for `submitted` only
   await userEvent.click(within(chips).getByRole("button", { name: "Show the 4 queued tasks" }));
   const filters = await screen.findByRole("group", { name: "Show tasks" });

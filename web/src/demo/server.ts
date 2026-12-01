@@ -373,9 +373,10 @@ export function answer(url: URL, method = "GET"): Response {
   if (rest === "/stages") return json(200, { items: [] });
   if (rest === "/tasks") return json(200, { items: tasksOf(id, q.get("process"), q.get("state")), next: null });
   if (rest === "/processes") {
-    const doc = graphFor(id)!;
+    // a demo run without a graph (the earlier Launchpad runs) has no processes to list
+    const nodes = graphFor(id)?.nodes ?? [];
     return json(200, {
-      items: doc.nodes.map((n) => ({ process: n.id, stage_id: n.stage_id, counts: n.counts ?? {}, retries: n.retries ?? 0, status: n.status, pipeline_order: n.pipeline_order })),
+      items: nodes.map((n) => ({ process: n.id, stage_id: n.stage_id, counts: n.counts ?? {}, retries: n.retries ?? 0, status: n.status, pipeline_order: n.pipeline_order })),
     });
   }
   const out = /^\/processes\/(.+)\/outputs$/.exec(rest);

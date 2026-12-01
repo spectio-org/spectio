@@ -362,60 +362,194 @@
   border-radius: var(--mantine-radius-lg);
 }
 
-/* the process rows: node and name, state, the bar with its count right-aligned, what is going on */
-.sp-ptable-wrap {
-  overflow-x: auto;
+/* ---- the Summary's master-detail: the process rows, the chosen process beside them ---------- */
+.sp-run-c .sp-detail-grid {
+  grid-template-columns: minmax(0, 1fr);
 }
-.sp-table.sp-ptable {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
+.sp-run-c .sp-aside {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  align-items: start;
+  gap: var(--mantine-spacing-lg);
 }
-.sp-ptable th {
-  background: var(--sp-surface-subtle);
+.sp-master {
+  display: grid;
+  grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr);
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
 }
-.sp-ptable td {
-  padding-block: var(--mantine-spacing-sm);
-  vertical-align: middle;
+/* the list scrolls inside its own height, the panel stays in view beside it */
+.sp-master-list {
+  position: sticky;
+  top: var(--mantine-spacing-md);
+  min-width: 0;
+  max-height: min(34rem, calc(100vh - 8rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
-.sp-ptable .sp-pname {
-  min-width: 11rem;
+.sp-master > .sp-focus {
+  position: sticky;
+  top: var(--mantine-spacing-md);
 }
-.sp-pname-in {
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-md);
+@media (max-width: 1100px) {
+  .sp-master {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-master-list,
+  .sp-master > .sp-focus {
+    position: static;
+    max-height: none;
+  }
 }
-.sp-pname-in > span:last-child {
+.sp-prows {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.sp-pname-in .sp-open .sp-mono {
-  font-weight: 650;
-}
-.sp-ptable .sp-state-cell {
-  max-width: none;
-  white-space: nowrap;
-}
-.sp-pprog {
+.sp-prow {
   display: grid;
-  grid-template-columns: minmax(6rem, 1fr) auto;
+  grid-template-columns: 1.125rem minmax(0, 1fr) 4.5rem 3.5rem;
   align-items: center;
   gap: var(--mantine-spacing-md);
-  min-width: 14rem;
-}
-.sp-pprog .sp-done {
-  min-width: 4.5rem;
-  text-align: right;
-  font-weight: 600;
-  color: var(--sp-text-primary);
-}
-.sp-pprog > .sp-done:only-child {
-  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  border: 0;
+  border-radius: var(--mantine-radius-md);
+  font: inherit;
+  color: inherit;
   text-align: left;
-  font-weight: 400;
+  background: none;
+  cursor: pointer;
+}
+.sp-prow:hover {
+  background: var(--sp-well);
+}
+.sp-prow[aria-current="true"] {
+  background: var(--sp-section-runs-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sp-section-runs) 28%, transparent);
+}
+.sp-prow-name {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 650;
+}
+.sp-prow-count {
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.sp-prow-count .sp-done {
   color: var(--sp-text-muted);
+}
+.sp-prows li[data-quiet] .sp-node {
+  opacity: 0.5;
+}
+.sp-prows li[data-quiet] {
+  color: var(--sp-text-muted);
+}
+
+/* the chosen process: its head, figures with meters, then the tasks in flight */
+.sp-focus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+  padding: var(--mantine-spacing-lg);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-subtle);
+  box-shadow: 0 0 0 1px var(--sp-line-hairline);
+}
+.sp-focus-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+}
+.sp-focus-name {
+  margin: 0;
+  font-size: var(--mantine-font-size-xl);
+  font-weight: 700;
+}
+.sp-focus-actions {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  margin-left: auto;
+}
+.sp-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  margin: 0;
+}
+.sp-figure dt {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  color: var(--sp-text-muted);
+}
+.sp-figure dd {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+  margin: var(--mantine-spacing-xs) 0 0;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sp-figure[data-tone] dd > span {
+  color: var(--tone-fg);
+}
+.sp-figure dd > span:only-child {
+  font-size: var(--mantine-font-size-xl);
+}
+.sp-figure .sp-meter + * {
+  margin: 0;
+}
+.sp-focus-h {
+  margin: 0 0 var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 650;
+}
+.sp-focus-h .sp-muted {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+}
+.sp-mem-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  white-space: nowrap;
+}
+.sp-mem-cell .sp-meter {
+  width: 2.5rem;
+}
+
+/* the Tasks panel's head: the title at the left, the view switcher at the right */
+.sp-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+}
+.sp-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+}
+.sp-panel-title h3 {
+  margin: 0;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 650;
 }
 .sp-pnotes {
   display: flex;
@@ -441,12 +575,11 @@
   font-size: var(--mantine-font-size-xs);
   color: var(--sp-text-faint);
 }
-.sp-ptable tr[data-quiet] .sp-node {
-  opacity: 0.5;
-}
 
 /* ---- the log: a bar sticky to the bottom of the viewport, unfolding upward ------------------ */
 .sp-run-c .sp-logdock {
+  /* hugs the bottom edge of the viewport: the page's own bottom padding is not a gap it floats in */
+  bottom: calc(-1 * var(--sp-space-2xl));
   flex-direction: column-reverse;
   margin-top: auto;
   border: 0;
@@ -498,6 +631,10 @@
 }
 .sp-run-c .sp-logdock-body[hidden] {
   display: none;
+}
+/* a control scrolled into view by focus lands above the bar, not under it */
+.sp-main:has(.sp-run-c .sp-logdock) {
+  scroll-padding-bottom: 4.5rem;
 }
 @media (max-width: 767.98px) {
   .sp-run-c .sp-logdock {
@@ -593,4 +730,45 @@
 .sp-run-c .sp-state::before,
 .sp-sheet .sp-state::before {
   content: none;
+}
+
+/* ---- the process panel's lower part, and tables that fit the page ------------------------------ */
+.sp-focus-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+.sp-focus-tasks > .sp-focus-h {
+  margin: 0;
+}
+/* Tasks and By process at a desktop width without a sideways scroll: tighter cells, headers that
+   wrap, a name that truncates (its tooltip has the full name), the Files button as its icon. */
+.sp-run-c .sp-table[data-density="compact"] {
+  --sp-cell-px: var(--mantine-spacing-sm);
+}
+.sp-run-c .sp-table[data-density="compact"] th {
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.2;
+}
+.sp-run-c .sp-table[data-density="compact"] td {
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-run-c .sp-table[data-density="compact"] td.sp-task,
+.sp-run-c .sp-table[data-density="compact"] th:first-child {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sp-run-c .sp-table[data-density="compact"] .sp-open {
+  max-width: 100%;
+}
+.sp-run-c .sp-table .sp-nowrap-cell {
+  white-space: normal;
+}
+.sp-run-c .sp-table .sp-files-icon {
+  min-width: 0;
+  padding-inline: var(--mantine-spacing-xs);
+}
+.sp-run-c .sp-table .sp-files-icon .mantine-Button-section {
+  margin: 0;
 }
