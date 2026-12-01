@@ -382,3 +382,21 @@ test("central mode: a catalog with no file lists its entries and names no file",
   expect(screen.queryByText(/^Saved in/)).toBeNull();
   expect(screen.queryByText(/^This page failed/)).toBeNull();
 });
+
+test("central mode: a Mine entry with a Shared copy is one row with both badges and counts once; a shared-only entry stays Shared", async () => {
+  const items = [{ ...ITEMS[1], scope: "mine" }, { ...ITEMS[1], scope: "shared", etag: '"shared-1"' }, { ...ITEMS[0], scope: "shared" }];
+  serve({ [API]: { items, file: null } });
+  app("/catalog");
+  const table = await screen.findByRole("table", { name: "Catalog" });
+  expect(within(table).getAllByRole("link", { name: "rnaseq-test" })).toHaveLength(1);
+  const row = within(table).getByRole("link", { name: "rnaseq-test" }).closest("tr")!;
+  expect(row.querySelectorAll(".sp-scope")).toHaveLength(2);
+  expect(row).toHaveTextContent("Mine");
+  expect(row).toHaveTextContent("Shared");
+  const liver = within(table).getByRole("link", { name: "Liver time course QC" }).closest("tr")!;
+  expect(liver.querySelectorAll('.sp-scope[data-scope="shared"]')).toHaveLength(1);
+  expect(liver).not.toHaveTextContent("Mine");
+  expect(screen.getByText(/2 pipelines/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("radio", { name: "Cards" }));
+  expect(await screen.findAllByRole("heading", { name: "rnaseq-test" })).toHaveLength(1);
+});

@@ -4,7 +4,7 @@ import type { CatalogItem } from "../api";
 import { EngineMark } from "../shell/EngineMark";
 import { AdminTable, type AdminTableColumn } from "../shell/table/AdminTable";
 import { ScopeBadge } from "./ScopeBadge";
-import { ENGINES, defaultsLine, entryLabel, runsWith, searchText, where } from "./entry";
+import { ENGINES, type CatalogRow, defaultsLine, entryLabel, runsWith, searchText, where } from "./entry";
 
 // The catalog as one searchable, sortable table (ui-spec §4.7.1): the Catalog page's default view,
 // and the table of the Launch picker's "Browse catalog" dialog. The caller says how the name
@@ -14,7 +14,7 @@ type Col = "name" | "engine" | "location" | "defaults" | "profiles" | "scope";
 
 interface Props {
   label: string;
-  items: CatalogItem[];
+  items: CatalogRow[];
   storageKey: string;
   /** The first cell: the entry's name as a link or a button. */
   nameCell: (entry: CatalogItem) => ReactNode;
@@ -29,7 +29,7 @@ export function CatalogTable({ label, items, storageKey, nameCell, rowActions, o
   const cell = useRef(nameCell);
   cell.current = nameCell;
   const hasScope = items.some((e) => e.scope);
-  const columns = useMemo<AdminTableColumn<CatalogItem, Col>[]>(
+  const columns = useMemo<AdminTableColumn<CatalogRow, Col>[]>(
     () => [
       {
         key: "name",
@@ -62,7 +62,7 @@ export function CatalogTable({ label, items, storageKey, nameCell, rowActions, o
       { key: "defaults", label: "Defaults", sortValue: defaultsLine, render: defaultsLine },
       { key: "profiles", label: "Runs with", defaultVisible: false, sortValue: (e) => runsWith(e), render: (e) => runsWith(e)?.replace(/^runs with /, "") },
       ...(hasScope
-        ? [{ key: "scope" as const, label: "Whose", alwaysVisible: true, sortValue: (e: CatalogItem) => e.scope, render: (e: CatalogItem) => e.scope && <ScopeBadge scope={e.scope} /> }]
+        ? [{ key: "scope" as const, label: "Whose", alwaysVisible: true, sortValue: (e: CatalogRow) => e.scope, render: (e: CatalogRow) => e.scope && <ScopeBadge scope={e.scope} alsoShared={e.alsoShared} /> }]
         : []),
     ],
     [hasScope],

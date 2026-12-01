@@ -102,3 +102,14 @@ test("the Logs tab has its own viewer and no dock", async () => {
   await screen.findByRole("region", { name: "Logs" });
   expect(screen.queryByRole("region", { name: "Run log" })).toBeNull();
 });
+
+test("an ended run's outcome tiles sit in one band: one list of equal tiles, none boxed apart", async () => {
+  served("succeeded", STAGES, [{ process: "A", stage_id: "s1", counts: { succeeded: 4 }, retries: 0, efficiency: eff({}) }]);
+  app(`/runs/${ID}?tab=summary`);
+  const strip = await screen.findByRole("list", { name: "Key figures" });
+  expect(strip).toHaveAttribute("data-ended");
+  expect(strip.className).toBe("sp-kpis");
+  const labels = within(strip).getAllByRole("listitem").map((li) => li.querySelector(".sp-kpi-label")?.textContent);
+  expect(labels).toEqual(["Tasks done", "Took", "Peak memory", "CPU use", "Memory use"]);
+  expect(document.querySelectorAll(".sp-kpis")).toHaveLength(1);
+});

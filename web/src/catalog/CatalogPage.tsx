@@ -9,6 +9,7 @@ import { usePhone } from "../shell/layout";
 import { PageHead } from "../shell/PageHead";
 import { ErrorPanel, SkeletonRows } from "../shell/States";
 import { CatalogForm, EMPTY, fromItem } from "./CatalogForm";
+import { mergeScopes } from "./entry";
 import { CatalogList, DeleteAsk, WAITS_ID, entryLabel, focusHeading, waitsFor } from "./CatalogList";
 
 // The Catalog pages (FU-P3-87d; ui-spec §4.7.1): `/catalog`, the list, reached from Home and
@@ -38,7 +39,8 @@ export function CatalogPage() {
   ) : (
     <Button component={Link} to="/catalog/new">Add pipeline</Button>
   );
-  const count = data && `${data.items.length} ${data.items.length === 1 ? "pipeline" : "pipelines"}`;
+  const rows = data && mergeScopes(data.items).length;
+  const count = rows !== null && `${rows} ${rows === 1 ? "pipeline" : "pipelines"}`;
   const toggle = (
     <SegmentedControl
       size="sm"

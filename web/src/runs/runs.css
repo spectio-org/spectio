@@ -2930,10 +2930,14 @@ ol.sp-steps > li + li::before {
 .sp-chips-row .sp-chip {
   margin: 0;
 }
+/* ended run: the outcome tiles as one band across the full width, equal columns, two to a line on the phone */
 .sp-kpis[data-ended] {
-  width: fit-content;
-  max-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  width: 100%;
 }
-.sp-kpis[data-ended] .sp-kpi {
-  flex: 1 1 180px;
+@media (max-width: 767.98px) {
+  .sp-kpis[data-ended] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

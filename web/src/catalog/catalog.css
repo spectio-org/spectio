@@ -66,3 +66,9 @@
   --scope: var(--sp-section-environments);
   --scope-bg: var(--sp-section-environments-bg);
 }
+/* Mine and Shared on one row: the two badges side by side. */
+.sp-scopes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}

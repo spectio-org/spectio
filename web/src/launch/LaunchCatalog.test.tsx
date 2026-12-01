@@ -440,3 +440,25 @@ test("central mode: Launch reads a catalog with no file (the 30/11 crash)", asyn
   expect(await screen.findByRole("button", { name: "Browse catalog" })).toBeInTheDocument();
   expect(screen.queryByText(/^This page failed/)).toBeNull();
 });
+
+test("a Mine entry with a Shared copy shows once with both badges, in the gallery and Browse, and picks the own entry", async () => {
+  const mine = entry("rnaseq-test", { scope: "mine", etag: '"mine-1"' });
+  const shared = entry("rnaseq-test", { scope: "shared", etag: '"shared-1"' });
+  const only = entry("shared-only", { label: "Shared only", scope: "shared" });
+  launchWith(list([shared, mine, only]));
+  const names = async () => within(await gallery()).getAllByRole("button").map((b) => b.getAttribute("aria-label"));
+  expect(await names()).toEqual(["Use rnaseq-test", "Use Shared only", null]);
+  const both = await card("rnaseq-test");
+  expect(both).toHaveTextContent("Mine");
+  expect(both).toHaveTextContent("Shared");
+  expect(both.querySelectorAll(".sp-scope")).toHaveLength(2);
+  expect((await card("Shared only")).querySelectorAll(".sp-scope")).toHaveLength(1);
+  expect(await card("Shared only")).not.toHaveTextContent("Mine");
+  await userEvent.click(screen.getByRole("button", { name: "Browse catalog" }));
+  const dialog = await screen.findByRole("dialog", { name: "Browse catalog" });
+  expect(within(dialog).getAllByRole("button", { name: /^Pick / })).toHaveLength(2);
+  await userEvent.click(within(dialog).getByRole("button", { name: "Pick rnaseq-test" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByText(/^From the catalog: rnaseq-test/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Change" }).closest(".launch-picked")!.querySelectorAll(".sp-scope")).toHaveLength(2);
+});
