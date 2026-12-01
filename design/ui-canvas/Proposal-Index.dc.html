@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — index of the UI proposals</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+main > *{flex-shrink:0}
+.ix,.ix *{box-sizing:border-box}
+.ix{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;
+  width:1440px;min-height:1000px;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;padding:40px 56px 48px;display:flex;flex-direction:column;gap:26px}
+.ix a{color:var(--ac-fg)}
+.ix a:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35);border-radius:8px}
+.row{display:grid;grid-template-columns:220px minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.pagec{display:flex;flex-direction:column;gap:6px;padding:14px 4px}
+.opt{background:#FFFFFF;border-radius:18px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2);padding:14px 16px;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--fg) !important;position:relative}
+.opt:hover{box-shadow:0 0 0 1px rgba(33,37,41,.18),0 2px 4px rgba(33,37,41,.05),0 22px 44px -22px rgba(33,37,41,.28)}
+.opt[data-rec="true"]{box-shadow:0 0 0 2px #2F9E44,0 14px 32px -20px rgba(47,158,68,.4)}
+.opt b{font-size:15px;font-weight:650}
+.opt p{margin:0;font-size:13.5px;color:var(--fg2);line-height:1.45}
+.tag{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap}
+.sw{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--mut)}
+.sw i{display:block;width:72px;height:40px;border-radius:12px;box-shadow:0 0 0 1px var(--hair)}
+</style>
+</helmet>
+<main class="ix">
+  <header style="display: flex; align-items: flex-end; gap: 28px;">
+    <div style="flex: 1; min-width: 0;">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <svg width="60" height="30" viewBox="0 0 200 100" aria-hidden="true">
+          <path fill="#5A4FCF" d="M86.09 94.24L4.17 94.24A96 96 0 0 1 28.17 36.31Z"/>
+          <path fill="#8B5CF6" d="M94.24 86.09L36.31 28.17A96 96 0 0 1 94.24 4.17Z"/>
+          <path fill="#EC5F87" d="M105.76 86.09L105.76 4.17A96 96 0 0 1 163.69 28.17Z"/>
+          <path fill="#F9A947" d="M113.91 94.24L171.83 36.31A96 96 0 0 1 195.83 94.24Z"/>
+        </svg>
+        <h1 style="margin: 0; font-size: 34px; font-weight: 750; letter-spacing: -.022em;">UI proposals for Spectio</h1>
+      </div>
+      <p style="margin: 10px 0 0; font-size: 16px; color: var(--mut); max-width: 860px;">Two options per page, drawn in depictio's glass language: white page, floating paper panels, pill buttons, coloured section icons. Spectio keeps its fan logo and its violet accent. Decisions of 2026-12-01: Launch is a four-step wizard with a sticky summary; the catalog becomes the Launchpad, with favourites, collections, pinned versions and presets.</p>
+    </div>
+    <div style="display: flex; gap: 12px;" aria-label="Palette">
+      <span class="sw"><i style="background: #7750D4;"></i>Accent</span>
+      <span class="sw"><i style="background: #EFEAFB;"></i>Accent soft</span>
+      <span class="sw"><i style="background: #FFFFFF;"></i>Page, panels</span>
+      <span class="sw"><i style="background: #212529;"></i>Ink</span>
+    </div>
+  </header>
+
+  <div style="display: flex; align-items: center; gap: 18px; font-size: 13.5px; color: var(--mut);">
+    <span style="display: inline-flex; align-items: center; gap: 8px;"><span style="width: 18px; height: 18px; border-radius: 6px; box-shadow: 0 0 0 2px #2F9E44;"></span>Chosen by Thomas, 2026-12-01</span>
+    <span>Section colours follow the sidebar: Home indigo, Launchpad amber, Runs violet, Compute sky, Administration blue.</span>
+  </div>
+
+  <sc-for list="{{pages}}" as="pg" hint-placeholder-count="6">
+    <section class="row" aria-label="{{pg.name}}">
+      <div class="pagec">
+        <span style="display: flex; align-items: center; gap: 10px;">
+          <span style="width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: {{pg.tint}}; box-shadow: 0 0 0 1px var(--hair);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{pg.color}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{pg.icon}}"/></svg></span>
+          <span style="font-size: 18px; font-weight: 700; letter-spacing: -.01em;">{{pg.name}}</span>
+        </span>
+        <span style="font-size: 13px; color: var(--mut); padding-left: 44px;">{{pg.note}}</span>
+      </div>
+      <sc-for list="{{pg.opts}}" as="o" hint-placeholder-count="2">
+        <a class="opt" href="{{o.href}}" data-rec="{{o.rec}}">
+          <span style="display: flex; align-items: center; gap: 10px;">
+            <b>{{o.title}}</b>
+            <sc-if value="{{o.recLabel}}" hint-placeholder-val="{{false}}"><span class="tag" style="background: #EBFBEE; color: #2B8A3E; box-shadow: inset 0 0 0 1px #B2F2BB;">{{o.recLabel}}</span></sc-if>
+            <span style="margin-left: auto; font-size: 12.5px; color: var(--faint);">{{o.file}}</span>
+          </span>
+          <p>{{o.trade}}</p>
+        </a>
+      </sc-for>
+    </section>
+  </sc-for>
+
+  <section aria-labelledby="gap-h" style="border-radius: 18px; background: #F8F9FA; box-shadow: inset 0 0 0 1px var(--line); padding: 18px 22px; display: flex; flex-direction: column; gap: 8px;">
+    <h2 id="gap-h" style="margin: 0; font-size: 16px; font-weight: 700;">What today's API cannot serve</h2>
+    <ul style="margin: 0; padding-left: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 32px; font-size: 13.5px; color: var(--fg2);">
+      <sc-for list="{{gaps}}" as="g" hint-placeholder-count="6"><li>{{g}}</li></sc-for>
+    </ul>
+  </section>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+renderVals() {
+  const chosen = ['Launchpad-B', 'Launch-A', 'Compute-B', 'Home-A', 'Pipeline-C', 'Run-C'];
+  const O = (letter, page, title, trade) => { const c = chosen.includes(page + '-' + letter); return { title: letter + ', ' + title, href: `Proposal-${page}-${letter}.dc.html`, file: `Proposal-${page}-${letter}`, trade, rec: c ? 'true' : 'false', recLabel: c ? 'Chosen' : '' }; };
+  const pages = [
+    { name: 'Launchpad', note: 'the catalog home', color: '#C2710C', tint: '#FDF1E3', icon: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M16.5 13.5v6 M13.5 16.5h6', opts: [
+      O('A', 'Launchpad', 'shelves of rich cards', 'Depictio Dashboards pattern: collapsible shelves (Favourites, a group, nf-core) of cards with logo, pinned version, presets and the last 10 runs. Best for browsing and discovery; fewer pipelines per screen.'),
+      O('B', 'Launchpad', 'relaunch strip and collection table', 'Last three launches as one-click relaunch tiles, then collections beside a dense table. Fastest for people who rerun the same few pipelines; less inviting for a newcomer.')
+    ]},
+    { name: 'Pipeline page', note: 'round 1; see C below', color: '#C2710C', tint: '#FDF1E3', icon: 'M6 3v12 M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M18 9a9 9 0 0 1-9 9', opts: [
+      O('A', 'Pipeline', 'browse first', 'Header card with split Launch button and four stats, then tabs; versions (pin, unpin, compare) and presets beside recent runs. The fullest picture of a pipeline, but a launch still goes through the whole wizard.'),
+      O('B', 'Pipeline', 'launch first', 'README and a five-stage outline on the left; a sticky launch form on the right (version, preset, samplesheet, compute) that jumps to Review. A repeat launch takes one screen; less room to manage versions and presets.')
+    ]},
+    { name: 'Launch wizard', note: 'steps 1, 2 and 4', color: '#EC5F87', tint: '#FDF2F5', icon: 'M12 3v12 M7 8l5-5 5 5 M5 21h14', opts: [
+      O('A', 'Launch', 'stepper on top, summary card', 'The familiar wizard: horizontal stepper, form with a group list, summary card on the right marking what each step changes. Very clear for newcomers; the summary repeats the stepper and narrows the form.'),
+      O('B', 'Launch', 'stepper rail is the summary', 'The left rail shows progress and every chosen value; step 2 is one long form with group links and a Required, Changed, All filter. No wasted width, suits 100+ parameter forms; less where-am-I chrome.')
+    ]},
+    { name: 'Run detail', note: 'round 1; see C below', color: '#7750D4', tint: '#F1ECFC', icon: 'M7 4.5l12 7.5-12 7.5z', opts: [
+      O('A', 'Run', 'overview first', 'Progress bar and tiles, a Gantt per process with a now line, tabs over a live task table, log docked at the bottom. The whole run at a glance; the table gets few rows, and the Gantt needs task times the API lacks.'),
+      O('B', 'Run', 'process drill-down', 'Progress ring header, processes as a metro line with segmented bars, the selected process with its running tasks and live log. Best for why is this slow or failing; no time axis.')
+    ]},
+    { name: 'Compute', note: 'computes and their profiles', color: '#2F7FA8', tint: '#E8F3F9', icon: 'M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01', opts: [
+      O('A', 'Compute', 'list and detail', 'Depictio Administration, Groups, copied: compute list beside its fields, cluster facts and a profiles table with default, edit, delete. Familiar and dense for admins; says nothing about how busy the cluster is.'),
+      O('B', 'Compute', 'tiles and resource receipts', 'Compute tiles with node meters per partition, profiles as receipt cards (CPU, memory, time, partition, engine flags, pipelines using it), runs on it now; editing in a side sheet. Answers can I run here now; harder to scan many computes.')
+    ]},
+    { name: 'Home', note: 'empty and busy', color: '#5A4FCF', tint: '#EEEDFA', icon: 'M3 11l9-7 9 7 M5 9.5V20h14V9.5 M10 20v-6h4v6', opts: [
+      O('A', 'Home', 'dashboard', 'Greeting, four state tiles, Running now, Finished recently; quick launch, computes and group activity on the right. Empty state is a three-step Get started with suggestions. Dense and complete; two different layouts to maintain.'),
+      O('B', 'Home', 'your day', 'One timeline, newest first: a pinned Needs you failure, live runs, then earlier events; quick launch with presets on the right. Empty state is one paste box and three entry cards. Tells the story and leads to relaunch; older items scroll away.')
+    ]},
+    { name: 'Round 2', note: 'hybrids of A and B', color: '#2F9E44', tint: '#EBFBEE', icon: 'M5 12.5l4.5 4.5L19 7.5', opts: [
+      O('C', 'Pipeline', 'A header and tabs, quick launch panel', 'Pipeline page: header card with stats and split Launch, tabs; Overview shows what it does with the stage outline and recent runs, beside a compact quick-launch panel that hands off to the Launch A wizard at Review. Pin and presets live in their tabs.'),
+      O('C', 'Run', 'A header, B drill-down', 'Run detail: progress bar, legend and a compact tile row, then the process list driving the selected-process pane; Timeline collapsed until tasks carry times (G4). Finished state: outcome tiles, failed process in red, Copy to a new launch first.')
+    ]}
+  ];
+  const gaps = ['Catalog entries have one revision and one params_file: no description, logo, README, version list, newer-version hint or who pinned it', 'No named presets (owner, use count, parameters), no favourites, no collections per group', 'No run stats per pipeline or preset (success rate, last 10 states, median duration, expected CPU hours); derivable from /runs [to be validated]', 'Tasks have no start and end times, node name or live CPU %, so no Gantt and no ETA; sample names must be parsed from tag', 'No log streaming: logs follow one attempt\'s files; no generated command and no pre-launch reachability check', '/runs:summary has no time window and there is no group activity feed (/admin/audit is admin only)', 'Node state per partition, jobs per compute and pipelines per profile are not served; /cluster/facts state split [to be validated]', 'Notify and share are not launch options (shares exist only after start); Snakemake pipelines without a schema get no parameter form; no Kubernetes executor'];
+  return { pages, gaps: gaps.map((g, i) => 'G' + (i + 1) + '. ' + g) };
+}
+}
+</script>
+</body>
+</html>

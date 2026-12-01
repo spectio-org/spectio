@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Launch wizard A (top stepper, side summary)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base (depictio glass, Spectio violet) — shared by every Proposal-* board ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--bad:#DC3B3B;--run:#3B82F6;--warn:#D9890B;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:100%;height:100vh;min-height:900px;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-rows:76px minmax(0,1fr);overflow:hidden}
+.pg main{grid-row:2;grid-column:2;min-width:0;min-height:0;overflow:hidden;padding:22px 30px 24px 22px;display:flex;flex-direction:column;gap:18px}
+.pg main a{color:var(--ac-fg)}
+.pg :is(a,button,input,select,summary,label):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.head{display:flex;align-items:center;gap:16px}
+.hicon{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.title{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em;line-height:1.15}
+.desc{margin:3px 0 0;font-size:15.5px;color:var(--mut)}
+.btn{height:38px;padding:0 16px;border-radius:999px;border:none;font:inherit;font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;text-decoration:none;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16)}
+.pg a.btn{color:var(--fg)}
+.btn:hover{background:#F8F9FA}
+.pg .btn.pri{height:46px;padding:0 22px;font-size:15.5px;background:var(--ac);color:#FFFFFF;box-shadow:0 8px 20px -8px rgba(119,80,212,.75),inset 0 1px 0 rgba(255,255,255,.2)}
+.pg .btn.pri:hover{background:#6840C4}
+.pg .btn.soft{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22)}
+.pg .btn.soft:hover{background:#E4DCF8}
+.btn.sm{height:32px;padding:0 13px;font-size:13.5px}
+.panel{background:#FFFFFF;border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.field{height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);background:#FFFFFF;display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--faint);font-size:15px}
+.field input,.field select{border:none;outline:none;background:transparent;font:inherit;color:var(--fg);flex:1;min-width:0;appearance:none}
+.tray{display:flex;gap:2px;padding:4px;border-radius:15px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 10px 24px -18px rgba(33,37,41,.2)}
+.key{width:38px;height:38px;border-radius:11px;border:none;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;padding:0}
+.key:hover{background:var(--well)}
+.key[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.violet{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill.red{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.ticks{display:inline-flex;gap:3px;align-items:flex-end}
+.ticks i{width:6px;height:16px;border-radius:2px;display:block}
+.logo{width:46px;height:46px;border-radius:13px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 4px 10px -6px rgba(33,37,41,.25);display:grid;place-items:center;flex-shrink:0}
+.logo img{width:30px;height:30px;object-fit:contain}
+.mono{font-family:var(--mono);font-size:.92em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- board ---- */
+.steps{display:flex;align-items:center;gap:8px;border:0;margin:0;padding:6px;border-radius:18px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 10px 24px -18px rgba(33,37,41,.2)}
+.steps legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.st{flex:1;display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:13px;cursor:pointer;min-width:0;position:relative}
+.st input{position:absolute;opacity:0;width:1px;height:1px}
+.st:hover{background:var(--well)}
+.st .dot{width:30px;height:30px;border-radius:15px;display:grid;place-items:center;font-size:13.5px;font-weight:700;color:var(--fg2);background:#F1F3F5;box-shadow:inset 0 0 0 1px #DEE2E6;flex-shrink:0}
+.st .chk{display:none}
+.st .t{font-size:14.5px;font-weight:650;color:var(--fg);white-space:nowrap}
+.st .s{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st:has(input:checked){background:var(--ac-soft);box-shadow:inset 0 0 0 1px rgba(119,80,212,.28)}
+.st:has(input:checked) .dot{background:var(--ac);color:#FFFFFF;box-shadow:0 4px 10px -4px rgba(119,80,212,.8)}
+.st:has(input:focus-visible){box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.arrow{color:#CED4DA;flex-shrink:0}
+.pg:has(#a-s2:checked) .st1,.pg:has(#a-s3:checked) :is(.st1,.st2),.pg:has(#a-s4:checked) :is(.st1,.st2,.st3){--done:1}
+.pg:has(#a-s2:checked) .st1 .dot,.pg:has(#a-s3:checked) :is(.st1,.st2) .dot,.pg:has(#a-s4:checked) :is(.st1,.st2,.st3) .dot{background:#EBFBEE;box-shadow:inset 0 0 0 1px #B2F2BB;color:#2B8A3E}
+.pg:has(#a-s2:checked) .st1 .num,.pg:has(#a-s3:checked) :is(.st1,.st2) .num,.pg:has(#a-s4:checked) :is(.st1,.st2,.st3) .num{display:none}
+.pg:has(#a-s2:checked) .st1 .chk,.pg:has(#a-s3:checked) :is(.st1,.st2) .chk,.pg:has(#a-s4:checked) :is(.st1,.st2,.st3) .chk{display:block}
+.wz{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:18px;flex:1 0 0;min-height:0}
+.wz-main{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.pane{display:none;flex-direction:column;gap:20px;padding:22px 24px;flex:1 0 0;min-height:0;overflow:hidden}
+.pg:has(#a-s1:checked) .p1,.pg:has(#a-s2:checked) .p2,.pg:has(#a-s3:checked) .p3,.pg:has(#a-s4:checked) .p4{display:flex}
+.only2,.only4,.only1,.only3{display:none !important}
+.pg:has(#a-s1:checked) .only1,.pg:has(#a-s2:checked) .only2,.pg:has(#a-s3:checked) .only3,.pg:has(#a-s4:checked) .only4{display:flex !important}
+.pg:has(#a-s4:checked) .not4{display:none !important}
+.bar{display:flex;align-items:center;gap:10px;padding:14px 18px 14px 24px;border-top:1px solid var(--line);background:#FFFFFF;border-radius:0 0 20px 20px}
+.h2{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em}
+.h2 small{font-size:13.5px;font-weight:500;color:var(--mut);margin-left:6px}
+.lbl{font-size:14px;font-weight:600;color:var(--fg)}
+.hint{font-size:12.5px;color:var(--mut);margin:0}
+.opt{display:flex;align-items:flex-start;gap:12px;padding:13px 14px;border-radius:16px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.14);cursor:pointer;position:relative;min-width:0}
+.opt input{position:absolute;opacity:0;width:1px;height:1px}
+.opt:hover{background:#FCFCFD}
+.opt:has(input:checked){background:#FBF9FE;box-shadow:inset 0 0 0 2px var(--ac)}
+.opt:has(input:focus-visible){box-shadow:inset 0 0 0 2px var(--ac),0 0 0 4px rgba(119,80,212,.25)}
+.radio{width:18px;height:18px;border-radius:9px;box-shadow:inset 0 0 0 1.5px #ADB5BD;flex-shrink:0;margin-top:1px;background:#FFFFFF}
+.opt:has(input:checked) .radio{box-shadow:inset 0 0 0 5px var(--ac)}
+.o-t{font-size:14.5px;font-weight:650;color:var(--fg);display:block}
+.o-s{font-size:12.5px;color:var(--mut);display:block;margin-top:2px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.inp{height:40px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);background:#FFFFFF;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:14px;color:var(--fg)}
+.inp input,.inp select{border:none;outline:none;background:transparent;font:inherit;color:inherit;flex:1;min-width:0;appearance:none}
+.inp.mono input{font-family:var(--mono);font-size:13px}
+.inp.err{box-shadow:inset 0 0 0 1.5px #E03131;background:#FFFAFA}
+.inp.chg{box-shadow:inset 0 0 0 1.5px rgba(119,80,212,.55)}
+.sw{width:36px;height:20px;border-radius:10px;border:none;background:#CED4DA;position:relative;padding:0;cursor:pointer;flex-shrink:0}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:left .15s}
+.sw[aria-checked="true"]{background:var(--ac)}.sw[aria-checked="true"]::after{left:18px}
+.gnav{display:flex;flex-direction:column;gap:2px;width:220px;flex-shrink:0;padding-right:14px;border-right:1px solid var(--line)}
+.gnav a{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px;border-radius:11px;font-size:13.5px;font-weight:500;color:var(--fg2) !important;text-decoration:none}
+.gnav a:hover{background:var(--well)}
+.gnav a[aria-current="true"]{background:var(--ac-soft);color:var(--ac-fg) !important;font-weight:650}
+.gnav .c{margin-left:auto;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.mk{width:7px;height:7px;border-radius:4px;flex-shrink:0}
+.prm{display:flex;flex-direction:column;gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}
+.prm-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prm-t{font-size:14px;font-weight:650}
+.prm-k{font-family:var(--mono);font-size:12px;color:var(--mut);background:#F1F3F5;border-radius:6px;padding:1px 6px}
+.req{font-size:12px;font-weight:600;color:#C92A2A}
+.prm-help{margin:0;font-size:12.5px;color:var(--mut);line-height:1.45}
+.prm-err{margin:0;font-size:12.5px;color:#C92A2A;font-weight:550;display:flex;gap:6px;align-items:center}
+.was{font-size:12px;color:var(--mut);margin-left:auto}
+.was s{color:var(--faint)}
+.sum-row{display:flex;flex-direction:column;gap:4px;padding:12px 18px;margin:0 -18px;border-top:1px solid var(--line)}
+.sum-k{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.sum-v{font-size:14px;font-weight:600;color:var(--fg)}
+.sum-cur{position:relative}
+.pg:has(#a-s1:checked) .sr1,.pg:has(#a-s2:checked) .sr2,.pg:has(#a-s3:checked) .sr3{box-shadow:inset 3px 0 0 var(--ac);background:#FBF9FE}
+.edit{font-size:13px;font-weight:600;color:var(--ac-fg);text-decoration:none;display:inline-flex;align-items:center;gap:5px;margin-left:auto}
+.rv{border-radius:16px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.12);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.rv-h{display:flex;align-items:center;gap:10px}
+.rv-h .ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex-shrink:0}
+.kv{display:grid;grid-template-columns:150px minmax(0,1fr);row-gap:6px;font-size:13.5px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:550}
+.diff{width:100%;border-collapse:collapse;font-size:13px}
+.diff th{font-size:12px;font-weight:600;color:var(--mut);text-align:left;padding:6px 10px;background:#F8F9FA}
+.diff th:first-child{border-radius:9px 0 0 9px}.diff th:last-child{border-radius:0 9px 9px 0}
+.diff td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.diff td:first-child{font-family:var(--mono);font-size:12.5px}
+.diff .old{color:var(--faint);text-decoration:line-through;font-family:var(--mono);font-size:12.5px}
+.diff .new{color:var(--ac-fg);font-weight:600;font-family:var(--mono);font-size:12.5px}
+.code{border-radius:12px;background:#F8F9FA;box-shadow:inset 0 0 0 1px #E9ECEF;padding:11px 14px;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:#343A40;white-space:pre;overflow:hidden}
+.code b{color:var(--ac-fg);font-weight:600}
+</style>
+</helmet>
+<div class="pg">
+  <dc-import name="ProposalTopbar" section="launchpad" trail="Launchpad>Proposal-Launchpad-A.dc.html|nf-core/rnaseq>Proposal-Pipeline-A.dc.html" here="New launch" hint-size="100%,76px" style="grid-column: 1 / 3; grid-row: 1;"></dc-import>
+  <dc-import name="ProposalSidebar" active="launchpad" hint-size="268px,100%" style="grid-column: 1; grid-row: 2; min-height: 0;"></dc-import>
+  <main style="gap: 16px;">
+    <div class="head">
+      <span class="hicon" style="background: #FDEEF2;">
+        <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="#C9416A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>
+      </span>
+      <div style="flex-grow: 1; min-width: 0;">
+        <h1 class="title">New launch</h1>
+        <p class="desc">Four short steps. Everything below starts from alice's preset; what you change is marked.</p>
+      </div>
+      <a class="btn" href="Proposal-Launchpad-A.dc.html">Cancel</a>
+    </div>
+
+    <fieldset class="steps">
+      <legend>Launch steps</legend>
+      <label class="st st1"><input type="radio" name="a-step" id="a-s1" checked>
+        <span class="dot"><span class="num">1</span><svg class="chk" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span style="min-width: 0;"><span class="t" style="display: block;">Pipeline</span><span class="s" style="display: block;">rnaseq 3.14.0, preset</span></span></label>
+      <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      <label class="st st2"><input type="radio" name="a-step" id="a-s2">
+        <span class="dot"><span class="num">2</span><svg class="chk" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span style="min-width: 0;"><span class="t" style="display: block;">Parameters</span><span class="s" style="display: block;">4 changed from the preset</span></span></label>
+      <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      <label class="st st3"><input type="radio" name="a-step" id="a-s3">
+        <span class="dot"><span class="num">3</span><svg class="chk" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span style="min-width: 0;"><span class="t" style="display: block;">Where &amp; resources</span><span class="s" style="display: block;">EMBL SLURM, standard</span></span></label>
+      <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      <label class="st st4"><input type="radio" name="a-step" id="a-s4">
+        <span class="dot"><span class="num">4</span><svg class="chk" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span style="min-width: 0;"><span class="t" style="display: block;">Review &amp; launch</span><span class="s" style="display: block;">Check, then start the run</span></span></label>
+    </fieldset>
+
+    <div class="wz">
+      <section class="panel wz-main" aria-label="Current step">
+
+        <!-- STEP 1 -->
+        <div class="pane p1">
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; align-items: baseline; gap: 8px;"><h2 class="h2">Pipeline <small>favourites first</small></h2><a class="edit" href="Proposal-Launchpad-A.dc.html">Browse the Launchpad</a></div>
+            <div class="g3" role="radiogroup" aria-label="Pipeline">
+              <label class="opt"><input type="radio" name="a-pipe" checked>
+                <span class="logo" style="width: 40px; height: 40px; border-radius: 12px;"><img src="/_blob/b04c0e1634ffbccff3a43d65ce1316d4" alt="" style="width: 26px; height: 26px;"></span>
+                <span style="min-width: 0;"><span class="o-t">nf-core/rnaseq</span><span class="o-s">Nextflow, 92% of 25 runs</span></span></label>
+              <label class="opt"><input type="radio" name="a-pipe">
+                <span class="logo" style="width: 40px; height: 40px; border-radius: 12px;"><img src="/_blob/7a35665829f51132cb3bcb9a4c3e638c" alt="" style="width: 26px; height: 26px;"></span>
+                <span style="min-width: 0;"><span class="o-t">MosaiCatcher</span><span class="o-s">Snakemake, 88% of 41 runs</span></span></label>
+              <label class="opt"><input type="radio" name="a-pipe">
+                <span class="logo" style="width: 40px; height: 40px; border-radius: 12px;"><img src="/_blob/b04c0e1634ffbccff3a43d65ce1316d4" alt="" style="width: 26px; height: 26px;"></span>
+                <span style="min-width: 0;"><span class="o-t">nf-core/sarek</span><span class="o-s">Nextflow, 78% of 9 runs</span></span></label>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <h2 class="h2">Version</h2>
+            <div class="g3" role="radiogroup" aria-label="Version">
+              <label class="opt"><input type="radio" name="a-ver" checked><span class="radio"></span>
+                <span><span class="o-t" style="display: flex; align-items: center; gap: 7px;">3.14.0 <span class="pill green" style="height: 21px; font-size: 11.5px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 4 3H6l4-3z M12 13v8"/></svg>pinned</span></span><span class="o-s">Pinned by korbel-lab</span></span></label>
+              <label class="opt"><input type="radio" name="a-ver"><span class="radio"></span>
+                <span><span class="o-t">3.13.2</span><span class="o-s">Allowed, for reruns of older data</span></span></label>
+              <label class="opt" style="opacity: .62;"><input type="radio" name="a-ver" disabled><span class="radio"></span>
+                <span><span class="o-t">3.15.0</span><span class="o-s">Released 9 d ago, not pinned yet</span></span></label>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <h2 class="h2">Start from a preset <small>saved parameter sets for 3.14.0</small></h2>
+            <div class="g3" role="radiogroup" aria-label="Preset">
+              <label class="opt"><input type="radio" name="a-pre" checked><span class="radio"></span>
+                <span><span class="o-t">Mouse GRCm39 total RNA</span><span class="o-s">alice, 12 runs</span></span></label>
+              <label class="opt"><input type="radio" name="a-pre"><span class="radio"></span>
+                <span><span class="o-t">Human GRCh38 polyA</span><span class="o-s">thomas, 7 runs</span></span></label>
+              <label class="opt"><input type="radio" name="a-pre"><span class="radio"></span>
+                <span><span class="o-t">Pipeline defaults</span><span class="o-s">No preset, fill every field</span></span></label>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 6px; max-width: 460px;">
+            <label class="lbl" for="a-name">Run name</label>
+            <span class="inp mono"><input id="a-name" value="rnaseq-liver-batch7"></span>
+            <p class="hint">Shown in Runs and in notifications. Letters, digits and dashes.</p>
+          </div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div class="pane p2" style="padding: 18px 24px 0;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <label class="inp" style="flex: 1; height: 42px; color: var(--faint);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"/></svg>
+              <input type="search" placeholder="Search 116 parameters by name or help text" aria-label="Search parameters" style="color: var(--fg);">
+            </label>
+            <span style="display: flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 550; color: var(--fg2); white-space: nowrap;">
+              <button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="a-hid"></button><span id="a-hid">Show hidden parameters</span></span>
+          </div>
+          <div style="display: flex; gap: 22px; flex: 1 0 0; min-height: 0;">
+            <nav class="gnav" aria-label="Parameter groups">
+              <a href="#g-io" aria-current="true"><span class="mk" style="background: #E03131;" title="1 field to fix"></span>Input/output options<span class="c">3</span></a>
+              <a href="#g-ref"><span class="mk" style="background: transparent;"></span>Reference genome<span class="c">3</span></a>
+              <a href="#g-trim"><span class="mk" style="background: var(--ac);" title="Changed"></span>Read trimming<span class="c">2</span></a>
+              <a href="#g-aln"><span class="mk" style="background: transparent;"></span>Alignment<span class="c">2</span></a>
+              <a href="#g-skip"><span class="mk" style="background: var(--ac);" title="Changed"></span>Process skipping<span class="c">2</span></a>
+              <a href="#g-max"><span class="mk" style="background: transparent;"></span>Max job request<span class="c">3</span></a>
+              <div style="margin-top: 12px; padding: 12px; border-radius: 12px; background: #F8F9FA; font-size: 12.5px; color: var(--mut); line-height: 1.5; display: flex; flex-direction: column; gap: 6px;">
+                <span style="display: flex; align-items: center; gap: 7px;"><span class="mk" style="background: #E03131;"></span>needs a fix</span>
+                <span style="display: flex; align-items: center; gap: 7px;"><span class="mk" style="background: var(--ac);"></span>changed from the preset</span>
+                <span>Groups and help come from nextflow_schema.json.</span>
+              </div>
+            </nav>
+            <div style="flex: 1; min-width: 0; overflow: hidden;">
+              <h3 id="g-io" style="margin: 0; font-size: 15px; font-weight: 650; display: flex; align-items: center; gap: 8px; padding-bottom: 2px;">Input/output options <span style="font-size: 12.5px; font-weight: 500; color: var(--mut);">where the data comes from and where results go</span></h3>
+              <div class="prm">
+                <div class="prm-h"><label class="prm-t" for="a-input">Input samplesheet</label><code class="prm-k">--input</code><span class="req">required</span></div>
+                <span class="inp mono err"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#868E96" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg><input id="a-input" value="/g/korbel/liver/batch7/samplesheet.xlsx" aria-invalid="true" aria-describedby="a-input-e"><span class="btn sm" style="height: 28px; padding: 0 10px; font-size: 12.5px;">Browse</span></span>
+                <p class="prm-err" id="a-input-e"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 8v5 M12 16h.01"/></svg>Must end in .csv, .tsv, .yaml or .yml. Export the sheet as CSV.</p>
+                <p class="prm-help">Comma-separated file with 4 columns: sample, fastq_1, fastq_2 and strandedness.</p>
+              </div>
+              <div class="prm">
+                <div class="prm-h"><label class="prm-t" for="a-out">Output directory</label><code class="prm-k">--outdir</code><span class="req">required</span><span class="pill violet" style="height: 21px; font-size: 11.5px;">changed</span></div>
+                <span class="inp mono chg"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#868E96" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z"/></svg><input id="a-out" value="/g/korbel/thomas/rnaseq/liver-batch7"></span>
+                <p class="prm-help">Absolute path on the cluster, or an s3:// URL. Created if missing.</p>
+                <p class="prm-help" style="display: flex; gap: 8px; align-items: center;">Preset value <span class="mono" style="text-decoration: line-through; color: var(--faint);">/g/korbel/shared/rnaseq</span><button type="button" class="edit" style="margin-left: 0; border: none; background: none; cursor: pointer; font-family: inherit; font-size: 12.5px; padding: 0;">Reset</button></p>
+              </div>
+              <div class="prm">
+                <div class="prm-h"><label class="prm-t" for="a-mail">Email address for a summary</label><code class="prm-k">--email</code></div>
+                <span class="inp"><input id="a-mail" value="thomas.weber@embl.de"></span>
+                <p class="prm-help">The pipeline mails a summary when it finishes. Spectio notifies you anyway.</p>
+              </div>
+              <h3 id="g-ref" style="margin: 18px 0 0; font-size: 15px; font-weight: 650;">Reference genome</h3>
+              <div class="prm" style="border-bottom: none;">
+                <div class="prm-h"><label class="prm-t" for="a-fa">FASTA genome file</label><code class="prm-k">--fasta</code><span class="pill grey" style="height: 21px; font-size: 11.5px;">from preset</span></div>
+                <span class="inp mono"><input id="a-fa" value="/g/korbel/refs/GRCm39/GRCm39.primary_assembly.genome.fa.gz"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div class="pane p3">
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <h2 class="h2">Compute <small>where the run's tasks execute</small></h2>
+            <div class="g3" role="radiogroup" aria-label="Compute">
+              <label class="opt"><input type="radio" name="a-cmp" checked><span class="radio"></span><span><span class="o-t">EMBL SLURM (seneca)</span><span class="o-s">SLURM, Apptainer and conda</span></span></label>
+              <label class="opt"><input type="radio" name="a-cmp"><span class="radio"></span><span><span class="o-t">This machine</span><span class="o-s">Local, 16 CPUs, 64 GB</span></span></label>
+              <label class="opt" style="opacity: .62;"><input type="radio" name="a-cmp" disabled><span class="radio"></span><span><span class="o-t">EMBL Kubernetes</span><span class="o-s">Not available to korbel-lab</span></span></label>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <h2 class="h2">Execution profile <small>resources each run asks of seneca</small></h2>
+            <div class="g3" role="radiogroup" aria-label="Execution profile">
+              <label class="opt"><input type="radio" name="a-prof"><span class="radio"></span><span><span class="o-t">small</span><span class="o-s">2 CPU, 8 GB, 2 h, htc</span></span></label>
+              <label class="opt"><input type="radio" name="a-prof" checked><span class="radio"></span><span><span class="o-t">standard <span class="pill grey" style="height: 20px; font-size: 11px; margin-left: 4px;">default</span></span><span class="o-s">8 CPU, 32 GB, 12 h, htc</span></span></label>
+              <label class="opt"><input type="radio" name="a-prof"><span class="radio"></span><span><span class="o-t">bigmem</span><span class="o-s">16 CPU, 256 GB, 24 h, bigmem</span></span></label>
+            </div>
+          </div>
+          <div class="g2" style="max-width: 620px;">
+            <div style="display: flex; flex-direction: column; gap: 6px;"><label class="lbl" for="a-acc">SLURM account</label><span class="inp"><select id="a-acc"><option>korbel</option></select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l4-4 4 4 M8 15l4 4 4-4"/></svg></span></div>
+            <div style="display: flex; flex-direction: column; gap: 6px;"><label class="lbl" for="a-sw">Software</label><span class="inp"><select id="a-sw"><option>Apptainer (singularity profile)</option></select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l4-4 4 4 M8 15l4 4 4-4"/></svg></span></div>
+          </div>
+        </div>
+
+        <!-- STEP 4 -->
+        <div class="pane p4" style="gap: 14px; padding-top: 18px;">
+          <div class="rv">
+            <div class="rv-h"><span class="ico" style="background: #FDF1E3;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#C2710C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M16.5 13.5v6 M13.5 16.5h6"/></svg></span><h2 class="h2" style="font-size: 15.5px;">Pipeline</h2><label class="edit" for="a-s1"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</label></div>
+            <dl class="kv" style="margin: 0;"><dt>Pipeline</dt><dd>nf-core/rnaseq <span class="pill green" style="height: 21px; font-size: 11.5px; margin-left: 4px;">3.14.0 pinned</span></dd><dt>Preset</dt><dd>Mouse GRCm39 total RNA, by alice</dd><dt>Run name</dt><dd class="mono">rnaseq-liver-batch7</dd></dl>
+          </div>
+          <div class="rv">
+            <div class="rv-h"><span class="ico" style="background: var(--ac-soft);"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#5B3DB8" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"/></svg></span><h2 class="h2" style="font-size: 15.5px;">Parameters <small>4 changed from the preset, all valid</small></h2><label class="edit" for="a-s2"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</label></div>
+            <table class="diff">
+              <thead><tr><th scope="col">Parameter</th><th scope="col">Preset</th><th scope="col">This run</th></tr></thead>
+              <tbody>
+                <tr><td>input</td><td class="old">…/samplesheet_liver.csv</td><td class="new">…/batch7/samplesheet_batch7.csv</td></tr>
+                <tr><td>outdir</td><td class="old">/g/korbel/shared/rnaseq</td><td class="new">/g/korbel/thomas/rnaseq/liver-batch7</td></tr>
+                <tr><td>trimmer</td><td class="old">trimgalore</td><td class="new">fastp</td></tr>
+                <tr><td style="border-bottom: none;">skip_markduplicates</td><td class="old" style="border-bottom: none;">false</td><td class="new" style="border-bottom: none;">true</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="rv">
+            <div class="rv-h"><span class="ico" style="background: #E8F3F9;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2F7FA8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01"/></svg></span><h2 class="h2" style="font-size: 15.5px;">Where &amp; resources</h2><label class="edit" for="a-s3"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</label></div>
+            <dl class="kv" style="margin: 0;"><dt>Compute</dt><dd>EMBL SLURM (seneca), account korbel</dd><dt>Profile</dt><dd>standard: 8 CPU, 32 GB, 12 h on htc</dd></dl>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <div style="display: flex; align-items: center;"><span class="lbl">Command Spectio will run</span><button type="button" class="edit" style="border: none; background: none; cursor: pointer; font-family: inherit;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9z M5 15H4V4h11v1"/></svg>Copy</button></div>
+            <div class="code">nextflow run <b>nf-core/rnaseq</b> -r <b>3.14.0</b> -profile <b>singularity</b> \
+  -params-file rnaseq-liver-batch7.params.yaml -c spectio-seneca-standard.config</div>
+          </div>
+        </div>
+
+        <div class="bar">
+          <span class="only1" style="gap: 10px; align-items: center; flex: 1;"><span class="hint">Step 1 of 4</span><span style="flex: 1;"></span><label class="btn pri" for="a-s2" style="height: 42px;">Next: parameters<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></label></span>
+          <span class="only2" style="gap: 10px; align-items: center; flex: 1;"><label class="btn" for="a-s1">Back</label><span class="hint" style="margin-left: 6px;">Step 2 of 4</span><span style="flex: 1;"></span><span style="font-size: 13px; color: #C92A2A; font-weight: 600; display: flex; align-items: center; gap: 6px;"><span class="mk" style="background: #E03131;"></span>1 field to fix before you go on</span><label class="btn pri" for="a-s3" style="height: 42px; opacity: .55;" aria-disabled="true">Next: where<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></label></span>
+          <span class="only3" style="gap: 10px; align-items: center; flex: 1;"><label class="btn" for="a-s2">Back</label><span class="hint" style="margin-left: 6px;">Step 3 of 4</span><span style="flex: 1;"></span><label class="btn pri" for="a-s4" style="height: 42px;">Next: review<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></label></span>
+          <span class="only4" style="gap: 10px; align-items: center; flex: 1;"><label class="btn" for="a-s3">Back</label><span class="hint" style="margin-left: 6px;">Step 4 of 4</span>
+            <span style="flex: 1;"></span>
+            <button type="button" class="btn">Save as preset</button>
+            <button type="button" class="btn pri" style="height: 44px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>Launch run</button></span>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="Launch summary" style="padding: 18px 18px 16px; display: flex; flex-direction: column; align-self: start;">
+        <div style="display: flex; align-items: center; gap: 12px; padding-bottom: 14px;">
+          <span class="logo"><img src="/_blob/b04c0e1634ffbccff3a43d65ce1316d4" alt=""></span>
+          <div style="min-width: 0;"><div style="font-size: 16px; font-weight: 650;">nf-core/rnaseq</div><div style="display: flex; gap: 6px; margin-top: 3px;"><span class="pill green" style="height: 21px; font-size: 11.5px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 4 3H6l4-3z M12 13v8"/></svg>3.14.0</span><span class="pill grey" style="height: 21px; font-size: 11.5px;">Nextflow</span></div></div>
+        </div>
+        <div class="sum-row sr1"><span class="sum-k">Preset</span><span class="sum-v">Mouse GRCm39 total RNA</span><span class="hint">by alice, 12 earlier runs</span></div>
+        <div class="sum-row sr1"><span class="sum-k">Run name</span><span class="sum-v mono">rnaseq-liver-batch7</span></div>
+        <div class="sum-row sr2"><span class="sum-k">Parameters</span>
+          <span style="display: flex; gap: 6px; flex-wrap: wrap;"><span class="pill violet">4 changed</span><span class="pill red not4 only2">1 to fix</span><span class="pill green only4">all valid</span><span class="pill grey only1">112 from the preset</span><span class="pill grey only3">all valid</span></span></div>
+        <div class="sum-row sr3"><span class="sum-k">Where</span><span class="sum-v">EMBL SLURM (seneca)</span><span class="hint">standard: 8 CPU, 32 GB, 12 h, account korbel</span></div>
+        <div class="sum-row"><span class="sum-k">Expected duration</span><span class="sum-v">about 3 h 10 min</span><span class="hint">median of the preset's last 6 runs on seneca</span></div>
+        <div style="margin-top: 4px; padding: 12px 14px; border-radius: 14px; background: #F8F9FA; display: flex; flex-direction: column; gap: 7px; font-size: 13px;">
+          <span style="display: flex; gap: 8px; align-items: center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2B8A3E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>3.14.0 fetched, schema read</span>
+          <span style="display: flex; gap: 8px; align-items: center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2B8A3E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>seneca reachable, account korbel</span>
+          <span class="not4 only1 only3" style="gap: 8px; align-items: center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2B8A3E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Parameters match the schema</span>
+          <span class="only2" style="gap: 8px; align-items: center; color: #C92A2A; font-weight: 600;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 8v5 M12 16h.01"/></svg>input: not a .csv, .tsv or .yaml</span>
+          <span class="only4" style="gap: 8px; align-items: center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2B8A3E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Parameters match the schema</span>
+        </div>
+        <div class="only4" style="flex-direction: column; gap: 10px; margin-top: 14px;">
+          <span style="display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 550; color: var(--fg2);"><button type="button" class="sw" role="switch" aria-checked="true" aria-labelledby="a-n"></button><span id="a-n">Notify me when it ends</span></span>
+          <span style="display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 550; color: var(--fg2);"><button type="button" class="sw" role="switch" aria-checked="true" aria-labelledby="a-sh"></button><span id="a-sh">Share with korbel-lab (read only)</span></span>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
