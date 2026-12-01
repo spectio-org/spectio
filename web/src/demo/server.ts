@@ -262,6 +262,7 @@ const COMPUTES = [
   compute("local", { label: "Login node", executor: "local", slurm: null, local: { cpus: 2, mem_mib: 8192 }, builtin: true }),
   compute("embl-slurm", { label: "EMBL cluster", software: ["apptainer"], apptainer_args: "--bind /g" }),
   compute("gpu-box", { label: "GPU workstation", executor: "local", slurm: null, local: { cpus: 16, mem_mib: 131072 } }),
+  compute("embl-gpu", { label: "EMBL GPU", slurm: { account: "korbel" }, usable: false, unusable_reason: "Account korbel has no access to partition gpu-el8" }),
 ];
 const NO_RES = { partition: null, constraint: null, gres: null, time_min: null, mem_mib: null, cpus: null };
 const profile = (name: string, over: Record<string, unknown>) => ({
@@ -272,12 +273,21 @@ const profile = (name: string, over: Record<string, unknown>) => ({
 const PROFILES = [
   profile("slurm", { label: "SLURM (from spectio init)", compute: "slurm", software: ["conda", "apptainer"], builtin: true }),
   profile("local", { label: "Login node", compute: "local", software: ["conda", "apptainer"], builtin: true }),
+  profile("cpu-small", { label: "Small CPU job", resources: { ...NO_RES, partition: "htc-el8", time_min: 120, mem_mib: 8192, cpus: 2 }, software: ["conda", "apptainer"] }),
+  profile("standard", {
+    label: "Standard, most pipelines",
+    resources: { ...NO_RES, partition: "htc-el8", time_min: 720, mem_mib: 32768, cpus: 8 },
+    software: ["conda", "apptainer"],
+    engine_profiles: { nextflow: "singularity", snakemake: "slurm-std" },
+  }),
+  profile("bigmem", { label: "Large references", resources: { ...NO_RES, partition: "bigmem", time_min: 2880, mem_mib: 262144, cpus: 16 }, engine_profiles: { nextflow: "singularity", snakemake: null } }),
   profile("gpu-h100", {
     label: "One H100 per job",
     resources: { ...NO_RES, partition: "gpu-el10", gres: "gpu:H100:1", time_min: 240, mem_mib: 65536, cpus: 8 },
     engine_profiles: { nextflow: "singularity", snakemake: "slurm-prof" },
   }),
-  profile("cpu-small", { label: "Small CPU job", resources: { ...NO_RES, partition: "htc", time_min: 60, mem_mib: 8192, cpus: 2 } }),
+  profile("gpu-a100", { label: "One A100 per job", compute: "embl-gpu", resources: { ...NO_RES, partition: "gpu-el8", gres: "gpu:A100:1", time_min: 1440, mem_mib: 65536, cpus: 8 } }),
+  profile("box-gpu", { label: "Whole workstation", compute: "gpu-box", resources: { ...NO_RES, mem_mib: 131072, cpus: 16 }, software: ["conda"] }),
 ];
 
 /** Answers one request of the app, by path; the demo has no writes. */
@@ -287,11 +297,16 @@ export function answer(url: URL, method = "GET"): Response {
   const admin = ADMIN_DEMO ? adminAnswer(path) : null;
   if (admin) return admin;
   if (method !== "GET") return json(403, { type: "/problems/forbidden", title: "Read-only demo", detail: "This demo does not launch, stop or change runs." });
-  if (path === "/version") return json(200, { version: "0.0.2-demo", node: "login1", runs_root: "/scratch/demo/spectio-runs", account: "demo", executor: "local" });
+  if (path === "/version") return json(200, { version: "0.0.2-demo", node: "login1", runs_root: "/scratch/demo/spectio-runs", account: "demo", executor: "slurm" });
   if (path === "/features") return json(200, { features: ["graph_view"] });
   if (path === "/catalog") return json(200, { items: EMPTY ? [] : CATALOG, file: { path: "~/.spectio/catalog.toml", state: "ok", detail: null } });
   if (path === "/computes") return json(200, { items: COMPUTES, file: { path: "~/.spectio/computes.toml", state: "ok", detail: null } });
-  if (path === "/execution-profiles") return json(200, { items: PROFILES, default: "slurm", file: { path: "~/.spectio/execution-profiles.toml", state: "ok", detail: null } });
+  const one = path.match(/^\/(computes|execution-profiles)\/([^/]+)$/);
+  if (one) {
+    const found = (one[1] === "computes" ? COMPUTES : PROFILES).find((i) => i.name === one[2]);
+    return found ? json(200, found) : missing("This item");
+  }
+  if (path === "/execution-profiles") return json(200, { items: PROFILES, default: "standard", file: { path: "~/.spectio/execution-profiles.toml", state: "ok", detail: null } });
   if (path === "/workflows:inspect") return json(200, inspected(q.get("location") ?? "", q.get("revision")));
   if (path === "/me/notifications") return json(200, { items: [], unread: 0, read_up_to: null });
   if (path === "/workflows:source") {

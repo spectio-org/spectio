@@ -42,16 +42,37 @@ test("Compute is in the main navigation, after Catalog, and Profiles is not; the
   const router = app("/environments");
   const nav = await screen.findByRole("navigation", { name: "Main" });
   await waitFor(() => expect(router.state.location.pathname).toBe("/compute"));
-  expect(within(nav).getAllByRole("link").map((a) => a.textContent).slice(-2)).toEqual(["Catalog", "Compute"]);
+  expect(within(nav).getAllByRole("link").map((a) => a.textContent).slice(-3, -1)).toEqual(["Catalog", "Compute"]);
   expect(within(nav).queryByRole("link", { name: "Profiles" })).toBeNull();
   expect(within(nav).getByRole("link", { name: "Compute" })).toHaveAttribute("aria-current", "page");
 });
 
-test("the head says what a compute and a profile are", async () => {
-  serve({ [API]: list([...BUILTINS]), [PROFILES]: NO_PROFILES, "/api/v1/version": SLURM });
-  app("/compute");
-  const fig = (await screen.findByText("where a run's tasks go")).closest("figure")!;
-  expect(fig).toHaveTextContent("Profilewhat a run asks for: partition, memory, time, GPU");
+test("a compute and a profile never look alike: the compute's chip carries its executor, the profile is a receipt with its own mark", async () => {
+  const profile = {
+    name: "gpu-h100",
+    label: "One H100 per job",
+    compute: "embl-slurm",
+    resources: { partition: "gpu-el10", constraint: null, gres: "gpu:H100:1", time_min: 240, mem_mib: 65536, cpus: 8 },
+    software: ["apptainer"],
+    engine_profiles: { nextflow: null, snakemake: null },
+    builtin: false,
+    etag: '"p"',
+  };
+  const profiles = { items: [profile], default: "gpu-h100", file: { path: "/home/amartin/.spectio/execution-profiles.toml", state: "ok", detail: null } };
+  serve({ [API]: list([...BUILTINS, ...MINE]), [PROFILES]: profiles, "/api/v1/version": SLURM });
+  app("/compute?c=embl-slurm");
+  const rows = await screen.findByRole("list", { name: "All computes" });
+  expect(within(rows).getByRole("link", { name: /EMBL cluster/ }).querySelector('[data-kind="slurm"] [data-section="environments"]')).not.toBeNull();
+  expect(within(rows).getByRole("link", { name: /Login node/ }).querySelector('[data-kind="local"]')).not.toBeNull();
+  expect(within(rows).getByRole("link", { name: /EMBL cluster/ })).toHaveTextContent("1 profile");
+  const receipt = (await screen.findByRole("heading", { level: 4, name: "One H100 per job" })).closest("li")!;
+  expect(receipt.querySelector(".sp-rc-mark")).not.toBeNull();
+  expect(receipt.querySelector("[data-kind]")).toBeNull(); // not a compute chip
+  expect(receipt).toHaveTextContent("Default");
+  expect(receipt).toHaveTextContent("CPUs8");
+  expect(receipt).toHaveTextContent("memory64GiB");
+  expect(receipt).toHaveTextContent("time limit4h");
+  expect(receipt).toHaveTextContent("GPU1H100");
 });
 
 test("the list panel: a row per compute with its kind and state in words; the first is selected and named in the URL", async () => {

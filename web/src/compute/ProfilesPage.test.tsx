@@ -45,28 +45,39 @@ const BUILTINS = [
 const list = (items: unknown[], state = "ok") => ({ items, default: "slurm", file: { ...FILE, state } });
 const MINE = [profile("gpu-h100", { label: "One H100 per job", engine_profiles: { nextflow: "singularity", snakemake: "slurm-prof" } }), profile("on-broken", { compute: "broken" })];
 
-test("selecting a compute shows the profiles on it, with their resources and per-row actions", async () => {
+test("selecting a compute shows the profiles on it as receipts, with their resources and per-row actions", async () => {
   serve({ [API]: list([...BUILTINS, ...MINE]), [COMPUTES]: CLUSTERS, "/api/v1/version": SLURM });
   app("/compute?c=slurm");
   expect(await screen.findByRole("heading", { level: 3, name: /Profiles on this compute/ })).toHaveTextContent("1"); // the built-in only
-  expect(screen.queryByRole("rowheader", { name: /One H100 per job/ })).toBeNull();
+  expect(screen.queryByRole("heading", { level: 4, name: /One H100 per job/ })).toBeNull();
   await userEvent.click(screen.getByRole("link", { name: /EMBL cluster/ }));
-  const grid = await screen.findByRole("table", { name: "Profiles on EMBL cluster, built-ins first" });
-  expect(within(grid).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Profile", "Asks for", "State", "Actions"]);
-  const row = within(grid).getByRole("rowheader", { name: /One H100 per job/ }).closest("tr")!;
+  const grid = await screen.findByRole("list", { name: "Profiles on EMBL cluster" });
+  const row = within(grid).getByRole("heading", { level: 4, name: "One H100 per job" }).closest("li")!;
   expect(row).toHaveTextContent("gpu-h100");
-  expect(row).toHaveTextContent("partition gpu-el10 · SLURM account lab-a · GRES gpu:H100:1 · 4 h per job · 64 GiB per job · 8 CPUs per job · deploys with apptainer");
-  expect(row).toHaveTextContent("Engine profiles: Nextflow singularity · Snakemake slurm-prof");
+  expect(row).toHaveTextContent("gpu-el10 · gpu:H100:1");
+  expect(row).toHaveTextContent("CPUs8");
+  expect(row).toHaveTextContent("memory64GiB");
+  expect(row).toHaveTextContent("time limit4h");
+  expect(row).toHaveTextContent("Apptainer");
+  expect(row).toHaveTextContent("Nextflow singularity");
+  expect(row).toHaveTextContent("Snakemake slurm-prof");
   expect(within(row).getByRole("link", { name: "Edit profile gpu-h100" })).toHaveAttribute("href", "/compute/profiles/gpu-h100");
   expect(within(row).getByRole("link", { name: "Duplicate profile gpu-h100" })).toHaveAttribute("href", "/compute/profiles/new?from=gpu-h100");
   expect(within(row).getByRole("button", { name: "Delete profile gpu-h100" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "New profile" })).toHaveAttribute("href", "/compute/profiles/new?compute=embl-slurm");
 });
 
+test("the profile the API names as the default is marked", async () => {
+  serve({ [API]: { ...list([...BUILTINS, ...MINE]), default: "gpu-h100" }, [COMPUTES]: CLUSTERS, "/api/v1/version": SLURM });
+  app("/compute?c=embl-slurm");
+  const row = (await screen.findByRole("heading", { level: 4, name: "One H100 per job" })).closest("li")!;
+  expect(within(row).getByText("Default")).toBeInTheDocument();
+});
+
 test("a built-in profile: Duplicate to edit, no Edit or Delete", async () => {
   serve({ [API]: list([...BUILTINS, ...MINE]), [COMPUTES]: CLUSTERS, "/api/v1/version": SLURM });
   app("/compute?c=slurm");
-  const row = (await screen.findByRole("rowheader", { name: /SLURM \(from spectio init\)/ })).closest("tr")!;
+  const row = (await screen.findByRole("heading", { level: 4, name: /SLURM \(from spectio init\)/ })).closest("li")!;
   expect(within(row).getByText("Built-in")).toBeInTheDocument();
   expect(within(row).queryByRole("link", { name: /^Edit/ })).toBeNull();
   expect(within(row).queryByRole("button", { name: /Delete/ })).toBeNull();
@@ -77,7 +88,7 @@ test("a compute with no profile: the table gives way to a line saying what New p
   serve({ [API]: list(BUILTINS), [COMPUTES]: CLUSTERS, "/api/v1/version": SLURM });
   app("/compute?c=embl-slurm");
   expect(await screen.findByText(/No profile uses EMBL cluster yet/)).toBeInTheDocument();
-  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.queryByRole("list", { name: /^Profiles on/ })).toBeNull();
 });
 
 test("profiles that cannot be read: the profiles section says so with Retry; the computes stay", async () => {
@@ -88,7 +99,7 @@ test("profiles that cannot be read: the profiles section says so with Retry; the
   expect(screen.getByRole("link", { name: /EMBL cluster/ })).toBeInTheDocument();
   fail = false;
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-  expect(await screen.findByRole("rowheader", { name: /One H100 per job/ })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { level: 4, name: /One H100 per job/ })).toBeInTheDocument();
 });
 
 test("/profiles/<name> redirects to its compute's selection; an unknown one and /profiles to the Compute page", async () => {
@@ -96,7 +107,7 @@ test("/profiles/<name> redirects to its compute's selection; an unknown one and 
   const router = app("/profiles/gpu-h100");
   await waitFor(() => expect(router.state.location.pathname).toBe("/compute"));
   expect(router.state.location.search).toEqual({ c: "embl-slurm" });
-  expect(await screen.findByRole("rowheader", { name: /One H100 per job/ })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { level: 4, name: /One H100 per job/ })).toBeInTheDocument();
   await router.navigate({ to: "/profiles/$name", params: { name: "old" } });
   await waitFor(() => expect(router.state.location.search).toEqual({ c: "slurm" })); // the first compute, by default
   await router.navigate({ to: "/profiles" });
@@ -171,7 +182,7 @@ test("the form: the compute starts as the server's, its software is what the com
     resources: { partition: "gpu-el10", constraint: null, gres: "gpu:H100:1", time_min: 240, mem_mib: 65536, cpus: 8 },
     engine_profiles: { nextflow: "singularity", snakemake: "slurm-prof" },
   });
-  await waitFor(() => expect(document.getElementById("env-p-gpu-h100")!.closest("tr")).toHaveTextContent("gpu-el10"));
+  await waitFor(() => expect(document.getElementById("env-p-gpu-h100")!.closest("li")).toHaveTextContent("gpu-el10"));
 });
 
 test("the form: a 422 on a resource lands on its field; a missing name or compute says why Save waits", async () => {

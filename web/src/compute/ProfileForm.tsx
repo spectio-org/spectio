@@ -1,10 +1,11 @@
 import { NativeSelect } from "@mantine/core";
-import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { type ClusterFacts, type Compute, type ExecutionProfile, createExecutionProfile, getClusterFacts, listComputes, replaceExecutionProfile } from "../api";
 import { type Software, label } from "../environments/fields";
 import { useServer } from "../server";
 import { ErrorPanel, SkeletonRows } from "../shell/States";
+import { SectionCard } from "../shell/ui";
+import { ComputeChip, ComputeState, executorOf } from "./Cards";
 import { PlacementPicker } from "./PlacementPicker";
 import { type ProfileDraft, toProfileBody } from "./fields";
 import { FormFrame, SoftwareChecks, useFormKit } from "./formKit";
@@ -83,26 +84,35 @@ function ProfileFields({ initial, etag, onSaved, onCancel, onReload, readOnly = 
   const offered = compute?.software ?? ["conda", "apptainer"];
   return (
     <FormFrame kit={kit} etag={etag} readOnly={readOnly} saveLabel="Save" file="execution-profiles.toml" onCancel={onCancel} onReload={onReload}>
-      {text("name", "Name", "Lowercase letters, digits and '-', up to 32, starting with a letter. Used in links.", {
-        readOnly: readOnly || !!etag,
-        "data-autofocus": true,
-      })}
-      {text("label", "Label (optional)")}
-      <NativeSelect
-        label="Compute"
-        description="The backend the runs of this profile go to."
-        inputWrapperOrder={["label", "input", "description", "error"]}
-        data={usable.map((c) => ({ value: c.name, label: `${label(c)} · ${c.executor === "slurm" ? "SLURM" : "Local"}` }))}
-        value={draft.compute}
-        onChange={(e) => chooseCompute(e.currentTarget.value)}
-        error={shown.compute}
-        disabled={readOnly}
-      />
-      <p className="sp-env-hint">
-        <Link to="/compute">See Compute</Link>
-      </p>
-      <fieldset>
-        <legend>Resources · each is optional: leave it empty to use the engine's or SLURM's default</legend>
+      <SectionCard title="Identity" icon="tag" section="brand" description="How it is named">
+        <div className="sp-form-grid">
+          {text("name", "Name", "Lowercase letters, digits and '-', up to 32. Used in links.", {
+            readOnly: readOnly || !!etag,
+            "data-autofocus": true,
+          })}
+          {text("label", "Label (optional)", "Shown instead of the name")}
+        </div>
+      </SectionCard>
+      <SectionCard title="Where it runs" icon={compute ? executorOf(compute.executor).icon : "server"} section="environments" description="The compute its runs go to">
+        <NativeSelect
+          label="Compute"
+          inputWrapperOrder={["label", "input", "description", "error"]}
+          data={usable.map((c) => ({ value: c.name, label: `${label(c)} · ${executorOf(c.executor).word}` }))}
+          value={draft.compute}
+          onChange={(e) => chooseCompute(e.currentTarget.value)}
+          error={shown.compute}
+          disabled={readOnly}
+        />
+        {compute && (
+          <p className="sp-form-compute">
+            <ComputeChip compute={compute} size="md" />
+            <span>
+              <strong>{label(compute)}</strong> <ComputeState compute={compute} />
+            </span>
+          </p>
+        )}
+      </SectionCard>
+      <SectionCard title="Resources" icon="cpu" section="brand" description="Each is optional: empty means the default of the engine or SLURM">
         {slurm && picker && (
           <PlacementPicker
             facts={picker}
@@ -110,36 +120,35 @@ function ProfileFields({ initial, etag, onSaved, onCancel, onReload, readOnly = 
             onPick={(p) => update({ partition: p.partition, ...(p.constraint !== null && { constraint: p.constraint }), ...(p.gres !== null && { gres: p.gres }) })}
           />
         )}
-        {slurm && text("partition", "Partition", "Leave empty to use SLURM's default")}
-        {slurm && text("constraint", "Constraint", "As in sbatch --constraint, e.g. avx512&zen4. Leave empty for none")}
-        {slurm && text("gres", "GRES", "As in sbatch --gres, e.g. gpu:H100:1. Leave empty for none")}
-        <div className="sp-env-pair" role="group" aria-label="Time per job">
-          {text("hours", "Hours", "Time per job: hours 0 to 720", { inputMode: "numeric", w: 140 })}
-          {text("minutes", "Minutes", "minutes 0 to 59", { inputMode: "numeric", w: 140, error: shown["resources.time_min"] ? true : undefined })}
-        </div>
-        <div className="sp-env-pair">
-          {text("mem", "Memory per job", "Whole MiB, or GiB with one decimal", { inputMode: "decimal", w: 200 })}
-          {unit("memUnit")}
-        </div>
-        {text("cpus", "CPUs per job", undefined, { inputMode: "numeric", w: 200 })}
         {slurm && (
-          <p className="sp-env-hint">
-            With a Snakemake workflow profile: when you choose a Snakemake profile at Launch, the profile's resources and partition are
-            used, not these.
-          </p>
+          <div className="sp-form-grid sp-form-3">
+            {text("partition", "Partition", "Empty: SLURM's default")}
+            {text("constraint", "Constraint", "e.g. avx512&zen4")}
+            {text("gres", "GRES", "e.g. gpu:H100:1")}
+          </div>
         )}
-      </fieldset>
-      <fieldset>
-        <legend>Software</legend>
-        <p className="sp-env-hint">One or both of the methods the compute has. A Snakemake launch without a workflow profile deploys with these.</p>
-        <SoftwareChecks value={draft.software} offered={offered} onChange={(v) => update({ software: v as Software[] })} error={shown["software"]} readOnly={readOnly} />
-      </fieldset>
-      <fieldset>
-        <legend>Default engine profiles (optional)</legend>
-        <p className="sp-env-hint">They preselect the engine's own profile at Launch when the pipeline has it; you can change it there.</p>
-        {text("nextflow", "Nextflow profiles (-profile)")}
-        {text("snakemake", "Snakemake profile")}
-      </fieldset>
+        <div className="sp-form-grid sp-form-3 sp-form-below">
+          {text("cpus", "CPUs per job", undefined, { inputMode: "numeric", rightSection: <span className="sp-unit">CPUs</span>, rightSectionWidth: 52 })}
+          <div className="sp-env-pair sp-env-pair-nowrap">
+            {text("mem", "Memory per job", undefined, { inputMode: "decimal" })}
+            {unit("memUnit")}
+          </div>
+          <div className="sp-env-pair sp-env-pair-nowrap" role="group" aria-label="Time per job">
+            {text("hours", "Hours", undefined, { inputMode: "numeric", rightSection: <span className="sp-unit">h</span>, rightSectionWidth: 32 })}
+            {text("minutes", "Minutes", undefined, { inputMode: "numeric", rightSection: <span className="sp-unit">min</span>, rightSectionWidth: 44, error: shown["resources.time_min"] ? true : undefined })}
+          </div>
+        </div>
+        {slurm && <p className="sp-env-hint sp-form-below">A Snakemake workflow profile chosen at Launch replaces these resources and the partition.</p>}
+      </SectionCard>
+      <SectionCard title="Software" icon="box" section="brand" description="One or both of the methods the compute has">
+        <SoftwareChecks label="Software" value={draft.software} offered={offered} onChange={(v) => update({ software: v as Software[] })} error={shown["software"]} readOnly={readOnly} />
+      </SectionCard>
+      <SectionCard title="Engine profiles" icon="route" section="brand" description="Optional: preselected at Launch when the pipeline has them">
+        <div className="sp-form-grid">
+          {text("nextflow", "Nextflow profiles (-profile)")}
+          {text("snakemake", "Snakemake profile")}
+        </div>
+      </SectionCard>
     </FormFrame>
   );
 }

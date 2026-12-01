@@ -8,6 +8,8 @@ import { usePageCrumb } from "../shell/crumb";
 import { usePhone } from "../shell/layout";
 import { PageHead } from "../shell/PageHead";
 import { ErrorPanel, SkeletonRows } from "../shell/States";
+import { FormError } from "../shell/ui";
+import { Icon, type IconName } from "../icons";
 import { label } from "../environments/fields";
 import { copyName } from "./fields";
 
@@ -30,6 +32,8 @@ export interface Kind<T extends Item> {
   /** "compute", "profile": for the sentences. */
   noun: string;
   nounPlural: string;
+  /** The page head's tile: the profile's sliders; absent, the section's. */
+  headIcon?: IconName;
   newLabel: string;
   sub: string;
   /** In the row labels, so a profile's differ from a compute's: "Edit profile gpu". */
@@ -105,8 +109,8 @@ export const focusAfter = (id: string | null, opener?: string) =>
   requestAnimationFrame(() => ((opener && byLabel(opener)) || document.getElementById(id ?? "") || document.querySelector("h1"))?.focus());
 
 /** A link or, while the file is not usable, a button described by why it waits (§4.6 pattern). */
-export function Waiting({ why, to, children, primary, ...rest }: { why: string | null; to: string; children: string; primary?: boolean; "aria-label"?: string }) {
-  const look = { variant: primary ? "filled" : "default" };
+export function Waiting({ why, to, children, primary, icon, ...rest }: { why: string | null; to: string; children: string; primary?: boolean; icon?: IconName; "aria-label"?: string }) {
+  const look = { variant: primary ? "filled" : "default", leftSection: icon && <Icon name={icon} /> };
   if (!why) return <Button component={Link} to={to} {...look} {...rest}>{children}</Button>;
   return <Button {...look} aria-disabled data-disabled aria-describedby="env-waits" {...rest}>{children}</Button>;
 }
@@ -120,13 +124,13 @@ export function DeleteAsk({ item, kind, onClose, onDeleted, onReload }: { item: 
   const body = item && (
     <>
       <p>Runs that used it keep their settings. {kind.deleteNote}</p>
-      {error && <p role="alert" className="sp-note sp-alert">{error}</p>}
+      {error && <FormError>{error}</FormError>}
       <div className="sp-actions">
         <Button variant="default" data-autofocus onClick={close}>Cancel</Button>
         {error ? (
           <Button variant="default" onClick={() => (close(), onReload())}>Reload</Button>
         ) : (
-          <Button color="red" onClick={() => kind.remove(item.name, item.etag).then(onDeleted, (e: Error) => setError(problem(e, kind.noun)))}>
+          <Button color="failed" leftSection={<Icon name="trash" />} onClick={() => kind.remove(item.name, item.etag).then(onDeleted, (e: Error) => setError(problem(e, kind.noun)))}>
             Delete {item.name}
           </Button>
         )}
@@ -208,6 +212,7 @@ export function ManagedItem<T extends Item>({ kind, name, from, back }: { kind: 
       <PageHead
         section="environments"
         title={name ? label(item!) : kind.newLabel}
+        icon={kind.headIcon}
         sub={kind.sub}
         secondary={builtin && !phone ? [<Button component={Link} to={duplicateLink as string} variant="default" aria-label={rowLabel(kind, "Duplicate to edit", name as string)}>Duplicate to edit</Button>] : undefined}
       />

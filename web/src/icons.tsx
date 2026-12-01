@@ -102,6 +102,16 @@ export const ICONS = {
   // the admin tables' menus and dialogs
   lock: "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4",
   userPlus: "M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M3 21a7 7 0 0 1 14 0 M19 8v6 M16 11h6",
+  // Compute: the executors' pictograms (a cluster, one machine, Kubernetes' wheel), a GPU card, the
+  // two software methods (Apptainer's box, Conda's flask), Edit's pencil and the default's star
+  cluster: "M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4",
+  laptop: "M5 5h14v10H5z M2 19h20",
+  helm: "M12 3l7.8 3.8 1.9 8.4-5.4 6.8H7.7l-5.4-6.8 1.9-8.4z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  gpu: "M3 6h18v10H3z M6 19h2 M11 19h2 M16 19h2 M12 14a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  box: "M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9",
+  flask: "M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3 M8 15h8",
+  pencil: "M4 20h4L19 9l-4-4L4 16z M13 7l4 4",
+  star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
 } as const;
 
 export type IconName = keyof typeof ICONS;
