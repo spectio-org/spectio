@@ -155,10 +155,47 @@ const CATALOG = [
   entry("strandseq-qc", "snakemake", "ssh://git@git.demo-lab.org/mylab/strandseq-qc.git", "v1.4.0"),
 ];
 
+/** `?admin` opens the demo as an instance admin of a multi-user server: the Admin pages, with made-up people. */
+const ADMIN_DEMO = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("admin");
+const PEOPLE = [
+  ["usr_ada", "admin@example.com", "admin"],
+  ["usr_test", "test_user@example.com", "user"],
+  ["usr_lena", "lena.weber@example.com", "user"],
+  ["usr_omar", "omar.haddad@example.com", "user"],
+  ["usr_ines", "ines.costa@example.com", "user"],
+].map(([principal_id, email, instance_role], i) => ({ principal_id, email, instance_role, disabled_at: i === 4 ? "2026-11-20T09:00:00Z" : null, created_at: `2026-10-0${i + 1}T08:00:00Z` }));
+const GROUPS = [
+  ["grp_admin", "admin", ["usr_ada"]],
+  ["grp_huber", "huber-lab", []],
+  ["grp_imaging", "imaging-core", []],
+  ["grp_korbel", "korbel-lab", ["usr_ada", "usr_test"]],
+  ["grp_users", "users", ["usr_lena", "usr_omar"]],
+  ["grp_zeller", "zeller-lab", []],
+].map(([id, name, members]) => ({ id, name, source: "admin", members: (members as string[]).map((principal_id) => ({ principal_id, role: "member" })), created_at: "2026-10-12T10:00:00Z" }));
+const AUDIT = [
+  ["group.member_added", "usr_ada", "group", "grp_korbel"],
+  ["user.invited", "usr_ada", "user", "usr_ines"],
+  ["group.created", "usr_ada", "group", "grp_zeller"],
+  ["user.disabled", "usr_ada", "user", "usr_ines"],
+].map(([action, principal_id, object_type, object_id], i) => ({ id: `aud_${i}`, principal_id, action, object_type, object_id, diff: null, ip: null, created_at: `2026-11-2${i}T10:00:00Z` }));
+
+function adminAnswer(path: string): Response | null {
+  if (path === "/auth/config") return json(200, { mode: "central", methods: ["oidc"], providers: [{ id: "embl", label: "EMBL" }] });
+  if (path === "/me")
+    return json(200, { principal: { user: "ada", uid: 1, id: "usr_ada", role: "admin", groups: [] }, session: { started_at: null, expires_at: null }, paths: { config_file: "", data_dir: "", db_dir: "", observed_dir: "" } });
+  if (path === "/admin/users") return json(200, { items: PEOPLE });
+  if (path === "/admin/groups") return json(200, { items: GROUPS });
+  if (path === "/admin/audit") return json(200, { items: AUDIT, next: null });
+  if (path === "/runners") return json(200, { runners: [{ id: "rnr_1", host: "login1", version: "0.0.2", status: "connected", online: true }] });
+  return null;
+}
+
 /** Answers one request of the app, by path; the demo has no writes. */
 export function answer(url: URL, method = "GET"): Response {
   const path = decodeURIComponent(url.pathname.slice(API.length));
   const q = url.searchParams;
+  const admin = ADMIN_DEMO ? adminAnswer(path) : null;
+  if (admin) return admin;
   if (method !== "GET") return json(403, { type: "/problems/forbidden", title: "Read-only demo", detail: "This demo does not launch, stop or change runs." });
   if (path === "/version") return json(200, { version: "0.0.2-demo", node: "login1", runs_root: "/scratch/demo/spectio-runs", account: "demo", executor: "local" });
   if (path === "/features") return json(200, { features: ["graph_view"] });

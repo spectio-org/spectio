@@ -1,23 +1,225 @@
-/* The admin pages (P4 lot 5): the section links, then tables and forms in the shared look. */
+/* The admin pages: a section nav, then paper panels (master-detail for Users and Groups). */
 .sp-admin {
-  max-width: 1100px;
+  max-width: 1360px;
+}
+
+/* The section nav at the left, the open section beside it */
+.sp-admin-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--mantine-spacing-xl);
+  align-items: start;
+}
+.sp-admin-body {
+  min-width: 0;
 }
 .sp-admin-nav {
+  position: sticky;
+  top: var(--mantine-spacing-md);
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-xs);
-  margin-bottom: var(--mantine-spacing-md);
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+.sp-admin-navgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sp-admin-navhead {
+  padding: 0 var(--mantine-spacing-sm) var(--mantine-spacing-xs);
+  color: var(--sp-text-faint);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .sp-admin-link {
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  border-radius: var(--mantine-radius-xl);
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 36px;
+  padding: 0 var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
   color: var(--sp-text-secondary);
   font-weight: 600;
   text-decoration: none;
 }
+.sp-admin-link:hover {
+  background: var(--sp-well);
+  color: var(--sp-text-primary);
+}
 .sp-admin-link[aria-current="page"] {
   color: var(--sp-text-primary);
-  background: var(--sp-surface-sunken);
+  background: var(--sp-accent-subtle);
+}
+.sp-admin-link[aria-current="page"] .sp-icon {
+  color: var(--sp-accent);
+}
+.sp-admin-link:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+
+/* The paper panels every section is drawn on */
+.sp-admin-panel {
+  min-width: 0;
+  padding: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+  box-shadow: var(--sp-shadow);
+}
+.sp-admin-panel .sp-atable-frame {
+  border: 1px solid var(--sp-line-hairline);
+  box-shadow: none;
+  background: none;
+}
+.sp-admin-panel .sp-atable-embedded .sp-atable-frame {
+  border: 0;
+}
+.sp-admin-split {
+  display: grid;
+  grid-template-columns: minmax(380px, 1fr) minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  align-items: stretch;
+}
+.sp-admin-master,
+.sp-admin-detail {
+  min-height: 420px;
+}
+.sp-admin-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sp-text-primary);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: break-word;
+}
+.sp-admin-pick .sp-icon,
+.sp-admin-who .sp-icon {
+  flex: none;
+  color: var(--sp-text-muted);
+}
+.sp-admin-pick:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+.sp-admin-pick-empty {
+  margin: var(--mantine-spacing-xl) 0;
+  text-align: center;
+  color: var(--sp-text-faint);
+}
+.sp-admin-who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+
+/* The open item: its head, its facts, its sections */
+.sp-admin-dhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-md);
+}
+.sp-admin-chip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-well);
+  color: var(--sp-text-muted);
+}
+.sp-admin-dtitle {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--sp-font-display);
+  font-size: var(--mantine-font-size-xl);
+  overflow-wrap: anywhere;
+}
+.sp-admin-dend {
+  margin-left: auto;
+}
+.sp-admin-count {
+  padding: 0 var(--mantine-spacing-xs);
+  border: 1px solid var(--sp-line-hairline);
+  border-radius: var(--mantine-radius-sm);
+  color: var(--sp-text-secondary);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sp-admin-section {
+  margin-top: var(--mantine-spacing-md);
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid var(--sp-line-hairline);
+}
+.sp-admin-shead {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin: 0 0 var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-md);
+  color: var(--sp-text-primary);
+}
+.sp-admin-shead .sp-icon {
+  color: var(--sp-text-muted);
+}
+.sp-admin-addrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-md);
+}
+.sp-admin-addrow > .mantine-InputWrapper-root {
+  flex: 1 1 14rem;
+}
+.sp-admin-note {
+  margin: var(--mantine-spacing-md) 0 0;
+  font-size: var(--mantine-font-size-sm);
+}
+
+/* The phone: the nav is a strip above the section, the panels stack */
+@media (max-width: 767.98px) {
+  .sp-admin-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mantine-spacing-md);
+  }
+  .sp-admin-nav {
+    position: static;
+    flex-direction: row;
+    gap: var(--mantine-spacing-xs);
+    overflow-x: auto;
+  }
+  .sp-admin-navgroup {
+    flex-direction: row;
+    gap: var(--mantine-spacing-xs);
+  }
+  .sp-admin-navhead {
+    display: none;
+  }
+  .sp-admin-link {
+    flex: none;
+    white-space: nowrap;
+  }
+  .sp-admin-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-admin-master,
+  .sp-admin-detail {
+    min-height: 0;
+  }
 }
 .sp-admin-form {
   display: flex;

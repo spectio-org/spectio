@@ -76,6 +76,11 @@ export interface AdminTableProps<T, K extends string> {
   selection?: AdminTableSelection<T>;
   /** Shown when there is no row at all. */
   emptyLabel?: string;
+  /** A table that sits inside a panel (a master list, a members list): no display menu, no minimum width,
+   * no surface of its own. */
+  embedded?: boolean;
+  /** Marks the row that is open elsewhere (a master list's selection). */
+  isActive?: (row: T) => boolean;
 }
 
 function compareValues(a: string | number | null | undefined, b: string | number | null | undefined, dir: SortDir): number {
@@ -114,6 +119,8 @@ export function AdminTable<T, K extends string>({
   className,
   selection,
   emptyLabel = "Nothing here yet",
+  embedded,
+  isActive,
 }: AdminTableProps<T, K>) {
   const columnState = useTableColumns<K>(storageKey, columns);
   const { isVisible } = columnState;
@@ -190,7 +197,7 @@ export function AdminTable<T, K extends string>({
     });
 
   return (
-    <div className={className ? `sp-atable ${className}` : "sp-atable"} data-density={density}>
+    <div className={["sp-atable", embedded && "sp-atable-embedded", className].filter(Boolean).join(" ")} data-density={density}>
       <Toolbar
         label={`${label}: search and display`}
         search={
@@ -214,7 +221,7 @@ export function AdminTable<T, K extends string>({
         actions={
           <>
             {toolbarExtra}
-            <TableDisplayMenu columns={columnState} density={density} defaultDensity={DEFAULT_DENSITY} onDensityChange={setDensity} />
+            {!embedded && <TableDisplayMenu columns={columnState} density={density} defaultDensity={DEFAULT_DENSITY} onDensityChange={setDensity} />}
           </>
         }
       />
@@ -230,7 +237,7 @@ export function AdminTable<T, K extends string>({
         </div>
       )}
       <div className="sp-atable-frame">
-        <Table verticalSpacing={compact ? 4 : "sm"} highlightOnHover miw={Math.max(600, visibleColumns.length * 150)}>
+        <Table verticalSpacing={compact ? 4 : "sm"} highlightOnHover miw={embedded ? 0 : Math.max(600, visibleColumns.length * 150)}>
           <Table.Caption className="sp-sr">{label}</Table.Caption>
           <Table.Thead>
             <Table.Tr>
@@ -273,6 +280,7 @@ export function AdminTable<T, K extends string>({
                     data-open={open || undefined}
                     data-expandable={renderDetail ? true : undefined}
                     data-clickable={onRowClick ? true : undefined}
+                    data-active={isActive?.(row) || undefined}
                     onClick={
                       onRowClick
                         ? (e) => !isInteractive(e.target) && onRowClick(row)
