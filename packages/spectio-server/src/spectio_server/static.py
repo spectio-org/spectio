@@ -76,6 +76,7 @@ ROUTES = (
     "/",
     "/runs",
     "/launch",
+    "/launch/{step}",  # the wizard steps: pipeline, parameters, where, review
     "/runs/{run_id}",
     "/runs/{run_id}/report",
     "/runs/{run_id}/results",
@@ -88,6 +89,8 @@ ROUTES = (
     "/compute",  # #408: computes and execution profiles; /environments stays, the web redirects it
     "/compute/new",
     "/compute/{name}",
+    "/compute/profiles/new",  # #454: the profile forms moved under Compute
+    "/compute/profiles/{name}",
     "/profiles",
     "/profiles/new",
     "/profiles/{name}",

@@ -166,7 +166,7 @@ def test_assets_types_and_cache(web: TestClient) -> None:
     [
         "/nope",  # no SPA fallback beyond the four routes
         "/runs/a/b",
-        "/launch/x",
+        "/launch/x/y",  # /launch/{step} is a screen (the wizard)
         "/index.html",
         "/assets/missing.js",
         "/assets/notes.txt",  # not a web type
