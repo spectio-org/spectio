@@ -43,6 +43,9 @@ test("an admin sees the Admin link, which opens Users", async () => {
   expect(router.state.location.pathname).toBe("/admin/users");
   const nav = screen.getByRole("navigation", { name: "Administration" });
   expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Users", "Groups", "Audit", "Runners"]);
+  expect(within(nav).getAllByRole("group")).toHaveLength(3);
+  expect(within(nav).getByRole("group", { name: "People" })).toHaveTextContent("UsersGroups");
+  expect(within(nav).getByRole("link", { name: "Users" })).toHaveAttribute("aria-current", "page");
 });
 
 test("a user who is not an admin gets no Admin link and no page", async () => {
@@ -80,13 +83,14 @@ test("Users: invite by email in a dialog, then disable after confirming", async 
   const send = mock.mock.calls.find(([, init]) => init?.method === "POST")!;
   expect(JSON.parse(String(send[1]!.body))).toEqual({ email: "bob@embl.de" });
 
-  const open = screen.getByRole("button", { name: "Disable alice@embl.de" });
+  await user.click(screen.getByRole("button", { name: "alice@embl.de" }));
+  const open = await screen.findByRole("button", { name: "Disable alice@embl.de" });
   await user.click(open);
   const dialog = await screen.findByRole("dialog", { name: "Disable this user?" });
   expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
   await user.click(within(dialog).getByRole("button", { name: "Disable" }));
   await waitFor(() => expect(fetched(mock)).toContain("/api/v1/admin/users/usr_alice:disable"));
-  expect(await screen.findByText("Disabled")).toBeInTheDocument();
+  expect(await screen.findAllByText("Disabled")).not.toHaveLength(0);
   expect(screen.queryByRole("button", { name: "Disable alice@embl.de" })).toBeNull();
 });
 
@@ -125,9 +129,41 @@ test("Users: select two rows and disable them together; the disabled ones cannot
   expect(screen.queryByRole("button", { name: "Disable bob@embl.de" })).toBeNull();
 });
 
-test("Groups: create a group in a dialog, add and remove a member from its row, delete after confirming", async () => {
-  let groups = [{ id: "grp_a", name: "genecore", source: "admin", members: [{ principal_id: "usr_alice", role: "member" }], created_at: "2026-11-01T08:00:00+00:00" }];
+const GENECORE = { id: "grp_a", name: "genecore", source: "admin", members: [{ principal_id: "usr_alice", role: "member" }], created_at: "2026-11-01T08:00:00+00:00" };
+const BOB = USER({ principal_id: "usr_bob", email: "bob@embl.de" });
+
+test("Groups: selecting a group shows its members, by email, and the selection is in the URL", async () => {
+  admin({
+    "/api/v1/admin/users": { items: [USER(), BOB] },
+    "/api/v1/admin/groups": { items: [GENECORE, { ...GENECORE, id: "grp_b", name: "sauer-lab", members: [] }] },
+  });
+  const router = app("/admin/groups");
+  const user = userEvent.setup();
+  expect(await screen.findByText("Select a group to see its members.")).toBeInTheDocument();
+  await user.click(await screen.findByRole("button", { name: "genecore" }));
+  const panel = await screen.findByRole("region", { name: "Group genecore" });
+  expect(within(panel).getByRole("heading", { level: 2, name: "genecore" })).toBeInTheDocument();
+  expect(within(panel).getByText("1 member")).toBeInTheDocument();
+  expect(await within(panel).findByRole("rowheader", { name: "alice@embl.de" })).toBeInTheDocument();
+  expect(router.state.location.search).toEqual({ g: "grp_a" });
+  expect(screen.getByRole("button", { name: "genecore" })).toHaveAttribute("aria-current", "true");
+
+  await user.click(screen.getByRole("button", { name: "sauer-lab" }));
+  expect(await screen.findByRole("region", { name: "Group sauer-lab" })).toBeInTheDocument();
+  expect(screen.getByText("No members yet.")).toBeInTheDocument();
+  expect(router.state.location.search).toEqual({ g: "grp_b" });
+});
+
+test("Groups: a link with ?g= opens that group", async () => {
+  admin({ "/api/v1/admin/groups": { items: [GENECORE] } });
+  app("/admin/groups?g=grp_a");
+  expect(await screen.findByRole("region", { name: "Group genecore" })).toBeInTheDocument();
+});
+
+test("Groups: create a group in a dialog, add and remove a member, delete after confirming", async () => {
+  let groups = [GENECORE];
   const mock = admin({
+    "/api/v1/admin/users": { items: [USER(), BOB] },
     "/api/v1/admin/groups/grp_a/members/usr_bob": (_url: URL, init?: RequestInit) => {
       if (init?.method === "PUT") {
         groups = [{ ...groups[0]!, members: [...groups[0]!.members, { principal_id: "usr_bob", role: "member" }] }, ...groups.slice(1)];
@@ -154,15 +190,17 @@ test("Groups: create a group in a dialog, add and remove a member from its row, 
   expect(await screen.findByRole("rowheader", { name: "sauer-lab" })).toBeInTheDocument();
   expect(JSON.parse(String(mock.mock.calls.find(([, i]) => i?.method === "POST")![1]!.body))).toEqual({ name: "sauer-lab", members: [] });
 
-  await user.click(screen.getByRole("button", { name: "Show details of genecore" }));
-  await user.type(screen.getByLabelText(/^Add a member to genecore/), "usr_bob");
+  await user.click(screen.getByRole("button", { name: "genecore" }));
+  await user.type(await screen.findByLabelText(/^Add a member to genecore/), "bob@embl.de");
   await user.click(screen.getByRole("button", { name: "Add member to genecore" }));
-  const remove = await screen.findByRole("button", { name: "Remove usr_bob from genecore" });
+  const remove = await screen.findByRole("button", { name: "Remove bob@embl.de from genecore" });
+  expect(fetched(mock)).toContain("/api/v1/admin/groups/grp_a/members/usr_bob");
   await user.click(remove);
-  await waitFor(() => expect(screen.queryByRole("button", { name: "Remove usr_bob from genecore" })).toBeNull());
-  expect(screen.getByRole("button", { name: "Remove usr_alice from genecore" })).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Remove bob@embl.de from genecore" })).toBeNull());
+  expect(screen.getByRole("button", { name: "Remove alice@embl.de from genecore" })).toBeInTheDocument();
 
-  await user.click(screen.getByRole("button", { name: "Delete group sauer-lab" }));
+  await user.click(screen.getByRole("button", { name: "sauer-lab" }));
+  await user.click(await screen.findByRole("button", { name: "Delete group sauer-lab" }));
   const dialog = await screen.findByRole("dialog", { name: "Delete this group?" });
   expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
   await user.click(within(dialog).getByRole("button", { name: "Delete group" }));
@@ -178,6 +216,7 @@ test("a refused deletion stays in the dialog with the server's reason", async ()
   });
   app("/admin/groups");
   const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "genecore" }));
   await user.click(await screen.findByRole("button", { name: "Delete group genecore" }));
   const dialog = await screen.findByRole("dialog", { name: "Delete this group?" });
   await user.click(within(dialog).getByRole("button", { name: "Delete group" }));
@@ -215,10 +254,40 @@ test("Audit: a table, the older page on request, and the filters in the query", 
   expect(screen.queryByRole("button", { name: "Load older entries" })).toBeNull();
 
   await user.type(screen.getByLabelText("Action"), "run.shared");
-  await user.type(screen.getByLabelText("Actor (user ID)"), "usr_thomas");
+  await user.type(screen.getByLabelText("Actor (email or user ID)"), "usr_thomas");
   await user.click(screen.getByRole("button", { name: "Apply filters" }));
   await waitFor(() => expect(fetched(mock)).toContain("/api/v1/admin/audit?limit=50&actor=usr_thomas&action=run.shared"));
   expect(await within(await screen.findByRole("table", { name: "Audit log" })).findByText("grp_9", { exact: false })).toBeInTheDocument();
+});
+
+test("Audit: the actor is shown as an email where the users list gives one, and the filter accepts it", async () => {
+  const mock = admin({
+    "/api/v1/admin/users": { items: [USER({ principal_id: "usr_thomas", email: "thomas@embl.de" })] },
+    "/api/v1/admin/audit": () => json(200, { items: [ENTRY(1)], next: null }),
+  });
+  app("/admin/audit");
+  const user = userEvent.setup();
+  const table = await screen.findByRole("table", { name: "Audit log" });
+  expect(await within(table).findByText("thomas@embl.de")).toBeInTheDocument();
+  expect(within(table).queryByText("usr_thomas")).toBeNull();
+  await user.type(screen.getByLabelText("Actor (email or user ID)"), "thomas@embl.de");
+  await user.click(screen.getByRole("button", { name: "Apply filters" }));
+  await waitFor(() => expect(fetched(mock)).toContain("/api/v1/admin/audit?limit=50&actor=usr_thomas"));
+});
+
+test("Users: selecting a user shows their role, status and groups", async () => {
+  admin({
+    "/api/v1/admin/users": { items: [USER(), BOB] },
+    "/api/v1/admin/groups": { items: [GENECORE] },
+  });
+  const router = app("/admin/users");
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "alice@embl.de" }));
+  const panel = await screen.findByRole("region", { name: "User alice@embl.de" });
+  expect(router.state.location.search).toEqual({ u: "usr_alice" });
+  expect(within(panel).getByText("usr_alice")).toBeInTheDocument();
+  expect(await within(panel).findByRole("link", { name: "genecore" })).toBeInTheDocument();
+  expect(within(panel).getByRole("button", { name: "Disable alice@embl.de" })).toBeInTheDocument();
 });
 
 test("Runners: list and revoke after confirming", async () => {

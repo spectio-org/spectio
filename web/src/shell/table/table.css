@@ -99,3 +99,17 @@
   font-size: var(--mantine-font-size-xs);
   color: var(--sp-text-muted);
 }
+/* Embedded in a panel: the panel is the surface; the rows keep their hairlines. */
+.sp-atable-embedded .sp-atable-frame {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.sp-atable-embedded .sp-atable-frame th {
+  background: none;
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-atable .sp-atable-frame tbody tr[data-active],
+.sp-atable .sp-atable-frame tbody tr[data-active]:hover {
+  background: var(--sp-accent-subtle);
+}

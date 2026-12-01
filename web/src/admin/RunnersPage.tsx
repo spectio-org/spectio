@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { type RunnerRow, listRunners, revokeRunner } from "../api";
 import { AdminTable, type AdminTableColumn } from "../shell/table/AdminTable";
 import { EmptyState, ErrorPanel, SkeletonRows } from "../shell/States";
-import { AdminPage } from "./AdminPage";
+import { AdminPage, AdminPanel } from "./AdminPage";
 import { BulkActionModal } from "./BulkActionModal";
 import { ConfirmModal } from "./ConfirmModal";
 import { Facts } from "./Facts";
@@ -42,42 +42,44 @@ export function RunnersPage() {
   );
   return (
     <AdminPage title="Runners" sub="Where runs launch: a runner is one user's login node">
-      {error ? (
-        <ErrorPanel onRetry={load}>The runners could not be read. {error}</ErrorPanel>
-      ) : !data ? (
-        <SkeletonRows />
-      ) : data.length === 0 ? (
-        <EmptyState icon="terminal">No runner is registered.</EmptyState>
-      ) : (
-        <AdminTable
-          label="Runners"
-          rows={data}
-          rowKey={(r) => r.id}
-          rowLabel={nameOf}
-          columns={COLUMNS}
-          storageKey="spectio.admin.runners.columns.v1"
-          defaultSort={{ key: "host" }}
-          searchText={(r) => `${nameOf(r)} ${r.version ?? ""} ${r.status} ${connection(r)}`}
-          searchPlaceholder="Search runners"
-          selection={selection}
-          renderDetail={(r) => (
-            <Facts
-              items={[
-                { label: "Runner ID", value: <span className="sp-mono">{r.id}</span> },
-                { label: "Host", value: r.host ?? "—" },
-                { label: "Version", value: r.version ?? "—" },
-                { label: "Status", value: r.status },
-                { label: "Connection", value: connection(r) },
-              ]}
-            />
-          )}
-          rowActions={(r) => (
-            <Button variant="default" size="xs" onClick={() => setAsking(r)} aria-label={`Revoke ${nameOf(r)}`}>
-              Revoke
-            </Button>
-          )}
-        />
-      )}
+      <AdminPanel label="Runners">
+        {error ? (
+          <ErrorPanel onRetry={load}>The runners could not be read. {error}</ErrorPanel>
+        ) : !data ? (
+          <SkeletonRows />
+        ) : data.length === 0 ? (
+          <EmptyState icon="terminal">No runner is registered.</EmptyState>
+        ) : (
+          <AdminTable
+            label="Runners"
+            rows={data}
+            rowKey={(r) => r.id}
+            rowLabel={nameOf}
+            columns={COLUMNS}
+            storageKey="spectio.admin.runners.columns.v1"
+            defaultSort={{ key: "host" }}
+            searchText={(r) => `${nameOf(r)} ${r.version ?? ""} ${r.status} ${connection(r)}`}
+            searchPlaceholder="Search runners"
+            selection={selection}
+            renderDetail={(r) => (
+              <Facts
+                items={[
+                  { label: "Runner ID", value: <span className="sp-mono">{r.id}</span> },
+                  { label: "Host", value: r.host ?? "—" },
+                  { label: "Version", value: r.version ?? "—" },
+                  { label: "Status", value: r.status },
+                  { label: "Connection", value: connection(r) },
+                ]}
+              />
+            )}
+            rowActions={(r) => (
+              <Button variant="default" size="xs" onClick={() => setAsking(r)} aria-label={`Revoke ${nameOf(r)}`}>
+                Revoke
+              </Button>
+            )}
+          />
+        )}
+      </AdminPanel>
       <ConfirmModal title="Revoke this runner?" confirm="Revoke" opened={asking !== null} onClose={() => setAsking(null)} onConfirm={() => revokeRunner(asking!.id).then(load)}>
         {asking && nameOf(asking)} is disconnected and its credential stops working. Its owner registers it again with a new token.
       </ConfirmModal>
