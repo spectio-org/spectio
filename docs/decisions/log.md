@@ -1546,3 +1546,8 @@ Same day, after Thomas tried it: a step's or link's details are docked beside th
   - The server fetches the provider's picture and serves it from its own origin, so the CSP is unchanged. It fetches only from the provider's `picture_hosts` (default `*.googleusercontent.com` for Google, none for other providers), with no proxy, no redirect, a deadline, at most four fetches at once and a pinned public address.
   - Every signed-in user can read any picture; only the owner writes theirs.
 - **Why.** Thomas asked for both sources. The security review (SEC-AV-01 to 06) bounded the fetch (SSRF, slow bodies, repeated fetches) and the metadata a picture can carry. Spec: [authentication-and-access.md](../specs/authentication-and-access.md) §3.1.
+
+## 2026-12-01 — A pipeline's revision is chosen from the repository's real tags and branches (Claude, from Thomas's request)
+
+- **Decision.** `GET /workflows:revisions?location=` lists a Git repository's tags and branches, so the Launch wizard, the Launchpad form and the pipeline's Versions tab offer them in a dropdown. The server runs one `git ls-remote` under the same hardened Git environment as a fetch, keeps the answer for five minutes per URL, and refuses a local path. A commit SHA can still be typed.
+- **Why.** Typing a tag from memory is error-prone, and a branch that is fetched once and never updated (api §5) should be visible as such. Spec: [api-and-data-model.md](../specs/api-and-data-model.md), `GET /workflows:revisions`.

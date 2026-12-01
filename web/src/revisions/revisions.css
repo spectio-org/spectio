@@ -1,0 +1,65 @@
+/* The revision dropdown and the Versions tab's list of tags and branches. */
+.sp-rev-options {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+.sp-rev-dropdown {
+  min-width: 18rem;
+}
+.sp-rev-row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+.sp-rev-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-rev-meta {
+  margin-left: auto;
+  padding-left: var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-faint);
+  white-space: nowrap;
+}
+.sp-rev-free {
+  font-weight: 400;
+}
+.sp-rev-note {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-rev-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+.sp-rev-title {
+  margin: 0 0 var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--sp-text-faint);
+}
+.sp-rev-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-rev-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-xs) 0;
+  border-top: 1px solid var(--sp-line-hairline);
+}
+.sp-rev-list li > .sp-rev-row {
+  flex: 1 1 auto;
+}

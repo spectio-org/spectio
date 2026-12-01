@@ -44,7 +44,7 @@ export interface VersionRow {
 }
 
 /** The versions this server knows for the pipeline: the entry's revision, those of the catalog's other
- * entries on the same location, and those its runs report. The server lists no tags or branches. */
+ * entries on the same location, and those its runs report. The repository's own tags and branches come from `workflows:revisions`. */
 export function versionsOf(entry: CatalogItem, items: CatalogItem[], runs: Run[]): VersionRow[] {
   const rows = new Map<string | null, VersionRow>();
   const row = (revision: string | null) => {

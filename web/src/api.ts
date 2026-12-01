@@ -658,6 +658,24 @@ export function inspect(
   return call(`/workflows:inspect?${query}`, { signal });
 }
 
+/** A tag or a branch of a Git repository, and the commit it points to. */
+export interface RevisionRef {
+  name: string;
+  commit: string;
+}
+/** `GET /workflows:revisions` (api §5): newest tags first; a tag may carry the date of its commit. */
+export interface Revisions {
+  location: string;
+  default_branch: string | null;
+  tags: (RevisionRef & { date?: string })[];
+  branches: RevisionRef[];
+}
+
+/** The tags and branches a Git location offers; a local path answers 422. */
+export function listRevisions(location: string, signal?: AbortSignal): Promise<Revisions> {
+  return call(`/workflows:revisions?${new URLSearchParams({ location })}`, { signal });
+}
+
 const query = (params: Record<string, string | number | null | undefined>) => {
   const found = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {

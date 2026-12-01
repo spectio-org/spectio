@@ -1,4 +1,5 @@
-"""`GET /api/v1/workflows:inspect`, and the pipeline rules `POST /runs` shares (P1 Task 17,
+"""`GET /api/v1/workflows:inspect`, `GET /api/v1/workflows:revisions` (the tags and branches of a
+repository, one `git ls-remote`), and the pipeline rules `POST /runs` shares (P1 Task 17,
 Assumption 2; api §5; UX-G2-04).
 
 A location is an absolute path to a directory this account can read, or a Git repository: an
@@ -30,6 +31,7 @@ import stat
 import subprocess
 import threading
 import time
+from collections import OrderedDict
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -51,6 +53,11 @@ router = APIRouter()
 
 GIT_SCHEMES = locations.GIT_SCHEMES  # api §5; a test adds "file" for a local repo
 GIT_TIMEOUT_S = 300
+LS_REMOTE_TIMEOUT_S = 30  # `workflows:revisions` lists refs, it does not fetch objects
+REVISIONS_TTL_S = 300.0  # how long a repository's refs are kept
+REVISIONS_KEPT = 64  # repositories whose refs are kept; the oldest goes first
+MAX_TAGS = 500
+MAX_BRANCHES = 200
 VERSIONS_TTL_S = 300.0  # how long the engines' versions are kept (FU-P3-109)
 VERSIONS_FAILED_TTL_S = 10.0  # the same, when an engine was not found (CR-P3FU109-03)
 MAX_LOCATION = locations.MAX_LOCATION
@@ -173,7 +180,7 @@ def local_dir(location: str) -> Path:
     return directory
 
 
-def run_git(argv: list[str]) -> subprocess.CompletedProcess[str]:
+def run_git(argv: list[str], timeout: float = GIT_TIMEOUT_S) -> subprocess.CompletedProcess[str]:
     """Run git with no terminal: it fails rather than ask for a password or a passphrase
     [to be validated on the EMBL login nodes]. A timeout kills its whole process group."""
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
@@ -188,25 +195,28 @@ def run_git(argv: list[str]) -> subprocess.CompletedProcess[str]:
         start_new_session=True,
     ) as proc:
         try:
-            out, err = proc.communicate(timeout=GIT_TIMEOUT_S)
+            out, err = proc.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
             with contextlib.suppress(ProcessLookupError):
                 os.killpg(proc.pid, signal.SIGKILL)
             proc.communicate()
-            return subprocess.CompletedProcess(argv, 124, "", f"timed out after {GIT_TIMEOUT_S} s")
+            return subprocess.CompletedProcess(argv, 124, "", f"timed out after {timeout:g} s")
     return subprocess.CompletedProcess(argv, proc.returncode, out, err)
 
 
-def _git(*args: str) -> None:
+def _git(*args: str, timeout: float | None = None, did: str = "fetched") -> str:
+    """Run git under the protocol allow-list and return its standard output."""
     allow = [a for s in GIT_SCHEMES for a in ("-c", f"protocol.{s}.allow=always")]
+    argv = ["git", "-c", "protocol.allow=never", *allow, *args]
     try:
-        out = run_git(["git", "-c", "protocol.allow=never", *allow, *args])
+        out = run_git(argv) if timeout is None else run_git(argv, timeout=timeout)
     except OSError as exc:
         raise Invalid("location", f"git cannot run on this machine: {exc}") from None
     if out.returncode != 0:
         said = " ".join(out.stderr.strip().splitlines()[-3:])[:500]
         field = "revision" if NO_REVISION.search(out.stderr) else "location"
-        raise Invalid(field, f"not fetched: {said or f'git exited {out.returncode}'}")
+        raise Invalid(field, f"not {did}: {said or f'git exited {out.returncode}'}")
+    return out.stdout
 
 
 def _cache_refused(
@@ -894,6 +904,119 @@ def inspect(
         "params_file": params,
         "config_file": config,
     }
+
+
+# --- Revisions of a repository ---------------------------------------------------------------
+
+_SEMVER = re.compile(r"[vV]?(\d+(?:\.\d+)*)(?:[-.+]?(.*))?")
+_revisions_kept: OrderedDict[str, tuple[float, dict[str, Any]]] = OrderedDict()
+_revisions_lock = threading.Lock()
+
+
+def _now() -> float:
+    return time.monotonic()
+
+
+def _natural(text: str) -> tuple[tuple[int, int, str], ...]:
+    """`rc2` before `rc10`: digits compare as numbers."""
+    return tuple(
+        (1, int(piece), "") if piece.isdigit() else (0, 0, piece)
+        for piece in re.split(r"(\d+)", text)
+        if piece
+    )
+
+
+def _newest_first(name: str) -> tuple[Any, ...]:
+    """Sort key of a tag, to sort in reverse: a version beats a name, a higher one a lower one, a
+    release its own pre-release (`1.0` over `1.0rc1`); names that are no version sort by name."""
+    found = _SEMVER.fullmatch(name)
+    if found is None:
+        return (0, (), 0, (), name)
+    numbers = [int(n) for n in found.group(1).split(".")]
+    while len(numbers) > 1 and numbers[-1] == 0:
+        numbers.pop()
+    pre = found.group(2) or ""
+    return (1, tuple(numbers), 0 if pre else 1, _natural(pre), name)
+
+
+def parse_refs(listing: str) -> dict[str, Any]:
+    """`git ls-remote --symref` output as `{default_branch, tags, branches}`: a peeled tag
+    (`^{}`) gives its annotated tag the commit it points to; a name Spectio would refuse as a
+    revision is left out."""
+    default: str | None = None
+    tags: dict[str, str] = {}
+    branches: dict[str, str] = {}
+    for line in listing.splitlines():
+        sha, _, ref = line.partition("\t")
+        if sha.startswith("ref: refs/heads/") and ref == "HEAD":
+            default = sha.removeprefix("ref: refs/heads/")
+        elif ref.startswith("refs/heads/"):
+            branches[ref.removeprefix("refs/heads/")] = sha
+        elif ref.startswith("refs/tags/"):
+            name = ref.removeprefix("refs/tags/")
+            peeled = name.endswith("^{}")
+            name = name.removesuffix("^{}")
+            if peeled or name not in tags:
+                tags[name] = sha
+
+    def usable(name: str) -> bool:
+        try:
+            locations.check_revision(name)
+        except ValueError:
+            return False
+        return True
+
+    ordered = sorted((n for n in tags if usable(n)), key=_newest_first, reverse=True)
+    names = sorted(n for n in branches if usable(n))
+    if default in names:  # the default branch first
+        names.remove(default)
+        names.insert(0, str(default))
+    return {
+        "default_branch": default,
+        "tags": [{"name": n, "commit": tags[n]} for n in ordered[:MAX_TAGS]],
+        "branches": [{"name": n, "commit": branches[n]} for n in names[:MAX_BRANCHES]],
+    }
+
+
+def list_revisions(url: str) -> dict[str, Any]:
+    """The tags and branches of a Git repository, kept for `REVISIONS_TTL_S`. No credential: no
+    prompt, and no credential helper (the URL holds none)."""
+    with _revisions_lock:
+        kept = _revisions_kept.get(url)
+        if kept is not None and _now() - kept[0] < REVISIONS_TTL_S:
+            _revisions_kept.move_to_end(url)
+            return kept[1]
+    listing = _git(
+        "-c",
+        "credential.helper=",
+        "ls-remote",
+        "--symref",
+        "--",
+        url,
+        "HEAD",
+        "refs/heads/*",
+        "refs/tags/*",
+        timeout=LS_REMOTE_TIMEOUT_S,
+        did="listed",
+    )
+    found = {"location": url, **parse_refs(listing)}
+    with _revisions_lock:
+        _revisions_kept[url] = (_now(), found)
+        _revisions_kept.move_to_end(url)
+        while len(_revisions_kept) > REVISIONS_KEPT:
+            _revisions_kept.popitem(last=False)
+    return found
+
+
+@router.get("/workflows:revisions")
+def revisions(location: str) -> dict[str, Any]:
+    if len(location) > MAX_LOCATION:
+        raise Invalid("location", f"longer than {MAX_LOCATION} characters")
+    refuse_control("location", location)
+    if location.startswith("/"):
+        raise Invalid("location", "a local directory has no Git tags or branches")
+    url, _ = git_url(location)  # the only value git sees
+    return list_revisions(url)
 
 
 def schema_defaults(schema: dict[str, Any] | None) -> dict[str, Any]:

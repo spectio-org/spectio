@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ApiError, type CatalogBody, type CatalogItem, createCatalogEntry, listExecutionProfiles, replaceCatalogEntry } from "../api";
 import { Icon } from "../icons";
 import { EngineCards } from "../launch/EngineCards";
+import { RevisionPicker } from "../revisions/RevisionPicker";
 import { markFor } from "../shell/EngineMark";
 import { SectionCard, Tag } from "../shell/ui";
 import { type SourceKind, sourceOf } from "./entry";
@@ -195,7 +196,18 @@ export function CatalogForm({ initial, etag, onSaved, onCancel, onReload }: Prop
             autoComplete: "off",
           })}
           {isRepo(draft.location) &&
-            text("revision", "Revision", "A tag or a commit; a branch is fetched once and not updated.", { withAsterisk: true, spellCheck: false, autoComplete: "off" })}
+            <RevisionPicker
+              location={draft.location}
+              value={draft.revision}
+              onChange={set("revision")}
+              error={shown.revision}
+              label="Revision"
+              description="A tag or a commit; a branch is fetched once and not updated."
+              inputWrapperOrder={["label", "input", "description", "error"]}
+              withAsterisk
+              spellCheck={false}
+              autoComplete="off"
+            />}
         </div>
       </SectionCard>
       <SectionCard icon="terminal" section="catalog" title="Engine" description="Which workflow engine runs it.">

@@ -140,6 +140,30 @@ test("Versions: the entry's, the catalog's other entries on it and those the run
   expect(screen.getByRole("tab", { name: /Versions/ })).toHaveAttribute("aria-selected", "true");
 });
 
+test("Versions: the repository's tags and branches are listed from the server, each launches, and a failure is said", async () => {
+  serve({
+    ...ANSWERS,
+    "/api/v1/workflows:revisions": {
+      location: "https://github.com/nf-core/rnaseq",
+      default_branch: "master",
+      tags: [{ name: "3.28.0", commit: "a".repeat(40) }, { name: "3.27.0", commit: "b".repeat(40) }],
+      branches: [{ name: "master", commit: "c".repeat(40) }],
+    },
+  });
+  app("/catalog/rnaseq-test?tab=versions");
+  const tags = await screen.findByRole("region", { name: "Tags" });
+  expect(within(tags).getAllByRole("listitem").map((l) => l.textContent)).toEqual([expect.stringMatching(/^3\.28\.0latest/), expect.stringMatching(/^3\.27\.0.*Pinned here/)]);
+  expect(within(tags).getByRole("link", { name: "Launch rnaseq-test at 3.28.0" })).toHaveAttribute("href", "/launch/parameters?location=nf-core%2Frnaseq&revision=3.28.0");
+  expect(within(screen.getByRole("region", { name: "Branches" })).getByText("default")).toBeInTheDocument();
+});
+
+test("Versions: a repository that cannot be listed says why and offers another try", async () => {
+  serve({ ...ANSWERS, "/api/v1/workflows:revisions": () => json(422, { type: "/problems/validation-failed", title: "x", status: 422, errors: [{ field: "location", message: "not listed: timed out after 30 s" }] }) });
+  app("/catalog/rnaseq-test?tab=versions");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not list the revisions: not listed: timed out after 30 s");
+  expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+});
+
 test("Runs: a sortable table of this pipeline's runs", async () => {
   serve(ANSWERS);
   app("/catalog/rnaseq-test?tab=runs");

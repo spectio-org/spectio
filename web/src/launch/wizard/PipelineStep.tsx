@@ -1,4 +1,4 @@
-import { Autocomplete, Button, NativeSelect, Stack, Text, TextInput } from "@mantine/core";
+import { Button, NativeSelect, Stack, Text, TextInput } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { Run } from "../../api";
@@ -9,6 +9,7 @@ import { EngineMark, PipelineMark, markFor } from "../../shell/EngineMark";
 import { IconChip, SectionCard, Tag } from "../../shell/ui";
 import { CatalogPicker, SaveToCatalog } from "../CatalogPicker";
 import { EngineCards } from "../EngineCards";
+import { RevisionPicker } from "../../revisions/RevisionPicker";
 import { entryFiles, hasEntry } from "../guessEngine";
 import { TryPipelines } from "../TryPipelines";
 import { TRY_MODULES } from "../target";
@@ -60,10 +61,10 @@ export function PipelineStep({ form, recent }: { form: LaunchForm; recent: Run[]
     return () => clearTimeout(t);
   }, [showPicked]);
 
-  // the revisions the catalog knows for this repository (the server lists no tags or branches)
+  // the revisions the catalog knows for this repository: the picker offers them when the repository cannot be listed
   const known = [...new Set([loaded?.revision, ...(catalog?.items ?? []).filter((e) => sameRepo(e.location, location)).map((e) => e.revision)].filter((r): r is string => !!r))];
   const revisionProps = {
-    ref: revisionField,
+    inputRef: revisionField,
     label: "Revision",
     inputWrapperOrder: ["label", "input", "description", "error"] as ("label" | "input" | "description" | "error")[],
     withAsterisk: true,
@@ -118,11 +119,7 @@ export function PipelineStep({ form, recent }: { form: LaunchForm; recent: Run[]
             autoComplete="off"
           />
         )}
-        {repo && !moduleName && (known.length > 0 ? (
-          <Autocomplete {...revisionProps} data={known} onChange={(v) => edit(setRevision, v)} />
-        ) : (
-          <TextInput {...revisionProps} onChange={(e) => edit(setRevision, e.currentTarget.value)} />
-        ))}
+        {repo && !moduleName && <RevisionPicker {...revisionProps} location={location} known={known} onChange={(v) => edit(setRevision, v)} />}
         <Button type="button" variant="default" className="launch-path-load" onClick={() => load()} aria-busy={loading || undefined}>
           {loading ? (repo ? "Fetching…" : "Loading…") : "Load"}
         </Button>

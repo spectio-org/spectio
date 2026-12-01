@@ -181,6 +181,24 @@ function earlierRun(id: string): Record<string, unknown> | null {
 }
 
 const prop = (type: string, more: Record<string, unknown> = {}) => ({ type, ...more });
+/** The tags and branches `GET /workflows:revisions` lists, by pipeline: realistic versions, newest first. */
+const REVISIONS: Record<string, { default_branch: string; tags: [string, string][]; branches: string[] }> = {
+  rnaseq: { default_branch: "master", tags: [["3.18.0", "2025-01-23"], ["3.17.0", "2024-12-04"], ["3.16.1", "2024-11-12"], ["3.16.0", "2024-10-31"], ["3.15.1", "2024-09-30"], ["3.14.0", "2023-10-09"], ["3.13.2", "2023-09-04"], ["3.12.0", "2023-05-17"], ["3.0", "2021-07-13"], ["1.4.2", "2019-10-28"]], branches: ["master", "dev", "patch"] },
+  sarek: { default_branch: "master", tags: [["3.5.1", "2024-12-03"], ["3.5.0", "2024-11-26"], ["3.4.4", "2024-09-17"], ["3.4.0", "2024-02-13"], ["3.3.2", "2023-10-23"], ["3.0.0", "2022-05-19"], ["2.7.2", "2021-06-16"]], branches: ["master", "dev"] },
+  mosaicatcher: { default_branch: "main", tags: [["v2.3.3", "2025-02-11"], ["v2.3.2", "2024-12-09"], ["v2.3.0", "2024-10-01"], ["v2.2.1", "2024-04-15"], ["v2.0.0", "2023-11-07"], ["v1.8.1", "2022-06-20"]], branches: ["main", "develop", "hgsvc3"] },
+};
+const COMMIT = (name: string) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(16).padStart(8, "0").repeat(5);
+function revisionsOf(location: string): Record<string, unknown> | null {
+  if (location.startsWith("/")) return null;
+  const repo = location.replace(/\.git$/, "").split("/").pop() ?? "";
+  const known = REVISIONS[repo] ?? { default_branch: "main", tags: [["v1.1.0", "2024-09-02"], ["v1.0.0", "2024-03-18"]] as [string, string][], branches: ["main"] };
+  return {
+    location: /^https?:|^ssh:/.test(location) ? location : `https://github.com/${location}`,
+    default_branch: known.default_branch,
+    tags: known.tags.map(([name, date]) => ({ name, commit: COMMIT(name), date: `${date}T12:00:00Z` })),
+    branches: known.branches.map((name) => ({ name, commit: COMMIT(`branch ${name}`) })),
+  };
+}
 /** What Launch's Load reads of a pipeline, by its location: a grouped schema, as nf-core's. */
 function inspected(location: string, revision: string | null): Record<string, unknown> {
   const snakemake = /mosaicatcher|strandseq|liver/.test(location);
@@ -345,6 +363,10 @@ export function answer(url: URL, method = "GET"): Response {
     return found ? json(200, found) : missing("This item");
   }
   if (path === "/execution-profiles") return json(200, { items: PROFILES, default: "standard", file: { path: "~/.spectio/execution-profiles.toml", state: "ok", detail: null } });
+  if (path === "/workflows:revisions") {
+    const found = revisionsOf(q.get("location") ?? "");
+    return found ? json(200, found) : json(422, { type: "/problems/validation-failed", title: "Validation failed", status: 422, errors: [{ field: "location", message: "a local directory has no Git tags or branches" }] });
+  }
   if (path === "/workflows:inspect") return json(200, inspected(q.get("location") ?? "", q.get("revision")));
   if (path === "/me/notifications") return json(200, { items: [], unread: 0, read_up_to: null });
   if (path === "/workflows:source") {

@@ -8,6 +8,8 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { ApiError, type CatalogItem, type Inspected, type Run, getCatalogEntry, inspect, listCatalog, listRuns } from "../api";
 import { Icon } from "../icons";
 import { Tabs, tabIds } from "../compute/Tabs";
+import { RevisionList } from "../revisions/RevisionList";
+import { listable } from "../revisions/useRevisions";
 import { Ago } from "../shell/Ago";
 import { EngineMark, markFor } from "../shell/EngineMark";
 import { PhoneTitle, usePhone } from "../shell/layout";
@@ -417,7 +419,13 @@ function Versions({ item, versions, label }: { item: CatalogItem; versions: Vers
           />
         )}
       />
-      <p className="sp-pl-note sp-muted">The server lists no tags or branches: these are the revisions your Launchpad and the recent runs know. To launch another one, use Path or Git repository in Launch.</p>
+      {listable(item.location) ? (
+        <SectionCard title="Tags and branches" icon="tag" section="catalog" description="What the repository offers now. The table above is what your Launchpad and the recent runs know.">
+          <RevisionList location={item.location} pinned={item.revision} label={label} />
+        </SectionCard>
+      ) : (
+        <p className="sp-pl-note sp-muted">A directory has no tags or branches: these are the revisions the recent runs report.</p>
+      )}
     </>
   );
 }
