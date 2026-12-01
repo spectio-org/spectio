@@ -3,7 +3,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { DETAIL, VERSION, app, fetched, json, run, serve, stubStream } from "../testing";
+import { DETAIL, VERSION, app, fetched, json, run, serve, stubStream, pathField } from "../testing";
 
 beforeEach(stubStream);
 afterEach(() => vi.unstubAllGlobals());
@@ -55,8 +55,8 @@ function copy(over: Record<string, unknown> = {}) {
 }
 
 const go = async (step: string) => {
-  await screen.findByRole("button", { name: `Go to ${step}` });
-  if (!screen.queryByRole("group", { name: step })) await userEvent.click(screen.getByRole("button", { name: `Go to ${step}` }));
+  await screen.findByRole("button", { name: `${step === "Review & launch" ? "Open" : "Edit"} ${step}` });
+  if (!screen.queryByRole("group", { name: step })) await userEvent.click(screen.getByRole("button", { name: `${step === "Review & launch" ? "Open" : "Edit"} ${step}` }));
 };
 /** Launch is on the last step. */
 const launchOn = async (name = "Launch") => {
@@ -80,7 +80,7 @@ test("the form opens prefilled, with the banner naming exactly the values that d
   // a key the form does not have is named, not sent silently
   expect(screen.getByText("Not in this pipeline's form, and not sent: legacy.")).toBeInTheDocument();
   await go("Pipeline");
-  expect(screen.getByRole("textbox", { name: /^Pipeline/ })).toHaveValue("/g/demo-lab/pipelines/rnaseq");
+  expect(await pathField()).toHaveValue("/g/demo-lab/pipelines/rnaseq");
 });
 
 test("outdir warns while it is the run's own; a value that loads code says so, and writable by others", async () => {
@@ -91,6 +91,7 @@ test("outdir warns while it is the run's own; a value that loads code says so, a
   expect(screen.getByText(warning)).toBeInTheDocument();
   // and in Before Launch, as a warning that does not block (FU-P3-86h), linking outdir
   const before = screen.getByRole("status", { name: "Before Launch" });
+  await userEvent.click(within(before).getByRole("button", { name: /warning/ })); // one line with a count, expandable
   const link = within(before).getByRole("link", { name: "Warning, not a blocker: outdir is the same as wgs-cohort-12" });
   expect(before).toHaveTextContent(/^Nothing is missing\./);
   await userEvent.click(link);
@@ -107,7 +108,7 @@ test("Clear and start empty drops the prefill", async () => {
   const router = app(`/launch?from=${ID}`);
   await userEvent.click(await screen.findByRole("button", { name: "Clear and start empty" }));
   await waitFor(() => expect(router.state.location.search).toEqual({}));
-  await waitFor(() => expect(screen.getByRole("textbox", { name: /^Pipeline/ })).toHaveValue(""));
+  expect(await pathField()).toHaveValue("");
   expect(screen.queryByText(/Prefilled from/)).toBeNull();
 });
 
@@ -120,7 +121,7 @@ test("a template that cannot be read says so, and the form stays empty", async (
   app(`/launch?from=${ID}`);
   expect(await screen.findByRole("alert")).toHaveTextContent("Not prefilled: no such run");
   await go("Pipeline");
-  expect(screen.getByRole("textbox", { name: /^Pipeline/ })).toHaveValue("");
+  expect(await pathField()).toHaveValue("");
 });
 
 test("a from that is not a run ID is ignored", async () => {
@@ -216,7 +217,8 @@ test("a copy of a module run sends no extra config file (api §5.10), and the pr
     "/api/v1/runs": (_url: URL, init?: RequestInit) => (init?.method === "POST" ? json(201, { id: "run_new", state: "queued" }) : json(200, { items: [], next: null })),
   });
   app(`/launch?from=${ID}`);
-  await screen.findByText("Runs module nf-core/fastqc 0.0.0-6d1763b, from the registry");
+  const summary = await screen.findByRole("region", { name: "Pipeline summary" });
+  await waitFor(() => expect(summary).toHaveTextContent("module nf-core/fastqc"));
   // the copied profile is not one a registry module lists, yet Launch sends it: the select shows it (SEC-161W-R2-02)
   expect(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ })).toHaveDisplayValue("docker (not in this pipeline)");
   await userEvent.click(await launchOn("Launch module"));

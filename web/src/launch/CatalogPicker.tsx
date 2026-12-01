@@ -1,20 +1,20 @@
 import "../catalog/catalog.css";
 import { Button, Drawer, Modal, Skeleton, TextInput } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { CatalogItem, CatalogList as List } from "../api";
 import { CatalogForm, type Draft, fromItem } from "../catalog/CatalogForm";
 import { waitsFor } from "../catalog/CatalogList";
 import { CatalogTable } from "../catalog/CatalogTable";
-import { ScopeBadge } from "../catalog/ScopeBadge";
-import { ENGINES, type CatalogRow, defaultsLine, entryLabel, mergeScopes, searchText, where } from "../catalog/entry";
+import { ENGINES, SCOPES, type CatalogRow, entryLabel, mergeScopes, searchText, where } from "../catalog/entry";
 import { Icon } from "../icons";
 import { EngineMark } from "../shell/EngineMark";
 import { usePhone } from "../shell/layout";
+import { IconChip, Tag } from "../shell/ui";
 
 // The catalog at Launch (FU-P3-87e; ui-spec §4.7.1 "At Launch"): a gallery of the catalog's
-// pipelines to pick from, a searchable table of them in a dialog, a last card for a path or a
-// repository typed by hand, and Save to catalog in a dialog (a full-height sheet on the phone).
+// pipelines to pick from, a searchable table of them in a dialog, a last card that opens the path or
+// repository field, and Save to catalog in a dialog (a full-height sheet on the phone).
 // Choosing an entry only tells the form; Launch fills its fields and Load inspects.
 
 const FILE_LINES: Record<string, string> = {
@@ -22,8 +22,6 @@ const FILE_LINES: Record<string, string> = {
   invalid: "Your catalog file has a mistake: see the catalog",
   unreachable: "Your catalog cannot be read right now",
 };
-/** "From the catalog: rnaseq-test · profile test · parameters from conf/test.yaml" */
-const entryLine = (e: CatalogItem) => ["From the catalog: " + e.name, defaultsLine(e)].filter(Boolean).join(" · ");
 
 /** A pipeline's name as an entry name (§4.7.1): lowercase, every other character a `-`, cut to
  * 32, with `-2`, `-3` added on a clash. */
@@ -73,19 +71,33 @@ interface Props {
   data: List | null;
   failed: boolean;
   onRetry: () => Promise<unknown>;
+  /** The entry the form holds, pressed in the gallery while Change shows it again. */
   chosen: CatalogItem | null;
-  /** An entry's name, or null for None. */
-  onChoose: (name: string | null) => void;
-  /** Clear and start empty. */
-  onClear: () => void;
-  /** Under the entry line: what the params file filled and left out. */
-  children?: ReactNode;
+  /** An entry picked: by its card, or by its row in Browse catalog (`fromDialog`). */
+  onPick: (entry: CatalogItem, fromDialog: boolean) => void;
+  /** The last card, for a path or a repository typed by hand: it opens that field. */
+  pathOpen: boolean;
+  onPath: () => void;
+  /** Change was pressed: a button gives the chosen pipeline back. */
+  onKeep?: () => void;
+  /** The pipeline the form holds, as one card: shown in place of the gallery. */
+  picked?: ReactNode;
 }
 
-const focusLocation = () => document.getElementById("launch-location")?.focus();
 /** The gallery shows six cards at most, the path card among them; the rest is in "See all". */
 const GALLERY_CARDS = 6;
 const cardKey = (e: CatalogRow) => `${e.scope ?? ""}:${e.name}`;
+
+/** Mine and Shared as kit Tags; an entry that is both shows both. */
+function ScopeTags({ entry }: { entry: CatalogRow }) {
+  if (!entry.scope) return null;
+  return (
+    <>
+      {(entry.scope === "mine" || entry.alsoShared) && <Tag tone="brand" icon="person">{SCOPES.mine}</Tag>}
+      {(entry.scope === "shared" || entry.alsoShared) && <Tag tone="info" icon="group">{SCOPES.shared}</Tag>}
+    </>
+  );
+}
 
 /** One pipeline of the catalog as a card: a native button that picks it. */
 function PipelineCard({ entry, selected, onPick }: { entry: CatalogRow; selected: boolean; onPick: () => void }) {
@@ -97,93 +109,86 @@ function PipelineCard({ entry, selected, onPick }: { entry: CatalogRow; selected
   );
 }
 
-function CardBody({ entry, at }: { entry: CatalogRow; at: string }) {
+/** The card's face: the engine's own logo, the name, the engine and version, then who owns it. */
+export function CardBody({ entry, at }: { entry: CatalogRow; at: string }) {
   return (
     <>
       <span className="launch-card-top">
-        <EngineMark engine={entry.engine} size={18} named />
-        <span className="launch-card-engine">{ENGINES[entry.engine]}</span>
-        {entry.scope && <ScopeBadge scope={entry.scope} alsoShared={entry.alsoShared} className="launch-card-scope" />}
+        <span className="launch-card-mark">
+          <EngineMark engine={entry.engine} size={28} named />
+        </span>
+        <span className="launch-card-text">
+          <span className="launch-card-name">{entryLabel(entry)}</span>
+          <span className="launch-card-engine">
+            {ENGINES[entry.engine]}
+            {entry.revision && <span className="sp-mono">{` ${entry.revision}`}</span>}
+          </span>
+        </span>
       </span>
-      <span className="launch-card-name">{entryLabel(entry)}</span>
-      <span id={at} className="sp-mono launch-card-at">{where(entry)}</span>
+      {entry.scope && (
+        <span className="launch-card-tags">
+          <ScopeTags entry={entry} />
+        </span>
+      )}
+      <span id={at} className="sp-sr">{where(entry)}</span>
     </>
   );
 }
 
-export function CatalogPicker({ data, failed, onRetry, chosen, onChoose, onClear, children }: Props) {
+export function CatalogPicker({ data, failed, onRetry, chosen, onPick, pathOpen, onPath, onKeep, picked }: Props) {
   const [browsing, setBrowsing] = useState(false);
-  const [changing, setChanging] = useState(false);
   const [query, setQuery] = useState("");
-  const change = useRef<HTMLButtonElement>(null);
-  const refocus = useRef(false);
   const pick = (entry: CatalogItem, fromDialog = false) => {
-    setChanging(false);
     setBrowsing(false);
-    refocus.current = fromDialog;
-    if (entry.name !== chosen?.name) onChoose(entry.name);
+    onPick(entry, fromDialog);
   };
-  // after a pick in the dialog, its opener is gone: the focus goes to the selected card's Change
-  useEffect(() => {
-    if (!refocus.current || !chosen || changing || browsing) return;
-    refocus.current = false;
-    const t = setTimeout(() => change.current?.focus(), 250);
-    return () => clearTimeout(t);
-  }, [chosen, changing, browsing]);
-  const edit = <Link to="/catalog" className="launch-cat-edit">Edit the catalog</Link>;
-  let body: ReactNode;
+  const pathCard = (
+    <button type="button" className="launch-card launch-card-path" aria-expanded={pathOpen} aria-controls="launch-path" onClick={onPath}>
+      <span className="launch-card-top">
+        <IconChip icon="folder" section="launch" />
+        <span className="launch-card-text">
+          <span className="launch-card-name">Path or Git repository</span>
+          <span className="launch-card-engine">Not in the catalog</span>
+        </span>
+      </span>
+    </button>
+  );
+  let note: ReactNode = null;
+  let rows: CatalogRow[] = [];
+  let matches: CatalogRow[] = [];
+  const q = query.trim().toLowerCase();
   if (failed) {
-    body = (
-      <div className="launch-env-state">
-        <p className="sp-alert">The catalog could not be read.</p>
-        <Button variant="default" onClick={onRetry}>Retry</Button>
-      </div>
+    note = (
+      <p className="launch-cat-note" role="status">
+        <span className="sp-alert">The catalog could not be read.</span>
+        <Button variant="default" size="compact-sm" onClick={onRetry}>Retry</Button>
+      </p>
     );
   } else if (!data) {
-    body = (
-      <div className="launch-env-state" aria-busy="true">
-        <p className="sp-muted">Loading the catalog…</p>
-        <Skeleton height={58} />
-      </div>
-    );
+    note = <Skeleton height={64} aria-busy="true" />;
   } else if (data.file && FILE_LINES[data.file.state]) {
-    body = (
-      <div className="launch-cat-row">
-        <p className="sp-note">
-          {FILE_LINES[data.file.state]}{" "}
-          {data.file.state === "unreachable" && <Button variant="default" onClick={onRetry}>Retry</Button>}
-        </p>
-        {edit}
-      </div>
+    note = (
+      <p className="launch-cat-note">
+        {FILE_LINES[data.file.state]}
+        {data.file.state === "unreachable" && <Button variant="default" size="compact-sm" onClick={onRetry}>Retry</Button>}
+      </p>
     );
   } else if (data.items.length === 0) {
-    body = (
-      <p role="status">
+    note = (
+      <p className="launch-cat-note" role="status">
         Your catalog is empty. <Link to="/catalog/new">Add a pipeline</Link>
       </p>
     );
   } else {
-    const q = query.trim().toLowerCase();
-    const rows = mergeScopes(data.items);
-    const matches = q ? rows.filter((e) => searchText(e).toLowerCase().includes(q)) : rows;
-    const shown = matches.slice(0, GALLERY_CARDS - 1);
-    body = chosen && !changing ? (
-      <>
-        <div className="launch-picked">
-          <div className="launch-card" data-selected>
-            <CardBody entry={rows.find((r) => r.name === chosen.name) ?? chosen} at="launch-picked-at" />
-            <span className="launch-card-check"><Icon name="check" /></span>
-          </div>
-          <div className="launch-picked-actions">
-            <Button variant="default" ref={change} onClick={() => setChanging(true)}>Change</Button>
-            <Button variant="subtle" onClick={onClear}>Clear and start empty</Button>
-            {edit}
-          </div>
-        </div>
-        <p role="status" className="sp-muted">{entryLine(chosen)}</p>
-      </>
-    ) : (
-      <>
+    rows = mergeScopes(data.items);
+    matches = q ? rows.filter((e) => searchText(e).toLowerCase().includes(q)) : rows;
+  }
+  const shown = matches.slice(0, GALLERY_CARDS - 1);
+  return (
+    <div className="launch-cat">
+      {picked ?? (
+        <>
+      {rows.length > 0 && (
         <div className="launch-cat-bar">
           <TextInput
             type="search"
@@ -195,35 +200,24 @@ export function CatalogPicker({ data, failed, onRetry, chosen, onChoose, onClear
             leftSection={<Icon name="search" />}
           />
           <Button variant="default" leftSection={<Icon name="table" />} onClick={() => setBrowsing(true)}>Browse catalog</Button>
-          {edit}
         </div>
-        <div className="launch-gallery" role="group" aria-label="Pipelines in your catalog">
-          {shown.map((e) => (
-            <PipelineCard key={cardKey(e)} entry={e} selected={e.name === chosen?.name} onPick={() => pick(e)} />
-          ))}
-          <button type="button" className="launch-card launch-card-path" onClick={focusLocation}>
-            <span className="launch-card-top">
-              <Icon name="folder" />
-              <span className="launch-card-engine">Not in the catalog</span>
-            </span>
-            <span className="launch-card-name">Path or Git repository</span>
-            <span className="launch-card-at">Type it in Pipeline, below</span>
-          </button>
-        </div>
-        {matches.length > shown.length && (
-          <Button variant="default" className="launch-see-all" onClick={() => setBrowsing(true)}>
-            See all {matches.length}
-          </Button>
-        )}
-        {q && matches.length === 0 && <p role="status" className="sp-muted">No pipeline matches {query.trim()}.</p>}
-        {changing && chosen && <Button variant="subtle" onClick={() => setChanging(false)}>Keep {entryLabel(chosen)}</Button>}
-      </>
-    );
-  }
-  return (
-    <div className="launch-cat">
-      {body}
-      {children}
+      )}
+      {note}
+      <div className="launch-gallery" role="group" aria-label="Pipelines in your catalog">
+        {shown.map((e) => (
+          <PipelineCard key={cardKey(e)} entry={e} selected={e.name === chosen?.name} onPick={() => pick(e)} />
+        ))}
+        {pathCard}
+      </div>
+      {matches.length > shown.length && (
+        <Button variant="default" className="launch-see-all" onClick={() => setBrowsing(true)}>
+          See all {matches.length}
+        </Button>
+      )}
+      {q && matches.length === 0 && <p role="status" className="sp-muted">No pipeline matches {query.trim()}.</p>}
+      {onKeep && chosen && <Button variant="subtle" onClick={onKeep}>Keep {entryLabel(chosen)}</Button>}
+        </>
+      )}
       <Sheet opened={browsing} onClose={() => setBrowsing(false)} title="Browse catalog" focusTitle wide>
         {data && (
           <CatalogTable

@@ -5,7 +5,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { VERSION, app, fetched, json, run, serve, stubStream, viewport } from "../testing";
+import { VERSION, app, fetched, json, run, serve, stubStream, viewport, pathField } from "../testing";
 
 beforeEach(stubStream);
 afterEach(() => vi.unstubAllGlobals());
@@ -61,14 +61,13 @@ function launchWith(catalog: unknown, more: Record<string, unknown> = {}) {
   return { mock, posted };
 }
 const go = async (step: string) => {
-  await screen.findByRole("button", { name: `Go to ${step}` });
-  if (!screen.queryByRole("group", { name: step })) await userEvent.click(screen.getByRole("button", { name: `Go to ${step}` }));
+  await screen.findByRole("button", { name: `${step === "Review & launch" ? "Open" : "Edit"} ${step}` });
+  if (!screen.queryByRole("group", { name: step })) await userEvent.click(screen.getByRole("button", { name: `${step === "Review & launch" ? "Open" : "Edit"} ${step}` }));
 };
 const gallery = () => screen.findByRole("group", { name: "Pipelines in your catalog" });
 /** A catalog card of the gallery, by its entry's label. */
 const card = async (label: string) => within(await gallery()).getByRole("button", { name: `Use ${label}` });
 const pick = async (label: string) => userEvent.click(await card(label));
-const pipeline = () => screen.getByRole("textbox", { name: /^Pipeline/ });
 const loadButton = () => screen.getByRole("button", { name: "Load" });
 const section = () => screen.getByRole("region", { name: "Pipeline" });
 const before = () => screen.getByRole("status", { name: "Before Launch" });
@@ -80,16 +79,16 @@ test("choosing an entry fills the form and inspects it at once with its params f
   expect(cards.map((c) => c.getAttribute("aria-label") ?? c.textContent)).toEqual(["Use Liver QC", "Use rnaseq-test", expect.stringContaining("Path or Git repository")]);
   expect(await card("rnaseq-test")).toHaveAccessibleDescription("nf-core/rnaseq@3.27.0");
   await pick("rnaseq-test");
-  expect(pipeline()).toHaveValue("nf-core/rnaseq");
-  expect(screen.getByRole("textbox", { name: /Revision/ })).toHaveValue("3.27.0");
   expect(screen.queryByRole("group", { name: "Pipelines in your catalog" })).toBeNull(); // the chosen entry is one selected card
   expect(section()).toHaveTextContent("rnaseq-test");
+  expect(section()).toHaveTextContent("3.27.0");
   expect(within(section()).getByRole("button", { name: "Change" })).toBeInTheDocument();
   expect(within(section()).getByRole("link", { name: "Edit the catalog" })).toHaveAttribute("href", "/catalog");
   expect(screen.queryByRole("button", { name: "Manage catalog" })).toBeNull();
   expect(screen.getByRole("button", { name: "Nextflow" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByText("Nextflow, from the catalog entry")).toBeInTheDocument();
-  expect(screen.getByText("From the catalog: rnaseq-test · profile test · parameters from conf/test.yaml")).toHaveAttribute("role", "status");
+  expect(section()).toHaveTextContent("profile test");
+  expect(section()).toHaveTextContent("conf/test.yaml");
   expect(await screen.findByText("Loaded")).toBeInTheDocument(); // the choice inspects at once
   expect(inspects(mock)).toEqual(["/api/v1/workflows:inspect?location=nf-core/rnaseq&revision=3.27.0&params_file=conf/test.yaml"]);
   // the engine stays the entry's, though the files allow both
@@ -100,7 +99,6 @@ test("choosing an entry fills the form and inspects it at once with its params f
   expect(screen.getByRole("textbox", { name: /^depth/ })).toHaveValue("5");;
   expect(within(before()).getByText("Warning, not a blocker: conf/test.yaml sets custom_config_base: /g/lab/conf")).toBeInTheDocument();
   expect(within(before()).getByText("Warning, not a blocker: conf/test.yaml loads code or configuration · writable by others")).toBeInTheDocument();
-  expect(within(screen.getByRole("region", { name: "Summary" })).getByText(/from the catalog entry rnaseq-test/)).toBeInTheDocument();
   await go("Review & launch");
   await userEvent.click(screen.getByRole("button", { name: "Launch" }));
   await waitFor(() => expect(posted).toHaveLength(1));
@@ -146,11 +144,11 @@ test("Change shows the gallery again with the entry selected, and keeps the form
   await userEvent.click(screen.getByRole("button", { name: "Change" }));
   expect(await card("rnaseq-test")).toHaveAttribute("aria-pressed", "true");
   expect(await card("Liver QC")).toHaveAttribute("aria-pressed", "false");
-  expect(screen.getByText(/2 values of conf\/test.yaml have no field in this form, and are not sent: foo, bar/)).toBeInTheDocument();
   expect(within(before()).getByText("Warning, not a blocker: conf/test.yaml sets custom_config_base: /g/lab/conf")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Keep rnaseq-test" }));
   expect(screen.queryByRole("group", { name: "Pipelines in your catalog" })).toBeNull();
-  expect(screen.getByText(/^From the catalog: rnaseq-test/)).toBeInTheDocument();
+  expect(section()).toHaveTextContent("rnaseq-test");
+  expect(screen.getByText(/2 values of conf\/test.yaml have no field in this form, and are not sent: foo, bar/)).toBeInTheDocument();
   await go("Parameters");
   expect(screen.getByRole("textbox", { name: /^depth/ })).toHaveValue("5");
 });
@@ -223,24 +221,23 @@ test("an entry whose pipeline is gone: the error names the entry, and the picker
   });
   await pick("Liver QC");
   expect(await screen.findByText("/g/demo-lab/pipelines/liver is not a directory this account can read. From your catalog entry liver-qc: edit it in the catalog.")).toBeInTheDocument();
-  expect(screen.getByText("From the catalog: liver-qc")).toBeInTheDocument(); // the entry stays chosen
+  expect(section()).toHaveTextContent("Liver QC"); // the entry stays chosen
 });
 
 test("reset rules: editing Pipeline unchooses the entry; another entry replaces the form; Clear and start empty empties it", async () => {
   launchWith(list([LIVER, RNASEQ]));
   await pick("Liver QC");
-  await userEvent.type(pipeline(), "-v2");
-  expect(screen.queryByText(/^From the catalog:/)).toBeNull();
+  await userEvent.type(await pathField(), "-v2");
   expect(await card("Liver QC")).toHaveAttribute("aria-pressed", "false"); // the gallery is back, nothing selected
   await pick("rnaseq-test");
   await userEvent.click(screen.getByRole("button", { name: "Change" }));
   await pick("Liver QC"); // another entry replaces the form
-  expect(pipeline()).toHaveValue("/g/demo-lab/pipelines/liver");
-  expect(screen.getByRole("button", { name: "Snakemake" })).toHaveAttribute("aria-pressed", "true");
+  expect(section()).toHaveTextContent("Liver QC");
+  expect(section()).toHaveTextContent("Snakemake");
+  expect(await pathField()).toHaveValue("/g/demo-lab/pipelines/liver");
   await userEvent.click(screen.getByRole("button", { name: "Clear and start empty" }));
-  expect(pipeline()).toHaveValue("");
+  expect(await pathField()).toHaveValue("");
   expect(await gallery()).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Snakemake" })).toHaveAttribute("aria-pressed", "false");
 });
 
 test("the gallery: a search filters the cards, the last card focuses Pipeline, a scope shows as a badge", async () => {
@@ -257,7 +254,7 @@ test("the gallery: a search filters the cards, the last card focuses Pipeline, a
   expect(await names()).toEqual([null]);
   expect(screen.getByText("No pipeline matches zzz.")).toHaveAttribute("role", "status");
   await userEvent.click(within(await gallery()).getByRole("button", { name: /Path or Git repository/ }));
-  expect(pipeline()).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole("textbox", { name: /^Pipeline/ })).toHaveFocus());
 });
 
 test("the gallery shows six cards at most, the path card among them; See all N opens Browse catalog; a search still filters everything", async () => {
@@ -299,9 +296,8 @@ test("Browse catalog: a searchable, sortable table in a dialog; a row picks the 
   // a row's cell, not its button: the row is the target
   await userEvent.click(within(table).getByText("nf-core/rnaseq@3.27.0"));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(pipeline()).toHaveValue("nf-core/rnaseq");
-  expect(screen.getByRole("textbox", { name: /Revision/ })).toHaveValue("3.27.0");
-  expect(screen.getByText(/^From the catalog: rnaseq-test/)).toBeInTheDocument();
+  expect(section()).toHaveTextContent("rnaseq-test");
+  expect(section()).toHaveTextContent("3.27.0");
   expect(inspects(mock)).toHaveLength(1); // a row picks the entry and inspects it at once
   await waitFor(() => expect(screen.getByRole("button", { name: "Change" })).toHaveFocus());
 });
@@ -316,15 +312,15 @@ test("Browse catalog: the name button picks too, and Escape returns focus to the
   await waitFor(() => expect(browse).toHaveFocus());
   await userEvent.click(browse);
   await userEvent.click(await screen.findByRole("button", { name: "Pick liver-qc" }));
-  expect(pipeline()).toHaveValue("/g/demo-lab/pipelines/liver");
-  expect(screen.getByRole("button", { name: "Snakemake" })).toHaveAttribute("aria-pressed", "true");
+  expect(section()).toHaveTextContent("Liver QC");
+  expect(section()).toHaveTextContent("Snakemake");
 });
 
 test("states: loading, a read error with Retry, an empty catalog", async () => {
   let answer: (r: Response) => void = () => {};
   let calls = 0;
   launchWith(() => (++calls === 1 ? new Promise<Response>((r) => (answer = r)) : json(200, list([]))));
-  expect(await screen.findByText("Loading the catalog…")).toBeInTheDocument();
+  await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()); // the skeleton while it loads
   answer(json(500, { title: "boom", detail: "boom" }));
   expect(await screen.findByText("The catalog could not be read.")).toBeInTheDocument();
   await userEvent.click(within(section()).getByRole("button", { name: "Retry" }));
@@ -332,9 +328,9 @@ test("states: loading, a read error with Retry, an empty catalog", async () => {
   expect(add).toHaveAttribute("href", "/catalog/new");
   expect(add.closest("p")).toHaveAttribute("role", "status");
   expect(add.closest("p")).toHaveTextContent("Your catalog is empty.");
-  expect(screen.queryByRole("group", { name: "Pipelines in your catalog" })).toBeNull();
+  expect(within(await gallery()).getAllByRole("button")).toHaveLength(1); // only the path card
   expect(screen.queryByRole("button", { name: "Browse catalog" })).toBeNull();
-  expect(pipeline()).toBeEnabled(); // the free field works in every state
+  expect(await pathField()).toBeEnabled(); // the free field works in every state
 });
 
 test.each([
@@ -362,7 +358,7 @@ test("Save to catalog: a dialog prefilled with a unique name; on Save the entry 
     },
   });
   await gallery();
-  await userEvent.type(pipeline(), "nf-core/rnaseq");
+  await userEvent.type(await pathField(), "nf-core/rnaseq");
   await userEvent.type(screen.getByRole("textbox", { name: /Revision/ }), "3.27.0");
   await userEvent.click(loadButton());
   await screen.findByText("Loaded");
@@ -377,7 +373,7 @@ test("Save to catalog: a dialog prefilled with a unique name; on Save the entry 
   await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(posts[0]).toMatchObject({ name: "nf-core-rnaseq-2", engine: "nextflow", revision: "3.27.0" });
-  expect(await screen.findByText("From the catalog: nf-core-rnaseq-2")).toBeInTheDocument();
+  await waitFor(() => expect(section()).toHaveTextContent("nf-core-rnaseq-2"));
   expect(screen.getByText("In your catalog as nf-core-rnaseq-2")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Edit nf-core-rnaseq-2" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Save to catalog" })).toBeNull();
@@ -387,7 +383,7 @@ test("Save to catalog: a dialog prefilled with a unique name; on Save the entry 
 async function loadedNotSaved() {
   launchWith(list([]), { "/api/v1/workflows:inspect": { ...INSPECTED, params_file: null } });
   await screen.findByRole("link", { name: "Add a pipeline" });
-  await userEvent.type(pipeline(), "nf-core/rnaseq");
+  await userEvent.type(await pathField(), "nf-core/rnaseq");
   await userEvent.type(screen.getByRole("textbox", { name: /Revision/ }), "3.27.0");
   await userEvent.click(loadButton());
   await screen.findByText("Loaded");
@@ -416,7 +412,7 @@ test.each([
 test("Save to catalog waits while the catalog cannot be read", async () => {
   launchWith(() => json(500, { title: "boom" }), { "/api/v1/workflows:inspect": { ...INSPECTED, params_file: null } });
   await screen.findByText("The catalog could not be read.");
-  await userEvent.type(pipeline(), "nf-core/rnaseq");
+  await userEvent.type(await pathField(), "nf-core/rnaseq");
   await userEvent.type(screen.getByRole("textbox", { name: /Revision/ }), "3.27.0");
   await userEvent.click(loadButton());
   await screen.findByText("Loaded");
@@ -430,8 +426,9 @@ test("Save to catalog waits while the catalog cannot be read", async () => {
 test("Try a test pipeline leaves out a location already in the catalog", async () => {
   const at = (location: string, name: string) => run({ id: `run_${name}`, workflow: { ...run().workflow, name, location } });
   launchWith(list([LIVER]), { "/api/v1/runs?": { items: [at("/g/demo-lab/pipelines/liver", "liver"), at("/p/a", "a")], next: null } });
-  const group = await screen.findByRole("group", { name: "Try a test pipeline" });
   await gallery();
+  await pathField();
+  const group = await screen.findByRole("group", { name: "Try a test pipeline" });
   expect(within(group).getByRole("button", { name: "Use a, /p/a" })).toBeInTheDocument();
   expect(within(group).queryByRole("button", { name: /liver/ })).toBeNull();
 });
@@ -453,14 +450,13 @@ test("a Mine entry with a Shared copy shows once with both badges, in the galler
   const both = await card("rnaseq-test");
   expect(both).toHaveTextContent("Mine");
   expect(both).toHaveTextContent("Shared");
-  expect(both.querySelectorAll(".sp-scope")).toHaveLength(2);
-  expect((await card("Shared only")).querySelectorAll(".sp-scope")).toHaveLength(1);
+  expect(both.querySelectorAll(".sp-tag[data-tone]")).toHaveLength(2);
+  expect((await card("Shared only")).querySelectorAll(".sp-tag[data-tone]")).toHaveLength(1);
   expect(await card("Shared only")).not.toHaveTextContent("Mine");
   await userEvent.click(screen.getByRole("button", { name: "Browse catalog" }));
   const dialog = await screen.findByRole("dialog", { name: "Browse catalog" });
   expect(within(dialog).getAllByRole("button", { name: /^Pick / })).toHaveLength(2);
   await userEvent.click(within(dialog).getByRole("button", { name: "Pick rnaseq-test" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(screen.getByText(/^From the catalog: rnaseq-test/)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Change" }).closest(".launch-picked")!.querySelectorAll(".sp-scope")).toHaveLength(2);
+  expect(section()).toHaveTextContent("rnaseq-test");
 });

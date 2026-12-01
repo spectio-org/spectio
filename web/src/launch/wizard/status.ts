@@ -17,7 +17,7 @@ export function stepLine(form: LaunchForm, id: StepId): string {
   const { loaded, loading, chosen, changed, missingOn } = form;
   switch (id) {
     case "pipeline":
-      return loaded ? `${loaded.name}${loaded.version ? ` ${loaded.version}` : ""}` : loading ? "Reading the pipeline…" : "Choose a pipeline";
+      return loaded ? `${loaded.name}${loaded.version ? ` ${loaded.version}` : ""}` : loading ? "Reading…" : "Choose a pipeline";
     case "parameters": {
       if (!loaded) return "After the pipeline";
       const open = missingOn("parameters").length;
@@ -26,6 +26,6 @@ export function stepLine(form: LaunchForm, id: StepId): string {
     case "where":
       return chosen ? (chosen.label ?? chosen.name) : "Not chosen yet";
     case "review":
-      return "Check, then start the run";
+      return "Check, then launch";
   }
 }

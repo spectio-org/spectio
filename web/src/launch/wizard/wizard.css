@@ -1,26 +1,92 @@
-/* The Launch wizard: stepper, footer bar, summary groups and review blocks (proposal §3.1, mockup
-   Launch A). Colours and radii are the theme's tokens. Loaded after launch.css. */
+/* The Launch wizard: stepper, footer bar, summary blocks, the engine and path pieces of step 1 and
+   the review (proposal §3.1, mockup Launch A). Colours and radii are the theme's tokens. Loaded after
+   launch.css. */
+
+/* The stepper: four buttons; the current one in the brand violet, a check only after the step was
+   visited and is valid. */
 .launch-steps {
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-xs);
   background: var(--sp-surface-raised);
   border-radius: var(--mantine-radius-lg);
   box-shadow: var(--sp-shadow);
 }
-.launch-steps [role="group"],
-.launch-steps .mantine-Stepper-steps {
+.launch-steps ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.launch-step {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
   width: 100%;
+  min-width: 0;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-md);
+  background: transparent;
+  color: var(--sp-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
-.launch-steps .mantine-Stepper-step {
-  flex: 1;
+.launch-step:hover {
+  background: var(--sp-well);
+}
+.launch-step[data-state="current"] {
+  border-color: var(--sp-accent);
+  background: var(--sp-accent-subtle);
+}
+.launch-step-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--sp-line-border);
+  border-radius: 50%;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--sp-text-muted);
+}
+.launch-step[data-state="current"] .launch-step-mark {
+  border-color: var(--sp-accent);
+  background: var(--sp-accent);
+  color: #fff;
+}
+.launch-step[data-state="done"] .launch-step-mark {
+  border-color: var(--sp-accent);
+  background: var(--sp-accent-subtle);
+  color: var(--sp-accent-fg);
+}
+.launch-step[data-state="error"] .launch-step-mark {
+  border-color: var(--sp-state-failed-fg);
+  background: var(--sp-state-failed-bg);
+  color: var(--sp-state-failed-fg);
+}
+.launch-step-text {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
-.launch-steps .mantine-Stepper-stepBody {
-  min-width: 0;
-}
-.launch-steps .mantine-Stepper-stepDescription {
+.launch-step-title {
   overflow: hidden;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.launch-step-line {
+  overflow: hidden;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.launch-step[data-state="current"] .launch-step-line {
+  color: var(--sp-accent-fg);
 }
 .launch-steps-compact {
   display: grid;
@@ -56,85 +122,277 @@
     height: 40px;
   }
 }
-/* The summary: one group per step, each opened by its name */
-.launch-sum-head {
+/* The summary: one compact block per step, the choice in large type */
+.launch-sum-blocks {
+  display: flex;
+  flex-direction: column;
+}
+.launch-sum-block {
+  display: flex;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md) 0;
+  border-top: 1px solid var(--sp-line-divider);
+}
+.launch-sum-block:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.launch-sum-block > :first-child {
+  flex: none;
+}
+.launch-sum-block[data-current] .launch-sum-caption {
+  color: var(--sp-accent-fg);
+}
+.launch-sum-body {
+  flex: 1;
+  min-width: 0;
+}
+.launch-sum-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}
+.launch-sum-caption {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  color: var(--sp-text-muted);
+}
+.launch-sum-edit {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  color: var(--mantine-color-anchor);
+  cursor: pointer;
+}
+.launch-sum-edit:hover {
+  text-decoration: underline;
+}
+.launch-sum-value {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.launch-sum-quiet {
+  font-weight: 400;
+  color: var(--sp-text-muted);
+}
+.launch-sum-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+  margin-top: var(--mantine-spacing-xs);
+}
+.launch-sum-tags .sp-engine-mark {
+  margin-right: 2px;
+}
+/* What Launch waits for: the blockers as links, a count for the warnings */
+.launch-missing {
+  margin-top: var(--mantine-spacing-xs);
+}
+.launch-missing-ok {
   display: flex;
   align-items: center;
-  gap: var(--mantine-spacing-sm);
-  margin-bottom: var(--mantine-spacing-sm);
+  gap: var(--mantine-spacing-xs);
+  color: var(--sp-text-secondary);
 }
-.launch-sum-group {
-  border-top: 1px solid var(--sp-line-border);
-  padding: var(--mantine-spacing-sm) 0;
+.launch-missing-ok svg {
+  color: var(--sp-accent-fg);
 }
-.launch-sum-group[data-current] {
-  box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
-  padding-left: var(--mantine-spacing-sm);
+.launch-warn-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin-top: var(--mantine-spacing-xs);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--sp-state-review-fg);
+  cursor: pointer;
 }
-.launch-sum-step {
-  all: unset;
+.launch-warn-toggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.launch-missing ul[hidden] {
+  display: none;
+}
+
+/* Step 1: the chosen pipeline as one card, the path field, the engine as two large cards */
+.launch-picked {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--mantine-spacing-xs);
-  width: 100%;
-  cursor: pointer;
-  border-radius: var(--mantine-radius-sm);
-  margin-bottom: var(--mantine-spacing-xs);
-}
-.launch-sum-step:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: 2px;
-}
-.launch-sum-title {
-  font-weight: 600;
-}
-.launch-sum-line {
-  flex-basis: 100%;
-  font-size: var(--mantine-font-size-sm);
-}
-.launch-sum-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 1px solid var(--sp-line-border);
-}
-.launch-sum-mark[data-state="ok"] {
-  color: var(--sp-state-succeeded-fg);
-  border-color: currentColor;
-}
-.launch-sum-mark[data-state="error"] {
-  color: var(--sp-state-failed-fg);
-  border-color: currentColor;
-}
-/* The review blocks */
-.launch-review-block {
-  border: 1px solid var(--sp-line-border);
-  border-radius: var(--mantine-radius-lg);
+  gap: var(--mantine-spacing-md);
   padding: var(--mantine-spacing-md);
+  border: 1px solid var(--sp-accent);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-accent-subtle);
 }
-.launch-review-block header {
+.launch-picked-main {
   display: flex;
+  flex: 1 1 320px;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+}
+.launch-picked-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-mark);
+  box-shadow: inset 0 0 0 1px var(--sp-line-hairline);
+}
+.launch-picked-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+.launch-picked-title {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--mantine-spacing-sm);
-  margin-bottom: var(--mantine-spacing-sm);
 }
-.launch-review-block h3 {
-  margin: 0;
-  font-size: var(--mantine-font-size-md);
+.launch-picked-name {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
-.launch-review-edit {
-  margin-left: auto;
+.launch-picked-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
 }
-.launch-review-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--mantine-radius-md);
+.launch-picked-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.launch-cat-save {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.launch-path {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-subtle);
+}
+.launch-path-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-md);
+}
+.launch-path-load {
+  margin-top: 24px;
+}
+.launch-engine-label {
+  margin: 0 0 var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+.launch-engine-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-md);
+}
+.launch-engine-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-lg);
+  border: 1.5px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+  color: var(--sp-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.launch-engine-card:hover {
+  border-color: var(--sp-accent);
+}
+.launch-engine-card[aria-pressed="true"] {
+  border-color: var(--sp-accent);
+  background: var(--sp-accent-subtle);
+}
+.launch-engine-card-name {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+.launch-engine-card-version {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.launch-engine-card-check {
+  position: absolute;
+  top: var(--mantine-spacing-sm);
+  right: var(--mantine-spacing-sm);
+  display: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sp-accent);
+  color: #fff;
+}
+.launch-engine-card[aria-pressed="true"] .launch-engine-card-check {
+  display: inline-grid;
+}
+.launch-engine-note {
+  margin: var(--mantine-spacing-xs) 0 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+}
+@media (max-width: 767.98px) {
+  .launch-engine-cards {
+    grid-template-columns: 1fr;
+  }
+  .launch-engine-card {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--mantine-spacing-md);
+  }
+}
+
+/* Step 2: the schema's groups as cards under one heading */
+.launch-params-sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+.launch-params-head {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+}
+.launch-params-title {
+  margin: 0;
+  margin-right: auto;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+
+/* The review: a short list of what blocks Launch, the changed parameters, the facts */
+.launch-problems {
+  margin: var(--mantine-spacing-xs) 0 0;
+  padding-left: var(--mantine-spacing-lg);
 }
 .launch-review-kv {
   display: grid;
@@ -152,7 +410,6 @@
 }
 .launch-review-table {
   width: 100%;
-  margin-top: var(--mantine-spacing-sm);
   border-collapse: collapse;
   font-size: var(--mantine-font-size-sm);
 }
@@ -160,10 +417,13 @@
 .launch-review-table td {
   text-align: left;
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  border-bottom: 1px solid var(--sp-line-border);
+  border-bottom: 1px solid var(--sp-line-divider);
   overflow-wrap: anywhere;
 }
 .launch-review-table thead th {
   color: var(--sp-text-secondary);
   font-weight: 600;
+}
+.launch-review-table tbody th {
+  font-weight: 500;
 }

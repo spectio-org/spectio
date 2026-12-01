@@ -1,6 +1,7 @@
 import { MantineProvider } from "@mantine/core";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { pathField } from "../testing";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ICONS } from "../icons";
 import { LayoutContext } from "../shell/layout";
@@ -56,10 +57,9 @@ function page(onLaunched = vi.fn(), phone = false) {
   return onLaunched;
 }
 
-const pipeline = () => screen.getByRole("textbox", { name: /^Pipeline/ });
 /** The Launch beside the form (the aside's, or the phone's pinned bar); the page head has one too. */
 const go = async (title: string) => {
-  if (!screen.queryByRole("group", { name: title })) await userEvent.click(screen.getByRole("button", { name: `Go to ${title}` }));
+  if (!screen.queryByRole("group", { name: title })) await userEvent.click(screen.getByRole("button", { name: `${title === "Review & launch" ? "Open" : "Edit"} ${title}` }));
 };
 /** Launch is on the last step: opens it, then gives the button. */
 const launch = async () => {
@@ -71,7 +71,7 @@ const launch = async () => {
 async function load(inspected: unknown = INSPECTED, location = "/data/rnaseq", step?: string) {
   await go("Pipeline");
   fetchMock.mockResolvedValueOnce(json(200, inspected));
-  await userEvent.type(pipeline(), location);
+  await userEvent.type(await pathField(), location);
   await userEvent.click(screen.getByRole("button", { name: "Load" }));
   await screen.findByText(/form from nextflow_schema.json|no parameter schema/);
   if (step) await go(step);
@@ -85,10 +85,10 @@ test('the page title is "Launch a workflow"', () => {
 
 test("Revision shows only once the Pipeline field reads as a repository (UX-G2-08)", async () => {
   page();
-  await userEvent.type(pipeline(), "/data/rnaseq");
+  await userEvent.type(await pathField(), "/data/rnaseq");
   expect(screen.queryByRole("textbox", { name: /Revision/ })).toBeNull();
-  await userEvent.clear(pipeline());
-  await userEvent.type(pipeline(), "nf-core/rnaseq");
+  await userEvent.clear(await pathField());
+  await userEvent.type(await pathField(), "nf-core/rnaseq");
   const revision = screen.getByRole("textbox", { name: /Revision/ });
   expect(revision).toBeRequired();
   expect(screen.getByText("Read as GitHub: https://github.com/nf-core/rnaseq")).toBeInTheDocument();
@@ -101,8 +101,9 @@ test("Load inspects; the guess is pressed; Launch waits for the required field, 
   await load();
   const [url] = fetchMock.mock.calls[0];
   expect(url).toBe("/api/v1/workflows:inspect?location=%2Fdata%2Frnaseq");
-  expect(screen.getByRole("button", { name: "Nextflow" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByText(/Guessed from main.nf/)).toBeInTheDocument();
+  // the files settle the engine: it is a tag on the Loaded card, and no choice is asked
+  expect(within(screen.getByRole("region", { name: "Pipeline" })).getByText("Nextflow 26.10.4")).toBeInTheDocument();
+  expect(screen.queryByRole("group", { name: "Engine" })).toBeNull();
   expect((await launch())).toHaveAttribute("aria-disabled", "true");
   expect((await launch())).toHaveAccessibleDescription("Fill the required field: input");
   await userEvent.click((await launch())); // aria-disabled: nothing is sent
@@ -133,19 +134,18 @@ test("an edit of the Pipeline field cancels the inspect in flight", async () => 
       signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))),
     );
   });
-  await userEvent.type(pipeline(), "/data/rnaseq");
+  await userEvent.type(await pathField(), "/data/rnaseq");
   await userEvent.click(screen.getByRole("button", { name: "Load" }));
   expect(screen.getByRole("button", { name: /Loading/ })).toHaveAttribute("aria-busy", "true");
-  await userEvent.type(pipeline(), "2");
+  await userEvent.type(await pathField(), "2");
   expect(signal?.aborted).toBe(true);
   expect(screen.getByRole("button", { name: "Load" })).not.toHaveAttribute("aria-busy", "true");
   expect(screen.queryByRole("alert")).toBeNull(); // a cancel is not an error
-  await userEvent.clear(pipeline());
+  await userEvent.clear(await pathField());
   await load();
-  await userEvent.type(pipeline(), "2"); // an edit after a load forgets its guess too (CR-P3T19-01)
-  for (const name of ["Nextflow", "Snakemake"]) {
-    expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "false");
-  }
+  await userEvent.type(await pathField(), "2"); // an edit after a load forgets its guess too (CR-P3T19-01)
+  expect(screen.queryByText("Loaded")).toBeNull();
+  expect(screen.queryByRole("group", { name: "Engine" })).toBeNull();
 });
 
 test("an integer enum is sent as its integer, not its text (CR-P3T19-02)", async () => {
@@ -164,10 +164,10 @@ test("a 422 of inspect lands on the Pipeline field", async () => {
   fetchMock.mockResolvedValueOnce(
     json(422, { status: 422, errors: [{ field: "location", message: "not a directory" }] }),
   );
-  await userEvent.type(pipeline(), "/nope");
+  await userEvent.type(await pathField(), "/nope");
   await userEvent.click(screen.getByRole("button", { name: "Load" }));
-  await waitFor(() => expect(pipeline()).toHaveAttribute("aria-invalid", "true"));
-  expect(pipeline()).toHaveAccessibleDescription(expect.stringContaining("not a directory"));
+  await waitFor(() => expect(screen.getByRole("textbox", { name: /^Pipeline/ })).toHaveAttribute("aria-invalid", "true"));
+  expect(await pathField()).toHaveAccessibleDescription(expect.stringContaining("not a directory"));
 });
 
 test("a 422 of the launch maps each error onto its field, with aria-describedby", async () => {
@@ -217,7 +217,7 @@ test("both entry files: no guess, Launch says to choose the engine", async () =>
   expect(screen.getByRole("button", { name: "Nextflow" })).toHaveAttribute("aria-pressed", "false");
   // every reason, in order (FU-P3-86h)
   expect((await launch())).toHaveAccessibleDescription("Choose the engine Fill the required field: input");
-  await userEvent.click(screen.getByRole("link", { name: "Choose the engine" }));
+  await userEvent.click(within(before()).getByRole("link", { name: "Choose the engine" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Nextflow" })).toHaveFocus());
 });
 
@@ -254,27 +254,26 @@ test("UX-PAR-30: each schema group folds, with its icon, description, counts and
   // A required field still empty: open, and says so.
   const io = toggle(/^Input\/output options/);
   expect(io).toHaveAttribute("aria-expanded", "true");
-  expect(io).toHaveAccessibleName("Input/output options 1 required field empty");
-  expect(io).toHaveAccessibleDescription("Where the pipeline finds its data. · 2 parameters · 1 required");
+  expect(group(/^Input\/output/)).toHaveTextContent("Where the pipeline finds its data.");
+  expect(group(/^Input\/output/)).toHaveTextContent("1 required empty");
   expect(group(/^Input\/output/).querySelector("path")).toHaveAttribute("d", ICONS.folder);
   // Defaults only: folded, and an unknown fa_icon falls back to the neutral icon.
   const align = toggle(/^Alignment options/);
   expect(align).toHaveAttribute("aria-expanded", "false");
-  expect(align).toHaveAccessibleName("Alignment options defaults");
+  expect(group(/^Alignment/)).toHaveTextContent("defaults");
   expect(group(/^Alignment/).querySelector("path")).toHaveAttribute("d", ICONS.dna);
   expect(group(/^Other/).querySelector("path")).toHaveAttribute("d", ICONS.sliders);
-  expect(screen.getByText("One section per schema group · 0 values differ from their defaults")).toBeInTheDocument();
-  // Filled and changed: the status follows, the field's hint says so.
+  // Filled and changed: the tags follow, the field's hint says so.
   await userEvent.type(screen.getByRole("textbox", { name: /^input/ }), "/data/s.csv");
-  expect(io).toHaveAccessibleName("Input/output options 1 required · filled 1 changed");
+  expect(group(/^Input\/output/)).toHaveTextContent("1 changed");
+  expect(group(/^Input\/output/)).not.toHaveTextContent("required empty");
   expect(screen.getByRole("textbox", { name: /^input/ })).toHaveAccessibleDescription(
     "The samplesheet. · string · file-path · changed · no default",
   );
   await userEvent.click(align);
   await userEvent.type(screen.getByRole("textbox", { name: /^min_mapped_reads/ }), "10");
-  expect(align).toHaveAccessibleName("Alignment options 1 changed");
+  expect(group(/^Alignment/)).toHaveTextContent("1 changed");
   expect(screen.getByRole("textbox", { name: /^min_mapped_reads/ })).toHaveAccessibleDescription("number · changed · default 5");
-  expect(screen.getByText("One section per schema group · 2 values differ from their defaults")).toBeInTheDocument();
 });
 
 // A Snakemake config inferred from config/config.yaml (LiteLaunchSnakemake): a nested map is a
@@ -300,7 +299,7 @@ const SNAKEMAKE = {
 test("UX-PAR-31/32: a Snakemake nested map is a section of dotted keys, rebuilt on submit; the preview is YAML", async () => {
   const onLaunched = page();
   fetchMock.mockResolvedValueOnce(json(200, SNAKEMAKE));
-  await userEvent.type(pipeline(), "/data/smk");
+  await userEvent.type(await pathField(), "/data/smk");
   await userEvent.click(screen.getByRole("button", { name: "Load" }));
   await screen.findByText("Loaded");
   await go("Parameters");
@@ -308,7 +307,6 @@ test("UX-PAR-31/32: a Snakemake nested map is a section of dotted keys, rebuilt 
   await userEvent.click(within(ref).getByRole("button", { name: /^ref/ }));
   const release = within(ref).getByRole("textbox", { name: "ref.release (optional)" });
   await userEvent.type(release, "114");
-  expect(screen.getByText(/passed as --workflow-profile/)).toBeInTheDocument();
   await go("Review & launch");
   await userEvent.click(screen.getByRole("button", { name: /^Config preview, as YAML/ })); // folded by default
   const preview = screen.getByLabelText("Config preview, as YAML", { selector: "pre" });
@@ -329,7 +327,6 @@ test("UX-PAR-32: the params.json preview is exactly the params Launch sends", as
   await userEvent.type(screen.getByRole("textbox", { name: /^input/ }), "/data/s.csv");
   await userEvent.click(toggle(/^Alignment options/));
   await userEvent.type(screen.getByRole("textbox", { name: /^min_mapped_reads/ }), "10");
-  expect(screen.getByText(/passed as -profile/)).toBeInTheDocument();
   await go("Review & launch");
   await userEvent.click(screen.getByRole("button", { name: /^params.json preview/ })); // folded by default
   const preview = screen.getByLabelText("params.json preview", { selector: "pre" });
@@ -339,21 +336,23 @@ test("UX-PAR-32: the params.json preview is exactly the params Launch sends", as
   const sent = JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).params;
   expect(JSON.parse(preview.textContent!)).toEqual(sent);
   expect(sent).toEqual({ input: "/data/s.csv", min_mapped_reads: 10 });
-  expect(screen.getByText(/passed with -params-file/)).toBeInTheDocument();
+  expect(screen.getByText(/written to .spectio\/params.json/)).toBeInTheDocument();
 });
 
 test("UX-PAR-33: the Loaded card's status, and Where it runs names the engine and the tasks", async () => {
   page();
   await load(NF_CORE);
-  const card = screen.getByText("nf-core/rnaseq 3.27.0", { selector: "[data-loaded] *" }).closest("[data-loaded]")!;
+  const card = screen.getByText("nf-core/rnaseq", { selector: "[data-loaded] *" }).closest("[data-loaded]")!;
   expect(within(card as HTMLElement).getByText("Loaded")).toBeInTheDocument();
   // inbox #91 (b): a manifest name starting "nf-core/" shows the nf-core mark
   expect(within(card as HTMLElement).getByRole("img", { name: "nf-core" })).toBeInTheDocument();
   // "Where it runs" is a section of the main column (ui-spec §4.6, FU-P3-86e3)
   await go("Where & resources");
-  const where = screen.getByRole("region", { name: "Where it runs" });
-  expect(within(where).getByText("Tasks")).toBeInTheDocument();
-  expect(within(where).getByText(/fixed for this server/)).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Where it runs" })).toBeInTheDocument();
+  await go("Review & launch");
+  await userEvent.click(screen.getByRole("button", { name: "Details" }));
+  expect(screen.getByText("Tasks")).toBeInTheDocument();
+  expect(screen.getByText("Run directory")).toBeInTheDocument();
 });
 
 test("UX-PAR-34: on the phone the pinned bar says why Launch waits, then what it launches", async () => {
@@ -406,16 +405,12 @@ test("P3-parC: one parameter per line in a form of one section too", async () =>
 test("P3-parC: Pipeline, Parameters, Where it runs and the preview are sections that fold, each with its icon tile", async () => {
   page();
   await load(NF_CORE);
-  const icon = (name: string) => screen.getByRole("region", { name }).querySelector(".sp-fold-tile path");
+  const icon = (name: string) => screen.getByRole("region", { name }).querySelector(".mantine-ThemeIcon-root path");
   expect(icon("Pipeline")).toHaveAttribute("d", ICONS.route);
   await go("Parameters");
   expect(icon("Parameters")).toHaveAttribute("d", ICONS.sliders);
   await go("Where & resources");
   expect(icon("Where it runs")).toHaveAttribute("d", ICONS.server);
-  const fold = screen.getByRole("button", { name: /^Where it runs/ });
-  expect(fold).toHaveAttribute("aria-expanded", "true");
-  await userEvent.click(fold);
-  expect(fold).toHaveAttribute("aria-expanded", "false");
   await go("Review & launch");
   expect(icon("params.json preview")).toHaveAttribute("d", ICONS.fileCode);
   expect(screen.getByRole("region", { name: "params.json preview" })).toHaveClass("launch-preview-card");
@@ -447,8 +442,9 @@ test("P3-parC: on the phone Next is the pinned bar's button, Launch is on the la
   expect(screen.getByRole("button", { name: /^Next:/ }).closest(".launch-bar")).not.toBeNull();
 });
 
-test("P3-parC: the engine buttons show the Nextflow and Snakemake marks", () => {
+test("P3-parC: the engine cards show the Nextflow and Snakemake marks", async () => {
   page();
+  await load({ ...INSPECTED, engine: null, engine_files: ["main.nf", "Snakefile"] });
   for (const name of ["Nextflow", "Snakemake"]) {
     const img = screen.getByRole("button", { name }).querySelector("img.sp-engine-mark");
     expect(img).toHaveAttribute("src", expect.stringContaining(`logo-${name.toLowerCase()}`));
@@ -459,7 +455,7 @@ test("P3-parC: the engine buttons show the Nextflow and Snakemake marks", () => 
 test("P3-parC: a pipeline not named nf-core/ shows its engine's mark on the Loaded card", async () => {
   page();
   await load();
-  const card = screen.getByText("rnaseq 3.27.0", { selector: "[data-loaded] *" }).closest("[data-loaded]") as HTMLElement;
+  const card = screen.getByText("rnaseq", { selector: "[data-loaded] *" }).closest("[data-loaded]") as HTMLElement;
   expect(within(card).getByRole("img", { name: "Nextflow" })).toBeInTheDocument();
 });
 
@@ -580,15 +576,6 @@ test("FU-P3-86h: Before Launch lists every reason, each a link that moves focus 
   expect(button).toHaveAccessibleDescription("Fill the required field: input Fix depth: Must be at most 9.");
 });
 
-test("FU-P3-86h: a reason's link opens the folded section of its field", async () => {
-  page();
-  await loadP(CHECKED);
-  await userEvent.click(screen.getByRole("button", { name: /^Parameters/ }));
-  expect(screen.queryByRole("textbox", { name: /^input/ })).toBeNull();
-  await userEvent.click(within(before()).getByRole("link", { name: "Fill the required field: input" }));
-  await waitFor(() => expect(screen.getByRole("textbox", { name: /^input/ })).toHaveFocus());
-});
-
 test("CR-P3FU86H-01: a reason's link opens a folded group that already has a server error", async () => {
   page();
   await loadP(NF_CORE);
@@ -609,7 +596,7 @@ test("CR-P3FU86H-01: a reason's link opens a folded group that already has a ser
 test("FU-P3-86h: Load a pipeline first links the Pipeline field; nothing missing says so", async () => {
   page();
   await userEvent.click(within(before()).getByRole("link", { name: "Load a pipeline first" }));
-  expect(pipeline()).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole("textbox", { name: /^Pipeline/ })).toHaveFocus());
   await loadP();
   await userEvent.type(screen.getByRole("textbox", { name: /^input/ }), "/data/s.csv");
   expect(before()).toHaveTextContent("Nothing is missing.");
@@ -617,33 +604,25 @@ test("FU-P3-86h: Load a pipeline first links the Pipeline field; nothing missing
   expect((await launch())).toHaveAccessibleDescription("Nothing is missing.");
 });
 
-test("FU-P3-86h: the aside has the summary, then Before Launch, the preview folded (Launch is in the head, UI-13)", async () => {
+test("FU-P3-86h: the aside is the summary, one block per step with its choice, then what Launch waits for (UI-13)", async () => {
   page();
   await loadP();
   await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ }), "docker");
   const aside = screen.getByRole("complementary", { name: "Launch" });
   const summary = within(aside).getByRole("region", { name: "Summary" });
-  const facts = [...summary.querySelectorAll("dt")].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);
-  expect(facts).toEqual([
-    ["Pipeline", "rnaseq 3.27.0"],
-    ["Engine", "Nextflow 26.10.4"],
-    ["Config profile", "docker"],
-    ["Parameters", "the pipeline's defaults"],
-    ["Profile", "the server's default"],
-    ["Run resources", "from the execution profile"], // FU-P3-110d, ui-spec §4.6
-    ["Extra config", "none"],
-    ["Engine head", "…"],
-    ["Tasks", "by Nextflow, in the server's default profile"],
-    ["Run directory", "…"],
-  ]);
+  const block = (title: string) => within(summary).getByRole("region", { name: `${title} summary` });
+  expect(block("Pipeline")).toHaveTextContent("rnaseq");
+  expect(block("Pipeline")).toHaveTextContent("3.27.0");
+  expect(block("Pipeline")).toHaveTextContent("Nextflow 26.10.4");
+  expect(block("Parameters")).toHaveTextContent("Defaults");
+  expect(block("Parameters")).toHaveTextContent("docker");
+  expect(block("Parameters")).toHaveTextContent("1 to fix");
+  expect(block("Where & resources")).toHaveTextContent("Server default");
+  // engine head, tasks and run directory are in the review's Details, not here
+  expect(summary).not.toHaveTextContent(/Engine head|Run directory|Tasks/);
   expect(within(aside).queryByRole("button", { name: "Launch" })).toBeNull();
-  // every section is a card, the summary's title a card title (ui-spec §12.7)
-  expect(screen.getByRole("region", { name: "Parameters" })).toHaveClass("sp-card");
   expect(within(summary).getByRole("heading", { name: "Summary" }).tagName).toBe("H3");
-  const order = [summary, before()];
-  for (let i = 1; i < order.length; i++) {
-    expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  }
+  expect(summary).toContainElement(before());
 });
 
 test("FU-P3-86h: on the phone the summary comes after Parameters", async () => {
@@ -672,11 +651,12 @@ test("FU-P3-108b: a link to a field in a folded group moves focus to it once ope
   }
 });
 
-test("FU-P3-108b: the Engine head reads the same in Where it runs and in the summary", async () => {
+test("FU-P3-108b: the Engine head, the tasks and the run directory are in the review's Details", async () => {
   page();
-  await go("Where & resources");
+  await go("Review & launch");
+  await userEvent.click(screen.getByRole("button", { name: "Details" }));
   const heads = [...document.querySelectorAll("dt")].filter((dt) => dt.textContent === "Engine head");
-  expect(heads.map((dt) => dt.nextElementSibling?.textContent)).toEqual(["Not chosen yet", "Not chosen yet"]);
+  expect(heads.map((dt) => dt.nextElementSibling?.textContent)).toEqual(["Not chosen yet"]);
 });
 
 test("CR-P3UI13-03: a launch error shows on the review, and no pinned bar is drawn on the desktop", async () => {
@@ -783,6 +763,7 @@ test("§5.12: sources not complete: a required field no source fills is a warnin
   await loadP({ ...EFFECTIVE, defaults_complete: false });
   expect(screen.getByRole("textbox", { name: /^input/ })).toHaveValue("");
   expect((await launch())).not.toHaveAttribute("aria-disabled");
+  await userEvent.click(within(before()).getByRole("button", { name: /warning/ })); // one line with a count, expandable
   expect(
     within(before()).getByRole("link", {
       name: "Warning, not a blocker: the required field input has no value; the engine's own check has the last word",
@@ -835,7 +816,7 @@ const MULTI = {
 test("with no main.nf, the Entry script is required and sent as workflow.main_script", async () => {
   const onLaunched = page();
   await load(MULTI);
-  expect(screen.getByRole("button", { name: "Nextflow" })).toHaveAttribute("aria-pressed", "true");
+  expect(within(screen.getByRole("region", { name: "Pipeline" })).getByText("Nextflow 26.10.4")).toBeInTheDocument();
   const entry = screen.getByRole("combobox", { name: /^Entry script/ });
   expect(entry).toBeRequired();
   expect(entry).toHaveValue("");

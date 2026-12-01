@@ -134,19 +134,9 @@
   gap: var(--mantine-spacing-sm);
 }
 /* The params preview (UX-PAR-32), on the board's dark card. */
-.launch-preview-card.sp-card {
-  color: var(--sp-code-text);
-  background: var(--sp-surface-code);
-}
-.launch-preview-card .sp-fold-tile {
-  color: var(--sp-code-text);
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-}
-.launch-preview-card .sp-fold-chev,
-.launch-preview-card .launch-preview-note {
-  color: var(--sp-code-text);
-  opacity: 0.8;
+.launch-preview-note {
+  margin: 0 0 var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
 }
 .launch-preview {
   margin: 0;
@@ -160,7 +150,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--sp-code-text);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--sp-surface-code);
 }
 .launch-bar-row {
   display: flex;
@@ -168,19 +158,6 @@
   gap: var(--mantine-spacing-md);
 }
 /* The aside's summary and "Before Launch" (ui-spec §4.6 layout note, FU-P3-86h; LiteLaunch). */
-.launch-summary {
-  padding: var(--mantine-spacing-lg) var(--mantine-spacing-lg);
-}
-.launch-summary-title {
-  margin: 0 0 var(--mantine-spacing-md);
-  font-size: var(--mantine-font-size-lg);
-  font-weight: 600;
-}
-.launch-missing-title {
-  margin: var(--mantine-spacing-lg) 0 var(--mantine-spacing-sm);
-  font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
-}
 .launch-missing {
   font-size: var(--mantine-font-size-sm);
   line-height: 1.45;
@@ -589,6 +566,10 @@
   font-size: var(--mantine-font-size-sm);
 }
 /* The 503 of the extra config file: above the form, below the top bar (UX-P3FU110C-12). */
+.launch-banner[data-tone="warn"] {
+  background: var(--sp-state-review-bg);
+  color: var(--sp-state-review-fg);
+}
 .launch-banner {
   display: flex;
   gap: var(--mantine-spacing-md);
@@ -908,8 +889,9 @@ button.launch-chip:focus-visible,
   color: var(--sp-accent);
 }
 
-/* The catalog picker at Launch (ui-spec §4.7.1): a search row, a gallery of native-button cards
-   with a dashed last card for a typed path, and the chosen entry as one selected card. */
+/* The catalog picker at Launch (ui-spec §4.7.1): a search row, a gallery of native-button cards with
+   a dashed last card that opens the path field. The cards are paper on a hairline; the pressed one is
+   in the brand violet; the engine's logo keeps its own colours. */
 .launch-cat-bar {
   display: flex;
   align-items: center;
@@ -922,10 +904,17 @@ button.launch-chip:focus-visible,
 .launch-cat-edit {
   font-size: var(--mantine-font-size-sm);
 }
+.launch-cat-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+  color: var(--sp-text-secondary);
+}
 .launch-gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--mantine-spacing-sm);
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--mantine-spacing-md);
 }
 .launch-see-all {
   align-self: flex-start;
@@ -935,11 +924,12 @@ button.launch-chip:focus-visible,
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--mantine-spacing-xs);
-  min-height: 44px;
+  justify-content: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 88px;
   padding: var(--mantine-spacing-md);
   border: 1px solid var(--sp-line-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
   color: var(--sp-text-primary);
   font: inherit;
@@ -949,83 +939,67 @@ button.launch-card {
   cursor: pointer;
 }
 button.launch-card:hover {
-  border-color: var(--sp-section-launch);
+  border-color: var(--sp-accent);
 }
 button.launch-card:focus-visible {
   outline: 2px solid var(--sp-line-focus);
   outline-offset: 2px;
 }
-.launch-card[aria-pressed="true"],
-.launch-card[data-selected] {
-  border-color: var(--sp-section-launch);
-  background: var(--sp-section-launch-bg);
+.launch-card[aria-pressed="true"] {
+  border-color: var(--sp-accent);
+  background: var(--sp-accent-subtle);
 }
 .launch-card-path {
   border-style: dashed;
   background: transparent;
-  color: var(--sp-text-secondary);
+}
+.launch-card-path[aria-expanded="true"] {
+  border-color: var(--sp-accent);
 }
 .launch-card-top {
   display: flex;
   align-items: center;
-  gap: var(--mantine-spacing-xs);
+  gap: var(--mantine-spacing-md);
   width: 100%;
-  font-size: var(--mantine-font-size-xs);
-  color: var(--sp-text-muted);
+  min-width: 0;
 }
-.launch-card-scope {
-  margin: 0 0 0 auto;
+.launch-card-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-mark);
+  box-shadow: inset 0 0 0 1px var(--sp-line-hairline);
+}
+.launch-card-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 .launch-card-name {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.launch-card-at {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  font-size: var(--mantine-font-size-sm);
-  color: var(--sp-text-secondary);
+.launch-card-engine {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
 }
-.launch-card[data-selected] .launch-card-top {
-  padding-right: var(--mantine-spacing-xl); /* clear of the check mark */
-}
-.launch-card-check {
-  position: absolute;
-  top: var(--mantine-spacing-sm);
-  right: var(--mantine-spacing-sm);
-  color: var(--sp-section-launch);
-}
-.launch-picked {
+.launch-card-tags {
   display: flex;
-  align-items: stretch;
   flex-wrap: wrap;
-  gap: var(--mantine-spacing-md);
-}
-.launch-picked .launch-card {
-  flex: 1 1 260px;
-  max-width: 420px;
-}
-.launch-picked-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-sm);
+  gap: var(--mantine-spacing-xs);
 }
 @media (max-width: 767.98px) {
   .launch-gallery {
     grid-template-columns: 1fr;
   }
-  .launch-picked .launch-card {
-    max-width: none;
-  }
   .launch-cat-bar .mantine-Button-root {
     min-height: 44px;
   }
   .launch-card {
-    min-height: 56px;
+    min-height: 64px;
   }
   /* the dialog's table keeps the name and the location, wrapped, instead of scrolling sideways */
   .launch-browse .mantine-Table-table {

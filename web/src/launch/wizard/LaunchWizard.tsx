@@ -1,5 +1,5 @@
 import { Button, Paper, Stack, Text } from "@mantine/core";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Run } from "../../api";
 import { Icon } from "../../icons";
 import { PageHead } from "../../shell/PageHead";
@@ -48,6 +48,11 @@ export function LaunchWizard({ onLaunched, recent = null, start, step, onStep, o
     onStep: (next) => (onStep ? onStep(next) : setOwn(next)),
   });
   const { targeting, kind, prefill, prefillError, restored, configDown, launchedWarnings, submit, missing, missingOn, sending, rule } = form;
+  // a step is checked only after the user has been on it
+  const [visited, setVisited] = useState<ReadonlySet<StepId>>(() => new Set([current]));
+  useEffect(() => {
+    setVisited((old) => (old.has(current) ? old : new Set(old).add(current)));
+  }, [current]);
   const index = stepIndex(current);
   const last = index === STEPS.length - 1;
   const blockers = last ? missing : missingOn(current);
@@ -105,7 +110,7 @@ export function LaunchWizard({ onLaunched, recent = null, start, step, onStep, o
       <PageHead
         section="launch"
         title={targeting ? KINDS[kind].title : "Launch a workflow"}
-        sub={targeting ? KINDS[kind].sub : "Four short steps: pick a pipeline, set its parameters, choose where it runs, then review."}
+        sub={targeting ? KINDS[kind].sub : "Pick a pipeline, set it up, choose where it runs, review."}
         phoneTitle="title"
         phonePrimary="none"
         secondary={
@@ -147,7 +152,7 @@ export function LaunchWizard({ onLaunched, recent = null, start, step, onStep, o
         </div>
       )}
       {launchedWarnings.length > 0 && (
-        <div role="status" aria-label="Launched with warnings" className="launch-banner">
+        <div role="status" aria-label="Launched with warnings" className="launch-banner" data-tone="warn">
           <Icon name="alert" />
           <div className="sp-grow">
             <p>Launched with warnings; the engine's own check has the last word:</p>
@@ -159,7 +164,7 @@ export function LaunchWizard({ onLaunched, recent = null, start, step, onStep, o
           </div>
         </div>
       )}
-      <WizardStepper form={form} />
+      <WizardStepper form={form} visited={visited} />
       <div className="launch-grid">
         <Stack gap="lg" className="launch-wizard-main">
           <Stack gap="lg" role="group" aria-label={STEPS[index].title}>

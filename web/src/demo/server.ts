@@ -148,12 +148,73 @@ const entry = (name: string, engine: "nextflow" | "snakemake", location: string,
 });
 /** The catalog Launch offers: a few pipelines of a lab. */
 const CATALOG = [
-  entry("rnaseq", "nextflow", "https://github.com/nf-core/rnaseq", "3.14.0", { label: "RNA-seq", profile: "test", params_file: "conf/test.yaml" }),
-  entry("sarek", "nextflow", "https://github.com/nf-core/sarek", "3.4.2", { label: "Variant calling (Sarek)" }),
-  entry("mosaicatcher", "snakemake", "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", "v2.3.1", { label: "MosaiCatcher" }),
-  entry("liver-qc", "snakemake", "/g/demo-lab/pipelines/liver-tc-qc", null, { label: "Liver time course QC", params_file: "config/liver.yaml" }),
-  entry("strandseq-qc", "snakemake", "ssh://git@git.demo-lab.org/mylab/strandseq-qc.git", "v1.4.0"),
+  entry("rnaseq", "nextflow", "https://github.com/nf-core/rnaseq", "3.14.0", { label: "RNA-seq", profile: "test", params_file: "conf/test.yaml", scope: "mine" }),
+  entry("sarek", "nextflow", "https://github.com/nf-core/sarek", "3.4.2", { label: "Variant calling (Sarek)", scope: "shared" }),
+  entry("mosaicatcher", "snakemake", "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", "v2.3.1", { label: "MosaiCatcher", scope: "shared" }),
+  entry("liver-qc", "snakemake", "/g/demo-lab/pipelines/liver-tc-qc", null, { label: "Liver time course QC", params_file: "config/liver.yaml", scope: "mine" }),
+  entry("strandseq-qc", "snakemake", "ssh://git@git.demo-lab.org/mylab/strandseq-qc.git", "v1.4.0", { scope: "mine" }),
 ];
+
+const prop = (type: string, more: Record<string, unknown> = {}) => ({ type, ...more });
+/** What Launch's Load reads of a pipeline, by its location: a grouped schema, as nf-core's. */
+function inspected(location: string, revision: string | null): Record<string, unknown> {
+  const snakemake = /mosaicatcher|strandseq|liver/.test(location);
+  const nfcore = /nf-core/.test(location);
+  const name = nfcore ? `nf-core/${location.split("/").pop()}` : (location.split("/").pop() ?? "pipeline");
+  const defs = {
+    input_output_options: {
+      title: "Input/output options",
+      type: "object",
+      fa_icon: "fas fa-terminal",
+      description: "Where the data comes from and where results go.",
+      required: ["input", "outdir"],
+      properties: {
+        input: prop("string", { format: "file-path", description: "Samplesheet with one row per sample (.csv, .tsv, .yaml or .yml)." }),
+        outdir: prop("string", { format: "directory-path", description: "Absolute path where the results are written." }),
+        email: prop("string", { description: "Email address for a summary when the run ends." }),
+      },
+    },
+    reference_genome_options: {
+      title: "Reference genome options",
+      type: "object",
+      fa_icon: "fas fa-dna",
+      properties: { genome: prop("string", { default: "GRCh38" }), fasta: prop("string", { format: "file-path" }) },
+    },
+    read_trimming_options: {
+      title: "Read trimming options",
+      type: "object",
+      fa_icon: "fas fa-cut",
+      properties: { trimmer: prop("string", { enum: ["trimgalore", "fastp"], default: "trimgalore" }), clip_r1: prop("integer"), skip_trimming: prop("boolean", { default: false }) },
+    },
+    alignment_options: {
+      title: "Alignment options",
+      type: "object",
+      fa_icon: "fas fa-map-signs",
+      properties: { aligner: prop("string", { enum: ["star_salmon", "star_rsem", "hisat2"], default: "star_salmon" }), min_mapped_reads: prop("number", { default: 5 }) },
+    },
+    max_job_request_options: {
+      title: "Max job request options",
+      type: "object",
+      fa_icon: "fab fa-acquia",
+      properties: { max_cpus: prop("integer", { default: 16 }), max_memory: prop("string", { default: "128.GB" }), max_time: prop("string", { default: "240.h" }) },
+    },
+  };
+  return {
+    location,
+    revision,
+    engine: snakemake ? "snakemake" : "nextflow",
+    engine_files: snakemake ? ["Snakefile"] : ["main.nf"],
+    main_scripts: snakemake ? [] : ["main.nf"],
+    name,
+    version: revision,
+    engine_version: snakemake ? "9.27.1" : "26.10.4",
+    engine_versions: { nextflow: "26.10.4", snakemake: "9.27.1" },
+    schema: { type: "object", $defs: defs, allOf: Object.keys(defs).map((k) => ({ $ref: `#/$defs/${k}` })) },
+    schema_source: snakemake ? "config.schema.yaml" : "nextflow_schema.json",
+    profiles: snakemake ? ["slurm", "local"] : ["test", "docker", "singularity"],
+    params_file: null,
+  };
+}
 
 /** `?admin` opens the demo as an instance admin of a multi-user server: the Admin pages, with made-up people. */
 /** `?empty` : a server where nothing has run and nothing is saved, to see Home's welcome. */
@@ -231,6 +292,7 @@ export function answer(url: URL, method = "GET"): Response {
   if (path === "/catalog") return json(200, { items: EMPTY ? [] : CATALOG, file: { path: "~/.spectio/catalog.toml", state: "ok", detail: null } });
   if (path === "/computes") return json(200, { items: COMPUTES, file: { path: "~/.spectio/computes.toml", state: "ok", detail: null } });
   if (path === "/execution-profiles") return json(200, { items: PROFILES, default: "slurm", file: { path: "~/.spectio/execution-profiles.toml", state: "ok", detail: null } });
+  if (path === "/workflows:inspect") return json(200, inspected(q.get("location") ?? "", q.get("revision")));
   if (path === "/me/notifications") return json(200, { items: [], unread: 0, read_up_to: null });
   if (path === "/workflows:source") {
     const block = sourceOf(q.get("name") ?? "");

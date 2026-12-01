@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { app, fetched, json, serve, viewport } from "../../testing";
+import { app, fetched, json, serve, viewport, pathField } from "../../testing";
 import { DRAFT_KEY } from "./draft";
 
 // The wizard's own behaviour: the routes `/launch/<step>` and the redirects of today's links, Back and
@@ -25,14 +25,14 @@ const answers = { "/api/v1/runs": { items: [], next: null }, "/api/v1/workflows:
 
 afterEach(() => vi.unstubAllGlobals());
 
-const go = (title: string) => userEvent.click(screen.getByRole("button", { name: `Go to ${title}` }));
+const go = (title: string) => userEvent.click(screen.getByRole("button", { name: `${title === "Review & launch" ? "Open" : "Edit"} ${title}` }));
 const stepper = () => within(screen.getByRole("navigation", { name: "Launch steps" }));
 const next = () => screen.getByRole("button", { name: /^Next:/ });
 
 test("/launch redirects to the Pipeline step", async () => {
   const router = app("/launch");
   await waitFor(() => expect(router.state.location.pathname).toBe("/launch/pipeline"));
-  expect(await screen.findByRole("textbox", { name: /^Pipeline/ })).toBeInTheDocument();
+  expect(await pathField()).toBeInTheDocument();
 });
 
 test("an unknown step falls back to Pipeline", async () => {
@@ -76,7 +76,7 @@ test("/launch?from=<run> lands on Parameters", async () => {
 test("Next waits for the pipeline; then Back and Next keep every value, and Launch posts them", async () => {
   const mock = serve({ ...answers, "/api/v1/runs": (_url: URL, init?: RequestInit) => (init?.method === "POST" ? json(201, { id: "run_1", name: "x", state: "queued" }) : json(200, { items: [], next: null })) });
   const router = app("/launch/pipeline");
-  await userEvent.type(await screen.findByRole("textbox", { name: /^Pipeline/ }), "/data/rnaseq");
+  await userEvent.type(await pathField(), "/data/rnaseq");
   expect(next()).toHaveAttribute("aria-disabled", "true");
   expect(next()).toHaveAccessibleDescription("Load a pipeline first");
   await userEvent.click(screen.getByRole("button", { name: "Load" }));
@@ -122,7 +122,8 @@ test("a reason in Before Launch opens the step of its field", async () => {
   serve(answers);
   const router = app("/launch/review?location=%2Fdata%2Frnaseq");
   await screen.findByRole("button", { name: "Launch" });
-  await userEvent.click(await screen.findByRole("link", { name: "Fill the required field: input" }));
+  const before = await screen.findByRole("status", { name: "Before Launch" });
+  await userEvent.click(within(before).getByRole("link", { name: "Fill the required field: input" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/launch/parameters"));
   await waitFor(() => expect(screen.getByRole("textbox", { name: /^input/ })).toHaveFocus());
 });
@@ -130,7 +131,7 @@ test("a reason in Before Launch opens the step of its field", async () => {
 test("the summary's step buttons open their steps", async () => {
   serve(answers);
   const router = app("/launch/pipeline");
-  await screen.findByRole("textbox", { name: /^Pipeline/ });
+  await screen.findByRole("button", { name: /Path or Git repository/ });
   await go("Where & resources");
   await waitFor(() => expect(router.state.location.pathname).toBe("/launch/where"));
 });
@@ -138,7 +139,7 @@ test("the summary's step buttons open their steps", async () => {
 test("the draft comes back after leaving the wizard: the fields are put back and the pipeline is read again", async () => {
   const mock = serve(answers);
   const router = app("/launch/pipeline");
-  await userEvent.type(await screen.findByRole("textbox", { name: /^Pipeline/ }), "/data/rnaseq");
+  await userEvent.type(await pathField(), "/data/rnaseq");
   await userEvent.click(screen.getByRole("button", { name: "Load" }));
   await screen.findByText("Loaded");
   await userEvent.click(next());
@@ -162,7 +163,7 @@ test("a blocked sessionStorage does not break the wizard", async () => {
     throw new Error("blocked");
   });
   app("/launch/pipeline");
-  await userEvent.type(await screen.findByRole("textbox", { name: /^Pipeline/ }), "/data/rnaseq");
+  await userEvent.type(await pathField(), "/data/rnaseq");
   await userEvent.click(screen.getByRole("button", { name: "Load" }));
   expect(await screen.findByText("Loaded")).toBeInTheDocument();
   vi.restoreAllMocks();

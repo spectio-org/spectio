@@ -2,7 +2,8 @@
 // path, and an EventSource the test drives.
 import { MantineProvider } from "@mantine/core";
 import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { resetLive } from "./live";
 import { createAppRouter } from "./routes";
@@ -168,3 +169,15 @@ export const DETAIL = {
   results_dir: null,
   head_logs: ["head-out", "head-err"],
 };
+
+/** The Pipeline path field of Launch's first step: opened through the "Path or Git repository" card
+ * when it is not shown yet (One step shows it always). */
+export async function pathField(): Promise<HTMLElement> {
+  const field = screen.queryByRole("textbox", { name: /^(Pipeline|Module|Snakemake pipeline)/ });
+  if (field) return field;
+  // a pipeline already loaded shows as one card: Change brings the gallery and its path card back
+  const change = screen.queryByRole("button", { name: "Change" });
+  if (change) await userEvent.click(change);
+  await userEvent.click(await screen.findByRole("button", { name: /Path or Git repository/ }));
+  return screen.findByRole("textbox", { name: /^Pipeline/ });
+}

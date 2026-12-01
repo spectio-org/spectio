@@ -4,13 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { expect, test } from "vitest";
 import type { Engine } from "../api";
-import { EngineButtons } from "./EngineButtons";
+import { EngineCards } from "./EngineCards";
 
 function Harness({ guess }: { guess: Engine | null }) {
   const [engine, setEngine] = useState<Engine | null>(guess);
   return (
     <MantineProvider>
-      <EngineButtons value={engine} onChange={setEngine} note="note" />
+      <EngineCards value={engine} onChange={setEngine} versions={{ nextflow: "26.10.4", snakemake: "9.27.1" }} note="note" />
     </MantineProvider>
   );
 }
@@ -47,4 +47,10 @@ test("keyboard: Tab reaches both, Space presses", async () => {
   expect(button("Snakemake")).toHaveFocus();
   await userEvent.keyboard(" ");
   expect(button("Snakemake")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("each card reads its version from the server, read-only", () => {
+  render(<Harness guess={null} />);
+  expect(button("Nextflow")).toHaveAccessibleDescription("26.10.4");
+  expect(button("Snakemake")).toHaveAccessibleDescription("9.27.1");
 });

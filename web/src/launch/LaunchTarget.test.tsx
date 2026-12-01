@@ -81,7 +81,7 @@ const bodies = () =>
     .map(([url, init]) => [String(url), init?.body ? JSON.parse(String(init.body)) : null] as const)
     .filter(([url]) => url !== "/api/v1/features");
 const go = async (step: string) => {
-  if (!screen.queryByRole("group", { name: step })) await userEvent.click(screen.getByRole("button", { name: `Go to ${step}` }));
+  if (!screen.queryByRole("group", { name: step })) await userEvent.click(screen.getByRole("button", { name: `${step === "Review & launch" ? "Open" : "Edit"} ${step}` }));
 };
 /** Launch is on the last step: opens it, then gives the button. */
 const launch = async (name = "Launch") => {
@@ -117,15 +117,15 @@ test("the mode cards are radios, and the title follows the mode and the kind of 
 
 test("one step: the kind of step replaces the engine picker, the catalog and the test pipelines", async () => {
   page();
-  expect(screen.getByRole("group", { name: "Engine" })).toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "Pipelines in your catalog" })).toBeInTheDocument();
   expect(await screen.findByText("The catalog could not be read.")).toBeInTheDocument();
   await singleMode();
   const kind = screen.getByRole("radiogroup", { name: "Kind of step" });
   expect(within(kind).getByRole("radio", { name: "Nextflow module" })).toBeChecked();
-  expect(screen.queryByRole("group", { name: "Engine" })).toBeNull();
+  expect(screen.queryByRole("group", { name: "Pipelines in your catalog" })).toBeNull();
   expect(screen.queryByText("The catalog could not be read.")).toBeNull();
   expect(screen.getByRole("textbox", { name: /^Module/ })).toHaveAccessibleDescription(
-    "A registry module such as nf-core/fastqc, or the absolute path of a module directory.",
+    "A registry module such as nf-core/fastqc, or a module directory.",
   );
   // a Try chip fills the field
   await userEvent.click(screen.getByRole("button", { name: "Try nf-core/multiqc" }));
@@ -167,7 +167,7 @@ test("a registry module: Load pins the registry's version, its inputs are the pa
   expect(screen.queryByText("Extra config file")).toBeNull();
   expect(screen.queryByText("Extra config")).toBeNull();
   expect(screen.getByText("2 required")).toBeInTheDocument();
-  expect(screen.getByText("Runs module nf-core/fastqc 0.0.0-6d1763b, from the registry")).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Pipeline summary" })).toHaveTextContent("module nf-core/fastqc");
   await userEvent.type(screen.getByRole("textbox", { name: /^reads/ }), "/data/a.fq.gz");
   await userEvent.type(screen.getByRole("textbox", { name: /^meta/ }), '{{"id": "a"}');
   await userEvent.click(await launch("Launch module"));
@@ -228,7 +228,7 @@ test("a Snakemake rule: Load lists the rules, choosing one previews the jobs, La
   expect(within(rules).getByRole("radio", { name: "make_reads needed" })).toHaveAttribute("aria-checked", "false");
   expect(within(rules).getByRole("radio", { name: "qc_stats needed" })).toHaveAttribute("data-needed");
   expect(within(rules).getByRole("radio", { name: "all" })).not.toHaveAttribute("data-needed");
-  expect(screen.getByText("Runs rule qc_report and the jobs it needs")).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Pipeline summary" })).toHaveTextContent("rule qc_report");
   expect(screen.getByText("snakemake … qc_report")).toBeInTheDocument();
   await userEvent.click(await launch("Launch qc_report"));
   await waitFor(() => expect(onLaunched).toHaveBeenCalledWith("run_r"));

@@ -4,6 +4,7 @@
 import { MantineProvider } from "@mantine/core";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { pathField } from "../testing";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { LayoutContext } from "../shell/layout";
 import { LaunchPage } from "./LaunchPage";
@@ -66,10 +67,9 @@ function page(onLaunched = vi.fn()) {
   return onLaunched;
 }
 
-const pipeline = () => screen.getByRole("textbox", { name: /^Pipeline/ });
 /** The Launch beside the form (the aside's); the page head has one too. */
 const go = async (title: string) => {
-  if (!screen.queryByRole("group", { name: title })) await userEvent.click(screen.getByRole("button", { name: `Go to ${title}` }));
+  if (!screen.queryByRole("group", { name: title })) await userEvent.click(screen.getByRole("button", { name: `${title === "Review & launch" ? "Open" : "Edit"} ${title}` }));
 };
 /** Launch is on the last step: opens it, then gives the button. */
 const launch = async () => {
@@ -80,7 +80,7 @@ const launch = async () => {
 async function load() {
   await go("Pipeline");
   fetchMock.mockResolvedValueOnce(json(200, INSPECTED));
-  await userEvent.type(pipeline(), "/data/pipeline");
+  await userEvent.type(await pathField(), "/data/pipeline");
   await userEvent.click(screen.getByRole("button", { name: "Load" }));
   await screen.findByText(/form from config\.schema\.yaml/);
 }

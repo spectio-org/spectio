@@ -1,9 +1,8 @@
 import { Button, Checkbox, Group, NativeSelect, Stack, Text, TextInput, Textarea } from "@mantine/core";
-import { Fragment, type ReactNode, useId } from "react";
+import { Fragment, type ReactNode, useEffect, useId, useState } from "react";
 import type { Engine } from "../../api";
 import { groupIcon } from "../../icons";
-import { FoldSection } from "../../shell/FoldSection";
-import { plural } from "../../runs/stateWord";
+import { SectionCard, Tag } from "../../shell/ui";
 import {
   type Field,
   type Row,
@@ -22,9 +21,10 @@ import { type Errors, paramId } from "./formModel";
 // The parameter form of step 2: the schema's groups as sections that fold (UX-PAR-30), the fields one
 // per row, the params preview and the name-and-value list of a pipeline with no schema.
 
-/** One schema group as a section that folds (UX-PAR-30): its icon, description and counts, and a
- * status that says what needs doing; open at first when it has an issue or a changed value, and
- * when the server finds an error in it. A form of one section shows its fields alone. */
+/** One schema group as a card that folds (UX-PAR-30): its icon chip and name, a tag that says
+ * "defaults", "N changed" or what is still to fill. Open at first when it has a required field or a
+ * changed value, and when the server finds an error in it or a "Before Launch" link leads to it. A
+ * form of one section shows its fields alone. */
 export function ParamGroup({
   id,
   section,
@@ -58,52 +58,42 @@ export function ParamGroup({
   const empty = required.filter((f) => String((prefill ? shownValue(f, own(values, f.key)) : own(values, f.key)) ?? "").trim() === "").length;
   const changed = section.fields.filter((f) => isChanged(f, own(values, f.key))).length;
   const failed = section.fields.some((f) => errors[`params.${f.key}`]);
-  const status = [
-    empty
-      ? { tone: "issue", text: `${plural(empty, "required field", "required fields")} empty` }
-      : required.length
-        ? { tone: "ok", text: `${required.length} required · filled` }
-        : null,
-    changed ? { tone: "changed", text: `${changed} changed` } : null,
-  ].filter((s) => s !== null);
-  if (!status.length) status.push({ tone: "default", text: "defaults" });
-  const sub = [
-    section.description,
-    plural(section.fields.length, "parameter", "parameters"),
-    required.length ? `${required.length} required` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const [open, setOpen] = useState(required.length > 0 || changed > 0);
+  const link = reveal ? "link" : failed;
+  useEffect(() => {
+    if (link) setOpen(true);
+  }, [link]);
   return (
-    <FoldSection
+    <SectionCard
       id={id}
       icon={groupIcon(section.icon)}
+      section="launch"
       title={section.title}
-      sub={sub}
-      status={status.map((s, i) => (
-        <Fragment key={s.tone}>
-          {i > 0 && " "}
-          <span className="launch-status" data-tone={s.tone}>
-            {s.text}
-          </span>
-        </Fragment>
-      ))}
-      defaultOpen={empty > 0 || changed > 0}
-      reveal={reveal ? "link" : failed}
-      card
+      description={section.description}
+      collapsible
+      open={open}
+      onOpenChange={setOpen}
+      actions={
+        <>
+          {empty > 0 && <Tag tone="warn">{`${empty} required empty`}</Tag>}
+          {changed > 0 ? <Tag tone="brand">{`${changed} changed`}</Tag> : <Tag>defaults</Tag>}
+        </>
+      }
     >
-      <ParamRows
-        fields={section.fields}
-        notes={notes}
-        hints={hints}
-        values={values}
-        errors={errors}
-        tried={tried}
-        prefill={prefill}
-        incomplete={incomplete}
-        onChange={onChange}
-      />
-    </FoldSection>
+      {open && (
+        <ParamRows
+          fields={section.fields}
+          notes={notes}
+          hints={hints}
+          values={values}
+          errors={errors}
+          tried={tried}
+          prefill={prefill}
+          incomplete={incomplete}
+          onChange={onChange}
+        />
+      )}
+    </SectionCard>
   );
 }
 
@@ -186,25 +176,27 @@ export function ParamsPreview({
   } catch {
     text = null;
   }
+  const [open, setOpen] = useState(false);
+  const note = effective
+    ? `Only the values you changed${extra ? `, passed with --configfile after ${extra}` : ""}; the rest keeps coming from its source.`
+    : extra
+      ? `Only the keys you set · written to the run directory and passed with --configfile, after ${extra} · other keys come from ${extra}, then the pipeline`
+      : "Only the values set, written to .spectio/params.json in the run directory.";
   return (
-    <FoldSection id="launch-preview" icon="fileCode" title={label} card className="launch-preview-card" defaultOpen={false}>
-      <Text size="sm" className="launch-preview-note" mb="sm">
-        {effective
-          ? `Only the values you changed${extra ? `, written to the run directory and passed with --configfile, after ${extra}` : ""}; a value a profile, the pipeline's config or the params file sets keeps coming from it (api §5.12).`
-          : extra
-          ? `Only the keys you set · written to the run directory and passed with --configfile, after ${extra} · other keys come from ${extra}, then the pipeline`
-          : snakemake
-          ? "Only the values set, and a nested map whole once one of its values is set. Spectio writes them to .spectio/params.json in the run directory, passed with --configfile; shown here as YAML."
-          : "Only the values set. Spectio writes them to .spectio/params.json in the run directory, passed with -params-file."}
-      </Text>
-      {text === null ? (
-        <Text size="sm">A JSON field does not parse yet: the preview waits for it.</Text>
-      ) : (
-        <pre className="launch-preview" aria-label={label}>
-          {text}
-        </pre>
+    <SectionCard id="launch-preview" icon="fileCode" section="launch" title={label} collapsible open={open} onOpenChange={setOpen} className="launch-preview-card">
+      {open && (
+        <>
+          <p className="sp-muted launch-preview-note">{note}</p>
+          {text === null ? (
+            <Text size="sm">A JSON field does not parse yet: the preview waits for it.</Text>
+          ) : (
+            <pre className="launch-preview" aria-label={label}>
+              {text}
+            </pre>
+          )}
+        </>
       )}
-    </FoldSection>
+    </SectionCard>
   );
 }
 

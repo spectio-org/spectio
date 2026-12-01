@@ -4,7 +4,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { DETAIL, VERSION, app, json, run, serve, stubStream } from "../testing";
+import { DETAIL, VERSION, app, json, run, serve, stubStream, pathField } from "../testing";
 
 beforeEach(stubStream);
 afterEach(() => vi.unstubAllGlobals());
@@ -72,25 +72,30 @@ function launchWith(profiles: unknown, more: Record<string, unknown> = {}) {
   return posted;
 }
 async function load() {
-  await screen.findByRole("button", { name: "Go to Pipeline" });
+  await screen.findByRole("button", { name: "Edit Pipeline" });
   await go("Pipeline");
-  await userEvent.type(await screen.findByRole("textbox", { name: /^Pipeline/ }), "/data/rnaseq");
+  await userEvent.type(await pathField(), "/data/rnaseq");
   await userEvent.click(screen.getByRole("button", { name: "Load" }));
   await screen.findByText(/form from nextflow_schema.json/);
   await userEvent.click(screen.getByRole("button", { name: "Nextflow" })); // main.nf and a Snakefile: no guess
   await go("Where & resources");
 }
-const where = () => screen.getByRole("region", { name: "Where it runs" });
-const tasksRow = () => within(where()).getByText("Tasks").nextElementSibling!;
+/** The review's Details hold the Tasks row (and the engine head and run directory). */
+const tasksRow = async () => {
+  await go("Review & launch");
+  const details = screen.getByRole("button", { name: "Details" });
+  if (details.getAttribute("aria-expanded") !== "true") await userEvent.click(details);
+  return screen.getByText("Tasks").nextElementSibling!;
+};
 const go = async (title: string) => {
-  if (!screen.queryByRole("group", { name: title })) await userEvent.click(screen.getByRole("button", { name: `Go to ${title}` }));
+  if (!screen.queryByRole("group", { name: title })) await userEvent.click(screen.getByRole("button", { name: `${title === "Review & launch" ? "Open" : "Edit"} ${title}` }));
 };
 const launchButton = async () => {
   await go("Review & launch");
   return screen.getByRole("button", { name: "Launch" });
 };
 const profileSelect = async () => {
-  await screen.findByRole("button", { name: "Go to Pipeline" });
+  await screen.findByRole("button", { name: "Edit Pipeline" });
   await go("Where & resources");
   return screen.findByRole("combobox", { name: "Profile" });
 };
@@ -102,14 +107,15 @@ test("a Profile select of the profiles on a usable compute; the server's default
   expect(select).toHaveValue("slurm");
   expect(select).toHaveAccessibleDescription("Compute slurm, SLURM · SLURM's defaults for your account · deploys with conda and apptainer");
   await load();
-  expect(tasksRow()).toHaveTextContent("sent to SLURM by Nextflow");
+  expect(await tasksRow()).toHaveTextContent("sent to SLURM by Nextflow");
   const chosen = await profileSelect(); // the step was left and entered again
   await userEvent.selectOptions(chosen, "gpu-h100");
   expect(chosen).toHaveAccessibleDescription(/Compute slurm, SLURM · partition gpu-el10 · GRES gpu:H100:1 · 4 h per job/);
-  expect(tasksRow()).toHaveTextContent("sent to SLURM by Nextflow · partition gpu-el10 · GRES gpu:H100:1");
+  expect(await tasksRow()).toHaveTextContent("sent to SLURM by Nextflow · partition gpu-el10 · GRES gpu:H100:1");
   // the summary names the profile, its compute and its resources
-  const summary = within(screen.getByRole("region", { name: "Summary" }));
-  expect(summary.getByText("Profile").nextElementSibling).toHaveTextContent("One H100 · compute slurm (SLURM) · partition gpu-el10 · GRES gpu:H100:1 · 4 h per job");
+  const summary = within(screen.getByRole("region", { name: "Where & resources summary" }));
+  expect(summary.getByText("One H100")).toBeInTheDocument();
+  expect(summary.getByText("slurm")).toBeInTheDocument();
   await userEvent.click((await launchButton()));
   await waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0]).toMatchObject({ execution_profile: "gpu-h100" });
@@ -120,7 +126,7 @@ test("a local profile: the Tasks row says where it runs", async () => {
   launchWith(list([SLURM_P, LOCAL_P]));
   await userEvent.selectOptions(await profileSelect(), "local");
   await load();
-  expect(tasksRow()).toHaveTextContent("run on login1 by Nextflow · at most 2 CPUs");
+  expect(await tasksRow()).toHaveTextContent("run on login1 by Nextflow · at most 2 CPUs");
 });
 
 test("without a default in the list, the profile named like the server's executor is chosen", async () => {
@@ -130,7 +136,7 @@ test("without a default in the list, the profile named like the server's executo
 
 test("the catalog entry's profiles are the only ones offered, and its default is preselected once the pipeline is loaded from it", async () => {
   const posted = launchWith(list([SLURM_P, LOCAL_P, GPU]), { "/api/v1/catalog": { items: [entry()], file: FILE() } });
-  await screen.findByRole("button", { name: "Go to Pipeline" });
+  await screen.findByRole("button", { name: "Edit Pipeline" });
   await go("Pipeline");
   await userEvent.click(await screen.findByRole("button", { name: "Use rnaseq" })); // inspects at once
   await screen.findByText("Loaded");
@@ -149,7 +155,7 @@ test("a list with nothing usable: a line with a link to Compute, and the summary
   const line = await screen.findByText(/No profile can be used yet/);
   expect(within(line).getByRole("link", { name: "See Compute" })).toHaveAttribute("href", "/compute");
   await load();
-  expect(within(screen.getByRole("region", { name: "Summary" })).getByText("Profile").nextElementSibling).toHaveTextContent("Not chosen yet");
+  expect(screen.getByRole("region", { name: "Where & resources summary" })).toHaveTextContent("Not chosen yet");
   expect(screen.getByRole("link", { name: "Choose where it runs" })).toBeInTheDocument();
 });
 
@@ -199,8 +205,7 @@ test("the execution profile's engine profile is preselected when the pipeline ha
   await userEvent.click(screen.getByRole("button", { name: "Snakemake" }));
   await choose("mylab");
   expect(await engineProfile()).toHaveValue("slurm");
-  await go("Where & resources");
-  expect(tasksRow()).toHaveTextContent("sent to SLURM by Snakemake · resources and partition from the profile slurm (this profile's are not passed)");
+  expect(await tasksRow()).toHaveTextContent("sent to SLURM by Snakemake · resources and partition from the profile slurm (this profile's are not passed)");
   await userEvent.selectOptions(await engineProfile(), "docker");
   await choose("embl-p");
   expect(await engineProfile()).toHaveValue("docker"); // changed by the user: kept
@@ -224,7 +229,7 @@ test("Copy to a new launch preselects the run's profile, and the banner says whe
     "/api/v1/runs?": { items: [], next: null },
   });
   app(`/launch?from=${ID}`);
-  await screen.findByRole("button", { name: "Go to Where & resources" });
+  await screen.findByRole("button", { name: "Edit Where & resources" });
   await go("Where & resources");
   await waitFor(() => expect(screen.getByRole("combobox", { name: "Profile" })).toHaveValue("local"));
 });
