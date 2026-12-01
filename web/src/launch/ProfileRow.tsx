@@ -6,7 +6,7 @@ import { useServer } from "../server";
 
 // The Profile row of Launch's "Where it runs" (#408; ui-spec §4.8.1 "At Launch"): one native
 // select of the execution profiles the pipeline runs with, the chosen one's compute and
-// resources under it. Profiles are made on the Profiles page.
+// resources under it. Profiles are made on the Compute page.
 
 interface Props {
   /** The profiles on a usable compute, in the list's order. */
@@ -47,7 +47,7 @@ export function ProfileRow({ offered, loaded, failed, chosen, fromEntry, onChoos
     <div className="launch-env">
       {offered.length === 0 ? (
         <p className="sp-note">
-          No profile can be used yet. <Link to="/profiles">See Profiles</Link>
+          No profile can be used yet. <Link to="/compute">See Compute</Link>
         </p>
       ) : (
         <NativeSelect
@@ -62,7 +62,7 @@ export function ProfileRow({ offered, loaded, failed, chosen, fromEntry, onChoos
       )}
       {fromEntry && <p className="sp-muted">{`The profiles of the catalog entry ${fromEntry}`}</p>}
       <p>
-        <Link to="/profiles">Manage profiles</Link>
+        <Link to="/compute">Manage profiles</Link>
       </p>
     </div>
   );

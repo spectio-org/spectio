@@ -47,7 +47,7 @@ test("/catalog?view=cards: Catalog is marked, the head reads Home › Catalog, c
   const nav = screen.getByRole("navigation", { name: "Main" });
   expect(within(nav).getByRole("link", { name: "Catalog" })).toHaveAttribute("aria-current", "page");
   expect(within(nav).getByRole("link", { name: "Launch" })).not.toHaveAttribute("aria-current");
-  expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Home", "Runs", "Launch", "Catalog", "Compute", "Profiles"]);
+  expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Home", "Runs", "Launch", "Catalog", "Compute"]);
   const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
   expect(within(crumbs).getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
   expect(document.documentElement.dataset.pageSection).toBe("catalog");

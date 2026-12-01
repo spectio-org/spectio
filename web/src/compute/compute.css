@@ -1,59 +1,4 @@
-/* The Compute and Profiles pages (ui-spec §4.8.1; boards LiteEnvironments, LiteEnvironmentEdit). */
-.sp-envs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: var(--mantine-spacing-lg);
-}
-.sp-env-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-}
-.sp-env-top h2 {
-  margin: 0;
-  flex: 1 1 auto;
-  font-size: var(--mantine-font-size-lg);
-}
-.sp-env-top h2:focus-visible {
-  outline: 2px solid var(--sp-line-focus);
-  outline-offset: 2px;
-}
-.sp-env p {
-  margin: var(--mantine-spacing-xs) 0;
-  font-size: var(--mantine-font-size-md);
-}
-/* UI-14 (ui-spec §12.7): one card look, padding 16 (12 on the phone), radius md, a 1 px border. */
-.sp-env {
-  position: relative;
-  padding: var(--mantine-spacing-lg);
-  border: 1px solid var(--sp-line-border);
-  border-radius: var(--mantine-radius-lg);
-  box-shadow: none;
-}
-@media (max-width: 767.98px) {
-  .sp-env {
-    padding: var(--mantine-spacing-md);
-  }
-}
-/* The phone: the heading's link covers the whole card (UX-PRE-FU86-R1-22). */
-.sp-env-link {
-  color: inherit;
-  text-decoration: none;
-}
-.sp-env-link::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-.sp-env-link:focus-visible {
-  outline: none;
-}
-.sp-env:has(.sp-env-link:focus-visible) {
-  outline: 2px solid var(--sp-line-focus);
-  outline-offset: 2px;
-}
+/* The Compute page and the forms (ui-spec §4.8.1; boards LiteEnvironments, LiteEnvironmentEdit). */
 .sp-env-more {
   display: flex;
   flex-direction: column;
@@ -65,9 +10,6 @@
 }
 .sp-env-more .mantine-Button-root {
   min-height: 44px;
-}
-.sp-env[data-default] {
-  box-shadow: inset 3px 0 0 var(--sp-section-environments);
 }
 .sp-env-form {
   display: flex;
@@ -125,9 +67,6 @@
   color: var(--sp-text-primary);
   font-size: var(--mantine-font-size-md);
 }
-.sp-env-table tr[data-default] th[scope="row"] {
-  box-shadow: inset 3px 0 0 var(--sp-section-environments);
-}
 .sp-env-table th[scope="row"]:focus-visible {
   outline: 2px solid var(--sp-line-focus);
   outline-offset: -2px;
@@ -179,4 +118,208 @@
 }
 .sp-placement-row[data-chosen] {
   border-color: var(--sp-section-environments);
+}
+
+/* The Compute workspace (after depictio's admin groups page): a list panel and a detail panel,
+   both paper cards, side by side; stacked on the phone, the list first. */
+.sp-ws-fig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  margin: 0;
+  color: var(--sp-text-muted);
+}
+.sp-ws-fig-end {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-xl);
+  background: var(--sp-surface-raised);
+}
+.sp-ws-fig-end > div {
+  display: flex;
+  flex-direction: column;
+}
+.sp-ws-fig-end strong {
+  color: var(--sp-text-primary);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-ws-fig-end span {
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-ws-fig-end svg {
+  color: var(--sp-section-environments);
+}
+.sp-ws {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: var(--mantine-spacing-lg);
+  align-items: stretch;
+  min-height: min(640px, calc(100dvh - 280px));
+}
+@media (max-width: 767.98px) {
+  .sp-ws {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+}
+.sp-ws-list,
+.sp-ws-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+.sp-ws-listhead {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+}
+.sp-ws-listhead > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.sp-ws-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: 1 1 auto;
+}
+.sp-ws-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "tile main" ". tags";
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  align-items: center;
+  min-height: 44px;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  color: var(--sp-text-primary);
+  text-decoration: none;
+}
+.sp-ws-row:hover {
+  background: var(--sp-surface-sunken);
+}
+.sp-ws-row[aria-current="page"] {
+  background: var(--sp-section-environments-bg);
+  box-shadow: inset 3px 0 0 var(--sp-section-environments);
+}
+.sp-ws-row:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: -2px;
+}
+.sp-ws-row .sp-env-kind {
+  grid-area: tile;
+}
+.sp-ws-row-main {
+  grid-area: main;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--mantine-spacing-sm);
+  min-width: 0;
+}
+.sp-ws-row-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sp-ws-row-tags {
+  grid-area: tags;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-ws-state {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.sp-ws-state[data-ok]::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--mantine-spacing-xs);
+  border-radius: 50%;
+  background: var(--sp-section-environments);
+}
+.sp-ws-state:not([data-ok]) {
+  color: var(--sp-down-fg);
+  font-weight: 600;
+}
+.sp-ws-none,
+.sp-ws-foot {
+  margin: 0;
+}
+.sp-ws-foot {
+  text-align: right;
+}
+.sp-ws-detailhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+.sp-ws-detailhead h2,
+.sp-ws-profileshead h3 {
+  margin: 0;
+  font-size: var(--mantine-font-size-xl);
+}
+.sp-ws-detailhead h2:focus-visible,
+.sp-ws-profileshead h3:focus-visible,
+.sp-env-table th[scope="row"]:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+.sp-ws-actions {
+  margin-left: auto;
+}
+.sp-ws-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--mantine-spacing-md);
+  margin: 0;
+}
+.sp-ws-facts dt {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.sp-ws-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sp-ws-profiles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid var(--sp-line-divider);
+}
+.sp-ws-profileshead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-table-scroll {
+  min-width: 0;
+  overflow-x: auto;
+}
+/* The profiles' Actions stay on one line: Edit, Duplicate and Delete side by side. */
+.sp-ws-profiles .sp-env-table td:last-child {
+  white-space: nowrap;
+}
+.sp-ws-profiles .sp-env-table .sp-actions {
+  flex-wrap: nowrap;
+}
+@media (max-width: 767.98px) {
+  .sp-ws-fig > svg {
+    display: none;
+  }
 }
