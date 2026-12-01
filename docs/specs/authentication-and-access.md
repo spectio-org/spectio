@@ -117,6 +117,7 @@ Defaults for every browser page, whatever the mode:
 - **Trusted Types** required for script sinks (`require-trusted-types-for 'script'`) where the browser supports it **[to be validated: browser support]**.
 - **Markdown** (workflow READMEs from git, descriptions, comments) is rendered sanitised, with no raw HTML. Workflow, sample, process and run names are always rendered as text.
 - **Session fixation.** The session ID is rotated at sign-in (also after a share link or a magic link) and on every privilege change.
+- **Profile pictures** (2026-12-01) are visible to every signed-in user, on `GET /users/{id}/avatar`, and to nobody else. An upload is a PNG, JPEG or WebP of at most 1 MiB (never SVG); JPEG metadata is dropped. The OIDC `picture` claim is fetched by the server, never by the browser, only from the provider's `picture_hosts` (`*.googleusercontent.com` for Google, none otherwise), over a connection pinned to the public address it checked; the CSP stays `img-src 'self'`.
 - **Test:** a README containing `<img src=x onerror=…>` does not execute.
 
 ## 4. Pipeline provisioning (passwordless users from a pipeline or LIMS)

@@ -12,7 +12,9 @@ does not move.
 - `SPECTIO_ADMIN_EMAILS`: who is `admin` at first sign-in (`auth.provision`).
 - `SPECTIO_OIDC_PROVIDERS`: a JSON list of providers (`id`, `issuer`, `client_id`, and optionally
   `label`, `redirect_uri`, `scopes`, `discovery_url`, `token_endpoint_auth_method`,
-  `fetch_userinfo`); the secret of provider `dex` is `SPECTIO_OIDC_DEX_CLIENT_SECRET`, never in
+  `fetch_userinfo`, `picture_hosts`: the hosts the server fetches the provider's `picture` claim
+  from, such as `["*.googleusercontent.com"]`, the default for Google and empty, no fetch, for any
+  other provider); the secret of provider `dex` is `SPECTIO_OIDC_DEX_CLIENT_SECRET`, never in
   the list.
 
 A bad value refuses to start rather than falling back to something looser.
@@ -87,6 +89,23 @@ class Central:
         )
 
 
+PICTURE_HOST = re.compile(r"(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+")
+
+
+def _picture_hosts(pid: str, raw: object) -> tuple[str, ...] | None:
+    """`picture_hosts` of a provider: absent is None (the provider's default); else a list of host
+    names, each optionally `*.` for its subdomains, never a bare `*`."""
+    if raw is None:
+        return None
+    if not isinstance(raw, list) or not all(
+        isinstance(h, str) and PICTURE_HOST.fullmatch(h) for h in raw
+    ):
+        raise CentralConfigError(
+            f"OIDC provider {pid!r}: picture_hosts is a list of host names or `*.` patterns"
+        )
+    return tuple(raw)
+
+
 def _providers(env: Mapping[str, str], public: str | None) -> dict[str, Provider]:
     raw = (env.get("SPECTIO_OIDC_PROVIDERS") or "").strip()
     if not raw:
@@ -127,5 +146,6 @@ def _providers(env: Mapping[str, str], public: str | None) -> dict[str, Provider
             discovery_url=entry.get("discovery_url"),
             token_endpoint_auth_method=method,
             fetch_userinfo=bool(entry.get("fetch_userinfo", False)),
+            picture_hosts=_picture_hosts(pid, entry.get("picture_hosts")),
         )
     return found

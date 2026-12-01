@@ -196,7 +196,9 @@ def callback(
         issuer = str(metadata["issuer"])
 
         def sign_in(conn: Connection) -> str:
-            principal = provision(conn, issuer, claims, app.central.admin_emails)
+            principal = provision(
+                conn, issuer, claims, app.central.admin_emails, provider.allowed_picture_hosts
+            )
             audit(
                 conn,
                 "auth.oidc_sign_in",

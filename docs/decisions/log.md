@@ -1538,3 +1538,11 @@ Same day, after Thomas tried it: a step's or link's details are docked beside th
   - a runner launches only pipelines under its `[runner] allowed_locations` (default: the user's home, `https://github.com/`, `https://git.embl.de/`);
   - the central server runs one replica on SQLite until Postgres is wired.
 - **Why.** The security passes of lots 1 to 3 asked for them (route walk, token in `ps`, a compromised server launching code as the user), and the rest are the plan's defaults.
+
+## 2026-12-01 — Profile pictures: proxied provider picture, uploads, visible to signed-in users (Claude, from Thomas's request)
+
+- **Decision.**
+  - A person's picture is an upload (PNG, JPEG or WebP, at most 1 MiB, never SVG) or the sign-in provider's `picture`, in that order; initials otherwise.
+  - The server fetches the provider's picture and serves it from its own origin, so the CSP is unchanged. It fetches only from the provider's `picture_hosts` (default `*.googleusercontent.com` for Google, none for other providers), with no proxy, no redirect, a deadline, at most four fetches at once and a pinned public address.
+  - Every signed-in user can read any picture; only the owner writes theirs.
+- **Why.** Thomas asked for both sources. The security review (SEC-AV-01 to 06) bounded the fetch (SSRF, slow bodies, repeated fetches) and the metadata a picture can carry. Spec: [authentication-and-access.md](../specs/authentication-and-access.md) §3.1.

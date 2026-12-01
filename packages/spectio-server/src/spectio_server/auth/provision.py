@@ -70,10 +70,13 @@ def _bind(conn: Connection, principal_id: str, issuer: str, subject: str) -> Non
     )
 
 
-def _keep_picture(conn: Connection, principal_id: str, claims: dict[str, Any]) -> None:
-    """The provider's `picture` claim, when it is a plain https URL, is what the server fetches
-    for this person's picture; a new URL drops the copy it kept of the old one."""
-    url = safe_picture_url(claims.get("picture"))
+def _keep_picture(
+    conn: Connection, principal_id: str, claims: dict[str, Any], hosts: Collection[str]
+) -> None:
+    """The provider's `picture` claim, when it is a plain https URL on one of the provider's
+    `picture_hosts`, is what the server fetches for this person's picture; a new URL drops the copy
+    it kept of the old one."""
+    url = safe_picture_url(claims.get("picture"), hosts)
     old = conn.execute(
         select(users.c.picture_url).where(users.c.principal_id == principal_id)
     ).scalar()
@@ -88,11 +91,16 @@ def _keep_picture(conn: Connection, principal_id: str, claims: dict[str, Any]) -
 
 
 def provision(
-    conn: Connection, issuer: str, claims: dict[str, Any], admin_emails: Collection[str]
+    conn: Connection,
+    issuer: str,
+    claims: dict[str, Any],
+    admin_emails: Collection[str],
+    picture_hosts: Collection[str] = (),
 ) -> str:
-    """The principal ID of this verified login, or `Rejected`."""
+    """The principal ID of this verified login, or `Rejected`. `picture_hosts`: where the
+    provider's picture may be fetched from (none: the claim is not kept)."""
     principal_id = _provision(conn, issuer, claims, admin_emails)
-    _keep_picture(conn, principal_id, claims)
+    _keep_picture(conn, principal_id, claims, picture_hosts)
     return principal_id
 
 

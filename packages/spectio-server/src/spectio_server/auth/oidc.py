@@ -95,10 +95,20 @@ class Provider:
     discovery_url: str | None = None
     token_endpoint_auth_method: str = "client_secret_basic"  # noqa: S105 - a method, no secret
     fetch_userinfo: bool = False  # off by default: the id_token alone is a valid login
+    # Hosts the server may fetch this provider's `picture` claim from (`avatars.host_allowed`
+    # patterns); None: `*.googleusercontent.com` for Google, none (no fetch) for any other.
+    picture_hosts: tuple[str, ...] | None = None
 
     @property
     def resolved_discovery_url(self) -> str:
         return self.discovery_url or f"{self.issuer.rstrip('/')}/.well-known/openid-configuration"
+
+    @property
+    def allowed_picture_hosts(self) -> tuple[str, ...]:
+        if self.picture_hosts is not None:
+            return self.picture_hosts
+        google = (urlsplit(self.issuer).hostname or "").lower() == "accounts.google.com"
+        return ("*.googleusercontent.com",) if google else ()
 
     @property
     def display_label(self) -> str:

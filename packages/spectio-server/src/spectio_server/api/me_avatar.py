@@ -14,6 +14,7 @@ Reads are for any signed-in user and carry `nosniff`, a sandboxing CSP and `ETag
 """
 
 import hashlib
+import threading
 import time
 from datetime import UTC, datetime
 from typing import Any
@@ -26,12 +27,42 @@ from spectio_server import avatars
 from spectio_server.api import models
 from spectio_server.api.problems import Problem, not_found
 from spectio_server.store.schema import avatars as avatars_table
-from spectio_server.store.schema import principals, users
+from spectio_server.store.schema import users
 
 router = APIRouter(tags=["me"])
 
 FAILED_FOR_S = 3600.0  # a picture that could not be fetched is not asked for again for an hour
+MAX_FAILED = 1024
+MAX_FETCHES = 4  # fetches in flight at once, over all people; one more is answered as no picture
+# A fetch is entered into `_failed` before it starts, so concurrent reads of the same picture do not
+# start more: they find the entry and answer 404, and a success removes it.
 _failed: dict[tuple[str, str], float] = {}
+_failed_lock = threading.Lock()
+_slots = threading.BoundedSemaphore(MAX_FETCHES)
+
+
+def _mark_failed(key: tuple[str, str]) -> bool:
+    """Enters `key`; False when it was already there and not yet old. Old entries are pruned on
+    insert and the table is capped, the oldest going first."""
+    now = time.monotonic()
+    with _failed_lock:
+        if now - _failed.get(key, -FAILED_FOR_S) < FAILED_FOR_S:
+            return False
+        for old in [k for k, at in _failed.items() if now - at >= FAILED_FOR_S]:
+            del _failed[old]
+        while len(_failed) >= MAX_FAILED:
+            del _failed[min(_failed, key=_failed.__getitem__)]
+        _failed[key] = now
+        return True
+
+
+def _picture_hosts(request: Request) -> tuple[str, ...]:
+    """Where the configured providers allow a picture to be fetched from (none in single mode)."""
+    central = request.app.state.central
+    if central is None:
+        return ()
+    return tuple(h for p in central.providers.values() for h in p.allowed_picture_hosts)
+
 
 SAFE_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -117,12 +148,20 @@ def _provider_copy(request: Request, principal_id: str, url: str) -> tuple[str, 
     if kept is not None:
         return kept.content_type, bytes(kept.data)
     key = (principal_id, url)
-    if time.monotonic() - _failed.get(key, -FAILED_FOR_S) < FAILED_FOR_S:
+    if not _mark_failed(key):  # asked for lately, and either failed or still being fetched
         return None
-    found = avatars.fetch_picture(url)
+    if not _slots.acquire(blocking=False):  # the server is fetching enough already
+        with _failed_lock:
+            _failed.pop(key, None)
+        return None
+    try:
+        found = avatars.fetch_picture(url, _picture_hosts(request))
+    finally:
+        _slots.release()
     if found is None:
-        _failed[key] = time.monotonic()
         return None
+    with _failed_lock:
+        _failed.pop(key, None)
     kind, data = found
     state.writer.submit(_store(principal_id, "provider", kind, data)).result()
     return found
@@ -132,18 +171,15 @@ def _provider_copy(request: Request, principal_id: str, url: str) -> tuple[str, 
 def read_avatar(request: Request, principal_id: str) -> Response:
     state = request.app.state
     with state.writer.engine.connect() as conn:
-        known = conn.execute(select(principals.c.id).where(principals.c.id == principal_id)).first()
         uploaded = _row(conn, principal_id, "upload")
         picture = conn.execute(
             select(users.c.picture_url).where(users.c.principal_id == principal_id)
         ).scalar()
-    if known is None:
-        raise not_found("no such user")
     if uploaded is not None:
         return _serve(request, uploaded.content_type, bytes(uploaded.data))
     found = None if picture is None else _provider_copy(request, principal_id, picture)
     if found is None:
-        raise not_found("this user has no picture")
+        raise not_found("no picture")  # the same answer for an unknown user and for none
     return _serve(request, *found)
 
 
@@ -163,7 +199,8 @@ async def put_avatar(request: Request) -> dict[str, Any]:
         raise Problem(422, "validation-failed", "Validation failed", "The picture is empty.")
     if len(data) > avatars.MAX_BYTES:
         raise Problem(413, "request-too-large", "Request too large", "At most 1 MiB.")
-    if avatars.sniff(data) != declared:
+    kept = avatars.clean(declared, data) if avatars.sniff(data) == declared else None
+    if kept is None:
         raise Problem(
             415,
             "unsupported-media-type",
@@ -172,7 +209,7 @@ async def put_avatar(request: Request) -> dict[str, Any]:
         )
     principal_id: str = request.state.principal.id
     await run_in_threadpool(
-        lambda: state.writer.submit(_store(principal_id, "upload", declared, data)).result()
+        lambda: state.writer.submit(_store(principal_id, "upload", declared, kept)).result()
     )
     with state.writer.engine.connect() as conn:
         return summary(conn, principal_id)
