@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — top bar (depictio glass)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+.pt-key{width:40px;height:40px;border:none;border-radius:13px;background:transparent;color:#495057;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;padding:0}
+.pt-key:hover{background:rgba(33,37,41,.06);color:#212529}
+.pt-key:focus-visible,.pt-home:focus-visible,.pt-search:focus-within,.pt-av:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.pt-home{display:flex;align-items:center;gap:10px;height:52px;padding:0 10px 0 6px;border-radius:12px;text-decoration:none;color:#212529}
+.pt-home:hover{background:rgba(33,37,41,.06)}
+.pt-crumb{color:#5F6670;text-decoration:none}
+.pt-crumb:hover{color:#212529;text-decoration:underline}
+</style>
+</helmet>
+<div style="width: 100%; box-sizing: border-box; padding: 8px 10px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #212529;">
+  <header style="height: 68px; box-sizing: border-box; background: #FFFFFF; border-radius: 18px; box-shadow: 0 0 0 1px rgba(33,37,41,.11), 0 1px 2px rgba(33,37,41,.05), 0 10px 28px -18px rgba(33,37,41,.18); padding: 0 12px 0 16px; display: flex; align-items: center; gap: 16px;">
+    <a class="pt-home" href="Proposal-Home-A.dc.html" aria-label="Spectio home">
+      <svg width="46" height="23" viewBox="0 0 200 100" aria-hidden="true" style="overflow: visible;">
+        <path fill="#5A4FCF" d="M86.09 94.24L4.17 94.24A96 96 0 0 1 28.17 36.31Z"/>
+        <path fill="#8B5CF6" d="M94.24 86.09L36.31 28.17A96 96 0 0 1 94.24 4.17Z"/>
+        <path fill="#EC5F87" d="M105.76 86.09L105.76 4.17A96 96 0 0 1 163.69 28.17Z"/>
+        <path fill="#F9A947" d="M113.91 94.24L171.83 36.31A96 96 0 0 1 195.83 94.24Z"/>
+      </svg>
+      <span style="font-size: 25px; font-weight: 700; letter-spacing: -0.03em; line-height: 1;">spectio</span>
+    </a>
+    <span style="width: 1px; height: 32px; background: rgba(33,37,41,.11); flex-shrink: 0;"></span>
+    <span style="width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: {{tint}}; box-shadow: inset 0 1px 0 rgba(33,37,41,.08), 0 0 0 1px rgba(33,37,41,.08); flex-shrink: 0;">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="{{color}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icon}}"/></svg>
+    </span>
+    <nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; min-width: 0; flex-grow: 1; white-space: nowrap; overflow: hidden;">
+      <sc-for list="{{trail}}" as="c" hint-placeholder-count="1">
+        <a class="pt-crumb" href="{{c.href}}" style="font-weight: 500;">{{c.label}}</a>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ADB5BD" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </sc-for>
+      <span aria-current="page" style="overflow: hidden; text-overflow: ellipsis;">{{here}}</span>
+    </nav>
+    <label class="pt-search" style="display: flex; align-items: center; gap: 9px; height: 40px; width: 300px; padding: 0 8px 0 13px; border-radius: 12px; background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(33,37,41,.16); color: #868E96; font-size: 14px; flex-shrink: 0;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"/></svg>
+      <input type="search" placeholder="Search pipelines and runs" aria-label="Search" style="border: none; background: transparent; outline: none; font: inherit; color: #212529; flex-grow: 1; min-width: 0;">
+      <span style="font-size: 11.5px; font-weight: 600; color: #5F6670; background: rgba(33,37,41,.06); border-radius: 7px; padding: 3px 7px;">⌘K</span>
+    </label>
+    <button type="button" class="pt-key" aria-label="Notifications, 2 unread">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8 M10 20a2 2 0 0 0 4 0"/></svg>
+      <span style="position: absolute; top: 5px; right: 5px; min-width: 17px; height: 17px; border-radius: 9px; background: #7750D4; color: #FFFFFF; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px #FFFFFF;">2</span>
+    </button>
+    <button type="button" class="pt-key" aria-label="Colour mode: light. Switch to dark">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+    </button>
+    <a class="pt-av" href="#profile" aria-label="Your profile: thomas" style="width: 46px; height: 46px; border-radius: 23px; background: #EFEAFB; color: #5B3DB8; font-size: 14px; font-weight: 700; display: grid; place-items: center; text-decoration: none; box-shadow: inset 0 0 0 1px rgba(119,80,212,.25);">TW</a>
+  </header>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"section":{"editor":"enum","options":["home","launchpad","runs","compute","admin"],"default":"launchpad"},"trail":{"editor":"text","default":""},"here":{"editor":"text","default":"Launchpad"},"$preview":{"width":1440,"height":76}}'>
+class Component extends DCLogic {
+renderVals() {
+  const S = {
+    home: ['M3 11l9-7 9 7 M5 9.5V20h14V9.5 M10 20v-6h4v6', '#5A4FCF', '#EEEDFA', 'Home', 'Proposal-Home-A.dc.html'],
+    launchpad: ['M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M16.5 13.5v6 M13.5 16.5h6', '#C2710C', '#FDF1E3', 'Launchpad', 'Proposal-Launchpad-A.dc.html'],
+    runs: ['M7 4.5l12 7.5-12 7.5z', '#7750D4', '#F1ECFC', 'Runs', '#runs'],
+    compute: ['M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01', '#2F7FA8', '#E8F3F9', 'Compute', 'Proposal-Compute-A.dc.html'],
+    admin: ['M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4', '#3B5BDB', '#EDF2FF', 'Administration', '#admin']
+  };
+  const s = S[this.props.section ?? 'launchpad'] || S.launchpad;
+  const raw = (this.props.trail ?? '').trim();
+  const trail = raw ? raw.split('|').map(x => { const [label, href] = x.split('>'); return { label: label.trim(), href: (href || '#').trim() }; }) : [];
+  return { icon: s[0], color: s[1], tint: s[2], trail, here: this.props.here ?? s[3] };
+}
+}
+</script>
+</body>
+</html>

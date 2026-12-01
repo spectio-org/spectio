@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Compute A (list and detail)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base (depictio glass, Spectio violet) — shared by every Proposal-* board ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--bad:#DC3B3B;--run:#3B82F6;--warn:#D9890B;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:100%;height:100vh;min-height:900px;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-rows:76px minmax(0,1fr);overflow:hidden}
+.pg main{grid-row:2;grid-column:2;min-width:0;min-height:0;overflow:hidden;padding:22px 30px 24px 22px;display:flex;flex-direction:column;gap:18px}
+.pg main a{color:var(--ac-fg)}
+.pg :is(a,button,input,select,summary,label):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.head{display:flex;align-items:center;gap:16px}
+.hicon{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.title{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em;line-height:1.15}
+.desc{margin:3px 0 0;font-size:15.5px;color:var(--mut)}
+.btn{height:38px;padding:0 16px;border-radius:999px;border:none;font:inherit;font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;text-decoration:none;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16)}
+.pg a.btn{color:var(--fg)}
+.btn:hover{background:#F8F9FA}
+.pg .btn.pri{height:46px;padding:0 22px;font-size:15.5px;background:var(--ac);color:#FFFFFF;box-shadow:0 8px 20px -8px rgba(119,80,212,.75),inset 0 1px 0 rgba(255,255,255,.2)}
+.pg .btn.pri:hover{background:#6840C4}
+.pg .btn.soft{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22)}
+.pg .btn.soft:hover{background:#E4DCF8}
+.btn.sm{height:32px;padding:0 13px;font-size:13.5px}
+.panel{background:#FFFFFF;border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.field{height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);background:#FFFFFF;display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--faint);font-size:15px}
+.field input,.field select{border:none;outline:none;background:transparent;font:inherit;color:var(--fg);flex:1;min-width:0;appearance:none}
+.tray{display:flex;gap:2px;padding:4px;border-radius:15px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 10px 24px -18px rgba(33,37,41,.2)}
+.key{width:38px;height:38px;border-radius:11px;border:none;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;padding:0}
+.key:hover{background:var(--well)}
+.key[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.violet{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill.red{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.ticks{display:inline-flex;gap:3px;align-items:flex-end}
+.ticks i{width:6px;height:16px;border-radius:2px;display:block}
+.logo{width:46px;height:46px;border-radius:13px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 4px 10px -6px rgba(33,37,41,.25);display:grid;place-items:center;flex-shrink:0}
+.logo img{width:30px;height:30px;object-fit:contain}
+.mono{font-family:var(--mono);font-size:.92em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- board ---- */
+.cols{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:332px minmax(0,1fr);gap:18px}
+.lst{padding:14px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.lhead{display:flex;align-items:center;justify-content:space-between;height:34px;padding:0 12px;font-size:13px;font-weight:600;color:var(--mut);border-bottom:1px solid var(--line)}
+.row{width:100%;display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px;border:none;border-bottom:1px solid var(--line);background:transparent;font:inherit;color:var(--fg);text-align:left;cursor:pointer;border-radius:0}
+.row:hover{background:#F8F9FA}
+.row[aria-current="true"]{background:var(--ac-soft);border-radius:10px;border-bottom-color:transparent;box-shadow:inset 0 0 0 1px rgba(119,80,212,.2)}
+.ricon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex-shrink:0;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair)}
+.dot{width:8px;height:8px;border-radius:4px;flex-shrink:0;display:inline-block}
+.det{padding:20px 22px;display:flex;flex-direction:column;gap:16px;min-width:0;min-height:0}
+.lbl{display:block;font-size:13.5px;font-weight:600;margin-bottom:6px;color:var(--fg)}
+.hint{font-size:12.5px;color:var(--mut);margin-top:5px}
+.tog{height:44px;padding:0 14px;border-radius:12px;border:none;font:inherit;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;cursor:pointer;background:#FFFFFF;color:var(--fg2);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16)}
+.tog[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.3)}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:14px;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line)}
+.fact{padding:11px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.fact + .fact{border-left:1px solid var(--line)}
+.fact .k{font-size:12.5px;color:var(--mut)}
+.fact .v{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fact .s{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-size:13px;font-weight:600;color:var(--mut);text-align:left;padding:0 8px;height:34px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl th.n{text-align:right}
+.sub{font-size:12.5px;color:var(--mut)}
+.defb{height:28px;min-width:28px;justify-content:center;padding:0 8px;border-radius:999px;border:none;font:inherit;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px;cursor:pointer;background:transparent;color:#ADB5BD}
+.defb:hover{background:var(--well);color:var(--fg2)}
+.defb[aria-pressed="true"]{background:#FFF9DB;color:#B35C00;box-shadow:inset 0 0 0 1px #FFE066;cursor:default}
+.ik{width:32px;height:32px;border-radius:10px;border:none;background:transparent;display:inline-grid;place-items:center;cursor:pointer;color:var(--fg2);padding:0}
+.ik:hover{background:var(--well)}
+</style>
+</helmet>
+<div class="pg">
+  <dc-import name="ProposalTopbar" section="compute" trail="Compute>Proposal-Compute-A.dc.html" here="EMBL SLURM (seneca)" hint-size="100%,76px" style="grid-column: 1 / 3; grid-row: 1;"></dc-import>
+  <dc-import name="ProposalSidebar" active="compute" hint-size="268px,100%" style="grid-column: 1; grid-row: 2; min-height: 0;"></dc-import>
+  <main>
+    <div class="head">
+      <span class="hicon" style="background: #E8F3F9;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2F7FA8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01"/></svg>
+      </span>
+      <div style="flex-grow: 1; min-width: 0;">
+        <h1 class="title">Compute</h1>
+        <p class="desc">Where runs execute, and the resources one run may ask for there.</p>
+      </div>
+    </div>
+
+    <div class="cols">
+      <section class="panel lst" aria-label="Computes">
+        <div style="display: flex; gap: 10px;">
+          <label class="field" style="flex: 1; min-width: 0; height: 42px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"/></svg>
+            <input type="search" placeholder="Search computes" aria-label="Search computes">
+          </label>
+          <button type="button" class="btn soft" style="height: 42px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14 M5 12h14"/></svg>Create</button>
+        </div>
+        <div class="lhead"><span style="display: flex; align-items: center; gap: 5px;">Compute <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5 M6 11l6-6 6 6"/></svg></span><span>Profiles</span></div>
+        <ul style="list-style: none; margin: -12px 0 0; padding: 0; display: flex; flex-direction: column;">
+          <sc-for list="{{computes}}" as="c" hint-placeholder-count="3">
+            <li><button type="button" class="row" aria-current="{{c.cur}}">
+              <span class="ricon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{c.color}}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.icon}}"/></svg></span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
+                <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{c.label}}</span>
+                <span class="sub" style="display: flex; align-items: center; gap: 6px;"><span class="dot" style="background: {{c.dot}};"></span>{{c.state}}</span>
+              </span>
+              <span style="font-size: 15px; font-variant-numeric: tabular-nums; color: var(--fg2);">{{c.profiles}}</span>
+            </button></li>
+          </sc-for>
+        </ul>
+        <div style="flex: 1;"></div>
+        <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 13px; background: #F8F9FA; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; color: var(--mut);">
+          <span style="font-weight: 600; color: var(--fg);">Environments file</span>
+          <span class="mono" style="font-size: 12px; color: var(--fg2);">/etc/spectio/environments.yml</span>
+          <span>Computes and profiles come from this file; its state shows here if it cannot be read.</span>
+        </div>
+        <span style="text-align: right; font-size: 13px; color: var(--mut);">3 computes</span>
+      </section>
+
+      <section class="panel det" aria-label="EMBL SLURM (seneca)">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span class="ricon" style="width: 42px; height: 42px; border-radius: 12px; background: #E8F3F9;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2F7FA8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01"/></svg></span>
+          <h2 style="margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -.015em;">EMBL SLURM (seneca)</h2>
+          <span class="pill blue">SLURM</span>
+          <span class="pill green"><span class="dot" style="background: #2F9E44;"></span>Ready</span>
+          <span style="flex: 1;"></span>
+          <button type="button" class="btn sm" style="color: #C92A2A;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6"/></svg>Delete compute</button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 180px minmax(0,1fr) 180px auto; gap: 12px; align-items: end;">
+          <label><span class="lbl">Name</span><span class="field"><input value="seneca" class="mono" aria-label="Name"></span></label>
+          <label><span class="lbl">Label</span><span class="field"><input value="EMBL SLURM (seneca)" aria-label="Label"></span></label>
+          <label><span class="lbl">SLURM account</span><span class="field"><select aria-label="SLURM account"><option>korbel</option><option>korbel-hpc</option></select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l4-4 4 4 M8 15l4 4 4-4"/></svg></span></label>
+          <button type="button" class="btn soft" style="height: 44px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z M8 4v5h7V4 M8 20v-6h8v6"/></svg>Save</button>
+        </div>
+        <div style="display: grid; grid-template-columns: auto minmax(0,1fr); gap: 12px; align-items: end; margin-top: -4px;">
+          <div role="group" aria-label="Software methods">
+            <span class="lbl">Software</span>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="tog" aria-pressed="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Conda</button>
+              <button type="button" class="tog" aria-pressed="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Apptainer</button>
+            </div>
+          </div>
+          <label><span class="lbl">Apptainer arguments</span><span class="field"><input class="mono" value="--bind /g/korbel" aria-label="Apptainer arguments"></span></label>
+        </div>
+
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+            <span style="font-size: 13.5px; font-weight: 600;">What the cluster reports</span>
+            <span class="sub">read 4 min ago</span>
+            <button type="button" class="ik" aria-label="Read the cluster again" style="width: 28px; height: 28px; margin-left: -2px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8 M4 4v4h4 M4 13a8 8 0 0 0 14.6 4.5L20 16 M20 20v-4h-4"/></svg></button>
+          </div>
+          <div class="facts">
+            <div class="fact"><span class="k">Partitions you can use</span><span class="v">3 of 4</span><span class="s">htc-el8, bigmem, debug</span></div>
+            <div class="fact"><span class="k">Nodes</span><span class="v">212</span><span class="s">63 idle right now</span></div>
+            <div class="fact"><span class="k">Account</span><span class="v mono" style="font-size: 16px;">korbel</span><span class="s">no access to gpu-el8</span></div>
+            <div class="fact"><span class="k">Runs here now</span><span class="v" style="color: #1D5FC9;">3</span><a class="s" href="#runs" style="color: var(--ac-fg);">Open in Runs</a></div>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10 M4 12h16 M4 18h7 M17 4v4 M14 16v4"/></svg>
+          <h3 style="margin: 0; font-size: 17px; font-weight: 650;">Execution profiles</h3>
+          <span style="font-size: 13px; color: var(--faint); font-weight: 600;">4</span>
+          <span style="flex: 1;"></span>
+          <button type="button" class="btn soft sm"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14 M5 12h14"/></svg>New profile</button>
+        </div>
+        <table class="tbl" style="margin-top: -6px; table-layout: fixed;"><colgroup><col style="width: 118px;"><col style="width: 146px;"><col style="width: 50px;"><col style="width: 74px;"><col style="width: 50px;"><col><col style="width: 84px;"><col style="width: 74px;"></colgroup>
+          <thead><tr><th>Profile</th><th>Partition</th><th class="n">CPUs</th><th class="n">Memory</th><th class="n">Time</th><th>Used by</th><th>Default</th><th><span class="sr">Actions</span></th></tr></thead>
+          <tbody>
+            <sc-for list="{{profiles}}" as="p" hint-placeholder-count="4">
+              <tr>
+                <td><div style="font-weight: 600;" class="mono">{{p.name}}</div><div class="sub">{{p.soft}}</div></td>
+                <td><span class="mono" style="font-size: 13px;">{{p.part}}</span><sc-if value="{{p.warn}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #B35C00; margin-top: 2px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M12 4l9 16H3z M12 10v4 M12 17h.01"/></svg>{{p.warn}}</div></sc-if><sc-if value="{{p.gres}}" hint-placeholder-val="{{false}}"><div class="sub mono" style="font-size: 11.5px;">{{p.gres}}</div></sc-if></td>
+                <td class="n">{{p.cpu}}</td>
+                <td class="n">{{p.mem}}</td>
+                <td class="n">{{p.time}}</td>
+                <td style="overflow: hidden;"><span style="display: flex; align-items: center; gap: 6px; min-width: 0;"><span style="font-weight: 600; font-variant-numeric: tabular-nums;">{{p.used}}</span><span class="sub" style="min-width: 0; overflow: hidden; text-overflow: ellipsis;">{{p.usedBy}}</span></span></td>
+                <td><button type="button" class="defb" aria-pressed="{{p.def}}" aria-label="{{p.defLabel}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="{{p.defFill}}" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg><span class="{{p.defCls}}">{{p.defText}}</span></button></td>
+                <td style="text-align: right; padding-right: 0;">
+                  <button type="button" class="ik" aria-label="Edit profile {{p.name}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4"/></svg></button>
+                  <button type="button" class="ik" aria-label="Delete profile {{p.name}}" style="color: #E03131;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13"/></svg></button>
+                </td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--mut);">
+          <span>Passed to the engine by every profile</span>
+          <span class="pill grey"><img src="/_blob/636203cdee0bc09b61efe0fa351e239b" alt="" style="width: 13px; height: 13px;">Nextflow <span class="mono" style="font-weight: 500;">-profile singularity</span></span>
+          <span class="pill grey"><img src="/_blob/7a35665829f51132cb3bcb9a4c3e638c" alt="" style="width: 13px; height: 13px;">Snakemake <span class="mono" style="font-weight: 500;">--sdm apptainer</span></span>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+  const LAP = 'M4 5h16v10H4z M2 19h20', SRV = 'M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01', GPU = 'M7 7h10v10H7z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4';
+  const computes = [
+    { label: 'This machine', state: 'Built in, 16 CPUs, 64 GB', dot: '#2F9E44', icon: LAP, color: '#495057', profiles: 1, cur: 'false' },
+    { label: 'EMBL SLURM (seneca)', state: 'Ready, account korbel', dot: '#2F9E44', icon: SRV, color: '#2F7FA8', profiles: 4, cur: 'true' },
+    { label: 'EMBL SLURM GPU', state: 'Not usable: no access to gpu-el8', dot: '#F08C00', icon: GPU, color: '#B35C00', profiles: 1, cur: 'false' }
+  ];
+  const P = (name, part, cpu, mem, time, soft, used, usedBy, def, warn, gres) => ({
+    name, part, cpu, mem, time, soft, used, usedBy, warn: warn || '', gres: gres || '',
+    def: def ? 'true' : 'false', defFill: def ? 'currentColor' : 'none', defText: def ? 'Default' : 'Make default', defCls: def ? '' : 'sr',
+    defLabel: def ? `${name} is the default profile` : `Make ${name} the default profile`
+  });
+  const profiles = [
+    P('small', 'htc-el8', 2, '8 GB', '2 h', 'conda, apptainer', 2, 'ashleys-qc, breakpointR', false),
+    P('standard', 'htc-el8', 8, '32 GB', '12 h', 'conda, apptainer', 5, 'nf-core/rnaseq, MosaiCatcher, +3', true),
+    P('bigmem', 'bigmem', 16, '256 GB', '48 h', 'apptainer', 1, 'nf-core/sarek', false),
+    P('gpu-a100', 'gpu-el8', 8, '64 GB', '24 h', 'apptainer', 0, 'none yet', false, 'korbel has no access', 'gres gpu:a100:1')
+  ];
+  return { computes, profiles };
+}
+}
+</script>
+</body>
+</html>

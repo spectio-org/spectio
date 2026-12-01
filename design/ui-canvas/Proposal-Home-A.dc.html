@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Home A (dashboard)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base (depictio glass, Spectio violet) — shared by every Proposal-* board ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--bad:#DC3B3B;--run:#3B82F6;--warn:#D9890B;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:100%;height:100vh;min-height:900px;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-rows:76px minmax(0,1fr);overflow:hidden}
+.pg main{grid-row:2;grid-column:2;min-width:0;min-height:0;overflow:hidden;padding:22px 30px 24px 22px;display:flex;flex-direction:column;gap:18px}
+.pg main a{color:var(--ac-fg)}
+.pg :is(a,button,input,select,summary,label):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.head{display:flex;align-items:center;gap:16px}
+.hicon{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.title{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em;line-height:1.15}
+.desc{margin:3px 0 0;font-size:15.5px;color:var(--mut)}
+.btn{height:38px;padding:0 16px;border-radius:999px;border:none;font:inherit;font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;text-decoration:none;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16)}
+.pg a.btn{color:var(--fg)}
+.btn:hover{background:#F8F9FA}
+.pg .btn.pri{height:46px;padding:0 22px;font-size:15.5px;background:var(--ac);color:#FFFFFF;box-shadow:0 8px 20px -8px rgba(119,80,212,.75),inset 0 1px 0 rgba(255,255,255,.2)}
+.pg .btn.pri:hover{background:#6840C4}
+.pg .btn.soft{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22)}
+.pg .btn.soft:hover{background:#E4DCF8}
+.btn.sm{height:32px;padding:0 13px;font-size:13.5px}
+.panel{background:#FFFFFF;border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.field{height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);background:#FFFFFF;display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--faint);font-size:15px}
+.field input,.field select{border:none;outline:none;background:transparent;font:inherit;color:var(--fg);flex:1;min-width:0;appearance:none}
+.tray{display:flex;gap:2px;padding:4px;border-radius:15px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 10px 24px -18px rgba(33,37,41,.2)}
+.key{width:38px;height:38px;border-radius:11px;border:none;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;padding:0}
+.key:hover{background:var(--well)}
+.key[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.violet{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill.red{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.ticks{display:inline-flex;gap:3px;align-items:flex-end}
+.ticks i{width:6px;height:16px;border-radius:2px;display:block}
+.logo{width:46px;height:46px;border-radius:13px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 4px 10px -6px rgba(33,37,41,.25);display:grid;place-items:center;flex-shrink:0}
+.logo img{width:30px;height:30px;object-fit:contain}
+.mono{font-family:var(--mono);font-size:.92em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- board ---- */
+.pg:has(#hA-empty:checked) .ps-count{display:none !important}
+.state-busy{display:flex}.state-empty{display:none}
+.pg:has(#hA-empty:checked) .state-busy{display:none}
+.pg:has(#hA-empty:checked) .state-empty{display:flex}
+.seg{border:1px dashed rgba(33,37,41,.22);border-radius:999px;margin:0;padding:3px;display:inline-flex;gap:2px;align-items:center;font-size:12.5px;color:var(--mut)}
+.seg legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.seg .lbl{padding:0 6px 0 9px;font-weight:500}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label span{display:block;padding:4px 11px;border-radius:999px;font-weight:600;cursor:pointer;color:var(--fg2)}
+.seg label:has(input:checked) span{background:var(--fg);color:#FFFFFF}
+.seg label:has(input:focus-visible) span{box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tile{background:#FFFFFF;border-radius:18px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2);padding:14px 16px;display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--fg) !important;min-width:0}
+.tile:hover{box-shadow:0 0 0 1px rgba(33,37,41,.16),0 2px 4px rgba(33,37,41,.05),0 22px 44px -22px rgba(33,37,41,.28)}
+.tile .ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex-shrink:0}
+.tile .num{font-size:26px;font-weight:750;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile .w{font-size:14px;font-weight:600}
+.tile .ctx{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph{display:flex;align-items:center;gap:10px;padding:14px 18px 12px}
+.ph h2{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em}
+.ph .n{color:var(--faint);font-weight:550;font-size:15px}
+.ph a.more{margin-left:auto;font-size:13.5px;font-weight:600;text-decoration:none}
+.row{display:grid;align-items:center;gap:14px;padding:10px 18px;border-top:1px solid var(--line);min-width:0}
+.row:hover{background:#FBFBFC}
+.rname{font-size:14.5px;font-weight:650;color:var(--fg) !important;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.rname:hover{text-decoration:underline}
+.rsub{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.rsub img{width:14px;height:14px}
+.av{width:24px;height:24px;border-radius:12px;display:inline-grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0}
+.bar{height:8px;border-radius:4px;background:#E7F0FE;overflow:hidden}
+.bar i{display:block;height:8px;border-radius:4px;background:#3B82F6}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.num-s{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ql{display:flex;align-items:center;gap:12px;padding:11px 18px;border-top:1px solid var(--line)}
+.ql .logo{width:40px;height:40px;border-radius:12px}
+.ql .logo img{width:26px;height:26px}
+.cp{display:flex;align-items:flex-start;gap:12px;padding:11px 18px;border-top:1px solid var(--line)}
+.dot{width:9px;height:9px;border-radius:5px;flex-shrink:0;margin-top:6px}
+.step{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:18px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.step .num{width:34px;height:34px;border-radius:17px;display:grid;place-items:center;font-weight:700;font-size:15px}
+.step h3{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em}
+.step p{margin:0;font-size:13.5px;color:var(--mut);line-height:1.5}
+.sugg{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:18px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2);min-width:0}
+</style>
+</helmet>
+<div class="pg">
+  <dc-import name="ProposalTopbar" section="home" here="Home" hint-size="100%,76px" style="grid-column: 1 / 3; grid-row: 1;"></dc-import>
+  <dc-import name="ProposalSidebar" active="home" hint-size="268px,100%" style="grid-column: 1; grid-row: 2; min-height: 0;"></dc-import>
+  <main>
+    <!-- ================= BUSY ================= -->
+    <div class="head">
+      <span class="hicon" style="background: #EEEDFA;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5A4FCF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7 M5 9.5V20h14V9.5 M10 20v-6h4v6"/></svg>
+      </span>
+      <div style="flex-grow: 1; min-width: 0;">
+        <h1 class="title state-busy">Good morning, Thomas</h1>
+        <h1 class="title state-empty">Welcome to Spectio, Thomas</h1>
+        <p class="desc state-busy">Three runs are going and one failed overnight. Everything else finished cleanly.</p>
+        <p class="desc state-empty">This server is new. Three short steps and your first pipeline is running.</p>
+      </div>
+      <fieldset class="seg">
+        <legend>Board state, design only</legend>
+        <span class="lbl" aria-hidden="true">State</span>
+        <label><input type="radio" name="hA" id="hA-empty"><span>Empty</span></label>
+        <label><input type="radio" name="hA" id="hA-busy" checked><span>Busy</span></label>
+      </fieldset>
+      <a class="btn pri" href="Proposal-Launch-A.dc.html">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>New launch</a>
+    </div>
+
+    <div class="state-busy" style="flex-direction: column; gap: 18px; min-height: 0; flex: 1;">
+      <div class="tiles">
+        <sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+          <a class="tile" href="{{t.href}}">
+            <span class="ic" style="background: {{t.bg}};"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{t.c}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"/></svg></span>
+            <span style="display: flex; flex-direction: column; min-width: 0;">
+              <span style="display: flex; align-items: baseline; gap: 8px;"><span class="num">{{t.n}}</span><span class="w">{{t.word}}</span></span>
+              <span class="ctx">{{t.ctx}}</span>
+            </span>
+          </a>
+        </sc-for>
+      </div>
+
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start;">
+        <div style="display: flex; flex-direction: column; gap: 18px; min-width: 0;">
+          <section class="panel" aria-labelledby="hA-run">
+            <div class="ph">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>
+              <h2 id="hA-run">Running now <span class="n">(3)</span></h2>
+              <span class="pill blue" style="margin-left: 6px;"><span style="width: 7px; height: 7px; border-radius: 4px; background: #3B82F6;"></span>Live</span>
+              <a class="more" href="#runs">All runs</a>
+            </div>
+            <sc-for list="{{running}}" as="r" hint-placeholder-count="3">
+              <div class="row" style="grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 96px;">
+                <div style="min-width: 0; display: flex; align-items: center; gap: 12px;">
+                  <span class="av" style="background: {{r.avBg}}; color: {{r.avFg}};" title="{{r.who}}">{{r.ini}}</span>
+                  <div style="min-width: 0;">
+                    <a class="rname" href="Proposal-Run-A.dc.html">{{r.name}}</a>
+                    <span class="rsub"><img src="{{r.logo}}" alt="">{{r.pipe}}<span style="color: #ADB5BD;">on</span>{{r.where}}</span>
+                  </div>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                  <div style="display: flex; justify-content: space-between; font-size: 12.5px; color: var(--mut);"><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{r.step}}</span><b style="color: var(--fg); font-variant-numeric: tabular-nums;">{{r.pct}}%</b></div>
+                  <div class="bar" role="progressbar" aria-label="{{r.name}} progress" aria-valuenow="{{r.pct}}" aria-valuemin="0" aria-valuemax="100"><i style="width: {{r.pct}}%;"></i></div>
+                </div>
+                <span class="num-s" style="text-align: right;">{{r.elapsed}}</span>
+              </div>
+            </sc-for>
+          </section>
+
+          <section class="panel" aria-labelledby="hA-rec">
+            <div class="ph">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2"/></svg>
+              <h2 id="hA-rec">Finished recently</h2>
+              <a class="more" href="#runs">All runs</a>
+            </div>
+            <sc-for list="{{recent}}" as="r" hint-placeholder-count="4">
+              <div class="row" style="grid-template-columns: 108px minmax(0, 1fr) 64px 70px 96px; padding-top: 9px; padding-bottom: 9px;">
+                <span class="st" style="color: {{r.fg}};"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{{r.c}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"/></svg>{{r.state}}</span>
+                <div style="min-width: 0;">
+                  <a class="rname" href="Proposal-Run-A.dc.html">{{r.name}}</a>
+                  <span class="rsub" style="color: {{r.subFg}};"><img src="{{r.logo}}" alt="">{{r.sub}}</span>
+                </div>
+                <span class="num-s">{{r.took}}</span>
+                <span class="num-s">{{r.ended}}</span>
+                <a class="btn sm {{r.btnCls}}" href="{{r.href}}" style="justify-self: end;" aria-label="{{r.action}} {{r.name}}">{{r.action}}</a>
+              </div>
+            </sc-for>
+          </section>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 18px; min-width: 0;">
+          <section class="panel" aria-labelledby="hA-ql">
+            <div class="ph">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="#F59F00" stroke="#F59F00" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg>
+              <h2 id="hA-ql">Quick launch</h2>
+              <a class="more" href="Proposal-Launchpad-A.dc.html">Launchpad</a>
+            </div>
+            <sc-for list="{{fav}}" as="f" hint-placeholder-count="3">
+              <div class="ql">
+                <span class="logo"><img src="{{f.logo}}" alt=""></span>
+                <div style="min-width: 0; flex: 1;">
+                  <a class="rname" href="Proposal-Pipeline-A.dc.html" style="font-size: 14px;">{{f.name}}</a>
+                  <span class="rsub"><span class="pill green" style="height: 20px; font-size: 11.5px; padding: 0 7px;">{{f.ver}}</span>{{f.preset}}</span>
+                </div>
+                <a class="btn soft sm" href="Proposal-Launch-A.dc.html" aria-label="Launch {{f.name}}" style="width: 36px; padding: 0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg></a>
+              </div>
+            </sc-for>
+          </section>
+
+          <section class="panel" aria-labelledby="hA-cp">
+            <div class="ph">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2F7FA8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01"/></svg>
+              <h2 id="hA-cp">Where runs go</h2>
+              <a class="more" href="Proposal-Compute-A.dc.html">Compute</a>
+            </div>
+            <sc-for list="{{computes}}" as="c" hint-placeholder-count="3">
+              <div class="cp">
+                <span class="dot" style="background: {{c.dot}};"></span>
+                <div style="min-width: 0; flex: 1;">
+                  <span style="display: block; font-size: 14px; font-weight: 600;">{{c.name}}</span>
+                  <span style="display: block; font-size: 12.5px; color: {{c.fg}};">{{c.ctx}}</span>
+                </div>
+                <span class="pill {{c.pill}}" style="height: 22px; font-size: 11.5px;">{{c.kind}}</span>
+              </div>
+            </sc-for>
+          </section>
+
+          <section class="panel" aria-labelledby="hA-grp">
+            <div class="ph">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2F7FA8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19 M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M20 19v-1.5a3.5 3.5 0 0 0-2.6-3.4 M15.5 4.2a3.5 3.5 0 0 1 0 6.6"/></svg>
+              <h2 id="hA-grp">In korbel-lab</h2>
+            </div>
+            <sc-for list="{{group}}" as="g" hint-placeholder-count="2">
+              <div class="cp" style="align-items: center;">
+                <span class="av" style="background: #FCE5EC; color: #A54666;">A</span>
+                <span style="font-size: 13px; color: var(--fg2); flex: 1; min-width: 0;">{{g.text}}</span>
+                <span class="num-s" style="font-size: 12px;">{{g.when}}</span>
+              </div>
+            </sc-for>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= EMPTY ================= -->
+    <div class="state-empty" style="flex-direction: column; gap: 22px; min-height: 0; flex: 1;">
+      <section aria-labelledby="hA-gs" style="display: flex; flex-direction: column; gap: 14px;">
+        <div style="display: flex; align-items: baseline; gap: 12px;">
+          <h2 id="hA-gs" style="margin: 0; font-size: 18px; font-weight: 650;">Get started</h2>
+          <span style="font-size: 13.5px; color: var(--mut);">1 of 3 done, about five minutes left</span>
+        </div>
+        <ol style="list-style: none; margin: 0; padding: 0; display: flex; gap: 16px; align-items: stretch;">
+          <li class="step">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span class="num" style="background: #E8F6EF; color: #157A4B;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr">Step 1, done</span></span>
+              <h3>Choose where runs execute</h3>
+            </div>
+            <p>This machine is ready: 16 CPUs, 64 GB, conda and Apptainer. Add your SLURM cluster to run bigger batches.</p>
+            <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(33,37,41,.04);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F7FA8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01"/></svg>
+              <span style="font-size: 13px; font-weight: 600; flex: 1;">This machine</span>
+              <span class="pill green" style="height: 22px; font-size: 11.5px;">Ready</span>
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: auto;"><a class="btn sm" href="Proposal-Compute-A.dc.html">Add a SLURM cluster</a></div>
+          </li>
+          <li class="step" style="box-shadow: 0 0 0 2px var(--ac), 0 14px 32px -16px rgba(119,80,212,.45);">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span class="num" style="background: var(--ac); color: #FFFFFF;">2</span>
+              <h3>Add a pipeline to the Launchpad</h3>
+            </div>
+            <p>Pick one from nf-core, paste a Git URL, or point at a folder on this server. Spectio reads its parameters for you.</p>
+            <div style="display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(33,37,41,.16);">
+              <span style="font-size: 13px; color: var(--faint); flex: 1; white-space: nowrap; overflow: hidden;">nf-core/rnaseq or a Git URL</span>
+              <span class="pill violet" style="height: 26px;">Add</span>
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: auto;"><a class="btn soft sm" href="Proposal-Launchpad-A.dc.html">Open the Launchpad</a></div>
+          </li>
+          <li class="step">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span class="num" style="background: #F1F3F5; color: #495057;">3</span>
+              <h3>Launch your first run</h3>
+            </div>
+            <p>Choose parameters, check where it runs, launch. You can follow every task live from here.</p>
+            <div aria-hidden="true" style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; background: rgba(33,37,41,.04);">
+              <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--faint);"><span>your-first-run</span><span>0%</span></div>
+              <div class="bar" style="background: #E9ECEF;"><i style="width: 0;"></i></div>
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: auto;"><span class="btn sm" aria-disabled="true" style="color: #ADB5BD; box-shadow: inset 0 0 0 1px rgba(33,37,41,.1); cursor: default;">Launch</span><span style="font-size: 12.5px; color: var(--faint); align-self: center;">after step 2</span></div>
+          </li>
+        </ol>
+      </section>
+
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start;">
+        <section aria-labelledby="hA-sg" style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+          <h2 id="hA-sg" style="margin: 0; font-size: 18px; font-weight: 650;">Or start from a pipeline you know</h2>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;">
+            <sc-for list="{{sugg}}" as="s" hint-placeholder-count="3">
+              <article class="sugg" aria-label="{{s.name}}">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <span class="logo"><img src="{{s.logo}}" alt=""></span>
+                  <div style="min-width: 0;">
+                    <span style="display: block; font-size: 15.5px; font-weight: 650;">{{s.name}}</span>
+                    <span class="rsub"><img src="{{s.engLogo}}" alt="">{{s.engine}} {{s.ver}}</span>
+                  </div>
+                </div>
+                <p style="margin: 0; font-size: 13.5px; color: var(--mut); line-height: 1.45;">{{s.desc}}</p>
+                <a class="btn soft sm" href="Proposal-Launch-A.dc.html" style="align-self: flex-start;">Add and launch</a>
+              </article>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 16px; background: rgba(33,37,41,.04);">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3 M7.5 15h9"/></svg>
+            <span style="font-size: 14px; color: var(--fg2); flex: 1;"><b style="color: var(--fg);">Only want to see it work?</b> The test pipelines finish in under a minute on this machine and need no data.</span>
+            <a href="#test-pipelines" style="font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;">Run the test pipelines</a>
+          </div>
+        </section>
+
+        <div style="display: flex; flex-direction: column; gap: 18px; min-width: 0;">
+          <section class="panel" aria-labelledby="hA-cp0">
+            <div class="ph">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2F7FA8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01"/></svg>
+              <h2 id="hA-cp0">Where runs go</h2>
+            </div>
+            <div class="cp">
+              <span class="dot" style="background: #1F9D63;"></span>
+              <div style="flex: 1;"><span style="display: block; font-size: 14px; font-weight: 600;">This machine</span><span style="display: block; font-size: 12.5px; color: var(--mut);">Ready, found on first start</span></div>
+              <span class="pill grey" style="height: 22px; font-size: 11.5px;">Local</span>
+            </div>
+            <div class="cp" style="align-items: center;">
+              <span style="width: 9px; height: 9px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px #ADB5BD; flex-shrink: 0;"></span>
+              <span style="font-size: 13.5px; color: var(--mut); flex: 1;">No cluster yet</span>
+              <a href="Proposal-Compute-A.dc.html" style="font-size: 13.5px; font-weight: 600; text-decoration: none;">Add SLURM</a>
+            </div>
+          </section>
+          <section class="panel" aria-labelledby="hA-ql0">
+            <div class="ph">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#F59F00" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg>
+              <h2 id="hA-ql0">Quick launch</h2>
+            </div>
+            <p style="margin: 0; padding: 0 18px 18px; font-size: 13.5px; color: var(--mut); line-height: 1.5;">Star a pipeline on the Launchpad and it appears here, with its pinned version and preset, one click from a run.</p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+  const NFC = '/_blob/b04c0e1634ffbccff3a43d65ce1316d4', NF = '/_blob/636203cdee0bc09b61efe0fa351e239b', SMK = '/_blob/7a35665829f51132cb3bcb9a4c3e638c';
+  const I = {
+    run: 'M7 4.5l12 7.5-12 7.5z',
+    ok: 'M5 12.5l4.5 4.5L19 7.5',
+    bad: 'M6 6l12 12 M18 6L6 18',
+    att: 'M12 8v5 M12 16.5h.01 M10.3 3.9L2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+    done: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M8 12.5l2.7 2.7L16 10'
+  };
+  const tiles = [
+    { n: 3, word: 'running', ctx: '2 yours, 1 by alice', icon: I.run, c: '#3B82F6', bg: '#EAF2FE', href: '#runs?state=running' },
+    { n: 3, word: 'finished today', ctx: '2 succeeded, 1 failed', icon: I.done, c: '#1F9D63', bg: '#E8F6EF', href: '#runs?ended=today' },
+    { n: 1, word: 'failed', ctx: 'sarek-tumour-normal-04', icon: I.bad, c: '#DC3B3B', bg: '#FCEBEB', href: '#runs?state=failed' },
+    { n: 2, word: 'need you', ctx: 'a relaunch, one compute', icon: I.att, c: '#D9890B', bg: '#FDF3E2', href: '#attention' }
+  ];
+  const T = { avBg: '#EFEAFB', avFg: '#5B3DB8', ini: 'T', who: 'thomas' }, A = { avBg: '#FCE5EC', avFg: '#A54666', ini: 'A', who: 'alice' };
+  const running = [
+    { ...A, name: 'rnaseq-liver-batch7', logo: NFC, pipe: 'nf-core/rnaseq 3.14.0', where: 'EMBL SLURM', step: 'STAR_ALIGN, 412 of 655 tasks', pct: 63, elapsed: '1 h 12 m' },
+    { ...T, name: 'mosaicatcher-RPE1-p12', logo: SMK, pipe: 'MosaiCatcher 2.3.5', where: 'EMBL SLURM', step: 'segmentation, 1,180 of 2,880 jobs', pct: 41, elapsed: '48 m' },
+    { ...T, name: 'mosaicatcher-HG002-s3', logo: SMK, pipe: 'MosaiCatcher 2.3.5', where: 'EMBL SLURM', step: 'mosaic counts, 346 of 2,880 jobs', pct: 12, elapsed: '9 m' }
+  ];
+  const S = s => s === 'ok' ? { state: 'Succeeded', icon: I.ok, c: '#1F9D63', fg: '#157A4B', action: 'Results', btnCls: '', href: 'Proposal-Run-A.dc.html' }
+                            : { state: 'Failed', icon: I.bad, c: '#DC3B3B', fg: '#B02A2A', action: 'Relaunch', btnCls: 'soft', href: 'Proposal-Launch-A.dc.html' };
+  const recent = [
+    { ...S('bad'), name: 'sarek-tumour-normal-04', logo: NFC, sub: 'Out of memory in GATK4_MARKDUPLICATES', subFg: '#B02A2A', took: '5 h 02 m', ended: '06:41' },
+    { ...S('ok'), name: 'ashleys-qc-plate19', logo: SMK, sub: 'ashleys-qc 2.3.1, 96 cells, 81 good', subFg: '#5F6670', took: '22 m', ended: '08:15' },
+    { ...S('ok'), name: 'rnaseq-kidney-b6', logo: NFC, sub: 'nf-core/rnaseq 3.14.0, 24 samples', subFg: '#5F6670', took: '3 h 41 m', ended: '08:31' },
+    { ...S('ok'), name: 'mosaicatcher-RPE1-p11', logo: SMK, sub: 'MosaiCatcher 2.3.5, 192 cells', subFg: '#5F6670', took: '2 h 18 m', ended: 'yesterday' }
+  ];
+  const fav = [
+    { name: 'nf-core/rnaseq', logo: NFC, ver: '3.14.0', preset: 'Mouse GRCm39, total RNA' },
+    { name: 'MosaiCatcher', logo: SMK, ver: '2.3.5', preset: 'RPE1, 100 kb bins' },
+    { name: 'nf-core/sarek', logo: NFC, ver: '3.4.0', preset: 'Tumour/normal, GRCh38' }
+  ];
+  const computes = [
+    { name: 'EMBL SLURM (seneca)', ctx: 'Reachable, 34 of your jobs running', fg: '#5F6670', dot: '#1F9D63', kind: 'SLURM', pill: 'blue' },
+    { name: 'This machine', ctx: 'Ready, idle', fg: '#5F6670', dot: '#1F9D63', kind: 'Local', pill: 'grey' },
+    { name: 'EMBL GPU', ctx: 'Not usable: no GPU partition on your account', fg: '#B02A2A', dot: '#DC3B3B', kind: 'SLURM', pill: 'blue' }
+  ];
+  const group = [
+    { text: 'alice launched rnaseq-liver-batch7', when: '10:12' },
+    { text: 'alice shared rnaseq-kidney-b6 with korbel-lab', when: '08:40' }
+  ];
+  const sugg = [
+    { name: 'nf-core/rnaseq', logo: NFC, engLogo: NF, engine: 'Nextflow', ver: '3.14.0', desc: 'Bulk RNA-seq from FASTQ to counts and a MultiQC report. Test data included.' },
+    { name: 'MosaiCatcher', logo: SMK, engLogo: SMK, engine: 'Snakemake', ver: '2.3.5', desc: 'Strand-seq structural variants per cell, from BAMs to SV calls and plots.' },
+    { name: 'nf-core/sarek', logo: NFC, engLogo: NF, engine: 'Nextflow', ver: '3.4.0', desc: 'Germline and somatic variant calling with GATK4 best practices.' }
+  ];
+  return { tiles, running, recent, fav, computes, group, sugg };
+}
+}
+</script>
+</body>
+</html>

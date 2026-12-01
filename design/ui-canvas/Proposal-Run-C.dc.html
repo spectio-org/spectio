@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Run detail C (A header, B drill-down)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base (depictio glass, Spectio violet) — shared by every Proposal-* board ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--bad:#DC3B3B;--run:#3B82F6;--warn:#D9890B;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:100%;height:100vh;min-height:900px;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-rows:76px minmax(0,1fr);overflow:hidden}
+.pg main{grid-row:2;grid-column:2;min-width:0;min-height:0;overflow:hidden;padding:22px 30px 24px 22px;display:flex;flex-direction:column;gap:18px}
+.pg main a{color:var(--ac-fg)}
+.pg :is(a,button,input,select,summary,label):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.head{display:flex;align-items:center;gap:16px}
+.hicon{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.title{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em;line-height:1.15}
+.desc{margin:3px 0 0;font-size:15.5px;color:var(--mut)}
+.btn{height:38px;padding:0 16px;border-radius:999px;border:none;font:inherit;font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;text-decoration:none;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16)}
+.pg a.btn{color:var(--fg)}
+.btn:hover{background:#F8F9FA}
+.pg .btn.pri{height:46px;padding:0 22px;font-size:15.5px;background:var(--ac);color:#FFFFFF;box-shadow:0 8px 20px -8px rgba(119,80,212,.75),inset 0 1px 0 rgba(255,255,255,.2)}
+.pg .btn.pri:hover{background:#6840C4}
+.pg .btn.soft{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22)}
+.pg .btn.soft:hover{background:#E4DCF8}
+.btn.sm{height:32px;padding:0 13px;font-size:13.5px}
+.panel{background:#FFFFFF;border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.field{height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);background:#FFFFFF;display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--faint);font-size:15px}
+.field input,.field select{border:none;outline:none;background:transparent;font:inherit;color:var(--fg);flex:1;min-width:0;appearance:none}
+.tray{display:flex;gap:2px;padding:4px;border-radius:15px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 10px 24px -18px rgba(33,37,41,.2)}
+.key{width:38px;height:38px;border-radius:11px;border:none;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;padding:0}
+.key:hover{background:var(--well)}
+.key[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.violet{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill.red{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.ticks{display:inline-flex;gap:3px;align-items:flex-end}
+.ticks i{width:6px;height:16px;border-radius:2px;display:block}
+.logo{width:46px;height:46px;border-radius:13px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 4px 10px -6px rgba(33,37,41,.25);display:grid;place-items:center;flex-shrink:0}
+.logo img{width:30px;height:30px;object-fit:contain}
+.mono{font-family:var(--mono);font-size:.92em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- board ---- */
+
+.pg main{gap:14px;padding-top:18px}
+.meta{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--mut);white-space:nowrap}
+.meta .sep{width:3px;height:3px;border-radius:2px;background:#ADB5BD;flex-shrink:0}
+.meta b{color:var(--fg);font-weight:600}
+.ico{display:inline-flex;align-items:center;gap:5px}
+.state{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 12px 0 10px;border-radius:999px;font-size:13.5px;font-weight:650;background:#EAF2FE;color:#1D5FC9;box-shadow:inset 0 0 0 1px #BFD7FC}
+.pulse{animation:pl 1.6s ease-in-out infinite}
+@keyframes pl{0%,100%{opacity:1}50%{opacity:.3}}
+.stripe{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 4px,transparent 4px 8px);background-size:11px 11px;animation:st 1s linear infinite}
+@keyframes st{from{background-position:0 0}to{background-position:11px 0}}
+@media (prefers-reduced-motion: reduce){.pulse,.stripe{animation:none}}
+.pg .btn.dng{color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.btn[aria-disabled="true"]{color:#ADB5BD !important;background:#F8F9FA;box-shadow:inset 0 0 0 1px #E9ECEF;cursor:not-allowed}
+.ring{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;flex-shrink:0}
+.ring > span{width:50px;height:50px;border-radius:50%;background:#FFFFFF;display:grid;place-items:center;font-size:15px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ph{display:flex;align-items:center;gap:10px;padding:14px 18px 10px}
+.ph h2{margin:0;font-size:16px;font-weight:650}
+.ph .sub{font-size:13px;color:var(--mut)}
+/* metro */
+.metro{position:relative;padding:4px 10px 8px}
+.metro::before{content:'';position:absolute;left:31px;top:22px;bottom:58px;width:2px;background:#E2E5E9;border-radius:1px}
+.prow{position:relative;width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) auto;column-gap:12px;row-gap:5px;align-items:center;padding:9px 12px 9px 10px;border:none;border-radius:13px;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.prow:hover{background:var(--well)}
+.prow[aria-current="true"]{background:var(--ac-soft);box-shadow:inset 0 0 0 1px rgba(119,80,212,.28)}
+.node{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;justify-self:center;position:relative;z-index:1;background:#FFFFFF}
+.pname{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcount{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pcount b{color:var(--fg);font-weight:650}
+.sbar{grid-column:2 / 4;display:flex;gap:2px;height:7px;border-radius:4px;overflow:hidden;background:#EEF0F3}
+.sbar i{display:block;height:100%}
+.pnote{grid-column:2 / 4;font-size:12px;color:var(--mut);margin-top:-1px}
+/* right */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.kpi{padding:10px 18px 11px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.kpi:first-child{border-left:none}
+.kpi .k{font-size:12.5px;color:var(--mut)}
+.kpi .v{font-size:19px;font-weight:700;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:13px;font-weight:550;color:var(--faint);margin-left:2px}
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.t th{text-align:left;font-size:12.5px;font-weight:600;color:var(--mut);padding:8px 10px;background:#F4F5F7;white-space:nowrap}
+.t th:first-child{border-radius:10px 0 0 10px;padding-left:14px}
+.t th:last-child{border-radius:0 10px 10px 0}
+.t td{padding:0 10px;height:40px;border-bottom:1px solid var(--line);white-space:nowrap}
+.t td:first-child{padding-left:14px}
+.t tr[aria-selected="true"] td{background:#F7F5FD}
+.t .n{text-align:right;font-variant-numeric:tabular-nums}
+.st{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:13px}
+.mbar{display:inline-block;width:40px;height:6px;border-radius:3px;background:#EEF0F3;vertical-align:middle;margin-right:8px;overflow:hidden}
+.mbar i{display:block;height:100%;border-radius:3px}
+.code{background:#F8F9FA;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.09);font-family:var(--mono);font-size:12px;line-height:1.75;padding:10px 14px;color:#343A40}
+.code .ts{color:#ADB5BD;margin-right:12px}
+.code .cur{display:inline-block;width:7px;height:14px;background:#7750D4;vertical-align:-2px;margin-left:2px}
+.seg{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--well)}
+.seg button{height:28px;padding:0 11px;border:none;border-radius:8px;background:transparent;font:inherit;font-size:13px;font-weight:550;color:var(--fg2);cursor:pointer}
+.seg button[aria-checked="true"]{background:#FFFFFF;color:var(--fg);font-weight:650;box-shadow:0 0 0 1px var(--hair)}
+.sw{width:34px;height:20px;border-radius:10px;border:none;background:var(--ac);position:relative;padding:0;cursor:pointer;flex-shrink:0}
+.sw::after{content:'';position:absolute;top:2px;left:16px;width:16px;height:16px;border-radius:50%;background:#FFFFFF}
+.sel{height:32px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);display:inline-flex;align-items:center;gap:8px;padding:0 10px 0 12px;font-size:13px;color:var(--fg)}
+.sel select{border:none;background:transparent;font:inherit;color:inherit;outline:none;appearance:none}
+.hcard{padding:16px 22px 16px;display:flex;flex-direction:column;gap:12px}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#EEF0F3;gap:2px}
+.bar > span{display:block;height:100%}
+.legend{display:flex;gap:18px;font-size:13px;color:var(--mut);flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:10px;height:10px;border-radius:3px;display:block}
+.legend b{color:var(--fg);font-weight:650;font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);margin:0 -22px -16px;}
+.tile{padding:10px 22px 12px;display:flex;flex-direction:column;gap:1px;border-left:1px solid var(--line)}
+.tile:first-child{border-left:none}
+.tile .k{font-size:12.5px;color:var(--mut)}
+.tile .v{font-size:20px;font-weight:700;letter-spacing:-.015em;font-variant-numeric:tabular-nums;line-height:1.25}
+.tile .v small{font-size:14px;font-weight:550;color:var(--faint);margin-left:3px}
+.tile .s{font-size:12px;color:var(--mut)}
+.gantt{padding:2px 18px 14px;display:grid;grid-template-columns:190px minmax(0,1fr) 64px;column-gap:12px;row-gap:2px;align-items:center}
+.g-name{font-family:var(--mono);font-size:12px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-track{position:relative;height:16px}
+.g-bar{position:absolute;top:2px;height:13px;border-radius:5px}
+.g-head{position:absolute;top:2px;height:13px;width:7px;border-radius:0 5px 5px 0;background-color:#3B82F6}
+.g-n{font-size:12px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.g-axis{position:relative;height:16px;font-size:11.5px;color:var(--faint)}
+.g-axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.g-grid{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.now{position:absolute;top:-6px;bottom:-4px;width:2px;background:#7750D4;border-radius:1px}
+.tabs{display:flex;gap:2px;padding:4px;border-radius:13px;background:var(--well)}
+.tabs button{height:34px;padding:0 15px;border:none;border-radius:10px;background:transparent;font:inherit;font-size:14px;font-weight:550;color:var(--fg2);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.tabs button[aria-selected="true"]{background:#FFFFFF;color:var(--fg);font-weight:650;box-shadow:0 0 0 1px var(--hair),0 4px 10px -6px rgba(33,37,41,.25)}
+.tabs .c{font-size:12px;color:var(--faint);font-weight:600}
+
+.pg main{gap:12px;padding-top:16px}
+.hcard{padding:14px 20px 0;gap:10px;overflow:hidden}
+.tiles{margin:0 -20px}
+.tile{padding:8px 20px 9px;flex-direction:row;align-items:baseline;gap:8px}
+.tile .v{font-size:17px}
+.tile .k{font-size:12.5px}
+.fin-only{display:none !important}
+.pg:has(#rc-fin:checked) .run-only{display:none !important}
+.pg:has(#rc-fin:checked) .fin-only{display:revert !important}
+.pg:has(#rc-fin:checked) .fin-flex{display:flex !important}
+.pg:has(#rc-fin:checked) .fin-grid{display:grid !important}
+.pg:has(#rc-fin:checked) .fin-iflex{display:inline-flex !important}
+.state.bad{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.toggle{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.18);border:1px dashed rgba(33,37,41,.25);font-size:12.5px;flex-shrink:0}
+.toggle > span{padding:0 8px 0 9px;color:var(--mut);font-weight:600}
+.toggle label{position:relative;cursor:pointer}
+.toggle input{position:absolute;opacity:0;width:1px;height:1px}
+.toggle label span{display:block;padding:4px 11px;border-radius:999px;font-weight:600;color:var(--fg2)}
+.toggle label:has(input:checked) span{background:#212529;color:#FFFFFF}
+.toggle label:has(input:focus-visible) span{box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.tl{display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;border-radius:16px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05);flex:1;min-width:0;font-size:13.5px;color:var(--mut);cursor:pointer;list-style:none}
+.tl::-webkit-details-marker{display:none}
+.tl b{color:var(--fg);font-size:15px;font-weight:650}
+.gap{font-size:12px;font-weight:650;color:#8F5806;background:#FFF8E6;box-shadow:inset 0 0 0 1px #FFE3A3;border-radius:999px;padding:2px 9px}
+.prow{padding:7px 12px 7px 10px;row-gap:4px}
+.metro::before{top:20px;bottom:40px}
+.prow.bad[aria-current="true"]{background:#FFF5F5;box-shadow:inset 0 0 0 1px #FFC9C9}
+.kpi{padding:8px 18px 9px}
+.kpi .v{font-size:18px}
+.t td{height:36px}
+.ot{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);margin:0 -20px}
+.ot > div{padding:10px 20px 12px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.ot > div:first-child{border-left:none}
+.ot .k{font-size:12.5px;color:var(--mut)}
+.ot .v{font-size:19px;font-weight:700;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.ot .s{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</helmet>
+<div class="pg">
+  <dc-import name="ProposalTopbar" section="runs" trail="Runs>#runs" here="rnaseq-liver-batch7" hint-size="100%,76px" style="grid-column: 1 / 3; grid-row: 1;"></dc-import>
+  <dc-import name="ProposalSidebar" active="runs" hint-size="268px,100%" style="grid-column: 1; grid-row: 2; min-height: 0;"></dc-import>
+  <main>
+
+    <section class="panel hcard" aria-label="Run summary">
+      <div style="display: grid; grid-template-columns: 52px minmax(0,1fr) auto; column-gap: 16px; row-gap: 4px; align-items: center;">
+        <span class="logo" style="width: 52px; height: 52px; border-radius: 15px; grid-row: 1 / 3;"><img src="/_blob/b04c0e1634ffbccff3a43d65ce1316d4" alt="" style="width: 34px; height: 34px;"></span>
+        <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+          <h1 class="title" style="font-size: 26px; white-space: nowrap;">rnaseq-liver-batch7</h1>
+          <span class="state run-only"><span class="pulse" style="width: 8px; height: 8px; border-radius: 4px; background: #3B82F6;"></span>Running</span>
+          <span class="state bad fin-iflex" style="display: none; white-space: nowrap;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"/></svg>Failed</span>
+        </div>
+        <div class="run-only" style="display: flex; gap: 8px; justify-content: flex-end;">
+          <a class="btn" href="#depictio" aria-disabled="true" title="Available when the run ends">Open in depictio</a>
+          <a class="btn" href="Proposal-Launch-A.dc.html">Copy to a new launch</a>
+          <button type="button" class="btn">Share</button>
+          <button type="button" class="btn dng">Cancel</button>
+        </div>
+        <div class="fin-flex" style="display: none; gap: 8px; justify-content: flex-end;">
+          <a class="btn" href="#depictio">Open in depictio</a>
+          <button type="button" class="btn">Share</button>
+          <button type="button" class="btn" title="Reruns only what did not finish, with STAR_ALIGN asking 72 GB">Resume with 72 GB</button>
+          <a class="btn pri" href="Proposal-Launch-A.dc.html" style="height: 38px; font-size: 14.5px; padding: 0 16px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8h11v11H8z M5 16V5h11"/></svg>Copy to a new launch</a>
+        </div>
+        <div class="meta" style="grid-column: 2 / 4; flex-wrap: nowrap; white-space: nowrap;">
+          <a href="Proposal-Pipeline-C.dc.html" style="font-weight: 600; text-decoration: none;">nf-core/rnaseq</a>
+          <span class="pill green" title="Pinned version" style="height: 22px;">3.14.0</span>
+          <span class="pill grey" style="height: 22px;">Mouse GRCm39 total RNA</span>
+          <span class="sep"></span><span><b>alice</b>, <span class="run-only">1 h 12 min ago</span><span class="fin-only">today 09:14, ended 13:06</span></span>
+          <span class="sep"></span><span><b>EMBL SLURM (seneca)</b>, standard</span>
+          <span class="sep"></span><span>shared with korbel-lab</span>
+        </div>
+      </div>
+
+      <div class="run-only" style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: flex; align-items: baseline; gap: 10px;"><span style="font-size: 18px; font-weight: 700; letter-spacing: -.015em; font-variant-numeric: tabular-nums;">412 of 655 tasks done</span><span style="font-size: 13.5px; color: var(--mut);">63 %, the total can still grow</span><span style="margin-left: auto; font-size: 13px; color: var(--fg2); display: inline-flex; align-items: center; gap: 7px;"><span class="pulse" style="width: 7px; height: 7px; border-radius: 4px; background: #3B82F6;"></span>Live, updated 2 s ago</span></div>
+        <div class="bar" role="img" aria-label="655 tasks: 351 succeeded, 61 cached, 38 running, 205 waiting" style="height: 10px;">
+          <span style="width: 53.6%; background: #1F9D63;"></span>
+          <span style="width: 9.3%; background: #ADB5BD;"></span>
+          <span class="stripe" style="width: 5.8%; background-color: #3B82F6;"></span>
+        </div>
+        <div class="legend">
+          <span><i style="background: #1F9D63;"></i><b>351</b> succeeded</span>
+          <span><i style="background: #ADB5BD;"></i><b>61</b> cached</span>
+          <span><i style="background: #3B82F6;"></i><b>38</b> running</span>
+          <span><i style="background: #EEF0F3; box-shadow: inset 0 0 0 1px #DEE2E6;"></i><b>205</b> waiting</span>
+          <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#D9890B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7 M20 5v6h-6"/></svg><b>2</b> retried</span>
+          <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#868E96" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9 9l6 6 M15 9l-6 6"/></svg><b>0</b> failed</span>
+        </div>
+      </div>
+      <div class="tiles run-only" style="margin-top: 2px;">
+        <div class="tile"><span class="k">Running</span><span class="v" style="color: #1D5FC9;">38 <small>tasks</small></span></div>
+        <div class="tile"><span class="k">Elapsed</span><span class="v">1 h 12 min</span></div>
+        <div class="tile"><span class="k">CPU hours</span><span class="v">182</span></div>
+        <div class="tile"><span class="k">Peak memory</span><span class="v">31.2 <small>GB</small></span></div>
+        <div class="tile"><span class="k">Samples</span><span class="v">24</span></div>
+      </div>
+
+      <div class="fin-flex" style="display: none; flex-direction: column; gap: 8px;">
+        <div style="display: flex; align-items: baseline; gap: 10px;"><span style="font-size: 18px; font-weight: 700; letter-spacing: -.015em;">23 of 24 samples complete</span><span style="font-size: 13.5px; color: var(--mut);">LIV_S09 ran out of memory in STAR_ALIGN three times; Nextflow let the running tasks finish, then stopped.</span></div>
+        <div class="bar" role="img" aria-label="655 tasks: 548 succeeded, 61 cached, 1 failed, 45 not started" style="height: 10px;">
+          <span style="width: 83.7%; background: #1F9D63;"></span>
+          <span style="width: 9.3%; background: #ADB5BD;"></span>
+          <span style="width: 0.8%; background: #DC3B3B;"></span>
+        </div>
+        <div class="legend">
+          <span><i style="background: #1F9D63;"></i><b>548</b> succeeded</span>
+          <span><i style="background: #ADB5BD;"></i><b>61</b> cached</span>
+          <span><i style="background: #DC3B3B;"></i><b>1</b> failed</span>
+          <span><i style="background: #EEF0F3; box-shadow: inset 0 0 0 1px #DEE2E6;"></i><b>45</b> not started</span>
+          <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#D9890B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7 M20 5v6h-6"/></svg><b>4</b> retried</span>
+        </div>
+      </div>
+      <div class="ot fin-grid" style="display: none; margin-top: 2px;">
+        <div style="background: #FFF5F5;"><span class="k" style="color: #C92A2A;">Outcome</span><span class="v" style="color: #C92A2A;">Failed</span><span class="s">STAR_ALIGN, LIV_S09, exit 140</span></div>
+        <div><span class="k">Duration</span><span class="v">3 h 52 min</span><span class="s">09:14 to 13:06</span></div>
+        <div><span class="k">CPU hours</span><span class="v">611</span><span class="s">86 % CPU efficiency</span></div>
+        <div><span class="k">Results so far</span><span class="v">23 <small style="font-size: 14px; color: var(--faint); font-weight: 550;">samples</small></span><span class="s">counts, BAMs; no MultiQC report</span></div>
+        <div><span class="k">Saved by the cache</span><span class="v">61 <small style="font-size: 14px; color: var(--faint); font-weight: 550;">tasks</small></span><span class="s">resume reuses 609 tasks</span></div>
+      </div>
+    </section>
+
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <details style="flex: 1; min-width: 0;">
+        <summary class="tl">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#495057" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          <b>Timeline</b><span>one bar per process over time</span>
+          <span class="gap" style="margin-left: auto;">needs task start and end times, API gap G4</span>
+        </summary>
+      </details>
+      <div class="toggle" role="radiogroup" aria-label="Board state (design preview)">
+        <span>State</span>
+        <label><input type="radio" name="rc-state" id="rc-run" checked><span>Running</span></label>
+        <label><input type="radio" name="rc-state" id="rc-fin"><span>Finished</span></label>
+      </div>
+    </div>
+
+    <div style="flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 14px;">
+
+      <section class="panel" aria-label="Processes" style="display: flex; flex-direction: column; min-height: 0; overflow: hidden;">
+        <div class="ph">
+          <h2>Processes</h2><span class="sub">in pipeline order</span>
+          <div class="seg" role="radiogroup" aria-label="Which processes" style="margin-left: auto;">
+            <button type="button" role="radio" aria-checked="true">Main 9</button>
+            <button type="button" role="radio" aria-checked="false">All 50</button>
+          </div>
+        </div>
+        <div class="metro run-only">
+          <sc-for list="{{procs}}" as="p" hint-placeholder-count="9">
+            <button type="button" class="prow" aria-current="{{p.cur}}" aria-label="{{p.name}}: {{p.label}}">
+              <span class="node" style="box-shadow: {{p.nodeRing}};">
+                <sc-if value="{{p.ok}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="{{p.nc}}"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></sc-if>
+                <sc-if value="{{p.live}}" hint-placeholder-val="{{false}}"><span class="pulse" style="width: 8px; height: 8px; border-radius: 4px; background: #3B82F6;"></span></sc-if>
+              </span>
+              <span class="pname">{{p.name}}</span>
+              <span class="pcount"><b>{{p.done}}</b> / {{p.total}}</span>
+              <span></span>
+              <span class="sbar"><i style="width: {{p.g}}%; background: #1F9D63;"></i><i style="width: {{p.c}}%; background: #ADB5BD;"></i><i class="stripe" style="width: {{p.r}}%; background-color: #3B82F6;"></i></span>
+              <span></span>
+              <span class="pnote" style="color: {{p.noteC}};">{{p.note}}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div class="metro fin-only">
+          <sc-for list="{{fprocs}}" as="p" hint-placeholder-count="9">
+            <button type="button" class="prow {{p.cls}}" aria-current="{{p.cur}}" aria-label="{{p.name}}: {{p.label}}">
+              <span class="node" style="box-shadow: {{p.nodeRing}};">
+                <sc-if value="{{p.ok}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="{{p.nc}}"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></sc-if>
+                <sc-if value="{{p.bad}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#DC3B3B"/><path d="M8 8l8 8 M16 8l-8 8" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/></svg></sc-if>
+              </span>
+              <span class="pname">{{p.name}}</span>
+              <span class="pcount"><b>{{p.done}}</b> / {{p.total}}</span>
+              <span></span>
+              <span class="sbar"><i style="width: {{p.g}}%; background: #1F9D63;"></i><i style="width: {{p.c}}%; background: #ADB5BD;"></i><i style="width: {{p.f}}%; background: #DC3B3B;"></i></span>
+              <span></span>
+              <span class="pnote" style="color: {{p.noteC}};">{{p.note}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+
+      <section class="panel run-only" aria-label="STAR_ALIGN" style="display: flex; flex-direction: column; min-height: 0; overflow: hidden;">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 14px 20px 10px;">
+          <span class="node" style="width: 22px; height: 22px; box-shadow: inset 0 0 0 2px #3B82F6;"><span class="pulse" style="width: 10px; height: 10px; border-radius: 5px; background: #3B82F6;"></span></span>
+          <h2 style="margin: 0; font-family: var(--mono); font-size: 18px; font-weight: 700;">STAR_ALIGN</h2>
+          <span class="pill blue">Running</span>
+          <span class="pill orange">2 retried</span>
+          <span style="margin-left: auto; display: flex; gap: 8px;"><button type="button" class="btn sm">Outputs</button><button type="button" class="btn sm">Script</button></span>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><span class="k">Tasks done</span><span class="v">18 <small>/ 24</small></span></div>
+          <div class="kpi"><span class="k">Running</span><span class="v" style="color: #1D5FC9;">5</span></div>
+          <div class="kpi"><span class="k">Median time</span><span class="v">21 <small>min</small></span></div>
+          <div class="kpi"><span class="k">Peak memory</span><span class="v">31.2 <small>of 36 GB</small></span></div>
+          <div class="kpi"><span class="k">CPU efficiency</span><span class="v">87 <small>%</small></span></div>
+        </div>
+        <div style="padding: 10px 20px 0; display: flex; align-items: center; gap: 10px;">
+          <h3 style="margin: 0; font-size: 14.5px; font-weight: 650;">Running tasks</h3><span style="font-size: 13px; color: var(--mut);">5 now, 1 waiting, 18 done</span>
+          <a href="#all" style="margin-left: auto; font-size: 13px; font-weight: 600; text-decoration: none;">All 24 tasks</a>
+        </div>
+        <div style="padding: 6px 20px 0;">
+          <table class="t">
+            <thead><tr><th>Sample</th><th>State</th><th class="n">Attempt</th><th>Node</th><th class="n">CPU</th><th>Memory, peak of asked</th><th class="n">Elapsed</th></tr></thead>
+            <tbody>
+              <sc-for list="{{tasks}}" as="t" hint-placeholder-count="4">
+                <tr aria-selected="{{t.sel}}">
+                  <td style="font-weight: 600;">{{t.sample}}</td>
+                  <td><span class="st" style="color: {{t.fg}};"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="{{t.c}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"/></svg>{{t.state}}</span></td>
+                  <td class="n">{{t.att}}</td>
+                  <td class="mono" style="font-size: 12.5px; color: var(--fg2);">{{t.node}}</td>
+                  <td class="n">{{t.cpu}}</td>
+                  <td><span class="mbar"><i style="width: {{t.mp}}%; background: {{t.mc}};"></i></span><span style="font-variant-numeric: tabular-nums;">{{t.mem}}</span></td>
+                  <td class="n">{{t.el}}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <div style="padding: 12px 20px 16px; display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <h3 style="margin: 0; font-size: 14.5px; font-weight: 650;">Log</h3>
+            <label class="sel"><span class="sr">Task</span><select><option>LIV_S14, attempt 1</option><option>LIV_S09, attempt 2</option></select><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label>
+            <div class="seg" role="radiogroup" aria-label="File">
+              <button type="button" role="radio" aria-checked="true">.command.log</button>
+              <button type="button" role="radio" aria-checked="false">stderr</button>
+              <button type="button" role="radio" aria-checked="false">Log.progress.out</button>
+            </div>
+            <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 9px; font-size: 13px; color: var(--fg2);"><button type="button" class="sw" role="switch" aria-checked="true" aria-label="Follow the log"></button>Follow</span>
+          </div>
+          <div class="code" role="log" aria-label="Log of LIV_S14, attempt 1" style="flex: 1; overflow: hidden;">
+            <sc-for list="{{logs}}" as="l" hint-placeholder-count="6">
+              <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="ts">{{l.t}}</span>{{l.m}}</div>
+            </sc-for>
+            <div><span class="ts">10:26:41</span>Read 34,912,620 of ~52 M pairs, 91.2 % uniquely mapped<span class="cur pulse"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel fin-flex" aria-label="STAR_ALIGN, failed" style="display: none; flex-direction: column; min-height: 0; overflow: hidden; box-shadow: 0 0 0 1px #FFC9C9, 0 14px 32px -20px rgba(201,42,42,.35);">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 14px 20px 10px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#DC3B3B"/><path d="M8 8l8 8 M16 8l-8 8" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <h2 style="margin: 0; font-family: var(--mono); font-size: 18px; font-weight: 700;">STAR_ALIGN</h2>
+          <span class="pill red">1 failed</span>
+          <span class="pill orange">4 retried</span>
+          <span style="margin-left: auto; display: flex; gap: 8px;"><button type="button" class="btn sm">Outputs</button><button type="button" class="btn sm">Script</button></span>
+        </div>
+        <div style="margin: 0 20px 10px; padding: 11px 14px; border-radius: 13px; background: #FFF5F5; box-shadow: inset 0 0 0 1px #FFE3E3; font-size: 13.5px; color: #862E2E; line-height: 1.5;">
+          <b style="color: #C92A2A;">LIV_S09 was killed for memory three times</b> (36, 54, then 72 GB asked; SLURM exit 140). The other 23 samples aligned with a peak of 33.8 GB. Resume with 72 GB raises only this task's ceiling, or check the sample's read count: it has 3.1 times the median.
+        </div>
+        <div class="kpis">
+          <div class="kpi"><span class="k">Tasks done</span><span class="v">23 <small>/ 24</small></span></div>
+          <div class="kpi"><span class="k">Failed</span><span class="v" style="color: #C92A2A;">1</span></div>
+          <div class="kpi"><span class="k">Median time</span><span class="v">22 <small>min</small></span></div>
+          <div class="kpi"><span class="k">Peak memory</span><span class="v">72.0 <small>of 72 GB</small></span></div>
+          <div class="kpi"><span class="k">CPU efficiency</span><span class="v">86 <small>%</small></span></div>
+        </div>
+        <div style="padding: 10px 20px 0; display: flex; align-items: center; gap: 10px;">
+          <h3 style="margin: 0; font-size: 14.5px; font-weight: 650;">Attempts of LIV_S09</h3><span style="font-size: 13px; color: var(--mut);">newest last</span>
+          <a href="#all" style="margin-left: auto; font-size: 13px; font-weight: 600; text-decoration: none;">All 24 tasks</a>
+        </div>
+        <div style="padding: 6px 20px 0;">
+          <table class="t">
+            <thead><tr><th class="n" style="text-align: left;">Attempt</th><th>State</th><th>Node</th><th>Memory, peak of asked</th><th>Exit</th><th class="n">Elapsed</th></tr></thead>
+            <tbody>
+              <sc-for list="{{attempts}}" as="t" hint-placeholder-count="3">
+                <tr aria-selected="{{t.sel}}">
+                  <td style="font-weight: 600;">{{t.att}}</td>
+                  <td><span class="st" style="color: {{t.fg}};"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="{{t.c}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"/></svg>{{t.state}}</span></td>
+                  <td class="mono" style="font-size: 12.5px; color: var(--fg2);">{{t.node}}</td>
+                  <td><span class="mbar"><i style="width: 100%; background: #DC3B3B;"></i></span><span style="font-variant-numeric: tabular-nums;">{{t.mem}}</span></td>
+                  <td class="mono" style="font-size: 12.5px;">{{t.exit}}</td>
+                  <td class="n">{{t.el}}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <div style="padding: 12px 20px 16px; display: flex; flex-direction: column; gap: 8px; min-height: 0; flex: 1;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <h3 style="margin: 0; font-size: 14.5px; font-weight: 650;">Log</h3>
+            <label class="sel"><span class="sr">Task</span><select><option>LIV_S09, attempt 3</option><option>LIV_S09, attempt 2</option></select><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label>
+            <div class="seg" role="radiogroup" aria-label="File">
+              <button type="button" role="radio" aria-checked="false">.command.log</button>
+              <button type="button" role="radio" aria-checked="true">stderr</button>
+              <button type="button" role="radio" aria-checked="false">Log.out</button>
+            </div>
+          </div>
+          <div class="code" role="log" aria-label="stderr of LIV_S09, attempt 3" style="flex: 1; overflow: hidden;">
+            <sc-for list="{{flogs}}" as="l" hint-placeholder-count="5">
+              <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: {{l.c}};"><span class="ts">{{l.t}}</span>{{l.m}}</div>
+            </sc-for>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+  const P = (name, total, ok, cached, run, note, extra) => {
+    const done = ok + cached, pend = total - done - run;
+    const finished = pend === 0 && run === 0, live = run > 0;
+    return Object.assign({
+      name, total, done, g: ok / total * 100, c: cached / total * 100, r: run / total * 100,
+      ok: finished, live, cur: 'false',
+      nc: cached === total ? '#ADB5BD' : '#1F9D63',
+      nodeRing: finished ? 'none' : live ? 'inset 0 0 0 2px #3B82F6' : 'inset 0 0 0 2px #CED4DA',
+      note, noteC: live ? '#1D5FC9' : '#5F6670',
+      label: `${done} of ${total} done, ${run} running`
+    }, extra || {});
+  };
+  const procs = [
+    P('FASTQC', 24, 0, 24, 0, 'Cached from the run of 28 Nov'),
+    P('TRIMGALORE', 24, 0, 24, 0, 'Cached from the run of 28 Nov'),
+    P('STAR_ALIGN', 24, 18, 0, 5, '5 running, 1 waiting, 2 retried', { cur: 'true' }),
+    P('SALMON_QUANT', 24, 14, 0, 6, '6 running, 4 waiting'),
+    P('SAMTOOLS_SORT', 24, 16, 0, 2, '2 running, 6 waiting'),
+    P('PICARD_MARKDUPLICATES', 24, 11, 0, 4, '4 running, 9 waiting'),
+    P('QUALIMAP_RNASEQ', 24, 6, 0, 5, '5 running, 13 waiting'),
+    P('DUPRADAR', 24, 5, 0, 4, '4 running, 15 waiting'),
+    P('MULTIQC', 1, 0, 0, 0, 'Starts when every sample is done')
+  ];
+  const F = (name, total, ok, cached, failed, note, extra) => {
+    const done = ok + cached, complete = done === total;
+    return Object.assign({ name, total, done, g: ok / total * 100, c: cached / total * 100, f: failed / total * 100,
+      ok: complete, bad: failed > 0, cls: failed ? 'bad' : '', cur: 'false', nc: cached === total ? '#ADB5BD' : '#1F9D63',
+      nodeRing: complete || failed ? 'none' : 'inset 0 0 0 2px #CED4DA', note, noteC: failed ? '#C92A2A' : '#5F6670',
+      label: `${done} of ${total} done` + (failed ? `, ${failed} failed` : '') }, extra || {});
+  };
+  const fprocs = [
+    F('FASTQC', 24, 0, 24, 0, 'Cached from the run of 28 Nov'),
+    F('TRIMGALORE', 24, 0, 24, 0, 'Cached from the run of 28 Nov'),
+    F('STAR_ALIGN', 24, 23, 0, 1, 'LIV_S09 failed: out of memory, 3 attempts', { cur: 'true' }),
+    F('SALMON_QUANT', 24, 23, 0, 0, '1 not started, waits for LIV_S09'),
+    F('SAMTOOLS_SORT', 24, 23, 0, 0, '1 not started'),
+    F('PICARD_MARKDUPLICATES', 24, 21, 0, 0, '3 not started, the run was stopping'),
+    F('QUALIMAP_RNASEQ', 24, 16, 0, 0, '8 not started'),
+    F('DUPRADAR', 24, 14, 0, 0, '10 not started'),
+    F('MULTIQC', 1, 0, 0, 0, 'Not started: needs every sample')
+  ];
+  const RUN = 'M12 3a9 9 0 1 0 9 9', RT = 'M20 11a8 8 0 1 0-2.3 5.7 M20 5v6h-6', W = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2', X = 'M6 6l12 12 M18 6L6 18';
+  const T = (sample, state, att, node, cpu, mem, mp, el, sel) => ({ sample, state, att, node, cpu, mem, mp, el, sel: sel ? 'true' : 'false',
+    c: state === 'Running' ? '#3B82F6' : state === 'Retrying' ? '#D9890B' : '#868E96',
+    fg: state === 'Running' ? '#1D5FC9' : state === 'Retrying' ? '#8F5806' : '#495057',
+    icon: state === 'Running' ? RUN : state === 'Retrying' ? RT : W,
+    mc: mp > 85 ? '#D9890B' : '#7750D4' });
+  const tasks = [
+    T('LIV_S14', 'Running', '1', 'htc-041', '1,104 %', '31.2 of 36 GB', 87, '18 min', true),
+    T('LIV_S09', 'Retrying', '2 of 3', 'htc-017', '1,128 %', '22.1 of 54 GB', 41, '6 min'),
+    T('LIV_S19', 'Running', '1', 'htc-041', '1,092 %', '29.8 of 36 GB', 83, '15 min'),
+    T('LIV_S21', 'Running', '1', 'htc-052', '1,060 %', '27.4 of 36 GB', 76, '11 min')
+  ];
+  const A = (att, state, node, mem, exit, el, sel) => ({ att, state, node, mem, exit, el, sel: sel ? 'true' : 'false',
+    c: state === 'Failed' ? '#DC3B3B' : '#D9890B', fg: state === 'Failed' ? '#B02A2A' : '#8F5806', icon: state === 'Failed' ? X : RT });
+  const attempts = [
+    A('1 of 3', 'Retried', 'htc-017', '36.0 of 36 GB', '140', '24 min'),
+    A('2 of 3', 'Retried', 'htc-017', '54.0 of 54 GB', '140', '31 min'),
+    A('3 of 3', 'Failed', 'bigmem-02', '72.0 of 72 GB', '140', '38 min', true)
+  ];
+  const logs = [
+    { t: '10:08:12', m: 'STAR --runThreadN 12 --genomeDir star --readFilesIn LIV_S14_1.fq.gz LIV_S14_2.fq.gz --quantMode TranscriptomeSAM' },
+    { t: '10:08:13', m: '..... loading genome' },
+    { t: '10:11:40', m: '..... started mapping' },
+    { t: '10:18:02', m: 'Read 12,480,331 of ~52 M pairs, 91.6 % uniquely mapped' },
+    { t: '10:22:19', m: 'Read 24,102,877 of ~52 M pairs, 91.4 % uniquely mapped' }
+  ];
+  const flogs = [
+    { t: '12:21:07', m: 'EXITING because of fatal error: not enough memory for BAM sorting', c: '#343A40' },
+    { t: '12:21:07', m: 'SOLUTION: re-run STAR with at least --limitBAMsortRAM 81604378624', c: '#343A40' },
+    { t: '12:21:09', m: 'slurmstepd: error: Detected 1 oom_kill event in StepId=48219310.batch', c: '#C92A2A' },
+    { t: '12:21:09', m: 'Some of the step tasks have been OOM Killed.', c: '#C92A2A' }
+  ];
+  return { procs, fprocs, tasks, attempts, logs, flogs };
+}
+}
+</script>
+</body>
+</html>

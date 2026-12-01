@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Run detail A (overview first)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base (depictio glass, Spectio violet) — shared by every Proposal-* board ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--bad:#DC3B3B;--run:#3B82F6;--warn:#D9890B;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:100%;height:100vh;min-height:900px;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-rows:76px minmax(0,1fr);overflow:hidden}
+.pg main{grid-row:2;grid-column:2;min-width:0;min-height:0;overflow:hidden;padding:22px 30px 24px 22px;display:flex;flex-direction:column;gap:18px}
+.pg main a{color:var(--ac-fg)}
+.pg :is(a,button,input,select,summary,label):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.head{display:flex;align-items:center;gap:16px}
+.hicon{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.title{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em;line-height:1.15}
+.desc{margin:3px 0 0;font-size:15.5px;color:var(--mut)}
+.btn{height:38px;padding:0 16px;border-radius:999px;border:none;font:inherit;font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;text-decoration:none;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16)}
+.pg a.btn{color:var(--fg)}
+.btn:hover{background:#F8F9FA}
+.pg .btn.pri{height:46px;padding:0 22px;font-size:15.5px;background:var(--ac);color:#FFFFFF;box-shadow:0 8px 20px -8px rgba(119,80,212,.75),inset 0 1px 0 rgba(255,255,255,.2)}
+.pg .btn.pri:hover{background:#6840C4}
+.pg .btn.soft{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22)}
+.pg .btn.soft:hover{background:#E4DCF8}
+.btn.sm{height:32px;padding:0 13px;font-size:13.5px}
+.panel{background:#FFFFFF;border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.field{height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);background:#FFFFFF;display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--faint);font-size:15px}
+.field input,.field select{border:none;outline:none;background:transparent;font:inherit;color:var(--fg);flex:1;min-width:0;appearance:none}
+.tray{display:flex;gap:2px;padding:4px;border-radius:15px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 10px 24px -18px rgba(33,37,41,.2)}
+.key{width:38px;height:38px;border-radius:11px;border:none;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;padding:0}
+.key:hover{background:var(--well)}
+.key[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.violet{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill.red{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.ticks{display:inline-flex;gap:3px;align-items:flex-end}
+.ticks i{width:6px;height:16px;border-radius:2px;display:block}
+.logo{width:46px;height:46px;border-radius:13px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 4px 10px -6px rgba(33,37,41,.25);display:grid;place-items:center;flex-shrink:0}
+.logo img{width:30px;height:30px;object-fit:contain}
+.mono{font-family:var(--mono);font-size:.92em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- board ---- */
+.pg main{gap:14px;padding-top:18px}
+.hcard{padding:16px 22px 16px;display:flex;flex-direction:column;gap:12px}
+.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;color:var(--mut)}
+.meta .sep{width:3px;height:3px;border-radius:2px;background:#ADB5BD}
+.meta b{color:var(--fg);font-weight:600}
+.state{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 12px 0 10px;border-radius:999px;font-size:13.5px;font-weight:650;background:#EAF2FE;color:#1D5FC9;box-shadow:inset 0 0 0 1px #BFD7FC}
+.pulse{animation:pl 1.6s ease-in-out infinite}
+@keyframes pl{0%,100%{opacity:1}50%{opacity:.3}}
+.stripe{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 5px,transparent 5px 10px);background-size:14px 14px;animation:st 1s linear infinite}
+@keyframes st{from{background-position:0 0}to{background-position:14px 0}}
+@media (prefers-reduced-motion: reduce){.pulse,.stripe{animation:none}}
+.pg .btn.dng{color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.pg .btn.dng:hover{background:#FFF5F5}
+.btn[aria-disabled="true"]{color:#ADB5BD !important;background:#F8F9FA;box-shadow:inset 0 0 0 1px #E9ECEF;cursor:not-allowed}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#EEF0F3;gap:2px}
+.bar > span{display:block;height:100%}
+.legend{display:flex;gap:18px;font-size:13px;color:var(--mut);flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:10px;height:10px;border-radius:3px;display:block}
+.legend b{color:var(--fg);font-weight:650;font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);margin:0 -22px -16px;}
+.tile{padding:10px 22px 12px;display:flex;flex-direction:column;gap:1px;border-left:1px solid var(--line)}
+.tile:first-child{border-left:none}
+.tile .k{font-size:12.5px;color:var(--mut)}
+.tile .v{font-size:20px;font-weight:700;letter-spacing:-.015em;font-variant-numeric:tabular-nums;line-height:1.25}
+.tile .v small{font-size:14px;font-weight:550;color:var(--faint);margin-left:3px}
+.tile .s{font-size:12px;color:var(--mut)}
+.ph{display:flex;align-items:center;gap:10px;padding:12px 18px 8px}
+.ph h2{margin:0;font-size:16px;font-weight:650}
+.ph .sub{font-size:13px;color:var(--mut)}
+.gantt{padding:2px 18px 14px;display:grid;grid-template-columns:190px minmax(0,1fr) 64px;column-gap:12px;row-gap:2px;align-items:center}
+.g-name{font-family:var(--mono);font-size:12px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-track{position:relative;height:16px}
+.g-bar{position:absolute;top:2px;height:13px;border-radius:5px}
+.g-head{position:absolute;top:2px;height:13px;width:7px;border-radius:0 5px 5px 0;background-color:#3B82F6}
+.g-n{font-size:12px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.g-axis{position:relative;height:16px;font-size:11.5px;color:var(--faint)}
+.g-axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.g-grid{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.now{position:absolute;top:-6px;bottom:-4px;width:2px;background:#7750D4;border-radius:1px}
+.tabs{display:flex;gap:2px;padding:4px;border-radius:13px;background:var(--well)}
+.tabs button{height:34px;padding:0 15px;border:none;border-radius:10px;background:transparent;font:inherit;font-size:14px;font-weight:550;color:var(--fg2);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.tabs button[aria-selected="true"]{background:#FFFFFF;color:var(--fg);font-weight:650;box-shadow:0 0 0 1px var(--hair),0 4px 10px -6px rgba(33,37,41,.25)}
+.tabs .c{font-size:12px;color:var(--faint);font-weight:600}
+.seg{display:flex;gap:6px}
+.seg button{height:30px;padding:0 12px;border-radius:999px;border:none;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.14);font:inherit;font-size:13px;font-weight:550;color:var(--fg2);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.seg button[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.3)}
+.seg b{font-variant-numeric:tabular-nums;font-weight:650}
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.t th{text-align:left;font-size:12.5px;font-weight:600;color:var(--mut);padding:9px 12px;background:#F4F5F7;white-space:nowrap}
+.t th:first-child{border-radius:10px 0 0 10px;padding-left:16px}
+.t th:last-child{border-radius:0 10px 10px 0}
+.t td{padding:0 12px;height:40px;border-bottom:1px solid var(--line);white-space:nowrap}
+.t td:first-child{padding-left:16px}
+.t .n{text-align:right;font-variant-numeric:tabular-nums}
+.st{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:13px}
+.membar{display:inline-block;width:64px;height:6px;border-radius:3px;background:#EEF0F3;vertical-align:middle;margin-right:8px;overflow:hidden}
+.membar i{display:block;height:100%;border-radius:3px}
+.dock{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:18px 18px 20px 20px;box-shadow:0 0 0 1px var(--hair),0 -12px 30px -18px rgba(33,37,41,.3)}
+.log{font-family:var(--mono);font-size:12px;line-height:1.65;padding:0 18px 12px;color:#343A40}
+.log .ts{color:#ADB5BD;margin-right:12px}
+.log .h{color:#7750D4}
+.sw{width:34px;height:20px;border-radius:10px;border:none;background:var(--ac);position:relative;padding:0;cursor:pointer}
+.sw::after{content:'';position:absolute;top:2px;left:16px;width:16px;height:16px;border-radius:50%;background:#FFFFFF}
+</style>
+</helmet>
+<div class="pg">
+  <dc-import name="ProposalTopbar" section="runs" trail="Runs>#runs" here="rnaseq-liver-batch7" hint-size="100%,76px" style="grid-column: 1 / 3; grid-row: 1;"></dc-import>
+  <dc-import name="ProposalSidebar" active="runs" hint-size="268px,100%" style="grid-column: 1; grid-row: 2; min-height: 0;"></dc-import>
+  <main style="position: relative;">
+
+    <section class="panel hcard" aria-label="Run summary">
+      <div style="display: grid; grid-template-columns: 56px minmax(0,1fr) auto; column-gap: 16px; row-gap: 6px; align-items: center;">
+        <span class="logo" style="width: 56px; height: 56px; border-radius: 16px; grid-row: 1 / 3;"><img src="/_blob/b04c0e1634ffbccff3a43d65ce1316d4" alt="" style="width: 36px; height: 36px;"></span>
+        <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+          <h1 class="title" style="font-size: 27px;">rnaseq-liver-batch7</h1>
+          <span class="state"><span class="pulse" style="width: 8px; height: 8px; border-radius: 4px; background: #3B82F6;"></span>Running</span>
+        </div>
+        <div style="display: flex; gap: 8px; justify-content: flex-end;">
+          <a class="btn" href="#depictio" aria-disabled="true" title="Available when the run ends">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg>Open in depictio</a>
+          <a class="btn" href="Proposal-Launch-A.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8h11v11H8z M5 16V5h11"/></svg>Copy to a new launch</a>
+          <button type="button" class="btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M8.6 13.5l6.8 4 M15.4 6.5l-6.8 4"/></svg>Share</button>
+          <button type="button" class="btn dng"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9 9l6 6 M15 9l-6 6"/></svg>Cancel</button>
+        </div>
+        <div style="grid-column: 2 / 4;">
+          <div class="meta" style="flex-wrap: nowrap; white-space: nowrap;">
+            <a href="Proposal-Pipeline-A.dc.html" style="font-weight: 600; text-decoration: none;">nf-core/rnaseq</a>
+            <span class="pill green" title="Pinned version"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 4 3H6l4-3z M12 13v8"/></svg>3.14.0</span>
+            <span class="pill grey">Mouse GRCm39 total RNA</span>
+            <span class="sep"></span><span style="display: inline-flex; align-items: center; gap: 5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M5 20a7 7 0 0 1 14 0"/></svg><span><b>alice</b>, 1 h 12 min ago</span></span>
+            <span class="sep"></span><span style="display: inline-flex; align-items: center; gap: 5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01"/></svg><span><b>EMBL SLURM (seneca)</b>, standard</span></span>
+            <span class="sep"></span><span style="display: inline-flex; align-items: center; gap: 5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19 M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>shared with korbel-lab</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 9px;">
+        <div style="display: flex; align-items: baseline; gap: 10px;"><span style="font-size: 20px; font-weight: 700; letter-spacing: -.015em; font-variant-numeric: tabular-nums;">412 of 655 tasks done</span><span style="font-size: 14px; color: var(--mut);">63 %, the total can still grow as samples fan out</span><span style="margin-left: auto; font-size: 13px; color: var(--fg2); display: inline-flex; align-items: center; gap: 7px;"><span class="pulse" style="width: 7px; height: 7px; border-radius: 4px; background: #3B82F6;"></span>Live, updated 2 s ago</span></div>
+        <div class="bar" role="img" aria-label="655 tasks: 351 succeeded, 61 cached, 38 running, 205 waiting">
+          <span style="width: 53.6%; background: #1F9D63;"></span>
+          <span style="width: 9.3%; background: #ADB5BD;"></span>
+          <span class="stripe" style="width: 5.8%; background-color: #3B82F6;"></span>
+        </div>
+        <div class="legend">
+          <span><i style="background: #1F9D63;"></i><b>351</b> succeeded</span>
+          <span><i style="background: #ADB5BD;"></i><b>61</b> cached</span>
+          <span><i style="background: #3B82F6;"></i><b>38</b> running</span>
+          <span><i style="background: #EEF0F3; box-shadow: inset 0 0 0 1px #DEE2E6;"></i><b>205</b> waiting</span>
+          <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#D9890B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7 M20 5v6h-6"/></svg><b>2</b> retried</span>
+          <span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#868E96" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9 9l6 6 M15 9l-6 6"/></svg><b>0</b> failed</span>
+        </div>
+      </div>
+
+      <div class="tiles">
+        <div class="tile"><span class="k">Running now</span><span class="v" style="color: #1D5FC9;">38 <small>tasks</small></span><span class="s">on 9 nodes of partition htc</span></div>
+        <div class="tile"><span class="k">Elapsed</span><span class="v">1 h 12 min</span><span class="s">started today at 09:14</span></div>
+        <div class="tile"><span class="k">CPU hours</span><span class="v">182</span><span class="s">87 % CPU efficiency so far</span></div>
+        <div class="tile"><span class="k">Highest peak memory</span><span class="v">31.2 <small>GB</small></span><span class="s">STAR_ALIGN, of 36 GB asked</span></div>
+        <div class="tile"><span class="k">Samples</span><span class="v">24</span><span class="s">paired-end, samplesheet.csv</span></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Process timeline">
+      <div class="ph">
+        <h2>Timeline</h2><span class="sub">one bar per process, from its first task to its last</span>
+        <span style="margin-left: auto; display: flex; gap: 14px; font-size: 12.5px; color: var(--mut);">
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><i style="width: 10px; height: 10px; border-radius: 3px; background: #1F9D63; display: block;"></i>finished</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><i style="width: 10px; height: 10px; border-radius: 3px; background: #D6E5FD; box-shadow: inset 0 0 0 1px #A9C8FA; display: block;"></i>active</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><i style="width: 10px; height: 10px; border-radius: 3px; background: #ADB5BD; display: block;"></i>cached</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px;"><i style="width: 10px; height: 10px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px #ADB5BD; display: block;"></i>not started</span>
+        </span>
+      </div>
+      <div class="gantt">
+        <sc-for list="{{procs}}" as="p" hint-placeholder-count="9">
+          <span class="g-name" title="{{p.name}}">{{p.name}}</span>
+          <div class="g-track">
+            <sc-for list="{{grid}}" as="g" hint-placeholder-count="6"><span class="g-grid" style="left: {{g.x}}%;"></span></sc-for>
+            <span class="g-bar" style="left: {{p.l}}%; width: {{p.w}}%; background-color: {{p.bg}}; box-shadow: {{p.ring}};"></span>
+            <sc-if value="{{p.live}}" hint-placeholder-val="{{false}}"><span class="g-head stripe" style="left: calc({{p.r}}% - 7px);"></span></sc-if>
+            <span class="now" style="left: 80%;"></span>
+          </div>
+          <span class="g-n" style="color: {{p.nc}};">{{p.n}}</span>
+        </sc-for>
+        <span></span>
+        <div class="g-axis">
+          <sc-for list="{{grid}}" as="g" hint-placeholder-count="6"><span style="left: {{g.x}}%;">{{g.t}}</span></sc-for>
+          <span style="left: 80%; color: #5B3DB8; font-weight: 700;">now</span>
+        </div>
+        <span></span>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <div class="tabs" role="tablist" aria-label="Run sections">
+          <button type="button" role="tab" aria-selected="true">Tasks <span class="c">655</span></button>
+          <button type="button" role="tab" aria-selected="false">Logs</button>
+          <button type="button" role="tab" aria-selected="false">Parameters <span class="c">6 changed</span></button>
+          <button type="button" role="tab" aria-selected="false">Results <span class="c">12 so far</span></button>
+        </div>
+        <div class="seg" role="group" aria-label="Show tasks">
+          <button type="button" aria-pressed="false">All <b>655</b></button>
+          <button type="button" aria-pressed="true"><span style="width: 7px; height: 7px; border-radius: 4px; background: #3B82F6;"></span>Running <b>38</b></button>
+          <button type="button" aria-pressed="false">Retried <b>2</b></button>
+          <button type="button" aria-pressed="false">Failed <b>0</b></button>
+        </div>
+        <label class="field" style="height: 36px; margin-left: auto; width: 240px; font-size: 14px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"/></svg>
+          <input type="search" placeholder="Filter by process or sample" aria-label="Filter tasks">
+        </label>
+      </div>
+      <table class="t">
+        <thead><tr><th>State</th><th>Process</th><th>Sample</th><th class="n">Attempt</th><th class="n">Elapsed</th><th class="n">CPUs</th><th>Memory, peak of asked</th><th>SLURM job</th><th></th></tr></thead>
+        <tbody>
+          <sc-for list="{{tasks}}" as="t" hint-placeholder-count="5">
+            <tr>
+              <td><span class="st" style="color: {{t.fg}};"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="{{t.c}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"/></svg>{{t.state}}</span></td>
+              <td class="mono" style="font-size: 12.5px;">{{t.proc}}</td>
+              <td>{{t.sample}}</td>
+              <td class="n">{{t.att}}</td>
+              <td class="n">{{t.el}}</td>
+              <td class="n">{{t.cpu}}</td>
+              <td><span class="membar"><i style="width: {{t.mp}}%; background: {{t.mc}};"></i></span><span style="font-variant-numeric: tabular-nums;">{{t.mem}}</span></td>
+              <td class="mono" style="font-size: 12.5px; color: var(--mut);">{{t.job}}</td>
+              <td style="text-align: right;"><button type="button" class="btn sm" aria-label="Files of {{t.proc}} {{t.sample}}">Files</button></td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="dock" aria-label="Live log" style="left: 22px; right: 30px; bottom: 0; height: 122px;">
+      <div class="ph" style="padding: 12px 18px 6px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#495057" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+        <h2 style="font-size: 15px;">Log</h2><span class="sub">.nextflow.log, newest last</span>
+        <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 9px; font-size: 13px; color: var(--fg2);"><button type="button" class="sw" role="switch" aria-checked="true" aria-label="Follow the log"></button>Follow</span>
+        <button type="button" class="btn sm">Open full log</button>
+      </div>
+      <div class="log">
+        <sc-for list="{{logs}}" as="l" hint-placeholder-count="5">
+          <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: {{l.c}};"><span class="ts">{{l.t}}</span><span class="h">{{l.h}}</span> {{l.m}}</div>
+        </sc-for>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+  const X = m => +(m / 90 * 100).toFixed(2);
+  const G = '#1F9D63', B = '#3B82F6', C = '#ADB5BD';
+  const P = (name, a, b, kind, n) => ({ name, l: X(a), w: X(b) - X(a), n,
+    bg: kind === 'done' ? G : kind === 'run' ? '#D6E5FD' : kind === 'cached' ? C : 'transparent', live: kind === 'run', r: X(b),
+    ring: kind === 'todo' ? 'inset 0 0 0 1.5px #ADB5BD' : kind === 'run' ? 'inset 0 0 0 1px #A9C8FA' : 'none',
+    nc: kind === 'run' ? '#1D5FC9' : '#5F6670' });
+  const procs = [
+    P('FASTQC', 0, 3, 'cached', '24 / 24'),
+    P('TRIMGALORE', 0, 4, 'cached', '24 / 24'),
+    P('STAR_ALIGN', 5, 72, 'run', '18 / 24'),
+    P('SALMON_QUANT', 21, 72, 'run', '14 / 24'),
+    P('SAMTOOLS_SORT', 24, 72, 'run', '16 / 24'),
+    P('PICARD_MARKDUPLICATES', 31, 72, 'run', '11 / 24'),
+    P('QUALIMAP_RNASEQ', 38, 72, 'run', '6 / 24'),
+    P('DUPRADAR', 41, 72, 'run', '5 / 24'),
+    P('MULTIQC', 74, 82, 'todo', '0 / 1')
+  ];
+  const grid = [0, 15, 30, 45, 60, 75, 90].map(m => ({ x: X(m), t: m === 0 ? '0' : Math.abs(m - 72) < 6 ? '' : m + ' min' }));
+  const RUN = 'M12 3a9 9 0 1 0 9 9', OK = 'M5 12.5l4.5 4.5L19 7.5', RT = 'M20 11a8 8 0 1 0-2.3 5.7 M20 5v6h-6';
+  const T = (state, proc, sample, att, el, cpu, mem, mp, job) => ({ state, proc, sample, att, el, cpu, mem, mp, job,
+    c: state === 'Running' ? '#3B82F6' : state === 'Retrying' ? '#D9890B' : '#1F9D63',
+    fg: state === 'Running' ? '#1D5FC9' : state === 'Retrying' ? '#8F5806' : '#157A4B',
+    icon: state === 'Running' ? RUN : state === 'Retrying' ? RT : OK,
+    mc: mp > 85 ? '#D9890B' : '#7750D4' });
+  const tasks = [
+    T('Retrying', 'STAR_ALIGN', 'LIV_S09', '2 of 3', '6 min', 12, '22.1 of 54 GB', 41, '48213977'),
+    T('Running', 'STAR_ALIGN', 'LIV_S14', '1', '18 min', 12, '31.2 of 36 GB', 87, '48213871'),
+    T('Running', 'SALMON_QUANT', 'LIV_S11', '1', '9 min', 8, '9.8 of 16 GB', 61, '48213902'),
+    T('Running', 'PICARD_MARKDUPLICATES', 'LIV_S05', '1', '4 min', 2, '5.1 of 12 GB', 42, '48213955'),
+    T('Running', 'QUALIMAP_RNASEQ', 'LIV_S07', '1', '2 min', 4, '3.4 of 12 GB', 28, '48213968')
+  ];
+  const logs = [
+    { t: '10:25:03', h: '[5f/0b7d14]', m: 'NOTE: Process `NFCORE_RNASEQ:RNASEQ:ALIGN_STAR:STAR_ALIGN (LIV_S09)` terminated with an error exit status (140) -- Execution is retried (1)', c: '#8F5806' },
+    { t: '10:25:04', h: '[c2/9e83aa]', m: 'Re-submitted process > NFCORE_RNASEQ:RNASEQ:ALIGN_STAR:STAR_ALIGN (LIV_S09), memory 36 GB raised to 54 GB', c: '#343A40' },
+    { t: '10:26:40', h: 'executor >', m: 'slurm (450): 412 of 655 tasks done, 38 running', c: '#343A40' }
+  ];
+  return { procs, grid, tasks, logs };
+}
+}
+</script>
+</body>
+</html>
