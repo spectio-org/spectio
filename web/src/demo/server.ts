@@ -242,10 +242,18 @@ const AUDIT = [
   ["user.disabled", "usr_ada", "user", "usr_ines"],
 ].map(([action, principal_id, object_type, object_id], i) => ({ id: `aud_${i}`, principal_id, action, object_type, object_id, diff: null, ip: null, created_at: `2026-11-2${i}T10:00:00Z` }));
 
+/** `?photo` gives the admin demo's person a picture (a drawn portrait, so the demo needs no image file). */
+const PHOTO = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("photo");
+const PORTRAIT =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#cfe0f5"/><circle cx="32" cy="25" r="11" fill="#e6b998"/><path d="M10 64c2-17 12-23 22-23s20 6 22 23z" fill="#3b6ea5"/><path d="M20 24c0-9 6-14 12-14s12 5 12 14c-3-5-7-7-12-7s-9 2-12 7z" fill="#5a3a2a"/></svg>',
+  );
+
 function adminAnswer(path: string): Response | null {
   if (path === "/auth/config") return json(200, { mode: "central", methods: ["oidc"], providers: [{ id: "embl", label: "EMBL" }] });
   if (path === "/me")
-    return json(200, { principal: { user: "ada", uid: 1, id: "usr_ada", role: "admin", groups: [] }, session: { started_at: null, expires_at: null }, paths: { config_file: "", data_dir: "", db_dir: "", observed_dir: "" } });
+    return json(200, { principal: { user: "ada", uid: 1, id: "usr_ada", email: "ada@example.com", display_name: "Ada Lovelace", role: "admin", groups: [], avatar_url: PHOTO ? PORTRAIT : null, avatar_source: PHOTO ? "provider" : null, avatar_has_provider: PHOTO }, session: { started_at: null, expires_at: null }, paths: { config_file: "", data_dir: "", db_dir: "", observed_dir: "" } });
   if (path === "/admin/users") return json(200, { items: PEOPLE });
   if (path === "/admin/groups") return json(200, { items: GROUPS });
   if (path === "/admin/audit") return json(200, { items: AUDIT, next: null });

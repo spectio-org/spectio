@@ -22,6 +22,12 @@ const DOES: { icon: IconName; section: SectionName; title: string; text: string 
   { icon: "server", section: "environments", title: "On your cluster", text: "Runs on SLURM and Kubernetes, with the profiles and resources you set." },
 ];
 
+const STEPS: { icon: IconName; section: SectionName; title: string; text: string }[] = [
+  { icon: "sector", section: "launch", title: "Mark out a sector", text: "The augur marks a portion of the sky, the templum." },
+  { icon: "birds", section: "runs", title: "Watch the signs", text: "He reads the flight of birds: avis and specere, to look." },
+  { icon: "goNoGo", section: "catalog", title: "Go or no-go", text: "The act goes ahead only if the signs are good." },
+];
+
 const LINKS: { icon: IconName; section: SectionName; title: string; text: string; href: string }[] = [
   { icon: "file", section: "home", title: "Documentation", text: "Guides, specifications and the changelog.", href: "https://spectio.pages.dev/" },
   { icon: "braces", section: "launch", title: "GitHub", text: "The source code of Spectio.", href: REPO },
@@ -38,7 +44,7 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
 }
 
 /** Where Spectio lives and what it is: the logo, what it does, the name, this server's version and
- * mode (from `GET /version`, already read by the shell), links, and its sibling depictio. */
+ * mode (from `GET /version`, already read by the shell), links, and depictio, which it works with. */
 export function AboutPage() {
   const server = useServer();
   const { central } = useWho();
@@ -75,13 +81,21 @@ export function AboutPage() {
         </ul>
       </SectionCard>
 
-      <SectionCard title="The name" icon="eye" description="Spectio, from the Latin">
-        <p className="sp-about-name">
-          In Roman augury, <em>spectio</em> was the right to observe the auspices. The augur marked out a sector of the sky and watched
-          its signs before any public act, and the act went ahead only if they were good.
-        </p>
-        <p className="sp-about-name">
-          Spectio watches a sector of your cluster the same way, and gives you a <strong>go</strong> or a <strong>no-go</strong>.
+      <SectionCard title="The name" icon="eye" description="Spectio, from the Latin: the right to observe the auspices">
+        <ol className="sp-about-steps">
+          {STEPS.map(({ icon, section, title, text }) => (
+            <li key={title}>
+              <IconChip icon={icon} section={section} size="xl" />
+              <h4>{title}</h4>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="sp-about-maps">
+          <Tag tone="brand" icon="server">
+            In Spectio
+          </Tag>
+          <span>a sector of your cluster, signals from tasks and logs, QC gates.</span>
         </p>
       </SectionCard>
 
@@ -122,8 +136,7 @@ export function AboutPage() {
       </SectionCard>
 
       <div className="sp-about-pair">
-        <SectionCard title="Sibling of depictio" icon="chart" description="Dashboards for the data Spectio's runs produce">
-          <p className="sp-about-name">Spectio and depictio share an author, a look and an MIT licence. Spectio runs the pipelines; depictio shows what they found.</p>
+        <SectionCard title="Works with depictio" icon="chart" description="depictio shows the results; Spectio runs the pipelines that produce them.">
           <ExternalLink href="https://github.com/depictio/depictio">
             <span className="sp-about-link-text">
               <strong>depictio</strong>

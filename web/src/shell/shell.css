@@ -3,6 +3,10 @@
 :root {
   /* The phone tab bar: a 64 px bar inset 8 px, over the bottom inset (ui-spec §4.11). */
   --sp-tabbar-h: calc(72px + max(0px, env(safe-area-inset-bottom) - 8px));
+  /* The sidebar rail: 44 px inside its 8 px padding, so a 25 px icon sits 9.5 px from its item's edge
+     and a 32 px avatar 6 px, whether the sidebar is open or folded. */
+  --sp-rail-icon-x: 9.5px;
+  --sp-rail-avatar-x: 6px;
 }
 body {
   margin: 0;
@@ -437,9 +441,10 @@ body {
   overflow-y: auto;
 }
 
-/* Sidebar: 216 px open, the 72 px icon rail folded (ui-spec §2). Fixed beside the page: it fills the
+/* Sidebar: 216 px open, the 60 px icon rail folded (ui-spec §2). Fixed beside the page: it fills the
    body, scrolls inside itself only if it overflows. Folding animates the width (200 ms) and fades the
-   labels (.sp-fade); the icons keep their x, so nothing jumps. */
+   labels (.sp-fade). The 8 px side padding leaves 44 px inside the rail: a 25 px icon centred in it sits
+   9.5 px from its item's edge, open or folded, so the icons keep their x and nothing jumps. */
 .sp-sidebar {
   flex: 0 0 auto;
   width: 216px;
@@ -458,7 +463,7 @@ body {
   transition: width 200ms ease;
 }
 .sp-sidebar[data-open="false"] {
-  width: 72px;
+  width: 60px;
 }
 /* A label that fades and gives its room back when the sidebar folds. It stays in the accessibility
    tree (opacity and width, not display), so no link loses its name. */
@@ -494,9 +499,10 @@ body {
   margin-bottom: var(--mantine-spacing-xs);
   transition: padding-left 200ms ease;
 }
-/* folded, the 40 px key is centred in the 56 px rail */
+/* folded, the eyebrow has no width left and the 40 px key is centred in the rail */
 .sp-sidebar[data-open="false"] .sp-sidebar-head {
-  padding-left: var(--mantine-spacing-sm);
+  justify-content: center;
+  padding-left: 0;
 }
 .sp-eyebrow {
   font-size: var(--mantine-font-size-xs);
@@ -520,7 +526,7 @@ body {
   gap: var(--mantine-spacing-md);
   height: 56px;
   box-sizing: border-box;
-  padding: 0 var(--mantine-spacing-lg);
+  padding: 0 0 0 var(--sp-rail-icon-x);
   border-radius: var(--mantine-radius-md);
   font-size: var(--mantine-font-size-lg);
   font-weight: 500;
@@ -530,6 +536,9 @@ body {
 }
 .sp-nav-item svg {
   flex: none;
+}
+.sp-sidebar[data-open="false"] .sp-nav-item {
+  gap: 0;
 }
 /* About closes the list, set apart from the working sections */
 .sp-nav-about {
@@ -1485,7 +1494,7 @@ body {
   align-items: center;
   gap: var(--mantine-spacing-sm);
   min-width: 0;
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-xs) var(--sp-rail-avatar-x);
   border: none;
   border-radius: var(--mantine-radius-md);
   background: transparent;
@@ -1503,7 +1512,7 @@ body {
 }
 .sp-sidebar[data-open="false"] .sp-acct {
   gap: 0;
-  padding-right: 0;
+  padding-right: var(--sp-rail-avatar-x);
 }
 .sp-sidebar[data-open="false"] .sp-sidebar-foot .sp-status {
   gap: 0;
@@ -1536,6 +1545,24 @@ body {
   color: var(--sp-accent);
   font-size: var(--mantine-font-size-xs);
   font-weight: 700;
+}
+.sp-acct-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.sp-acct-avatar[data-photo] {
+  overflow: hidden;
+  background: var(--sp-surface-subtle);
+}
+.sp-avatar .sp-key-face {
+  overflow: hidden;
+}
+.sp-avatar .sp-acct-avatar {
+  width: 100%;
+  height: 100%;
 }
 .sp-acct-avatar[data-size="lg"] {
   width: 56px;

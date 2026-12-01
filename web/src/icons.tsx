@@ -112,6 +112,10 @@ export const ICONS = {
   flask: "M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3 M8 15h8",
   pencil: "M4 20h4L19 9l-4-4L4 16z M13 7l4 4",
   star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
+  // About, "The name": a marked sector of sky (the templum), birds in flight, a go and a no-go
+  sector: "M12 21L3 7a11 11 0 0 1 18 0z M2 21h20",
+  birds: "M2 10c2-4 4-4 6 0 2-4 4-4 6 0 M10 19c2-4 4-4 6 0 2-4 4-4 6 0",
+  goNoGo: "M2 13l4 4 6-8 M15 7l7 8 M22 7l-7 8",
 } as const;
 
 export type IconName = keyof typeof ICONS;

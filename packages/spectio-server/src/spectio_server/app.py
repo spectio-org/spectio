@@ -49,6 +49,7 @@ from spectio_server.api import (
     graph,
     logs,
     me,
+    me_avatar,
     notifications,
     problems,
     provenance,
@@ -273,6 +274,7 @@ def create_app(
             cluster,
             targets,
             me,
+            me_avatar,
             notifications,
         )
         for module in (*routers, stream):

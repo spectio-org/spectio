@@ -57,7 +57,7 @@ const run = {
 } satisfies Run;
 
 const me = {
-  principal: { user: "", uid: 0, id: "p", email: null, display_name: null, role: "admin", groups: [] },
+  principal: { user: "", uid: 0, id: "p", email: null, display_name: null, role: "admin", groups: [], avatar_url: null, avatar_source: null, avatar_has_provider: false },
   session: { started_at: null, expires_at: null },
   paths: { config_file: "", data_dir: "", db_dir: "", observed_dir: "" },
 } satisfies Me;
@@ -289,7 +289,7 @@ const SAMPLES: Record<string, object> = {
 // Fields the schema declares but does not list as required (they default to null).
 const OPTIONAL: Record<string, string[]> = {
   EnvironmentSlurm: ["constraint", "gres"],
-  Principal: ["display_name", "email", "groups", "id", "role"],
+  Principal: ["avatar_has_provider", "avatar_source", "avatar_url", "display_name", "email", "groups", "id", "role"],
   RunDetail: ["owner_principal_id"],
 };
 

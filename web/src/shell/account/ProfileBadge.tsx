@@ -4,21 +4,27 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useIsAdmin, useWho } from "../../access";
 import { type Me, signOut } from "../../api";
-import { sharedMe } from "../../shared";
+import { ME_CHANGED, sharedMe } from "../../shared";
 import { Icon } from "../../icons";
 import { Avatar } from "./Avatar";
 
-/** The caller's `GET /me`, read once; null until it answers or when it fails. */
+/** The caller's `GET /me`, read once and again when they change it (their picture); null until it
+ * answers or when it fails. */
 export function useMe(): Me | null {
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
     let current = true;
-    sharedMe().then(
-      (m) => current && setMe(m),
-      () => {},
-    );
+    const load = (since = 0) =>
+      sharedMe(since).then(
+        (m) => current && setMe(m),
+        () => {},
+      );
+    const changed = (event: Event) => load((event as CustomEvent<number>).detail);
+    load();
+    window.addEventListener(ME_CHANGED, changed);
     return () => {
       current = false;
+      window.removeEventListener(ME_CHANGED, changed);
     };
   }, []);
   return me;
@@ -56,7 +62,7 @@ export function ProfileBadge() {
       <Menu position="right-end" offset={10} withinPortal shadow="md" width={200}>
         <Menu.Target>
           <button type="button" className="sp-acct">
-            <Avatar name={name} />
+            <Avatar name={name} src={me?.principal?.avatar_url} decorative />
             <span className="sp-acct-text sp-fade">
               <span className="sp-acct-name">{name}</span>
               {role && <span className="sp-acct-role">{role}</span>}

@@ -20,11 +20,12 @@ from collections.abc import Collection
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import Connection, func, insert, select, update
+from sqlalchemy import Connection, delete, func, insert, select, update
 
 from spectio_server.audit import record
+from spectio_server.avatars import safe_picture_url
 from spectio_server.ids import new_id
-from spectio_server.store.schema import identities, principals, users
+from spectio_server.store.schema import avatars, identities, principals, users
 
 
 class Rejected(Exception):
@@ -69,10 +70,35 @@ def _bind(conn: Connection, principal_id: str, issuer: str, subject: str) -> Non
     )
 
 
+def _keep_picture(conn: Connection, principal_id: str, claims: dict[str, Any]) -> None:
+    """The provider's `picture` claim, when it is a plain https URL, is what the server fetches
+    for this person's picture; a new URL drops the copy it kept of the old one."""
+    url = safe_picture_url(claims.get("picture"))
+    old = conn.execute(
+        select(users.c.picture_url).where(users.c.principal_id == principal_id)
+    ).scalar()
+    if url == old:
+        return
+    conn.execute(update(users).where(users.c.principal_id == principal_id).values(picture_url=url))
+    conn.execute(
+        delete(avatars).where(
+            avatars.c.principal_id == principal_id, avatars.c.source == "provider"
+        )
+    )
+
+
 def provision(
     conn: Connection, issuer: str, claims: dict[str, Any], admin_emails: Collection[str]
 ) -> str:
     """The principal ID of this verified login, or `Rejected`."""
+    principal_id = _provision(conn, issuer, claims, admin_emails)
+    _keep_picture(conn, principal_id, claims)
+    return principal_id
+
+
+def _provision(
+    conn: Connection, issuer: str, claims: dict[str, Any], admin_emails: Collection[str]
+) -> str:
     subject = str(claims["sub"])
     bound = conn.execute(
         select(identities.c.principal_id).where(

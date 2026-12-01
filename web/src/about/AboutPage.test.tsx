@@ -18,9 +18,25 @@ test("/about shows the logo, the name and what Spectio does", async () => {
   expect(hero.querySelector("svg.sp-logo")).not.toBeNull();
   expect(within(hero).getByText("Launch, watch and steer Nextflow and Snakemake runs.")).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "What Spectio does" })).toBeInTheDocument();
-  const name = screen.getByRole("heading", { name: "The name" }).closest("section")!;
-  expect(name).toHaveTextContent("the right to observe the auspices");
-  expect(name).toHaveTextContent("go or a no-go");
+});
+
+test("/about tells the name in three steps and maps it to Spectio", async () => {
+  serve({});
+  app("/about");
+  const name = (await screen.findByRole("heading", { name: "The name" })).closest("section")!;
+  const steps = within(within(name).getByRole("list")).getAllByRole("listitem");
+  expect(steps.map((li) => within(li).getByRole("heading").textContent)).toEqual(["Mark out a sector", "Watch the signs", "Go or no-go"]);
+  expect(steps[0]).toHaveTextContent("templum");
+  expect(steps[1]).toHaveTextContent("avis");
+  expect(name).toHaveTextContent("a sector of your cluster, signals from tasks and logs, QC gates");
+});
+
+test("/about says Spectio works with depictio", async () => {
+  serve({});
+  app("/about");
+  const card = (await screen.findByRole("heading", { name: "Works with depictio" })).closest("section")!;
+  expect(card).toHaveTextContent("depictio shows the results; Spectio runs the pipelines that produce them.");
+  expect(screen.queryByText(/Sibling of depictio/)).toBeNull();
 });
 
 test("/about reads the version and the mode from the shell's data", async () => {

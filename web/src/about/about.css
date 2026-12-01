@@ -62,6 +62,57 @@
 .sp-about-name strong {
   color: var(--sp-text-primary);
 }
+/* "The name": three steps, each a big chip, a number, a title and a line. */
+.sp-about-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--mantine-spacing-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.sp-about-steps li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-lg) var(--mantine-spacing-md);
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-md);
+  text-align: center;
+  counter-increment: step;
+}
+.sp-about-steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: var(--mantine-spacing-sm);
+  left: var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  color: var(--sp-text-muted);
+}
+.sp-about-steps h4 {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+  color: var(--sp-text-primary);
+}
+.sp-about-steps p {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+  color: var(--sp-text-secondary);
+}
+.sp-about-maps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin: var(--mantine-spacing-md) 0 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+}
 .sp-about-link {
   display: flex;
   align-items: center;

@@ -506,6 +506,9 @@ users = Table(
     Column("instance_role", String, nullable=False),
     Column("disabled_at", UTCDateTime()),
     Column("created_at", UTCDateTime(), nullable=False),
+    # The https URL of the sign-in provider's `picture` claim (migration 0021); the server
+    # fetches it itself (`api.avatars`), a browser never does.
+    Column("picture_url", String),
     UniqueConstraint("email", name="uq_users_email"),
     _check("users", "instance_role", INSTANCE_ROLES),
 )
@@ -517,6 +520,19 @@ identities = Table(
     Column("principal_id", String, ForeignKey("principals.id"), nullable=False),
     Column("issuer", String, primary_key=True),
     Column("subject", String, primary_key=True),
+)
+
+# A person's picture (migration 0021): the one they uploaded (`upload`) or the provider's, kept
+# after the server fetched it (`provider`). The bytes were checked by `api.avatars.sniff`.
+avatars = Table(
+    "avatars",
+    metadata,
+    Column("principal_id", String, ForeignKey("principals.id"), primary_key=True),
+    Column("source", String, primary_key=True),
+    Column("content_type", String, nullable=False),
+    Column("data", LargeBinary, nullable=False),
+    Column("updated_at", UTCDateTime(), nullable=False),
+    _check("avatars", "source", ("upload", "provider")),
 )
 
 # One OIDC sign-in in flight (P4 plan §2, migration `0020_oidc_logins`): `id` is the SHA-256 of

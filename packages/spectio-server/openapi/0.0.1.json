@@ -267,6 +267,48 @@
         "title": "AuditList",
         "type": "object"
       },
+      "AvatarAnswer": {
+        "description": "`PUT /me/avatar`: the picture now shown.",
+        "properties": {
+          "avatar_has_provider": {
+            "title": "Avatar Has Provider",
+            "type": "boolean"
+          },
+          "avatar_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "upload",
+                  "provider"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Source"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          }
+        },
+        "required": [
+          "avatar_url",
+          "avatar_source",
+          "avatar_has_provider"
+        ],
+        "title": "AvatarAnswer",
+        "type": "object"
+      },
       "CatalogItem": {
         "description": "One entry of `GET /catalog` (FU-P3-87b, api \u00a75.6): a named pipeline location with its\nlaunch defaults.",
         "properties": {
@@ -2783,6 +2825,37 @@
       },
       "Principal": {
         "properties": {
+          "avatar_has_provider": {
+            "default": false,
+            "title": "Avatar Has Provider",
+            "type": "boolean"
+          },
+          "avatar_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "upload",
+                  "provider"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Source"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
           "display_name": {
             "anyOf": [
               {
@@ -7476,6 +7549,40 @@
         ]
       }
     },
+    "/api/v1/me/avatar": {
+      "delete": {
+        "description": "Removes the upload; the provider's picture, if there is one, shows again.",
+        "operationId": "delete_avatar_api_v1_me_avatar_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Delete Avatar",
+        "tags": [
+          "me"
+        ]
+      },
+      "put": {
+        "operationId": "put_avatar_api_v1_me_avatar_put",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvatarAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Put Avatar",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/api/v1/me/notifications": {
       "get": {
         "operationId": "notifications_api_v1_me_notifications_get",
@@ -9367,6 +9474,41 @@
           }
         },
         "summary": "Workdir Text"
+      }
+    },
+    "/api/v1/users/{principal_id}/avatar": {
+      "get": {
+        "operationId": "read_avatar_api_v1_users__principal_id__avatar_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "principal_id",
+            "required": true,
+            "schema": {
+              "title": "Principal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Avatar",
+        "tags": [
+          "me"
+        ]
       }
     },
     "/api/v1/version": {

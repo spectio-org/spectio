@@ -7,6 +7,8 @@ import type { PageCrumb } from "./crumb";
 import { Logo } from "./Logo";
 import { NotificationsBell } from "./NotificationsBell";
 import { SearchDialog } from "./SearchDialog";
+import { Avatar as PersonAvatar } from "./account/Avatar";
+import { nameOf, useMe } from "./account/ProfileBadge";
 
 type To = "/" | "/runs" | "/launch" | "/compute" | "/catalog" | "/admin/users";
 interface Crumb {
@@ -108,10 +110,12 @@ function ThemeSwitch({ className = "sp-key" }: { className?: string }) {
 
 /** The avatar: a link to the Account page (ui-spec §4.10.1, FU-P3-112). */
 function Avatar() {
+  const me = useMe();
+  const photo = me?.principal?.avatar_url;
   return (
     <Link to="/account" className="sp-key sp-avatar" aria-label="Account">
       <span className="sp-key-face">
-        <Icon name="person" size="nav" />
+        {photo ? <PersonAvatar name={nameOf(me)} src={photo} decorative /> : <Icon name="person" size="nav" />}
       </span>
     </Link>
   );
