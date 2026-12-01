@@ -323,3 +323,15 @@ a.sp-lp-last:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A source stays on one line everywhere (Launchpad table, Launch step 1, cards): the full
+   location is in its title. */
+.sp-lp-source {
+  min-width: 0;
+  max-width: 100%;
+}
+.sp-lp-source > .sp-mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 18rem;
+}
