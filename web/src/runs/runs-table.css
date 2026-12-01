@@ -1,0 +1,65 @@
+/* The runs list in depictio's Projects look (the Launchpad table's, shell/table/table.css
+   .sp-atable-panel): a pill search, the list in a rounded panel, its header row one soft grey pill.
+   The list is AG Grid, so the panel and the pill are drawn on its host and its header. */
+.sp-atable-panel > .sp-toolbar {
+  align-items: center;
+}
+.sp-atable-panel .sp-grid-runs {
+  padding: var(--mantine-spacing-sm);
+  background: var(--sp-surface-raised);
+  box-shadow: var(--sp-shadow), inset 0 0 0 1px var(--sp-line-hairline);
+  --ag-header-background-color: var(--sp-well);
+  --ag-header-column-separator-display: none;
+}
+.sp-atable-panel .sp-grid-runs .ag-root-wrapper {
+  background: none;
+}
+.sp-atable-panel .sp-grid-runs .ag-header {
+  overflow: hidden;
+  border-bottom: 0;
+  border-radius: var(--mantine-radius-xl);
+}
+/* the first header cell holds the select box: it keeps the pill's round end clear of it */
+.sp-atable-panel .sp-grid-runs .ag-header-cell:first-child {
+  padding-left: var(--mantine-spacing-md);
+}
+.sp-atable-panel .sp-grid-runs .ag-row {
+  border-bottom-color: var(--sp-line-divider);
+}
+.sp-atable-panel .sp-grid-runs .ag-row-last {
+  border-bottom: 0;
+}
+
+/* the Origin cell: the icon, then the word */
+.sp-origin {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  color: var(--sp-text-secondary);
+}
+.sp-origin > svg {
+  flex: none;
+  color: var(--sp-text-faint);
+}
+
+/* Compact rows: one line each, so the Workflow cell puts its target beside the pipeline */
+.sp-atable-panel[data-density="compact"] .sp-what-ran {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  flex-wrap: nowrap;
+}
+.sp-atable-panel[data-density="compact"] .sp-what-ran > .sp-pipeline {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.sp-atable-panel[data-density="compact"] .sp-what-ran-tail {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.sp-atable-panel[data-density="compact"] .sp-prog-cell {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}

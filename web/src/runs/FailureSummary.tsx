@@ -4,7 +4,7 @@ import type { Failure, Process, RunDetail, Scheduler, Task } from "../api";
 import { Icon } from "../icons";
 import { useServer } from "../server";
 import { CopyButton } from "./CopyMenu";
-import type { Detail } from "./DetailSheet";
+import type { Detail } from "./JobPanel";
 import { LogLines } from "./LogViewer";
 import { bytes, nearLimit } from "./resources";
 import { NearLimit } from "./RunState";

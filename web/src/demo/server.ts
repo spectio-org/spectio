@@ -353,7 +353,7 @@ export function answer(url: URL, method = "GET"): Response {
   }
   if (path === "/runs:summary") {
     const groups: Record<string, number> = {};
-    for (const r of EMPTY ? [] : [LIVE, DONE, SMK].map(runOf)) groups[String(r!.state)] = (groups[String(r!.state)] ?? 0) + 1;
+    for (const r of EMPTY ? [] : [LIVE, DONE, SMK, ...Object.keys(EARLIER)].map(runOf)) groups[String(r!.state)] = (groups[String(r!.state)] ?? 0) + 1;
     return json(200, { groups: Object.entries(groups).map(([key, count]) => ({ key, count })) });
   }
   if (path === "/runs") {

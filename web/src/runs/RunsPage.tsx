@@ -1,7 +1,7 @@
 import { Button, SegmentedControl, Tooltip, VisuallyHidden } from "@mantine/core";
 import { Link, useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import { useMediaQuery } from "@mantine/hooks";
-import type { CellKeyDownEvent, ColDef, FullWidthCellKeyDownEvent, SortChangedEvent } from "ag-grid-community";
+import type { CellKeyDownEvent, ColDef, ColumnMovedEvent, FullWidthCellKeyDownEvent, SortChangedEvent } from "ag-grid-community";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { type Page, type Run, type RunsSort, type ServerVersion, type Summary, listRuns, setPinned } from "../api";
 import { type IconName, Icon } from "../icons";
@@ -13,8 +13,13 @@ import { usePhone } from "../shell/layout";
 import { Ago } from "../shell/Ago";
 import { PageHead } from "../shell/PageHead";
 import { Toolbar, ToolbarSearch } from "../shell/Toolbar";
+import "../shell/table/table.css";
+import "./runs-table.css";
+import { TableDisplayMenu, type TableDensity } from "../shell/table/TableDisplayMenu";
+import { type ColumnDef as PickerColumn, useTableColumns } from "../shell/table/useTableColumns";
 import { DeleteRuns } from "./DeleteRuns";
 import { LazyGrid } from "./LazyGrid";
+import { inOrder, useColumnOrder } from "./useColumnOrder";
 import { Pipeline, Progress, RunLink, StateWord, runName, stateContext, tasksText } from "./RunState";
 import { ACTIVE, duration, isTerminal, plural, shortId, tone, words } from "./stateWord";
 
@@ -282,6 +287,26 @@ export function RunCard({ run, select, pin }: { run: Run; select?: ReactNode; pi
   );
 }
 
+/** Where a run came from, in an icon and a word: a person in the UI, a terminal (observed or
+ * adopted), the API, or a WES client. A run with no origin shows a muted dash. */
+const ORIGINS: Record<string, { icon: IconName; word: string }> = {
+  ui: { icon: "person", word: "UI" },
+  "cli-observed": { icon: "terminal", word: "Terminal" },
+  "cli-adopted": { icon: "terminal", word: "Terminal" },
+  api: { icon: "server", word: "API" },
+  wes: { icon: "server", word: "WES" },
+};
+function Origin({ run }: { run: Run }) {
+  const o = run.origin ? ORIGINS[run.origin] : undefined;
+  if (!o) return <span className="sp-muted">—</span>;
+  return (
+    <span className="sp-origin">
+      <Icon name={o.icon} />
+      {o.word}
+    </span>
+  );
+}
+
 /** The 0.0.1 columns (ui-spec §4.3) after the select box. Run, State, Started and Duration sort
  * on the server (`colId` is the `sort=` key): the grid keeps the API's order (`comparator` 0) and
  * filters nothing on its own. The state rail is the row's left edge, in its tone. */
@@ -291,13 +316,15 @@ const keep = () => 0;
  * cell's side padding, 2 x 12 px: 146.2, so 150. Below the width where every column fits, the grid
  * scrolls sideways and nothing is cut. */
 const MIN_CHIP_COLUMN = 150;
-/** The Run column's minimum: the name keeps a few characters beside the short ID (56 px), the
- * "From a terminal" chip (119.4 px), the pin (25 px), the gaps and the cell's padding. */
-const MIN_RUN_COLUMN = 260;
+/** The Run column's minimum: the name keeps a few characters beside the short ID (56 px), the pin
+ * (25 px), the gaps and the cell's padding. */
+const MIN_RUN_COLUMN = 190;
 const COLUMNS: ColDef<Run>[] = [
   {
     colId: "select",
     headerName: "",
+    suppressMovable: true,
+    lockPosition: "left",
     flex: 0,
     width: 48,
     minWidth: 48,
@@ -313,11 +340,6 @@ const COLUMNS: ColDef<Run>[] = [
       <span className="sp-run-cell">
         <RunName run={run} />
         <span className="sp-id">{shortId(run.id)}</span>
-        {run.origin === "cli-observed" && (
-          <span className="sp-chip">
-            <Icon name="terminal" /> From a terminal
-          </span>
-        )}
         <PinButton run={run} />
       </span>
     ),
@@ -341,7 +363,15 @@ const COLUMNS: ColDef<Run>[] = [
   },
   // numbers and durations right-aligned, in tabular figures; words and dates left (ui-spec §12.8)
   {
+    headerName: "Origin",
+    colId: "origin",
+    flex: 0,
+    width: 110,
+    cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <Origin run={run} />,
+  },
+  {
     headerName: "Progress",
+    colId: "progress",
     flex: 0,
     width: 230,
     cellClass: "sp-num",
@@ -367,6 +397,26 @@ const COLUMNS: ColDef<Run>[] = [
  * 50.7, so 51. Every other row is one line, centred in it. RunsPage.test.tsx holds this sum to the
  * CSS (the clamps, the line height). */
 export const ROW_HEIGHT = 51;
+/** The compact density's row height: the Workflow cell's target goes beside the pipeline (runs-table.css). */
+export const ROW_HEIGHT_COMPACT = 40;
+
+/** The columns the picker lists, in their default order; the Run column cannot be hidden. The choice
+ * is remembered in this browser, as the other tables' are (useTableColumns). */
+type RunColumn = "name" | "state" | "scope" | "workflow" | "origin" | "progress" | "started_at" | "duration";
+const PICKER: PickerColumn<RunColumn>[] = [
+  { key: "name", label: "Run", alwaysVisible: true },
+  { key: "state", label: "State" },
+  { key: "scope", label: "Scope" },
+  { key: "workflow", label: "Workflow" },
+  { key: "origin", label: "Origin" },
+  { key: "progress", label: "Progress" },
+  { key: "started_at", label: "Started" },
+  { key: "duration", label: "Duration" },
+];
+const COLUMNS_KEY = "spectio.runs.columns.v1";
+const ORDER_KEY = "spectio.runs.columnOrder.v1";
+const DENSITY_KEY = "spectio.runs.tableDensity.v1";
+const DEFAULT_DENSITY: TableDensity = "cozy";
 
 const SORTABLE = new Set(["name", "state", "started_at", "duration"]);
 
@@ -443,6 +493,23 @@ export function RunsPage() {
   const phone = usePhone();
   // UX-G3a-05: Started drops below 1100 px. Below the columns' minimum widths (#353) the grid scrolls sideways.
   const narrow = useMediaQuery("(max-width: 1099.98px)") ?? false;
+  const columnState = useTableColumns<RunColumn>(COLUMNS_KEY, PICKER);
+  const [order, setOrder] = useColumnOrder(ORDER_KEY);
+  const [density, setDensity] = useState<TableDensity>(() => {
+    try {
+      return window.localStorage.getItem(DENSITY_KEY) === "compact" ? "compact" : DEFAULT_DENSITY;
+    } catch {
+      return DEFAULT_DENSITY;
+    }
+  });
+  const changeDensity = (next: TableDensity) => {
+    setDensity(next);
+    try {
+      window.localStorage.setItem(DENSITY_KEY, next);
+    } catch {
+      // storage blocked: the density lasts for this page only
+    }
+  };
   const [typed, setTyped] = useState(q);
   // The q this page last wrote: a q from elsewhere (a link that drops it) re-seeds the box, while
   // the page's own write never trims what the user is still typing (CR-P3PARA-09).
@@ -593,12 +660,22 @@ export function RunsPage() {
   // The Scope column and buttons once single targets can exist here: the flag, or a run that has one
   // (a terminal run is captured whatever the flag says; api §5.10).
   const scoped = !!server?.features?.single_target || target !== undefined || !!list?.rows.some((r) => r.target);
-  const columns = COLUMNS.filter((c) => !(narrow && c.headerName === "Started") && (scoped || c.colId !== "scope")).map(
+  const shown = COLUMNS.filter(
+    (c) => c.colId === "select" || (columnState.isVisible(c.colId as RunColumn) && !(narrow && c.colId === "started_at") && (scoped || c.colId !== "scope")),
+  ).map(
     (c): ColDef<Run> =>
       c.colId && SORTABLE.has(c.colId)
         ? { ...c, sortable: true, unSortIcon: true, comparator: keep, sortingOrder: ["asc", "desc", null], sort: sort === c.colId ? "asc" : sort === `-${c.colId}` ? "desc" : null }
         : c,
   );
+  // the Select box stays first; the others in the order the user dragged them to
+  const columns = [shown[0], ...inOrder(shown.slice(1), order, (c) => c.colId ?? "")];
+  /** A header dropped in a new place: the displayed order is kept, the hidden columns after it. */
+  const onColumnMoved = (e: ColumnMovedEvent<Run>) => {
+    if (!e.finished || e.source !== "uiColumnMoved") return;
+    const ids = e.api.getAllDisplayedColumns().map((c) => c.getColId()).filter((id) => id !== "select");
+    setOrder([...ids, ...order.filter((id) => !ids.includes(id))]);
+  };
 
   const total = count(summary, null);
   const filtered = filter !== 0 || q !== "" || target !== undefined;
@@ -606,7 +683,7 @@ export function RunsPage() {
   // by state, not by target.
   const shownTotal = q === "" && !target && summary ? count(summary, FILTERS[filter].states) : null;
   return (
-    <div className="sp-runs">
+    <div className="sp-runs sp-atable-panel" data-density={density}>
       <PageHead
         section="runs"
         title="Runs"
@@ -640,6 +717,7 @@ export function RunsPage() {
             }}
           />
         }
+        actions={!phone && <TableDisplayMenu columns={columnState} density={density} defaultDensity={DEFAULT_DENSITY} onDensityChange={changeDensity} />}
         filters={
           <>
             {/* One item per filter, its icon and its count muted (#161, inbox Thomas); the count is
@@ -727,8 +805,10 @@ export function RunsPage() {
           className="sp-grid-runs"
           rowData={runs}
           columnDefs={columns}
-          rowHeight={ROW_HEIGHT}
+          rowHeight={density === "compact" ? ROW_HEIGHT_COMPACT : ROW_HEIGHT}
           headerHeight={40}
+          suppressMovableColumns={false}
+          onColumnMoved={onColumnMoved}
           defaultColDef={{ sortable: false, suppressHeaderMenuButton: true }}
           getRowId={({ data }) => data.id}
           getRowStyle={({ data }) => (data ? { "--tone": `var(--sp-state-${tone(data.state)})` } : undefined)}

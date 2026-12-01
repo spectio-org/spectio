@@ -199,6 +199,9 @@ test("the parameters table, and a log loaded on click", async () => {
   detail({}, { [`${URL_}/logs?source=head-out`]: () => new Response("head says hello\n") });
   app(`/runs/${ID}`);
   await userEvent.click(await screen.findByRole("tab", { name: "Parameters" }));
+  // folded at first, its head saying how many were set; the fold shows them
+  expect(screen.queryByRole("table", { name: "Parameters" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Parameters", expanded: false }));
   expect(screen.getByRole("table", { name: "Parameters" })).toHaveTextContent("outdir");
   await userEvent.click(screen.getByRole("tab", { name: "Logs" }));
   await userEvent.click(screen.getByRole("radio", { name: "Head output" }));
@@ -772,7 +775,7 @@ test("P3-parD: the Facts' pipeline directory has a Copy button", async () => {
   expect(await navigator.clipboard.readText()).toBe("/g/demo-lab/pipelines/rnaseq");
 });
 
-test("P3-parD: Why it failed names the task that failed first; its process opens its detail", async () => {
+test("P3-parD: Why it failed names the task that failed first; its process opens in the Summary's panel", async () => {
   const mock = detail({
     state: "failed",
     ended_at: "2026-10-31T08:00:00+00:00",
@@ -785,7 +788,8 @@ test("P3-parD: Why it failed names the task that failed first; its process opens
   expect(within(why).getByText(/First to fail/)).toHaveTextContent("First to fail: ALIGN (S01)");
   expect(fetched(mock)).toContain(`${URL_}/tasks?state=failed&limit=50`);
   await userEvent.click(open);
-  expect(await screen.findByRole("dialog", { name: "ALIGN" })).toBeInTheDocument();
+  expect(await screen.findByRole("region", { name: "ALIGN, selected process" })).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("P3-parD: the Logs tab's viewer has the search and the level filter", async () => {
@@ -884,13 +888,12 @@ test("a rule waiting for a checkpoint reads 'Waiting for checkpoint <rule>', not
   expect(row("regenotype_SNVs")).toHaveAttribute("data-quiet");
 });
 
-test("FU-P3-88a: a checkpoint rule's sheet shows the light mark and says what a checkpoint does", async () => {
+test("FU-P3-88a: a checkpoint rule's panel shows the light mark and says what a checkpoint does", async () => {
   snakemakeRun();
   app(`/runs/${ID}`);
   const list = await screen.findByRole("list", { name: "Rules" });
   await userEvent.click(within(list).getByRole("button", { name: "Show rule segmentation" }));
-  await userEvent.click(await screen.findByRole("button", { name: "Open rule segmentation" })); // Details, in the selected rule's panel
-  const sheet = await screen.findByRole("dialog");
+  const sheet = await screen.findByRole("region", { name: "segmentation, selected rule" });
   const mark = within(sheet).getByText("Checkpoint");
   expect(mark.closest(".sp-chip")).toBeNull();
   expect(mark.closest(".sp-checkpoint")!.querySelector("svg")).not.toBeNull();
@@ -1086,6 +1089,9 @@ test("UI-10: the Parameters tab: a filter in the toolbar, then the table in a ca
   app(`/runs/${ID}`);
   await userEvent.click(await screen.findByRole("tab", { name: "Parameters" }));
   expect(screen.getByRole("heading", { level: 3, name: "Parameters" })).toBeInTheDocument();
+  expect(screen.getByText("2 set at launch")).toBeInTheDocument();
+  expect(screen.queryByRole("table", { name: "Parameters" })).toBeNull(); // folded by default
+  await userEvent.click(screen.getByRole("button", { name: "Parameters", expanded: false }));
   const table = screen.getByRole("table", { name: "Parameters" });
   expect(within(table).getAllByRole("row")).toHaveLength(3);
   await userEvent.type(within(screen.getByRole("group", { name: "Parameters tools" })).getByRole("searchbox", { name: "Filter the parameters" }), "depth");

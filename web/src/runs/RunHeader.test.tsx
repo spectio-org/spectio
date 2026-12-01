@@ -1,7 +1,7 @@
 // UI-09: the run header's actions (ui-spec §12.4, §12.5, §12.7, §4.11): one primary chosen by the
 // run's state, the rest in a "More actions" menu with Delete… last, the Copy items in that menu,
 // the primary in the pinned bar on the phone, and Facts folded on every tab but Summary.
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { DETAIL, app, json, run, serve, stubStream, viewport } from "../testing";
@@ -185,4 +185,38 @@ test("#161: a failed run's Facts start collapsed, without their Failure row", as
   expect(within(dl as HTMLElement).queryByText("Failure")).toBeNull();
   // the failure is said in the why card instead, never in the header
   expect(within(await header()).queryByText(/KeyError/)).toBeNull();
+});
+
+/** A stand-in for IntersectionObserver that the test drives: `scrollPast(true)` is the name row out of view. */
+function watchScroll() {
+  const watchers: ((entries: unknown[]) => void)[] = [];
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(callback: (entries: unknown[]) => void) {
+        watchers.push(callback);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  return (past: boolean) =>
+    act(() => watchers.forEach((w) => w([{ isIntersecting: !past, boundingClientRect: { top: past ? -300 : 40 } }])));
+}
+
+test("once the full header has scrolled away, a compact band sticks with the name, state, progress and the primary action", async () => {
+  const scrollPast = watchScroll();
+  detail({ summary: { tasks: { done: 10, total: 54, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" } });
+  app(`/runs/${ID}`);
+  await header();
+  expect(screen.queryByRole("group", { name: "Run, compact" })).toBeNull();
+  scrollPast(true);
+  const band = await screen.findByRole("group", { name: "Run, compact" });
+  expect(within(band).getByText("wgs-cohort-12")).toBeInTheDocument();
+  expect(within(band).getByText("Running")).toBeInTheDocument();
+  expect(within(band).getByText(/10 \/ 54 tasks/)).toBeInTheDocument();
+  expect(within(band).getByRole("button", { name: "Cancel run" })).toBeInTheDocument();
+  // back at the top, the band goes and the full header is the only one
+  scrollPast(false);
+  await waitFor(() => expect(screen.queryByRole("group", { name: "Run, compact" })).toBeNull());
 });

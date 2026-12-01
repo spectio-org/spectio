@@ -21,7 +21,7 @@ const SEGMENTS = [
 export function SegBar({ counts, lower = false, size = "md" }: { counts: Counts; lower?: boolean; size?: "sm" | "md" | "lg" }) {
   const all = total(counts);
   return (
-    <span className="sp-seg" data-size={size} data-lower={lower || undefined} aria-hidden="true">
+    <span className="sp-segbar" data-size={size} data-lower={lower || undefined} aria-hidden="true">
       {all > 0 &&
         SEGMENTS.map(({ key, states }) => {
           const n = sum(counts, ...states);

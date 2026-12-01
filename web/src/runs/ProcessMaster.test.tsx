@@ -93,19 +93,51 @@ test("the panel shows its counts and resource meters from the process's efficien
   expect(within(p).getByText("2 retried")).toBeInTheDocument();
 });
 
-test("the running, queued and failed tasks are rows that open the job drawer", async () => {
+test("the running, queued and failed tasks are rows that open the job in the same panel, with a breadcrumb back", async () => {
   const mock = served([proc("NF:ALIGN", { running: 1, failed: 1 })]);
-  app(`/runs/${ID}`);
+  const router = app(`/runs/${ID}`);
   const p = await panel("ALIGN");
   const table = await within(p).findByRole("table", { name: "Tasks of ALIGN in flight" });
   await waitFor(() => expect(fetched(mock).some((u) => u.startsWith(`${URL_}/tasks?state=running,submitted,failed&process=NF:ALIGN`))).toBe(true));
   expect(within(table).getByText("Failed")).toBeInTheDocument();
   expect(within(table).getAllByText("6.0 GB of 8.0 GB")).toHaveLength(2);
   await userEvent.click(within(table).getByRole("button", { name: "Open task ALIGN (S02)" }));
-  expect(await screen.findByRole("dialog", { name: "ALIGN (S02)" })).toBeInTheDocument();
+  // no drawer: the job takes the process panel's place, and the URL names both
+  const job = await screen.findByRole("region", { name: "ALIGN (S02), task" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("region", { name: "ALIGN, selected process" })).toBeNull();
+  expect(router.state.location.search).toEqual({ tab: "summary", p: "NF:ALIGN", t: "tsk_2" });
+  expect(job).toHaveFocus();
+  const crumbs = within(job).getByRole("navigation", { name: "Breadcrumb" });
+  expect(within(crumbs).getByText("Task").closest("li")).toHaveAttribute("aria-current", "page");
+  // the sections the drawer had
+  for (const section of ["Job", "Resources", "Timings", "Files"]) expect(within(job).getByRole("heading", { name: section })).toBeInTheDocument();
+  // the list at the left stays, with the process still marked
+  expect(screen.getByRole("button", { name: "Show process NF:ALIGN" })).toHaveAttribute("aria-current", "true");
+  // the breadcrumb goes back to the process, and the focus goes to its panel
+  await userEvent.click(within(crumbs).getByRole("button", { name: "Back to process NF:ALIGN" }));
+  expect(await panel("ALIGN")).toHaveFocus();
+  expect(screen.queryByRole("region", { name: "ALIGN (S02), task" })).toBeNull();
+  expect(router.state.location.search).toEqual({ tab: "summary", p: "NF:ALIGN" });
 });
 
-test("Details opens the process sheet and All tasks goes to the Tasks tab on it", async () => {
+test("a URL with ?p= and &t= opens the job in the panel; another process in the list closes it", async () => {
+  served([proc("NF:FASTQC", { succeeded: 4 }), proc("NF:ALIGN", { running: 1, failed: 1 })]);
+  const router = app(`/runs/${ID}?p=NF:ALIGN&t=tsk_2`);
+  expect(await screen.findByRole("region", { name: "ALIGN (S02), task" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Show process NF:FASTQC" }));
+  expect(await panel("FASTQC")).toBeInTheDocument();
+  expect(router.state.location.search).toEqual({ p: "NF:FASTQC" });
+});
+
+test("a task id that is no task of the run says so and leaves the process panel", async () => {
+  served([proc("NF:ALIGN", { running: 1 })]);
+  app(`/runs/${ID}?p=NF:ALIGN&t=tsk_999`);
+  expect(await screen.findByText("This task could not be reopened.")).toBeInTheDocument();
+  expect(await panel("ALIGN")).toBeInTheDocument();
+});
+
+test("All tasks goes to the Tasks tab on the process", async () => {
   served([proc("NF:ALIGN", { running: 1 })]);
   const router = app(`/runs/${ID}`);
   await userEvent.click(await screen.findByRole("button", { name: "Open ALIGN in Tasks" }));

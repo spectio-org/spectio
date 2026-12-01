@@ -61,23 +61,25 @@ function detail(files: Record<string, unknown>, over: Record<string, unknown> = 
   });
 }
 
-/** The Tasks tab, then the row's Files button; returns the button and the sheet. */
+/** The Tasks tab, then the row's Files button; returns the button and the job's panel (no drawer). */
 async function openFiles(name = "Files of SUBREAD_FEATURECOUNTS (S19), attempt 2") {
   app(`/runs/${ID}?tab=tasks`);
   const button = await screen.findByRole("button", { name }, LAZY_GRID);
   await userEvent.click(button);
-  const sheet = await screen.findByRole("dialog", { name: "SUBREAD_FEATURECOUNTS (S19)" });
+  const sheet = await screen.findByRole("region", { name: /^SUBREAD_FEATURECOUNTS \(S19\), (task|job)$/ });
   return { button, sheet };
 }
 
 const text = (body: string) => () => new Response(body, { headers: { "content-type": "text/plain" } });
 
-test("Files opens the drawer on .command.log for a failed attempt; Escape returns focus to the row's button", async () => {
+test("Files opens the job in the panel on .command.log for a failed attempt, with no dialog", async () => {
   const mock = detail({
     [`${FILES}/2/files/.command.log`]: text("Running\nslurmstepd: error: Detected 1 oom_kill event\n"),
     [`${FILES}/2/files`]: listing(NF_FILES),
   });
-  const { button, sheet } = await openFiles();
+  const { sheet } = await openFiles();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(sheet).toHaveFocus();
   const selected = within(sheet).getByRole("tab", { selected: true });
   expect(selected).toHaveTextContent(".command.log");
   const panel = within(sheet).getByRole("tabpanel", { name: ".command.log" });
@@ -86,18 +88,14 @@ test("Files opens the drawer on .command.log for a failed attempt; Escape return
   expect(within(sheet).getByText(WORK)).toBeInTheDocument();
   expect(within(sheet).getByRole("button", { name: "Copy the work directory" })).toBeInTheDocument();
   expect(within(panel).getByText("May show values from your parameters or environment.")).toBeInTheDocument();
-  await userEvent.keyboard("{Escape}");
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  await waitFor(() => expect(button).toHaveFocus());
 });
 
-test("tabs are buttons with role tab, in the spec's order; the drawer is aria-modal; More files shows the last two", async () => {
+test("tabs are buttons with role tab, in the spec's order; More files shows the last two", async () => {
   detail({
     [`${FILES}/2/files/`]: text("x\n"),
     [`${FILES}/2/files`]: listing(NF_FILES),
   });
   const { sheet } = await openFiles();
-  expect(sheet).toHaveAttribute("aria-modal", "true");
   const tabs = within(sheet).getAllByRole("tab");
   for (const tab of tabs) expect(tab.tagName).toBe("BUTTON");
   expect(tabs.map((t) => t.textContent)).toEqual([".command.log", ".command.err", ".command.out", ".command.sh", ".command.run", ".exitcode"]);
@@ -230,7 +228,7 @@ test("an earlier attempt's files: the Attempt select lists 1 to the last", async
 test("the task's facts: last attempt, resources with near limit in words; no note about Tasks 28 and 29", async () => {
   detail({ [`${FILES}/2/files`]: listing([]) });
   const { sheet } = await openFiles();
-  const facts = within(sheet).getByRole("region", { name: "SUBREAD_FEATURECOUNTS (S19)" });
+  const facts = sheet;
   expect(within(facts).getByText("Memory, asked · peak").nextSibling).toHaveTextContent("8.0 GB · 8.0 GB near limit");
   expect(within(facts).getByText("Time limit · duration").nextSibling).toHaveTextContent("8 h · 6 min");
   expect(within(facts).getByText("CPUs · CPU %").nextSibling).toHaveTextContent("6 · 412 %");
@@ -254,7 +252,7 @@ test("Snakemake: the launch directory, the SLURM log first, and no job script", 
   );
   app(`/runs/${ID}?tab=tasks`);
   await userEvent.click(await screen.findByRole("button", { name: "Files of bwa_mem (sample=WGS-07), attempt 2" }, LAZY_GRID));
-  const sheet = await screen.findByRole("dialog", { name: "bwa_mem (sample=WGS-07)" });
+  const sheet = await screen.findByRole("region", { name: "bwa_mem (sample=WGS-07), job" });
   expect(within(sheet).getByText("Launch directory")).toBeInTheDocument();
   expect(within(sheet).getByRole("tab", { selected: true })).toHaveTextContent("SLURM log");
   expect(await within(sheet).findByText(/mem_process_seqs/)).toBeInTheDocument();
@@ -303,7 +301,8 @@ test("on the phone each task has one resources line and a full-width Files butto
   const cards = await screen.findByRole("list", { name: "Tasks" });
   expect(within(cards).getByText("attempt 2 · asked 8.0 GB · peak 8.0 GB, near limit · limit 8 h")).toBeInTheDocument();
   await userEvent.click(within(cards).getByRole("button", { name: "Files of SUBREAD_FEATURECOUNTS (S19), attempt 2" }));
-  expect(await screen.findByRole("dialog", { name: "SUBREAD_FEATURECOUNTS (S19)" })).toHaveAttribute("aria-modal", "true");
+  expect(await screen.findByRole("region", { name: "SUBREAD_FEATURECOUNTS (S19), task" })).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("Outputs tab: a removed temporary output reads 'deleted by Snakemake (temporary)'", async () => {
@@ -378,31 +377,28 @@ test("Outputs: a present output inside the results gets Preview, named after its
   for (const path of outputs.map((o) => o.path)) expect(within(panel).getByRole("button", { name: `Copy ${path}` })).toBeInTheDocument();
 });
 
-test("the run's URL with &task= and &attempt= reopens the sheet on that attempt, focus on its title (FU-P3-85d)", async () => {
+test("the run's URL with &task= and &attempt= reopens the job's panel on that attempt, focus on it (FU-P3-85d)", async () => {
   const mock = detail({
     [`${FILES}/1/files/.command.log`]: text("first try\n"),
     [`${FILES}/1/files`]: listing([file(".command.log", "job_log")], 1),
   });
   const router = app(`/runs/${ID}?task=tsk_19&attempt=1`);
-  const sheet = await screen.findByRole("dialog", { name: "SUBREAD_FEATURECOUNTS (S19)" });
+  const sheet = await screen.findByRole("region", { name: "SUBREAD_FEATURECOUNTS (S19), task" });
   expect(await within(sheet).findByRole("combobox", { name: "Attempt" })).toHaveValue("1");
-  const title = within(sheet).getByRole("heading", { name: "SUBREAD_FEATURECOUNTS (S19)" });
-  await waitFor(() => expect(title.contains(document.activeElement)).toBe(true));
+  await waitFor(() => expect(sheet).toHaveFocus());
   expect(await within(sheet).findByText("first try")).toBeInTheDocument();
   expect(fetched(mock)).toContain(`${FILES}/1/files`);
-  // closing the sheet drops them from the URL, with a history replace
-  const before = router.history.length;
-  await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
-  await waitFor(() => expect(router.state.location.search).toEqual({}));
-  expect(router.history.length).toBe(before);
+  // the breadcrumb goes back to the process, and the old task and attempt leave the URL
+  await userEvent.click(within(sheet).getByRole("button", { name: /^Back to process / }));
+  await waitFor(() => expect(router.state.location.search).toEqual({ tab: "summary", p: PROCESS }));
 });
 
-test("a task the run's listing does not have opens no sheet and says so (CR-P3FU85D-01)", async () => {
+test("a task the run's listing does not have opens no panel and says so (CR-P3FU85D-01)", async () => {
   detail({ [`${FILES}/2/files`]: listing([]) });
   app(`/runs/${ID}?task=tsk_99&attempt=1`);
   await screen.findByRole("heading", { level: 1 });
-  expect(await screen.findByText("This job's sheet could not be reopened.")).toHaveAttribute("role", "status");
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(await screen.findByText("This task could not be reopened.")).toHaveAttribute("role", "status");
+  expect(screen.queryByRole("region", { name: /, task$/ })).toBeNull();
 });
 
 test("a Nextflow attempt with a work directory: Browse work directory beside Copy, to the folder page (FU-P3-85e)", async () => {

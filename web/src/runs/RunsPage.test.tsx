@@ -5,14 +5,17 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { FakeEventSource, app, fetched, json, run, serve, stubStream, viewport } from "../testing";
 import { ICONS } from "../icons";
-import { ROW_HEIGHT } from "./RunsPage";
+import { ROW_HEIGHT, ROW_HEIGHT_COMPACT } from "./RunsPage";
 
 // The runs page renders AG Grid and these tests type with userEvent: several take 3 to 4.5 s
 // here and went past the default 5 s on CI once FU-P3-115b added its columns (#248).
 vi.setConfig({ testTimeout: 15_000 });
 
 beforeEach(stubStream);
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.localStorage.clear(); // the column picker, order and density are kept in the browser
+});
 
 const SUMMARY = { groups: [{ key: "running", count: 1 }, { key: "failed", count: 1 }] };
 const observed = run({
@@ -37,12 +40,12 @@ test('the empty list reads "No runs yet." with a link to launch', async () => {
   expect(screen.getByRole("heading", { level: 1, name: "Runs" })).toBeInTheDocument();
 });
 
-test("the table shows each run with its state word, a row label and the terminal chip", async () => {
+test("the table shows each run with its state word, a row label and its origin", async () => {
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), observed, failed], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
   const header = within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim());
-  expect(header).toEqual(["", "Run", "State", "Workflow", "Progress", "Started", "Duration"]);
+  expect(header).toEqual(["", "Run", "State", "Workflow", "Origin", "Progress", "Started", "Duration"]);
   // the API's order, newest first: no header is sorted until one is pressed (FU-P3-115b)
   expect(within(table).getByRole("columnheader", { name: "Run" })).toHaveAttribute("aria-sort", "none");
   const open = within(table).getByRole("link", { name: "Open run rnaseq-a" });
@@ -52,7 +55,10 @@ test("the table shows each run with its state word, a row label and the terminal
   expect(within(row).getByText("24 / 32 tasks")).toBeInTheDocument(); // one format, the unit inline (#385)
   expect(within(row).getByText("7T9V1W")).toBeInTheDocument();
   const hand = within(table).getByRole("link", { name: "Open run pilot-hand" }).closest('[role="row"]') as HTMLElement;
-  expect(within(hand).getByText("From a terminal")).toBeInTheDocument();
+  // Origin: an icon and a word, not a tag in the name
+  expect(within(hand).getByText("Terminal")).toBeInTheDocument();
+  expect(within(hand).queryByText("From a terminal")).toBeNull();
+  expect(within(row).getByText("UI")).toBeInTheDocument();
   const bad = within(table).getByRole("link", { name: "Open run sarek-c" }).closest('[role="row"]') as HTMLElement;
   expect(within(bad).getByText("Failed")).toBeInTheDocument();
   // #161 (inbox Thomas): the State cell is the icon and the word on one line — why it failed is
@@ -242,7 +248,7 @@ test("UX-G3a-05: below 1100 px the grid drops Started", async () => {
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
-  expect(within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim())).toEqual(["", "Run", "State", "Workflow", "Progress", "Duration"]);
+  expect(within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim())).toEqual(["", "Run", "State", "Workflow", "Origin", "Progress", "Duration"]);
 });
 
 test("a cell takes focus from the keyboard: the header, then the first run's name cell", async () => {
@@ -862,4 +868,56 @@ test("CR-07 (#385): a run card has no empty context line when its state has no c
   const list = await screen.findByRole("list", { name: "Runs" });
   const card = within(list).getByRole("link", { name: "Open run wgs-done" }).closest("li") as HTMLElement;
   expect([...card.querySelectorAll("span")].filter((s) => s.children.length === 0 && s.textContent === "")).toEqual([]);
+});
+
+const headers = (table: HTMLElement) => within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim());
+
+test("the column picker hides and shows columns of the list, and the choice is remembered in this browser", async () => {
+  window.localStorage.removeItem("spectio.runs.columns.v1");
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), observed], next: null } });
+  app("/runs");
+  const table = await screen.findByRole("grid", { name: "Runs" });
+  expect(headers(table)).toContain("Origin");
+  await userEvent.click(screen.getByRole("button", { name: "Table display" }));
+  // the Run column cannot be hidden
+  expect(await screen.findByRole("menuitem", { name: /^Run, always shown/ })).toHaveAttribute("disabled");
+  await userEvent.click(screen.getByRole("menuitem", { name: /^Origin, shown/ }));
+  await waitFor(() => expect(headers(table)).not.toContain("Origin"));
+  expect(JSON.parse(window.localStorage.getItem("spectio.runs.columns.v1")!)).not.toContain("origin");
+  await userEvent.click(screen.getByRole("menuitem", { name: /^Origin, hidden/ }));
+  await waitFor(() => expect(headers(table)).toContain("Origin"));
+  window.localStorage.removeItem("spectio.runs.columns.v1");
+});
+
+test("a column hidden in an earlier visit stays hidden", async () => {
+  window.localStorage.setItem("spectio.runs.columns.v1", JSON.stringify(["name", "state", "workflow", "progress", "started_at", "duration"]));
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
+  app("/runs");
+  const table = await screen.findByRole("grid", { name: "Runs" });
+  expect(headers(table)).toEqual(["", "Run", "State", "Workflow", "Progress", "Started", "Duration"]);
+  window.localStorage.removeItem("spectio.runs.columns.v1");
+});
+
+test("the columns follow the order saved for this browser", async () => {
+  window.localStorage.setItem("spectio.runs.columnOrder.v1", JSON.stringify(["state", "name", "origin"]));
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
+  app("/runs");
+  const table = await screen.findByRole("grid", { name: "Runs" });
+  // the Select box stays first; the saved ones follow in their order, the rest after them
+  expect(headers(table).slice(0, 4)).toEqual(["", "State", "Run", "Origin"]);
+  window.localStorage.removeItem("spectio.runs.columnOrder.v1");
+});
+
+test("the compact density gives the rows a shorter height, remembered too", async () => {
+  window.localStorage.removeItem("spectio.runs.tableDensity.v1");
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
+  app("/runs");
+  const table = await screen.findByRole("grid", { name: "Runs" });
+  const row = () => table.querySelector<HTMLElement>(".ag-row")!;
+  expect(row().style.height).toBe(`${ROW_HEIGHT}px`);
+  await userEvent.click(screen.getByRole("button", { name: "Table display" }));
+  await userEvent.click(await screen.findByText("Compact"));
+  await waitFor(() => expect(row().style.height).toBe(`${ROW_HEIGHT_COMPACT}px`));
+  expect(window.localStorage.getItem("spectio.runs.tableDensity.v1")).toBe("compact");
+  window.localStorage.removeItem("spectio.runs.tableDensity.v1");
 });

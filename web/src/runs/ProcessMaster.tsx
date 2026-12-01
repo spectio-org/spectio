@@ -11,10 +11,15 @@ import { formatDuration, isTerminal, lastSegment, processState, sum, taskWord, t
 
 // The Summary's master-detail (Run C): the processes (rules) as compact rows on the left, the
 // selected one on the right with its counts, its resource meters and its running, queued and
-// failed tasks as rows that open the job drawer. The selection is the URL's `?p=`; without it the
+// failed tasks as rows that open the job in the same panel. The selection is the URL's `?p=`; without it the
 // first running process is shown, else the first failed one, else the first.
 
 type Words = ReturnType<typeof words>;
+
+/** What a checkpoint does, and what a resume skips (ui-spec §5.2; Snakemake's data-dependent
+ * conditional execution, research note dag-temp-slurm-efficiency-2026-11-07 §2). */
+const CHECKPOINT_LINE =
+  "A checkpoint: once its jobs succeed, Snakemake updates the DAG from their outputs. A resume skips the jobs that finished and updates the DAG from the outputs they left.";
 
 const QUIET = new Set(["not_needed", "up_to_date", "no_tasks"]); // states with no job to come
 
@@ -223,7 +228,7 @@ function ProcessSummary({ run, p, w, onTasks }: { run: RunDetail; p: Process; w:
   const limit = e?.requested.time_limit_s ?? null;
   return (
     <>
-      <dl className="sp-figures" aria-label={`${lastSegment(p.process)} summary`}>
+      <dl className="sp-figures" data-thirds="" aria-label={`${lastSegment(p.process)} summary`}>
         {time && <Figure label="Shortest" value={formatDuration(time.min)} />}
         {time && <Figure label="Median" value={formatDuration(time.median)} />}
         {time && <Figure label="Longest" value={formatDuration(time.max)} meter={{ used: time.max, asked: limit }} />}
@@ -242,7 +247,7 @@ function ProcessSummary({ run, p, w, onTasks }: { run: RunDetail; p: Process; w:
 /** One figure of the strip: a label, the value, and optionally a meter under it. */
 function Figure({ label, value, meter, tone }: { label: string; value: string; meter?: { used: number | null; asked: number | null }; tone?: string }) {
   return (
-    <div className="sp-figure" data-tone={tone}>
+    <div className="sp-figure" data-tone={tone} data-meter={meter ? "" : undefined}>
       <dt>{label}</dt>
       <dd>
         <span>{value}</span>
@@ -259,7 +264,7 @@ export function ProcessFocus({
   ended,
   open,
   w,
-  onOpenProcess,
+  focusOnMount,
   onOpenTask,
   onTasks,
 }: {
@@ -268,7 +273,8 @@ export function ProcessFocus({
   ended: boolean;
   open: string[];
   w: Words;
-  onOpenProcess: () => void;
+  /** Back from a job: the panel takes the focus the job's panel had. */
+  focusOnMount?: boolean;
   onOpenTask: (t: Task) => void;
   onTasks: () => void;
 }) {
@@ -282,30 +288,34 @@ export function ProcessFocus({
   const cached = sum(p.counts, "cached", "stored");
   const live = running + queued + failed > 0; // else the process is done, or has not begun
   const e = p.efficiency;
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (focusOnMount) panel.current?.focus({ preventScroll: true });
+  }, []);
   return (
-    <section className="sp-focus" aria-label={`${name}, selected ${w.group}`}>
+    <section ref={panel} className="sp-focus" aria-label={`${name}, selected ${w.group}`} tabIndex={-1}>
       <header className="sp-focus-head">
         <StateNode state={state} />
         <h3 className="sp-focus-name sp-mono">
           <span aria-hidden="true">{name}</span>
           <span className="sp-sr">{p.process}</span>
         </h3>
-        <Word state={state} word={word} />
-        {p.retries > 0 && (
-          <Tag tone="warn" icon="reload">
-            {p.retries} retried
-          </Tag>
-        )}
-        {p.is_checkpoint && <CheckpointMark />}
+        <span className="sp-focus-facts">
+          <Word state={state} word={word} />
+          {p.retries > 0 && (
+            <Tag tone="warn" icon="reload">
+              {p.retries} retried
+            </Tag>
+          )}
+          {p.is_checkpoint && <CheckpointMark />}
+        </span>
         <span className="sp-focus-actions">
-          <Button variant="default" size="xs" aria-label={`Open ${w.group} ${p.process}`} onClick={onOpenProcess}>
-            Details
-          </Button>
           <Button variant="default" size="xs" aria-label={`Open ${name} in ${w.Units}`} onClick={onTasks}>
             All {w.units}
           </Button>
         </span>
       </header>
+      {p.is_checkpoint && <p className="sp-muted">{CHECKPOINT_LINE}</p>}
       <SegBar counts={p.counts} lower={p.lower_bound} size="lg" />
       <dl className="sp-figures" aria-label={`${name} figures`}>
         <Figure label={`${w.Units} done`} value={all ? `${done} / ${all}` : "—"} />
