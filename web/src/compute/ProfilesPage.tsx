@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { type Compute, type ExecutionProfile, deleteExecutionProfile, getExecutionProfile, listExecutionProfiles } from "../api";
-import { label } from "../environments/fields";
 import { ProfileReceipt } from "./Cards";
 import { EMPTY_PROFILE, profileFromItem } from "./fields";
 import { type Kind, ManagedItem } from "./Managed";
@@ -36,9 +35,9 @@ const profileKind = (compute: string | undefined): Kind<ExecutionProfile> => ({
 });
 export const PROFILE_KIND = profileKind(undefined);
 
-/** "Profiles on this compute": one receipt per profile, in a grid. */
-export function ProfileReceipts({ compute, profiles, defaultName, why, onDelete }: {
-  compute: Compute;
+/** The profiles as receipts, in a grid; each names its compute. */
+export function ProfileReceipts({ computes, profiles, defaultName, why, onDelete }: {
+  computes: Compute[];
   profiles: ExecutionProfile[];
   /** The profile Launch preselects, when the API names one. */
   defaultName: string | undefined;
@@ -47,9 +46,9 @@ export function ProfileReceipts({ compute, profiles, defaultName, why, onDelete 
   onDelete: (p: ExecutionProfile) => void;
 }) {
   return (
-    <ul className="sp-rcs" aria-label={`Profiles on ${label(compute)}`}>
+    <ul className="sp-rcs" aria-label="All profiles">
       {profiles.map((p) => (
-        <ProfileReceipt key={p.name} profile={p} isDefault={p.name === defaultName} why={why} onDelete={onDelete} />
+        <ProfileReceipt key={p.name} profile={p} compute={computes.find((c) => c.name === p.compute)} isDefault={p.name === defaultName} why={why} onDelete={onDelete} />
       ))}
     </ul>
   );

@@ -32,6 +32,7 @@ const list = (items: unknown[], state = "ok", detail: string | null = null) => (
   items,
   file: { path: "/home/amartin/.spectio/computes.toml", state, detail },
 });
+const CARDS = (c: string) => ({ c, view: "cards", pview: "cards" });
 const MINE = [item("embl-slurm", { label: "EMBL cluster", apptainer_args: "--bind /g" }), item("gpu-box")];
 
 const PROFILES = "/api/v1/execution-profiles";
@@ -60,7 +61,7 @@ test("a compute and a profile never look alike: the compute's chip carries its e
   };
   const profiles = { items: [profile], default: "gpu-h100", file: { path: "/home/amartin/.spectio/execution-profiles.toml", state: "ok", detail: null } };
   serve({ [API]: list([...BUILTINS, ...MINE]), [PROFILES]: profiles, "/api/v1/version": SLURM });
-  app("/compute?c=embl-slurm");
+  app("/compute?c=embl-slurm&view=cards&pview=cards");
   const rows = await screen.findByRole("list", { name: "All computes" });
   expect(within(rows).getByRole("link", { name: /EMBL cluster/ }).querySelector('[data-kind="slurm"] [data-section="environments"]')).not.toBeNull();
   expect(within(rows).getByRole("link", { name: /Login node/ }).querySelector('[data-kind="local"]')).not.toBeNull();
@@ -77,11 +78,11 @@ test("a compute and a profile never look alike: the compute's chip carries its e
 
 test("the list panel: a row per compute with its kind and state in words; the first is selected and named in the URL", async () => {
   serve({ [API]: list([...BUILTINS, ...MINE, item("down", { usable: false, unusable_reason: "sbatch not found" })]), [PROFILES]: NO_PROFILES, "/api/v1/version": SLURM });
-  const router = app("/compute");
+  const router = app("/compute?view=cards&pview=cards");
   const rows = await screen.findByRole("list", { name: "All computes" });
   const first = within(rows).getByRole("link", { name: /SLURM \(from spectio init\)/ });
-  expect(first).toHaveAttribute("href", "/compute?c=slurm");
-  await waitFor(() => expect(router.state.location.search).toEqual({ c: "slurm" }));
+  expect(first).toHaveAttribute("href", "/compute?c=slurm&view=cards&pview=cards");
+  await waitFor(() => expect(router.state.location.search).toEqual(CARDS("slurm")));
   expect(first).toHaveAttribute("aria-current", "page");
   const embl = within(rows).getByRole("link", { name: /EMBL cluster/ });
   expect(embl).toHaveTextContent("embl-slurm");
@@ -90,13 +91,13 @@ test("the list panel: a row per compute with its kind and state in words; the fi
   expect(within(rows).getByRole("link", { name: /Login node/ })).toHaveTextContent("Local");
   expect(within(rows).getByRole("link", { name: /Login node/ })).toHaveTextContent("Built-in");
   expect(within(rows).getByRole("link", { name: /down/ })).toHaveTextContent("Not usable");
-  expect(screen.getByText("5 computes")).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Computes 5" })).toBeInTheDocument();
   expect(within(rows).getByRole("link", { name: /Login node/ }).querySelector('[data-kind="local"] svg')).toHaveAttribute("aria-hidden", "true");
 });
 
 test("selecting a compute shows its settings and its actions, named with it; the URL keeps the selection", async () => {
   serve({ [API]: list([...BUILTINS, ...MINE]), [PROFILES]: NO_PROFILES, "/api/v1/version": SLURM });
-  const router = app("/compute?c=embl-slurm");
+  const router = app("/compute?c=embl-slurm&view=cards&pview=cards");
   const panel = (await screen.findByRole("heading", { level: 2, name: "EMBL cluster" })).closest("section")!;
   expect(panel).toHaveTextContent("embl-slurm");
   expect(panel).toHaveTextContent("SLURM accountmylab");
@@ -105,9 +106,9 @@ test("selecting a compute shows its settings and its actions, named with it; the
   expect(within(panel).getByRole("link", { name: "Edit embl-slurm" })).toHaveAttribute("href", "/compute/embl-slurm");
   expect(within(panel).getByRole("link", { name: "Duplicate embl-slurm" })).toHaveAttribute("href", "/compute/new?from=embl-slurm");
   expect(within(panel).getByRole("button", { name: "Delete embl-slurm" })).toBeInTheDocument();
-  expect(panel).toHaveTextContent("Saved in /home/amartin/.spectio/computes.toml");
+  expect(panel).not.toHaveTextContent("Saved in");
   await userEvent.click(screen.getByRole("link", { name: /Login node/ }));
-  await waitFor(() => expect(router.state.location.search).toEqual({ c: "local" }));
+  await waitFor(() => expect(router.state.location.search).toEqual(CARDS("local")));
   const local = (await screen.findByRole("heading", { level: 2, name: "Login node" })).closest("section")!;
   expect(local).toHaveTextContent("Local, on login1");
   expect(local).toHaveTextContent("At most 2 CPUs and 8 GiB");
@@ -118,13 +119,13 @@ test("selecting a compute shows its settings and its actions, named with it; the
 
 test("a compute that is not usable says why in its detail", async () => {
   serve({ [API]: list([...BUILTINS, item("down", { usable: false, unusable_reason: "sbatch not found" })]), [PROFILES]: NO_PROFILES, "/api/v1/version": SLURM });
-  app("/compute?c=down");
+  app("/compute?c=down&view=cards&pview=cards");
   expect(await screen.findByText("Not usable: sbatch not found")).toBeInTheDocument();
 });
 
 test("the search narrows the list by name, label and kind; the selection stays", async () => {
   serve({ [API]: list([...BUILTINS, ...MINE]), [PROFILES]: NO_PROFILES, "/api/v1/version": SLURM });
-  app("/compute?c=embl-slurm");
+  app("/compute?c=embl-slurm&view=cards&pview=cards");
   const rows = await screen.findByRole("list", { name: "All computes" });
   await userEvent.type(screen.getByRole("searchbox", { name: "Search computes" }), "gpu");
   expect(within(rows).getAllByRole("link").map((a) => a.textContent)).toEqual([expect.stringContaining("gpu-box")]);
@@ -136,19 +137,19 @@ test("the search narrows the list by name, label and kind; the selection stays",
 
 test("a ?c= that names no compute falls back to the first", async () => {
   serve({ [API]: list([...BUILTINS, ...MINE]), [PROFILES]: NO_PROFILES, "/api/v1/version": SLURM });
-  const router = app("/compute?c=gone");
-  await waitFor(() => expect(router.state.location.search).toEqual({ c: "slurm" }));
+  const router = app("/compute?c=gone&view=cards&pview=cards");
+  await waitFor(() => expect(router.state.location.search).toEqual(CARDS("slurm")));
 });
 
 test("only the built-ins: the list says what New compute does", async () => {
   serve({ [API]: list([...BUILTINS]), [PROFILES]: NO_PROFILES, "/api/v1/version": SLURM });
-  app("/compute");
+  app("/compute?view=cards&pview=cards");
   expect(await screen.findByText(/Only the built-in computes so far/)).toBeInTheDocument();
 });
 
 test("a name is encoded in the links built from it (SEC-P3FU86F-02)", async () => {
   serve({ [API]: list([...BUILTINS, item("a/b?c")]), [PROFILES]: NO_PROFILES, "/api/v1/version": SLURM });
-  app("/compute?c=a%2Fb%3Fc");
+  app("/compute?c=a%2Fb%3Fc&view=cards&pview=cards");
   expect(await screen.findByRole("link", { name: "Edit a/b?c" })).toHaveAttribute("href", "/compute/a%2Fb%3Fc");
   expect(screen.getByRole("link", { name: "Duplicate a/b?c" })).toHaveAttribute("href", "/compute/new?from=a%2Fb%3Fc");
   expect(screen.getByRole("link", { name: "New profile" })).toHaveAttribute("href", "/compute/profiles/new?compute=a%2Fb%3Fc");
@@ -156,7 +157,7 @@ test("a name is encoded in the links built from it (SEC-P3FU86F-02)", async () =
 
 test("an invalid file: its line in the detail, New compute and the actions wait with their reason", async () => {
   serve({ [API]: list(BUILTINS, "invalid", "Expected (at line 7, column 13)"), [PROFILES]: NO_PROFILES, "/api/v1/version": SLURM });
-  app("/compute");
+  app("/compute?view=cards&pview=cards");
   expect(await screen.findByText(/has a mistake: Expected \(at line 7, column 13\)/)).toBeInTheDocument();
   expect(screen.queryByText(/Only the built-in computes so far/)).toBeNull();
   const create = screen.getByRole("button", { name: "New compute" });
@@ -178,7 +179,7 @@ test("Delete asks first; after it, the next compute is selected, focused, and a 
     },
     [API]: () => json(200, list(items)),
   });
-  const router = app("/compute?c=embl-slurm");
+  const router = app("/compute?c=embl-slurm&view=cards&pview=cards");
   await userEvent.click(await screen.findByRole("button", { name: "Delete embl-slurm" }));
   const dialog = await screen.findByRole("dialog", { name: "Delete embl-slurm?" });
   expect(dialog).toHaveTextContent("Runs that used it keep their settings");
@@ -186,7 +187,7 @@ test("Delete asks first; after it, the next compute is selected, focused, and a 
   await waitFor(() => expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus());
   await userEvent.click(within(dialog).getByRole("button", { name: "Delete embl-slurm" }));
   await waitFor(() => expect(document.getElementById("env-c-gpu-box")).toHaveFocus());
-  expect(router.state.location.search).toEqual({ c: "gpu-box" });
+  expect(router.state.location.search).toEqual(CARDS("gpu-box"));
   expect(screen.getByRole("heading", { level: 2, name: "gpu-box" })).toBeInTheDocument();
   expect(screen.getByText("Deleted embl-slurm")).toHaveAttribute("role", "status");
 });
@@ -198,7 +199,7 @@ test("a compute a profile uses: the server's 409 is shown in the dialog, with Re
     [`${API}/embl-slurm`]: () => json(409, { type: "/problems/compute-in-use", title: "In use", detail: "Profile gpu-h100 uses this compute." }),
     [API]: list([...BUILTINS, ...MINE]),
   });
-  app("/compute?c=embl-slurm");
+  app("/compute?c=embl-slurm&view=cards&pview=cards");
   await userEvent.click(await screen.findByRole("button", { name: "Delete embl-slurm" }));
   const dialog = await screen.findByRole("dialog");
   await userEvent.click(within(dialog).getByRole("button", { name: "Delete embl-slurm" }));
@@ -213,7 +214,7 @@ test("a 412 in the Delete dialog is shown in place with Reload", async () => {
     [`${API}/embl-slurm`]: () => json(412, { type: "/problems/etag-mismatch", title: "ETag mismatch", detail: "x" }),
     [API]: list([...BUILTINS, ...MINE]),
   });
-  app("/compute?c=embl-slurm");
+  app("/compute?c=embl-slurm&view=cards&pview=cards");
   await userEvent.click(await screen.findByRole("button", { name: "Delete embl-slurm" }));
   const dialog = await screen.findByRole("dialog");
   await userEvent.click(within(dialog).getByRole("button", { name: "Delete embl-slurm" }));
@@ -368,7 +369,7 @@ test("FU-P3-111: a duplicate's name stays within 32 characters", async () => {
 
 test("FU-P3-111: Cancel from the form returns to that compute's selection", async () => {
   serve({ "/api/v1/version": SLURM, [PROFILES]: NO_PROFILES, [`${API}/gpu-box`]: MINE[1], [API]: list([...BUILTINS, ...MINE]) });
-  const router = app("/compute?c=gpu-box");
+  const router = app("/compute?c=gpu-box&view=cards&pview=cards");
   await userEvent.click(await screen.findByRole("link", { name: "Edit gpu-box" }));
   await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(router.state.location.search).toEqual({ c: "gpu-box" }));
@@ -378,7 +379,7 @@ test("FU-P3-111: Cancel from the form returns to that compute's selection", asyn
 test("phone: the list comes first, the detail below it; a row is a link, and choosing one moves focus to the detail", async () => {
   viewport(390);
   serve({ [API]: list([...BUILTINS, ...MINE]), [PROFILES]: NO_PROFILES, "/api/v1/version": SLURM });
-  app("/compute?c=slurm");
+  app("/compute?c=slurm&view=cards&pview=cards");
   const list_ = await screen.findByRole("list", { name: "All computes" });
   const detail = screen.getByRole("heading", { level: 2, name: "SLURM (from spectio init)" });
   expect(list_.compareDocumentPosition(detail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -411,11 +412,12 @@ test("phone: the page stacks Duplicate and Delete, named with the compute, Delet
 
 test("FU-P3-108b: Edit and New move focus to the form's heading; Cancel returns it to the opener", async () => {
   serve({ "/api/v1/version": SLURM, [PROFILES]: NO_PROFILES, [`${API}/gpu-box`]: MINE[1], [API]: list([...BUILTINS, ...MINE]) });
-  app("/compute?c=gpu-box");
+  app("/compute?c=gpu-box&view=cards&pview=cards");
   await userEvent.click(await screen.findByRole("link", { name: "Edit gpu-box" }));
   await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "gpu-box" })).toHaveFocus());
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-  await waitFor(() => expect(screen.getByRole("link", { name: "Edit gpu-box" })).toHaveFocus());
+  // back on the default table: the row's Edit comes before the detail's
+  await waitFor(() => expect(screen.getAllByRole("link", { name: "Edit gpu-box" })[0]).toHaveFocus());
   await userEvent.click(screen.getByRole("link", { name: "New compute" }));
   await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "New compute" })).toHaveFocus());
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -425,18 +427,88 @@ test("FU-P3-108b: Edit and New move focus to the form's heading; Cancel returns 
 test("UI-14: the shared states; one compute in the singular", async () => {
   let fail = true;
   serve({ [API]: () => (fail ? json(500, { title: "Server error", detail: "boom" }) : json(200, list([BUILTINS[0]]))), [PROFILES]: NO_PROFILES, "/api/v1/version": SLURM });
-  app("/compute");
+  app("/compute?view=cards&pview=cards");
   expect((await screen.findByRole("alert")).closest(".sp-errorpanel")).not.toBeNull();
   fail = false;
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-  expect(await screen.findByText("1 compute")).toBeInTheDocument();
+  expect(await screen.findByRole("region", { name: "Computes 1" })).toBeInTheDocument();
 });
 
 test("UI-14: loading is the shared skeleton; a pristine form shows no error", async () => {
   serve({ [API]: () => new Promise<Response>(() => {}), [PROFILES]: NO_PROFILES, "/api/v1/version": SLURM });
-  app("/compute");
+  app("/compute?view=cards&pview=cards");
   expect((await screen.findByText("Loading computes…")).closest(".sp-skelrows")).not.toBeNull();
   serve({ [API]: list([...BUILTINS]), "/api/v1/version": SLURM });
   app("/compute/new");
   expect(await screen.findByText(/^Fix .* first$/)).not.toHaveClass("sp-alert");
+});
+
+test("the table is the default: a row per compute with its pictogram, executor, software, state, profiles and named actions", async () => {
+  const down = item("down", { usable: false, unusable_reason: "sbatch not found", executor: "local", slurm: null });
+  const profile = { name: "gpu-h100", label: null, compute: "embl-slurm", resources: { partition: "gpu-el10", constraint: null, gres: "gpu:H100:1", time_min: 240, mem_mib: 65536, cpus: 8 }, software: ["apptainer"], engine_profiles: { nextflow: "singularity", snakemake: null }, builtin: false, etag: '"p"' };
+  serve({ [API]: list([...BUILTINS, ...MINE, down]), [PROFILES]: { ...NO_PROFILES, items: [profile], default: "gpu-h100" }, "/api/v1/version": SLURM });
+  const router = app("/compute");
+  const table = await screen.findByRole("table", { name: "Computes" });
+  expect(screen.queryByRole("list", { name: "All computes" })).toBeNull();
+  const embl = within(table).getByRole("link", { name: "EMBL cluster" }).closest("tr")!;
+  expect(embl.querySelector('[data-kind="slurm"] [data-section="environments"]')).not.toBeNull();
+  expect(embl).toHaveTextContent("embl-slurm");
+  expect(embl).toHaveTextContent("SLURM");
+  expect(embl).toHaveTextContent("Apptainer");
+  expect(embl).toHaveTextContent("Ready");
+  expect(within(embl).getByRole("link", { name: "Edit embl-slurm" })).toHaveAttribute("href", "/compute/embl-slurm");
+  expect(within(embl).getByRole("link", { name: "Duplicate embl-slurm" })).toHaveAttribute("href", "/compute/new?from=embl-slurm");
+  expect(within(embl).getByRole("button", { name: "Delete embl-slurm" })).toBeInTheDocument();
+  const bad = within(table).getByRole("link", { name: "down" }).closest("tr")!;
+  expect(bad).toHaveTextContent("Not usable");
+  expect(bad).toHaveTextContent("sbatch not found"); // in the text for a narrow screen, and as the tooltip
+  expect(bad.querySelector("[title='sbatch not found']")).not.toBeNull();
+  const builtin = within(table).getByRole("link", { name: /Login node/ }).closest("tr")!;
+  expect(builtin).toHaveTextContent("Built-in");
+  expect(within(builtin).queryByRole("button", { name: /Delete/ })).toBeNull();
+  // a row opens its compute: the click selects it and the URL says so
+  await userEvent.click(within(table).getByText("gpu-box"));
+  await waitFor(() => expect(router.state.location.search).toMatchObject({ c: "gpu-box" }));
+  // the count of profiles filters the profiles section to that compute
+  await userEvent.click(within(embl).getByRole("button", { name: "Show 1 profile on embl-slurm" }));
+  await waitFor(() => expect(router.state.location.search).toMatchObject({ on: "embl-slurm" }));
+  const profiles = await screen.findByRole("table", { name: "Execution profiles" });
+  const row = within(profiles).getByRole("link", { name: "gpu-h100" }).closest("tr")!;
+  expect(row).toHaveTextContent("Default profile");
+  expect(row).toHaveTextContent("EMBL cluster");
+  expect(row).toHaveTextContent("8");
+  expect(row).toHaveTextContent("64GiB");
+  expect(row).toHaveTextContent("4h");
+  expect(row).toHaveTextContent("1H100");
+  expect(row).toHaveTextContent("gpu-el10");
+  expect(row).toHaveTextContent("singularity");
+  expect(within(row).getByRole("link", { name: "Edit profile gpu-h100" })).toHaveAttribute("href", "/compute/profiles/gpu-h100");
+  await userEvent.click(screen.getByRole("button", { name: "Show all profiles, not only those on embl-slurm" }));
+  await waitFor(() => expect(router.state.location.search).not.toHaveProperty("on"));
+});
+
+test("the two sections fold, each with its own New button; the Cards switch keeps the search", async () => {
+  serve({ [API]: list([...BUILTINS, ...MINE]), [PROFILES]: NO_PROFILES, "/api/v1/version": SLURM });
+  const router = app("/compute");
+  const computes = await screen.findByRole("region", { name: /^Computes/ });
+  const profiles = screen.getByRole("region", { name: /^Execution profiles/ });
+  expect(within(computes).getByRole("link", { name: "New compute" })).toHaveAttribute("href", "/compute/new");
+  expect(within(profiles).getByRole("link", { name: "New profile" })).toHaveAttribute("href", "/compute/profiles/new?compute=slurm");
+  await userEvent.click(within(computes).getByRole("button", { name: /^Computes/ }));
+  expect(within(computes).queryByRole("table")).toBeNull();
+  await userEvent.click(within(computes).getByRole("button", { name: /^Computes/ }));
+  await userEvent.type(within(computes).getByRole("textbox", { name: "Search computes" }), "gpu");
+  await userEvent.click(within(computes).getByRole("radio", { name: "Cards" }));
+  await waitFor(() => expect(router.state.location.search).toMatchObject({ view: "cards" }));
+  expect(within(await screen.findByRole("list", { name: "All computes" })).getAllByRole("link")).toHaveLength(1);
+  expect(within(profiles).getByRole("table", { name: "Execution profiles" })).toBeInTheDocument(); // the other section keeps its view
+});
+
+test("phone: the tables give way to the cards, without the switch", async () => {
+  viewport(390);
+  serve({ [API]: list([...BUILTINS, ...MINE]), [PROFILES]: NO_PROFILES, "/api/v1/version": SLURM });
+  app("/compute");
+  expect(await screen.findByRole("list", { name: "All computes" })).toBeInTheDocument();
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.queryByRole("radio", { name: "Cards" })).toBeNull();
 });

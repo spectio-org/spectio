@@ -2,6 +2,10 @@
 .sp-atable > .sp-toolbar {
   margin-bottom: var(--mantine-spacing-sm);
 }
+/* the search is a pill, as the other controls beside it are */
+.sp-atable > .sp-toolbar .mantine-TextInput-input {
+  border-radius: var(--mantine-radius-xl);
+}
 .sp-atable-frame {
   overflow-x: auto;
   border-radius: var(--mantine-radius-lg);
@@ -14,6 +18,26 @@
   color: var(--sp-text-muted);
   text-align: left;
   background: var(--sp-surface-head);
+  border-bottom: 0;
+}
+/* the header row is one soft pill (depictio's Projects table): round ends, no hairline under it */
+.sp-atable-frame thead th:first-child {
+  border-top-left-radius: var(--mantine-radius-xl);
+  border-bottom-left-radius: var(--mantine-radius-xl);
+}
+.sp-atable-frame thead th:last-child {
+  border-top-right-radius: var(--mantine-radius-xl);
+  border-bottom-right-radius: var(--mantine-radius-xl);
+}
+.sp-atable-frame thead th:first-child:not(.sp-atable-fixed) {
+  padding-left: var(--mantine-spacing-lg);
+}
+.sp-atable-frame [data-align="right"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sp-atable-frame th[data-align="right"] .sp-sortheader {
+  flex-direction: row-reverse;
 }
 /* the first cell of a row heads it: it reads as a cell, not as a column header */
 .sp-atable-frame tbody th {
@@ -112,4 +136,17 @@
 .sp-atable .sp-atable-frame tbody tr[data-active],
 .sp-atable .sp-atable-frame tbody tr[data-active]:hover {
   background: var(--sp-accent-subtle);
+}
+
+/* Bare: the panel around it is the surface; the frame is flat and the rows keep their hairlines. */
+.sp-atable-bare .sp-atable-frame {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.sp-atable-bare .sp-atable-frame tbody tr {
+  border-bottom-color: var(--sp-line-divider);
+}
+.sp-atable-bare .sp-atable-frame tbody tr:last-child {
+  border-bottom: 0;
 }

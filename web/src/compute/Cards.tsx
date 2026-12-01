@@ -6,6 +6,7 @@ import { label } from "../environments/fields";
 import { Icon, type IconName } from "../icons";
 import { EngineMark } from "../shell/EngineMark";
 import { IconChip, Tag } from "../shell/ui";
+import { withSearch } from "./search";
 import { type Kind, Waiting, duplicateWords, itemId, rowLabel, waits } from "./Managed";
 
 // The two looks of the Compute page. A compute is an IconChip with its executor's pictogram (a
@@ -23,7 +24,7 @@ export const SOFTWARE: Record<string, { icon: IconName; word: string }> = {
   apptainer: { icon: "box", word: "Apptainer" },
 };
 
-export function ComputeChip({ compute, size = "lg" }: { compute: Pick<Compute, "executor">; size?: "md" | "lg" | "xl" }) {
+export function ComputeChip({ compute, size = "lg" }: { compute: Pick<Compute, "executor">; size?: "sm" | "md" | "lg" | "xl" }) {
   return (
     <span className="sp-kind" data-kind={compute.executor}>
       <IconChip icon={executorOf(compute.executor).icon} size={size} section="environments" />
@@ -51,7 +52,7 @@ export const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" :
 /** A compute in the grid of computes: a link that selects it (`?c=`). */
 export function ComputeTile({ compute, kind, profiles, onPick }: { compute: Compute; kind: Pick<Kind<Compute>, "idPrefix">; profiles: number | null; onPick: () => void }) {
   return (
-    <Link to="/compute" search={{ c: compute.name }} id={itemId(kind, compute.name)} className="sp-tile" onClick={onPick}>
+    <Link to="/compute" search={withSearch({ c: compute.name })} id={itemId(kind, compute.name)} className="sp-tile" onClick={onPick}>
       <span className="sp-tile-head">
         <ComputeChip compute={compute} />
         <span className="sp-tile-name">
@@ -97,8 +98,10 @@ export function figures(p: ExecutionProfile): { key: string; value: string; unit
 }
 
 /** A profile as a receipt: figures large, the rest as icon labels, its actions as buttons. */
-export function ProfileReceipt({ profile, isDefault, why, onDelete }: {
+export function ProfileReceipt({ profile, compute, isDefault, why, onDelete }: {
   profile: ExecutionProfile;
+  /** The compute it is on, named in the receipt when the receipts of several computes share a grid. */
+  compute?: Compute;
   isDefault: boolean;
   /** Why the file cannot be changed, or null. */
   why: string | null;
@@ -142,6 +145,7 @@ export function ProfileReceipt({ profile, isDefault, why, onDelete }: {
         <p className="sp-rc-where sp-mono">{[r.partition, r.constraint, r.gres].filter(Boolean).join(" · ")}</p>
       )}
       <div className="sp-rc-tags">
+        {compute && <Fact icon={executorOf(compute.executor).icon}>{label(compute)}</Fact>}
         {profile.software.map((s) => (
           <Fact key={s} icon={SOFTWARE[s]?.icon ?? "box"}>{SOFTWARE[s]?.word ?? s}</Fact>
         ))}

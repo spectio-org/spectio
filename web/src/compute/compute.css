@@ -322,8 +322,7 @@
   gap: var(--mantine-spacing-md);
   padding: var(--mantine-spacing-lg);
   border-radius: var(--mantine-radius-lg);
-  background: var(--sp-surface-raised);
-  box-shadow: var(--sp-shadow);
+  background: var(--sp-surface-sunken);
 }
 .sp-detail-head {
   display: flex;
@@ -529,4 +528,160 @@
   .sp-ws-listhead > :last-child {
     flex: 1 1 100%;
   }
+}
+
+/* The two sections: Computes (blue, the executors' pictograms) and Execution profiles (violet, sliders). */
+.sp-ws-section {
+  --ws-accent: var(--sp-section-environments);
+  --ws-accent-bg: var(--sp-section-environments-bg);
+}
+.sp-ws-section + .sp-ws-section {
+  --ws-accent: var(--sp-accent-fg);
+  --ws-accent-bg: var(--sp-accent-subtle);
+}
+.sp-ws-section .sp-sc-title {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-ws-section .sp-sc-body > * + * {
+  margin-top: var(--mantine-spacing-md);
+}
+.sp-ws-section .sp-count {
+  background: var(--ws-accent-bg);
+  color: var(--ws-accent);
+}
+.sp-ws-section .sp-atable-frame thead th {
+  background: linear-gradient(var(--ws-accent-bg), var(--ws-accent-bg)), var(--sp-surface-head);
+}
+.sp-ws-section .sp-atable-frame tbody tr[data-active],
+.sp-ws-section .sp-atable-frame tbody tr[data-active]:hover {
+  background: var(--ws-accent-bg);
+}
+.sp-ws-section .sp-sortheader[data-active] {
+  color: var(--ws-accent);
+}
+
+/* table cells */
+.sp-tcell {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+}
+.sp-tcell-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sp-tcell-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+}
+.sp-tcell-name a {
+  color: var(--sp-text-primary);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.sp-tcell-name a:hover {
+  text-decoration: underline;
+}
+.sp-tcell-name a:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.sp-star {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: 20px;
+  color: var(--sp-text-muted);
+}
+.sp-star[data-on] {
+  color: var(--sp-accent-fg);
+}
+.sp-star[data-on] svg {
+  fill: currentColor;
+}
+.sp-facts-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+}
+.sp-num b {
+  font-weight: 600;
+}
+.sp-num small {
+  margin-left: 4px;
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-state-cell {
+  display: inline-flex;
+  flex-direction: column;
+}
+/* the reason a compute is not usable: in the tooltip on a wide table, written under the state on a narrow one */
+.sp-state-why {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 1199.98px) {
+  .sp-state-why {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    max-width: 22ch;
+    color: var(--sp-down-fg);
+    font-size: var(--mantine-font-size-xs);
+  }
+}
+.sp-countlink,
+.sp-chipbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-xl);
+  font: inherit;
+  color: inherit;
+}
+.sp-countlink {
+  min-width: 28px;
+  justify-content: center;
+  padding: 2px var(--mantine-spacing-sm);
+  background: var(--ws-accent-bg, var(--sp-well));
+  color: var(--ws-accent, var(--sp-text-secondary));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sp-chipbtn {
+  padding: 2px var(--mantine-spacing-sm) 2px 2px;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-countlink:hover,
+.sp-chipbtn:hover {
+  background: var(--sp-well);
+}
+.sp-countlink:focus-visible,
+.sp-chipbtn:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+.sp-row-actions {
+  display: inline-flex;
+  gap: 2px;
+}
+.sp-ctable .sp-atable-frame td,
+.sp-ctable .sp-atable-frame tbody th {
+  vertical-align: middle;
 }

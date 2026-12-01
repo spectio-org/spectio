@@ -109,7 +109,7 @@ export const focusAfter = (id: string | null, opener?: string) =>
   requestAnimationFrame(() => ((opener && byLabel(opener)) || document.getElementById(id ?? "") || document.querySelector("h1"))?.focus());
 
 /** A link or, while the file is not usable, a button described by why it waits (§4.6 pattern). */
-export function Waiting({ why, to, children, primary, icon, ...rest }: { why: string | null; to: string; children: string; primary?: boolean; icon?: IconName; "aria-label"?: string }) {
+export function Waiting({ why, to, children, primary, icon, ...rest }: { why: string | null; to: string; children: string; primary?: boolean; icon?: IconName; "aria-label"?: string; id?: string }) {
   const look = { variant: primary ? "filled" : "default", leftSection: icon && <Icon name={icon} /> };
   if (!why) return <Button component={Link} to={to} {...look} {...rest}>{children}</Button>;
   return <Button {...look} aria-disabled data-disabled aria-describedby="env-waits" {...rest}>{children}</Button>;
