@@ -11,7 +11,7 @@
 // route with `?next=` of this page's own (a same-origin path, else `/`). Single mode has no such
 // route: the page is what it was.
 //
-// The look is link.css, adapted from depictio's auth card; the messages for a refused sign-in
+// The look is link.css (the app's glass look, Spectio logo and brand violet; the idea is depictio's auth card); the messages for a refused sign-in
 // (`?error=<code>`) follow depictio's ssoErrors.ts (MIT, same author).
 "use strict";
 (function () {
