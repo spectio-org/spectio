@@ -38,12 +38,12 @@ const MINE = [item("embl-slurm", { label: "EMBL cluster", apptainer_args: "--bin
 const PROFILES = "/api/v1/execution-profiles";
 const NO_PROFILES = { items: [], file: { path: "/home/amartin/.spectio/execution-profiles.toml", state: "ok", detail: null } };
 
-test("Compute is in the main navigation, after Catalog, and Profiles is not; the old Environments link lands on Compute", async () => {
+test("Compute is in the main navigation, after Launchpad, and Profiles is not; the old Environments link lands on Compute", async () => {
   serve({ [API]: list([...BUILTINS]), [PROFILES]: NO_PROFILES, "/api/v1/version": SLURM });
   const router = app("/environments");
   const nav = await screen.findByRole("navigation", { name: "Main" });
   await waitFor(() => expect(router.state.location.pathname).toBe("/compute"));
-  expect(within(nav).getAllByRole("link").map((a) => a.textContent).slice(-3, -1)).toEqual(["Catalog", "Compute"]);
+  expect(within(nav).getAllByRole("link").map((a) => a.textContent).slice(-3, -1)).toEqual(["Launchpad", "Compute"]);
   expect(within(nav).queryByRole("link", { name: "Profiles" })).toBeNull();
   expect(within(nav).getByRole("link", { name: "Compute" })).toHaveAttribute("aria-current", "page");
 });

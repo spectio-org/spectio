@@ -592,7 +592,7 @@
 .sp-tcell-name a:focus-visible {
   outline: 2px solid var(--sp-line-focus);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: 0.125rem;
 }
 .sp-star {
   display: inline-flex;
@@ -616,7 +616,7 @@
   font-weight: 600;
 }
 .sp-num small {
-  margin-left: 4px;
+  margin-left: 0.25rem;
   color: var(--sp-text-muted);
   font-size: var(--mantine-font-size-xs);
 }
@@ -658,14 +658,14 @@
 .sp-countlink {
   min-width: 28px;
   justify-content: center;
-  padding: 2px var(--mantine-spacing-sm);
+  padding: 0.125rem var(--mantine-spacing-sm);
   background: var(--ws-accent-bg, var(--sp-well));
   color: var(--ws-accent, var(--sp-text-secondary));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .sp-chipbtn {
-  padding: 2px var(--mantine-spacing-sm) 2px 2px;
+  padding: 0.125rem var(--mantine-spacing-sm) 0.125rem 0.125rem;
   font-size: var(--mantine-font-size-sm);
 }
 .sp-countlink:hover,
@@ -679,7 +679,7 @@
 }
 .sp-row-actions {
   display: inline-flex;
-  gap: 2px;
+  gap: 0.125rem;
 }
 .sp-ctable .sp-atable-frame td,
 .sp-ctable .sp-atable-frame tbody th {

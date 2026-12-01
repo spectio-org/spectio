@@ -882,7 +882,7 @@ body {
     letter-spacing: -0.01em;
   }
   .sp-head .sp-page-sub {
-    margin-top: 2px;
+    margin-top: 0.125rem;
     font-size: var(--mantine-font-size-sm);
   }
 }
