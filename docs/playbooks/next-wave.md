@@ -78,6 +78,23 @@ Decided with Thomas on 2026-11-26. It runs in dev mode ([autopilot §15](autopil
     - the Home landing;
     - "catalog" vs "Launchpad" wording (Thomas: "très important");
     - Snakemake wildcards from a structured source instead of parsing the tag.
+  - **Kept for later (Thomas, 2026-12-02, "gros improvements", to pick up next):**
+    - **Run page, tabs.**
+      - The 5 tabs (Summary, Jobs, Parameters…) sit in their own container, separate from the bar.
+      - They stay on screen when scrolling; the UX needs rethinking.
+      - Clicking a task jumps back to the Summary tab, which is not good.
+    - **Run page, breadcrumb.** In the Summary › Task › FASTQC › Task trail, the chevron is misplaced.
+    - **Process-level summary.** Tasks done, cached and failed, and the shortest, median and longest durations, shown in a more graphic, condensed and visual way.
+    - **Parameters panel:** much better structured and cleaner.
+    - **Facts:** optimise the layout.
+    - **Graph:** rework the UI of the settings and controls, optimised as the rest was.
+    - **Everywhere:** optimise space further, use more light icons, better visuals.
+    - **Account.**
+      - Sign out goes on the Profile page.
+      - Clicking Account opens Profile directly, with no intermediate menu.
+      - Many settings can move to Account.
+      - "About Spectio" in Account is useless.
+    - **About:** show the commit.
 
 ### T4. Catalog and Launch
 
