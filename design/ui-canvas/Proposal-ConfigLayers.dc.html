@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Config layers as text, stack and final recap (option E)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base (depictio glass, Spectio violet), shared with Proposal-Profiles ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  --c0:#868E96;--c1:#15AABF;--c2:#F76707;--c3:#7750D4;--cp:#74B816;--cf:#339AF0;
+  width:100%;height:100vh;min-height:1260px;background:#F6F7F9;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.4;overflow:hidden}
+.pg main{height:100%;padding:18px 26px 20px;display:flex;flex-direction:column;gap:12px}
+.mono{font-family:var(--mono);font-size:.93em}
+.btn{height:30px;padding:0 12px;border-radius:999px;border:none;font:inherit;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);cursor:pointer}
+.btn.pri{background:var(--ac);color:#FFFFFF;box-shadow:0 6px 14px -8px rgba(119,80,212,.75),inset 0 1px 0 rgba(255,255,255,.2)}
+.btn.soft{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22)}
+.btn.sm{height:24px;padding:0 9px;font-size:11.5px}
+.btn:focus-visible,input:focus-visible,button:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:21px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.red{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.teal{background:#E3FAFC;color:#0B7285;box-shadow:inset 0 0 0 1px #99E9F2}
+.pill.violet{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+/* layer badges and source chips: one colour per layer, used everywhere */
+.lb{width:19px;height:19px;border-radius:6px;display:inline-grid;place-items:center;font-size:11px;font-weight:700;color:#FFFFFF;flex-shrink:0}
+.lb.big{width:26px;height:26px;border-radius:8px;font-size:14px}
+.lb.s{width:15px;height:15px;border-radius:5px;font-size:9.5px}
+.b0{background:var(--c0)}.b1{background:var(--c1)}.b2{background:var(--c2)}.b3{background:var(--c3)}.bp{background:var(--cp)}.bf{background:var(--cf)}
+.src{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 6px;border-radius:7px;font-size:11px;font-weight:650;white-space:nowrap}
+.src i{width:7px;height:7px;border-radius:2px;display:block}
+.src.c{background:#E7F5FF;color:#1971C2}.src.c i{background:#339AF0}
+.src.g{background:#E3FAFC;color:#0B7285}.src.g i{background:#15AABF}
+.src.p{background:#FFF4E6;color:#C2410C}.src.p i{background:#F76707}
+.src.r{background:var(--ac-soft);color:var(--ac-fg)}.src.r i{background:var(--ac)}
+.src.d{background:#F1F3F5;color:#5F6670}.src.d i{background:#ADB5BD}
+.src.l{background:#F4FCE3;color:#4C7A0B}.src.l i{background:#74B816}
+.legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* frames */
+.frames{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:18px;flex:1;min-height:0}
+.col{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.cap{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden}
+.cap .k{width:24px;height:24px;border-radius:8px;background:var(--fg);color:#FFFFFF;display:grid;place-items:center;font-size:12.5px;font-weight:700;flex-shrink:0}
+.cap span.s{font-weight:500;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
+.frame{flex:1;min-height:0;background:#FFFFFF;border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 18px 40px -26px rgba(33,37,41,.3);overflow:hidden;display:flex;flex-direction:column}
+.bar{height:46px;padding:0 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);flex-shrink:0}
+.bar .ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;box-shadow:0 0 0 1px var(--hair)}
+.bar nav{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--mut);min-width:0;white-space:nowrap}
+.bar nav b{color:var(--fg);font-weight:650}
+.body{padding:14px 14px 12px;display:flex;flex-direction:column;gap:10px;min-height:0;flex:1;overflow:hidden}
+.h1{margin:0;font-size:19px;font-weight:750;letter-spacing:-.015em;line-height:1.2}
+.sub{font-size:12px;color:var(--mut)}
+.card{background:#FFFFFF;border-radius:15px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.04);padding:11px 12px;display:flex;flex-direction:column;gap:8px}
+.note{display:flex;gap:9px;padding:9px 11px;border-radius:12px;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line);font-size:12px;color:var(--fg2);line-height:1.45}
+.note.ok{background:#F4FBF6;box-shadow:inset 0 0 0 1px #C9EBD3}
+.note.warn{background:#FFF9F2;box-shadow:inset 0 0 0 1px #FFD8A8}
+.seg{display:flex;gap:6px}
+.seg button{height:30px;padding:0 11px;border:none;background:#FFFFFF;border-radius:10px;display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:12.5px;font-weight:600;color:var(--fg2);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);white-space:nowrap;cursor:pointer}
+.seg button.on{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1.5px rgba(119,80,212,.5)}
+.seg button.off{color:var(--faint);background:repeating-linear-gradient(-45deg,#F8F9FA 0 5px,#F1F3F5 5px 10px)}
+.dot{width:7px;height:7px;border-radius:4px;display:inline-block}
+.step{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--faint)}
+.step b{width:22px;height:22px;border-radius:11px;display:grid;place-items:center;background:#F1F3F5;color:var(--mut);font-size:11.5px}
+.step.on{color:var(--ac-fg)}.step.on b{background:var(--ac);color:#FFFFFF}
+.step.done b{background:#EBFBEE;color:#2B8A3E}
+.sl{flex:1;height:2px;background:#E9ECEF;border-radius:1px}
+.sec{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700}
+.cmd{font-family:var(--mono);font-size:11px;line-height:1.6;padding:8px 10px;border-radius:11px;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line);color:var(--fg2);overflow:hidden;white-space:pre;overflow-x:hidden}
+.foot{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);flex-shrink:0}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 -14px;padding:0 14px}
+.tabs button{padding:8px 9px;border:none;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;cursor:pointer}
+.tabs button.on{color:var(--ac-fg);border-bottom-color:var(--ac)}
+.fld{display:inline-flex;align-items:center;height:26px;padding:0 9px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.14);background:#FFFFFF;font:inherit;font-size:12px;color:var(--fg);border:none;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:650;color:var(--mut);min-width:0}
+/* config text with syntax highlighting */
+.code{font-family:var(--mono);font-size:11px;line-height:1.55;background:#FBFBFD;border-radius:11px;box-shadow:inset 0 0 0 1px var(--line);padding:5px 0;overflow:hidden}
+.code .r{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:0 8px;padding:0 7px 0 0;align-items:center;min-height:18px}
+.code .r i{font-style:normal;text-align:right;color:#B6BCC4;font-size:10px}
+.code .r > span{white-space:pre;overflow:hidden}
+.code .r.lose{background:#FFF4E6;box-shadow:inset 3px 0 0 #F76707}
+.code .r.win{background:#F1FAF3;box-shadow:inset 3px 0 0 #2F9E44}
+.code .r.lbl{background:#F8FCEE;box-shadow:inset 3px 0 0 #74B816}
+.tk{color:#1864AB}.ts{color:#2B8A3E}.tn{color:#C2410C}.tc{color:#8A9199;font-style:italic}.tl{color:#7048E8;font-weight:600}.tp{color:#868E96}
+.mk{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:10.5px;font-weight:700;border-radius:5px;padding:0 6px;line-height:16px;white-space:nowrap}
+.mk.lose{background:#FFE8CC;color:#C2410C}.mk.win{background:#D3F9D8;color:#2B8A3E}.mk.lbl{background:#E9FAC8;color:#4C7A0B}
+/* (a) the stack */
+.stack{display:flex;gap:8px;min-height:0}
+.rail{width:34px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px 0}
+.rail .t{font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.rail .ln{flex:1;width:2px;background:linear-gradient(#7750D4,#ADB5BD);border-radius:1px;position:relative;min-height:20px}
+.rail .ar{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid #ADB5BD;margin-top:-5px}
+.rail .wo{writing-mode:vertical-rl;font-size:12px;font-weight:700;color:var(--ac-fg);background:#FFFFFF;padding:6px 1px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap}
+.layers{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.lay{border-radius:14px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.04);overflow:hidden;position:relative}
+.lay::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px}
+.lay.l0::before{background:var(--c0)}.lay.l1::before{background:var(--c1)}.lay.l2::before{background:var(--c2)}.lay.l3::before{background:var(--c3)}
+.lay > header{display:flex;align-items:center;gap:8px;padding:7px 10px 7px 14px}
+.lay .tt{flex:1;min-width:0}
+.lay .tt b{display:block;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lay .tt small{display:block;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lay .code{margin:0 10px 8px 14px}
+.lay.empty{box-shadow:0 0 0 1.5px #D0BFF2 inset;background:#FCFAFF}
+.lay .meta{display:flex;align-items:center;gap:6px;margin-top:3px}
+.lost + .lost,.val + .lost{margin-left:6px}
+.kc{font-size:11px;font-weight:650;color:var(--fg2);background:#F1F3F5;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.flag{font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.flag.lose{background:#FFE8CC;color:#C2410C}.flag.win{background:#D3F9D8;color:#2B8A3E}
+.xp{height:24px;padding:0 9px;border-radius:8px;border:none;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line);font:inherit;font-size:11.5px;font-weight:600;color:var(--fg2);cursor:pointer;white-space:nowrap}
+/* (b) recap table */
+table.t{width:100%;border-collapse:collapse;font-size:12px}
+table.t th{font-size:11.5px;font-weight:650;color:var(--mut);text-align:left;padding:0 8px;height:26px;background:#F8F9FA;white-space:nowrap}
+table.t th:first-child{border-radius:8px 0 0 8px}table.t th:last-child{border-radius:0 8px 8px 0}
+table.t td{padding:0 8px;height:34px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.t tr:last-child td{border-bottom:none}
+table.t tr.grp td{height:26px;background:#FBFBFD;font-weight:700;font-size:11.5px;color:var(--fg2);border-bottom:1px solid var(--line)}
+table.t tr.grp td .mono{font-weight:700}
+.val{font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--fg)}
+.lost{font-family:var(--mono);font-size:11px;color:#9A3412;text-decoration:line-through;text-decoration-color:#E8590C;text-decoration-thickness:1.5px}
+.also{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;white-space:nowrap;margin-right:6px}
+.none{color:#B6BCC4}
+.files{display:grid;grid-template-columns:19px 1.15fr 2fr auto;gap:5px 8px;align-items:center;font-size:11.5px}
+.hash{font-family:var(--mono);font-size:11px;background:#F1F3F5;border-radius:5px;padding:0 6px;color:var(--fg2)}
+.inset{border-radius:13px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.04);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini{border-radius:10px;padding:6px 8px;font-family:var(--mono);font-size:10.8px;line-height:1.5;white-space:pre;overflow:hidden}
+.mini.old{background:#FFF9F2;box-shadow:inset 0 0 0 1px #FFD8A8}
+.mini.new{background:#F1FAF3;box-shadow:inset 0 0 0 1px #C9EBD3}
+/* (c) mini stack */
+.mst{display:flex;flex-direction:column;gap:3px;width:100%}
+.mst div{display:flex;align-items:center;gap:7px;height:25px;padding:0 8px;border-radius:8px;background:#F8F9FA;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.mst div b{font-weight:650}
+.mst div.me{background:#E3FAFC;box-shadow:inset 0 0 0 1.5px var(--c1);color:var(--fg);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden}
+/* (e) helper */
+.strip{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:12px;background:#FFF5F5;box-shadow:inset 0 0 0 1px #FFC9C9;font-size:12px}
+.sel{height:30px;padding:0 9px;border-radius:9px;border:none;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.2);font:inherit;font-size:12px;color:var(--fg);min-width:0;width:100%}
+.code .r.del{background:#FFF5F5;box-shadow:inset 3px 0 0 #E03131}
+.code .r.del > span:nth-child(2){text-decoration:line-through;text-decoration-color:#E03131;opacity:.8}
+.mk.del{background:#FFE3E3;color:#C92A2A}
+.seg.sm button{height:26px;padding:0 8px;font-size:11.5px;border-radius:8px}
+</style>
+</helmet>
+<div class="pg">
+<main>
+  <div style="display: flex; align-items: center; gap: 24px;">
+    <h1 style="margin: 0; font-size: 25px; font-weight: 750; letter-spacing: -.02em; flex: 1; white-space: nowrap;">Config as layered text: the stack, the final recap, the editor, the frozen run</h1>
+    <div class="legend" role="list" aria-label="Who sets a value">
+      <span style="font-size: 12px; color: var(--mut); font-weight: 600;">A value comes from</span>
+      <span class="src d" role="listitem"><i></i>0 Spectio</span>
+      <span class="src g" role="listitem"><i></i>1 Engine settings</span>
+      <span class="src p" role="listitem"><i></i>2 Run settings</span>
+      <span class="src r" role="listitem"><i></i>3 Launch text</span>
+      <span class="src l" role="listitem"><i></i>Pipeline label</span>
+      <span class="src c" role="listitem"><i></i>Launch form</span>
+    </div>
+  </div>
+  <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; color: var(--fg2);">
+    <span class="lb b3">3</span><b>on top</b> wins
+    <span style="color: var(--faint);">over</span>
+    <span class="lb b2">2</span><span style="color: var(--faint);">over</span>
+    <span class="lb b1">1</span><span style="color: var(--faint);">over</span>
+    <span class="lb b0">0</span>
+    <span style="margin-left: 10px; color: var(--mut);">Spectio passes the layers weakest first (Nextflow <span class="mono">-c 0,1,2,3</span>; Snakemake repeated <span class="mono">--profile</span>) and the <b>engine</b> merges them. Spectio never rewrites your text. Form fields exist only for compute, pipeline and revision, pipeline profile, params and work dir.</span>
+  </div>
+
+  <div class="frames">
+
+    <!-- (a) The config stack ------------------------------------------------------------------ -->
+    <section class="col" aria-label="Screen a: the config stack in Launch">
+      <div class="cap"><span class="k">a</span>The config stack <span class="s">Launch, Where &amp; resources</span></div>
+      <div class="frame">
+        <div class="bar">
+          <span class="ico" style="background: #F1ECFC;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg></span>
+          <nav aria-label="Breadcrumb"><span>Launch</span><span style="color: #ADB5BD;">›</span><b>nf-core/rnaseq</b></nav>
+        </div>
+        <div class="body">
+          <div style="display: flex; align-items: center; gap: 6px;" role="list" aria-label="Launch steps">
+            <span class="step done" role="listitem"><b>✓</b>Pipeline</span><span class="sl"></span>
+            <span class="step done" role="listitem"><b>✓</b>Params</span><span class="sl"></span>
+            <span class="step on" role="listitem" aria-current="step"><b>3</b>Where</span><span class="sl"></span>
+            <span class="step" role="listitem"><b>4</b>Review</span>
+          </div>
+          <h2 class="h1" style="font-size: 17px;">Where &amp; resources</h2>
+          <div class="card" style="gap: 8px; padding: 10px 12px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="src c"><i></i>Launch form</span><span class="sub">the only fields Spectio owns</span>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <label class="lab">Compute<span class="fld" style="gap: 6px;"><i class="dot" style="background: #2F9E44;"></i>EMBL SLURM (seneca)</span></label>
+              <label class="lab">Revision<span class="fld mono">3.14.0</span></label>
+              <label class="lab">Pipeline profile (-profile)<span class="fld mono">singularity</span></label>
+              <label class="lab">Work dir<span class="fld mono">/scratch/korbel/work</span></label>
+            </div>
+          </div>
+
+          <div class="sec">Config stack <span class="sub" style="font-weight: 500;">Nextflow on EMBL SLURM</span></div>
+          <div class="stack">
+            <div class="rail" aria-hidden="true">
+              <span class="t">Wins</span>
+              <span class="ln"><span class="wo">wins over</span></span>
+              <span class="ar"></span>
+            </div>
+            <div class="layers">
+              <!-- layer 3 -->
+              <article class="lay l3 empty" aria-label="Layer 3, extra text for this launch, empty">
+                <header>
+                  <span class="lb b3">3</span>
+                  <div class="tt"><b>Extra text for this launch</b><small>optional, this run only · empty</small></div>
+                  <span class="kc">0 keys</span>
+                  <button type="button" class="xp" aria-label="Add extra text for this launch">+ Add text</button>
+                </header>
+              </article>
+              <!-- layer 2 -->
+              <article class="lay l2" aria-label="Layer 2, Run settings">
+                <header>
+                  <span class="lb b2">2</span>
+                  <div class="tt"><b>Run settings · rnaseq · default</b><small>nf-core/rnaseq on EMBL SLURM · variant 1 of 2</small><div class="meta"><span class="kc">3 keys</span><span class="flag win">wins over 1</span></div></div>
+                  <button type="button" class="xp" aria-expanded="true">Hide ▴</button>
+                </header>
+                <div class="code" role="group" aria-label="Run settings text">
+                  <div class="r"><i>1</i><span><span class="tp">process {</span></span></div>
+                  <div class="r lbl"><i>2</i><span>  <span class="tk">time</span>       = <span class="tn">48.h</span></span><span class="mk lbl">label wins</span></div>
+                  <div class="r win"><i>3</i><span>  <span class="tk">maxRetries</span> = <span class="tn">3</span></span><span class="mk win">wins over 1</span></div>
+                  <div class="r win"><i>4</i><span>  <span class="tl">withName:</span><span class="ts">'STAR_ALIGN'</span> { <span class="tk">memory</span> = <span class="tn">60.GB</span> }</span><span class="mk win">wins over 1</span></div>
+                  <div class="r"><i>5</i><span><span class="tp">}</span></span></div>
+                </div>
+              </article>
+              <!-- layer 1 -->
+              <article class="lay l1" aria-label="Layer 1, Engine settings">
+                <header>
+                  <span class="lb b1">1</span>
+                  <div class="tt"><b>Engine settings · Nextflow on EMBL SLURM</b><small class="mono" style="font-size: 10.5px;">~/nf/embl.config, snapshot 3f2a91</small><div class="meta"><span class="kc">6 keys</span><span class="flag lose">2 overridden by 2</span></div></div>
+                  <button type="button" class="xp" aria-expanded="true">Hide ▴</button>
+                </header>
+                <div class="code" role="group" aria-label="Engine settings text">
+                  <div class="r"><i>1</i><span><span class="tp">process {</span></span></div>
+                  <div class="r"><i>2</i><span>  <span class="tk">executor</span>       = <span class="ts">'slurm'</span></span></div>
+                  <div class="r win"><i>3</i><span>  <span class="tk">queue</span>          = <span class="ts">'htc-el8'</span></span><span class="mk win">wins over 0</span></div>
+                  <div class="r lose"><i>4</i><span>  <span class="tk">memory</span>         = { <span class="tn">4.GB</span> * task.attempt }</span><span class="mk lose">overridden by 2</span></div>
+                  <div class="r win"><i>5</i><span>  <span class="tk">clusterOptions</span> = <span class="ts">'--account=korbel --qos=long'</span></span><span class="mk win">wins over 0</span></div>
+                  <div class="r"><i>6</i><span>  <span class="tk">errorStrategy</span>  = <span class="ts">'retry'</span></span></div>
+                  <div class="r lose"><i>7</i><span>  <span class="tk">maxRetries</span>     = <span class="tn">2</span></span><span class="mk lose">overridden by 2</span></div>
+                  <div class="r"><i>8</i><span><span class="tp">}</span></span></div>
+                </div>
+              </article>
+              <!-- layer 0 -->
+              <article class="lay l0" aria-label="Layer 0, Spectio file">
+                <header>
+                  <span class="lb b0">0</span>
+                  <div class="tt"><b>Spectio's own file</b><small>0-spectio.config · from the compute · always first</small><div class="meta"><span class="kc">3 keys</span><span class="flag lose">2 overridden by 1</span></div></div>
+                  <button type="button" class="xp" aria-expanded="true">Hide ▴</button>
+                </header>
+                <div class="code" role="group" aria-label="Spectio file text">
+                  <div class="r lose"><i>1</i><span><span class="tk">process.queue</span>          = <span class="ts">'htc'</span></span><span class="mk lose">overridden by 1</span></div>
+                  <div class="r lose"><i>2</i><span><span class="tk">process.clusterOptions</span> = <span class="ts">'--account=korbel'</span></span><span class="mk lose">overridden by 1</span></div>
+                  <div class="r"><i>3</i><span><span class="tk">apptainer.runOptions</span>   = <span class="ts">'--bind /g/korbel'</span></span></div>
+                </div>
+              </article>
+              <div style="display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px #CED4DA; border: none; font-size: 11.5px; color: var(--mut); background: repeating-linear-gradient(-45deg,#FBFBFC 0 6px,#F4F5F7 6px 12px);">
+                <span class="lb s bp">P</span><span><b style="color: var(--fg2);">Below the stack: the pipeline's own config.</b> Its <span class="mono">withLabel</span> rules still beat plain values above.</span>
+              </div>
+            </div>
+          </div>
+          <div class="note" style="align-items: center;">
+            <span class="lb big" style="background: var(--fg);">&#8645;</span>
+            <span style="flex: 1;"><b>4 lines are overridden by a higher layer, 1 by a pipeline label.</b> See every final value.</span>
+            <button type="button" class="btn soft">What the engine will use</button>
+          </div>
+        </div>
+        <div class="foot"><button type="button" class="btn">Back</button><span class="sub" style="flex: 1; text-align: right;">Strongest on top: like Seqera's priority table, and like sheets on a desk where the top one covers the rest.</span><button type="button" class="btn pri">Next</button></div>
+      </div>
+    </section>
+
+    <!-- (b) Final recap -------------------------------------------------------------------------- -->
+    <section class="col" aria-label="Screen b: what the engine will use">
+      <div class="cap"><span class="k">b</span>Final recap <span class="s">Launch, Review, "What the engine will use"</span></div>
+      <div class="frame">
+        <div class="bar">
+          <span class="ico" style="background: #F1ECFC;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg></span>
+          <nav aria-label="Breadcrumb"><span>Launch</span><span style="color: #ADB5BD;">›</span><b>nf-core/rnaseq</b><span style="color: #ADB5BD;">›</span><b>Review</b></nav>
+        </div>
+        <div class="body">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="flex: 1; min-width: 0;">
+              <h2 class="h1" style="font-size: 17px;">What the engine will use</h2>
+              <div class="sub">Final value of each setting, and which layer won. Read from Nextflow, not from Spectio.</div>
+            </div>
+            <span class="pill teal">Nextflow</span><span class="pill grey mono">rnaseq 3.14.0</span><span class="pill blue">EMBL SLURM</span>
+          </div>
+
+          <div class="card" style="gap: 6px; padding: 9px 12px;">
+            <div style="display: flex; align-items: center; gap: 8px;"><b style="font-size: 12px;">Command</b><span class="sub">run in <span class="mono">/scratch/korbel/runs/r-T9V1W3</span></span></div>
+            <div class="cmd">nextflow run nf-core/rnaseq -r 3.14.0 -profile singularity \
+  -params-file .spectio/params.json -work-dir /scratch/korbel/work \
+  -c .spectio/0-spectio.config,.spectio/1-engine.config,.spectio/2-run-settings.config</div>
+            <div class="files" role="list" aria-label="Files passed, weakest first">
+              <span class="lb s b0" role="listitem">0</span><span class="mono" style="font-size: 11px;">0-spectio.config</span><span class="sub">compute: queue, account, bind</span><span class="hash">9c07e4</span>
+              <span class="lb s b1" role="listitem">1</span><span class="mono" style="font-size: 11px;">1-engine.config</span><span class="sub">snapshot of ~/nf/embl.config</span><span class="hash">3f2a91</span>
+              <span class="lb s b2" role="listitem">2</span><span class="mono" style="font-size: 11px;">2-run-settings.config</span><span class="sub">rnaseq · default</span><span class="hash">b81d05</span>
+              <span class="lb s b3" role="listitem">3</span><span class="mono" style="font-size: 11px; color: var(--faint);">no launch text</span><span class="sub">not passed</span><span class="hash" style="color: var(--faint);">none</span>
+            </div>
+            <div class="sub" style="font-size: 11px;">Nextflow also reads <span class="mono">~/.nextflow/config</span> on the cluster. Spectio does not pass it, but the preview below includes it.</div>
+          </div>
+
+          <table class="t" aria-label="Final settings, winner and overridden values">
+            <thead><tr><th style="width: 118px;">Setting</th><th>Final value</th><th style="width: 128px;">Won by</th><th style="width: 190px;">Also set by (loses)</th></tr></thead>
+            <tbody>
+              <tr class="grp"><td colspan="4">All processes</td></tr>
+              <tr><td class="mono">queue</td><td class="val">htc-el8</td><td><span class="src g"><i></i>1 Engine</span></td><td><span class="also"><span class="lb s b0">0</span><span class="lost">htc</span></span></td></tr>
+              <tr><td class="mono">clusterOptions</td><td class="val" style="font-size: 11px;">--account=korbel --qos=long</td><td><span class="src g"><i></i>1 Engine</span></td><td><span class="also"><span class="lb s b0">0</span><span class="lost">--account=korbel</span></span></td></tr>
+              <tr><td class="mono">errorStrategy</td><td class="val">retry</td><td><span class="src g"><i></i>1 Engine</span></td><td><span class="none">only this layer</span></td></tr>
+              <tr><td class="mono">maxRetries</td><td class="val">3</td><td><span class="src p"><i></i>2 Run</span></td><td><span class="also"><span class="lb s b1">1</span><span class="lost">2</span></span></td></tr>
+              <tr><td class="mono">time</td><td class="val">48 h</td><td><span class="src p"><i></i>2 Run</span></td><td><span class="none">only unlabelled processes</span></td></tr>
+              <tr class="grp"><td colspan="4"><span class="mono">STAR_ALIGN</span> <span class="sub" style="font-weight: 500;">label process_high</span></td></tr>
+              <tr><td class="mono">memory</td><td class="val">60 GB</td><td><span class="src p"><i></i>2 Run · withName</span></td><td><span class="also"><span class="lb s bp">P</span><span class="lost">72 GB</span><span class="lb s b1">1</span><span class="lost">4 GB × attempt</span></span></td></tr>
+              <tr><td class="mono">time</td><td class="val">16 h × attempt</td><td><span class="src l"><i></i>Pipeline label</span></td><td><span class="also"><span class="lb s b2">2</span><span class="lost">48 h</span></span></td></tr>
+              <tr><td class="mono">cpus</td><td class="val">12</td><td><span class="src l"><i></i>Pipeline label</span></td><td><span class="none">only this source</span></td></tr>
+              <tr class="grp"><td colspan="4"><span class="mono">FASTQC</span> <span class="sub" style="font-weight: 500;">label process_medium</span></td></tr>
+              <tr><td class="mono">time</td><td class="val">8 h × attempt</td><td><span class="src l"><i></i>Pipeline label</span></td><td><span class="also"><span class="lb s b2">2</span><span class="lost">48 h</span></span></td></tr>
+            </tbody>
+          </table>
+
+          <div class="note ok" style="align-items: center;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2B8A3E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            <span>Your retry rule (<span class="mono">errorStrategy</span>, <span class="mono">maxRetries</span>) and <span class="mono">--qos=long</span> are kept: no higher layer sets them. A plain <span class="mono">time = 48.h</span> loses to the label's 16 h.</span>
+          </div>
+
+          <div class="inset">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="pill orange">Snakemake variant</span><b style="font-size: 12px;">MosaiCatcher</b>
+              <span class="sub" style="flex: 1; text-align: right;">merged by top-level key</span>
+            </div>
+            <div style="font-size: 12px;"><span class="mono">default-resources</span> set by layers <b>1</b> and <b>2</b>: layer 2 replaces the whole list.</div>
+            <div class="cols2">
+              <div>
+                <div style="display: flex; align-items: center; gap: 5px; margin-bottom: 3px;"><span class="lb s b1">1</span><span class="sub" style="font-size: 11px;">replaced</span></div>
+<div class="mini old"><span class="tk">default-resources</span>:
+  <span class="tk">mem_mb</span>: <span class="lost">4000</span>
+  <span class="tk">runtime</span>: <span class="lost">30</span>
+  <span class="tk">slurm_account</span>: <span class="lost">korbel</span>
+  <span class="tk">slurm_partition</span>: <span class="lost">htc-el8</span></div>
+              </div>
+              <div>
+                <div style="display: flex; align-items: center; gap: 5px; margin-bottom: 3px;"><span class="lb s b2">2</span><span class="sub" style="font-size: 11px;">used, 3 entries lost</span></div>
+<div class="mini new"><span class="tk">default-resources</span>:
+  <span class="tk">mem_mb</span>: <span class="tn">8000</span>
+
+<span class="tc"># runtime, slurm_account and</span>
+<span class="tc"># slurm_partition are gone</span></div>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <button type="button" class="btn soft sm">Copy layer 1's lines into layer 2</button>
+              <span class="sub" style="font-size: 11px;">then edit and save layer 2</span>
+            </div>
+          </div>
+        </div>
+        <div class="foot">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2B8A3E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          <span class="sub" style="flex: 1;">Preview computed by Nextflow on login1 (<span class="mono">nextflow config</span>, 1.6 s)</span>
+          <button type="button" class="btn sm">Refresh</button><button type="button" class="btn">Back</button><button type="button" class="btn pri">Launch</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- (c) Engine settings editor ----------------------------------------------------------------- -->
+    <section class="col" aria-label="Screen c: the Engine settings editor">
+      <div class="cap"><span class="k">c</span>Engine settings editor <span class="s">Compute page, layer 1</span></div>
+      <div class="frame">
+        <div class="bar">
+          <span class="ico" style="background: #E8F3F9;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F7FA8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01"/></svg></span>
+          <nav aria-label="Breadcrumb"><span>Compute</span><span style="color: #ADB5BD;">›</span><span>EMBL SLURM</span><span style="color: #ADB5BD;">›</span><b>Nextflow</b></nav>
+        </div>
+        <div class="body">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span class="lb big b1">1</span>
+            <div style="flex: 1; min-width: 0;">
+              <h2 class="h1" style="font-size: 17px;">Engine settings · Nextflow</h2>
+              <div class="sub">EMBL SLURM (seneca), for every Nextflow pipeline here</div>
+            </div>
+            <img src="/_blob/636203cdee0bc09b61efe0fa351e239b" alt="Nextflow" style="width: 26px; height: 26px; object-fit: contain;">
+          </div>
+
+          <div class="card" style="gap: 7px; padding: 9px 12px;">
+            <div style="display: flex; align-items: center; gap: 8px;"><b style="font-size: 12.5px;">Used by 3 pipelines</b><span class="sub">a change applies to their next runs</span></div>
+            <div style="display: flex; flex-direction: column; gap: 4px; font-size: 12px;">
+              <div style="display: flex; align-items: center; gap: 8px;"><span style="font-weight: 650; flex: 1;">nf-core/rnaseq</span><span class="flag lose">2 keys overridden by 2</span></div>
+              <div style="display: flex; align-items: center; gap: 8px;"><span style="font-weight: 650; flex: 1;">nf-core/methylseq</span><span class="sub">no overrides</span></div>
+              <div style="display: flex; align-items: center; gap: 8px;"><span style="font-weight: 650; flex: 1;">nf-core/scrnaseq</span><span class="flag lose">1 key overridden by 2</span></div>
+            </div>
+          </div>
+
+          <div class="card" style="gap: 7px; padding: 9px 12px;">
+            <div style="display: flex; align-items: center; gap: 8px;"><b style="font-size: 12.5px;">Where this sits</b><span class="sub">wins over 0, loses to 2 and 3</span></div>
+            <div class="mst" role="list" aria-label="The four layers, strongest on top">
+              <div role="listitem"><span class="lb s b3">3</span><b>Launch text</b>this run only, optional</div>
+              <div role="listitem"><span class="lb s b2">2</span><b>Run settings</b>one pipeline, up to 5 variants</div>
+              <div class="me" role="listitem" aria-current="true"><span class="lb s b1">1</span><b>Engine settings</b>this page</div>
+              <div role="listitem"><span class="lb s b0">0</span><b>Spectio</b>generated from the compute</div>
+            </div>
+          </div>
+
+          <div class="sec" style="font-size: 12.5px;">Text source</div>
+          <div class="seg" role="radiogroup" aria-label="Source of the Engine settings text">
+            <button type="button" role="radio" aria-checked="false">Paste text</button>
+            <button type="button" role="radio" class="on" aria-checked="true">Reference a file on the cluster</button>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <input class="fld mono" style="flex: 1; height: 30px;" value="~/nf/embl.config" aria-label="Path on the cluster">
+            <button type="button" class="btn">Read now</button>
+          </div>
+          <div class="sub" style="margin-top: -4px;">A snapshot is taken at each launch. Its hash is stored with the run.</div>
+
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <b style="font-size: 12.5px;">Text Spectio will pass</b>
+            <span class="pill grey">Read only</span>
+            <span class="pill green"><span class="dot" style="background: #2F9E44;"></span>Valid</span>
+            <span class="sub" style="flex: 1; text-align: right;">9 lines · <span class="hash">3f2a91</span></span>
+          </div>
+          <div class="code" role="group" aria-label="Engine settings text, read from the file">
+            <div class="r"><i>1</i><span><span class="tc">// embl.config, EMBL SLURM</span></span></div>
+            <div class="r"><i>2</i><span><span class="tp">process {</span></span></div>
+            <div class="r"><i>3</i><span>  <span class="tk">executor</span>       = <span class="ts">'slurm'</span></span></div>
+            <div class="r"><i>4</i><span>  <span class="tk">queue</span>          = <span class="ts">'htc-el8'</span></span></div>
+            <div class="r lose"><i>5</i><span>  <span class="tk">memory</span>         = { <span class="tn">4.GB</span> * task.attempt }</span><span class="mk lose">overridden by 2</span></div>
+            <div class="r"><i>6</i><span>  <span class="tk">clusterOptions</span> = <span class="ts">'--account=korbel --qos=long'</span></span></div>
+            <div class="r"><i>7</i><span>  <span class="tk">errorStrategy</span>  = <span class="ts">'retry'</span></span></div>
+            <div class="r lose"><i>8</i><span>  <span class="tk">maxRetries</span>     = <span class="tn">2</span></span><span class="mk lose">overridden by 2</span></div>
+            <div class="r"><i>9</i><span><span class="tp">}</span></span></div>
+          </div>
+          <div class="note" style="align-items: center;">
+            <span style="flex: 1;">Want to edit it here? Switch to <b>Paste text</b> to keep your own copy.</span>
+            <button type="button" class="btn sm">Paste a copy</button>
+          </div>
+          <div class="note" style="align-items: center;"><span>Nextflow also reads <span class="mono">~/.nextflow/config</span> on the cluster, under every layer. Spectio does not pass or edit it.</span></div>
+          <div class="sub" style="margin-top: auto;">Orange lines are set again by a higher layer in some pipeline.</div>
+        </div>
+        <div class="foot"><span class="sub" style="flex: 1;">Applies to the next runs, not to running ones.</span><button type="button" class="btn">Cancel</button><button type="button" class="btn pri">Save engine settings</button></div>
+      </div>
+    </section>
+
+    <!-- (d) Run page, Configuration tab ------------------------------------------------------------- -->
+    <section class="col" aria-label="Screen d: Configuration tab of a run">
+      <div class="cap"><span class="k">d</span>Run page, Configuration <span class="s">frozen as the run saw it</span></div>
+      <div class="frame">
+        <div class="bar">
+          <span class="ico" style="background: #F1ECFC;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg></span>
+          <nav aria-label="Breadcrumb"><span>Runs</span><span style="color: #ADB5BD;">›</span><b>r-T9V1W3</b></nav>
+        </div>
+        <div class="body">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="flex: 1; min-width: 0;">
+              <h2 class="h1" style="font-size: 17px;">nf-core/rnaseq 3.14.0</h2>
+              <div class="sub">EMBL SLURM · launched 2 Dec 09:14 by tweber</div>
+            </div>
+            <span class="pill red"><span class="dot" style="background: #E03131;"></span>Failed · STAR_ALIGN 137</span>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Run"><button type="button" role="tab">Stages</button><button type="button" role="tab">Tasks</button><button type="button" role="tab">Logs</button><button type="button" role="tab" class="on" aria-selected="true">Configuration</button><button type="button" role="tab">Files</button></div>
+
+          <div class="note" style="align-items: center;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+            <span><b>Frozen as this run saw it.</b> Editing a layer later does not change this page.</span>
+          </div>
+
+          <div class="stack">
+            <div class="rail" aria-hidden="true">
+              <span class="t">Wins</span>
+              <span class="ln"><span class="wo">wins over</span></span>
+              <span class="ar"></span>
+            </div>
+            <div class="layers" style="gap: 5px;">
+              <article class="lay l3 empty" aria-label="Layer 3, no launch text">
+                <header style="padding-top: 5px; padding-bottom: 5px;"><span class="lb b3">3</span><div class="tt"><b>Launch text</b></div><span class="kc">none</span></header>
+              </article>
+              <article class="lay l2" aria-label="Layer 2, Run settings">
+                <header style="padding-top: 5px; padding-bottom: 5px;"><span class="lb b2">2</span><div class="tt"><b>Run settings · rnaseq · default</b></div><span class="kc">3 keys</span><span class="hash">b81d05</span><button type="button" class="xp" aria-expanded="false">Show text ▾</button></header>
+              </article>
+              <article class="lay l1" aria-label="Layer 1, Engine settings">
+                <header style="padding-top: 5px; padding-bottom: 5px;"><span class="lb b1">1</span><div class="tt"><b>Engine settings · Nextflow</b><small class="mono" style="font-size: 10.5px;">~/nf/embl.config, snapshot</small></div><span class="kc">6 keys</span><span class="hash">3f2a91</span><button type="button" class="xp" aria-expanded="false">Show text ▾</button></header>
+              </article>
+              <article class="lay l0" aria-label="Layer 0, Spectio file">
+                <header style="padding-top: 5px; padding-bottom: 5px;"><span class="lb b0">0</span><div class="tt"><b>Spectio's own file</b></div><span class="kc">3 keys</span><span class="hash">9c07e4</span><button type="button" class="xp" aria-expanded="false">Show text ▾</button></header>
+              </article>
+            </div>
+          </div>
+          <div class="note warn" style="align-items: center; padding: 7px 10px; font-size: 11.5px;">
+            <span style="flex: 1;"><span class="mono">~/nf/embl.config</span> has changed since: now <span class="hash">7be310</span>. This run kept <span class="hash">3f2a91</span>.</span>
+            <button type="button" class="btn sm">Compare</button>
+          </div>
+
+          <div class="sec" style="font-size: 12.5px;">What the engine used <span class="sub" style="font-weight: 500;">5 of 10 rows, from <span class="mono">nextflow config</span> at launch</span></div>
+          <table class="t" aria-label="Final settings the run used">
+            <thead><tr><th style="width: 90px;">Setting</th><th>Final value</th><th style="width: 118px;">Won by</th></tr></thead>
+            <tbody>
+              <tr class="grp"><td colspan="3"><span class="mono">STAR_ALIGN</span> <span class="sub" style="font-weight: 500;">label process_high</span></td></tr>
+              <tr><td class="mono">memory</td><td><span class="val">60 GB</span> <span class="lost">72 GB</span> <span class="lost">4 GB × attempt</span></td><td><span class="src p"><i></i>2 Run</span></td></tr>
+              <tr><td class="mono">time</td><td><span class="val">16 h × attempt</span> <span class="lost">48 h</span></td><td><span class="src l"><i></i>Pipeline label</span></td></tr>
+              <tr class="grp"><td colspan="3">All processes</td></tr>
+              <tr><td class="mono">maxRetries</td><td><span class="val">3</span> <span class="lost">2</span></td><td><span class="src p"><i></i>2 Run</span></td></tr>
+              <tr><td class="mono">clusterOptions</td><td><span class="val" style="font-size: 10.8px;">--account=korbel --qos=long</span></td><td><span class="src g"><i></i>1 Engine</span></td></tr>
+            </tbody>
+          </table>
+          <div style="display: flex; align-items: center; gap: 8px;"><a href="#all-rows" style="font-size: 12px; font-weight: 600; color: var(--ac-fg);">See all 10 rows</a><span class="sub">· struck values lost to the winner</span></div>
+
+          <div class="card" style="gap: 6px; padding: 9px 12px;">
+            <div style="display: flex; align-items: center; gap: 8px;"><b style="font-size: 12px;">Command</b><span class="sub">in <span class="mono">/scratch/korbel/runs/r-T9V1W3</span></span></div>
+            <div class="cmd">nextflow run nf-core/rnaseq -r 3.14.0 \
+  -profile singularity \
+  -params-file .spectio/params.json \
+  -c .spectio/0-spectio.config,\
+     .spectio/1-engine.config,\
+     .spectio/2-run-settings.config</div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <button type="button" class="btn pri">Copy command to rerun by hand</button>
+              <button type="button" class="btn">Download files</button>
+            </div>
+            <div class="cmd" style="background: #212529; color: #E9ECEF; box-shadow: none;"><span style="color: #8A9199;">$</span> spectio run config r-T9V1W3</div>
+            <div class="sub" style="font-size: 11px;">Same stack, recap and command from the terminal.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- (e) Resource helper ------------------------------------------------------------------------- -->
+    <section class="col" aria-label="Screen e: the resource helper in Run settings">
+      <div class="cap"><span class="k">e</span>Resource helper <span class="s">Run settings editor, layer 2</span></div>
+      <div class="frame">
+        <div class="bar">
+          <span class="ico" style="background: #FDF1E3;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C2710C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M16.5 13.5v6 M13.5 16.5h6"/></svg></span>
+          <nav aria-label="Breadcrumb"><span>Launchpad</span><span style="color: #ADB5BD;">›</span><span>nf-core/rnaseq</span><span style="color: #ADB5BD;">›</span><b>Run settings</b></nav>
+        </div>
+        <div class="body">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span class="lb big b2">2</span>
+            <div style="flex: 1; min-width: 0;"><h2 class="h1" style="font-size: 17px;">Run settings · rnaseq</h2><div class="sub">Nextflow on EMBL SLURM · variant <b>default</b></div></div>
+            <div class="seg sm"><button type="button" class="on">default</button><button type="button">large reference</button></div>
+          </div>
+
+          <div class="strip">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C92A2A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M12 4l9 16H3z M12 10v4 M12 17h.01"/></svg>
+            <span style="flex: 1;"><b>From a failed run:</b> <span class="mono">STAR_ALIGN</span> was killed for memory (exit 137).</span>
+            <button type="button" class="btn sm pri">Raise to 90 GB in Run settings</button>
+          </div>
+          <div class="sub" style="margin-top: -4px; font-size: 11px;">The strip sits on the failed run's page, and opens this helper prefilled, as below.</div>
+
+          <div class="card" style="gap: 8px; padding: 10px 12px; background: #FFFDF9; box-shadow: 0 0 0 1px #FFD8A8;">
+            <div style="display: flex; align-items: center; gap: 8px;"><b style="font-size: 12.5px;">Resource helper</b><span class="sub">writes a line into the text below</span></div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <label class="lab">Process
+                <select class="sel mono" aria-label="Process or label">
+                  <option>STAR_ALIGN</option><option>SALMON_QUANT</option><option>FASTQC</option><option>label process_high</option><option>label process_medium</option>
+                </select>
+              </label>
+              <label class="lab">Value
+                <input class="sel mono" value="90 GB" aria-label="Value">
+              </label>
+            </div>
+            <div class="lab">Resource
+              <div class="seg sm" role="radiogroup" aria-label="Resource">
+                <button type="button" role="radio" aria-checked="true" class="on">Memory</button><button type="button" role="radio" aria-checked="false">CPUs</button><button type="button" role="radio" aria-checked="false">Time</button><button type="button" role="radio" aria-checked="false">Partition</button><button type="button" role="radio" aria-checked="false">sbatch options</button>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <button type="button" class="btn pri">Insert into the text</button>
+              <span class="sub" style="font-size: 11px;">Line 4 exists: it will be changed, not added</span>
+            </div>
+            <ul style="margin: 0; padding-left: 16px; font-size: 11.5px; color: var(--fg2); display: flex; flex-direction: column; gap: 2px;">
+              <li>The text stays the only source: edit or delete the line by hand.</li>
+              <li>If the key already exists, the helper changes that line instead of adding one.</li>
+            </ul>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <b style="font-size: 12.5px;">Before and after</b><span class="pill orange">Nextflow</span><span class="sub" style="flex: 1; text-align: right;">layer 2 text</span>
+          </div>
+          <div class="code" role="group" aria-label="Run settings text after the helper changed line 4">
+            <div class="r"><i>1</i><span><span class="tp">process {</span></span></div>
+            <div class="r"><i>2</i><span>  <span class="tk">time</span>       = <span class="tn">48.h</span></span></div>
+            <div class="r"><i>3</i><span>  <span class="tk">maxRetries</span> = <span class="tn">3</span></span></div>
+            <div class="r del"><i>4</i><span>  <span class="tl">withName:</span><span class="ts">'STAR_ALIGN'</span> { <span class="tk">memory</span> = <span class="tn">60.GB</span> }</span><span class="mk del">before</span></div>
+            <div class="r win"><i>4</i><span>  <span class="tl">withName:</span><span class="ts">'STAR_ALIGN'</span> { <span class="tk">memory</span> = <span class="tn">90.GB</span> }</span><span class="mk win">changed</span></div>
+            <div class="r"><i>5</i><span><span class="tp">}</span></span></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--mut);">
+            <span class="mk win" style="flex-shrink: 0;">added</span><span>Key absent, for example SALMON_QUANT memory 24 GB:</span>
+          </div>
+          <div class="code" aria-label="Line the helper adds when the key is absent">
+            <div class="r win"><i>6</i><span>  <span class="tl">withName:</span><span class="ts">'SALMON_QUANT'</span> { <span class="tk">memory</span> = <span class="tn">24.GB</span> }</span><span class="mk win">+ added</span></div>
+          </div>
+
+          <div class="inset">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="pill teal">Snakemake</span><b style="font-size: 12px;">same helper, MosaiCatcher</b>
+            </div>
+            <div class="sub" style="font-size: 11.5px;">Rule <span class="mono">mosaic_count</span>, memory <span class="mono">60 GB</span>, threads <span class="mono">16</span>:</div>
+            <div class="code" role="group" aria-label="Snakemake profile lines the helper writes">
+              <div class="r win"><i>1</i><span><span class="tk">set-resources</span>:</span><span class="mk win">+ added</span></div>
+              <div class="r win"><i>2</i><span>  <span class="tl">mosaic_count</span>:</span></div>
+              <div class="r win"><i>3</i><span>    <span class="tk">mem_mb</span>: <span class="tn">61440</span></span></div>
+              <div class="r win"><i>4</i><span><span class="tk">set-threads</span>:</span><span class="mk win">+ added</span></div>
+              <div class="r win"><i>5</i><span>  <span class="tl">mosaic_count</span>: <span class="tn">16</span></span></div>
+            </div>
+            <div class="sub" style="font-size: 11px;">60 GB is written as <span class="mono">mem_mb</span>. If layer 1 already sets <span class="mono">set-resources</span>, the helper offers to copy its lines first.</div>
+          </div>
+        </div>
+        <div class="foot"><span class="sub" style="flex: 1;">Applies to the next runs, not to running ones.</span><button type="button" class="btn">Cancel</button><button type="button" class="btn pri">Save run settings</button></div>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":3040,"height":1260}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

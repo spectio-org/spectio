@@ -1,0 +1,35 @@
+## (0) no --profile: profiles/default is picked up implicitly
+Using workflow specific profile profiles/default for setting default command line arguments.
+CONFIG {'from_default': 7}
+    resources: tmpdir=<tmp>, runtime=5, slurm_partion=oops, mem_mb=1000, mem=1 GB, mem_mib=954
+## (i) --profile P alone
+Using profiles ../userprof and workflow specific profile profiles/default for setting default command line arguments.
+CONFIG {'from_default': 7}
+    resources: tmpdir=<tmp>, runtime=5, slurm_partion=oops, mem_mb=1000, mem=1 GB, mem_mib=954
+## (ii) --workflow-profile none --profile P
+Using profile ../userprof for setting default command line arguments.
+CONFIG {}
+    resources: tmpdir=<tmp>, runtime=5, slurm_partion=oops, mem_mb=2000, mem=2 GB, mem_mib=1908
+## (iii) --workflow-profile none --profile <abs>/profiles/default --profile P
+Using profiles <repo>/spikes/engine-stack/wfp/profiles/default and ../userprof for setting default command line arguments.
+CONFIG {'from_default': 7}
+    resources: tmpdir=<tmp>, runtime=5, slurm_partion=oops, mem_mb=2000, mem=2 GB, mem_mib=1908
+## (iii-b) same, order reversed (default last)
+Using profiles ../userprof and <repo>/spikes/engine-stack/wfp/profiles/default for setting default command line arguments.
+CONFIG {'from_default': 7}
+    resources: tmpdir=<tmp>, runtime=5, slurm_partion=oops, mem_mb=1000, mem=1 GB, mem_mib=954
+## (iii-c) (iii) from another cwd, configfile: extra.yaml inside the re-injected profile
+Using profiles <repo>/spikes/engine-stack/wfp/profiles/default and <repo>/spikes/engine-stack/userprof for setting default command line arguments.
+CONFIG {'from_default': 7}
+    resources: tmpdir=<tmp>, runtime=5, slurm_partion=oops, mem_mb=2000, mem=2 GB, mem_mib=1908
+## (iv) --workflow-profile nonexistent
+Using profile ../userprof for setting default command line arguments.
+CONFIG {}
+    resources: tmpdir=<tmp>, runtime=5, slurm_partion=oops, mem_mb=2000, mem=2 GB, mem_mib=1908
+## (v) unknown key in a profile (badprof: not-a-real-key: 5)
+exit=2
+snakemake: error: unrecognized arguments: --not-a-real-key=5
+## (vi) set-resources for a rule that does not exist (setres)
+exit=0
+## (vii) --executor slurm -n with the misspelt resource slurm_partion in the rule (no SLURM installed)
+exit=0

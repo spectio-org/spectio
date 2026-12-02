@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# fake container engine for the spike: log argv, fail. Never talks to a daemon.
+echo "docker $*" >> "${FAKEENGINE_LOG:-/dev/null}"
+exit 1

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# fake SLURM command for the spike: log argv, print nothing (sbatch prints a job id)
+echo "$(basename "$0") $*" >> "${FAKESLURM_LOG:-/dev/null}"
+[ "$(basename "$0")" = sbatch ] && echo 4242
+exit 0

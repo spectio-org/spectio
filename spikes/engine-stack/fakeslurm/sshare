@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# fake SLURM command for the spike: log argv, print nothing (sbatch prints a job id)
+echo "$(basename "$0") $*" >> "${FAKESLURM_LOG:-/dev/null}"
+case "$(basename "$0")" in sbatch) echo 4242;; sacctmgr|sshare) echo acc1;; esac
+exit 0

@@ -1,0 +1,50 @@
+{"path":"aws","kind":"scope","description":"The `aws` scope controls the interactions with AWS, including AWS Batch and S3."}
+{"path":"aws.accessKey","kind":"option","types":"java.lang.String","description":"AWS account access key."}
+{"path":"aws.batch","kind":"scope","description":"The `aws` scope controls the interactions with AWS, including AWS Batch and S3."}
+{"path":"aws.batch.cliPath","kind":"option","types":"java.lang.String","description":"The path where the AWS command line tool is installed in the host AMI."}
+{"path":"aws.batch.delayBetweenAttempts","kind":"option","types":"nextflow.util.Duration","description":"Delay between download attempts from S3 (default: `10 sec`)."}
+{"path":"aws.batch.executionRole","kind":"option","types":"java.lang.String","description":"The AWS Batch [Execution Role](https://docs.aws.amazon.com/batch/latest/userguide/execution-IAM-role.html) ARN that needs to be used to execute the Batch Job. It is mandatory when using AWS Fargate."}
+{"path":"aws.batch.forceGlacierTransfer","kind":"option","types":"boolean","description":"When `true`, add the `--force-glacier-transfer` flag to AWS CLI S3 download commands (default: `false`)."}
+{"path":"aws.batch.jobRole","kind":"option","types":"java.lang.String","description":"The AWS Batch Job Role ARN that needs to be used to execute the Batch Job."}
+{"path":"aws.batch.logsGroup","kind":"option","types":"java.lang.String","description":"The name of the logs group used by Batch Jobs (default: `/aws/batch/job`)."}
+{"path":"aws.batch.maxParallelTransfers","kind":"option","types":"int","description":"Max parallel upload/download transfer operations *per job* (default: `4`)."}
+{"path":"aws.batch.maxSpotAttempts","kind":"option","types":"java.lang.Integer","description":"Max number of execution attempts of a job interrupted by a EC2 Spot reclaim event (default: `0`)"}
+{"path":"aws.batch.maxTransferAttempts","kind":"option","types":"int","description":"Max number of downloads attempts from S3 (default: `1`)."}
+{"path":"aws.batch.platformType","kind":"option","types":"java.lang.String","description":"The compute platform type used by AWS Batch. Can be either `ec2` or `fargate`. Set to `fargate` to use [AWS Fargate](https://docs.aws.amazon.com/batch/latest/userguide/fargate.html)."}
+{"path":"aws.batch.retryMode","kind":"option","types":"java.lang.String","description":"The [retry mode](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-retries.html) used to handle rate-limiting by AWS APIs. Can be one of `standard`, `legacy`, `adaptive`, or `built-in` (default: `standard`)."}
+{"path":"aws.batch.schedulingPriority","kind":"option","types":"java.lang.Integer","description":"The scheduling priority for all tasks when using [fair-share scheduling](https://aws.amazon.com/blogs/hpc/introducing-fair-share-scheduling-for-aws-batch/) (default: `0`)."}
+{"path":"aws.batch.shareIdentifier","kind":"option","types":"java.lang.String","description":"The share identifier for all tasks when using [fair-share scheduling](https://aws.amazon.com/blogs/hpc/introducing-fair-share-scheduling-for-aws-batch/)."}
+{"path":"aws.batch.terminateUnschedulableJobs","kind":"option","types":"boolean","description":"When `true`, jobs that cannot be scheduled due to lack of resources or misconfiguration are terminated and handled as task failures (default: `false`)."}
+{"path":"aws.batch.volumes","kind":"option","types":"java.util.List<java.lang.String>","description":"List of container mounts. Mounts can be specified as simple e.g. `/some/path` or canonical format e.g. `/host/path:/mount/path[:ro|rw]`."}
+{"path":"aws.client","kind":"scope","description":"The `aws` scope controls the interactions with AWS, including AWS Batch and S3."}
+{"path":"aws.client.anonymous","kind":"option","types":"java.lang.Boolean","description":"Allow the access of public S3 buckets without providing AWS credentials (default: `false`). Any service that does not accept unsigned requests will return a service access error."}
+{"path":"aws.client.connectionTimeout","kind":"option","types":"java.lang.Integer","description":"The amount of time to wait (in milliseconds) when initially establishing a connection before timing out (default: `10000`)."}
+{"path":"aws.client.endpoint","kind":"option","types":"java.lang.String","description":"The AWS S3 API entry point e.g. `https://s3-us-west-1.amazonaws.com`. The endpoint must include the protocol prefix e.g. `https://`."}
+{"path":"aws.client.maxConcurrency","kind":"option","types":"java.lang.Integer","description":"The `aws` scope controls the interactions with AWS, including AWS Batch and S3."}
+{"path":"aws.client.maxConnections","kind":"option","types":"java.lang.Integer","description":"The maximum number of open HTTP connections used by the S3 client (default: `50`)."}
+{"path":"aws.client.maxDownloadHeapMemory","kind":"option","types":"nextflow.util.MemoryUnit","description":"The maximum size for the heap memory buffer used by concurrent downloads. It must be at least 10 times the `minimumPartSize` (default:`400 MB`)."}
+{"path":"aws.client.maxErrorRetry","kind":"option","types":"java.lang.Integer","description":"The maximum number of retry attempts for failed retryable requests (default: `-1`)."}
+{"path":"aws.client.maxNativeMemory","kind":"option","types":"nextflow.util.MemoryUnit","description":"The `aws` scope controls the interactions with AWS, including AWS Batch and S3."}
+{"path":"aws.client.minimumPartSize","kind":"option","types":"nextflow.util.MemoryUnit","description":"The minimum part size used for multipart uploads to S3 (default: `8 MB`)."}
+{"path":"aws.client.multipartThreshold","kind":"option","types":"nextflow.util.MemoryUnit","description":"The object size threshold used for multipart uploads to S3 (default: same as `aws.cllient.minimumPartSize`)."}
+{"path":"aws.client.proxyHost","kind":"option","types":"java.lang.String","description":"The proxy host to connect through."}
+{"path":"aws.client.proxyPassword","kind":"option","types":"java.lang.String","description":"The password to use when connecting through a proxy."}
+{"path":"aws.client.proxyPort","kind":"option","types":"java.lang.Integer","description":"The port to use when connecting through a proxy."}
+{"path":"aws.client.proxyScheme","kind":"option","types":"java.lang.String","description":"The protocol scheme to use when connecting through a proxy. Can be `http` or `https` (default: `'http'`)."}
+{"path":"aws.client.proxyUsername","kind":"option","types":"java.lang.String","description":"The user name to use when connecting through a proxy."}
+{"path":"aws.client.requesterPays","kind":"option","types":"java.lang.Boolean","description":"Use [Requester Pays](https://docs.aws.amazon.com/AmazonS3/latest/userguide/RequesterPaysBuckets.html) for S3 buckets (default: `false`)."}
+{"path":"aws.client.s3Acl","kind":"option","types":"software.amazon.awssdk.services.s3.model.ObjectCannedACL|java.lang.String","description":"Specify predefined bucket permissions, also known as [canned ACL](https://docs.aws.amazon.com/AmazonS3/latest/userguide/acl-overview.html#canned-acl). Can be one of `Private`, `PublicRead`, `PublicReadWrite`, `AuthenticatedRead`, `LogDeliveryWrite`, `BucketOwnerRead`, `BucketOwnerFullControl`, or `AwsExecRead`."}
+{"path":"aws.client.s3PathStyleAccess","kind":"option","types":"java.lang.Boolean","description":"Use the path-based access model to access objects in S3-compatible storage systems (default: `false`)."}
+{"path":"aws.client.socketTimeout","kind":"option","types":"java.lang.Integer","description":"The amount of time to wait (in milliseconds) for data to be transferred over an established, open connection before the connection is timed out (default: `30000`)."}
+{"path":"aws.client.storageClass","kind":"option","types":"java.lang.String","description":"The S3 storage class applied to stored objects, one of \\[`STANDARD`, `STANDARD_IA`, `ONEZONE_IA`, `INTELLIGENT_TIERING`\\] (default: `STANDARD`)."}
+{"path":"aws.client.storageEncryption","kind":"option","types":"java.lang.String","description":"The S3 server side encryption to be used when saving objects on S3. Can be `AES256` or `aws:kms` (default: none)."}
+{"path":"aws.client.storageKmsKeyId","kind":"option","types":"java.lang.String","description":"The AWS KMS key Id to be used to encrypt files stored in the target S3 bucket."}
+{"path":"aws.client.targetThroughputInGbps","kind":"option","types":"java.lang.Double","description":"The target network throughput (in Gbps) used for S3 uploads and downloads (default: `10`)."}
+{"path":"aws.client.uploadChunkSize","kind":"option","types":"nextflow.util.MemoryUnit","description":"The size of a single part in a multipart upload (default: `100 MB`)."}
+{"path":"aws.client.uploadMaxAttempts","kind":"option","types":"java.lang.Integer","description":"The maximum number of upload attempts after which a multipart upload returns an error (default: `5`)."}
+{"path":"aws.client.uploadMaxThreads","kind":"option","types":"java.lang.Integer","description":"The maximum number of threads used for multipart upload (default: `10`)."}
+{"path":"aws.client.uploadRetrySleep","kind":"option","types":"nextflow.util.Duration","description":"The time to wait after a failed upload attempt to retry the part upload (default: `500ms`)."}
+{"path":"aws.client.uploadStorageClass","kind":"option","types":"java.lang.String","description":"The S3 storage class applied to stored objects. Can be `STANDARD`, `STANDARD_IA`, `ONEZONE_IA`, or `INTELLIGENT_TIERING` (default: `STANDARD`)."}
+{"path":"aws.profile","kind":"option","types":"java.lang.String","description":"AWS profile from `~/.aws/credentials`."}
+{"path":"aws.region","kind":"option","types":"java.lang.String","description":"AWS region (e.g. `us-east-1`)."}
+{"path":"aws.secretKey","kind":"option","types":"java.lang.String","description":"AWS account secret key."}

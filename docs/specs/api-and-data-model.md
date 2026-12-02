@@ -898,6 +898,44 @@ The `/environments` routes, the `environments-*` problems and `:make-default` en
 
 **Launch template** (`GET /runs/{id}:launch-template`) preselects the run's profile by name in `environment` and in the new `execution_profile`, or the default with a notice when it is gone.
 
+
+### 5.14 Config layers and admin rules (2026-12-02)
+
+*Decided — Thomas, 2026-12-02 ([decision log](../decisions/log.md#2026-12-02-config-is-text-in-layers-spectio-never-edits-a-file-it-does-not-own-thomas)). Research: [config practice](../research/config-practice-2026-12-02.md), [config files evaluation](../research/config-files-evaluation-2026-12-02.md) (facts N1–N13, S1–S12), [engine-stack spike](../research/spike-engine-stack-2026-12-02.md). Board: `design/ui-canvas/Proposal-ConfigSimple.dc.html`. UI slice 1: branch `feat/config-layers-ui`. Not built on the server yet.* This section owns how a run's engine configuration is composed, shown and checked. It builds on §5.13 (computes and profiles) and replaces §5.7's `default_resources` and `config_file` on a server that has it.
+
+**Rule.** Configuration is text in the engine's own language (Nextflow config, a Snakemake profile `config.yaml`), stacked as whole files, and **the engine merges them**. Spectio never merges form fields into a user's text, and **never edits a file it does not own**: the pipeline repository's config and profiles, the user's home config (`~/.nextflow/config`), the user's Snakemake profile, or a lab file referenced by path. It adds its own layers on top. This is the common practice ([config practice](../research/config-practice-2026-12-02.md): Seqera Platform stacks compute-environment config < pipeline config < launch form).
+
+**Layers**, weakest first. Users see three levels: **Cluster**, **Pipeline**, **This run**.
+
+| # | Layer | Owner, who edits | Level |
+|---|---|---|---|
+| – | Nextflow: `~/.nextflow/config` (N10), the pipeline's `nextflow.config`, its `-profile` (N5). Snakemake: the pipeline's `profiles/default`, the user's profile | not Spectio; read-only, shown | – |
+| 0 | `0-spectio` (generated: software activation, account, from the compute) | Spectio; read-only, shown | Cluster |
+| 1 | `1-engine` (**Engine settings**, per compute and engine): text, or a path on the cluster snapshotted at each launch with a warning when its hash changed | compute admins | Cluster |
+| 2 | `2-run-settings` (**Run settings**, per catalog entry and compute, at most 5 named variants, one default) | pipeline owners | Pipeline |
+| 3 | `3-this-run` (the launch's text) | the launcher | This run |
+| 4 | admin rules layer (generated from the rules below) | admins; read-only, shown with a lock | Cluster |
+
+- **Nextflow** gets each Spectio layer as one `-c`, in order; the later `-c` wins (N1), selectors beat generic settings in any order (N2, N3), and `-c` beats `-profile` (N5). A same key in a later file replaces the earlier value whole (N8).
+- **Snakemake** gets each layer as a `--profile` directory, in order: profiles merge per top-level key and the later one wins (S2–S6). The pipeline's `profiles/default` would otherwise be read after them and win (S10), so Spectio passes `--workflow-profile none` and re-injects that directory as the **first** `--profile`; relative paths in it still resolve (spike §1.7).
+- **Resource helpers** in the UI write engine lines into layer 2 or 3 (`withName`/`withLabel` with `memory`, `time`, `cpus`, `queue`; `set-resources`, `set-threads`, `slurm_partition`). The text stays the only truth. A helper is idempotent and keeps comments.
+
+**Admin rules**, per compute and engine: each setting is **Free**, **Bounded** (a maximum or an allowed list) or **Locked** (a value). Settings: parallel jobs, submit rate, partitions, memory and time per job, sbatch flags, account (Nextflow `executor.queueSize`, `executor.submitRateLimit`, `process.queue`, …; Snakemake `jobs`, `max-jobs-per-timespan`, `slurm_partition`, …). They are enforced twice: by the rules layer passed last, and by a **check of the engine-resolved config** before every launch, relaunch and resume. A violation **blocks** the launch with the setting, the value, what is allowed, and the file and line; Spectio never fixes a value silently. SLURM QOS and associations stay the hard limit; a run started by hand outside Spectio is not covered.
+
+**Checks at launch**, because the engines accept these in silence (spike §1.5, §2.2): a resource name unknown to the pinned SLURM plugin (`slurm_partion`), a rule or process name in `set-resources`/`withName` that the pipeline does not have, `WARN: Unrecognized config option` from `nextflow config`, and an unknown Snakemake profile key (exit 2). They are warnings, except a rules violation.
+
+**Routes** (draft; the server lot fixes names and problems, with §5.13's session, write and `If-Match` rules):
+
+| Route | Answer |
+|---|---|
+| `POST /launch:config-preview` | `{engine, layers[], summary[], conflicts[], violations[], blocked, effective, command}`: the layers weakest first with owner, editability, sha and "changed since last run"; 4–5 summary lines with their level and lock; the effective config (`nextflow config` output, or the merged profile) |
+| `GET/PUT /computes/{name}/engine-settings/{engine}` | `{mode: text \| path, text, path, snapshot_sha, snapshot_at, etag}` |
+| `GET/PUT /catalog/{entry}/run-settings?compute=` | `{variants: [{name, label, text, default}], etag}`; a 6th variant is `422` |
+| `GET/PUT /computes/{name}/rules/{engine}` | `{rules: [{key, label, engine_key, mode, value, max, allowed}], etag}` |
+| `POST /runs` | gains `run_settings` (a variant name) and `config_text`; `422 config-rule-violation` with `violations` |
+
+The run snapshot records every layer's text and hash, so a relaunch, a resume and a by-hand rerun see the same files.
+
 ## 6. Identity, tenancy and permissions
 
 Sign-in methods, sessions, tokens, magic links, share links and pipeline provisioning are specified in [`authentication-and-access.md`](authentication-and-access.md). This section owns principals, tenancy and roles.
