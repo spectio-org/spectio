@@ -34,7 +34,7 @@ export function uniqueName(name: string, taken: string[]): string {
 }
 
 /** A dialog, a full-height sheet on the phone (`aria-modal`, focus returned to its opener). */
-function Sheet({ opened, onClose, title, focusTitle, wide, children }: { opened: boolean; onClose: () => void; title: string; focusTitle?: boolean; wide?: boolean; children: ReactNode }) {
+export function Sheet({ opened, onClose, title, focusTitle, wide, children }: { opened: boolean; onClose: () => void; title: string; focusTitle?: boolean; wide?: boolean; children: ReactNode }) {
   const phone = usePhone();
   const heading = { tabIndex: -1, "data-autofocus": focusTitle || undefined };
   if (phone) {

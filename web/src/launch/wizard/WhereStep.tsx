@@ -1,14 +1,16 @@
 import { Stack } from "@mantine/core";
 import { SectionCard } from "../../shell/ui";
+import { ConfigSection } from "../config/ConfigSection";
 import { ProfileRow } from "../ProfileRow";
 import { ConfigFileRow, ResourcesRow } from "../RunExtras";
 import type { LaunchForm } from "./useLaunchForm";
 
 /** Step 3: the compute and the execution profile as cards, then resources and an extra config file, each folded until needed.
- * The login node, the engine head and the run directory are the server's: they are in the review's
- * Details. */
+ * A server with config layers (`launch:config-preview`) shows them in their place, in a card of
+ * their own. The login node, the engine head and the run directory are the server's: they are in
+ * the review's Details. */
 export function WhereStep({ form }: { form: LaunchForm }) {
-  const { server, engine, errors, sending, profiles, computes, profilesFailed, goTo, resources, setResources, configFile, setConfigFile, fromEntry, listed, offered, chosen, oneModule, extras, dropErrors, chooseProfile, configRefused, loadProfiles } = form;
+  const { server, engine, errors, sending, profiles, computes, profilesFailed, goTo, resources, setResources, configFile, setConfigFile, fromEntry, listed, offered, chosen, oneModule, extras, dropErrors, chooseProfile, configRefused, loadProfiles, config, layered } = form;
   return (
     <Stack gap="lg">
       <SectionCard id="launch-where" icon="server" section="launch" title="Where it runs">
@@ -24,18 +26,20 @@ export function WhereStep({ form }: { form: LaunchForm }) {
           onRetry={loadProfiles}
           error={errors.environment}
         />
-        <ResourcesRow
-          draft={resources}
-          onChange={(d) => {
-            setResources(d);
-            dropErrors("resources");
-          }}
-          c={extras}
-          errors={errors}
-          reveal={goTo?.startsWith("resources") ? "link" : Object.keys(errors).some((k) => k.startsWith("resources"))}
-        />
+        {!layered && (
+          <ResourcesRow
+            draft={resources}
+            onChange={(d) => {
+              setResources(d);
+              dropErrors("resources");
+            }}
+            c={extras}
+            errors={errors}
+            reveal={goTo?.startsWith("resources") ? "link" : Object.keys(errors).some((k) => k.startsWith("resources"))}
+          />
+        )}
         {/* a module run takes no extra config file: its roots are a pipeline's (api §5.10) */}
-        {!oneModule && (
+        {!oneModule && !layered && (
           <ConfigFileRow
             path={configFile}
             onChange={(p) => {
@@ -50,6 +54,7 @@ export function WhereStep({ form }: { form: LaunchForm }) {
           />
         )}
       </SectionCard>
+      {layered && <ConfigSection config={config} compute={chosen?.compute ?? null} />}
     </Stack>
   );
 }
