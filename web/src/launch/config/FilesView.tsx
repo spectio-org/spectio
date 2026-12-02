@@ -28,8 +28,8 @@ interface Props {
   editorRef: Ref<HTMLTextAreaElement>;
 }
 
-/** "Pipeline owners edit it · never edited: Spectio overrides it" */
-const whoLine = (l: ConfigLayer) => [l.editable_by && `${l.editable_by} can edit it`, l.why].filter(Boolean).join(" · ");
+/** The id the viewer uses for the effective config, which is not a layer. */
+export const EFFECTIVE = "effective";
 
 /** The marks on a file's lines: what breaks a rule, what the cluster replaces. */
 function marksOf(preview: ConfigPreview, layer: ConfigLayer) {
@@ -42,8 +42,10 @@ function marksOf(preview: ConfigPreview, layer: ConfigLayer) {
 export function FilesView({ preview, selected, onSelect, focusLine, saved, draft, onDraft, onSave, onHelper, editorRef }: Props) {
   const engine = engineWord(preview.engine);
   const layers = strongestFirst(preview);
+  const effective = selected === EFFECTIVE;
   const layer = layers.find((l) => l.id === selected) ?? layers[0];
-  const runFile = layer.group === "run" && layer.editable;
+  const runFile = !effective && layer.group === "run" && layer.editable;
+  const open = (id: string) => (onSelect(id), document.getElementById("cfg-viewer")?.scrollIntoView?.({ block: "nearest" }));
   const dirty = draft !== saved;
   return (
     <div className="cfg-files">
@@ -56,12 +58,12 @@ export function FilesView({ preview, selected, onSelect, focusLine, saved, draft
         <ul className="cfg-stack" aria-label={`Files for ${engine}, strongest on top`}>
           {layers.map((l) => (
             <li key={l.id}>
-              <button type="button" className="cfg-frow" aria-current={l.id === layer.id || undefined} aria-controls="cfg-viewer" onClick={() => (onSelect(l.id), document.getElementById("cfg-viewer")?.scrollIntoView?.({ block: "nearest" }))}>
+              <button type="button" className="cfg-frow" aria-current={(!effective && l.id === layer.id) || undefined} aria-controls="cfg-viewer" onClick={() => open(l.id)}>
                 <LayerMark layer={l} />
                 <span className="cfg-frow-text">
                   <span className="cfg-frow-file">{l.file}</span>
                   <span className="cfg-frow-line">{l.origin}</span>
-                  <span className="cfg-frow-line">{whoLine(l)}</span>
+                  {!effective && l.id === layer.id && <span className="cfg-frow-line">{l.why}</span>}
                 </span>
                 <span className="cfg-frow-side">
                   <EditBadge layer={l} />
@@ -71,9 +73,20 @@ export function FilesView({ preview, selected, onSelect, focusLine, saved, draft
             </li>
           ))}
         </ul>
-        <Effective preview={preview} />
+        <Effective preview={preview} current={effective} onOpen={() => open(EFFECTIVE)} />
       </div>
       <div className="cfg-viewer" id="cfg-viewer">
+        {effective ? (
+          <>
+            <div className="cfg-viewer-head">
+              <h4 className="cfg-viewer-file">Effective config</h4>
+              <Tag icon="lock">Read-only</Tag>
+            </div>
+            <p className="sp-muted">{`What ${engine} will use: one generated file, the ${preview.effective.produced_by} output.`}</p>
+            {preview.effective.text ? <CodeView label="Effective config" rows={rowsOf(preview.effective.text)} /> : <p className="sp-alert">{preview.effective.error ?? "Not produced."}</p>}
+          </>
+        ) : (
+          <>
         <div className="cfg-viewer-head">
           <LayerMark layer={layer} />
           <h4 className="cfg-viewer-file">{layer.file}</h4>
@@ -103,18 +116,20 @@ export function FilesView({ preview, selected, onSelect, focusLine, saved, draft
         ) : layer.text ? (
           <>
             <CodeView label={layer.file} rows={rowsOf(layer.text, marksOf(preview, layer))} focusLine={focusLine} />
-            <p className="sp-muted">{layer.editable ? `${layer.editable_by ?? "Its owners"} can edit this file.` : "Read-only here."}</p>
+            <p className="sp-muted">{layer.editable ? `${layer.editable_by ?? "Its owners"} can edit this file.` : `Read-only here${layer.editable_by ? `: ${layer.editable_by} edit it` : ""}.`}</p>
           </>
         ) : (
           <EmptyState icon="file">{layer.empty ? "Empty: nothing is set in this file." : `Read from ${layer.path ?? "the cluster"}; its text is not shown here.`}</EmptyState>
+        )}
+          </>
         )}
       </div>
     </div>
   );
 }
 
-/** The config the engine resolves, read-only: Copy and Download. */
-function Effective({ preview }: { preview: ConfigPreview }) {
+/** The config the engine resolves, read-only: opened in the viewer, copied or downloaded. */
+function Effective({ preview, current, onOpen }: { preview: ConfigPreview; current: boolean; onOpen: () => void }) {
   const [said, setSaid] = useState<string | null>(null);
   const { text, produced_by, error } = preview.effective;
   const name = preview.engine === "nextflow" ? "effective.config" : "effective-profile.yaml";
@@ -129,19 +144,13 @@ function Effective({ preview }: { preview: ConfigPreview }) {
     URL.revokeObjectURL(url);
   };
   return (
-    <div className="cfg-effective">
-      <div className="cfg-effective-text">
-        <p className="cfg-effective-title">
-          Effective config <span>{`what ${engineWord(preview.engine)} will use`}</span>
-        </p>
-        <p className="cfg-effective-line">
-          {error ?? (
-            <>
-              one generated file · <span className="sp-mono">{produced_by}</span> output · read-only
-            </>
-          )}
-        </p>
-      </div>
+    <div className="cfg-effective" data-current={current || undefined}>
+      <button type="button" className="cfg-effective-text" aria-current={current || undefined} aria-controls="cfg-viewer" onClick={onOpen}>
+        <span className="cfg-frow-file">Effective config</span>
+        <span className="cfg-frow-line">
+          {error ?? `what ${engineWord(preview.engine)} will use · ${produced_by} output · read-only`}
+        </span>
+      </button>
       <div className="cfg-effective-actions">
         <Button variant="default" size="xs" leftSection={<Icon name="copy" size="button" />} disabled={!text} onClick={copy} aria-label="Copy the effective config">
           Copy
