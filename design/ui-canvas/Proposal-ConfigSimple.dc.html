@@ -15,7 +15,7 @@ main > *{flex-shrink:0}
 .pg,.pg *{box-sizing:border-box}
 .pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
   --c0:#868E96;--c1:#15AABF;--c2:#F76707;--c3:#7750D4;--cp:#74B816;--cf:#339AF0;
-  width:100%;height:100vh;min-height:940px;background:#F6F7F9;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.4;overflow:hidden}
+  width:100%;height:100vh;min-height:1040px;background:#F6F7F9;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.4;overflow:hidden}
 .pg main{height:100%;padding:18px 26px 20px;display:flex;flex-direction:column;gap:12px}
 .mono{font-family:var(--mono);font-size:.93em}
 .btn{height:30px;padding:0 12px;border-radius:999px;border:none;font:inherit;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);cursor:pointer}
@@ -46,7 +46,7 @@ main > *{flex-shrink:0}
 .src.l{background:#F4FCE3;color:#4C7A0B}.src.l i{background:#74B816}
 .legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 /* frames */
-.frames{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;flex:1;min-height:0}
+.frames{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,2.3fr);gap:18px;flex:1;min-height:0}
 .col{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
 .cap{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden}
 .cap .k{width:24px;height:24px;border-radius:8px;background:var(--fg);color:#FFFFFF;display:grid;place-items:center;font-size:12.5px;font-weight:700;flex-shrink:0}
@@ -148,6 +148,14 @@ table.t tr.grp td .mono{font-weight:700}
 .mk.del{background:#FFE3E3;color:#C92A2A}
 .seg.sm button{height:26px;padding:0 8px;font-size:11.5px;border-radius:8px}
 
+.frow{flex-shrink:0;min-height:58px;display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border-radius:12px;border:none;background:#FFFFFF;box-shadow:inset 0 0 0 1px var(--hair);text-align:left;font:inherit;color:var(--fg);cursor:pointer;width:100%}
+.frow.sel{background:#FFF9F2;box-shadow:inset 0 0 0 1.5px #F76707}
+.frow b{font-family:var(--mono);font-size:11.8px;font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow small{display:block;font-size:11px;color:var(--mut);line-height:1.35}
+.frow small i{font-style:normal;color:var(--fg2)}
+.eb{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:650;white-space:nowrap}
+.eb.ed{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}.eb.ro{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+
 /* simple board */
 .res{border-radius:18px;background:#FFFFFF;box-shadow:0 0 0 1.5px rgba(119,80,212,.35),0 14px 30px -20px rgba(119,80,212,.45);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
 .res.blocked{box-shadow:0 0 0 1.5px #FFA8A8,0 14px 30px -20px rgba(201,42,42,.35)}
@@ -188,6 +196,7 @@ table.t tr.grp td .mono{font-weight:700}
           <div style="display:flex;align-items:center;gap:6px;" role="list" aria-label="Launch steps"><span class="step done" role="listitem"><b>✓</b>Pipeline</span><span class="sl"></span><span class="step done" role="listitem"><b>✓</b>Params</span><span class="sl"></span><span class="step on" role="listitem" aria-current="step"><b>3</b>Where</span><span class="sl"></span><span class="step" role="listitem"><b>4</b>Review</span></div>
           <h2 class="h1" style="font-size:18px;">Where &amp; resources</h2>
           <div class="seg" role="radiogroup" aria-label="Compute"><button type="button" role="radio" aria-checked="true" class="on"><i class="dot" style="background:#2F9E44;"></i>EMBL SLURM</button><button type="button" role="radio" aria-checked="false">This machine</button></div>
+          <div class="seg" role="radiogroup" aria-label="View" style="align-self:flex-start;"><button type="button" role="radio" aria-checked="true" class="on">Result</button><button type="button" role="radio" aria-checked="false">Files</button></div>
           <div class="res">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><b style="font-size:15px;flex:1;">What the engine will use</b><span class="pill green"><span class="dot" style="background:#2F9E44;"></span>Checked</span></div>
             <div class="rl"><span class="k">Partition</span><span class="v">htc-el8</span><span style="display:flex;align-items:center;gap:6px;"><span class="chip3 cl">Cluster</span></span></div><div class="rl"><span class="k">Parallel jobs</span><span class="v">100</span><span style="display:flex;align-items:center;gap:6px;"><span class="lock" role="img" aria-label="Locked by your cluster admin"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span><span class="chip3 cl">Cluster</span></span></div><div class="rl"><span class="k">Heavy processes</span><span class="v"><span class="mono">STAR_ALIGN</span> 60 GB · 16 h</span><span style="display:flex;align-items:center;gap:6px;"><span class="chip3 pl">Pipeline</span></span></div><div class="rl"><span class="k">Others</span><span class="v">4 GB × attempt</span><span style="display:flex;align-items:center;gap:6px;"><span class="chip3 cl">Cluster</span></span></div><div class="rl"><span class="k">Retry</span><span class="v">up to 3 times</span><span style="display:flex;align-items:center;gap:6px;"><span class="chip3 pl">Pipeline</span></span></div>
@@ -296,11 +305,55 @@ table.t tr.grp td .mono{font-weight:700}
         <div class="foot"><span class="sub" style="flex:1;">Applies to the next runs.</span><button type="button" class="btn">Cancel</button><button type="button" class="btn pri">Save run settings</button></div>
       </div>
     </section>
+    <section class="col" aria-label="Screen f: Files, the expert view">
+      <div class="cap"><span class="k">f</span>Files <span class="s">expert view, Launch › Where &amp; resources</span></div>
+      <div class="frame"><div class="bar"><span class="ico" style="background:#F1ECFC;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg></span><nav aria-label="Breadcrumb"><span>Launch</span><span style="color:#ADB5BD;">›</span><b>nf-core/rnaseq</b></nav></div>
+        <div class="body" style="gap:12px;padding:16px;">
+          <div style="display:flex;align-items:center;gap:12px;"><h2 class="h1" style="font-size:18px;flex:1;">Where &amp; resources</h2>
+            <span class="sub">Remembered for you</span>
+            <div class="seg" role="radiogroup" aria-label="View"><button type="button" role="radio" aria-checked="false">Result</button><button type="button" role="radio" aria-checked="true" class="on">Files</button></div>
+          </div>
+          <div style="display:flex;gap:16px;min-height:0;flex:1;">
+            <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:7px;">
+              <div style="display:flex;align-items:center;gap:8px;"><b style="font-size:13px;">Files for Nextflow</b><span class="sub">strongest on top</span></div>
+              <div class="stack" style="flex:1;">
+                <div class="rail" aria-hidden="true"><span class="t">Wins</span><span class="ln"><span class="wo">wins over</span></span><span class="ar"></span></div>
+                <div class="layers" style="gap:5px;"><button type="button" class="frow"><span class="lb" style="background:#212529;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span><span style="min-width:0;"><b>admin rules</b><small>set by the compute admins</small><small><i>checks the result and blocks the launch; never edits</i></small></span><span class="eb ro"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#495057" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> Read-only</span></button><button type="button" class="frow"><span class="lb b3">3</span><span style="min-width:0;"><b>3-this-run.config</b><small>this run only · you edit it</small><small><i>empty: nothing added for this run</i></small></span><span class="eb ed">Editable</span></button><button type="button" class="frow sel" aria-pressed="true"><span class="lb b2">2</span><span style="min-width:0;"><b>2-run-settings.config</b><small>Run settings · pipeline owners edit it</small><small><i>heavy processes and retry for rnaseq</i></small></span><span class="eb ed">Editable</span></button><button type="button" class="frow"><span class="lb b1">1</span><span style="min-width:0;"><b>1-engine.config</b><small>Engine settings, points to /g/korbel/nf/embl.config</small><small><i>edit it on the cluster · snapshot <span class="hash">3f2a91</span></i></small></span><span class="eb ro"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#495057" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> Read-only</span></button><button type="button" class="frow"><span class="lb b0">0</span><span style="min-width:0;"><b>0-spectio.config</b><small>generated by Spectio</small><small><i>software and account from the compute</i></small></span><span class="eb ro"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#495057" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> Read-only</span></button><button type="button" class="frow"><span class="lb" style="background:#74B816;">P</span><span style="min-width:0;"><b>-profile singularity</b><small>from the pipeline</small><small><i>a named profile of its nextflow.config</i></small></span><span class="eb ro"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#495057" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> Read-only</span></button><button type="button" class="frow"><span class="lb" style="background:#74B816;">P</span><span style="min-width:0;"><b>nf-core/rnaseq/nextflow.config</b><small>pipeline repository</small><small><i>never edited: Spectio overrides it</i></small></span><span class="eb ro"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#495057" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> Read-only</span></button><button type="button" class="frow"><span class="lb" style="background:#868E96;">~</span><span style="min-width:0;"><b>~/.nextflow/config</b><small>your home on the cluster</small><small><i>hidden layer, applies to every run</i></small></span><span class="eb ro"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#495057" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> Read-only</span></button></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:12px;background:#212529;color:#E9ECEF;">
+                <span style="flex:1;min-width:0;"><b style="font-size:12px;display:block;">Effective config <span style="font-weight:500;color:#ADB5BD;">what Nextflow will use</span></b><span style="font-size:11px;color:#ADB5BD;">one generated file · <span class="mono">nextflow config</span> output · read-only</span></span>
+                <button type="button" class="btn sm">Copy</button><button type="button" class="btn sm">Download</button>
+              </div>
+            </div>
+            <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:9px;">
+              <div style="display:flex;align-items:center;gap:8px;"><span class="lb b2">2</span><b class="mono" style="font-size:13px;flex:1;">2-run-settings.config</b><span class="eb ed">Editable</span><span class="pill violet">Editing</span></div>
+              <div class="code" role="group" aria-label="2-run-settings.config in edit mode">
+            <div class="r"><i>1</i><span><span class="tc">// Run settings · rnaseq · default</span></span></div>
+            <div class="r"><i>2</i><span><span class="tp">process {</span></span></div>
+            <div class="r"><i>3</i><span>  <span class="tk">time</span>       = <span class="tn">48.h</span></span></div>
+            <div class="r"><i>4</i><span>  <span class="tk">maxRetries</span> = <span class="tn">3</span></span></div>
+            <div class="r win"><i>5</i><span>  <span class="tl">withName:</span><span class="ts">'STAR_ALIGN'</span> { <span class="tk">memory</span> = <span class="tn">60.GB</span> }</span><span class="mk win">edited</span></div>
+            <div class="r"><i>6</i><span><span class="tp">}</span></span></div>
+            <div class="r"><i>7</i><span></span></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;"><span class="pill green"><span class="dot" style="background:#2F9E44;"></span>Valid</span><span class="sub" style="flex:1;">Pipeline owners can edit this file.</span><button type="button" class="btn sm">Cancel</button><button type="button" class="btn sm pri">Save</button></div>
+              <div class="inset" style="margin-top:auto;">
+                <div style="display:flex;align-items:center;gap:8px;"><span class="pill teal">Snakemake</span><b style="font-size:12px;">same list, MosaiCatcher</b></div>
+                <div style="display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:30px;border-bottom:1px solid var(--line);font-size:11.5px;"><span class="lb s bp">P</span><span style="min-width:0;"><span class="mono" style="font-weight:700;">profiles/default</span> <span style="color:var(--mut);">pipeline workflow profile, read last: wins on shared keys</span></span><span class="eb ro"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#495057" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> Read-only</span></div><div style="display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:30px;border-bottom:1px solid var(--line);font-size:11.5px;"><span class="lb s b2">2</span><span style="min-width:0;"><span class="mono" style="font-weight:700;">2-run-settings/</span> <span style="color:var(--mut);">Run settings · pipeline owners</span></span><span class="eb ed">Editable</span></div><div style="display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:30px;border-bottom:1px solid var(--line);font-size:11.5px;"><span class="lb s b1">1</span><span style="min-width:0;"><span class="mono" style="font-weight:700;">1-engine/</span> <span style="color:var(--mut);">your profile, edit it on the cluster</span></span><span class="eb ro"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#495057" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> Read-only</span></div><div style="display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:30px;border-bottom:1px solid var(--line);font-size:11.5px;"><span class="lb s b0">0</span><span style="min-width:0;"><span class="mono" style="font-weight:700;">0-spectio/</span> <span style="color:var(--mut);">generated, repeated --profile</span></span><span class="eb ro"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#495057" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> Read-only</span></div>
+                <div style="display:flex;align-items:center;gap:8px;"><span style="font-size:11.5px;flex:1;"><b>Effective merged YAML</b> <span style="color:var(--mut);">read-only</span></span><button type="button" class="btn sm">Copy</button><button type="button" class="btn sm">Download</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="note ok" style="align-items:center;"><span style="font-size:12px;"><b>Spectio never edits a file it does not own:</b> the pipeline's, yours on the cluster or your home config. It adds its own layers on top.</span></div>
+        </div>
+        <div class="foot"><button type="button" class="btn">Back</button><span style="flex:1;"></span><button type="button" class="btn pri">Next</button></div>
+      </div>
+    </section>
   </div>
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2800,"height":940}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":3700,"height":1040}}'>
 class Component extends DCLogic {
 renderVals() { return {}; }
 }

@@ -1438,8 +1438,8 @@
   "Proposal-ConfigSimple.dc.html": {
    "x": 3040,
    "y": 9560,
-   "w": 2800,
-   "h": 940,
+   "w": 3700,
+   "h": 1040,
    "title": "Proposal Simple config (result first, admin rules)",
    "page": "proposals",
    "expand": "fill"
