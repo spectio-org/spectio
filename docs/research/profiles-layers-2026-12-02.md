@@ -1,6 +1,6 @@
 # Compute, engine and run settings: a three-layer model (2026-12-02)
 
-Design proposal, no product code, no spec edited. Thomas finds today's compute and profile model unclear ("très important") and chose three layers. This note works the model out so that the spec lot (`/apply-findings`) and the build can start from it. Board: [`Proposal-Profiles.dc.html`](../../design/ui-canvas/Proposal-Profiles.dc.html). Today's model: [api §5.13](../specs/api-and-data-model.md#513-computes-and-execution-profiles-408-2026-11-26) (computes, execution profiles, catalog `profiles` and `default_profile`); screens `web/src/compute/ComputeDetail.tsx`, `web/src/launch/ProfileRow.tsx`, `web/src/catalog/PipelinePage.tsx`.
+Design proposal, no product code, no spec edited. Thomas finds today's compute and profile model unclear ("très important") and chose three layers. This note works the model out so that the spec lot (`/apply-findings`) and the build can start from it. Board: `Proposal-Profiles.dc.html` (`design/ui-canvas/Proposal-Profiles.dc.html`). Today's model: [api §5.13](../specs/api-and-data-model.md#513-computes-and-execution-profiles-408-2026-11-26) (computes, execution profiles, catalog `profiles` and `default_profile`); screens `web/src/compute/ComputeDetail.tsx`, `web/src/launch/ProfileRow.tsx`, `web/src/catalog/PipelinePage.tsx`.
 
 ## 1. What is unclear today
 

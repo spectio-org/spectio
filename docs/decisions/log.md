@@ -1551,3 +1551,18 @@ Same day, after Thomas tried it: a step's or link's details are docked beside th
 
 - **Decision.** `GET /workflows:revisions?location=` lists a Git repository's tags and branches, so the Launch wizard, the Launchpad form and the pipeline's Versions tab offer them in a dropdown. The server runs one `git ls-remote` under the same hardened Git environment as a fetch, keeps the answer for five minutes per URL, and refuses a local path. A commit SHA can still be typed.
 - **Why.** Typing a tag from memory is error-prone, and a branch that is fetched once and never updated (api §5) should be visible as such. Spec: [api-and-data-model.md](../specs/api-and-data-model.md), `GET /workflows:revisions`.
+
+## 2026-12-02 — Config is text in layers; Spectio never edits a file it does not own (Thomas)
+
+- **Decision.**
+  - A run's engine configuration is a stack of whole text files in the engine's language, and the engine merges them.
+  - There are three levels for users: Cluster (Engine settings), Pipeline (Run settings, up to 5 variants) and This run.
+  - Spectio never edits the pipeline's files, the user's home config or a lab file. It adds its own layers on top.
+    - For Snakemake, this means `--workflow-profile none`, with the pipeline's `profiles/default` re-injected first.
+  - The UI shows the result first ("What the engine will use"), and a Files view with the effective config.
+  - Admin rules (Free, Bounded, Locked) are checked against the engine-resolved config. A violation blocks the launch, and nothing is fixed silently.
+- **Why.**
+  - It is how people and Seqera Platform work. Thomas found a hybrid of form fields and files "bizarre".
+  - A by-hand rerun gives the same result.
+  - Every line can be traced to a file.
+- **Spec:** [api-and-data-model.md §5.14](../specs/api-and-data-model.md#514-config-layers-and-admin-rules-2026-12-02).
