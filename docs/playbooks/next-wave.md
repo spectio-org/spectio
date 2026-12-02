@@ -95,6 +95,7 @@ Decided with Thomas on 2026-11-26. It runs in dev mode ([autopilot §15](autopil
       - Many settings can move to Account.
       - "About Spectio" in Account is useless.
     - **About:** show the commit.
+    - **Look at Open OnDemand** (Thomas, 2026-12-02): how its HPC portal presents jobs, files and interactive apps. Use it as a reference next to Seqera Platform.
 
 ### T4. Catalog and Launch
 
