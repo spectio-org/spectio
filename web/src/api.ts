@@ -73,6 +73,9 @@ export interface LaunchBody {
   /** Built 2026-11-25 (api §5.2): launch although the server refused paths the containers would
    * not see. Only sent as `true`, after the user confirms on the refusal. */
   allow_unmounted?: boolean;
+  /** Config layers: a Run settings variant's name, and this run's own text (`launch:config-preview`). */
+  run_settings?: string;
+  config_text?: string;
 }
 
 export interface Launched {
@@ -1072,6 +1075,98 @@ export const replaceCatalogEntry = (body: CatalogBody, etag: string): Promise<Ca
   call(entry(body.name), sendJson("PUT", body, etag));
 export const deleteCatalogEntry = (name: string, etag: string): Promise<null> =>
   call(entry(name), { method: "DELETE", headers: { "if-match": etag } });
+
+/** The three levels users see of a run's config (config layers, option E). */
+export type ConfigLevel = "Cluster" | "Pipeline" | "This run";
+
+/** One whole file the engine reads, in the engine's own language. */
+export interface ConfigLayer {
+  id: string;
+  /** "2-run-settings.config", "~/.nextflow/config", "profiles/default". */
+  file: string;
+  group: "pipeline-repo" | "home" | "spectio" | "cluster" | "pipeline" | "run" | "admin";
+  /** null for the pipeline's own files, the home config and the `-profile` selection. */
+  level: ConfigLevel | null;
+  /** "nf-core/rnaseq 3.14.0", "Run settings · rnaseq · default". */
+  origin: string;
+  editable: boolean;
+  editable_by: string | null;
+  /** "never edited: Spectio overrides it". */
+  why: string;
+  text: string | null;
+  path: string | null;
+  sha: string | null;
+  changed_since_last_run: boolean;
+  empty: boolean;
+}
+
+/** A line of "What the engine will use". */
+export interface ConfigSummaryLine {
+  key: string;
+  label: string;
+  value: string;
+  level: ConfigLevel;
+  layer_id: string;
+  locked: boolean;
+}
+
+export interface ConfigConflict {
+  message: string;
+  layer_id: string;
+  line: number | null;
+}
+
+/** An admin rule the resolved config breaks: the launch is blocked, nothing is changed. */
+export interface ConfigViolation {
+  setting: string;
+  value: string;
+  allowed: string;
+  layer_id: string;
+  line: number | null;
+  message: string;
+}
+
+/** `POST /launch:config-preview`: the layers weakest first, what the engine will use, and what blocks. */
+export interface ConfigPreview {
+  engine: Engine;
+  layers: ConfigLayer[];
+  summary: ConfigSummaryLine[];
+  conflicts: ConfigConflict[];
+  violations: ConfigViolation[];
+  blocked: boolean;
+  effective: { text: string | null; produced_by: string; error: string | null };
+  /** The engine's command line as Spectio will run it; absent from the contract draft, shown when given. */
+  command?: string | null;
+}
+
+export interface ConfigPreviewBody {
+  execution_profile: string;
+  catalog_entry: string | null;
+  pipeline: string;
+  revision: string | null;
+  engine: Engine;
+  /** A Run settings variant's name; null: the entry's default. */
+  run_settings: string | null;
+  /** This run's own text; null: none. */
+  config_text: string | null;
+}
+
+export const previewConfig = (body: ConfigPreviewBody, signal?: AbortSignal): Promise<ConfigPreview> =>
+  call("/launch:config-preview", { ...sendJson("POST", body), signal });
+
+/** One admin rule, per compute and engine: free, bounded by `max` or `allowed`, or locked at `value`. */
+export interface ConfigRule {
+  key: string;
+  label: string;
+  engine_key: string;
+  mode: "free" | "bounded" | "locked";
+  value: string | number | null;
+  max: number | null;
+  allowed: string[] | null;
+}
+
+export const getConfigRules = (compute: string, engine: Engine, signal?: AbortSignal): Promise<{ rules: ConfigRule[]; etag: string }> =>
+  call(`${computePath(compute)}/rules/${engine}`, { signal });
 
 export type NotificationKind = "run_succeeded" | "run_failed" | "run_cancelled" | "gate_waiting";
 /** Schema `Notification` (api §5.9): derived from a run in 0.0.1. */

@@ -1,0 +1,684 @@
+/* Config layers at Launch (board Proposal-ConfigSimple): the result card, the detail, the Files view,
+   the blocked launch and the resource helper. The --sp-* role tokens and the theme's scale only (ui-spec
+   §12.1, §12.2): the levels take the section colours (Cluster the compute's sky, Pipeline the catalog's
+   amber, This run the launch violet), the 4 px rail of §3.1 marks a level or a toned line. */
+
+.cfg-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+.cfg-panel[aria-busy] {
+  opacity: 0.7;
+}
+.cfg-remembered {
+  white-space: nowrap;
+}
+.cfg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+}
+
+/* the three levels' chips (on the one Tag) and their order */
+.cfg-level.cfg-level-cluster {
+  --tag-bg: var(--sp-section-environments-bg);
+  --tag-fg: var(--sp-section-environments);
+}
+.cfg-level.cfg-level-pipeline {
+  --tag-bg: var(--sp-section-catalog-bg);
+  --tag-fg: var(--sp-section-catalog);
+}
+.cfg-level.cfg-level-run {
+  --tag-bg: var(--sp-section-launch-bg);
+  --tag-fg: var(--sp-accent-fg);
+}
+.cfg-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin: var(--mantine-spacing-sm) 0 0;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.cfg-order > span:last-child {
+  margin-left: var(--mantine-spacing-xs);
+}
+
+/* a file's mark: one tint per kind of file, the same in every list */
+.cfg-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: var(--mantine-radius-xs);
+  background: var(--sp-text-faint);
+  color: var(--sp-surface-raised);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  line-height: 1;
+}
+.cfg-mark svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.cfg-mark[data-group="cluster"] {
+  background: var(--sp-section-environments);
+}
+.cfg-mark[data-group="pipeline"] {
+  background: var(--sp-section-catalog);
+}
+.cfg-mark[data-group="run"] {
+  background: var(--sp-section-launch);
+}
+.cfg-mark[data-group="pipeline-repo"] {
+  background: var(--sp-state-succeeded);
+}
+.cfg-mark[data-group="home"] {
+  background: var(--sp-text-muted);
+}
+.cfg-mark[data-group="admin"] {
+  background: var(--sp-text-primary);
+}
+.cfg-lock {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--mantine-radius-xs);
+  background: var(--sp-well);
+  color: var(--sp-text-muted);
+}
+.cfg-sha,
+.cfg-changed {
+  padding: 0 var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-xs);
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-secondary);
+  background: var(--sp-well);
+  white-space: nowrap;
+}
+.cfg-changed {
+  font-family: var(--sp-font-body);
+  color: var(--sp-state-review-fg);
+  background: var(--sp-state-review-bg);
+}
+
+/* notes: a conflict (amber), the rule of the footer (green) */
+.cfg-note {
+  margin: 0;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.45;
+  color: var(--sp-text-secondary);
+  background: var(--sp-surface-subtle);
+}
+.cfg-note[data-tone="warn"] {
+  background: var(--sp-state-review-bg);
+}
+.cfg-note[data-tone="ok"] {
+  background: var(--sp-state-succeeded-bg);
+}
+.cfg-note strong {
+  font-weight: 600;
+  color: var(--sp-text-primary);
+}
+
+/* (a) what the engine will use */
+.cfg-result {
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  border: 1px solid color-mix(in srgb, var(--sp-accent) 45%, transparent);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-raised);
+}
+.cfg-result[data-blocked] {
+  border-color: var(--sp-state-failed);
+}
+.cfg-result-head,
+.cfg-detail-head {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-xs);
+}
+.cfg-result-title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--sp-font-display);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+.cfg-lines {
+  margin: 0;
+}
+.cfg-line {
+  display: grid;
+  grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--sp-line-divider);
+}
+.cfg-line:last-child {
+  border-bottom: 0;
+}
+.cfg-line dt {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}
+.cfg-line dd {
+  margin: 0;
+}
+.cfg-line-value {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.cfg-line-src {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-xs);
+}
+.cfg-line[data-broken] {
+  margin-inline: calc(-1 * var(--mantine-spacing-sm));
+  padding-inline: var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--sp-state-failed-bg);
+}
+.cfg-line[data-broken] dt,
+.cfg-line[data-broken] .cfg-line-value {
+  color: var(--sp-state-failed-fg);
+}
+
+/* (b) the detail: one card per level, its 4 px rail in the level's colour */
+.cfg-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+.cfg-detail > .sp-muted {
+  margin: 0;
+}
+.cfg-levelcard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-md) var(--mantine-spacing-md) calc(var(--mantine-spacing-md) + 4px);
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-md);
+  box-shadow: inset 4px 0 0 var(--sp-section-launch);
+}
+.cfg-levelcard[data-level="pipeline"] {
+  box-shadow: inset 4px 0 0 var(--sp-section-catalog);
+}
+.cfg-levelcard[data-level="cluster"] {
+  box-shadow: inset 4px 0 0 var(--sp-section-environments);
+}
+.cfg-levelcard-head {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+.cfg-levelcard > .sp-muted,
+.cfg-nothing {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+.cfg-nothing {
+  color: var(--sp-text-secondary);
+}
+.cfg-pairs {
+  display: grid;
+  grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr);
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+.cfg-pairs > div {
+  display: contents;
+}
+.cfg-pairs dt {
+  color: var(--sp-text-muted);
+}
+.cfg-pairs dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cfg-levelcard .sp-disclosure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+}
+.cfg-levelcard .sp-disclosure > div:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+.cfg-sub {
+  margin: var(--mantine-spacing-sm) 0 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+.cfg-filelist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cfg-filelist li {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.cfg-filelist .cfg-frow-file {
+  flex: 1;
+}
+
+/* a text with line numbers, and the editor with its gutter */
+.cfg-code,
+.cfg-editor {
+  overflow-x: auto;
+  padding: var(--mantine-spacing-xs) 0;
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-subtle);
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.6;
+}
+.cfg-code-row {
+  display: grid;
+  grid-template-columns: 2.25rem max-content auto;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-width: 100%;
+  padding-right: var(--mantine-spacing-sm);
+  width: max-content;
+}
+.cfg-code[data-plain] .cfg-code-row {
+  grid-template-columns: max-content;
+  padding-left: var(--mantine-spacing-md);
+}
+.cfg-code-n,
+.cfg-editor-gutter {
+  text-align: right;
+  color: var(--sp-text-faint);
+  font-size: var(--mantine-font-size-xs);
+  user-select: none;
+}
+.cfg-code-t {
+  white-space: pre;
+  color: var(--sp-text-primary);
+}
+.cfg-code-t[data-comment],
+.cfg-code-row[data-caption] .cfg-code-t {
+  color: var(--sp-text-muted);
+  font-style: italic;
+}
+.cfg-code-note {
+  justify-self: end;
+  padding: 0 var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-xs);
+  font-family: var(--sp-font-body);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+}
+.cfg-code-row[data-tone="del"] {
+  background: var(--sp-state-failed-bg);
+  box-shadow: inset 4px 0 0 var(--sp-state-failed);
+}
+.cfg-code-row[data-tone="del"] .cfg-code-t {
+  text-decoration: line-through;
+  text-decoration-color: var(--sp-state-failed);
+}
+.cfg-code-row[data-tone="del"] .cfg-code-note {
+  color: var(--sp-state-failed-fg);
+}
+.cfg-code-row[data-tone="win"] {
+  background: var(--sp-state-succeeded-bg);
+  box-shadow: inset 4px 0 0 var(--sp-state-succeeded);
+}
+.cfg-code-row[data-tone="win"] .cfg-code-note {
+  color: var(--sp-state-succeeded-fg);
+}
+.cfg-code-row[data-tone="lose"] {
+  background: var(--sp-state-review-bg);
+  box-shadow: inset 4px 0 0 var(--sp-state-review);
+}
+.cfg-code-row[data-tone="lose"] .cfg-code-note {
+  color: var(--sp-state-review-fg);
+}
+.cfg-editor {
+  border-color: var(--sp-line-input);
+  background: var(--sp-surface-raised);
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: var(--mantine-spacing-sm);
+}
+.cfg-editor:focus-within {
+  border-color: var(--sp-line-focus);
+  box-shadow: var(--sp-focus-ring);
+}
+.cfg-editor-gutter {
+  display: flex;
+  flex-direction: column;
+}
+.cfg-editor-gutter span {
+  line-height: calc(1.6 * var(--mantine-font-size-sm));
+}
+.cfg-editor textarea {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0 var(--mantine-spacing-sm) 0 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  font: inherit;
+  line-height: calc(1.6 * var(--mantine-font-size-sm));
+  white-space: pre;
+  color: var(--sp-text-primary);
+  background: transparent;
+}
+
+/* (d) the blocked launch, on the app's danger banner */
+.cfg-blocked > svg {
+  flex: none;
+  margin-top: var(--mantine-spacing-xs);
+}
+.cfg-blocked-text {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+}
+.cfg-blocked-text p {
+  margin: 0;
+  color: var(--sp-text-secondary);
+}
+.cfg-blocked-text .cfg-blocked-title {
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  color: var(--sp-state-failed-fg);
+}
+
+/* (f) Files: the stack, strongest on top, beside the selected file */
+.cfg-files {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+}
+.cfg-files-side,
+.cfg-viewer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+}
+.cfg-files-title,
+.cfg-viewer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 2rem;
+}
+.cfg-files-title h4,
+.cfg-viewer-file {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+}
+.cfg-viewer-file {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+.cfg-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0 0 0 var(--mantine-spacing-lg);
+  list-style: none;
+}
+/* the rail: what is higher wins over what is lower */
+.cfg-stack::before {
+  content: "";
+  position: absolute;
+  top: var(--mantine-spacing-sm);
+  bottom: var(--mantine-spacing-sm);
+  left: 0.375rem;
+  width: 2px;
+  border-radius: var(--mantine-radius-xl);
+  background: linear-gradient(var(--sp-accent), var(--sp-line-border));
+}
+.cfg-frow {
+  display: grid;
+  grid-template-columns: 1.375rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  width: 100%;
+  min-height: 3.5rem;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-md);
+  font: inherit;
+  color: var(--sp-text-primary);
+  text-align: left;
+  background: var(--sp-surface-raised);
+  cursor: pointer;
+}
+.cfg-frow:hover {
+  border-color: var(--sp-accent);
+}
+.cfg-frow[aria-current] {
+  border-color: var(--sp-accent);
+  background: var(--sp-accent-subtle);
+}
+.cfg-frow-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cfg-frow-file {
+  overflow: hidden;
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cfg-frow-line {
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.4;
+  color: var(--sp-text-muted);
+}
+.cfg-frow-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--mantine-spacing-xs);
+}
+.cfg-viewer > .sp-muted,
+.cfg-viewer > .sp-alert {
+  margin: 0;
+}
+.cfg-viewer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.cfg-viewer-foot > .sp-muted {
+  font-size: var(--mantine-font-size-xs);
+}
+
+/* the effective config: the dark code surface, read-only */
+.cfg-effective {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  color: var(--sp-code-text);
+  background: var(--sp-surface-code);
+}
+.cfg-effective-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.cfg-effective-text p {
+  margin: 0;
+}
+.cfg-effective-title {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+.cfg-effective-title span,
+.cfg-effective-line {
+  font-weight: 400;
+  font-size: var(--mantine-font-size-xs);
+  color: color-mix(in srgb, var(--sp-code-text) 70%, transparent);
+}
+.cfg-effective-line .sp-mono {
+  color: inherit;
+}
+.cfg-effective-actions {
+  display: flex;
+  flex: none;
+  gap: var(--mantine-spacing-sm);
+}
+.cfg-effective-said:empty {
+  display: none;
+}
+.cfg-effective-said {
+  flex-basis: 100%;
+  font-size: var(--mantine-font-size-xs);
+}
+
+/* (e) the resource helper */
+.cfg-helper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+.cfg-helper > p {
+  margin: 0;
+}
+.cfg-helper-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--mantine-spacing-sm);
+}
+.cfg-opts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cfg-opts legend {
+  margin-bottom: var(--mantine-spacing-xs);
+  padding: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+.cfg-opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 2.25rem;
+  padding: 0 var(--mantine-spacing-md);
+  border: 1px solid var(--sp-line-input);
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.cfg-opt input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.cfg-opt:has(input:focus-visible) {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+.cfg-opt[data-checked] {
+  border-color: var(--sp-accent);
+  color: var(--sp-accent-fg);
+  background: var(--sp-accent-subtle);
+}
+.cfg-opt[data-disabled] {
+  border-color: var(--sp-line-divider);
+  color: var(--sp-text-faint);
+  background: var(--sp-well);
+  cursor: not-allowed;
+}
+.cfg-opt-hint {
+  margin-left: auto;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 400;
+  color: var(--sp-text-muted);
+}
+.cfg-helper-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-sm);
+}
+
+@media (max-width: 1199.98px) {
+  .cfg-files {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 767.98px) {
+  .cfg-remembered {
+    display: none;
+  }
+  .cfg-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: var(--mantine-spacing-xs);
+  }
+  .cfg-line dt {
+    grid-column: 1 / -1;
+  }
+  .cfg-pairs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cfg-pairs dd {
+    margin-bottom: var(--mantine-spacing-xs);
+  }
+  .cfg-opt {
+    min-height: 44px;
+  }
+  .cfg-helper-foot {
+    flex-direction: column-reverse;
+  }
+}

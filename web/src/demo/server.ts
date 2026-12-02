@@ -2,6 +2,7 @@
 // the Runs list, Run detail and its Graph tab read. Two Nextflow runs of the demo pipeline (one
 // live, one finished for the diff) and one failed Snakemake run. Nothing leaves the page.
 import type { GraphDocument } from "../runs/graph/types";
+import { configPreview, configRules } from "./config";
 import { PARAMS, ROOT, STEPS } from "./pipeline";
 import { type Sim, advance, countsOf, finished, graphOf, iso, newSim } from "./sim";
 
@@ -342,12 +343,20 @@ const PROFILES = [
   profile("box-gpu", { label: "Whole workstation", compute: "gpu-box", resources: { ...NO_RES, mem_mib: 131072, cpus: 16 }, software: ["conda"] }),
 ];
 
-/** Answers one request of the app, by path; the demo has no writes. */
-export function answer(url: URL, method = "GET"): Response {
+/** Answers one request of the app, by path; the demo has no writes but the config preview, which only reads. */
+export function answer(url: URL, method = "GET", body?: string): Response {
   const path = decodeURIComponent(url.pathname.slice(API.length));
   const q = url.searchParams;
   const admin = ADMIN_DEMO ? adminAnswer(path) : null;
   if (admin) return admin;
+  if (path === "/launch:config-preview" && method === "POST") {
+    const asked = JSON.parse(body ?? "{}");
+    const profile = PROFILES.find((p) => p.name === asked.execution_profile);
+    const compute = COMPUTES.find((c) => c.name === profile?.compute);
+    return json(200, configPreview(asked, (compute?.label as string | null) ?? compute?.name ?? "this compute"));
+  }
+  const rules = /^\/computes\/[^/]+\/rules\/(nextflow|snakemake)$/.exec(path);
+  if (rules) return json(200, configRules(rules[1]));
   if (method !== "GET") return json(403, { type: "/problems/forbidden", title: "Read-only demo", detail: "This demo does not launch, stop or change runs." });
   if (path === "/version") return json(200, { version: "0.0.2-demo", node: "login1", runs_root: "/scratch/demo/spectio-runs", account: "demo", executor: "slurm" });
   if (path === "/features") return json(200, { features: ["graph_view"] });
@@ -470,7 +479,7 @@ export function install(): void {
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
     if (!url.pathname.startsWith(API)) return real(input, init);
-    return answer(url, init?.method ?? (input instanceof Request ? input.method : "GET"));
+    return answer(url, init?.method ?? (input instanceof Request ? input.method : "GET"), typeof init?.body === "string" ? init.body : undefined);
   };
   (window as unknown as { EventSource: unknown }).EventSource = DemoEventSource;
   setInterval(tick, 1000);

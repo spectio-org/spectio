@@ -20,6 +20,6 @@ export function parseStep(slug: unknown): StepId | null {
 export function stepOfKey(key: string): StepId {
   if (["location", "revision", "engine", "main_script", "rule", "version"].includes(key)) return "pipeline";
   if (key === "profile" || key.startsWith("params.")) return "parameters";
-  if (key === "environment" || key === "config_file" || key.startsWith("resources")) return "where";
+  if (key === "environment" || key === "config_file" || key === "config" || key.startsWith("resources")) return "where";
   return "review";
 }

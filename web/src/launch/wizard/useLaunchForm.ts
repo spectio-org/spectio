@@ -26,6 +26,7 @@ import { type Resolved, resolve } from "../../environments/fields";
 import { runName } from "../../runs/RunState";
 import { engineName, shortId } from "../../runs/stateWord";
 import { useServer } from "../../server";
+import { useConfigPreview } from "../config/useConfigPreview";
 import { entryFiles, guessEngine, hasEntry } from "../guessEngine";
 import { type Draft, NO_DRAFT, RESOURCE_LABELS, draftFrom, readResources } from "../RunExtras";
 import { REGISTRY_NAME, moduleInspected } from "../target";
@@ -204,8 +205,17 @@ export function useLaunchForm({
   const targeting = single;
   const oneModule = targeting && kind === "module";
   const moduleName = oneModule && REGISTRY_NAME.test(location.trim());
+  // Config layers (contract launch:config-preview), asked on the Where and Review steps; while the
+  // server has them, they replace Run resources and the extra config file
+  const config = useConfigPreview(
+    loaded && engine && chosen && !targeting
+      ? { execution_profile: chosen.name, catalog_entry: fromEntry?.name ?? null, pipeline: loaded.location, revision: loaded.revision, engine }
+      : null,
+    step === "where" || step === "review",
+  );
+  const layered = config.mode === "on";
   const extras = { engine, profile, env: chosen };
-  const res = readResources(resources, extras);
+  const res = readResources(layered ? NO_DRAFT : resources, extras);
   // The Nextflow entry script (#351): offered when the pipeline has another one than main.nf, or
   // none is main.nf; required then, never guessed. main.nf itself is not sent.
   const scripts = loaded ? loaded.main_scripts : [];
@@ -532,7 +542,7 @@ export function useLaunchForm({
     writeDraft({ location, revision, engine, mainScript, picked, profileName, name, values, rows, resources, configFile, entryName, single, kind, version, rule });
   }, [pending, location, revision, engine, mainScript, picked, profileName, name, values, rows, resources, configFile, entryName, single, kind, version, rule]);
 
-  const configAsked = loaded && engine && configFile.trim() ? JSON.stringify([loaded.location, loaded.revision, engine, configFile.trim()]) : null;
+  const configAsked = loaded && engine && configFile.trim() && !layered ? JSON.stringify([loaded.location, loaded.revision, engine, configFile.trim()]) : null;
   /** The pre-check of the extra config file; a failed one shows nothing: Launch's own read stays the check. */
   function checkConfig(signal?: AbortSignal) {
     if (!loaded || !engine || !configAsked) return Promise.resolve(null);
@@ -603,6 +613,8 @@ export function useLaunchForm({
     }
     if (entryChoice && !entryScript) found.push({ text: "Choose the entry script", to: "main_script" });
     if (configRefused) found.push({ text: `Fix Extra config file: ${configRefused}`, to: "config_file" });
+    const broken = config.preview?.blocked ? config.preview.violations[0] : null;
+    if (layered && broken) found.push({ text: `Launch blocked: ${broken.message}`, to: "config" });
     for (const field of fields) {
       const wrong = checkValue(field, defaultsMode ? shownValue(field, own(values, field.key)) : own(values, field.key));
       const to = `params.${field.key}`;
@@ -641,7 +653,7 @@ export function useLaunchForm({
     const others = reasons().filter((r) => !(configRefused && r.to === "config_file"));
     if (others.length || !loaded || !engine) return setTried(true);
     const params = buildParams(fields, values, rows, leaves);
-    const path = oneModule ? "" : configFile.trim(); // none for a module (api §5.10)
+    const path = oneModule || layered ? "" : configFile.trim(); // none for a module (api §5.10)
     const target: TargetIn | null = !targeting
       ? null
       : module
@@ -665,6 +677,7 @@ export function useLaunchForm({
         ...(Object.keys(res.sent).length ? { default_resources: res.sent } : {}),
         ...(path ? { config_file: path } : {}),
         ...(launchAnyway ? { allow_unmounted: true } : {}),
+        ...(layered && config.text.trim() ? { config_text: config.text } : {}),
       });
       writeDraft(null);
       onLaunched(run.id);
@@ -679,6 +692,8 @@ export function useLaunchForm({
         setConfigDown(error.message.replace(fileDown, "").replace(/\.$/, ""));
         return;
       }
+      // the server's own check of the rules: the preview is asked again, its banner says what breaks
+      if (error instanceof ApiError && error.slug === "config-rule-violation") config.refresh();
       // the paths the containers would not see are shown on their own (api §5.2), not on a field
       const known = error instanceof ApiError && error.errors.length ? error.errors : [];
       const refusal = known.find((e) => e.field === "allow_unmounted") ?? null;
@@ -895,6 +910,8 @@ export function useLaunchForm({
     pick,
     restored,
     configRefused,
+    config,
+    layered,
     reaskProfiles,
     reasons,
     focusField,
