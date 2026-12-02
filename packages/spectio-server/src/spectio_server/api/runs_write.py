@@ -11,6 +11,7 @@ which the runner leases (P1 Task 9). The runner launches the directory read here
 a Git location; the run keeps the location as given, the repository's URL for Git.
 """
 
+import hashlib
 import re
 import shutil
 from datetime import UTC, datetime
@@ -20,17 +21,35 @@ from typing import Any, Literal
 from fastapi import APIRouter, Request, Response
 from jsonschema import validators
 from jsonschema.exceptions import SchemaError
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    field_validator,
+)
 from referencing import Registry
 from referencing.exceptions import Unresolvable
 from sqlalchemy import Connection, insert
 
-from spectio.environments import PROFILE, DefaultResources, Name, Snapshot, snapshot
+from spectio import configlayers
+from spectio.environments import (
+    PROFILE,
+    ConfigLayer,
+    DefaultResources,
+    Name,
+    Snapshot,
+    launch_fields,
+    snapshot,
+)
+from spectio.runner.headscript import nextflow_config
 from spectio.runner.rundir import RunManifest, Workflow, run_paths, write_run_manifest
+from spectio.runner.types import LaunchSpec
 from spectio_sdk.targets import RunTarget
 from spectio_server.api.computes import Chosen, choose
+from spectio_server.api.environments import Store, offline
 from spectio_server.api.extras import check_resources, checked_config_file
-from spectio_server.api.problems import Invalid
+from spectio_server.api.problems import Invalid, Problem
 from spectio_server.api.workflows import (
     ENTRY_FILES,
     MAX_DEPTH,
@@ -46,6 +65,7 @@ from spectio_server.api.workflows import (
     schema_defaults,
 )
 from spectio_server.defaults import effective_defaults
+from spectio_server.files.pool import Stalled
 from spectio_server.ids import new_id
 from spectio_server.mounts import (
     echoed_paths,
@@ -88,6 +108,10 @@ class LaunchIn(BaseModel):
     target: TargetIn | None = None  # one module or one rule (api §5.10), behind a flag
     default_resources: DefaultResources | None = None  # api §5.7 (FU-P3-110a)
     config_file: str | None = None  # an absolute path, api §5.7
+    # The config layers this launch adds (api §5.14): a run settings variant of the catalog
+    # entry on the profile's compute, and the launch's own text (at most 64 KiB).
+    run_settings: Name | None = None
+    config_text: configlayers.Text | None = None
     # Built 2026-11-25 (api §5.2): launch although some of `params`' paths are not visible in the
     # containers. Absent or false: such a launch is refused with this field.
     allow_unmounted: bool = False
@@ -219,6 +243,10 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
     _check_mounts(request, body, chosen.env, resolved.directory)
     resources = _resources(body, chosen)
     config_file, config_bytes = _config_file(request, body, resolved)
+    entry = _catalog_entry(request, resolved.location)
+    layers = _config_layers(request, body, chosen, entry, resources)
+    if layers:  # api §5.14: the run's snapshot keeps every layer that exists
+        environment["config_layers"] = layers
 
     target = None if body.target is None else launch_rule(body.target)
     return _create(
@@ -278,7 +306,13 @@ def _launch_module(
     found = Found([], "nextflow", t.name, t.version, [], None, "none")
     chosen = _choose(request, body)
     environment = snapshot(chosen.env)
-    extras = (_resources(body, chosen), None, None)
+    resources = _resources(body, chosen)
+    # No catalog entry: a module has no run settings, but the compute's engine settings and the
+    # launch's own text still apply (api §5.14).
+    layers = _config_layers(request, body, chosen, None, resources)
+    if layers:
+        environment["config_layers"] = layers
+    extras = (resources, None, None)
     workflow = Workflow(location=module.location, revision=None, engine="nextflow")
     source = module_source(t)
     return _create(
@@ -441,6 +475,156 @@ def _config_file(
     text = kept.pop("text")
     sent = {k: kept[k] for k in ("kept_as", "sha256", "size")}
     return {"path": body.config_file, **kept}, {**sent, "text": text}
+
+
+# --- Config layers (api §5.14) ----------------------------------------------------------------
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _layer(id_: str, file: str, text: str | None = None, path: str | None = None) -> dict[str, Any]:
+    """One layer of the run's snapshot, through the model the payload checks again."""
+    return ConfigLayer(
+        id=id_,  # type: ignore[arg-type]
+        file=file,
+        text=text,
+        path=path,
+        sha=None if text is None else _sha(text),
+    ).model_dump(mode="json")
+
+
+def _config_layers(
+    request: Request,
+    body: LaunchIn,
+    chosen: Chosen,
+    entry: str | None,
+    resources: dict[str, Any] | None,
+) -> list[dict[str, Any]] | None:
+    """The layers this launch adds, weakest first (api §5.14): `0-spectio` (the file Nextflow
+    gets today), `1-engine` (the compute's engine settings), `2-run-settings` (the catalog
+    entry's variant on the compute) and `3-this-run` (the launch's text). None when the launch
+    has no layer: then it reads and writes exactly as before."""
+    engine = body.workflow.engine
+    engine_layer = _engine_layer(request, chosen.profile.compute, engine)
+    run_layer = _run_layer(request, body, chosen, entry)
+    this_run = _this_run_layer(body, engine)
+    if engine_layer is None and run_layer is None and this_run is None:
+        return None
+    layers: list[dict[str, Any]] = []
+    if engine == "nextflow":  # Snakemake's generated values stay command-line flags (§5.14)
+        layers.append(_layer("0-spectio", "0-spectio.config", _spectio_text(chosen, resources)))
+    layers += [found for found in (engine_layer, run_layer, this_run) if found is not None]
+    return layers
+
+
+def _stored(request: Request, store: Store[Any], key: str) -> Any | None:
+    """The entry `key` of a layer's file; None while it is not stored (an unusable file is a
+    refusal, as the config layers' own routes answer it)."""
+    found = store.read(request.app.state.settings, request.app.state.files)
+    if found.state == "unreachable":
+        raise offline(Stalled(found.detail or f"the {store.noun} file is unreachable"))
+    if found.state not in ("missing", "ok"):
+        detail = f"The {store.noun} file is {found.state}: {found.detail}"
+        title = f"{store.noun.capitalize()} file unusable"
+        raise Problem(409, f"{store.noun}-file-unusable", title, detail)
+    return next((e for e in found.entries if e.name == key), None)
+
+
+def _catalog_entry(request: Request, location: str) -> str | None:
+    """The catalog entry of a launched location (api §5.6): the first, in the file's order,
+    whose location it is; None when the pipeline is not in the catalog."""
+    store: Store[Any] = request.app.state.catalog
+    found = store.read(request.app.state.settings, request.app.state.files)
+    if found.state == "unreachable":
+        raise offline(Stalled(found.detail or "the catalog file is unreachable"))
+    if found.state not in ("missing", "ok"):
+        detail = f"The catalog file is {found.state}: {found.detail}"
+        raise Problem(409, "catalog-file-unusable", "Catalog file unusable", detail)
+    return next((e.name for e in found.entries if e.location == location), None)
+
+
+def _engine_layer(request: Request, compute: str, engine: str) -> dict[str, Any] | None:
+    """Layer 1 of the compute and engine (api §5.14): the admins' text, or its path,
+    recorded as a path alone: the runner reads it at launch, never this server."""
+    key = configlayers.engine_key(compute, engine)
+    stored = _stored(request, request.app.state.engine_settings, key)
+    if stored is None:
+        return None
+    file = "1-engine.config" if engine == "nextflow" else "profiles/1-engine/config.yaml"
+    if stored.mode == "text":
+        return _layer("1-engine", file, stored.text) if stored.text else None
+    path = stored.path
+    if path is None:  # mode path always names one; checked again here
+        return None
+    # The server never reads it: a path set through the API must not let anyone copy a file of
+    # the server's host into a run (central mode). The runner reads it at launch, on the
+    # cluster, as the user, and checks its size there (api §5.14).
+    return _layer("1-engine", file, path=path)
+
+
+def _run_layer(
+    request: Request, body: LaunchIn, chosen: Chosen, entry: str | None
+) -> dict[str, Any] | None:
+    """Layer 2: the run settings variant of the catalog entry on the profile's compute (api
+    §5.14). The default variant when the body names none; an unknown name is `422`."""
+    if entry is None:
+        if body.run_settings is not None:
+            raise Invalid(
+                "run_settings", "this pipeline is not a catalog entry: it has no run settings"
+            )
+        return None
+    compute = chosen.profile.compute
+    found = _stored(request, request.app.state.run_settings, configlayers.run_key(entry, compute))
+    if found is None:
+        if body.run_settings is not None:
+            raise Invalid("run_settings", f"there are no run settings for {entry} on {compute}")
+        return None
+    wanted = body.run_settings
+    variant = (
+        next((v for v in found.variants if v.default), None)
+        if wanted is None
+        else next((v for v in found.variants if v.name == wanted), None)
+    )
+    if wanted is not None and variant is None:
+        names = ", ".join(v.name for v in found.variants)
+        raise Invalid("run_settings", f"there is no variant {wanted!r}: {names}")
+    if variant is None or not variant.text:
+        return None
+    file = (
+        "2-run-settings.config"
+        if body.workflow.engine == "nextflow"
+        else ("profiles/2-run-settings/config.yaml")
+    )
+    return _layer("2-run-settings", file, variant.text)
+
+
+def _this_run_layer(body: LaunchIn, engine: str) -> dict[str, Any] | None:
+    """Layer 3: the launch's own text (api §5.14), at most 64 KiB (checked by the body)."""
+    if not body.config_text:
+        return None
+    file = "3-this-run.config" if engine == "nextflow" else "profiles/3-this-run/config.yaml"
+    return _layer("3-this-run", file, body.config_text)
+
+
+def _spectio_text(chosen: Chosen, resources: dict[str, Any] | None) -> str:
+    """Layer 0's text: the file Spectio generates for a Nextflow launch (api §5.4, §5.7), the
+    same values the runner generates it from."""
+    spec = LaunchSpec(
+        run_id="",
+        launch_n=1,
+        engine="nextflow",
+        engine_cmd="",
+        location=Path(),
+        launch_dir=Path(),
+        work_dir=Path(),
+        default_resources=(
+            None if resources is None else DefaultResources.model_validate(resources)
+        ),
+        **launch_fields(chosen.env),
+    )
+    return nextflow_config(spec)
 
 
 def _insert(

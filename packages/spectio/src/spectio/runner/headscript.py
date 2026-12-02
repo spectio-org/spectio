@@ -23,7 +23,9 @@ from spectio.environments import (
     APPTAINER_WORDS,
     CONSTRAINT,
     GRES,
+    MAX_LAYER_TEXT,
     PROFILE,
+    ConfigLayer,
     LocalValues,
     SlurmValues,
 )
@@ -170,6 +172,79 @@ def _extra_bytes(kept: ExtraFile) -> bytes:
     return data
 
 
+# The config layers, weakest first (api §5.14). A Nextflow launch gets each as one file of the
+# one `-c` list, in this order (the later file wins, N1); a Snakemake launch gets each as one
+# `--profile` directory, in the same order (profiles merge per top-level key, the later wins).
+LAYER_IDS = ("0-spectio", "1-engine", "2-run-settings", "3-this-run")
+_ORDER = {name: n for n, name in enumerate(LAYER_IDS)}
+
+
+def _layers(spec: LaunchSpec) -> list[ConfigLayer]:
+    """The run's config layers, checked again where they are used (a hand-built spec): each
+    file is this engine's name for its id, no id twice, weakest first. A Snakemake launch has
+    no `0-spectio` layer: its SLURM values, software and resources stay command-line flags."""
+    found = list(spec.config_layers)
+    names = [layer.id for layer in found]
+    if len(set(names)) != len(names) or names != sorted(names, key=_ORDER.__getitem__):
+        raise ValueError("the config layers are each id once, weakest first")
+    for layer in found:
+        if spec.engine == "nextflow":
+            expected = f"{layer.id}.config"
+        elif layer.id == "0-spectio":
+            raise ValueError("a Snakemake launch has no 0-spectio layer")
+        else:
+            expected = f"profiles/{layer.id}/config.yaml"
+        if layer.file != expected:
+            raise ValueError(f"the {layer.id} layer's file is not {expected}")
+    return found
+
+
+def _layer_text(layer: ConfigLayer) -> str:
+    """A layer's text, its SHA-256 checked; a path layer the server could not read is read
+    here, on the runner side (api §5.14). Raises ValueError for a text that changed or a path
+    that cannot be read."""
+    if layer.text is not None:
+        if hashlib.sha256(layer.text.encode()).hexdigest() != layer.sha:
+            raise ValueError(f"the {layer.id} layer does not match its SHA-256")
+        return layer.text
+    if layer.path is None:
+        raise ValueError(f"the {layer.id} layer has neither text nor a path")
+    if not stat.S_ISREG(os.stat(layer.path).st_mode):
+        raise ValueError(f"the {layer.id} layer's path is not a regular file")
+    with open(layer.path, "rb") as f:
+        data = f.read(MAX_LAYER_TEXT + 1)
+    if len(data) > MAX_LAYER_TEXT:
+        raise ValueError(f"the {layer.id} layer's file is larger than {MAX_LAYER_TEXT // 1024} KiB")
+    return data.decode()
+
+
+def _nextflow_configs(spec: LaunchSpec) -> list[Path]:
+    """The `-c` files: the run's own extra file first, then the layers weakest first; Spectio's
+    one generated file when the launch has no layers (today's behaviour, api §5.7)."""
+    files = [p for p in (_extra(spec),) if p is not None]
+    layers = _layers(spec)
+    if layers:
+        return [*files, *(_spectio(spec) / layer.file for layer in layers)]
+    return [*files, _spectio(spec) / "spectio.config"]
+
+
+def _profile_args(spec: LaunchSpec) -> list[str]:
+    """Each layer as one `--profile` directory, weakest first (api §5.14). The pipeline's own
+    `profiles/default` is an implicit workflow profile that Snakemake reads after those and
+    which would win: it is turned off and re-injected as the first `--profile`, so its values
+    are the weakest (spike §1.7)."""
+    layers = _layers(spec)
+    if not layers:
+        return []
+    args: list[str] = []
+    default = spec.location / "profiles" / "default"
+    if not spec.profiles and default.is_dir():  # a chosen profile is placed by the caller
+        args += ["--workflow-profile", "none", "--profile", str(default)]
+    for layer in layers:
+        args += ["--profile", str(_spectio(spec) / "profiles" / layer.id)]
+    return args
+
+
 def status_command(accounting: bool | None) -> str | None:
     """The `--slurm-status-command` for what `site_accounting` found: `sacct` on a site with
     accounting, `squeue` on one without, and None when unknown, so the plugin's default stands."""
@@ -199,8 +274,9 @@ def engine_args(spec: LaunchSpec) -> list[str]:
             script = spec.location / spec.main_script
         args = ["run", str(script)] if target is None else _module_run(spec, target)
         args += ["-params-file", params]
-        # The user's file first, Spectio's own last, so that its generic keys win (api §5.7).
-        configs = [str(p) for p in (_extra(spec), spectio / "spectio.config") if p is not None]
+        # The user's file first, Spectio's own last, so that its generic keys win (api §5.7);
+        # the config layers follow weakest first, and the later file wins (N1, api §5.14).
+        configs = [str(p) for p in _nextflow_configs(spec)]
         if len(configs) > 1 and "," in str(spectio):
             raise ValueError("a comma in the launch directory would split -c's list of files")
         args += ["-c", ",".join(configs), "-work-dir", str(spec.engine_work_dir)]
@@ -241,8 +317,17 @@ def engine_args(spec: LaunchSpec) -> list[str]:
             # The profile owns resources and concurrency: `--default-resources` here would
             # replace its whole `default-resources` (CR-P3T09-06), so the environment's SLURM
             # values apply only to a launch without a profile.
-            args += ["--workflow-profile", str(spec.location / "profiles" / profiles[0])]
+            chosen = str(spec.location / "profiles" / profiles[0])
+            if spec.config_layers:
+                # A workflow profile is read after every `--profile` and would win over the
+                # layers (S10): it goes first as a plain `--profile` instead (spike §1.7).
+                args += ["--workflow-profile", "none", "--profile", chosen, *_profile_args(spec)]
+            else:
+                args += ["--workflow-profile", chosen]
         else:
+            # The config layers, weakest first (api §5.14), before the resources and concurrency
+            # below, which stay where they are (a profile owns those: CR-P3T09-06).
+            args += _profile_args(spec)
             if spec.slurm is not None:
                 resources = _slurm_resources(spec.slurm, run)
                 if resources:
@@ -785,10 +870,57 @@ def _link_pipeline_root(spec: LaunchSpec) -> None:
                 continue
 
 
+def _layer_dir(fd: int, name: str) -> int:
+    """`name` under `fd`: a fresh directory made 0700 whatever the umask, or an existing private
+    one of this user, opened with O_NOFOLLOW. The caller closes it."""
+    try:
+        os.mkdir(name, 0o700, dir_fd=fd)
+        made = True
+    except FileExistsError:
+        made = False
+    found = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+    if made:
+        os.fchmod(found, 0o700)
+    st = os.fstat(found)
+    if st.st_uid != os.geteuid() or st.st_mode & 0o077:
+        os.close(found)
+        raise PermissionError(f".spectio/{name}: not a private directory of this user")
+    return found
+
+
+def _write_nextflow_layers(fd: int, spec: LaunchSpec) -> None:
+    """`.spectio/spectio.config`, or each layer under its own name (api §5.14): `0-spectio` is
+    generated here as today's file, the others keep the text (or path) of the run's snapshot."""
+    layers = _layers(spec)
+    if not layers:
+        write_file(fd, "spectio.config", nextflow_config(spec).encode())
+        return
+    for layer in layers:
+        text = nextflow_config(spec) if layer.id == "0-spectio" else _layer_text(layer)
+        write_file(fd, layer.file, text.encode())
+
+
+def _write_snakemake_layers(fd: int, spec: LaunchSpec) -> None:
+    """Each layer as `.spectio/profiles/<id>/config.yaml`, 0700 under `.spectio/` (api §5.14)."""
+    layers = _layers(spec)
+    if not layers:
+        return
+    profiles = _layer_dir(fd, "profiles")
+    try:
+        for layer in layers:
+            inner = _layer_dir(profiles, layer.id)
+            try:
+                write_file(inner, "config.yaml", _layer_text(layer).encode())
+            finally:
+                os.close(inner)
+    finally:
+        os.close(profiles)
+
+
 def write_launch_files(spec: LaunchSpec) -> Path:
-    """Write `.spectio/{params.json, spectio.config, head.sh}` and deliver the bridge: unpack
-    nf-spectio, or copy the Snakemake logger to `.spectio/pylib/`. Returns the head script.
-    Raises BridgeMissing when the bridge is not there, ValueError on a bad spec.
+    """Write `.spectio/{params.json, spectio.config or its layers, head.sh}` and deliver the
+    bridge: unpack nf-spectio, or copy the Snakemake logger to `.spectio/pylib/`. Returns the
+    head script. Raises BridgeMissing when the bridge is not there, ValueError on a bad spec.
     For Nextflow, `.nextflow/` is made 0700 in the engine's directory first, so that the umask
     the engine gets (the login profile's) never leaves it group-writable, which a Resume
     refuses (`resume.check_dirs`, CR-P3T30-02)."""
@@ -804,7 +936,7 @@ def write_launch_files(spec: LaunchSpec) -> Path:
         if kept is not None:  # the run's snapshot (api §5.7)
             write_file(fd, *kept)
         if spec.engine == "nextflow":
-            write_file(fd, "spectio.config", nextflow_config(spec).encode())
+            _write_nextflow_layers(fd, spec)  # api §5.7, §5.14
             unpack_nf_spectio({**os.environ, **spec.env})
         else:
             _copy_pipeline_config(spec)  # the engine's config/ (inbox #161), before the head runs
@@ -816,5 +948,6 @@ def write_launch_files(spec: LaunchSpec) -> Path:
             shutil.rmtree(pylib, ignore_errors=True)
             os.mkdir("pylib", 0o700, dir_fd=fd)
             shutil.copytree(bridge(SNAKEMAKE_LOGGER), pylib / SNAKEMAKE_LOGGER)
+            _write_snakemake_layers(fd, spec)  # api §5.14
         write_file(fd, "head.sh", script)
     return _spectio(spec) / "head.sh"

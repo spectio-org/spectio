@@ -6,9 +6,10 @@ of a closed character set, matched in full, or an integer in bounds, with strict
 `slurm` on a server set up with SLURM.
 
 A run keeps its own snapshot, `{name, label, executor, slurm, local, software,
-apptainer_args, compute, execution_profile}` (the last two from #408: `spectio.computes`), in its
-manifest and in `runs.environment` with a `state`; every per-run decision reads that column,
-never `settings.executor` or an `environments` row (SEC-PRE-FU86-R1-01).
+apptainer_args, compute, execution_profile, config_layers}` (the last two from #408 and §5.14;
+`config_layers` only when the launch had config layers), in its manifest and in
+`runs.environment` with a `state`; every per-run decision reads that column, never
+`settings.executor` or an `environments` row (SEC-PRE-FU86-R1-01).
 """
 
 import re
@@ -19,6 +20,7 @@ from typing import Annotated, Any, Literal
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from spectio.config import Settings, SlurmName
+from spectio.locations import MAX_LOCATION
 
 PROFILE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}")  # never a path, a comma or an option
 NAME = re.compile(r"[a-z][a-z0-9-]{0,31}")
@@ -134,6 +136,42 @@ class Profiles(_Strict):
     snakemake: ProfileName | None = None
 
 
+# api §5.14: one config layer's text, at most, in UTF-8 bytes (as configlayers.MAX_TEXT).
+MAX_LAYER_TEXT = 64 * 1024
+
+
+class ConfigLayer(_Strict):
+    """One config layer of a run's snapshot (api §5.14), weakest first: `0-spectio` (generated),
+    `1-engine` (the compute admins' engine settings), `2-run-settings` (the pipeline owners'
+    variant) and `3-this-run` (the launch's text). `file` is the name the runner keeps it as in
+    `.spectio/`; `text` is what the engine gets, with its `sha`. An engine settings layer of
+    mode `path` also carries the cluster `path`; when the server could not read it, `text` and
+    `sha` are null and the runner reads the path itself at launch."""
+
+    id: Literal["0-spectio", "1-engine", "2-run-settings", "3-this-run"]
+    file: str = Field(max_length=MAX_LOCATION)
+    text: str | None = None
+    path: Annotated[str, Field(max_length=MAX_LOCATION)] | None = None
+    sha: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")] | None = None
+
+    @model_validator(mode="after")
+    def _one_place(self) -> "ConfigLayer":
+        if self.file not in (f"{self.id}.config", f"profiles/{self.id}/config.yaml"):
+            raise ValueError("file is not this layer's name")
+        if (self.text is None) != (self.sha is None):
+            raise ValueError("a layer without text has no sha, and one with text has its sha")
+        if self.text is None and self.path is None:
+            raise ValueError("a layer without text records the path it is read from")
+        if self.text is not None:
+            if len(self.text.encode()) > MAX_LAYER_TEXT:
+                raise ValueError(f"a layer's text is at most {MAX_LAYER_TEXT // 1024} KiB")
+            if any(unicodedata.category(c) in _NOT_TEXT for c in self.text if c not in "\n\t"):
+                raise ValueError("a layer's text has no control or format character")
+        if self.path is not None and not self.path.startswith("/"):
+            raise ValueError("a path on the cluster is absolute")
+        return self
+
+
 class Snapshot(_Strict):
     """What a run ran with: its manifest's `environment`, and `runs.environment` less `state`.
 
@@ -151,6 +189,9 @@ class Snapshot(_Strict):
     # started from an environment of the old file
     compute: Name | None = None
     execution_profile: Name | None = None
+    # The run's config layers, weakest first (api §5.14); null when the launch had none, as a
+    # run recorded before the layers did. The files a by-hand rerun passes to the engine.
+    config_layers: list[ConfigLayer] | None = None
 
     @model_validator(mode="after")
     def _one_executor(self) -> "Snapshot":
@@ -159,6 +200,15 @@ class Snapshot(_Strict):
         if self.local is not None and self.executor != "local":
             raise ValueError("local values need executor local")
         return self
+
+    def model_dump(self, **kwargs: Any) -> dict[str, Any]:
+        """The snapshot as the manifest, `runs.environment` and the launch command keep it:
+        `config_layers` only when the run has layers, so an old run and a launch without any
+        read and write exactly as before (api §5.14)."""
+        found = super().model_dump(**kwargs)
+        if found.get("config_layers") is None:
+            found.pop("config_layers", None)
+        return found
 
 
 class Environment(Snapshot):
@@ -260,7 +310,7 @@ def as_snapshot(column: dict[str, Any]) -> Snapshot:
 
 def launch_fields(env: Snapshot) -> dict[str, Any]:
     """`LaunchSpec`'s `environment`, `slurm` and `local` from a run's snapshot (FU-P3-86c), with
-    the software its Snakemake launches deploy with (inbox #161)."""
+    the software its Snakemake launches deploy with (inbox #161) and its config layers (§5.14)."""
     slurm = (env.slurm or SlurmValues()) if env.executor == "slurm" else None
     return {
         "environment": env.name,
@@ -268,6 +318,7 @@ def launch_fields(env: Snapshot) -> dict[str, Any]:
         "local": env.local if slurm is None else None,
         "software": list(env.software),
         "apptainer_args": env.apptainer_args,
+        "config_layers": tuple(env.config_layers or ()),
     }
 
 

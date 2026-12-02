@@ -1,6 +1,7 @@
 """`GET /workflows:inspect` and `POST /runs` (P1 Task 17, Assumption 2; G5 of P2 §10.6)."""
 
 import errno
+import hashlib
 import json
 import os
 import shutil
@@ -1122,3 +1123,177 @@ def test_deep_schema_is_a_422(authed_client: TestClient, tmp_path: Path, rel: st
     response = authed_client.get(INSPECT, params={"location": str(root)})
     assert response.status_code == 422, response.text
     assert "nested deeper than 64 levels" in response.text
+
+
+# --- Config layers (api §5.14) ----------------------------------------------------------------
+
+ENGINE_SETTINGS = "/api/v1/computes/local/engine-settings/nextflow"
+RUN_SETTINGS = "/api/v1/catalog/rna/run-settings?compute=local"
+
+
+def catalog_entry(client: TestClient, location: str) -> None:
+    made = client.post(
+        "/api/v1/catalog", json={"name": "rna", "engine": "nextflow", "location": location}
+    )
+    assert made.status_code == 201, made.text
+
+
+def put_engine_settings(client: TestClient, body: dict[str, Any]) -> None:
+    tag = client.get(ENGINE_SETTINGS).headers["etag"]
+    made = client.put(ENGINE_SETTINGS, json=body, headers={"If-Match": tag})
+    assert made.status_code == 200, made.text
+
+
+def put_run_settings(client: TestClient, variants: list[dict[str, Any]]) -> None:
+    tag = client.get(RUN_SETTINGS).headers["etag"]
+    made = client.put(RUN_SETTINGS, json={"variants": variants}, headers={"If-Match": tag})
+    assert made.status_code == 200, made.text
+
+
+def snapshot(client: TestClient, run: Any) -> dict[str, Any]:
+    found = client.get(f"/api/v1/runs/{run.json()['id']}")
+    assert found.status_code == 200, found.text
+    return found.json()["environment"]
+
+
+def test_launch_config_layers_in_the_snapshot(authed_client: TestClient, synthetic: Path) -> None:
+    """api §5.14: the run's snapshot keeps every layer that exists, weakest first, with its
+    text, file and hash; the engine settings' text and the run settings default variant apply,
+    and layer 0 is the file Spectio generates today."""
+    location = str(synthetic / "nextflow")
+    catalog_entry(authed_client, location)
+    engine_text = "process.memory = '10 GB'\n"
+    put_engine_settings(authed_client, {"mode": "text", "text": engine_text})
+    put_run_settings(
+        authed_client,
+        [
+            {"name": "small", "text": "process.cpus = 2\n", "default": True},
+            {"name": "big", "text": "process.cpus = 8\n"},
+        ],
+    )
+    run = launch(authed_client, location, "nextflow", config_text="executor.queueSize = 5\n")
+    assert run.status_code == 201, run.text
+    layers = snapshot(authed_client, run)["config_layers"]
+    assert [layer["id"] for layer in layers] == [
+        "0-spectio",
+        "1-engine",
+        "2-run-settings",
+        "3-this-run",
+    ]
+    assert [layer["file"] for layer in layers] == [
+        "0-spectio.config",
+        "1-engine.config",
+        "2-run-settings.config",
+        "3-this-run.config",
+    ]
+    assert layers[1] == {
+        "id": "1-engine",
+        "file": "1-engine.config",
+        "text": engine_text,
+        "path": None,
+        "sha": hashlib.sha256(engine_text.encode()).hexdigest(),
+    }
+    assert layers[2]["text"] == "process.cpus = 2\n"  # the default variant when none is named
+    assert layers[3]["text"] == "executor.queueSize = 5\n"
+    assert "process.executor = 'local'" in layers[0]["text"]
+    assert layers[0]["sha"] == hashlib.sha256(layers[0]["text"].encode()).hexdigest()
+
+
+def test_launch_run_settings_variant_named(authed_client: TestClient, synthetic: Path) -> None:
+    """A named variant replaces the default (api §5.14): the snapshot keeps that layer alone
+    beside Spectio's own, and nothing else changed."""
+    location = str(synthetic / "nextflow")
+    catalog_entry(authed_client, location)
+    put_run_settings(
+        authed_client,
+        [
+            {"name": "small", "text": "process.cpus = 2\n", "default": True},
+            {"name": "big", "text": "process.cpus = 8\n"},
+        ],
+    )
+    run = launch(authed_client, location, "nextflow", run_settings="big")
+    assert run.status_code == 201, run.text
+    layers = snapshot(authed_client, run)["config_layers"]
+    assert [layer["id"] for layer in layers] == ["0-spectio", "2-run-settings"]
+    assert layers[1]["text"] == "process.cpus = 8\n"
+
+
+def test_launch_run_settings_unknown_is_422(
+    authed_client: TestClient, synthetic: Path, writer: Writer
+) -> None:
+    """An unknown variant name is `422` on `run_settings`, and so is a pipeline that is not a
+    catalog entry at all; nothing is written."""
+    location = str(synthetic / "nextflow")
+    catalog_entry(authed_client, location)
+    put_run_settings(
+        authed_client, [{"name": "small", "text": "process.cpus = 2\n", "default": True}]
+    )
+    assert fields(launch(authed_client, location, "nextflow", run_settings="huge")) == [
+        "run_settings"
+    ]
+    other = str(synthetic / "snakemake")
+    assert fields(launch(authed_client, other, "snakemake", run_settings="small")) == [
+        "run_settings"
+    ]
+    assert table(writer, runs) == []
+
+
+def test_launch_config_text_at_most_64_kib(authed_client: TestClient, synthetic: Path) -> None:
+    """`config_text` is at most 64 KiB (api §5.14): one byte more is `422`, the bound itself
+    launches and becomes the run's last layer."""
+    location = str(synthetic / "nextflow")
+    too_big = launch(authed_client, location, "nextflow", config_text="a" * (64 * 1024 + 1))
+    assert fields(too_big) == ["config_text"]
+    at_bound = launch(authed_client, location, "nextflow", config_text="a" * (64 * 1024))
+    assert at_bound.status_code == 201, at_bound.text
+    layers = snapshot(authed_client, at_bound)["config_layers"]
+    assert [layer["id"] for layer in layers] == ["0-spectio", "3-this-run"]
+
+
+def test_launch_engine_settings_path_snapshot(
+    authed_client: TestClient, synthetic: Path, tmp_path: Path
+) -> None:
+    """A path-mode layer is recorded as its path alone, even when this server could read it:
+    the server never copies a file of its host into a run; the runner reads it (api §5.14)."""
+    location = str(synthetic / "nextflow")
+    source = tmp_path / "lab" / "engine.conf"
+    source.parent.mkdir()
+    source.write_text("process.memory = '7 GB'\n")
+    put_engine_settings(authed_client, {"mode": "path", "path": str(source)})
+    run = launch(authed_client, location, "nextflow")
+    assert run.status_code == 201, run.text
+    assert snapshot(authed_client, run)["config_layers"][1] == {
+        "id": "1-engine",
+        "file": "1-engine.config",
+        "text": None,
+        "path": str(source),
+        "sha": None,
+    }
+
+
+def test_launch_without_layers_keeps_the_snapshot(
+    authed_client: TestClient, synthetic: Path
+) -> None:
+    """No engine settings, no run settings and no config_text: the snapshot has no
+    `config_layers` at all, exactly as a run recorded before (api §5.14)."""
+    run = launch(authed_client, str(synthetic / "nextflow"), "nextflow")
+    assert run.status_code == 201, run.text
+    assert "config_layers" not in snapshot(authed_client, run)
+
+
+def test_launch_snakemake_layers_are_profile_files(
+    authed_client: TestClient, synthetic: Path
+) -> None:
+    """A Snakemake layer is a profile directory's `config.yaml`, and there is no `0-spectio`:
+    its generated values stay command-line flags (api §5.14)."""
+    run = launch(authed_client, str(synthetic / "snakemake"), "snakemake", config_text="a: 1\n")
+    assert run.status_code == 201, run.text
+    assert snapshot(authed_client, run)["config_layers"] == [
+        {
+            "id": "3-this-run",
+            "file": "profiles/3-this-run/config.yaml",
+            "text": "a: 1\n",
+            "path": None,
+            "sha": hashlib.sha256(b"a: 1\n").hexdigest(),
+        }
+    ]
