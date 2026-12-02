@@ -58,8 +58,22 @@
   flex-wrap: nowrap;
   min-width: 0;
 }
-.sp-atable-panel[data-density="compact"] .sp-prog-cell {
+.sp-atable-panel[data-density="compact"] .sp-prog-text {
   flex-direction: row;
   align-items: center;
   gap: var(--mantine-spacing-sm);
+}
+
+/* The column filters: a row of small fields under the header pill (AdminTable's filter row) */
+.sp-atable-panel .sp-grid-runs .ag-header {
+  border-radius: var(--mantine-radius-lg);
+}
+.sp-atable-panel .sp-grid-runs .ag-header-row-floating-filter {
+  background: var(--sp-surface-raised);
+}
+.sp-atable-panel .sp-grid-runs .ag-floating-filter {
+  padding-inline: var(--sp-cell-px);
+}
+.sp-atable-panel .sp-grid-runs .ag-floating-filter-body {
+  width: 100%;
 }

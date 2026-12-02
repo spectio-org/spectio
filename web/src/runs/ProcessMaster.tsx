@@ -5,8 +5,9 @@ import { Icon, type IconName } from "../icons";
 import { useFrames } from "../live";
 import { Tag } from "../shell/ui";
 import { bytes, percent } from "./resources";
-import { CheckpointMark, NameTip, ProcessName, Progress, TaskName, Word, taskLabel } from "./RunState";
-import { Meter, SegBar, StateNode } from "./RunVisuals";
+import { CheckpointMark, ProcessName, Progress, Word } from "./RunState";
+import { IdentityCells, type IdentityColumn, IdentityHeads, identityColumns } from "./TaskIdentity";
+import { Meter, SegBar, StateDot } from "./RunVisuals";
 import { formatDuration, isTerminal, lastSegment, processState, sum, taskWord, total, type words } from "./stateWord";
 
 // The Summary's master-detail (Run C): the processes (rules) as compact rows on the left, the
@@ -61,7 +62,7 @@ export function ProcessNotes({ p }: { p: Process }) {
   );
 }
 
-/** The master: one button per process, on one line: node, name, bar, count. The state word is the
+/** The master: one button per process, on one line: dot, name, bar, count. The state word is the
  * node's tooltip and the row's accessible description; pressing the row shows the process at the
  * right. */
 export function ProcessRows({
@@ -100,7 +101,7 @@ export function ProcessRows({
               aria-describedby={described}
               onClick={() => onSelect(p.process)}
             >
-              <StateNode state={state} title={word} />
+              <StateDot state={state} title={word} progress={all ? done / all : 0} />
               <span className="sp-prow-name">
                 <ProcessName name={p.process} />
                 {p.is_checkpoint && <CheckpointMark />}
@@ -120,18 +121,13 @@ export function ProcessRows({
   );
 }
 
-/** A task's resources as one table row's cells: CPU %, memory peak of asked as a meter, elapsed. */
-function TaskRow({ t, w, onOpen }: { t: Task; w: Words; onOpen: (t: Task) => void }) {
+/** A task's resources as one table row's cells: its identifying values (never the process, the
+ * table is its own), CPU %, memory peak of asked as a meter, elapsed. */
+function TaskRow({ t, w, columns, onOpen }: { t: Task; w: Words; columns: IdentityColumn[]; onOpen: (t: Task) => void }) {
   const r = t.resources;
   return (
     <tr>
-      <td data-rail="" data-tone={t.state === "failed" ? "failed" : t.state === "running" ? "running" : "queued"} className="sp-task">
-        <NameTip label={taskLabel(t)}>
-          <button type="button" className="sp-link-button sp-open sp-open-task" aria-label={`Open ${w.unit} ${taskLabel(t)}`} onClick={() => onOpen(t)}>
-            <TaskName task={t} />
-          </button>
-        </NameTip>
-      </td>
+      <IdentityCells task={t} columns={columns} showProcess={false} w={w} tone={t.state === "failed" ? "failed" : t.state === "running" ? "running" : "queued"} onOpen={onOpen} />
       <td>
         <Word state={t.state} word={taskWord(t.state)} />
       </td>
@@ -174,12 +170,13 @@ function InFlight({ run, p, w, onOpen }: { run: RunDetail; p: Process; w: Words;
   if (failure) return <p className="sp-muted">The {w.units} could not be read: {failure}</p>;
   if (rows === null) return <p className="sp-muted">Loading the {w.units}…</p>;
   if (!rows.length) return <p className="sp-muted">No {w.unit} of this {w.group} is running, queued or failed.</p>;
+  const columns = identityColumns(rows, w);
   return (
     <div className="sp-table-wrap">
       <table className="sp-table" data-density="compact" aria-label={`${w.Units} of ${lastSegment(p.process)} in flight`}>
         <thead>
           <tr>
-            <th scope="col">{w.Unit}</th>
+            <IdentityHeads columns={columns} showProcess={false} w={w} />
             <th scope="col">State</th>
             <th scope="col" className="sp-num">Attempt</th>
             <th scope="col" className="sp-num">CPU %</th>
@@ -189,7 +186,7 @@ function InFlight({ run, p, w, onOpen }: { run: RunDetail; p: Process; w: Words;
         </thead>
         <tbody>
           {rows.map((t) => (
-            <TaskRow key={t.id} t={t} w={w} onOpen={onOpen} />
+            <TaskRow key={t.id} t={t} w={w} columns={columns} onOpen={onOpen} />
           ))}
         </tbody>
       </table>
@@ -295,7 +292,7 @@ export function ProcessFocus({
   return (
     <section ref={panel} className="sp-focus" aria-label={`${name}, selected ${w.group}`} tabIndex={-1}>
       <header className="sp-focus-head">
-        <StateNode state={state} />
+        <StateDot state={state} progress={all ? done / all : 0} />
         <h3 className="sp-focus-name sp-mono">
           <span aria-hidden="true">{name}</span>
           <span className="sp-sr">{p.process}</span>

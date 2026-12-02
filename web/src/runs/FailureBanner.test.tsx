@@ -1,7 +1,7 @@
-// "Why it failed" per job (P1 Task 32 on Task 29's `failures`; ui-spec §4.4 note 2026-10-28,
-// Failure summary; boards LiteRunFailed, MLiteRunFailed): each job that failed on its last attempt,
-// its attempt, job ID, exit code, SLURM state and where it came from, memory and time asked and used,
-// the engine's message unchanged, its last lines, Open job files and Copy work directory.
+// The failed run's one banner (P1 Task 32 on Task 29's `failures`; ui-spec §4.4 note 2026-10-28,
+// Failure summary; review round 4): the job that failed first, its attempt, job ID, exit code, SLURM
+// state and where it came from, memory and time asked and used, the engine's message unchanged, its
+// last lines, Show the job and Copy work directory.
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -99,10 +99,10 @@ test("the run's message, also on the culprit's card, is shown once (CR-P3T32-04)
   expect(within(job).getByText(FAILURE.message)).toBeInTheDocument();
 });
 
-test("Open job files opens the job in the Summary's panel on its job log; the breadcrumb goes back", async () => {
+test("Show the job opens the job in the Summary's panel on its job log; the breadcrumb goes back", async () => {
   failed();
   app(`/runs/${ID}`);
-  await userEvent.click(within(await card()).getByRole("button", { name: "Open the job files of ALIGN (S00)" }));
+  await userEvent.click(within(await card()).getByRole("button", { name: "Show the job ALIGN (S00)" }));
   const job = await screen.findByRole("region", { name: "ALIGN (S00), task" });
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(await within(job).findByText("oom")).toBeInTheDocument();
@@ -159,11 +159,11 @@ test("more failures than shown: 'Showing 1 of 12 failed tasks', and the failed t
   expect(within(why).getByRole("button", { name: "Tasks, filtered to Failed" })).toBeInTheDocument();
 });
 
-test("on the phone the cards are one column of label and value rows", async () => {
+test("on the phone the banner is one column of label and value rows", async () => {
   viewport(390);
   failed();
   app(`/runs/${ID}`);
   const job = await card();
   expect(fact(job, "Exit code")).toHaveTextContent("137");
-  expect(within(job).getByRole("button", { name: "Open the job files of ALIGN (S00)" })).toBeInTheDocument();
+  expect(within(job).getByRole("button", { name: "Show the job ALIGN (S00)" })).toBeInTheDocument();
 });

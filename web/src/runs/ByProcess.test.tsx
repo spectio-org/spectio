@@ -94,7 +94,7 @@ test("the Tasks table has CPU eff. and Mem eff. columns with a 'low' text badge 
   const head = within(table).getByRole("columnheader", { name: "Mem eff." });
   expect(head).toHaveAccessibleDescription("From sacct when the job has ended; before that from the engine's trace or benchmark");
   const cells = within(within(table).getAllByRole("row")[1]).getAllByRole("cell").map((c) => c.textContent);
-  expect(cells.slice(9, 11)).toEqual(["34 %", "3 % low"]);
+  expect(cells.slice(10, 12)).toEqual(["34 %", "3 % low"]);
 });
 
 test("on the phone By process is one card per process, with a Sort by select", async () => {

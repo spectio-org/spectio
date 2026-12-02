@@ -40,17 +40,18 @@ import { PillTabs } from "./RunVisuals";
 import { ProcessFocus, ProcessRows, noneText, selectedProcess } from "./ProcessMaster";
 import { CopyButton, useCopyStatus } from "./CopyMenu";
 import { TASK_ID, taskSearch } from "./explorer";
-import { FailureSummary } from "./FailureSummary";
+import { Disclosure } from "./Disclosure";
+import { FailureBanner, failureCulprit } from "./FailureBanner";
 import { type Detail, JobPanel } from "./JobPanel";
 import { LogLines, LogViewer, ToolButton } from "./LogViewer";
 import { ByProcess } from "./ByProcess";
+import { IdentityCells, IdentityHeads, identityColumns } from "./TaskIdentity";
 import { bytes, isLow, isNear, nearLimit, percent, resourcesLine } from "./resources";
 import { ResultsSection } from "./ResultsSection";
 import { ResumeAction } from "./ResumeDialog";
 import { RunHeader, runDirectory } from "./RunHeader";
-import { CheckpointMark, Low, NearLimit, NameTip, ProcessName, Progress, TaskName, Word, runName, shortFailure, taskLabel } from "./RunState";
+import { CheckpointMark, Low, NearLimit, NameTip, ProcessName, Progress, TaskName, Word, runName, taskLabel } from "./RunState";
 import {
-  classWord,
   engineName,
   formatDuration,
   isTerminal,
@@ -163,24 +164,6 @@ function ProcessCards({ processes, ended, open, label, w, onOpen }: Rows) {
         );
       })}
     </ul>
-  );
-}
-
-/** A long text behind one button, collapsed until asked for (inbox #161): "Show full message" of
- * the why card, "What the states mean" of the processes legend. A plain button (aria-expanded,
- * aria-controls), so it works by keyboard; the body is mounted only while open. */
-function Disclosure({ label, children }: { label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  return (
-    <div className="sp-disclosure">
-      <button type="button" className="sp-link-button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-        {label} <Icon name="chevronDown" />
-      </button>
-      <div id={id} data-open={open} hidden={!open}>
-        {open && children}
-      </div>
-    </div>
   );
 }
 
@@ -434,108 +417,6 @@ function StagesOrProcesses({
     </FoldSection>
   );
 }
-/** "Why it failed", open first on a failed run (ui-spec §4.4, UX-PAR-25): the run-level part, then
- * one card per job that failed on its last attempt (FailureSummary, P1 Task 32). The run's own
- * message is said once, short: `shortFailure` as the title line, the full text behind the
- * "Show full message" button (inbox #161). */
-function WhyItFailed({
-  run,
-  processes,
-  server,
-  onTasks,
-  onLogs,
-  onOpen,
-}: { run: RunDetail; processes: Process[]; server: ServerVersion | null; onTasks: () => void; onLogs: () => void; onOpen: (d: Detail) => void }) {
-  const failure = run.failure as { class?: unknown; message?: unknown; task_id?: unknown } | null;
-  const kind = typeof failure?.class === "string" ? failure.class : null;
-  const said = typeof failure?.message === "string" ? failure.message.trim() : "";
-  // left out when a job's card already shows it unchanged (CR-P3T32-04)
-  const message = run.failures.some((f) => f.message?.trim() === said) ? "" : said;
-  // the message short: its paths relative to the pipeline (or the run's launch directory, where
-  // the engine works); the title line: the short form where this card is the message's only
-  // place, else what the counts still say (a job's card below shows the message unchanged)
-  const dir = runDirectory(run, server);
-  const short = said ? shortFailure(said, [run.workflow.location, dir ? `${dir}/launch` : null].filter((r): r is string => !!r)) : "";
-  const title = message ? short : "";
-  const culpritId = typeof failure?.task_id === "string" ? failure.task_id : null;
-  const w = words(run.workflow.engine);
-  const { unit, units, Units } = w;
-  // the task that failed first (failure.task_id), found among the run's failed tasks: up to 5 pages
-  // of 50; past 250 failed tasks the line is left out
-  const [culprit, setCulprit] = useState<Task | null>(null);
-  useEffect(() => {
-    if (!culpritId) return;
-    const controller = new AbortController();
-    const find = async () => {
-      let cursor: string | null = null;
-      for (let n = 0; n < 5; n += 1) {
-        const page = await listTasks(run.id, { state: "failed", limit: 50, cursor }, controller.signal);
-        const found = page.items.find((t) => t.id === culpritId);
-        if (found) return setCulprit(found);
-        cursor = page.next;
-        if (!cursor) return;
-      }
-    };
-    find().catch(() => undefined); // the line is extra: without it, the rest still says why
-    return () => controller.abort();
-  }, [run.id, culpritId]);
-  const failed = run.summary.tasks.failed;
-  const headline = failed > 0 ? `${plural(failed, unit, units)} failed, and the run stopped` : kind ? `The run stopped: ${classWord(kind)}` : "The run stopped";
-  return (
-    <FoldSection id="why" screen="run" icon="alert" title="Why it failed" summary={short || (kind ? classWord(kind) : undefined)}>
-      {failed > 0 && (
-        <p className="sp-link-end">
-          <button type="button" className="sp-link-button" onClick={onTasks}>
-            {Units}, filtered to Failed <Icon name="arrowRight" />
-          </button>
-        </p>
-      )}
-      <div className="sp-why" data-rail="" data-tone="failed">
-        <p className="sp-why-head">
-          {kind && (
-            <span className="sp-chip" data-tone="failed">
-              {classWord(kind)}
-            </span>
-          )}
-          <strong>{title || headline}</strong>
-        </p>
-        {culprit && (
-          <p className="sp-why-first">
-            First to fail: <span className="sp-mono">{taskLabel(culprit)}</span>
-            {processes.some((p) => p.process === culprit.process) && (
-              <>
-                {" · "}
-                <button
-                  type="button"
-                  className="sp-link-button"
-                  aria-label={`Open ${w.group} ${culprit.process}`}
-                  onClick={() => onOpen({ kind: "process", name: culprit.process })}
-                >
-                  {w.Group} {lastSegment(culprit.process)} <Icon name="arrowRight" />
-                </button>
-              </>
-            )}
-          </p>
-        )}
-        <div className="sp-why-actions">
-          <Button variant="default" size="xs" leftSection={<Icon name="file" size="button" />} onClick={onLogs}>
-            Open the engine log
-          </Button>
-          {/* the Resume the header also offers, here where the question is; a run watched from a
-            terminal is resumed there (RESUMABLE) */}
-          {run.origin !== "cli-observed" && <ResumeAction run={run} server={server} />}
-        </div>
-        {message && (
-          <Disclosure label="Show full message">
-            <pre className="sp-code">{message}</pre>
-          </Disclosure>
-        )}
-      </div>
-      <FailureSummary run={run} processes={processes} onOpen={onOpen} />
-    </FoldSection>
-  );
-}
-
 // What may go into the copied commands: a host name, a tmux session name, a local head's
 // `<pid>.<start>`. Anything else shows no commands, and each value is quoted (SEC-P3PARA-01).
 const HOST_NAME = /^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$/;
@@ -780,6 +661,7 @@ function TasksPanel({
   const counts = process ? (processes.find((p) => p.process === process)?.counts ?? {}) : run.task_counts;
   const count = (states: string[] | null) => (states ? sum(counts, ...states) : total(counts));
   const tasks = shown?.rows ?? null;
+  const identity = identityColumns(tasks ?? [], w);
   // one toolbar for both views (ui-spec §12.6), the view tabs first so they keep focus on a switch
   const toolbar = (
     <Toolbar
@@ -885,7 +767,7 @@ function TasksPanel({
             <table className="sp-table" data-density="compact" aria-label={w.Units}>
               <thead>
                 <tr>
-                  <th scope="col">{w.Unit}</th>
+                  <IdentityHeads columns={identity} showProcess={!process} w={w} />
                   <th scope="col">State</th>
                   <th scope="col" className="sp-num">Attempt</th>
                   <th scope="col" className="sp-num">Duration</th>
@@ -911,9 +793,7 @@ function TasksPanel({
                   const near = nearLimit(r);
                   return (
                     <tr key={t.id}>
-                      <td data-rail="" data-tone={tone(t.state)} className="sp-task">
-                        <OpenTask task={t} w={w} onOpen={onOpen} />
-                      </td>
+                      <IdentityCells task={t} columns={identity} showProcess={!process} w={w} tone={tone(t.state)} onOpen={(task) => onOpen({ kind: "task", task })} />
                       <td>
                         <Word state={t.state} word={taskWord(t.state)} />
                       </td>
@@ -1211,6 +1091,29 @@ export async function findTask(runId: string, taskId: string, signal: AbortSigna
   return null;
 }
 
+/** A run tab as depictio's project tabs draw it: the section's icon in a chip, the name, and under it
+ * a line of what the tab holds. The line is the tab's description, not part of its name. */
+function RunTab({ value, icon, label, meta }: { value: Tab; icon: IconName; label: string; meta: string }) {
+  const described = useId();
+  return (
+    <Tabs.Tab
+      value={value}
+      className="sp-run-tab"
+      leftSection={
+        <span className="sp-run-tab-icon">
+          <Icon name={icon} />
+        </span>
+      }
+      aria-describedby={described}
+    >
+      <span className="sp-run-tab-label">{label}</span>
+      <span id={described} className="sp-run-tab-meta" aria-hidden="true">
+        {meta}
+      </span>
+    </Tabs.Tab>
+  );
+}
+
 /** The run detail (ui-spec §4.4, 0.0.1): the shared header with Cancel, the facts and counts, then
  * Summary (why it failed, stages or processes, and the aside), Tasks, Parameters and Logs;
  * refetched on each stream frame for the run until it ends. */
@@ -1373,33 +1276,18 @@ export function RunDetailPage({ id }: { id: string }) {
 
       <Tabs className="sp-run-tabs" value={tab} onChange={(t) => go(TABS.find((x) => x === t) ?? "summary")} keepMounted={false}>
         <Tabs.List>
-          {resultsTab && (
-            <Tabs.Tab value="results" leftSection={<Icon name="folder" />}>
-              Results
-            </Tabs.Tab>
-          )}
-          <Tabs.Tab value="summary" leftSection={<Icon name="pulse" />}>
-            Summary
-          </Tabs.Tab>
-          <Tabs.Tab value="tasks" leftSection={<Icon name="list" />}>
-            {w.Units}
-          </Tabs.Tab>
-          <Tabs.Tab value="parameters" leftSection={<Icon name="sliders" />}>
-            Parameters
-          </Tabs.Tab>
-          <Tabs.Tab value="logs" leftSection={<Icon name="terminal" />}>
-            Logs
-          </Tabs.Tab>
-          {graphOn && (
-            <Tabs.Tab value="graph" leftSection={<Icon name="route" />}>
-              Graph
-            </Tabs.Tab>
-          )}
-          {central && (
-            <Tabs.Tab value="history" leftSection={<Icon name="history" />}>
-              History
-            </Tabs.Tab>
-          )}
+          {resultsTab && <RunTab value="results" icon="folder" label="Results" meta="Files and reports" />}
+          <RunTab value="summary" icon="pulse" label="Summary" meta={plural(processes.length, w.group, w.groups)} />
+          <RunTab
+            value="tasks"
+            icon="list"
+            label={w.Units}
+            meta={`${run.summary.tasks.total} ${w.units}${run.summary.tasks.failed > 0 ? ` · ${run.summary.tasks.failed} failed` : ""}`}
+          />
+          <RunTab value="parameters" icon="sliders" label="Parameters" meta={`${Object.keys(run.params).length} set`} />
+          <RunTab value="logs" icon="terminal" label="Logs" meta={plural(logsOf(run).length, "source", "sources")} />
+          {graphOn && <RunTab value="graph" icon="route" label="Graph" meta={`${w.Groups} and their links`} />}
+          {central && <RunTab value="history" icon="history" label="History" meta="Who changed what" />}
         </Tabs.List>
         {resultsTab && (
           <Tabs.Panel value="results" pt="md">
@@ -1410,10 +1298,11 @@ export function RunDetailPage({ id }: { id: string }) {
           <div className="sp-detail-grid">
             <div className="sp-runs">
               {run.state === "failed" && (
-                <WhyItFailed
+                <FailureBanner
                   run={run}
                   processes={processes}
                   server={server}
+                  resume={run.origin !== "cli-observed" ? <ResumeAction run={run} server={server} /> : null}
                   onTasks={() => showTasks("Failed")}
                   onLogs={() => showLogs("engine")}
                   onOpen={openDetail}
@@ -1423,7 +1312,7 @@ export function RunDetailPage({ id }: { id: string }) {
                 run={run}
                 stages={stages}
                 processes={processes}
-                selected={search.p ?? openJob?.task.process}
+                selected={search.p ?? openJob?.task.process ?? (run.state === "failed" ? failureCulprit(run)?.process : undefined)}
                 onSelect={(p) => navigate({ search: (prev) => runSearch({ ...prev, p, t: undefined, task: undefined, attempt: undefined }), replace: true, resetScroll: false })}
                 job={openJob}
                 picked={search.p !== undefined || !!openJob}

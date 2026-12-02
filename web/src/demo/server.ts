@@ -83,6 +83,7 @@ function detailOf(id: string): Record<string, unknown> | null {
   return {
     ...run,
     ...DETAIL,
+    ...(id === SMK ? { failures: SMK_FAILURES, failures_total: SMK_FAILURES.length } : {}),
     params: id === SMK ? { samples: "config/samples.tsv", ref: "data/genome.fa" } : PARAMS,
     actions: { resume: running ? { allowed: false, reason: "running" } : { allowed: false, reason: "demo" } },
   };
@@ -492,6 +493,8 @@ interface Rule {
   shell: string;
 }
 const perSample = SMK_SAMPLES.map((x) => `sample=${x}`);
+/** The sequencing cell of each sample: call_variants carries three wildcards, as MosaiCatcher's rules do. */
+const CELL: Record<string, string> = { A: "PE20490", B: "PE20491", C: "PE20492", D: "PE20493" };
 const val = (key: string, name: string) => new RegExp(`(?:^|, )${name}=([^,]+)`).exec(key)?.[1] ?? "";
 const RULES: Rule[] = [
   { id: "fastp", file: "rules/qc.smk", jobs: perSample, seconds: 120, outputs: (k) => [`trimmed/${val(k, "sample")}.R1.fq.gz`], input: 'expand("reads/{sample}.R{r}.fq.gz", r=[1, 2])', shell: "fastp -i {input[0]} -I {input[1]} -o {output} --json {log}" },
@@ -500,12 +503,12 @@ const RULES: Rule[] = [
   { id: "samtools_sort", file: "rules/mapping.smk", jobs: perSample, seconds: 180, outputs: (k) => [`sorted/${val(k, "sample")}.bam`], input: '"mapped/{sample}.bam"', shell: "samtools sort -o {output} {input}" },
   { id: "samtools_index", file: "rules/mapping.smk", jobs: perSample, seconds: 40, outputs: (k) => [`sorted/${val(k, "sample")}.bam.bai`], input: '"sorted/{sample}.bam"', shell: "samtools index {input}" },
   { id: "split_regions", file: "rules/calling.smk", jobs: [""], seconds: 30, kind: "checkpoint", outputs: () => ["regions/"], input: "config[\"ref\"] + \".fai\"", shell: "split_regions.py {input} {output}" },
-  { id: "call_variants", file: "rules/calling.smk", jobs: perSample.flatMap((sm) => REGIONS.map((r) => `region=${r}, ${sm}`)), seconds: 420, outputs: (k) => [`calls/${val(k, "sample")}.${val(k, "region")}.vcf.gz`], input: 'bam="sorted/{sample}.bam", region="regions/{region}.bed"', shell: "bcftools mpileup -R {input.region} {input.bam} | bcftools call -mv -Oz -o {output}" },
+  { id: "call_variants", file: "rules/calling.smk", jobs: perSample.flatMap((sm) => REGIONS.map((r) => `cell=${CELL[sm.slice("sample=".length)]}, chrom=${r}, ${sm}`)), seconds: 420, outputs: (k) => [`calls/${val(k, "sample")}.${val(k, "chrom")}.vcf.gz`], input: 'bam="sorted/{sample}.bam", chrom="regions/{chrom}.bed"', shell: "bcftools mpileup -R {input.chrom} {input.bam} | bcftools call -mv -Oz -o {output}" },
   { id: "merge_vcfs", file: "rules/calling.smk", jobs: [""], seconds: 90, outputs: () => ["calls/all.vcf.gz"], input: "aggregate_calls", shell: "bcftools concat -Oz -o {output} {input}" },
   { id: "plot_quals", file: "rules/calling.smk", jobs: [""], seconds: 20, outputs: () => ["plots/quals.svg"], input: '"calls/all.vcf.gz"', shell: "plot-quals.py {input} {output}" },
   { id: "multiqc", file: "rules/qc.smk", jobs: [""], seconds: 50, outputs: () => ["qc/multiqc_report.html"], input: 'expand("qc/fastqc/{sample}_fastqc.html", sample=SAMPLES)', shell: "multiqc qc -o qc" },
 ];
-const FAILED_JOB = "region=chr2, sample=C";
+const FAILED_JOB = "cell=PE20492, chrom=chr2, sample=C";
 /** Rules after the failed job never ran. */
 const BLOCKED = new Set(["merge_vcfs", "plot_quals"]);
 
@@ -524,6 +527,22 @@ const SMK_JOBS: SmkJob[] = RULES.flatMap((r) =>
     state: BLOCKED.has(r.id) ? ("not_scheduled" as const) : r.id === "call_variants" && key === FAILED_JOB ? ("failed" as const) : ("succeeded" as const),
   })),
 );
+
+const SMK_FAILED_ID = SMK_JOBS.find((j) => j.state === "failed")!.id;
+const SMK_FAILURES = [
+  {
+    task_id: SMK_FAILED_ID,
+    process: "call_variants",
+    tag: FAILED_JOB,
+    attempt_n: 1,
+    native_id: null,
+    exit_code: 1,
+    message: "Error in rule call_variants: bcftools mpileup failed on sample C, chrom chr2 (exit 1)",
+    log_tail: ["[mpileup] 1 samples in 1 input files", "[mpileup] maximum number of reads per input file set to -d 250", "Failed to read from sorted/C.bam: truncated file", "[E::bgzf_read] Read block operation failed with error 4 after 0 of 4 bytes", "Error in rule call_variants: shell command failed with exit status 1"].join("\n"),
+    scheduler: { state: null, reason: null, state_source: null, max_rss_bytes: 3 * 2 ** 30, req_mem_bytes: 8 * 2 ** 30, elapsed_s: 1320, time_limit_s: null, usage_source: "trace" as const, accounting: "unavailable" as const },
+    work_dir: "/scratch/demo/spectio-runs/variant-calling-batch3/launch",
+  },
+];
 
 const SMK_STAGES: Record<string, string> = { qc: "rules/qc.smk", mapping: "rules/mapping.smk", calling: "rules/calling.smk" };
 
@@ -582,6 +601,7 @@ function smkTasks(process: string | null, wanted: string | null) {
       id: j.id,
       process: j.rule.id,
       tag: j.key || null,
+      wildcards: j.key ? Object.fromEntries(j.key.split(", ").map((pair) => pair.split("=") as [string, string])) : null,
       name: j.key ? `${j.rule.id} (${j.key})` : j.rule.id,
       state: j.state,
       stage_id: j.rule.file.replace("rules/", "").replace(".smk", ""),
@@ -617,7 +637,7 @@ function sourceOf(name: string) {
       `    input:`,
       `        ${r.input}`,
       `    output:`,
-      `        ${r.temp ? `temp("${r.outputs("sample={sample}")[0].replace("{sample}", "{sample}")}")` : `"${r.outputs("sample={sample}, region={region}")[0]}"`}`,
+      `        ${r.temp ? `temp("${r.outputs("sample={sample}")[0].replace("{sample}", "{sample}")}")` : `"${r.outputs("sample={sample}, chrom={chrom}")[0]}"`}`,
       `    log:`,
       `        "logs/${r.id}/{sample}.log"`,
       `    threads: 4`,
@@ -671,7 +691,7 @@ const SMK_RUN = {
   ended_at: "2026-11-10T14:23:10Z",
   workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/g/demo-lab/pipelines/variant-calling", name: "variant-calling", version: null },
   profiles: [],
-  failure: { kind: "task", detail: "Rule call_variants failed for sample C, region chr2 (exit 1)." },
+  failure: { class: "tool_error", message: "Error in rule call_variants: bcftools mpileup failed on sample C, chrom chr2 (exit 1)", task_id: SMK_FAILED_ID, attempt_n: 1 },
   head: { session: null, node: "login1", alive: false, exit_code: 1, checked: true },
   task_counts: { succeeded: SMK_JOBS.filter((j) => j.state === "succeeded").length, failed: 1, not_scheduled: 2 },
   summary: { tasks: { done: SMK_JOBS.filter((j) => j.state === "succeeded").length, total: SMK_JOBS.length, failed: 1, cached: 0 }, last_failure: null, stage_mode: "quarters" },

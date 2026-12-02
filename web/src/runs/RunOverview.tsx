@@ -81,7 +81,7 @@ function Card({ label, value, sub, tone: t }: { label: string; value: ReactNode;
 export function KpiStrip({ run, processes }: { run: RunDetail; processes: Process[] }) {
   const c = run.task_counts;
   const { Units, units } = words(run.workflow.engine);
-  const { done, total } = run.summary.tasks;
+  const { done, total, failed } = run.summary.tasks;
   const cpu = weightedMean(processes, "cpu_mean");
   const mem = weightedMean(processes, "mem_mean");
   const measured = processes.reduce((n, p) => n + (p.efficiency?.measured ?? 0), 0);
@@ -97,6 +97,7 @@ export function KpiStrip({ run, processes }: { run: RunDetail; processes: Proces
     return (
       <ul className="sp-kpis" data-ended="" aria-label="Key figures">
         <Card label={`${Units} done`} value={done} sub={total ? `of ${total}` : undefined} tone={done && done === total ? "succeeded" : undefined} />
+        {failed > 0 && <Card label="Failed" value={failed} sub={`of ${total}`} tone="failed" />}
         {run.started_at && <Card label={run.state === "succeeded" ? "Took" : "Ran for"} value={duration(run.started_at, run.ended_at)} />}
         {peak !== null && <Card label="Peak memory" value={bytes(peak)} sub="largest of any job" />}
         {use}

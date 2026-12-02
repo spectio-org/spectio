@@ -111,7 +111,7 @@ test("the running, queued and failed tasks are rows that open the job in the sam
   const crumbs = within(job).getByRole("navigation", { name: "Breadcrumb" });
   expect(within(crumbs).getByText("Task").closest("li")).toHaveAttribute("aria-current", "page");
   // the sections the drawer had
-  for (const section of ["Job", "Resources", "Timings", "Files"]) expect(within(job).getByRole("heading", { name: section })).toBeInTheDocument();
+  for (const section of ["Job", "Resources", "Files"]) expect(within(job).getByRole("heading", { name: section })).toBeInTheDocument();
   // the list at the left stays, with the process still marked
   expect(screen.getByRole("button", { name: "Show process NF:ALIGN" })).toHaveAttribute("aria-current", "true");
   // the breadcrumb goes back to the process, and the focus goes to its panel
@@ -119,6 +119,32 @@ test("the running, queued and failed tasks are rows that open the job in the sam
   expect(await panel("ALIGN")).toHaveFocus();
   expect(screen.queryByRole("region", { name: "ALIGN (S02), task" })).toBeNull();
   expect(router.state.location.search).toEqual({ tab: "summary", p: "NF:ALIGN" });
+});
+
+test("the process's own task table never repeats its name: the tag, or one column per wildcard, identifies a task", async () => {
+  served([proc("NF:ALIGN", { running: 1, failed: 1 })]);
+  app(`/runs/${ID}`);
+  const p = await panel("ALIGN");
+  const table = await within(p).findByRole("table", { name: "Tasks of ALIGN in flight" });
+  expect(within(table).getAllByRole("columnheader").slice(0, 2).map((h) => h.textContent)).toEqual(["Tag", "State"]);
+  expect(within(table).queryByText("ALIGN")).toBeNull();
+  expect(within(within(table).getAllByRole("row")[1]).getAllByRole("cell")[0]).toHaveTextContent("S01");
+  cleanup();
+  // Snakemake: every wildcard is a column, sample among them
+  const job = (n: number, wildcards: Record<string, string>) => ({
+    ...task(n, "failed"),
+    process: "call_variants",
+    tag: Object.entries(wildcards).map(([k, v]) => `${k}=${v}`).join(", "),
+    wildcards,
+  });
+  served([proc("call_variants", { failed: 2 })], {
+    [`${URL_}/tasks`]: { items: [job(1, { cell: "C01", chrom: "chr1", sample: "S1" }), job(2, { cell: "C02", chrom: "chr2", sample: "S1" })], next: null },
+    [URL_]: { ...DETAIL, ...run({ workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/p/smk", name: "smk", version: null } }), params: {} },
+  });
+  app(`/runs/${ID}`);
+  const smk = await within(await screen.findByRole("region", { name: "call_variants, selected rule" })).findByRole("table", { name: "Jobs of call_variants in flight" });
+  expect(within(smk).getAllByRole("columnheader").slice(0, 4).map((h) => h.textContent)).toEqual(["cell", "chrom", "sample", "State"]);
+  expect(within(within(smk).getAllByRole("row")[2]).getAllByRole("cell").slice(0, 3).map((c) => c.textContent)).toEqual(["C02", "chr2", "S1"]);
 });
 
 test("a URL with ?p= and &t= opens the job in the panel; another process in the list closes it", async () => {
@@ -150,7 +176,7 @@ test("a row is one line: the state word is its description, not a second line of
   const row = await screen.findByRole("button", { name: "Show process NF:ALIGN" });
   expect(row).toHaveAccessibleDescription("Running");
   expect(row.querySelector(".sp-prow-note")).toBeNull();
-  expect(row.querySelector(".sp-node")).toHaveAttribute("title", "Running");
+  expect(row.querySelector(".sp-pdot")).toHaveAttribute("title", "Running");
 });
 
 test("a finished process shows its summary: shortest, median and longest, peak memory, a link to its tasks", async () => {

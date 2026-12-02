@@ -1,10 +1,11 @@
 // Adapted from depictio depictio/viewer/src/admin/AdminTable.tsx (MIT, same author)
 import "./table.css";
-import { ActionIcon, Button, Checkbox, NativeSelect, Table, TextInput } from "@mantine/core";
+import { ActionIcon, Button, Checkbox, Table, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { Fragment, type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Icon, type IconName } from "../../icons";
 import { Toolbar } from "../Toolbar";
+import { ColumnFilterField, FilterToggle, matchesFilter } from "./ColumnFilters";
 import { SortHeader, type SortDir } from "./SortHeader";
 import { TableDisplayMenu, type TableDensity } from "./TableDisplayMenu";
 import { type ColumnDef, useTableColumns } from "./useTableColumns";
@@ -203,11 +204,7 @@ export function AdminTable<T, K extends string>({
     const searched = q ? rows.filter((r) => searchText(r).toLowerCase().includes(q)) : rows;
     const filtered = activeFilters.length
       ? searched.filter((r) =>
-          activeFilters.every((c) => {
-            const want = filters[c.key] ?? "";
-            const have = valueOf(c, r);
-            return c.filter === "select" ? have === want : have.toLowerCase().includes(want.trim().toLowerCase());
-          }),
+          activeFilters.every((c) => matchesFilter(c.filter!, valueOf(c, r), filters[c.key] ?? "")),
         )
       : searched;
     const value = columns.find((c) => c.key === activeKey)?.sortValue;
@@ -263,17 +260,7 @@ export function AdminTable<T, K extends string>({
         actions={
           <>
             {toolbarExtra}
-            {filterable.length > 0 && (
-              <ActionIcon
-                variant={filtersShown || activeFilters.length ? "light" : "default"}
-                size="lg"
-                aria-label="Column filters"
-                aria-pressed={filtersShown}
-                onClick={() => setFiltersShown((v) => !v)}
-              >
-                <Icon name="filter" />
-              </ActionIcon>
-            )}
+            {filterable.length > 0 && <FilterToggle shown={filtersShown} active={activeFilters.length > 0} onToggle={() => setFiltersShown((v) => !v)} />}
             {!embedded && <TableDisplayMenu columns={columnState} density={density} defaultDensity={DEFAULT_DENSITY} onDensityChange={setDensity} />}
           </>
         }
@@ -319,25 +306,17 @@ export function AdminTable<T, K extends string>({
                 {renderDetail && <Table.Td className="sp-atable-fixed" />}
                 {visibleColumns.map((col) => (
                   <Table.Td key={col.key} data-col={col.key}>
-                    {col.filter === "text" && (
-                      <TextInput
-                        size="xs"
-                        aria-label={`Filter ${col.label}`}
-                        placeholder="Filter"
+                    {col.filter && (
+                      <ColumnFilterField
+                        column={col.label}
+                        kind={col.filter}
                         value={filters[col.key] ?? ""}
-                        onChange={(e) => setFilter(col.key, e.currentTarget.value)}
-                      />
-                    )}
-                    {col.filter === "select" && (
-                      <NativeSelect
-                        size="xs"
-                        aria-label={`Filter ${col.label}`}
-                        value={filters[col.key] ?? ""}
-                        onChange={(e) => setFilter(col.key, e.currentTarget.value)}
-                        data={[
-                          { value: "", label: "All" },
-                          ...[...new Set(rows.map((r) => valueOf(col, r)).filter(Boolean))].sort().map((v) => ({ value: v, label: col.filterLabel?.(v) ?? v })),
-                        ]}
+                        onChange={(value) => setFilter(col.key, value)}
+                        options={
+                          col.filter === "select"
+                            ? [...new Set(rows.map((r) => valueOf(col, r)).filter(Boolean))].sort().map((v) => ({ value: v, label: col.filterLabel?.(v) ?? v }))
+                            : undefined
+                        }
                       />
                     )}
                   </Table.Td>

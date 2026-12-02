@@ -243,6 +243,45 @@ test("UX-PAR-18: the footer counts the rows shown against the filter's total", a
   expect(screen.getByRole("searchbox", { name: "Filter by run name" })).toBeInTheDocument();
 });
 
+test("every Progress cell is the same bar then its count, with an empty bar and a dash when no task is known", async () => {
+  const empty = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V6A", name: "just-queued", state: "queued", summary: { tasks: { done: 0, total: 0, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" } });
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), failed, empty], next: null } });
+  app("/runs");
+  const table = await screen.findByRole("grid", { name: "Runs" });
+  const cells = [...table.querySelectorAll(".sp-prog-cell")];
+  expect(cells).toHaveLength(3);
+  // the bar is the first thing in each cell, whatever the cell says after it
+  for (const cell of cells) expect(cell.firstElementChild).toHaveClass("sp-bar");
+  expect(cells[2]).toHaveTextContent("—");
+  expect(cells[2]).toHaveAttribute("data-empty");
+  // the column head follows the cell: left, not right-aligned
+  expect(within(table).getByRole("columnheader", { name: "Progress" })).not.toHaveClass("ag-right-aligned-header");
+});
+
+test("column filters: the funnel shows a field per filterable column; State and Origin choose, Workflow searches the rows held", async () => {
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), observed, failed], next: null } });
+  app("/runs");
+  const table = await screen.findByRole("grid", { name: "Runs" });
+  const funnel = screen.getByRole("button", { name: "Column filters" });
+  expect(funnel).toHaveAttribute("aria-pressed", "false");
+  expect(screen.queryByRole("combobox", { name: "Filter State" })).toBeNull();
+  await userEvent.click(funnel);
+  expect(funnel).toHaveAttribute("aria-pressed", "true");
+  for (const column of ["State", "Origin", "Started"]) expect(await screen.findByRole("combobox", { name: `Filter ${column}` })).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Filter Workflow" })).toBeInTheDocument();
+  // a choice among the states the rows have
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Filter State" }), "Failed");
+  await waitFor(() => expect(within(table).queryByRole("link", { name: "Open run rnaseq-a" })).toBeNull());
+  expect(within(table).getByRole("link", { name: "Open run sarek-c" })).toBeInTheDocument();
+  expect(screen.getByText(/1 of 3 loaded runs match the column filters/)).toBeInTheDocument();
+  // and the origin: nothing is both Failed and from a terminal here
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Filter Origin" }), "Terminal");
+  expect(await screen.findByText("No run matches these filters.")).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Filter State" }), "All");
+  await waitFor(() => expect(within(table).getByRole("link", { name: "Open run pilot-hand" })).toBeInTheDocument());
+  expect(within(table).queryByRole("link", { name: "Open run rnaseq-a" })).toBeNull();
+});
+
 test("UX-G3a-05: below 1100 px the grid drops Started", async () => {
   viewport(1024);
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
@@ -803,11 +842,11 @@ test("CR-01 (#385): a checkpoint run's progress reads in full in its cell, in a 
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
   const cell = within(table).getByText("242 / at least 347 tasks").closest('[role="gridcell"]') as HTMLElement;
-  expect(cell).toHaveClass("sp-num");
+  expect(cell.querySelector(".sp-bar")).not.toBeNull(); // the bar, then the count
   // the widths are written on the cells and headers: with margin for the longest text, not just the shortest
   expect(parseInt(cell.style.width, 10)).toBeGreaterThanOrEqual(230);
   const started = within(table).getByRole("columnheader", { name: "Started" });
-  expect(parseInt(started.style.width, 10)).toBeGreaterThanOrEqual(170);
+  expect(parseInt(started.style.width, 10)).toBeGreaterThanOrEqual(150); // "2026-11-24 02:27" and its padding
 });
 
 test("#353: the arrow keys to a Workflow or a Run cell open its tooltip; the cell's name says it whole, the chip stays in it", async () => {

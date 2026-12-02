@@ -1,8 +1,8 @@
 import { Button, SegmentedControl, Tooltip, VisuallyHidden } from "@mantine/core";
 import { Link, useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import { useMediaQuery } from "@mantine/hooks";
-import type { CellKeyDownEvent, ColDef, ColumnMovedEvent, FullWidthCellKeyDownEvent, SortChangedEvent } from "ag-grid-community";
-import { type ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import type { CellKeyDownEvent, ColDef, ColumnMovedEvent, FullWidthCellKeyDownEvent, IFloatingFilterParams, SortChangedEvent } from "ag-grid-community";
+import { type ReactNode, createContext, forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { type Page, type Run, type RunsSort, type ServerVersion, type Summary, listRuns, setPinned } from "../api";
 import { type IconName, Icon } from "../icons";
 import { LiveStatus, nextSeq, useFrames } from "../live";
@@ -15,13 +15,14 @@ import { PageHead } from "../shell/PageHead";
 import { Toolbar, ToolbarSearch } from "../shell/Toolbar";
 import "../shell/table/table.css";
 import "./runs-table.css";
+import { ColumnFilterField, type FilterKind, type FilterOption, FilterToggle, matchesFilter } from "../shell/table/ColumnFilters";
 import { TableDisplayMenu, type TableDensity } from "../shell/table/TableDisplayMenu";
 import { type ColumnDef as PickerColumn, useTableColumns } from "../shell/table/useTableColumns";
 import { DeleteRuns } from "./DeleteRuns";
 import { LazyGrid } from "./LazyGrid";
 import { inOrder, useColumnOrder } from "./useColumnOrder";
-import { Pipeline, Progress, RunLink, StateWord, runName, stateContext, tasksText } from "./RunState";
-import { ACTIVE, duration, isTerminal, plural, shortId, tone, words } from "./stateWord";
+import { Bar, Pipeline, Progress, RunLink, StateWord, runName, stateContext, tasksText } from "./RunState";
+import { ACTIVE, duration, isTerminal, plural, runWord, shortId, tone, words } from "./stateWord";
 
 /** A run's start as ui-spec §12.8 dates it ("2 h ago", then "2026-10-28 07:01"). */
 const Started = ({ run }: { run: Run }) => <Ago iso={run.started_at ?? run.created_at} />;
@@ -154,23 +155,27 @@ export const headsWhere = (server: ServerVersion) =>
 const knownSoFar = (run: Run) =>
   run.workflow.engine === "nextflow" && !isTerminal(run.state) && !!run.summary.tasks.total;
 
-/** The progress cell: a slim bar then "24 / 32 jobs" in one format (the list holds both engines,
- * so the unit is inline); a muted dash when no task is known. Under it, only when there is
- * something to say, the failed count and, for Nextflow, "known so far". */
+/** The progress cell: the same slim bar at the cell's left edge on every row, centred in it, then
+ * "24 / 32 jobs" in one format (the list holds both engines, so the unit is inline); a muted dash
+ * and an empty bar when no task is known. Under the count, only when there is something to say,
+ * the failed count and, for Nextflow, "known so far". */
 function TasksCell({ run }: { run: Run }) {
   const t = run.summary.tasks;
   const failed = t.failed;
   const note = knownSoFar(run) ? "known so far" : null;
   return (
-    <span className="sp-prog-cell">
-      <Progress bar done={t.done} total={t.total} lower={t.lower_bound} unit={words(run.workflow.engine).units} />
-      {(failed > 0 || note) && (
-        <span className="sp-prog-note">
-          {failed > 0 && <span className="sp-bad-inline">{failed} failed</span>}
-          {failed > 0 && note && " · "}
-          {note && <span>{note}</span>}
-        </span>
-      )}
+    <span className="sp-prog-cell" data-empty={!t.total || undefined}>
+      <Bar done={t.done} all={t.total} lower={t.lower_bound} />
+      <span className="sp-prog-text">
+        <Progress done={t.done} total={t.total} lower={t.lower_bound} unit={words(run.workflow.engine).units} />
+        {(failed > 0 || note) && (
+          <span className="sp-prog-note">
+            {failed > 0 && <span className="sp-bad-inline">{failed} failed</span>}
+            {failed > 0 && note && " · "}
+            {note && <span>{note}</span>}
+          </span>
+        )}
+      </span>
     </span>
   );
 }
@@ -307,6 +312,51 @@ function Origin({ run }: { run: Run }) {
   );
 }
 
+/** How long ago a run started, in the buckets the Started filter offers. */
+const STARTED_BUCKETS: FilterOption[] = [
+  { value: "hour", label: "Last hour" },
+  { value: "day", label: "Last 24 hours" },
+  { value: "week", label: "Last 7 days" },
+  { value: "older", label: "Older" },
+];
+const startedBucket = (run: Run, now = Date.now()): string => {
+  const age = now - Date.parse(run.started_at ?? run.created_at);
+  return age <= 3600_000 ? "hour" : age <= 24 * 3600_000 ? "day" : age <= 7 * 24 * 3600_000 ? "week" : "older";
+};
+
+/** The columns that filter (the opt-in of AdminTable's column filters): a choice for state, origin
+ * and start, a search for the workflow. The filters read the rows the page holds, not the server. */
+const FILTERS_BY_COLUMN: Record<string, { kind: FilterKind; label: string; value: (run: Run) => string; options?: (runs: Run[]) => FilterOption[] }> = {
+  state: {
+    kind: "select",
+    label: "State",
+    value: (run) => run.state,
+    options: (runs) => [...new Set(runs.map((r) => r.state))].sort().map((value) => ({ value, label: runWord(value as Run["state"]) })),
+  },
+  workflow: { kind: "text", label: "Workflow", value: whatRan },
+  origin: {
+    kind: "select",
+    label: "Origin",
+    value: (run) => (run.origin ? (ORIGINS[run.origin]?.word ?? "") : ""),
+    options: (runs) => [...new Set(runs.map((r) => (r.origin ? ORIGINS[r.origin]?.word : undefined)).filter((w): w is string => !!w))].sort().map((value) => ({ value, label: value })),
+  },
+  started_at: { kind: "select", label: "Started", value: (run) => startedBucket(run), options: () => STARTED_BUCKETS },
+};
+
+/** The page's column filters, read by the grid's floating filters. */
+const ColumnFilters = createContext<{ values: Record<string, string>; set: (colId: string, value: string) => void; runs: Run[] }>({ values: {}, set: () => {}, runs: [] });
+
+/** One column's filter in the grid's filter row: AdminTable's field, kept in the page's state. */
+const RunFilter = forwardRef(function RunFilter({ column }: IFloatingFilterParams, ref) {
+  const { values, set, runs } = useContext(ColumnFilters);
+  // the grid filters nothing: the page does, so the grid has no model to hand the field
+  useImperativeHandle(ref, () => ({ onParentModelChanged: () => {} }));
+  const colId = column.getColId();
+  const spec = FILTERS_BY_COLUMN[colId];
+  if (!spec) return null;
+  return <ColumnFilterField column={spec.label} kind={spec.kind} value={values[colId] ?? ""} onChange={(value) => set(colId, value)} options={spec.options?.(runs)} />;
+});
+
 /** The 0.0.1 columns (ui-spec §4.3) after the select box. Run, State, Started and Duration sort
  * on the server (`colId` is the `sort=` key): the grid keeps the API's order (`comparator` 0) and
  * filters nothing on its own. The state rail is the row's left edge, in its tone. */
@@ -334,12 +384,15 @@ const COLUMNS: ColDef<Run>[] = [
   {
     headerName: "Run",
     colId: "name",
-    flex: 2.4,
+    flex: 2,
     minWidth: MIN_RUN_COLUMN,
     cellRenderer: ({ data: run }: { data: Run | undefined }) => run && (
       <span className="sp-run-cell">
-        <RunName run={run} />
-        <span className="sp-id">{shortId(run.id)}</span>
+        {/* the short id under the name, so the name keeps the column's width */}
+        <span className="sp-run-cell-main">
+          <RunName run={run} />
+          <span className="sp-id">{shortId(run.id)}</span>
+        </span>
         <PinButton run={run} />
       </span>
     ),
@@ -357,7 +410,7 @@ const COLUMNS: ColDef<Run>[] = [
   {
     headerName: "Workflow",
     colId: "workflow",
-    flex: 1.6,
+    flex: 2,
     minWidth: MIN_CHIP_COLUMN,
     cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <WorkflowCell run={run} />,
   },
@@ -366,7 +419,7 @@ const COLUMNS: ColDef<Run>[] = [
     headerName: "Origin",
     colId: "origin",
     flex: 0,
-    width: 110,
+    width: 96,
     cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <Origin run={run} />,
   },
   {
@@ -374,11 +427,9 @@ const COLUMNS: ColDef<Run>[] = [
     colId: "progress",
     flex: 0,
     width: 230,
-    cellClass: "sp-num",
-    headerClass: "ag-right-aligned-header",
     cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <TasksCell run={run} />,
   },
-  { headerName: "Started", colId: "started_at", flex: 0, width: 170, cellClass: "sp-nowrap-cell", cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <Started run={run} /> },
+  { headerName: "Started", colId: "started_at", flex: 0, width: 150, cellClass: "sp-nowrap-cell", cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <Started run={run} /> },
   {
     headerName: "Duration",
     colId: "duration",
@@ -399,6 +450,8 @@ const COLUMNS: ColDef<Run>[] = [
 export const ROW_HEIGHT = 51;
 /** The compact density's row height: the Workflow cell's target goes beside the pipeline (runs-table.css). */
 export const ROW_HEIGHT_COMPACT = 40;
+/** The column filters' row, under the header (a field of the xs size and its padding). */
+const FILTER_ROW_HEIGHT = 48;
 
 /** The columns the picker lists, in their default order; the Run column cannot be hidden. The choice
  * is remembered in this browser, as the other tables' are (useTableColumns). */
@@ -519,6 +572,9 @@ export function RunsPage() {
   const [error, setError] = useState<string | null>(null);
   const states = FILTERS[filter].states?.join(",");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // the column filters (AdminTable's funnel and filter row): a value per column, applied to the rows held
+  const [filtersShown, setFiltersShown] = useState(false);
+  const [columnFilters, setColumnFilters] = useState<Record<string, string>>({});
   // what the last delete or pin said, focused after a delete: Delete… has gone with the selection
   const arrived = useRouterState({ select: (s) => s.location.state?.said });
   const [said, setSaid] = useState<string[]>(arrived ?? []);
@@ -579,7 +635,11 @@ export function RunsPage() {
   }, [load]);
   useFrames((frame) => load(true, frame));
 
-  const runs = list?.rows ?? null;
+  const held = list?.rows ?? null;
+  // only a visible column's filter applies, as in AdminTable
+  const filterable = Object.keys(FILTERS_BY_COLUMN).filter((id) => columnState.isVisible(id as RunColumn) && !(narrow && id === "started_at"));
+  const activeFilters = filterable.filter((id) => (columnFilters[id] ?? "") !== "");
+  const runs = held && activeFilters.length ? held.filter((r) => activeFilters.every((id) => matchesFilter(FILTERS_BY_COLUMN[id].kind, FILTERS_BY_COLUMN[id].value(r), columnFilters[id]))) : held;
   const next = list?.next ?? null;
   const more = () => {
     const { signal } = query.current;
@@ -593,7 +653,7 @@ export function RunsPage() {
       .catch((e: Error) => signal.aborted || setError(e.message));
   };
 
-  const chosen = (runs ?? []).filter((r) => selected.has(r.id));
+  const chosen = (runs ?? []).filter((r) => selected.has(r.id)); // a filtered-out row is not acted on
   const live = chosen.filter((r) => !isTerminal(r.state)).length;
   const why = live
     ? `${plural(live, "selected run has", "selected runs have")} not ended: cancel ${live === 1 ? "it" : "them"} first`
@@ -662,12 +722,15 @@ export function RunsPage() {
   const scoped = !!server?.features?.single_target || target !== undefined || !!list?.rows.some((r) => r.target);
   const shown = COLUMNS.filter(
     (c) => c.colId === "select" || (columnState.isVisible(c.colId as RunColumn) && !(narrow && c.colId === "started_at") && (scoped || c.colId !== "scope")),
-  ).map(
-    (c): ColDef<Run> =>
-      c.colId && SORTABLE.has(c.colId)
-        ? { ...c, sortable: true, unSortIcon: true, comparator: keep, sortingOrder: ["asc", "desc", null], sort: sort === c.colId ? "asc" : sort === `-${c.colId}` ? "desc" : null }
-        : c,
-  );
+  )
+    .map(
+      (c): ColDef<Run> =>
+        c.colId && SORTABLE.has(c.colId)
+          ? { ...c, sortable: true, unSortIcon: true, comparator: keep, sortingOrder: ["asc", "desc", null], sort: sort === c.colId ? "asc" : sort === `-${c.colId}` ? "desc" : null }
+          : c,
+    )
+    // the filter row is the grid's floating filters, drawn by RunFilter; the grid itself filters nothing
+    .map((c): ColDef<Run> => (c.colId && c.colId in FILTERS_BY_COLUMN ? { ...c, filter: true, floatingFilter: filtersShown, floatingFilterComponent: RunFilter, suppressFloatingFilterButton: true, suppressHeaderFilterButton: true } : c));
   // the Select box stays first; the others in the order the user dragged them to
   const columns = [shown[0], ...inOrder(shown.slice(1), order, (c) => c.colId ?? "")];
   /** A header dropped in a new place: the displayed order is kept, the hidden columns after it. */
@@ -717,7 +780,14 @@ export function RunsPage() {
             }}
           />
         }
-        actions={!phone && <TableDisplayMenu columns={columnState} density={density} defaultDensity={DEFAULT_DENSITY} onDensityChange={changeDensity} />}
+        actions={
+          !phone && (
+            <>
+              <FilterToggle shown={filtersShown} active={activeFilters.length > 0} onToggle={() => setFiltersShown((v) => !v)} />
+              <TableDisplayMenu columns={columnState} density={density} defaultDensity={DEFAULT_DENSITY} onDensityChange={changeDensity} />
+            </>
+          )
+        }
         filters={
           <>
             {/* One item per filter, its icon and its count muted (#161, inbox Thomas); the count is
@@ -788,7 +858,8 @@ export function RunsPage() {
         </div>
       )}
       {runs === null && !error && <p className="sp-muted">Loading the runs…</p>}
-      {runs?.length === 0 && (filtered ? <p className="sp-empty">No run matches these filters.</p> : <NoRuns />)}
+      {runs?.length === 0 && (filtered || activeFilters.length ? <p className="sp-empty">No run matches these filters.</p> : <NoRuns />)}
+      <ColumnFilters.Provider value={{ values: columnFilters, set: (colId, value) => setColumnFilters((was) => ({ ...was, [colId]: value })), runs: held ?? [] }}>
       <Rows.Provider value={rows}>
       {!!runs?.length && phone && (
         <ul className="sp-run-cards" aria-label="Runs">
@@ -798,15 +869,16 @@ export function RunsPage() {
         </ul>
       )}
       {/* AG Grid is its own chunk, loaded with the desktop list; the phone keeps its cards (ui-spec §4.13) */}
-      {!!runs?.length && !phone && (
+      {!!held?.length && !phone && (
         <LazyGrid<Run>
           loadingLine="Loading the runs…"
           label="Runs"
           className="sp-grid-runs"
-          rowData={runs}
+          rowData={runs ?? []}
           columnDefs={columns}
           rowHeight={density === "compact" ? ROW_HEIGHT_COMPACT : ROW_HEIGHT}
           headerHeight={40}
+          floatingFiltersHeight={FILTER_ROW_HEIGHT}
           suppressMovableColumns={false}
           onColumnMoved={onColumnMoved}
           defaultColDef={{ sortable: false, suppressHeaderMenuButton: true }}
@@ -819,10 +891,15 @@ export function RunsPage() {
         />
       )}
       </Rows.Provider>
-      {!!runs?.length && (
+      </ColumnFilters.Provider>
+      {!!held?.length && (
         <p className="sp-foot-line">
-          {shownTotal !== null ? `${runs.length} of ${shownTotal} runs` : `${runs.length} ${runs.length === 1 ? "run" : "runs"}`} ·{" "}
-          {runs.some((r) => r.pinned) && "pinned first, then "}
+          {activeFilters.length > 0
+            ? `${runs?.length ?? 0} of ${held.length} loaded runs match the column filters`
+            : shownTotal !== null
+              ? `${held.length} of ${shownTotal} runs`
+              : `${held.length} ${held.length === 1 ? "run" : "runs"}`}{" "}
+          · {held.some((r) => r.pinned) && "pinned first, then "}
           {(sort && SORTS[sort]) ?? "newest first"}
         </p>
       )}

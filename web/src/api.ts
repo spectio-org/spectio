@@ -544,6 +544,8 @@ export interface Task {
   id: string;
   process: string;
   tag: string | null;
+  /** A Snakemake job's wildcards, one entry per name (read back from `tag`); null for Nextflow. */
+  wildcards?: Record<string, string> | null;
   name: string | null;
   state: TaskState;
   stage_id: string | null;

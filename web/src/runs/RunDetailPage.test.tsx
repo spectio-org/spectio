@@ -309,7 +309,8 @@ test("UX-PAR-25/16: a failed run opens on Why it failed, never blank, with a way
   }, { [`${URL_}/logs?source=head-err`]: () => new Response("line 1\nError in rule x\n") });
   app(`/runs/${ID}`);
   const why = await screen.findByRole("region", { name: "Why it failed" });
-  expect(within(why).getByRole("button", { name: /^Why it failed/ })).toHaveAttribute("aria-expanded", "true");
+  // one banner, over the same Summary a running run has: the processes list is there too
+  expect(await screen.findByRole("list", { name: "Processes" })).toBeInTheDocument();
   expect(within(why).getByText("tool error")).toBeInTheDocument();
   expect(within(why).getByText("2 tasks failed, and the run stopped")).toBeInTheDocument();
   expect(within(await runHeader()).getByText(/^ended/)).toBeInTheDocument(); // "ended" and the <Ago> time after it
@@ -775,21 +776,60 @@ test("P3-parD: the Facts' pipeline directory has a Copy button", async () => {
   expect(await navigator.clipboard.readText()).toBe("/g/demo-lab/pipelines/rnaseq");
 });
 
-test("P3-parD: Why it failed names the task that failed first; its process opens in the Summary's panel", async () => {
-  const mock = detail({
+const FAILED_ALIGN = {
+  task_id: "tsk_1",
+  process: "NFCORE:RNASEQ:ALIGN",
+  tag: "S01",
+  attempt_n: 1,
+  native_id: null,
+  exit_code: 1,
+  message: "Process `ALIGN (S01)` terminated with an error exit status (1)",
+  log_tail: "a\nb\nc\nd\ne\nf\ng\nboom",
+  scheduler: { state: null, reason: null, state_source: null, max_rss_bytes: null, req_mem_bytes: null, elapsed_s: null, time_limit_s: null, usage_source: null, accounting: "unavailable" },
+  work_dir: null,
+};
+
+test("a failed run: the banner names the job that failed first, with its exit code and last lines; Show the job opens it in the panel", async () => {
+  detail({
     state: "failed",
     ended_at: "2026-10-31T08:00:00+00:00",
     failure: { class: "tool_error", message: "", task_id: "tsk_1", attempt_n: 1 },
     summary: { tasks: { done: 24, total: 32, failed: 1, cached: 0 }, last_failure: null, stage_mode: "quarters" },
+    failures: [FAILED_ALIGN],
+    failures_total: 1,
   });
   app(`/runs/${ID}`);
   const why = await screen.findByRole("region", { name: "Why it failed" });
-  const open = await within(why).findByRole("button", { name: "Open process NFCORE:RNASEQ:ALIGN" });
-  expect(within(why).getByText(/First to fail/)).toHaveTextContent("First to fail: ALIGN (S01)");
-  expect(fetched(mock)).toContain(`${URL_}/tasks?state=failed&limit=50`);
-  await userEvent.click(open);
+  const job = within(why).getByRole("article", { name: "ALIGN (S01), attempt 1" });
+  expect(within(job).getByText("Exit code").nextSibling).toHaveTextContent("1");
+  // the last lines only: the tail's first lines are cut
+  expect(within(job).getByLabelText("ALIGN (S01), last lines")).not.toHaveTextContent(/^a\n/);
+  expect(within(job).getByLabelText("ALIGN (S01), last lines")).toHaveTextContent("boom");
+  // the failed job's process is the one shown at the right, without a click
   expect(await screen.findByRole("region", { name: "ALIGN, selected process" })).toBeInTheDocument();
+  await userEvent.click(within(job).getByRole("button", { name: "Show the job ALIGN (S01)" }));
+  expect(await screen.findByRole("region", { name: "ALIGN (S01), task" })).toBeInTheDocument();
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("a failed run keeps the layout of a running one: the same header, tiles, tabs and process master-detail, with one banner", async () => {
+  detail({
+    state: "failed",
+    ended_at: "2026-10-31T08:00:00+00:00",
+    failure: { class: "tool_error", message: "", task_id: "tsk_1", attempt_n: 1 },
+    summary: { tasks: { done: 24, total: 32, failed: 1, cached: 0 }, last_failure: null, stage_mode: "quarters" },
+    failures: [FAILED_ALIGN],
+    failures_total: 1,
+  });
+  app(`/runs/${ID}`);
+  expect(await screen.findAllByRole("region", { name: "Why it failed" })).toHaveLength(1);
+  expect(screen.getByRole("list", { name: "Key figures" })).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "Summary" })).toHaveAttribute("aria-selected", "true");
+  expect(await screen.findByRole("list", { name: "Processes" })).toBeInTheDocument();
+  // the failed process is preselected, so its failed task is already in the panel's table
+  expect(await screen.findByRole("region", { name: "ALIGN, selected process" })).toBeInTheDocument();
+  // no second layout: the old cards and their count line are gone
+  expect(screen.queryByText(/First to fail/)).toBeNull();
 });
 
 test("P3-parD: the Logs tab's viewer has the search and the level filter", async () => {
@@ -810,28 +850,6 @@ test("P3-parD: a count chip on the Tasks tab already shown focuses its panel; th
   await userEvent.click(logs);
   await screen.findByRole("tabpanel", { name: "Logs" });
   expect(logs).toHaveFocus();
-});
-
-test("P3-parD: First to fail follows the failed tasks' pages to find the task (CR-P3PARD-05)", async () => {
-  const mock = detail(
-    {
-      state: "failed",
-      ended_at: "2026-10-31T08:00:00+00:00",
-      failure: { class: "tool_error", message: "", task_id: "tsk_9", attempt_n: 1 },
-      summary: { tasks: { done: 24, total: 80, failed: 60, cached: 0 }, last_failure: null, stage_mode: "quarters" },
-    },
-    {
-      [`${URL_}/tasks?state=failed&limit=50&cursor=p2`]: {
-        items: [{ id: "tsk_9", process: "NFCORE:RNASEQ:ALIGN", tag: "S09", name: "ALIGN (S09)", state: "failed", stage_id: null, attempt_n: 1, resources: NO_RESOURCES }],
-        next: null,
-      },
-      [`${URL_}/tasks?state=failed&limit=50`]: { ...TASKS, next: "p2" },
-    },
-  );
-  app(`/runs/${ID}`);
-  const why = await screen.findByRole("region", { name: "Why it failed" });
-  expect(await within(why).findByText(/First to fail/)).toHaveTextContent("First to fail: ALIGN (S09)");
-  expect(fetched(mock)).toContain(`${URL_}/tasks?state=failed&limit=50&cursor=p2`);
 });
 
 // Process and rule states, checkpoints and "at least" (P1 Task 35; ui-spec §5.2; boards
@@ -1156,7 +1174,27 @@ test("D-09: a 409 run-dir-unreachable on the Logs tab names the directory it tri
   expect(document.body.textContent).not.toMatch(/cleaned/i);
 });
 
-test("#385: a Snakemake job's row names the rule, with its wildcards as a second line, not `rule (…)`", async () => {
+test("#385: a Snakemake job's wildcards are one column each, sample and every other, and the rule is not repeated in its own table", async () => {
+  const job = { id: "tsk_9", process: "align", tag: "cell=C01, chrom=chr1, sample=S1", wildcards: { cell: "C01", chrom: "chr1", sample: "S1" }, name: null, state: "succeeded", stage_id: null, attempt_n: 1, resources: NO_RESOURCES };
+  detail(
+    { workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/g/wgs", name: "wgs", version: null } },
+    { [`${URL_}/tasks`]: { items: [job, { ...job, id: "tsk_10", tag: "cell=C02, chrom=chr2, sample=S1", wildcards: { cell: "C02", chrom: "chr2", sample: "S1" } }], next: null } },
+  );
+  app(`/runs/${ID}?tab=tasks&process=align`);
+  const table = await screen.findByRole("table", { name: "Jobs" });
+  const heads = within(table).getAllByRole("columnheader").map((h) => h.textContent);
+  // the wildcards in the order they come, then the usual columns; no Rule column for a table of one rule
+  expect(heads.slice(0, 4)).toEqual(["cell", "chrom", "sample", "State"]);
+  expect(heads).not.toContain("Rule");
+  const row = within(table).getAllByRole("row")[1];
+  expect(within(row).getAllByRole("cell").slice(0, 3).map((c) => c.textContent)).toEqual(["C01", "chr1", "S1"]);
+  expect(within(row).queryByText("align")).toBeNull();
+  // the first value opens the job, named whole
+  await userEvent.click(within(row).getByRole("button", { name: "Open job align (cell=C01, chrom=chr1, sample=S1)" }));
+  expect(await screen.findByRole("region", { name: "align (cell=C01, chrom=chr1, sample=S1), job" })).toBeInTheDocument();
+});
+
+test("#385: the Tasks tab of every process has a Process column then the wildcards (a tag from an older server is read as wildcards)", async () => {
   const job = { id: "tsk_9", process: "align", tag: "cell=C01, sample=S1", name: null, state: "succeeded", stage_id: null, attempt_n: 1, resources: NO_RESOURCES };
   detail(
     { workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/g/wgs", name: "wgs", version: null } },
@@ -1164,20 +1202,28 @@ test("#385: a Snakemake job's row names the rule, with its wildcards as a second
   );
   app(`/runs/${ID}?tab=tasks`);
   const table = await screen.findByRole("table", { name: "Jobs" });
-  // the accessible name is the whole text, and it names the row
-  const open = await within(table).findByRole("button", { name: "Open job align (cell=C01, sample=S1)" });
-  expect(within(open).getByText("align")).toBeInTheDocument();
-  expect(within(open).getByText("cell=C01 · sample=S1")).toBeInTheDocument();
-  expect(open.textContent).not.toContain("(");
-  expect(open).not.toHaveAttribute("title");
+  expect(within(table).getAllByRole("columnheader").slice(0, 4).map((h) => h.textContent)).toEqual(["Rule", "cell", "sample", "State"]);
+  const row = within(table).getAllByRole("row")[1];
+  expect(within(row).getAllByRole("cell").slice(0, 3).map((c) => c.textContent)).toEqual(["align", "C01", "S1"]);
 });
 
-test("#385: a Nextflow task's row shows the process, then its tag as the second line", async () => {
+test("#385: a Nextflow task's tag is its own column; the process is a column only where the table spans processes", async () => {
   detail();
   app(`/runs/${ID}?tab=tasks`);
-  const open = await within(await screen.findByRole("table", { name: "Tasks" })).findByRole("button", { name: "Open task ALIGN (S01)" });
-  expect(within(open).getByText("S01")).toBeInTheDocument();
-  expect(open.textContent).not.toContain("(");
+  const all = await screen.findByRole("table", { name: "Tasks" });
+  expect(within(all).getAllByRole("columnheader").slice(0, 3).map((h) => h.textContent)).toEqual(["Process", "Tag", "State"]);
+  const open = within(all).getByRole("button", { name: "Open task ALIGN (S01)" });
+  expect(open).toHaveTextContent("ALIGN");
+  expect(within(within(all).getAllByRole("row")[1]).getAllByRole("cell")[1]).toHaveTextContent("S01");
+});
+
+test("#385: filtered to one process, the Tasks table drops the Process column: only the tag identifies a task", async () => {
+  detail();
+  app(`/runs/${ID}?tab=tasks&process=NFCORE:RNASEQ:ALIGN`);
+  const table = await screen.findByRole("table", { name: "Tasks" });
+  expect(within(table).getAllByRole("columnheader").slice(0, 2).map((h) => h.textContent)).toEqual(["Tag", "State"]);
+  expect(within(table).getByRole("button", { name: "Open task ALIGN (S01)" })).toHaveTextContent("S01");
+  expect(within(table).queryByText("ALIGN")).toBeNull();
 });
 
 test("#385: a task waiting in the scheduler is Queued, in its own chip, filter and column; Pending is pending only", async () => {

@@ -75,7 +75,7 @@ test("a task row of the process panel opens the job in the same panel: its facts
   expect(within(job).queryByText("State", { selector: "dt" })).toBeNull();
   expect(within(job).getByText("Stage 2 · Align")).toBeInTheDocument();
   expect(within(job).getByRole("heading", { name: "Resources" })).toBeInTheDocument();
-  expect(within(job).getByRole("heading", { name: "Timings" })).toBeInTheDocument();
+  expect(within(job).getByText("Time limit · duration")).toBeInTheDocument();
   expect(within(job).getByRole("heading", { name: "Files" })).toBeInTheDocument();
   expect(await within(job).findByText("This attempt has no file to show.")).toBeInTheDocument();
   expect(within(job).queryByRole("note")).toBeNull();

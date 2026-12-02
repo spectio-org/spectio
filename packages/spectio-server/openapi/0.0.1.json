@@ -5886,12 +5886,27 @@
               }
             ],
             "title": "Tag"
+          },
+          "wildcards": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wildcards"
           }
         },
         "required": [
           "id",
           "process",
           "tag",
+          "wildcards",
           "name",
           "state",
           "stage_id",
@@ -9726,6 +9741,47 @@
           }
         },
         "summary": "Inspect"
+      }
+    },
+    "/api/v1/workflows:revisions": {
+      "get": {
+        "operationId": "revisions_api_v1_workflows_revisions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "location",
+            "required": true,
+            "schema": {
+              "title": "Location",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Revisions Api V1 Workflows Revisions Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revisions"
       }
     },
     "/api/v1/workflows:source": {

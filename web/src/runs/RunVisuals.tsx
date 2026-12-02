@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Counts } from "../api";
 import { Icon, type IconName } from "../icons";
 import { sum, total, tone } from "./stateWord";
@@ -31,15 +31,16 @@ export function SegBar({ counts, lower = false, size = "md" }: { counts: Counts;
   );
 }
 
-/** The state of a row as a round node: a check once done, a cross once failed, a live dot while
- * it runs, a hollow ring while it waits. */
-export function StateNode({ state, title }: { state: string; title?: string }) {
+/** The state of a process row as a small dot, in the state's tone: filled with a tiny check or cross
+ * once it is done or failed, a ring that fills with its progress while it runs, a hollow ring while it
+ * waits. The state's word is the title and the row's description; the dot is decoration. */
+export function StateDot({ state, title, progress = 0 }: { state: string; title?: string; progress?: number }) {
   const t = tone(state);
+  const done = t === "succeeded" || t === "cached";
   return (
-    <span className="sp-node" data-tone={t} title={title} aria-hidden="true">
-      {(t === "succeeded" || t === "cached") && <Icon name="check" size="mark" />}
+    <span className="sp-pdot" data-tone={t} title={title} style={t === "running" ? ({ "--p": `${Math.round(progress * 100)}%` } as CSSProperties) : undefined} aria-hidden="true">
+      {done && <Icon name="check" size="mark" />}
       {t === "failed" && <Icon name="cross" size="mark" />}
-      {t === "running" && <span className="sp-node-dot" />}
     </span>
   );
 }

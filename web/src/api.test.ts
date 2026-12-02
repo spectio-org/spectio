@@ -276,6 +276,7 @@ const SAMPLES: Record<string, object> = {
     id: "",
     process: "",
     tag: null,
+    wildcards: null,
     name: null,
     state: "failed",
     stage_id: null,

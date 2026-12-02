@@ -749,6 +749,7 @@ class Task(BaseModel):
     id: str
     process: str
     tag: str | None
+    wildcards: dict[str, str] | None  # a Snakemake job's wildcards, from its tag; null otherwise
     name: str | None
     state: TaskState
     stage_id: str | None

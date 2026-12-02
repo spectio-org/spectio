@@ -14,6 +14,7 @@ import heapq
 import json
 import os
 import pwd
+import re
 import socket
 from datetime import datetime
 from importlib.metadata import version
@@ -754,6 +755,18 @@ def list_stages(request: Request, run_id: str) -> dict[str, Any]:
     }
 
 
+_NEXT_WILDCARD = re.compile(r", (?=\w[\w.-]*=)")
+
+
+def wildcards_of(engine: str | None, tag: str | None) -> dict[str, str] | None:
+    """A Snakemake job's wildcards, read back from its tag (`k=v, k=v`, sorted; projector/snakemake.py).
+    The tag is cut at each `, name=`, so a value may hold other commas. A Nextflow tag is free text."""
+    if engine != "snakemake" or not tag:
+        return None
+    pairs = [piece.partition("=") for piece in _NEXT_WILDCARD.split(tag)]
+    return {k: v for k, sep, v in pairs if sep} or None
+
+
 @router.get("/runs/{run_id}/tasks", response_model=models.TaskList)
 def list_tasks(
     request: Request,
@@ -789,6 +802,7 @@ def list_tasks(
             "id": r.id,
             "process": r.process_or_rule,
             "tag": r.tag,
+            "wildcards": wildcards_of(run.engine, r.tag),
             "name": r.name,
             "state": r.state,
             "stage_id": r.stage_id,

@@ -285,12 +285,12 @@ test("resources columns show 'near limit' as text, after the state; unknown valu
   app(`/runs/${ID}?tab=tasks`);
   const table = await screen.findByRole("table", { name: "Tasks" });
   const heads = within(table).getAllByRole("columnheader").map((h) => h.textContent);
-  expect(heads).toEqual(["Task", "State", "Attempt", "Duration", "CPUs asked", "CPU %", "Memory asked", "Peak memory", "Time limit", "CPU eff.", "Mem eff.", "Files"]);
+  expect(heads).toEqual(["Process", "Tag", "State", "Attempt", "Duration", "CPUs asked", "CPU %", "Memory asked", "Peak memory", "Time limit", "CPU eff.", "Mem eff.", "Files"]);
   const [, failedRow, pendingRow] = within(table).getAllByRole("row");
-  expect(within(failedRow).getAllByRole("cell").map((c) => c.textContent).slice(1)).toEqual([
+  expect(within(failedRow).getAllByRole("cell").map((c) => c.textContent).slice(2)).toEqual([
     "Failed", "2", "6 min", "6", "412 %", "8.0 GB", "8.0 GB near limit", "8 h", "—", "—", "Files",
   ]);
-  expect(within(pendingRow).getAllByRole("cell").map((c) => c.textContent).slice(2, 9)).toEqual(["—", "—", "6", "—", "8.0 GB", "—", "8 h"]);
+  expect(within(pendingRow).getAllByRole("cell").map((c) => c.textContent).slice(3, 10)).toEqual(["—", "—", "6", "—", "8.0 GB", "—", "8 h"]);
   expect(within(pendingRow).getByRole("button", { name: "Files of SUBREAD_FEATURECOUNTS (S20)" })).toBeInTheDocument();
 });
 

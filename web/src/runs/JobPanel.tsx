@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type Process, type RunDetail, type Stage, type Task, type TaskFiles as Listing, getTaskFile, listTasks } from "../api";
 import { Icon, type IconName } from "../icons";
-import { IconChip, SectionCard, Tag, type TagTone } from "../shell/ui";
+import { SectionCard, Tag, type TagTone } from "../shell/ui";
 import { bytes, nearLimit } from "./resources";
 import { NearLimit, taskLabel } from "./RunState";
 import { CopyButton } from "./CopyMenu";
@@ -37,14 +37,16 @@ function Pair({ asked, used, near }: { asked: string; used: string; near?: boole
   );
 }
 
-/** One resource as a row: its label, asked then used in words, and a meter of used over asked. */
+/** One resource as a row: its label, asked then used in words, and, once both are known, a meter of
+ * used over asked (no empty bar while there is nothing to draw). */
 function MeterRow({ label, value, used, asked }: { label: string; value: ReactNode; used: number | null; asked: number | null }) {
+  const drawn = used !== null && asked !== null && asked > 0;
   return (
     <div className="sp-meter-row">
       <dt>{label}</dt>
       <dd>
         <span className="sp-meter-text">{value}</span>
-        <Meter used={used} asked={asked} />
+        {drawn && <Meter used={used} asked={asked} />}
       </dd>
     </div>
   );
@@ -109,8 +111,8 @@ function JobSections({ run, stages, processes, task, attempt, onProcess }: { run
     return () => controller.abort();
   }, [run.id, task.id, onSlurm]);
   const cores = r.cpu_percent === null ? null : r.cpu_percent / 100;
-  const identity: [string, ReactNode][] = [
-    ["Last attempt", task.attempt_n ?? "—"],
+  // the job's key facts in one grid: the process, its stage, the attempt, and the result once there is one
+  const facts: [string, ReactNode][] = [
     [
       w.Group,
       known ? (
@@ -122,39 +124,33 @@ function JobSections({ run, stages, processes, task, attempt, onProcess }: { run
       ),
     ],
     ["Stage", stageLine(task.stage_id, stages)],
-  ];
-  const result: [string, ReactNode][] = [
+    ["Last attempt", task.attempt_n ?? "—"],
     ...(exit !== null ? ([["Exit code", <Tag key="exit" tone={exit === "0" ? "ok" : "danger"} icon={exit === "0" ? "check" : "cross"}>{exit}</Tag>]] as [string, ReactNode][]) : []),
     ...(listing?.native_id ? ([["SLURM job ID", <span key="job" className="sp-mono">{listing.native_id}</span>]] as [string, ReactNode][]) : []),
   ];
   return (
     <>
-      <SectionCard title="Job" icon="process" section="runs" className="sp-sheet-card">
-        <Facts facts={identity} />
-      </SectionCard>
-      <SectionCard title="Resources" icon="cpu" section="runs" description="Asked, then used" className="sp-sheet-card">
-        <dl className="sp-meters">
-          <MeterRow
-            label="CPUs · CPU %"
-            value={<Pair asked={r.cpus === null ? "—" : String(r.cpus)} used={r.cpu_percent === null ? "—" : `${Math.round(r.cpu_percent)} %`} />}
-            used={cores}
-            asked={r.cpus}
-          />
-          <MeterRow label="Memory, asked · peak" value={<Pair asked={bytes(r.memory_bytes)} used={bytes(r.peak_rss_bytes)} near={near.memory} />} used={r.peak_rss_bytes} asked={r.memory_bytes} />
-        </dl>
-      </SectionCard>
-      <SectionCard title="Timings" icon="clock" section="runs" description="Time limit, then the time it took" className="sp-sheet-card">
-        <dl className="sp-meters">
-          <MeterRow label="Time limit · duration" value={<Pair asked={formatDuration(r.time_s)} used={formatDuration(r.realtime_s)} near={near.time} />} used={r.realtime_s} asked={r.time_s} />
-        </dl>
-      </SectionCard>
-      {result.length > 0 && (
-        <SectionCard title="Result" icon="flag" section="runs" className="sp-sheet-card">
-          <Facts facts={result} />
+      <div className="sp-job-top">
+        <SectionCard title="Job" section="runs" className="sp-sheet-card">
+          <Facts facts={facts} variant="sp-job-facts" />
         </SectionCard>
-      )}
-      <SlurmFacts task={fresh?.id === task.id ? fresh : task} />
-      <SectionCard title="Files" icon="folder" section="runs" description="Paths and the attempt's files" className="sp-sheet-card">
+        <SectionCard title="Resources" section="runs" className="sp-sheet-card">
+          <dl className="sp-meters">
+            <MeterRow
+              label="CPUs · CPU %"
+              value={<Pair asked={r.cpus === null ? "—" : String(r.cpus)} used={r.cpu_percent === null ? "—" : `${Math.round(r.cpu_percent)} %`} />}
+              used={cores}
+              asked={r.cpus}
+            />
+            <MeterRow label="Memory, asked · peak" value={<Pair asked={bytes(r.memory_bytes)} used={bytes(r.peak_rss_bytes)} near={near.memory} />} used={r.peak_rss_bytes} asked={r.memory_bytes} />
+            <MeterRow label="Time limit · duration" value={<Pair asked={formatDuration(r.time_s)} used={formatDuration(r.realtime_s)} near={near.time} />} used={r.realtime_s} asked={r.time_s} />
+          </dl>
+        </SectionCard>
+      </div>
+      <div className="sp-job-mid">
+        <SlurmFacts task={fresh?.id === task.id ? fresh : task} />
+      </div>
+      <SectionCard title="Files" section="runs" className="sp-sheet-card">
         <TaskFiles run={run} task={task} attempt={attempt} onListing={setListing} />
       </SectionCard>
     </>
@@ -196,7 +192,6 @@ export function JobPanel({ run, stages, processes, task, attempt, onProcess }: P
         </ol>
       </nav>
       <header className="sp-job-head">
-        <IconChip icon="process" size="lg" section="runs" />
         <div className="sp-job-titles">
           <h3 className="sp-job-title">
             {/* the rule alone is shown; its parts are the tags below, and the whole label names the panel */}
