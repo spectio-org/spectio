@@ -54,6 +54,30 @@ Decided with Thomas on 2026-11-26. It runs in dev mode ([autopilot §15](autopil
 - **About.** The Spectio version, commit and build date; the engine and plugin versions; the runner and server versions, with a warning when they differ; links and licences.
 - **Phone.** Everything should work there, but at the lowest priority, with lightweight checks.
 - **Planned now, built later.** LabID inputs and outputs, pushing outputs to depictio, and an identity shared with both.
+- **Thomas's review rounds of 2026-12-01 and 2026-12-02.**
+  - **Done** (merged in #458):
+    - Run C, Pipeline C and Compute B;
+    - section colours for buttons;
+    - the stepper connectors;
+    - the Origin column and the column picker on Runs;
+    - per-column filters;
+    - progress bars of equal size;
+    - tighter processes with a cleaner state icon;
+    - tasks by tag or wildcards, without repeating the process name;
+    - a process-level master-detail instead of the job drawer;
+    - depictio-style run tabs;
+    - a failed run in the same layout as a running one;
+    - the Git revision picker (`GET /api/v1/workflows:revisions`, security-reviewed);
+    - the avatar centred in the sidebar (Thomas to confirm).
+  - **Still open:**
+    - the column picker on every table;
+    - per-column search and filters in the large Launch browse modal;
+    - server-side filters on Runs once runs are many;
+    - column reordering from the keyboard in the display menu;
+    - the top bar carries the page's compact head when scrolled;
+    - the Home landing;
+    - "catalog" vs "Launchpad" wording (Thomas: "très important");
+    - Snakemake wildcards from a structured source instead of parsing the tag.
 
 ### T4. Catalog and Launch
 
@@ -97,6 +121,7 @@ Decided with Thomas on 2026-11-26. It runs in dev mode ([autopilot §15](autopil
   - catalog: every user adds personal entries; admins publish to the shared catalog;
   - runs: private by default, visible to the user's groups once shared;
   - groups: assigned by an admin, seeded from cluster UNIX groups (EMBL OIDC exposes one group only).
+- **Open for Thomas:** in central mode, should fetching Git revisions (and inspect) use a host allow-list, or at least block private IPs? See the security review of the revisions endpoint, 2026-12-01.
 
 ### T6. CLI and plugins
 
@@ -115,9 +140,75 @@ Decided with Thomas on 2026-11-26. It runs in dev mode ([autopilot §15](autopil
   - profiles and the cluster;
   - the CLI and plugins.
 
+### T7. Config layers and admin rules (Thomas, 2026-12-02)
+
+Research and boards are on branch `feat/profiles-layers`:
+- the notes `docs/research/profiles-layers-`, `config-files-evaluation-` and `config-practice-2026-12-02.md`;
+- the board `design/ui-canvas/Proposal-ConfigSimple.dc.html`.
+
+Thomas: "bcp bcp mieux, on part là-dessus", provided it is graphically consistent.
+
+- **Three levels:** Compute → Engine settings (per compute and engine) → Run settings (per pipeline and compute, up to 5 variants) → the launch form. "Pipeline profile" means the engine's own `-profile` / `--profile`.
+- **Config is text in the engine's language**, stacked as whole files, and the engine merges them, as in Seqera Platform. Spectio never merges form fields into a user's file, and **never edits a file it does not own**: the pipeline's, the user's home config, or a lab file on the cluster. It adds its own layers on top.
+  - Snakemake: Spectio passes `--workflow-profile none` and re-injects the pipeline's `profiles/default` as the first `--profile` (verified in the engine-stack spike).
+- **UI, result first.** At Launch, one card "What the engine will use", with 4 or 5 key lines and a Cluster / Pipeline / This run chip on each.
+  - The detail is on demand.
+  - A **Result | Files** toggle, remembered per user: the files in priority order, Editable or Read-only, an editor for Spectio's own layers, and the effective config (`nextflow config`, or the merged profile).
+- **Resource helpers** write engine-specific lines into the text (`withName`/`withLabel`; `set-resources`, `set-threads`, `slurm_partition`). They are also offered after an out-of-memory failure.
+- **Lab config file:** pasted, or a path on the cluster with a snapshot at each launch and a warning when it changed.
+- **Admin rules** per compute and engine, each setting Free, Bounded or Locked: parallel jobs, submit rate, partitions, memory and time caps, sbatch flags, account.
+  - They are enforced by an admin layer passed last, and by a check of the engine-resolved config before launch, relaunch and resume.
+  - A violation **blocks the launch** with a clear message; nothing is fixed silently.
+  - SLURM QOS remains the hard limit.
+- **Tests:**
+  - helpers checked against golden files, for both engines;
+  - the precedence matrix (N1–N13, S1–S12) automated across Nextflow 25.10, 26.04 and 26.10, and Snakemake 9.x with the SLURM plugin ≥ 2.8;
+  - the same on sind, then on login1 at quiet hours, checking `sacct`;
+  - an end-to-end check that the UI summary matches the engine's resolved config.
+- **Build order:**
+  1. UI slice 1, the Launch screens (branch `feat/config-layers-ui`);
+  2. the server: preview with the effective config, Engine settings, Run settings, rules, and the launch passing the layers in order. The spec goes to `api-and-data-model.md` §5.14;
+  3. UI slice 2: Compute › Engine settings, Run settings variants, Admin › Rules.
+
+### T8. Engine stack and software dependencies (#457)
+
+Spike: `docs/research/spike-engine-stack-2026-12-02.md` on branch `spike/engine-stack`.
+
+- **The unit is the installed stack,** not the engine alone: Snakemake, its executor and storage plugins and the interface packages; Nextflow and its plugins. It is pinned per compute.
+- **A fact sheet per version,** generated by introspection:
+  - for Snakemake: its argument parser with the plugin registries loaded, the plugin settings, the resource names from the plugin source, and the package constraints;
+  - for Nextflow: its config spec.
+
+  Each release is diffed against the previous one. A canary CI matrix runs on every new version. An admin "Engine versions" screen shows the impact report, and the engine version is pinned per run.
+- **Launch checks.** These catch what the engines accept in silence:
+  - for Snakemake, a misspelt resource (`slurm_partion`), an unknown rule in `set-resources`, or a missing workflow profile;
+  - for Nextflow, `WARN: Unrecognized config option` and `nextflow lint`.
+- **Software dependencies.** A default mode (containers, conda, cluster modules, nothing) plus exceptions per process or rule.
+  - Nextflow: exceptions through the Run settings text; the activation is a visible generated layer. When a process has both a container and conda and both are on, both apply (spike).
+  - Snakemake: a list of active `--sdm` methods; rules keep what their code declares.
+- **"Prepare software"** step on login1, after the doctor.
+- **Modules** detected by the doctor. **EESSI is coming soon at EMBL:** detect `/cvmfs/software.eessi.io`.
+- **Storage plugins** (S3, HTTP, GCS, Zenodo):
+  - an admin allow-list;
+  - credentials as "connections" (secrets) injected as env vars into the head job only;
+  - the need detected and checked before launch;
+  - Nextflow plugins pinned and served offline (`NXF_PLUGINS_DIR`, `NXF_OFFLINE`).
+- **Still to check on SLURM:** the ten checks listed in the spike note, on sind, then on login1.
+
+### T9. Access levels: tutor, support, IT (Thomas, "très très important")
+
+- A tutor, support person or IT admin can watch and help debug someone else's run, from the UI and from the CLI or files (MCP later).
+- Base: 3 levels (end user, bioinformatics/support, IT/sysadmin) plus projects as in depictio. The detail is "à définir en fonction de la complexité". Design it in this wave, after T5's groups; build it after.
+
+### T10. Run report by email and other channels (#459)
+
+- An email when a run ends, fails or waits at a gate: a short report and direct links to the run page, its outputs and its failure.
+- The same report builder feeds Slack, Mattermost, Teams, ntfy, webhooks, `GET /runs/<id>/report` and `spectio report`.
+- In this wave: dig into it and design it ("à creuser et étendre"). Build after.
+
 ## 3. Not in this wave
 
-- Email notifications: the bell only for now.
+- Sending emails: the bell only for now. T10 designs the run report.
 - Suggestions from the efficiency report.
 - Work-directory cleanup, which will later be proposed after a successful run and never automatic.
 - Jobs on Kubernetes: Kubernetes hosts the UI only.
