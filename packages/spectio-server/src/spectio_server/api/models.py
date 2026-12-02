@@ -228,6 +228,49 @@ class CatalogList(BaseModel):
     file: EnvironmentsFile | None
 
 
+class EngineSettingsItem(BaseModel):
+    """Layer 1 (api §5.14) of one compute and engine: the admins' text in the engine's own
+    language, or a path on the cluster, snapshotted at each launch."""
+
+    mode: Literal["text", "path"]
+    text: str
+    path: str | None
+    snapshot_sha: str | None
+    snapshot_at: str | None
+    etag: str
+
+
+class RunVariant(BaseModel):
+    """One named text of layer 2, what a launcher picks; exactly one is the default."""
+
+    name: str
+    label: str | None
+    text: str
+    default: bool
+
+
+class RunSettingsItem(BaseModel):
+    variants: list[RunVariant]
+    etag: str
+
+
+class AdminRule(BaseModel):
+    """One rule of layer 4: Free, Bounded (a maximum, an allowed list or both) or Locked."""
+
+    key: str
+    label: str | None
+    engine_key: str
+    mode: Literal["free", "bounded", "locked"]
+    value: str | int | float | None
+    max: str | int | float | None
+    allowed: list[str] | None
+
+
+class RulesItem(BaseModel):
+    rules: list[AdminRule]
+    etag: str
+
+
 class RunShareGroup(BaseModel):
     id: str
     name: str
