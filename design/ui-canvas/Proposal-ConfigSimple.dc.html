@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Simple config: result first, admin rules</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base (depictio glass, Spectio violet), shared with Proposal-Profiles ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  --c0:#868E96;--c1:#15AABF;--c2:#F76707;--c3:#7750D4;--cp:#74B816;--cf:#339AF0;
+  width:100%;height:100vh;min-height:940px;background:#F6F7F9;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.4;overflow:hidden}
+.pg main{height:100%;padding:18px 26px 20px;display:flex;flex-direction:column;gap:12px}
+.mono{font-family:var(--mono);font-size:.93em}
+.btn{height:30px;padding:0 12px;border-radius:999px;border:none;font:inherit;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);cursor:pointer}
+.btn.pri{background:var(--ac);color:#FFFFFF;box-shadow:0 6px 14px -8px rgba(119,80,212,.75),inset 0 1px 0 rgba(255,255,255,.2)}
+.btn.soft{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22)}
+.btn.sm{height:24px;padding:0 9px;font-size:11.5px}
+.btn:focus-visible,input:focus-visible,button:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:21px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.red{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.teal{background:#E3FAFC;color:#0B7285;box-shadow:inset 0 0 0 1px #99E9F2}
+.pill.violet{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+/* layer badges and source chips: one colour per layer, used everywhere */
+.lb{width:19px;height:19px;border-radius:6px;display:inline-grid;place-items:center;font-size:11px;font-weight:700;color:#FFFFFF;flex-shrink:0}
+.lb.big{width:26px;height:26px;border-radius:8px;font-size:14px}
+.lb.s{width:15px;height:15px;border-radius:5px;font-size:9.5px}
+.b0{background:var(--c0)}.b1{background:var(--c1)}.b2{background:var(--c2)}.b3{background:var(--c3)}.bp{background:var(--cp)}.bf{background:var(--cf)}
+.src{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 6px;border-radius:7px;font-size:11px;font-weight:650;white-space:nowrap}
+.src i{width:7px;height:7px;border-radius:2px;display:block}
+.src.c{background:#E7F5FF;color:#1971C2}.src.c i{background:#339AF0}
+.src.g{background:#E3FAFC;color:#0B7285}.src.g i{background:#15AABF}
+.src.p{background:#FFF4E6;color:#C2410C}.src.p i{background:#F76707}
+.src.r{background:var(--ac-soft);color:var(--ac-fg)}.src.r i{background:var(--ac)}
+.src.d{background:#F1F3F5;color:#5F6670}.src.d i{background:#ADB5BD}
+.src.l{background:#F4FCE3;color:#4C7A0B}.src.l i{background:#74B816}
+.legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* frames */
+.frames{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;flex:1;min-height:0}
+.col{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.cap{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden}
+.cap .k{width:24px;height:24px;border-radius:8px;background:var(--fg);color:#FFFFFF;display:grid;place-items:center;font-size:12.5px;font-weight:700;flex-shrink:0}
+.cap span.s{font-weight:500;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
+.frame{flex:1;min-height:0;background:#FFFFFF;border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 18px 40px -26px rgba(33,37,41,.3);overflow:hidden;display:flex;flex-direction:column}
+.bar{height:46px;padding:0 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);flex-shrink:0}
+.bar .ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;box-shadow:0 0 0 1px var(--hair)}
+.bar nav{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--mut);min-width:0;white-space:nowrap}
+.bar nav b{color:var(--fg);font-weight:650}
+.body{padding:14px 14px 12px;display:flex;flex-direction:column;gap:10px;min-height:0;flex:1;overflow:hidden}
+.h1{margin:0;font-size:19px;font-weight:750;letter-spacing:-.015em;line-height:1.2}
+.sub{font-size:12px;color:var(--mut)}
+.card{background:#FFFFFF;border-radius:15px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.04);padding:11px 12px;display:flex;flex-direction:column;gap:8px}
+.note{display:flex;gap:9px;padding:9px 11px;border-radius:12px;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line);font-size:12px;color:var(--fg2);line-height:1.45}
+.note.ok{background:#F4FBF6;box-shadow:inset 0 0 0 1px #C9EBD3}
+.note.warn{background:#FFF9F2;box-shadow:inset 0 0 0 1px #FFD8A8}
+.seg{display:flex;gap:6px}
+.seg button{height:30px;padding:0 11px;border:none;background:#FFFFFF;border-radius:10px;display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:12.5px;font-weight:600;color:var(--fg2);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);white-space:nowrap;cursor:pointer}
+.seg button.on{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1.5px rgba(119,80,212,.5)}
+.seg button.off{color:var(--faint);background:repeating-linear-gradient(-45deg,#F8F9FA 0 5px,#F1F3F5 5px 10px)}
+.dot{width:7px;height:7px;border-radius:4px;display:inline-block}
+.step{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--faint)}
+.step b{width:22px;height:22px;border-radius:11px;display:grid;place-items:center;background:#F1F3F5;color:var(--mut);font-size:11.5px}
+.step.on{color:var(--ac-fg)}.step.on b{background:var(--ac);color:#FFFFFF}
+.step.done b{background:#EBFBEE;color:#2B8A3E}
+.sl{flex:1;height:2px;background:#E9ECEF;border-radius:1px}
+.sec{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700}
+.cmd{font-family:var(--mono);font-size:11px;line-height:1.6;padding:8px 10px;border-radius:11px;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line);color:var(--fg2);overflow:hidden;white-space:pre;overflow-x:hidden}
+.foot{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);flex-shrink:0}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 -14px;padding:0 14px}
+.tabs button{padding:8px 9px;border:none;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;cursor:pointer}
+.tabs button.on{color:var(--ac-fg);border-bottom-color:var(--ac)}
+.fld{display:inline-flex;align-items:center;height:26px;padding:0 9px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.14);background:#FFFFFF;font:inherit;font-size:12px;color:var(--fg);border:none;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:650;color:var(--mut);min-width:0}
+/* config text with syntax highlighting */
+.code{font-family:var(--mono);font-size:11px;line-height:1.55;background:#FBFBFD;border-radius:11px;box-shadow:inset 0 0 0 1px var(--line);padding:5px 0;overflow:hidden}
+.code .r{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:0 8px;padding:0 7px 0 0;align-items:center;min-height:18px}
+.code .r i{font-style:normal;text-align:right;color:#B6BCC4;font-size:10px}
+.code .r > span{white-space:pre;overflow:hidden}
+.code .r.lose{background:#FFF4E6;box-shadow:inset 3px 0 0 #F76707}
+.code .r.win{background:#F1FAF3;box-shadow:inset 3px 0 0 #2F9E44}
+.code .r.lbl{background:#F8FCEE;box-shadow:inset 3px 0 0 #74B816}
+.tk{color:#1864AB}.ts{color:#2B8A3E}.tn{color:#C2410C}.tc{color:#8A9199;font-style:italic}.tl{color:#7048E8;font-weight:600}.tp{color:#868E96}
+.mk{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:10.5px;font-weight:700;border-radius:5px;padding:0 6px;line-height:16px;white-space:nowrap}
+.mk.lose{background:#FFE8CC;color:#C2410C}.mk.win{background:#D3F9D8;color:#2B8A3E}.mk.lbl{background:#E9FAC8;color:#4C7A0B}
+/* (a) the stack */
+.stack{display:flex;gap:8px;min-height:0}
+.rail{width:34px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px 0}
+.rail .t{font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.rail .ln{flex:1;width:2px;background:linear-gradient(#7750D4,#ADB5BD);border-radius:1px;position:relative;min-height:20px}
+.rail .ar{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid #ADB5BD;margin-top:-5px}
+.rail .wo{writing-mode:vertical-rl;font-size:12px;font-weight:700;color:var(--ac-fg);background:#FFFFFF;padding:6px 1px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap}
+.layers{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.lay{border-radius:14px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.04);overflow:hidden;position:relative}
+.lay::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px}
+.lay.l0::before{background:var(--c0)}.lay.l1::before{background:var(--c1)}.lay.l2::before{background:var(--c2)}.lay.l3::before{background:var(--c3)}
+.lay > header{display:flex;align-items:center;gap:8px;padding:7px 10px 7px 14px}
+.lay .tt{flex:1;min-width:0}
+.lay .tt b{display:block;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lay .tt small{display:block;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lay .code{margin:0 10px 8px 14px}
+.lay.empty{box-shadow:0 0 0 1.5px #D0BFF2 inset;background:#FCFAFF}
+.lay .meta{display:flex;align-items:center;gap:6px;margin-top:3px}
+.lost + .lost,.val + .lost{margin-left:6px}
+.kc{font-size:11px;font-weight:650;color:var(--fg2);background:#F1F3F5;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.flag{font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.flag.lose{background:#FFE8CC;color:#C2410C}.flag.win{background:#D3F9D8;color:#2B8A3E}
+.xp{height:24px;padding:0 9px;border-radius:8px;border:none;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line);font:inherit;font-size:11.5px;font-weight:600;color:var(--fg2);cursor:pointer;white-space:nowrap}
+/* (b) recap table */
+table.t{width:100%;border-collapse:collapse;font-size:12px}
+table.t th{font-size:11.5px;font-weight:650;color:var(--mut);text-align:left;padding:0 8px;height:26px;background:#F8F9FA;white-space:nowrap}
+table.t th:first-child{border-radius:8px 0 0 8px}table.t th:last-child{border-radius:0 8px 8px 0}
+table.t td{padding:0 8px;height:34px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.t tr:last-child td{border-bottom:none}
+table.t tr.grp td{height:26px;background:#FBFBFD;font-weight:700;font-size:11.5px;color:var(--fg2);border-bottom:1px solid var(--line)}
+table.t tr.grp td .mono{font-weight:700}
+.val{font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--fg)}
+.lost{font-family:var(--mono);font-size:11px;color:#9A3412;text-decoration:line-through;text-decoration-color:#E8590C;text-decoration-thickness:1.5px}
+.also{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;white-space:nowrap;margin-right:6px}
+.none{color:#B6BCC4}
+.files{display:grid;grid-template-columns:19px 1.15fr 2fr auto;gap:5px 8px;align-items:center;font-size:11.5px}
+.hash{font-family:var(--mono);font-size:11px;background:#F1F3F5;border-radius:5px;padding:0 6px;color:var(--fg2)}
+.inset{border-radius:13px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.04);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini{border-radius:10px;padding:6px 8px;font-family:var(--mono);font-size:10.8px;line-height:1.5;white-space:pre;overflow:hidden}
+.mini.old{background:#FFF9F2;box-shadow:inset 0 0 0 1px #FFD8A8}
+.mini.new{background:#F1FAF3;box-shadow:inset 0 0 0 1px #C9EBD3}
+/* (c) mini stack */
+.mst{display:flex;flex-direction:column;gap:3px;width:100%}
+.mst div{display:flex;align-items:center;gap:7px;height:25px;padding:0 8px;border-radius:8px;background:#F8F9FA;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.mst div b{font-weight:650}
+.mst div.me{background:#E3FAFC;box-shadow:inset 0 0 0 1.5px var(--c1);color:var(--fg);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden}
+/* (e) helper */
+.strip{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:12px;background:#FFF5F5;box-shadow:inset 0 0 0 1px #FFC9C9;font-size:12px}
+.sel{height:30px;padding:0 9px;border-radius:9px;border:none;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.2);font:inherit;font-size:12px;color:var(--fg);min-width:0;width:100%}
+.code .r.del{background:#FFF5F5;box-shadow:inset 3px 0 0 #E03131}
+.code .r.del > span:nth-child(2){text-decoration:line-through;text-decoration-color:#E03131;opacity:.8}
+.mk.del{background:#FFE3E3;color:#C92A2A}
+.seg.sm button{height:26px;padding:0 8px;font-size:11.5px;border-radius:8px}
+
+/* simple board */
+.res{border-radius:18px;background:#FFFFFF;box-shadow:0 0 0 1.5px rgba(119,80,212,.35),0 14px 30px -20px rgba(119,80,212,.45);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.res.blocked{box-shadow:0 0 0 1.5px #FFA8A8,0 14px 30px -20px rgba(201,42,42,.35)}
+.rl{display:grid;grid-template-columns:118px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:40px;border-bottom:1px solid var(--line)}
+.rl:last-of-type{border-bottom:none}
+.rl .k{font-size:12.5px;color:var(--mut)}
+.rl .v{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lock{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:6px;background:#F1F3F5;vertical-align:middle;flex-shrink:0}
+.chip3{display:inline-flex;align-items:center;gap:5px;height:21px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.chip3.cl{background:#E3FAFC;color:#0B7285}.chip3.pl{background:#FFF4E6;color:#C2410C}.chip3.rn{background:var(--ac-soft);color:var(--ac-fg)}
+.three{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mut)}
+.lvl{border-radius:15px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair);padding:11px 13px 11px 16px;display:flex;flex-direction:column;gap:7px;position:relative;overflow:hidden}
+.lvl::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px}
+.lvl.cl::before{background:var(--c1)}.lvl.pl::before{background:var(--c2)}.lvl.rn::before{background:var(--c3)}
+.lvl .hd{display:flex;align-items:center;gap:8px}
+.lvl .hd b{flex:1}
+.lvl .ln2{display:grid;grid-template-columns:104px 1fr;font-size:12.5px;gap:2px 8px}
+.lvl .ln2 span:nth-child(odd){color:var(--mut)}
+.mode{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.mode.free{background:#F1F3F5;color:#495057}.mode.bnd{background:#E7F5FF;color:#1971C2}.mode.lck{background:var(--ac-soft);color:var(--ac-fg)}
+.opt{display:flex;align-items:center;gap:8px;height:34px;padding:0 11px;border-radius:10px;border:none;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);font:inherit;font-size:12.5px;font-weight:600;color:var(--fg);text-align:left;cursor:pointer;width:100%}
+.opt.on{background:var(--ac-soft);box-shadow:inset 0 0 0 1.5px rgba(119,80,212,.5);color:var(--ac-fg)}
+.opt.dis{background:repeating-linear-gradient(-45deg,#F8F9FA 0 5px,#F1F3F5 5px 10px);color:var(--faint);box-shadow:inset 0 0 0 1px var(--line);cursor:not-allowed}
+.opt small{margin-left:auto;font-weight:500;font-size:11px;color:var(--faint)}
+</style>
+</helmet>
+<div class="pg">
+<main>
+  <div style="display:flex;align-items:center;gap:24px;">
+    <h1 style="margin:0;font-size:25px;font-weight:750;letter-spacing:-.02em;flex:1;white-space:nowrap;">Config, simply: the result first, the detail on demand, admin rules</h1>
+    <div class="three" style="font-size:12.5px;"><span style="font-weight:600;">Users see three levels</span><span class="chip3 cl">Cluster</span>›<span class="chip3 pl">Pipeline</span>›<span class="chip3 rn">This run</span></div>
+  </div>
+  <div class="frames">
+    <section class="col" aria-label="Screen a: Launch, result first">
+      <div class="cap"><span class="k">a</span>Launch, Where &amp; resources <span class="s">result first</span></div>
+      <div class="frame"><div class="bar"><span class="ico" style="background:#F1ECFC;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg></span><nav aria-label="Breadcrumb"><span>Launch</span><span style="color:#ADB5BD;">›</span><b>nf-core/rnaseq</b></nav></div>
+        <div class="body" style="gap:14px;padding:16px;">
+          <div style="display:flex;align-items:center;gap:6px;" role="list" aria-label="Launch steps"><span class="step done" role="listitem"><b>✓</b>Pipeline</span><span class="sl"></span><span class="step done" role="listitem"><b>✓</b>Params</span><span class="sl"></span><span class="step on" role="listitem" aria-current="step"><b>3</b>Where</span><span class="sl"></span><span class="step" role="listitem"><b>4</b>Review</span></div>
+          <h2 class="h1" style="font-size:18px;">Where &amp; resources</h2>
+          <div class="seg" role="radiogroup" aria-label="Compute"><button type="button" role="radio" aria-checked="true" class="on"><i class="dot" style="background:#2F9E44;"></i>EMBL SLURM</button><button type="button" role="radio" aria-checked="false">This machine</button></div>
+          <div class="res">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><b style="font-size:15px;flex:1;">What the engine will use</b><span class="pill green"><span class="dot" style="background:#2F9E44;"></span>Checked</span></div>
+            <div class="rl"><span class="k">Partition</span><span class="v">htc-el8</span><span style="display:flex;align-items:center;gap:6px;"><span class="chip3 cl">Cluster</span></span></div><div class="rl"><span class="k">Parallel jobs</span><span class="v">100</span><span style="display:flex;align-items:center;gap:6px;"><span class="lock" role="img" aria-label="Locked by your cluster admin"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span><span class="chip3 cl">Cluster</span></span></div><div class="rl"><span class="k">Heavy processes</span><span class="v"><span class="mono">STAR_ALIGN</span> 60 GB · 16 h</span><span style="display:flex;align-items:center;gap:6px;"><span class="chip3 pl">Pipeline</span></span></div><div class="rl"><span class="k">Others</span><span class="v">4 GB × attempt</span><span style="display:flex;align-items:center;gap:6px;"><span class="chip3 cl">Cluster</span></span></div><div class="rl"><span class="k">Retry</span><span class="v">up to 3 times</span><span style="display:flex;align-items:center;gap:6px;"><span class="chip3 pl">Pipeline</span></span></div>
+            <div style="margin-top:8px;"><div class="three"><span class="chip3 cl">Cluster</span>›<span class="chip3 pl">Pipeline</span>›<span class="chip3 rn">This run</span><span style="margin-left:4px;">the later one wins</span></div></div>
+          </div>
+          <div class="note warn" style="align-items:center;"><span>1 line of your text is replaced by the cluster: submit rate is locked at 10/s.</span></div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn soft" style="height:34px;">Change for this run</button>
+            <button type="button" class="btn" style="height:34px;">See the detail ▸</button>
+          </div>
+        </div><div class="foot"><button type="button" class="btn">Back</button><span style="flex:1;"></span><button type="button" class="btn pri">Next</button></div>
+      </div>
+    </section>
+    <section class="col" aria-label="Screen b: the detail">
+      <div class="cap"><span class="k">b</span>The detail <span class="s">three levels, folded</span></div>
+      <div class="frame"><div class="bar"><span class="ico" style="background:#F1ECFC;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg></span><nav aria-label="Breadcrumb"><span>Launch</span><span style="color:#ADB5BD;">›</span><b>nf-core/rnaseq</b></nav></div>
+        <div class="body" style="gap:12px;padding:16px;">
+          <div style="display:flex;align-items:center;gap:8px;"><button type="button" class="btn sm">◂ Summary</button><h2 class="h1" style="font-size:18px;flex:1;">The detail</h2></div>
+          <div class="three">The level on top wins over the ones below.</div>
+          <div class="lvl rn"><div class="hd"><span class="chip3 rn">This run</span><b></b><span class="lb s b3" title="Technical layer 3">3</span><button type="button" class="xp" aria-expanded="false">Show text ▾</button></div>
+            <div class="sub">Nothing changed for this run.</div></div>
+          <div class="lvl pl"><div class="hd"><span class="chip3 pl">Pipeline</span><b></b><span class="lb s b2" title="Technical layer 2">2</span><button type="button" class="xp" aria-expanded="false">Show text ▾</button></div>
+            <div class="sub" style="margin-top:-3px;">Run settings · rnaseq · default</div>
+            <div class="ln2"><span>Heavy processes</span><span><span class="mono">STAR_ALIGN</span> 60 GB</span><span>Retry</span><span>up to 3 times</span></div></div>
+          <div class="lvl cl"><div class="hd"><span class="chip3 cl">Cluster</span><b></b><span class="lb s b0" title="Technical layer 0">0</span><span class="lb s b1" title="Technical layer 1">1</span><span class="lock" role="img" aria-label="Locked by your cluster admin"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span><button type="button" class="xp" aria-expanded="false">Show text ▾</button></div>
+            <div class="sub" style="margin-top:-3px;">Spectio's file, Engine settings and admin rules</div>
+            <div class="ln2"><span>Partition</span><span>htc-el8</span><span>Parallel jobs</span><span>100</span><span>Others</span><span>4 GB × attempt</span></div></div>
+          <div style="margin-top:auto;display:flex;flex-direction:column;gap:6px;">
+            <span class="sub" style="font-weight:650;">Files and command</span>
+            <div class="files" style="font-size:11px;">
+              <span class="lb s b0">0</span><span class="mono" style="font-size:10.5px;">0-spectio.config</span><span></span><span class="hash">9c07e4</span>
+              <span class="lb s b1">1</span><span class="mono" style="font-size:10.5px;">1-engine.config</span><span></span><span class="hash">3f2a91</span>
+              <span class="lb s b2">2</span><span class="mono" style="font-size:10.5px;">2-run-settings.config</span><span></span><span class="hash">b81d05</span>
+            </div>
+            <div class="cmd" style="font-size:10.5px;">nextflow run nf-core/rnaseq -r 3.14.0 \
+  -profile singularity -params-file .spectio/params.json \
+  -c .spectio/0-spectio.config,.spectio/1-engine.config,\
+     .spectio/2-run-settings.config</div>
+          </div>
+        </div><div class="foot"><button type="button" class="btn">Back</button><span style="flex:1;"></span><button type="button" class="btn pri">Next</button></div>
+      </div>
+    </section>
+    <section class="col" aria-label="Screen c: admin Rules">
+      <div class="cap"><span class="k">c</span>Rules <span class="s">admin, per compute and engine</span></div>
+      <div class="frame"><div class="bar"><span class="ico" style="background:#E8F3F9;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F7FA8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01"/></svg></span><nav aria-label="Breadcrumb"><span>Admin</span><span style="color:#ADB5BD;">›</span><span>EMBL SLURM</span><span style="color:#ADB5BD;">›</span><b>Rules</b></nav></div>
+        <div class="body" style="gap:12px;padding:16px;">
+          <div><h2 class="h1" style="font-size:18px;">Rules for EMBL SLURM</h2><div class="sub">What users may set. One list per engine.</div></div>
+          <div class="seg" role="tablist" aria-label="Engine"><button type="button" role="tab" aria-selected="true" class="on"><img src="/_blob/636203cdee0bc09b61efe0fa351e239b" alt="" style="width:16px;height:16px;object-fit:contain;">Nextflow</button><button type="button" role="tab" aria-selected="false"><img src="/_blob/7a35665829f51132cb3bcb9a4c3e638c" alt="" style="width:16px;height:16px;object-fit:contain;">Snakemake</button></div>
+          <table class="t" aria-label="Rules for Nextflow">
+            <thead><tr><th>Setting (Nextflow key)</th><th style="width:100px;">Mode</th><th>Value</th><th style="width:48px;"><span class="sr">Edit</span></th></tr></thead>
+            <tbody><tr><td style="height:46px;"><div style="font-weight:650;white-space:nowrap;">Parallel jobs</div><div class="mono" style="font-size:10.5px;color:var(--mut);">executor.queueSize</div></td><td><span class="mode bnd">Bounded</span></td><td style="white-space:nowrap;">at most 100</td><td><button type="button" class="btn sm" aria-label="Edit rule Parallel jobs">Edit</button></td></tr><tr><td style="height:46px;"><div style="font-weight:650;white-space:nowrap;">Submit rate</div><div class="mono" style="font-size:10.5px;color:var(--mut);">executor.submitRateLimit</div></td><td><span class="mode lck"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5B3DB8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> Locked</span></td><td style="white-space:nowrap;">10 per second</td><td><button type="button" class="btn sm" aria-label="Edit rule Submit rate">Edit</button></td></tr><tr><td style="height:46px;"><div style="font-weight:650;white-space:nowrap;">Partition</div><div class="mono" style="font-size:10.5px;color:var(--mut);">process.queue</div></td><td><span class="mode bnd">Bounded</span></td><td style="white-space:nowrap;"><span class="mono">htc-el8</span>, <span class="mono">bigmem</span></td><td><button type="button" class="btn sm" aria-label="Edit rule Partition">Edit</button></td></tr><tr><td style="height:46px;"><div style="font-weight:650;white-space:nowrap;">Memory per task</div><div class="mono" style="font-size:10.5px;color:var(--mut);">process.memory</div></td><td><span class="mode bnd">Bounded</span></td><td style="white-space:nowrap;">at most 512 GB</td><td><button type="button" class="btn sm" aria-label="Edit rule Memory per task">Edit</button></td></tr><tr><td style="height:46px;"><div style="font-weight:650;white-space:nowrap;">Time per task</div><div class="mono" style="font-size:10.5px;color:var(--mut);">process.time</div></td><td><span class="mode bnd">Bounded</span></td><td style="white-space:nowrap;">at most 7 days</td><td><button type="button" class="btn sm" aria-label="Edit rule Time per task">Edit</button></td></tr><tr><td style="height:46px;"><div style="font-weight:650;white-space:nowrap;">sbatch options</div><div class="mono" style="font-size:10.5px;color:var(--mut);">clusterOptions</div></td><td><span class="mode bnd">Bounded</span></td><td style="white-space:nowrap;">forbid <span class="mono">--qos=high</span></td><td><button type="button" class="btn sm" aria-label="Edit rule sbatch options">Edit</button></td></tr><tr><td style="height:46px;"><div style="font-weight:650;white-space:nowrap;">Account</div><div class="mono" style="font-size:10.5px;color:var(--mut);">clusterOptions</div></td><td><span class="mode lck"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5B3DB8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> Locked</span></td><td style="white-space:nowrap;"><span class="mono">korbel</span></td><td><button type="button" class="btn sm" aria-label="Edit rule Account">Edit</button></td></tr><tr><td style="height:46px;"><div style="font-weight:650;white-space:nowrap;">CPUs per task</div><div class="mono" style="font-size:10.5px;color:var(--mut);">process.cpus</div></td><td><span class="mode free">Free</span></td><td style="white-space:nowrap;">any</td><td><button type="button" class="btn sm" aria-label="Edit rule CPUs per task">Edit</button></td></tr></tbody>
+          </table>
+          <div class="card" style="background:#F8F9FA;gap:5px;">
+            <div style="display:flex;align-items:center;gap:8px;"><span class="lock" role="img" aria-label="Locked by your cluster admin"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span><b style="font-size:12.5px;">SLURM limits</b><span class="sub">read only, enforced by SLURM itself</span></div>
+            <div class="sub">QOS <span class="mono">normal</span>: max wall time 7 days · account <span class="mono">korbel</span>: 2000 CPUs</div>
+          </div>
+          <div class="note" style="margin-top:auto;"><span>Rules apply to every run Spectio launches, relaunches or resumes, and are checked on the engine's resolved config. A run that breaks one is blocked, never changed.</span></div>
+        </div>
+        <div class="foot"><span class="sub" style="flex:1;">Snakemake keys: <span class="mono">jobs</span>, <span class="mono">max-jobs-per-timespan</span>.</span><button type="button" class="btn pri">Save rules</button></div>
+      </div>
+    </section>
+    <section class="col" aria-label="Screen d: launch blocked by a rule">
+      <div class="cap"><span class="k">d</span>Launch blocked <span class="s">a rule is broken</span></div>
+      <div class="frame"><div class="bar"><span class="ico" style="background:#F1ECFC;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg></span><nav aria-label="Breadcrumb"><span>Launch</span><span style="color:#ADB5BD;">›</span><b>nf-core/rnaseq</b></nav></div>
+        <div class="body" style="gap:14px;padding:16px;">
+          <div style="display:flex;align-items:center;gap:6px;" role="list" aria-label="Launch steps"><span class="step done" role="listitem"><b>✓</b>Pipeline</span><span class="sl"></span><span class="step done" role="listitem"><b>✓</b>Params</span><span class="sl"></span><span class="step on" role="listitem" aria-current="step"><b>3</b>Where</span><span class="sl"></span><span class="step" role="listitem"><b>4</b>Review</span></div>
+          <div style="display:flex;gap:11px;padding:13px 14px;border-radius:15px;background:#FFF5F5;box-shadow:inset 0 0 0 1.5px #FFA8A8;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C92A2A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5 M12 16h.01"/></svg>
+            <div style="display:flex;flex-direction:column;gap:9px;">
+              <b style="font-size:13.5px;line-height:1.4;">Launch blocked. <span class="mono">STAR_ALIGN</span> asks for partition <span class="mono">gpu</span>, which EMBL SLURM does not allow.</b>
+              <span style="font-size:12.5px;color:var(--fg2);">Change it in Run settings or ask your admin.</span>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn sm soft">Show the line</button><button type="button" class="btn sm">Open Run settings</button></div>
+            </div>
+          </div>
+          <div class="code" role="group" aria-label="The line that breaks the rule">
+            <div class="r"><i></i><span class="tc">Run settings · rnaseq · default</span></div>
+            <div class="r del"><i>4</i><span>  <span class="tl">withName:</span><span class="ts">'STAR_ALIGN'</span> { <span class="tk">queue</span> = <span class="ts">'gpu'</span> }</span><span class="mk del">not allowed</span></div>
+          </div>
+          <div class="res blocked">
+            <div class="rl"><span class="k">Partition</span><span class="v">htc-el8</span><span style="display:flex;align-items:center;gap:6px;"><span class="chip3 cl">Cluster</span></span></div><div class="rl"><span class="k">Parallel jobs</span><span class="v">100</span><span style="display:flex;align-items:center;gap:6px;"><span class="lock" role="img" aria-label="Locked by your cluster admin"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span><span class="chip3 cl">Cluster</span></span></div><div class="rl" style="background:#FFF8F8;margin:0 -8px;padding:0 8px;border-radius:10px;border-bottom:none;"><span class="k" style="color:#C92A2A;">Heavy processes</span><span class="v"><span class="mono">STAR_ALIGN</span> partition <span class="mono" style="color:#C92A2A;">gpu</span></span><span class="chip3 pl">Pipeline</span></div><div class="rl"><span class="k">Others</span><span class="v">4 GB × attempt</span><span style="display:flex;align-items:center;gap:6px;"><span class="chip3 cl">Cluster</span></span></div><div class="rl"><span class="k">Retry</span><span class="v">up to 3 times</span><span style="display:flex;align-items:center;gap:6px;"><span class="chip3 pl">Pipeline</span></span></div>
+          </div>
+        </div>
+        <div class="foot"><button type="button" class="btn">Back</button><span style="flex:1;"></span><button type="button" class="btn" disabled style="opacity:.55;cursor:not-allowed;"><span class="lock" role="img" aria-label="Locked by your cluster admin"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span>Launch</button></div>
+      </div>
+    </section>
+    <section class="col" aria-label="Screen e: the simplified resource helper">
+      <div class="cap"><span class="k">e</span>Resource helper <span class="s">only allowed values</span></div>
+      <div class="frame"><div class="bar"><span class="ico" style="background:#FDF1E3;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C2710C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M16.5 13.5v6 M13.5 16.5h6"/></svg></span><nav aria-label="Breadcrumb"><span>nf-core/rnaseq</span><span style="color:#ADB5BD;">›</span><b>Run settings</b></nav></div>
+        <div class="body" style="gap:12px;padding:16px;">
+          <div><h2 class="h1" style="font-size:18px;">Change a resource</h2><div class="sub">For <span class="mono">STAR_ALIGN</span> in Run settings · default</div></div>
+          <div class="sub" style="font-weight:650;">What to change</div>
+          <div role="radiogroup" aria-label="Resource" style="display:flex;flex-direction:column;gap:5px;">
+            <button type="button" class="opt on" role="radio" aria-checked="true">Memory<small>up to 512 GB</small></button>
+            <button type="button" class="opt" role="radio" aria-checked="false">Time<small>up to 7 days</small></button>
+            <button type="button" class="opt" role="radio" aria-checked="false">CPUs<small>any</small></button>
+            <button type="button" class="opt" role="radio" aria-checked="false">Partition<small>htc-el8 or bigmem</small></button>
+            <button type="button" class="opt dis" disabled role="radio" aria-checked="false">Parallel jobs<span class="lock" role="img" aria-label="Locked by your cluster admin"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span><small>Set by your cluster admin</small></button>
+            <button type="button" class="opt dis" disabled role="radio" aria-checked="false">Account<span class="lock" role="img" aria-label="Locked by your cluster admin"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span><small>Set by your cluster admin</small></button>
+          </div>
+          <label class="lab">Memory<span style="display:flex;gap:8px;align-items:center;"><input class="sel mono" value="90 GB" aria-label="Memory value" style="flex:1;"><span class="sub">max 512 GB</span></span></label>
+          <div class="code" aria-label="Line that will be written">
+            <div class="r win"><i>4</i><span>  <span class="tl">withName:</span><span class="ts">'STAR_ALIGN'</span> { <span class="tk">memory</span> = <span class="tn">90.GB</span> }</span><span class="mk win">preview</span></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;"><button type="button" class="btn pri">Insert into the text</button><span class="sub">The text stays the only source.</span></div>
+        </div>
+        <div class="foot"><span class="sub" style="flex:1;">Applies to the next runs.</span><button type="button" class="btn">Cancel</button><button type="button" class="btn pri">Save run settings</button></div>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2800,"height":940}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
