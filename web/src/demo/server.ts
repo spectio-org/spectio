@@ -2,7 +2,7 @@
 // the Runs list, Run detail and its Graph tab read. Two Nextflow runs of the demo pipeline (one
 // live, one finished for the diff) and one failed Snakemake run. Nothing leaves the page.
 import type { GraphDocument } from "../runs/graph/types";
-import { configPreview, configRules, formatText, lintText } from "./config";
+import { configPreview, formatText, lintText } from "./config";
 import { PARAMS, ROOT, STEPS } from "./pipeline";
 import { type Sim, advance, countsOf, finished, graphOf, iso, newSim } from "./sim";
 
@@ -343,6 +343,80 @@ const PROFILES = [
   profile("box-gpu", { label: "Whole workstation", compute: "gpu-box", resources: { ...NO_RES, mem_mib: 131072, cpus: 16 }, software: ["conda"] }),
 ];
 
+// Config layers (api §5.14) on the EMBL cluster: Nextflow engine settings as text, Snakemake's as a
+// lab file on the cluster; two run settings variants of rnaseq; the cluster's rules. Kept in memory,
+// so Save works until the page reloads; anything not stored answers the empty default, as the server.
+const NF_ENGINE = `// Engine settings of the EMBL cluster: every Nextflow run here
+process {
+    executor       = 'slurm'
+    queue          = 'htc-el8'
+    clusterOptions = '--account=demo-lab'
+    errorStrategy  = 'retry'
+    maxRetries     = 2
+}
+executor {
+    queueSize       = 100
+    submitRateLimit = '10/1s'
+}
+singularity.enabled = true
+`;
+const RNASEQ_LARGE = `// rnaseq with the large references: STAR needs the bigmem nodes
+process {
+    withName: 'STAR_ALIGN' {
+        queue  = 'bigmem'
+        memory = 120.GB
+        time   = 16.h
+    }
+}
+`;
+const demoRule = (key: string, label: string, engine_key: string, mode: string, more: Record<string, unknown> = {}) => ({ key, label, engine_key, mode, value: null, max: null, allowed: null, ...more });
+const LAYERS: Record<string, Record<string, unknown>> = {
+  "engine/embl-slurm/nextflow": { mode: "text", text: NF_ENGINE, path: null, snapshot_sha: null, snapshot_at: null },
+  "engine/embl-slurm/snakemake": {
+    mode: "path",
+    text: "",
+    path: "/g/demo-lab/smk/embl-profile/config.yaml",
+    snapshot_sha: "3f2a91c07e4b81d059c07e43f2a91b81d059c07e43f2a91b81d059c07e43f2a9",
+    snapshot_at: "2026-12-01T16:42:00Z",
+  },
+  "run/rnaseq/embl-slurm": {
+    variants: [
+      { name: "default", label: "Standard references", text: "process {\n    withLabel: 'process_high' { memory = 64.GB }\n}\n", default: true },
+      { name: "large-references", label: "Large references", text: RNASEQ_LARGE, default: false },
+    ],
+  },
+  "rules/embl-slurm/nextflow": {
+    rules: [
+      demoRule("parallel-jobs", "Parallel jobs", "executor.queueSize", "locked", { value: 100 }),
+      demoRule("submit-rate", "Submit rate", "executor.submitRateLimit", "locked", { value: "10/1s" }),
+      demoRule("partition", "Partition", "process.queue", "bounded", { allowed: ["htc-el8", "bigmem"] }),
+      demoRule("memory", "Memory per task", "process.memory", "free"),
+      demoRule("time", "Time per task", "process.time", "free"),
+      demoRule("sbatch-options", "sbatch options", "process.clusterOptions", "free"),
+    ],
+  },
+};
+const layerRounds: Record<string, number> = {};
+const EMPTY_LAYER: Record<string, Record<string, unknown>> = {
+  engine: { mode: "text", text: "", path: null, snapshot_sha: null, snapshot_at: null },
+  run: { variants: [{ name: "default", label: null, text: "", default: true }] },
+  rules: { rules: [] },
+};
+
+/** `GET` and `PUT` of the three stored layers; null for any other path. */
+function layerAnswer(path: string, q: URLSearchParams, method: string, body?: string): Response | null {
+  const engine = /^\/computes\/([^/]+)\/(engine-settings|rules)\/(nextflow|snakemake)$/.exec(path);
+  const run = /^\/catalog\/([^/]+)\/run-settings$/.exec(path);
+  if (!engine && !run) return null;
+  const key = engine ? `${engine[2] === "rules" ? "rules" : "engine"}/${engine[1]}/${engine[3]}` : `run/${run![1]}/${q.get("compute") ?? ""}`;
+  const kind = key.split("/")[0];
+  if (method === "PUT") {
+    LAYERS[key] = JSON.parse(body ?? "{}");
+    layerRounds[key] = (layerRounds[key] ?? 1) + 1;
+  }
+  return json(200, { ...(LAYERS[key] ?? EMPTY_LAYER[kind]), etag: `"${key}-${layerRounds[key] ?? 1}"` });
+}
+
 /** Answers one request of the app, by path; the demo has no writes but the config preview, which only reads. */
 export function answer(url: URL, method = "GET", body?: string): Response {
   const path = decodeURIComponent(url.pathname.slice(API.length));
@@ -359,8 +433,8 @@ export function answer(url: URL, method = "GET", body?: string): Response {
     const asked = JSON.parse(body ?? "{}");
     return json(200, path === "/config:format" ? formatText(asked.engine, asked.text ?? "") : lintText(asked.text ?? ""));
   }
-  const rules = /^\/computes\/[^/]+\/rules\/(nextflow|snakemake)$/.exec(path);
-  if (rules) return json(200, configRules(rules[1]));
+  const layer = layerAnswer(path, q, method, body);
+  if (layer) return layer;
   if (method !== "GET") return json(403, { type: "/problems/forbidden", title: "Read-only demo", detail: "This demo does not launch, stop or change runs." });
   if (path === "/version") return json(200, { version: "0.0.2-demo", node: "login1", runs_root: "/scratch/demo/spectio-runs", account: "demo", executor: "slurm" });
   if (path === "/features") return json(200, { features: ["graph_view"] });

@@ -3,6 +3,7 @@ import "./compute.css";
 import { Button } from "@mantine/core";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { useIsAdmin } from "../access";
 import { ApiError, type Compute, type ExecutionProfile, type StoreFile, deleteCompute, getCompute, listComputes, listExecutionProfiles } from "../api";
 import { label, memWords } from "../environments/fields";
 import { type IconName, Icon } from "../icons";
@@ -14,16 +15,19 @@ import { ErrorPanel, SkeletonRows } from "../shell/States";
 import { SectionCard, Tag } from "../shell/ui";
 import { ComputeState, executorOf, figures, plural } from "./Cards";
 import { ComputeForm } from "./ComputeForm";
+import { EngineSettingsTab } from "./EngineSettingsTab";
 import { ProfileTable, ViewToggle } from "./ComputeTables";
 import { EMPTY_COMPUTE, computeFromItem } from "./fields";
 import { type Item, type Kind, DeleteAsk, FILE_LINES, WAITS, Waiting, duplicateWords, focusAfter, itemId, setNext, takeNext } from "./Managed";
 import { PROFILE_KIND, ProfileCards } from "./ProfilesPage";
+import { RulesTab } from "./RulesTab";
 import { type Tab, computeTo, detailSearch, profileTo, tabOf, withDetail } from "./search";
 import { Tabs, tabIds } from "./Tabs";
 
 // A compute's page (Thomas 2026-12-01): a profile always belongs to one compute, so the profiles are
-// below it. Three tabs (`?tab=`): Overview (the facts), Profiles (its profiles as a table or cards)
-// and Settings (the edit form, read only for a built-in). The head holds what applies to all of it.
+// below it. Tabs (`?tab=`): Overview (the facts), Profiles (its profiles as a table or cards), Engine
+// settings (api §5.14 layer 1), Rules (layer 4, instance admins only) and Settings (the edit form, read
+// only for a built-in). The head holds what applies to all of it.
 
 const COMPUTE_KIND: Pick<Kind<Compute>, "noun" | "remove" | "deleteNote"> = {
   noun: "compute",
@@ -54,7 +58,10 @@ export function ComputeDetailPage({ name }: { name: string }) {
   const phone = usePhone();
   const navigate = useNavigate();
   const search = detailSearch(useSearch({ strict: false }));
-  const tab = tabOf(search);
+  const admin = useIsAdmin();
+  const asked = tabOf(search);
+  const tab = asked === "rules" && !admin ? "overview" : asked;
+  const engine = search.engine ?? "nextflow";
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState<{ missing: boolean; text: string } | null>(null);
   const [said, setSaid] = useState("");
@@ -76,7 +83,7 @@ export function ComputeDetailPage({ name }: { name: string }) {
   }, [load]);
   const compute = data?.compute ?? null;
   usePageCrumb(compute ? label(compute) : "…");
-  const go = (patch: { view?: "table" | "cards"; tab?: Tab }, replace = false) => navigate({ to: "/compute/$name", params: { name }, search: withDetail(patch), replace });
+  const go = (patch: Parameters<typeof withDetail>[0], replace = false) => navigate({ to: "/compute/$name", params: { name }, search: withDetail(patch), replace });
 
   if (failed?.missing) {
     return (
@@ -130,6 +137,8 @@ export function ComputeDetailPage({ name }: { name: string }) {
   const tabs = [
     { key: "overview", label: "Overview", icon: "info" },
     { key: "profiles", label: "Profiles", icon: "sliders", count: pData ? mine.length : null },
+    { key: "engine", label: "Engine settings", icon: "braces" },
+    ...(admin ? [{ key: "rules", label: "Rules", icon: "shield" } as const] : []),
     { key: "settings", label: "Settings", icon: "pencil" },
   ] as const;
   const panel = (key: Tab, children: ReactNode) => (
@@ -242,6 +251,9 @@ export function ComputeDetailPage({ name }: { name: string }) {
             )}
           </>,
         )}
+
+      {tab === "engine" && panel("engine", <EngineSettingsTab compute={compute} engine={engine} onEngine={(e) => go({ engine: e }, true)} />)}
+      {tab === "rules" && panel("rules", <RulesTab compute={compute} engine={engine} onEngine={(e) => go({ engine: e }, true)} />)}
 
       {tab === "settings" &&
         panel(
