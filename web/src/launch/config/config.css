@@ -279,10 +279,10 @@
   gap: var(--mantine-spacing-sm);
 }
 
-/* Tokens: what a name is, at a glance. A file is a mono pill on the well with a file icon (as a
-   version pill); a profile has a tag icon, in the environments colour; a flag (-c, -profile) is
-   mono in the accent; a parameter (--input) is mono, secondary. */
-/* inline, so a long path wraps as text with its pill on each line, the icon staying with its first word */
+/* Tokens: what a name is, at a glance. A file reads as in a file explorer: body font 600, a file
+   icon, the extension muted; a profile the same with a tag icon, in the environments colour; a flag
+   (-c, -profile) is mono in the accent; a parameter (--input) is mono, secondary. In the command
+   every token is mono, a file a pill on the well. Inline, so a long path wraps after a slash. */
 .cfg-tok {
   display: inline;
   -webkit-box-decoration-break: clone;
@@ -303,11 +303,32 @@
   margin-right: var(--mantine-spacing-xs);
   vertical-align: -0.125em;
 }
+.cfg-tok[data-kind="file"],
+.cfg-tok[data-kind="profile"] {
+  font-family: var(--sp-font-body);
+  font-weight: 600;
+}
 .cfg-tok[data-kind="file"] {
+  color: var(--sp-text-primary);
+}
+.cfg-tok-ext {
+  color: var(--sp-text-muted);
+  font-weight: 400;
+}
+.cfg-cmd .cfg-tok {
+  font-family: var(--sp-font-mono);
+  font-weight: 400;
+}
+.cfg-cmd .cfg-tok[data-kind="file"] {
   padding: 0 var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-xs);
   background: var(--sp-well);
-  color: var(--sp-text-primary);
+}
+.cfg-cmd .cfg-tok-ext {
+  color: inherit;
+}
+.cfg-cmd .cfg-tok[data-kind="flag"] {
+  font-weight: 600;
 }
 .cfg-tok[data-kind="file"] svg {
   color: var(--sp-text-muted);
@@ -735,4 +756,9 @@
   .cfg-helper-foot {
     flex-direction: column-reverse;
   }
+}
+
+/* in a list a file or profile name is the row's title: the row's size */
+.cfg-frow-file .cfg-tok {
+  font-size: inherit;
 }

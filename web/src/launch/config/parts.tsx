@@ -69,26 +69,36 @@ export const engineWord = (engine: ConfigPreview["engine"]) => (engine === "next
 /** A name the reader must tell apart: a file, an engine flag, a profile, a parameter. */
 export type TokenKind = "file" | "flag" | "profile" | "param";
 
+/** A file name with its extension muted, as a file explorer shows it: `nextflow` `.config`. */
+function withExtension(name: string): ReactNode {
+  const dot = name.lastIndexOf(".");
+  if (dot <= 0) return name;
+  return (
+    <>
+      {name.slice(0, dot)}
+      <span className="cfg-tok-ext">{name.slice(dot)}</span>
+    </>
+  );
+}
+
 /** A path that may break after a slash, never inside a name (not even at its hyphens); the icon
- * stays with the first part. */
-const atSlashes = (text: string, icon: ReactNode) =>
-  text.split("/").flatMap((part, i) => [
+ * stays with the first part, and a file's last part has its extension muted. */
+const atSlashes = (text: string, icon: ReactNode, file: boolean) => {
+  const parts = text.split("/");
+  return parts.flatMap((part, i) => [
     i > 0 && <wbr key={`b${i}`} />,
     <span key={i} className="cfg-tok-part">
-      {i ? (
-        `/${part}`
-      ) : (
-        <>
-          {icon}
-          {part}
-        </>
-      )}
+      {i === 0 && icon}
+      {i > 0 && "/"}
+      {file && i === parts.length - 1 ? withExtension(part) : part}
     </span>,
   ]);
+};
 
-/** One name, drawn by its kind: a file in a well with its icon (as a version pill), a flag in the
- * token colour, a profile with a tag, a parameter in mono. `full` is the whole path when only the
- * basename is shown: screen readers read it instead. */
+/** One name, drawn by its kind: a file in the body font with its icon and its extension muted, as a
+ * file explorer shows it; a profile with a tag, in the environments colour; a flag in the accent and
+ * a parameter in mono (the command keeps every token in mono). `full` is the whole path when only
+ * the basename is shown: screen readers read it instead. */
 export function Token({ kind, children, full }: { kind: TokenKind; children: string; full?: string }) {
   const icon = kind === "file" ? <Icon name="file" /> : kind === "profile" ? <Icon name="tag" /> : null;
   return (
@@ -97,12 +107,12 @@ export function Token({ kind, children, full }: { kind: TokenKind; children: str
         <>
           <span aria-hidden="true" className="cfg-tok-part">
             {icon}
-            {children}
+            {kind === "file" ? withExtension(children) : children}
           </span>
           <span className="sp-sr">{full}</span>
         </>
       ) : (
-        atSlashes(children, icon)
+        atSlashes(children, icon, kind === "file")
       )}
     </span>
   );
