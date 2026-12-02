@@ -4,7 +4,7 @@ import type { ConfigRule, ConfigSummaryLine, Engine } from "../../api";
 import { Icon } from "../../icons";
 import { Sheet } from "../CatalogPicker";
 import { type ResourceChange, insertResource, previewResource } from "./helpers";
-import { CodeView } from "./parts";
+import { LinePreview } from "./parts";
 
 // The resource helper (board frame e): one resource of one process or rule, only the values the
 // cluster's rules allow; locked settings are greyed with their reason. It writes one line into this
@@ -143,7 +143,9 @@ export function ResourceHelper({ opened, onClose, engine, text, onInsert, rules,
           />
         )}
         {kind === "partition" && wrong && <p className="sp-alert">{wrong}</p>}
-        {preview.length > 0 && <CodeView label="The line that will be written" rows={preview.map((p) => ({ n: p.line, text: p.text, tone: "win", note: "preview" }))} />}
+        {preview.map((p) => (
+          <LinePreview key={p.line} label="The line that will be written" n={p.line} text={p.text} tone="win" note="preview" />
+        ))}
         {refused && <p className="sp-alert">{refused}</p>}
         {!name && <p className="sp-muted">{`Name the ${engine === "nextflow" ? "process" : "rule"} first.`}</p>}
         <div className="cfg-helper-foot">

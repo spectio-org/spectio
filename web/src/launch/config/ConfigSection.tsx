@@ -8,7 +8,8 @@ import "../../runs/run-c.css";
 import { ErrorPanel, SkeletonRows } from "../../shell/States";
 import { SectionCard, Tag } from "../../shell/ui";
 import { FilesView } from "./FilesView";
-import { CodeView, LEVELS, LayerMark, LevelChip, LevelOrder, Locked, rowsOf } from "./parts";
+import { CodeEditor } from "./CodeEditor";
+import { CommandLine, LEVELS, LayerMark, LevelChip, LevelOrder, LinePreview, Locked, Token } from "./parts";
 import { ResourceHelper } from "./ResourceHelper";
 import type { ConfigState } from "./useConfigPreview";
 import "./config.css";
@@ -51,12 +52,8 @@ export function ConfigSection({ config, compute }: { config: ConfigState; comput
   const [helper, setHelper] = useState(false);
   const [rules, setRules] = useState<ConfigRule[] | null>(null);
   const [editNow, setEditNow] = useState(0);
-  const editor = useRef<HTMLTextAreaElement>(null);
   const detailHead = useRef<HTMLHeadingElement>(null);
   useEffect(() => setDraft(config.text), [config.text]);
-  useEffect(() => {
-    if (editNow) editor.current?.focus();
-  }, [editNow]);
   useEffect(() => {
     if (detail) detailHead.current?.focus();
   }, [detail]);
@@ -127,7 +124,7 @@ export function ConfigSection({ config, compute }: { config: ConfigState; comput
             onDraft={setDraft}
             onSave={() => config.setText(draft)}
             onHelper={() => setHelper(true)}
-            editorRef={editor}
+            focusKey={editNow}
           />
         ) : detail ? (
           <Detail preview={preview} onBack={() => setDetail(false)} headRef={detailHead} />
@@ -135,7 +132,15 @@ export function ConfigSection({ config, compute }: { config: ConfigState; comput
           <Result preview={preview} onChange={changeForRun} onDetail={() => setDetail(true)} />
         )}
         <p className="cfg-note" data-tone="ok">
-          <strong>Spectio never edits a file it does not own:</strong> the pipeline's, yours on the cluster or your home config. It adds its own layers on top.
+          <strong>Spectio never edits a file it does not own:</strong> the pipeline's, yours on the cluster or your home config. It adds its own layers on top
+          {runLayer ? (
+            <>
+              {", such as "}
+              <Token kind="file">{runLayer.file}</Token>.
+            </>
+          ) : (
+            "."
+          )}
         </p>
       </div>
     );
@@ -257,12 +262,12 @@ function Detail({ preview, onBack, headRef }: { preview: ConfigPreview; onBack: 
         {own.map((l) => (
           <li key={l.id}>
             <LayerMark layer={l} />
-            <span className="cfg-frow-file">{l.file}</span>
+            <Token kind={l.file.startsWith("-") ? "profile" : "file"}>{l.file}</Token>
             {l.sha && <span className="cfg-sha">{l.sha}</span>}
           </li>
         ))}
       </ul>
-      {preview.command && <CodeView plain label="The command Spectio runs" rows={preview.command.split("\n").map((text) => ({ n: null, text }))} />}
+      {preview.command && <CommandLine command={preview.command} />}
     </div>
   );
 }
@@ -300,7 +305,7 @@ function Level({ preview, level }: { preview: ConfigPreview; level: ConfigLevel 
       {texts.length > 0 && (
         <Disclosure label="Show text" name={`Show the text of ${level}`}>
           {texts.map((l) => (
-            <CodeView key={l.id} label={l.file} rows={[{ n: null, text: `${l.file}` }, ...rowsOf(l.text!)]} />
+            <CodeEditor key={l.id} readOnly engine={preview.engine} label={`${l.file}, read-only`} value={l.text!} />
           ))}
         </Disclosure>
       )}
@@ -319,7 +324,19 @@ function Blocked({ preview, violation: v, onShow, onOpen }: { preview: ConfigPre
         <Icon name="alert" />
         <div className="cfg-blocked-text">
           <p className="cfg-blocked-title">{`Launch blocked. ${v.message}`}</p>
-          <p>{`Allowed: ${v.allowed}. ${where ? `Change it in ${where}` : "Change it"} or ask your admin.`}</p>
+          <p>
+            {`Allowed: ${v.allowed}. `}
+            {where && layer ? (
+              <>
+                {"Change it in "}
+                <Token kind="file">{layer.file}</Token>
+                {` (${where})`}
+              </>
+            ) : (
+              "Change it"
+            )}
+            {" or ask your admin."}
+          </p>
           <div className="cfg-actions">
             <Button id="launch-config-blocked" variant="light" size="xs" leftSection={<Icon name="eye" size="button" />} onClick={() => onShow(v)}>
               Show the line
@@ -333,7 +350,12 @@ function Blocked({ preview, violation: v, onShow, onOpen }: { preview: ConfigPre
         </div>
       </div>
       {line !== null && layer && (
-        <CodeView label="The line that breaks the rule" rows={[{ n: null, text: layer.origin }, { n: v.line, text: line, tone: "del", note: "not allowed" }]} />
+        <div className="cfg-blocked-line">
+          <p className="cfg-frow-line">
+            <Token kind="file">{layer.file}</Token> {layer.origin}
+          </p>
+          <LinePreview label="The line that breaks the rule" n={v.line} text={line} tone="del" note="not allowed" />
+        </div>
       )}
     </>
   );

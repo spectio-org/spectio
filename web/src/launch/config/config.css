@@ -278,106 +278,170 @@
   align-items: center;
   gap: var(--mantine-spacing-sm);
 }
-.cfg-filelist .cfg-frow-file {
-  flex: 1;
+
+/* Tokens: what a name is, at a glance. A file is a mono pill on the well with a file icon (as a
+   version pill); a profile has a tag icon, in the environments colour; a flag (-c, -profile) is
+   mono in the accent; a parameter (--input) is mono, secondary. */
+/* inline, so a long path wraps as text with its pill on each line, the icon staying with its first word */
+.cfg-tok {
+  display: inline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  vertical-align: baseline;
+}
+.cfg-tok > svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-right: var(--mantine-spacing-xs);
+  vertical-align: -0.125em;
+}
+.cfg-tok[data-kind="file"] {
+  padding: 0 var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-xs);
+  background: var(--sp-well);
+  color: var(--sp-text-primary);
+}
+.cfg-tok[data-kind="file"] > svg {
+  color: var(--sp-text-muted);
+}
+.cfg-tok[data-kind="profile"] {
+  color: var(--sp-section-environments);
+}
+.cfg-tok[data-kind="flag"] {
+  color: var(--sp-accent-fg);
+  font-weight: 600;
+}
+.cfg-tok[data-kind="param"] {
+  color: var(--sp-text-secondary);
+}
+.cfg-filelist .cfg-sha {
+  margin-left: auto;
 }
 
-/* a text with line numbers, and the editor with its gutter */
-.cfg-code,
-.cfg-editor {
-  overflow-x: auto;
-  padding: var(--mantine-spacing-xs) 0;
+/* the command, one flag and its values per line */
+.cfg-cmd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
   border: 1px solid var(--sp-line-border);
   border-radius: var(--mantine-radius-md);
   background: var(--sp-surface-subtle);
-  font-family: var(--sp-font-mono);
-  font-size: var(--mantine-font-size-sm);
-  line-height: 1.6;
 }
-.cfg-code-row,
-.cfg-editor-row {
-  display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
-  align-items: start;
-  gap: var(--mantine-spacing-sm);
-  padding-right: var(--mantine-spacing-sm);
+.cfg-cmd-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
 }
-.cfg-code[data-plain] .cfg-code-row {
-  grid-template-columns: minmax(0, 1fr);
+.cfg-cmd-line[data-option] {
   padding-left: var(--mantine-spacing-md);
 }
-.cfg-code-n {
+
+/* one line of a file: the one that breaks a rule, or the one the helper will write */
+.cfg-lineprev {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm) var(--mantine-spacing-xs) 0;
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-raised);
+}
+.cfg-lineprev-n {
   text-align: right;
   color: var(--sp-text-faint);
+  font-family: var(--sp-font-mono);
   font-size: var(--mantine-font-size-xs);
-  user-select: none;
 }
-.cfg-code-t,
-.cfg-editor-ghost {
+.cfg-lineprev-t {
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-sm);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--sp-text-primary);
 }
-.cfg-code-t[data-comment],
-.cfg-code-row[data-caption] .cfg-code-t {
-  color: var(--sp-text-muted);
-}
-.cfg-code-row[data-caption] .cfg-code-t {
-  font-family: var(--sp-font-body);
-}
-.cfg-code-note {
-  align-self: center;
-  font-family: var(--sp-font-body);
-}
-.cfg-code-row[data-tone="del"] {
+.cfg-lineprev[data-tone="del"] {
   box-shadow: inset 4px 0 0 var(--sp-state-failed);
 }
-.cfg-code-row[data-tone="del"] .cfg-code-t {
+.cfg-lineprev[data-tone="del"] .cfg-lineprev-t {
   text-decoration: line-through;
   text-decoration-thickness: 1px;
   text-decoration-color: var(--sp-state-failed);
 }
-.cfg-code-row[data-tone="win"] {
-  background: var(--sp-state-succeeded-bg);
+.cfg-lineprev[data-tone="win"] {
   box-shadow: inset 4px 0 0 var(--sp-state-succeeded);
 }
-.cfg-code-row[data-tone="lose"] {
-  background: var(--sp-state-review-bg);
-  box-shadow: inset 4px 0 0 var(--sp-state-review);
+.cfg-blocked-line {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
 }
-.cfg-editor {
-  position: relative;
-  overflow: visible;
-  border-color: var(--sp-line-input);
-  background: var(--sp-surface-raised);
+.cfg-blocked-line > p {
+  margin: 0;
 }
-.cfg-editor:focus-within {
+
+/* the editor (CodeMirror), framed as a field; its colours are in codemirror.tsx */
+.cfg-cm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+.cfg-cm-host,
+.cfg-cm-loading {
+  overflow: hidden;
+  border: 1px solid var(--sp-line-input);
+  border-radius: var(--mantine-radius-md);
+}
+.cfg-cm-host:focus-within {
   border-color: var(--sp-line-focus);
   box-shadow: var(--sp-focus-ring);
 }
-.cfg-editor-ghost {
-  visibility: hidden;
+.cfg-cm-host .cm-editor {
+  min-height: 8rem;
+  max-height: 28rem;
 }
-/* the textarea sits on the text column of the backdrop, with the same font, width and wrapping */
-.cfg-editor textarea {
-  position: absolute;
-  top: var(--mantine-spacing-xs);
-  bottom: var(--mantine-spacing-xs);
-  left: calc(2.25rem + var(--mantine-spacing-sm));
-  right: var(--mantine-spacing-sm);
-  width: auto;
+.cfg-cm-host .cm-scroller {
+  overflow: auto;
+}
+.cfg-cm-loading {
   margin: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  resize: none;
-  overflow: hidden;
-  font: inherit;
-  line-height: inherit;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  background: var(--sp-surface-raised);
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--sp-text-primary);
-  background: transparent;
+}
+.cfg-diags {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--mantine-font-size-sm);
+}
+.cfg-diags li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--mantine-spacing-sm);
+  padding-left: var(--mantine-spacing-sm);
+  box-shadow: inset 2px 0 0 var(--sp-state-review);
+}
+.cfg-diags li[data-severity="error"] {
+  box-shadow: inset 2px 0 0 var(--sp-state-failed);
+}
+.cfg-diags .sp-link-button {
+  flex-shrink: 0;
+  font-family: var(--sp-font-mono);
 }
 
 /* (d) the blocked launch, on the app's danger banner */

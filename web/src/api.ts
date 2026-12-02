@@ -1098,6 +1098,17 @@ export interface ConfigLayer {
   sha: string | null;
   changed_since_last_run: boolean;
   empty: boolean;
+  /** The engine's own lint of this file (`config:lint`'s shape); absent: none given. */
+  diagnostics?: ConfigDiagnostic[];
+}
+
+/** One finding of `config:lint` or `config:format`, 1-based line and columns. */
+export interface ConfigDiagnostic {
+  line: number;
+  col: number;
+  end_col: number;
+  severity: "error" | "warning";
+  message: string;
 }
 
 /** A line of "What the engine will use". */
@@ -1153,6 +1164,13 @@ export interface ConfigPreviewBody {
 
 export const previewConfig = (body: ConfigPreviewBody, signal?: AbortSignal): Promise<ConfigPreview> =>
   call("/launch:config-preview", { ...sendJson("POST", body), signal });
+
+/** `POST /config:format`: the formatted text, or the text unchanged and the errors that stopped it. */
+export const formatConfig = (engine: Engine, text: string, signal?: AbortSignal): Promise<{ text: string; diagnostics: ConfigDiagnostic[] }> =>
+  call("/config:format", { ...sendJson("POST", { engine, text }), signal });
+/** `POST /config:lint`: what the engine and the stack's fact sheet say of a text. */
+export const lintConfig = (engine: Engine, text: string, signal?: AbortSignal): Promise<{ diagnostics: ConfigDiagnostic[] }> =>
+  call("/config:lint", { ...sendJson("POST", { engine, text }), signal });
 
 /** One admin rule, per compute and engine: free, bounded by `max` or `allowed`, or locked at `value`. */
 export interface ConfigRule {

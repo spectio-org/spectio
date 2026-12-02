@@ -2,7 +2,7 @@
 // the Runs list, Run detail and its Graph tab read. Two Nextflow runs of the demo pipeline (one
 // live, one finished for the diff) and one failed Snakemake run. Nothing leaves the page.
 import type { GraphDocument } from "../runs/graph/types";
-import { configPreview, configRules } from "./config";
+import { configPreview, configRules, formatText, lintText } from "./config";
 import { PARAMS, ROOT, STEPS } from "./pipeline";
 import { type Sim, advance, countsOf, finished, graphOf, iso, newSim } from "./sim";
 
@@ -354,6 +354,10 @@ export function answer(url: URL, method = "GET", body?: string): Response {
     const profile = PROFILES.find((p) => p.name === asked.execution_profile);
     const compute = COMPUTES.find((c) => c.name === profile?.compute);
     return json(200, configPreview(asked, (compute?.label as string | null) ?? compute?.name ?? "this compute"));
+  }
+  if ((path === "/config:format" || path === "/config:lint") && method === "POST") {
+    const asked = JSON.parse(body ?? "{}");
+    return json(200, path === "/config:format" ? formatText(asked.engine, asked.text ?? "") : lintText(asked.text ?? ""));
   }
   const rules = /^\/computes\/[^/]+\/rules\/(nextflow|snakemake)$/.exec(path);
   if (rules) return json(200, configRules(rules[1]));
