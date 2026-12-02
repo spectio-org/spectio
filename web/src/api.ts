@@ -1186,6 +1186,66 @@ export interface ConfigRule {
 export const getConfigRules = (compute: string, engine: Engine, signal?: AbortSignal): Promise<{ rules: ConfigRule[]; etag: string }> =>
   call(`${computePath(compute)}/rules/${engine}`, { signal });
 
+// The three stored layers of api §5.14, as the routes serve them: `GET` answers the empty default
+// with its ETag while nothing is stored, `PUT` replaces the whole layer over `If-Match` (a stale
+// ETag is `412 etag-mismatch`, a refused value `422` with its field).
+
+/** Schema `EngineSettingsItem`: layer 1 of one compute and engine, a text or a path on the cluster. */
+export interface EngineSettingsItem {
+  mode: "text" | "path";
+  text: string;
+  path: string | null;
+  snapshot_sha: string | null;
+  snapshot_at: string | null;
+  etag: string;
+}
+export type EngineSettingsBody = Omit<EngineSettingsItem, "etag">;
+
+/** Schema `RunVariant`: one named text of layer 2; exactly one is the default. */
+export interface RunVariant {
+  name: string;
+  label: string | null;
+  text: string;
+  default: boolean;
+}
+/** Schema `RunSettingsItem`: layer 2 of one catalog entry and compute, at most 5 variants. */
+export interface RunSettings {
+  variants: RunVariant[];
+  etag: string;
+}
+export const MAX_VARIANTS = 5;
+
+/** Schema `AdminRule`: one rule of layer 4. The launch screens read it as `ConfigRule`, whose
+ * `label` and `max` are narrower. */
+export interface AdminRule {
+  key: string;
+  label: string | null;
+  engine_key: string;
+  mode: "free" | "bounded" | "locked";
+  value: string | number | null;
+  max: string | number | null;
+  allowed: string[] | null;
+}
+export interface AdminRules {
+  rules: AdminRule[];
+  etag: string;
+}
+
+const enginePath = (compute: string, engine: Engine) => `${computePath(compute)}/engine-settings/${engine}`;
+export const getEngineSettings = (compute: string, engine: Engine, signal?: AbortSignal): Promise<EngineSettingsItem> => call(enginePath(compute, engine), { signal });
+export const putEngineSettings = (compute: string, engine: Engine, body: EngineSettingsBody, etag: string): Promise<EngineSettingsItem> =>
+  call(enginePath(compute, engine), sendJson("PUT", body, etag));
+
+const runSettingsPath = (entry: string, compute: string) => `/catalog/${encodeURIComponent(entry)}/run-settings?${new URLSearchParams({ compute })}`;
+export const getRunSettings = (entry: string, compute: string, signal?: AbortSignal): Promise<RunSettings> => call(runSettingsPath(entry, compute), { signal });
+export const putRunSettings = (entry: string, compute: string, variants: RunVariant[], etag: string): Promise<RunSettings> =>
+  call(runSettingsPath(entry, compute), sendJson("PUT", { variants }, etag));
+
+const rulesPath = (compute: string, engine: Engine) => `${computePath(compute)}/rules/${engine}`;
+export const getAdminRules = (compute: string, engine: Engine, signal?: AbortSignal): Promise<AdminRules> => call(rulesPath(compute, engine), { signal });
+export const putAdminRules = (compute: string, engine: Engine, rules: AdminRule[], etag: string): Promise<AdminRules> =>
+  call(rulesPath(compute, engine), sendJson("PUT", { rules }, etag));
+
 export type NotificationKind = "run_succeeded" | "run_failed" | "run_cancelled" | "gate_waiting";
 /** Schema `Notification` (api §5.9): derived from a run in 0.0.1. */
 export interface Notification {

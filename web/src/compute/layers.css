@@ -1,0 +1,212 @@
+/* The config-layer screens (api §5.14): Engine settings and Rules on a compute's page, Run settings on a
+   pipeline's. Tokens only; the tables are the admin table's frame (shell/table/table.css). */
+
+/* an engine inside a tab: the smaller pill row, as the board's Nextflow | Snakemake */
+.sp-ctabs.sp-ctabs-pills {
+  border-bottom: 0;
+}
+.sp-ctabs.sp-ctabs-pills button {
+  min-height: 36px;
+  margin-bottom: 0;
+  padding: 0 var(--mantine-spacing-md) 0 var(--mantine-spacing-sm);
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-xl);
+  background: var(--sp-surface-raised);
+}
+.sp-ctabs.sp-ctabs-pills button[aria-selected="true"] {
+  border-color: var(--sp-accent);
+  background: var(--sp-accent-subtle);
+}
+.sp-ctabs.sp-ctabs-pills button:focus-visible {
+  outline-offset: 2px;
+  border-radius: var(--mantine-radius-xl);
+}
+
+/* "Cluster level: applies to …" */
+.sp-layer-level {
+  margin: 0 0 var(--mantine-spacing-md);
+  line-height: 1.8;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+}
+.sp-layer-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+}
+.sp-layer-form .sp-env-hint,
+.sp-layer-form .sp-alert {
+  margin: 0;
+}
+.sp-layer-mode {
+  align-self: flex-start;
+}
+.sp-layer-editor,
+.sp-layer-path {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+}
+.sp-layer-path .mantine-TextInput-input {
+  font-family: var(--sp-font-mono);
+}
+.sp-layer-snapshot {
+  margin: 0;
+}
+.sp-layer-snapshot > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+}
+.sp-layer-snapshot dt {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--sp-text-secondary);
+}
+.sp-layer-snapshot dd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}
+.sp-layer-reads {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+}
+.sp-layer-lint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+
+/* Rules: setting, mode, value; on the phone each rule is a block of three lines */
+.sp-rules td,
+.sp-rules tbody th {
+  vertical-align: middle;
+}
+.sp-rule-name {
+  min-width: 12rem;
+}
+.sp-rule-name > span {
+  display: block;
+}
+.sp-rule-name > .sp-mono {
+  font-weight: 400;
+}
+.sp-rule-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.sp-rule-value {
+  min-width: 14rem;
+}
+.sp-rule-lead {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+  white-space: nowrap;
+}
+.sp-rules .mantine-TextInput-input {
+  font-family: var(--sp-font-mono);
+}
+.sp-layer-slurm {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-layer-slurm > .sp-icon {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--sp-text-muted);
+}
+.sp-layer-slurm p {
+  margin: var(--mantine-spacing-xs) 0 0;
+}
+@media (max-width: 767.98px) {
+  .sp-rules thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sp-rules tr {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-xs);
+    padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+    border-bottom: 1px solid var(--sp-line-divider);
+  }
+  .sp-rules tr td,
+  .sp-rules tr th {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .sp-rule-name,
+  .sp-rule-value {
+    min-width: 0;
+  }
+}
+
+/* Run settings: a section per compute, the variants table, the editor under it */
+.sp-rs-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-rs-add .sp-env-hint {
+  max-width: 22ch;
+  text-align: right;
+}
+.sp-rs-name {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-primary);
+}
+.sp-rs-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+  margin-top: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-lg);
+}
+.sp-rs-editor .sp-env-hint,
+.sp-rs-editor .sp-alert {
+  margin: 0;
+}
+.sp-rs-editor-title {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+}
+.sp-rs-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--mantine-spacing-md);
+}
+.sp-atable-frame tr[data-active] {
+  background: var(--sp-accent-subtle);
+}
+@media (max-width: 767.98px) {
+  .sp-rs-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-rs-add .sp-env-hint {
+    text-align: left;
+  }
+}
