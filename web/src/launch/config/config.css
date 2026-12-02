@@ -150,7 +150,7 @@
   flex: 1;
   margin: 0;
   font-family: var(--sp-font-display);
-  font-size: var(--mantine-font-size-lg);
+  font-size: var(--mantine-font-size-md);
   font-weight: 600;
 }
 .cfg-lines {
@@ -294,99 +294,88 @@
   font-size: var(--mantine-font-size-sm);
   line-height: 1.6;
 }
-.cfg-code-row {
+.cfg-code-row,
+.cfg-editor-row {
   display: grid;
-  grid-template-columns: 2.25rem max-content auto;
-  align-items: center;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  align-items: start;
   gap: var(--mantine-spacing-sm);
-  min-width: 100%;
   padding-right: var(--mantine-spacing-sm);
-  width: max-content;
 }
 .cfg-code[data-plain] .cfg-code-row {
-  grid-template-columns: max-content;
+  grid-template-columns: minmax(0, 1fr);
   padding-left: var(--mantine-spacing-md);
 }
-.cfg-code-n,
-.cfg-editor-gutter {
+.cfg-code-n {
   text-align: right;
   color: var(--sp-text-faint);
   font-size: var(--mantine-font-size-xs);
   user-select: none;
 }
-.cfg-code-t {
-  white-space: pre;
+.cfg-code-t,
+.cfg-editor-ghost {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   color: var(--sp-text-primary);
 }
 .cfg-code-t[data-comment],
 .cfg-code-row[data-caption] .cfg-code-t {
   color: var(--sp-text-muted);
-  font-style: italic;
+}
+.cfg-code-row[data-caption] .cfg-code-t {
+  font-family: var(--sp-font-body);
 }
 .cfg-code-note {
-  justify-self: end;
-  padding: 0 var(--mantine-spacing-xs);
-  border-radius: var(--mantine-radius-xs);
+  align-self: center;
   font-family: var(--sp-font-body);
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 600;
 }
 .cfg-code-row[data-tone="del"] {
-  background: var(--sp-state-failed-bg);
   box-shadow: inset 4px 0 0 var(--sp-state-failed);
 }
 .cfg-code-row[data-tone="del"] .cfg-code-t {
   text-decoration: line-through;
+  text-decoration-thickness: 1px;
   text-decoration-color: var(--sp-state-failed);
-}
-.cfg-code-row[data-tone="del"] .cfg-code-note {
-  color: var(--sp-state-failed-fg);
 }
 .cfg-code-row[data-tone="win"] {
   background: var(--sp-state-succeeded-bg);
   box-shadow: inset 4px 0 0 var(--sp-state-succeeded);
 }
-.cfg-code-row[data-tone="win"] .cfg-code-note {
-  color: var(--sp-state-succeeded-fg);
-}
 .cfg-code-row[data-tone="lose"] {
   background: var(--sp-state-review-bg);
   box-shadow: inset 4px 0 0 var(--sp-state-review);
 }
-.cfg-code-row[data-tone="lose"] .cfg-code-note {
-  color: var(--sp-state-review-fg);
-}
 .cfg-editor {
+  position: relative;
+  overflow: visible;
   border-color: var(--sp-line-input);
   background: var(--sp-surface-raised);
-  display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr);
-  gap: var(--mantine-spacing-sm);
 }
 .cfg-editor:focus-within {
   border-color: var(--sp-line-focus);
   box-shadow: var(--sp-focus-ring);
 }
-.cfg-editor-gutter {
-  display: flex;
-  flex-direction: column;
+.cfg-editor-ghost {
+  visibility: hidden;
 }
-.cfg-editor-gutter span {
-  line-height: calc(1.6 * var(--mantine-font-size-sm));
-}
+/* the textarea sits on the text column of the backdrop, with the same font, width and wrapping */
 .cfg-editor textarea {
-  display: block;
-  width: 100%;
+  position: absolute;
+  top: var(--mantine-spacing-xs);
+  bottom: var(--mantine-spacing-xs);
+  left: calc(2.25rem + var(--mantine-spacing-sm));
+  right: var(--mantine-spacing-sm);
+  width: auto;
   margin: 0;
-  padding: 0 var(--mantine-spacing-sm) 0 0;
+  padding: 0;
   border: 0;
   outline: 0;
   resize: none;
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: hidden;
   font: inherit;
-  line-height: calc(1.6 * var(--mantine-font-size-sm));
-  white-space: pre;
+  line-height: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   color: var(--sp-text-primary);
   background: transparent;
 }
@@ -444,8 +433,6 @@
 .cfg-viewer-file {
   flex: 1;
   min-width: 0;
-  font-family: var(--sp-font-mono);
-  font-size: var(--mantine-font-size-sm);
   overflow-wrap: anywhere;
 }
 .cfg-stack {
@@ -474,7 +461,7 @@
   align-items: center;
   gap: var(--mantine-spacing-sm);
   width: 100%;
-  min-height: 3.5rem;
+  min-height: 3rem;
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
   border: 1px solid var(--sp-line-border);
   border-radius: var(--mantine-radius-md);
@@ -497,15 +484,13 @@
   min-width: 0;
 }
 .cfg-frow-file {
-  overflow: hidden;
-  font-family: var(--sp-font-mono);
-  font-size: var(--mantine-font-size-sm);
+  font-size: var(--mantine-font-size-md);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 .cfg-frow-line {
-  font-size: var(--mantine-font-size-xs);
+  font-size: var(--mantine-font-size-sm);
   line-height: 1.4;
   color: var(--sp-text-muted);
 }
@@ -529,7 +514,7 @@
   font-size: var(--mantine-font-size-xs);
 }
 
-/* the effective config: the dark code surface, read-only */
+/* the effective config: a card like the files', opened in the viewer */
 .cfg-effective {
   display: flex;
   flex-wrap: wrap;
@@ -537,29 +522,26 @@
   gap: var(--mantine-spacing-sm);
   margin-top: var(--mantine-spacing-xs);
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px solid var(--sp-line-border);
   border-radius: var(--mantine-radius-md);
-  color: var(--sp-code-text);
-  background: var(--sp-surface-code);
+  background: var(--sp-surface-raised);
+}
+.cfg-effective[data-current] {
+  border-color: var(--sp-accent);
+  background: var(--sp-accent-subtle);
 }
 .cfg-effective-text {
+  display: flex;
   flex: 1 1 12rem;
+  flex-direction: column;
   min-width: 0;
-}
-.cfg-effective-text p {
-  margin: 0;
-}
-.cfg-effective-title {
-  font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
-}
-.cfg-effective-title span,
-.cfg-effective-line {
-  font-weight: 400;
-  font-size: var(--mantine-font-size-xs);
-  color: color-mix(in srgb, var(--sp-code-text) 70%, transparent);
-}
-.cfg-effective-line .sp-mono {
-  color: inherit;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: var(--sp-text-primary);
+  text-align: left;
+  background: none;
+  cursor: pointer;
 }
 .cfg-effective-actions {
   display: flex;
@@ -571,7 +553,7 @@
 }
 .cfg-effective-said {
   flex-basis: 100%;
-  font-size: var(--mantine-font-size-xs);
+  font-size: var(--mantine-font-size-sm);
 }
 
 /* (e) the resource helper */
@@ -602,7 +584,7 @@
   margin-bottom: var(--mantine-spacing-xs);
   padding: 0;
   font-size: var(--mantine-font-size-sm);
-  font-weight: 500;
+  font-weight: 600;
 }
 .cfg-opt {
   position: relative;
@@ -614,7 +596,6 @@
   border: 1px solid var(--sp-line-input);
   border-radius: var(--mantine-radius-sm);
   font-size: var(--mantine-font-size-sm);
-  font-weight: 500;
   cursor: pointer;
 }
 .cfg-opt input {
@@ -643,7 +624,7 @@
 }
 .cfg-opt-hint {
   margin-left: auto;
-  font-size: var(--mantine-font-size-xs);
+  font-size: var(--mantine-font-size-sm);
   font-weight: 400;
   color: var(--sp-text-muted);
 }

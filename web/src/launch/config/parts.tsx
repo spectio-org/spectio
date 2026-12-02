@@ -50,12 +50,14 @@ export function Locked({ what }: { what: string }) {
 
 /** Editable or Read-only, with the lock on the second. */
 export function EditBadge({ layer }: { layer: ConfigLayer }) {
+  // who may edit it is heard with the badge, not written on the row
+  const who = layer.editable_by ? <span className="sp-sr">{`, ${layer.editable ? "by" : "edited by"} ${layer.editable_by}`}</span> : null;
   return layer.editable ? (
     <Tag tone="ok" icon="pencil">
-      Editable
+      Editable{who}
     </Tag>
   ) : (
-    <Tag icon="lock">Read-only</Tag>
+    <Tag icon="lock">Read-only{layer.editable_by ? who : null}</Tag>
   );
 }
 
@@ -99,7 +101,11 @@ export function CodeView({ rows, label, focusLine, plain }: { rows: CodeRow[]; l
           <span className="cfg-code-t" data-comment={/^\s*(\/\/|#)/.test(r.text) || undefined}>
             {r.text || " "}
           </span>
-          {r.note && <span className="cfg-code-note">{r.note}</span>}
+          {r.note && (
+            <Tag tone={r.tone === "del" ? "danger" : r.tone === "lose" ? "warn" : "ok"} className="cfg-code-note">
+              {r.note}
+            </Tag>
+          )}
         </div>
       ))}
     </div>
@@ -108,15 +114,20 @@ export function CodeView({ rows, label, focusLine, plain }: { rows: CodeRow[]; l
 
 /** A plain textarea beside a line-number gutter, as tall as its text (no code-editor library). */
 export function CodeEditor({ id, value, onChange, label, editorRef }: { id: string; value: string; onChange: (text: string) => void; label: string; editorRef?: Ref<HTMLTextAreaElement> }) {
-  const count = Math.max(value.split("\n").length, 6);
+  const lines = value.split("\n");
+  while (lines.length < 6) lines.push("");
+  // the same text, wrapped the same way, behind the textarea: each number sits on its line's first row
   return (
     <div className="cfg-editor">
-      <div className="cfg-editor-gutter" aria-hidden="true">
-        {Array.from({ length: count }, (_, i) => (
-          <span key={i}>{i + 1}</span>
+      <div className="cfg-editor-back" aria-hidden="true">
+        {lines.map((line, i) => (
+          <div key={i} className="cfg-editor-row">
+            <span className="cfg-code-n">{i + 1}</span>
+            <span className="cfg-editor-ghost">{line || " "}</span>
+          </div>
         ))}
       </div>
-      <textarea ref={editorRef} id={id} aria-label={label} value={value} rows={count} wrap="off" spellCheck={false} onChange={(e) => onChange(e.target.value)} />
+      <textarea ref={editorRef} id={id} aria-label={label} value={value} spellCheck={false} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }
