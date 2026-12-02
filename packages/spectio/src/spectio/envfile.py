@@ -51,6 +51,9 @@ LOCK_TIMEOUT_S = 5.0  # a write waits this long for the one before it, then give
 State = Literal["missing", "ok", "refused", "invalid", "unreachable"]
 Identity = tuple[int, int, int, int, str]  # st_dev, st_ino, st_size, st_mtime_ns, SHA-256
 E = TypeVar("E", bound=BaseModel)
+# A `Kind` may render its entries its own way (the config layers' multi-line texts, api §5.14):
+# the same signature as `render`, called instead of it by `update_kind`.
+Render = Callable[[str | None, Iterable[Any], str], bytes]
 _AT = re.compile(r" ?\((at line \d+, column \d+|at end of document)\)\Z")  # tomllib's place
 _REFUSED = (errno.EACCES, errno.EPERM, errno.ELOOP, errno.ENOTDIR)  # else an open is unreachable
 WRITE = threading.Lock()  # one write at a time in this process
@@ -67,6 +70,8 @@ class Kind(Generic[E]):
     reserved: frozenset[str]  # names no entry may take
     has_default: bool  # a top-level `default`
     max_bytes: int = MAX_BYTES
+    key: re.Pattern[str] = NAME  # what an entry's name (its key) must match
+    render: Render | None = None  # None: `render` above, the plain `[<table>.<name>]` way
 
     def path(self) -> Path:
         """The one path of the file: next to `spectio.toml`, whatever `data_dir` says."""
@@ -237,8 +242,8 @@ def _parse(kind: Kind[E], data: bytes) -> File[E]:
         return _invalid(f"more than {kind.max_entries} {kind.table}")
     found = []
     for key, table in sorted(tables.items()):
-        if not NAME.fullmatch(key):
-            return _invalid(f"a name in {kind.table} is not valid: a-z, 0-9 and '-', at most 32")
+        if not kind.key.fullmatch(key):
+            return _invalid(f"a name in {kind.table} is not valid: a-z, 0-9 and '-'")
         if key in kind.reserved:
             return _invalid(f"{kind.table}.{key}: {key} is a reserved name")
         if not isinstance(table, dict) or "name" in table:
@@ -346,7 +351,10 @@ def update_kind(
             if current.state not in ("missing", "ok"):
                 raise Unusable(current.state, current.detail)
             default, entries = change(current)
-            data = render(default, entries, kind.table)
+            if kind.render is None:
+                data = render(default, entries, kind.table)
+            else:
+                data = kind.render(default, entries, kind.table)
             written = check_default(_parse(kind, data), builtin_names)
             # what was rendered must read back as it was asked: a render bug never lands
             tables = sorted(map(_table, entries), key=lambda t: t[0])

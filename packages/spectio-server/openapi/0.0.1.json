@@ -84,6 +84,98 @@
         "title": "AdminGroupMember",
         "type": "object"
       },
+      "AdminRule": {
+        "description": "One rule of layer 4: Free, Bounded (a maximum, an allowed list or both) or Locked.",
+        "properties": {
+          "allowed": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed"
+          },
+          "engine_key": {
+            "title": "Engine Key",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "mode": {
+            "enum": [
+              "free",
+              "bounded",
+              "locked"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "engine_key",
+          "mode",
+          "value",
+          "max",
+          "allowed"
+        ],
+        "title": "AdminRule",
+        "type": "object"
+      },
       "AdminUser": {
         "description": "One person who may sign in (P4 \u00a72, \u00a74): an email an admin invited, or the bootstrap\nadmin, whose email is still null until their first sign-in.",
         "properties": {
@@ -1008,7 +1100,75 @@
         "title": "Efficiency",
         "type": "object"
       },
-      "EngineSettings": {
+      "EngineSettings-Input": {
+        "additionalProperties": false,
+        "description": "Layer 1 (api \u00a75.14) of one compute and engine: a text in the engine's own language, or a\npath on the cluster, snapshotted at each launch. In a request body `name` is None: the\nroute names the pair.",
+        "properties": {
+          "mode": {
+            "default": "text",
+            "enum": [
+              "text",
+              "path"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "snapshot_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot At"
+          },
+          "snapshot_sha": {
+            "anyOf": [
+              {
+                "pattern": "[0-9a-f]{64}",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Sha"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "title": "EngineSettings",
+        "type": "object"
+      },
+      "EngineSettings-Output": {
         "description": "What the engine said of its temporary files (P1 Task 34): Nextflow's `cleanup`;\nSnakemake's `--notemp`, null in 0.0.1 (no event carries it).",
         "properties": {
           "cleanup": {
@@ -1039,6 +1199,70 @@
           "notemp"
         ],
         "title": "EngineSettings",
+        "type": "object"
+      },
+      "EngineSettingsItem": {
+        "description": "Layer 1 (api \u00a75.14) of one compute and engine: the admins' text in the engine's own\nlanguage, or a path on the cluster, snapshotted at each launch.",
+        "properties": {
+          "etag": {
+            "title": "Etag",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "text",
+              "path"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "snapshot_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot At"
+          },
+          "snapshot_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Sha"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "text",
+          "path",
+          "snapshot_sha",
+          "snapshot_at",
+          "etag"
+        ],
+        "title": "EngineSettingsItem",
         "type": "object"
       },
       "Entry": {
@@ -4032,6 +4256,145 @@
         "title": "ResumeAction",
         "type": "object"
       },
+      "Rule": {
+        "additionalProperties": false,
+        "description": "One rule of an admin: Free, Bounded (a maximum, an allowed list or both) or Locked.",
+        "properties": {
+          "allowed": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 16,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed"
+          },
+          "engine_key": {
+            "title": "Engine Key",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "mode": {
+            "enum": [
+              "free",
+              "bounded",
+              "locked"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "engine_key",
+          "mode"
+        ],
+        "title": "Rule",
+        "type": "object"
+      },
+      "Rules": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "rules": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "maxItems": 64,
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "title": "Rules",
+        "type": "object"
+      },
+      "RulesItem": {
+        "properties": {
+          "etag": {
+            "title": "Etag",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/AdminRule"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rules",
+          "etag"
+        ],
+        "title": "RulesItem",
+        "type": "object"
+      },
       "Run": {
         "properties": {
           "created_at": {
@@ -4386,7 +4749,7 @@
             "title": "Ended At"
           },
           "engine_settings": {
-            "$ref": "#/components/schemas/EngineSettings"
+            "$ref": "#/components/schemas/EngineSettings-Output"
           },
           "environment": {
             "anyOf": [
@@ -4925,6 +5288,57 @@
         "title": "RunRef",
         "type": "object"
       },
+      "RunSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/Variant"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "variants"
+        ],
+        "title": "RunSettings",
+        "type": "object"
+      },
+      "RunSettingsItem": {
+        "properties": {
+          "etag": {
+            "title": "Etag",
+            "type": "string"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/RunVariant"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "variants",
+          "etag"
+        ],
+        "title": "RunSettingsItem",
+        "type": "object"
+      },
       "RunShare": {
         "description": "One group a run is shared with (P4 \u00a71): read-only for the group's members.",
         "properties": {
@@ -5158,6 +5572,42 @@
           "checksum_changed"
         ],
         "title": "RunTarget",
+        "type": "object"
+      },
+      "RunVariant": {
+        "description": "One named text of layer 2, what a launcher picks; exactly one is the default.",
+        "properties": {
+          "default": {
+            "title": "Default",
+            "type": "boolean"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "text",
+          "default"
+        ],
+        "title": "RunVariant",
         "type": "object"
       },
       "Scheduler": {
@@ -6284,6 +6734,42 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "Variant": {
+        "additionalProperties": false,
+        "description": "One named text a launcher picks; exactly one variant of an entry is the default.",
+        "properties": {
+          "default": {
+            "default": false,
+            "title": "Default",
+            "type": "boolean"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "text"
+        ],
+        "title": "Variant",
+        "type": "object"
+      },
       "WorkDir": {
         "description": "One folder of a Nextflow attempt's work directory (api \u00a75.3, FU-P3-85e): the results\nlisting without `reports`, names that start with `.` hidden.",
         "properties": {
@@ -6997,6 +7483,110 @@
         "summary": "Create Entry"
       }
     },
+    "/api/v1/catalog/{entry}/run-settings": {
+      "get": {
+        "operationId": "get_run_settings_api_v1_catalog__entry__run_settings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry",
+            "required": true,
+            "schema": {
+              "title": "Entry",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "compute",
+            "required": true,
+            "schema": {
+              "title": "Compute",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunSettingsItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Run Settings"
+      },
+      "put": {
+        "operationId": "put_run_settings_api_v1_catalog__entry__run_settings_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry",
+            "required": true,
+            "schema": {
+              "title": "Entry",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "compute",
+            "required": true,
+            "schema": {
+              "title": "Compute",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunSettingsItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Run Settings"
+      }
+    },
     "/api/v1/catalog/{name}": {
       "delete": {
         "operationId": "delete_entry_api_v1_catalog__name__delete",
@@ -7342,6 +7932,230 @@
           }
         },
         "summary": "Replace Compute"
+      }
+    },
+    "/api/v1/computes/{name}/engine-settings/{engine}": {
+      "get": {
+        "operationId": "get_engine_settings_api_v1_computes__name__engine_settings__engine__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "engine",
+            "required": true,
+            "schema": {
+              "enum": [
+                "nextflow",
+                "snakemake"
+              ],
+              "title": "Engine",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineSettingsItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Engine Settings"
+      },
+      "put": {
+        "operationId": "put_engine_settings_api_v1_computes__name__engine_settings__engine__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "engine",
+            "required": true,
+            "schema": {
+              "enum": [
+                "nextflow",
+                "snakemake"
+              ],
+              "title": "Engine",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EngineSettings-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineSettingsItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Engine Settings"
+      }
+    },
+    "/api/v1/computes/{name}/rules/{engine}": {
+      "get": {
+        "operationId": "get_rules_api_v1_computes__name__rules__engine__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "engine",
+            "required": true,
+            "schema": {
+              "enum": [
+                "nextflow",
+                "snakemake"
+              ],
+              "title": "Engine",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Rules"
+      },
+      "put": {
+        "operationId": "put_rules_api_v1_computes__name__rules__engine__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "engine",
+            "required": true,
+            "schema": {
+              "enum": [
+                "nextflow",
+                "snakemake"
+              ],
+              "title": "Engine",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Rules"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Rules"
       }
     },
     "/api/v1/events/stream": {

@@ -33,6 +33,7 @@ from spectio.catalog import KIND as CATALOG
 from spectio.catalog import catalog_path
 from spectio.computes import COMPUTES, PROFILES
 from spectio.config import Settings
+from spectio.configlayers import ENGINE_SETTINGS, RULES, RUN_SETTINGS
 from spectio.envfile import environments_path
 from spectio_server import authz, health, runner_routes, static, targets
 from spectio_server.api import (
@@ -44,6 +45,7 @@ from spectio_server.api import (
     catalog,
     cluster,
     computes,
+    configlayers,
     environments,
     extras,
     graph,
@@ -250,6 +252,13 @@ def create_app(
         app.state.profiles = environments.Store(PROFILES.path(), PROFILES, "execution-profile")
         app.state.migrated = False
         app.state.catalog = environments.Store(catalog_path(), CATALOG, "catalog")  # api §5.6
+        app.state.engine_settings = environments.Store(
+            ENGINE_SETTINGS.path(), ENGINE_SETTINGS, "engine-settings"
+        )
+        app.state.run_settings = environments.Store(
+            RUN_SETTINGS.path(), RUN_SETTINGS, "run-settings"
+        )
+        app.state.rules = environments.Store(RULES.path(), RULES, "rules")
         app.state.cluster = Facts(settings)  # #401
         routers = (
             graph,  # `/workflows:graph` before any `/workflows/{…}`
@@ -265,6 +274,7 @@ def create_app(
             workdir,
             cancel,
             computes,
+            configlayers,  # api §5.14: the engine settings, run settings and admin rules
             catalog,
             run_shares,
             run_history,
