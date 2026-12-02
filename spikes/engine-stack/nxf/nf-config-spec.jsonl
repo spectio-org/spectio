@@ -1,0 +1,266 @@
+{"path":"","kind":"scope","description":""}
+{"path":"appleContainer","kind":"scope","description":"The `appleContainer` scope controls how [Apple container](https://github.com/apple/container) runtime is used by Nextflow."}
+{"path":"appleContainer.enabled","kind":"option","types":"boolean","description":"Enable Apple container execution (default: `false`)."}
+{"path":"appleContainer.engineOptions","kind":"option","types":"java.lang.String","description":"Specify additional options supported by the `container` CLI i.e. `container [OPTIONS] run`."}
+{"path":"appleContainer.envWhitelist","kind":"option","types":"java.util.List<java.lang.String>","description":"Comma separated list of environment variable names to be included in the container environment."}
+{"path":"appleContainer.kill","kind":"option","types":"java.lang.Object|java.lang.String|java.lang.Boolean","description":""}
+{"path":"appleContainer.registry","kind":"option","types":"java.lang.String","description":"The registry from where container images are pulled. It should NOT include the protocol prefix i.e. `http://`."}
+{"path":"appleContainer.remove","kind":"option","types":"boolean","description":"Clean up the container after the execution (default: `true`)."}
+{"path":"appleContainer.runOptions","kind":"option","types":"java.lang.String","description":"Specify extra command line options supported by the `container run` command."}
+{"path":"appleContainer.temp","kind":"option","types":"java.lang.String","description":"Mounts a path of your choice as the `/tmp` directory in the container."}
+{"path":"appleContainer.tty","kind":"option","types":"boolean","description":"Allocates a pseudo-tty (default: `false`)."}
+{"path":"appleContainer.writableInputMounts","kind":"option","types":"boolean","description":"When `false`, mount input directories as read-only (default: `true`)."}
+{"path":"apptainer","kind":"scope","description":"The `apptainer` scope controls how [Apptainer](https://apptainer.org) containers are executed by Nextflow."}
+{"path":"apptainer.autoMounts","kind":"option","types":"java.lang.Boolean","description":"Automatically mount host paths in the executed container (default: `true`). It requires the `user bind control` feature to be enabled in your Apptainer installation."}
+{"path":"apptainer.cacheDir","kind":"option","types":"java.lang.String","description":"The directory where remote Apptainer images are stored. When using a computing cluster it must be a shared folder accessible to all compute nodes."}
+{"path":"apptainer.enabled","kind":"option","types":"boolean","description":"Execute tasks with Apptainer containers (default: `false`)."}
+{"path":"apptainer.engineOptions","kind":"option","types":"java.lang.String","description":"Specify additional options supported by the Apptainer engine i.e. `apptainer [OPTIONS]`."}
+{"path":"apptainer.envWhitelist","kind":"option","types":"java.util.List<java.lang.String>","description":"Comma separated list of environment variable names to be included in the container environment."}
+{"path":"apptainer.libraryDir","kind":"option","types":"java.lang.String","description":"Directory where remote Apptainer images are retrieved. When using a computing cluster it must be a shared folder accessible to all compute nodes."}
+{"path":"apptainer.noHttps","kind":"option","types":"boolean","description":"Pull the Apptainer image with http protocol (default: `false`)."}
+{"path":"apptainer.ociAutoPull","kind":"option","types":"boolean","description":"When enabled, OCI (and Docker) container images are pulled and converted to the SIF format by the Apptainer run command, instead of Nextflow (default: `false`)."}
+{"path":"apptainer.pullTimeout","kind":"option","types":"nextflow.util.Duration","description":"The amount of time the Apptainer pull can last, exceeding which the process is terminated (default: `20 min`)."}
+{"path":"apptainer.registry","kind":"option","types":"java.lang.String","description":"The registry from where Docker images are pulled. It should be only used to specify a private registry server. It should NOT include the protocol prefix i.e. `http://`."}
+{"path":"apptainer.runOptions","kind":"option","types":"java.lang.String","description":"Specify extra command line options supported by `apptainer exec`."}
+{"path":"bucketDir","kind":"option","types":"java.lang.String","description":"The remote work directory used by hybrid workflows. Equivalent to the `-bucket-dir` option of the `run` command."}
+{"path":"charliecloud","kind":"scope","description":"The `charliecloud` scope controls how [Charliecloud](https://hpc.github.io/charliecloud/) containers are executed by Nextflow."}
+{"path":"charliecloud.cacheDir","kind":"option","types":"java.lang.String","description":"The directory where remote Charliecloud images are stored. When using a computing cluster it must be a shared folder accessible to all compute nodes."}
+{"path":"charliecloud.enabled","kind":"option","types":"boolean","description":"Execute tasks with Charliecloud containers (default: `false`)."}
+{"path":"charliecloud.envWhitelist","kind":"option","types":"java.util.List<java.lang.String>","description":"Comma separated list of environment variable names to be included in the container environment."}
+{"path":"charliecloud.pullTimeout","kind":"option","types":"nextflow.util.Duration","description":"The amount of time the Charliecloud pull can last, exceeding which the process is terminated (default: `20 min`)."}
+{"path":"charliecloud.registry","kind":"option","types":"java.lang.String","description":"The registry from where images are pulled. It should be only used to specify a private registry server. It should NOT include the protocol prefix i.e. `http://`."}
+{"path":"charliecloud.runOptions","kind":"option","types":"java.lang.String","description":"Specify extra command line options supported by the `ch-run` command."}
+{"path":"charliecloud.temp","kind":"option","types":"java.lang.String","description":"Mounts a path of your choice as the `/tmp` directory in the container. Use the special value `'auto'` to create a temporary directory each time a container is created."}
+{"path":"charliecloud.writableInputMounts","kind":"option","types":"boolean","description":"When `false`, mount input directories as read-only (default: `true`)."}
+{"path":"charliecloud.writeFake","kind":"option","types":"boolean","description":"Run containers from storage in writeable mode using overlayfs (default: `true`)."}
+{"path":"cleanup","kind":"option","types":"boolean","description":"Delete all files associated with a run in the work directory when the run completes successfully (default: `false`)."}
+{"path":"conda","kind":"scope","description":"The `conda` scope controls the creation of Conda environments by the Conda package manager."}
+{"path":"conda.cacheDir","kind":"option","types":"java.lang.String","description":"The path where Conda environments are stored. It should be accessible from all compute nodes when using a shared file system."}
+{"path":"conda.channels","kind":"option","types":"java.util.List<java.lang.String>","description":"The list of Conda channels that can be used to resolve Conda packages. Channel priority decreases from left to right."}
+{"path":"conda.createOptions","kind":"option","types":"java.lang.String","description":"Extra command line options for the `conda create` command. See the [Conda documentation](https://docs.conda.io/projects/conda/en/latest/commands/create.html) for more information."}
+{"path":"conda.createTimeout","kind":"option","types":"nextflow.util.Duration","description":"The amount of time to wait for the Conda environment to be created before failing (default: `20 min`)."}
+{"path":"conda.enabled","kind":"option","types":"boolean","description":"Execute tasks with Conda environments (default: `false`)."}
+{"path":"conda.useMamba","kind":"option","types":"boolean","description":"Use [Mamba](https://github.com/mamba-org/mamba) instead of `conda` to create Conda environments (default: `false`)."}
+{"path":"conda.useMicromamba","kind":"option","types":"boolean","description":"Use [Micromamba](https://mamba.readthedocs.io/en/latest/user_guide/micromamba.html) instead of `conda` to create Conda environments (default: `false`)."}
+{"path":"dag","kind":"scope","description":"The `dag` scope controls the workflow diagram generated by Nextflow."}
+{"path":"dag.depth","kind":"option","types":"int","description":"*Supported by the HTML and Mermaid renderers.*          Controls the maximum depth at which to render sub-workflows (default: no limit)."}
+{"path":"dag.direction","kind":"option","types":"java.lang.String","description":"*Supported by the Graphviz, DOT, HTML and Mermaid renderers.*          Controls the direction of the DAG, can be `'LR'` (left-to-right) or `'TB'` (top-to-bottom) (default: `'TB'`)."}
+{"path":"dag.enabled","kind":"option","types":"boolean","description":"When `true` enables the generation of the DAG file (default: `false`)."}
+{"path":"dag.file","kind":"option","types":"java.lang.String","description":"Graph file name (default: `'dag-<timestamp>.html'`)."}
+{"path":"dag.overwrite","kind":"option","types":"boolean","description":"When `true` overwrites any existing DAG file with the same name (default: `false`)."}
+{"path":"dag.verbose","kind":"option","types":"boolean","description":"*Only supported by the HTML and Mermaid renderers.*          When `false`, channel names are omitted, operators are collapsed, and empty workflow inputs are removed (default: `false`)."}
+{"path":"docker","kind":"scope","description":"The `docker` scope controls how [Docker](https://www.docker.com) containers are executed by Nextflow."}
+{"path":"docker.enabled","kind":"option","types":"boolean","description":"Enable Docker execution (default: `false`)."}
+{"path":"docker.engineOptions","kind":"option","types":"java.lang.String","description":"Specify additional options supported by the Docker engine i.e. `docker [OPTIONS]`."}
+{"path":"docker.envWhitelist","kind":"option","types":"java.util.List<java.lang.String>","description":"Comma separated list of environment variable names to be included in the container environment."}
+{"path":"docker.fixOwnership","kind":"option","types":"boolean","description":"Fix ownership of files created by the Docker container (default: `false`)."}
+{"path":"docker.kill","kind":"option","types":"java.lang.Object|java.lang.String|java.lang.Boolean","description":""}
+{"path":"docker.legacy","kind":"option","types":"boolean","description":"Use command line options removed since Docker 1.10.0 (default: `false`)."}
+{"path":"docker.mountFlags","kind":"option","types":"java.lang.String","description":"Add the specified flags to the volume mounts e.g. `'ro,Z'`."}
+{"path":"docker.registry","kind":"option","types":"java.lang.String","description":"The registry from where Docker images are pulled. It should be only used to specify a private registry server. It should NOT include the protocol prefix i.e. `http://`."}
+{"path":"docker.registryOverride","kind":"option","types":"boolean","description":"When `true`, forces the override of the registry name in fully qualified container image names with the registry specified by `docker.registry` (default: `false`)."}
+{"path":"docker.remove","kind":"option","types":"boolean","description":"Clean up the container after the execution (default: `true`). See the [Docker documentation](https://docs.docker.com/engine/reference/run/#clean-up---rm) for details."}
+{"path":"docker.runOptions","kind":"option","types":"java.lang.String","description":"Specify extra command line options supported by the `docker run` command. See the [Docker documentation](https://docs.docker.com/engine/reference/run/) for details."}
+{"path":"docker.sudo","kind":"option","types":"boolean","description":"Executes Docker run command as `sudo` (default: `false`)."}
+{"path":"docker.temp","kind":"option","types":"java.lang.String","description":"Mounts a path of your choice as the `/tmp` directory in the container. Use the special value `'auto'` to create a temporary directory each time a container is created."}
+{"path":"docker.tty","kind":"option","types":"boolean","description":"Allocates a pseudo-tty (default: `false`)."}
+{"path":"docker.writableInputMounts","kind":"option","types":"boolean","description":"When `false`, mount input directories as read-only (default: `true`)."}
+{"path":"env","kind":"scope","description":"The `env` scope allows you to define environment variables that will be exported into the environment where workflow tasks are executed.      [Read more](https://nextflow.io/docs/latest/reference/config.html#env)"}
+{"path":"executor","kind":"scope","description":"The `executor` scope controls various executor behaviors."}
+{"path":"executor.account","kind":"option","types":"java.lang.String","description":"*Used only by the SLURM, LSF, PBS and PBS Pro executors.*          The project or organization account that should be charged for running the pipeline jobs."}
+{"path":"executor.cpus","kind":"option","types":"java.lang.Integer","description":"*Used only by the local executor.*          The maximum number of CPUs made available by the underlying system."}
+{"path":"executor.dumpInterval","kind":"option","types":"nextflow.util.Duration","description":"Determines how often to log the executor status (default: `5 min`)."}
+{"path":"executor.exitReadTimeout","kind":"option","types":"nextflow.util.Duration","description":"*Used only by grid executors.*          Determines how long to wait for the `.exitcode` file to be created after the task has completed, before returning an error status (default: `270 sec`)."}
+{"path":"executor.jobName","kind":"option","types":"groovy.lang.Closure<java.lang.String>","description":"*Used only by grid executors and Google Batch.*          Determines the name of jobs submitted to the underlying cluster executor:         ```groovy         executor.jobName = { \"$task.name - $task.hash\" }         ```"}
+{"path":"executor.killBatchSize","kind":"option","types":"int","description":"Determines the number of jobs that can be killed in a single command execution (default: `100`)."}
+{"path":"executor.memory","kind":"option","types":"nextflow.util.MemoryUnit","description":"*Used only by the local executor.*          The maximum amount of memory made available by the underlying system."}
+{"path":"executor.name","kind":"option","types":"java.lang.String","description":"The name of the executor to be used (default: `local`)."}
+{"path":"executor.onlyJobState","kind":"option","types":"boolean","description":"*Used only by the SLURM executor.*          When `true`, job status queries use `squeue --only-job-state` without partition (`-p`) or user (`-u`) filters. This is required for SLURM installations where `squeue` only accepts the `--only-job-state` option (default: `false`)."}
+{"path":"executor.perCpuMemAllocation","kind":"option","types":"boolean","description":"*Used only by the SLURM executor.*          When `true`, memory allocations for SLURM jobs are specified as `--mem-per-cpu <task.memory / task.cpus>` instead of `--mem <task.memory>`."}
+{"path":"executor.perJobMemLimit","kind":"option","types":"boolean","description":"*Used only by the LSF executor.*          Enables the *per-job* memory limit mode for LSF jobs."}
+{"path":"executor.perTaskReserve","kind":"option","types":"boolean","description":"*Used only by the LSF executor.*          Enables the *per-task* memory reserve mode for LSF jobs."}
+{"path":"executor.pollInterval","kind":"option","types":"nextflow.util.Duration","description":"Determines how often to check for process termination. Default varies for each executor."}
+{"path":"executor.queueGlobalStatus","kind":"option","types":"boolean","description":"Determines how job status is retrieved. When `false` only the queue associated with the job execution is queried. When `true` the job status is queried globally i.e. irrespective of the submission queue (default: `false`)."}
+{"path":"executor.queueSize","kind":"option","types":"java.lang.Integer","description":"The number of tasks the executor will handle in a parallel manner. A queue size of zero corresponds to no limit. Default varies for each executor."}
+{"path":"executor.queueStatInterval","kind":"option","types":"nextflow.util.Duration","description":"*Used only by grid executors.*          Determines how often to fetch the queue status from the scheduler (default: `1 min`)."}
+{"path":"executor.retry","kind":"scope","description":"The `executor.retry` scope controls the behavior of retrying failed job submissions.          [Read more](https://nextflow.io/docs/latest/reference/config.html#executor)"}
+{"path":"executor.retry.delay","kind":"option","types":"nextflow.util.Duration","description":"*Used only by grid executors.*          Delay when retrying failed job submissions (default: `500ms`)."}
+{"path":"executor.retry.jitter","kind":"option","types":"double","description":"*Used only by grid executors.*          Jitter value when retrying failed job submissions (default: `0.25`)."}
+{"path":"executor.retry.maxAttempts","kind":"option","types":"int","description":"*Used only by grid executors.*          Max attempts when retrying failed job submissions (default: `3`)."}
+{"path":"executor.retry.maxDelay","kind":"option","types":"nextflow.util.Duration","description":"*Used only by grid executors.*          Max delay when retrying failed job submissions (default: `30s`)."}
+{"path":"executor.retry.reason","kind":"option","types":"java.lang.String","description":"*Used only by grid executors.*          Regex pattern that when verified causes a failed submit operation to be re-tried (default: `Socket timed out`)."}
+{"path":"executor.submitRateLimit","kind":"option","types":"java.lang.String","description":"Determines the max rate of job submission per time unit, for example `'10sec'` (10 jobs per second) or `'50/2min'` (50 jobs every 2 minutes) (default: unlimited)."}
+{"path":"fusion","kind":"scope","description":"The `fusion` scope provides advanced configuration for the use of the [Fusion file system](https://docs.seqera.io/fusion)."}
+{"path":"fusion.cacheSize","kind":"option","types":"nextflow.util.MemoryUnit","description":"The maximum size of the local cache used by the Fusion client."}
+{"path":"fusion.containerConfigUrl","kind":"option","types":"java.lang.String","description":"The URL of the container layer that provides the Fusion client. Supports `http(s)://...` and `file:/...` (absolute, no authority) schemes."}
+{"path":"fusion.enabled","kind":"option","types":"boolean","description":"Enable the Fusion file system (default: `false`)."}
+{"path":"fusion.exportStorageCredentials","kind":"option","types":"boolean","description":"Export the access credentials required by the underlying object storage to the task execution environment (default: `false`)."}
+{"path":"fusion.logLevel","kind":"option","types":"java.lang.String","description":"The log level of the Fusion client."}
+{"path":"fusion.logOutput","kind":"option","types":"java.lang.String","description":"The output location of the Fusion log."}
+{"path":"fusion.privileged","kind":"option","types":"boolean","description":"Enable privileged containers for Fusion (default: `true`)."}
+{"path":"fusion.snapshots","kind":"option","types":"boolean","description":"Enable Fusion snapshotting (preview, default: `false`). This feature allows Fusion to automatically restore a job when it is interrupted by a spot reclamation."}
+{"path":"fusion.tags","kind":"option","types":"java.lang.String|java.lang.Boolean","description":"The pattern that determines how tags are applied to files created via the Fusion client (default: `[.command.*|.exitcode|.fusion.*](nextflow.io/metadata=true),[*](nextflow.io/temporary=true)`). Set to `false` to disable tags."}
+{"path":"lineage","kind":"scope","description":"The `lineage` scope controls the generation of lineage metadata."}
+{"path":"lineage.enabled","kind":"option","types":"boolean","description":"Enable generation of lineage metadata (default: `false`)."}
+{"path":"lineage.store","kind":"scope","description":"The `lineage` scope controls the generation of lineage metadata."}
+{"path":"lineage.store.location","kind":"option","types":"java.lang.String","description":"The location of the lineage metadata store (default: `./.lineage`)."}
+{"path":"mail","kind":"scope","description":"The `mail` scope controls the mail server used to send email notifications."}
+{"path":"mail.debug","kind":"option","types":"boolean","description":"Enable Java Mail logging for debugging purposes (default: `false`)."}
+{"path":"mail.from","kind":"option","types":"java.lang.String","description":"Default email sender address."}
+{"path":"mail.sendMailTimeout","kind":"option","types":"nextflow.util.Duration","description":""}
+{"path":"mail.smtp","kind":"scope","description":"The `mail.smtp` scope supports any SMTP configuration property in the [Java Mail API](https://javaee.github.io/javamail/).          [Read more](https://javaee.github.io/javamail/docs/api/com/sun/mail/smtp/package-summary.html#properties)"}
+{"path":"mail.smtp.host","kind":"option","types":"java.lang.String","description":"Host name of the mail server."}
+{"path":"mail.smtp.password","kind":"option","types":"java.lang.String","description":"User password to connect to the mail server."}
+{"path":"mail.smtp.port","kind":"option","types":"java.lang.Integer","description":"Port number of the mail server."}
+{"path":"mail.smtp.user","kind":"option","types":"java.lang.String","description":"User name to connect to the mail server."}
+{"path":"manifest","kind":"scope","description":"The `manifest` scope allows you to define some metadata that is useful when publishing or running your pipeline."}
+{"path":"manifest.author","kind":"option","types":"java.lang.String","description":"Project author name (use a comma to separate multiple names)."}
+{"path":"manifest.contributors","kind":"option","types":"java.util.List<nextflow.config.Manifest$Contributor>","description":"List of project contributors. Should be a list of maps."}
+{"path":"manifest.defaultBranch","kind":"option","types":"java.lang.String","description":"Git repository default branch (default: `master`)."}
+{"path":"manifest.description","kind":"option","types":"java.lang.String","description":"Free text describing the workflow project."}
+{"path":"manifest.docsUrl","kind":"option","types":"java.lang.String","description":"Project documentation URL."}
+{"path":"manifest.doi","kind":"option","types":"java.lang.String","description":"Project related publication DOI identifier."}
+{"path":"manifest.gitmodules","kind":"option","types":"java.lang.Object","description":"Controls whether git sub-modules should be cloned with the main repository.          Can be either a boolean value, a list of submodule names, or a comma-separated string of submodule names."}
+{"path":"manifest.homePage","kind":"option","types":"java.lang.String","description":"Project home page URL."}
+{"path":"manifest.icon","kind":"option","types":"java.lang.String","description":"Project related icon location (Relative path or URL)."}
+{"path":"manifest.license","kind":"option","types":"java.lang.String","description":"Project license."}
+{"path":"manifest.mainScript","kind":"option","types":"java.lang.String","description":"Project main script (default: `main.nf`)."}
+{"path":"manifest.name","kind":"option","types":"java.lang.String","description":"Project short name."}
+{"path":"manifest.nextflowVersion","kind":"option","types":"java.lang.String","description":"Minimum required Nextflow version."}
+{"path":"manifest.organization","kind":"option","types":"java.lang.String","description":"Project organization."}
+{"path":"manifest.recurseSubmodules","kind":"option","types":"boolean","description":"Pull submodules recursively from the Git repository."}
+{"path":"manifest.version","kind":"option","types":"java.lang.String","description":"Project version number."}
+{"path":"nextflow","kind":"scope","description":""}
+{"path":"nextflow.enable","kind":"scope","description":""}
+{"path":"nextflow.enable.configProcessNamesValidation","kind":"option","types":"boolean","description":"When `true`, prints a warning for every `withName:` process selector that doesn't match a process in the pipeline (default: `true`)."}
+{"path":"nextflow.enable.dsl","kind":"option","types":"float","description":"Defines the DSL version (`1` or `2`)."}
+{"path":"nextflow.enable.moduleBinaries","kind":"option","types":"boolean","description":"When `true`, enables the use of module-scoped executable scripts via [module resources](https://nextflow.io/docs/latest/module.html#module-resources)."}
+{"path":"nextflow.enable.strict","kind":"option","types":"boolean","description":"When `true`, the pipeline is executed in [strict mode](https://nextflow.io/docs/latest/reference/feature-flags.html)."}
+{"path":"nextflow.enable.types","kind":"option","types":"boolean","description":"When `true`, enables the use of [typed processes](https://nextflow.io/docs/latest/process-typed.html) and [typed workflows](https://nextflow.io/docs/latest/workflow-typed.html).      This feature flag must be enabled in every script that uses typed processes/workflows. Legacy processes/workflows can not be defined in scripts that enable this feature flag."}
+{"path":"nextflow.preview","kind":"scope","description":""}
+{"path":"nextflow.preview.recursion","kind":"option","types":"boolean","description":"When `true`, enables the use of [process and workflow recursion](https://nextflow.io/docs/latest/workflow.html#process-and-workflow-recursion)."}
+{"path":"notification","kind":"scope","description":"The `notification` scope controls the automatic sending of an email notification on workflow completion."}
+{"path":"notification.attributes","kind":"option","types":"java.util.Map","description":"Map of variables that can be used in the template file."}
+{"path":"notification.enabled","kind":"option","types":"boolean","description":"Send an email notification when the workflow execution completes (default: `false`)."}
+{"path":"notification.from","kind":"option","types":"java.lang.String","description":"Sender address for the email notification."}
+{"path":"notification.template","kind":"option","types":"java.lang.Object","description":"Path of a template file containing the contents of the email notification."}
+{"path":"notification.to","kind":"option","types":"java.lang.String","description":"Recipient address for the email notification. Multiple addresses can be specified as a comma-separated list."}
+{"path":"outputDir","kind":"option","types":"java.lang.String","description":"The pipeline output directory. Equivalent to the `-output-dir` option of the `run` command."}
+{"path":"params","kind":"scope","description":"The `params` scope allows you to define parameters that will be accessible in the pipeline script.      [Read more](https://nextflow.io/docs/latest/reference/config.html#params)"}
+{"path":"plugins","kind":"dsl","dsl":"nextflow.config.scopes.PluginsDsl","description":"The `plugins` scope allows you to include plugins at runtime.      [Read more](https://nextflow.io/docs/latest/plugins.html)"}
+{"path":"podman","kind":"scope","description":"The `podman` scope controls how [Podman](https://podman.io/) containers are executed by Nextflow."}
+{"path":"podman.enabled","kind":"option","types":"boolean","description":"Execute tasks with Podman containers (default: `false`)."}
+{"path":"podman.engineOptions","kind":"option","types":"java.lang.String","description":"Specify additional options supported by the Podman engine i.e. `podman [OPTIONS]`."}
+{"path":"podman.envWhitelist","kind":"option","types":"java.util.List<java.lang.String>","description":"Comma separated list of environment variable names to be included in the container environment."}
+{"path":"podman.kill","kind":"option","types":"java.lang.Object","description":""}
+{"path":"podman.mountFlags","kind":"option","types":"java.lang.String","description":"Add the specified flags to the volume mounts e.g. `'ro,Z'`."}
+{"path":"podman.registry","kind":"option","types":"java.lang.String","description":"The registry from where container images are pulled. It should be only used to specify a private registry server. It should NOT include the protocol prefix i.e. `http://`."}
+{"path":"podman.remove","kind":"option","types":"boolean","description":"Clean-up the container after the execution (default: `true`)."}
+{"path":"podman.runOptions","kind":"option","types":"java.lang.String","description":"Specify extra command line options supported by the `podman run` command."}
+{"path":"podman.temp","kind":"option","types":"java.lang.String","description":"Mounts a path of your choice as the `/tmp` directory in the container. Use the special value `'auto'` to create a temporary directory each time a container is created."}
+{"path":"process","kind":"scope","description":"The `process` scope allows you to specify default directives for processes in your pipeline.      [Read more](https://nextflow.io/docs/latest/config.html#process-configuration)"}
+{"path":"process.accelerator","kind":"option","types":"java.util.Map|java.lang.Integer","description":"The `accelerator` directive allows you to request hardware accelerators (e.g. GPUs) for the task execution.      [Read more](https://nextflow.io/docs/latest/reference/process.html#accelerator)"}
+{"path":"process.afterScript","kind":"option","types":"java.lang.String","description":"The `afterScript` directive allows you to execute a custom (Bash) snippet *after* the task script.      [Read more](https://nextflow.io/docs/latest/reference/process.html#afterscript)"}
+{"path":"process.arch","kind":"option","types":"java.lang.String|java.util.Map","description":""}
+{"path":"process.array","kind":"option","types":"java.lang.Integer","description":"The `array` directive allows you to submit tasks as *job arrays* for executors that support it.      [Read more](https://nextflow.io/docs/latest/reference/process.html#array)"}
+{"path":"process.beforeScript","kind":"option","types":"java.lang.String","description":"The `beforeScript` directive allows you to execute a custom (Bash) snippet *before* the task script.      [Read more](https://nextflow.io/docs/latest/reference/process.html#beforescript)"}
+{"path":"process.cache","kind":"option","types":"java.lang.Boolean|java.lang.String","description":""}
+{"path":"process.clusterOptions","kind":"option","types":"java.lang.String[]|java.util.List|java.lang.String","description":""}
+{"path":"process.conda","kind":"option","types":"java.lang.String","description":"The `conda` directive allows for the definition of the process dependencies using the [Conda](https://conda.io) package manager.      [Read more](https://nextflow.io/docs/latest/reference/process.html#conda)"}
+{"path":"process.container","kind":"option","types":"java.lang.String","description":"The `container` directive allows you to execute the process script in a container.      [Read more](https://nextflow.io/docs/latest/reference/process.html#container)"}
+{"path":"process.containerOptions","kind":"option","types":"java.lang.String","description":"The `containerOptions` directive allows you to specify any container execution option supported by the underlying container engine (ie. Docker, Singularity, etc). This can be useful to provide container settings only for a specific process.      [Read more](https://nextflow.io/docs/latest/reference/process.html#containeroptions)"}
+{"path":"process.cpus","kind":"option","types":"java.lang.Integer","description":"The `cpus` directive allows you to define the number of (logical) CPUs required by each task.      [Read more](https://nextflow.io/docs/latest/reference/process.html#cpus)"}
+{"path":"process.debug","kind":"option","types":"java.lang.Boolean","description":"The `debug` directive allows you to print the process standard output to Nextflow's standard output, i.e. the console. By default this directive is disabled.      [Read more](https://nextflow.io/docs/latest/reference/process.html#debug)"}
+{"path":"process.disk","kind":"option","types":"nextflow.script.types.MemoryUnit|java.util.Map","description":""}
+{"path":"process.errorStrategy","kind":"option","types":"java.lang.String","description":"The `errorStrategy` directive allows you to define what to do when a task fails.      [Read more](https://nextflow.io/docs/latest/reference/process.html#errorstrategy)"}
+{"path":"process.executor","kind":"option","types":"java.lang.String","description":"The `executor` defines the underlying system where tasks are executed.      [Read more](https://nextflow.io/docs/latest/reference/process.html#executor)"}
+{"path":"process.ext","kind":"option","types":"java.util.Map","description":"The `ext` is a special directive used for custom settings by some executors.      [Read more](https://nextflow.io/docs/latest/reference/process.html#ext)"}
+{"path":"process.fair","kind":"option","types":"java.lang.Boolean","description":"The `fair` directive, when enabled, guarantees that process outputs will be emitted in the order in which they were received.      [Read more](https://nextflow.io/docs/latest/reference/process.html#fair)"}
+{"path":"process.hints","kind":"option","types":"java.util.Map","description":"The `hints` directive specifies executor-specific hints as key-value pairs. Keys may be namespaced with an `executor/` prefix to target a specific executor.      [Read more](https://nextflow.io/docs/latest/reference/process.html#hints)"}
+{"path":"process.label","kind":"option","types":"java.lang.String","description":"The `label` directive allows you to annotate a process with a mnemonic identifier of your choice.      [Read more](https://nextflow.io/docs/latest/reference/process.html#label)"}
+{"path":"process.machineType","kind":"option","types":"java.lang.String","description":"The `machineType` directive can be used to specify a predefined Google Compute Platform [machine type](https://cloud.google.com/compute/docs/machine-types) when using the [Google Batch](https://nextflow.io/docs/latest/google.html#cloud-batch) executor.      [Read more](https://nextflow.io/docs/latest/reference/process.html#machinetype)"}
+{"path":"process.maxErrors","kind":"option","types":"java.lang.Integer","description":"The `maxErrors` directive allows you to specify the maximum number of times a process can fail when using the `retry` or `ignore` error strategy. By default this directive is disabled.      [Read more](https://nextflow.io/docs/latest/reference/process.html#maxerrors)"}
+{"path":"process.maxForks","kind":"option","types":"java.lang.Integer","description":"The `maxForks` directive allows you to define the maximum number of tasks (per process) that can be executed in parallel.      [Read more](https://nextflow.io/docs/latest/reference/process.html#maxforks)"}
+{"path":"process.maxRetries","kind":"option","types":"java.lang.Integer","description":"The `maxRetries` directive allows you to define the maximum number of times a task can be retried when using the `retry` error strategy. By default only one retry is allowed.      [Read more](https://nextflow.io/docs/latest/reference/process.html#maxretries)"}
+{"path":"process.maxSubmitAwait","kind":"option","types":"nextflow.script.types.Duration","description":"The `maxSubmitAwait` directives allows you to specify how long a task can remain in the submission queue. If a task remains in the queue beyond this time limit, it will fail.      [Read more](https://nextflow.io/docs/latest/reference/process.html#maxsubmitawait)"}
+{"path":"process.memory","kind":"option","types":"nextflow.script.types.MemoryUnit","description":"The `memory` directive allows you to define how much memory is required by each task. Can be a string (e.g. `'8 GB'`) or a memory unit (e.g. `8.GB`).      [Read more](https://nextflow.io/docs/latest/reference/process.html#memory)"}
+{"path":"process.module","kind":"option","types":"java.lang.String","description":"The `module` directive allows you to provide software dependencies to a process using [Environment Modules](http://modules.sourceforge.net/).      [Read more](https://nextflow.io/docs/latest/reference/process.html#module)"}
+{"path":"process.penv","kind":"option","types":"java.lang.String","description":"The `penv` directive allows you to define the parallel environment to be used when submitting a parallel task to the [SGE](https://nextflow.io/docs/latest/executor.html#sge) resource manager.      [Read more](https://nextflow.io/docs/latest/reference/process.html#penv)"}
+{"path":"process.pod","kind":"option","types":"java.util.Map|java.util.List","description":"The `pod` directive allows you to define pod specific settings, such as environment variables, secrets, and config maps, when using the [Kubernetes](https://nextflow.io/docs/latest/kubernetes.html) executor.      [Read more](https://nextflow.io/docs/latest/reference/process.html#pod)"}
+{"path":"process.publishDir","kind":"option","types":"java.util.List|java.lang.String|java.util.Map","description":""}
+{"path":"process.queue","kind":"option","types":"java.lang.String","description":"The `queue` directive allows you to specify the queue to which jobs are submitted when using a grid executor.      [Read more](https://nextflow.io/docs/latest/reference/process.html#queue)"}
+{"path":"process.resourceLabels","kind":"option","types":"java.util.Map","description":"The `resourceLabels` directive allows you to specify custom name-value pairs which are applied to the compute resources used for the process execution.      [Read more](https://nextflow.io/docs/latest/reference/process.html#resourcelabels)"}
+{"path":"process.resourceLimits","kind":"option","types":"java.util.Map","description":"The `resourceLimits` directive allows you to specify environment-specific limits for task resource requests.      [Read more](https://nextflow.io/docs/latest/reference/process.html#resourcelimits)"}
+{"path":"process.scratch","kind":"option","types":"java.lang.String|java.lang.Boolean","description":"The `scratch` directive allows you to execute each task in a temporary directory that is local to the compute node.      [Read more](https://nextflow.io/docs/latest/reference/process.html#scratch)"}
+{"path":"process.secret","kind":"option","types":"java.lang.String","description":"The `secret` directive allows you to securely provide secrets to a process.      [Read more](https://nextflow.io/docs/latest/secrets.html#process-directive)"}
+{"path":"process.shell","kind":"option","types":"java.lang.String[]|java.util.List|java.lang.String","description":""}
+{"path":"process.spack","kind":"option","types":"java.lang.String","description":"The `spack` directive allows you to provide software dependencies using the [Spack](https://spack.io) package manager.      [Read more](https://nextflow.io/docs/latest/reference/process.html#spack)"}
+{"path":"process.stageInMode","kind":"option","types":"java.lang.String","description":"The `stageInMode` directive defines how input files are staged into the task work directory.      [Read more](https://nextflow.io/docs/latest/reference/process.html#stageinmode)"}
+{"path":"process.stageOutMode","kind":"option","types":"java.lang.String","description":"The `stageOutMode` directive defines how output files are staged out from the scratch directory to the task work directory when using the `scratch` directive.      [Read more](https://nextflow.io/docs/latest/reference/process.html#stageoutmode)"}
+{"path":"process.storeDir","kind":"option","types":"java.lang.String","description":"The `storeDir` directive allows you to use an external directory as a *permanent* cache for process outputs.      [Read more](https://nextflow.io/docs/latest/reference/process.html#storedir)"}
+{"path":"process.tag","kind":"option","types":"java.lang.String","description":"The `tag` directive allows you to associate each process execution with a custom label, so that it will be easier to identify in the log file or in a report.      [Read more](https://nextflow.io/docs/latest/reference/process.html#tag)"}
+{"path":"process.time","kind":"option","types":"nextflow.script.types.Duration","description":"The `time` directive allows you to define how long a task is allowed to run.      [Read more](https://nextflow.io/docs/latest/reference/process.html#time)"}
+{"path":"profiles","kind":"scope","description":"The `profiles` block allows you to define configuration profiles. A profile is a set of configuration settings that can be applied at runtime with the `-profile` command line option.      [Read more](https://nextflow.io/docs/latest/config.html#config-profiles)"}
+{"path":"registry","kind":"scope","description":"The `registry` scope provides configuration for the Nextflow module registry.     This includes the registry URL(s) and API key for authentication."}
+{"path":"registry.apiKey","kind":"option","types":"java.lang.String","description":"API key for authenticating with the primary registry"}
+{"path":"registry.url","kind":"option","types":"java.util.Collection<java.lang.String>","description":"Registry URL or list of registry URLs in priority order (primary URL first)"}
+{"path":"report","kind":"scope","description":"The `report` scope allows you to configure the workflow [execution report](https://nextflow.io/docs/latest/tracing.html#execution-report)."}
+{"path":"report.enabled","kind":"option","types":"boolean","description":"Create the execution report on workflow completion (default: `false`)."}
+{"path":"report.file","kind":"option","types":"java.lang.String","description":"The path of the created execution report file (default: `'report-<timestamp>.html'`)."}
+{"path":"report.maxTasks","kind":"option","types":"int","description":""}
+{"path":"report.overwrite","kind":"option","types":"boolean","description":"Overwrite any existing report file with the same name (default: `false`)."}
+{"path":"resume","kind":"option","types":"boolean","description":"Enable the use of previously cached task executions. Equivalent to the `-resume` option of the `run` command."}
+{"path":"sarus","kind":"scope","description":"The `sarus` scope controls how [Sarus](https://sarus.readthedocs.io) containers are executed by Nextflow."}
+{"path":"sarus.enabled","kind":"option","types":"boolean","description":"Execute tasks with Sarus containers (default: `false`)."}
+{"path":"sarus.envWhitelist","kind":"option","types":"java.util.List<java.lang.String>","description":"Comma-separated list of environment variable names to be included in the container environment."}
+{"path":"sarus.runOptions","kind":"option","types":"java.lang.String","description":"Specify extra command line options supported by the `sarus run` command."}
+{"path":"sarus.tty","kind":"option","types":"java.lang.String","description":"Allocates a pseudo-tty (default: `false`)."}
+{"path":"sarus.verbose","kind":"option","types":"boolean","description":""}
+{"path":"shifter","kind":"scope","description":"The `shifter` scope controls how [Shifter](https://docs.nersc.gov/programming/shifter/overview/) containers are executed by Nextflow."}
+{"path":"shifter.enabled","kind":"option","types":"boolean","description":"Execute tasks with Shifter containers (default: `false`)."}
+{"path":"shifter.envWhitelist","kind":"option","types":"java.util.List<java.lang.String>","description":"Comma-separated list of environment variable names to be included in the container environment."}
+{"path":"shifter.verbose","kind":"option","types":"boolean","description":""}
+{"path":"singularity","kind":"scope","description":"The `singularity` scope controls how [Singularity](https://sylabs.io/singularity/) containers are executed by Nextflow."}
+{"path":"singularity.autoMounts","kind":"option","types":"java.lang.Boolean","description":"Automatically mount host paths in the executed container (default: `true`). It requires the `user bind control` feature to be enabled in your Singularity installation."}
+{"path":"singularity.cacheDir","kind":"option","types":"java.lang.String","description":"The directory where remote Singularity images are stored. When using a compute cluster, it must be a shared folder accessible to all compute nodes."}
+{"path":"singularity.enabled","kind":"option","types":"boolean","description":"Execute tasks with Singularity containers (default: `false`)."}
+{"path":"singularity.engineOptions","kind":"option","types":"java.lang.String","description":"Specify additional options supported by the Singularity engine i.e. `singularity [OPTIONS]`."}
+{"path":"singularity.envWhitelist","kind":"option","types":"java.util.List<java.lang.String>","description":"Comma separated list of environment variable names to be included in the container environment."}
+{"path":"singularity.libraryDir","kind":"option","types":"java.lang.String","description":"Directory where remote Singularity images are retrieved. When using a computing cluster it must be a shared folder accessible to all compute nodes."}
+{"path":"singularity.noHttps","kind":"option","types":"boolean","description":"Pull the Singularity image with http protocol (default: `false`)."}
+{"path":"singularity.ociAutoPull","kind":"option","types":"boolean","description":"When enabled, OCI (and Docker) container images are pull and converted to a SIF image file format implicitly by the Singularity run command, instead of Nextflow (default: `false`)."}
+{"path":"singularity.ociMode","kind":"option","types":"java.lang.Boolean","description":"Enable OCI-mode, that allows running native OCI compliant container image with Singularity using `crun` or `runc` as low-level runtime (default: `false`)."}
+{"path":"singularity.pullTimeout","kind":"option","types":"nextflow.util.Duration","description":"The amount of time the Singularity pull can last, after which the process is terminated (default: `20 min`)."}
+{"path":"singularity.registry","kind":"option","types":"java.lang.String","description":"The registry from where Docker images are pulled. It should be only used to specify a private registry server. It should NOT include the protocol prefix i.e. `http://`."}
+{"path":"singularity.runOptions","kind":"option","types":"java.lang.String","description":"Specify extra command line options supported by `singularity exec`."}
+{"path":"spack","kind":"scope","description":"The `spack` scope controls the creation of a Spack environment by the Spack package manager."}
+{"path":"spack.cacheDir","kind":"option","types":"java.lang.String","description":"The path where Spack environments are stored. It should be accessible from all compute nodes when using a shared file system."}
+{"path":"spack.checksum","kind":"option","types":"boolean","description":"Enable checksum verification of source tarballs (default: `true`)."}
+{"path":"spack.createTimeout","kind":"option","types":"nextflow.util.Duration","description":"The amount of time to wait for the Spack environment to be created before failing (default: `60 min`)."}
+{"path":"spack.enabled","kind":"option","types":"boolean","description":"Execute tasks with Spack environments (default: `false`)."}
+{"path":"spack.parallelBuilds","kind":"option","types":"java.lang.Integer","description":"The maximum number of parallel package builds (default: the number of available CPUs)."}
+{"path":"timeline","kind":"scope","description":"The `timeline` scope controls the execution timeline report generated by Nextflow."}
+{"path":"timeline.enabled","kind":"option","types":"boolean","description":"Create the timeline report on workflow completion file (default: `false`)."}
+{"path":"timeline.file","kind":"option","types":"java.lang.String","description":"Timeline file name (default: `'timeline-<timestamp>.html'`)."}
+{"path":"timeline.overwrite","kind":"option","types":"boolean","description":"Overwrite any existing timeline file with the same name (default: `false`)."}
+{"path":"trace","kind":"scope","description":"The `trace` scope controls the layout of the execution trace file generated by Nextflow."}
+{"path":"trace.enabled","kind":"option","types":"boolean","description":"Create the execution trace file on workflow completion (default: `false`)."}
+{"path":"trace.fields","kind":"option","types":"java.util.List<java.lang.String>|java.lang.String","description":"Comma-separated list of [trace fields](https://nextflow.io/docs/latest/tracing.html#trace-report) to include in the report."}
+{"path":"trace.file","kind":"option","types":"java.lang.String","description":"Trace file name (default: `'trace-<timestamp>.txt'`)."}
+{"path":"trace.overwrite","kind":"option","types":"boolean","description":"Overwrite any existing trace file with the same name (default: `false`)."}
+{"path":"trace.raw","kind":"option","types":"boolean","description":"Report trace metrics as raw numbers where applicable, i.e. report duration values in milliseconds and memory values in bytes (default: `false`)."}
+{"path":"trace.sep","kind":"option","types":"java.lang.String","description":"Character used to separate values in each row (default: `\\t`)."}
+{"path":"workDir","kind":"option","types":"java.lang.String","description":"The pipeline work directory. Equivalent to the `-work-dir` option of the `run` command."}
+{"path":"workflow","kind":"scope","description":"The `workflow` scope provides workflow execution options."}
+{"path":"workflow.failOnIgnore","kind":"option","types":"boolean","description":"When `true`, the pipeline will exit with a non-zero exit code if any failed tasks are ignored using the `ignore` error strategy (default: `false`)."}
+{"path":"workflow.onComplete","kind":"option","types":"groovy.lang.Closure","description":"Specify a closure that will be invoked at the end of a workflow run (including failed runs)."}
+{"path":"workflow.onError","kind":"option","types":"groovy.lang.Closure","description":"Specify a closure that will be invoked if a workflow run is terminated."}
+{"path":"workflow.output","kind":"scope","description":"The `workflow.output` scope provides options for publishing workflow outputs.          [Read more](https://nextflow.io/docs/latest/reference/config.html#workflow)"}
+{"path":"workflow.output.contentType","kind":"option","types":"java.lang.Object","description":"*Currently only supported for S3.*          Specify the media type, also known as [MIME type](https://developer.mozilla.org/en-US/docs/Web/HTTP/MIME_types), of published files (default: `false`). Can be a string (e.g. `'text/html'`), or `true` to infer the content type from the file extension."}
+{"path":"workflow.output.copyAttributes","kind":"option","types":"boolean","description":"*Currently only supported for local and shared filesystems.*          Copy file attributes (such as the last modified timestamp) to the published file (default: `false`)."}
+{"path":"workflow.output.enabled","kind":"option","types":"boolean","description":"Enable or disable publishing (default: `true`)."}
+{"path":"workflow.output.ignoreErrors","kind":"option","types":"boolean","description":"When `true`, the workflow will not fail if a file can't be published for some reason (default: `false`)."}
+{"path":"workflow.output.mode","kind":"option","types":"java.lang.String","description":"The file publishing method (default: `'symlink'`)."}
+{"path":"workflow.output.overwrite","kind":"option","types":"java.lang.Object","description":"When `true` any existing file in the specified folder will be overwritten (default: `'standard'`)."}
+{"path":"workflow.output.storageClass","kind":"option","types":"java.lang.String","description":"*Currently only supported for S3.*          Specify the storage class for published files."}
+{"path":"workflow.output.tags","kind":"option","types":"java.util.Map","description":"*Currently only supported for S3.*          Specify arbitrary tags for published files."}

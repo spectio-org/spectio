@@ -1,0 +1,9 @@
+# .command.run excerpt from a task with container 'ubuntu:22.04' + conda <dir>, docker.enabled=true, conda.enabled=true (nextflow 26.04.6)
+# fake docker on PATH (spikes/engine-stack/nxf/fakebin), no daemon involved
+nxf_launch() {
+    docker run -i --cpu-shares 1024 -e "NXF_TASK_WORKDIR" -v <repo>/spikes/engine-stack/nxf/work/03/2182226e03d9f3156c48e109371427:/Users/tweber
+}
+    # conda environment
+    source $(conda info --json | awk '/conda_prefix/ { gsub(/"|,/, "", $2); print $2 }')/bin/activate <repo>/spikes/engine-stack/nxf/fakeenv
+    set -u
+    (set -o pipefail; (nxf_launch | tee .command.out) 3>&1 1>&2 2>&3 | tee .command.err) &

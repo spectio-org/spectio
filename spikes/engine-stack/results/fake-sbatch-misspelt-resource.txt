@@ -1,0 +1,10 @@
+# Snakefile rule a: resources: mem_mb=100, runtime=5, slurm_partion="oops"   (misspelt)
+# run: PATH=<spike>/fakeslurm:$PATH snakemake --jobs 1 --workflow-profile none --executor slurm --default-resources slurm_account=acc1
+# fakeslurm/* are stubs that log argv (sinfo prints nothing, sbatch prints 4242, sacctmgr/sshare print acc1).
+# stub log, in order (the --wrap tail is cut):
+scontrol show config
+sacctmgr -n -s list user <user> format=account%256
+sinfo -o %P
+sbatch --parsable --job-name <uuid> --output <wd>/.snakemake/slurm_logs/rule_a/%j.log --export=ALL --comment rule_a -A acc1 -t 5 --mem 100 --ntasks=1 --cpus-per-task=1 -D <wd> --wrap=...
+sacct -X --parsable2 --clusters all --noheader --format=JobIdRaw,State --starttime <t> --endtime now --name <uuid>
+# no -p: slurm_partion was not read, no warning, no error. (The run was stopped by `timeout` because the stub sacct returns no state.)
