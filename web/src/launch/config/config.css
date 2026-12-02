@@ -291,10 +291,13 @@
   font-size: var(--mantine-font-size-sm);
   font-weight: 400;
   line-height: 1.5;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   vertical-align: baseline;
 }
-.cfg-tok > svg {
+.cfg-tok-part {
+  white-space: nowrap;
+}
+.cfg-tok svg {
   width: 0.875rem;
   height: 0.875rem;
   margin-right: var(--mantine-spacing-xs);
@@ -306,7 +309,7 @@
   background: var(--sp-well);
   color: var(--sp-text-primary);
 }
-.cfg-tok[data-kind="file"] > svg {
+.cfg-tok[data-kind="file"] svg {
   color: var(--sp-text-muted);
 }
 .cfg-tok[data-kind="profile"] {
@@ -469,7 +472,7 @@
 /* (f) Files: the stack, strongest on top, beside the selected file */
 .cfg-files {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
   gap: var(--mantine-spacing-lg);
   align-items: start;
 }
@@ -551,7 +554,7 @@
   font-size: var(--mantine-font-size-md);
   font-weight: 600;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .cfg-frow-line {
   font-size: var(--mantine-font-size-sm);
@@ -574,7 +577,13 @@
   align-items: center;
   gap: var(--mantine-spacing-sm);
 }
-.cfg-viewer-foot > .sp-muted {
+.cfg-viewer-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.cfg-viewer-state > .sp-muted {
   font-size: var(--mantine-font-size-xs);
 }
 

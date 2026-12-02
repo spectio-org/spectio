@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ConfigLayer, ConfigLevel, ConfigPreview } from "../../api";
 import { Icon } from "../../icons";
 import { Tag } from "../../shell/ui";
@@ -68,15 +69,53 @@ export const engineWord = (engine: ConfigPreview["engine"]) => (engine === "next
 /** A name the reader must tell apart: a file, an engine flag, a profile, a parameter. */
 export type TokenKind = "file" | "flag" | "profile" | "param";
 
+/** A path that may break after a slash, never inside a name (not even at its hyphens); the icon
+ * stays with the first part. */
+const atSlashes = (text: string, icon: ReactNode) =>
+  text.split("/").flatMap((part, i) => [
+    i > 0 && <wbr key={`b${i}`} />,
+    <span key={i} className="cfg-tok-part">
+      {i ? (
+        `/${part}`
+      ) : (
+        <>
+          {icon}
+          {part}
+        </>
+      )}
+    </span>,
+  ]);
+
 /** One name, drawn by its kind: a file in a well with its icon (as a version pill), a flag in the
- * token colour, a profile with a tag, a parameter in mono. */
-export function Token({ kind, children }: { kind: TokenKind; children: string }) {
+ * token colour, a profile with a tag, a parameter in mono. `full` is the whole path when only the
+ * basename is shown: screen readers read it instead. */
+export function Token({ kind, children, full }: { kind: TokenKind; children: string; full?: string }) {
+  const icon = kind === "file" ? <Icon name="file" /> : kind === "profile" ? <Icon name="tag" /> : null;
   return (
     <span className="cfg-tok" data-kind={kind}>
-      {kind === "file" && <Icon name="file" />}
-      {kind === "profile" && <Icon name="tag" />}
-      {children}
+      {full && full !== children ? (
+        <>
+          <span aria-hidden="true" className="cfg-tok-part">
+            {icon}
+            {children}
+          </span>
+          <span className="sp-sr">{full}</span>
+        </>
+      ) : (
+        atSlashes(children, icon)
+      )}
     </span>
+  );
+}
+
+/** A layer's name in a list: plain text for the admin rules (not a file), else its file's basename. */
+export function LayerName({ layer }: { layer: ConfigLayer }) {
+  if (layer.group === "admin") return <span className="cfg-frow-plain">{layer.file}</span>;
+  if (layer.file.startsWith("-")) return <Token kind="profile">{layer.file}</Token>;
+  return (
+    <Token kind="file" full={layer.file}>
+      {layer.file.split("/").pop() || layer.file}
+    </Token>
   );
 }
 

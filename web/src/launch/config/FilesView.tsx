@@ -7,7 +7,7 @@ import { EngineMark } from "../../shell/EngineMark";
 import { EmptyState } from "../../shell/States";
 import { Tag } from "../../shell/ui";
 import { CodeEditor } from "./CodeEditor";
-import { EditBadge, LayerMark, Token, engineWord, strongestFirst } from "./parts";
+import { EditBadge, LayerMark, LayerName, Token, engineWord, strongestFirst } from "./parts";
 
 // Files, the expert view of config layers (board frame f): every file the engine reads, strongest on
 // top, each Editable or Read-only; the selected one in the editor (this run's own file editable, with
@@ -102,7 +102,7 @@ export function FilesView({ preview, selected, onSelect, focusLine, saved, draft
                 <LayerMark layer={l} />
                 <span className="cfg-frow-text">
                   <span className="cfg-frow-file">
-                    <Token kind={l.file.startsWith("-") ? "profile" : "file"}>{l.file}</Token>
+                    <LayerName layer={l} />
                   </span>
                   <span className="cfg-frow-line">{l.origin}</span>
                   {!effective && l.id === layer.id && <span className="cfg-frow-line">{l.why}</span>}
@@ -137,7 +137,7 @@ export function FilesView({ preview, selected, onSelect, focusLine, saved, draft
             <div className="cfg-viewer-head">
               <LayerMark layer={layer} />
               <h4 className="cfg-viewer-file">
-                <Token kind={layer.file.startsWith("-") ? "profile" : "file"}>{layer.file}</Token>
+                {layer.group === "admin" ? layer.file : <Token kind={layer.file.startsWith("-") ? "profile" : "file"}>{layer.file}</Token>}
               </h4>
               <EditBadge layer={layer} />
               {runFile && dirty && <Tag tone="brand">Editing</Tag>}
@@ -154,15 +154,18 @@ export function FilesView({ preview, selected, onSelect, focusLine, saved, draft
                   focusKey={focusKey}
                   focusLine={focusLine}
                 />
-                <div className="cfg-viewer-foot">
+                <div className="cfg-viewer-state">
                   {errors ? <Tag tone="danger" icon="alert">{errors === 1 ? "1 error" : `${errors} errors`}</Tag> : <Tag tone="ok" icon="check">Valid</Tag>}
-                  <span className="sp-muted sp-grow">It applies to this run only.</span>
-                  <Button variant="default" size="xs" leftSection={<Icon name="sliders" size="button" />} onClick={onHelper}>
-                    Change a resource
-                  </Button>
+                  <span className="sp-muted">It applies to this run only.</span>
+                </div>
+                <div className="cfg-viewer-foot">
                   <Button variant="default" size="xs" leftSection={<Icon name="wrap" size="button" />} onClick={() => void format()} disabled={!draft.trim()}>
                     Format
                   </Button>
+                  <Button variant="default" size="xs" leftSection={<Icon name="sliders" size="button" />} onClick={onHelper}>
+                    Change a resource
+                  </Button>
+                  <span className="sp-grow" />
                   {dirty && (
                     <Button variant="default" size="xs" onClick={() => onDraft(saved)}>
                       Cancel

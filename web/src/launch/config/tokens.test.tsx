@@ -1,7 +1,8 @@
 // Tokens tell a file, a flag, a profile and a parameter apart; the command is one flag per line.
 import { render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { CommandLine, Token, commandParts } from "./parts";
+import type { ConfigLayer } from "../../api";
+import { CommandLine, LayerName, Token, commandParts } from "./parts";
 
 const NF = "nextflow run nf-core/rnaseq -r 3.14.0 \\\n  -profile singularity,embl \\\n  -c 1-engine-settings.config -c 3-this-run.config \\\n  -params-file params.json --outdir results";
 
@@ -41,8 +42,23 @@ test("Token: a file and a profile carry their icon, a flag and a parameter none"
       <Token kind="param">--input</Token>
     </p>,
   );
-  expect(screen.getByText("nextflow.config").querySelector("svg")).not.toBeNull();
-  expect(screen.getByText("--workflow-profile").querySelector("svg")).not.toBeNull();
-  expect(screen.getByText("-c").querySelector("svg")).toBeNull();
-  expect(screen.getByText("--input")).toHaveAttribute("data-kind", "param");
+  const tok = (text: string) => screen.getByText(text).closest(".cfg-tok")!;
+  expect(tok("nextflow.config").querySelector("svg")).not.toBeNull();
+  expect(tok("--workflow-profile").querySelector("svg")).not.toBeNull();
+  expect(tok("-c").querySelector("svg")).toBeNull();
+  expect(tok("--input")).toHaveAttribute("data-kind", "param");
+});
+
+test("LayerName: a file's basename, its full path for screen readers; the admin rules plain, not a file", () => {
+  const layer = (file: string, group: string) => ({ id: file, file, group }) as ConfigLayer;
+  const { container } = render(
+    <p>
+      <LayerName layer={layer("nf-core/rnaseq/nextflow.config", "pipeline")} />
+      <LayerName layer={layer("admin rules", "admin")} />
+    </p>,
+  );
+  const file = container.querySelector(".cfg-tok")!;
+  expect(file.querySelector("span[aria-hidden]")).toHaveTextContent(/^nextflow\.config$/);
+  expect(file.querySelector(".sp-sr")).toHaveTextContent("nf-core/rnaseq/nextflow.config");
+  expect(screen.getByText("admin rules").closest(".cfg-tok")).toBeNull();
 });
