@@ -46,6 +46,7 @@ from spectio_server.api import (
     cluster,
     computes,
     configlayers,
+    configlint,
     environments,
     extras,
     graph,
@@ -275,6 +276,7 @@ def create_app(
             cancel,
             computes,
             configlayers,  # api §5.14: the engine settings, run settings and admin rules
+            configlint,  # api §5.14: config:format and config:lint
             catalog,
             run_shares,
             run_history,

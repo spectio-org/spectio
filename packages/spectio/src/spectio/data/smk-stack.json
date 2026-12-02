@@ -1,0 +1,4074 @@
+{
+ "python": "3.13.14",
+ "versions": {
+  "snakemake": "9.27.2",
+  "snakemake-executor-plugin-slurm": "2.8.0",
+  "snakemake-executor-plugin-slurm-jobstep": "0.6.1",
+  "snakemake-interface-common": "1.23.0",
+  "snakemake-interface-executor-plugins": "9.4.0",
+  "snakemake-interface-logger-plugins": "2.1.0",
+  "snakemake-interface-report-plugins": "1.3.0",
+  "snakemake-interface-scheduler-plugins": "2.0.2",
+  "snakemake-interface-storage-plugins": "4.4.1",
+  "snakemake-storage-plugin-fs": "1.1.3",
+  "snakemake-storage-plugin-http": "0.3.1",
+  "snakemake-storage-plugin-s3": "0.3.6",
+  "snakemake-storage-plugin-zenodo": "0.1.5"
+ },
+ "requires": {
+  "snakemake": {
+   "python": ">=3.11",
+   "snakemake_family": [
+    "snakemake-interface-common<2.0,>=1.20.1",
+    "snakemake-interface-executor-plugins<10.0,>=9.3.2",
+    "snakemake-interface-logger-plugins<3.0.0,>=1.1.0",
+    "snakemake-interface-report-plugins<2.0.0,>=1.2.0",
+    "snakemake-interface-scheduler-plugins<3.0.0,>=2.0.0",
+    "snakemake-interface-storage-plugins<5.0,>=4.4.1"
+   ]
+  },
+  "snakemake-executor-plugin-slurm": {
+   "python": "<4,>=3.11",
+   "snakemake_family": [
+    "snakemake-executor-plugin-slurm-jobstep<1,>=0.6.0",
+    "snakemake-interface-common<2,>=1.23.0",
+    "snakemake-interface-executor-plugins<10,>=9.4.0"
+   ]
+  },
+  "snakemake-executor-plugin-slurm-jobstep": {
+   "python": ">=3.11,<4.0",
+   "snakemake_family": [
+    "snakemake-interface-common (>=1.17.4)",
+    "snakemake-interface-executor-plugins (>=9.3.2)"
+   ]
+  },
+  "snakemake-interface-common": {
+   "python": ">=3.8",
+   "snakemake_family": []
+  },
+  "snakemake-interface-executor-plugins": {
+   "python": ">=3.11",
+   "snakemake_family": [
+    "snakemake-interface-common (>=1.19.0)"
+   ]
+  },
+  "snakemake-interface-logger-plugins": {
+   "python": "<4.0,>=3.11",
+   "snakemake_family": [
+    "snakemake-interface-common>=1.17.4"
+   ]
+  },
+  "snakemake-interface-report-plugins": {
+   "python": ">=3.11,<4.0",
+   "snakemake_family": [
+    "snakemake-interface-common (>=1.16.0,<2.0.0)"
+   ]
+  },
+  "snakemake-interface-scheduler-plugins": {
+   "python": "<4.0,>=3.11",
+   "snakemake_family": [
+    "snakemake-interface-common<2.0,>=1.20.1"
+   ]
+  },
+  "snakemake-interface-storage-plugins": {
+   "python": ">=3.10",
+   "snakemake_family": [
+    "snakemake-interface-common (>=1.12.0)"
+   ]
+  },
+  "snakemake-storage-plugin-fs": {
+   "python": ">=3.11,<4.0",
+   "snakemake_family": [
+    "snakemake-interface-common (>=1.17.0,<2.0.0)",
+    "snakemake-interface-storage-plugins (>=4.1.0,<5.0.0)"
+   ]
+  },
+  "snakemake-storage-plugin-http": {
+   "python": ">=3.11,<4.0",
+   "snakemake_family": [
+    "snakemake-interface-common (>=1.14.0,<2.0.0)",
+    "snakemake-interface-storage-plugins (>=4.1.0,<5.0.0)"
+   ]
+  },
+  "snakemake-storage-plugin-s3": {
+   "python": ">=3.11,<4.0",
+   "snakemake_family": [
+    "snakemake-interface-common (>=1.14.0,<2.0.0)",
+    "snakemake-interface-storage-plugins (>=4.2.3,<5.0.0)"
+   ]
+  },
+  "snakemake-storage-plugin-zenodo": {
+   "python": ">=3.11,<4.0",
+   "snakemake_family": [
+    "snakemake-interface-common (>=1.14.4,<2.0.0)",
+    "snakemake-interface-storage-plugins (>=4.1.0,<5.0.0)"
+   ]
+  }
+ },
+ "cli": [
+  {
+   "flags": [
+    "-h",
+    "--help"
+   ],
+   "profile_key": "help",
+   "dest": "help",
+   "group": "options",
+   "action": "_HelpAction",
+   "nargs": 0,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "show this help message and exit"
+  },
+  {
+   "flags": [
+    "--dry-run",
+    "--dryrun",
+    "-n"
+   ],
+   "profile_key": "dry-run",
+   "dest": "dryrun",
+   "group": "EXECUTION",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Do not execute anything, and display what would be done. If you have a very large workflow, use `--dry-run --quiet` to just print a summary of the DAG of jobs."
+  },
+  {
+   "flags": [
+    "--profile"
+   ],
+   "profile_key": "profile",
+   "dest": "profile",
+   "group": "EXECUTION",
+   "action": "_AppendAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": "SNAKEMAKE_PROFILE",
+   "required": false,
+   "help": "Profile to use for configuring the Snakemake run with settings regarding the compute environment. Every key in this YAML file gets parsed into the respective command line argument: `executor: slurm` g"
+  },
+  {
+   "flags": [
+    "--workflow-profile"
+   ],
+   "profile_key": "workflow-profile",
+   "dest": "workflow_profile",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Profile to use for configuring this Snakemake run with parameters specific for this workflow (like resources). For settings specific to the compute environment (for example a specific compute cluster)"
+  },
+  {
+   "flags": [
+    "--cache"
+   ],
+   "profile_key": "cache",
+   "dest": "cache",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": "*",
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Store output files of given rules in a central cache given by the environment variable `$SNAKEMAKE_OUTPUT_CACHE`. Likewise, retrieve output files of the given rules from this cache if they have been c"
+  },
+  {
+   "flags": [
+    "--snakefile",
+    "-s"
+   ],
+   "profile_key": "snakefile",
+   "dest": "snakefile",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "The workflow definition in form of a snakefile. Usually, you should not need to specify this. By default, Snakemake will search for `Snakefile`, `snakefile`, `workflow/Snakefile`, `workflow/snakefile`"
+  },
+  {
+   "flags": [
+    "--cores",
+    "-c"
+   ],
+   "profile_key": "cores",
+   "dest": "cores",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "parse_cores",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Use at most N CPU cores/jobs in parallel. If N is omitted or `all`, the limit is set to the number of available CPU cores. In case of cluster/cloud execution, this argument sets the maximum number of "
+  },
+  {
+   "flags": [
+    "--jobs",
+    "-j"
+   ],
+   "profile_key": "jobs",
+   "dest": "jobs",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "parse_jobs",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Use at most N CPU cluster/cloud jobs in parallel. For local execution this is an alias for `--cores` (it is though recommended to use `--cores` in that case). Note: Set to `unlimited` to allow any num"
+  },
+  {
+   "flags": [
+    "--local-cores"
+   ],
+   "profile_key": "local-cores",
+   "dest": "local_cores",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "int",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "In cluster/cloud mode, use at most N cores of the host machine in parallel (default: number of CPU cores of the host). The cores are used to execute local rules. This option is ignored when not in clu"
+  },
+  {
+   "flags": [
+    "--resources",
+    "--res"
+   ],
+   "profile_key": "resources",
+   "dest": "resources",
+   "group": "EXECUTION",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": "{}",
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Define additional resources that shall constrain the scheduling analogously to `--cores` (see above). A resource is defined as a name and an integer value. E.g. `--resources mem_mb=1000`. Rules can us"
+  },
+  {
+   "flags": [
+    "--set-threads"
+   ],
+   "profile_key": "set-threads",
+   "dest": "set_threads",
+   "group": "EXECUTION",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": {},
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Overwrite thread usage of rules. This allows to fine-tune workflow parallelization. In particular, this is helpful to target certain cluster nodes by e.g. shifting a rule to use more, or less threads "
+  },
+  {
+   "flags": [
+    "--max-threads"
+   ],
+   "profile_key": "max-threads",
+   "dest": "max_threads",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "int",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Define a global maximum number of threads available to any rule. Rules requesting more threads (via the threads keyword) will have their values reduced to the maximum. This can be useful when you want"
+  },
+  {
+   "flags": [
+    "--set-resources"
+   ],
+   "profile_key": "set-resources",
+   "dest": "set_resources",
+   "group": "EXECUTION",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": {},
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Overwrite resource usage of rules. This allows to fine-tune workflow resources. In particular, this is helpful to target certain cluster nodes by e.g. defining a certain partition for a rule, or overr"
+  },
+  {
+   "flags": [
+    "--set-scatter"
+   ],
+   "profile_key": "set-scatter",
+   "dest": "set_scatter",
+   "group": "EXECUTION",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": {},
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Overwrite number of scatter items of scattergather processes. This allows to fine-tune workflow parallelization. Thereby, SCATTERITEMS has to be a positive integer, and NAME has to be the name of the "
+  },
+  {
+   "flags": [
+    "--set-resource-scopes"
+   ],
+   "profile_key": "set-resource-scopes",
+   "dest": "set_resource_scopes",
+   "group": "EXECUTION",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": {},
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Overwrite resource scopes. A scope determines how a constraint is reckoned in cluster execution. With RESOURCE=local, a constraint applied to RESOURCE using `--resources` will be considered the limit "
+  },
+  {
+   "flags": [
+    "--default-resources",
+    "--default-res"
+   ],
+   "profile_key": "default-resources",
+   "dest": "default_resources",
+   "group": "EXECUTION",
+   "action": "ParserAction",
+   "nargs": "*",
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Define default values of resources for rules that do not define their own values. In addition to plain integers, python expressions over inputsize are allowed (e.g. `2*input.size_mb`). The inputsize i"
+  },
+  {
+   "flags": [
+    "--preemptible-rules"
+   ],
+   "profile_key": "preemptible-rules",
+   "dest": "preemptible_rules",
+   "group": "EXECUTION",
+   "action": "ParserAction",
+   "nargs": "*",
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Define which rules shall use a preemptible machine which can be prematurely killed by e.g. a cloud provider (also called spot instances). This is currently only supported by the Google Life Sciences e"
+  },
+  {
+   "flags": [
+    "--preemptible-retries"
+   ],
+   "profile_key": "preemptible-retries",
+   "dest": "preemptible_retries",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "int",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Number of retries that shall be made in order to finish a job from of rule that has been marked as preemptible via the --preemptible-rules setting."
+  },
+  {
+   "flags": [
+    "--configfile",
+    "--configfiles"
+   ],
+   "profile_key": "configfile",
+   "dest": "configfile",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "Path",
+   "default": [],
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Specify or overwrite the config file of the workflow (see the docs). Values specified in JSON or YAML format are available in the global config dictionary inside the workflow. Multiple files overwrite"
+  },
+  {
+   "flags": [
+    "--config",
+    "-C"
+   ],
+   "profile_key": "config",
+   "dest": "config",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": "*",
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Set or overwrite values in the workflow config object. The workflow config object is accessible as variable config inside the workflow. Default values can be set by providing a YAML JSON file (see `--"
+  },
+  {
+   "flags": [
+    "--replace-workflow-config"
+   ],
+   "profile_key": "replace-workflow-config",
+   "dest": "replace_workflow_config",
+   "group": "EXECUTION",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Config files provided via command line do not update and extend the config dictionary of the workflow but instead fully replace it. Keys that are not defined in the provided config files will be undef"
+  },
+  {
+   "flags": [
+    "--envvars"
+   ],
+   "profile_key": "envvars",
+   "dest": "envvars",
+   "group": "EXECUTION",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": [],
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Environment variables to pass to cloud jobs."
+  },
+  {
+   "flags": [
+    "--directory",
+    "-d"
+   ],
+   "profile_key": "directory",
+   "dest": "directory",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "Path",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Specify working directory (relative paths in the snakefile will use this as their origin)."
+  },
+  {
+   "flags": [
+    "--touch",
+    "-t"
+   ],
+   "profile_key": "touch",
+   "dest": "touch",
+   "group": "EXECUTION",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Touch output files (mark them up to date without really changing them) instead of running their commands. This is used to pretend that the rules were executed, in order to fool future invocations of s"
+  },
+  {
+   "flags": [
+    "--keep-going",
+    "-k"
+   ],
+   "profile_key": "keep-going",
+   "dest": "keep_going",
+   "group": "EXECUTION",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Go on with independent jobs if a job fails during execution. This only applies to runtime failures in job execution, not to errors during workflow parsing or DAG construction."
+  },
+  {
+   "flags": [
+    "--rerun-triggers"
+   ],
+   "profile_key": "rerun-triggers",
+   "dest": "rerun_triggers",
+   "group": "EXECUTION",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": [
+    "<RerunTrigger.INPUT: 2>",
+    "<RerunTrigger.MTIME: 0>",
+    "<RerunTrigger.SOFTWARE_ENV: 3>",
+    "<RerunTrigger.CODE: 4>",
+    "<RerunTrigger.PARAMS: 1>"
+   ],
+   "choices": [
+    "code",
+    "input",
+    "mtime",
+    "params",
+    "software-env"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "Define what triggers the rerunning of a job. By default, all triggers are used, which guarantees that results are consistent with the workflow code and configuration. If you rather prefer the traditio"
+  },
+  {
+   "flags": [
+    "--force",
+    "-f"
+   ],
+   "profile_key": "force",
+   "dest": "force",
+   "group": "EXECUTION",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Force the execution of the selected target or the first rule regardless of already created output."
+  },
+  {
+   "flags": [
+    "--executor",
+    "-e"
+   ],
+   "profile_key": "executor",
+   "dest": "executor",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": [
+    "slurm",
+    "slurm-jobstep",
+    "local",
+    "dryrun",
+    "touch"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "Specify a custom executor, available via an executor plugin: snakemake_executor_<name>"
+  },
+  {
+   "flags": [
+    "--forceall",
+    "-F"
+   ],
+   "profile_key": "forceall",
+   "dest": "forceall",
+   "group": "EXECUTION",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Force the execution of the selected (or the first) rule and all rules it is dependent on regardless of already created output."
+  },
+  {
+   "flags": [
+    "--forcerun",
+    "-R"
+   ],
+   "profile_key": "forcerun",
+   "dest": "forcerun",
+   "group": "EXECUTION",
+   "action": "ParserAction",
+   "nargs": "*",
+   "type": null,
+   "default": [],
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Force the re-execution or creation of the given rules or files. Use this option if you changed a rule and want to have all its output in your workflow updated."
+  },
+  {
+   "flags": [
+    "--consider-ancient"
+   ],
+   "profile_key": "consider-ancient",
+   "dest": "consider_ancient",
+   "group": "EXECUTION",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": {},
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Consider given input items of given rules as ancient, i.e. not triggering re-runs if they are newer than the output files. Putting this into a workflow specific profile (or specifying as argument) all"
+  },
+  {
+   "flags": [
+    "--prioritize",
+    "-P"
+   ],
+   "profile_key": "prioritize",
+   "dest": "prioritize",
+   "group": "EXECUTION",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": [],
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Tell the scheduler to assign creation of given targets (and all their dependencies) highest priority."
+  },
+  {
+   "flags": [
+    "--batch"
+   ],
+   "profile_key": "batch",
+   "dest": "batch",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "parse_batch",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Only create the given BATCH of the input files of the given RULE. This can be used to iteratively run parts of very large workflows. Only the execution plan of the relevant part of the workflow has to"
+  },
+  {
+   "flags": [
+    "--until",
+    "-U"
+   ],
+   "profile_key": "until",
+   "dest": "until",
+   "group": "EXECUTION",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": [],
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Runs the pipeline until it reaches the specified rules or files. Only runs jobs that are dependencies of the specified rule or files, does not run sibling DAGs. "
+  },
+  {
+   "flags": [
+    "--omit-from",
+    "-O"
+   ],
+   "profile_key": "omit-from",
+   "dest": "omit_from",
+   "group": "EXECUTION",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": [],
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Prevent the execution or creation of the given rules or files as well as any rules or files that are downstream of these targets in the DAG. Also runs jobs in sibling DAGs that are independent of the "
+  },
+  {
+   "flags": [
+    "--rerun-incomplete",
+    "--ri"
+   ],
+   "profile_key": "rerun-incomplete",
+   "dest": "rerun_incomplete",
+   "group": "EXECUTION",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Re-run all jobs the output of which is recognized as incomplete."
+  },
+  {
+   "flags": [
+    "--shadow-prefix"
+   ],
+   "profile_key": "shadow-prefix",
+   "dest": "shadow_prefix",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Specify a directory in which the `shadow` directory is created. If not supplied, the value is set to the `.snakemake` directory relative to the working directory."
+  },
+  {
+   "flags": [
+    "--strict-dag-evaluation"
+   ],
+   "profile_key": "strict-dag-evaluation",
+   "dest": "strict_dag_evaluation",
+   "group": "EXECUTION",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": [],
+   "choices": [
+    "cyclic-graph",
+    "functions",
+    "periodic-wildcards"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "Strict evaluation of rules' correctness even when not required to produce the output files. "
+  },
+  {
+   "flags": [
+    "--scheduler"
+   ],
+   "profile_key": "scheduler",
+   "dest": "scheduler",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": "?",
+   "type": null,
+   "default": "ilp",
+   "choices": [
+    "greedy",
+    "ilp"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "Specifies the scheduling plugin to use. Builtin plugins are greedy (fast) and ilp, while the latter scheduler aims to reduce runtime and hdd usage by best possible use of resources."
+  },
+  {
+   "flags": [
+    "--conda-base-path"
+   ],
+   "profile_key": "conda-base-path",
+   "dest": "conda_base_path",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Path of conda base installation (home of conda, mamba, activate) (internal use only)."
+  },
+  {
+   "flags": [
+    "--no-subworkflows",
+    "--nosw"
+   ],
+   "profile_key": "no-subworkflows",
+   "dest": "no_subworkflows",
+   "group": "EXECUTION",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Do not evaluate or execute subworkflows."
+  },
+  {
+   "flags": [
+    "--precommand"
+   ],
+   "profile_key": "precommand",
+   "dest": "precommand",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Only used in case of remote execution. Command to be executed before Snakemake executes each job on the remote compute node."
+  },
+  {
+   "flags": [
+    "--groups"
+   ],
+   "profile_key": "groups",
+   "dest": "groups",
+   "group": "GROUPING",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": {},
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Assign rules to groups (this overwrites any group definitions from the workflow)."
+  },
+  {
+   "flags": [
+    "--group-components"
+   ],
+   "profile_key": "group-components",
+   "dest": "group_components",
+   "group": "GROUPING",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": {},
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Set the number of connected components a group is allowed to span. By default, this is 1, but this flag allows to extend this. This can be used to run e.g. 3 jobs of the same rule in the same group, a"
+  },
+  {
+   "flags": [
+    "--report"
+   ],
+   "profile_key": "report",
+   "dest": "report",
+   "group": "REPORTS",
+   "action": "_StoreAction",
+   "nargs": "?",
+   "type": "Path",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Create a self-contained HTML report with default statistics, provenance information and user-specified results. For smaller datasets with a limited report complexity, you can specify an `.html` file a"
+  },
+  {
+   "flags": [
+    "--report-after-run"
+   ],
+   "profile_key": "report-after-run",
+   "dest": "report_after_run",
+   "group": "REPORTS",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "After finishing the workflow, directly create the report. It is required to provide --report."
+  },
+  {
+   "flags": [
+    "--report-stylesheet"
+   ],
+   "profile_key": "report-stylesheet",
+   "dest": "report_stylesheet",
+   "group": "REPORTS",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "Path",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Custom stylesheet to use for report. In particular, this can be used for branding the report with e.g. a custom logo, see docs."
+  },
+  {
+   "flags": [
+    "--report-metadata"
+   ],
+   "profile_key": "report-metadata",
+   "dest": "report_metadata",
+   "group": "REPORTS",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "Path",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Custom metadata to use for the landing page of the report. In particular, this can be used to provide metadata in the report e.g. the work directory, see docs."
+  },
+  {
+   "flags": [
+    "--reporter"
+   ],
+   "profile_key": "reporter",
+   "dest": "reporter",
+   "group": "REPORTS",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Specify a custom report plugin. By default, Snakemake's builtin html reporter will be used. For custom reporters, check out their command line options starting with `--report-`."
+  },
+  {
+   "flags": [
+    "--draft-notebook"
+   ],
+   "profile_key": "draft-notebook",
+   "dest": "draft_notebook",
+   "group": "NOTEBOOKS",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Draft a skeleton notebook for the rule used to generate the given target file. This notebook can then be opened in a jupyter server, executed and implemented until ready. After saving, it will automat"
+  },
+  {
+   "flags": [
+    "--edit-notebook"
+   ],
+   "profile_key": "edit-notebook",
+   "dest": "edit_notebook",
+   "group": "NOTEBOOKS",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Interactively edit the notebook associated with the rule used to generate the given target file. This will start a local jupyter notebook server. Any changes to the notebook should be saved, and the s"
+  },
+  {
+   "flags": [
+    "--notebook-listen"
+   ],
+   "profile_key": "notebook-listen",
+   "dest": "notebook_listen",
+   "group": "NOTEBOOKS",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": "localhost:8888",
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "The IP address and PORT the notebook server used for editing the notebook (`--edit-notebook`) will listen on."
+  },
+  {
+   "flags": [
+    "--lint"
+   ],
+   "profile_key": "lint",
+   "dest": "lint",
+   "group": "UTILITIES",
+   "action": "_StoreAction",
+   "nargs": "?",
+   "type": null,
+   "default": null,
+   "choices": [
+    "text",
+    "json"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "Perform linting on the given workflow. This will print snakemake specific suggestions to improve code quality (work in progress, more lints to be added in the future). If no argument is provided, plai"
+  },
+  {
+   "flags": [
+    "--generate-unit-tests"
+   ],
+   "profile_key": "generate-unit-tests",
+   "dest": "generate_unit_tests",
+   "group": "UTILITIES",
+   "action": "_StoreAction",
+   "nargs": "?",
+   "type": "Path",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Automatically generate unit tests for each workflow rule. This assumes that all input files of each job are already present. Jobs without present input files will be skipped (a warning will be issued)"
+  },
+  {
+   "flags": [
+    "--containerize"
+   ],
+   "profile_key": "containerize",
+   "dest": "containerize",
+   "group": "UTILITIES",
+   "action": "_StoreAction",
+   "nargs": "?",
+   "type": null,
+   "default": null,
+   "choices": [
+    "dockerfile",
+    "apptainer"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "Print a container definition that provides an execution environment for the workflow, including all conda environments. Supported formats: dockerfile (default), apptainer."
+  },
+  {
+   "flags": [
+    "--export-cwl"
+   ],
+   "profile_key": "export-cwl",
+   "dest": "export_cwl",
+   "group": "UTILITIES",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Compile workflow to CWL and store it in given FILE."
+  },
+  {
+   "flags": [
+    "--list-rules",
+    "--list",
+    "-l"
+   ],
+   "profile_key": "list-rules",
+   "dest": "list_rules",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Show available rules in given Snakefile."
+  },
+  {
+   "flags": [
+    "--list-target-rules",
+    "--lt"
+   ],
+   "profile_key": "list-target-rules",
+   "dest": "list_target_rules",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Show available target rules in given Snakefile."
+  },
+  {
+   "flags": [
+    "--dag"
+   ],
+   "profile_key": "dag",
+   "dest": "dag",
+   "group": "EXECUTION",
+   "action": "_StoreAction",
+   "nargs": "?",
+   "type": null,
+   "default": null,
+   "choices": [
+    "dot",
+    "mermaid-js"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "Do not execute anything and print the directed acyclic graph of jobs in the dot language or in mermaid-js. Recommended use on Unix systems: `snakemake --dag | dot | display`. Note print statements in "
+  },
+  {
+   "flags": [
+    "--rulegraph"
+   ],
+   "profile_key": "rulegraph",
+   "dest": "rulegraph",
+   "group": "UTILITIES",
+   "action": "_StoreAction",
+   "nargs": "?",
+   "type": null,
+   "default": null,
+   "choices": [
+    "dot",
+    "mermaid-js"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "Do not execute anything and print the dependency graph of rules in the dot language or in mermaid-js. This will be less crowded than above DAG of jobs, but also show less information. Note that each r"
+  },
+  {
+   "flags": [
+    "--filegraph"
+   ],
+   "profile_key": "filegraph",
+   "dest": "filegraph",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Do not execute anything and print the dependency graph of rules with their input and output files in the dot language. This is an intermediate solution between above DAG of jobs and the rule graph. No"
+  },
+  {
+   "flags": [
+    "--d3dag"
+   ],
+   "profile_key": "d3dag",
+   "dest": "d3dag",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Print the DAG in D3.js compatible JSON format."
+  },
+  {
+   "flags": [
+    "--summary",
+    "-S"
+   ],
+   "profile_key": "summary",
+   "dest": "summary",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Print a summary of all files created by the workflow. The has the following columns: filename, modification time, rule version, status, plan.\nThereby rule version contains the version the file was cre"
+  },
+  {
+   "flags": [
+    "--detailed-summary",
+    "-D"
+   ],
+   "profile_key": "detailed-summary",
+   "dest": "detailed_summary",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Print a summary of all files created by the workflow. The has the following columns: filename, modification time, rule version, input file(s), shell command, status, plan.\nThereby rule version contain"
+  },
+  {
+   "flags": [
+    "--archive"
+   ],
+   "profile_key": "archive",
+   "dest": "archive",
+   "group": "UTILITIES",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "Path",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Archive the workflow into the given tar archive FILE. The archive will be created such that the workflow can be re-executed on a vanilla system. The function needs conda and git to be installed. It wi"
+  },
+  {
+   "flags": [
+    "--cleanup-metadata",
+    "--cm"
+   ],
+   "profile_key": "cleanup-metadata",
+   "dest": "cleanup_metadata",
+   "group": "UTILITIES",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "Path",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Cleanup the metadata of given files. That means that snakemake removes any tracked version info, and any marks that files are incomplete."
+  },
+  {
+   "flags": [
+    "--cleanup-shadow"
+   ],
+   "profile_key": "cleanup-shadow",
+   "dest": "cleanup_shadow",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Cleanup old shadow directories which have not been deleted due to failures or power loss."
+  },
+  {
+   "flags": [
+    "--skip-script-cleanup"
+   ],
+   "profile_key": "skip-script-cleanup",
+   "dest": "skip_script_cleanup",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Don't delete wrapper scripts used for execution"
+  },
+  {
+   "flags": [
+    "--unlock"
+   ],
+   "profile_key": "unlock",
+   "dest": "unlock",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Remove a lock on the working directory."
+  },
+  {
+   "flags": [
+    "--list-changes",
+    "--lc"
+   ],
+   "profile_key": "list-changes",
+   "dest": "list_changes",
+   "group": "UTILITIES",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "parse_choice",
+   "default": null,
+   "choices": [
+    "<ChangeType.INPUT: 1>",
+    "<ChangeType.PARAMS: 2>",
+    "<ChangeType.CODE: 0>"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "List all output files for which the given items (code, input, params) have changed since creation."
+  },
+  {
+   "flags": [
+    "--list-input-changes",
+    "--li"
+   ],
+   "profile_key": "list-input-changes",
+   "dest": "list_input_changes",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "List all output files for which the defined input files have changed in the Snakefile (e.g. new input files were added in the rule definition or files were renamed). For listing input file modificatio"
+  },
+  {
+   "flags": [
+    "--list-params-changes",
+    "--lp"
+   ],
+   "profile_key": "list-params-changes",
+   "dest": "list_params_changes",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "List all output files for which the defined params have changed in the Snakefile."
+  },
+  {
+   "flags": [
+    "--list-untracked",
+    "--lu"
+   ],
+   "profile_key": "list-untracked",
+   "dest": "list_untracked",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "List all files in the working directory that are not used in the  workflow. This can be used e.g. for identifying leftover files. Hidden files and directories are ignored."
+  },
+  {
+   "flags": [
+    "--delete-all-output"
+   ],
+   "profile_key": "delete-all-output",
+   "dest": "delete_all_output",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Remove all files generated by the workflow. Use together with `--dry-run` to list files without actually deleting anything. Note that this will not recurse into subworkflows. Write-protected files are"
+  },
+  {
+   "flags": [
+    "--delete-temp-output"
+   ],
+   "profile_key": "delete-temp-output",
+   "dest": "delete_temp_output",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Remove all temporary files generated by the workflow. Use together with `--dry-run` to list files without actually deleting anything. Note that this will not recurse into subworkflows."
+  },
+  {
+   "flags": [
+    "--keep-incomplete"
+   ],
+   "profile_key": "keep-incomplete",
+   "dest": "keep_incomplete",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Do not remove incomplete output files by failed jobs."
+  },
+  {
+   "flags": [
+    "--drop-metadata"
+   ],
+   "profile_key": "drop-metadata",
+   "dest": "drop_metadata",
+   "group": "UTILITIES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Drop metadata file tracking information after job finishes. Provenance-information based reports (e.g. `--report` and the `--list_x_changes` functions) will be empty or incomplete."
+  },
+  {
+   "flags": [
+    "--version",
+    "-v"
+   ],
+   "profile_key": "version",
+   "dest": "version",
+   "group": "UTILITIES",
+   "action": "_VersionAction",
+   "nargs": 0,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "show program's version number and exit"
+  },
+  {
+   "flags": [
+    "--printshellcmds",
+    "-p"
+   ],
+   "profile_key": "printshellcmds",
+   "dest": "printshellcmds",
+   "group": "OUTPUT",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Print out the shell commands that will be executed."
+  },
+  {
+   "flags": [
+    "--debug-dag"
+   ],
+   "profile_key": "debug-dag",
+   "dest": "debug_dag",
+   "group": "OUTPUT",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Print candidate and selected jobs (including their wildcards) while inferring DAG. This can help to debug unexpected DAG topology or errors."
+  },
+  {
+   "flags": [
+    "--nocolor"
+   ],
+   "profile_key": "nocolor",
+   "dest": "nocolor",
+   "group": "OUTPUT",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Do not use a colored output."
+  },
+  {
+   "flags": [
+    "--quiet",
+    "-q"
+   ],
+   "profile_key": "quiet",
+   "dest": "quiet",
+   "group": "OUTPUT",
+   "action": "ParserAction",
+   "nargs": "*",
+   "type": null,
+   "default": null,
+   "choices": [
+    "all",
+    "host",
+    "progress",
+    "reason",
+    "rules"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "Do not output certain information. If used without arguments, do not output any progress or rule information. Defining `all` results in no information being printed at all."
+  },
+  {
+   "flags": [
+    "--print-compilation"
+   ],
+   "profile_key": "print-compilation",
+   "dest": "print_compilation",
+   "group": "OUTPUT",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Print the python representation of the workflow."
+  },
+  {
+   "flags": [
+    "--verbose"
+   ],
+   "profile_key": "verbose",
+   "dest": "verbose",
+   "group": "OUTPUT",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Print debugging output."
+  },
+  {
+   "flags": [
+    "--force-use-threads"
+   ],
+   "profile_key": "force-use-threads",
+   "dest": "force_use_threads",
+   "group": "BEHAVIOR",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Force threads rather than processes. Helpful if shared memory (/dev/shm) is full or unavailable."
+  },
+  {
+   "flags": [
+    "--allow-ambiguity",
+    "-a"
+   ],
+   "profile_key": "allow-ambiguity",
+   "dest": "allow_ambiguity",
+   "group": "BEHAVIOR",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Don't check for ambiguous rules and simply use the first if several can produce the same file. This allows the user to prioritize rules by their order in the snakefile."
+  },
+  {
+   "flags": [
+    "--nolock"
+   ],
+   "profile_key": "nolock",
+   "dest": "nolock",
+   "group": "BEHAVIOR",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Do not lock the working directory"
+  },
+  {
+   "flags": [
+    "--ignore-incomplete",
+    "--ii"
+   ],
+   "profile_key": "ignore-incomplete",
+   "dest": "ignore_incomplete",
+   "group": "BEHAVIOR",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Do not check for incomplete output files."
+  },
+  {
+   "flags": [
+    "--max-inventory-time"
+   ],
+   "profile_key": "max-inventory-time",
+   "dest": "max_inventory_time",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "int",
+   "default": 20,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Spend at most SECONDS seconds to create a file inventory for the working directory. The inventory vastly speeds up file modification and existence checks when computing which jobs need to be executed."
+  },
+  {
+   "flags": [
+    "--trust-io-cache"
+   ],
+   "profile_key": "trust-io-cache",
+   "dest": "trust_io_cache",
+   "group": "BEHAVIOR",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Tell Snakemake to assume that all input and output file existence and modification time queries performed in previous dryruns are still valid and therefore don't have to be repeated. This can lead to "
+  },
+  {
+   "flags": [
+    "--max-checksum-file-size"
+   ],
+   "profile_key": "max-checksum-file-size",
+   "dest": "max_checksum_file_size",
+   "group": "BEHAVIOR",
+   "action": "ParserAction",
+   "nargs": null,
+   "type": null,
+   "default": 1000000,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Compute the checksum during DAG computation and job postprocessing only for files that are smaller than the provided threshold (given in any valid size unit, e.g. 1MB, which is also the default). "
+  },
+  {
+   "flags": [
+    "--latency-wait",
+    "--output-wait",
+    "-w"
+   ],
+   "profile_key": "latency-wait",
+   "dest": "latency_wait",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "int",
+   "default": 5,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Wait given seconds if an output file of a job is not present after the job finished. This helps if your filesystem suffers from latency."
+  },
+  {
+   "flags": [
+    "--wait-for-free-local-storage"
+   ],
+   "profile_key": "wait-for-free-local-storage",
+   "dest": "wait_for_free_local_storage",
+   "group": "BEHAVIOR",
+   "action": "ParserAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Wait for given timespan for enough free local storage when downloading remote storage files. If not set, no waiting is performed."
+  },
+  {
+   "flags": [
+    "--wait-for-files"
+   ],
+   "profile_key": "wait-for-files",
+   "dest": "wait_for_files",
+   "group": "BEHAVIOR",
+   "action": "ParserAction",
+   "nargs": "*",
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Wait `--latency-wait` seconds for these files to be present before executing the workflow. This option is used internally to handle filesystem latency in cluster environments."
+  },
+  {
+   "flags": [
+    "--wait-for-files-file"
+   ],
+   "profile_key": "wait-for-files-file",
+   "dest": "wait_for_files_file",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Same behaviour as `--wait-for-files`, but file list is stored in file instead of being passed on the commandline. This is useful when the list of files is too long to be passed on the commandline. Mea"
+  },
+  {
+   "flags": [
+    "--runtime-source-cache-path"
+   ],
+   "profile_key": "runtime-source-cache-path",
+   "dest": "runtime_source_cache_path",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Path to the runtime source cache directory. Meant for internal use."
+  },
+  {
+   "flags": [
+    "--queue-input-wait-time"
+   ],
+   "profile_key": "queue-input-wait-time",
+   "dest": "queue_input_wait_time",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "int",
+   "default": 10,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Set the interval in seconds to check for new input in rules that use from_queue to obtain input files."
+  },
+  {
+   "flags": [
+    "--omit-flags"
+   ],
+   "profile_key": "omit-flags",
+   "dest": "omit_flags",
+   "group": "BEHAVIOR",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": [],
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Omit the given input and output file flags (e.g. pipe). This can be useful for debugging."
+  },
+  {
+   "flags": [
+    "--notemp",
+    "--no-temp",
+    "--nt"
+   ],
+   "profile_key": "notemp",
+   "dest": "notemp",
+   "group": "BEHAVIOR",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Ignore temp() declarations. This is useful when running only a part of the workflow, since temp() would lead to deletion of probably needed files by other parts of the workflow."
+  },
+  {
+   "flags": [
+    "--all-temp"
+   ],
+   "profile_key": "all-temp",
+   "dest": "all_temp",
+   "group": "BEHAVIOR",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Mark all output files as temp files. This can be useful for CI testing, in order to save space."
+  },
+  {
+   "flags": [
+    "--unneeded-temp-files"
+   ],
+   "profile_key": "unneeded-temp-files",
+   "dest": "unneeded_temp_files",
+   "group": "BEHAVIOR",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": [],
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Given files will not be uploaded to storage and immediately deleted after job or group job completion."
+  },
+  {
+   "flags": [
+    "--keep-storage-local-copies"
+   ],
+   "profile_key": "keep-storage-local-copies",
+   "dest": "keep_storage_local_copies",
+   "group": "BEHAVIOR",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Keep local copies of remote input and output files."
+  },
+  {
+   "flags": [
+    "--not-retrieve-storage"
+   ],
+   "profile_key": "not-retrieve-storage",
+   "dest": "not_retrieve_storage",
+   "group": "BEHAVIOR",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Do not retrieve remote files (default is to retrieve remote files)."
+  },
+  {
+   "flags": [
+    "--target-files-omit-workdir-adjustment"
+   ],
+   "profile_key": "target-files-omit-workdir-adjustment",
+   "dest": "target_files_omit_workdir_adjustment",
+   "group": "BEHAVIOR",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Do not adjust the paths of given target files relative to the working directory."
+  },
+  {
+   "flags": [
+    "--allowed-rules"
+   ],
+   "profile_key": "allowed-rules",
+   "dest": "allowed_rules",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Only consider given rules. If omitted, all rules in Snakefile are used. Note that this is intended primarily for internal use and may lead to unexpected results otherwise. Meant for internal use or de"
+  },
+  {
+   "flags": [
+    "--max-jobs-per-timespan"
+   ],
+   "profile_key": "max-jobs-per-timespan",
+   "dest": "max_jobs_per_timespan",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "parse_choice",
+   "default": "100/1s",
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Maximal number of job submissions/executions per timespan. Format: <number><timespan>, e.g. 50/1m or 0.5/1s."
+  },
+  {
+   "flags": [
+    "--max-status-checks-per-second"
+   ],
+   "profile_key": "max-status-checks-per-second",
+   "dest": "max_status_checks_per_second",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "float",
+   "default": 10,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Maximal number of job status checks per second; fractions allowed."
+  },
+  {
+   "flags": [
+    "--seconds-between-status-checks"
+   ],
+   "profile_key": "seconds-between-status-checks",
+   "dest": "seconds_between_status_checks",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "int",
+   "default": 10,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Number of seconds to wait between two rounds of status checks."
+  },
+  {
+   "flags": [
+    "--retries",
+    "--restart-times",
+    "-T"
+   ],
+   "profile_key": "retries",
+   "dest": "retries",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "int",
+   "default": 0,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Number of times to restart failing jobs."
+  },
+  {
+   "flags": [
+    "--wrapper-prefix"
+   ],
+   "profile_key": "wrapper-prefix",
+   "dest": "wrapper_prefix",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "URL prefix for wrapper directive. Set this to use your fork or a local clone of the repository, e.g., use a git URL like `git+file://path/to/your/local/clone@`."
+  },
+  {
+   "flags": [
+    "--default-storage-provider"
+   ],
+   "profile_key": "default-storage-provider",
+   "dest": "default_storage_provider",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "optional_str",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Specify default storage provider to be used for all input and output files that don't yet specify one (e.g. `s3`). See https://snakemake.github.io/snakemake-plugin-catalog for available storage provid"
+  },
+  {
+   "flags": [
+    "--default-storage-prefix"
+   ],
+   "profile_key": "default-storage-prefix",
+   "dest": "default_storage_prefix",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": "",
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Specify prefix for default storage provider. E.g. a bucket name."
+  },
+  {
+   "flags": [
+    "--local-storage-prefix"
+   ],
+   "profile_key": "local-storage-prefix",
+   "dest": "local_storage_prefix",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "inner",
+   "default": ".snakemake/storage",
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Specify prefix for storing local copies of storage files and folders (e.g. local scratch disk). Environment variables will be expanded."
+  },
+  {
+   "flags": [
+    "--remote-job-local-storage-prefix"
+   ],
+   "profile_key": "remote-job-local-storage-prefix",
+   "dest": "remote_job_local_storage_prefix",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "inner",
+   "default": ".snakemake/storage",
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Specify prefix for storing local copies of storage files and folders (e.g. local scratch disk) in case of remote jobs (e.g. cluster or cloud jobs). Environment variables will be expanded within the re"
+  },
+  {
+   "flags": [
+    "--shared-fs-usage"
+   ],
+   "profile_key": "shared-fs-usage",
+   "dest": "shared_fs_usage",
+   "group": "BEHAVIOR",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": [
+    "<SharedFSUsage.SOFTWARE_DEPLOYMENT: 2>",
+    "<SharedFSUsage.SOURCE_CACHE: 5>",
+    "<SharedFSUsage.PERSISTENCE: 0>",
+    "<SharedFSUsage.SOURCES: 3>",
+    "<SharedFSUsage.SOFTWARE_DEPLOYMENT_CACHE: 6>",
+    "<SharedFSUsage.STORAGE_LOCAL_COPIES: 4>",
+    "<SharedFSUsage.INPUT_OUTPUT: 1>"
+   ],
+   "choices": [
+    "input-output",
+    "persistence",
+    "software-deployment",
+    "software-deployment-cache",
+    "source-cache",
+    "sources",
+    "storage-local-copies",
+    "none"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "Set assumptions on shared filesystem for non-local workflow execution. To disable any sharing via the filesystem, specify `none`. Usually, the executor plugin sets this to a correct default. However, "
+  },
+  {
+   "flags": [
+    "--scheduler-greediness",
+    "--greediness"
+   ],
+   "profile_key": "scheduler-greediness",
+   "dest": "scheduler_greediness",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "float",
+   "default": 1.0,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Set the greediness of scheduling. This value between 0 and 1 determines how careful jobs are selected for execution. The default value (1.0) provides the best speed and still acceptable scheduling qua"
+  },
+  {
+   "flags": [
+    "--scheduler-subsample"
+   ],
+   "profile_key": "scheduler-subsample",
+   "dest": "scheduler_subsample",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "int",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Set the number of jobs to be considered for scheduling. If number of ready jobs is greater than this value, this number of jobs is randomly chosen for scheduling; if number of ready jobs is lower, thi"
+  },
+  {
+   "flags": [
+    "--no-hooks"
+   ],
+   "profile_key": "no-hooks",
+   "dest": "no_hooks",
+   "group": "BEHAVIOR",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Do not invoke onstart, onsuccess or onerror hooks after execution."
+  },
+  {
+   "flags": [
+    "--debug"
+   ],
+   "profile_key": "debug",
+   "dest": "debug",
+   "group": "BEHAVIOR",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Allow to debug rules with e.g. PDB. This flag allows to set breakpoints in run blocks."
+  },
+  {
+   "flags": [
+    "--runtime-profile"
+   ],
+   "profile_key": "runtime-profile",
+   "dest": "runtime_profile",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Profile Snakemake and write the output to FILE. This requires yappi to be installed."
+  },
+  {
+   "flags": [
+    "--local-groupid"
+   ],
+   "profile_key": "local-groupid",
+   "dest": "local_groupid",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": "local",
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Internal use only: Name for local groupid."
+  },
+  {
+   "flags": [
+    "--attempt"
+   ],
+   "profile_key": "attempt",
+   "dest": "attempt",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "int",
+   "default": 1,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Internal use only: define the initial value of the attempt parameter."
+  },
+  {
+   "flags": [
+    "--show-failed-logs"
+   ],
+   "profile_key": "show-failed-logs",
+   "dest": "show_failed_logs",
+   "group": "BEHAVIOR",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Automatically display logs of failed jobs."
+  },
+  {
+   "flags": [
+    "--logger"
+   ],
+   "profile_key": "logger",
+   "dest": "logger",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": null,
+   "default": [],
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Specify one or more custom loggers, available via logger plugins."
+  },
+  {
+   "flags": [
+    "--job-deploy-sources"
+   ],
+   "profile_key": "job-deploy-sources",
+   "dest": "job_deploy_sources",
+   "group": "BEHAVIOR",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Whether the workflow sources shall be deployed before a remote job is started. Only applies if `--no-shared-fs` is set or executors are used that imply no shared FS (e.g. the kubernetes executor)."
+  },
+  {
+   "flags": [
+    "--benchmark-extended"
+   ],
+   "profile_key": "benchmark-extended",
+   "dest": "benchmark_extended",
+   "group": "BEHAVIOR",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Write extended benchmarking metrics."
+  },
+  {
+   "flags": [
+    "--persistence-backend"
+   ],
+   "profile_key": "persistence-backend",
+   "dest": "persistence_backend",
+   "group": "BEHAVIOR",
+   "action": "ParserAction",
+   "nargs": null,
+   "type": null,
+   "default": "<PersistenceBackend.FILE: 0>",
+   "choices": [
+    "db",
+    "file"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "The backend to use for Snakemake's metadata persistence. The 'file' backend uses a file system directory structure. The 'db' backend uses a relational database via SQLAlchemy."
+  },
+  {
+   "flags": [
+    "--persistence-backend-db-url"
+   ],
+   "profile_key": "persistence-backend-db-url",
+   "dest": "persistence_backend_db_url",
+   "group": "BEHAVIOR",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "The database URL to use for the 'db' persistence backend (e.g., 'sqlite:///.snakemake/metadata.db', 'postgresql://user@host/db'). Only used if --persistence-backend is 'db'."
+  },
+  {
+   "flags": [
+    "--container-image"
+   ],
+   "profile_key": "container-image",
+   "dest": "container_image",
+   "group": "REMOTE EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": "snakemake/snakemake:v9.27.2",
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Docker image to use, e.g., when submitting jobs to kubernetes. Defaults to https://hub.docker.com/r/snakemake/snakemake, tagged with the same version as the currently running Snakemake instance. Note "
+  },
+  {
+   "flags": [
+    "--immediate-submit",
+    "--is"
+   ],
+   "profile_key": "immediate-submit",
+   "dest": "immediate_submit",
+   "group": "REMOTE EXECUTION",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Immediately submit all jobs to the cluster instead of waiting for present input files. This will fail, unless you make the cluster aware of job dependencies, e.g. via: `$ snakemake --cluster 'sbatch -"
+  },
+  {
+   "flags": [
+    "--jobscript",
+    "--js"
+   ],
+   "profile_key": "jobscript",
+   "dest": "jobscript",
+   "group": "REMOTE EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Provide a custom job script for submission to the cluster. The default script resides as `jobscript.sh` in the installation directory."
+  },
+  {
+   "flags": [
+    "--jobname",
+    "--jn"
+   ],
+   "profile_key": "jobname",
+   "dest": "jobname",
+   "group": "REMOTE EXECUTION",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": "snakejob.{name}.{jobid}.sh",
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Provide a custom name for the jobscript that is submitted to the cluster (see `--cluster`). The wildcard `{jobid}` has to be present in the name."
+  },
+  {
+   "flags": [
+    "--software-deployment-method",
+    "--deployment-method",
+    "--deployment",
+    "--sdm"
+   ],
+   "profile_key": "software-deployment-method",
+   "dest": "software_deployment_method",
+   "group": "SOFTWARE DEPLOYMENT",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": [],
+   "choices": [
+    "apptainer",
+    "conda",
+    "env-modules"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "Specify software environment deployment method."
+  },
+  {
+   "flags": [
+    "--container-cleanup-images"
+   ],
+   "profile_key": "container-cleanup-images",
+   "dest": "container_cleanup_images",
+   "group": "SOFTWARE DEPLOYMENT",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Remove unused containers"
+  },
+  {
+   "flags": [
+    "--use-conda"
+   ],
+   "profile_key": "use-conda",
+   "dest": "use_conda",
+   "group": "CONDA",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "If defined in the rule, run job in a conda environment. If this flag is not set, the conda directive is ignored."
+  },
+  {
+   "flags": [
+    "--conda-not-block-search-path-envvars"
+   ],
+   "profile_key": "conda-not-block-search-path-envvars",
+   "dest": "conda_not_block_search_path_envvars",
+   "group": "CONDA",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Do not block environment variables that modify the search path (R_LIBS, PYTHONPATH, PERL5LIB, PERLLIB) when using conda environments."
+  },
+  {
+   "flags": [
+    "--list-conda-envs"
+   ],
+   "profile_key": "list-conda-envs",
+   "dest": "list_conda_envs",
+   "group": "CONDA",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "List all conda environments and their location on disk."
+  },
+  {
+   "flags": [
+    "--conda-prefix"
+   ],
+   "profile_key": "conda-prefix",
+   "dest": "conda_prefix",
+   "group": "CONDA",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Specify a directory in which the `conda` and `conda-archive` directories are created. These are used to store conda environments and their archives, respectively. If not supplied, the value is set to "
+  },
+  {
+   "flags": [
+    "--conda-cleanup-envs"
+   ],
+   "profile_key": "conda-cleanup-envs",
+   "dest": "conda_cleanup_envs",
+   "group": "CONDA",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Cleanup unused conda environments."
+  },
+  {
+   "flags": [
+    "--conda-cleanup-pkgs"
+   ],
+   "profile_key": "conda-cleanup-pkgs",
+   "dest": "conda_cleanup_pkgs",
+   "group": "CONDA",
+   "action": "_StoreAction",
+   "nargs": "?",
+   "type": "CondaCleanupMode",
+   "default": "tarballs",
+   "choices": [
+    "<CondaCleanupMode.tarballs: 'tarballs'>",
+    "<CondaCleanupMode.cache: 'cache'>"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "Cleanup conda packages after creating environments. In case of `tarballs` mode, will clean up all downloaded package tarballs. In case of `cache` mode, will additionally clean up unused package caches"
+  },
+  {
+   "flags": [
+    "--conda-create-envs-only"
+   ],
+   "profile_key": "conda-create-envs-only",
+   "dest": "conda_create_envs_only",
+   "group": "CONDA",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "If specified, only creates the job-specific conda environments then exits. The `--use-conda` flag must also be set."
+  },
+  {
+   "flags": [
+    "--conda-frontend"
+   ],
+   "profile_key": "conda-frontend",
+   "dest": "conda_frontend",
+   "group": "CONDA",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": "conda",
+   "choices": [
+    "conda",
+    "mamba"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "Choose the conda frontend for installing environments."
+  },
+  {
+   "flags": [
+    "--use-apptainer",
+    "--use-singularity"
+   ],
+   "profile_key": "use-apptainer",
+   "dest": "use_apptainer",
+   "group": "APPTAINER/SINGULARITY",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "If defined in the rule, run job within a apptainer/singularity container. If this flag is not set, the singularity directive is ignored."
+  },
+  {
+   "flags": [
+    "--apptainer-prefix",
+    "--singularity-prefix"
+   ],
+   "profile_key": "apptainer-prefix",
+   "dest": "apptainer_prefix",
+   "group": "APPTAINER/SINGULARITY",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Specify a directory in which apptainer/singularity images will be stored.If not supplied, the value is set to the `.snakemake` directory relative to the invocation directory. If supplied, the `--use-a"
+  },
+  {
+   "flags": [
+    "--apptainer-args",
+    "--singularity-args"
+   ],
+   "profile_key": "apptainer-args",
+   "dest": "apptainer_args",
+   "group": "APPTAINER/SINGULARITY",
+   "action": "ParserAction",
+   "nargs": null,
+   "type": null,
+   "default": "",
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Pass additional args to apptainer/singularity."
+  },
+  {
+   "flags": [
+    "--use-envmodules"
+   ],
+   "profile_key": "use-envmodules",
+   "dest": "use_envmodules",
+   "group": "ENVIRONMENT MODULES",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": false,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "If defined in the rule, run job within the given environment modules, loaded in the given order. This can be combined with `--use-conda` and `--use-singularity`, which will then be only used as a fall"
+  },
+  {
+   "flags": [
+    "--deploy-sources"
+   ],
+   "profile_key": "deploy-sources",
+   "dest": "deploy_sources",
+   "group": "INTERNAL",
+   "action": "_StoreAction",
+   "nargs": 2,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Internal use only: Deploy sources archive from given storage provider query to the current working subdirectory and control for archive checksum to proceed."
+  },
+  {
+   "flags": [
+    "--target-jobs"
+   ],
+   "profile_key": "target-jobs",
+   "dest": "target_jobs",
+   "group": "INTERNAL",
+   "action": "ParserAction",
+   "nargs": "+",
+   "type": null,
+   "default": [],
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Internal use only: Target particular jobs by RULE:WILDCARD1=VALUE,WILDCARD2=VALUE,... "
+  },
+  {
+   "flags": [
+    "--mode"
+   ],
+   "profile_key": "mode",
+   "dest": "mode",
+   "group": "INTERNAL",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "parse_choice",
+   "default": "<ExecMode.DEFAULT: 0>",
+   "choices": [
+    "<ExecMode.DEFAULT: 0>",
+    "<ExecMode.REMOTE: 2>",
+    "<ExecMode.SUBPROCESS: 1>"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "Internal use only: Set execution mode of Snakemake."
+  },
+  {
+   "flags": [
+    "--scheduler-solver-path"
+   ],
+   "profile_key": "scheduler-solver-path",
+   "dest": "scheduler_solver_path",
+   "group": "INTERNAL",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Internal use only: Set the PATH to search for scheduler solver binaries. Deprecated, use --scheduler-ilp-solver-path instead."
+  },
+  {
+   "flags": [
+    "--max-jobs-per-second"
+   ],
+   "profile_key": "max-jobs-per-second",
+   "dest": "max_jobs_per_second",
+   "group": "DEPRECATED",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "int",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Maximal number of job submissions/executions per second. Deprecated in favor of `--max-jobs-per-timespan`."
+  },
+  {
+   "flags": [
+    "--slurm-array-jobs"
+   ],
+   "profile_key": "slurm-array-jobs",
+   "dest": "slurm_array_jobs",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Will submit jobs as SLURM job arrays, if possible. Use as: --slurm-array-jobs='rule1, rule2' to submit jobs of rule1 and rule2 as array jobs. If a DAG contains only one job for a rule, it cannot be su"
+  },
+  {
+   "flags": [
+    "--slurm-array-limit"
+   ],
+   "profile_key": "slurm-array-limit",
+   "dest": "slurm_array_limit",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "int",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "When submitting array jobs, this flag defines the maximum number of array tasks to be submitted in one sbatch call. If the number of tasks exceeds this limit, multiple array job submissions will be pe"
+  },
+  {
+   "flags": [
+    "--slurm-disable-memory-fudge"
+   ],
+   "profile_key": "slurm-disable-memory-fudge",
+   "dest": "slurm_disable_memory_fudge",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Increase an explicit SLURM memory request for array jobs to account for the encoded job payload. When no memory resource is set, the executor adds a minimal --mem request. Disable this on clusters who"
+  },
+  {
+   "flags": [
+    "--slurm-logdir"
+   ],
+   "profile_key": "slurm-logdir",
+   "dest": "slurm_logdir",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "Path",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Per default the SLURM log directory is relative to the working directory. This flag allows to set an alternative directory."
+  },
+  {
+   "flags": [
+    "--slurm-keep-successful-logs"
+   ],
+   "profile_key": "slurm-keep-successful-logs",
+   "dest": "slurm_keep_successful_logs",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Per default SLURM log files will be deleted upon successful completion of a job. Whenever a SLURM job fails, its log file will be preserved. This flag allows to keep all SLURM log files, even those of"
+  },
+  {
+   "flags": [
+    "--slurm-delete-logfiles-older-than"
+   ],
+   "profile_key": "slurm-delete-logfiles-older-than",
+   "dest": "slurm_delete_logfiles_older_than",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "int",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Per default SLURM log files in the SLURM log directory of a workflow will be deleted after 10 days. For this, best leave the default log directory unaltered. Setting this flag allows to change this be"
+  },
+  {
+   "flags": [
+    "--slurm-init-seconds-before-status-checks"
+   ],
+   "profile_key": "slurm-init-seconds-before-status-checks",
+   "dest": "slurm_init_seconds_before_status_checks",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "int",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Defines the time in seconds before the first status check is performed on submitted jobs. Must be a positive integer"
+  },
+  {
+   "flags": [
+    "--slurm-requeue"
+   ],
+   "profile_key": "slurm-requeue",
+   "dest": "slurm_requeue",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Requeue jobs if they fail with exit code != 0, if no cluster default. Results in `sbatch ... --requeue ...` This flag has no effect, if not set."
+  },
+  {
+   "flags": [
+    "--slurm-no-requeue"
+   ],
+   "profile_key": "slurm-no-requeue",
+   "dest": "slurm_no_requeue",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Prevent SLURM from requeuing jobs. Results in `sbatch ... --no-requeue ...` This flag has no effect, if not set."
+  },
+  {
+   "flags": [
+    "--slurm-exclude-failed-nodes"
+   ],
+   "profile_key": "slurm-exclude-failed-nodes",
+   "dest": "slurm_exclude_failed_nodes",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Comma-separated list of nodes to exclude from job submission. This is useful to exclude known problematic nodes. This flag has no effect, if not set."
+  },
+  {
+   "flags": [
+    "--slurm-no-account"
+   ],
+   "profile_key": "slurm-no-account",
+   "dest": "slurm_no_account",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Do not use any account for submission. This flag has no effect, if not set."
+  },
+  {
+   "flags": [
+    "--slurm-partition-config"
+   ],
+   "profile_key": "slurm-partition-config",
+   "dest": "slurm_partition_config",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "Path",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Path to YAML file defining partition limits for dynamic partition selection. When provided, jobs will be dynamically assigned to the best-fitting partition based on their resource requirements. See do"
+  },
+  {
+   "flags": [
+    "--slurm-efficiency-report"
+   ],
+   "profile_key": "slurm-efficiency-report",
+   "dest": "slurm_efficiency_report",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Generate an efficiency report at the end of the workflow. This flag has no effect, if not set."
+  },
+  {
+   "flags": [
+    "--slurm-efficiency-report-path"
+   ],
+   "profile_key": "slurm-efficiency-report-path",
+   "dest": "slurm_efficiency_report_path",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "Path",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Path to the efficiency report file. If not set, the report will be written to the current working directory with the name 'efficiency_report_<run_uuid>.csv'. This flag has no effect, if not set."
+  },
+  {
+   "flags": [
+    "--slurm-efficiency-threshold"
+   ],
+   "profile_key": "slurm-efficiency-threshold",
+   "dest": "slurm_efficiency_threshold",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "float",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Threshold for efficiency report. Jobs with efficiency below this threshold will be reported."
+  },
+  {
+   "flags": [
+    "--slurm-jobname-prefix"
+   ],
+   "profile_key": "slurm-jobname-prefix",
+   "dest": "slurm_jobname_prefix",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Prefix that is added to the job names. Must contain only alphanumeric characters, underscores or hyphens. Maximum length should not exceed 50 characters."
+  },
+  {
+   "flags": [
+    "--slurm-status-command"
+   ],
+   "profile_key": "slurm-status-command",
+   "dest": "slurm_status_command",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Command to query job status. Options: 'sacct', 'squeue'. SLURM not detected on this system, so no status command can be used."
+  },
+  {
+   "flags": [
+    "--slurm-status-attempts"
+   ],
+   "profile_key": "slurm-status-attempts",
+   "dest": "slurm_status_attempts",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "int",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Defines the number of attempts to query the status of all active jobs. If the status query fails, the next attempt will be performed after the next status check interval. The default is 5 status attem"
+  },
+  {
+   "flags": [
+    "--slurm-qos"
+   ],
+   "profile_key": "slurm-qos",
+   "dest": "slurm_qos",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "If set, the given QoS will be used for job submission."
+  },
+  {
+   "flags": [
+    "--slurm-reservation"
+   ],
+   "profile_key": "slurm-reservation",
+   "dest": "slurm_reservation",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "If set, the given reservation will be used for job submission."
+  },
+  {
+   "flags": [
+    "--slurm-pass-command-as-script"
+   ],
+   "profile_key": "slurm-pass-command-as-script",
+   "dest": "slurm_pass_command_as_script",
+   "group": "slurm executor plugin settings",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Pass to sbatch and srun the command to be executed as a shell script (fed through stdin) instead of wrapping it in the command line call. Useful when a limit exists on SLURM command line length (ie. m"
+  },
+  {
+   "flags": [
+    "--slurm-jobstep-pass-command-as-script"
+   ],
+   "profile_key": "slurm-jobstep-pass-command-as-script",
+   "dest": "slurm_jobstep_pass_command_as_script",
+   "group": "slurm-jobstep executor plugin settings",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Pass to srun the command to be executed as a shell script (fed through stdin) instead of wrapping it in the command line call. Useful when a limit exists on SLURM command line length (ie. max_submit_l"
+  },
+  {
+   "flags": [
+    "--slurm-jobstep-array-execs"
+   ],
+   "profile_key": "slurm-jobstep-array-execs",
+   "dest": "slurm_jobstep_array_execs",
+   "group": "slurm-jobstep executor plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "When a job array is used, this flag, will receive all job excec strings as a json dict. (internal use only)"
+  },
+  {
+   "flags": [
+    "--storage-http-max-requests-per-second"
+   ],
+   "profile_key": "storage-http-max-requests-per-second",
+   "dest": "storage_http_max_requests_per_second",
+   "group": "http storage plugin settings",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Maximum number of requests per second for this storage provider. If nothing is specified, the default implemented by the storage plugin is used. Can be specified multiple times to set different values"
+  },
+  {
+   "flags": [
+    "--storage-http-auth"
+   ],
+   "profile_key": "storage-http-auth",
+   "dest": "storage_http_auth",
+   "group": "http storage plugin settings",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": "SNAKEMAKE_STORAGE_HTTP_AUTH",
+   "required": false,
+   "help": "HTTP(S) authentication. AUTH_TYPE is the class name of requests.auth (e.g. HTTPBasicAuth), ARG1,ARG2,... are the arguments required by the specified type. Can be specified multiple times to set differ"
+  },
+  {
+   "flags": [
+    "--storage-http-allow-redirects"
+   ],
+   "profile_key": "storage-http-allow-redirects",
+   "dest": "storage_http_allow_redirects",
+   "group": "http storage plugin settings",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Allow redirects when retrieving files. Can be specified multiple times to set different values for different tags."
+  },
+  {
+   "flags": [
+    "--storage-http-supports-head"
+   ],
+   "profile_key": "storage-http-supports-head",
+   "dest": "storage_http_supports_head",
+   "group": "http storage plugin settings",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Whether the storage provider supports HTTP HEAD requests. Can be specified multiple times to set different values for different tags."
+  },
+  {
+   "flags": [
+    "--storage-s3-max-requests-per-second"
+   ],
+   "profile_key": "storage-s3-max-requests-per-second",
+   "dest": "storage_s3_max_requests_per_second",
+   "group": "s3 storage plugin settings",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Maximum number of requests per second for this storage provider. If nothing is specified, the default implemented by the storage plugin is used. Can be specified multiple times to set different values"
+  },
+  {
+   "flags": [
+    "--storage-s3-endpoint-url"
+   ],
+   "profile_key": "storage-s3-endpoint-url",
+   "dest": "storage_s3_endpoint_url",
+   "group": "s3 storage plugin settings",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": "SNAKEMAKE_STORAGE_S3_ENDPOINT_URL",
+   "required": false,
+   "help": "S3 endpoint URL (if omitted, AWS S3 is used) Can be specified multiple times to set different values for different tags."
+  },
+  {
+   "flags": [
+    "--storage-s3-region"
+   ],
+   "profile_key": "storage-s3-region",
+   "dest": "storage_s3_region",
+   "group": "s3 storage plugin settings",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": "SNAKEMAKE_STORAGE_S3_REGION",
+   "required": false,
+   "help": "region constraint for the S3 storage Can be specified multiple times to set different values for different tags."
+  },
+  {
+   "flags": [
+    "--storage-s3-access-key"
+   ],
+   "profile_key": "storage-s3-access-key",
+   "dest": "storage_s3_access_key",
+   "group": "s3 storage plugin settings",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": "SNAKEMAKE_STORAGE_S3_ACCESS_KEY",
+   "required": false,
+   "help": "S3 access key (if omitted, credentials are taken from .aws/credentials as e.g. created by aws configure) Can be specified multiple times to set different values for different tags."
+  },
+  {
+   "flags": [
+    "--storage-s3-secret-key"
+   ],
+   "profile_key": "storage-s3-secret-key",
+   "dest": "storage_s3_secret_key",
+   "group": "s3 storage plugin settings",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": "SNAKEMAKE_STORAGE_S3_SECRET_KEY",
+   "required": false,
+   "help": "S3 secret key (if omitted, credentials are taken from .aws/credentials as e.g. created by aws configure) Can be specified multiple times to set different values for different tags."
+  },
+  {
+   "flags": [
+    "--storage-s3-token"
+   ],
+   "profile_key": "storage-s3-token",
+   "dest": "storage_s3_token",
+   "group": "s3 storage plugin settings",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": "SNAKEMAKE_STORAGE_S3_TOKEN",
+   "required": false,
+   "help": "S3 token (usually not required) Can be specified multiple times to set different values for different tags."
+  },
+  {
+   "flags": [
+    "--storage-s3-signature-version"
+   ],
+   "profile_key": "storage-s3-signature-version",
+   "dest": "storage_s3_signature_version",
+   "group": "s3 storage plugin settings",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "S3 signature version Can be specified multiple times to set different values for different tags."
+  },
+  {
+   "flags": [
+    "--storage-s3-retries"
+   ],
+   "profile_key": "storage-s3-retries",
+   "dest": "storage_s3_retries",
+   "group": "s3 storage plugin settings",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "S3 API retries Can be specified multiple times to set different values for different tags."
+  },
+  {
+   "flags": [
+    "--storage-zenodo-max-requests-per-second"
+   ],
+   "profile_key": "storage-zenodo-max-requests-per-second",
+   "dest": "storage_zenodo_max_requests_per_second",
+   "group": "zenodo storage plugin settings",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Maximum number of requests per second for this storage provider. If nothing is specified, the default implemented by the storage plugin is used. Can be specified multiple times to set different values"
+  },
+  {
+   "flags": [
+    "--storage-zenodo-access-token"
+   ],
+   "profile_key": "storage-zenodo-access-token",
+   "dest": "storage_zenodo_access_token",
+   "group": "zenodo storage plugin settings",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": "SNAKEMAKE_STORAGE_ZENODO_ACCESS_TOKEN",
+   "required": false,
+   "help": "Zenodo personal access token. Separate registration and access token is needed for Zenodo sandbox environment at https://sandbox.zenodo.org. Can be specified multiple times to set different values for"
+  },
+  {
+   "flags": [
+    "--storage-zenodo-restricted-access-token"
+   ],
+   "profile_key": "storage-zenodo-restricted-access-token",
+   "dest": "storage_zenodo_restricted_access_token",
+   "group": "zenodo storage plugin settings",
+   "action": "_StoreAction",
+   "nargs": "+",
+   "type": "str",
+   "default": null,
+   "choices": null,
+   "env_var": "SNAKEMAKE_STORAGE_ZENODO_RESTRICTED_ACCESS_TOKEN",
+   "required": false,
+   "help": "Zenodo restricted access token. This is needed for access to restricted records. Can be specified multiple times to set different values for different tags."
+  },
+  {
+   "flags": [
+    "--storage-zenodo-sandbox"
+   ],
+   "profile_key": "storage-zenodo-sandbox",
+   "dest": "storage_zenodo_sandbox",
+   "group": "zenodo storage plugin settings",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Whether to use sandbox.zenodo.org instead of the production instance."
+  },
+  {
+   "flags": [
+    "--report-html-path"
+   ],
+   "profile_key": "report-html-path",
+   "dest": "report_html_path",
+   "group": "html report plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "Path",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Path to the report file (either .html or .zip). Use zip if your report contains large results or directories with htmlindex as results."
+  },
+  {
+   "flags": [
+    "--report-html-stylesheet-path"
+   ],
+   "profile_key": "report-html-stylesheet-path",
+   "dest": "report_html_stylesheet_path",
+   "group": "html report plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "Path",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Path to a custom stylesheet for the report."
+  },
+  {
+   "flags": [
+    "--scheduler-greedy-greediness"
+   ],
+   "profile_key": "scheduler-greedy-greediness",
+   "dest": "scheduler_greedy_greediness",
+   "group": "greedy scheduler plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "float",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Set the greediness of scheduling. This value between 0 and 1 determines how careful jobs are selected for execution. The default value (1.0) provides the best speed and still acceptable scheduling qua"
+  },
+  {
+   "flags": [
+    "--scheduler-greedy-omit-prioritize-by-temp-and-input"
+   ],
+   "profile_key": "scheduler-greedy-omit-prioritize-by-temp-and-input",
+   "dest": "scheduler_greedy_omit_prioritize_by_temp_and_input",
+   "group": "greedy scheduler plugin settings",
+   "action": "_StoreTrueAction",
+   "nargs": 0,
+   "type": null,
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "If set, jobs with larger temporary or input files are not prioritized. The rationale of the prioritization is that temp files should be removed as soon as possible, and larger input files may take lon"
+  },
+  {
+   "flags": [
+    "--scheduler-ilp-solver"
+   ],
+   "profile_key": "scheduler-ilp-solver",
+   "dest": "scheduler_ilp_solver",
+   "group": "ilp scheduler plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "str",
+   "default": null,
+   "choices": [
+    "PULP_CBC_CMD"
+   ],
+   "env_var": null,
+   "required": false,
+   "help": "Set MILP solver to use"
+  },
+  {
+   "flags": [
+    "--scheduler-ilp-solver-path"
+   ],
+   "profile_key": "scheduler-ilp-solver-path",
+   "dest": "scheduler_ilp_solver_path",
+   "group": "ilp scheduler plugin settings",
+   "action": "_StoreAction",
+   "nargs": null,
+   "type": "Path",
+   "default": null,
+   "choices": null,
+   "env_var": null,
+   "required": false,
+   "help": "Set the PATH to search for scheduler solver binaries."
+  }
+ ],
+ "plugins": {
+  "executor": {
+   "dryrun": {
+    "cli_prefix": "dryrun",
+    "settings_class": null,
+    "settings": []
+   },
+   "local": {
+    "cli_prefix": "local",
+    "settings_class": null,
+    "settings": []
+   },
+   "slurm": {
+    "cli_prefix": "slurm",
+    "settings_class": "ExecutorSettings",
+    "settings": [
+     {
+      "name": "array_jobs",
+      "cliarg": "--slurm-array-jobs",
+      "help": "Will submit jobs as SLURM job arrays, if possible. Use as: --slurm-array-jobs='rule1, rule2' to submit jobs of rule1 and rule2 as array jobs. If a DAG contains only one job for a rule, it cannot be submitted as an array job. Selecting --slurm-array-jobs=all will submit all eligiblejobs as array jobs. Note: When choosing array job submission, the required jobs are subject to a synchronization overhead.",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[str]"
+     },
+     {
+      "name": "array_limit",
+      "cliarg": "--slurm-array-limit",
+      "help": "When submitting array jobs, this flag defines the maximum number of array tasks to be submitted in one sbatch call. If the number of tasks exceeds this limit, multiple array job submissions will be performed. This is useful to avoid hitting cluster limits on the maximum number of array tasks per job. Please obey your cluster limits and set this flag accordingly.",
+      "required": false,
+      "default": 1000,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[int]"
+     },
+     {
+      "name": "disable_memory_fudge",
+      "cliarg": "--slurm-disable-memory-fudge",
+      "help": "Increase an explicit SLURM memory request for array jobs to account for the encoded job payload. When no memory resource is set, the executor adds a minimal --mem request. Disable this on clusters whose memory allocation is derived from other resources.",
+      "required": false,
+      "default": false,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "<class 'bool'>"
+     },
+     {
+      "name": "logdir",
+      "cliarg": "--slurm-logdir",
+      "help": "Per default the SLURM log directory is relative to the working directory. This flag allows to set an alternative directory.",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[pathlib._local.Path]"
+     },
+     {
+      "name": "keep_successful_logs",
+      "cliarg": "--slurm-keep-successful-logs",
+      "help": "Per default SLURM log files will be deleted upon successful completion of a job. Whenever a SLURM job fails, its log file will be preserved. This flag allows to keep all SLURM log files, even those of successful jobs.",
+      "required": false,
+      "default": false,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "<class 'bool'>"
+     },
+     {
+      "name": "delete_logfiles_older_than",
+      "cliarg": "--slurm-delete-logfiles-older-than",
+      "help": "Per default SLURM log files in the SLURM log directory of a workflow will be deleted after 10 days. For this, best leave the default log directory unaltered. Setting this flag allows to change this behaviour. If set to <=0, no old files will be deleted.",
+      "required": false,
+      "default": 10,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[int]"
+     },
+     {
+      "name": "init_seconds_before_status_checks",
+      "cliarg": "--slurm-init-seconds-before-status-checks",
+      "help": "Defines the time in seconds before the first status check is performed on submitted jobs. Must be a positive integer",
+      "required": false,
+      "default": 40,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[int]"
+     },
+     {
+      "name": "requeue",
+      "cliarg": "--slurm-requeue",
+      "help": "Requeue jobs if they fail with exit code != 0, if no cluster default. Results in `sbatch ... --requeue ...` This flag has no effect, if not set.",
+      "required": false,
+      "default": false,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "<class 'bool'>"
+     },
+     {
+      "name": "no_requeue",
+      "cliarg": "--slurm-no-requeue",
+      "help": "Prevent SLURM from requeuing jobs. Results in `sbatch ... --no-requeue ...` This flag has no effect, if not set.",
+      "required": false,
+      "default": false,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "<class 'bool'>"
+     },
+     {
+      "name": "exclude_failed_nodes",
+      "cliarg": "--slurm-exclude-failed-nodes",
+      "help": "Comma-separated list of nodes to exclude from job submission. This is useful to exclude known problematic nodes. This flag has no effect, if not set.",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[str]"
+     },
+     {
+      "name": "no_account",
+      "cliarg": "--slurm-no-account",
+      "help": "Do not use any account for submission. This flag has no effect, if not set.",
+      "required": false,
+      "default": false,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "<class 'bool'>"
+     },
+     {
+      "name": "partition_config",
+      "cliarg": "--slurm-partition-config",
+      "help": "Path to YAML file defining partition limits for dynamic partition selection. When provided, jobs will be dynamically assigned to the best-fitting partition based on their resource requirements. See documentation for complete list of available limits. Alternatively, the environment variable SNAKEMAKE_SLURM_PARTITIONS can be set to point to such a file. If both are set, this flag takes precedence.",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[pathlib._local.Path]"
+     },
+     {
+      "name": "efficiency_report",
+      "cliarg": "--slurm-efficiency-report",
+      "help": "Generate an efficiency report at the end of the workflow. This flag has no effect, if not set.",
+      "required": false,
+      "default": false,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "<class 'bool'>"
+     },
+     {
+      "name": "efficiency_report_path",
+      "cliarg": "--slurm-efficiency-report-path",
+      "help": "Path to the efficiency report file. If not set, the report will be written to the current working directory with the name 'efficiency_report_<run_uuid>.csv'. This flag has no effect, if not set.",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[pathlib._local.Path]"
+     },
+     {
+      "name": "efficiency_threshold",
+      "cliarg": "--slurm-efficiency-threshold",
+      "help": "Threshold for efficiency report. Jobs with efficiency below this threshold will be reported.",
+      "required": false,
+      "default": 0.8,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[float]"
+     },
+     {
+      "name": "jobname_prefix",
+      "cliarg": "--slurm-jobname-prefix",
+      "help": "Prefix that is added to the job names. Must contain only alphanumeric characters, underscores or hyphens. Maximum length should not exceed 50 characters.",
+      "required": false,
+      "default": "",
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[str]"
+     },
+     {
+      "name": "status_command",
+      "cliarg": "--slurm-status-command",
+      "help": "Command to query job status. Options: 'sacct', 'squeue'. SLURM not detected on this system, so no status command can be used.",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[str]"
+     },
+     {
+      "name": "status_attempts",
+      "cliarg": "--slurm-status-attempts",
+      "help": "Defines the number of attempts to query the status of all active jobs. If the status query fails, the next attempt will be performed after the next status check interval. The default is 5 status attempts before giving up. The maximum time between status checks is 180 seconds.",
+      "required": false,
+      "default": 5,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[int]"
+     },
+     {
+      "name": "qos",
+      "cliarg": "--slurm-qos",
+      "help": "If set, the given QoS will be used for job submission.",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[str]"
+     },
+     {
+      "name": "reservation",
+      "cliarg": "--slurm-reservation",
+      "help": "If set, the given reservation will be used for job submission.",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[str]"
+     },
+     {
+      "name": "pass_command_as_script",
+      "cliarg": "--slurm-pass-command-as-script",
+      "help": "Pass to sbatch and srun the command to be executed as a shell script (fed through stdin) instead of wrapping it in the command line call. Useful when a limit exists on SLURM command line length (ie. max_submit_line_size).",
+      "required": false,
+      "default": false,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "<class 'bool'>"
+     }
+    ]
+   },
+   "slurm-jobstep": {
+    "cli_prefix": "slurm-jobstep",
+    "settings_class": "ExecutorSettings",
+    "settings": [
+     {
+      "name": "pass_command_as_script",
+      "cliarg": "--slurm-jobstep-pass-command-as-script",
+      "help": "Pass to srun the command to be executed as a shell script (fed through stdin) instead of wrapping it in the command line call. Useful when a limit exists on SLURM command line length (ie. max_submit_line_size). (internal use only)",
+      "required": false,
+      "default": false,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "<class 'bool'>"
+     },
+     {
+      "name": "array_execs",
+      "cliarg": "--slurm-jobstep-array-execs",
+      "help": "When a job array is used, this flag, will receive all job excec strings as a json dict. (internal use only)",
+      "required": false,
+      "default": "",
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "<class 'str'>"
+     }
+    ]
+   },
+   "touch": {
+    "cli_prefix": "touch",
+    "settings_class": null,
+    "settings": []
+   }
+  },
+  "storage": {
+   "fs": {
+    "cli_prefix": "storage-fs",
+    "settings_class": null,
+    "settings": [],
+    "query_validity_cls": "StorageProvider"
+   },
+   "http": {
+    "cli_prefix": "storage-http",
+    "settings_class": "StorageProviderSettings",
+    "settings": [
+     {
+      "name": "max_requests_per_second",
+      "cliarg": "--storage-http-max-requests-per-second",
+      "help": "Maximum number of requests per second for this storage provider. If nothing is specified, the default implemented by the storage plugin is used.",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[float]"
+     },
+     {
+      "name": "auth",
+      "cliarg": "--storage-http-auth",
+      "help": "HTTP(S) authentication. AUTH_TYPE is the class name of requests.auth (e.g. HTTPBasicAuth), ARG1,ARG2,... are the arguments required by the specified type.",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": "SNAKEMAKE_STORAGE_HTTP_AUTH",
+      "metavar": "AUTH_TYPE=ARG1,ARG2,...",
+      "field_type": "typing.Optional[requests.auth.AuthBase]"
+     },
+     {
+      "name": "allow_redirects",
+      "cliarg": "--storage-http-allow-redirects",
+      "help": "Allow redirects when retrieving files.",
+      "required": false,
+      "default": true,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[bool]"
+     },
+     {
+      "name": "supports_head",
+      "cliarg": "--storage-http-supports-head",
+      "help": "Whether the storage provider supports HTTP HEAD requests.",
+      "required": false,
+      "default": true,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[bool]"
+     }
+    ],
+    "query_validity_cls": "StorageProvider"
+   },
+   "s3": {
+    "cli_prefix": "storage-s3",
+    "settings_class": "StorageProviderSettings",
+    "settings": [
+     {
+      "name": "max_requests_per_second",
+      "cliarg": "--storage-s3-max-requests-per-second",
+      "help": "Maximum number of requests per second for this storage provider. If nothing is specified, the default implemented by the storage plugin is used.",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[float]"
+     },
+     {
+      "name": "endpoint_url",
+      "cliarg": "--storage-s3-endpoint-url",
+      "help": "S3 endpoint URL (if omitted, AWS S3 is used)",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": "SNAKEMAKE_STORAGE_S3_ENDPOINT_URL",
+      "metavar": null,
+      "field_type": "typing.Optional[str]"
+     },
+     {
+      "name": "region",
+      "cliarg": "--storage-s3-region",
+      "help": "region constraint for the S3 storage",
+      "required": false,
+      "default": "us-east-1",
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": "SNAKEMAKE_STORAGE_S3_REGION",
+      "metavar": null,
+      "field_type": "typing.Optional[str]"
+     },
+     {
+      "name": "access_key",
+      "cliarg": "--storage-s3-access-key",
+      "help": "S3 access key (if omitted, credentials are taken from .aws/credentials as e.g. created by aws configure)",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": "SNAKEMAKE_STORAGE_S3_ACCESS_KEY",
+      "metavar": null,
+      "field_type": "typing.Optional[str]"
+     },
+     {
+      "name": "secret_key",
+      "cliarg": "--storage-s3-secret-key",
+      "help": "S3 secret key (if omitted, credentials are taken from .aws/credentials as e.g. created by aws configure)",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": "SNAKEMAKE_STORAGE_S3_SECRET_KEY",
+      "metavar": null,
+      "field_type": "typing.Optional[str]"
+     },
+     {
+      "name": "token",
+      "cliarg": "--storage-s3-token",
+      "help": "S3 token (usually not required)",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": "SNAKEMAKE_STORAGE_S3_TOKEN",
+      "metavar": null,
+      "field_type": "typing.Optional[str]"
+     },
+     {
+      "name": "signature_version",
+      "cliarg": "--storage-s3-signature-version",
+      "help": "S3 signature version",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[str]"
+     },
+     {
+      "name": "retries",
+      "cliarg": "--storage-s3-retries",
+      "help": "S3 API retries",
+      "required": false,
+      "default": 5,
+      "type": "int",
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "<class 'int'>"
+     }
+    ],
+    "query_validity_cls": "StorageProvider"
+   },
+   "zenodo": {
+    "cli_prefix": "storage-zenodo",
+    "settings_class": "StorageProviderSettings",
+    "settings": [
+     {
+      "name": "max_requests_per_second",
+      "cliarg": "--storage-zenodo-max-requests-per-second",
+      "help": "Maximum number of requests per second for this storage provider. If nothing is specified, the default implemented by the storage plugin is used.",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "typing.Optional[float]"
+     },
+     {
+      "name": "access_token",
+      "cliarg": "--storage-zenodo-access-token",
+      "help": "Zenodo personal access token. Separate registration and access token is needed for Zenodo sandbox environment at https://sandbox.zenodo.org.",
+      "required": true,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": "SNAKEMAKE_STORAGE_ZENODO_ACCESS_TOKEN",
+      "metavar": null,
+      "field_type": "typing.Optional[str]"
+     },
+     {
+      "name": "restricted_access_token",
+      "cliarg": "--storage-zenodo-restricted-access-token",
+      "help": "Zenodo restricted access token. This is needed for access to restricted records.",
+      "required": false,
+      "default": null,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": "SNAKEMAKE_STORAGE_ZENODO_RESTRICTED_ACCESS_TOKEN",
+      "metavar": null,
+      "field_type": "typing.Optional[str]"
+     },
+     {
+      "name": "sandbox",
+      "cliarg": "--storage-zenodo-sandbox",
+      "help": "Whether to use sandbox.zenodo.org instead of the production instance.",
+      "required": false,
+      "default": false,
+      "type": null,
+      "choices": null,
+      "nargs": null,
+      "env_var": null,
+      "metavar": null,
+      "field_type": "<class 'bool'>"
+     }
+    ],
+    "query_validity_cls": "StorageProvider"
+   }
+  }
+ },
+ "slurm_resources": {
+  "cluster": [
+   "snakemake_executor_plugin_slurm/__init__.py:1053",
+   "snakemake_executor_plugin_slurm/__init__.py:1230",
+   "snakemake_executor_plugin_slurm/__init__.py:1688",
+   "snakemake_executor_plugin_slurm/partitions.py:474",
+   "snakemake_executor_plugin_slurm/submit_string.py:108"
+  ],
+  "clusters": [
+   "snakemake_executor_plugin_slurm/__init__.py:1054",
+   "snakemake_executor_plugin_slurm/__init__.py:1231",
+   "snakemake_executor_plugin_slurm/__init__.py:1689",
+   "snakemake_executor_plugin_slurm/partitions.py:475",
+   "snakemake_executor_plugin_slurm/submit_string.py:109"
+  ],
+  "constraint": [
+   "snakemake_executor_plugin_slurm/partitions.py:563",
+   "snakemake_executor_plugin_slurm/submit_string.py:122"
+  ],
+  "cpus_per_gpu": [
+   "snakemake_executor_plugin_slurm/partitions.py:383",
+   "snakemake_executor_plugin_slurm_jobstep/__init__.py:297",
+   "snakemake_executor_plugin_slurm_jobstep/__init__.py:298"
+  ],
+  "cpus_per_task": [
+   "snakemake_executor_plugin_slurm/partitions.py:366",
+   "snakemake_executor_plugin_slurm_jobstep/__init__.py:283",
+   "snakemake_executor_plugin_slurm_jobstep/__init__.py:284",
+   "snakemake_executor_plugin_slurm_jobstep/__init__.py:295"
+  ],
+  "gpu": [
+   "snakemake_executor_plugin_slurm/partitions.py:288",
+   "snakemake_executor_plugin_slurm/partitions.py:350",
+   "snakemake_executor_plugin_slurm/submit_string.py:159",
+   "snakemake_executor_plugin_slurm/utils.py:384",
+   "snakemake_executor_plugin_slurm/utils.py:401"
+  ],
+  "gpu_model": [
+   "snakemake_executor_plugin_slurm/partitions.py:308",
+   "snakemake_executor_plugin_slurm/utils.py:385"
+  ],
+  "gres": [
+   "snakemake_executor_plugin_slurm/partitions.py:289",
+   "snakemake_executor_plugin_slurm/partitions.py:351",
+   "snakemake_executor_plugin_slurm/submit_string.py:159",
+   "snakemake_executor_plugin_slurm/utils.py:362",
+   "snakemake_executor_plugin_slurm/utils.py:364",
+   "snakemake_executor_plugin_slurm/utils.py:365",
+   "snakemake_executor_plugin_slurm/utils.py:376",
+   "snakemake_executor_plugin_slurm/utils.py:381"
+  ],
+  "mem_mb": [
+   "snakemake_executor_plugin_slurm/__init__.py:1142",
+   "snakemake_executor_plugin_slurm/__init__.py:875",
+   "snakemake_executor_plugin_slurm/submit_string.py:132",
+   "snakemake_executor_plugin_slurm/submit_string.py:133"
+  ],
+  "mem_mb_per_cpu": [
+   "snakemake_executor_plugin_slurm/__init__.py:1142",
+   "snakemake_executor_plugin_slurm/__init__.py:875",
+   "snakemake_executor_plugin_slurm/submit_string.py:130",
+   "snakemake_executor_plugin_slurm/submit_string.py:131"
+  ],
+  "mpi": [
+   "snakemake_executor_plugin_slurm/partitions.py:560",
+   "snakemake_executor_plugin_slurm/submit_string.py:173",
+   "snakemake_executor_plugin_slurm/submit_string.py:177"
+  ],
+  "nodes": [
+   "snakemake_executor_plugin_slurm/submit_string.py:135"
+  ],
+  "qos": [
+   "snakemake_executor_plugin_slurm/submit_string.py:126"
+  ],
+  "runtime": [
+   "snakemake_executor_plugin_slurm/__init__.py:1134",
+   "snakemake_executor_plugin_slurm/__init__.py:867",
+   "snakemake_executor_plugin_slurm/submit_string.py:115",
+   "snakemake_executor_plugin_slurm/submit_string.py:116"
+  ],
+  "slurm_account": [
+   "snakemake_executor_plugin_slurm/__init__.py:1632",
+   "snakemake_executor_plugin_slurm/__init__.py:1638"
+  ],
+  "slurm_cluster": [
+   "snakemake_executor_plugin_slurm/__init__.py:1055",
+   "snakemake_executor_plugin_slurm/__init__.py:1232",
+   "snakemake_executor_plugin_slurm/__init__.py:1687",
+   "snakemake_executor_plugin_slurm/partitions.py:473",
+   "snakemake_executor_plugin_slurm/submit_string.py:110"
+  ],
+  "slurm_extra": [
+   "snakemake_executor_plugin_slurm/submit_string.py:206",
+   "snakemake_executor_plugin_slurm/submit_string.py:207",
+   "snakemake_executor_plugin_slurm/validation.py:119"
+  ],
+  "slurm_partition": [
+   "snakemake_executor_plugin_slurm/__init__.py:1684",
+   "snakemake_executor_plugin_slurm/__init__.py:1699",
+   "snakemake_executor_plugin_slurm/__init__.py:1712",
+   "snakemake_executor_plugin_slurm/__init__.py:1714"
+  ],
+  "tasks": [
+   "snakemake_executor_plugin_slurm/submit_string.py:165",
+   "snakemake_executor_plugin_slurm/submit_string.py:174",
+   "snakemake_executor_plugin_slurm/submit_string.py:178",
+   "snakemake_executor_plugin_slurm/submit_string.py:184",
+   "snakemake_executor_plugin_slurm/submit_string.py:195",
+   "snakemake_executor_plugin_slurm/submit_string.py:196",
+   "snakemake_executor_plugin_slurm/submit_string.py:198"
+  ],
+  "tasks_per_gpu": [
+   "snakemake_executor_plugin_slurm/submit_string.py:163"
+  ],
+  "tasks_per_node": [
+   "snakemake_executor_plugin_slurm/submit_string.py:178",
+   "snakemake_executor_plugin_slurm/submit_string.py:184",
+   "snakemake_executor_plugin_slurm/submit_string.py:189",
+   "snakemake_executor_plugin_slurm/submit_string.py:190",
+   "snakemake_executor_plugin_slurm/submit_string.py:194"
+  ],
+  "threads": [
+   "snakemake_executor_plugin_slurm/partitions.py:331"
+  ]
+ }
+}
