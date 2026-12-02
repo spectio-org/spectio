@@ -108,13 +108,19 @@ export function Token({ kind, children, full }: { kind: TokenKind; children: str
   );
 }
 
-/** A layer's name in a list: plain text for the admin rules (not a file), else its file's basename. */
+/** A short path that fits a row is shown whole: a bare `config` would not say whose it is. */
+const SHORT_PATH = 24;
+
+/** A layer's name in a list: plain text for the admin rules (not a file), else the whole path when
+ * it is short (`~/.nextflow/config`), its file's basename otherwise. */
 export function LayerName({ layer }: { layer: ConfigLayer }) {
   if (layer.group === "admin") return <span className="cfg-frow-plain">{layer.file}</span>;
   if (layer.file.startsWith("-")) return <Token kind="profile">{layer.file}</Token>;
+  const shown =
+    layer.file.length <= SHORT_PATH ? layer.file : layer.file.split("/").pop() || layer.file;
   return (
     <Token kind="file" full={layer.file}>
-      {layer.file.split("/").pop() || layer.file}
+      {shown}
     </Token>
   );
 }
