@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from spectio import loginshell
-from spectio.environments import DefaultResources, LocalValues, SlurmValues
+from spectio.environments import ConfigLayer, DefaultResources, LocalValues, SlurmValues
 from spectio.runner import headscript
 from spectio.runner.engines import (
     EngineMissing,
@@ -1659,3 +1659,116 @@ def test_nextflow_main_script_refused(tmp_path: Path, bad: str) -> None:
     """Defence in depth: the name is checked again where the argument list is built."""
     with pytest.raises(ValueError, match="main script"):
         engine_args(make_spec(tmp_path / "runs", main_script=bad))
+
+
+# --- Config layers (api §5.14) ---------------------------------------------------------------
+
+
+def config_layer(id_: str, text: str, engine: str = "nextflow") -> ConfigLayer:
+    """A layer as the launch writes it into the snapshot: its text and hash."""
+    name = f"{id_}.config" if engine == "nextflow" else f"profiles/{id_}/config.yaml"
+    return ConfigLayer(id=id_, file=name, text=text, sha=hashlib.sha256(text.encode()).hexdigest())
+
+
+def test_config_layers_nextflow_one_c_in_order(home: Path, bridges: Path) -> None:
+    """api §5.14: each layer is its own `-c` file, the user's extra file still first, and the
+    layers weakest first — the later file wins (N1). `0-spectio` is today's generated file."""
+    engine = shlex.quote(str(stub_engine(home / "bin")))
+    layers = (
+        config_layer("0-spectio", ""),
+        config_layer("1-engine", "process.memory = '10 GB'\n"),
+        config_layer("2-run-settings", "process.cpus = 3\n"),
+        config_layer("3-this-run", "executor.queueSize = 5\n"),
+    )
+    spec = make_spec(home / "runs", engine_cmd=engine, config_file=extra(), config_layers=layers)
+    assert run_head(spec).returncode == 0
+    own = spec.launch_dir / ".spectio"
+    args = argv(spec)
+    assert args.count("-c") == 1
+    assert args[args.index("-c") + 1] == ",".join(
+        [
+            f"{own}/extra.config",
+            f"{own}/0-spectio.config",
+            f"{own}/1-engine.config",
+            f"{own}/2-run-settings.config",
+            f"{own}/3-this-run.config",
+        ]
+    )
+    assert (own / "1-engine.config").read_text() == "process.memory = '10 GB'\n"
+    assert (own / "2-run-settings.config").read_text() == "process.cpus = 3\n"
+    assert (own / "3-this-run.config").read_text() == "executor.queueSize = 5\n"
+    # 0-spectio is generated as today's file, under the layer name; the old name is not written
+    assert (own / "0-spectio.config").read_text() == nextflow_config(spec)
+    assert not (own / "spectio.config").exists()
+
+
+def test_config_layers_snakemake_profiles_in_order(home: Path, bridges: Path) -> None:
+    """api §5.14: one `--profile` directory per layer, weakest first, each a `config.yaml`."""
+    layers = (
+        config_layer("1-engine", "a: 1\n", "snakemake"),
+        config_layer("2-run-settings", "b: 2\n", "snakemake"),
+        config_layer("3-this-run", "c: 3\n", "snakemake"),
+    )
+    spec = snakemake_spec(home, config_layers=layers)
+    assert run_head(spec).returncode == 0
+    own = spec.launch_dir / ".spectio"
+    args = argv(spec)
+    found = [args[i + 1] for i, arg in enumerate(args) if arg == "--profile"]
+    assert found == [
+        f"{own}/profiles/1-engine",
+        f"{own}/profiles/2-run-settings",
+        f"{own}/profiles/3-this-run",
+    ]
+    assert "--workflow-profile" not in args  # the pipeline has no profiles/default
+    assert (own / "profiles" / "2-run-settings" / "config.yaml").read_text() == "b: 2\n"
+    assert stat.S_IMODE((own / "profiles").stat().st_mode) == 0o700
+
+
+def test_config_layers_snakemake_pipeline_default_first(home: Path, bridges: Path) -> None:
+    """api §5.14, spike §1.7: the pipeline's implicit `profiles/default` would be read after
+    the layers and win, so it is turned off and re-injected as the first `--profile`."""
+    spec = snakemake_spec(home, config_layers=(config_layer("1-engine", "a: 1\n", "snakemake"),))
+    default = spec.location / "profiles" / "default"
+    default.mkdir(parents=True)
+    (default / "config.yaml").write_text("x: 1\n")
+    args = engine_args(spec)
+    assert args[args.index("--workflow-profile") + 1] == "none"
+    profiles = [args[i + 1] for i, arg in enumerate(args) if arg == "--profile"]
+    assert profiles == [str(default), str(spec.launch_dir / ".spectio" / "profiles" / "1-engine")]
+
+
+def test_config_layers_snakemake_chosen_profile_below_the_layers(home: Path) -> None:
+    """A chosen pipeline profile would be read after the layers as a workflow profile and win
+    (S10): with layers it goes first as a plain `--profile`, under `--workflow-profile none`."""
+    spec = snakemake_spec(
+        home, profiles=("slurm",), config_layers=(config_layer("1-engine", "a: 1\n", "snakemake"),)
+    )
+    args = engine_args(spec)
+    assert args[args.index("--workflow-profile") + 1] == "none"
+    profiles = [args[i + 1] for i, arg in enumerate(args) if arg == "--profile"]
+    assert profiles == [
+        str(spec.location / "profiles" / "slurm"),
+        str(spec.launch_dir / ".spectio" / "profiles" / "1-engine"),
+    ]
+
+
+def test_config_layers_path_read_by_the_runner(home: Path, bridges: Path) -> None:
+    """When the server could not read an engine settings path, the runner reads it at launch
+    (api §5.14); its snapshot keeps the path alone."""
+    source = home / "lab" / "engine.conf"
+    source.parent.mkdir()
+    source.write_text("process.memory = '5 GB'\n")
+    layer = ConfigLayer(id="1-engine", file="1-engine.config", path=str(source))
+    spec = make_spec(home / "runs", config_layers=(layer,))
+    write_launch_files(spec)
+    assert (spec.launch_dir / ".spectio" / "1-engine.config").read_text() == (
+        "process.memory = '5 GB'\n"
+    )
+
+
+def test_config_layers_text_checked_against_sha(home: Path, bridges: Path) -> None:
+    """A layer whose text no longer matches its SHA-256 is refused before the engine starts."""
+    layer = config_layer("3-this-run", "a = 1\n")
+    spec = make_spec(home / "runs", config_layers=(layer.model_copy(update={"text": "a = 2\n"}),))
+    with pytest.raises(ValueError, match="SHA-256"):
+        write_launch_files(spec)

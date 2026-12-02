@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Protocol, TypeVar
 
-from spectio.environments import DefaultResources, LocalValues, SlurmValues
+from spectio.environments import ConfigLayer, DefaultResources, LocalValues, SlurmValues
 from spectio.runner.observed import ObservedRun
 from spectio_sdk.events import SpoolEvent
 from spectio_sdk.targets import RunTarget
@@ -114,7 +114,8 @@ class LaunchSpec:
     environment's Snakemake software deployment (inbox #161), and `software_cache` the directory
     the conda environments and Apptainer images are kept in, shared by the runs
     (`config.software_cache_dir`). `main_script` is a Nextflow entry script other than `main.nf`
-    (#351).
+    (#351). `config_layers` are the run's config layers, weakest first (api §5.14): each one with
+    text is written into `.spectio/`, and the engine gets each in order.
     """
 
     run_id: str
@@ -145,6 +146,7 @@ class LaunchSpec:
     apptainer_args: str = ""
     main_script: str | None = None
     software_cache: Path | None = None
+    config_layers: tuple[ConfigLayer, ...] = ()
 
     @property
     def engine_dir(self) -> Path:

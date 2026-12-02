@@ -7,7 +7,7 @@ dictionaries; FastAPI checks each one against its model. The state enums repeat 
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, JsonValue, model_validator
+from pydantic import BaseModel, JsonValue, model_serializer, model_validator
 
 from spectio_sdk.targets import RunTarget
 
@@ -87,6 +87,18 @@ class EnvironmentLocal(BaseModel):
     mem_mib: int | None
 
 
+class RunConfigLayer(BaseModel):
+    """One config layer of a run (api §5.14), as the run's snapshot kept it: its id, the file
+    the runner writes in `.spectio/`, its text and hash, and the cluster path of a layer of
+    mode `path`."""
+
+    id: Literal["0-spectio", "1-engine", "2-run-settings", "3-this-run"]
+    file: str
+    text: str | None
+    path: str | None
+    sha: str | None
+
+
 class RunEnvironment(BaseModel):
     """The run's own environment, as resolved at launch (FU-P3-86a, api §5.4); its fields are
     null unless `state` is `recorded`."""
@@ -100,6 +112,8 @@ class RunEnvironment(BaseModel):
     apptainer_args: str | None
     compute: str | None  # #408: the compute and profile it was built from; null before
     execution_profile: str | None
+    # api §5.14: a run without layers answers exactly the environment it did before
+    config_layers: list[RunConfigLayer] | None = None
     state: Literal["recorded", "not_recorded", "not_readable"]
 
     @model_validator(mode="before")
@@ -112,6 +126,15 @@ class RunEnvironment(BaseModel):
             nulls = dict.fromkeys(("software", "apptainer_args", "compute", "execution_profile"))
             return {**nulls, **data}
         return data
+
+    @model_serializer(mode="wrap")
+    def _drop_no_layers(self, handler: Any) -> Any:
+        """`config_layers` only when the run has some: a run recorded before the layers, or a
+        launch without any, answers exactly the environment it did before (api §5.14)."""
+        found = handler(self)
+        if isinstance(found, dict) and found.get("config_layers") is None:
+            found.pop("config_layers", None)
+        return found
 
 
 class RunDefaultResources(BaseModel):

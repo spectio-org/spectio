@@ -2608,6 +2608,17 @@
             ],
             "title": "Config File"
           },
+          "config_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Text"
+          },
           "default_resources": {
             "anyOf": [
               {
@@ -2667,6 +2678,17 @@
             "maxItems": 20,
             "title": "Profiles",
             "type": "array"
+          },
+          "run_settings": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Settings"
           },
           "target": {
             "anyOf": [
@@ -4742,6 +4764,67 @@
         "title": "RunConfigFile",
         "type": "object"
       },
+      "RunConfigLayer": {
+        "description": "One config layer of a run (api \u00a75.14), as the run's snapshot kept it: its id, the file\nthe runner writes in `.spectio/`, its text and hash, and the cluster path of a layer of\nmode `path`.",
+        "properties": {
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "id": {
+            "enum": [
+              "0-spectio",
+              "1-engine",
+              "2-run-settings",
+              "3-this-run"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "id",
+          "file",
+          "text",
+          "path",
+          "sha"
+        ],
+        "title": "RunConfigLayer",
+        "type": "object"
+      },
       "RunDefaultResources": {
         "description": "A launch's `default_resources` (FU-P3-110a, api \u00a75.7); its fields are null unless `state`\nis `recorded`.",
         "properties": {
@@ -5102,142 +5185,7 @@
         "title": "RunDetail",
         "type": "object"
       },
-      "RunEnvironment": {
-        "description": "The run's own environment, as resolved at launch (FU-P3-86a, api \u00a75.4); its fields are\nnull unless `state` is `recorded`.",
-        "properties": {
-          "apptainer_args": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Apptainer Args"
-          },
-          "compute": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Compute"
-          },
-          "execution_profile": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Execution Profile"
-          },
-          "executor": {
-            "anyOf": [
-              {
-                "enum": [
-                  "local",
-                  "slurm"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Executor"
-          },
-          "label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Label"
-          },
-          "local": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/EnvironmentLocal"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "slurm": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/EnvironmentSlurm"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "software": {
-            "anyOf": [
-              {
-                "items": {
-                  "enum": [
-                    "conda",
-                    "apptainer"
-                  ],
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Software"
-          },
-          "state": {
-            "enum": [
-              "recorded",
-              "not_recorded",
-              "not_readable"
-            ],
-            "title": "State",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "label",
-          "executor",
-          "slurm",
-          "local",
-          "software",
-          "apptainer_args",
-          "compute",
-          "execution_profile",
-          "state"
-        ],
-        "title": "RunEnvironment",
-        "type": "object"
-      },
+      "RunEnvironment": {},
       "RunHistory": {
         "properties": {
           "items": {
