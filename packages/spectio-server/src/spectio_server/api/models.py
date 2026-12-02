@@ -271,6 +271,34 @@ class RulesItem(BaseModel):
     etag: str
 
 
+class ConfigText(BaseModel):
+    """The body of `POST /config:format` and `POST /config:lint` (api §5.14): one engine's
+    config text, at most 64 KiB."""
+
+    engine: Literal["nextflow", "snakemake"]
+    text: str
+
+
+class ConfigDiagnostic(BaseModel):
+    """One finding on a config text (the contract's `ConfigPreview.layers[].diagnostics`
+    shape): a 1-based `line` and `col`, the `end_col` it stops before."""
+
+    line: int
+    col: int
+    end_col: int
+    severity: Literal["error", "warning"]
+    message: str
+
+
+class ConfigLint(BaseModel):
+    diagnostics: list[ConfigDiagnostic]
+
+
+class ConfigFormat(BaseModel):
+    text: str
+    diagnostics: list[ConfigDiagnostic]
+
+
 class RunShareGroup(BaseModel):
     id: str
     name: str

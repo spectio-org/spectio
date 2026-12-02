@@ -923,6 +923,104 @@
         "title": "ComputeSlurm",
         "type": "object"
       },
+      "ConfigDiagnostic": {
+        "description": "One finding on a config text (the contract's `ConfigPreview.layers[].diagnostics`\nshape): a 1-based `line` and `col`, the `end_col` it stops before.",
+        "properties": {
+          "col": {
+            "title": "Col",
+            "type": "integer"
+          },
+          "end_col": {
+            "title": "End Col",
+            "type": "integer"
+          },
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "col",
+          "end_col",
+          "severity",
+          "message"
+        ],
+        "title": "ConfigDiagnostic",
+        "type": "object"
+      },
+      "ConfigFormat": {
+        "properties": {
+          "diagnostics": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigDiagnostic"
+            },
+            "title": "Diagnostics",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "diagnostics"
+        ],
+        "title": "ConfigFormat",
+        "type": "object"
+      },
+      "ConfigLint": {
+        "properties": {
+          "diagnostics": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigDiagnostic"
+            },
+            "title": "Diagnostics",
+            "type": "array"
+          }
+        },
+        "required": [
+          "diagnostics"
+        ],
+        "title": "ConfigLint",
+        "type": "object"
+      },
+      "ConfigText": {
+        "description": "The body of `POST /config:format` and `POST /config:lint` (api \u00a75.14): one engine's\nconfig text, at most 64 KiB.",
+        "properties": {
+          "engine": {
+            "enum": [
+              "nextflow",
+              "snakemake"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "engine",
+          "text"
+        ],
+        "title": "ConfigText",
+        "type": "object"
+      },
       "DefaultResources": {
         "additionalProperties": false,
         "description": "A run's `default_resources` (api \u00a75.7), in the units of \u00a75.4.",
@@ -8156,6 +8254,84 @@
           }
         },
         "summary": "Put Rules"
+      }
+    },
+    "/api/v1/config:format": {
+      "post": {
+        "description": "The text as the engine's formatter writes it \u2014 or the text unchanged with the errors\nthat stopped it \u2014 and the diagnostics.",
+        "operationId": "format_config_api_v1_config_format_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigText"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigFormat"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Format Config"
+      }
+    },
+    "/api/v1/config:lint": {
+      "post": {
+        "description": "The text's diagnostics: `nextflow lint`'s errors, nextflow's unrecognized options, a\nSnakemake profile's unknown keys (errors) and unknown resource names (warnings).",
+        "operationId": "lint_config_api_v1_config_lint_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigText"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigLint"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lint Config"
       }
     },
     "/api/v1/events/stream": {
