@@ -46,7 +46,7 @@ main > *{flex-shrink:0}
 .src.l{background:#F4FCE3;color:#4C7A0B}.src.l i{background:#74B816}
 .legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 /* frames */
-.frames{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:18px;flex:1;min-height:0}
+.frames{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:18px;flex:1;min-height:0}
 .col{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
 .cap{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden}
 .cap .k{width:24px;height:24px;border-radius:8px;background:var(--fg);color:#FFFFFF;display:grid;place-items:center;font-size:12.5px;font-weight:700;flex-shrink:0}
@@ -140,6 +140,13 @@ table.t tr.grp td .mono{font-weight:700}
 .mst div b{font-weight:650}
 .mst div.me{background:#E3FAFC;box-shadow:inset 0 0 0 1.5px var(--c1);color:var(--fg);font-weight:700}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden}
+/* (e) helper */
+.strip{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:12px;background:#FFF5F5;box-shadow:inset 0 0 0 1px #FFC9C9;font-size:12px}
+.sel{height:30px;padding:0 9px;border-radius:9px;border:none;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.2);font:inherit;font-size:12px;color:var(--fg);min-width:0;width:100%}
+.code .r.del{background:#FFF5F5;box-shadow:inset 3px 0 0 #E03131}
+.code .r.del > span:nth-child(2){text-decoration:line-through;text-decoration-color:#E03131;opacity:.8}
+.mk.del{background:#FFE3E3;color:#C92A2A}
+.seg.sm button{height:26px;padding:0 8px;font-size:11.5px;border-radius:8px}
 </style>
 </helmet>
 <div class="pg">
@@ -522,11 +529,96 @@ table.t tr.grp td .mono{font-weight:700}
         </div>
       </div>
     </section>
+    <!-- (e) Resource helper ------------------------------------------------------------------------- -->
+    <section class="col" aria-label="Screen e: the resource helper in Run settings">
+      <div class="cap"><span class="k">e</span>Resource helper <span class="s">Run settings editor, layer 2</span></div>
+      <div class="frame">
+        <div class="bar">
+          <span class="ico" style="background: #FDF1E3;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C2710C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M16.5 13.5v6 M13.5 16.5h6"/></svg></span>
+          <nav aria-label="Breadcrumb"><span>Launchpad</span><span style="color: #ADB5BD;">›</span><span>nf-core/rnaseq</span><span style="color: #ADB5BD;">›</span><b>Run settings</b></nav>
+        </div>
+        <div class="body">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span class="lb big b2">2</span>
+            <div style="flex: 1; min-width: 0;"><h2 class="h1" style="font-size: 17px;">Run settings · rnaseq</h2><div class="sub">Nextflow on EMBL SLURM · variant <b>default</b></div></div>
+            <div class="seg sm"><button type="button" class="on">default</button><button type="button">large reference</button></div>
+          </div>
+
+          <div class="strip">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C92A2A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M12 4l9 16H3z M12 10v4 M12 17h.01"/></svg>
+            <span style="flex: 1;"><b>From a failed run:</b> <span class="mono">STAR_ALIGN</span> was killed for memory (exit 137).</span>
+            <button type="button" class="btn sm pri">Raise to 90 GB in Run settings</button>
+          </div>
+          <div class="sub" style="margin-top: -4px; font-size: 11px;">The strip sits on the failed run's page, and opens this helper prefilled, as below.</div>
+
+          <div class="card" style="gap: 8px; padding: 10px 12px; background: #FFFDF9; box-shadow: 0 0 0 1px #FFD8A8;">
+            <div style="display: flex; align-items: center; gap: 8px;"><b style="font-size: 12.5px;">Resource helper</b><span class="sub">writes a line into the text below</span></div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <label class="lab">Process
+                <select class="sel mono" aria-label="Process or label">
+                  <option>STAR_ALIGN</option><option>SALMON_QUANT</option><option>FASTQC</option><option>label process_high</option><option>label process_medium</option>
+                </select>
+              </label>
+              <label class="lab">Value
+                <input class="sel mono" value="90 GB" aria-label="Value">
+              </label>
+            </div>
+            <div class="lab">Resource
+              <div class="seg sm" role="radiogroup" aria-label="Resource">
+                <button type="button" role="radio" aria-checked="true" class="on">Memory</button><button type="button" role="radio" aria-checked="false">CPUs</button><button type="button" role="radio" aria-checked="false">Time</button><button type="button" role="radio" aria-checked="false">Partition</button><button type="button" role="radio" aria-checked="false">sbatch options</button>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <button type="button" class="btn pri">Insert into the text</button>
+              <span class="sub" style="font-size: 11px;">Line 4 exists: it will be changed, not added</span>
+            </div>
+            <ul style="margin: 0; padding-left: 16px; font-size: 11.5px; color: var(--fg2); display: flex; flex-direction: column; gap: 2px;">
+              <li>The text stays the only source: edit or delete the line by hand.</li>
+              <li>If the key already exists, the helper changes that line instead of adding one.</li>
+            </ul>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <b style="font-size: 12.5px;">Before and after</b><span class="pill orange">Nextflow</span><span class="sub" style="flex: 1; text-align: right;">layer 2 text</span>
+          </div>
+          <div class="code" role="group" aria-label="Run settings text after the helper changed line 4">
+            <div class="r"><i>1</i><span><span class="tp">process {</span></span></div>
+            <div class="r"><i>2</i><span>  <span class="tk">time</span>       = <span class="tn">48.h</span></span></div>
+            <div class="r"><i>3</i><span>  <span class="tk">maxRetries</span> = <span class="tn">3</span></span></div>
+            <div class="r del"><i>4</i><span>  <span class="tl">withName:</span><span class="ts">'STAR_ALIGN'</span> { <span class="tk">memory</span> = <span class="tn">60.GB</span> }</span><span class="mk del">before</span></div>
+            <div class="r win"><i>4</i><span>  <span class="tl">withName:</span><span class="ts">'STAR_ALIGN'</span> { <span class="tk">memory</span> = <span class="tn">90.GB</span> }</span><span class="mk win">changed</span></div>
+            <div class="r"><i>5</i><span><span class="tp">}</span></span></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--mut);">
+            <span class="mk win" style="flex-shrink: 0;">added</span><span>Key absent, for example SALMON_QUANT memory 24 GB:</span>
+          </div>
+          <div class="code" aria-label="Line the helper adds when the key is absent">
+            <div class="r win"><i>6</i><span>  <span class="tl">withName:</span><span class="ts">'SALMON_QUANT'</span> { <span class="tk">memory</span> = <span class="tn">24.GB</span> }</span><span class="mk win">+ added</span></div>
+          </div>
+
+          <div class="inset">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="pill teal">Snakemake</span><b style="font-size: 12px;">same helper, MosaiCatcher</b>
+            </div>
+            <div class="sub" style="font-size: 11.5px;">Rule <span class="mono">mosaic_count</span>, memory <span class="mono">60 GB</span>, threads <span class="mono">16</span>:</div>
+            <div class="code" role="group" aria-label="Snakemake profile lines the helper writes">
+              <div class="r win"><i>1</i><span><span class="tk">set-resources</span>:</span><span class="mk win">+ added</span></div>
+              <div class="r win"><i>2</i><span>  <span class="tl">mosaic_count</span>:</span></div>
+              <div class="r win"><i>3</i><span>    <span class="tk">mem_mb</span>: <span class="tn">61440</span></span></div>
+              <div class="r win"><i>4</i><span><span class="tk">set-threads</span>:</span><span class="mk win">+ added</span></div>
+              <div class="r win"><i>5</i><span>  <span class="tl">mosaic_count</span>: <span class="tn">16</span></span></div>
+            </div>
+            <div class="sub" style="font-size: 11px;">60 GB is written as <span class="mono">mem_mb</span>. If layer 1 already sets <span class="mono">set-resources</span>, the helper offers to copy its lines first.</div>
+          </div>
+        </div>
+        <div class="foot"><span class="sub" style="flex: 1;">Applies to the next runs, not to running ones.</span><button type="button" class="btn">Cancel</button><button type="button" class="btn pri">Save run settings</button></div>
+      </div>
+    </section>
   </div>
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2500,"height":1260}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":3040,"height":1260}}'>
 class Component extends DCLogic {
 renderVals() { return {}; }
 }
