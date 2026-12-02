@@ -1,0 +1,4 @@
+cores: 1
+set-resources:
+  nosuchrule:
+    mem_mb: 5

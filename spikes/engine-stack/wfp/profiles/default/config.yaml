@@ -1,0 +1,4 @@
+set-resources:
+  a:
+    mem_mb: 1000
+configfile: extra.yaml

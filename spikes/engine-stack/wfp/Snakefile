@@ -1,0 +1,8 @@
+print("CONFIG", config)
+rule all:
+    input: "a.out"
+
+rule a:
+    output: "a.out"
+    resources: mem_mb=100, runtime=5, slurm_partion="oops"
+    shell: "touch {output}"
