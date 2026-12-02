@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Compute, engine and run settings (three layers)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base (depictio glass, Spectio violet) ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:100%;height:100vh;min-height:1180px;background:#F6F7F9;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.4;overflow:hidden}
+.pg main{height:100%;padding:18px 26px 20px;display:flex;flex-direction:column;gap:12px}
+.mono{font-family:var(--mono);font-size:.93em}
+.btn{height:30px;padding:0 12px;border-radius:999px;border:none;font:inherit;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);cursor:pointer}
+.btn.pri{background:var(--ac);color:#FFFFFF;box-shadow:0 6px 14px -8px rgba(119,80,212,.75),inset 0 1px 0 rgba(255,255,255,.2)}
+.btn.soft{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22)}
+.btn:focus-visible,input:focus-visible,button:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:21px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.violet{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill.teal{background:#E3FAFC;color:#0B7285;box-shadow:inset 0 0 0 1px #99E9F2}
+/* provenance chips: the five sources of a value */
+.src{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 6px;border-radius:7px;font-size:11px;font-weight:650;white-space:nowrap}
+.src i{width:7px;height:7px;border-radius:2px;display:block}
+.src.c{background:#E7F5FF;color:#1971C2}.src.c i{background:#339AF0}
+.src.g{background:#E3FAFC;color:#0B7285}.src.g i{background:#15AABF}
+.src.p{background:#FFF4E6;color:#C2410C}.src.p i{background:#F76707}
+.src.r{background:var(--ac-soft);color:var(--ac-fg)}.src.r i{background:var(--ac)}
+.src.d{background:#F1F3F5;color:#5F6670}.src.d i{background:#ADB5BD}
+.legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.layers{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+.layers b{font-weight:650;color:var(--fg)}
+.lnum{width:19px;height:19px;border-radius:6px;display:inline-grid;place-items:center;font-size:11px;font-weight:700;color:#FFFFFF;flex-shrink:0}
+/* frames */
+.frames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;flex:1;min-height:0}
+.col{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.cap{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:650}
+.cap .k{width:24px;height:24px;border-radius:8px;background:var(--fg);color:#FFFFFF;display:grid;place-items:center;font-size:12.5px;font-weight:700}
+.cap{white-space:nowrap;overflow:hidden}.cap span.s{font-weight:500;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
+.frame{flex:1;min-height:0;background:#FFFFFF;border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 18px 40px -26px rgba(33,37,41,.3);overflow:hidden;display:flex;flex-direction:column}
+.bar{height:46px;padding:0 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);flex-shrink:0}
+.bar .ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;box-shadow:0 0 0 1px var(--hair)}
+.bar nav{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--mut);min-width:0;white-space:nowrap}
+.bar nav b{color:var(--fg);font-weight:650}
+.body{padding:14px 14px 12px;display:flex;flex-direction:column;gap:11px;min-height:0;flex:1;overflow:hidden}
+.h1{margin:0;font-size:19px;font-weight:750;letter-spacing:-.015em;line-height:1.2}
+.sub{font-size:12px;color:var(--mut)}
+.card{background:#FFFFFF;border-radius:15px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.04);padding:11px 12px;display:flex;flex-direction:column;gap:8px}
+.kv{display:grid;grid-template-columns:104px minmax(0,1fr);row-gap:4px;column-gap:8px;font-size:12.5px;margin:0}
+.kv dt{color:var(--mut)}.kv dd{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eng{display:flex;align-items:center;gap:9px}
+.eng img{width:22px;height:22px;object-fit:contain}
+.eng b{font-size:14.5px;font-weight:700}
+.tree{margin-left:14px;padding-left:12px;border-left:2px solid #DEE2E6;display:flex;flex-direction:column;gap:6px}
+.ov{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:11px;background:#FFFFFF;box-shadow:inset 0 0 0 1px var(--hair);position:relative;font-size:12.5px}
+.ov::before{content:'';position:absolute;left:-14px;top:50%;width:12px;border-top:2px solid #DEE2E6}
+.ov img{width:16px;height:16px;object-fit:contain}
+.ov .n{font-weight:650;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips{display:flex;gap:4px;margin-left:auto;flex-wrap:nowrap}
+.mini{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:6px;background:#FFF4E6;color:#C2410C;font-size:11px;font-weight:650;white-space:nowrap}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 -14px;padding:0 14px}
+.tabs span{padding:8px 9px;font-size:12.5px;font-weight:600;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs span.on{color:var(--ac-fg);border-bottom-color:var(--ac)}
+.seg{display:flex;gap:6px}
+.seg span{height:30px;padding:0 11px;border-radius:10px;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--fg2);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);white-space:nowrap}
+.seg span.on{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1.5px rgba(119,80,212,.5)}
+.seg span.off{color:var(--faint);background:repeating-linear-gradient(-45deg,#F8F9FA 0 5px,#F1F3F5 5px 10px)}
+.dot{width:7px;height:7px;border-radius:4px;display:inline-block}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px}
+table.t th{font-size:11.5px;font-weight:650;color:var(--mut);text-align:left;padding:0 8px;height:26px;background:#F8F9FA;white-space:nowrap}
+table.t th:first-child{border-radius:8px 0 0 8px}table.t th:last-child{border-radius:0 8px 8px 0}
+table.t td{padding:0 8px;height:35px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+table.t tr:last-child td{border-bottom:none}
+.inh{color:var(--faint)}
+.fld{display:inline-flex;align-items:center;height:26px;padding:0 9px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.14);background:#FFFFFF;min-width:78px;font-size:12.5px}
+.fld.g{background:#F4F5F7;color:var(--faint);box-shadow:inset 0 0 0 1px rgba(33,37,41,.05)}
+.fld.o{background:#FFF9F2;color:#9A3412;font-weight:650;box-shadow:inset 0 0 0 1.5px #F76707}
+.fld.r{background:#F7F3FE;color:var(--ac-fg);font-weight:650;box-shadow:inset 0 0 0 1.5px var(--ac)}
+tr.hl td{background:#FFFAF4}
+tr.hr td{background:#FAF7FF}
+.reset{font-size:11.5px;font-weight:600;color:var(--ac-fg);text-decoration:none;margin-left:6px}
+.note{display:flex;gap:9px;padding:9px 11px;border-radius:12px;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line);font-size:12px;color:var(--fg2);line-height:1.45}
+.step{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--faint)}
+.step b{width:22px;height:22px;border-radius:11px;display:grid;place-items:center;background:#F1F3F5;color:var(--mut);font-size:11.5px}
+.step.on{color:var(--ac-fg)}.step.on b{background:var(--ac);color:#FFFFFF}
+.step.done b{background:#EBFBEE;color:#2B8A3E}
+.sl{flex:1;height:2px;background:#E9ECEF;border-radius:1px}
+.sec{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700}
+.cmd{font-family:var(--mono);font-size:11.5px;line-height:1.6;padding:8px 10px;border-radius:11px;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line);color:var(--fg2);overflow:hidden}
+.foot{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);flex-shrink:0}
+</style>
+</helmet>
+<div class="pg">
+<main>
+  <div style="display: flex; align-items: center; gap: 24px;">
+    <h1 style="margin: 0; font-size: 25px; font-weight: 750; letter-spacing: -.02em; flex: 1;">Compute, engine settings and run settings</h1>
+    <div class="legend" role="list" aria-label="Where a value comes from">
+      <span style="font-size: 12px; color: var(--mut); font-weight: 600;">A value comes from</span>
+      <span class="src c" role="listitem"><i></i>Compute</span>
+      <span class="src g" role="listitem"><i></i>Nextflow global</span>
+      <span class="src g" role="listitem"><i></i>Snakemake global</span>
+      <span class="src p" role="listitem"><i></i>Pipeline</span>
+      <span class="src r" role="listitem"><i></i>This run</span>
+      <span class="src d" role="listitem"><i></i>Engine default</span>
+    </div>
+  </div>
+  <div class="layers" style="font-size: 13px; white-space: nowrap;">
+    <span class="lnum" style="background: #339AF0;">1</span><b>Compute</b> where
+    <span style="color: var(--faint);">›</span>
+    <span class="lnum" style="background: #15AABF;">2</span><b>Engine settings</b> one per engine
+    <span style="color: var(--faint);">›</span>
+    <span class="lnum" style="background: #F76707;">3</span><b>Run settings</b> one pipeline
+    <span style="color: var(--faint);">›</span>
+    <span class="lnum" style="background: var(--ac);">4</span><b>This run</b> the Launch form
+    <span style="color: var(--mut); margin-left: 8px;">A later layer wins, value by value.</span>
+  </div>
+
+  <div class="frames">
+    <!-- (a) Compute page ------------------------------------------------------------------ -->
+    <section class="col" aria-label="Screen a: a compute and its layers">
+      <div class="cap"><span class="k">a</span>Compute page <span class="s">layers 1 and 2, overrides listed under each</span></div>
+      <div class="frame">
+        <div class="bar">
+          <span class="ico" style="background: #E8F3F9;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F7FA8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01"/></svg></span>
+          <nav aria-label="Breadcrumb"><span>Compute</span><span style="color: #ADB5BD;">›</span><b>EMBL SLURM (seneca)</b></nav>
+        </div>
+        <div class="body">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="flex: 1; min-width: 0;">
+              <h2 class="h1">EMBL SLURM (seneca)</h2>
+              <div class="sub"><span class="mono">embl-slurm</span> · where runs execute</div>
+            </div>
+            <span class="pill green"><span class="dot" style="background: #2F9E44;"></span>Ready</span>
+            <span class="pill blue">SLURM</span>
+            <button type="button" class="btn sm" aria-label="Edit compute">Edit</button>
+          </div>
+          <div class="card" style="gap: 6px;">
+            <div class="sec"><span class="lnum" style="background: #339AF0;">1</span>Compute <span class="sub" style="font-weight: 500;">limits and cannot be overridden below</span></div>
+            <dl class="kv">
+              <dt>SLURM account</dt><dd class="mono">korbel</dd>
+              <dt>Software</dt><dd>Conda and Apptainer</dd>
+              <dt>Apptainer args</dt><dd class="mono">--bind /g/korbel</dd>
+            </dl>
+          </div>
+
+          <div class="sec" style="margin-top: 2px;"><span class="lnum" style="background: #15AABF;">2</span>Engine settings <span class="sub" style="font-weight: 500;">one per engine, for every pipeline of that engine</span></div>
+
+          <div class="card" style="gap: 9px;">
+            <div class="eng"><img src="/_blob/636203cdee0bc09b61efe0fa351e239b" alt=""><b>Nextflow</b><span class="pill teal">Global</span><span style="flex: 1;"></span><button type="button" class="btn" aria-label="Edit Nextflow global settings">Edit</button></div>
+            <dl class="kv">
+              <dt>Partition</dt><dd class="mono">htc-el8</dd>
+              <dt>Defaults</dt><dd>8 GB memory, 12 h, 4 CPUs</dd>
+              <dt>Max parallel</dt><dd>200 tasks</dd>
+              <dt>Pipeline profile</dt><dd class="mono">singularity</dd>
+              <dt>Config file</dt><dd class="mono">~/nf/embl.config</dd>
+            </dl>
+            <div style="display: flex; align-items: center; gap: 8px; margin-top: 2px;">
+              <span class="lnum" style="background: #F76707;">3</span><span style="font-weight: 650; font-size: 12.5px;">Pipeline overrides</span><span class="sub">3 pipelines</span>
+            </div>
+            <div class="tree">
+              <a class="ov" href="#rnaseq" style="text-decoration: none; color: inherit;"><img src="/_blob/b04c0e1634ffbccff3a43d65ce1316d4" alt=""><span class="n">nf-core/rnaseq</span><span class="chips"><span class="mini">2 processes</span><span class="mini">time</span></span></a>
+              <a class="ov" href="#methylseq" style="text-decoration: none; color: inherit;"><img src="/_blob/b04c0e1634ffbccff3a43d65ce1316d4" alt=""><span class="n">nf-core/methylseq</span><span class="chips"><span class="mini">1 process</span></span></a>
+              <a class="ov" href="#scrnaseq" style="text-decoration: none; color: inherit;"><img src="/_blob/b04c0e1634ffbccff3a43d65ce1316d4" alt=""><span class="n">nf-core/scrnaseq</span><span class="chips"><span class="mini">partition</span><span class="mini">memory</span></span></a>
+            </div>
+          </div>
+
+          <div class="card" style="gap: 9px;">
+            <div class="eng"><img src="/_blob/7a35665829f51132cb3bcb9a4c3e638c" alt=""><b>Snakemake</b><span class="pill teal">Global</span><span style="flex: 1;"></span><button type="button" class="btn" aria-label="Edit Snakemake global settings">Edit</button></div>
+            <dl class="kv">
+              <dt>Partition</dt><dd class="mono">htc-el8</dd>
+              <dt>Defaults</dt><dd>8 GB memory, 6 h</dd>
+              <dt>Max parallel</dt><dd>100 jobs</dd>
+              <dt>Software</dt><dd>Apptainer</dd>
+            </dl>
+            <div style="display: flex; align-items: center; gap: 8px; margin-top: 2px;">
+              <span class="lnum" style="background: #F76707;">3</span><span style="font-weight: 650; font-size: 12.5px;">Pipeline overrides</span><span class="sub">1 pipeline</span>
+            </div>
+            <div class="tree">
+              <a class="ov" href="#mosaicatcher" style="text-decoration: none; color: inherit;"><img src="/_blob/7a35665829f51132cb3bcb9a4c3e638c" alt=""><span class="n">MosaiCatcher</span><span class="chips"><span class="mini">3 rules</span><span class="mini">threads</span></span></a>
+              <button type="button" class="btn soft" style="align-self: flex-start; height: 28px;">+ Override for a pipeline</button>
+            </div>
+          </div>
+          <div class="note" style="margin-top: auto; align-items: center;">
+            <span style="flex: 1;"><b>4 legacy profiles</b> from before layers: <span class="mono">small</span>, <span class="mono">standard</span>, <span class="mono">bigmem</span>, <span class="mono">gpu-a100</span>. Read only.</span>
+            <button type="button" class="btn">Import as run settings</button>
+          </div>
+          <div class="sub">Overrides are edited on the pipeline's <b>Run settings</b> tab; this list links to them.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- (b) Pipeline: Run settings ---------------------------------------------------------- -->
+    <section class="col" aria-label="Screen b: run settings of a pipeline">
+      <div class="cap"><span class="k">b</span>Pipeline, Run settings <span class="s">layer 3, per compute</span></div>
+      <div class="frame">
+        <div class="bar">
+          <span class="ico" style="background: #FDF1E3;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C2710C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M16.5 13.5v6 M13.5 16.5h6"/></svg></span>
+          <nav aria-label="Breadcrumb"><span>Launchpad</span><span style="color: #ADB5BD;">›</span><b>nf-core/rnaseq</b></nav>
+        </div>
+        <div class="body">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="width: 40px; height: 40px; border-radius: 12px; box-shadow: 0 0 0 1px var(--hair); display: grid; place-items: center;"><img src="/_blob/b04c0e1634ffbccff3a43d65ce1316d4" alt="" style="width: 26px; height: 26px; object-fit: contain;"></span>
+            <div style="flex: 1; min-width: 0;"><h2 class="h1">nf-core/rnaseq</h2><div class="sub">Nextflow · 3.14.0</div></div>
+            <button type="button" class="btn pri" style="height: 34px;">Launch</button>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Pipeline"><span role="tab">Overview</span><span role="tab">Versions</span><span role="tab">Runs</span><span role="tab">Parameters</span><span role="tab" class="on" aria-selected="true">Run settings</span></div>
+
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="sub" style="font-weight: 650;">On compute</span>
+            <div class="seg" role="tablist" aria-label="Compute">
+              <span class="on" role="tab" aria-selected="true"><i class="dot" style="background: #2F9E44;"></i>EMBL SLURM</span>
+              <span role="tab">This machine</span>
+              <span class="off" role="tab">GPU</span>
+            </div>
+          </div>
+          <div class="note">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px;"><circle cx="12" cy="12" r="9"/><path d="M12 11v5 M12 8h.01"/></svg>
+            <span>Grey values are inherited from <a href="#nf-global" style="color: var(--ac-fg); font-weight: 600;">Nextflow global on EMBL SLURM</a>. Change one here and it applies to this pipeline only.</span>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="sub" style="font-weight: 650;">Variant</span>
+            <div class="seg"><span class="on">default</span><span>large reference</span><span style="color: var(--ac-fg);">+ Add</span></div>
+          </div>
+          <div class="sec"><span class="lnum" style="background: #F76707;">3</span>Whole run <span class="sub" style="font-weight: 500;">defaults for this pipeline</span></div>
+          <table class="t" aria-label="Whole-run settings">
+            <thead><tr><th style="width: 110px;">Setting</th><th>Value</th><th style="width: 118px;">Source</th></tr></thead>
+            <tbody>
+              <tr><td>Partition</td><td><span class="fld g mono">htc-el8</span></td><td><span class="src g"><i></i>Nextflow global</span></td></tr>
+              <tr class="hl"><td>Time limit</td><td><span class="fld o">48 h</span><a class="reset" href="#reset-time">Reset</a></td><td><span class="src p"><i></i>Pipeline</span></td></tr>
+              <tr><td>Memory</td><td><span class="fld g">8 GB</span></td><td><span class="src g"><i></i>Nextflow global</span></td></tr>
+              <tr><td>CPUs</td><td><span class="fld g">4</span></td><td><span class="src g"><i></i>Nextflow global</span></td></tr>
+              <tr><td>Max parallel</td><td><span class="fld g">200</span></td><td><span class="src g"><i></i>Nextflow global</span></td></tr>
+              <tr><td>Pipeline profile</td><td><span class="fld g mono">singularity</span></td><td><span class="src g"><i></i>Nextflow global</span></td></tr>
+              <tr><td>Config file</td><td><span class="fld g mono" style="font-size: 11.5px;">~/nf/embl.config</span></td><td><span class="src g"><i></i>Nextflow global</span></td></tr>
+            </tbody>
+          </table>
+
+          <div class="sec" style="margin-top: 2px;"><span class="lnum" style="background: #F76707;">3</span>Processes <span class="sub" style="font-weight: 500;">selectors win over the defaults above</span></div>
+          <table class="t" aria-label="Process overrides">
+            <thead><tr><th>Process</th><th>CPUs</th><th>Memory</th><th>Time</th><th style="width: 36px;"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;">Actions</span></th></tr></thead>
+            <tbody>
+              <tr class="hl"><td><span class="mono" style="font-weight: 650;">STAR_ALIGN</span></td><td class="inh">default</td><td><span class="fld o" style="min-width: 0;">60 GB</span></td><td class="inh">default</td><td><button type="button" class="btn" style="width: 26px; height: 26px; padding: 0;" aria-label="Remove STAR_ALIGN override">×</button></td></tr>
+              <tr class="hl"><td><span class="mono" style="font-weight: 650;">label:process_high</span></td><td><span class="fld o" style="min-width: 0;">16</span></td><td class="inh">default</td><td class="inh">default</td><td><button type="button" class="btn" style="width: 26px; height: 26px; padding: 0;" aria-label="Remove process_high override">×</button></td></tr>
+            </tbody>
+          </table>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button type="button" class="btn soft">+ Process override</button>
+            <span class="sub">Pipeline config file: none</span>
+          </div>
+          <div class="sub" style="margin-top: auto;">The <b>default</b> variant is preselected at Launch; a second one is for a second need.</div>
+        </div>
+        <div class="foot"><span class="sub" style="flex: 1;">Applies to the next runs, not to running ones.</span><button type="button" class="btn">Cancel</button><button type="button" class="btn pri">Save run settings</button></div>
+      </div>
+    </section>
+
+    <!-- (c) Launch: Where & resources ---------------------------------------------------------- -->
+    <section class="col" aria-label="Screen c: Launch, Where and resources">
+      <div class="cap"><span class="k">c</span>Launch, Where &amp; resources <span class="s">merged, with sources</span></div>
+      <div class="frame">
+        <div class="bar">
+          <span class="ico" style="background: #F1ECFC;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg></span>
+          <nav aria-label="Breadcrumb"><span>Launch</span><span style="color: #ADB5BD;">›</span><b>nf-core/rnaseq</b></nav>
+        </div>
+        <div class="body">
+          <div style="display: flex; align-items: center; gap: 6px;" role="list" aria-label="Launch steps">
+            <span class="step done" role="listitem"><b>✓</b>Pipeline</span><span class="sl"></span>
+            <span class="step done" role="listitem"><b>✓</b>Parameters</span><span class="sl"></span>
+            <span class="step on" role="listitem" aria-current="step"><b>3</b>Where</span><span class="sl"></span>
+            <span class="step" role="listitem"><b>4</b>Review</span>
+          </div>
+          <div>
+            <h2 class="h1" style="font-size: 17px;">Where it runs</h2>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Compute">
+            <span class="on" role="radio" aria-checked="true"><i class="dot" style="background: #2F9E44;"></i>EMBL SLURM</span>
+            <span role="radio" aria-checked="false">This machine</span>
+            <span class="off" role="radio" aria-checked="false" aria-disabled="true">GPU, no access</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; padding: 8px 11px; border-radius: 12px; background: #FFF9F2; box-shadow: inset 0 0 0 1px #FFD8A8;">
+            <span class="lnum" style="background: #F76707;">3</span>
+            <span style="font-size: 12.5px;"><b>Run settings: default</b> of nf-core/rnaseq, preselected</span>
+            <span style="flex: 1;"></span>
+            <a href="#edit-run-settings" style="font-size: 12px; font-weight: 600; color: var(--ac-fg);">Edit</a>
+          </div>
+
+          <div class="sec" style="margin-top: 1px;">What Nextflow gets <span class="sub" style="font-weight: 500;">merged, a later layer wins</span></div>
+          <table class="t" aria-label="Merged settings with their source">
+            <thead><tr><th style="width: 100px;">Setting</th><th>Value</th><th style="width: 118px;">Source</th></tr></thead>
+            <tbody>
+              <tr><td>Executor</td><td>SLURM</td><td><span class="src c"><i></i>Compute</span></td></tr>
+              <tr><td>Account</td><td class="mono">korbel</td><td><span class="src c"><i></i>Compute</span></td></tr>
+              <tr><td>Partition</td><td class="mono">htc-el8</td><td><span class="src g"><i></i>Nextflow global</span></td></tr>
+              <tr><td>Pipeline profile</td><td class="mono">singularity</td><td><span class="src g"><i></i>Nextflow global</span></td></tr>
+              <tr><td>Time limit</td><td>48 h</td><td><span class="src p"><i></i>Pipeline</span></td></tr>
+              <tr class="hr"><td>Memory</td><td><span class="fld r">16 GB</span><a class="reset" href="#reset-mem">Reset</a></td><td><span class="src r"><i></i>This run</span></td></tr>
+              <tr><td>CPUs</td><td>4</td><td><span class="src g"><i></i>Nextflow global</span></td></tr>
+              <tr><td>Max parallel</td><td>200</td><td><span class="src g"><i></i>Nextflow global</span></td></tr>
+              <tr><td><span class="mono">STAR_ALIGN</span></td><td>60 GB memory</td><td><span class="src p"><i></i>Pipeline</span></td></tr>
+              <tr><td><span class="mono">label:process_high</span></td><td>16 CPUs</td><td><span class="src p"><i></i>Pipeline</span></td></tr>
+              <tr><td>Config file</td><td class="mono" style="font-size: 12px;">~/nf/embl.config</td><td><span class="src g"><i></i>Nextflow global</span></td></tr>
+            </tbody>
+          </table>
+          <div class="note">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B35C00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px;"><path d="M12 4l9 16H3z M12 10v4 M12 17h.01"/></svg>
+            <span>The config file is not read by Spectio. A value it sets that no row above shows takes effect, and a row above wins over it.</span>
+          </div>
+          <div>
+            <span class="sub" style="font-weight: 650;">Passed to the engine</span>
+            <div class="cmd" style="margin-top: 4px;">nextflow run … -profile singularity<br>&nbsp;&nbsp;-c .spectio/l2.config,.spectio/spectio.config</div>
+          </div>
+        </div>
+        <div class="foot"><button type="button" class="btn">Back</button><span style="flex: 1;"></span><button type="button" class="btn pri">Next</button></div>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
