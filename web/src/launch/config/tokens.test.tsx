@@ -1,8 +1,11 @@
 // Tokens tell a file, a flag, a profile and a parameter apart; the command is one flag per line.
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import type { ConfigLayer } from "../../api";
 import { CommandLine, LayerName, Token, commandParts } from "./parts";
+
+/** The token whose whole text is `text` (a file's extension is a span of its own). */
+const tokenOf = (root: HTMLElement, text: string) => [...root.querySelectorAll(".cfg-tok")].find((t) => t.textContent === text)!;
 
 const NF = "nextflow run nf-core/rnaseq -r 3.14.0 \\\n  -profile singularity,embl \\\n  -c 1-engine-settings.config -c 3-this-run.config \\\n  -params-file params.json --outdir results";
 
@@ -23,7 +26,7 @@ test("CommandLine: a line per option, each word a token of its kind, the text st
   render(<CommandLine command={NF} />);
   const group = screen.getByRole("group", { name: "The command Spectio runs" });
   expect(group).toHaveTextContent("nextflow run nf-core/rnaseq -r 3.14.0 -profile singularity embl -c 1-engine-settings.config");
-  const kind = (text: string) => within(group).getAllByText(text)[0].closest(".cfg-tok")!.getAttribute("data-kind");
+  const kind = (text: string) => tokenOf(group, text).getAttribute("data-kind");
   expect(kind("-profile")).toBe("flag");
   expect(kind("singularity")).toBe("profile");
   expect(kind("-c")).toBe("flag");
@@ -42,11 +45,12 @@ test("Token: a file and a profile carry their icon, a flag and a parameter none"
       <Token kind="param">--input</Token>
     </p>,
   );
-  const tok = (text: string) => screen.getByText(text).closest(".cfg-tok")!;
+  const tok = (text: string) => tokenOf(document.body, text);
   expect(tok("nextflow.config").querySelector("svg")).not.toBeNull();
   expect(tok("--workflow-profile").querySelector("svg")).not.toBeNull();
   expect(tok("-c").querySelector("svg")).toBeNull();
   expect(tok("--input")).toHaveAttribute("data-kind", "param");
+  expect(tok("nextflow.config").querySelector(".cfg-tok-ext")).toHaveTextContent(/^\.config$/); // muted, as in a file explorer
 });
 
 test("LayerName: a file's basename, its full path for screen readers; the admin rules plain, not a file", () => {
