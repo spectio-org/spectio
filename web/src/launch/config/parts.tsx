@@ -1,4 +1,3 @@
-import { type Ref, useEffect, useRef } from "react";
 import type { ConfigLayer, ConfigLevel, ConfigPreview } from "../../api";
 import { Icon } from "../../icons";
 import { Tag } from "../../shell/ui";
@@ -66,68 +65,64 @@ export const strongestFirst = (preview: ConfigPreview) => [...preview.layers].re
 
 export const engineWord = (engine: ConfigPreview["engine"]) => (engine === "nextflow" ? "Nextflow" : "Snakemake");
 
-export interface CodeRow {
-  /** The line's number in its file; null for a caption row (the file's name or origin). */
-  n: number | null;
-  text: string;
-  tone?: "del" | "win" | "lose";
-  note?: string;
-}
+/** A name the reader must tell apart: a file, an engine flag, a profile, a parameter. */
+export type TokenKind = "file" | "flag" | "profile" | "param";
 
-/** A text as numbered rows; `marks` tones some of them by line number. */
-export function rowsOf(text: string, marks: Record<number, Pick<CodeRow, "tone" | "note">> = {}): CodeRow[] {
-  const lines = text.replace(/\n$/, "").split("\n");
-  return lines.map((t, i) => ({ n: i + 1, text: t, ...marks[i + 1] }));
-}
-
-/** A read-only text with line numbers (`plain`: none, for a command), scrollable sideways by
- * keyboard; `focusLine` scrolls to that line. */
-export function CodeView({ rows, label, focusLine, plain }: { rows: CodeRow[]; label: string; focusLine?: number | null; plain?: boolean }) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!focusLine || !box.current) return;
-    box.current.querySelector(`[data-line="${focusLine}"]`)?.scrollIntoView?.({ block: "nearest" });
-    box.current.focus();
-  }, [focusLine]);
+/** One name, drawn by its kind: a file in a well with its icon (as a version pill), a flag in the
+ * token colour, a profile with a tag, a parameter in mono. */
+export function Token({ kind, children }: { kind: TokenKind; children: string }) {
   return (
-    <div ref={box} className="cfg-code" role="group" aria-label={label} tabIndex={0} data-plain={plain || undefined}>
-      {rows.map((r, i) => (
-        <div key={i} className="cfg-code-row" data-line={r.n ?? undefined} data-tone={r.tone} data-caption={(!plain && r.n === null) || undefined}>
-          {!plain && (
-            <span className="cfg-code-n" aria-hidden="true">
-              {r.n ?? ""}
-            </span>
-          )}
-          <span className="cfg-code-t" data-comment={/^\s*(\/\/|#)/.test(r.text) || undefined}>
-            {r.text || " "}
-          </span>
-          {r.note && (
-            <Tag tone={r.tone === "del" ? "danger" : r.tone === "lose" ? "warn" : "ok"} className="cfg-code-note">
-              {r.note}
-            </Tag>
-          )}
+    <span className="cfg-tok" data-kind={kind}>
+      {kind === "file" && <Icon name="file" />}
+      {kind === "profile" && <Icon name="tag" />}
+      {children}
+    </span>
+  );
+}
+
+const FLAGS = new Set(["-c", "-profile", "--profile", "--workflow-profile", "-params-file", "--configfile"]);
+const FILE_FLAGS = new Set(["-c", "-params-file", "--configfile"]);
+const PROFILE_FLAGS = new Set(["-profile", "--profile", "--workflow-profile"]);
+
+/** A command as its program, then one flag and its values per line. */
+export function commandParts(command: string): { program: string[]; options: { flag: string; values: string[] }[] } {
+  const words = command.replace(/\\\n\s*/g, " ").replace(/,\s+/g, ",").split(/\s+/).filter(Boolean);
+  const first = words.findIndex((w, i) => i > 0 && w.startsWith("-"));
+  const program = first < 0 ? words : words.slice(0, first);
+  const options: { flag: string; values: string[] }[] = [];
+  for (const w of first < 0 ? [] : words.slice(first)) {
+    if (w.startsWith("-")) options.push({ flag: w, values: [] });
+    else options[options.length - 1].values.push(...w.split(",").filter(Boolean));
+  }
+  return { program, options };
+}
+
+/** The command Spectio runs, as tokens: files, flags and profiles each told apart. */
+export function CommandLine({ command }: { command: string }) {
+  const { program, options } = commandParts(command);
+  const kindOf = (flag: string): TokenKind => (FILE_FLAGS.has(flag) ? "file" : PROFILE_FLAGS.has(flag) ? "profile" : "param");
+  // the spaces between tokens keep the text copyable as one command; the flex gap draws them
+  const words = (list: { text: string; kind: TokenKind }[]) => list.map((w, i) => [i > 0 && " ", <Token key={i} kind={w.kind}>{w.text}</Token>]);
+  return (
+    <div className="cfg-cmd" role="group" aria-label="The command Spectio runs">
+      <div className="cfg-cmd-line">{words(program.map((text) => ({ text, kind: "param" })))}</div>
+      {options.map((o, i) => (
+        <div key={i} className="cfg-cmd-line" data-option>
+          {" "}
+          {words([{ text: o.flag, kind: FLAGS.has(o.flag) ? "flag" : "param" }, ...o.values.map((text) => ({ text, kind: FLAGS.has(o.flag) ? kindOf(o.flag) : ("param" as TokenKind) }))])}
         </div>
       ))}
     </div>
   );
 }
-
-/** A plain textarea beside a line-number gutter, as tall as its text (no code-editor library). */
-export function CodeEditor({ id, value, onChange, label, editorRef }: { id: string; value: string; onChange: (text: string) => void; label: string; editorRef?: Ref<HTMLTextAreaElement> }) {
-  const lines = value.split("\n");
-  while (lines.length < 6) lines.push("");
-  // the same text, wrapped the same way, behind the textarea: each number sits on its line's first row
+export function LinePreview({ n, text, tone, note, label }: { n: number | null; text: string; tone: "del" | "win"; note: string; label: string }) {
   return (
-    <div className="cfg-editor">
-      <div className="cfg-editor-back" aria-hidden="true">
-        {lines.map((line, i) => (
-          <div key={i} className="cfg-editor-row">
-            <span className="cfg-code-n">{i + 1}</span>
-            <span className="cfg-editor-ghost">{line || " "}</span>
-          </div>
-        ))}
-      </div>
-      <textarea ref={editorRef} id={id} aria-label={label} value={value} spellCheck={false} onChange={(e) => onChange(e.target.value)} />
+    <div className="cfg-lineprev" data-tone={tone} role="group" aria-label={label}>
+      <span className="cfg-lineprev-n" aria-hidden="true">
+        {n ?? ""}
+      </span>
+      <span className="cfg-lineprev-t">{text}</span>
+      <Tag tone={tone === "del" ? "danger" : "ok"}>{note}</Tag>
     </div>
   );
 }

@@ -32,6 +32,7 @@ function layer(id: string, file: string, group: string, level: string | null, or
     sha: text ? sha(text) : null,
     changed_since_last_run: false,
     empty: !text?.trim(),
+    diagnostics: text ? lintText(text).diagnostics : [],
     ...more,
   };
 }
@@ -236,4 +237,98 @@ export function configRules(engine: string): Record<string, unknown> {
       rule("cpus", "CPUs per task", nf ? "process.cpus" : "threads", "free"),
     ],
   };
+}
+
+// `config:lint` and `config:format` in the demo (contract "Format and lint"): a made-up lint that
+// knows two typos, and a formatter that re-indents Nextflow braces and YAML levels. The real ones
+// are the engines' own tools, run by the server.
+
+interface Diagnostic {
+  line: number;
+  col: number;
+  end_col: number;
+  severity: "error" | "warning";
+  message: string;
+}
+
+const TYPOS: [RegExp, (word: string) => string][] = [
+  [/\bmemroy\b/g, (w) => `Unrecognized config option '${w}'`],
+  [/\bslurm_partion\b/g, (w) => `Unknown SLURM resource '${w}'`],
+];
+
+export function lintText(text: string): { diagnostics: Diagnostic[] } {
+  const diagnostics = text.split("\n").flatMap((line, i) =>
+    TYPOS.flatMap(([pattern, message]) =>
+      [...line.matchAll(pattern)].map((m) => ({ line: i + 1, col: m.index! + 1, end_col: m.index! + 1 + m[0].length, severity: "error" as const, message: message(m[0]) })),
+    ),
+  );
+  return { diagnostics };
+}
+
+/** One statement per line, four spaces per open brace; strings and // comments kept as they are. */
+function formatNextflow(text: string): { text: string; diagnostics: Diagnostic[] } {
+  const out: string[] = [];
+  let depth = 0;
+  let current = "";
+  let line = 1;
+  let afterNewline = false; // a second newline in a row keeps one blank line
+  const flush = () => {
+    const t = current.trim();
+    current = "";
+    if (t) {
+      out.push("    ".repeat(depth) + t);
+    }
+  };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c !== "\n" && c.trim()) afterNewline = false;
+    if (c === "'" || c === '"') {
+      const end = text.indexOf(c, i + 1);
+      const stop = end < 0 ? text.length : end + 1;
+      current += text.slice(i, stop);
+      i = stop - 1;
+    } else if (c === "/" && text[i + 1] === "/") {
+      const end = text.indexOf("\n", i);
+      current += text.slice(i, end < 0 ? text.length : end);
+      i = (end < 0 ? text.length : end) - 1;
+    } else if (c === "{") {
+      current += " {";
+      flush();
+      depth++;
+    } else if (c === "}") {
+      flush();
+      if (--depth < 0) return { text, diagnostics: [{ line, col: 1, end_col: 1, severity: "error", message: "Unexpected '}': no block is open here" }] };
+      out.push("    ".repeat(depth) + "}");
+    } else if (c === "\n" || c === ";") {
+      if (c === "\n") {
+        line++;
+        if (!current.trim() && afterNewline && out.length && out[out.length - 1] !== "") out.push("");
+        afterNewline = true;
+      }
+      flush();
+    } else current += c;
+  }
+  flush();
+  if (depth > 0) return { text, diagnostics: [{ line, col: 1, end_col: 1, severity: "error", message: `${depth === 1 ? "A block is" : `${depth} blocks are`} not closed: a '}' is missing` }] };
+  const formatted = out.join("\n").replace(/ +\{/g, " {") + "\n";
+  return { text: formatted, diagnostics: lintText(formatted).diagnostics };
+}
+
+/** Each deeper indent becomes one more level of two spaces. */
+function formatYaml(text: string): { text: string; diagnostics: Diagnostic[] } {
+  const stack: number[] = [];
+  const lines = text.split("\n").map((raw) => {
+    const t = raw.trim();
+    if (!t) return "";
+    const indent = raw.length - raw.trimStart().length;
+    while (stack.length && indent < stack[stack.length - 1]) stack.pop();
+    if (!stack.length || indent > stack[stack.length - 1]) stack.push(indent);
+    return "  ".repeat(stack.length - 1) + t;
+  });
+  const formatted = lines.join("\n").replace(/\n*$/, "\n");
+  return { text: formatted, diagnostics: lintText(formatted).diagnostics };
+}
+
+export function formatText(engine: string, text: string): { text: string; diagnostics: Diagnostic[] } {
+  return engine === "snakemake" ? formatYaml(text) : formatNextflow(text);
 }

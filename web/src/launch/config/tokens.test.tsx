@@ -1,0 +1,48 @@
+// Tokens tell a file, a flag, a profile and a parameter apart; the command is one flag per line.
+import { render, screen, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { CommandLine, Token, commandParts } from "./parts";
+
+const NF = "nextflow run nf-core/rnaseq -r 3.14.0 \\\n  -profile singularity,embl \\\n  -c 1-engine-settings.config -c 3-this-run.config \\\n  -params-file params.json --outdir results";
+
+test("commandParts: the program, then each option with its values, profiles split on commas", () => {
+  const { program, options } = commandParts(NF);
+  expect(program).toEqual(["nextflow", "run", "nf-core/rnaseq"]);
+  expect(options).toEqual([
+    { flag: "-r", values: ["3.14.0"] },
+    { flag: "-profile", values: ["singularity", "embl"] },
+    { flag: "-c", values: ["1-engine-settings.config"] },
+    { flag: "-c", values: ["3-this-run.config"] },
+    { flag: "-params-file", values: ["params.json"] },
+    { flag: "--outdir", values: ["results"] },
+  ]);
+});
+
+test("CommandLine: a line per option, each word a token of its kind, the text still one command", () => {
+  render(<CommandLine command={NF} />);
+  const group = screen.getByRole("group", { name: "The command Spectio runs" });
+  expect(group).toHaveTextContent("nextflow run nf-core/rnaseq -r 3.14.0 -profile singularity embl -c 1-engine-settings.config");
+  const kind = (text: string) => within(group).getAllByText(text)[0].closest(".cfg-tok")!.getAttribute("data-kind");
+  expect(kind("-profile")).toBe("flag");
+  expect(kind("singularity")).toBe("profile");
+  expect(kind("-c")).toBe("flag");
+  expect(kind("3-this-run.config")).toBe("file");
+  expect(kind("params.json")).toBe("file");
+  expect(kind("--outdir")).toBe("param");
+  expect(group.querySelectorAll(".cfg-cmd-line")).toHaveLength(7);
+});
+
+test("Token: a file and a profile carry their icon, a flag and a parameter none", () => {
+  render(
+    <p>
+      <Token kind="file">nextflow.config</Token>
+      <Token kind="profile">--workflow-profile</Token>
+      <Token kind="flag">-c</Token>
+      <Token kind="param">--input</Token>
+    </p>,
+  );
+  expect(screen.getByText("nextflow.config").querySelector("svg")).not.toBeNull();
+  expect(screen.getByText("--workflow-profile").querySelector("svg")).not.toBeNull();
+  expect(screen.getByText("-c").querySelector("svg")).toBeNull();
+  expect(screen.getByText("--input")).toHaveAttribute("data-kind", "param");
+});

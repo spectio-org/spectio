@@ -1,10 +1,11 @@
 // Config layers at Launch › Where & resources (contract launch:config-preview; board
 // Proposal-ConfigSimple frames a, b, d, e, f): the result first, the detail, the Files view with this
 // run's editor, a blocked launch, the resource helper; and no change at all on a server without them.
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { EditorView } from "@codemirror/view";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { configPreview, configRules } from "../../demo/config";
+import { configPreview, configRules, formatText, lintText } from "../../demo/config";
 import { VERSION, app, json, pathField, serve, stubStream } from "../../testing";
 
 beforeEach(() => {
@@ -53,6 +54,11 @@ function launchWith(preview?: (url: URL, init?: RequestInit) => Response) {
       asked.push(body);
       return preview ? preview(url, init) : json(200, configPreview(body, "EMBL cluster"));
     },
+    "/api/v1/config:format": (_url: URL, init?: RequestInit) => {
+      const { engine, text } = JSON.parse(String(init?.body));
+      return json(200, formatText(engine, text));
+    },
+    "/api/v1/config:lint": (_url: URL, init?: RequestInit) => json(200, lintText(JSON.parse(String(init?.body)).text)),
     "/api/v1/runs?": { items: [], next: null },
     "/api/v1/runs": (_url: URL, init?: RequestInit) => {
       posted.push(JSON.parse(String(init?.body)));
@@ -75,6 +81,13 @@ async function load() {
   await go("Where & resources");
 }
 const config = () => screen.findByRole("region", { name: "Config" });
+/** This run's editor (CodeMirror, loaded on first use): its text box, its text, a text typed over it. */
+const runEditor = (card: HTMLElement) => within(card).findByRole("textbox", { name: "This run's config, 3-this-run.config" });
+const textOf = (editor: HTMLElement) => EditorView.findFromDOM(editor)!.state.doc.toString();
+function typeOver(editor: HTMLElement, text: string) {
+  const view = EditorView.findFromDOM(editor)!;
+  act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }));
+}
 
 test("a server without config layers (404): the Where step is as before, Run resources and the extra config file", async () => {
   const { asked } = launchWith(() => json(404, { title: "Not found" }));
@@ -106,7 +119,7 @@ test("(a) the result first: each line's level and lock, Checked, the conflict; R
   expect(within(card).getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["This run", "Pipeline", "Cluster"]);
   const show = within(card).getByRole("button", { name: "Show the text of Pipeline" });
   await userEvent.click(show);
-  expect(within(card).getByRole("group", { name: "2-run-settings.config" })).toHaveTextContent("withName:'STAR_ALIGN'");
+  expect(await within(card).findByRole("textbox", { name: "2-run-settings.config, read-only" })).toHaveTextContent("withName:'STAR_ALIGN'");
   expect(within(card).getByRole("group", { name: "The command Spectio runs" })).toHaveTextContent("nextflow run nf-core/rnaseq");
   await userEvent.click(within(card).getByRole("button", { name: "Summary" }));
   expect(within(card).getByText("What the engine will use")).toBeInTheDocument();
@@ -126,14 +139,24 @@ test("(f) Files is remembered; this run's editor saves, the preview is asked aga
   expect(files[1]).toHaveTextContent("Editable");
   expect(within(card).getByText(/Spectio never edits a file it does not own/)).toBeInTheDocument();
 
-  const editor = within(card).getByRole("textbox", { name: "This run's config, 3-this-run.config" });
-  fireEvent.change(editor, { target: { value: "process { withName:'FASTQC' { cpus = 2 } }\n" } });
+  const editor = await runEditor(card);
+  // a typo is linted 400 ms after the edit: an underline and a line link
+  typeOver(editor, "process { withName:'FASTQC' { memroy = 2.GB } }\n");
+  const problems = await within(card).findByRole("list", { name: "Problems in This run's config, 3-this-run.config" }, { timeout: 3000 });
+  expect(problems).toHaveTextContent("Line 1Unrecognized config option 'memroy'");
+  expect(within(card).getByText("1 error")).toBeInTheDocument();
+  // Format re-indents; with no error left, the text is replaced
+  typeOver(editor, "process { withName:'FASTQC' { cpus = 2 } }\n");
+  await userEvent.click(within(card).getByRole("button", { name: "Format" }));
+  await waitFor(() => expect(textOf(editor)).toBe("process {\n    withName:'FASTQC' {\n        cpus = 2\n    }\n}\n"));
+  expect(within(card).getByText("Valid")).toBeInTheDocument();
   await userEvent.click(within(card).getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(asked.at(-1)?.config_text).toBe("process { withName:'FASTQC' { cpus = 2 } }\n"));
+  const formatted = "process {\n    withName:'FASTQC' {\n        cpus = 2\n    }\n}\n";
+  await waitFor(() => expect(asked.at(-1)?.config_text).toBe(formatted));
   await go("Review & launch");
   await userEvent.click(screen.getByRole("button", { name: /^Launch/ }));
   await waitFor(() => expect(posted).toHaveLength(1));
-  expect(posted[0].config_text).toBe("process { withName:'FASTQC' { cpus = 2 } }\n");
+  expect(posted[0].config_text).toBe(formatted);
   expect(posted[0]).not.toHaveProperty("default_resources");
 });
 
@@ -142,9 +165,9 @@ test("(d) a rule broken: the banner quotes it, the line is struck, Next and Laun
   await load();
   const card = await config();
   await userEvent.click(within(card).getByRole("button", { name: "Change for this run" }));
-  const editor = within(card).getByRole("textbox", { name: "This run's config, 3-this-run.config" });
-  expect(editor).toHaveFocus();
-  fireEvent.change(editor, { target: { value: "process { queue = 'gpu' }\n" } });
+  const editor = await runEditor(card);
+  await waitFor(() => expect(editor).toHaveFocus());
+  typeOver(editor, "process { queue = 'gpu' }\n");
   await userEvent.click(within(card).getByRole("button", { name: "Save" }));
   const banner = await within(card).findByRole("alert");
   expect(banner).toHaveTextContent("Launch blocked. Your text asks for partition gpu, which EMBL cluster does not allow.");
@@ -179,7 +202,7 @@ test("(e) the resource helper: only allowed values, locked ones greyed, a previe
   expect(within(dialog).getByRole("group", { name: "The line that will be written" })).toHaveTextContent("process { withName:'STAR_ALIGN' { memory = 90.GB } }");
   await userEvent.click(within(dialog).getByRole("button", { name: "Insert into the text" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(within(card).getByRole("textbox", { name: "This run's config, 3-this-run.config" })).toHaveValue("process { withName:'STAR_ALIGN' { memory = 90.GB } }\n");
+  expect(textOf(await runEditor(card))).toBe("process { withName:'STAR_ALIGN' { memory = 90.GB } }\n");
   await waitFor(() => expect(opener).toHaveFocus());
 });
 
