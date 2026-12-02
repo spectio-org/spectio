@@ -1,5 +1,5 @@
 import { Button, MantineProvider } from "@mantine/core";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -148,4 +148,35 @@ test("CR-P3UI03-02, phone: the secondaries and the More actions menu stay in the
     screen.queryByTestId("title-row")?.remove();
   }
   expect(exp).toHaveBeenCalledTimes(2);
+});
+
+test("the head scrolled out of view shows its compact form in the top bar's slot; back in view, it leaves", () => {
+  let notify: (entry: Partial<IntersectionObserverEntry>) => void = () => {};
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(cb: (entries: IntersectionObserverEntry[]) => void) {
+        notify = (entry) => cb([entry as IntersectionObserverEntry]);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const slot = document.createElement("div");
+  document.body.append(slot);
+  render(
+    <MantineProvider {...providerProps}>
+      <LayoutContext.Provider value={{ phone: false, titleRow: null, headSlot: slot }}>
+        <PageHead section="catalog" title="Launchpad" primary={<Button>Add pipeline</Button>} />
+      </LayoutContext.Provider>
+    </MantineProvider>,
+  );
+  expect(slot).toBeEmptyDOMElement();
+  act(() => notify({ isIntersecting: false, boundingClientRect: { bottom: -10 } as DOMRect }));
+  expect(within(slot).getByText("Launchpad")).toBeInTheDocument();
+  expect(within(slot).getByRole("button", { name: "Add pipeline" })).toBeInTheDocument();
+  act(() => notify({ isIntersecting: true, boundingClientRect: { bottom: 80 } as DOMRect }));
+  expect(slot).toBeEmptyDOMElement();
+  slot.remove();
+  vi.unstubAllGlobals();
 });

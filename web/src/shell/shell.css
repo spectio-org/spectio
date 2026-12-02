@@ -3,6 +3,10 @@
 :root {
   /* The phone tab bar: a 64 px bar inset 8 px, over the bottom inset (ui-spec §4.11). */
   --sp-tabbar-h: calc(72px + max(0px, env(safe-area-inset-bottom) - 8px));
+  /* The sidebar rail: 44 px inside its 8 px padding, so a 25 px icon sits 9.5 px from its item's edge
+     and a 32 px avatar 6 px, whether the sidebar is open or folded. */
+  --sp-rail-icon-x: 9.5px;
+  --sp-rail-avatar-x: 6px;
 }
 body {
   margin: 0;
@@ -75,56 +79,68 @@ body {
   background: var(--sp-well);
 }
 
-/* The section colour: <html data-page-section> (AppShell) names the page's section, and Mantine's
-   primary colour (light and filled buttons, icon buttons, checks, switches) becomes that section's:
-   the sidebar icon's colour, its tint, and a deeper shade to fill under a white label. Pages without
-   a section keep the violet. */
-html[data-page-section] {
-  --sect: var(--sp-accent);
+/* The page's accent. AppShell writes <html data-page-section> from the route; this block re-points the
+   accent role and Mantine's violet (the colour Button, Tabs, SegmentedControl, Switch, Chip and the
+   primary colour all resolve to) at the section's colour, so every button, active toggle and link of
+   the page, and of its dialogs, follows it. Outside the sections (Account, Admin) nothing is set and
+   the accent stays the brand violet. A fill is a darker step than the nav tint, so a white label
+   reads at AA; Launchpad's amber fill carries an ink label instead. Red stays for danger only. */
+:root[data-mantine-color-scheme][data-page-section="home"] {
+  --sp-page: var(--sp-section-home);
+  --sp-page-bg: var(--sp-section-home-bg);
+  --sp-page-fill: var(--sp-indigo-600);
+  --sp-page-fill-hover: var(--sp-indigo-700);
 }
-html[data-page-section="home"] {
-  --sect: var(--sp-section-home);
-  --sect-bg: var(--sp-section-home-bg);
-  --sect-fill: var(--sp-indigo-600);
+:root[data-mantine-color-scheme][data-page-section="runs"] {
+  --sp-page: var(--sp-section-runs);
+  --sp-page-bg: var(--sp-section-runs-bg);
+  --sp-page-fill: var(--sp-violet-600);
+  --sp-page-fill-hover: var(--sp-violet-700);
 }
-html[data-page-section="runs"] {
-  --sect: var(--sp-section-runs);
-  --sect-bg: var(--sp-section-runs-bg);
-  --sect-fill: var(--sp-violet-600);
+:root[data-mantine-color-scheme][data-page-section="launch"] {
+  --sp-page: var(--sp-section-launch);
+  --sp-page-bg: var(--sp-section-launch-bg);
+  --sp-page-fill: var(--sp-violet-600);
+  --sp-page-fill-hover: var(--sp-violet-700);
 }
-html[data-page-section="launch"] {
-  --sect: var(--sp-section-launch);
-  --sect-bg: var(--sp-section-launch-bg);
-  --sect-fill: var(--sp-coral-600);
+:root[data-mantine-color-scheme][data-page-section="environments"] {
+  --sp-page: var(--sp-section-environments);
+  --sp-page-bg: var(--sp-section-environments-bg);
+  --sp-page-fill: var(--sp-sky-700);
+  --sp-page-fill-hover: var(--sp-sky-800);
 }
-html[data-page-section="catalog"] {
-  --sect: var(--sp-section-catalog);
-  --sect-bg: var(--sp-section-catalog-bg);
-  --sect-fill: var(--sp-amber-800);
+:root[data-mantine-color-scheme][data-page-section="catalog"] {
+  --sp-page: var(--sp-section-catalog);
+  --sp-page-bg: var(--sp-section-catalog-bg);
+  --sp-page-fill: var(--sp-amber-500);
+  --sp-page-fill-hover: var(--sp-amber-600);
+  --sp-on-accent: var(--sp-ink-900);
 }
-html[data-page-section="environments"] {
-  --sect: var(--sp-section-environments);
-  --sect-bg: var(--sp-section-environments-bg);
-  --sect-fill: var(--sp-sky-600);
+:root[data-mantine-color-scheme][data-page-section] {
+  /* the text shade of the accent: the section colour pulled toward the text colour, AA on paper */
+  --sp-page-fg: color-mix(in srgb, var(--sp-page) 70%, var(--sp-text-primary));
+  --sp-accent: var(--sp-page-fill);
+  --sp-accent-fg: var(--sp-page-fg);
+  --sp-accent-subtle: var(--sp-page-bg);
+  --sp-line-focus: var(--sp-page);
+  --sp-text-link: var(--sp-page-fg);
+  --mantine-color-violet-filled: var(--sp-page-fill);
+  --mantine-color-violet-filled-hover: var(--sp-page-fill-hover);
+  --mantine-color-violet-light: var(--sp-page-bg);
+  --mantine-color-violet-light-hover: color-mix(in srgb, var(--sp-page) 16%, var(--sp-surface-raised));
+  --mantine-color-violet-light-color: var(--sp-page-fg);
+  --mantine-color-violet-outline: var(--sp-page-fg);
+  --mantine-color-violet-outline-hover: var(--sp-page-bg);
+  --mantine-color-violet-text: var(--sp-page-fg);
+  --mantine-primary-color-filled: var(--sp-page-fill);
+  --mantine-primary-color-filled-hover: var(--sp-page-fill-hover);
+  --mantine-primary-color-light: var(--sp-page-bg);
+  --mantine-primary-color-light-hover: color-mix(in srgb, var(--sp-page) 16%, var(--sp-surface-raised));
+  --mantine-primary-color-light-color: var(--sp-page-fg);
 }
-html[data-page-section][data-mantine-color-scheme] {
-  --sect-text: color-mix(in srgb, var(--sect) 65%, var(--sp-text-primary));
-  --mantine-primary-color-filled: var(--sect-fill);
-  --mantine-primary-color-filled-hover: color-mix(in srgb, var(--sect-fill) 88%, #000);
-  --mantine-primary-color-light: var(--sect-bg);
-  --mantine-primary-color-light-hover: color-mix(in srgb, var(--sect) 22%, transparent);
-  --mantine-primary-color-light-color: var(--sect-text);
-  --mantine-color-violet-filled: var(--sect-fill);
-  --mantine-color-violet-filled-hover: color-mix(in srgb, var(--sect-fill) 88%, #000);
-  --mantine-color-violet-light: var(--sect-bg);
-  --mantine-color-violet-light-hover: color-mix(in srgb, var(--sect) 22%, transparent);
-  --mantine-color-violet-light-color: var(--sect-text);
-  --mantine-color-violet-outline: var(--sect-fill);
-  --mantine-color-violet-text: var(--sect-text);
-}
-/* The segment picked (the Table and Cards switch) reads in the section's colour. */
-html[data-page-section] .mantine-SegmentedControl-label[data-active] {
-  color: var(--sect-text);
+/* the label of a filled button: white, or ink on Launchpad's amber */
+.mantine-Button-root[data-variant="filled"]:not([data-disabled], :disabled) {
+  color: var(--sp-on-accent, var(--mantine-color-white));
 }
 
 /* Fields: 12 px on a hairline, darker on hover, the accent and a soft ring on focus. The field's
@@ -243,11 +259,14 @@ html[data-page-section] .mantine-SegmentedControl-label[data-active] {
   background: var(--sp-key);
   box-shadow: var(--sp-shadow-key);
 }
+/* 36 px in all: the 4 px well around a 28 px label, the height of a size-sm Button and field */
 .mantine-SegmentedControl-label {
+  padding-block: 0;
   font-weight: 600;
+  line-height: calc(var(--input-height-sm, 36px) - 2 * var(--mantine-spacing-xs));
 }
 .mantine-SegmentedControl-label[data-active] {
-  color: var(--sp-text-primary);
+  color: var(--sp-accent-fg);
 }
 .mantine-SegmentedControl-control::before {
   display: none;
@@ -272,9 +291,13 @@ html[data-page-section] .mantine-SegmentedControl-label[data-active] {
   border-radius: 0 var(--mantine-radius-md) var(--mantine-radius-md) 0;
 }
 
-/* Badges: a chip, not a shouted label. */
+/* Badges read as the kit's Tag (shell/ui/Tag.tsx): sentence case, one radius, a 24 px height. */
 .mantine-Badge-root {
-  font-weight: 600;
+  height: 24px;
+  padding-inline: var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
 }
@@ -407,6 +430,85 @@ html[data-page-section] .mantine-SegmentedControl-label[data-active] {
   font-weight: 600;
   color: var(--sp-text-primary);
 }
+/* The bar's middle: the breadcrumb, or, once the page's head has scrolled away, its compact form
+   (PageHead). Both live in this one box, so the swap never moves the bar. */
+.sp-topbar-mid {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+.sp-topbar-mid:has(.sp-compact-head) .sp-crumbs {
+  visibility: hidden;
+}
+.sp-topbar-head {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  pointer-events: none;
+}
+.sp-compact-head {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  max-width: 100%;
+  min-width: 0;
+  pointer-events: auto;
+  animation: sp-compact-in 150ms ease;
+}
+.sp-compact-tile {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--mantine-radius-md);
+}
+.sp-compact-tile[data-section="home"] {
+  color: var(--sp-section-home);
+  background: var(--sp-section-home-bg);
+}
+.sp-compact-tile[data-section="runs"] {
+  color: var(--sp-section-runs);
+  background: var(--sp-section-runs-bg);
+}
+.sp-compact-tile[data-section="launch"] {
+  color: var(--sp-section-launch);
+  background: var(--sp-section-launch-bg);
+}
+.sp-compact-tile[data-section="environments"] {
+  color: var(--sp-section-environments);
+  background: var(--sp-section-environments-bg);
+}
+.sp-compact-tile[data-section="catalog"] {
+  color: var(--sp-section-catalog);
+  background: var(--sp-section-catalog-bg);
+}
+.sp-compact-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 700;
+  color: var(--sp-text-primary);
+}
+@keyframes sp-compact-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-compact-head {
+    animation: none;
+  }
+}
 .sp-search {
   display: flex;
   align-items: center;
@@ -447,29 +549,46 @@ html[data-page-section] .mantine-SegmentedControl-label[data-active] {
   }
 }
 
-/* Body: the sidebar beside the page. */
+/* Body: the sidebar beside the page. On desktop and tablet the shell is one viewport tall: the top
+   bar and the sidebar are fixed, and only the page (.sp-main) scrolls; the sidebar scrolls inside
+   itself only when its content overflows. The phone keeps the page scroll (its bars are pinned
+   below). --sp-main-h is the page's height, for what sticks inside it (the Launch aside). */
+:root {
+  --sp-main-h: calc(100dvh - 68px);
+}
+.sp-shell:not([data-layout="phone"]) {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+.sp-shell:not([data-layout="phone"]) .sp-topbar {
+  flex: none;
+}
 .sp-body {
   display: flex;
   align-items: stretch;
-  min-height: calc(100vh - 66px);
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .sp-main {
   flex: 1;
   min-width: 0;
   padding: var(--mantine-spacing-lg) var(--mantine-spacing-xl) var(--sp-space-2xl);
+  overflow-y: auto;
 }
 
-/* Sidebar: 236 px open, the 92 px icon rail folded (ui-spec §2). */
+/* Sidebar: 216 px open, the 60 px icon rail folded (ui-spec §2). Fixed beside the page: it fills the
+   body, scrolls inside itself only if it overflows. Folding animates the width (200 ms) and fades the
+   labels (.sp-fade). The 8 px side padding leaves 44 px inside the rail: a 25 px icon centred in it sits
+   9.5 px from its item's edge, open or folded, so the icons keep their x and nothing jumps. */
 .sp-sidebar {
-  position: sticky;
-  top: 10px;
-  align-self: flex-start;
   flex: 0 0 auto;
   width: 216px;
-  height: calc(100vh - 86px);
   box-sizing: border-box;
   margin: var(--mantine-spacing-md) 0 var(--mantine-spacing-md) var(--mantine-spacing-md);
-  padding: var(--mantine-spacing-lg) var(--mantine-spacing-md) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-lg) var(--mantine-spacing-sm) var(--mantine-spacing-md);
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-sm);
@@ -477,19 +596,47 @@ html[data-page-section] .mantine-SegmentedControl-label[data-active] {
   border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
   box-shadow: var(--sp-shadow);
+  transition: width 200ms ease;
 }
 .sp-sidebar[data-open="false"] {
-  width: 72px;
-  padding: var(--mantine-spacing-lg) var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  width: 60px;
+}
+/* A label that fades and gives its room back when the sidebar folds. It stays in the accessibility
+   tree (opacity and width, not display), so no link loses its name. */
+.sp-fade {
+  max-width: 14rem;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 1;
+  transition:
+    opacity 150ms ease 50ms,
+    max-width 200ms ease;
+}
+.sp-sidebar[data-open="false"] .sp-fade {
+  max-width: 0;
+  opacity: 0;
+  transition:
+    opacity 100ms ease,
+    max-width 200ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-sidebar,
+  .sp-sidebar .sp-fade,
+  .sp-sidebar-head {
+    transition: none !important;
+  }
 }
 .sp-sidebar-head {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   height: 40px;
-  padding-left: var(--mantine-spacing-lg);
+  padding-left: var(--mantine-spacing-md);
   margin-bottom: var(--mantine-spacing-xs);
+  transition: padding-left 200ms ease;
 }
+/* folded, the eyebrow has no width left and the 40 px key is centred in the rail */
 .sp-sidebar[data-open="false"] .sp-sidebar-head {
   justify-content: center;
   padding-left: 0;
@@ -505,10 +652,25 @@ html[data-page-section] .mantine-SegmentedControl-label[data-active] {
   border-radius: var(--mantine-radius-md);
   box-shadow: inset 0 0 0 1px var(--sp-line-border);
 }
+/* A short window scrolls the list of sections only (no scrollbar, which would push things off the
+   rail's axis): the fold key above it and the account and status below it stay put, on the axis. */
 .sp-nav-items {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-sm);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.sp-nav-items::-webkit-scrollbar {
+  display: none;
+}
+.sp-nav-item {
+  flex: none;
+}
+.sp-nav-item:focus-visible {
+  outline-offset: -2px;
 }
 .sp-nav-item {
   display: flex;
@@ -516,7 +678,7 @@ html[data-page-section] .mantine-SegmentedControl-label[data-active] {
   gap: var(--mantine-spacing-md);
   height: 56px;
   box-sizing: border-box;
-  padding: 0 var(--mantine-spacing-lg);
+  padding: 0 0 0 var(--sp-rail-icon-x);
   border-radius: var(--mantine-radius-md);
   font-size: var(--mantine-font-size-lg);
   font-weight: 500;
@@ -524,9 +686,15 @@ html[data-page-section] .mantine-SegmentedControl-label[data-active] {
   text-decoration: none;
   color: var(--sp-text-secondary);
 }
+.sp-nav-item svg {
+  flex: none;
+}
 .sp-sidebar[data-open="false"] .sp-nav-item {
-  justify-content: center;
-  padding: 0;
+  gap: 0;
+}
+/* the active item takes the section's tint and a firmer label (the tint is below) */
+.sp-nav-item[aria-current="page"] {
+  font-weight: 600;
 }
 .sp-nav-item:hover {
   background: var(--sp-well);
@@ -571,16 +739,15 @@ html[data-page-section] .mantine-SegmentedControl-label[data-active] {
   background: var(--sp-section-catalog-bg);
 }
 .sp-sidebar-foot {
+  flex: none;
   margin-top: auto;
   padding: var(--mantine-spacing-sm) 0 0;
   border-top: 1px solid var(--sp-line-divider);
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--mantine-spacing-sm);
   font-size: var(--mantine-font-size-xs);
-}
-.sp-sidebar[data-open="false"] .sp-sidebar-foot {
-  align-items: center;
 }
 .sp-status,
 .sp-node {
@@ -624,6 +791,7 @@ html[data-page-section] .mantine-SegmentedControl-label[data-active] {
 }
 .sp-status-version {
   margin-inline-start: var(--mantine-spacing-xs);
+  font-family: var(--sp-font-mono);
   font-weight: 400;
   color: var(--sp-text-muted);
 }
@@ -635,10 +803,27 @@ html[data-page-section] .mantine-SegmentedControl-label[data-active] {
   background: currentColor;
 }
 .sp-foot-text {
-  padding: 0 var(--mantine-spacing-lg);
+  padding: 0 var(--mantine-spacing-sm);
   line-height: 1.45;
+  text-align: center;
   color: var(--sp-text-muted);
   overflow-wrap: anywhere;
+}
+/* wraps on several lines, so it folds by height, not by width */
+.sp-foot-text.sp-fade {
+  max-width: none;
+  max-height: 6rem;
+  white-space: normal;
+  transition:
+    opacity 150ms ease 50ms,
+    max-height 200ms ease;
+}
+.sp-sidebar[data-open="false"] .sp-foot-text.sp-fade {
+  max-width: none;
+  max-height: 0;
+  transition:
+    opacity 100ms ease,
+    max-height 200ms ease;
 }
 
 /* Phone (< 768 px): compact top bar, page between the bars, tab bar at the foot. */
@@ -813,6 +998,42 @@ html[data-page-section] .mantine-SegmentedControl-label[data-active] {
 .sp-head-tile[data-section="catalog"] {
   color: var(--sp-section-catalog);
   background: var(--sp-section-catalog-bg);
+}
+
+/* The page head, the same on every page (Thomas 2026-12-01, "more visual and consistent"): a
+   bigger tile in the section's colour with a ring of it, a bolder title, and a hairline under the
+   head that separates it from the page. Desktop only; the phone keeps its title row. */
+@media (min-width: 768px) {
+  .sp-head {
+    align-items: center;
+    padding-bottom: var(--mantine-spacing-lg);
+    margin-bottom: var(--mantine-spacing-xs);
+    border-bottom: 1px solid var(--sp-line-hairline);
+  }
+  .sp-head-main {
+    align-items: center;
+  }
+  .sp-head-tile {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--mantine-radius-lg);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, currentColor 24%, transparent),
+      0 6px 16px -8px color-mix(in srgb, currentColor 45%, transparent);
+  }
+  .sp-head-tile svg {
+    width: 28px;
+    height: 28px;
+  }
+  .sp-head h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .sp-head .sp-page-sub {
+    margin-top: 0.125rem;
+    font-size: var(--mantine-font-size-sm);
+  }
 }
 
 /* Engine marks (ui-spec §4.3; UX-PAR-01): on white, never recoloured. */
@@ -1458,7 +1679,7 @@ html[data-page-section] .mantine-SegmentedControl-label[data-active] {
   align-items: center;
   gap: var(--mantine-spacing-sm);
   min-width: 0;
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-xs) var(--sp-rail-avatar-x);
   border: none;
   border-radius: var(--mantine-radius-md);
   background: transparent;
@@ -1470,8 +1691,23 @@ html[data-page-section] .mantine-SegmentedControl-label[data-active] {
 .sp-acct:hover {
   background: var(--sp-surface-subtle);
 }
+/* folded: the avatar keeps its x (the left padding is the same), the text fades out */
+/* open, the account row is centred on the sidebar's axis, as the status pill under it */
+.sp-acct {
+  align-self: stretch;
+  justify-content: center;
+}
+/* folded, the avatar and the status pill are centred on the rail's axis, not placed by paddings */
 .sp-sidebar[data-open="false"] .sp-acct {
-  padding: var(--mantine-spacing-xs);
+  justify-content: center;
+  gap: 0;
+  padding-inline: 0;
+}
+.sp-sidebar[data-open="false"] .sp-sidebar-foot .sp-status {
+  align-self: center;
+  justify-content: center;
+  gap: 0;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
 }
 .sp-acct-text {
   display: flex;
@@ -1500,6 +1736,24 @@ html[data-page-section] .mantine-SegmentedControl-label[data-active] {
   color: var(--sp-accent);
   font-size: var(--mantine-font-size-xs);
   font-weight: 700;
+}
+.sp-acct-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.sp-acct-avatar[data-photo] {
+  overflow: hidden;
+  background: var(--sp-surface-subtle);
+}
+.sp-avatar .sp-key-face {
+  overflow: hidden;
+}
+.sp-avatar .sp-acct-avatar {
+  width: 100%;
+  height: 100%;
 }
 .sp-acct-avatar[data-size="lg"] {
   width: 56px;

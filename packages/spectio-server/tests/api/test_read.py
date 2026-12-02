@@ -306,10 +306,26 @@ def test_tasks_filter_and_paging(authed_client: TestClient, seeded_stages: str) 
     star = authed_client.get(url, params={"process": "NFCORE_RNASEQ:RNASEQ:ALIGN:STAR"}).json()
     assert [t["id"] for t in star["items"]] == ["tsk_01"]
     assert set(running[0]) == {
-        *("id", "process", "tag", "name", "state", "stage_id"),
+        *("id", "process", "tag", "wildcards", "name", "state", "stage_id"),
         *("attempt_n", "resources"),  # P1 Task 29
         *("slurm", "efficiency"),  # P1 Task 34
     }
+
+
+def test_wildcards_of_a_snakemake_task(authed_client: TestClient, seeded_stages: str) -> None:
+    """A Snakemake job's tag `k=v, k=v` is also served as `wildcards`; a Nextflow tag is not."""
+    from spectio_server.api.runs_read import wildcards_of
+
+    assert wildcards_of("snakemake", "cell=C01, chrom=chr1, sample=S1") == {
+        "cell": "C01",
+        "chrom": "chr1",
+        "sample": "S1",
+    }
+    assert wildcards_of("snakemake", "sample=S1, 2") == {"sample": "S1, 2"}  # a comma in a value
+    assert wildcards_of("snakemake", None) is None
+    assert wildcards_of("nextflow", "sample=S1") is None
+    items = authed_client.get(f"{RUNS}/{seeded_stages}/tasks").json()["items"]
+    assert [t["wildcards"] for t in items] == [None, None, None]  # the seeded run is Nextflow
 
 
 def test_task_cursor_is_one_id(authed_client: TestClient, seeded_stages: str) -> None:

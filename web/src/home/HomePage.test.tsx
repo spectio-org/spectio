@@ -35,7 +35,7 @@ test("home shows the count cards, the active runs, the runs that ended and the p
   expect(await within(pipelines).findByText("/g/demo-lab/pipelines/plate-qc")).toBeInTheDocument();
   expect(within(pipelines).getByText("/g/demo-lab/pipelines/rnaseq")).toBeInTheDocument();
   // ui-spec §4.7.1: Home reaches the Catalog page (FU-P3-87d)
-  expect(within(pipelines).getByRole("link", { name: "Your catalog" })).toHaveAttribute("href", "/catalog");
+  expect(within(pipelines).getByRole("link", { name: "Launchpad" })).toHaveAttribute("href", "/catalog");
   expect(screen.getByRole("link", { name: "Launch a workflow" })).toHaveAttribute("href", "/launch");
   expect(within(active).getByRole("link", { name: "All runs" })).toHaveAttribute("href", "/runs");
   // inbox #91 (b): the pipeline's mark, nf-core for an nf-core/ name, else the engine's (P3-parC)
@@ -80,7 +80,7 @@ test("home with no run welcomes and lists the three steps with their state", asy
   expect(await within(steps[0]).findByText("This machine is ready.")).toBeInTheDocument();
   expect(steps[0]).toHaveAttribute("data-state", "done");
   expect(within(steps[0]).getByRole("link", { name: "Manage computes" })).toHaveAttribute("href", "/compute");
-  expect(await within(steps[1]).findByText(/catalog is empty/)).toBeInTheDocument();
+  expect(await within(steps[1]).findByText(/Launchpad is empty/)).toBeInTheDocument();
   expect(steps[1]).toHaveAttribute("data-state", "todo");
   expect(within(steps[1]).getByRole("link", { name: "Add a pipeline" })).toHaveAttribute("href", "/catalog/new");
   expect(steps[2]).toHaveAttribute("data-state", "todo");
@@ -104,9 +104,9 @@ test("a pipeline in the catalog marks step 2 done; a read that fails leaves its 
   });
   app("/");
   const steps = within(await screen.findByRole("list", { name: "Steps to your first run" })).getAllByRole("listitem");
-  expect(await within(steps[1]).findByText("1 pipeline in your catalog.")).toBeInTheDocument();
+  expect(await within(steps[1]).findByText("1 pipeline in the Launchpad.")).toBeInTheDocument();
   expect(steps[1]).toHaveAttribute("data-state", "done");
-  expect(within(steps[1]).getByRole("link", { name: "Open your catalog" })).toHaveAttribute("href", "/catalog");
+  expect(within(steps[1]).getByRole("link", { name: "Open the Launchpad" })).toHaveAttribute("href", "/catalog");
   expect(await within(steps[0]).findByText("The computes could not be read.")).toBeInTheDocument();
   expect(steps[0]).toHaveAttribute("data-state", "unknown");
   expect(within(steps[0]).getByRole("link", { name: "Set up a compute" })).toHaveAttribute("href", "/compute");
@@ -186,7 +186,7 @@ test("UX-PAR-11/12/13/16: subtitle words, linked cards with a detail line, a non
   const failedCard = within(cards).getByRole("link", { name: "3 runs failed, show them" });
   expect(failedCard).toHaveAttribute("href", "/runs?state=failed");
   expect(within(failedCard).getByText("latest: wgs-cohort-12")).toBeInTheDocument();
-  expect(within(cards).getByRole("link", { name: "4 runs running, show them" })).toHaveAttribute("href", "/runs?state=active");
+  expect(within(cards).getByRole("link", { name: "5 runs active, show them" })).toHaveAttribute("href", "/runs?state=active");
   expect(within(cards).getByText("1 started from a terminal")).toBeInTheDocument();
 
   const finished = screen.getByRole("region", { name: "Finished recently" });
@@ -200,10 +200,11 @@ test("UX-PAR-11/12/13/16: subtitle words, linked cards with a detail line, a non
 
   const where = screen.getByRole("region", { name: "Where your runs go" });
   expect(await within(where).findByText("/scratch/amartin/spectio-runs")).toBeInTheDocument();
-  expect(within(where).getByText(/Spectio 0.0.1 on login1, under your account amartin/)).toBeInTheDocument();
-  // UX-PAR-33: one executor label, here and in the sidebar's foot.
+  expect(within(where).getByText("login1")).toBeInTheDocument();
+  expect(within(where).getByText("as amartin")).toBeInTheDocument();
+  // The executor and node are in the status popover, not in the sidebar's foot (Thomas, 2026-12-01).
   const sidebar = screen.getByRole("navigation", { name: "Main" });
-  expect(within(sidebar).getByText(/^Local · server on login1/)).toBeInTheDocument();
+  expect(within(sidebar).queryByText(/server on login1/)).toBeNull();
 });
 
 test("P3-parD: a pipeline of Your pipelines opens Launch prefilled with its directory", async () => {
@@ -229,15 +230,15 @@ test("UI-07: every Home section is a card with the shared card head (ui-spec §1
   app("/");
   for (const name of ["Active runs", "Finished recently", "Your pipelines", "Where your runs go"]) {
     const card = await screen.findByRole("region", { name });
-    expect(card).toHaveClass("sp-card");
+    expect(card).toHaveClass("sp-sc");
     expect(within(card).getByRole("heading", { level: 3, name })).toBeInTheDocument();
     expect(within(card).getByRole("button", { name })).toHaveAttribute("aria-expanded", "true");
   }
   // a section link sits in the card head, never on its own row
   const active = screen.getByRole("region", { name: "Active runs" });
-  expect(within(active).getByRole("link", { name: "All runs" }).closest(".sp-cardhead")).not.toBeNull();
+  expect(within(active).getByRole("link", { name: "All runs" }).closest(".sp-sc-head")).not.toBeNull();
   const pipelines = screen.getByRole("region", { name: "Your pipelines" });
-  expect(within(pipelines).getByRole("link", { name: "Your catalog" }).closest(".sp-cardhead")).not.toBeNull();
+  expect(within(pipelines).getByRole("link", { name: "Launchpad" }).closest(".sp-sc-head")).not.toBeNull();
   // folding hides the body and is remembered for Home
   fireEvent.click(within(active).getByRole("button", { name: "Active runs" }));
   expect(within(active).queryByRole("link", { name: "Open run rnaseq-a" })).toBeNull();

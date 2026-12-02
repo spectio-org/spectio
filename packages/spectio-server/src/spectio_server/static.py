@@ -76,6 +76,7 @@ ROUTES = (
     "/",
     "/runs",
     "/launch",
+    "/launch/{step}",  # the wizard steps: pipeline, parameters, where, review
     "/runs/{run_id}",
     "/runs/{run_id}/report",
     "/runs/{run_id}/results",
@@ -88,13 +89,20 @@ ROUTES = (
     "/compute",  # #408: computes and execution profiles; /environments stays, the web redirects it
     "/compute/new",
     "/compute/{name}",
+    "/compute/{name}/profiles/new",  # a profile belongs to one compute: its forms are below it
+    "/compute/{name}/profiles/{profile}",
+    "/compute/profiles/new",  # the former profile forms; the web redirects them
+    "/compute/profiles/{name}",
     "/profiles",
     "/profiles/new",
     "/profiles/{name}",
     "/catalog",
+    "/launchpad",  # the nav says Launchpad; the page is /catalog, this redirects there
     "/catalog/new",
     "/catalog/{name}",
+    "/catalog/{name}/edit",  # the entry's form; /catalog/{name} is the pipeline's page
     "/account",
+    "/about",  # the About page: logo, what Spectio is, version and links
     "/profile",  # the web redirects it to /account
     "/admin",  # P4: the admin pages, central mode (the web hides them from non-admins)
     "/admin/users",

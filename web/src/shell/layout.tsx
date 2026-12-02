@@ -10,9 +10,12 @@ interface Layout {
   phone: boolean;
   /** The phone top bar's title row, once mounted; null elsewhere. */
   titleRow: HTMLElement | null;
+  /** The desktop top bar's centre slot, where a page's head shows its compact form once it has
+   * scrolled out of view (PageHead); null on the phone. */
+  headSlot?: HTMLElement | null;
 }
 
-export const LayoutContext = createContext<Layout>({ phone: false, titleRow: null });
+export const LayoutContext = createContext<Layout>({ phone: false, titleRow: null, headSlot: null });
 
 /** True below 768 px, where the pages show cards instead of tables (UX-PAR-10). */
 export const usePhone = () => useContext(LayoutContext).phone;

@@ -1,6 +1,5 @@
-// The run page of direction A "Ops console": the stage bar, the KPI strip and the docked log.
-import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+// The run page of direction A "Ops console": the stage bar and the KPI strip.
+import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { DETAIL, app, run, serve, stubStream } from "../testing";
 
@@ -68,38 +67,20 @@ test("no stage list without stages, no CPU or memory card before a job is measur
   expect(screen.queryByText("Memory use")).toBeNull();
 });
 
-test("the log dock is open while the run is active and toggles with a native button", async () => {
+test("no log dock sits at the bottom of any tab, active run or ended; the Logs tab keeps its viewer", async () => {
   served("running");
   app(`/runs/${ID}?tab=tasks`);
-  const toggle = await screen.findByRole("button", { name: /^Log\b/ });
-  expect(toggle.tagName).toBe("BUTTON");
-  expect(toggle).toHaveAttribute("aria-expanded", "true");
-  const dock = screen.getByRole("region", { name: "Run log" });
-  expect(await within(dock).findByText(/WARN slow/)).toBeInTheDocument();
-  await userEvent.click(toggle);
-  expect(toggle).toHaveAttribute("aria-expanded", "false");
-  expect(within(dock).queryByText(/WARN slow/)).toBeNull();
-  await userEvent.click(toggle);
-  expect(toggle).toHaveAttribute("aria-expanded", "true");
-  expect(await within(dock).findByText(/WARN slow/)).toBeInTheDocument();
-});
-
-test("the log dock is collapsed once the run has ended, and opens on demand", async () => {
+  await screen.findByRole("region", { name: "Tasks" });
+  expect(screen.queryByRole("region", { name: "Run log" })).toBeNull();
+  cleanup();
   served("succeeded");
   app(`/runs/${ID}?tab=summary`);
-  const toggle = await screen.findByRole("button", { name: /^Log\b/ });
-  expect(toggle).toHaveAttribute("aria-expanded", "false");
-  const dock = screen.getByRole("region", { name: "Run log" });
-  expect(within(dock).queryByText(/WARN slow/)).toBeNull();
-  await userEvent.click(toggle);
-  expect(toggle).toHaveAttribute("aria-expanded", "true");
-  expect(await within(dock).findByText(/WARN slow/)).toBeInTheDocument();
-});
-
-test("the Logs tab has its own viewer and no dock", async () => {
+  await screen.findByRole("list", { name: "Key figures" });
+  expect(screen.queryByRole("region", { name: "Run log" })).toBeNull();
+  cleanup();
   served("running");
   app(`/runs/${ID}?tab=logs`);
-  await screen.findByRole("region", { name: "Logs" });
+  expect(await screen.findByRole("region", { name: "Logs" })).toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Run log" })).toBeNull();
 });
 

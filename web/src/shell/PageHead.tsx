@@ -1,7 +1,8 @@
 import { ActionIcon, Menu } from "@mantine/core";
-import type { ReactElement, ReactNode } from "react";
+import { type ReactElement, type ReactNode, cloneElement, useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon, type IconName } from "../icons";
-import { PhoneTitle, usePhone } from "./layout";
+import { LayoutContext, PhoneTitle, usePhone } from "./layout";
 import { NAV } from "./Sidebar";
 
 /** One entry of the "More actions" menu. A destructive one is drawn last, after a divider. */
@@ -63,10 +64,49 @@ function MoreMenu({ items }: { items: MoreAction[] }) {
   );
 }
 
+/** True while the head has scrolled out of the top of the page (the shell's only scroller), so the
+ * top bar can show its compact form. Without IntersectionObserver (jsdom) it is never away. */
+function useScrolledAway(ref: { current: Element | null }, enabled: boolean): boolean {
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!enabled || !el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      // out of view above the page, not merely hidden or below the fold
+      setAway(!entry.isIntersecting && entry.boundingClientRect.bottom < window.innerHeight / 2);
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      setAway(false);
+    };
+  }, [ref, enabled]);
+  return away;
+}
+
+/** The head's compact form for the top bar's centre: the section's icon chip, the title and the
+ * page's primary action as a small button. */
+function CompactHead({ section, title, icon, primary }: Pick<Props, "section" | "title" | "icon" | "primary">) {
+  return (
+    <div className="sp-compact-head">
+      <span className="sp-compact-tile" data-section={section} aria-hidden="true">
+        <Icon name={icon ?? NAV.find((n) => n.section === section)!.icon} size="nav" />
+      </span>
+      <span className="sp-compact-title">{title}</span>
+      {primary && cloneElement(primary, { size: "xs" })}
+    </div>
+  );
+}
+
 /** The page head of ui-spec §12.5 (UI-03): the 48 px tile in the section's colour, the h1 with a
  * one-line subtitle, then the actions at the right: secondaries, "More actions", the primary. */
-export function PageHead({ section, title, sub, icon, primary, secondary, more, phoneTitle = "title-and-sub", phonePrimary = "bar" }: Props) {
+export function PageHead({ section, title, sub, icon, primary: given, secondary, more, phoneTitle = "title-and-sub", phonePrimary = "bar" }: Props) {
   const phone = usePhone();
+  const { headSlot } = useContext(LayoutContext);
+  const headRef = useRef<HTMLElement>(null);
+  const away = useScrolledAway(headRef, !phone);
+  // the primary is the view's one filled button, whatever the caller passed
+  const primary = given && (given.props.variant ? given : cloneElement(given, { variant: "filled" }));
   const subLine = sub && <p className="sp-sub sp-page-sub">{sub}</p>;
   const bar = phone && phonePrimary === "bar" && primary && <div className="sp-head-bar">{primary}</div>;
   // On the phone the secondaries and "More actions" stay in the page; only the primary moves to the bar.
@@ -90,7 +130,7 @@ export function PageHead({ section, title, sub, icon, primary, secondary, more, 
   }
   return (
     <>
-      <header className="sp-head">
+      <header className="sp-head" ref={headRef}>
         <div className="sp-head-main">
           <span className="sp-head-tile" data-section={section} aria-hidden="true">
             <Icon name={icon ?? NAV.find((n) => n.section === section)!.icon} size="tile" />
@@ -105,6 +145,7 @@ export function PageHead({ section, title, sub, icon, primary, secondary, more, 
         {actions}
       </header>
       {bar}
+      {away && headSlot && createPortal(<CompactHead section={section} title={title} icon={icon} primary={primary} />, headSlot)}
     </>
   );
 }

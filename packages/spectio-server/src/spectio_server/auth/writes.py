@@ -2,9 +2,10 @@
 
 A method other than `GET` and `HEAD` needs an `Origin` (403; `api.browser` already refuses one that
 is not `http://<Host>`, port included, on every method), and a body of type `application/json`
-(415), with a `Content-Length` (411) of at most 1 MiB (413; FU-P3-17); a request with no body, such
-as `:cancel`, needs only the Origin. The Host allow-list
-(req. 4, `auth.host`), the cross-site check (`api.browser`) and the session check (req. 2,
+(415; `PUT /me/avatar` takes an image type instead), with a `Content-Length` (411) of at most
+1 MiB (413; FU-P3-17); a request with no body, such as `:cancel`, needs only the Origin. The Host
+allow-list (req. 4, `auth.host`), the cross-site check (`api.browser`) and the session check
+(req. 2,
 `auth.middleware`) run before this one, so a request with no session gets a 401 and learns
 nothing of these rules. The two session-exempt writes, the exchange and `auth/links`, are
 checked here all the same. No route sends a CORS header, so a cross-site preflight is never
@@ -25,6 +26,15 @@ RUNNER_MAX_BODY = 16 * 1048576  # a runner's reply carries up to 8 MiB of a file
 CONNECT_MAX_BODY = 65536  # `/runner/connect` redeems a token before any credential: a small body
 
 
+def avatar_upload(request: Request, media: str) -> bool:
+    """`PUT /me/avatar` carries the image itself; the route checks its type and its bytes."""
+    return (
+        request.method == "PUT"
+        and request.url.path == "/api/v1/me/avatar"
+        and media in ("image/png", "image/jpeg", "image/webp")
+    )
+
+
 def refusal(request: Request) -> Response | None:
     if request.method in ("GET", "HEAD") or request.url.path in health.PATHS:
         return None
@@ -38,7 +48,11 @@ def refusal(request: Request) -> Response | None:
         return problem(411, "length-required", "Length required", "Send a Content-Length.")
     length = request.headers.get("content-length")
     media = request.headers.get("content-type", "").split(";")[0].strip().lower()
-    if length not in (None, "0") and media != "application/json":
+    if (
+        length not in (None, "0")
+        and media != "application/json"
+        and not avatar_upload(request, media)
+    ):
         return problem(
             415, "unsupported-media-type", "Unsupported media type", "Send application/json."
         )

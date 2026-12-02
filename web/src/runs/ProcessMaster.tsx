@@ -1,0 +1,357 @@
+import { Button } from "@mantine/core";
+import { useEffect, useId, useRef, useState } from "react";
+import { type Process, type RunDetail, type Task, listTasks } from "../api";
+import { Icon, type IconName } from "../icons";
+import { useFrames } from "../live";
+import { Tag } from "../shell/ui";
+import { bytes, percent } from "./resources";
+import { CheckpointMark, ProcessName, Progress, Word } from "./RunState";
+import { IdentityCells, type IdentityColumn, IdentityHeads, identityColumns } from "./TaskIdentity";
+import { Meter, SegBar, StateDot } from "./RunVisuals";
+import { formatDuration, isTerminal, lastSegment, processState, sum, taskWord, total, type words } from "./stateWord";
+
+// The Summary's master-detail (Run C): the processes (rules) as compact rows on the left, the
+// selected one on the right with its counts, its resource meters and its running, queued and
+// failed tasks as rows that open the job in the same panel. The selection is the URL's `?p=`; without it the
+// first running process is shown, else the first failed one, else the first.
+
+type Words = ReturnType<typeof words>;
+
+/** What a checkpoint does, and what a resume skips (ui-spec §5.2; Snakemake's data-dependent
+ * conditional execution, research note dag-temp-slurm-efficiency-2026-11-07 §2). */
+const CHECKPOINT_LINE =
+  "A checkpoint: once its jobs succeed, Snakemake updates the DAG from their outputs. A resume skips the jobs that finished and updates the DAG from the outputs they left.";
+
+const QUIET = new Set(["not_needed", "up_to_date", "no_tasks"]); // states with no job to come
+
+/** "0 jobs yet", or "0 jobs" for a state with no job to come: the cell of a process with no job. */
+export const noneText = (p: Process, w: Words): string => (QUIET.has(p.status ?? "") ? `0 ${w.units}` : `0 ${w.units} yet`);
+
+/** The process shown: the chosen one if the run has it, else the first running, else the first
+ * failed, else the first listed. */
+export function selectedProcess(processes: Process[], chosen: string | undefined): Process | undefined {
+  return (
+    processes.find((p) => p.process === chosen) ??
+    processes.find((p) => sum(p.counts, "running") > 0) ??
+    processes.find((p) => sum(p.counts, "failed") > 0) ??
+    processes[0]
+  );
+}
+
+/** What a process is doing besides its bar, in words with an icon each. */
+export function ProcessNotes({ p }: { p: Process }) {
+  const note = (key: string, tone: string, icon: IconName, n: number) => ({ key, tone, icon, n });
+  const notes = [
+    note("running", "running", "play", sum(p.counts, "running")),
+    note("queued", "queued", "clock", sum(p.counts, "submitted")),
+    note("pending", "queued", "pause", sum(p.counts, "pending")),
+    note("failed", "failed", "cross", sum(p.counts, "failed")),
+    note("retried", "review", "reload", p.retries),
+    note("cached", "cached", "cached", sum(p.counts, "cached", "stored")),
+  ].filter((n) => n.n > 0);
+  if (!notes.length) return null;
+  return (
+    <span className="sp-pnotes">
+      {notes.map((n) => (
+        <span key={n.key} data-tone={n.tone}>
+          <Icon name={n.icon} />
+          {n.n} {n.key}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** The master: one button per process, on one line: dot, name, bar, count. The state word is the
+ * node's tooltip and the row's accessible description; pressing the row shows the process at the
+ * right. */
+export function ProcessRows({
+  processes,
+  ended,
+  open,
+  label,
+  w,
+  selected,
+  onSelect,
+}: {
+  processes: Process[];
+  ended: boolean;
+  open: string[];
+  label: string;
+  w: Words;
+  selected: string | undefined;
+  onSelect: (process: string) => void;
+}) {
+  const id = useId();
+  if (!processes.length) return <p className="sp-muted">No {w.unit} started.</p>;
+  return (
+    <ul className="sp-prows" aria-label={label}>
+      {processes.map((p, i) => {
+        const all = total(p.counts);
+        const done = sum(p.counts, "succeeded", "cached", "stored");
+        const { state, word } = processState(p, ended, open);
+        const described = `${id}-${i}`;
+        return (
+          <li key={p.process} data-quiet={p.status === "not_needed" || undefined}>
+            <button
+              type="button"
+              className="sp-prow"
+              aria-current={p.process === selected || undefined}
+              aria-label={`Show ${w.group} ${p.process}`}
+              aria-describedby={described}
+              onClick={() => onSelect(p.process)}
+            >
+              <StateDot state={state} title={word} progress={all ? done / all : 0} />
+              <span className="sp-prow-name">
+                <ProcessName name={p.process} />
+                {p.is_checkpoint && <CheckpointMark />}
+              </span>
+              {all > 0 ? <SegBar counts={p.counts} lower={p.lower_bound} /> : <span />}
+              <span className="sp-prow-count">
+                {all ? <Progress done={done} total={all} lower={p.lower_bound} /> : <span className="sp-done">{noneText(p, w)}</span>}
+              </span>
+              <span id={described} className="sp-sr">
+                {word}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** A task's resources as one table row's cells: its identifying values (never the process, the
+ * table is its own), CPU %, memory peak of asked as a meter, elapsed. */
+function TaskRow({ t, w, columns, onOpen }: { t: Task; w: Words; columns: IdentityColumn[]; onOpen: (t: Task) => void }) {
+  const r = t.resources;
+  return (
+    <tr>
+      <IdentityCells task={t} columns={columns} showProcess={false} w={w} tone={t.state === "failed" ? "failed" : t.state === "running" ? "running" : "queued"} onOpen={onOpen} />
+      <td>
+        <Word state={t.state} word={taskWord(t.state)} />
+      </td>
+      <td className="sp-num">{t.attempt_n ?? "—"}</td>
+      <td className="sp-num">{r.cpu_percent === null ? "—" : `${Math.round(r.cpu_percent)} %`}</td>
+      <td>
+        <span className="sp-mem-cell">
+          <Meter used={r.peak_rss_bytes} asked={r.memory_bytes} />
+          <span>{r.peak_rss_bytes === null ? "—" : `${bytes(r.peak_rss_bytes)} of ${bytes(r.memory_bytes)}`}</span>
+        </span>
+      </td>
+      <td className="sp-num">{formatDuration(r.realtime_s)}</td>
+    </tr>
+  );
+}
+
+/** The process's running, queued and failed tasks, read when it is chosen and again on each frame of
+ * an active run. */
+function InFlight({ run, p, w, onOpen }: { run: RunDetail; p: Process; w: Words; onOpen: (t: Task) => void }) {
+  const [rows, setRows] = useState<Task[] | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const reads = useRef(0); // only the latest read is shown
+  const read = (signal?: AbortSignal) => {
+    const mine = ++reads.current;
+    return listTasks(run.id, { state: "running,submitted,failed", process: p.process, limit: 50 }, signal)
+      .then((page) => {
+        if (mine !== reads.current) return;
+        setRows(page.items ?? []);
+        setFailure(null);
+      })
+      .catch((e: Error) => signal?.aborted || mine !== reads.current || setFailure(e.message));
+  };
+  useEffect(() => {
+    const controller = new AbortController();
+    setRows(null);
+    read(controller.signal);
+    return () => controller.abort();
+  }, [run.id, p.process]);
+  useFrames(() => read(), run.id, !isTerminal(run.state));
+  if (failure) return <p className="sp-muted">The {w.units} could not be read: {failure}</p>;
+  if (rows === null) return <p className="sp-muted">Loading the {w.units}…</p>;
+  if (!rows.length) return <p className="sp-muted">No {w.unit} of this {w.group} is running, queued or failed.</p>;
+  const columns = identityColumns(rows, w);
+  return (
+    <div className="sp-table-wrap">
+      <table className="sp-table" data-density="compact" aria-label={`${w.Units} of ${lastSegment(p.process)} in flight`}>
+        <thead>
+          <tr>
+            <IdentityHeads columns={columns} showProcess={false} w={w} />
+            <th scope="col">State</th>
+            <th scope="col" className="sp-num">Attempt</th>
+            <th scope="col" className="sp-num">CPU %</th>
+            <th scope="col">Memory, peak of asked</th>
+            <th scope="col" className="sp-num">Elapsed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((t) => (
+            <TaskRow key={t.id} t={t} w={w} columns={columns} onOpen={onOpen} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The shortest, median and longest realtime of the tasks that have one. */
+export function spread(tasks: Task[]): { min: number; median: number; max: number } | null {
+  const v = tasks.map((t) => t.resources.realtime_s).filter((x): x is number => x !== null).sort((a, b) => a - b);
+  if (!v.length) return null;
+  const mid = Math.floor(v.length / 2);
+  return { min: v[0], median: v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2, max: v[v.length - 1] };
+}
+
+/** What a finished process did, from its tasks: how long they took (shortest, median, longest) and
+ * the most memory one used, read once when the process is chosen. */
+function ProcessSummary({ run, p, w, onTasks }: { run: RunDetail; p: Process; w: Words; onTasks: () => void }) {
+  const [tasks, setTasks] = useState<Task[] | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    setTasks(null);
+    setFailure(null);
+    listTasks(run.id, { process: p.process, limit: 200 }, controller.signal)
+      .then((page) => setTasks(page.items ?? []))
+      .catch((e: Error) => controller.signal.aborted || setFailure(e.message));
+    return () => controller.abort();
+  }, [run.id, p.process]);
+  if (failure) return <p className="sp-muted">The {w.units} could not be read: {failure}</p>;
+  if (tasks === null) return <p className="sp-muted">Loading the {w.units}…</p>;
+  const time = spread(tasks);
+  const heaviest = tasks.reduce<Task | null>((a, t) => ((t.resources.peak_rss_bytes ?? -1) > (a?.resources.peak_rss_bytes ?? -1) ? t : a), null);
+  const peak = heaviest?.resources.peak_rss_bytes ?? null;
+  const e = p.efficiency;
+  const limit = e?.requested.time_limit_s ?? null;
+  return (
+    <>
+      <dl className="sp-figures" data-thirds="" aria-label={`${lastSegment(p.process)} summary`}>
+        {time && <Figure label="Shortest" value={formatDuration(time.min)} />}
+        {time && <Figure label="Median" value={formatDuration(time.median)} />}
+        {time && <Figure label="Longest" value={formatDuration(time.max)} meter={{ used: time.max, asked: limit }} />}
+        {!e && peak !== null && <Figure label="Peak memory" value={`${bytes(peak)} of ${bytes(heaviest?.resources.memory_bytes ?? null)}`} meter={{ used: peak, asked: heaviest?.resources.memory_bytes ?? null }} />}
+      </dl>
+      {!time && peak === null && <p className="sp-muted">No timing or memory was recorded for these {w.units}.</p>}
+      <div>
+        <Button variant="default" size="xs" rightSection={<Icon name="arrowRight" size="button" />} onClick={onTasks}>
+          See the {tasks.length} {tasks.length === 1 ? w.unit : w.units}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** One figure of the strip: a label, the value, and optionally a meter under it. */
+function Figure({ label, value, meter, tone }: { label: string; value: string; meter?: { used: number | null; asked: number | null }; tone?: string }) {
+  return (
+    <div className="sp-figure" data-tone={tone} data-meter={meter ? "" : undefined}>
+      <dt>{label}</dt>
+      <dd>
+        <span>{value}</span>
+        {meter && <Meter used={meter.used} asked={meter.asked} />}
+      </dd>
+    </div>
+  );
+}
+
+/** The detail: the selected process's head, its figures and meters, and its tasks in flight. */
+export function ProcessFocus({
+  run,
+  p,
+  ended,
+  open,
+  w,
+  focusOnMount,
+  onOpenTask,
+  onTasks,
+}: {
+  run: RunDetail;
+  p: Process;
+  ended: boolean;
+  open: string[];
+  w: Words;
+  /** Back from a job: the panel takes the focus the job's panel had. */
+  focusOnMount?: boolean;
+  onOpenTask: (t: Task) => void;
+  onTasks: () => void;
+}) {
+  const name = lastSegment(p.process);
+  const { state, word } = processState(p, ended, open);
+  const done = sum(p.counts, "succeeded", "cached", "stored");
+  const all = total(p.counts);
+  const running = sum(p.counts, "running");
+  const queued = sum(p.counts, "submitted");
+  const failed = sum(p.counts, "failed");
+  const cached = sum(p.counts, "cached", "stored");
+  const live = running + queued + failed > 0; // else the process is done, or has not begun
+  const e = p.efficiency;
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (focusOnMount) panel.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <section ref={panel} className="sp-focus" aria-label={`${name}, selected ${w.group}`} tabIndex={-1}>
+      <header className="sp-focus-head">
+        <StateDot state={state} progress={all ? done / all : 0} />
+        <h3 className="sp-focus-name sp-mono">
+          <span aria-hidden="true">{name}</span>
+          <span className="sp-sr">{p.process}</span>
+        </h3>
+        <span className="sp-focus-facts">
+          <Word state={state} word={word} />
+          {p.retries > 0 && (
+            <Tag tone="warn" icon="reload">
+              {p.retries} retried
+            </Tag>
+          )}
+          {p.is_checkpoint && <CheckpointMark />}
+        </span>
+        <span className="sp-focus-actions">
+          <Button variant="default" size="xs" aria-label={`Open ${name} in ${w.Units}`} onClick={onTasks}>
+            All {w.units}
+          </Button>
+        </span>
+      </header>
+      {p.is_checkpoint && <p className="sp-muted">{CHECKPOINT_LINE}</p>}
+      <SegBar counts={p.counts} lower={p.lower_bound} size="lg" />
+      <dl className="sp-figures" aria-label={`${name} figures`}>
+        <Figure label={`${w.Units} done`} value={all ? `${done} / ${all}` : "—"} />
+        {live ? (
+          <>
+            <Figure label="Running" value={String(running)} tone={running ? "running" : undefined} />
+            <Figure label="Queued" value={String(queued)} />
+            <Figure label="Failed" value={String(failed)} tone={failed ? "failed" : undefined} />
+          </>
+        ) : (
+          <>
+            <Figure label="Cached" value={String(cached)} />
+            <Figure label="Failed" value="0" />
+            <Figure label="Retried" value={String(p.retries)} />
+          </>
+        )}
+        {e && <Figure label="Peak memory" value={`${bytes(e.used.peak_rss_bytes_max)} of ${bytes(e.requested.mem_bytes)}`} meter={{ used: e.used.peak_rss_bytes_max, asked: e.requested.mem_bytes }} />}
+        {e && <Figure label="CPU efficiency" value={percent(e.cpu_mean)} meter={{ used: e.cpu_mean, asked: 1 }} />}
+        {e && <Figure label="Longest" value={`${formatDuration(e.used.elapsed_s_max)} of ${formatDuration(e.requested.time_limit_s)}`} meter={{ used: e.used.elapsed_s_max, asked: e.requested.time_limit_s }} />}
+      </dl>
+      <div className="sp-focus-tasks">
+        {live ? (
+          <>
+            <h4 className="sp-focus-h">
+              In flight <span className="sp-muted">running, queued and failed</span>
+            </h4>
+            <InFlight run={run} p={p} w={w} onOpen={onOpenTask} />
+          </>
+        ) : done > 0 ? (
+          <>
+            <h4 className="sp-focus-h">
+              Summary <span className="sp-muted">over its {w.units}</span>
+            </h4>
+            <ProcessSummary run={run} p={p} w={w} onTasks={onTasks} />
+          </>
+        ) : (
+          <p className="sp-muted">No {w.unit} of this {w.group} has started.</p>
+        )}
+      </div>
+    </section>
+  );
+}

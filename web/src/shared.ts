@@ -33,3 +33,7 @@ export const resetShared = () => entries.clear();
 export const sharedMe = (since = 0): Promise<Me> => shared("me", () => getMe(), since);
 export const sharedNotifications = (since = 0): Promise<Notifications> => shared("notifications", () => listNotifications(), since);
 export const sharedSummary = (since = 0): Promise<Summary> => shared("summary", () => runsSummary(), since);
+
+/** Fired when the caller's own `/me` changed (their picture): the parts that show it read it again. */
+export const ME_CHANGED = "spectio:me-changed";
+export const announceMeChanged = (seq: number) => window.dispatchEvent(new CustomEvent<number>(ME_CHANGED, { detail: seq }));

@@ -1,24 +1,34 @@
 import "../runs/runs.css";
+import "../catalog/catalog.css";
 import "./home.css";
 import { Button } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Run, type RunState, type ServerVersion, type Summary, listRuns } from "../api";
-import { Icon } from "../icons";
+import { type CatalogItem, type Run, type RunState, type ServerVersion, type Summary, listCatalog, listRuns } from "../api";
+import { Source, Version } from "../catalog/CatalogTable";
+import { entryLabel } from "../catalog/entry";
+import { Icon, type IconName } from "../icons";
 import { LiveStatus, nextSeq, useFrames } from "../live";
 import { sharedSummary } from "../shared";
-import { failureText, Pipeline, RunLink, StateWord, runName, stateContext, tasksText } from "../runs/RunState";
+import { Bar, failureText, Pipeline, RunLink, StateWord, runName, stateContext, tasksText } from "../runs/RunState";
 import { RunCard } from "../runs/RunsPage";
-import { ACTIVE, executorLabel, isTerminal, plural, tone, words } from "../runs/stateWord";
+import { ACTIVE, executorLabel, plural, tone, words } from "../runs/stateWord";
 import { useServer } from "../server";
-import { PipelineMark } from "../shell/EngineMark";
+import { EngineMark, PipelineMark } from "../shell/EngineMark";
 import { Ago } from "../shell/Ago";
 import { usePhone } from "../shell/layout";
 import { PageHead } from "../shell/PageHead";
+import { IconChip, RowActions } from "../shell/ui";
 import { GetStarted, Welcome } from "./GetStarted";
 import { HomeCard } from "./HomeCard";
 
-const CARD_ORDER: RunState[] = ["running", "queued", "cancelling", "failed", "succeeded", "cancelled"];
+/** Home's three KPIs, always the same three in the same place (Thomas, 2026-12-01): every active
+ * state counts as Active, then Failed and Succeeded; each opens the Runs list filtered to it. */
+const KPIS: { key: "active" | "failed" | "succeeded"; label: string; icon: IconName; states: RunState[] }[] = [
+  { key: "active", label: "Active", icon: "play", states: ["running", "queued", "cancelling", "pausing", "paused", "awaiting_review"] as RunState[] },
+  { key: "failed", label: "Failed", icon: "cross", states: ["failed"] },
+  { key: "succeeded", label: "Succeeded", icon: "check", states: ["succeeded"] },
+];
 /** The words of the active states in the subtitle, in the cards' order (UX-PAR-13). */
 const ACTIVE_WORDS: Partial<Record<RunState, string>> = {
   running: "running",
@@ -28,11 +38,6 @@ const ACTIVE_WORDS: Partial<Record<RunState, string>> = {
   paused: "paused",
   awaiting_review: "awaiting review",
 };
-
-function greeting(now = new Date()) {
-  const hour = now.getHours();
-  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-}
 
 /** "4 runs running, 1 queued and 1 cancelling"; "No run is active" at zero. */
 export function activeLine(groups: Summary["groups"]): string {
@@ -71,30 +76,32 @@ function endedContext(run: Run): string {
   return stateContext(run);
 }
 
-/** Where heads, tasks and run directories are, from `GET /version` (UX-PAR-11). */
+/** Where heads, tasks and run directories are, from `GET /version` (UX-PAR-11), drawn as the route a
+ * run takes: the server, its head (one tmux session or process per run), the executor that runs the tasks. */
 function WhereRunsGo({ server }: { server: ServerVersion }) {
   const local = server.executor === "local";
   const executor = executorLabel(server.executor);
+  const hops = [
+    { icon: "server", section: "home", name: server.node, note: `as ${server.account}` },
+    { icon: "terminal", section: "launch", name: local ? "Process" : "tmux", note: local ? "one per run" : "one session per run" },
+    { icon: local ? "laptop" : "cluster", section: "environments", name: executor, note: "runs the tasks" },
+  ] as const;
   return (
-    <HomeCard id="home-where" icon="server" title="Where your runs go" meta={`${server.node} · ${executor}`}>
-      <ul className="sp-where">
-        <li>
-          <strong>Server</strong> Spectio {server.version} on {server.node}, under your account {server.account}
-        </li>
-        <li>
-          <strong>Heads</strong>{" "}
-          {local
-            ? `one process per run on ${server.node}, in its own session; Cancel stops it with signals`
-            : `one tmux session per run on ${server.node}, named spectio-<run ID>; attach to it by hand at any time`}
-        </li>
-        <li>
-          <strong>Tasks</strong>{" "}
-          {local ? `run on ${server.node} by Nextflow or Snakemake themselves` : `sent to ${executor} by Nextflow or Snakemake themselves`}
-        </li>
-        <li>
-          <strong>Run directories</strong> <span className="sp-mono">{server.runs_root}</span>
-        </li>
-      </ul>
+    <HomeCard id="home-where" icon="server" section="environments" title="Where your runs go" meta={`Spectio ${server.version} · ${executor}`}>
+      <ol className="sp-flow">
+        {hops.map((hop) => (
+          <li key={hop.name}>
+            <IconChip icon={hop.icon} size="lg" section={hop.section} />
+            <strong>{hop.name}</strong>
+            <span className="sp-muted">{hop.note}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="sp-flow-dir">
+        <Icon name="folder" />
+        <span className="sp-sr">Run directories: </span>
+        <span className="sp-mono">{server.runs_root}</span>
+      </p>
     </HomeCard>
   );
 }
@@ -109,6 +116,8 @@ export function HomePage() {
   const [ended, setEnded] = useState<Run[]>([]);
   const [recent, setRecent] = useState<Run[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // the Launchpad's pipelines, when it can be read: Your pipelines shows them, else the runs' directories
+  const [saved, setSaved] = useState<CatalogItem[]>([]);
   const loads = useRef(0); // only the latest refresh is shown: an older one can land last
 
   useEffect(() => {
@@ -134,6 +143,16 @@ export function HomePage() {
   }, []);
   useEffect(() => load(), [load]);
   useFrames(load);
+  useEffect(() => {
+    let current = true;
+    listCatalog().then(
+      (list) => current && setSaved(list.items ?? []),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, []);
 
   const groups = summary?.groups ?? [];
   const total = groups.reduce((n, g) => n + g.count, 0);
@@ -144,7 +163,7 @@ export function HomePage() {
     <div className="sp-runs sp-homepage">
       <PageHead
         section="home"
-        title={greeting()}
+        title="Home"
         sub={
           <>
             <span>{empty ? "Nothing has run yet" : activeLine(groups)}</span>
@@ -181,20 +200,26 @@ export function HomePage() {
       )}
       {total > 0 && (
         <>
-          <ul className="sp-cards" aria-label="Runs by state">
-            {CARD_ORDER.filter((s) => groups.some((g) => g.key === s && g.count > 0)).map((state) => {
-              const n = groups.find((g) => g.key === state)?.count ?? 0;
-              const detail = cardDetail(state, active, ended);
+          <ul className="sp-kpis" aria-label="Runs by state">
+            {KPIS.map(({ key, label, icon, states }) => {
+              const n = groups.filter((g) => (states as string[]).includes(g.key)).reduce((sum, g) => sum + g.count, 0);
+              const detail = key === "active" ? (cardDetail("running", active, ended) ?? (n ? activeLine(groups) : null)) : cardDetail(key, active, ended);
               return (
-                <li key={state} data-rail="" data-tone={tone(state)}>
+                <li key={key} data-tone={tone(key === "active" ? "running" : key)}>
                   <Link
                     to="/runs"
-                    search={{ state: isTerminal(state) ? state : "active" }}
-                    aria-label={`${plural(n, "run", "runs")} ${ACTIVE_WORDS[state] ?? state}, show them`}
+                    search={{ state: key }}
+                    aria-label={`${plural(n, "run", "runs")} ${label.toLowerCase()}, show them`}
                   >
-                    <StateWord state={state} />
-                    <strong>{n}</strong>
-                    {detail && <span className="sp-muted">{detail}</span>}
+                    <span className="sp-kpi-icon" aria-hidden="true">
+                      <Icon name={icon} size="hero" />
+                    </span>
+                    <span className="sp-kpi-text">
+                      <span className="sp-kpi-label">{label}</span>
+                      <strong className="sp-kpi-n">{n}</strong>
+                      <span className="sp-kpi-detail">{detail ?? (n ? "\u00a0" : "none yet")}</span>
+                    </span>
+                    <Icon name="arrowRight" />
                   </Link>
                 </li>
               );
@@ -207,6 +232,7 @@ export function HomePage() {
                 <HomeCard
                   id="home-active"
                   icon="pulse"
+                  section="runs"
                   title="Active runs"
                   meta={`${active.length} active`}
                   actions={
@@ -231,13 +257,15 @@ export function HomePage() {
                           <span>
                             <RunLink run={run} />
                             <span className="sp-muted">
-                              {[run.workflow.name ?? run.workflow.location, run.workflow.version].filter(Boolean).join(" ")} · started{" "}
-                              <Ago iso={run.started_at ?? run.created_at} />
+                              {[run.workflow.name ?? run.workflow.location, run.workflow.version].filter(Boolean).join(" ")}
                             </span>
                           </span>
                           <span>
                             <StateWord state={run.state} />
                             {context && <span className="sp-muted">{context}</span>}
+                            {run.state === "running" && run.summary.tasks.total > 0 && (
+                              <Bar done={run.summary.tasks.done} all={run.summary.tasks.total} lower={run.summary.tasks.lower_bound} />
+                            )}
                           </span>
                         </li>
                         );
@@ -247,7 +275,7 @@ export function HomePage() {
                 </HomeCard>
               )}
               {ended.length > 0 && (
-                <HomeCard id="home-ended" icon="history" title="Finished recently" meta={plural(ended.length, "run", "runs")}>
+                <HomeCard id="home-ended" icon="history" section="runs" title="Finished recently" meta={plural(ended.length, "run", "runs")}>
                   {phone ? (
                     <ul className="sp-run-cards" aria-label="Finished recently">
                       {ended.map((run) => (
@@ -286,28 +314,58 @@ export function HomePage() {
               <HomeCard
                 id="home-pipelines"
                 icon="route"
+                section="catalog"
                 title="Your pipelines"
-                meta={plural(pipelines.length, "directory", "directories")}
+                meta={saved.length > 0 ? plural(saved.length, "pipeline", "pipelines") : plural(pipelines.length, "directory", "directories")}
                 actions={
                   <Link to="/catalog" className="sp-link sp-link-end">
-                    Your catalog <Icon name="arrowRight" />
+                    Launchpad <Icon name="arrowRight" />
                   </Link>
                 }
               >
                 <ul className="sp-quick">
-                  {pipelines.map((run) => (
-                    <li key={run.workflow.location}>
-                      <Link
-                        to="/launch"
-                        search={{ location: run.workflow.location }}
-                        className="sp-quick-link"
-                        aria-label={`Launch ${run.workflow.name ?? run.workflow.location}, ${run.workflow.location}`}
-                      >
-                        <Pipeline run={run} size={18} />
-                        {run.workflow.name && <span className="sp-mono sp-muted">{run.workflow.location}</span>}
-                      </Link>
-                    </li>
-                  ))}
+                  {saved.length > 0
+                    ? saved.slice(0, 6).map((entry) => (
+                        <li key={`${entry.scope ?? ""}:${entry.name}`} className="sp-quick-entry">
+                          <span className="sp-lp-mark">
+                            <EngineMark engine={entry.engine} size={22} />
+                          </span>
+                          <span className="sp-quick-text">
+                            <span className="sp-quick-title">
+                              <strong>{entryLabel(entry)}</strong>
+                              <Version revision={entry.revision} />
+                            </span>
+                            <Source location={entry.location} />
+                          </span>
+                          <RowActions
+                            name={entryLabel(entry)}
+                            main={{
+                              label: "Launch",
+                              icon: "runs",
+                              renderRoot: (props) => <Link to="/launch" search={{ pipeline: entry.name }} {...props} />,
+                            }}
+                          />
+                        </li>
+                      ))
+                    : pipelines.map((run) => {
+                        const label = run.workflow.name ?? run.workflow.location;
+                        return (
+                          <li key={run.workflow.location}>
+                            <span className="sp-quick-text">
+                              <Pipeline run={run} size={18} />
+                              {run.workflow.name && <span className="sp-mono sp-muted">{run.workflow.location}</span>}
+                            </span>
+                            <RowActions
+                              name={`${label}, ${run.workflow.location}`}
+                              main={{
+                                label: "Launch",
+                                icon: "runs",
+                                renderRoot: (props) => <Link to="/launch" search={{ location: run.workflow.location }} {...props} />,
+                              }}
+                            />
+                          </li>
+                        );
+                      })}
                 </ul>
               </HomeCard>
               {server && <WhereRunsGo server={server} />}

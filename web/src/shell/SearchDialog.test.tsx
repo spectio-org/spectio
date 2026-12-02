@@ -80,16 +80,17 @@ test("a page matches by name; arrow keys move through the results and Enter open
   backend();
   const router = app("/compute");
   const { dialog } = await openByButton();
-  await userEvent.type(within(dialog).getByRole("searchbox"), "la");
+  await userEvent.type(within(dialog).getByRole("searchbox"), "launch");
   const pages = await within(dialog).findByRole("region", { name: "Pages" });
   const launch = within(pages).getByRole("button", { name: "Page Launch" });
-  expect(within(dialog).getByRole("status")).toHaveTextContent("1 result");
+  expect(within(pages).getByRole("button", { name: "Page Launchpad" })).toBeInTheDocument();
+  expect(within(dialog).getByRole("status")).toHaveTextContent("2 results");
   await userEvent.keyboard("{ArrowDown}");
   expect(launch).toHaveFocus();
   await userEvent.keyboard("{ArrowUp}");
   expect(within(dialog).getByRole("searchbox")).toHaveFocus();
   await userEvent.keyboard("{ArrowDown}{Enter}");
-  await waitFor(() => expect(router.state.location.pathname).toBe("/launch"));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/launch/pipeline"));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 

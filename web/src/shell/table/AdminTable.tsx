@@ -3,8 +3,9 @@ import "./table.css";
 import { ActionIcon, Button, Checkbox, Table, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { Fragment, type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { Icon } from "../../icons";
+import { Icon, type IconName } from "../../icons";
 import { Toolbar } from "../Toolbar";
+import { ColumnFilterField, FilterToggle, matchesFilter } from "./ColumnFilters";
 import { SortHeader, type SortDir } from "./SortHeader";
 import { TableDisplayMenu, type TableDensity } from "./TableDisplayMenu";
 import { type ColumnDef, useTableColumns } from "./useTableColumns";
@@ -36,6 +37,16 @@ function titleIfClipped(e: MouseEvent<HTMLElement>) {
 export interface AdminTableColumn<T, K extends string> extends ColumnDef<K> {
   /** Value the column sorts by (dates as epoch ms); null or undefined sort last. Omit: not sortable. */
   sortValue?: (row: T) => string | number | null | undefined;
+  /** Numbers read right-aligned, in tabular figures; the header follows. */
+  align?: "right";
+  /** A pictogram before the header's text (CPUs, memory…). */
+  icon?: IconName;
+  /** A filter in the column's filter row: a search inside the column ("text"), or a choice among the
+   * values the rows have ("select"). Both match on `filterValue`, else on the sort value. */
+  filter?: "text" | "select";
+  filterValue?: (row: T) => string | null | undefined;
+  /** The label of a "select" filter's value, when it is not the value itself. */
+  filterLabel?: (value: string) => string;
   render: (row: T) => ReactNode;
 }
 
@@ -81,6 +92,15 @@ export interface AdminTableProps<T, K extends string> {
   embedded?: boolean;
   /** Marks the row that is open elsewhere (a master list's selection). */
   isActive?: (row: T) => boolean;
+  /** Controlled search text: with `onQueryChange`, the caller keeps it (a card view of the same rows shares it). */
+  query?: string;
+  onQueryChange?: (query: string) => void;
+  /** Leaves out the count at the toolbar's end, for a page that shows it elsewhere. */
+  hideCount?: boolean;
+  /** Draws no surface of its own: the table sits in a panel but keeps its display menu. */
+  bare?: boolean;
+  /** The column filters (a funnel in the toolbar shows or hides their row); true: shown at first. */
+  filtersOpen?: boolean;
 }
 
 function compareValues(a: string | number | null | undefined, b: string | number | null | undefined, dir: SortDir): number {
@@ -121,6 +141,11 @@ export function AdminTable<T, K extends string>({
   emptyLabel = "Nothing here yet",
   embedded,
   isActive,
+  query,
+  onQueryChange,
+  hideCount,
+  bare,
+  filtersOpen,
 }: AdminTableProps<T, K>) {
   const columnState = useTableColumns<K>(storageKey, columns);
   const { isVisible } = columnState;
@@ -138,10 +163,19 @@ export function AdminTable<T, K extends string>({
   }, []);
   const compact = density === "compact";
 
-  const [search, setSearch] = useState("");
+  const [ownSearch, setOwnSearch] = useState("");
+  const search = query ?? ownSearch;
+  const setSearch = onQueryChange ?? setOwnSearch;
   const [debouncedSearch] = useDebouncedValue(search, 200);
   const [sortKey, setSortKey] = useState<K>(defaultSort.key);
   const [sortDir, setSortDir] = useState<SortDir>(defaultSort.dir ?? "asc");
+  // per-column filters: only a visible column's filter applies, and its control shows in the filter row
+  const filterable = useMemo(() => columns.filter((c) => c.filter), [columns]);
+  const [filtersShown, setFiltersShown] = useState(!!filtersOpen);
+  const [filters, setFilters] = useState<Partial<Record<K, string>>>({});
+  const valueOf = useCallback((col: AdminTableColumn<T, K>, row: T) => String(col.filterValue?.(row) ?? col.sortValue?.(row) ?? ""), []);
+  const activeFilters = useMemo(() => filterable.filter((c) => isVisible(c.key) && (filters[c.key] ?? "") !== ""), [filterable, filters, isVisible]);
+  const setFilter = (key: K, value: string) => setFilters((prev) => ({ ...prev, [key]: value }));
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   // the details toggle, the selection box, the visible columns and the actions
   const totalColumns = visibleColumns.length + (renderDetail ? 1 : 0) + (selection ? 1 : 0) + (rowActions ? 1 : 0);
@@ -167,11 +201,16 @@ export function AdminTable<T, K extends string>({
 
   const shown = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
-    const filtered = q ? rows.filter((r) => searchText(r).toLowerCase().includes(q)) : rows;
+    const searched = q ? rows.filter((r) => searchText(r).toLowerCase().includes(q)) : rows;
+    const filtered = activeFilters.length
+      ? searched.filter((r) =>
+          activeFilters.every((c) => matchesFilter(c.filter!, valueOf(c, r), filters[c.key] ?? "")),
+        )
+      : searched;
     const value = columns.find((c) => c.key === activeKey)?.sortValue;
     if (!value) return filtered;
     return [...filtered].sort((a, b) => compareValues(value(a), value(b), activeDir));
-  }, [rows, debouncedSearch, searchText, columns, activeKey, activeDir]);
+  }, [rows, debouncedSearch, searchText, columns, activeKey, activeDir, activeFilters, filters, valueOf]);
 
   // selected ids, pruned so they only hold rows currently shown (a reload or a new search drops the others)
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -197,7 +236,7 @@ export function AdminTable<T, K extends string>({
     });
 
   return (
-    <div className={["sp-atable", embedded && "sp-atable-embedded", className].filter(Boolean).join(" ")} data-density={density}>
+    <div className={["sp-atable", embedded && "sp-atable-embedded", bare && "sp-atable-bare", className].filter(Boolean).join(" ")} data-density={density}>
       <Toolbar
         label={`${label}: search and display`}
         search={
@@ -217,10 +256,11 @@ export function AdminTable<T, K extends string>({
             }
           />
         }
-        caption={<span aria-live="polite">{shown.length === rows.length ? `${rows.length}` : `${shown.length} of ${rows.length}`}</span>}
+        caption={hideCount ? undefined : <span aria-live="polite">{shown.length === rows.length ? `${rows.length}` : `${shown.length} of ${rows.length}`}</span>}
         actions={
           <>
             {toolbarExtra}
+            {filterable.length > 0 && <FilterToggle shown={filtersShown} active={activeFilters.length > 0} onToggle={() => setFiltersShown((v) => !v)} />}
             {!embedded && <TableDisplayMenu columns={columnState} density={density} defaultDensity={DEFAULT_DENSITY} onDensityChange={setDensity} />}
           </>
         }
@@ -237,7 +277,7 @@ export function AdminTable<T, K extends string>({
         </div>
       )}
       <div className="sp-atable-frame">
-        <Table verticalSpacing={compact ? 4 : "sm"} highlightOnHover miw={embedded ? 0 : Math.max(600, visibleColumns.length * 150)}>
+        <Table verticalSpacing={compact ? 4 : "sm"} highlightOnHover miw={embedded ? 0 : bare ? visibleColumns.length * 100 : Math.max(600, visibleColumns.length * 150)}>
           <Table.Caption className="sp-sr">{label}</Table.Caption>
           <Table.Thead>
             <Table.Tr>
@@ -254,12 +294,36 @@ export function AdminTable<T, K extends string>({
               )}
               {renderDetail && <Table.Th className="sp-atable-fixed" aria-label="Details" />}
               {visibleColumns.map((col) => (
-                <Table.Th key={col.key} data-col={col.key} aria-sort={col.sortValue ? (activeKey === col.key ? (activeDir === "asc" ? "ascending" : "descending") : "none") : undefined}>
-                  {col.sortValue ? <SortHeader label={col.label} active={activeKey === col.key} dir={activeDir} onClick={() => toggleSort(col.key)} /> : col.label}
+                <Table.Th key={col.key} data-col={col.key} data-align={col.align} aria-sort={col.sortValue ? (activeKey === col.key ? (activeDir === "asc" ? "ascending" : "descending") : "none") : undefined}>
+                  {col.sortValue ? <SortHeader label={col.label} icon={col.icon} active={activeKey === col.key} dir={activeDir} onClick={() => toggleSort(col.key)} /> : col.label}
                 </Table.Th>
               ))}
               {rowActions && <Table.Th className="sp-atable-actions" aria-label="Actions" />}
             </Table.Tr>
+            {filtersShown && filterable.length > 0 && (
+              <Table.Tr className="sp-atable-filterrow">
+                {selection && <Table.Td className="sp-atable-fixed" />}
+                {renderDetail && <Table.Td className="sp-atable-fixed" />}
+                {visibleColumns.map((col) => (
+                  <Table.Td key={col.key} data-col={col.key}>
+                    {col.filter && (
+                      <ColumnFilterField
+                        column={col.label}
+                        kind={col.filter}
+                        value={filters[col.key] ?? ""}
+                        onChange={(value) => setFilter(col.key, value)}
+                        options={
+                          col.filter === "select"
+                            ? [...new Set(rows.map((r) => valueOf(col, r)).filter(Boolean))].sort().map((v) => ({ value: v, label: col.filterLabel?.(v) ?? v }))
+                            : undefined
+                        }
+                      />
+                    )}
+                  </Table.Td>
+                ))}
+                {rowActions && <Table.Td className="sp-atable-actions" />}
+              </Table.Tr>
+            )}
           </Table.Thead>
           <Table.Tbody>
             {shown.length === 0 && (
@@ -302,7 +366,7 @@ export function AdminTable<T, K extends string>({
                       </Table.Td>
                     )}
                     {visibleColumns.map((col, i) => {
-                      const cell = { "data-col": col.key, "data-primary": i === 0 || undefined, onMouseEnter: compact ? titleIfClipped : undefined };
+                      const cell = { "data-col": col.key, "data-align": col.align, "data-primary": i === 0 || undefined, onMouseEnter: compact ? titleIfClipped : undefined };
                       return i === 0 ? (
                         <Table.Th key={col.key} scope="row" {...cell}>
                           {col.render(row)}

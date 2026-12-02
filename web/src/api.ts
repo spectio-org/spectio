@@ -157,6 +157,11 @@ export interface Me {
     groups?: { id: string; name: string }[];
     /** The sign-in provider's label, when the server names it; the page says "Single sign-on" otherwise. */
     provider?: string | null;
+    /** The picture shown: the upload, else the sign-in provider's, else null (initials). A URL of this server. */
+    avatar_url?: string | null;
+    avatar_source?: "upload" | "provider" | null;
+    /** The provider sent a picture, so removing the upload falls back to it. */
+    avatar_has_provider?: boolean;
   };
   /** `expires_at`: when the session ends if it is not used again (#375); null: only a sign-out ends it. */
   session: { started_at: string | null; expires_at: string | null };
@@ -539,6 +544,8 @@ export interface Task {
   id: string;
   process: string;
   tag: string | null;
+  /** A Snakemake job's wildcards, one entry per name (read back from `tag`); null for Nextflow. */
+  wildcards?: Record<string, string> | null;
   name: string | null;
   state: TaskState;
   stage_id: string | null;
@@ -625,6 +632,11 @@ export function getVersion(signal?: AbortSignal): Promise<ServerVersion> {
 }
 
 export const getMe = (): Promise<Me> => call("/me");
+/** `PUT /me/avatar`: the image itself as the body (PNG, JPEG or WebP, at most 1 MiB); answers the picture now shown. */
+export const putAvatar = (image: Blob): Promise<Pick<Me["principal"], "avatar_url" | "avatar_source" | "avatar_has_provider">> =>
+  call("/me/avatar", { method: "PUT", headers: { "Content-Type": image.type }, body: image });
+/** `DELETE /me/avatar`: removes the upload; the provider's picture, if any, shows again. */
+export const deleteAvatar = (): Promise<null> => call("/me/avatar", { method: "DELETE" });
 /** Ends this session only (api §5.8); the cookie is cleared. */
 export const signOut = (): Promise<null> => call("/auth/session:sign-out", { method: "POST" });
 
@@ -646,6 +658,24 @@ export function inspect(
   }
   if (profiles) query.set("profiles", profiles);
   return call(`/workflows:inspect?${query}`, { signal });
+}
+
+/** A tag or a branch of a Git repository, and the commit it points to. */
+export interface RevisionRef {
+  name: string;
+  commit: string;
+}
+/** `GET /workflows:revisions` (api §5): newest tags first; a tag may carry the date of its commit. */
+export interface Revisions {
+  location: string;
+  default_branch: string | null;
+  tags: (RevisionRef & { date?: string })[];
+  branches: RevisionRef[];
+}
+
+/** The tags and branches a Git location offers; a local path answers 422. */
+export function listRevisions(location: string, signal?: AbortSignal): Promise<Revisions> {
+  return call(`/workflows:revisions?${new URLSearchParams({ location })}`, { signal });
 }
 
 const query = (params: Record<string, string | number | null | undefined>) => {

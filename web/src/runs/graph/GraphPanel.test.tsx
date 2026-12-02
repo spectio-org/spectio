@@ -226,7 +226,7 @@ test("Launch has no Workflow map without the flag", async () => {
     "/api/v1/workflows:inspect": { location: "/data/demo", revision: null, engine: "nextflow", engine_files: ["main.nf"], main_scripts: ["main.nf"], name: "demo", version: null, engine_version: null, engine_versions: {}, schema: null, schema_source: "none", profiles: [], params_file: null },
   });
   app("/launch?location=/data/demo");
-  expect(await screen.findByRole("button", { name: /Parameters/ })).toBeInTheDocument();
+  expect((await screen.findAllByRole("button", { name: /Parameters/ })).length).toBeGreaterThan(0);
   expect(screen.queryByRole("button", { name: /Workflow map/ })).toBeNull();
 });
 

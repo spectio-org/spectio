@@ -29,7 +29,7 @@ const compute = (name: string, executor: string) => ({
 const COMPUTES = { items: [compute("slurm", "slurm"), compute("local", "local")], file: FILE };
 const open = async (facts: unknown) => {
   serve({ "/api/v1/version": SLURM, "/api/v1/computes": COMPUTES, "/api/v1/cluster/facts": facts });
-  app("/profiles/new");
+  app("/compute/slurm/profiles/new");
   await screen.findByRole("textbox", { name: "Partition" });
 };
 const listed = () => within(screen.queryByRole("list", { name: "Partitions that fit" }) ?? document.body).queryAllByRole("button").map((b) => b.getAttribute("aria-label"));
@@ -100,7 +100,7 @@ test.each([
   ["the request fails", null],
 ])("%s: today's plain fields, plus constraint and gres, and no picker", async (_why, facts) => {
   serve({ "/api/v1/version": SLURM, "/api/v1/computes": COMPUTES, ...(facts ? { "/api/v1/cluster/facts": facts } : {}) });
-  app("/profiles/new");
+  app("/compute/slurm/profiles/new");
   for (const name of ["Partition", "Constraint", "GRES"]) {
     expect(await screen.findByRole("textbox", { name })).toBeInTheDocument();
   }
@@ -119,7 +119,7 @@ test("Save sends the constraint and gres the form holds, under resources", async
         : new Response(JSON.stringify({ items: [], file: FILE }), { headers: { "content-type": "application/json" } }),
     "/api/v1/cluster/facts": { scheduler: null, fetched_at: null, partitions: [], accounts: [] },
   });
-  app("/profiles/new");
+  app("/compute/slurm/profiles/new");
   await userEvent.type(await screen.findByRole("textbox", { name: /^Name/ }), "gpu-env");
   await userEvent.type(screen.getByRole("textbox", { name: "Constraint" }), "a100&avx512");
   await userEvent.type(screen.getByRole("textbox", { name: "GRES" }), "gpu:A100:1");

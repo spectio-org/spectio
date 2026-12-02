@@ -512,6 +512,19 @@ class Principal(BaseModel):
     display_name: str | None = None
     role: Literal["admin", "user"] | None = None
     groups: list[MeGroup] = []
+    # The picture shown: the upload, else the sign-in provider's, else null (initials). The URL
+    # carries a version, so a changed picture is a new URL (`api.me_avatar`).
+    avatar_url: str | None = None
+    avatar_source: Literal["upload", "provider"] | None = None
+    avatar_has_provider: bool = False
+
+
+class AvatarAnswer(BaseModel):
+    """`PUT /me/avatar`: the picture now shown."""
+
+    avatar_url: str | None
+    avatar_source: Literal["upload", "provider"] | None
+    avatar_has_provider: bool
 
 
 class MeSession(BaseModel):
@@ -736,6 +749,7 @@ class Task(BaseModel):
     id: str
     process: str
     tag: str | None
+    wildcards: dict[str, str] | None  # a Snakemake job's wildcards, from its tag; null otherwise
     name: str | None
     state: TaskState
     stage_id: str | None

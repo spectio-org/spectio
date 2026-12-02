@@ -11,17 +11,22 @@ import {
 } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
-import { type WorkRoot, getExecutionProfile } from "./api";
+import { type WorkRoot, getExecutionProfile, listComputes } from "./api";
+import { AboutPage } from "./about/AboutPage";
 import { AuditPage } from "./admin/AuditPage";
 import { GroupsPage } from "./admin/GroupsPage";
 import { RunnersPage } from "./admin/RunnersPage";
 import { UsersPage } from "./admin/UsersPage";
-import { CatalogEntryPage, CatalogPage } from "./catalog/CatalogPage";
-import { ComputeItemPage, ComputePage, computeSearch } from "./compute/ComputePage";
-import { fromSearch, listSearch, profileNewSearch } from "./compute/Managed";
+import { CatalogEntryPage, CatalogPage, useToList } from "./catalog/CatalogPage";
+import { PipelinePage, pipelineSearch } from "./catalog/PipelinePage";
+import { ComputeDetailPage } from "./compute/ComputeDetail";
+import { ComputePage, NewComputePage, computeSearch } from "./compute/ComputePage";
+import { fromSearch, listSearch } from "./compute/Managed";
+import { detailSearch } from "./compute/search";
 import { ProfileItemPage } from "./compute/ProfilesPage";
 import { HomePage } from "./home/HomePage";
-import { LaunchPage } from "./launch/LaunchPage";
+import { LaunchWizard } from "./launch/wizard/LaunchWizard";
+import { type StepId, parseStep } from "./launch/wizard/steps";
 import { AccountPage } from "./profile/ProfilePage";
 import { useRecentRuns } from "./launch/TryPipelines";
 import { FilePreview } from "./runs/FilePreview";
@@ -38,26 +43,52 @@ import { ErrorPanel } from "./shell/States";
 // Nextflow attempt's work directory (FU-P3-85e), which need `task` and `attempt`; and the
 // Compute and Profiles lists and forms (FU-P3-86f, #408); the Catalog list and form (FU-P3-87d); Profile (FU-P3-112).
 
-/** `/launch?location=<pipeline>`: Launch opens on that pipeline (Home's pipeline links);
- * `/launch?from=<run ID>`: Copy to a new launch, prefilled from that run. */
-export function launchSearch(search: Record<string, unknown>): { location?: string; from?: string } {
+/** What a link can ask of Launch. `/launch/<step>?location=<pipeline>&revision=<rev>`: open on that
+ * pipeline (Home's pipeline links); `pipeline=<entry name>`: a catalog entry; `from=<run ID>`: Copy to a
+ * new launch, prefilled from that run. `rev` is the short form of `revision`. */
+export interface LaunchSearch {
+  location?: string;
+  revision?: string;
+  pipeline?: string;
+  from?: string;
+}
+
+const ENTRY_NAME = /^[a-z][a-z0-9-]{0,31}$/;
+
+export function launchSearch(search: Record<string, unknown>): LaunchSearch {
   if (typeof search.from === "string" && RUN_ID.test(search.from)) return { from: search.from };
-  return typeof search.location === "string" && search.location !== "" ? { location: search.location } : {};
+  const text = (v: unknown) => (typeof v === "string" && v !== "" ? v : undefined);
+  const revision = text(search.revision) ?? text(search.rev);
+  if (typeof search.pipeline === "string" && ENTRY_NAME.test(search.pipeline)) return { pipeline: search.pipeline };
+  const location = text(search.location);
+  return location ? { location, ...(revision ? { revision } : {}) } : {};
+}
+
+/** The step a link without a step lands on: Parameters when the link says what to launch and it can be
+ * loaded at once (a run to copy, a catalog entry, a directory, a repository with its revision); else
+ * Pipeline. */
+export function launchLanding(search: LaunchSearch): StepId {
+  if (search.from || search.pipeline) return "parameters";
+  const { location = "", revision } = search;
+  return location.startsWith("/") || (location && revision) ? "parameters" : "pipeline";
 }
 
 function LaunchRoute() {
   const navigate = useNavigate();
+  const { step } = useParams({ from: "/launch/$step" });
   // the root route passes unknown keys through: the search is read through launchSearch again
-  const { location, from } = launchSearch(useSearch({ from: "/launch" }));
+  const search = launchSearch(useSearch({ from: "/launch/$step" }));
   const recent = useRecentRuns();
   return (
-    <LaunchPage
-      key={from ?? ""}
+    <LaunchWizard
+      key={search.from ?? ""}
       onLaunched={(id) => navigate({ to: "/runs/$id", params: { id } })}
       recent={recent}
-      initialLocation={location}
-      copyFrom={from}
-      onClear={() => navigate({ to: "/launch", search: {} })}
+      start={search}
+      step={parseStep(step) ?? "pipeline"}
+      onStep={(next) => navigate({ to: "/launch/$step", params: { step: next }, search: (prev) => prev })}
+      onClear={() => navigate({ to: "/launch/$step", params: { step: "pipeline" }, search: {} })}
+      onCancel={() => navigate({ to: "/" })}
     />
   );
 }
@@ -108,29 +139,55 @@ function WorkdirFileRoute() {
   return <FilePreview key={`${id}:${work.task}:${work.attempt}:${search.path ?? ""}`} id={id} search={search} work={work} />;
 }
 
-/** `/compute/new?from=<name>` and `/compute/profiles/new?from=<name>&compute=<name>`: the form, prefilled from that item (Duplicate). */
+/** `/compute/new?from=<name>`: the form of a new compute, prefilled from that one (Duplicate). */
 function NewComputeRoute() {
   const { from } = fromSearch(useSearch({ from: "/compute/new" }));
-  return <ComputeItemPage key={from ?? ""} name={null} from={from} />;
+  return <NewComputePage key={from ?? ""} from={from} />;
 }
 
 function ComputeRoute() {
   const { name } = useParams({ from: "/compute/$name" });
-  return <ComputeItemPage key={name} name={name} />;
+  return <ComputeDetailPage key={name} name={name} />;
 }
 
+/** `/compute/<compute>/profiles/new?from=<name>`: a profile is always on a compute. */
 function NewProfileRoute() {
-  const { from, compute } = profileNewSearch(useSearch({ from: "/compute/profiles/new" }));
-  return <ProfileItemPage key={`${from ?? ""}:${compute ?? ""}`} name={null} from={from} compute={compute} />;
+  const { name } = useParams({ from: "/compute/$name/profiles/new" });
+  const { from } = fromSearch(useSearch({ from: "/compute/$name/profiles/new" }));
+  return <ProfileItemPage key={`${name}:${from ?? ""}`} compute={name} name={null} from={from} />;
 }
 
 function ProfileRoute() {
-  const { name } = useParams({ from: "/compute/profiles/$name" });
-  return <ProfileItemPage key={name} name={name} />;
+  const { name, profile } = useParams({ from: "/compute/$name/profiles/$profile" });
+  return <ProfileItemPage key={`${name}:${profile}`} compute={name} name={profile} />;
 }
 
-function CatalogEntryRoute() {
+/** `/catalog/new`, and `?from=<name>` to duplicate an entry. */
+function CatalogNewRoute() {
+  const { from } = useSearch({ from: "/catalog/new" });
+  return <CatalogEntryPage key={from ?? ""} name={null} from={from} />;
+}
+
+/** `/catalog/<name>`: the pipeline's page, on the tab `?tab=` names. */
+function PipelineRoute() {
   const { name } = useParams({ from: "/catalog/$name" });
+  const { tab } = useSearch({ from: "/catalog/$name" });
+  const navigate = useNavigate();
+  const toList = useToList();
+  return (
+    <PipelinePage
+      key={name}
+      name={name}
+      tab={tab ?? "overview"}
+      onTab={(next) => navigate({ to: "/catalog/$name", params: { name }, search: next === "overview" ? {} : { tab: next } })}
+      onDeleted={(say) => toList(say, null)}
+    />
+  );
+}
+
+/** `/catalog/<name>/edit`: the entry's form. */
+function CatalogEditRoute() {
+  const { name } = useParams({ from: "/catalog/$name/edit" });
   return <CatalogEntryPage key={name} name={name} />;
 }
 
@@ -155,46 +212,99 @@ function NotFoundRoute() {
   return <NotFound run={pathname.startsWith("/runs/")} />;
 }
 
+/** An old profile link: the profile's page below its compute; an unknown profile lands on All profiles. */
+async function redirectProfile(name: string): Promise<never> {
+  const compute = await getExecutionProfile(name).then((p) => p.compute, () => undefined);
+  throw compute
+    ? redirect({ to: "/compute/$name/profiles/$profile", params: { name: compute, profile: name }, replace: true })
+    : redirect({ to: "/compute", search: { show: "profiles" }, replace: true });
+}
+
+/** An old new-profile link: on `compute`, else on the compute of the profile it duplicates, else on the
+ * first compute that works; All profiles when none can be read. */
+async function redirectNewProfile(search: { from?: string; compute?: string }): Promise<never> {
+  const compute =
+    search.compute ??
+    (search.from ? await getExecutionProfile(search.from).then((p) => p.compute, () => undefined) : undefined) ??
+    (await listComputes().then((l) => l.items.find((c) => c.usable)?.name, () => undefined));
+  throw compute
+    ? redirect({ to: "/compute/$name/profiles/new", params: { name: compute }, search: search.from ? { from: search.from } : {}, replace: true })
+    : redirect({ to: "/compute", search: { show: "profiles" }, replace: true });
+}
+
 const root = createRootRoute({ component: AppShell, notFoundComponent: NotFoundRoute });
 const routes = [
   createRoute({ getParentRoute: () => root, path: "/", component: HomePage }),
   createRoute({ getParentRoute: () => root, path: "/runs", component: RunsPage, validateSearch: runsSearch }),
-  createRoute({ getParentRoute: () => root, path: "/launch", component: LaunchRoute, validateSearch: launchSearch }),
+  // today's /launch?location=&from= links land on the step that fits (launchLanding), values kept
+  createRoute({
+    getParentRoute: () => root,
+    path: "/launch",
+    validateSearch: launchSearch,
+    beforeLoad: ({ search }) => {
+      throw redirect({ to: "/launch/$step", params: { step: launchLanding(search) }, search, replace: true });
+    },
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/launch/$step",
+    component: LaunchRoute,
+    validateSearch: launchSearch,
+    beforeLoad: ({ params, search }) => {
+      if (!parseStep(params.step)) throw redirect({ to: "/launch/$step", params: { step: "pipeline" }, search, replace: true });
+    },
+  }),
   createRoute({ getParentRoute: () => root, path: "/runs/$id", component: RunRoute, validateSearch: runSearch }),
   createRoute({ getParentRoute: () => root, path: "/runs/$id/report", component: ReportRoute, validateSearch: reportSearch }),
   createRoute({ getParentRoute: () => root, path: "/runs/$id/results", component: ResultsRoute, validateSearch: resultsSearch }),
   createRoute({ getParentRoute: () => root, path: "/runs/$id/results/file", component: FileRoute, validateSearch: resultsSearch }),
   createRoute({ getParentRoute: () => root, path: "/runs/$id/workdir", component: WorkdirRoute, validateSearch: resultsSearch }),
   createRoute({ getParentRoute: () => root, path: "/runs/$id/workdir/file", component: WorkdirFileRoute, validateSearch: resultsSearch }),
-  createRoute({ getParentRoute: () => root, path: "/compute", component: ComputePage, validateSearch: computeSearch }),
+  // The old selection links, /compute?c=<name>&on=<name>, land on that compute's page
+  createRoute({
+    getParentRoute: () => root,
+    path: "/compute",
+    component: ComputePage,
+    validateSearch: computeSearch,
+    beforeLoad: ({ search }) => {
+      const name = search.c ?? search.on;
+      if (name) throw redirect({ to: "/compute/$name", params: { name }, search: { ...(search.on && { tab: "profiles" as const }), ...(search.view && { view: search.view }) }, replace: true });
+    },
+  }),
   createRoute({ getParentRoute: () => root, path: "/compute/new", component: NewComputeRoute, validateSearch: fromSearch }),
-  createRoute({ getParentRoute: () => root, path: "/compute/$name", component: ComputeRoute }),
-  createRoute({ getParentRoute: () => root, path: "/compute/profiles/new", component: NewProfileRoute, validateSearch: profileNewSearch }),
-  createRoute({ getParentRoute: () => root, path: "/compute/profiles/$name", component: ProfileRoute }),
-  // Profiles joined Compute: their pages are the Compute workspace (a profile's table, on its compute)
-  // and the forms below /compute/profiles; an old /profiles link lands on the matching selection.
+  createRoute({ getParentRoute: () => root, path: "/compute/$name", component: ComputeRoute, validateSearch: detailSearch }),
+  createRoute({ getParentRoute: () => root, path: "/compute/$name/profiles/new", component: NewProfileRoute, validateSearch: fromSearch }),
+  createRoute({ getParentRoute: () => root, path: "/compute/$name/profiles/$profile", component: ProfileRoute }),
+  // A profile belongs to one compute: the old /compute/profiles/... pages and /profiles... links land
+  // on the matching page below its compute (a profile's compute is read from the API)
+  createRoute({
+    getParentRoute: () => root,
+    path: "/compute/profiles/new",
+    validateSearch: (s: Record<string, unknown>): { from?: string; compute?: string } => ({ ...fromSearch(s), ...(typeof s.compute === "string" && s.compute.length <= 64 ? { compute: s.compute } : {}) }),
+    beforeLoad: ({ search }) => redirectNewProfile(search),
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/compute/profiles/$name",
+    beforeLoad: ({ params }) => redirectProfile(params.name),
+  }),
   createRoute({
     getParentRoute: () => root,
     path: "/profiles",
     beforeLoad: () => {
-      throw redirect({ to: "/compute", replace: true });
+      throw redirect({ to: "/compute", search: { show: "profiles" }, replace: true });
     },
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/profiles/new",
     validateSearch: fromSearch,
-    beforeLoad: ({ search }) => {
-      throw redirect({ to: "/compute/profiles/new", search: { from: search.from }, replace: true });
-    },
+    beforeLoad: ({ search }) => redirectNewProfile(search),
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/profiles/$name",
-    beforeLoad: async ({ params }) => {
-      const compute = await getExecutionProfile(params.name).then((p) => p.compute, () => undefined);
-      throw redirect({ to: "/compute", search: compute ? { c: compute } : {}, replace: true });
-    },
+    beforeLoad: ({ params }) => redirectProfile(params.name),
   }),
   // Environments became Compute and Profiles (#408), then one Compute section: an old link lands on it
   createRoute({
@@ -205,9 +315,19 @@ const routes = [
     },
   }),
   createRoute({ getParentRoute: () => root, path: "/catalog", component: CatalogPage, validateSearch: listSearch }),
-  createRoute({ getParentRoute: () => root, path: "/catalog/new", component: () => <CatalogEntryPage name={null} /> }),
-  createRoute({ getParentRoute: () => root, path: "/catalog/$name", component: CatalogEntryRoute }),
+  // The Catalog became the Launchpad (its route stays /catalog): the new name lands on it
+  createRoute({
+    getParentRoute: () => root,
+    path: "/launchpad",
+    beforeLoad: () => {
+      throw redirect({ to: "/catalog", replace: true });
+    },
+  }),
+  createRoute({ getParentRoute: () => root, path: "/catalog/new", component: CatalogNewRoute, validateSearch: (s: Record<string, unknown>): { from?: string } => (typeof s.from === "string" ? { from: s.from } : {}) }),
+  createRoute({ getParentRoute: () => root, path: "/catalog/$name", component: PipelineRoute, validateSearch: pipelineSearch }),
+  createRoute({ getParentRoute: () => root, path: "/catalog/$name/edit", component: CatalogEditRoute }),
   createRoute({ getParentRoute: () => root, path: "/account", component: AccountPage }),
+  createRoute({ getParentRoute: () => root, path: "/about", component: AboutPage }),
   // The page was called Profile, which clashes with Profiles (execution profiles): old links land on Account
   createRoute({
     getParentRoute: () => root,

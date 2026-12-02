@@ -1,6 +1,6 @@
 import { Button, Modal, SegmentedControl, Select, Tabs } from "@mantine/core";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { type KeyboardEvent, type ReactNode, type Ref, Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, type Ref, Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   ApiError,
   type LogSource,
@@ -18,7 +18,7 @@ import {
   listTasks,
   logUrl,
 } from "../api";
-import { Icon } from "../icons";
+import { Icon, type IconName } from "../icons";
 import { LiveStatus, useFrames } from "../live";
 import { GRAPH_VIEW, useFeatures } from "./graph/features";
 import { type GraphSearch, graphSearch } from "./graph/settings";
@@ -35,20 +35,23 @@ import { usePhone } from "../shell/layout";
 import { EmptyState, ErrorPanel } from "../shell/States";
 import { Toolbar, ToolbarSearch } from "../shell/Toolbar";
 import { useAccountingReads } from "./accounting";
+import { IconChip } from "../shell/ui";
+import { PillTabs } from "./RunVisuals";
+import { ProcessFocus, ProcessRows, noneText, selectedProcess } from "./ProcessMaster";
 import { CopyButton, useCopyStatus } from "./CopyMenu";
-import { type Detail, DetailSheet } from "./DetailSheet";
-import { taskSearch } from "./explorer";
-import { FailureSummary } from "./FailureSummary";
-import { LogDock } from "./LogDock";
+import { TASK_ID, taskSearch } from "./explorer";
+import { Disclosure } from "./Disclosure";
+import { FailureBanner, failureCulprit } from "./FailureBanner";
+import { type Detail, JobPanel } from "./JobPanel";
 import { LogLines, LogViewer, ToolButton } from "./LogViewer";
 import { ByProcess } from "./ByProcess";
+import { IdentityCells, IdentityHeads, identityColumns } from "./TaskIdentity";
 import { bytes, isLow, isNear, nearLimit, percent, resourcesLine } from "./resources";
 import { ResultsSection } from "./ResultsSection";
 import { ResumeAction } from "./ResumeDialog";
 import { RunHeader, runDirectory } from "./RunHeader";
-import { CheckpointMark, Low, NearLimit, NameTip, ProcessName, Progress, TaskName, Word, runName, shortFailure, taskLabel } from "./RunState";
+import { CheckpointMark, Low, NearLimit, NameTip, ProcessName, Progress, TaskName, Word, runName, taskLabel } from "./RunState";
 import {
-  classWord,
   engineName,
   formatDuration,
   isTerminal,
@@ -80,13 +83,14 @@ const logsOf = (run: RunDetail) => LOGS.filter((l) => l.source !== "head-err" ||
 const TABS = ["summary", "results", "tasks", "parameters", "logs", "graph", "history"] as const;
 type Tab = (typeof TABS)[number];
 
-type RunSearch = { tab?: Tab; source?: LogSource; from?: "summary"; process?: string; task?: string; attempt?: number } & GraphSearch;
+type RunSearch = { tab?: Tab; source?: LogSource; from?: "summary"; process?: string; p?: string; t?: string; task?: string; attempt?: number } & GraphSearch;
 
 /** The run's URL keeps its tab, the log source on Logs (?tab=logs&source=engine, with &from=summary
  * when the Summary's last lines opened it: Logs then shows Back to Summary) and the process
  * on Tasks (?tab=tasks&process=ALIGN), so a view can be linked and reloaded; anything else falls
- * back to the Summary, the engine log and every process. `&task=<id>&attempt=<n>` reopens that
- * task's sheet on that attempt (ui-spec §4.4.1, Back to the task sheet). The Graph tab keeps its view
+ * back to the Summary, the engine log and every process. The Summary keeps its process (`?p=ALIGN`)
+ * and, when a job is open in its right panel, that job (`&t=<task id>`). `&task=<id>&attempt=<n>`
+ * opens that job on that attempt (ui-spec §4.4.1, Back to the job). The Graph tab keeps its view
  * (?tab=graph&level=&layout=&overlay=&show=&q=&node=, graph/settings.ts). */
 export function runSearch(search: Record<string, unknown>): RunSearch {
   return { ...tabSearch(search), ...taskSearch(search) };
@@ -95,6 +99,12 @@ export function runSearch(search: Record<string, unknown>): RunSearch {
 function tabSearch(search: Record<string, unknown>): RunSearch {
   // "summary" stays in the URL: a finished run opens on Results unless a tab is chosen
   const tab = TABS.find((t) => t === search.tab);
+  // the Summary's selected process (?p=), kept with the tab when it is named
+  if (tab === undefined || tab === "summary") {
+    const p = typeof search.p === "string" && search.p !== "" ? { p: search.p } : {};
+    const t = typeof search.t === "string" && TASK_ID.test(search.t) ? { t: search.t } : {};
+    if (p.p || t.t) return { ...(tab ? { tab } : {}), ...p, ...t };
+  }
   if (tab === "tasks" && typeof search.process === "string" && search.process !== "") return { tab, process: search.process };
   if (tab === "graph") return { tab, ...graphSearch(search) };
   if (tab !== "logs") return tab ? { tab } : {};
@@ -119,11 +129,6 @@ function OpenProcess({ name, w, onOpen }: { name: string; w: Words; onOpen: (d: 
 /** On the phone, one card per process (MLiteRunDetail; UX-PAR-10): name and state word, the
  * bar, then the counts the table has in columns. */
 type Rows = { processes: Process[]; ended: boolean; open: string[]; label: string; w: Words; onOpen: (d: Detail) => void };
-
-const QUIET = new Set(["not_needed", "up_to_date", "no_tasks"]); // states with no job to come
-
-/** "0 jobs yet", or "0 jobs" for a state with no job to come: the cell of a process with no job. */
-const noneText = (p: Process, w: Words): string => (QUIET.has(p.status ?? "") ? `0 ${w.units}` : `0 ${w.units} yet`);
 
 /** The process's name, and the "Checkpoint" mark of a checkpoint rule. */
 function NameCell({ p, w, onOpen }: { p: Process; w: Words; onOpen: (d: Detail) => void }) {
@@ -162,73 +167,14 @@ function ProcessCards({ processes, ended, open, label, w, onOpen }: Rows) {
   );
 }
 
-/** A long text behind one button, collapsed until asked for (inbox #161): "Show full message" of
- * the why card, "What the states mean" of the processes legend. A plain button (aria-expanded,
- * aria-controls), so it works by keyboard; the body is mounted only while open. */
-function Disclosure({ label, children }: { label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  return (
-    <div className="sp-disclosure">
-      <button type="button" className="sp-link-button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-        {label} <Icon name="chevronDown" />
-      </button>
-      <div id={id} data-open={open} hidden={!open}>
-        {open && children}
-      </div>
-    </div>
-  );
-}
+type TableRows = Rows & { selected?: string; onSelect: (process: string) => void };
 
-function ProcessTable({ processes, ended, open, label, w, onOpen }: Rows) {
+/** The processes of a group: on the phone one card each, on a desktop the master's compact rows. */
+function ProcessTable({ processes, ended, open, label, w, onOpen, selected, onSelect }: TableRows) {
   const phone = usePhone();
   if (!processes.length) return <p className="sp-muted">No {w.unit} started.</p>;
   if (phone) return <ProcessCards processes={processes} ended={ended} open={open} label={label} w={w} onOpen={onOpen} />;
-  return (
-    <div className="sp-table-wrap">
-      <table className="sp-table" aria-label={label}>
-        <thead>
-          <tr>
-            <th scope="col">{w.Group}</th>
-            <th scope="col">State</th>
-            <th scope="col" className="sp-num">{w.Units}</th>
-            <th scope="col" className="sp-num" data-narrow="">Running</th>
-            <th scope="col" className="sp-num" data-narrow="">Queued</th>
-            <th scope="col" className="sp-num" data-narrow="">Pending</th>
-            <th scope="col" className="sp-num">Failed</th>
-            <th scope="col" className="sp-num" data-narrow="">Retried</th>
-          </tr>
-        </thead>
-        <tbody>
-          {neededFirst(processes).map((p) => {
-            const all = total(p.counts);
-            const done = sum(p.counts, "succeeded", "cached", "stored");
-            const { state, word } = processState(p, ended, open);
-            return (
-              <tr key={p.process} data-quiet={p.status === "not_needed" || undefined}>
-                <td>
-                  <NameCell p={p} w={w} onOpen={onOpen} />
-                </td>
-                <td className="sp-state-cell">
-                  <Word state={state} word={word} />
-                </td>
-                <td className="sp-num">
-                  {all ? <Progress bar done={done} total={all} lower={p.lower_bound} /> : noneText(p, w)}
-                </td>
-                <td className="sp-num" data-narrow="" data-running={sum(p.counts, "running") > 0 || undefined}>
-                  {sum(p.counts, "running")}
-                </td>
-                <td className="sp-num" data-narrow="">{sum(p.counts, "submitted")}</td>
-                <td className="sp-num" data-narrow="">{sum(p.counts, "pending")}</td>
-                <td className="sp-num">{sum(p.counts, "failed")}</td>
-                <td className="sp-num" data-narrow="">{p.retries}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
+  return <ProcessRows processes={neededFirst(processes)} ended={ended} open={open} label={label} w={w} selected={selected} onSelect={onSelect} />;
 }
 
 /** A Snakemake target run as the chain Launch showed (ui-spec §4.15): the rules it runs in pipeline
@@ -274,15 +220,32 @@ function StagesOrProcesses({
   run,
   stages,
   processes,
+  selected,
+  onSelect,
+  job,
+  picked,
+  onList,
   onTasks,
+  onTasksOf,
   onOpen,
 }: {
   run: RunDetail;
   stages: Stage[];
   processes: Process[];
+  /** The process shown at the right (`?p=`), and the choice of another. */
+  selected: string | undefined;
+  onSelect: (process: string) => void;
+  /** The job open at the right (`&t=`): it takes the process panel's place. */
+  job: { task: Task; attempt?: number } | null;
+  /** A process was chosen (`?p=`): on the phone it replaces the cards, with a way back (`onList`). */
+  picked: boolean;
+  onList: () => void;
   onTasks: () => void;
+  /** The Tasks tab on one process, every state. */
+  onTasksOf: (process: string) => void;
   onOpen: (d: Detail) => void;
 }) {
+  const phone = usePhone();
   const ended = isTerminal(run.state);
   const w = words(run.workflow.engine);
   const engine = engineName(run.workflow.engine);
@@ -337,15 +300,61 @@ function StagesOrProcesses({
   );
   // the long legend waits behind its button (inbox #161)
   const legendBox = <Disclosure label="What the states mean">{legend}</Disclosure>;
+  // Run C: the list at the left, the chosen process at the right (a desktop; the phone keeps its cards)
+  const focus = selectedProcess(processes, selected);
+  // back from a job, the process panel takes the focus the job's panel had
+  const hadJob = useRef(false);
+  const fromJob = hadJob.current && !job;
+  hadJob.current = !!job;
+  const detail = job ? (
+    <JobPanel
+      run={run}
+      stages={stages}
+      processes={processes}
+      task={job.task}
+      attempt={job.attempt}
+      onProcess={(process) => onOpen({ kind: "process", name: process })}
+    />
+  ) : focus ? (
+    <ProcessFocus
+      key={focus.process}
+      run={run}
+      p={focus}
+      ended={ended}
+      open={open}
+      w={w}
+      focusOnMount={fromJob}
+      onOpenTask={(task) => onOpen({ kind: "task", task })}
+      onTasks={() => onTasksOf(focus.process)}
+    />
+  ) : null;
+  // the phone has no side by side: a chosen process or a job replaces the cards, with a way back
+  const master = (list: ReactNode) =>
+    !detail || (phone && !job && !picked) ? (
+      list
+    ) : phone ? (
+      <>
+        <button type="button" className="sp-link-button sp-logs-back" onClick={onList}>
+          <Icon name="chevronLeft" /> All {w.groups}
+        </button>
+        {detail}
+      </>
+    ) : (
+      <div className="sp-master">
+        <div className="sp-master-list">{list}</div>
+        {detail}
+      </div>
+    );
+  const pick = { selected: focus?.process, onSelect };
   if (!stages.length) {
     return (
-      <FoldSection id="processes" screen="run" icon="list" title={w.Groups} summary={plural(processes.length, w.group, w.groups)}>
+      <FoldSection id="processes" screen="run" icon="list" title={w.Groups} summary={plural(processes.length, w.group, w.groups)} card>
         {note}
         {!run.target && <p className="sp-muted">No stages for this pipeline: {w.groups} as the engine reports them.</p>}
         {run.target && run.target.kind !== "module" && listed.length > 0 && (
           <TargetSteps run={run} steps={listed} outside={outside} ended={ended} open={open} />
         )}
-        <ProcessTable processes={listed} ended={ended} open={open} label={w.Groups} w={w} onOpen={onOpen} />
+        {master(<ProcessTable processes={listed} ended={ended} open={open} label={w.Groups} w={w} onOpen={onOpen} {...pick} />)}
         {legendBox}
       </FoldSection>
     );
@@ -353,8 +362,10 @@ function StagesOrProcesses({
   const loose = processes.filter((p) => !stages.some((s) => s.id === p.stage_id));
   const running = stages.filter((s) => s.state === "running").length;
   return (
-    <FoldSection id="stages" screen="run" icon="layers" title="Stages" summary={`${plural(stages.length, "stage", "stages")} · ${running} running`}>
+    <FoldSection id="stages" screen="run" icon="layers" title="Stages" summary={`${plural(stages.length, "stage", "stages")} · ${running} running`} card>
       {note}
+      {master(
+      <div className="sp-stage-list">
       <p className="sp-intro">
         {plural(stages.length, "stage", "stages")}, in order, each with its {w.groups} in the order {engine} first reported
         them. Open a stage to see its {w.groups}. A stage declared in <span className="sp-mono">spectio.yml</span> shows
@@ -369,7 +380,7 @@ function StagesOrProcesses({
         const mine = processes.filter((p) => p.stage_id === stage.id);
         const word = stageWord(stage, ended);
         return (
-          <details key={stage.id} className="sp-stage" open={stage.state === "running"}>
+          <details key={stage.id} className="sp-stage" open={stage.state === "running" || mine.some((p) => p.process === focus?.process)}>
             <summary>
               <span className="sp-stage-n">{stage.position}</span>
               <span className="sp-stage-name">
@@ -383,12 +394,7 @@ function StagesOrProcesses({
                 <Icon name="chevronDown" />
               </span>
             </summary>
-            <p className="sp-link-end">
-              <button type="button" className="sp-link-button" aria-label={`Open stage ${stage.name ?? stage.id}`} onClick={() => onOpen({ kind: "stage", id: stage.id })}>
-                Stage details <Icon name="arrowRight" />
-              </button>
-            </p>
-            <ProcessTable processes={mine} ended={ended} open={open} label={`${w.Groups} of ${stage.name ?? stage.id}`} w={w} onOpen={onOpen} />
+            <ProcessTable processes={mine} ended={ended} open={open} label={`${w.Groups} of ${stage.name ?? stage.id}`} w={w} onOpen={onOpen} {...pick} />
           </details>
         );
       })}
@@ -402,115 +408,15 @@ function StagesOrProcesses({
               <Icon name="chevronDown" />
             </span>
           </summary>
-          <ProcessTable processes={loose} ended={ended} open={open} label={`${w.Groups} not in a stage`} w={w} onOpen={onOpen} />
+          <ProcessTable processes={loose} ended={ended} open={open} label={`${w.Groups} not in a stage`} w={w} onOpen={onOpen} {...pick} />
         </details>
+      )}
+      </div>
       )}
       {legendBox}
     </FoldSection>
   );
 }
-/** "Why it failed", open first on a failed run (ui-spec §4.4, UX-PAR-25): the run-level part, then
- * one card per job that failed on its last attempt (FailureSummary, P1 Task 32). The run's own
- * message is said once, short: `shortFailure` as the title line, the full text behind the
- * "Show full message" button (inbox #161). */
-function WhyItFailed({
-  run,
-  processes,
-  server,
-  onTasks,
-  onLogs,
-  onOpen,
-}: { run: RunDetail; processes: Process[]; server: ServerVersion | null; onTasks: () => void; onLogs: () => void; onOpen: (d: Detail) => void }) {
-  const failure = run.failure as { class?: unknown; message?: unknown; task_id?: unknown } | null;
-  const kind = typeof failure?.class === "string" ? failure.class : null;
-  const said = typeof failure?.message === "string" ? failure.message.trim() : "";
-  // left out when a job's card already shows it unchanged (CR-P3T32-04)
-  const message = run.failures.some((f) => f.message?.trim() === said) ? "" : said;
-  // the message short: its paths relative to the pipeline (or the run's launch directory, where
-  // the engine works); the title line: the short form where this card is the message's only
-  // place, else what the counts still say (a job's card below shows the message unchanged)
-  const dir = runDirectory(run, server);
-  const short = said ? shortFailure(said, [run.workflow.location, dir ? `${dir}/launch` : null].filter((r): r is string => !!r)) : "";
-  const title = message ? short : "";
-  const culpritId = typeof failure?.task_id === "string" ? failure.task_id : null;
-  const w = words(run.workflow.engine);
-  const { unit, units, Units } = w;
-  // the task that failed first (failure.task_id), found among the run's failed tasks: up to 5 pages
-  // of 50; past 250 failed tasks the line is left out
-  const [culprit, setCulprit] = useState<Task | null>(null);
-  useEffect(() => {
-    if (!culpritId) return;
-    const controller = new AbortController();
-    const find = async () => {
-      let cursor: string | null = null;
-      for (let n = 0; n < 5; n += 1) {
-        const page = await listTasks(run.id, { state: "failed", limit: 50, cursor }, controller.signal);
-        const found = page.items.find((t) => t.id === culpritId);
-        if (found) return setCulprit(found);
-        cursor = page.next;
-        if (!cursor) return;
-      }
-    };
-    find().catch(() => undefined); // the line is extra: without it, the rest still says why
-    return () => controller.abort();
-  }, [run.id, culpritId]);
-  const failed = run.summary.tasks.failed;
-  const headline = failed > 0 ? `${plural(failed, unit, units)} failed, and the run stopped` : kind ? `The run stopped: ${classWord(kind)}` : "The run stopped";
-  return (
-    <FoldSection id="why" screen="run" icon="alert" title="Why it failed" summary={short || (kind ? classWord(kind) : undefined)}>
-      {failed > 0 && (
-        <p className="sp-link-end">
-          <button type="button" className="sp-link-button" onClick={onTasks}>
-            {Units}, filtered to Failed <Icon name="arrowRight" />
-          </button>
-        </p>
-      )}
-      <div className="sp-why" data-rail="" data-tone="failed">
-        <p className="sp-why-head">
-          {kind && (
-            <span className="sp-chip" data-tone="failed">
-              {classWord(kind)}
-            </span>
-          )}
-          <strong>{title || headline}</strong>
-        </p>
-        {culprit && (
-          <p className="sp-why-first">
-            First to fail: <span className="sp-mono">{taskLabel(culprit)}</span>
-            {processes.some((p) => p.process === culprit.process) && (
-              <>
-                {" · "}
-                <button
-                  type="button"
-                  className="sp-link-button"
-                  aria-label={`Open ${w.group} ${culprit.process}`}
-                  onClick={() => onOpen({ kind: "process", name: culprit.process })}
-                >
-                  {w.Group} {lastSegment(culprit.process)} <Icon name="arrowRight" />
-                </button>
-              </>
-            )}
-          </p>
-        )}
-        <div className="sp-why-actions">
-          <Button variant="default" size="xs" leftSection={<Icon name="file" size="button" />} onClick={onLogs}>
-            Open the engine log
-          </Button>
-          {/* the Resume the header also offers, here where the question is; a run watched from a
-            terminal is resumed there (RESUMABLE) */}
-          {run.origin !== "cli-observed" && <ResumeAction run={run} server={server} />}
-        </div>
-        {message && (
-          <Disclosure label="Show full message">
-            <pre className="sp-code">{message}</pre>
-          </Disclosure>
-        )}
-      </div>
-      <FailureSummary run={run} processes={processes} onOpen={onOpen} />
-    </FoldSection>
-  );
-}
-
 // What may go into the copied commands: a host name, a tmux session name, a local head's
 // `<pid>.<start>`. Anything else shows no commands, and each value is quoted (SEC-P3PARA-01).
 const HOST_NAME = /^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$/;
@@ -616,7 +522,8 @@ function SummaryAside({ run, server, onLogs, logOpener, resultsTab }: { run: Run
         </FoldSection>
       )}
       {run.origin !== "cli-observed" && !resultsTab && <ResultsSection run={run} />}
-      <FoldSection id="params" screen="run" icon="sliders" title="Parameters" summary={`${params} set at launch`} defaultOpen={false} card>
+      {/* folded at every visit: the one-line summary says how many were set, the fold shows them */}
+      <FoldSection id="params" icon="sliders" title="Parameters" summary={`${params} set at launch`} defaultOpen={false} card>
         <ParamsList params={run.params} />
       </FoldSection>
     </aside>
@@ -624,13 +531,13 @@ function SummaryAside({ run, server, onLogs, logOpener, resultsTab }: { run: Run
 }
 
 /** The Tasks tab's state filters, as on LiteRunTasks; Retried waits for a retry filter on /tasks. */
-const TASK_FILTERS: { label: string; states: string[] | null }[] = [
-  { label: "All", states: null },
-  { label: "Running", states: ["running"] },
-  { label: "Queued", states: ["submitted"] },
-  { label: "Pending", states: ["pending"] },
-  { label: "Succeeded", states: ["succeeded"] },
-  { label: "Failed", states: ["failed"] },
+const TASK_FILTERS: { label: string; states: string[] | null; icon: IconName; tone: string }[] = [
+  { label: "All", states: null, icon: "list", tone: "queued" },
+  { label: "Running", states: ["running"], icon: "play", tone: "running" },
+  { label: "Queued", states: ["submitted"], icon: "clock", tone: "queued" },
+  { label: "Pending", states: ["pending"], icon: "pause", tone: "queued" },
+  { label: "Succeeded", states: ["succeeded"], icon: "check", tone: "succeeded" },
+  { label: "Failed", states: ["failed"], icon: "cross", tone: "failed" },
 ];
 
 const EFF_SOURCE = "From sacct when the job has ended; before that from the engine's trace or benchmark";
@@ -646,37 +553,20 @@ function efficiencyLine(t: Task): string | null {
   return `CPU eff. ${percent(e.cpu)}${flag(e.cpu, false)} · Mem eff. ${percent(e.mem)}${flag(e.mem, true)}`;
 }
 
-/** The Tasks tab's two views (ui-spec §4.4 note 2026-11-07): the list, and By process (By rule). */
+/** The Tasks tab's two views (ui-spec §4.4 note 2026-11-07): the list, and By process (By rule), as
+ * an icon pill tab bar (Run C). */
 function ViewTabs({ view, setView, w }: { view: "list" | "process"; setView: (v: "list" | "process") => void; w: Words }) {
-  const views = [
-    { key: "list" as const, label: `${w.Unit} list` },
-    { key: "process" as const, label: `By ${w.group}` },
-  ];
-  const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const next = view === "list" ? "process" : "list"; // two tabs: every arrow key moves to the other
-    setView(next);
-    event.currentTarget.querySelector<HTMLButtonElement>(`[data-view="${next}"]`)?.focus();
-  };
   return (
-    <div className="sp-segments sp-view-tabs" role="tablist" aria-label={`${w.Units} view`} onKeyDown={onKey}>
-      {views.map((v) => (
-        <button
-          key={v.key}
-          type="button"
-          role="tab"
-          data-view={v.key}
-          id={`view-${v.key}`}
-          aria-controls={`view-panel-${v.key}`}
-          aria-selected={view === v.key}
-          tabIndex={view === v.key ? 0 : -1}
-          onClick={() => setView(v.key)}
-        >
-          {v.label}
-        </button>
-      ))}
-    </div>
+    <PillTabs
+      id="view"
+      label={`${w.Units} view`}
+      value={view}
+      onChange={setView}
+      tabs={[
+        { key: "list", label: `${w.Unit} list`, icon: "list" },
+        { key: "process", label: `By ${w.group}`, icon: "process" },
+      ]}
+    />
   );
 }
 
@@ -701,12 +591,12 @@ function FilesButton({ task, onOpen, wide = false }: { task: Task; onOpen: (d: D
       variant="default"
       size={wide ? "md" : "xs"}
       fullWidth={wide}
-      className={wide ? "sp-files-button" : undefined}
+      className={wide ? "sp-files-button" : "sp-files-icon"}
       leftSection={<Icon name="file" size="button" />}
       aria-label={`Files of ${taskLabel(task)}${attempt}`}
       onClick={() => onOpen({ kind: "task", task })}
     >
-      Files
+      {wide ? "Files" : <span className="sp-sr">Files</span>}
     </Button>
   );
 }
@@ -771,18 +661,19 @@ function TasksPanel({
   const counts = process ? (processes.find((p) => p.process === process)?.counts ?? {}) : run.task_counts;
   const count = (states: string[] | null) => (states ? sum(counts, ...states) : total(counts));
   const tasks = shown?.rows ?? null;
+  const identity = identityColumns(tasks ?? [], w);
   // one toolbar for both views (ui-spec §12.6), the view tabs first so they keep focus on a switch
   const toolbar = (
     <Toolbar
       label={`${w.Units} tools`}
       filters={
         <>
-          <ViewTabs view={view} setView={setView} w={w} />
           {view === "list" && (
             <>
-              <div className="sp-segments" role="group" aria-label={`Show ${w.units}`}>
+              <div className="sp-segments sp-pilltabs" role="group" aria-label={`Show ${w.units}`}>
                 {TASK_FILTERS.map((f, i) => (
-                  <button key={f.label} type="button" aria-pressed={filter === i} onClick={() => setFilter(i)}>
+                  <button key={f.label} type="button" data-tone={f.tone} aria-pressed={filter === i} onClick={() => setFilter(i)}>
+                    <Icon name={f.icon} />
                     {f.label}
                     <span className="sp-count">{count(f.states)}</span>
                   </button>
@@ -815,9 +706,20 @@ function TasksPanel({
       }
     />
   );
+  // the board puts the view switcher in the panel header, at the right
+  const head = (
+    <header className="sp-panel-head">
+      <span className="sp-panel-title">
+        <IconChip icon="list" size="sm" section="runs" />
+        <h3>{w.Units}</h3>
+      </span>
+      <ViewTabs view={view} setView={setView} w={w} />
+    </header>
+  );
   if (view === "process") {
     return (
       <section className="sp-runs" aria-label={w.Units}>
+        {head}
         {toolbar}
         <div role="tabpanel" id="view-panel-list" aria-labelledby="view-list" hidden />
         <div role="tabpanel" id="view-panel-process" aria-labelledby="view-process">
@@ -835,6 +737,7 @@ function TasksPanel({
   }
   return (
     <section className="sp-runs" aria-label={w.Units}>
+      {head}
       {toolbar}
       <div role="tabpanel" id="view-panel-process" aria-labelledby="view-process" hidden />
       <div role="tabpanel" id="view-panel-list" aria-labelledby="view-list" className="sp-runs">
@@ -864,7 +767,7 @@ function TasksPanel({
             <table className="sp-table" data-density="compact" aria-label={w.Units}>
               <thead>
                 <tr>
-                  <th scope="col">{w.Unit}</th>
+                  <IdentityHeads columns={identity} showProcess={!process} w={w} />
                   <th scope="col">State</th>
                   <th scope="col" className="sp-num">Attempt</th>
                   <th scope="col" className="sp-num">Duration</th>
@@ -890,9 +793,7 @@ function TasksPanel({
                   const near = nearLimit(r);
                   return (
                     <tr key={t.id}>
-                      <td data-rail="" data-tone={tone(t.state)} className="sp-task">
-                        <OpenTask task={t} w={w} onOpen={onOpen} />
-                      </td>
+                      <IdentityCells task={t} columns={identity} showProcess={!process} w={w} tone={tone(t.state)} onOpen={(task) => onOpen({ kind: "task", task })} />
                       <td>
                         <Word state={t.state} word={taskWord(t.state)} />
                       </td>
@@ -1078,14 +979,14 @@ function LogsPanel({
 function ParamsPanel({ params }: { params: RunDetail["params"] }) {
   const phone = usePhone();
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const all = Object.entries(params);
   if (all.length === 0) return <EmptyState icon="sliders">No parameters were set at launch.</EmptyState>;
   const needle = query.trim().toLowerCase();
   const shown = all.filter(([key, value]) => !needle || `${key} ${JSON.stringify(value)}`.toLowerCase().includes(needle));
   return (
     <section className="sp-runs" aria-label="Parameters">
-      <Toolbar label="Parameters tools" search={<ToolbarSearch label="Filter the parameters" value={query} onChange={setQuery} />} />
+      <Toolbar label="Parameters tools" search={<ToolbarSearch label="Filter the parameters" value={query} onChange={(value) => { setQuery(value); if (value) setOpen(true); }} />} />
       <div className="sp-card">
         <CardHead id="run-params" icon="sliders" title="Parameters" meta={needle ? `${shown.length} of ${all.length}` : `${all.length} set at launch`} open={open} onToggle={() => setOpen(!open)} />
         <div id="run-params-body" hidden={!open}>
@@ -1190,6 +1091,29 @@ export async function findTask(runId: string, taskId: string, signal: AbortSigna
   return null;
 }
 
+/** A run tab as depictio's project tabs draw it: the section's icon in a chip, the name, and under it
+ * a line of what the tab holds. The line is the tab's description, not part of its name. */
+function RunTab({ value, icon, label, meta }: { value: Tab; icon: IconName; label: string; meta: string }) {
+  const described = useId();
+  return (
+    <Tabs.Tab
+      value={value}
+      className="sp-run-tab"
+      leftSection={
+        <span className="sp-run-tab-icon">
+          <Icon name={icon} />
+        </span>
+      }
+      aria-describedby={described}
+    >
+      <span className="sp-run-tab-label">{label}</span>
+      <span id={described} className="sp-run-tab-meta" aria-hidden="true">
+        {meta}
+      </span>
+    </Tabs.Tab>
+  );
+}
+
 /** The run detail (ui-spec §4.4, 0.0.1): the shared header with Cancel, the facts and counts, then
  * Summary (why it failed, stages or processes, and the aside), Tasks, Parameters and Logs;
  * refetched on each stream frame for the run until it ends. */
@@ -1207,11 +1131,14 @@ export function RunDetailPage({ id }: { id: string }) {
   const search = runSearch(useSearch({ from: "/runs/$id" }));
   const navigate = useNavigate({ from: "/runs/$id" });
   const graphOn = useFeatures().includes(GRAPH_VIEW);
-  // a finished run has a Results tab, first, and opens on it unless the URL names a tab
+  // a finished run has a Results tab, first, and opens on it unless the URL names a tab or a job
   const resultsTab = run?.state === "succeeded" && run.origin !== "cli-observed";
   const { central } = useWho();
+  // a job in the URL (?t=, or &task=&attempt= from a Preview) is open in the Summary's right panel
+  const { task: legacyTask, attempt: openAttempt } = search;
+  const jobId = search.t ?? legacyTask;
   const hidden = (search.tab === "graph" && !graphOn) || (search.tab === "history" && !central) || (search.tab === "results" && !resultsTab);
-  const tab: Tab = hidden ? "summary" : search.tab ?? (resultsTab ? "results" : "summary");
+  const tab: Tab = hidden ? "summary" : search.tab ?? (resultsTab && !jobId ? "results" : "summary");
   const logSource = search.source ?? "engine";
   // the last log source shown, so Logs reopens on it after another tab (also after Back or Forward)
   const lastSource = useRef(logSource);
@@ -1225,25 +1152,20 @@ export function RunDetailPage({ id }: { id: string }) {
     [navigate],
   );
   const [taskFilter, setTaskFilter] = useState<number | null>(null);
-  // the detail sheet's views, the shown one last (DetailSheet)
-  const [views, setViews] = useState<Detail[]>([]);
-  const [sheetLost, setSheetLost] = useState(false);
-  // &task=&attempt= (back from a Preview of the sheet's Outputs): that task's sheet, on that attempt
-  const { task: openTask, attempt: openAttempt } = search;
+  // the job open in the Summary's right panel: set when one is pressed, else read from the URL's id
+  const [job, setJob] = useState<{ task: Task; attempt?: number } | null>(null);
+  const [jobLost, setJobLost] = useState(false);
   useEffect(() => {
-    setSheetLost(false);
-    if (!valid || !openTask || !openAttempt) return;
+    setJobLost(false);
+    if (!valid || !jobId || job?.task.id === jobId) return;
     const controller = new AbortController();
-    // not found or not read: the page shows without the sheet, and says so
-    findTask(id, openTask, controller.signal)
-      .then((task) => (task ? setViews([{ kind: "task", task, attempt: openAttempt }]) : setSheetLost(true)))
-      .catch(() => controller.signal.aborted || setSheetLost(true));
+    // not found or not read: the page shows the process, and says so
+    findTask(id, jobId, controller.signal)
+      .then((task) => (task ? setJob({ task, attempt: search.t ? undefined : openAttempt }) : setJobLost(true)))
+      .catch(() => controller.signal.aborted || setJobLost(true));
     return () => controller.abort();
-  }, [id, valid, openTask, openAttempt]);
-  const closeSheet = () => {
-    setViews([]);
-    if (openTask) navigate({ search: (prev) => runSearch({ ...prev, task: undefined, attempt: undefined }), replace: true });
-  };
+  }, [id, valid, jobId, openAttempt]);
+  const openJob = job && jobId === job.task.id ? job : null;
   const title = useRef<HTMLHeadingElement>(null);
   const panels = { tasks: useRef<HTMLDivElement>(null), logs: useRef<HTMLDivElement>(null) };
   const focusPanel = useRef(false);
@@ -1320,17 +1242,22 @@ export function RunDetailPage({ id }: { id: string }) {
     focusOpener.current = true;
     go("summary");
   };
-  // The sheet's Open in Tasks: the Tasks tab on that process, every state.
+  // Open in Tasks: the Tasks tab on that process, every state.
   const showProcess = (process: string) => {
-    setViews([]);
     setTaskFilter(0);
     focusTasks(process);
     go("tasks", { process });
   };
+  // A process or a job opens at the same level, in the Summary's master-detail (?p=, &t=).
+  const openDetail = (view: Detail) => {
+    if (view.kind === "process") return navigate({ search: runSearch({ tab: "summary", p: view.name }) });
+    setJob({ task: view.task, attempt: view.attempt });
+    return navigate({ search: runSearch({ tab: "summary", p: view.task.process, t: view.task.id }) });
+  };
   const w = words(run.workflow.engine);
 
   return (
-    <div className="sp-runs">
+    <div className="sp-runs sp-run-c">
       <RunHeader
         run={run}
         stages={stages}
@@ -1344,28 +1271,23 @@ export function RunDetailPage({ id }: { id: string }) {
         onRun={setRun}
         summaryTab={tab === "summary"}
       />
-      {sheetLost && <p role="status">This job's sheet could not be reopened.</p>}
-      <DetailSheet
-        run={run}
-        stages={stages}
-        processes={processes}
-        views={views}
-        onOpen={(view) => setViews((shown) => [...shown, view])}
-        onBack={() => setViews((shown) => shown.slice(0, -1))}
-        onClose={closeSheet}
-        onTasks={showProcess}
-      />
+      {jobLost && <p role="status">This {w.unit} could not be reopened.</p>}
       <CancelDialog run={run} server={server} opened={asking} onClose={() => setAsking(false)} onConfirm={confirm} />
 
       <Tabs className="sp-run-tabs" value={tab} onChange={(t) => go(TABS.find((x) => x === t) ?? "summary")} keepMounted={false}>
         <Tabs.List>
-          {resultsTab && <Tabs.Tab value="results">Results</Tabs.Tab>}
-          <Tabs.Tab value="summary">Summary</Tabs.Tab>
-          <Tabs.Tab value="tasks">{w.Units}</Tabs.Tab>
-          <Tabs.Tab value="parameters">Parameters</Tabs.Tab>
-          <Tabs.Tab value="logs">Logs</Tabs.Tab>
-          {graphOn && <Tabs.Tab value="graph">Graph</Tabs.Tab>}
-          {central && <Tabs.Tab value="history">History</Tabs.Tab>}
+          {resultsTab && <RunTab value="results" icon="folder" label="Results" meta="Files and reports" />}
+          <RunTab value="summary" icon="pulse" label="Summary" meta={plural(processes.length, w.group, w.groups)} />
+          <RunTab
+            value="tasks"
+            icon="list"
+            label={w.Units}
+            meta={`${run.summary.tasks.total} ${w.units}${run.summary.tasks.failed > 0 ? ` · ${run.summary.tasks.failed} failed` : ""}`}
+          />
+          <RunTab value="parameters" icon="sliders" label="Parameters" meta={`${Object.keys(run.params).length} set`} />
+          <RunTab value="logs" icon="terminal" label="Logs" meta={plural(logsOf(run).length, "source", "sources")} />
+          {graphOn && <RunTab value="graph" icon="route" label="Graph" meta={`${w.Groups} and their links`} />}
+          {central && <RunTab value="history" icon="history" label="History" meta="Who changed what" />}
         </Tabs.List>
         {resultsTab && (
           <Tabs.Panel value="results" pt="md">
@@ -1376,16 +1298,29 @@ export function RunDetailPage({ id }: { id: string }) {
           <div className="sp-detail-grid">
             <div className="sp-runs">
               {run.state === "failed" && (
-                <WhyItFailed
+                <FailureBanner
                   run={run}
                   processes={processes}
                   server={server}
+                  resume={run.origin !== "cli-observed" ? <ResumeAction run={run} server={server} /> : null}
                   onTasks={() => showTasks("Failed")}
                   onLogs={() => showLogs("engine")}
-                  onOpen={(view) => setViews([view])}
+                  onOpen={openDetail}
                 />
               )}
-              <StagesOrProcesses run={run} stages={stages} processes={processes} onTasks={() => go("tasks")} onOpen={(view) => setViews([view])} />
+              <StagesOrProcesses
+                run={run}
+                stages={stages}
+                processes={processes}
+                selected={search.p ?? openJob?.task.process ?? (run.state === "failed" ? failureCulprit(run)?.process : undefined)}
+                onSelect={(p) => navigate({ search: (prev) => runSearch({ ...prev, p, t: undefined, task: undefined, attempt: undefined }), replace: true, resetScroll: false })}
+                job={openJob}
+                picked={search.p !== undefined || !!openJob}
+                onList={() => navigate({ search: runSearch({ tab: "summary" }), resetScroll: false })}
+                onTasks={() => go("tasks")}
+                onTasksOf={showProcess}
+                onOpen={openDetail}
+              />
             </div>
             <SummaryAside run={run} server={server} onLogs={showLogs} logOpener={logOpener} resultsTab={resultsTab} />
           </div>
@@ -1398,7 +1333,7 @@ export function RunDetailPage({ id }: { id: string }) {
             setFilter={setTaskFilter}
             process={search.process ?? ""}
             setProcess={(process) => go("tasks", { process })}
-            onOpen={(view) => setViews([view])}
+            onOpen={openDetail}
           />
         </Tabs.Panel>
         <Tabs.Panel value="parameters" pt="md">
@@ -1426,15 +1361,13 @@ export function RunDetailPage({ id }: { id: string }) {
                 run={run}
                 search={graphSearch(search)}
                 onSearch={(graph) => navigate({ search: runSearch({ tab: "graph", ...graph }), resetScroll: false })}
-                onOpen={(view) => setViews([view])}
+                onOpen={openDetail}
                 onTasks={showProcess}
               />
             </Suspense>
           </Tabs.Panel>
         )}
       </Tabs>
-      {/* the Logs tab has the full viewer; the dock follows the run on every other tab */}
-      {tab !== "logs" && <LogDock runId={run.id} state={run.state} sources={logsOf(run)} onOpenLogs={showLogs} />}
     </div>
   );
 }

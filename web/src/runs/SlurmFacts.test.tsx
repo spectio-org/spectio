@@ -1,4 +1,4 @@
-// Each job's SLURM request and efficiency in the task sheet (P1 Task 35; ui-spec §4.4 note
+// Each job's SLURM request and efficiency in the job panel (P1 Task 35; ui-spec §4.4 note
 // 2026-11-07; boards LiteTaskFiles, MLiteTaskFilesSheet, LiteTaskFilesStates L and M).
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -53,7 +53,7 @@ const factsOf = (region: HTMLElement) => within(region).getAllByRole("term").map
 
 async function sheet() {
   await userEvent.click(await screen.findByRole("button", { name: "Files of SUBREAD_FEATURECOUNTS (S19), attempt 1" }, LAZY_GRID));
-  return screen.findByRole("dialog", { name: "SUBREAD_FEATURECOUNTS (S19)" });
+  return screen.findByRole("region", { name: "SUBREAD_FEATURECOUNTS (S19), task" });
 }
 
 test("SLURM facts show the request, 'Custom sbatch options set' without text, and 'differs from the request'", async () => {

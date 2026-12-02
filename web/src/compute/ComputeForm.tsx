@@ -1,10 +1,12 @@
-import { Radio, Select } from "@mantine/core";
+import { Select } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { type ClusterFacts, type Compute, createCompute, getClusterFacts, replaceCompute } from "../api";
 import type { Software } from "../environments/fields";
 import { useServer } from "../server";
+import { SectionCard } from "../shell/ui";
+import { executorOf } from "./Cards";
 import { type ComputeDraft, type Executor, toComputeBody } from "./fields";
-import { FormFrame, SoftwareChecks, useFormKit } from "./formKit";
+import { ChoiceCard, FormFrame, SoftwareChecks, useFormKit } from "./formKit";
 
 // The one Compute form (ui-spec §4.8.1, #408): the Compute page's new and edit. The backend: its
 // executor, SLURM account, local caps, the software it has and the Apptainer arguments.
@@ -64,61 +66,61 @@ export function ComputeForm({ initial, etag, onSaved, onCancel, onReload, readOn
   const node = server?.node ?? "this node";
   return (
     <FormFrame kit={kit} etag={etag} readOnly={readOnly} saveLabel="Save" file="computes.toml" onCancel={onCancel} onReload={onReload}>
-      {text("name", "Name", "Lowercase letters, digits and '-', up to 32, starting with a letter. Used in links.", {
-        readOnly: readOnly || !!etag,
-        "data-autofocus": true, // a dialog opens with focus here (ui-spec §4.8.1)
-      })}
-      {text("label", "Label (optional)")}
-      {onSlurm ? (
-        <Radio.Group label="Executor" value={draft.executor} onChange={setExecutor}>
-          <Radio value="slurm" label="SLURM" description="The engine sends each task to SLURM with sbatch" mt={6} disabled={readOnly} />
-          <Radio value="local" label="Local" description={`Tasks run on ${node}, the login node: keep them small`} mt={6} disabled={readOnly} />
-        </Radio.Group>
-      ) : (
-        <p>
-          <strong>Executor:</strong> Local · this machine
-          <span className="sp-env-hint sp-muted">This server was set up with spectio init --local: it has no SLURM.</span>
-        </p>
-      )}
-      {draft.executor === "slurm" ? (
-        <fieldset>
-          <legend>SLURM · optional: leave it empty to use SLURM's default</legend>
-          {accounts.length ? (
-            <Select
-              label="SLURM account"
-              description="As in sbatch --account. Leave empty to use SLURM's default"
-              inputWrapperOrder={["label", "input", "description", "error"]}
-              data={[...new Set([...accounts, ...(draft.account ? [draft.account] : [])])]}
-              value={draft.account || null}
-              onChange={(v) => set("account")(v ?? "")}
-              error={shown["slurm.account"]}
-              disabled={readOnly}
-              clearable
-            />
-          ) : (
-            text("account", "SLURM account", "As in sbatch --account. Leave empty to use SLURM's default")
-          )}
-          <p className="sp-env-hint">The partition, memory and time are in an execution profile on this compute (Profiles).</p>
-        </fieldset>
-      ) : (
-        <fieldset>
-          <legend>Local · the most the tasks may ask for at once</legend>
-          {text("cpus", "CPUs at most", undefined, { inputMode: "numeric", w: 200 })}
-          <div className="sp-env-pair">
-            {text("localMem", "Memory at most", undefined, { inputMode: "decimal", w: 200 })}
-            {unit("localUnit")}
+      <SectionCard title="Identity" icon="tag" section="environments" description="How it is named">
+        <div className="sp-form-grid">
+          {text("name", "Name", "Lowercase letters, digits and '-', up to 32. Used in links.", {
+            readOnly: readOnly || !!etag,
+            "data-autofocus": true, // a dialog opens with focus here (ui-spec §4.8.1)
+          })}
+          {text("label", "Label (optional)", "Shown instead of the name")}
+        </div>
+      </SectionCard>
+      <SectionCard title="Where it runs" icon={executorOf(draft.executor).icon} section="environments" description="The executor tasks go to">
+        {onSlurm ? (
+          <div role="radiogroup" aria-label="Executor" className="sp-choices">
+            <ChoiceCard type="radio" name="executor" icon="rack" title="SLURM" description="A cluster, through sbatch" checked={draft.executor === "slurm"} onChange={() => setExecutor("slurm")} disabled={readOnly} />
+            <ChoiceCard type="radio" name="executor" icon="laptop" title="Local" description={`On ${node}: keep tasks small`} checked={draft.executor === "local"} onChange={() => setExecutor("local")} disabled={readOnly} />
           </div>
-        </fieldset>
-      )}
-      <fieldset>
-        <legend>Software available</legend>
-        <p className="sp-env-hint">
-          The deployment methods this backend has. A profile on it uses these or fewer: a Snakemake launch without a workflow profile
-          deploys with them, under the server's data directory. A Nextflow run's profiles decide their own.
-        </p>
-        <SoftwareChecks value={draft.software} offered={["conda", "apptainer"]} onChange={(v) => update({ software: v as Software[] })} error={shown["software"]} readOnly={readOnly} />
-        {text("apptainerArgs", "Apptainer arguments", "One --apptainer-args word, e.g. --bind /g,/scratch")}
-      </fieldset>
+        ) : (
+          <>
+            <div className="sp-choices">
+              <ChoiceCard type="radio" name="executor" icon="laptop" title="Local" description="This machine" checked disabled onChange={() => {}} />
+            </div>
+            <p className="sp-env-hint">This server was set up with spectio init --local: it has no SLURM.</p>
+          </>
+        )}
+        {draft.executor === "slurm" ? (
+          <div className="sp-form-grid sp-form-below">
+            {accounts.length ? (
+              <Select
+                label="SLURM account"
+                description="Leave empty for SLURM's default"
+                inputWrapperOrder={["label", "input", "description", "error"]}
+                data={[...new Set([...accounts, ...(draft.account ? [draft.account] : [])])]}
+                value={draft.account || null}
+                onChange={(v) => set("account")(v ?? "")}
+                error={shown["slurm.account"]}
+                disabled={readOnly}
+                clearable
+              />
+            ) : (
+              text("account", "SLURM account", "Leave empty for SLURM's default")
+            )}
+          </div>
+        ) : (
+          <div className="sp-form-grid sp-form-below">
+            {text("cpus", "CPUs at most", undefined, { inputMode: "numeric", rightSection: <span className="sp-unit">CPUs</span>, rightSectionWidth: 52 })}
+            <div className="sp-env-pair">
+              {text("localMem", "Memory at most", undefined, { inputMode: "decimal", w: 160 })}
+              {unit("localUnit")}
+            </div>
+          </div>
+        )}
+      </SectionCard>
+      <SectionCard title="Software" icon="box" section="environments" description="The ways it can deploy tools">
+        <SoftwareChecks label="Software available" value={draft.software} offered={["conda", "apptainer"]} onChange={(v) => update({ software: v as Software[] })} error={shown["software"]} readOnly={readOnly} />
+        <div className="sp-form-below">{text("apptainerArgs", "Apptainer arguments", "One --apptainer-args word, e.g. --bind /g,/scratch")}</div>
+      </SectionCard>
     </FormFrame>
   );
 }

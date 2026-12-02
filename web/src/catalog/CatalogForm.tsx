@@ -1,9 +1,16 @@
-import { Button, Checkbox, NativeSelect, Radio, TextInput } from "@mantine/core";
-import { useEffect, useState } from "react";
+import "./catalog.css";
+import { Button, Checkbox, NativeSelect, TextInput } from "@mantine/core";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ApiError, type CatalogBody, type CatalogItem, createCatalogEntry, listExecutionProfiles, replaceCatalogEntry } from "../api";
-import { EngineMark } from "../shell/EngineMark";
+import { Icon } from "../icons";
+import { EngineCards } from "../launch/EngineCards";
+import { RevisionPicker } from "../revisions/RevisionPicker";
+import { markFor } from "../shell/EngineMark";
+import { SectionCard, Tag } from "../shell/ui";
+import { type SourceKind, sourceOf } from "./entry";
 
-// The one catalog entry form (ui-spec §4.7.1; board LiteCatalogEntry): the pages' new and edit,
+// The one catalog entry form (ui-spec §4.7.1; mockup Proposal-Launchpad-B): four cards, Source, Engine,
+// Defaults and Identity. It is the pages' new and edit,
 // and later Save to catalog and the Manage dialog on Launch (FU-P3-87e). It checks how the
 // fields are written (api §5.6 owns the rules; the server checks them again), never that the
 // pipeline exists. A field's rule shows once it is typed in, a server `422` lands on its field,
@@ -39,6 +46,30 @@ const NAME = /^[a-z][a-z0-9-]{0,31}$/;
 const PROFILE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/;
 const PART = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/; // never "", "." or ".." (spectio.locations)
 const isRepo = (location: string) => location.trim() !== "" && !location.trim().startsWith("/");
+/** A name for a new entry, read from where the pipeline is: nf-core/rnaseq gives rnaseq. */
+const suggestName = (location: string) =>
+  sourceOf(location).short.split("/").pop()!.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^[^a-z]+/, "").replace(/-+$/, "").slice(0, 32);
+
+const READ_AS: Record<SourceKind, { icon: "github" | "gitBranch" | "folder" | "route"; word: string }> = {
+  "nf-core": { icon: "route", word: "nf-core pipeline" },
+  github: { icon: "github", word: "GitHub repository" },
+  git: { icon: "gitBranch", word: "Git repository" },
+  path: { icon: "folder", word: "Local path" },
+};
+
+/** What the typed location is read as, live: an icon and a Tag ("nf-core pipeline", "GitHub repository"…). */
+function ReadAs({ location }: { location: string }) {
+  if (!location.trim()) return <>nf-core/rnaseq, owner/repo, a Git URL or an absolute path</>;
+  const { kind } = sourceOf(location);
+  const { icon, word } = READ_AS[kind];
+  const mark = kind === "nf-core" ? markFor("nextflow", location.trim()) : null;
+  return (
+    <Tag tone="brand" icon={mark ? undefined : icon} className="sp-lp-readas">
+      {mark && <img className="sp-engine-mark" src={mark.src} width={16} height={16} alt="" />}
+      Read as {word}
+    </Tag>
+  );
+}
 
 export function toBody(d: Draft): { body: CatalogBody | null; errors: Errors } {
   const errors: Errors = {};
@@ -83,6 +114,8 @@ interface Props {
 
 export function CatalogForm({ initial, etag, onSaved, onCancel, onReload }: Props) {
   const [draft, setDraft] = useState<Draft>(initial);
+  // a new entry's name follows its location until the name is typed
+  const nameTyped = useRef(initial.name !== "");
   const [touched, setTouched] = useState<Set<string>>(new Set(etag ? Object.keys(NAMES) : []));
   const [server422, setServer422] = useState<Errors>({});
   const [banner, setBanner] = useState<{ text: string; reload: boolean } | null>(null);
@@ -93,7 +126,9 @@ export function CatalogForm({ initial, etag, onSaved, onCancel, onReload }: Prop
   const why = first ? `Fix ${NAMES[first]} first` : null;
 
   const change = (patch: Partial<Draft>, key: Field) => {
-    setDraft({ ...draft, ...patch });
+    if (key === "name") nameTyped.current = true;
+    const follow = key === "location" && !etag && !nameTyped.current ? { name: suggestName(String(patch.location)) } : {};
+    setDraft({ ...draft, ...follow, ...patch });
     setTouched(new Set(touched).add(key));
     setServer422(({ [key]: _, ...rest }) => rest);
   };
@@ -127,7 +162,7 @@ export function CatalogForm({ initial, etag, onSaved, onCancel, onReload }: Prop
       })
       .finally(() => setSending(false));
   };
-  const text = (key: TextField, label: string, hint: string | undefined, more: object = {}) => (
+  const text = (key: TextField, label: string, hint: ReactNode, more: object = {}) => (
     <TextInput
       label={label}
       description={hint}
@@ -138,77 +173,89 @@ export function CatalogForm({ initial, etag, onSaved, onCancel, onReload }: Prop
       {...more}
     />
   );
-  const engine = (value: Draft["engine"], name: string) => (
-    <Radio
-      name="engine"
-      value={value}
-      checked={draft.engine === value}
-      onChange={() => set("engine")(value)}
-      label={<><EngineMark engine={value} size={16} named /> {name}</>}
-      mt={6}
-    />
+  const readAs = sourceOf(draft.location).kind;
+  const error = banner && (
+    <>
+      {banner.text}{" "}
+      {banner.reload && (
+        <>
+          <Button variant="default" size="xs" onClick={onReload} aria-describedby="cat-reload-hint">Reload</Button>
+          <span id="cat-reload-hint" className="sp-env-hint">Reload discards your changes</span>
+        </>
+      )}
+    </>
   );
   return (
-    <form className="sp-env-form" onSubmit={(e) => (e.preventDefault(), save())} noValidate>
-      {text(
-        "name",
-        "Name",
-        etag ? "The name cannot change: delete the entry and add it again under a new name." : "Lowercase letters, digits and '-', up to 32, starting with a letter. Used in links.",
-        { readOnly: !!etag, "data-autofocus": true }, // a dialog opens with focus here (§4.7.1, Save to catalog)
-      )}
-      {text("label", "Label (optional)", undefined)}
-      <fieldset>
-        <legend>Engine</legend>
-        {engine("nextflow", "Nextflow")}
-        {engine("snakemake", "Snakemake")}
-      </fieldset>
-      {text("location", "Pipeline", "An absolute path your account can read, a GitHub or nf-core name such as nf-core/rnaseq, or an https:// or ssh URL.")}
-      {isRepo(draft.location) &&
-        text("revision", "Revision", "Required for a repository. A tag or a commit: a branch is fetched once and not updated.", { withAsterisk: true })}
-      {text("profile", "Engine profile (optional)", "The pipeline's own Nextflow -profile or Snakemake profile, selected at Launch when the pipeline has it; you can change it there.")}
-      <fieldset>
-        <legend>Profiles (optional)</legend>
-        <p className="sp-env-hint">
-          The execution profiles this pipeline runs with, from Profiles. Launch offers only these; with none ticked, it offers them all.
-        </p>
-        {offered.length === 0 ? (
-          <p className="sp-env-hint">{known === null ? "The profiles could not be read." : "No execution profile yet."}</p>
-        ) : (
-          <Checkbox.Group value={draft.profiles} onChange={setProfiles} error={shown.profiles}>
-            {offered.map((name) => (
-              <Checkbox key={name} value={name} label={name} mt={6} />
-            ))}
-          </Checkbox.Group>
-        )}
-        <NativeSelect
-          label="Default profile"
-          description="Preselected at Launch; one of the profiles above."
-          inputWrapperOrder={["label", "input", "description", "error"]}
-          data={[{ value: "", label: "None: the server's default" }, ...draft.profiles.map((p) => ({ value: p, label: p }))]}
-          value={draft.default_profile}
-          onChange={(e) => set("default_profile")(e.currentTarget.value)}
-          error={shown.default_profile}
-          disabled={draft.profiles.length === 0}
-          mt="sm"
-        />
-      </fieldset>
-      {text(
-        "params_file",
-        "Params file (optional)",
-        "A JSON or YAML file inside the pipeline, such as conf/test.yaml. Its values fill the Launch form, and Launch lists any it cannot place.",
-      )}
-      <p className="sp-env-hint">Saving checks how the fields are written, not that the pipeline exists: Launch reads it.</p>
-      {banner && (
-        <div role="alert" className="sp-note sp-alert">
-          {banner.text}{" "}
-          {banner.reload && (
-            <>
-              <Button variant="default" size="xs" onClick={onReload} aria-describedby="cat-reload-hint">Reload</Button>
-              <span id="cat-reload-hint" className="sp-env-hint">Reload discards your changes</span>
-            </>
-          )}
+    <form className="sp-lp-form" onSubmit={(e) => (e.preventDefault(), save())} noValidate>
+      <SectionCard icon="route" section="catalog" title="Source" description="Where the pipeline lives. Saving checks how it is written; Launch reads it." error={error}>
+        <div className="sp-lp-fields">
+          {text("location", "Pipeline", <ReadAs location={draft.location} />, {
+            className: "sp-lp-wide",
+            leftSection: <Icon name={draft.location.trim() ? READ_AS[readAs].icon : "route"} />,
+            spellCheck: false,
+            autoComplete: "off",
+          })}
+          {isRepo(draft.location) &&
+            <RevisionPicker
+              location={draft.location}
+              value={draft.revision}
+              onChange={set("revision")}
+              error={shown.revision}
+              label="Revision"
+              description="A tag or a commit; a branch is fetched once and not updated."
+              inputWrapperOrder={["label", "input", "description", "error"]}
+              withAsterisk
+              spellCheck={false}
+              autoComplete="off"
+            />}
         </div>
-      )}
+      </SectionCard>
+      <SectionCard icon="terminal" section="catalog" title="Engine" description="Which workflow engine runs it.">
+        <EngineCards value={draft.engine} onChange={(v) => set("engine")(v)} hideLabel />
+      </SectionCard>
+      <SectionCard icon="sliders" section="catalog" title="Defaults" description="What Launch fills in for you.">
+        <div className="sp-lp-fields">
+          {text("profile", "Engine profile (optional)", "The pipeline's own Nextflow -profile or Snakemake profile.")}
+          {text("params_file", "Params file (optional)", "A JSON or YAML file inside the pipeline, such as conf/test.yaml.")}
+        </div>
+        <fieldset className="sp-lp-profiles">
+          <legend>Profiles (optional)</legend>
+          <p className="sp-env-hint">Launch offers only the execution profiles ticked here; with none ticked, it offers them all.</p>
+          {offered.length === 0 ? (
+            <p className="sp-env-hint">{known === null ? "The profiles could not be read." : "No execution profile yet."}</p>
+          ) : (
+            <Checkbox.Group value={draft.profiles} onChange={setProfiles} error={shown.profiles}>
+              <div className="sp-lp-checks">
+                {offered.map((name) => (
+                  <Checkbox key={name} value={name} label={name} />
+                ))}
+              </div>
+            </Checkbox.Group>
+          )}
+          <NativeSelect
+            label="Default profile"
+            description="Preselected at Launch; one of the profiles above."
+            inputWrapperOrder={["label", "input", "description", "error"]}
+            data={[{ value: "", label: "None: the server's default" }, ...draft.profiles.map((p) => ({ value: p, label: p }))]}
+            value={draft.default_profile}
+            onChange={(e) => set("default_profile")(e.currentTarget.value)}
+            error={shown.default_profile}
+            disabled={draft.profiles.length === 0}
+            mt="sm"
+          />
+        </fieldset>
+      </SectionCard>
+      <SectionCard icon="tag" section="catalog" title="Identity" description="How the pipeline is named in the Launchpad and in links.">
+        <div className="sp-lp-fields">
+          {text(
+            "name",
+            "Name",
+            etag ? "The name cannot change: delete the entry and add it again to rename it." : "Lowercase letters, digits and '-'; filled in from the pipeline.",
+            { readOnly: !!etag, "data-autofocus": true }, // a dialog opens with focus here (§4.7.1, Save to catalog)
+          )}
+          {text("label", "Label (optional)", "A friendlier name to show instead.")}
+        </div>
+      </SectionCard>
       <div className="sp-actions">
         <Button
           type="submit"
@@ -222,7 +269,6 @@ export function CatalogForm({ initial, etag, onSaved, onCancel, onReload }: Prop
         <Button variant="default" onClick={onCancel}>Cancel</Button>
         {why && <span id="cat-save-why" className="sp-alert">{why}</span>}
       </div>
-      {etag && <p className="sp-env-hint">Saving rewrites ~/.spectio/catalog.toml; comments in it are not kept.</p>}
     </form>
   );
 }

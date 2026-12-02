@@ -38,14 +38,14 @@ test("initials: two letters from a name, a dotted email or a single word", () =>
   expect(initialsOf("")).toBe("?");
 });
 
-test("single mode: the foot has the account, the status, a short host line", async () => {
+test("single mode: the foot has the account and the status, no host line", async () => {
   serve({ [ME_URL]: SINGLE_ME });
   app("/");
   const foot = within(await sidebar());
   const account = await foot.findByRole("button", { name: /amartin/ });
   expect(account).toHaveTextContent("Single user");
   expect(await foot.findByText("v0.0.1")).toBeInTheDocument();
-  expect(foot.getByText(/^Local · server on login1$/)).toBeInTheDocument(); // no account line
+  expect(foot.queryByText(/server on login1/)).toBeNull(); // in the status popover
   expect(foot.queryByText(/your account/)).toBeNull();
 });
 

@@ -1,6 +1,6 @@
 import { ActionIcon, Button, Menu } from "@mantine/core";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, type Ref, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { type Process, type RunDetail, type ServerVersion, type Stage, setPinned } from "../api";
 import { runEnvName, summary as envSummary } from "../environments/fields";
 import { Icon } from "../icons";
@@ -17,6 +17,7 @@ import { KpiStrip, StageProgress } from "./RunOverview";
 import { Ago } from "../shell/Ago";
 import { ShareButton, SharedWith, useOwns, useShares } from "./RunSharing";
 import { Progress, StateWord, runName } from "./RunState";
+import { SegBar } from "./RunVisuals";
 import { TargetLine } from "./target";
 import { duration, engineName, executorLabel, isTerminal, plural, runWord, shortId, stagesLine, sum, tone, words } from "./stateWord";
 
@@ -238,6 +239,16 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
   const [deleting, setDeleting] = useState(false);
   const [copied, copy] = useCopyStatus();
   const more = useRef<HTMLButtonElement>(null);
+  // the full header is only at the top: once its name row has scrolled away, a compact band sticks
+  const top = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const el = top.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const watch = new IntersectionObserver(([e]) => setScrolled(!e.isIntersecting && e.boundingClientRect.top < window.innerHeight / 2));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
   const { shares, load: reloadShares } = useShares(run.id);
   const owns = useOwns(run);
   const pin = () =>
@@ -300,141 +311,164 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
       {ended ? <span>ended <Ago iso={run.ended_at} /></span> : <LiveStatus />}
     </>
   );
-  return (
-    <header className="sp-card sp-run-head" data-rail="" data-tone={tone(run.state)}>
-      {/* The phone: the name and state line in the top bar, with the way back (MLiteRunDetail; UX-PAR-08). */}
-      <PhoneTitle title={runName(run)} sub={state} back={{ to: "/runs", label: "Runs" }} titleRef={titleRef} />
-      <div className="sp-run-top">
-        {markFor(w.engine, w.name) && (
-          <span className="sp-mark-tile">
-            <PipelineMark engine={w.engine} name={w.name} size={26} />
-          </span>
-        )}
-        {phone ? (
-          <div className="sp-grow">
-            <strong className="sp-run-pipeline">{pipeline}</strong>
-            <span className="sp-muted">{[engine, ...run.profiles].join(" · ")}</span>
-            {run.target && <TargetLine target={run.target} />}
-            <SharedWith shares={shares} />
-            <p className="sp-sub">
-              <span>
-                Run <span className="sp-mono">{shortId(run.id)}</span>
-              </span>
-              {progress}
-            </p>
-          </div>
-        ) : (
-          <div className="sp-grow">
-            <div className="sp-title-row">
-              <h1 ref={titleRef} tabIndex={-1} className="sp-page-title">
-                {runName(run)}
-              </h1>
-              <span className="sp-id">{shortId(run.id)}</span>
-            </div>
-            {run.target && <TargetLine target={run.target} />}
-            <p className="sp-run-line">{[pipeline, engine, ...run.profiles].join(" · ")}</p>
-            <SharedWith shares={shares} />
-            <p className="sp-sub sp-page-sub">
-              {state}
-              {progress}
-            </p>
-          </div>
-        )}
-        <div className="sp-run-actions">
-          <Menu position="bottom-end" withinPortal returnFocus middlewares={{ flip: true, shift: true }}>
-            <Menu.Target>
-              <ActionIcon ref={more} variant="default" size={phone ? "xl" : "lg"} aria-label="More actions">
-                <Icon name="more" size="button" />
-              </ActionIcon>
-            </Menu.Target>
-            <Menu.Dropdown className="sp-run-menu">
-              {relaunch && resumable && (
-                <Menu.Item renderRoot={relaunchLink} leftSection={<Icon name="launch" size="button" />}>
-                  Copy to a new launch
-                </Menu.Item>
-              )}
-              <Menu.Item onClick={pin} leftSection={<Icon name="pin" size="button" />}>
-                {run.pinned ? "Unpin" : "Pin"}
-              </Menu.Item>
-              <Menu.Divider />
-              {copyItems(run, server).map((item) => (
-                <Menu.Item key={item.label} onClick={() => copy(item)} leftSection={<Icon name="copy" size="button" />}>
-                  {item.label}
-                </Menu.Item>
-              ))}
-              {ended && (
-                <>
-                  <Menu.Divider />
-                  <Menu.Item className="sp-menu-danger" onClick={() => setDeleting(true)} leftSection={<Icon name="trash" size="button" />}>
-                    Delete…
-                  </Menu.Item>
-                </>
-              )}
-            </Menu.Dropdown>
-          </Menu>
-          {owns && <ShareButton run={run} shares={shares} onChange={reloadShares} fullWidth={phone} />}
-          {!phone && primary}
-          <span role="status" className="sp-copy-status">
-            {copied}
-          </span>
-        </div>
-      </div>
-      {phone && primary && <div className="sp-run-bar">{primary}</div>}
-      <StageProgress run={run} stages={stages} />
-      <KpiStrip run={run} processes={processes} />
-      {ended && (
-        <DeleteRuns
-          runs={[run]}
-          why={null}
-          opened={deleting}
-          onClose={() => {
-            setDeleting(false);
-            more.current?.focus();
-          }}
-          onDeleted={(said) => navigate({ to: "/runs", state: { said } })}
-        />
-      )}
-      {cancelError && <p role="alert">Cancel failed: {cancelError}</p>}
-      {pinError && <p role="alert">Pin failed: {pinError}</p>}
-      {/* folded on the tabs other than Summary; there a choice is not remembered (ui-spec §12.7).
-          A failed run starts folded too: the failure has its own place, "Why it failed", and the
-          facts are the second question, not the first (inbox #161) — and no remembered choice
-          overrides it, so it is folded every time the run is opened. */}
-      <FoldSection
-        key={summaryTab ? "summary" : "tab"}
-        id="facts"
-        screen={summaryTab && run.state !== "failed" ? "run" : undefined}
-        icon="info"
-        title="Facts"
-        summary={summary}
-        defaultOpen={summaryTab && !phone && run.state !== "failed"}
-      >
-        <Facts run={run} server={server} />
-      </FoldSection>
-      <div className="sp-chips-row">
-        <span className="sp-chips-label">{Units}</span>
-        <ul className="sp-counts" aria-label={`${Units} by state`}>
-          {taskChips(run, processes).map((chip) =>
-            chip.filter ? (
-              <li key={chip.label}>
-                <button
-                  type="button"
-                  className="sp-chip sp-chip-button"
-                  data-tone={chip.tone}
-                  aria-label={`Show the ${plural(chip.n, `${chip.label} ${unit}`, `${chip.label} ${units}`)}`}
-                  onClick={() => onChip(chip.filter!)}
-                >
-                  {chip.n} {chip.label}
-                </button>
-              </li>
-            ) : (
-              <li key={chip.label} className="sp-chip" data-tone={chip.tone}>
+  // the legend of the progress bar: the counts by state, each one a button to its tasks (P3-parD)
+  const legend = (
+    <div className="sp-chips-row">
+      <ul className="sp-counts" aria-label={`${Units} by state`}>
+        {taskChips(run, processes).map((chip) =>
+          chip.filter ? (
+            <li key={chip.label}>
+              <button
+                type="button"
+                className="sp-chip sp-chip-button"
+                data-tone={chip.tone}
+                aria-label={`Show the ${plural(chip.n, `${chip.label} ${unit}`, `${chip.label} ${units}`)}`}
+                onClick={() => onChip(chip.filter!)}
+              >
                 {chip.n} {chip.label}
-              </li>
-            ),
+              </button>
+            </li>
+          ) : (
+            <li key={chip.label} className="sp-chip" data-tone={chip.tone}>
+              {chip.n} {chip.label}
+            </li>
+          ),
+        )}
+      </ul>
+    </div>
+  );
+  const all = run.summary.tasks;
+  return (
+    <>
+      {/* a sticky band of no height, so it takes no room at the top of the page */}
+      {!phone && (
+        <div className="sp-run-band">
+          {scrolled && (
+            <div className="sp-run-band-card" role="group" aria-label="Run, compact" data-tone={tone(run.state)}>
+              <strong className="sp-run-band-name">{runName(run)}</strong>
+              <span className="sp-run-state" data-tone={tone(run.state)}>
+                <StateWord state={run.state} />
+              </span>
+              <span className="sp-run-band-progress">
+                {all.total ? <Progress done={all.done} total={all.total} lower={all.lower_bound} unit={units} /> : <span className="sp-done">No {units} yet</span>}
+                <SegBar counts={run.task_counts} lower={all.lower_bound} size="sm" />
+              </span>
+              {primary}
+            </div>
           )}
-        </ul>
-      </div>
-    </header>
+        </div>
+      )}
+      <header className="sp-card sp-run-head" data-tone={tone(run.state)}>
+        {/* The phone: the name and state line in the top bar, with the way back (MLiteRunDetail; UX-PAR-08). */}
+        <PhoneTitle title={runName(run)} sub={state} back={{ to: "/runs", label: "Runs" }} titleRef={titleRef} />
+        <div ref={top} className="sp-run-top">
+          {markFor(w.engine, w.name) && (
+            <span className="sp-mark-tile">
+              <PipelineMark engine={w.engine} name={w.name} size={26} />
+            </span>
+          )}
+          {phone ? (
+            <div className="sp-grow">
+              <strong className="sp-run-pipeline">{pipeline}</strong>
+              <span className="sp-muted">{[engine, ...run.profiles].join(" · ")}</span>
+              {run.target && <TargetLine target={run.target} />}
+              <SharedWith shares={shares} />
+              <p className="sp-sub">
+                <span>
+                  Run <span className="sp-mono">{shortId(run.id)}</span>
+                </span>
+                {progress}
+              </p>
+            </div>
+          ) : (
+            <div className="sp-grow">
+              <div className="sp-title-row">
+                <h1 ref={titleRef} tabIndex={-1} className="sp-page-title">
+                  {runName(run)}
+                </h1>
+                <span className="sp-run-state" data-tone={tone(run.state)}>
+                  <StateWord state={run.state} />
+                </span>
+                <span className="sp-id">{shortId(run.id)}</span>
+              </div>
+              {run.target && <TargetLine target={run.target} />}
+              <p className="sp-run-line">{[pipeline, engine, ...run.profiles].join(" · ")}</p>
+              <SharedWith shares={shares} />
+              {line && <p className="sp-sub sp-page-sub">{line}</p>}
+            </div>
+          )}
+          <div className="sp-run-actions">
+            <Menu position="bottom-end" withinPortal returnFocus middlewares={{ flip: true, shift: true }}>
+              <Menu.Target>
+                <ActionIcon ref={more} variant="default" size={phone ? "xl" : "lg"} aria-label="More actions">
+                  <Icon name="more" size="button" />
+                </ActionIcon>
+              </Menu.Target>
+              <Menu.Dropdown className="sp-run-menu">
+                {relaunch && resumable && (
+                  <Menu.Item renderRoot={relaunchLink} leftSection={<Icon name="launch" size="button" />}>
+                    Copy to a new launch
+                  </Menu.Item>
+                )}
+                <Menu.Item onClick={pin} leftSection={<Icon name="pin" size="button" />}>
+                  {run.pinned ? "Unpin" : "Pin"}
+                </Menu.Item>
+                <Menu.Divider />
+                {copyItems(run, server).map((item) => (
+                  <Menu.Item key={item.label} onClick={() => copy(item)} leftSection={<Icon name="copy" size="button" />}>
+                    {item.label}
+                  </Menu.Item>
+                ))}
+                {ended && (
+                  <>
+                    <Menu.Divider />
+                    <Menu.Item className="sp-menu-danger" onClick={() => setDeleting(true)} leftSection={<Icon name="trash" size="button" />}>
+                      Delete…
+                    </Menu.Item>
+                  </>
+                )}
+              </Menu.Dropdown>
+            </Menu>
+            {owns && <ShareButton run={run} shares={shares} onChange={reloadShares} fullWidth={phone} />}
+            {!phone && primary}
+            <span role="status" className="sp-copy-status">
+              {copied}
+            </span>
+          </div>
+        </div>
+        {phone && primary && <div className="sp-run-bar">{primary}</div>}
+        <StageProgress run={run} stages={stages} headline={phone ? undefined : progress} legend={legend} />
+        <KpiStrip run={run} processes={processes} />
+        {ended && (
+          <DeleteRuns
+            runs={[run]}
+            why={null}
+            opened={deleting}
+            onClose={() => {
+              setDeleting(false);
+              more.current?.focus();
+            }}
+            onDeleted={(said) => navigate({ to: "/runs", state: { said } })}
+          />
+        )}
+        {cancelError && <p role="alert">Cancel failed: {cancelError}</p>}
+        {pinError && <p role="alert">Pin failed: {pinError}</p>}
+        {/* folded on the tabs other than Summary; there a choice is not remembered (ui-spec §12.7).
+            A failed run starts folded too: the failure has its own place, "Why it failed", and the
+            facts are the second question, not the first (inbox #161) — and no remembered choice
+            overrides it, so it is folded every time the run is opened. */}
+        <FoldSection
+          key={summaryTab ? "summary" : "tab"}
+          id="facts"
+          screen={summaryTab && run.state !== "failed" ? "run" : undefined}
+          icon="info"
+          title="Facts"
+          summary={summary}
+          defaultOpen={false}
+        >
+          <Facts run={run} server={server} />
+        </FoldSection>
+      </header>
+    </>
   );
 }

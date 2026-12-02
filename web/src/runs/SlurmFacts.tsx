@@ -1,5 +1,6 @@
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
 import type { Efficiency, Slurm, SlurmAllocated, SlurmRequest, Task } from "../api";
+import { SectionCard } from "../shell/ui";
 import { bytes, isLow, isNear, percent } from "./resources";
 import { formatDuration } from "./stateWord";
 import { Low, NearLimit } from "./RunState";
@@ -83,14 +84,10 @@ export function Facts({ facts, variant = "sp-sheet-facts" }: { facts: [string, R
 }
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId();
   return (
-    <section aria-labelledby={id}>
-      <h3 id={id} className="sp-sheet-h">
-        {title}
-      </h3>
+    <SectionCard title={title} section="runs" className="sp-sheet-card">
       {children}
-    </section>
+    </SectionCard>
   );
 }
 

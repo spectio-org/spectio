@@ -4,14 +4,10 @@
 .launch-page .sp-card.sp-foldsec {
   padding: var(--mantine-spacing-lg);
 }
-.launch-page .sp-card .sp-fold-title,
-.launch-summary-title {
+.launch-page .sp-card .sp-fold-title {
   font-family: var(--sp-font-display);
   font-size: var(--mantine-font-size-lg);
   font-weight: 600;
-}
-.launch-summary-title {
-  margin: 0 0 var(--mantine-spacing-md);
 }
 .launch-grid {
   gap: var(--mantine-spacing-lg);

@@ -127,3 +127,20 @@ test("the empty table says why, and a search with no hit says so apart", () => {
   table({ rows: [], emptyLabel: "Nothing is invited yet" });
   expect(screen.getByText("Nothing is invited yet")).toBeInTheDocument();
 });
+
+test("column filters: a funnel shows the filter row; a text filter searches its column, a select picks a value", async () => {
+  const columns: AdminTableColumn<Row, Col>[] = [
+    { ...COLUMNS[0], filter: "text" },
+    { ...COLUMNS[1], filter: "select", filterValue: (r) => (r.size === null ? "none" : "some"), filterLabel: (v) => (v === "some" ? "Has a size" : "No size") },
+  ];
+  const user = table({ columns });
+  expect(screen.queryByRole("textbox", { name: "Filter Name" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Column filters" }));
+  await user.type(screen.getByRole("textbox", { name: "Filter Name" }), "ap");
+  expect(names()).toEqual(["apple", "apricot"]);
+  await user.selectOptions(screen.getByRole("combobox", { name: "Filter Size" }), "some");
+  expect(names()).toEqual(["apple", "apricot"]);
+  await user.clear(screen.getByRole("textbox", { name: "Filter Name" }));
+  await user.selectOptions(screen.getByRole("combobox", { name: "Filter Size" }), "none");
+  expect(names()).toEqual(["banana"]);
+});

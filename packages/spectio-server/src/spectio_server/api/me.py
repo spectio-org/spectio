@@ -22,6 +22,7 @@ from sqlalchemy import select
 from spectio.config import config_path
 from spectio_server import authz
 from spectio_server.api import models
+from spectio_server.api.me_avatar import summary as avatar_summary
 from spectio_server.auth.middleware import cookie_name
 from spectio_server.store.schema import group_members, groups, principals, users
 
@@ -55,7 +56,9 @@ def _who(state: Any, principal: authz.Principal) -> dict[str, Any]:
                 .order_by(groups.c.name)
             ).fetchall()
         )
+        picture = avatar_summary(conn, principal.id)
     return {
+        **picture,
         "id": principal.id,
         "email": None if row is None else row.email,
         "display_name": None if row is None else row.display_name,

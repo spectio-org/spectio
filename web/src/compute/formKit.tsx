@@ -1,6 +1,8 @@
-import { Button, Checkbox, Select, TextInput } from "@mantine/core";
-import { type ReactNode, useState } from "react";
+import { Button, Input, Select, TextInput } from "@mantine/core";
+import { type ReactNode, useId, useState } from "react";
 import { ApiError } from "../api";
+import { type IconName, Icon } from "../icons";
+import { FormError, IconChip } from "../shell/ui";
 import type { Errors, Unit } from "./fields";
 
 // What the Compute and Profile forms share (ui-spec §4.8.1): every field is a labelled native
@@ -95,7 +97,7 @@ export function useFormKit<D extends { [K in keyof D]: D[K] }, B, S>(cfg: Config
 
 type Kit = Pick<ReturnType<typeof useFormKit>, "save" | "banner" | "sending" | "why" | "anyShown">;
 
-/** The form element with its banner, its actions and the note on what saving rewrites. */
+/** The form element: its form-level error at the top, the sections, then the bar with Save and Cancel. */
 export function FormFrame({
   kit,
   etag,
@@ -119,9 +121,8 @@ export function FormFrame({
   const { banner, why } = kit;
   return (
     <form className="sp-env-form" onSubmit={(e) => (e.preventDefault(), kit.save())} noValidate>
-      {children}
       {banner && (
-        <div role="alert" className="sp-note sp-alert">
+        <FormError>
           {banner.text}{" "}
           {banner.reload && (
             <Button variant="default" size="xs" onClick={onReload} aria-describedby="env-reload-hint">
@@ -133,52 +134,116 @@ export function FormFrame({
               Reload discards your changes
             </span>
           )}
-        </div>
+        </FormError>
       )}
+      {children}
       {!readOnly && (
-        <div className="sp-actions">
-          <Button
-            type="submit"
-            loading={kit.sending}
-            aria-disabled={why ? true : undefined}
-            data-disabled={why ? true : undefined}
-            aria-describedby={why ? "env-save-why" : undefined}
-          >
-            {saveLabel}
-          </Button>
-          <Button variant="default" onClick={onCancel}>
-            Cancel
-          </Button>
+        <div className="sp-form-bar">
+          {etag && <p className="sp-env-hint">Saving rewrites ~/.spectio/{file}; comments in it are not kept.</p>}
           {why && (
             <span id="env-save-why" className={kit.anyShown ? "sp-alert" : "sp-env-hint"}>
               {why}
             </span>
           )}
+          <div className="sp-actions">
+            <Button variant="default" onClick={onCancel}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="filled"
+              leftSection={<Icon name="check" />}
+              loading={kit.sending}
+              aria-disabled={why ? true : undefined}
+              data-disabled={why ? true : undefined}
+              aria-describedby={why ? "env-save-why" : undefined}
+            >
+              {saveLabel}
+            </Button>
+          </div>
         </div>
       )}
-      {etag && !readOnly && <p className="sp-env-hint">Saving rewrites ~/.spectio/{file}; comments in it are not kept.</p>}
     </form>
   );
 }
 
-/** Conda and Apptainer as checkboxes; `offered` limits them to what the compute has. */
+/** A big selectable card with a pictogram: a native radio or checkbox, the card is its label. */
+export function ChoiceCard({
+  type,
+  name,
+  icon,
+  title,
+  description,
+  checked,
+  onChange,
+  disabled,
+}: {
+  type: "radio" | "checkbox";
+  name: string;
+  icon: IconName;
+  title: string;
+  description?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  return (
+    <label className="sp-choice" data-checked={checked || undefined} data-disabled={disabled || undefined}>
+      <input
+        type={type}
+        name={name}
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.currentTarget.checked)}
+        aria-labelledby={`${id}-t`}
+        aria-describedby={description ? `${id}-d` : undefined}
+      />
+      <IconChip icon={icon} size="lg" section={checked ? "brand" : "environments"} />
+      <span className="sp-choice-text">
+        <strong id={`${id}-t`}>{title}</strong>
+        {description && <small id={`${id}-d`}>{description}</small>}
+      </span>
+      <span className="sp-choice-tick" aria-hidden="true">
+        <Icon name="check" />
+      </span>
+    </label>
+  );
+}
+
+const METHODS = {
+  conda: { icon: "flask", title: "Conda", description: "Environments" },
+  apptainer: { icon: "box", title: "Apptainer", description: "Containers" },
+} as const;
+
+/** Conda and Apptainer as two toggle cards; `offered` limits them to what the compute has. */
 export function SoftwareChecks({
   value,
   offered,
   onChange,
   error,
   readOnly,
+  label,
 }: {
   value: string[];
   offered: readonly string[];
   onChange: (value: string[]) => void;
   error?: string;
   readOnly: boolean;
+  /** The group's accessible name. */
+  label: string;
 }) {
+  const toggle = (method: string, on: boolean) => onChange(on ? [...value, method] : value.filter((v) => v !== method));
   return (
-    <Checkbox.Group value={value} onChange={onChange} error={error}>
-      {offered.includes("conda") && <Checkbox value="conda" label="Conda" description="--software-deployment-method conda" mt={6} disabled={readOnly} />}
-      {offered.includes("apptainer") && <Checkbox value="apptainer" label="Apptainer" description="--software-deployment-method apptainer" mt={6} disabled={readOnly} />}
-    </Checkbox.Group>
+    <div>
+      <div role="group" aria-label={label} className="sp-choices">
+        {(Object.keys(METHODS) as (keyof typeof METHODS)[])
+          .filter((m) => offered.includes(m))
+          .map((m) => (
+            <ChoiceCard key={m} type="checkbox" name="software" {...METHODS[m]} checked={value.includes(m)} onChange={(on) => toggle(m, on)} disabled={readOnly} />
+          ))}
+      </div>
+      {error && <Input.Error mt="xs">{error}</Input.Error>}
+    </div>
   );
 }

@@ -102,14 +102,35 @@ export const ICONS = {
   // the admin tables' menus and dialogs
   lock: "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4",
   userPlus: "M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M3 21a7 7 0 0 1 14 0 M19 8v6 M16 11h6",
+  // Compute: the executors' pictograms (a cluster, one machine, Kubernetes' wheel), a GPU card, the
+  // two software methods (Apptainer's box, Conda's flask), Edit's pencil and the default's star
+  cluster: "M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4",
+  laptop: "M5 5h14v10H5z M2 19h20",
+  helm: "M12 3l7.8 3.8 1.9 8.4-5.4 6.8H7.7l-5.4-6.8 1.9-8.4z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  gpu: "M3 6h18v10H3z M6 19h2 M11 19h2 M16 19h2 M12 14a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  box: "M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9",
+  flask: "M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3 M8 15h8",
+  pencil: "M4 20h4L19 9l-4-4L4 16z M13 7l4 4",
+  // Compute, re-picked from common practice: a server rack (SLURM, a cluster), a ship's wheel with
+  // seven spokes (Kubernetes' helm); `laptop` stays for a local machine
+  rack: "M4 3h16v5H4z M4 10h16v5H4z M4 17h16v4H4z M7.5 5.5h.01 M7.5 12.5h.01 M7.5 19h.01 M12 5.5h5 M12 12.5h5 M12 19h5",
+  wheel: "M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13 M12 9.8L12 2 M13.7 10.6L19.8 5.8 M14.1 12.5L21.7 14.2 M13 14L16.3 21 M11 14L7.7 21 M9.9 12.5L2.3 14.2 M10.3 10.6L4.2 5.8",
+  star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
+  // About, "The name": a marked sector of sky (the templum), birds in flight, a go and a no-go
+  sector: "M12 21L3 7a11 11 0 0 1 18 0z M2 21h20",
+  birds: "M2 10c2-4 4-4 6 0 2-4 4-4 6 0 M10 19c2-4 4-4 6 0 2-4 4-4 6 0",
+  goNoGo: "M2 13l4 4 6-8 M15 7l7 8 M22 7l-7 8",
+  // Launchpad: where a pipeline lives (a GitHub repository, any other Git remote)
+  github: "M9 19c-4.3 1.4-4.3-2.5-6-3 M15 22v-3.9a3.4 3.4 0 0 0-.9-2.6c3-.3 6.1-1.5 6.1-6.7A5.2 5.2 0 0 0 18.8 5 4.9 4.9 0 0 0 18.7 1.8S17.6 1.5 15 3.2a13 13 0 0 0-6 0C6.4 1.5 5.3 1.8 5.3 1.8A4.9 4.9 0 0 0 5.2 5 5.2 5.2 0 0 0 3.8 8.7c0 5.4 3.2 6.6 6.2 7a3.4 3.4 0 0 0-.9 2.6V22",
+  gitBranch: "M6 3v12 M18 9a3 3 0 1 0 0-.01 M6 21a3 3 0 1 0 0-.01 M18 9c0 6-12 3-12 9",
 } as const;
 
 export type IconName = keyof typeof ICONS;
 
 /** The four icon sizes (ui-audit D): inline with text and in buttons and menus 16, top bar, sidebar
  * and tab bar 20, a page head's tile 24; `mark` 12 only for the workflow graph's dense map badges
- * and chips (#160). */
-export const ICON_PX = { mark: 12, inline: 16, button: 16, nav: 20, sidebar: 25, tile: 24 } as const;
+ * and chips (#160); `hero` 32 only for the big chips of a landing (Home's welcome). */
+export const ICON_PX = { mark: 12, inline: 16, button: 16, nav: 20, sidebar: 25, tile: 24, hero: 32 } as const;
 export type IconSize = keyof typeof ICON_PX;
 const STROKE = 1.75;
 

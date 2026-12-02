@@ -64,15 +64,26 @@
     width: 100%;
   }
 }
-/* The profile card: the avatar beside the name and the role, then the facts. */
-.sp-prof-id {
+/* The profile card: the avatar beside the name, the role and the photo buttons, then the facts. */
+.sp-photo {
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-md);
   margin-bottom: var(--mantine-spacing-md);
 }
-.sp-prof-id-text {
+.sp-photo-side {
   min-width: 0;
+}
+.sp-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+  margin-top: var(--mantine-spacing-xs);
+}
+.sp-photo-error {
+  margin: var(--mantine-spacing-xs) 0 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-down-fg);
 }
 .sp-prof-name {
   margin: 0;

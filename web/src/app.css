@@ -134,19 +134,9 @@
   gap: var(--mantine-spacing-sm);
 }
 /* The params preview (UX-PAR-32), on the board's dark card. */
-.launch-preview-card.sp-card {
-  color: var(--sp-code-text);
-  background: var(--sp-surface-code);
-}
-.launch-preview-card .sp-fold-tile {
-  color: var(--sp-code-text);
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-}
-.launch-preview-card .sp-fold-chev,
-.launch-preview-card .launch-preview-note {
-  color: var(--sp-code-text);
-  opacity: 0.8;
+.launch-preview-note {
+  margin: 0 0 var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
 }
 .launch-preview {
   margin: 0;
@@ -160,7 +150,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--sp-code-text);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--sp-surface-code);
 }
 .launch-bar-row {
   display: flex;
@@ -168,19 +158,6 @@
   gap: var(--mantine-spacing-md);
 }
 /* The aside's summary and "Before Launch" (ui-spec §4.6 layout note, FU-P3-86h; LiteLaunch). */
-.launch-summary {
-  padding: var(--mantine-spacing-lg) var(--mantine-spacing-lg);
-}
-.launch-summary-title {
-  margin: 0 0 var(--mantine-spacing-md);
-  font-size: var(--mantine-font-size-lg);
-  font-weight: 600;
-}
-.launch-missing-title {
-  margin: var(--mantine-spacing-lg) 0 var(--mantine-spacing-sm);
-  font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
-}
 .launch-missing {
   font-size: var(--mantine-font-size-sm);
   line-height: 1.45;
@@ -335,7 +312,7 @@
   .launch-aside {
     position: sticky;
     top: 8px;
-    max-height: calc(100vh - 16px);
+    max-height: calc(var(--sp-main-h) - 16px);
     overflow-y: auto;
     /* overflow makes the aside a scrollport that clips at its padding box, which cut the cards'
        --sp-shadow 1 px ring (their border) where they touched its edge (the Summary card's
@@ -589,6 +566,10 @@
   font-size: var(--mantine-font-size-sm);
 }
 /* The 503 of the extra config file: above the form, below the top bar (UX-P3FU110C-12). */
+.launch-banner[data-tone="warn"] {
+  background: var(--sp-state-review-bg);
+  color: var(--sp-state-review-fg);
+}
 .launch-banner {
   display: flex;
   gap: var(--mantine-spacing-md);
@@ -908,132 +889,85 @@ button.launch-chip:focus-visible,
   color: var(--sp-accent);
 }
 
-/* The catalog picker at Launch (ui-spec §4.7.1): a search row, a gallery of native-button cards
-   with a dashed last card for a typed path, and the chosen entry as one selected card. */
-.launch-cat-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-sm);
-}
-.launch-cat-bar .sp-grow {
-  flex: 1 1 220px;
-}
+/* The catalog picker at Launch (ui-spec §4.7.1): "Path or Git repository" as a dashed secondary entry,
+   then the Launchpad's table (search, engine logo and name, version, source, whose, last run) with a
+   Use icon on each row. The chosen pipeline's row, shown again by Change, is in the section's tint. */
 .launch-cat-edit {
   font-size: var(--mantine-font-size-sm);
 }
-.launch-gallery {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+.launch-cat-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: var(--mantine-spacing-sm);
+  color: var(--sp-text-secondary);
 }
-.launch-see-all {
-  align-self: flex-start;
-}
-.launch-card {
-  position: relative;
+.launch-cat-pick {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--mantine-spacing-xs);
-  min-height: 44px;
-  padding: var(--mantine-spacing-md);
-  border: 1px solid var(--sp-line-border);
-  border-radius: var(--mantine-radius-md);
-  background: var(--sp-surface-raised);
+  gap: var(--mantine-spacing-md);
+}
+.launch-path-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px dashed var(--sp-line-border);
+  border-radius: var(--mantine-radius-lg);
+  background: transparent;
   color: var(--sp-text-primary);
   font: inherit;
   text-align: start;
-}
-button.launch-card {
   cursor: pointer;
 }
-button.launch-card:hover {
-  border-color: var(--sp-section-launch);
+.launch-path-entry:hover,
+.launch-path-entry[aria-expanded="true"] {
+  border-color: var(--sp-accent);
 }
-button.launch-card:focus-visible {
+.launch-path-entry:focus-visible {
   outline: 2px solid var(--sp-line-focus);
   outline-offset: 2px;
 }
-.launch-card[aria-pressed="true"],
-.launch-card[data-selected] {
-  border-color: var(--sp-section-launch);
-  background: var(--sp-section-launch-bg);
-}
-.launch-card-path {
-  border-style: dashed;
-  background: transparent;
-  color: var(--sp-text-secondary);
-}
-.launch-card-top {
+.launch-path-entry-text {
   display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-xs);
-  width: 100%;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.launch-path-entry-name {
+  font-weight: 600;
+}
+.launch-path-entry-sub {
   font-size: var(--mantine-font-size-xs);
   color: var(--sp-text-muted);
 }
-.launch-card-scope {
-  margin: 0 0 0 auto;
+.launch-path-entry > svg {
+  flex: none;
+  color: var(--sp-text-muted);
 }
-.launch-card-name {
-  font-weight: 600;
+/* the wizard's column is narrower than a page: the table wraps its cells instead of scrolling sideways */
+.launch-pick-table .mantine-Table-table {
+  min-width: 0 !important;
+}
+.launch-pick-table [data-col="source"] .sp-mono {
   overflow-wrap: anywhere;
 }
-.launch-card-at {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  font-size: var(--mantine-font-size-sm);
-  color: var(--sp-text-secondary);
-}
-.launch-card[data-selected] .launch-card-top {
-  padding-right: var(--mantine-spacing-xl); /* clear of the check mark */
-}
-.launch-card-check {
-  position: absolute;
-  top: var(--mantine-spacing-sm);
-  right: var(--mantine-spacing-sm);
-  color: var(--sp-section-launch);
-}
-.launch-picked {
-  display: flex;
-  align-items: stretch;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-md);
-}
-.launch-picked .launch-card {
-  flex: 1 1 260px;
-  max-width: 420px;
-}
-.launch-picked-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-sm);
+.launch-pick-table tr[data-active] > * {
+  background: var(--sp-accent-subtle);
 }
 @media (max-width: 767.98px) {
-  .launch-gallery {
-    grid-template-columns: 1fr;
+  .launch-path-entry {
+    min-height: 64px;
   }
-  .launch-picked .launch-card {
-    max-width: none;
-  }
-  .launch-cat-bar .mantine-Button-root {
-    min-height: 44px;
-  }
-  .launch-card {
-    min-height: 56px;
-  }
-  /* the dialog's table keeps the name and the location, wrapped, instead of scrolling sideways */
-  .launch-browse .mantine-Table-table {
+  /* the table keeps the name and the location, wrapped, instead of scrolling sideways */
+  .launch-pick-table .mantine-Table-table {
     min-width: 0 !important;
   }
-  .launch-browse [data-col="engine"],
-  .launch-browse [data-col="defaults"],
-  .launch-browse [data-col="profiles"] {
+  .launch-pick-table [data-col="engine"],
+  .launch-pick-table [data-col="defaults"],
+  .launch-pick-table [data-col="profiles"] {
     display: none;
   }
 }

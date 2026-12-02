@@ -56,7 +56,7 @@ export function counts(entries: ResultEntry[]): string {
   return `${plural(folders, "folder")}, ${plural(entries.length - folders, "file")}`;
 }
 
-const TASK_ID = /^tsk_[0-9A-Za-z]{1,64}$/;
+export const TASK_ID = /^tsk_[0-9A-Za-z]{1,64}$/;
 
 /** `&task=<id>&attempt=<n>`, the task sheet a run's URL reopens (ui-spec §4.4.1, Back to the task
  * sheet): both or neither, each shaped as the API's. */

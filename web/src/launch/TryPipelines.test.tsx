@@ -4,7 +4,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { app, fetched, run, serve, stubStream, viewport } from "../testing";
+import { app, fetched, run, serve, stubStream, viewport, pathField } from "../testing";
 import { isSynthetic, recentPipelines } from "./TryPipelines";
 
 beforeEach(stubStream);
@@ -53,6 +53,7 @@ test("Launch lists the pipelines this server ran; one click fills the field and 
     "/api/v1/workflows:inspect": INSPECTED,
   });
   app("/launch");
+  await pathField(); // the test pipelines are under the path card
   const group = await screen.findByRole("group", { name: "Try a test pipeline" });
   const demo = await within(group).findByRole("button", { name: "Use nf-core/demo, /g/demo-lab/pipelines/nf-core-demo" });
   expect(within(demo).getByRole("img", { name: "nf-core" })).toBeInTheDocument();
@@ -77,6 +78,7 @@ test("FU-P3-109: the synthetic pipelines are named 'Test pipeline', and one line
     },
   });
   app("/launch");
+  await pathField(); // the test pipelines are under the path card
   const group = await screen.findByRole("group", { name: "Try a test pipeline" });
   const nf = within(group).getByRole("button", { name: "Use Test pipeline (Nextflow), /opt/spectio/tests/pipelines/synthetic/nextflow" });
   expect(within(nf).getByText("Test pipeline")).toBeInTheDocument();
@@ -89,23 +91,27 @@ test("FU-P3-109: the synthetic pipelines are named 'Test pipeline', and one line
 test("with no run on this server, Launch says how to get a test pipeline", async () => {
   serve({ "/api/v1/runs": { items: [], next: null } });
   app("/launch");
+  await pathField();
   expect(await screen.findByText(/No pipeline has run on this server yet/)).toBeInTheDocument();
   const link = screen.getByRole("link", { name: /How to get the synthetic test pipelines/ });
   expect(link).toHaveAttribute("href", expect.stringContaining("dev-environment-and-testing/#101-synthetic-scenario-pipelines"));
   expect(link).toHaveAttribute("rel", "noopener noreferrer");
 });
 
-test("/launch?location= opens Launch on that pipeline and loads it", async () => {
+test("/launch?location= opens Launch on that pipeline, loads it and lands on Parameters", async () => {
   const mock = serve({ "/api/v1/runs": { items: [], next: null }, "/api/v1/workflows:inspect": INSPECTED });
-  app("/launch?location=%2Fg%2Fdemo-lab%2Fpipelines%2Fsynthetic");
-  expect(await screen.findByText("Loaded")).toBeInTheDocument();
-  expect(screen.getByRole("textbox", { name: /^Pipeline/ })).toHaveValue("/g/demo-lab/pipelines/synthetic");
+  const router = app("/launch?location=%2Fg%2Fdemo-lab%2Fpipelines%2Fsynthetic");
+  expect(await screen.findByRole("button", { name: /^Step 1: Pipeline, spectio\/synthetic-scenarios/ })).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/launch/parameters");
+  await userEvent.click(screen.getByRole("button", { name: "Edit Pipeline" }));
+  expect(await pathField()).toHaveValue("/g/demo-lab/pipelines/synthetic");
   await waitFor(() => expect(fetched(mock)).toContain("/api/v1/workflows:inspect?location=/g/demo-lab/pipelines/synthetic"));
 });
 
 test("a repository from the list fills the field and asks for its revision, without loading", async () => {
   const mock = serve({ "/api/v1/runs": { items: [at("nf-core/rnaseq", "nf-core/rnaseq")], next: null } });
   app("/launch");
+  await pathField();
   await userEvent.click(await screen.findByRole("button", { name: "Use nf-core/rnaseq, nf-core/rnaseq" }));
   expect(screen.getByRole("textbox", { name: /^Pipeline/ })).toHaveValue("nf-core/rnaseq");
   expect(screen.getByRole("textbox", { name: /Revision/ })).toHaveFocus();
@@ -116,6 +122,7 @@ test("on the phone, the test pipelines are native buttons too", async () => {
   viewport(390);
   serve({ "/api/v1/runs": { items: [at("/p/a", "a")], next: null } });
   app("/launch");
+  await pathField(); // the test pipelines are under the path card
   const group = await screen.findByRole("group", { name: "Try a test pipeline" });
   expect((await within(group).findByRole("button", { name: "Use a, /p/a" })).tagName).toBe("BUTTON");
 });

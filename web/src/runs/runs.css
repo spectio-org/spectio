@@ -2230,6 +2230,14 @@
   align-items: center;
   gap: var(--mantine-spacing-sm);
 }
+.sp-run-cell-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 1.25;
+}
 .sp-pin {
   display: inline-flex;
   /* a 25 px hit target around its 15 px icon, over WCAG 2.5.8's 24 px (UX-P3FU115B-05) */
@@ -2773,11 +2781,18 @@ ol.sp-steps > li + li::before {
 .sp-grid-runs .ag-header-cell-text {
   font-weight: 600;
 }
-/* Progress: a slim bar, then "24 / 32 jobs"; a muted dash when no task is known */
+/* Progress: the same slim bar on every row, at the cell's left edge and centred in it, then the
+   count; the failed count and "known so far" go under the count. A muted dash and an empty bar when
+   no task is known. */
 .sp-prog-cell {
   display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+}
+.sp-prog-text {
+  display: flex;
   flex-direction: column;
-  align-items: flex-end;
   min-width: 0;
 }
 .sp-prog-note {
@@ -2785,13 +2800,16 @@ ol.sp-steps > li + li::before {
   color: var(--sp-text-muted);
   white-space: nowrap;
 }
-.sp-grid-runs .sp-bar {
-  width: 56px;
-  height: 4px;
+.sp-grid-runs .sp-prog-cell .sp-bar {
+  width: 4.5rem;
+  height: 0.375rem;
   border-radius: var(--mantine-radius-xl);
 }
-.sp-grid-runs .sp-bar > span {
+.sp-grid-runs .sp-prog-cell .sp-bar > span {
   border-radius: inherit;
+}
+.sp-prog-cell[data-empty] .sp-bar {
+  opacity: 0.5;
 }
 .sp-done[data-empty] {
   color: var(--sp-text-faint);

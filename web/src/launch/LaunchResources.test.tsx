@@ -4,7 +4,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { VERSION, app, json, serve, stubStream, viewport } from "../testing";
+import { VERSION, app, json, serve, stubStream, viewport, pathField } from "../testing";
 
 beforeEach(stubStream);
 afterEach(() => vi.unstubAllGlobals());
@@ -75,21 +75,38 @@ function launchWith(over: { environments?: unknown; inspected?: unknown; answer?
       return over.answer ? over.answer() : json(201, { id: "run_1", name: "x", state: "queued" });
     },
   });
-  app("/launch");
+  app("/launch/where"); // these tests are about the Where step
   return posted;
 }
 /** A whole value at once: one change event, not a render per key and pointer event (FU-P3-121:
  * these tests render the whole Launch page, and typing kept them near vitest's 5 s timeout). */
 const fill = (input: HTMLElement, text: string) => fireEvent.change(input, { target: { value: text } });
 async function load(at = "/data/rnaseq") {
-  fill(await screen.findByRole("textbox", { name: /^Pipeline/ }), at);
+  await screen.findByRole("button", { name: "Edit Pipeline" });
+  await go("Pipeline");
+  fill(await pathField(), at);
   await userEvent.click(screen.getByRole("button", { name: "Load" }));
   await screen.findByText(/· form (from|inferred)/);
+  await go("Where & resources");
 }
 const where = () => screen.getByRole("region", { name: "Where it runs" });
 const row = (name: RegExp) => within(where()).getByRole("button", { name });
-const launchButton = () => screen.getAllByRole("button", { name: /^Launch/ }).at(-1)!;
-const summaryValue = (name: string) => within(screen.getByRole("region", { name: "Summary" })).getByText(name).nextElementSibling!;
+const go = async (title: string) => {
+  if (!screen.queryByRole("group", { name: title })) await userEvent.click(screen.getByRole("button", { name: `${title === "Review & launch" ? "Open" : "Edit"} ${title}` }));
+};
+const launchButton = async () => {
+  await go("Review & launch");
+  return screen.getByRole("button", { name: /^Launch/ });
+};
+/** What the review's Details say under `name`, read there and the Where step opened again. */
+const summaryValue = async (name: string) => {
+  await go("Review & launch");
+  const details = screen.getByRole("button", { name: "Details" });
+  if (details.getAttribute("aria-expanded") !== "true") await userEvent.click(details);
+  const found = screen.getByText(name, { selector: "dt" }).nextElementSibling!.textContent!;
+  await go("Where & resources");
+  return found;
+};
 const missing = () => document.getElementById("launch-missing")!;
 
 test("both rows are folded by default, their closed lines say what is in force, and nothing extra is sent", async () => {
@@ -101,9 +118,9 @@ test("both rows are folded by default, their closed lines say what is in force, 
   const config = row(/^Extra config file/);
   expect(config).toHaveAttribute("aria-expanded", "false");
   expect(config).toHaveTextContent("No extra config file");
-  expect(summaryValue("Run resources")).toHaveTextContent("from the execution profile");
-  expect(summaryValue("Extra config")).toHaveTextContent("none");
-  await userEvent.click(launchButton());
+  expect(await summaryValue("Run resources")).toContain("from the execution profile");
+  expect(await summaryValue("Extra config")).toContain("none");
+  await userEvent.click((await launchButton()));
   await waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0]).not.toHaveProperty("default_resources");
   expect(posted[0]).not.toHaveProperty("config_file");
@@ -130,10 +147,10 @@ test("Nextflow on Login node: three optional inputs with the caps in their hints
   fill(mem, "6");
   fill(hours, "2");
   fill(minutes, "0");
-  expect(summaryValue("Run resources")).toHaveTextContent("2 CPUs · 6 GiB · 2 h per task; processes that set their own keep them");
+  expect(await summaryValue("Run resources")).toContain("2 CPUs · 6 GiB · 2 h per task; processes that set their own keep them");
   await userEvent.click(row(/^Run resources/));
   expect(row(/^Run resources/)).toHaveTextContent("Defaults: 2 CPUs · 6 GiB · 2 h per task");
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
   await waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0].default_resources).toEqual({ cpus: 2, mem_mib: 6144, time_min: 120 });
 });
@@ -161,7 +178,7 @@ test("out of bounds before Launch: each error under its input, listed in Before 
   await userEvent.click(row(/^Run resources/)); // folded: the link opens it again
   await userEvent.click(timeLink);
   await waitFor(() => expect(screen.getByRole("textbox", { name: "Time per task, hours" })).toHaveFocus());
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
   expect(posted).toHaveLength(0);
   await userEvent.clear(screen.getByRole("textbox", { name: "Time per task, hours" }));
   fill(screen.getByRole("textbox", { name: "Time per task, hours" }), "721");
@@ -184,7 +201,8 @@ test("a SLURM profile's values are the placeholders, said under the inputs and o
 test("the server's 422 on a resource lands on its input", async () => {
   launchWith({ answer: () => json(422, { status: 422, errors: [{ field: "default_resources.cpus", message: "At most 2 CPUs in Login node" }] }) });
   await load();
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
+  await go("Where & resources");
   const cpus = await screen.findByRole("textbox", { name: "CPUs per task" });
   expect(cpus).toHaveAttribute("aria-invalid", "true");
   expect(cpus).toHaveAccessibleDescription(expect.stringContaining("At most 2 CPUs in Login node"));
@@ -199,25 +217,35 @@ test("Snakemake with no profile: memory and time only, CPUs from threads, time n
   expect(within(where()).getByText(/Used by every rule that does not set its own\. A rule that sets its own memory or time keeps them\./)).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "Time per task, hours" })).toHaveAccessibleDescription(expect.stringContaining("not enforced on this machine"));
   fill(screen.getByRole("textbox", { name: "Memory per task" }), "4");
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
   await waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0].default_resources).toEqual({ mem_mib: 4096 });
 });
+
+/** The engine profile is chosen on Parameters; the resources are on Where & resources. */
+async function pickProfile(value: string) {
+  await go("Parameters");
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ }), value);
+  await go("Where & resources");
+}
 
 test("Snakemake with a profile: the profile sets the resources, values typed before are kept but not sent", async () => {
   const posted = launchWith({ inspected: SNAKEMAKE });
   await load("/data/smk");
   await userEvent.click(row(/^Run resources/));
   fill(screen.getByRole("textbox", { name: "Memory per task" }), "4");
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ }), "slurm");
+  await pickProfile("slurm");
+  await userEvent.click(row(/^Run resources/)); // folded again with the step
   expect(within(where()).getByText(/The profile slurm sets the resources, so none are set here\./)).toBeInTheDocument();
   expect(screen.queryByRole("textbox", { name: "Memory per task" })).toBeNull();
-  expect(summaryValue("Run resources")).toHaveTextContent("from the profile slurm");
+  expect(await summaryValue("Run resources")).toContain("from the profile slurm");
+  await go("Where & resources");
   // back to no profile: the value typed is still there
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ }), "");
+  await pickProfile("");
+  await userEvent.click(row(/^Run resources/));
   expect(screen.getByRole("textbox", { name: "Memory per task" })).toHaveValue("4");
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ }), "slurm");
-  await userEvent.click(launchButton());
+  await pickProfile("slurm");
+  await userEvent.click((await launchButton()));
   await waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0]).not.toHaveProperty("default_resources");
 });
@@ -234,12 +262,14 @@ test("the extra config file: its hint and kept-as line, sent as config_file, and
     expect.stringContaining("Read once at Launch and kept with the run as extra.config, readable by you only (0600), with its SHA-256 · at most 256 KiB"),
   );
   fill(input, "/home/amartin/configs/lab-tweaks.config");
-  expect(summaryValue("Extra config")).toHaveTextContent("/home/amartin/configs/lab-tweaks.config");
-  await userEvent.click(launchButton());
+  expect(await summaryValue("Extra config")).toContain("/home/amartin/configs/lab-tweaks.config");
+  await userEvent.click((await launchButton()));
+  await go("Where & resources");
+  await userEvent.click(row(/^Extra config file/));
   expect(await screen.findByText("Reading lab-tweaks.config on login1: its owner, mode and size, then a copy for the run…")).toHaveAttribute("role", "status");
-  expect(input).toHaveAttribute("readonly");
-  expect(launchButton()).toHaveTextContent("Launching…");
-  expect(launchButton()).toHaveAttribute("aria-disabled", "true");
+  expect(screen.getByRole("textbox", { name: "Extra config file (optional)" })).toHaveAttribute("readonly");
+  expect((await launchButton())).toHaveTextContent("Launching…");
+  expect((await launchButton())).toHaveAttribute("aria-disabled", "true");
   expect(posted[0].config_file).toBe("/home/amartin/configs/lab-tweaks.config");
   reply(json(201, { id: "run_1", name: "x", state: "queued" }));
 });
@@ -251,7 +281,7 @@ test("the server refuses the file (422): its reason exactly, the form's hint on 
   const input = screen.getByRole("textbox", { name: "Extra config file (optional)" });
   fill(input, "/home/amartin/configs/lab-tweaks.config");
   await userEvent.click(row(/^Extra config file/)); // folded again: the error opens it
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent("the file is writable by group or others");
   expect(alert).toHaveTextContent("Fix its mode (chmod go-w), then Launch again.");
@@ -279,29 +309,34 @@ test("a file Launch would refuse is said before Launch, and checked again when t
   expect(input).toHaveAttribute("aria-invalid", "true");
   expect(input).toHaveAccessibleDescription(expect.stringContaining("Fix its mode (chmod go-w)"));
   expect(Object.fromEntries(checks.at(-1)!)).toMatchObject({ location: "/data/rnaseq", config_file: "/home/amartin/x.config", engine: "nextflow" });
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
   expect(posted).toHaveLength(0);
   // chmod go-w in a terminal, then back to the browser
   error = null;
   fireEvent.focus(window);
   await waitFor(() => expect(link).not.toBeInTheDocument());
   expect(within(missing()).getByText("Nothing is missing.")).toBeInTheDocument();
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
   await waitFor(() => expect(posted).toHaveLength(1));
 });
 
 /** A file refused by the pre-check; `answer` replies to the later checks (null: the first answer again). */
-async function refused(answer: (url: URL) => Response | Promise<Response> | null = () => null) {
+async function refused(answer: (url: URL) => Response | Promise<Response> | null = () => null, ambiguous = false) {
   let first = true;
   const posted = launchWith({
     inspected: (url: URL) => {
       const path = url.searchParams.get("config_file");
       const again = path && !first ? answer(url) : null;
       if (path) first = false;
-      return again ?? json(200, { ...INSPECTED, config_file: path ? { path, error: "the file is writable by group or others" } : null });
+      return again ?? json(200, { ...INSPECTED, ...(ambiguous ? { engine_files: ["main.nf", "Snakefile"] } : {}), config_file: path ? { path, error: "the file is writable by group or others" } : null });
     },
   });
   await load();
+  if (ambiguous) {
+    await go("Pipeline");
+    await userEvent.click(screen.getByRole("button", { name: "Nextflow" })); // main.nf and a Snakefile: no guess
+    await go("Where & resources");
+  }
   await userEvent.click(row(/^Extra config file/));
   fill(screen.getByRole("textbox", { name: "Extra config file (optional)" }), "/home/amartin/x.config");
   const link = await within(missing()).findByRole("link", { name: /^Fix Extra config file/ });
@@ -311,7 +346,7 @@ async function refused(answer: (url: URL) => Response | Promise<Response> | null
 test("chmod, then Launch at once: the click is not dropped, a fresh check runs and one POST goes (CR-P3FU121-01)", async () => {
   const { posted } = await refused((url) => json(200, { ...INSPECTED, config_file: { path: url.searchParams.get("config_file"), error: null } }));
   fireEvent.focus(window); // back from the terminal; the debounced check has not answered yet
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
   await waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0].config_file).toBe("/home/amartin/x.config");
 });
@@ -320,12 +355,13 @@ test("a re-check that fails drops the old refusal: Launch's own read is the chec
   const { posted, link } = await refused(() => json(500, { status: 500, title: "Server error", detail: "boom" }));
   fireEvent.focus(window);
   await waitFor(() => expect(link).not.toBeInTheDocument());
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
   await waitFor(() => expect(posted).toHaveLength(1));
 });
 
 test("another engine drops the refusal checked for the first one at once (CR-P3FU121-02)", async () => {
-  const { link } = await refused(() => new Promise<Response>(() => {})); // the new check never answers
+  const { link } = await refused(() => new Promise<Response>(() => {}), true); // the new check never answers
+  await go("Pipeline");
   await userEvent.click(screen.getByRole("button", { name: /Snakemake/ }));
   expect(link).not.toBeInTheDocument();
 });
@@ -341,9 +377,11 @@ test("the file could not be read (503): a banner with the server's reason, the v
   await load();
   await userEvent.click(row(/^Extra config file/));
   fill(screen.getByRole("textbox", { name: "Extra config file (optional)" }), "/home/amartin/x.config");
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
   const banner = await screen.findByRole("alert");
   expect(banner).toHaveTextContent("The extra config file could not be read: Input/output error. Nothing was started and your values are kept.");
+  await go("Where & resources");
+  await userEvent.click(row(/^Extra config file/));
   expect(screen.getByRole("textbox", { name: "Extra config file (optional)" })).toHaveValue("/home/amartin/x.config");
   await userEvent.click(within(banner).getByRole("button", { name: "Launch again" }));
   await waitFor(() => expect(posted).toHaveLength(2));
@@ -356,7 +394,7 @@ test("a runner's own 503 with a file path set is not the file's banner (CR-P3FU1
   await load();
   await userEvent.click(row(/^Extra config file/));
   fill(screen.getByRole("textbox", { name: "Extra config file (optional)" }), "/home/amartin/x.config");
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
   expect(await screen.findByText(/^Not launched: /)).toBeInTheDocument();
   expect(screen.queryByText(/The extra config file could not be read/)).toBeNull();
 });
@@ -369,13 +407,15 @@ test("Snakemake with an extra file sends only the keys set, and the preview says
   expect(input).toHaveAccessibleDescription(expect.stringContaining("A .yaml or .json file of workflow config, merged key by key under the form's values"));
   expect(input).toHaveAccessibleDescription(expect.stringContaining("a top-level map, no __use_yte__"));
   fill(input, "/home/amartin/configs/kd-screen-extra.yaml");
+  await go("Parameters");
   const ref = screen.getByRole("region", { name: /^ref/ });
   await userEvent.click(within(ref).getByRole("button", { name: /^ref/ }));
   fill(within(ref).getByRole("textbox", { name: "ref.release (optional)" }), "114");
+  await go("Review & launch");
   await userEvent.click(screen.getByRole("button", { name: /^Config preview, as YAML/ }));
   expect(screen.getByLabelText("Config preview, as YAML", { selector: "pre" }).textContent).toBe("ref:\n  release: 114\n");
   expect(screen.getByText(/Only the keys you set · .* other keys come from extra\.yaml, then the pipeline/)).toBeInTheDocument();
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
   await waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0].params).toEqual({ ref: { release: 114 } });
   expect(posted[0].config_file).toBe("/home/amartin/configs/kd-screen-extra.yaml");
@@ -387,9 +427,9 @@ test("phone: the same rows in the main column, the 503 banner above the form", a
   await load();
   await userEvent.click(row(/^Extra config file/));
   fill(screen.getByRole("textbox", { name: "Extra config file (optional)" }), "/home/amartin/x.config");
-  await userEvent.click(launchButton());
+  await userEvent.click((await launchButton()));
   const banner = await screen.findByRole("alert");
   // before the form's first section, never in the pinned bar
-  expect(banner.compareDocumentPosition(screen.getByRole("region", { name: "Pipeline" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(banner.compareDocumentPosition(screen.getByRole("region", { name: "Review" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(banner.closest(".launch-bar")).toBeNull();
 });

@@ -50,7 +50,7 @@ const PAGES = [
   page("Home", "/"),
   page("Runs", "/runs"),
   page("Launch", "/launch"),
-  page("Pipelines (catalog)", "/catalog"),
+  page("Launchpad", "/catalog"),
   page("Compute", "/compute"),
   page("Account", "/account"),
 ];

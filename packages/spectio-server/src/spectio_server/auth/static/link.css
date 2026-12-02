@@ -106,13 +106,17 @@ main {
 }
 main > * { margin: 0; }
 
+/* The logo (tools/brand/logo.py writes the inline SVG between the logo markers of link.html): the
+   wedges keep the brand colours, the letters take the page's text colour, light and dark. */
 .logo {
   align-self: center;
   display: block;
+  width: 240px;
   max-width: 100%;
   height: auto;
   color: var(--text);
 }
+.logo .letters { fill: currentColor; }
 h1 {
   margin-top: 10px;
   text-align: center;

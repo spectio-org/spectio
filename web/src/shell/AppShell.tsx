@@ -28,7 +28,8 @@ export function sectionOf(pathname: string): string | null {
   return { runs: "runs", launch: "launch", catalog: "catalog", compute: "environments", profiles: "environments" }[first] ?? null;
 }
 
-/** The Paper shell (ui-spec §7): top bar, foldable sidebar or phone tab bar, and the page. */
+/** The Paper shell (ui-spec §7): top bar, foldable sidebar or phone tab bar, and the page. On desktop
+ * and tablet the top bar and the sidebar are fixed and only the page scrolls. */
 export function AppShell() {
   const [server, setServer] = useState<ServerVersion | null>(null);
   const [down, setDown] = useState<string | null>(null);
@@ -86,17 +87,24 @@ export function AppShell() {
   const open = chosen ?? !tablet;
   const [crumb, setCrumb] = useState<PageCrumb>(NO_CRUMB);
   const [titleRow, setTitleRow] = useState<HTMLElement | null>(null);
+  const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
+  // Only the page scrolls on desktop and tablet (shell.css): a new page starts at its top.
+  const main = useRef<HTMLElement>(null);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  useEffect(() => {
+    if (main.current) main.current.scrollTop = 0;
+  }, [pathname]);
 
   return (
     <ServerContext.Provider value={server}>
       <AccessContext.Provider value={who}>
         <CrumbContext.Provider value={setCrumb}>
-          <LayoutContext.Provider value={{ phone, titleRow: phone ? titleRow : null }}>
+          <LayoutContext.Provider value={{ phone, titleRow: phone ? titleRow : null, headSlot: phone ? null : headSlot }}>
             <div className="sp-shell" data-layout={phone ? "phone" : tablet ? "tablet" : "desktop"}>
-              <TopBar phone={phone} server={reached} down={unreached} crumb={crumb} titleRow={setTitleRow} />
+              <TopBar phone={phone} server={reached} down={unreached} crumb={crumb} titleRow={setTitleRow} headSlot={setHeadSlot} />
               <div className="sp-body">
                 {!phone && <Sidebar open={open} onFold={() => setChosen(!open)} server={reached} down={unreached} />}
-                <main className="sp-main">
+                <main className="sp-main" ref={main}>
                   <Outlet />
                 </main>
               </div>

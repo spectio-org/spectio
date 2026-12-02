@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Process, RunDetail, Stage } from "../api";
 import { bytes, percent } from "./resources";
 import { Bar } from "./RunState";
+import { SegBar } from "./RunVisuals";
 import { duration, isTerminal, sum, tone, words } from "./stateWord";
 
 // The run header's overview (direction A "Ops console", Redesign-A board): a stage progress bar
@@ -9,23 +10,31 @@ import { duration, isTerminal, sum, tone, words } from "./stateWord";
 // tasks' counts and the processes' efficiency. The API has no estimate of the time left, so
 // there is no ETA.
 
-/** The stages as segments, one per stage with its name and tone, under the tasks' bar: "12 of 40
- * tasks done · elapsed 4 min". The text says the values; the bar and the tone are decoration. */
-export function StageProgress({ run, stages }: { run: RunDetail; stages: Stage[] }) {
+/** The run's progress block (Run C): on a desktop the headline the header builds ("24 / 32 tasks",
+ * the time, live), one segmented bar of every task state, the legend (the state chips, each one a
+ * button to its tasks) and the stages as segments; on the phone the sentence "12 of 40 tasks done ·
+ * elapsed 4 min" over the plain bar. The text says the values; the bars and tones are decoration. */
+export function StageProgress({ run, stages, headline, legend }: { run: RunDetail; stages: Stage[]; headline?: ReactNode; legend?: ReactNode }) {
   const { done, total, lower_bound: lower } = run.summary.tasks;
   const { units } = words(run.workflow.engine);
   const ended = run.ended_at !== null;
   return (
     <div className="sp-stageprog">
-      <div className="sp-stageprog-line">
-        <Bar done={done} all={total} lower={lower} />
-        <span className="sp-done">
-          {total ? `${done} of ${total}${lower ? "+" : ""} ${units} done` : `No ${units} yet`}
-        </span>
-        <span className="sp-muted">
-          {ended ? "took" : "elapsed"} {duration(run.started_at, run.ended_at)}
-        </span>
-      </div>
+      {headline ? (
+        <div className="sp-stageprog-line sp-run-progress">{headline}</div>
+      ) : (
+        <div className="sp-stageprog-line">
+          <Bar done={done} all={total} lower={lower} />
+          <span className="sp-done">
+            {total ? `${done} of ${total}${lower ? "+" : ""} ${units} done` : `No ${units} yet`}
+          </span>
+          <span className="sp-muted">
+            {ended ? "took" : "elapsed"} {duration(run.started_at, run.ended_at)}
+          </span>
+        </div>
+      )}
+      {headline && <SegBar counts={run.task_counts} lower={lower} size="lg" />}
+      {legend}
       {stages.length > 0 && (
         <ol className="sp-stageprog-stages" aria-label="Stages">
           {stages.map((s) => (
@@ -72,7 +81,7 @@ function Card({ label, value, sub, tone: t }: { label: string; value: ReactNode;
 export function KpiStrip({ run, processes }: { run: RunDetail; processes: Process[] }) {
   const c = run.task_counts;
   const { Units, units } = words(run.workflow.engine);
-  const { done, total } = run.summary.tasks;
+  const { done, total, failed } = run.summary.tasks;
   const cpu = weightedMean(processes, "cpu_mean");
   const mem = weightedMean(processes, "mem_mean");
   const measured = processes.reduce((n, p) => n + (p.efficiency?.measured ?? 0), 0);
@@ -88,6 +97,7 @@ export function KpiStrip({ run, processes }: { run: RunDetail; processes: Proces
     return (
       <ul className="sp-kpis" data-ended="" aria-label="Key figures">
         <Card label={`${Units} done`} value={done} sub={total ? `of ${total}` : undefined} tone={done && done === total ? "succeeded" : undefined} />
+        {failed > 0 && <Card label="Failed" value={failed} sub={`of ${total}`} tone="failed" />}
         {run.started_at && <Card label={run.state === "succeeded" ? "Took" : "Ran for"} value={duration(run.started_at, run.ended_at)} />}
         {peak !== null && <Card label="Peak memory" value={bytes(peak)} sub="largest of any job" />}
         {use}

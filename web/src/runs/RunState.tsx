@@ -1,4 +1,5 @@
 import "./runs.css";
+import "./run-c.css";
 import { Tooltip } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";

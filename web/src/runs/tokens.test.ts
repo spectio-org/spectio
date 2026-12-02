@@ -15,6 +15,14 @@ test("runs.css writes no raw px for spacing, radius or font size", () => {
   expect(rawPx(css, GEOMETRY)).toEqual([]);
 });
 
+// Run C's stylesheet keeps the same rule, and no raw colour: the --sp-* tokens only.
+const runC = readFileSync("src/runs/run-c.css", "utf8");
+
+test("run-c.css writes no raw px for spacing, radius or font size, and no hex colour", () => {
+  expect(rawPx(runC)).toEqual([]);
+  expect(runC.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/#[0-9A-Fa-f]{3,8}\b|rgba?\(/);
+});
+
 // CR-P3UI19B-01: the side that carries the 4 px rail is lg + 4 px, not a snapped step, so cards
 // with the same layout match and the run card's row-hit offset (-lg) still clears the rail.
 test("the side that carries the rail is lg + 4 px", () => {

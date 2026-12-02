@@ -68,14 +68,15 @@ test("sidebar folds with a button[aria-expanded]", async () => {
   await userEvent.click(fold);
   expect(fold).toHaveAttribute("aria-expanded", "false");
   expect(fold).toHaveAccessibleName("Unfold the sidebar");
-  expect(within(sidebar).queryByText("Workspace")).toBeNull();
+  // the eyebrow fades out with the fold and leaves the accessibility tree
+  expect(within(sidebar).getByText("Workspace")).toHaveAttribute("aria-hidden", "true");
   // Folded to the rail, every link keeps its name.
   for (const name of ["Home", "Runs", "Launch", "Compute"]) {
     expect(within(sidebar).getByRole("link", { name })).toBeInTheDocument();
   }
   expect(within(sidebar).queryByRole("link", { name: "Profiles" })).toBeNull(); // they are on the Compute page
-  // The server's node from GET /version stays in the sidebar's foot.
-  expect(await within(sidebar).findByText(/^SLURM · server on login1/)).toBeInTheDocument();
+  // The server's node is in the status popover, not in the sidebar's foot.
+  expect(within(sidebar).queryByText(/server on login1/)).toBeNull();
 });
 
 test("the tablet rail is folded by default", async () => {
@@ -108,7 +109,8 @@ test("breadcrumbs follow the route", async () => {
   expect(within(crumbs).queryByText("run_01K8T2F1XT")).toBeNull();
 
   await router.navigate({ to: "/launch" });
-  expect(await within(crumbs).findByText("Launch")).toHaveAttribute("aria-current", "page");
+  expect(await within(crumbs).findByText("Pipeline")).toHaveAttribute("aria-current", "page"); // /launch opens its first step
+  expect(within(crumbs).getByRole("link", { name: "Launch" })).toHaveAttribute("href", "/launch");
   expect(within(crumbs).queryByRole("link", { name: "Runs" })).toBeNull();
 });
 
@@ -220,7 +222,7 @@ test("#161 (inbox Thomas): the home link is the official logo, 28 px, its wordma
   const home = within(bar).getByRole("link", { name: "Spectio, home" });
   const logo = home.querySelector("svg")!;
   expect(logo).toHaveAttribute("height", "28");
-  expect(logo.getAttribute("width")).toBe(String(Math.round(28 * (130.09 / 31.65))));
+  expect(logo.getAttribute("width")).toBe(String(Math.round(28 * (1221.7 / 177.2))));
   // the emblem keeps its four brand colours
   const brand = logo.querySelectorAll('path[fill="#5A4FCF"], path[fill="#8B5CF6"], path[fill="#EC5F87"], path[fill="#F9A947"]');
   expect(brand).toHaveLength(4);

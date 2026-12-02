@@ -1,38 +1,17 @@
-/* The Catalog pages (ui-spec §4.7.1; boards LiteCatalog, MLiteCatalog); the rest is environments.css. */
+/* The Launchpad pages (ui-spec §4.7.1; mockup Proposal-Launchpad-B); the rest is compute.css. */
 .sp-cat-location {
   overflow-wrap: anywhere; /* an ssh URL never overflows at 320 px */
 }
+/* A pick button in the Browse catalog dialog */
 .sp-cat-open {
   font: inherit;
+  font-weight: 600;
   padding: 0;
   border: 0;
   background: none;
+  color: inherit;
   text-align: start;
   cursor: pointer;
-}
-/* The table's first cell: the entry's link or pick button, its short name under a label. */
-.sp-cat-cell {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-.sp-cat-name {
-  color: inherit;
-  text-decoration: none;
-}
-.sp-cat-name:hover {
-  text-decoration: underline;
-}
-.sp-cat-engine {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mantine-spacing-xs);
-  white-space: nowrap;
-}
-.sp-cat-open {
-  font-weight: 600;
-  color: inherit;
 }
 .sp-cat-open:hover {
   text-decoration: underline;
@@ -41,34 +20,318 @@
   outline: 2px solid var(--sp-line-focus);
   outline-offset: 2px;
 }
-/* A table row's Edit and Delete sit side by side, never stacked. */
-.sp-atable-actions .sp-actions {
-  display: flex;
-  flex-wrap: nowrap;
-  justify-content: flex-end;
+.sp-cat-name {
+  color: inherit;
+  text-decoration: none;
 }
-/* Whose an entry is (ScopeBadge): Mine on the accent's tint, Shared on the sky's. */
-.sp-scope {
-  --scope: var(--sp-accent);
-  --scope-bg: var(--sp-accent-subtle);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mantine-spacing-xs);
-  padding: 1px var(--mantine-spacing-sm);
-  border-radius: var(--mantine-radius-xl);
-  background: var(--scope-bg);
-  color: color-mix(in srgb, var(--scope) 70%, var(--sp-text-primary));
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 600;
-  white-space: nowrap;
+.sp-cat-name:hover {
+  text-decoration: underline;
 }
-.sp-scope[data-scope="shared"] {
-  --scope: var(--sp-section-environments);
-  --scope-bg: var(--sp-section-environments-bg);
-}
-/* Mine and Shared on one row: the two badges side by side. */
+/* Mine and Shared on one row: the two Tags side by side. */
 .sp-scopes {
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--mantine-spacing-xs);
+}
+
+/* Launch again: three cards, a logo, the pipeline, its version and last state, and Launch */
+.sp-lp-again {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-lp-h {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  font-family: var(--sp-font-display);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  color: var(--sp-text-primary);
+}
+.sp-lp-h svg {
+  color: var(--sp-accent);
+}
+.sp-lp-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--mantine-spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-lp-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+  padding: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+  box-shadow: var(--sp-shadow);
+}
+.sp-lp-card-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+/* name and version on one line, centred on each other, in the table's order; a long name ends in
+   an ellipsis, the version stays whole, nothing wraps under the button */
+.sp-lp-card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+}
+.sp-lp-card-title strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-lp-card-title .sp-tag {
+  flex: none;
+}
+/* the engine's logo on a white tile, in the table and on the cards */
+.sp-lp-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-mark);
+  box-shadow: inset 0 0 0 1px var(--sp-line-hairline);
+}
+.sp-lp-mark-lg {
+  width: 48px;
+  height: 48px;
+}
+.sp-lp-mark .sp-engine-mark {
+  padding: 0;
+  background: none;
+}
+.sp-lp-last {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+  text-decoration: none;
+}
+a.sp-lp-last:hover {
+  text-decoration: underline;
+}
+.sp-lp-last time {
+  white-space: nowrap;
+}
+.sp-lp-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+/* The table: name, source, version, whose, last run, and the row's actions */
+.sp-lp-name {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+}
+.sp-lp-name-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sp-lp-meta {
+  display: none;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 400;
+  color: var(--sp-text-muted);
+  overflow-wrap: break-word;
+}
+.sp-lp-source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+}
+.sp-lp-source > svg {
+  flex: none;
+  color: var(--sp-text-muted);
+}
+/* version Tags: green-ish and mono, as depictio's v2.18.0, in the table and on the cards */
+.sp-lp-table .sp-tag.sp-mono,
+.sp-lp-again .sp-tag.sp-mono {
+  --tag-bg: var(--sp-state-succeeded-bg);
+  --tag-fg: var(--sp-state-succeeded-fg);
+}
+/* the phone: one column, the pipeline with its source and version under it, and the actions */
+@media (max-width: 767.98px) {
+  .sp-lp-table table {
+    width: 100%;
+    min-width: 0 !important;
+    table-layout: fixed;
+  }
+  .sp-lp-table .sp-atable-actions {
+    width: 8.5rem;
+  }
+  .sp-lp-table td[data-col],
+  .sp-lp-table th[data-col]:not([data-col="name"]) {
+    display: none;
+  }
+  .sp-lp-meta {
+    display: block;
+  }
+  .sp-lp-mark-lg {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* The form: four cards under one another, fields in pairs */
+.sp-lp-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
+  max-width: 880px;
+}
+.sp-lp-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+}
+.sp-lp-fields .sp-lp-wide {
+  grid-column: 1 / -1;
+}
+.sp-lp-readas {
+  margin-top: var(--mantine-spacing-xs);
+}
+.sp-lp-profiles {
+  margin: var(--mantine-spacing-md) 0 0;
+  padding: 0;
+  border: 0;
+}
+.sp-lp-profiles legend {
+  padding: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+.sp-lp-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+  margin-top: var(--mantine-spacing-sm);
+}
+@media (max-width: 767.98px) {
+  .sp-lp-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The engine as two large cards: the same look as the Launch wizard's (launch/EngineCards.tsx) */
+.launch-engine-label {
+  margin: 0 0 var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+.launch-engine-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-md);
+}
+.launch-engine-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-lg);
+  border: 1.5px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+  color: var(--sp-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.launch-engine-card:hover {
+  border-color: var(--sp-accent);
+}
+.launch-engine-card:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+.launch-engine-card[aria-pressed="true"] {
+  border-color: var(--sp-accent);
+  background: var(--sp-accent-subtle);
+}
+.launch-engine-card-name {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+.launch-engine-card-version {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.launch-engine-card-check {
+  position: absolute;
+  top: var(--mantine-spacing-sm);
+  right: var(--mantine-spacing-sm);
+  display: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sp-accent);
+  color: #fff;
+}
+.launch-engine-card[aria-pressed="true"] .launch-engine-card-check {
+  display: inline-grid;
+}
+.launch-engine-note {
+  margin: var(--mantine-spacing-xs) 0 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+}
+@media (max-width: 767.98px) {
+  .launch-engine-cards {
+    grid-template-columns: 1fr;
+  }
+  .launch-engine-card {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--mantine-spacing-md);
+  }
+}
+/* a card's source stays on one line and ends in an ellipsis before the Launch button */
+.sp-lp-card .sp-lp-source {
+  max-width: 100%;
+  min-width: 0;
+}
+.sp-lp-card .sp-lp-source .sp-mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A source stays on one line everywhere (Launchpad table, Launch step 1, cards): the full
+   location is in its title. */
+.sp-lp-source {
+  min-width: 0;
+  max-width: 100%;
+}
+.sp-lp-source > .sp-mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 18rem;
 }

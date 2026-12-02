@@ -38,6 +38,7 @@ const sims = (): Record<string, Sim> => ({ [LIVE]: state.live, [DONE]: state.don
 
 function runOf(id: string): Record<string, unknown> | null {
   if (id === SMK) return SMK_RUN;
+  if (EARLIER[id]) return earlierRun(id);
   const sim = sims()[id];
   if (!sim) return null;
   const end = finished(sim) ? Math.max(...sim.tasks.map((t) => t.end ?? 0)) : null;
@@ -82,6 +83,7 @@ function detailOf(id: string): Record<string, unknown> | null {
   return {
     ...run,
     ...DETAIL,
+    ...(id === SMK ? { failures: SMK_FAILURES, failures_total: SMK_FAILURES.length } : {}),
     params: id === SMK ? { samples: "config/samples.tsv", ref: "data/genome.fa" } : PARAMS,
     actions: { resume: running ? { allowed: false, reason: "running" } : { allowed: false, reason: "demo" } },
   };
@@ -146,16 +148,121 @@ const entry = (name: string, engine: "nextflow" | "snakemake", location: string,
   ...{ name, label: null, engine, location, revision, profile: null, params_file: null, etag: `"${name}-1"` },
   ...more,
 });
-/** The catalog Launch offers: a few pipelines of a lab. */
+/** The catalog Launch offers: nf-core, GitHub and local pipelines of a lab, some its own, some shared. */
 const CATALOG = [
-  entry("rnaseq", "nextflow", "https://github.com/nf-core/rnaseq", "3.14.0", { label: "RNA-seq", profile: "test", params_file: "conf/test.yaml" }),
-  entry("sarek", "nextflow", "https://github.com/nf-core/sarek", "3.4.2", { label: "Variant calling (Sarek)" }),
-  entry("mosaicatcher", "snakemake", "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", "v2.3.1", { label: "MosaiCatcher" }),
-  entry("liver-qc", "snakemake", "/g/demo-lab/pipelines/liver-tc-qc", null, { label: "Liver time course QC", params_file: "config/liver.yaml" }),
-  entry("strandseq-qc", "snakemake", "ssh://git@git.demo-lab.org/mylab/strandseq-qc.git", "v1.4.0"),
+  entry("rnaseq", "nextflow", "nf-core/rnaseq", "3.14.0", { label: "RNA-seq", profile: "test", params_file: "conf/test.yaml", scope: "mine" }),
+  entry("sarek", "nextflow", "https://github.com/nf-core/sarek", "3.4.2", { label: "Variant calling (Sarek)", scope: "shared" }),
+  entry("methylseq", "nextflow", "nf-core/methylseq", "2.6.0", { label: "Methylation", scope: "mine" }),
+  entry("scrnaseq", "nextflow", "nf-core/scrnaseq", "2.7.1", { label: "Single-cell RNA-seq", scope: "shared" }),
+  entry("mosaicatcher", "snakemake", "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", "v2.3.1", { label: "MosaiCatcher", scope: "mine", profiles: ["standard", "bigmem"], default_profile: "bigmem" }),
+  entry("breakpointr", "snakemake", "daewoooo/BreakpointR", "v1.2.0", { label: "BreakpointR", scope: "shared" }),
+  entry("liver-qc", "snakemake", "/g/demo-lab/pipelines/liver-tc-qc", null, { label: "Liver time course QC", params_file: "config/liver.yaml", scope: "mine" }),
+  entry("strandseq-qc", "snakemake", "ssh://git@git.demo-lab.org/mylab/strandseq-qc.git", "v1.4.0", { label: "Strand-seq QC", scope: "shared" }),
 ];
 
+/** Earlier runs of catalog pipelines, so the Launchpad's "Launch again" and Last run have something to show. */
+const EARLIER: Record<string, { name: string; hours: number; state: string; engine: string; location: string; wname: string | null; version: string }> = {
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W4: { name: "tumour-normal-batch2", hours: 30, state: "succeeded", engine: "nextflow", location: "https://github.com/nf-core/sarek", wname: "nf-core/sarek", version: "3.4.2" },
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W5: { name: "strandseq-rpe1", hours: 52, state: "failed", engine: "snakemake", location: "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", wname: "mosaicatcher-pipeline", version: "v2.3.1" },
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W6: { name: "methyl-pilot", hours: 200, state: "succeeded", engine: "nextflow", location: "nf-core/methylseq", wname: "nf-core/methylseq", version: "2.6.0" },
+};
+function earlierRun(id: string): Record<string, unknown> | null {
+  const e = EARLIER[id];
+  if (!e) return null;
+  const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+  return {
+    id, name: e.name, state: e.state, origin: "ui", created_at: at(e.hours), started_at: at(e.hours), ended_at: at(e.hours - 1),
+    workflow: { engine: e.engine, engine_version: e.engine === "nextflow" ? "26.10.4" : "9.27.1", location: e.location, name: e.wname, version: e.version },
+    profiles: e.engine === "nextflow" ? ["singularity"] : [],
+    failure: e.state === "failed" ? { kind: "task", detail: "A rule failed (exit 1)." } : null,
+    head: { session: null, node: "login1", alive: false, exit_code: e.state === "failed" ? 1 : 0, checked: true },
+    task_counts: { succeeded: 12 },
+    summary: { tasks: { done: 12, total: 12, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" },
+  };
+}
+
+const prop = (type: string, more: Record<string, unknown> = {}) => ({ type, ...more });
+/** The tags and branches `GET /workflows:revisions` lists, by pipeline: realistic versions, newest first. */
+const REVISIONS: Record<string, { default_branch: string; tags: [string, string][]; branches: string[] }> = {
+  rnaseq: { default_branch: "master", tags: [["3.18.0", "2025-01-23"], ["3.17.0", "2024-12-04"], ["3.16.1", "2024-11-12"], ["3.16.0", "2024-10-31"], ["3.15.1", "2024-09-30"], ["3.14.0", "2023-10-09"], ["3.13.2", "2023-09-04"], ["3.12.0", "2023-05-17"], ["3.0", "2021-07-13"], ["1.4.2", "2019-10-28"]], branches: ["master", "dev", "patch"] },
+  sarek: { default_branch: "master", tags: [["3.5.1", "2024-12-03"], ["3.5.0", "2024-11-26"], ["3.4.4", "2024-09-17"], ["3.4.0", "2024-02-13"], ["3.3.2", "2023-10-23"], ["3.0.0", "2022-05-19"], ["2.7.2", "2021-06-16"]], branches: ["master", "dev"] },
+  mosaicatcher: { default_branch: "main", tags: [["v2.3.3", "2025-02-11"], ["v2.3.2", "2024-12-09"], ["v2.3.0", "2024-10-01"], ["v2.2.1", "2024-04-15"], ["v2.0.0", "2023-11-07"], ["v1.8.1", "2022-06-20"]], branches: ["main", "develop", "hgsvc3"] },
+};
+const COMMIT = (name: string) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(16).padStart(8, "0").repeat(5);
+function revisionsOf(location: string): Record<string, unknown> | null {
+  if (location.startsWith("/")) return null;
+  const repo = location.replace(/\.git$/, "").split("/").pop() ?? "";
+  const known = REVISIONS[repo] ?? { default_branch: "main", tags: [["v1.1.0", "2024-09-02"], ["v1.0.0", "2024-03-18"]] as [string, string][], branches: ["main"] };
+  return {
+    location: /^https?:|^ssh:/.test(location) ? location : `https://github.com/${location}`,
+    default_branch: known.default_branch,
+    tags: known.tags.map(([name, date]) => ({ name, commit: COMMIT(name), date: `${date}T12:00:00Z` })),
+    branches: known.branches.map((name) => ({ name, commit: COMMIT(`branch ${name}`) })),
+  };
+}
+/** What Launch's Load reads of a pipeline, by its location: a grouped schema, as nf-core's. */
+function inspected(location: string, revision: string | null): Record<string, unknown> {
+  const snakemake = /mosaicatcher|strandseq|liver/.test(location);
+  const nfcore = /nf-core/.test(location);
+  const name = nfcore ? `nf-core/${location.split("/").pop()}` : (location.split("/").pop() ?? "pipeline");
+  const defs = {
+    input_output_options: {
+      title: "Input/output options",
+      type: "object",
+      fa_icon: "fas fa-terminal",
+      description: "Where the data comes from and where results go.",
+      required: ["input", "outdir"],
+      properties: {
+        input: prop("string", { format: "file-path", description: "Samplesheet with one row per sample (.csv, .tsv, .yaml or .yml)." }),
+        outdir: prop("string", { format: "directory-path", description: "Absolute path where the results are written." }),
+        email: prop("string", { description: "Email address for a summary when the run ends." }),
+      },
+    },
+    reference_genome_options: {
+      title: "Reference genome options",
+      type: "object",
+      fa_icon: "fas fa-dna",
+      properties: { genome: prop("string", { default: "GRCh38" }), fasta: prop("string", { format: "file-path" }) },
+    },
+    read_trimming_options: {
+      title: "Read trimming options",
+      type: "object",
+      fa_icon: "fas fa-cut",
+      properties: { trimmer: prop("string", { enum: ["trimgalore", "fastp"], default: "trimgalore" }), clip_r1: prop("integer"), skip_trimming: prop("boolean", { default: false }) },
+    },
+    alignment_options: {
+      title: "Alignment options",
+      type: "object",
+      fa_icon: "fas fa-map-signs",
+      properties: { aligner: prop("string", { enum: ["star_salmon", "star_rsem", "hisat2"], default: "star_salmon" }), min_mapped_reads: prop("number", { default: 5 }) },
+    },
+    max_job_request_options: {
+      title: "Max job request options",
+      type: "object",
+      fa_icon: "fab fa-acquia",
+      properties: { max_cpus: prop("integer", { default: 16 }), max_memory: prop("string", { default: "128.GB" }), max_time: prop("string", { default: "240.h" }) },
+    },
+  };
+  return {
+    location,
+    revision,
+    engine: snakemake ? "snakemake" : "nextflow",
+    engine_files: snakemake ? ["Snakefile"] : ["main.nf"],
+    main_scripts: snakemake ? [] : ["main.nf"],
+    name,
+    version: revision,
+    engine_version: snakemake ? "9.27.1" : "26.10.4",
+    engine_versions: { nextflow: "26.10.4", snakemake: "9.27.1" },
+    schema: { type: "object", $defs: defs, allOf: Object.keys(defs).map((k) => ({ $ref: `#/$defs/${k}` })) },
+    schema_source: snakemake ? "config.schema.yaml" : "nextflow_schema.json",
+    profiles: snakemake ? ["slurm", "local"] : ["test", "docker", "singularity"],
+    params_file: null,
+  };
+}
+
 /** `?admin` opens the demo as an instance admin of a multi-user server: the Admin pages, with made-up people. */
+/** `?empty` : a server where nothing has run and nothing is saved, to see Home's welcome. */
+const EMPTY = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("empty");
 const ADMIN_DEMO = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("admin");
 const PEOPLE = [
   ["usr_ada", "admin@example.com", "admin"],
@@ -179,10 +286,18 @@ const AUDIT = [
   ["user.disabled", "usr_ada", "user", "usr_ines"],
 ].map(([action, principal_id, object_type, object_id], i) => ({ id: `aud_${i}`, principal_id, action, object_type, object_id, diff: null, ip: null, created_at: `2026-11-2${i}T10:00:00Z` }));
 
+/** `?photo` gives the admin demo's person a picture (a drawn portrait, so the demo needs no image file). */
+const PHOTO = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("photo");
+const PORTRAIT =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#cfe0f5"/><circle cx="32" cy="25" r="11" fill="#e6b998"/><path d="M10 64c2-17 12-23 22-23s20 6 22 23z" fill="#3b6ea5"/><path d="M20 24c0-9 6-14 12-14s12 5 12 14c-3-5-7-7-12-7s-9 2-12 7z" fill="#5a3a2a"/></svg>',
+  );
+
 function adminAnswer(path: string): Response | null {
   if (path === "/auth/config") return json(200, { mode: "central", methods: ["oidc"], providers: [{ id: "embl", label: "EMBL" }] });
   if (path === "/me")
-    return json(200, { principal: { user: "ada", uid: 1, id: "usr_ada", role: "admin", groups: [] }, session: { started_at: null, expires_at: null }, paths: { config_file: "", data_dir: "", db_dir: "", observed_dir: "" } });
+    return json(200, { principal: { user: "ada", uid: 1, id: "usr_ada", email: "ada@example.com", display_name: "Ada Lovelace", role: "admin", groups: [], avatar_url: PHOTO ? PORTRAIT : null, avatar_source: PHOTO ? "provider" : null, avatar_has_provider: PHOTO }, session: { started_at: null, expires_at: null }, paths: { config_file: "", data_dir: "", db_dir: "", observed_dir: "" } });
   if (path === "/admin/users") return json(200, { items: PEOPLE });
   if (path === "/admin/groups") return json(200, { items: GROUPS });
   if (path === "/admin/audit") return json(200, { items: AUDIT, next: null });
@@ -199,6 +314,7 @@ const COMPUTES = [
   compute("local", { label: "Login node", executor: "local", slurm: null, local: { cpus: 2, mem_mib: 8192 }, builtin: true }),
   compute("embl-slurm", { label: "EMBL cluster", software: ["apptainer"], apptainer_args: "--bind /g" }),
   compute("gpu-box", { label: "GPU workstation", executor: "local", slurm: null, local: { cpus: 16, mem_mib: 131072 } }),
+  compute("embl-gpu", { label: "EMBL GPU", slurm: { account: "korbel" }, usable: false, unusable_reason: "Account korbel has no access to partition gpu-el8" }),
 ];
 const NO_RES = { partition: null, constraint: null, gres: null, time_min: null, mem_mib: null, cpus: null };
 const profile = (name: string, over: Record<string, unknown>) => ({
@@ -209,12 +325,21 @@ const profile = (name: string, over: Record<string, unknown>) => ({
 const PROFILES = [
   profile("slurm", { label: "SLURM (from spectio init)", compute: "slurm", software: ["conda", "apptainer"], builtin: true }),
   profile("local", { label: "Login node", compute: "local", software: ["conda", "apptainer"], builtin: true }),
+  profile("cpu-small", { label: "Small CPU job", resources: { ...NO_RES, partition: "htc-el8", time_min: 120, mem_mib: 8192, cpus: 2 }, software: ["conda", "apptainer"] }),
+  profile("standard", {
+    label: "Standard, most pipelines",
+    resources: { ...NO_RES, partition: "htc-el8", time_min: 720, mem_mib: 32768, cpus: 8 },
+    software: ["conda", "apptainer"],
+    engine_profiles: { nextflow: "singularity", snakemake: "slurm-std" },
+  }),
+  profile("bigmem", { label: "Large references", resources: { ...NO_RES, partition: "bigmem", time_min: 2880, mem_mib: 262144, cpus: 16 }, engine_profiles: { nextflow: "singularity", snakemake: null } }),
   profile("gpu-h100", {
     label: "One H100 per job",
     resources: { ...NO_RES, partition: "gpu-el10", gres: "gpu:H100:1", time_min: 240, mem_mib: 65536, cpus: 8 },
     engine_profiles: { nextflow: "singularity", snakemake: "slurm-prof" },
   }),
-  profile("cpu-small", { label: "Small CPU job", resources: { ...NO_RES, partition: "htc", time_min: 60, mem_mib: 8192, cpus: 2 } }),
+  profile("gpu-a100", { label: "One A100 per job", compute: "embl-gpu", resources: { ...NO_RES, partition: "gpu-el8", gres: "gpu:A100:1", time_min: 1440, mem_mib: 65536, cpus: 8 } }),
+  profile("box-gpu", { label: "Whole workstation", compute: "gpu-box", resources: { ...NO_RES, mem_mib: 131072, cpus: 16 }, software: ["conda"] }),
 ];
 
 /** Answers one request of the app, by path; the demo has no writes. */
@@ -224,11 +349,26 @@ export function answer(url: URL, method = "GET"): Response {
   const admin = ADMIN_DEMO ? adminAnswer(path) : null;
   if (admin) return admin;
   if (method !== "GET") return json(403, { type: "/problems/forbidden", title: "Read-only demo", detail: "This demo does not launch, stop or change runs." });
-  if (path === "/version") return json(200, { version: "0.0.2-demo", node: "login1", runs_root: "/scratch/demo/spectio-runs", account: "demo", executor: "local" });
+  if (path === "/version") return json(200, { version: "0.0.2-demo", node: "login1", runs_root: "/scratch/demo/spectio-runs", account: "demo", executor: "slurm" });
   if (path === "/features") return json(200, { features: ["graph_view"] });
-  if (path === "/catalog") return json(200, { items: CATALOG, file: { path: "~/.spectio/catalog.toml", state: "ok", detail: null } });
+  if (path === "/catalog") return json(200, { items: EMPTY ? [] : CATALOG, file: { path: "~/.spectio/catalog.toml", state: "ok", detail: null } });
+  const entryOf = path.match(/^\/catalog\/([^/]+)$/);
+  if (entryOf) {
+    const found = CATALOG.find((e) => e.name === entryOf[1]);
+    return found ? json(200, found) : missing("This entry");
+  }
   if (path === "/computes") return json(200, { items: COMPUTES, file: { path: "~/.spectio/computes.toml", state: "ok", detail: null } });
-  if (path === "/execution-profiles") return json(200, { items: PROFILES, default: "slurm", file: { path: "~/.spectio/execution-profiles.toml", state: "ok", detail: null } });
+  const one = path.match(/^\/(computes|execution-profiles)\/([^/]+)$/);
+  if (one) {
+    const found = (one[1] === "computes" ? COMPUTES : PROFILES).find((i) => i.name === one[2]);
+    return found ? json(200, found) : missing("This item");
+  }
+  if (path === "/execution-profiles") return json(200, { items: PROFILES, default: "standard", file: { path: "~/.spectio/execution-profiles.toml", state: "ok", detail: null } });
+  if (path === "/workflows:revisions") {
+    const found = revisionsOf(q.get("location") ?? "");
+    return found ? json(200, found) : json(422, { type: "/problems/validation-failed", title: "Validation failed", status: 422, errors: [{ field: "location", message: "a local directory has no Git tags or branches" }] });
+  }
+  if (path === "/workflows:inspect") return json(200, inspected(q.get("location") ?? "", q.get("revision")));
   if (path === "/me/notifications") return json(200, { items: [], unread: 0, read_up_to: null });
   if (path === "/workflows:source") {
     const block = sourceOf(q.get("name") ?? "");
@@ -236,12 +376,12 @@ export function answer(url: URL, method = "GET"): Response {
   }
   if (path === "/runs:summary") {
     const groups: Record<string, number> = {};
-    for (const r of [LIVE, DONE, SMK].map(runOf)) groups[String(r!.state)] = (groups[String(r!.state)] ?? 0) + 1;
+    for (const r of EMPTY ? [] : [LIVE, DONE, SMK, ...Object.keys(EARLIER)].map(runOf)) groups[String(r!.state)] = (groups[String(r!.state)] ?? 0) + 1;
     return json(200, { groups: Object.entries(groups).map(([key, count]) => ({ key, count })) });
   }
   if (path === "/runs") {
     const states = q.get("state")?.split(",");
-    const items = [LIVE, DONE, SMK].map(runOf).filter((r) => !states || states.includes(String(r!.state)));
+    const items = (EMPTY ? [] : [LIVE, DONE, SMK, ...Object.keys(EARLIER)].map(runOf)).filter((r) => !states || states.includes(String(r!.state)));
     return json(200, { items, next: null });
   }
   const work = /^\/tasks\/[^/]+\/attempts\/\d+\/workdir\/(stat|text|raw)\/(.+)$/.exec(path);
@@ -256,9 +396,10 @@ export function answer(url: URL, method = "GET"): Response {
   if (rest === "/stages") return json(200, { items: [] });
   if (rest === "/tasks") return json(200, { items: tasksOf(id, q.get("process"), q.get("state")), next: null });
   if (rest === "/processes") {
-    const doc = graphFor(id)!;
+    // a demo run without a graph (the earlier Launchpad runs) has no processes to list
+    const nodes = graphFor(id)?.nodes ?? [];
     return json(200, {
-      items: doc.nodes.map((n) => ({ process: n.id, stage_id: n.stage_id, counts: n.counts ?? {}, retries: n.retries ?? 0, status: n.status, pipeline_order: n.pipeline_order })),
+      items: nodes.map((n) => ({ process: n.id, stage_id: n.stage_id, counts: n.counts ?? {}, retries: n.retries ?? 0, status: n.status, pipeline_order: n.pipeline_order })),
     });
   }
   const out = /^\/processes\/(.+)\/outputs$/.exec(rest);
@@ -352,6 +493,8 @@ interface Rule {
   shell: string;
 }
 const perSample = SMK_SAMPLES.map((x) => `sample=${x}`);
+/** The sequencing cell of each sample: call_variants carries three wildcards, as MosaiCatcher's rules do. */
+const CELL: Record<string, string> = { A: "PE20490", B: "PE20491", C: "PE20492", D: "PE20493" };
 const val = (key: string, name: string) => new RegExp(`(?:^|, )${name}=([^,]+)`).exec(key)?.[1] ?? "";
 const RULES: Rule[] = [
   { id: "fastp", file: "rules/qc.smk", jobs: perSample, seconds: 120, outputs: (k) => [`trimmed/${val(k, "sample")}.R1.fq.gz`], input: 'expand("reads/{sample}.R{r}.fq.gz", r=[1, 2])', shell: "fastp -i {input[0]} -I {input[1]} -o {output} --json {log}" },
@@ -360,12 +503,12 @@ const RULES: Rule[] = [
   { id: "samtools_sort", file: "rules/mapping.smk", jobs: perSample, seconds: 180, outputs: (k) => [`sorted/${val(k, "sample")}.bam`], input: '"mapped/{sample}.bam"', shell: "samtools sort -o {output} {input}" },
   { id: "samtools_index", file: "rules/mapping.smk", jobs: perSample, seconds: 40, outputs: (k) => [`sorted/${val(k, "sample")}.bam.bai`], input: '"sorted/{sample}.bam"', shell: "samtools index {input}" },
   { id: "split_regions", file: "rules/calling.smk", jobs: [""], seconds: 30, kind: "checkpoint", outputs: () => ["regions/"], input: "config[\"ref\"] + \".fai\"", shell: "split_regions.py {input} {output}" },
-  { id: "call_variants", file: "rules/calling.smk", jobs: perSample.flatMap((sm) => REGIONS.map((r) => `region=${r}, ${sm}`)), seconds: 420, outputs: (k) => [`calls/${val(k, "sample")}.${val(k, "region")}.vcf.gz`], input: 'bam="sorted/{sample}.bam", region="regions/{region}.bed"', shell: "bcftools mpileup -R {input.region} {input.bam} | bcftools call -mv -Oz -o {output}" },
+  { id: "call_variants", file: "rules/calling.smk", jobs: perSample.flatMap((sm) => REGIONS.map((r) => `cell=${CELL[sm.slice("sample=".length)]}, chrom=${r}, ${sm}`)), seconds: 420, outputs: (k) => [`calls/${val(k, "sample")}.${val(k, "chrom")}.vcf.gz`], input: 'bam="sorted/{sample}.bam", chrom="regions/{chrom}.bed"', shell: "bcftools mpileup -R {input.chrom} {input.bam} | bcftools call -mv -Oz -o {output}" },
   { id: "merge_vcfs", file: "rules/calling.smk", jobs: [""], seconds: 90, outputs: () => ["calls/all.vcf.gz"], input: "aggregate_calls", shell: "bcftools concat -Oz -o {output} {input}" },
   { id: "plot_quals", file: "rules/calling.smk", jobs: [""], seconds: 20, outputs: () => ["plots/quals.svg"], input: '"calls/all.vcf.gz"', shell: "plot-quals.py {input} {output}" },
   { id: "multiqc", file: "rules/qc.smk", jobs: [""], seconds: 50, outputs: () => ["qc/multiqc_report.html"], input: 'expand("qc/fastqc/{sample}_fastqc.html", sample=SAMPLES)', shell: "multiqc qc -o qc" },
 ];
-const FAILED_JOB = "region=chr2, sample=C";
+const FAILED_JOB = "cell=PE20492, chrom=chr2, sample=C";
 /** Rules after the failed job never ran. */
 const BLOCKED = new Set(["merge_vcfs", "plot_quals"]);
 
@@ -384,6 +527,22 @@ const SMK_JOBS: SmkJob[] = RULES.flatMap((r) =>
     state: BLOCKED.has(r.id) ? ("not_scheduled" as const) : r.id === "call_variants" && key === FAILED_JOB ? ("failed" as const) : ("succeeded" as const),
   })),
 );
+
+const SMK_FAILED_ID = SMK_JOBS.find((j) => j.state === "failed")!.id;
+const SMK_FAILURES = [
+  {
+    task_id: SMK_FAILED_ID,
+    process: "call_variants",
+    tag: FAILED_JOB,
+    attempt_n: 1,
+    native_id: null,
+    exit_code: 1,
+    message: "Error in rule call_variants: bcftools mpileup failed on sample C, chrom chr2 (exit 1)",
+    log_tail: ["[mpileup] 1 samples in 1 input files", "[mpileup] maximum number of reads per input file set to -d 250", "Failed to read from sorted/C.bam: truncated file", "[E::bgzf_read] Read block operation failed with error 4 after 0 of 4 bytes", "Error in rule call_variants: shell command failed with exit status 1"].join("\n"),
+    scheduler: { state: null, reason: null, state_source: null, max_rss_bytes: 3 * 2 ** 30, req_mem_bytes: 8 * 2 ** 30, elapsed_s: 1320, time_limit_s: null, usage_source: "trace" as const, accounting: "unavailable" as const },
+    work_dir: "/scratch/demo/spectio-runs/variant-calling-batch3/launch",
+  },
+];
 
 const SMK_STAGES: Record<string, string> = { qc: "rules/qc.smk", mapping: "rules/mapping.smk", calling: "rules/calling.smk" };
 
@@ -442,6 +601,7 @@ function smkTasks(process: string | null, wanted: string | null) {
       id: j.id,
       process: j.rule.id,
       tag: j.key || null,
+      wildcards: j.key ? Object.fromEntries(j.key.split(", ").map((pair) => pair.split("=") as [string, string])) : null,
       name: j.key ? `${j.rule.id} (${j.key})` : j.rule.id,
       state: j.state,
       stage_id: j.rule.file.replace("rules/", "").replace(".smk", ""),
@@ -477,7 +637,7 @@ function sourceOf(name: string) {
       `    input:`,
       `        ${r.input}`,
       `    output:`,
-      `        ${r.temp ? `temp("${r.outputs("sample={sample}")[0].replace("{sample}", "{sample}")}")` : `"${r.outputs("sample={sample}, region={region}")[0]}"`}`,
+      `        ${r.temp ? `temp("${r.outputs("sample={sample}")[0].replace("{sample}", "{sample}")}")` : `"${r.outputs("sample={sample}, chrom={chrom}")[0]}"`}`,
       `    log:`,
       `        "logs/${r.id}/{sample}.log"`,
       `    threads: 4`,
@@ -531,7 +691,7 @@ const SMK_RUN = {
   ended_at: "2026-11-10T14:23:10Z",
   workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/g/demo-lab/pipelines/variant-calling", name: "variant-calling", version: null },
   profiles: [],
-  failure: { kind: "task", detail: "Rule call_variants failed for sample C, region chr2 (exit 1)." },
+  failure: { class: "tool_error", message: "Error in rule call_variants: bcftools mpileup failed on sample C, chrom chr2 (exit 1)", task_id: SMK_FAILED_ID, attempt_n: 1 },
   head: { session: null, node: "login1", alive: false, exit_code: 1, checked: true },
   task_counts: { succeeded: SMK_JOBS.filter((j) => j.state === "succeeded").length, failed: 1, not_scheduled: 2 },
   summary: { tasks: { done: SMK_JOBS.filter((j) => j.state === "succeeded").length, total: SMK_JOBS.length, failed: 1, cached: 0 }, last_failure: null, stage_mode: "quarters" },

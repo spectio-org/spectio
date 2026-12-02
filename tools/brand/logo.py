@@ -1,24 +1,24 @@
-"""Draw the complete Spectio logo (emblem + "Spectio" wordmark) as two SVGs, light and dark.
+"""Draw the Spectio logo: the emblem and the SPECTIO wordmark in depictio's lettering, variant "open".
 
-The wordmark is Outfit SemiBold outlined into paths, so the SVG renders the same everywhere
-(GitHub, PyPI) without the font. Layout follows the app bar (design/ui-canvas/LiteTopbar.dc.html):
-emblem 44 x 22 for a 23 px wordmark, 9 px apart, letter-spacing -0.035 em, the emblem's box 1 px
-above the wordmark baseline. Outfit's one kerning pair in the word (c-t, -8 units) is applied by hand,
-as a browser would.
+The letters come from tools/brand/glyphs.py (S round, P open on the left like depictio's D). This is
+the one generator of the logo; it writes
 
-    python3 tools/brand/logo.py Outfit-600.ttf   # writes docs/assets/brand/logo_{light,dark}.svg
+  docs/assets/brand/logo_{light,dark}.svg   the lockup, letters #141414 / #F2F2F2
+  web/src/shell/Logo.tsx                    the app's logo component, whose letters take the
+                                            theme's colour (currentColor)
+  .../spectio_server/auth/static/link.html  the sign-in page's inline logo, between its
+                                            <!-- logo:start --> and <!-- logo:end --> markers (no
+                                            style attribute: link.css sets the sizes and colours)
 
-Outfit 600 (OFL): https://fonts.gstatic.com/s/outfit/v15/QGYyz_MVcBeNP4NjuGObqx1XmO1I4e6yC4E.ttf
-Needs fontTools: uv run --with fonttools python3 tools/brand/logo.py <ttf>
+    uv run --no-project --with shapely python3 tools/brand/logo.py
+
+The emblem (docs/assets/brand/emblem.svg) is unchanged: a half disc in four wedges, 2.73 cap
+heights wide, its horizon on the letters' baseline.
 """
 
-import sys
 from pathlib import Path
 
-from fontTools.pens.boundsPen import BoundsPen
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.pens.transformPen import TransformPen
-from fontTools.ttLib import TTFont
+import glyphs as G
 
 EMBLEM = [  # same paths as docs/assets/brand/emblem.svg (viewBox 0 0 200 100)
     ("#5A4FCF", "M86.09 94.24L4.17 94.24A96 96 0 0 1 28.17 36.31Z"),
@@ -26,47 +26,87 @@ EMBLEM = [  # same paths as docs/assets/brand/emblem.svg (viewBox 0 0 200 100)
     ("#EC5F87", "M105.76 86.09L105.76 4.17A96 96 0 0 1 163.69 28.17Z"),
     ("#F9A947", "M113.91 94.24L171.83 36.31A96 96 0 0 1 195.83 94.24Z"),
 ]
-INK = {"light": "#0F1020", "dark": "#FFFFFF"}
-SIZE, EMBLEM_W, GAP, TRACK, PAD, LIFT = 23.0, 44.0, 9.0, -0.035, 2.0, 1.0
-KERN = {("c", "t"): -8}  # Outfit GPOS, font units
+INK = {"light": "#141414", "dark": "#F2F2F2"}
+S_ROUND = G.S_round(cut_u=4, cut_l=4)
+LETTERS = [(*S_ROUND, 14.0), (*G.P_open(), 18.7), (*G.E(), 15.0), (*G.C(), 8.0), (*G.T(), 17.0), (*G.I(), 22.6), (*G.O(), 0.0)]
+EMBLEM_W = 355.0  # 2.73 cap heights
+ES = EMBLEM_W / 200
+GAP = 0.56 * 130  # emblem to letters
+PAD = 8.0
 
 
-def wordmark(font):
-    """Outline 'Spectio' at SIZE px with the app's tracking; return (path data, width, ascent, descent)."""
-    glyphs, cmap = font.getGlyphSet(), font.getBestCmap()
-    k = SIZE / font["head"].unitsPerEm
-    pen = SVGPathPen(glyphs, ntos=lambda v: f"{v:.2f}".rstrip("0").rstrip("."))
-    bounds, x = BoundsPen(glyphs), 0.0
-    for ch, nxt in zip("Spectio", "pectio "):
-        name = cmap[ord(ch)]
-        # font units, y up -> px, y down; the baseline is y = 0
-        for p in (pen, bounds):
-            glyphs[name].draw(TransformPen(p, (k, 0, 0, -k, x, 0)))
-        x += (glyphs[name].width + KERN.get((ch, nxt), 0)) * k + TRACK * SIZE
-    x -= TRACK * SIZE
-    _, y_min, _, y_max = bounds.bounds  # y down: y_min is the top of the tallest letter
-    return pen.getCommands(), x, -y_min, y_max
+def layout():
+    """Return the lockup's geometry in letter units: size, emblem transform, letters' transform and path."""
+    shapes, word_w = G.place(LETTERS)
+    horizon = 94.24 * ES  # the emblem's horizon sits on the baseline (y = 130)
+    emblem_y = 130 - horizon
+    emblem_x = PAD - 4.17 * ES
+    letters_x = emblem_x + 200 * ES - 4.17 * ES + GAP
+    letters_y = PAD - (emblem_y + 4.17 * ES)
+    return {
+        "w": letters_x + word_w + PAD,
+        "h": letters_y + 130 + G.OV + PAD,
+        "emblem": (emblem_x, letters_y + emblem_y),
+        "letters": (letters_x, letters_y),
+        "d": "".join(G.to_path(s) for s in shapes),
+    }
+
+
+def svg(g, ink):
+    emblem = "".join(f'<path fill="{c}" d="{p}"/>' for c, p in EMBLEM)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {g["w"]:.1f} {g["h"]:.1f}" '
+        f'width="{g["w"]:.0f}" height="{g["h"]:.0f}" role="img" aria-label="Spectio">'
+        f'<g transform="translate({g["emblem"][0]:.2f} {g["emblem"][1]:.2f}) scale({ES:.4f})">{emblem}</g>'
+        f'<path fill="{ink}" fill-rule="evenodd" transform="translate({g["letters"][0]:.2f} {g["letters"][1]:.2f})" d="{g["d"]}"/></svg>\n'
+    )
+
+
+def inline(g):
+    """The sign-in page's logo: classes only, since its CSP forbids inline style attributes."""
+    emblem = "".join(f'<path class="e{i}" fill="{c}" d="{p}"/>' for i, (c, p) in enumerate(EMBLEM, 1))
+    return (
+        f'<svg class="logo" viewBox="0 0 {g["w"]:.1f} {g["h"]:.1f}" role="img" aria-label="Spectio">'
+        f'<g transform="translate({g["emblem"][0]:.2f} {g["emblem"][1]:.2f}) scale({ES:.4f})">{emblem}</g>'
+        f'<path class="letters" fill-rule="evenodd" transform="translate({g["letters"][0]:.2f} {g["letters"][1]:.2f})" d="{g["d"]}"/></svg>'
+    )
 
 
 def main():
-    font = TTFont(sys.argv[1])
-    d, word_w, ascent, descent = wordmark(font)
-    eh = EMBLEM_W / 2  # the emblem is a half disc: height = width / 2
-    top = max(ascent, eh + LIFT)
-    w, h = PAD * 2 + EMBLEM_W + GAP + word_w, PAD * 2 + top + descent
-    base = PAD + top  # shared baseline: the emblem's horizon and the wordmark's
-    emblem = "".join(f'<path fill="{c}" d="{p}"/>' for c, p in EMBLEM)
-    out = Path(__file__).resolve().parents[2] / "docs/assets/brand"
+    root = Path(__file__).resolve().parents[2]
+    g = layout()
     for mode, ink in INK.items():
-        svg = (
-            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.2f} {h:.2f}" '
-            f'width="{w * 4:.0f}" height="{h * 4:.0f}" role="img" aria-label="Spectio">'
-            f'<g transform="translate({PAD} {base - eh - LIFT:.2f}) scale({EMBLEM_W / 200})">{emblem}</g>'
-            f'<path fill="{ink}" transform="translate({PAD + EMBLEM_W + GAP:.2f} {base:.2f})" d="{d}"/>'
-            "</svg>\n"
-        )
-        (out / f"logo_{mode}.svg").write_text(svg)
+        (root / f"docs/assets/brand/logo_{mode}.svg").write_text(svg(g, ink))
         print(f"-> docs/assets/brand/logo_{mode}.svg")
+    emblem = "".join(f'\n        <path fill="{c}" d="{p}" />' for c, p in EMBLEM)
+    tsx = f"""// Generated by tools/brand/logo.py: do not edit by hand.
+
+/** The official logo (docs/assets/brand/logo_light.svg): the emblem keeps its four brand colours, the
+ * SPECTIO wordmark in depictio's lettering follows the theme's text colour through `currentColor`. */
+export function Logo({{ height }}: {{ height: number }}) {{
+  const [w, h] = [{g["w"]:.1f}, {g["h"]:.1f}];
+  return (
+    <svg width={{Math.round(height * (w / h))}} height={{height}} viewBox={{`0 0 ${{w}} ${{h}}`}} aria-hidden="true" className="sp-logo">
+      <g transform="translate({g["emblem"][0]:.2f} {g["emblem"][1]:.2f}) scale({ES:.4f})">{emblem}
+      </g>
+      <path
+        fill="currentColor"
+        fillRule="evenodd"
+        transform="translate({g["letters"][0]:.2f} {g["letters"][1]:.2f})"
+        d="{g["d"]}"
+      />
+    </svg>
+  );
+}}
+"""
+    (root / "web/src/shell/Logo.tsx").write_text(tsx)
+    print("-> web/src/shell/Logo.tsx")
+    page = root / "packages/spectio-server/src/spectio_server/auth/static/link.html"
+    html = page.read_text()
+    head, rest = html.split("<!-- logo:start -->")
+    tail = rest.split("<!-- logo:end -->")[1]
+    page.write_text(f"{head}<!-- logo:start -->{inline(g)}<!-- logo:end -->{tail}")
+    print(f"-> {page.relative_to(root)}")
 
 
 if __name__ == "__main__":

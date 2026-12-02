@@ -1,11 +1,12 @@
 import "../runs/runs.css";
 import "./profile.css";
 import { Button, type MantineColorScheme, Radio, useMantineColorScheme } from "@mantine/core";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useWho } from "../access";
-import { type Me, signOut } from "../api";
+import { ApiError, type Me, deleteAvatar, putAvatar, signOut } from "../api";
 import { nextSeq } from "../live";
-import { sharedMe } from "../shared";
+import { announceMeChanged, sharedMe } from "../shared";
 import { Icon, type IconName } from "../icons";
 import { copyText } from "../runs/CopyMenu";
 import { Ago } from "../shell/Ago";
@@ -15,6 +16,7 @@ import { CardHead } from "../shell/CardHead";
 import { PageHead } from "../shell/PageHead";
 import { Avatar } from "../shell/account/Avatar";
 import { nameOf } from "../shell/account/ProfileBadge";
+import { PHOTO_TYPES, PhotoError, preparePhoto } from "../shell/account/photo";
 import { ErrorPanel, SkeletonRows } from "../shell/States";
 
 // The Account page of 0.0.1 (FU-P3-112; ui-spec §4.10.1; boards LiteProfile, MLiteProfile), from
@@ -60,9 +62,84 @@ function Card({ id, icon, title, focus, children }: { id: string; icon: IconName
 
 const ROLES = { admin: "Admin", user: "User" } as const;
 
+/** The picture and what changes it: a file to choose (previewed, then saved or cancelled), and going back
+ * to the sign-in provider's picture or to the initials. A refusal is written under the buttons. */
+function Photo({ me, name, onChanged, children }: { me: Me; name: string; onChanged: () => void; children: ReactNode }) {
+  const p = me.principal;
+  const input = useRef<HTMLInputElement>(null);
+  const [chosen, setChosen] = useState<{ blob: Blob; url: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => () => (chosen ? URL.revokeObjectURL(chosen.url) : undefined), [chosen]);
+  const choose = async (file: File | undefined) => {
+    if (!file) return;
+    setError("");
+    try {
+      const blob = await preparePhoto(file);
+      setChosen({ blob, url: URL.createObjectURL(blob) });
+    } catch (e) {
+      setChosen(null);
+      setError(e instanceof PhotoError ? e.message : "Could not read that file.");
+    }
+  };
+  const run = (work: () => Promise<unknown>, failure: string) => {
+    setBusy(true);
+    setError("");
+    work().then(
+      () => (setChosen(null), onChanged()),
+      (e: Error) => setError(e instanceof ApiError && e.status === 415 ? "The server does not accept that image: use a PNG, JPEG or WebP photo." : `${failure} ${e.message}`),
+    ).finally(() => setBusy(false));
+  };
+  const uploaded = p.avatar_source === "upload";
+  return (
+    <div className="sp-photo">
+      <Avatar name={name} src={chosen?.url ?? p.avatar_url} size="lg" decorative />
+      <div className="sp-photo-side">
+        {children}
+        <div className="sp-photo-actions">
+          <input
+            ref={input}
+            type="file"
+            hidden
+            accept={PHOTO_TYPES.join(",")}
+            aria-label="Photo file"
+            onChange={(e) => (choose(e.target.files?.[0]), (e.target.value = ""))}
+          />
+          {chosen ? (
+            <>
+              <Button size="xs" loading={busy} onClick={() => run(() => putAvatar(chosen.blob), "Could not save the photo.")}>
+                Save photo
+              </Button>
+              <Button size="xs" variant="default" disabled={busy} onClick={() => setChosen(null)}>
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button size="xs" variant="default" leftSection={<Icon name="image" />} onClick={() => input.current?.click()}>
+                Change photo
+              </Button>
+              {uploaded && (
+                <Button size="xs" variant="subtle" loading={busy} onClick={() => run(deleteAvatar, "Could not remove the photo.")}>
+                  {p.avatar_has_provider ? "Use my sign-in photo" : "Remove photo"}
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+        {error && (
+          <p role="alert" className="sp-photo-error">
+            {error}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** The profile card (ui-spec §4.10.1): who you are on this server, from the `/me` principal. In
  * single mode that is the Unix user; in central mode the account, its role and its groups. */
-function Identity({ me, focus }: { me: Me; focus: boolean }) {
+function Identity({ me, focus, onChanged }: { me: Me; focus: boolean; onChanged: () => void }) {
   const { central } = useWho();
   const p = me.principal;
   const name = nameOf(me);
@@ -70,13 +147,10 @@ function Identity({ me, focus }: { me: Me; focus: boolean }) {
   const groups = p.groups ?? [];
   return (
     <Card id="prof-id" icon="person" title="Your account" focus={focus}>
-      <div className="sp-prof-id">
-        <Avatar name={name} size="lg" />
-        <div className="sp-prof-id-text">
-          <p className="sp-prof-name">{name}</p>
-          {central && role && <p className="sp-prof-role">{role}</p>}
-        </div>
-      </div>
+      <Photo me={me} name={name} onChanged={onChanged}>
+        <p className="sp-prof-name">{name}</p>
+        {central && role && <p className="sp-prof-role">{role}</p>}
+      </Photo>
       <dl className="sp-facts">
         {p.email && <div><dt>Email</dt><dd>{p.email}</dd></div>}
         <div><dt>Sign-in</dt><dd>{central ? (p.provider ?? "Single sign-on") : "Unix account (single-user mode)"}</dd></div>
@@ -166,6 +240,12 @@ export function AccountPage() {
     sharedMe(since).then(setMe, (e: Error) => setError(e.message));
   }, []);
   useEffect(() => load(), [load]);
+  // the picture changed: this page and the sidebar and top bar read `/me` again
+  const changed = () => {
+    const seq = nextSeq();
+    announceMeChanged(seq);
+    load(seq);
+  };
   const leave = () => {
     setOut("busy");
     signOut().then(
@@ -184,7 +264,7 @@ export function AccountPage() {
         </div>
       ) : (
         <>
-          <Identity me={me} focus={retried} />
+          <Identity me={me} focus={retried} onChanged={changed} />
           {!central && (
           <Card id="prof-who" icon="person" title="Who the server runs as">
             <dl className="sp-facts">
@@ -217,6 +297,9 @@ export function AccountPage() {
         </>
       )}
       <Theme />
+      <p className="sp-sub">
+        <Link to="/about">About Spectio</Link>
+      </p>
     </div>
   );
 }

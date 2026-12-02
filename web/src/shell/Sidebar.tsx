@@ -1,21 +1,21 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { useIsAdmin, useWho } from "../access";
+import { useIsAdmin } from "../access";
 import type { ServerVersion } from "../api";
 import { Icon } from "../icons";
 import { useFrames } from "../live";
-import { ACTIVE, executorLabel } from "../runs/stateWord";
+import { ACTIVE } from "../runs/stateWord";
 import { sharedSummary } from "../shared";
 import { ProfileBadge } from "./account/ProfileBadge";
 import { ServerStatus } from "./account/ServerStatus";
 
-/** The 0.0.1 sections (Catalog between Launch and Compute; Compute, with the execution profiles on it: ui-spec §4.8.1, FU-P3-86f, #408), with the icons and section colours of LiteSidebar and MLiteTabbar (G1).
- * Home is active on `/` only; Runs, Launch and Catalog also on the pages under them (UX-PAR-06). */
+/** The 0.0.1 sections (Launchpad, the catalog, between Launch and Compute; Compute, with the execution profiles on it: ui-spec §4.8.1, FU-P3-86f, #408), with the icons and section colours of LiteSidebar and MLiteTabbar (G1).
+ * Home is active on `/` only; Runs, Launch and Launchpad also on the pages under them (UX-PAR-06). */
 export const NAV = [
   { to: "/", label: "Home", section: "home", icon: "home", exact: true },
   { to: "/runs", label: "Runs", section: "runs", icon: "runs", exact: false },
   { to: "/launch", label: "Launch", section: "launch", icon: "launch", exact: false },
-  { to: "/catalog", label: "Catalog", section: "catalog", icon: "catalog", exact: false },
+  { to: "/catalog", label: "Launchpad", section: "catalog", icon: "catalog", exact: false },
   { to: "/compute", label: "Compute", section: "environments", icon: "server", exact: false },
 ] as const;
 
@@ -48,12 +48,13 @@ interface Props {
 export function Sidebar({ open, onFold, server, down }: Props) {
   const active = useActiveCount();
   const admin = useIsAdmin();
-  const { central } = useWho();
   const inAdmin = useRouterState({ select: (s) => s.location.pathname.startsWith("/admin") });
   return (
     <nav className="sp-sidebar" data-open={open} aria-label="Main">
       <div className="sp-sidebar-head">
-        {open && <span className="sp-eyebrow">Workspace</span>}
+        <span className="sp-eyebrow sp-fade" aria-hidden={!open || undefined}>
+          Workspace
+        </span>
         <button
           type="button"
           className="sp-key sp-fold"
@@ -75,7 +76,7 @@ export function Sidebar({ open, onFold, server, down }: Props) {
             data-section={item.section}
           >
             <Icon name={item.icon} size="sidebar" />
-            <span className={open ? undefined : "sp-sr"}>{item.label}</span>
+            <span className="sp-fade">{item.label}</span>
             {item.to === "/runs" && active > 0 && (
               <>
                 <span className="sp-badge" aria-hidden="true">
@@ -89,17 +90,21 @@ export function Sidebar({ open, onFold, server, down }: Props) {
         {admin && (
           <Link to="/admin/users" className="sp-nav-item" data-section="home" {...marked("/admin/users", inAdmin ? "/admin/users" : null)}>
             <Icon name="person" size="sidebar" />
-            <span className={open ? undefined : "sp-sr"}>Admin</span>
+            <span className="sp-fade">Admin</span>
           </Link>
         )}
+        <Link to="/about" className="sp-nav-item" data-section="home">
+          <Icon name="info" size="sidebar" />
+          <span className="sp-fade">About</span>
+        </Link>
       </div>
       <div className="sp-sidebar-foot">
-        <ProfileBadge open={open} />
-        <ServerStatus open={open} server={server} down={down} />
-        {/* Single mode keeps a short host line; central mode has it in the status popover. */}
-        {(!central || down) && (
-          <span className={open ? "sp-foot-text" : "sp-sr"} role="status">
-            {server ? `${executorLabel(server.executor)} · server on ${server.node}` : down}
+        <ProfileBadge />
+        <ServerStatus server={server} down={down} />
+        {/* The executor and the server's node are in the status popover; the foot says only why it is down. */}
+        {down && (
+          <span className="sp-foot-text sp-fade" role="status">
+            {down}
           </span>
         )}
       </div>

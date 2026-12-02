@@ -8,13 +8,16 @@ import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createAppRouter } from "../routes";
 import { providerProps } from "../shell/theme";
+import { KitShowcase } from "./KitShowcase";
 import { DONE, LIVE, SMK, install, isPaused, reset, setPaused } from "./server";
 import "./demo.css";
 
 install();
 // `?go=/launch` opens another screen first
+// `?go=kit` opens the UI kit showcase instead of a screen
 const start = new URLSearchParams(window.location.search).get("go") ?? `/runs/${LIVE}?tab=graph&level=process&overlay=state`;
-const router = createAppRouter(createMemoryHistory({ initialEntries: [start] }));
+const showKit = start === "kit";
+const router = createAppRouter(createMemoryHistory({ initialEntries: [showKit ? "/" : start] }));
 
 const RUNS = [
   { id: LIVE, label: "Live run (Nextflow)" },
@@ -75,8 +78,14 @@ function DemoBar() {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <MantineProvider {...providerProps}>
-      <RouterProvider router={router} />
-      <DemoBar />
+      {showKit ? (
+        <KitShowcase />
+      ) : (
+        <>
+          <RouterProvider router={router} />
+          <DemoBar />
+        </>
+      )}
     </MantineProvider>
   </StrictMode>,
 );

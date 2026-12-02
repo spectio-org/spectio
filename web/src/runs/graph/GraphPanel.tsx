@@ -7,7 +7,7 @@ import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { ApiError, type Json, type Run, type RunDetail, type Task, listRuns, listTasks, resultUrl } from "../../api";
 import { useFrames } from "../../live";
 import { usePhone } from "../../shell/layout";
-import type { Detail } from "../DetailSheet";
+import type { Detail } from "../JobPanel";
 import { isTerminal, runWord, taskWord } from "../stateWord";
 import { Icon, type IconName } from "../../icons";
 import { Code, type CodeSource, useCode } from "./Code";
