@@ -1692,8 +1692,10 @@ body {
   background: var(--sp-surface-subtle);
 }
 /* folded: the avatar keeps its x (the left padding is the same), the text fades out */
+/* open, the account row is centred on the sidebar's axis, as the status pill under it */
 .sp-acct {
   align-self: stretch;
+  justify-content: center;
 }
 /* folded, the avatar and the status pill are centred on the rail's axis, not placed by paddings */
 .sp-sidebar[data-open="false"] .sp-acct {
