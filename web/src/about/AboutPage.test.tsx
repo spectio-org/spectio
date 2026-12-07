@@ -3,6 +3,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { VERSION, app, serve, stubStream, viewport } from "../testing";
+import { BUILD } from "./build";
 
 beforeEach(() => {
   stubStream();
@@ -47,6 +48,17 @@ test("/about reads the version and the mode from the shell's data", async () => 
   expect(within(server).getByText(/Single-user/)).toBeInTheDocument();
   expect(screen.getByText(`Version ${VERSION.version}`)).toBeInTheDocument();
   expect(screen.getByText("Single-user mode")).toBeInTheDocument();
+});
+
+test("/about shows the commit and the build date written in at build time, next to the version", async () => {
+  serve({});
+  app("/about");
+  expect(BUILD.commit).toMatch(/^([0-9a-f]{7,}|unknown)$/);
+  expect(BUILD.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(await screen.findByText(`Commit ${BUILD.commit}`)).toBeInTheDocument();
+  const facts = (await screen.findByRole("heading", { name: "This server" })).closest("section")!.querySelector("dl")!;
+  await within(facts).findByText(VERSION.version);
+  expect(facts).toHaveTextContent(`Version${VERSION.version}Commit${BUILD.commit}Built${BUILD.date}`);
 });
 
 test("/about links to the docs, GitHub, bug reports, the licence and depictio, each opening apart", async () => {
