@@ -220,7 +220,18 @@ export interface RunEnvironment {
   /** The compute and the execution profile the environment was resolved from (#408). */
   compute: string | null;
   execution_profile: string | null;
+  /** The config layers the launch passed, weakest first (api §5.14); absent when there were none. */
+  config_layers?: RunConfigLayer[];
   state: "recorded" | "not_recorded" | "not_readable";
+}
+
+/** Schema `RunConfigLayer`: one config layer as the run's snapshot kept it (api §5.14). */
+export interface RunConfigLayer {
+  id: "0-spectio" | "1-engine" | "2-run-settings" | "3-this-run";
+  file: string;
+  text: string | null;
+  path: string | null;
+  sha: string | null;
 }
 
 /** Schema `Run`: an item of `GET /runs`. */

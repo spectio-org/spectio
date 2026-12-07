@@ -7,7 +7,7 @@ dictionaries; FastAPI checks each one against its model. The state enums repeat 
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, JsonValue, model_serializer, model_validator
+from pydantic import BaseModel, Field, JsonValue, model_validator
 
 from spectio_sdk.targets import RunTarget
 
@@ -112,8 +112,9 @@ class RunEnvironment(BaseModel):
     apptainer_args: str | None
     compute: str | None  # #408: the compute and profile it was built from; null before
     execution_profile: str | None
-    # api §5.14: a run without layers answers exactly the environment it did before
-    config_layers: list[RunConfigLayer] | None = None
+    # api §5.14: a run without layers answers exactly the environment it did before, so the key
+    # is left out when null (a wrap serializer would erase the schema in the OpenAPI snapshot)
+    config_layers: list[RunConfigLayer] | None = Field(default=None, exclude_if=lambda v: v is None)
     state: Literal["recorded", "not_recorded", "not_readable"]
 
     @model_validator(mode="before")
@@ -126,15 +127,6 @@ class RunEnvironment(BaseModel):
             nulls = dict.fromkeys(("software", "apptainer_args", "compute", "execution_profile"))
             return {**nulls, **data}
         return data
-
-    @model_serializer(mode="wrap")
-    def _drop_no_layers(self, handler: Any) -> Any:
-        """`config_layers` only when the run has some: a run recorded before the layers, or a
-        launch without any, answers exactly the environment it did before (api §5.14)."""
-        found = handler(self)
-        if isinstance(found, dict) and found.get("config_layers") is None:
-            found.pop("config_layers", None)
-        return found
 
 
 class RunDefaultResources(BaseModel):

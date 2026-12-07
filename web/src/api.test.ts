@@ -3,7 +3,7 @@
 // be the schema's properties, so a field added to or dropped from a response model fails here.
 import { expect, test } from "vitest";
 import snapshot from "../../packages/spectio-server/openapi/0.0.1.json";
-import type { AdminGroup, AdminGroupList, AdminGroupMember, AuditEntry, AuditList, RunHistory, RunHistoryEvent, RunShare, RunShareList, RunEnvironment, CodeLoading, Efficiency, EngineSettings, Failure, LaunchTemplate, Me, Notification, Notifications, Process, ProcessEfficiency, ProvenanceInvocation, ProvenanceOutput, ProvenanceSample, ResultEntry, ResultReport, ResultStat, Results, Resources, Run, RunConfigFile, RunDefaultResources, RunDetail, Scheduler, ServerVersion, Slurm, SlurmAllocated, SlurmRequest, Stage, Task, TaskFile, TaskFiles, TaskOutput } from "./api";
+import type { AdminGroup, AdminGroupList, AdminGroupMember, AuditEntry, AuditList, RunHistory, RunHistoryEvent, RunShare, RunShareList, RunEnvironment, RunConfigLayer, CodeLoading, Efficiency, EngineSettings, Failure, LaunchTemplate, Me, Notification, Notifications, Process, ProcessEfficiency, ProvenanceInvocation, ProvenanceOutput, ProvenanceSample, ResultEntry, ResultReport, ResultStat, Results, Resources, Run, RunConfigFile, RunDefaultResources, RunDetail, Scheduler, ServerVersion, Slurm, SlurmAllocated, SlurmRequest, Stage, Task, TaskFile, TaskFiles, TaskOutput } from "./api";
 
 const schemas = snapshot.components.schemas as unknown as Record<
   string,
@@ -41,6 +41,7 @@ const run = {
     apptainer_args: null,
     compute: null,
     execution_profile: null,
+    config_layers: [{ id: "1-engine", file: ".spectio/1-engine.config", text: "process.cpus = 2", path: null, sha: null }],
     state: "recorded",
   },
   pinned: false,
@@ -216,6 +217,7 @@ const SAMPLES: Record<string, object> = {
   "Resources-Output": resources,
   WorkflowRef: run.workflow,
   RunEnvironment: run.environment satisfies RunEnvironment,
+  RunConfigLayer: run.environment.config_layers[0] satisfies RunConfigLayer,
   EnvironmentSlurm: run.environment.slurm,
   EnvironmentLocal: run.environment.local,
   Head: run.head,
@@ -292,6 +294,7 @@ const OPTIONAL: Record<string, string[]> = {
   EnvironmentSlurm: ["constraint", "gres"],
   Principal: ["avatar_has_provider", "avatar_source", "avatar_url", "display_name", "email", "groups", "id", "role"],
   RunDetail: ["owner_principal_id"],
+  RunEnvironment: ["config_layers"],
 };
 
 test.each(Object.keys(SAMPLES))("the client's %s has the snapshot's fields", (name) => {

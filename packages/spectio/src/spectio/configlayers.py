@@ -111,7 +111,7 @@ SnapshotAt = Annotated[datetime, Field(strict=False), AfterValidator(_utc)]
 # --- Layer 1: engine settings, per compute and engine ----------------------------------------
 
 
-class EngineSettings(_Strict):
+class EngineSettingsLayer(_Strict):
     """Layer 1 (api §5.14) of one compute and engine: a text in the engine's own language, or a
     path on the cluster, snapshotted at each launch. In a request body `name` is None: the
     route names the pair."""
@@ -124,7 +124,7 @@ class EngineSettings(_Strict):
     snapshot_at: SnapshotAt | None = None
 
     @model_validator(mode="after")
-    def _one_place(self) -> "EngineSettings":
+    def _one_place(self) -> "EngineSettingsLayer":
         if self.name is not None:
             compute, engine = unpair(self.name)
             if engine not in ENGINES or not NAME.fullmatch(compute):
@@ -296,7 +296,7 @@ def _render(default: str | None, entries: Iterable[Any], table: str) -> bytes:
 ENGINE_SETTINGS = envfile.Kind(
     ENGINE_SETTINGS_FILE,
     "engine-settings",
-    EngineSettings,
+    EngineSettingsLayer,
     64,
     EMPTY,
     False,
@@ -320,9 +320,9 @@ RULES = envfile.Kind(
 )
 
 
-def empty_engine_settings(compute: str, engine: str) -> EngineSettings:
+def empty_engine_settings(compute: str, engine: str) -> EngineSettingsLayer:
     """What `GET` answers while nothing is stored: a text layer that says nothing."""
-    return EngineSettings(name=engine_key(compute, engine))
+    return EngineSettingsLayer(name=engine_key(compute, engine))
 
 
 def empty_run_settings(entry: str, compute: str) -> RunSettings:

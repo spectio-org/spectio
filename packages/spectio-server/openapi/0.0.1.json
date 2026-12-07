@@ -1198,75 +1198,7 @@
         "title": "Efficiency",
         "type": "object"
       },
-      "EngineSettings-Input": {
-        "additionalProperties": false,
-        "description": "Layer 1 (api \u00a75.14) of one compute and engine: a text in the engine's own language, or a\npath on the cluster, snapshotted at each launch. In a request body `name` is None: the\nroute names the pair.",
-        "properties": {
-          "mode": {
-            "default": "text",
-            "enum": [
-              "text",
-              "path"
-            ],
-            "title": "Mode",
-            "type": "string"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "path": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Path"
-          },
-          "snapshot_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Snapshot At"
-          },
-          "snapshot_sha": {
-            "anyOf": [
-              {
-                "pattern": "[0-9a-f]{64}",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Snapshot Sha"
-          },
-          "text": {
-            "default": "",
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "title": "EngineSettings",
-        "type": "object"
-      },
-      "EngineSettings-Output": {
+      "EngineSettings": {
         "description": "What the engine said of its temporary files (P1 Task 34): Nextflow's `cleanup`;\nSnakemake's `--notemp`, null in 0.0.1 (no event carries it).",
         "properties": {
           "cleanup": {
@@ -1361,6 +1293,74 @@
           "etag"
         ],
         "title": "EngineSettingsItem",
+        "type": "object"
+      },
+      "EngineSettingsLayer": {
+        "additionalProperties": false,
+        "description": "Layer 1 (api \u00a75.14) of one compute and engine: a text in the engine's own language, or a\npath on the cluster, snapshotted at each launch. In a request body `name` is None: the\nroute names the pair.",
+        "properties": {
+          "mode": {
+            "default": "text",
+            "enum": [
+              "text",
+              "path"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "snapshot_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot At"
+          },
+          "snapshot_sha": {
+            "anyOf": [
+              {
+                "pattern": "[0-9a-f]{64}",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Sha"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "title": "EngineSettingsLayer",
         "type": "object"
       },
       "Entry": {
@@ -4930,7 +4930,7 @@
             "title": "Ended At"
           },
           "engine_settings": {
-            "$ref": "#/components/schemas/EngineSettings-Output"
+            "$ref": "#/components/schemas/EngineSettings"
           },
           "environment": {
             "anyOf": [
@@ -5185,7 +5185,156 @@
         "title": "RunDetail",
         "type": "object"
       },
-      "RunEnvironment": {},
+      "RunEnvironment": {
+        "description": "The run's own environment, as resolved at launch (FU-P3-86a, api \u00a75.4); its fields are\nnull unless `state` is `recorded`.",
+        "properties": {
+          "apptainer_args": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apptainer Args"
+          },
+          "compute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compute"
+          },
+          "config_layers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RunConfigLayer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Layers"
+          },
+          "execution_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Profile"
+          },
+          "executor": {
+            "anyOf": [
+              {
+                "enum": [
+                  "local",
+                  "slurm"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executor"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "local": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnvironmentLocal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "slurm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnvironmentSlurm"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "software": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "conda",
+                    "apptainer"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Software"
+          },
+          "state": {
+            "enum": [
+              "recorded",
+              "not_recorded",
+              "not_readable"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "executor",
+          "slurm",
+          "local",
+          "software",
+          "apptainer_args",
+          "compute",
+          "execution_profile",
+          "state"
+        ],
+        "title": "RunEnvironment",
+        "type": "object"
+      },
       "RunHistory": {
         "properties": {
           "items": {
@@ -8061,7 +8210,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EngineSettings-Input"
+                "$ref": "#/components/schemas/EngineSettingsLayer"
               }
             }
           },
