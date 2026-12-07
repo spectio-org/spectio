@@ -49,7 +49,7 @@ from spectio_server.api.computes import profiles_view
 from spectio_server.api.extras import read_kept
 from spectio_server.api.problems import Invalid, Problem, not_found
 from spectio_server.api.runs_read import context, read, run_detail, run_row
-from spectio_server.api.runs_write import extras_payload
+from spectio_server.api.runs_write import enforce_rules, extras_payload
 from spectio_server.api.taskfiles import HEADERS, TEXT_CSP
 from spectio_server.api.workflows import (
     check_main_script,
@@ -198,6 +198,7 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         target = _module_again(request, parent.location, target)
         location, source = parent.location, module_source(target)
         default_name = target.name.rsplit("/", 1)[-1]
+        directory = None
     else:
         try:
             resolved = resolve(settings.data_dir, parent.location, parent.revision)
@@ -207,7 +208,17 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
             check_main_script(resolved.directory, parent.main_script, "workflow.main_script")
         location, source = str(resolved.directory), resolved.source
         default_name = resolved.default_name
+        directory = resolved.directory
 
+    # api §5.14: the rules as they are now, on the layers the parent ran with
+    enforce_rules(
+        request,
+        parent.engine,
+        environment.get("compute"),
+        directory,
+        profiles,
+        environment.get("config_layers") or [],
+    )
     resources, config, config_bytes = _parent_extras(request, parent)
 
     child_id = new_id("run")

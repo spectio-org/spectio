@@ -252,7 +252,9 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
     # 1 to 3 reads and writes exactly as before
     if any(layer["id"] != "0-spectio" for layer in layers):
         environment["config_layers"] = layers
-    enforce_rules(request, engine, chosen, resolved.directory, body.profiles, layers)
+    enforce_rules(
+        request, engine, chosen.profile.compute, resolved.directory, body.profiles, layers
+    )
 
     target = None if body.target is None else launch_rule(body.target)
     return _create(
@@ -320,7 +322,9 @@ def _launch_module(
     )
     if any(layer["id"] != "0-spectio" for layer in layers):
         environment["config_layers"] = layers
-    enforce_rules(request, "nextflow", chosen, None, [], layers)  # no pipeline config of its own
+    enforce_rules(
+        request, "nextflow", chosen.profile.compute, None, [], layers
+    )  # no pipeline config of its own
     extras = (resources, None, None)
     workflow = Workflow(location=module.location, revision=None, engine="nextflow")
     source = module_source(t)
@@ -535,7 +539,7 @@ def rules_of(request: Request, compute: str, engine: str) -> list[configlayers.R
 def enforce_rules(
     request: Request,
     engine: str,
-    chosen: Chosen,
+    compute: str | None,
     directory: Path | None,
     profiles: list[str],
     layers: list[dict[str, Any]],
@@ -543,7 +547,9 @@ def enforce_rules(
     """Block a launch whose engine-resolved config breaks a rule (api §5.14): `422
     config-rule-violation` with the violations, nothing changed. A config the engine cannot
     resolve is refused too while a rule applies: the rules cannot be checked."""
-    rules = [r for r in rules_of(request, chosen.profile.compute, engine) if r.mode != "free"]
+    if compute is None:  # a run recorded before computes (#408): no rules to read
+        return
+    rules = [r for r in rules_of(request, compute, engine) if r.mode != "free"]
     if not rules:
         return
     if engine == "nextflow":
