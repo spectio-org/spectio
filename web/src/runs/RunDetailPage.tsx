@@ -1394,7 +1394,7 @@ export function RunDetailPage({ id }: { id: string }) {
         </div>
         {resultsTab && (
           <Tabs.Panel value="results" pt="md">
-            <ResultsSection run={run} />
+            <ResultsSection run={run} explorer />
           </Tabs.Panel>
         )}
         <Tabs.Panel value="summary" pt="md">

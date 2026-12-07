@@ -78,6 +78,10 @@ export const ICONS = {
   zoomOut: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4 M8 11h6",
   fit: "M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5",
   // Launch's "What to run" choice (#161)
+  // the Results tab's report cards (board Proposal-Results-H): a timeline's bars, a DAG's nodes, a report page
+  timeline: "M4 4v16 M7 7h7 M10 12h9 M8 17h6",
+  dag: "M6 6a2 2 0 1 0 0-.01 M18 12a2 2 0 1 0 0-.01 M6 18a2 2 0 1 0 0-.01 M8 7l8 4 M8 17l8-4",
+  report: "M6 3h9l4 4v14H6z M14 3v5h5 M9.5 17v-2 M12.5 17v-5 M15.5 17v-3",
   pipeline: "M3 4h6v5H3z M15 4h6v5h-6z M9 15h6v5H9z M6 9v2.5h12V9 M12 11.5V15",
   step: "M7 7h10v10H7z M10 12h4",
   // the workflow graph (#160, 0.0.2 behind graph_view); `fit` above is its full-screen glyph
