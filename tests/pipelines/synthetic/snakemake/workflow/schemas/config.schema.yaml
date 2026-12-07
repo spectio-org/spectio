@@ -49,6 +49,12 @@ $defs:
         enum: [quiet, normal, loud]
         description: "How many log lines each job writes to its rule logs, logs/<rule>/<job>.out and .err; the results are the same."
         help_text: "normal: 5 to 20 INFO lines on stdout and one WARN line on stderr. loud: about 1000 lines on each, more than the 64 KiB a log view shows at first. quiet: nothing. A failing job adds ERROR lines on stderr at every level."
+      load:
+        type: string
+        default: none
+        enum: [none, realistic]
+        description: "How much CPU and memory each job uses; the results are the same."
+        help_text: "none: about a second and a few MB per job. realistic: each job holds 40 to 480 MiB (under the 512 MB a first attempt asks) and keeps the CPU busy for part of 2 to 20 seconds, drawn per rule and per sample, so the job metrics look like a real run's."
   failure_injection:
     title: Failure injection
     type: object
