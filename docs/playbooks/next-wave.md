@@ -224,6 +224,25 @@ Spike: `docs/research/spike-engine-stack-2026-12-02.md` on branch `spike/engine-
 - The same report builder feeds Slack, Mattermost, Teams, ntfy, webhooks, `GET /runs/<id>/report` and `spectio report`.
 - In this wave: dig into it and design it ("à creuser et étendre"). Build after.
 
+### T11. Interoperability: Galaxy as a backend, Fractal tasks, provenance exchange (Thomas, 2026-12-07, #464)
+
+**Ideas only, to validate later.** Nothing is built or researched in this wave. The reason: more and more work goes into running Nextflow pipelines on Galaxy.
+
+- **Galaxy as a backend.**
+  - A "Galaxy" compute kind next to SLURM: Spectio submits a run to a Galaxy server and follows the invocation.
+  - Transport: Galaxy's WES routes (it declares 1.0.0 and uses `x-api-key`, [synthesis §3](../specs/synthesis.md)) or the Galaxy API **[to be validated]**.
+  - Nextflow pipelines reach Galaxy through the Galaxy foundry's draft conversion (a pipeline → gxformat2, an nf-core module → a tool wrapper), listed on the [foundry dashboard](https://galaxyproject.github.io/foundry/dashboard/) **[to be validated: maturity and fidelity]**.
+  - Identity: a per-user Galaxy API key, stored as a connection secret (T8).
+  - This reopens the Galaxy item of [inbox #17](../reviews/inbox.md).
+- **Fractal tasks** as modules, with #319: the Launch form comes from `args_schema_*`, resources from `meta_*`, and the reserved keys stay hidden. Driving a fractal-server is optional. Touch points and open questions: [Fractal evaluation §5](../research/fractal-evaluation-2026-11-23.md#5-touch-points-with-spectio), #318.
+- **Provenance exchange:** Workflow Run RO-Crate import and export with Galaxy and Fractal, through the run-directory readers shared with depictio ([reuse](../specs/depictio-ecosystem-reuse.md)); LabID and WorkflowHub as consumers.
+- **Open OnDemand:** a UX reference only (T3), plus an optional link or Passenger app ([schedulers §6](../specs/schedulers-and-monitoring.md)).
+- **Sources:** #162 (Galaxy as Spectio's UI, kept open), #318, #319.
+- **When validated:**
+  1. one fact-checked research note per tool;
+  2. a compatibility matrix;
+  3. at most 2 spikes: the Fractal schemas rendered in Launch, and a WES submission to a test Galaxy.
+
 ## 3. Not in this wave
 
 - Sending emails: the bell only for now. T10 designs the run report.
