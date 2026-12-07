@@ -171,7 +171,7 @@
 /* the run tabs, as depictio's project detail draws them: equal cards across the page, each an icon
    chip, the name and a line of what it holds; the open one lit in the section's accent with a notch
    pointing at the panel it opens */
-.sp-run-c .sp-run-tabs > .mantine-Tabs-list {
+.sp-run-c .sp-run-tabs .mantine-Tabs-list {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -252,7 +252,7 @@
 }
 @media (max-width: 767.98px) {
   /* the strip scrolls inside itself; the notch and the meta lines go */
-  .sp-run-c .sp-run-tabs > .mantine-Tabs-list {
+  .sp-run-c .sp-run-tabs .mantine-Tabs-list {
     grid-auto-columns: minmax(8rem, 1fr);
     overflow-x: auto;
   }
@@ -909,60 +909,56 @@
   margin: 0;
 }
 
-/* ---- the compact band: it sticks under the top bar once the full header has scrolled away -- */
-.sp-run-c {
-  --sp-band-h: 0rem;
+/* ---- the run's compact head, in the top bar once the full header has scrolled away (PageHead's
+   mechanism): the name, the state, the progress and the primary action ------------------------ */
+.sp-run-compact .sp-compact-title {
+  flex: 1 1 auto;
 }
-.sp-run-c:has(.sp-run-band-card) {
-  --sp-band-h: 3.5rem;
-}
-/* no height of its own, and the page's gap above the header taken back: it moves nothing */
-.sp-run-band {
-  position: sticky;
-  top: calc(-1 * var(--mantine-spacing-lg)); /* the page's own top padding is above it */
-  z-index: 6;
-  height: 0;
-  margin-bottom: calc(-1 * var(--mantine-spacing-xl));
-}
-.sp-run-band-card {
-  position: absolute;
-  inset: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-md) var(--mantine-spacing-lg);
-  min-height: 3rem;
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
-  border-radius: 0 0 var(--mantine-radius-lg) var(--mantine-radius-lg);
-  background: var(--sp-surface-raised);
-  box-shadow: var(--sp-shadow), 0 0 0 1px var(--sp-line-hairline);
-}
-.sp-run-band-name {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--mantine-font-size-lg);
-  font-weight: 650;
-}
-.sp-run-band-progress {
+.sp-run-compact-progress {
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--mantine-spacing-md);
+  gap: var(--mantine-spacing-sm);
   font-size: var(--mantine-font-size-sm);
   font-variant-numeric: tabular-nums;
 }
-.sp-run-band-progress .sp-segbar {
-  width: 10rem;
+.sp-run-compact-progress .sp-segbar {
+  width: 6rem;
 }
-/* a control scrolled into view by focus lands under the band, not behind it */
-.sp-main:has(.sp-run-band-card) {
-  scroll-padding-top: 4.5rem;
+
+/* ---- the run tabs' own strip: it sticks under the top bar, and once the header has gone to the
+   bar (the compact head is shown) the tabs drop their description line ------------------------ */
+.sp-run-c {
+  --sp-band-h: 0rem;
 }
-@media (max-width: 767.98px) {
-  .sp-run-band {
+@media (min-width: 768px) {
+  .sp-run-c {
+    --sp-band-h: 3.75rem; /* the stuck strip, under which the master list and panel stick */
+  }
+  .sp-run-tabs-bar {
+    position: sticky;
+    top: calc(-1 * var(--mantine-spacing-lg)); /* the page's own top padding is above it */
+    z-index: 6;
+    margin: calc(-1 * var(--mantine-spacing-sm)) calc(-1 * var(--mantine-spacing-sm)) 0;
+    padding: var(--mantine-spacing-sm);
+    background: var(--sp-surface-page);
+  }
+  .sp-shell:has(.sp-run-compact) .sp-run-tabs-bar {
+    box-shadow: 0 1px 0 var(--sp-line-hairline);
+  }
+  .sp-shell:has(.sp-run-compact) .sp-run-c .sp-run-tabs .sp-run-tab {
+    padding-block: var(--mantine-spacing-xs);
+  }
+  .sp-shell:has(.sp-run-compact) .sp-run-tab-meta {
     display: none;
+  }
+  .sp-shell:has(.sp-run-compact) .sp-run-tab-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  /* a control scrolled into view by focus lands under the strip, not behind it */
+  .sp-main:has(.sp-run-tabs-bar) {
+    scroll-padding-top: 5rem;
   }
 }
 

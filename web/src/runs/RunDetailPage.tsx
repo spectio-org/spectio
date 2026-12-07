@@ -1275,20 +1275,23 @@ export function RunDetailPage({ id }: { id: string }) {
       <CancelDialog run={run} server={server} opened={asking} onClose={() => setAsking(false)} onConfirm={confirm} />
 
       <Tabs className="sp-run-tabs" value={tab} onChange={(t) => go(TABS.find((x) => x === t) ?? "summary")} keepMounted={false}>
-        <Tabs.List>
-          {resultsTab && <RunTab value="results" icon="folder" label="Results" meta="Files and reports" />}
-          <RunTab value="summary" icon="pulse" label="Summary" meta={plural(processes.length, w.group, w.groups)} />
-          <RunTab
-            value="tasks"
-            icon="list"
-            label={w.Units}
-            meta={`${run.summary.tasks.total} ${w.units}${run.summary.tasks.failed > 0 ? ` · ${run.summary.tasks.failed} failed` : ""}`}
-          />
-          <RunTab value="parameters" icon="sliders" label="Parameters" meta={`${Object.keys(run.params).length} set`} />
-          <RunTab value="logs" icon="terminal" label="Logs" meta={plural(logsOf(run).length, "source", "sources")} />
-          {graphOn && <RunTab value="graph" icon="route" label="Graph" meta={`${w.Groups} and their links`} />}
-          {central && <RunTab value="history" icon="history" label="History" meta="Who changed what" />}
-        </Tabs.List>
+        {/* the tabs' own strip, apart from the header: it sticks under the top bar (run-c.css) */}
+        <div className="sp-run-tabs-bar">
+          <Tabs.List>
+            {resultsTab && <RunTab value="results" icon="folder" label="Results" meta="Files and reports" />}
+            <RunTab value="summary" icon="pulse" label="Summary" meta={plural(processes.length, w.group, w.groups)} />
+            <RunTab
+              value="tasks"
+              icon="list"
+              label={w.Units}
+              meta={`${run.summary.tasks.total} ${w.units}${run.summary.tasks.failed > 0 ? ` · ${run.summary.tasks.failed} failed` : ""}`}
+            />
+            <RunTab value="parameters" icon="sliders" label="Parameters" meta={`${Object.keys(run.params).length} set`} />
+            <RunTab value="logs" icon="terminal" label="Logs" meta={plural(logsOf(run).length, "source", "sources")} />
+            {graphOn && <RunTab value="graph" icon="route" label="Graph" meta={`${w.Groups} and their links`} />}
+            {central && <RunTab value="history" icon="history" label="History" meta="Who changed what" />}
+          </Tabs.List>
+        </div>
         {resultsTab && (
           <Tabs.Panel value="results" pt="md">
             <ResultsSection run={run} />
