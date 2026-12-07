@@ -102,6 +102,7 @@ spec:
           env:
             - {name: SPECTIO_PORT, value: "8080"}
             - {name: SPECTIO_EXECUTOR, value: local}
+            - {name: SPECTIO_SERVER_LINK_TTL_S, value: "86400"}  # sign-in links last 24 h on this dev cluster (Thomas, 2026-12-07)
           # the server binds 127.0.0.1 only (dev-env §15.3 req. 1): an HTTP probe on the pod IP cannot reach it, so
           # the probes run in the pod (exec) and GET the health endpoints with Python's http.client (stdlib only, no proxy, no redirect; it sends
           # Host: 127.0.0.1:8080, which the Host allow-list accepts). Both need no session. Any status but 200 fails:

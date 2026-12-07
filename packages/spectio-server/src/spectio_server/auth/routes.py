@@ -147,7 +147,9 @@ def new_link(request: Request) -> Response:
     if scheme.lower() != "bearer" or not state.server_key.matches(key):
         return _refused("unauthenticated", "Server key required", "Send the server key.")
     if state.auth_mode == authz.SINGLE:
-        url = link_url(state.settings.port, state.tickets.mint())
+        url = link_url(
+            state.settings.port, state.tickets.mint(ttl_s=state.settings.server.link_ttl_s)
+        )
         return JSONResponse({"url": url}, headers=HEADERS)
     return _bootstrap_link(request)
 

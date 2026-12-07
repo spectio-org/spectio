@@ -131,6 +131,9 @@ class ServerOpts(_Model):
     # `graph_view`: the workflow graph (issue #160), on by default since Thomas, 2026-12-07; an
     # empty list (`SPECTIO_SERVER_FEATURES=""`) turns it off
     features: list[Literal["graph_view"]] = ["graph_view"]
+    # How long a sign-in link stays valid, in seconds (auth §2.1): 15 minutes; a dev cluster may
+    # set up to 24 hours (`SPECTIO_SERVER_LINK_TTL_S`, Thomas 2026-12-07). Still single use.
+    link_ttl_s: Annotated[int, Field(ge=60, le=86400)] = 15 * 60
 
 
 class RunnerOpts(_Model):
@@ -174,6 +177,7 @@ _ENV: dict[str, tuple[str, ...]] = {
     "SPECTIO_EXECUTOR": ("executor",),
     "SPECTIO_SERVER_HOST": ("server", "host"),
     "SPECTIO_SERVER_FEATURES": ("server", "features"),
+    "SPECTIO_SERVER_LINK_TTL_S": ("server", "link_ttl_s"),
     "SPECTIO_AUTH_SESSION_IDLE_DAYS": ("auth", "session_idle_days"),
     "SPECTIO_AUTH_SESSION_MAX_DAYS": ("auth", "session_max_days"),
     "SPECTIO_SLURM_PARTITION": ("slurm", "partition"),

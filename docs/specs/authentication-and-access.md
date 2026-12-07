@@ -82,7 +82,7 @@ It never returns secrets.
 
 **Redeemed:**
 - **Single use,** burned atomically (`UPDATE … SET used_at=now() WHERE hash=? AND used_at IS NULL RETURNING …`). depictio's read-then-save allows two redemptions in parallel.
-- **Expiry:** 15 minutes for sign-in links. For share links, set by their creator, maximum 30 days.
+- **Expiry:** 15 minutes for sign-in links; a dev cluster may raise it to 24 hours with `SPECTIO_SERVER_LINK_TTL_S` (Thomas, 2026-12-07; the minikube deploy does). For share links, set by their creator, maximum 30 days.
 - **Rate limits** on minting (per email, per IP, per principal) and on exchange (per IP).
 - **Optional browser binding:** for sign-in links, the exchange must come from the browser that requested the link (`SameSite=Strict` nonce cookie); other browsers get a "check your email on this device" message. On by default for `public` instances.
 - **`next` limited to a same-origin path.**

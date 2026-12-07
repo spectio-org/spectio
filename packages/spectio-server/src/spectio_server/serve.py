@@ -404,7 +404,9 @@ def started(
         )
         # central mode mints its links on demand, for the first admin (`auth.routes`)
         link = (
-            link_url(settings.port, api.state.tickets.mint()) if mint_link and not central else None
+            link_url(settings.port, api.state.tickets.mint(ttl_s=settings.server.link_ttl_s))
+            if mint_link and not central
+            else None
         )
         no_api = api.state.no_api
         server = Started(sock, uvicorn.Server(config), booted, no_api, link, socket_path)
