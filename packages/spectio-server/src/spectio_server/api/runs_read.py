@@ -224,6 +224,7 @@ def run_json(
             "location": row.location,
             "name": row.workflow_name,
             "version": row.workflow_version,
+            "revision": row.revision,
             "main_script": row.main_script,
         },
         "profiles": profiles,
