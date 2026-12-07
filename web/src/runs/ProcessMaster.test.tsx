@@ -109,7 +109,7 @@ test("the running, queued and failed tasks are rows that open the job in the sam
   expect(router.state.location.search).toEqual({ tab: "summary", p: "NF:ALIGN", t: "tsk_2" });
   expect(job).toHaveFocus();
   const crumbs = within(job).getByRole("navigation", { name: "Breadcrumb" });
-  expect(within(crumbs).getByText("Task").closest("li")).toHaveAttribute("aria-current", "page");
+  expect(within(crumbs).getByText("Task")).toHaveAttribute("aria-current", "page");
   // the sections the drawer had
   for (const section of ["Job", "Resources", "Files"]) expect(within(job).getByRole("heading", { name: section })).toBeInTheDocument();
   // the list at the left stays, with the process still marked

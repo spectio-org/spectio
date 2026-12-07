@@ -185,9 +185,9 @@ export function JobPanel({ run, stages, processes, task, attempt, onProcess }: P
               <span className="sp-mono">{lastSegment(task.process)}</span>
             </button>
           </li>
-          <li aria-current="page">
+          <li>
             <Icon name="chevronRight" />
-            <span>{w.Unit}</span>
+            <span aria-current="page">{w.Unit}</span>
           </li>
         </ol>
       </nav>

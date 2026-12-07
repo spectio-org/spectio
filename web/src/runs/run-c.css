@@ -697,7 +697,14 @@
 }
 
 /* ---- a job in the Summary's panel: breadcrumb, a head, then sections ------------------------ */
-.sp-crumbs ol {
+/* scoped to the job: the top bar's breadcrumb keeps its own rules (shell.css). One gap, xs, between
+   every item and chevron; the chevron centred on the text's line */
+.sp-job .sp-crumbs {
+  display: block;
+  flex: none;
+  line-height: 1.25;
+}
+.sp-job .sp-crumbs ol {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -708,23 +715,30 @@
   font-size: var(--mantine-font-size-sm);
   color: var(--sp-text-muted);
 }
-.sp-crumbs li {
+.sp-job .sp-crumbs li {
   display: inline-flex;
   align-items: center;
   gap: var(--mantine-spacing-xs);
 }
-.sp-crumbs .sp-link-button {
+.sp-job .sp-crumbs li > svg {
+  display: block;
+  flex: none;
+  color: var(--sp-text-faint);
+}
+.sp-job .sp-crumbs .sp-link-button {
   display: inline-flex;
   align-items: center;
-  gap: var(--mantine-spacing-xs);
   font-weight: 600;
+  line-height: inherit;
   text-decoration: none;
 }
-.sp-crumbs .sp-link-button:hover,
-.sp-crumbs .sp-link-button:focus-visible {
+.sp-job .sp-crumbs .sp-link-button:hover,
+.sp-job .sp-crumbs .sp-link-button:focus-visible {
   text-decoration: underline;
 }
-.sp-crumbs li[aria-current] {
+.sp-job .sp-crumbs [aria-current="page"] {
+  padding: 0;
+  font-weight: 500;
   color: var(--sp-text-secondary);
 }
 .sp-job-head {
