@@ -622,3 +622,34 @@
   font-size: var(--mantine-font-size-sm);
   color: var(--sp-text-secondary);
 }
+
+/* A samplesheet field's expected columns, under the field; the table and an example one fold away
+   (board Proposal-Pipeline-H). */
+.launch-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin: calc(-1 * var(--mantine-spacing-xs)) 0 var(--mantine-spacing-sm);
+}
+.launch-sheet p {
+  margin: 0;
+}
+.launch-sheet-more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+.launch-sheet-more > summary {
+  width: fit-content;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--sp-accent-fg);
+  cursor: pointer;
+}
+.launch-sheet-more > summary:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+.launch-sheet-more[open] > summary {
+  margin-bottom: var(--mantine-spacing-sm);
+}

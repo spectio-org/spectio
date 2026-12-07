@@ -46,6 +46,12 @@ export interface Inspected {
   /** Asked with `config_file` and `engine` (FU-P3-121): what Launch would refuse of the extra
    * config file, in its words, or `error: null`; never the file's bytes (api §5.7). */
   config_file?: { path: string; error: string | null } | null;
+  /** api §5 (2026-12-07): each samplesheet parameter's column schema (nf-core's
+   * `assets/schema_input.json`, Snakemake's `workflow/schemas/samples.schema.yaml`), null when
+   * unread; absent from an older server. */
+  samplesheets?: Record<string, JSONSchema | null>;
+  /** api §5 (2026-12-07): the pipeline's README.md as text, null without one. */
+  readme?: string | null;
 }
 
 export interface ParamsFile {
