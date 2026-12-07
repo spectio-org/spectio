@@ -746,7 +746,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--mantine-spacing-sm);
+  gap: var(--mantine-spacing-xs);
   font-size: var(--mantine-font-size-xs);
 }
 .sp-status,
@@ -1686,9 +1686,11 @@ body {
   color: var(--sp-text-primary);
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
-.sp-acct:hover {
+.sp-acct:hover,
+.sp-acct[aria-current="page"] {
   background: var(--sp-surface-subtle);
 }
 /* folded: the avatar keeps its x (the left padding is the same), the text fades out */

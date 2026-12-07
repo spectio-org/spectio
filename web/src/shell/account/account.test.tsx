@@ -1,14 +1,13 @@
-// The sidebar's foot (shell/account): the account menu, the server status popover and the theme
-// switch, in single and in central mode.
+// The sidebar's foot (shell/account): the account link, the server status popover, in single and
+// in central mode.
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { app, json, serve, stubStream, viewport } from "../../testing";
+import { app, serve, stubStream, viewport } from "../../testing";
 import { initialsOf } from "./Avatar";
 import { nameOf } from "./ProfileBadge";
 
 const ME_URL = "/api/v1/me";
-const SIGN_OUT = "/api/v1/auth/session:sign-out";
 const PATHS = { config_file: "/c", data_dir: "/d", db_dir: "/b", observed_dir: "/o" };
 const SESSION = { started_at: "2026-11-10T07:40:00+00:00", expires_at: null };
 const SINGLE_ME = { principal: { user: "amartin", uid: 1000, display_name: "amartin", role: "admin" }, session: SESSION, paths: PATHS };
@@ -42,54 +41,45 @@ test("single mode: the foot has the account and the status, no host line", async
   serve({ [ME_URL]: SINGLE_ME });
   app("/");
   const foot = within(await sidebar());
-  const account = await foot.findByRole("button", { name: /amartin/ });
+  const account = await foot.findByRole("link", { name: /amartin/ });
   expect(account).toHaveTextContent("Single user");
   expect(await foot.findByText("v0.0.1")).toBeInTheDocument();
   expect(foot.queryByText(/server on login1/)).toBeNull(); // in the status popover
   expect(foot.queryByText(/your account/)).toBeNull();
 });
 
-test("the account menu in single mode: Account and Sign out, no Admin", async () => {
+test("the account entry is a plain link to /account: no menu, Sign out is on the page", async () => {
   serve({ [ME_URL]: SINGLE_ME });
-  app("/");
-  await userEvent.click(await within(await sidebar()).findByRole("button", { name: /amartin/ }));
-  const menu = await screen.findByRole("menu");
-  expect(within(menu).getByRole("menuitem", { name: "Account" })).toHaveAttribute("href", "/account");
-  expect(within(menu).queryByRole("menuitem", { name: "Admin" })).toBeNull();
-  expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
+  const router = app("/");
+  const account = await within(await sidebar()).findByRole("link", { name: /amartin/ });
+  expect(account).toHaveAttribute("href", "/account");
+  expect(account).not.toHaveAttribute("aria-haspopup");
+  await userEvent.click(account);
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(await screen.findByRole("heading", { level: 1, name: "Account" })).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/account");
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+  expect(within(await sidebar()).getByRole("link", { name: /amartin/ })).toHaveAttribute("aria-current", "page");
 });
 
-test("central mode, admin: name and role, the menu offers Admin, and the host line is gone", async () => {
+test("central mode, admin: name and role on the account link; Admin is its own sidebar link", async () => {
   serve(central("admin"));
   app("/");
   const foot = within(await sidebar());
-  const account = await foot.findByRole("button", { name: /Anna Martin/ });
+  const account = await foot.findByRole("link", { name: /Anna Martin/ });
   await vi.waitFor(() => expect(account).toHaveTextContent("Admin"));
   expect(account).toHaveTextContent("AM");
   expect(foot.queryByText(/server on login1/)).toBeNull();
-  await userEvent.click(account);
-  const menu = await screen.findByRole("menu");
-  expect(within(menu).getByRole("menuitem", { name: "Admin" })).toHaveAttribute("href", "/admin/users");
+  expect(await foot.findByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin/users");
 });
 
-test("central mode, plain user: no Admin in the menu", async () => {
+test("central mode, plain user: the role says User and there is no Admin link", async () => {
   serve(central("user"));
   app("/");
-  const account = await within(await sidebar()).findByRole("button", { name: /Anna Martin/ });
+  const foot = within(await sidebar());
+  const account = await foot.findByRole("link", { name: /Anna Martin/ });
   await vi.waitFor(() => expect(account).toHaveTextContent("User"));
-  await userEvent.click(account);
-  const menu = await screen.findByRole("menu");
-  expect(within(menu).queryByRole("menuitem", { name: "Admin" })).toBeNull();
-});
-
-test("Sign out in the menu posts the sign-out; a failure says why", async () => {
-  const mock = serve({ [ME_URL]: SINGLE_ME, [SIGN_OUT]: () => json(500, { title: "Server error", detail: "boom" }) });
-  app("/");
-  await userEvent.click(await within(await sidebar()).findByRole("button", { name: /amartin/ }));
-  await userEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }));
-  expect(await within(await sidebar()).findByRole("alert")).toHaveTextContent("Could not sign out. boom");
-  const out = mock.mock.calls.find(([input]) => String(input).endsWith(SIGN_OUT));
-  expect(out?.[1]?.method).toBe("POST");
+  expect(foot.queryByRole("link", { name: "Admin" })).toBeNull();
 });
 
 test("the status badge opens the server popover: version, mode, executor and the two links", async () => {
@@ -121,7 +111,7 @@ test("folded to the rail, the account and the status keep their names", async ()
   serve({ [ME_URL]: SINGLE_ME });
   app("/");
   const foot = within(await sidebar());
-  expect(await foot.findByRole("button", { name: /amartin/ })).toBeInTheDocument();
+  expect(await foot.findByRole("link", { name: /amartin/ })).toBeInTheDocument();
   expect(await foot.findByRole("button", { name: "Online v0.0.1" })).toBeInTheDocument();
 });
 

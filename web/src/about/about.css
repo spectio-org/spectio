@@ -3,14 +3,14 @@
   max-width: 760px;
   display: flex;
   flex-direction: column;
-  gap: var(--mantine-spacing-lg);
+  gap: var(--mantine-spacing-md);
 }
 .sp-about-hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--mantine-spacing-md);
-  padding-block: var(--mantine-spacing-xl);
+  gap: var(--mantine-spacing-sm);
+  padding-block: var(--mantine-spacing-lg);
   text-align: center;
   color: var(--sp-text-primary);
 }
@@ -66,7 +66,7 @@
 .sp-about-steps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--mantine-spacing-lg);
+  gap: var(--mantine-spacing-md);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -77,8 +77,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--mantine-spacing-sm);
-  padding: var(--mantine-spacing-lg) var(--mantine-spacing-md);
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-sm);
   border: 1px solid var(--sp-line-border);
   border-radius: var(--mantine-radius-md);
   text-align: center;
@@ -151,7 +151,7 @@
 .sp-about-pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: var(--mantine-spacing-lg);
+  gap: var(--mantine-spacing-md);
 }
 .sp-about-pair .sp-about-link {
   margin-top: var(--mantine-spacing-md);
@@ -175,13 +175,9 @@
 }
 @media (max-width: 767.98px) {
   .sp-about-hero {
-    padding-block: var(--mantine-spacing-lg);
+    padding-block: var(--mantine-spacing-md);
   }
   .sp-about-hero .sp-logo {
     width: 100%;
   }
-}
-.sp-about .sp-facts {
-  grid-template-columns: 1fr;
-  gap: var(--mantine-spacing-sm);
 }

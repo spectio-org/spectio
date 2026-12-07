@@ -1,7 +1,6 @@
 import "../runs/runs.css";
 import "./profile.css";
 import { Button, type MantineColorScheme, Radio, useMantineColorScheme } from "@mantine/core";
-import { Link } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useWho } from "../access";
 import { ApiError, type Me, deleteAvatar, putAvatar, signOut } from "../api";
@@ -20,8 +19,9 @@ import { PHOTO_TYPES, PhotoError, preparePhoto } from "../shell/account/photo";
 import { ErrorPanel, SkeletonRows } from "../shell/States";
 
 // The Account page of 0.0.1 (FU-P3-112; ui-spec §4.10.1; boards LiteProfile, MLiteProfile), from
-// the avatar in the top bar, in single-user mode: who the server runs as, this session and Sign
-// out, the config paths (read-only, each with Copy) and the theme. `GET /me` answers paths only.
+// the avatar in the top bar or the account entry of the sidebar: Sign out in the head, who the
+// server runs as, this session, the config paths (read-only, each with Copy), and this browser's
+// settings: the theme and the remembered views. `GET /me` answers paths only.
 
 const TITLE = "Account";
 const SUB = "Single-user mode: this server runs as your Unix user";
@@ -35,10 +35,10 @@ const PATHS: { key: keyof Me["paths"]; label: string; what: string }[] = [
   { key: "db_dir", label: "Database directory", what: "the database directory path" },
   { key: "observed_dir", label: "Observed runs directory", what: "the observed runs directory path" },
 ];
-const THEMES: { value: MantineColorScheme; label: string }[] = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-  { value: "auto", label: "System" },
+const THEMES: { value: MantineColorScheme; label: string; icon: IconName }[] = [
+  { value: "light", label: "Light", icon: "sun" },
+  { value: "dark", label: "Dark", icon: "moon" },
+  { value: "auto", label: "System", icon: "laptop" },
 ];
 
 const focusIt = (el: HTMLElement | null) => el?.focus();
@@ -151,7 +151,7 @@ function Identity({ me, focus, onChanged }: { me: Me; focus: boolean; onChanged:
         <p className="sp-prof-name">{name}</p>
         {central && role && <p className="sp-prof-role">{role}</p>}
       </Photo>
-      <dl className="sp-facts">
+      <dl className="sp-facts sp-facts-rows">
         {p.email && <div><dt>Email</dt><dd>{p.email}</dd></div>}
         <div><dt>Sign-in</dt><dd>{central ? (p.provider ?? "Single sign-on") : "Unix account (single-user mode)"}</dd></div>
         {central && role && <div><dt>Role</dt><dd>{role}</dd></div>}
@@ -212,11 +212,46 @@ function Theme() {
   return (
     <Card id="prof-theme" icon="sun" title="Theme">
       <div role="radiogroup" aria-labelledby="prof-theme-title" className="sp-prof-themes">
-        {THEMES.map(({ value, label }) => (
-          <Radio key={value} size="sm" name="theme" value={value} label={label} checked={colorScheme === value} onChange={() => setColorScheme(value)} />
+        {THEMES.map(({ value, label, icon }) => (
+          <Radio
+            key={value}
+            size="sm"
+            name="theme"
+            value={value}
+            label={<span className="sp-prof-theme"><Icon name={icon} />{label}</span>}
+            checked={colorScheme === value}
+            onChange={() => setColorScheme(value)}
+          />
         ))}
       </div>
       <p className="sp-sub">Kept in this browser. System follows your device's setting.</p>
+    </Card>
+  );
+}
+
+/** The views the pages remember in this browser: table columns, their order and density, folded
+ * sections, the graph's side panel. The theme (`spectio-color-scheme`) is not one of them. */
+const VIEW_KEY = /^spectio(\.|-open:)/;
+
+/** Forgets the remembered views, so every page opens as it does the first time. */
+function Views() {
+  const [said, setSaid] = useState("");
+  const forget = () => {
+    try {
+      const keys = Array.from({ length: window.localStorage.length }, (_, i) => window.localStorage.key(i) ?? "").filter((k) => VIEW_KEY.test(k));
+      keys.forEach((k) => window.localStorage.removeItem(k));
+      setSaid(keys.length ? "Forgotten: the pages open with their default views." : "Nothing was remembered.");
+    } catch {
+      setSaid("This browser blocks its storage: nothing is remembered.");
+    }
+  };
+  return (
+    <Card id="prof-views" icon="table" title="Remembered views">
+      <p className="sp-sub">Table columns, their order and density, and folded sections are kept in this browser.</p>
+      <Button variant="default" size="sm" className="sp-prof-action" leftSection={<Icon name="reload" />} onClick={forget}>
+        Forget remembered views
+      </Button>
+      <p role="status" className="sp-sub">{said}</p>
     </Card>
   );
 }
@@ -253,9 +288,24 @@ export function AccountPage() {
       (e: Error) => (setOutError(e.message), setOut("failed")),
     );
   };
+  const signOutButton = (
+    <Button variant="default" leftSection={<Icon name="power" />} loading={out === "busy"} onClick={leave}>
+      Sign out
+    </Button>
+  );
   return (
     <div className="sp-page sp-prof">
-      <PageHead section="home" icon="person" title={TITLE} sub={phone ? me && `${central ? "Central mode" : "Single-user mode"} · ${nameOf(me)}` : central ? SUB_CENTRAL : SUB} />
+      <PageHead
+        section="home"
+        icon="person"
+        title={TITLE}
+        sub={phone ? me && `${central ? "Central mode" : "Single-user mode"} · ${nameOf(me)}` : central ? SUB_CENTRAL : SUB}
+        secondary={out === "yes" ? undefined : [signOutButton]}
+      />
+      {out === "yes" && (
+        <p role="status" className="sp-note" tabIndex={-1} ref={focusIt}>{SIGNED_OUT}</p>
+      )}
+      {out === "failed" && <p role="alert" className="sp-note sp-alert">Could not sign out. {outError}</p>}
       {error ? (
         <ErrorPanel onRetry={() => (setRetried(true), load(nextSeq()))}>Your profile could not be read. {error}</ErrorPanel>
       ) : !me ? (
@@ -266,40 +316,30 @@ export function AccountPage() {
         <>
           <Identity me={me} focus={retried} onChanged={changed} />
           {!central && (
-          <Card id="prof-who" icon="person" title="Who the server runs as">
-            <dl className="sp-facts">
+          <Card id="prof-who" icon="terminal" title="Who the server runs as">
+            <dl className="sp-facts sp-facts-rows">
               <div><dt>Unix user</dt><dd>{me.principal.user}</dd></div>
               <div><dt>UID</dt><dd>{me.principal.uid}</dd></div>
             </dl>
             <p className="sp-sub">You are the only principal: runs, files and settings are this user's.</p>
           </Card>
           )}
+          {out !== "yes" && (
           <Card id="prof-session" icon="clock" title="This session">
-            {out === "yes" ? (
-              <p role="status" className="sp-note" tabIndex={-1} ref={focusIt}>{SIGNED_OUT}</p>
-            ) : (
-              <>
-                <dl className="sp-facts">
-                  <div><dt>Started</dt><dd><Ago iso={me.session.started_at} /></dd></div>
-                  <div>
-                    <dt>Expires</dt>
-                    <dd>{me.session.expires_at ? <Ago iso={me.session.expires_at} /> : "Ends when you sign out"}</dd>
-                  </div>
-                </dl>
-                {out === "failed" && <p role="alert" className="sp-note sp-alert">Could not sign out. {outError}</p>}
-                <Button variant="default" className="sp-prof-out" loading={out === "busy"} onClick={leave}>
-                  Sign out of this session
-                </Button>
-              </>
-            )}
+            <dl className="sp-facts sp-facts-rows">
+              <div><dt>Started</dt><dd><Ago iso={me.session.started_at} /></dd></div>
+              <div>
+                <dt>Expires</dt>
+                <dd>{me.session.expires_at ? <Ago iso={me.session.expires_at} /> : "Ends when you sign out"}</dd>
+              </div>
+            </dl>
           </Card>
+          )}
           <Paths paths={me.paths} />
         </>
       )}
       <Theme />
-      <p className="sp-sub">
-        <Link to="/about">About Spectio</Link>
-      </p>
+      <Views />
     </div>
   );
 }

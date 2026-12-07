@@ -6,6 +6,7 @@ import { useWho } from "../access";
 import { Icon, type IconName } from "../icons";
 import embl from "../assets/logos/logo-embl.png";
 import { useServer } from "../server";
+import { BUILD } from "./build";
 import { usePageCrumb } from "../shell/crumb";
 import { Logo } from "../shell/Logo";
 import { PageHead } from "../shell/PageHead";
@@ -44,7 +45,8 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
 }
 
 /** Where Spectio lives and what it is: the logo, what it does, the name, this server's version and
- * mode (from `GET /version`, already read by the shell), links, and depictio, which it works with. */
+ * mode (from `GET /version`, already read by the shell), the commit and date the web was built
+ * from, links, and depictio, which it works with. */
 export function AboutPage() {
   const server = useServer();
   const { central } = useWho();
@@ -63,6 +65,7 @@ export function AboutPage() {
           <Tag tone="brand" icon="tag">
             {server ? `Version ${server.version}` : "Version unknown"}
           </Tag>
+          <Tag icon="gitBranch">{`Commit ${BUILD.commit}`}</Tag>
           <Tag icon="person">{central ? "Central mode" : "Single-user mode"}</Tag>
         </div>
       </section>
@@ -100,10 +103,18 @@ export function AboutPage() {
       </SectionCard>
 
       <SectionCard title="This server" icon="server">
-        <dl className="sp-facts">
+        <dl className="sp-facts sp-facts-rows">
           <div>
             <dt>Version</dt>
             <dd>{server?.version ?? "Unknown"}</dd>
+          </div>
+          <div>
+            <dt>Commit</dt>
+            <dd>{BUILD.commit}</dd>
+          </div>
+          <div>
+            <dt>Built</dt>
+            <dd>{BUILD.date}</dd>
           </div>
           <div>
             <dt>Mode</dt>
