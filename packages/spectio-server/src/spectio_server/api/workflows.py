@@ -85,6 +85,10 @@ MAX_MAIN_SCRIPT_BYTES = 8 * MAX_FILE  # read of them in all (SEC-ENTRY-01)
 MAX_SCRIPT_NAMES = 1000  # `*.nf` names collected before they are sorted (SEC-ENTRY-01)
 UNNAMED_WORKFLOW = re.compile(r"^[ \t]*workflow[ \t]*\{", re.M)  # an entry workflow (#351)
 VERSION_LINE = re.compile(r"[0-9A-Za-z._+-]{1,64}")  # a VERSION file's first line (#400)
+README_NAMES = ("README.md", "readme.md", "README")  # inspect's `readme` (api §5, 2026-12-07)
+MAX_README = 128 * 1024
+MAX_SAMPLESHEETS = 8  # inspect's `samplesheets` (api §5, 2026-12-07)
+SHEET_PATH = re.compile(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+){0,7}")  # a relative, plain path
 
 
 class Unreadable(ValueError):
@@ -724,6 +728,72 @@ def _object(value: Any, name: str) -> dict[str, Any]:
     return value
 
 
+def _optional(read: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
+    """`read(*args, **kwargs)`, or None when the file is missing, unreadable, too large or not
+    parsed: an extra of inspect is left out, never a refusal."""
+    try:
+        return read(*args, **kwargs)
+    except (Unreadable, UnicodeDecodeError, RecursionError, ValueError, TypeError, yaml.YAMLError):
+        return None
+
+
+def readme_of(root: Path) -> str | None:
+    """The pipeline's README at its root, as text, when it is at most MAX_README bytes."""
+    for name in README_NAMES:
+        text = _optional(_read, root, name, cap=MAX_README)
+        if text:
+            return str(text)
+    return None
+
+
+def _properties(schema: dict[str, Any]) -> Iterator[tuple[str, Any]]:
+    """Every parameter of a schema: its `properties`, then those of each `$defs` (or
+    `definitions`) group."""
+    groups = [schema]
+    for key in ("definitions", "$defs"):
+        defs = schema.get(key)
+        groups += list(defs.values()) if isinstance(defs, dict) else []
+    for group in groups:
+        props = group.get("properties") if isinstance(group, dict) else None
+        yield from props.items() if isinstance(props, dict) else []
+
+
+def _sheet_paths(schema: dict[str, Any] | None, engine: str | None, root: Path) -> dict[str, str]:
+    """The samplesheet schema of each parameter that names one: a `schema` key (nf-core's
+    `assets/schema_input.json`), a plain relative path; for Snakemake, also the `samples` and
+    `units` sheets of `workflow/schemas/` (the snakemake-workflows convention)."""
+    found: dict[str, str] = {}
+    for name, prop in _properties(schema or {}):
+        rel = prop.get("schema") if isinstance(prop, dict) else None
+        if isinstance(rel, str) and SHEET_PATH.fullmatch(rel) and ".." not in rel.split("/"):
+            found[str(name)] = rel
+    if engine == "snakemake":
+        for name in ("samples", "units"):
+            rel = f"workflow/schemas/{name}.schema.yaml"
+            if name not in found and _regular(root, rel):
+                found[name] = rel
+    return dict(list(found.items())[:MAX_SAMPLESHEETS])
+
+
+def _sheet(root: Path, rel: str) -> dict[str, Any] | None:
+    text = _read(root, *rel.split("/"), cap=MAX_YAML)
+    if text is None:
+        return None
+    value = _jsonable(json.loads(text)) if rel.endswith(".json") else load_yaml(text)
+    return _object(value, rel)
+
+
+def samplesheets_of(
+    root: Path, schema: dict[str, Any] | None, engine: str | None
+) -> dict[str, dict[str, Any] | None]:
+    """Each samplesheet parameter's schema (see `_sheet_paths`), read as every file inspect reads
+    (no symlink, at most MAX_YAML bytes); None when it cannot be read."""
+    return {
+        name: _optional(_sheet, root, rel)
+        for name, rel in _sheet_paths(schema, engine, root).items()
+    }
+
+
 def entry_files(directory: Path) -> list[str]:
     """The ENTRY_FILES that are regular files in `directory`, reached through no symlink."""
     return [f for names in ENTRY_FILES.values() for f in names if _regular(directory, f)]
@@ -1023,6 +1093,9 @@ def inspect(
         "profiles": found.profiles,
         "params_file": params,
         "config_file": config,
+        # api §5 (2026-12-07): the pipeline page's Inputs tab and README; left out when unread
+        "samplesheets": samplesheets_of(resolved.directory, found.schema, found.engine),
+        "readme": readme_of(resolved.directory),
     }
 
 
