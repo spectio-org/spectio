@@ -14,12 +14,14 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 
 from spectio import configlayers
 from spectio.environments import Name
 from spectio_server import authz, configeffective
 from spectio_server.api import models
 from spectio_server.api.problems import Invalid
+from spectio_server.api.runs_read import read
 from spectio_server.api.runs_write import (
     LaunchIn,
     WorkflowIn,
@@ -30,6 +32,7 @@ from spectio_server.api.runs_write import (
     spectio_layers,
 )
 from spectio_server.api.workflows import resolve
+from spectio_server.store.schema import runs, workflow_versions, workflows
 
 router = APIRouter(dependencies=[Depends(authz.check_runner)])
 
@@ -63,7 +66,29 @@ def _shown(path: Any) -> str | None:
     return str(path.read_text(errors="replace"))
 
 
-def _layer_view(layer: dict[str, Any], origin: str) -> dict[str, Any]:
+def _last_shas(request: Request, location: str, engine: str) -> dict[str, str | None] | None:
+    """The layers' hashes of the caller's last run of this pipeline and engine, by layer id;
+    None when there is no such run."""
+    query = (
+        select(runs.c.environment)
+        .join(workflow_versions, workflow_versions.c.id == runs.c.workflow_version_id)
+        .join(workflows, workflows.c.id == workflow_versions.c.workflow_id)
+        .where(workflows.c.location == location, workflows.c.engine == engine)
+        .where(runs.c.owner_principal_id == request.state.principal.id)
+        .order_by(runs.c.created_at.desc())
+        .limit(1)
+    )
+    with read(request) as conn:
+        found = conn.execute(query).first()
+    if found is None:
+        return None
+    layers = (found.environment or {}).get("config_layers") or []
+    return {layer["id"]: layer.get("sha") for layer in layers}
+
+
+def _layer_view(
+    layer: dict[str, Any], origin: str, last: dict[str, str | None] | None
+) -> dict[str, Any]:
     id_ = layer["id"]
     return {
         "id": id_,
@@ -77,7 +102,10 @@ def _layer_view(layer: dict[str, Any], origin: str) -> dict[str, Any]:
         "text": layer.get("text"),
         "path": layer.get("path"),
         "sha": layer.get("sha"),
-        "changed_since_last_run": False,
+        # a text layer whose hash differs from the last run's, or that it did not have
+        "changed_since_last_run": last is not None
+        and layer.get("text") is not None
+        and last.get(id_) != layer.get("sha"),
         "empty": not (layer.get("text") or layer.get("path")),
     }
 
@@ -199,6 +227,7 @@ def config_preview(body: PreviewIn, request: Request) -> dict[str, Any]:
                 }
             )
     compute = chosen.profile.compute
+    last = _last_shas(request, resolved.location, body.engine)
     origins = {
         "0-spectio": f"Spectio · {compute}",
         "1-engine": f"Engine settings · {compute}",
@@ -209,7 +238,7 @@ def config_preview(body: PreviewIn, request: Request) -> dict[str, Any]:
     return {
         "engine": body.engine,
         "layers": _fixed(body.engine, resolved.directory)
-        + [_layer_view(layer, origins[layer["id"]]) for layer in layers],
+        + [_layer_view(layer, origins[layer["id"]], last) for layer in layers],
         "summary": configeffective.summary(body.engine, config, rules, layers),
         "conflicts": conflicts,
         "violations": violations,
