@@ -307,6 +307,12 @@ def check(
     return violations
 
 
+def _shown(value: Any) -> str:
+    """A summary value; a closure (`{ task.attempt * 4.GB }`) is computed per task by the engine."""
+    text = str(value)
+    return "dynamic, computed per task" if text.lstrip().startswith("{") else text
+
+
 def summary(
     engine: str, config: dict[str, Any], rules: list[Rule], layers: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
@@ -323,7 +329,7 @@ def summary(
             {
                 "key": key,
                 "label": label,
-                "value": str(found[-1].value),
+                "value": _shown(found[-1].value),
                 "level": LEVELS.get(layer or "", "Pipeline"),
                 "layer_id": layer or "pipeline",
                 "locked": key in locked,
