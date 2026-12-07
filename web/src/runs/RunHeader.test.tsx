@@ -220,3 +220,16 @@ test("once the full header has scrolled away, a compact band sticks with the nam
   scrollPast(false);
   await waitFor(() => expect(screen.queryByRole("group", { name: "Run, compact" })).toBeNull());
 });
+
+test("the Facts are label and value rows in their own grid, with no row for a fact that has no value yet", async () => {
+  detail({ state: "queued", started_at: null, head: null });
+  app(`/runs/${ID}`);
+  const head = await header();
+  const facts = within(head).getByRole("button", { name: /^Facts/ });
+  if (facts.getAttribute("aria-expanded") !== "true") await userEvent.click(facts);
+  const list = head.querySelector(".sp-run-facts") as HTMLElement;
+  const terms = within(list).getAllByRole("term").map((t) => t.textContent);
+  expect(terms).toEqual(expect.arrayContaining(["Pipeline", "Head"]));
+  for (const empty of ["Started", "Ended", "Duration", "Head session", "Exit code"]) expect(terms).not.toContain(empty);
+  for (const value of within(list).getAllByRole("definition")) expect(value.textContent).not.toBe("");
+});

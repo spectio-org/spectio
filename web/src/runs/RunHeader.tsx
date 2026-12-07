@@ -119,8 +119,6 @@ function environmentFacts(run: RunDetail, server: ServerVersion | null): [string
   return [["Environment", value], ["Executor", executor]];
 }
 
-/** A fact that has no value yet, said in words and muted, never a lone dash. */
-const none = (word: string) => <span className="sp-none">{word}</span>;
 
 /** The facts that read the same whatever their value: wide ones (a path, a list) take the row. */
 const WIDE = new Set(["Pipeline directory", "Module directory", "Run directory", "Environment", "Engine settings", "Default resources", "Extra config file", "Resumed as"]);
@@ -165,18 +163,16 @@ function Facts({ run, server }: { run: RunDetail; server: ServerVersion | null }
         <span>{[engine, ...run.profiles].join(" · ")}</span>
       </span>,
     ],
-    ["Started", run.started_at ? <Ago iso={run.started_at} /> : none("Not started")],
-    ["Ended", ended ? <Ago iso={run.ended_at} /> : none(run.started_at ? "Not ended" : "Not started")],
-    ["Duration", run.started_at ? duration(run.started_at, run.ended_at) : none("Not started")],
-    ["Head session", run.head?.session ? <span className="sp-mono">{run.head.session}</span> : none("None yet")],
+    // a fact with no value yet has no row (the header's line says "Not started" or "live")
+    ["Started", run.started_at ? <Ago iso={run.started_at} /> : null],
+    ["Ended", ended && run.ended_at ? <Ago iso={run.ended_at} /> : null],
+    ["Duration", run.started_at ? duration(run.started_at, run.ended_at) : null],
     ["Head", headWord(run)],
-    ["Login node", run.head?.node ?? server?.node ?? none("Not known")],
-    [
-      "Exit code",
-      run.head?.exit_code != null ? String(run.head.exit_code) : ended ? none("Not recorded") : none(run.started_at ? "Still running" : "Not started"),
-    ],
+    ["Head session", run.head?.session ? <span className="sp-mono">{run.head.session}</span> : null],
+    ["Login node", run.head?.node ?? server?.node ?? null],
+    ["Exit code", run.head?.exit_code != null ? String(run.head.exit_code) : null],
     ...directory,
-    ["Run directory", runDirectory(run, server) ? pathFact(runDirectory(run, server)!, "Copy the run directory") : none("Not recorded")],
+    ["Run directory", runDirectory(run, server) ? pathFact(runDirectory(run, server)!, "Copy the run directory") : null],
     ...environmentFacts(run, server),
     ...extrasFacts(run),
     ...engineSettings(run),
@@ -202,9 +198,10 @@ function Facts({ run, server }: { run: RunDetail; server: ServerVersion | null }
       </span>,
     ]);
   }
+  // two label/value columns; a wide fact takes the row, the short ones fill the gaps (dense)
   return (
-    <dl className="sp-facts">
-      {facts.map(([name, value]) => (
+    <dl className="sp-facts sp-run-facts">
+      {facts.filter(([, value]) => value !== null && value !== undefined && value !== "").map(([name, value]) => (
         <div key={name} data-wide={WIDE.has(name) || undefined}>
           <dt>{name}</dt>
           <dd>{value}</dd>

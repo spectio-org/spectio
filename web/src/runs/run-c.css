@@ -1266,3 +1266,44 @@
     padding-bottom: 0;
   }
 }
+
+/* ---- the run's Facts: a tight two-column grid of label/value rows, a wide fact on a row of its
+   own, the short ones packed into the gaps (scoped: other pages' .sp-facts do not reach it) ------ */
+.sp-run-head .sp-run-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  gap: 0 var(--mantine-spacing-xl);
+  margin: 0;
+}
+.sp-run-head .sp-run-facts > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  align-items: baseline;
+  padding: var(--mantine-spacing-xs) 0;
+  border-bottom: 1px solid var(--sp-line-hairline);
+}
+.sp-run-head .sp-run-facts > div[data-wide] {
+  grid-column: 1 / -1;
+  grid-template-columns: 8rem minmax(0, 1fr);
+}
+.sp-run-head .sp-run-facts dt {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}
+.sp-run-head .sp-run-facts dd {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767.98px) {
+  .sp-run-head .sp-run-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-run-head .sp-run-facts > div,
+  .sp-run-head .sp-run-facts > div[data-wide] {
+    grid-template-columns: 40% minmax(0, 1fr);
+  }
+}
