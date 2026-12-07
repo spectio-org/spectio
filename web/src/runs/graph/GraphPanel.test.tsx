@@ -292,7 +292,9 @@ test("a right-click shows the step's code by the node; Escape closes it and focu
   const bwa = await bwaOnMap();
   fireEvent.contextMenu(bwa);
   const card = await screen.findByRole("dialog", { name: "Code of BWA" });
-  expect(await within(card).findByText(/script: 'bwa mem'/)).toBeInTheDocument();
+  // highlighted: the line's text is split into token spans
+  expect(await within(card).findByLabelText(/^Code of .*BWA$/, { selector: "pre" })).toHaveTextContent("script: 'bwa mem'");
+  expect(within(card).getByText("'bwa mem'")).toHaveClass("sp-tok-string");
   expect(fetched(mock).some((u) => u.startsWith("/api/v1/workflows:source") && u.includes("name="))).toBe(true);
   expect(within(card).getByRole("button", { name: "Close the code" })).toHaveFocus();
   await userEvent.keyboard("{Escape}");

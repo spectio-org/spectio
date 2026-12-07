@@ -119,7 +119,11 @@ test("(a) the result first: each line's level and lock, Checked, the conflict; R
   expect(within(card).getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["This run", "Pipeline", "Cluster"]);
   const show = within(card).getByRole("button", { name: "Show the text of Pipeline" });
   await userEvent.click(show);
-  expect(await within(card).findByRole("textbox", { name: "2-run-settings.config, read-only" })).toHaveTextContent("withName:'STAR_ALIGN'");
+  // read-only: highlighted statically, no editor mounted
+  const text = await within(card).findByLabelText("2-run-settings.config, read-only");
+  expect(text.tagName).toBe("PRE");
+  expect(text).toHaveTextContent("withName:'STAR_ALIGN'");
+  expect(text.querySelector(".sp-tok-string")).toHaveTextContent("'STAR_ALIGN'");
   expect(within(card).getByRole("group", { name: "The command Spectio runs" })).toHaveTextContent("nextflow run nf-core/rnaseq");
   await userEvent.click(within(card).getByRole("button", { name: "Summary" }));
   expect(within(card).getByText("What the engine will use")).toBeInTheDocument();

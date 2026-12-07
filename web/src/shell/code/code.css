@@ -1,0 +1,72 @@
+/* The one token palette (shell/code/highlight.ts): the same classes in the config editor and in
+   every read-only view, coloured from theme tokens, so light and dark both follow the theme. */
+
+.sp-tok-keyword {
+  color: var(--sp-accent-fg);
+  font-weight: 600;
+}
+.sp-tok-string {
+  color: var(--sp-state-succeeded-fg);
+}
+.sp-tok-comment {
+  color: var(--sp-text-muted);
+  font-style: italic;
+}
+.sp-tok-number,
+.sp-tok-atom {
+  color: var(--sp-section-catalog);
+}
+.sp-tok-property {
+  color: var(--sp-section-environments);
+}
+.sp-tok-def,
+.sp-tok-builtin {
+  color: var(--sp-state-running-fg);
+}
+.sp-tok-meta,
+.sp-tok-operator {
+  color: var(--sp-text-faint);
+}
+
+/* a read-only code text: line numbers in a gutter that is not selected, so not copied */
+.sp-code {
+  margin: 0;
+  max-height: 32rem;
+  overflow: auto;
+  padding: var(--mantine-spacing-xs) 0;
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-raised);
+  color: var(--sp-text-primary);
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sp-code:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+.sp-code-line {
+  display: grid;
+  grid-template-columns: 3.5em minmax(0, 1fr);
+}
+.sp-code-line[data-severity="error"] > :last-child {
+  text-decoration: underline wavy var(--sp-state-failed);
+  text-underline-offset: 0.2em;
+}
+.sp-code-line[data-severity="warning"] > :last-child {
+  text-decoration: underline wavy var(--sp-state-review);
+  text-underline-offset: 0.2em;
+}
+.sp-code-line[data-current] {
+  background: var(--sp-accent-subtle);
+}
+.sp-code-n {
+  padding: 0 var(--mantine-spacing-sm) 0 var(--mantine-spacing-xs);
+  color: var(--sp-text-faint);
+  font-size: var(--mantine-font-size-xs);
+  text-align: right;
+  user-select: none;
+}
