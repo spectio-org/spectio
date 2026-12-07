@@ -7,10 +7,11 @@
 sequence), with the text CSP.
 
 The listing is one folder of the results directory and the reports found below its root
-(`files.results`); the search runs once per listing while the run is active, and its result is
-kept once the run has ended. A raw file is served whole with its `Content-Length`, read in chunks
-of at most 1 MiB, each in the file pool with its timeout; a read that fails or comes back short
-once the headers are sent aborts the response (CR-P3T31-03). The first chunk is read at the
+(`files.results`); the root's listing also carries the survey's counts (`summary`). The survey
+runs once per listing while the run is active, and its result is kept once the run has ended.
+A raw file is served whole with its `Content-Length`, read in chunks of at most 1 MiB, each in
+the file pool with its timeout; a read that fails or comes back short once the headers are sent
+aborts the response (CR-P3T31-03). The first chunk is read at the
 first opening, which records the file's `(st_dev, st_ino)`, and is sent as the first part of the
 body; every later chunk that opens another file aborts the response too (api §5.3).
 `?as=image` with `Sec-Fetch-Dest: image` serves an image inline, in the order of api §5.3's
@@ -104,11 +105,13 @@ def _rel(path: str) -> Any:
         raise Problem(422, "file-not-allowed", "File not allowed", str(exc)) from None
 
 
-def _reports(request: Request, run_id: str, where: files.Where, ended: bool) -> Any:
-    kept: dict[str, Any] = request.app.state.reports
+def _survey(request: Request, run_id: str, where: files.Where, ended: bool) -> files.Survey:
+    kept: dict[str, files.Survey] = request.app.state.reports
     if run_id in kept:
         return kept[run_id]
-    found = in_pool(request, lambda: files.find_reports(where), files.SEARCH_S + READ_TIMEOUT_S)
+    found: files.Survey = in_pool(
+        request, lambda: files.survey(where), files.SEARCH_S + READ_TIMEOUT_S
+    )
     if ended:  # nothing is written to it any more (req. 14, SEC-157)
         if len(kept) >= KEPT_SEARCHES:
             kept.pop(next(iter(kept)))
@@ -123,7 +126,8 @@ def run_results(request: Request, run_id: str, path: str = "") -> Response:
     exists, entries, truncated = in_pool(
         request, lambda: files.list_results(where, rel), missing="not-found"
     )
-    reports = _reports(request, run_id, where, ended) if exists else []
+    found = _survey(request, run_id, where, ended) if exists else None
+    reports = found.reports if found else []
     body = Results.model_validate(
         {
             "root": where.results_dir,
@@ -131,10 +135,35 @@ def run_results(request: Request, run_id: str, path: str = "") -> Response:
             "exists": exists,
             "entries": entry_dicts(entries),
             "truncated": truncated,
-            "reports": [{"path": r.path, "title": r.title, "group": r.group} for r in reports],
+            "reports": [
+                {
+                    "path": r.path,
+                    "title": r.title,
+                    "group": r.group,
+                    "size": r.size,
+                    "mtime": _iso(r.mtime),
+                }
+                for r in reports
+            ],
+            "summary": _summary(found) if found and rel is None else None,
         }
     )
     return Response(body.model_dump_json(), media_type="application/json", headers=HEADERS)
+
+
+def _tally(t: files.Tally) -> dict[str, Any]:
+    return {
+        "files": t.files,
+        "size": t.size,
+        "mtime": _iso(t.mtime),
+        "types": [{"type": k, "files": n} for k, n in t.top_types()],
+    }
+
+
+def _summary(s: files.Survey) -> dict[str, Any]:
+    """The survey's counts, as `ResultSummary` takes them."""
+    folders = [{"name": f.name, "first": f.first, **_tally(f.tally)} for f in s.folders]
+    return {**_tally(s.tally), "folders": folders, "partial": s.partial}
 
 
 def entry_dicts(entries: Iterable[Any]) -> list[dict[str, Any]]:

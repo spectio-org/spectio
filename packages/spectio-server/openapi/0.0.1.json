@@ -4647,6 +4647,57 @@
         "title": "ResultEntry",
         "type": "object"
       },
+      "ResultFolder": {
+        "properties": {
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          },
+          "first": {
+            "items": {
+              "type": "string"
+            },
+            "title": "First",
+            "type": "array"
+          },
+          "mtime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mtime"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/ResultTypeCount"
+            },
+            "title": "Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "files",
+          "size",
+          "mtime",
+          "types",
+          "name",
+          "first"
+        ],
+        "title": "ResultFolder",
+        "type": "object"
+      },
       "ResultReport": {
         "properties": {
           "group": {
@@ -4660,9 +4711,31 @@
             ],
             "title": "Group"
           },
+          "mtime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mtime"
+          },
           "path": {
             "title": "Path",
             "type": "string"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
           },
           "title": {
             "title": "Title",
@@ -4672,7 +4745,9 @@
         "required": [
           "path",
           "title",
-          "group"
+          "group",
+          "size",
+          "mtime"
         ],
         "title": "ResultReport",
         "type": "object"
@@ -4735,6 +4810,76 @@
         "title": "ResultStat",
         "type": "object"
       },
+      "ResultSummary": {
+        "description": "The whole results directory, for the Results tab; `partial` when the walk stopped at its\ncap, so the counts are a lower bound.",
+        "properties": {
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          },
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/ResultFolder"
+            },
+            "title": "Folders",
+            "type": "array"
+          },
+          "mtime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mtime"
+          },
+          "partial": {
+            "title": "Partial",
+            "type": "boolean"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/ResultTypeCount"
+            },
+            "title": "Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "files",
+          "size",
+          "mtime",
+          "types",
+          "folders",
+          "partial"
+        ],
+        "title": "ResultSummary",
+        "type": "object"
+      },
+      "ResultTypeCount": {
+        "properties": {
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "files"
+        ],
+        "title": "ResultTypeCount",
+        "type": "object"
+      },
       "Results": {
         "description": "One folder of a run's results directory, and the reports found below its root.",
         "properties": {
@@ -4764,6 +4909,16 @@
             "title": "Root",
             "type": "string"
           },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResultSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "truncated": {
             "title": "Truncated",
             "type": "boolean"
@@ -4775,7 +4930,8 @@
           "exists",
           "entries",
           "truncated",
-          "reports"
+          "reports",
+          "summary"
         ],
         "title": "Results",
         "type": "object"

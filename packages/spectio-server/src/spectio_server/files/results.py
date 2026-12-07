@@ -11,10 +11,13 @@ of a path may be `.spectio` or `.snakemake`, compared without case: those hold t
 the engine's own files, which are served by their routes or not at all.
 
 A listing reads one folder, at most `MAX_ENTRIES` entries (`scandir` stops there), folders
-first. The search for reports looks for `.html` and `.htm` files to `REPORT_DEPTH` levels
-below the root, breadth first, and stops after `SEARCH_ENTRIES` entries visited or `SEARCH_S`
-seconds; of the reports found, MultiQC's come first and `MAX_REPORTS` are kept (req. 14,
-SEC-157; CR-P3T31-01: a cap on the search would drop a MultiQC report found late). Every
+first. The survey walks the tree below the root breadth first and stops after `SEARCH_ENTRIES`
+entries visited or `SEARCH_S` seconds (req. 14, SEC-157). It finds the reports, the `.html` and
+`.htm` files to `REPORT_DEPTH` levels below the root, of which MultiQC's come first and
+`MAX_REPORTS` are kept (CR-P3T31-01: a cap on the search would drop a MultiQC report found
+late). It also counts the files it visits, at any depth, by type: in all, and for each folder at
+the root, with that folder's first `PREVIEW` names (the Results tab's header and folder cards).
+A `.zarr` folder counts as one file and is not walked. A cut walk marks the counts `partial`. Every
 function that touches the file system runs in the file pool (`files.pool`) and returns data,
 never an open file.
 
@@ -27,10 +30,10 @@ import os
 import posixpath
 import stat
 import time
-from collections import deque
+from collections import Counter, deque
 from collections.abc import Iterator, Mapping
 from contextlib import AbstractContextManager, ExitStack, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any, Protocol
 
@@ -61,6 +64,10 @@ CHUNK = MAX_READ  # one read of a raw file
 REPORT_SUFFIXES = (".html", ".htm")
 ENGINE_DIRS = frozenset({".spectio", ".snakemake", ".nextflow"})  # never part of a results path
 MULTIQC = "multiqc_report.html"
+PREVIEW = 3  # the first names of a root folder the survey keeps
+MAX_TYPES = 12  # the types kept per count, most files first
+MAX_FOLDERS = 100  # the root folders counted
+COMPRESSED = frozenset({"gz", "bgz", "bz2", "xz", "zst"})  # `x.vcf.gz` is of type `vcf.gz`
 MISSING = "the directory does not exist yet"
 
 clock = time.monotonic  # the search's clock (a test moves it)
@@ -98,6 +105,54 @@ class Report:
     path: str
     title: str
     group: str | None
+    size: int | None = None
+    mtime: float | None = None
+
+
+@dataclass
+class Tally:
+    """The files counted below one folder: how many, their bytes, the latest change, by type."""
+
+    files: int = 0
+    size: int = 0
+    mtime: float | None = None
+    types: Counter[str] = field(default_factory=Counter)
+
+    def add(self, name: str, size: int | None, mtime: float | None) -> None:
+        self.files += 1
+        self.size += size or 0
+        if mtime is not None and (self.mtime is None or mtime > self.mtime):
+            self.mtime = mtime
+        self.types[file_type(name)] += 1
+
+    def top_types(self) -> list[tuple[str, int]]:
+        return sorted(self.types.items(), key=lambda t: (-t[1], t[0]))[:MAX_TYPES]
+
+
+@dataclass(frozen=True)
+class Folder:
+    name: str
+    tally: Tally
+    first: list[str]  # its first `PREVIEW` names, folders first, a folder's ending in `/`
+
+
+@dataclass(frozen=True)
+class Survey:
+    reports: list[Report]
+    tally: Tally  # every file counted
+    folders: list[Folder]  # the root's folders, by name, at most `MAX_FOLDERS`
+    partial: bool  # the walk stopped at a cap: the counts are a lower bound
+
+
+def file_type(name: str) -> str:
+    """The lower-case extension, with the one before a compression suffix (`vcf.gz`); `""`
+    for none."""
+    parts = name.lower().split(".")[1:]
+    if not parts or not parts[-1]:
+        return ""
+    if parts[-1] in COMPRESSED and len(parts) > 1:
+        return f"{parts[-2]}.{parts[-1]}"
+    return parts[-1]
 
 
 # --- At launch ---------------------------------------------------------------------------
@@ -258,11 +313,11 @@ def list_results(where: Tree, rel: PurePosixPath | None) -> tuple[bool, list[Ent
     return True, entries, found.truncated
 
 
-def _report(rel: PurePosixPath) -> Report:
+def _report(rel: PurePosixPath, size: int | None, mtime: float | None) -> Report:
     multiqc = rel.name.endswith(MULTIQC)
     title = "MultiQC report" if multiqc else rel.name.rsplit(".", 1)[0]
     group = None if str(rel.parent) == "." else str(rel.parent)
-    return Report(str(rel), title, group)
+    return Report(str(rel), title, group, size, mtime)
 
 
 def stat_result(where: Tree, rel: PurePosixPath) -> Entry:
@@ -277,47 +332,87 @@ def stat_result(where: Tree, rel: PurePosixPath) -> Entry:
     return found
 
 
-def find_reports(where: Where) -> list[Report]:
-    """At most `MAX_REPORTS` reports below the root, MultiQC's first, then by path (a folder's
-    together)."""
-    found: list[PurePosixPath] = []
+def survey(where: Where) -> Survey:
+    """The reports below the root, at most `MAX_REPORTS`, MultiQC's first, then by path (a
+    folder's together); and the files counted, in all and by root folder."""
+    walk = _Walk()
     with _roots(where) as (root, work):
         if root is not None:
-            _search(root, work, found)
-    reports = sorted(map(_report, found), key=lambda r: (not r.path.endswith(MULTIQC), r.path))
-    return reports[:MAX_REPORTS]
+            walk.run(root, work)
+    reports = sorted(walk.reports, key=lambda r: (not r.path.endswith(MULTIQC), r.path))
+    folders = [
+        Folder(name, walk.folders[name], _first(walk.children[name]))
+        for name in sorted(walk.folders)[:MAX_FOLDERS]
+    ]
+    return Survey(reports[:MAX_REPORTS], walk.tally, folders, walk.partial)
 
 
-def _search(root: Root, work: Root | None, found: list[PurePosixPath]) -> None:
-    start, visited = clock(), 0
-    todo: deque[PurePosixPath] = deque([PurePosixPath(".")])
-    while todo:
-        folder = todo.popleft()
-        try:
-            fd = open_dir(root, folder).fd if str(folder) != "." else os.dup(root.fd)
-        except (NotAllowed, NotFound, OSError):
-            continue
-        try:
-            with os.scandir(fd) as items:
-                for item in items:
-                    visited += 1
-                    if visited > SEARCH_ENTRIES or clock() - start > SEARCH_S:
-                        return
-                    if not servable_name(item.name):
-                        continue  # counted, never queued nor reported (SEC-P3T31-04)
-                    rel = folder / item.name
-                    kind = _kind(root, rel, fd, work)
-                    depth = len(rel.parts)
-                    if kind == "dir" and depth < REPORT_DEPTH:
-                        todo.append(rel)
-                    elif kind == "file" and item.name.lower().endswith(REPORT_SUFFIXES):
-                        found.append(rel)
-        finally:
-            os.close(fd)
+def _first(children: list[tuple[bool, str]]) -> list[str]:
+    return [name + ("" if is_file else "/") for is_file, name in sorted(children)[:PREVIEW]]
 
 
-def _kind(root: Root, rel: PurePosixPath, dir_fd: int, work: Root | None) -> str | None:
-    """`dir`, `file` (a regular file of the user, or a published link) or None."""
+@dataclass
+class _Walk:
+    reports: list[Report] = field(default_factory=list)
+    tally: Tally = field(default_factory=Tally)
+    folders: dict[str, Tally] = field(default_factory=dict)
+    children: dict[str, list[tuple[bool, str]]] = field(default_factory=dict)
+    partial: bool = False
+
+    def run(self, root: Root, work: Root | None) -> None:
+        start, visited = clock(), 0
+        todo: deque[PurePosixPath] = deque([PurePosixPath(".")])
+        while todo:
+            folder = todo.popleft()
+            try:
+                fd = open_dir(root, folder).fd if str(folder) != "." else os.dup(root.fd)
+            except (NotAllowed, NotFound, OSError):
+                continue
+            try:
+                with os.scandir(fd) as items:
+                    for item in items:
+                        visited += 1
+                        if visited > SEARCH_ENTRIES or clock() - start > SEARCH_S:
+                            self.partial = True
+                            return
+                        if not servable_name(item.name):
+                            continue  # counted, never queued nor reported (SEC-P3T31-04)
+                        found = _kind(root, folder / item.name, fd, work)
+                        if found is not None:
+                            self.visit(folder / item.name, *found)
+                            if found[0] == "dir":
+                                todo.append(folder / item.name)
+            finally:
+                os.close(fd)
+
+    def visit(self, rel: PurePosixPath, kind: str, st: os.stat_result | None) -> None:
+        """Count `rel`: a folder at the root starts its own count, a `.zarr` folder counts as
+        one file, and an HTML file to `REPORT_DEPTH` levels is a report."""
+        top = rel.parts[0]
+        if len(rel.parts) == 2 and top in self.children:
+            self.children[top].append((kind == "file", rel.name))
+        if kind == "dir" and len(rel.parts) == 1:
+            self.folders[top] = Tally()
+            self.children[top] = []
+        elif kind == "zarr" or kind == "file":
+            size = st.st_size if kind == "file" and st is not None else None
+            mtime = st.st_mtime if st is not None else None
+            for tally in (self.tally, self.folders.get(top) if len(rel.parts) > 1 else None):
+                if tally is not None:
+                    tally.add(rel.name, size, mtime)
+            if (
+                kind == "file"
+                and len(rel.parts) <= REPORT_DEPTH
+                and rel.name.lower().endswith(REPORT_SUFFIXES)
+            ):
+                self.reports.append(_report(rel, size, mtime))
+
+
+def _kind(
+    root: Root, rel: PurePosixPath, dir_fd: int, work: Root | None
+) -> tuple[str, os.stat_result | None] | None:
+    """`dir` (a folder to walk), `zarr` (a `.zarr` folder), or `file` (a regular file of the
+    user, or a published link to one), with its `stat`; None otherwise."""
     if rel.name.casefold() in ENGINE_DIRS:
         return None
     try:
@@ -327,15 +422,16 @@ def _kind(root: Root, rel: PurePosixPath, dir_fd: int, work: Root | None) -> str
     if st.st_uid != os.geteuid():
         return None
     if stat.S_ISDIR(st.st_mode):
-        return "dir"
+        return ("zarr", st) if rel.name.lower().endswith(".zarr") else ("dir", st)
     if stat.S_ISREG(st.st_mode):
-        return "file"
-    if stat.S_ISLNK(st.st_mode) and rel.name.lower().endswith(REPORT_SUFFIXES):
+        return "file", st
+    if stat.S_ISLNK(st.st_mode):
         try:
-            with open_confined(root, rel, work=work):
-                return "file"
+            with open_confined(root, rel, work=work) as f:
+                st = os.fstat(f.fileno())
         except (NotAllowed, NotFound, OSError):
             return None
+        return ("file", st) if stat.S_ISREG(st.st_mode) else None
     return None
 
 
