@@ -180,3 +180,18 @@ test("on the phone the stepper is one line, Step 2 of 4, and the summary comes a
   const summary = screen.getByRole("heading", { name: "Summary" });
   expect(input.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
+
+test("a samplesheet parameter shows its expected columns under the field, the table and an example one fold away", async () => {
+  const sheet = { type: "array", items: { properties: { sample: { type: "string" }, fastq_1: { type: "string", format: "file-path", pattern: "^\\S+\\.f(ast)?q\\.gz$" }, fastq_2: { type: "string" } }, required: ["sample", "fastq_1"] } };
+  serve({ ...answers, "/api/v1/workflows:inspect": { ...INSPECTED, samplesheets: { input: sheet } } });
+  app("/launch?location=%2Fdata%2Frnaseq");
+  const input = await screen.findByRole("textbox", { name: /^input/ });
+  const hint = await screen.findByText(/^Expected columns:/);
+  expect(hint).toHaveTextContent("Expected columns: sample, fastq_1, fastq_2 (optional)");
+  expect(input.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // under the field
+  const more = screen.getByText("The columns of input, and an example");
+  expect(more.tagName).toBe("SUMMARY");
+  await userEvent.click(more);
+  expect(screen.getByRole("table", { name: "Columns of input" })).toBeVisible();
+  expect(screen.getByLabelText("An example of input").textContent).toBe("sample,fastq_1,fastq_2\nSAMPLE_1,fastq_1.fastq.gz,FASTQ_2_1");
+});

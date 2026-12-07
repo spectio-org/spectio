@@ -16,6 +16,8 @@ import {
   shownValue,
   toYaml,
 } from "../schemaFields";
+import { SheetColumns } from "../../catalog/SheetColumns";
+import { type SheetColumn, exampleSheet } from "../../catalog/pipelineData";
 import { type Errors, paramId } from "./formModel";
 
 // The parameter form of step 2: the schema's groups as sections that fold (UX-PAR-30), the fields one
@@ -36,6 +38,7 @@ export function ParamGroup({
   tried,
   prefill,
   incomplete,
+  sheets,
   onChange,
 }: {
   id: string;
@@ -52,6 +55,8 @@ export function ParamGroup({
   prefill: boolean;
   /** The sources are not complete: an empty required field warns, it does not block. */
   incomplete: boolean;
+  /** Each samplesheet parameter's columns, shown under its field. */
+  sheets?: Record<string, SheetColumn[]>;
   onChange: (key: string, value: string | boolean) => void;
 }) {
   const required = section.fields.filter((f) => f.required && f.type !== "boolean");
@@ -90,6 +95,7 @@ export function ParamGroup({
           tried={tried}
           prefill={prefill}
           incomplete={incomplete}
+          sheets={sheets}
           onChange={onChange}
         />
       )}
@@ -107,6 +113,7 @@ export function ParamRows({
   tried,
   prefill = false,
   incomplete = false,
+  sheets = {},
   onChange,
 }: {
   fields: Field[];
@@ -121,6 +128,8 @@ export function ParamRows({
   prefill?: boolean;
   /** The sources are not complete (api §5.12): an empty required field warns, it does not block. */
   incomplete?: boolean;
+  /** Each samplesheet parameter's columns (inspect's `samplesheets`), shown under its field. */
+  sheets?: Record<string, SheetColumn[]>;
   onChange: (key: string, value: string | boolean) => void;
 }) {
   return (
@@ -132,6 +141,7 @@ export function ParamRows({
         if (incomplete && wrong === REQUIRED) wrong = null;
         const note = own(notes, field.key);
         const hint = own(hints, field.key);
+        const sheet = own(sheets, field.key);
         return (
           <Fragment key={field.key}>
             <ParamField
@@ -142,9 +152,36 @@ export function ParamRows({
               onChange={(v) => onChange(field.key, v)}
             />
             {note && <p className="launch-warning">{note}</p>}
+            {sheet && <SheetHint name={field.key} columns={sheet} />}
           </Fragment>
         );
       })}
+    </div>
+  );
+}
+
+/** A samplesheet field's expected columns, on one line, and the table and an example row one
+ * fold away (board Proposal-Pipeline-H). */
+function SheetHint({ name, columns }: { name: string; columns: SheetColumn[] }) {
+  return (
+    <div className="launch-sheet">
+      <p className="launch-param-help">
+        {"Expected columns: "}
+        {columns.map((c, i) => (
+          <Fragment key={c.name}>
+            {i > 0 && ", "}
+            <span className="sp-mono">{c.name}</span>
+            {c.required ? "" : " (optional)"}
+          </Fragment>
+        ))}
+      </p>
+      <details className="launch-sheet-more">
+        <summary>{`The columns of ${name}, and an example`}</summary>
+        <SheetColumns name={name} columns={columns} compact />
+        <pre className="sp-pl-example" aria-label={`An example of ${name}`}>
+          {exampleSheet(columns, ",")}
+        </pre>
+      </details>
     </div>
   );
 }

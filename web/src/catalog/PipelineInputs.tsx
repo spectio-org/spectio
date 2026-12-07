@@ -2,7 +2,8 @@ import type { Inspected } from "../api";
 import { plural } from "../runs/stateWord";
 import { EmptyState } from "../shell/States";
 import { SectionCard, Tag } from "../shell/ui";
-import { type InputKind, type InputRow, type SheetColumn, exampleSheet, inputsOf, valueLine } from "./pipelineData";
+import { SheetColumns } from "./SheetColumns";
+import { type InputKind, type InputRow, exampleSheet, inputsOf, valueLine } from "./pipelineData";
 
 // The pipeline page's Inputs tab (board Proposal-Pipeline-H): what the pipeline takes in, read
 // from its schema by `workflows:inspect`. A samplesheet shows its columns and an example row
@@ -81,38 +82,5 @@ function Sheet({ input }: { input: InputRow }) {
         {exampleSheet(input.columns, input.separator)}
       </pre>
     </>
-  );
-}
-
-/** The columns a samplesheet takes: the Inputs tab and the launch form's field share it. */
-export function SheetColumns({ name, columns, compact }: { name: string; columns: SheetColumn[]; compact?: boolean }) {
-  return (
-    <div className="sp-pl-ptable sp-pl-sheet">
-      <table>
-        <caption className="sp-sr">{`Columns of ${name}`}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Column</th>
-            <th scope="col">Type</th>
-            <th scope="col">Required</th>
-            {!compact && <th scope="col">Pattern</th>}
-            <th scope="col">What it holds</th>
-          </tr>
-        </thead>
-        <tbody>
-          {columns.map((c) => (
-            <tr key={c.name}>
-              <th scope="row" className="sp-mono">
-                {c.name}
-              </th>
-              <td>{c.type}</td>
-              <td>{c.required ? "Yes" : "No"}</td>
-              {!compact && <td className="sp-mono">{c.pattern ?? "—"}</td>}
-              <td className="sp-muted">{c.description ?? ""}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
