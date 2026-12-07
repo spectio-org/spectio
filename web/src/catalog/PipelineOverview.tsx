@@ -8,6 +8,7 @@ import { SectionCard, Tag } from "../shell/ui";
 import { bytes } from "../runs/resources";
 import { formatDuration, plural, runWord, shortId, tone } from "../runs/stateWord";
 import { reportTitle } from "../runs/ReportViewer";
+import { ReportMark, reportKind, reportWord } from "../runs/ResultsCards";
 import { Markdown, parseMarkdown } from "./Markdown";
 import { historyOf } from "./pipelineData";
 
@@ -103,13 +104,13 @@ export function Outputs({ runs }: { runs: Run[] }) {
       ) : listing.state === "failed" ? (
         <p className="sp-muted">The results of {name} could not be read.</p>
       ) : (
-        <OutputSummary id={last.id} data={listing.data} />
+        <OutputSummary id={last.id} engine={last.workflow.engine} data={listing.data} />
       )}
     </SectionCard>
   );
 }
 
-function OutputSummary({ id, data }: { id: string; data: Results }) {
+function OutputSummary({ id, engine, data }: { id: string; engine: string | null; data: Results }) {
   const summary = data.summary ?? null;
   const reports = data.reports ?? [];
   const folders = summary?.folders ?? (data.entries ?? []).filter((e) => e.type === "dir").map((e) => ({ name: e.name, files: null, size: null }));
@@ -138,8 +139,9 @@ function OutputSummary({ id, data }: { id: string; data: Results }) {
         <ul className="sp-pl-olist" aria-label="Reports">
           {reports.slice(0, 5).map((r) => (
             <li key={r.path}>
-              <Tag tone="brand" icon="report">
-                HTML
+              <Tag tone="neutral" className="sp-pl-okind">
+                <ReportMark kind={reportKind(r.path, engine)} size={16} />
+                {reportWord(reportKind(r.path, engine))}
               </Tag>
               <Link to="/runs/$id/report" params={{ id }} search={{ path: r.path }}>
                 {r.title || reportTitle(r.path)}

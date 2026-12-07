@@ -1543,6 +1543,12 @@
 }
 
 /* The report viewer (P1 Task 31; board LiteReportViewer) */
+/* the viewer's title: the report's tool mark, then its name */
+.sp-report-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
 .sp-report-back {
   display: inline-flex;
   align-items: center;
@@ -1844,6 +1850,18 @@
 [data-kind="snakemake"] > .sp-report-top .sp-report-icon {
   color: var(--sp-state-review-fg);
   background: var(--sp-state-review-bg);
+}
+/* a tool's own mark (MultiQC, Nextflow, Snakemake) on a plain tile, never tinted */
+.sp-report-card .sp-report-top .sp-report-icon[data-tool] {
+  background: var(--sp-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--sp-line-border);
+}
+[data-mantine-color-scheme="dark"] .sp-report-card .sp-report-top .sp-report-icon:is([data-tool="nextflow"], [data-tool="snakemake"]) {
+  background: var(--sp-surface-mark);
+}
+.sp-report-icon[data-tool] .sp-engine-mark {
+  padding: 0;
+  background: none;
 }
 .sp-report-name {
   display: flex;

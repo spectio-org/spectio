@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { PipelineMark, markFor } from "./EngineMark";
+import { PipelineMark, ToolMark, markFor } from "./EngineMark";
 
 // Inbox #91, option (b) (Thomas, 2026-10-31): a pipeline whose manifest name starts with
 // "nf-core/" shows the nf-core mark; any other shows its engine's.
@@ -30,4 +30,20 @@ test("the pipeline mark's alt text is the mark's name", () => {
   const img = screen.getByRole("img", { name: "nf-core" });
   expect(img).toHaveClass("sp-engine-mark");
   expect(img).toHaveAttribute("src", expect.stringContaining("logo-nf-core"));
+});
+
+test("MultiQC's mark: the black one for the light theme and the orange one for the dark, both decorative", () => {
+  const { container } = render(<ToolMark tool="multiqc" size={20} />);
+  const [light, dark] = [...container.querySelectorAll("img")];
+  expect(light).toHaveAttribute("data-scheme", "light");
+  expect(light).toHaveAttribute("src", expect.stringContaining("logo-multiqc.svg"));
+  expect(dark).toHaveAttribute("data-scheme", "dark");
+  expect(dark).toHaveAttribute("src", expect.stringContaining("logo-multiqc-dark.svg"));
+  expect(light).toHaveAttribute("alt", "");
+});
+
+test("a Nextflow report's mark is Nextflow's, one image", () => {
+  const { container } = render(<ToolMark tool="nextflow" />);
+  expect(container.querySelectorAll("img")).toHaveLength(1);
+  expect(container.querySelector("img")).toHaveAttribute("src", expect.stringContaining("logo-nextflow"));
 });

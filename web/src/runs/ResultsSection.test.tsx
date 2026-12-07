@@ -116,6 +116,11 @@ test("reports are cards: MultiQC first and wide, Nextflow's own by kind, a folde
   const cards = within(part).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
   expect(cards).toEqual(["MultiQC report", "fastqc · 2 reports", "Execution report", "Execution timeline"]);
   expect(multiqc.closest("li")).toHaveAttribute("data-wide");
+  // each tool's own mark in the tile: MultiQC's (black, or orange on dark), Nextflow's for its reports
+  const tile = (li: Element) => [...li.querySelectorAll(".sp-report-icon img")].map((i) => i.getAttribute("src"));
+  expect(tile(multiqc.closest("li")!)).toEqual([expect.stringContaining("logo-multiqc.svg"), expect.stringContaining("logo-multiqc-dark.svg")]);
+  const timeline = within(part).getByRole("link", { name: "Open the report Execution timeline" }).closest("li")!;
+  expect(tile(timeline)).toEqual([expect.stringContaining("logo-nextflow")]);
   expect(within(multiqc.closest("li")!).getByText("4.2 MiB · modified", { exact: false })).toBeInTheDocument();
   const tab = within(part).getByRole("link", { name: "Open the MultiQC report in a new tab" });
   expect(tab).toHaveAttribute("target", "_blank");

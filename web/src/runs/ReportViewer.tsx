@@ -8,6 +8,7 @@ import { PageHead } from "../shell/PageHead";
 import { SkeletonRows } from "../shell/States";
 import type { Sort } from "./explorer";
 import { resultsSearch } from "./ResultsBrowser";
+import { ReportMark, reportKind } from "./ResultsCards";
 import { NotFound } from "./RunDetailPage";
 import { runName } from "./RunState";
 
@@ -102,7 +103,12 @@ export function ReportViewer({ id, path, from, sort, q }: { id: string } & Retur
       <PageHead
         section="runs"
         icon="fileCode"
-        title={title}
+        title={
+          <span className="sp-report-title">
+            <ReportMark kind={reportKind(path, run.workflow.engine)} size={28} />
+            {title}
+          </span>
+        }
         sub={back}
         phoneTitle="title"
         secondary={[
