@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { FakeEventSource, app, fetched, json, run, serve, stubStream } from "../testing";
+import { DETAIL, FakeEventSource, app, fetched, json, run, serve, stubStream } from "../testing";
 
 beforeEach(() => {
   stubStream();
@@ -8,43 +8,292 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** An ISO time `hours` before now: Activity and Needs attention read the last 14 days. */
+const before = (hours: number) => new Date(Date.now() - hours * 3600_000).toISOString();
+
 const ended = run({
   id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V3Y",
   name: "fetch-geo-2610",
   state: "succeeded",
-  ended_at: "2026-10-31T07:39:00+00:00",
+  created_at: before(5),
+  started_at: before(5),
+  ended_at: before(4),
   workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/g/demo-lab/pipelines/plate-qc", name: "plate-qc", version: null },
+  summary: { tasks: { done: 12, total: 12, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" },
 });
+const active = run({ created_at: before(2), started_at: before(2) });
+const ACTIVE_ID = "run_01JBC6Q4ZK7M8N2P3R5S7T9V1W";
 
-test("home shows the count cards, the active runs, the runs that ended and the pipelines", async () => {
-  serve({
-    "/api/v1/runs:summary": { groups: [{ key: "running", count: 4 }, { key: "succeeded", count: 5 }] },
-    "/api/v1/runs?sort=-ended_at": { items: [ended], next: null },
-    "/api/v1/runs?state=": { items: [run()], next: null },
-    "/api/v1/runs": { items: [run(), ended], next: null },
+/** The reads of a Home with runs: the summary, the active runs, the last to end, the recent ones. */
+function home(over: { groups?: { key: string; count: number }[]; active?: unknown[]; ended?: unknown[]; recent?: unknown[] } & Record<string, unknown> = {}) {
+  const { groups, active: a, ended: e, recent, ...more } = over;
+  return serve({
+    "/api/v1/runs:summary": { groups: groups ?? [{ key: "running", count: 1 }, { key: "succeeded", count: 1 }] },
+    "/api/v1/runs?state=": { items: a ?? [active], next: null },
+    "/api/v1/runs?sort=-ended_at": { items: e ?? [ended], next: null },
+    "/api/v1/runs?sort=-created_at": { items: recent ?? [active, ended], next: null },
+    [`/api/v1/runs/${ACTIVE_ID}/processes`]: {
+      items: [
+        { process: "NFCORE_RNASEQ:FASTQC", stage_id: null, counts: { succeeded: 8, running: 1 }, retries: 0 },
+        { process: "NFCORE_RNASEQ:STAR_ALIGN", stage_id: null, counts: { succeeded: 4, running: 2, submitted: 1 }, retries: 0 },
+      ],
+    },
+    ...more,
   });
+}
+
+test("Home shows the count cards, the runs running now with their bar and process, the last runs as a table, and Quick launch", async () => {
+  home();
   app("/");
   const cards = await screen.findByRole("list", { name: "Runs by state" });
-  expect(within(cards).getByText("4")).toBeInTheDocument();
-  expect(within(cards).getByText("5")).toBeInTheDocument();
-  const active = screen.getByRole("region", { name: "Active runs" });
-  expect(await within(active).findByRole("link", { name: "Open run rnaseq-a" })).toBeInTheDocument();
+  expect(within(cards).getByRole("link", { name: "1 run active, show them" })).toHaveAttribute("href", "/runs?state=active");
+  const now = await screen.findByRole("region", { name: "Running now" });
+  const row = (await within(now).findByRole("link", { name: "Open run rnaseq-a" })).closest("li")!;
+  expect(row).toHaveTextContent("24 / 32 tasks");
+  expect(within(row).getByRole("list", { name: "rnaseq-a, tasks by state" })).toHaveTextContent("24 succeeded");
+  expect(within(row).getByRole("img", { name: "nf-core" })).toBeInTheDocument();
+  // the process with the most tasks running, its full name read out
+  expect(await within(row).findByText("NFCORE_RNASEQ:STAR_ALIGN")).toBeInTheDocument();
+  expect(within(row).getByText("2 running")).toBeInTheDocument();
+  expect(within(row).getByText(/Running for/)).toBeInTheDocument();
+  expect(within(now).getByRole("link", { name: "All runs" })).toHaveAttribute("href", "/runs?state=active");
+
   const finished = screen.getByRole("region", { name: "Finished recently" });
-  expect(await within(finished).findByRole("link", { name: "Open run fetch-geo-2610" })).toBeInTheDocument();
-  const pipelines = screen.getByRole("region", { name: "Your pipelines" });
-  expect(await within(pipelines).findByText("/g/demo-lab/pipelines/plate-qc")).toBeInTheDocument();
-  expect(within(pipelines).getByText("/g/demo-lab/pipelines/rnaseq")).toBeInTheDocument();
-  // ui-spec §4.7.1: Home reaches the Catalog page (FU-P3-87d)
-  expect(within(pipelines).getByRole("link", { name: "Launchpad" })).toHaveAttribute("href", "/catalog");
+  const table = within(finished).getByRole("table", { name: "Finished recently" });
+  expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Status", "Run", "Pipeline", "Engine", "Tasks", "Duration", "Ended"]);
+  const tr = within(table).getByRole("rowheader", { name: "Open run fetch-geo-2610" }).closest("tr")!;
+  expect(within(tr).getByText("Succeeded")).toBeInTheDocument();
+  expect(within(tr).getByRole("img", { name: "Snakemake" })).toBeInTheDocument();
+  expect(tr).toHaveTextContent("12 / 12");
+  expect(tr).toHaveTextContent("1 h");
+  expect(tr).toHaveTextContent("4 h ago");
+
+  const quick = screen.getByRole("region", { name: "Quick launch" });
+  // the pipeline launched last comes first
+  const launches = within(quick).getAllByRole("link", { name: /^Launch / });
+  expect(launches.map((l) => l.getAttribute("aria-label"))).toEqual(["Launch nf-core/rnaseq, /g/demo-lab/pipelines/rnaseq", "Launch plate-qc, /g/demo-lab/pipelines/plate-qc"]);
+  expect(launches[1]).toHaveAttribute("href", "/launch?location=%2Fg%2Fdemo-lab%2Fpipelines%2Fplate-qc");
+  expect(within(quick).getByRole("link", { name: "Launchpad" })).toHaveAttribute("href", "/catalog");
   expect(screen.getByRole("link", { name: "Launch a workflow" })).toHaveAttribute("href", "/launch");
-  expect(within(active).getByRole("link", { name: "All runs" })).toHaveAttribute("href", "/runs");
-  // inbox #91 (b): the pipeline's mark, nf-core for an nf-core/ name, else the engine's (P3-parC)
-  const nf = within(active).getByRole("link", { name: "Open run rnaseq-a" }).closest("li")!;
-  expect(within(nf).getByRole("img", { name: "nf-core" })).toBeInTheDocument();
-  const sm = within(finished).getByRole("link", { name: "Open run fetch-geo-2610" }).closest("li")!;
-  expect(within(sm).getByRole("img", { name: "Snakemake" })).toBeInTheDocument();
-  expect(within(pipelines).getByRole("img", { name: "nf-core" })).toBeInTheDocument();
-  expect(within(pipelines).getByRole("img", { name: "Snakemake" })).toBeInTheDocument();
+});
+
+test("with nothing running, Running now is one quiet line, not an empty card", async () => {
+  home({ groups: [{ key: "succeeded", count: 1 }], active: [], recent: [ended] });
+  app("/");
+  expect(await screen.findByText("Nothing is running right now.")).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Running now" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Needs attention" })).toBeNull();
+  expect(await screen.findByRole("region", { name: "Finished recently" })).toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: "Steps to your first run" })).toBeNull();
+});
+
+const FAILED_ID = "run_01JBC6Q4ZK7M8N2P3R5S7T9V5A";
+const GATE_ID = "run_01JBC6Q4ZK7M8N2P3R5S7T9V6B";
+const failed = run({
+  ...ended,
+  id: FAILED_ID,
+  name: "atac-pilot-04",
+  state: "failed",
+  created_at: before(5),
+  ended_at: before(3),
+  workflow: { engine: "nextflow", engine_version: "26.10.4", location: "/g/demo-lab/pipelines/atacseq", name: "nf-core/atacseq", version: "2.1.2" },
+  failure: { class: "out_of_memory", message: "Process exceeded its memory", task_id: "tsk_9", attempt_n: 1 },
+  summary: { tasks: { done: 87, total: 112, failed: 1, cached: 0 }, last_failure: null, stage_mode: "quarters" },
+});
+const gate = run({ id: GATE_ID, name: "wgs-trio-qc", state: "awaiting_review", created_at: before(1), task_counts: { succeeded: 64 } });
+
+test("Needs attention: the run at a gate, then the failed run with its process, its cause and the run page's actions", async () => {
+  home({
+    groups: [{ key: "awaiting_review", count: 1 }, { key: "failed", count: 1 }],
+    active: [gate],
+    ended: [failed],
+    recent: [gate, failed],
+    [`/api/v1/runs/${GATE_ID}/stages`]: {
+      items: [
+        { id: "s1", position: 1, name: "Align", source: "declared", state: "completed", task_counts: {} },
+        { id: "s2", position: 2, name: "Coverage QC", source: "declared", state: "awaiting_review", task_counts: {} },
+        { id: "s3", position: 3, name: "Call", source: "declared", state: "not_started", task_counts: {} },
+      ],
+    },
+    [`/api/v1/runs/${FAILED_ID}`]: {
+      ...failed,
+      ...DETAIL,
+      failures: [
+        {
+          task_id: "tsk_9",
+          process: "NFCORE_ATACSEQ:MACS2_CALLPEAK",
+          tag: "sample_B2",
+          attempt_n: 1,
+          native_id: null,
+          exit_code: 137,
+          message: "Process exceeded its 16 GB memory limit\nCommand executed: macs2 callpeak",
+          log_tail: null,
+          scheduler: null,
+          work_dir: null,
+        },
+      ],
+      actions: { resume: { allowed: true, reason: null } },
+    },
+  });
+  app("/");
+  const card = await screen.findByRole("region", { name: "Needs attention" });
+  const rows = within(within(card).getByRole("list", { name: "Needs attention" })).getAllByRole("listitem");
+  expect(rows).toHaveLength(2);
+  // the gate first, named from the run's stages
+  expect(within(rows[0]).getByRole("link", { name: "Open run wgs-trio-qc" })).toBeInTheDocument();
+  expect(await within(rows[0]).findByText("Gate: Coverage QC (stage 2 of 3)")).toBeInTheDocument();
+  expect(within(rows[0]).getByRole("link", { name: "Review wgs-trio-qc" })).toHaveAttribute("href", `/runs/${GATE_ID}`);
+  expect(screen.queryByRole("region", { name: "Running now" })).toBeNull();
+  // the failed run: its culprit and the first line of the cause, then Open, Resume and Copy
+  expect(await within(rows[1]).findByText("NFCORE_ATACSEQ:MACS2_CALLPEAK")).toBeInTheDocument();
+  expect(within(rows[1]).getByText("out of memory · Process exceeded its 16 GB memory limit")).toBeInTheDocument();
+  expect(within(rows[1]).getByRole("link", { name: "Open atac-pilot-04" })).toHaveAttribute("href", `/runs/${FAILED_ID}`);
+  expect(await within(rows[1]).findByRole("button", { name: "Resume atac-pilot-04" })).toBeInTheDocument();
+  expect(within(rows[1]).getByRole("link", { name: "Copy atac-pilot-04 to a new launch" })).toHaveAttribute("href", `/launch?from=${FAILED_ID}`);
+  expect(within(card).getByRole("link", { name: "Failed runs" })).toHaveAttribute("href", "/runs?state=failed");
+});
+
+test("a failed run whose failure has no message still says why (UX-PAR-16), and a failed run resumed already names its resume", async () => {
+  const bare = run({ ...failed, failure: { class: "tool_error", message: "", task_id: null, attempt_n: 1 } });
+  home({
+    groups: [{ key: "failed", count: 1 }],
+    active: [],
+    ended: [bare],
+    recent: [bare],
+    [`/api/v1/runs/${FAILED_ID}`]: { ...bare, ...DETAIL, resumed_as: [{ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V9Z", name: "atac-pilot-04-r", state: "running" }] },
+  });
+  app("/");
+  const card = await screen.findByRole("region", { name: "Needs attention" });
+  expect(within(card).getByText("tool error · see the failed tasks")).toBeInTheDocument();
+  expect(await within(card).findByRole("link", { name: "atac-pilot-04-r" })).toHaveAttribute("href", "/runs/run_01JBC6Q4ZK7M8N2P3R5S7T9V9Z");
+  expect(within(card).queryByRole("button", { name: /^Resume/ })).toBeNull();
+});
+
+test("a failed run older than the 14 days needs no attention", async () => {
+  const old = run({ ...failed, created_at: before(24 * 20), ended_at: before(24 * 20) });
+  home({ groups: [{ key: "failed", count: 1 }], active: [], ended: [old], recent: [old] });
+  app("/");
+  await screen.findByRole("region", { name: "Finished recently" });
+  expect(screen.queryByRole("region", { name: "Needs attention" })).toBeNull();
+});
+
+test("Activity: the last 14 days by state, with the runs, the tasks done and the success rate beside them", async () => {
+  const lost = run({ ...failed, created_at: before(26), ended_at: before(25) });
+  const older = run({ ...ended, id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V0C", created_at: before(24 * 30) });
+  home({ recent: [active, ended, lost, older] });
+  app("/");
+  const card = await screen.findByRole("region", { name: "Activity" });
+  const figs = within(card).getAllByRole("definition").map((d) => d.textContent);
+  // three runs in the window (the 30-day-old one is out); 24 + 12 + 87 tasks done; 1 of 2 ended succeeded
+  expect(figs).toEqual(["3", "123", "50 %"]);
+  expect(within(card).getByRole("list", { name: "Runs by state, last 14 days" })).toHaveTextContent("1 succeeded1 failed1 active");
+  const days = within(within(card).getByRole("table", { name: "Runs per day, last 14 days" })).getAllByRole("row");
+  expect(days).toHaveLength(15); // the header, then 14 days
+});
+
+test("Quick launch: a run's pipeline that is in the Launchpad launches the entry; the Launchpad makes up the rest", async () => {
+  home({
+    "/api/v1/catalog": {
+      items: [
+        { name: "rnaseq", label: "RNA-seq", engine: "nextflow", location: "/g/demo-lab/pipelines/rnaseq", revision: null, profile: null, params_file: null, etag: '"r"' },
+        { name: "sarek", label: null, engine: "nextflow", location: "nf-core/sarek", revision: "3.5.0", profile: null, params_file: null, etag: '"s"' },
+      ],
+      file: { path: "~/.spectio/catalog.toml", state: "ok", detail: null },
+    },
+  });
+  app("/");
+  const quick = await screen.findByRole("region", { name: "Quick launch" });
+  const entry = await within(quick).findByRole("link", { name: "Launch RNA-seq" });
+  expect(entry).toHaveAttribute("href", "/launch?pipeline=rnaseq");
+  const launches = within(quick).getAllByRole("link", { name: /^Launch / }).map((l) => l.getAttribute("aria-label"));
+  expect(launches).toEqual(["Launch RNA-seq", "Launch plate-qc, /g/demo-lab/pipelines/plate-qc", "Launch sarek"]);
+});
+
+test("an older refresh that lands last does not overwrite a newer one", async () => {
+  let calls = 0;
+  let release: () => void = () => {};
+  serve({
+    "/api/v1/runs:summary": { groups: [{ key: "running", count: 1 }] },
+    "/api/v1/runs?sort=-ended_at": { items: [], next: null },
+    "/api/v1/runs?state=": () => {
+      calls += 1;
+      if (calls > 1) return json(200, { items: [run({ name: "newer" })], next: null });
+      return new Promise<Response>((done) => (release = () => done(json(200, { items: [run({ name: "older" })], next: null }))));
+    },
+    "/api/v1/runs": { items: [], next: null },
+  });
+  app("/");
+  await screen.findByRole("list", { name: "Runs by state" }).catch(() => undefined);
+  FakeEventSource.last!.open();
+  const now = await screen.findByRole("region", { name: "Running now" });
+  expect(await within(now).findByRole("link", { name: "Open run newer" })).toBeInTheDocument();
+  release();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(within(now).queryByRole("link", { name: "Open run older" })).toBeNull();
+});
+
+test("UX-PAR-11/12/13: subtitle words, linked cards with a detail line, a run from a terminal, and where runs go", async () => {
+  const hand = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V2X", origin: "cli-observed", name: "pilot-hand", created_at: before(1) });
+  const bare = run({ ...failed, name: "wgs-cohort-12", failure: { class: "tool_error", message: "", task_id: null, attempt_n: 1 } });
+  home({
+    groups: [{ key: "running", count: 4 }, { key: "queued", count: 1 }, { key: "failed", count: 3 }],
+    active: [hand, active],
+    ended: [bare, ended],
+    recent: [hand, active, bare, ended],
+  });
+  app("/");
+  expect(await screen.findByText("4 runs running and 1 queued")).toBeInTheDocument();
+  const cards = await screen.findByRole("list", { name: "Runs by state" });
+  const failedCard = within(cards).getByRole("link", { name: "3 runs failed, show them" });
+  expect(failedCard).toHaveAttribute("href", "/runs?state=failed");
+  expect(within(failedCard).getByText("latest: wgs-cohort-12")).toBeInTheDocument();
+  expect(within(cards).getByRole("link", { name: "5 runs active, show them" })).toHaveAttribute("href", "/runs?state=active");
+  expect(within(cards).getByText("1 started from a terminal")).toBeInTheDocument();
+
+  const now = screen.getByRole("region", { name: "Running now" });
+  const handRow = (await within(now).findByRole("link", { name: "Open run pilot-hand" })).closest("li")!;
+  expect(within(handRow).getByText(/from a terminal/)).toBeInTheDocument();
+  // a run started from a terminal is not launched again from Quick launch
+  const quick = screen.getByRole("region", { name: "Quick launch" });
+  expect(within(quick).getAllByRole("link", { name: /^Launch / })).toHaveLength(3);
+
+  const where = screen.getByRole("region", { name: "Where your runs go" });
+  expect(await within(where).findByText("/scratch/amartin/spectio-runs")).toBeInTheDocument();
+  expect(within(where).getByText("login1")).toBeInTheDocument();
+  expect(within(where).getByText("as amartin")).toBeInTheDocument();
+  // The executor and node are in the status popover, not in the sidebar's foot (Thomas, 2026-12-01).
+  const sidebar = screen.getByRole("navigation", { name: "Main" });
+  expect(within(sidebar).queryByText(/server on login1/)).toBeNull();
+});
+
+test("a paused run is in Running now with its state word, and no empty muted text", async () => {
+  const paused = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V8Y", name: "paused-run", state: "paused", task_counts: {}, created_at: before(1) });
+  home({ groups: [{ key: "paused", count: 1 }], active: [paused], ended: [], recent: [paused] });
+  app("/");
+  const now = await screen.findByRole("region", { name: "Running now" });
+  const row = (await within(now).findByRole("link", { name: "Open run paused-run" })).closest("li")!;
+  expect(within(row).getByText("Paused")).toBeInTheDocument();
+  expect([...row.querySelectorAll("span.sp-muted")].filter((s) => s.textContent === "")).toEqual([]);
+});
+
+test("UI-07: every Home section is a card with the shared card head (ui-spec §12.7)", async () => {
+  home({ ended: [failed, ended], recent: [active, failed, ended] });
+  app("/");
+  for (const name of ["Running now", "Needs attention", "Finished recently", "Activity", "Quick launch", "Where your runs go"]) {
+    const card = await screen.findByRole("region", { name });
+    expect(card).toHaveClass("sp-sc");
+    expect(within(card).getByRole("heading", { level: 3, name })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name })).toHaveAttribute("aria-expanded", "true");
+  }
+  // a section link sits in the card head, never on its own row
+  const now = screen.getByRole("region", { name: "Running now" });
+  expect(within(now).getByRole("link", { name: "All runs" }).closest(".sp-sc-head")).not.toBeNull();
+  const quick = screen.getByRole("region", { name: "Quick launch" });
+  expect(within(quick).getByRole("link", { name: "Launchpad" }).closest(".sp-sc-head")).not.toBeNull();
+  // folding hides the body and is remembered for Home
+  fireEvent.click(within(now).getByRole("button", { name: "Running now" }));
+  expect(within(now).queryByRole("link", { name: "Open run rnaseq-a" })).toBeNull();
+  expect(window.localStorage.getItem("spectio-open:home:home-running")).toBe("0");
 });
 
 const compute = (over: Record<string, unknown> = {}) => ({
@@ -89,7 +338,7 @@ test("home with no run welcomes and lists the three steps with their state", asy
   // the test pipelines hint, and where runs go
   expect(screen.getByRole("link", { name: /How to get the synthetic test pipelines/ })).toBeInTheDocument();
   expect(screen.getByRole("region", { name: "Where your runs go" })).toBeInTheDocument();
-  expect(screen.queryByRole("region", { name: "Active runs" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Running now" })).toBeNull();
 });
 
 test("a pipeline in the catalog marks step 2 done; a read that fails leaves its step open", async () => {
@@ -111,162 +360,6 @@ test("a pipeline in the catalog marks step 2 done; a read that fails leaves its 
   expect(steps[0]).toHaveAttribute("data-state", "unknown");
   expect(within(steps[0]).getByRole("link", { name: "Set up a compute" })).toHaveAttribute("href", "/compute");
   expect(screen.getByText("1 of 3 done")).toBeInTheDocument();
-});
-
-test("a card with nothing to show is left out of Home", async () => {
-  serve({
-    "/api/v1/runs:summary": { groups: [{ key: "succeeded", count: 1 }] },
-    "/api/v1/runs?sort=-ended_at": { items: [ended], next: null },
-    "/api/v1/runs?state=": { items: [], next: null },
-    "/api/v1/runs": { items: [ended], next: null },
-  });
-  app("/");
-  expect(await screen.findByRole("region", { name: "Finished recently" })).toBeInTheDocument();
-  expect(screen.queryByRole("region", { name: "Active runs" })).toBeNull();
-  expect(screen.queryByRole("list", { name: "Steps to your first run" })).toBeNull();
-});
-
-test("a finished run whose failure has no message still says why (UX-PAR-16)", async () => {
-  const failed = run({ ...ended, state: "failed", failure: { class: "tool_error", message: "", task_id: null, attempt_n: 1 } });
-  serve({
-    "/api/v1/runs:summary": { groups: [{ key: "failed", count: 1 }] },
-    "/api/v1/runs?sort=-ended_at": { items: [failed], next: null },
-    "/api/v1/runs?state=": { items: [], next: null },
-    "/api/v1/runs": { items: [failed], next: null },
-  });
-  app("/");
-  const finished = await screen.findByRole("region", { name: "Finished recently" });
-  const row = (await within(finished).findByRole("link", { name: "Open run fetch-geo-2610" })).closest("li")!;
-  expect(within(row).getByText("plate-qc")).toBeInTheDocument();
-  expect(row).toHaveTextContent("plate-qc · tool error");
-});
-
-test("an older refresh that lands last does not overwrite a newer one", async () => {
-  let calls = 0;
-  let release: () => void = () => {};
-  serve({
-    "/api/v1/runs:summary": { groups: [{ key: "running", count: 1 }] },
-    "/api/v1/runs?sort=-ended_at": { items: [], next: null },
-    "/api/v1/runs?state=": () => {
-      calls += 1;
-      if (calls > 1) return json(200, { items: [run({ name: "newer" })], next: null });
-      return new Promise<Response>((done) => (release = () => done(json(200, { items: [run({ name: "older" })], next: null }))));
-    },
-    "/api/v1/runs": { items: [], next: null },
-  });
-  app("/");
-  await screen.findByRole("list", { name: "Runs by state" }).catch(() => undefined);
-  FakeEventSource.last!.open();
-  const active = await screen.findByRole("region", { name: "Active runs" });
-  expect(await within(active).findByRole("link", { name: "Open run newer" })).toBeInTheDocument();
-  release();
-  await new Promise((r) => setTimeout(r, 50));
-  expect(within(active).queryByRole("link", { name: "Open run older" })).toBeNull();
-});
-
-test("UX-PAR-11/12/13/16: subtitle words, linked cards with a detail line, a non-blank failure and where runs go", async () => {
-  const failed = run({
-    ...ended,
-    id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V5A",
-    name: "wgs-cohort-12",
-    state: "failed",
-    failure: { class: "tool_error", message: "", task_id: null, attempt_n: 1 },
-    summary: { tasks: { done: 143, total: 175, failed: 2, cached: 0 }, last_failure: null, stage_mode: "quarters" },
-  });
-  const hand = run({ origin: "cli-observed", name: "pilot-hand" });
-  serve({
-    "/api/v1/runs:summary": { groups: [{ key: "running", count: 4 }, { key: "queued", count: 1 }, { key: "failed", count: 3 }] },
-    "/api/v1/runs?sort=-ended_at": { items: [failed, ended], next: null },
-    "/api/v1/runs?state=": { items: [hand, run()], next: null },
-    "/api/v1/runs": { items: [run(), ended], next: null },
-  });
-  app("/");
-  expect(await screen.findByText("4 runs running and 1 queued")).toBeInTheDocument();
-  const cards = await screen.findByRole("list", { name: "Runs by state" });
-  const failedCard = within(cards).getByRole("link", { name: "3 runs failed, show them" });
-  expect(failedCard).toHaveAttribute("href", "/runs?state=failed");
-  expect(within(failedCard).getByText("latest: wgs-cohort-12")).toBeInTheDocument();
-  expect(within(cards).getByRole("link", { name: "5 runs active, show them" })).toHaveAttribute("href", "/runs?state=active");
-  expect(within(cards).getByText("1 started from a terminal")).toBeInTheDocument();
-
-  const finished = screen.getByRole("region", { name: "Finished recently" });
-  const row = (await within(finished).findByRole("link", { name: "Open run wgs-cohort-12" })).closest("li")!;
-  expect(within(row).getByText(/tool error · see the failed jobs/)).toBeInTheDocument();
-  expect(within(row).getByRole("img", { name: "Snakemake" })).toBeInTheDocument();
-
-  const active = screen.getByRole("region", { name: "Active runs" });
-  const handRow = within(active).getByRole("link", { name: "Open run pilot-hand" }).closest("li")!;
-  expect(within(handRow).getByText(/from a terminal/)).toBeInTheDocument();
-
-  const where = screen.getByRole("region", { name: "Where your runs go" });
-  expect(await within(where).findByText("/scratch/amartin/spectio-runs")).toBeInTheDocument();
-  expect(within(where).getByText("login1")).toBeInTheDocument();
-  expect(within(where).getByText("as amartin")).toBeInTheDocument();
-  // The executor and node are in the status popover, not in the sidebar's foot (Thomas, 2026-12-01).
-  const sidebar = screen.getByRole("navigation", { name: "Main" });
-  expect(within(sidebar).queryByText(/server on login1/)).toBeNull();
-});
-
-test("P3-parD: a pipeline of Your pipelines opens Launch prefilled with its directory", async () => {
-  serve({
-    "/api/v1/runs:summary": { groups: [{ key: "succeeded", count: 1 }] },
-    "/api/v1/runs?sort=-ended_at": { items: [ended], next: null },
-    "/api/v1/runs?state=": { items: [], next: null },
-    "/api/v1/runs": { items: [ended], next: null },
-  });
-  app("/");
-  const pipelines = await screen.findByRole("region", { name: "Your pipelines" });
-  const link = await within(pipelines).findByRole("link", { name: "Launch plate-qc, /g/demo-lab/pipelines/plate-qc" });
-  expect(link).toHaveAttribute("href", "/launch?location=%2Fg%2Fdemo-lab%2Fpipelines%2Fplate-qc");
-});
-
-test("UI-07: every Home section is a card with the shared card head (ui-spec §12.7)", async () => {
-  serve({
-    "/api/v1/runs:summary": { groups: [{ key: "running", count: 1 }, { key: "succeeded", count: 1 }] },
-    "/api/v1/runs?sort=-ended_at": { items: [ended], next: null },
-    "/api/v1/runs?state=": { items: [run()], next: null },
-    "/api/v1/runs": { items: [run(), ended], next: null },
-  });
-  app("/");
-  for (const name of ["Active runs", "Finished recently", "Your pipelines", "Where your runs go"]) {
-    const card = await screen.findByRole("region", { name });
-    expect(card).toHaveClass("sp-sc");
-    expect(within(card).getByRole("heading", { level: 3, name })).toBeInTheDocument();
-    expect(within(card).getByRole("button", { name })).toHaveAttribute("aria-expanded", "true");
-  }
-  // a section link sits in the card head, never on its own row
-  const active = screen.getByRole("region", { name: "Active runs" });
-  expect(within(active).getByRole("link", { name: "All runs" }).closest(".sp-sc-head")).not.toBeNull();
-  const pipelines = screen.getByRole("region", { name: "Your pipelines" });
-  expect(within(pipelines).getByRole("link", { name: "Launchpad" }).closest(".sp-sc-head")).not.toBeNull();
-  // folding hides the body and is remembered for Home
-  fireEvent.click(within(active).getByRole("button", { name: "Active runs" }));
-  expect(within(active).queryByRole("link", { name: "Open run rnaseq-a" })).toBeNull();
-  expect(window.localStorage.getItem("spectio-open:home:home-active")).toBe("0");
-});
-
-test("CR-E (#385): a cancelled run's row has no dangling separator, and an active run with no context has no empty muted span", async () => {
-  const cancelled = run({ ...ended, id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V7Y", name: "stopped-run", state: "cancelled" });
-  const paused = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V8Y", name: "paused-run", state: "paused", task_counts: {} });
-  const observed = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V9Y", name: "observed-run", state: "paused", origin: "cli-observed", task_counts: {} });
-  serve({
-    "/api/v1/runs:summary": { groups: [{ key: "cancelled", count: 1 }, { key: "paused", count: 2 }] },
-    "/api/v1/runs?sort=-ended_at": { items: [cancelled], next: null },
-    "/api/v1/runs?state=": { items: [paused, observed], next: null },
-    "/api/v1/runs": { items: [paused, observed, cancelled], next: null },
-  });
-  app("/");
-  const finished = await screen.findByRole("region", { name: "Finished recently" });
-  const row = (await within(finished).findByRole("link", { name: "Open run stopped-run" })).closest("li")!;
-  expect(row).toHaveTextContent("plate-qc");
-  expect(row.textContent).not.toMatch(/·\s*$|·\s*Today|·\s*\d{4}/);
-  expect(row.textContent).not.toContain("plate-qc ·");
-  const active = screen.getByRole("region", { name: "Active runs" });
-  const plain = (await within(active).findByRole("link", { name: "Open run paused-run" })).closest("li")!;
-  expect([...plain.querySelectorAll("span.sp-muted")].filter((s) => s.textContent === "")).toEqual([]);
-  const hand = within(active).getByRole("link", { name: "Open run observed-run" }).closest("li")!;
-  expect(hand).toHaveTextContent("from a terminal");
-  expect(hand.textContent).not.toContain("from a terminal ·");
 });
 
 test("each page load asks /me, /me/notifications and /runs:summary once, though several parts of the page show them", async () => {
