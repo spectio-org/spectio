@@ -189,3 +189,27 @@ def test_launch_blocked_by_a_rule(
         RUNS, json={"workflow": {"location": location, "engine": "nextflow"}, "params": {}}
     )
     assert ok.status_code == 201, ok.text
+
+
+def test_preview_says_what_changed_since_the_last_run(
+    authed_client: TestClient, synthetic: Path
+) -> None:
+    """A layer whose text differs from the caller's last run of the pipeline is flagged."""
+    location = str(synthetic / "nextflow")
+    fake_nextflow(authed_client, RESOLVED)
+    first = preview(authed_client, location, "nextflow", config_text="process.cpus = 2\n").json()
+    assert not any(layer["changed_since_last_run"] for layer in first["layers"])  # no run yet
+    made = authed_client.post(
+        RUNS,
+        json={
+            "workflow": {"location": location, "engine": "nextflow"},
+            "params": {},
+            "config_text": "process.cpus = 2\n",
+        },
+    )
+    assert made.status_code == 201, made.text
+    same = preview(authed_client, location, "nextflow", config_text="process.cpus = 2\n").json()
+    assert not any(layer["changed_since_last_run"] for layer in same["layers"])
+    other = preview(authed_client, location, "nextflow", config_text="process.cpus = 4\n").json()
+    changed = [layer["id"] for layer in other["layers"] if layer["changed_since_last_run"]]
+    assert changed == ["3-this-run"]
