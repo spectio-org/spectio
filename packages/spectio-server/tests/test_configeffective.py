@@ -166,3 +166,9 @@ def test_as_text_flat_and_yaml() -> None:
     assert "process.queue = 'htc'" in text and "process.'withName:ALIGN'.memory = '64 GB'" in text
     assert "executor.queueSize = 50" in text
     assert ce.as_text("snakemake", {"jobs": 5}) == "jobs: 5\n"
+
+
+def test_summary_says_a_closure_is_dynamic() -> None:
+    config = {"process": {"time": "{ task.attempt * 2.h }"}}
+    lines = ce.summary("nextflow", config, [], [])
+    assert lines[0]["value"] == "dynamic, computed per task"
