@@ -58,7 +58,7 @@ test("with the flag, the Graph tab draws every step as a button that says its st
   expect(bwa.tagName).toBe("BUTTON");
   expect(screen.getByRole("button", { name: "QC gate, QC gate, Not run yet", hidden: true })).toBeInTheDocument();
   expect(fetched(mock)).toContain(`${URL_}/graph`);
-  expect(screen.getByRole("toolbar", { name: "Graph view" })).toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "Graph view" })).toBeInTheDocument();
 });
 
 test("the List view is the table equivalent, in pipeline order, with what each step runs after", async () => {
@@ -81,7 +81,9 @@ test("search is kept in the URL and filters the List; a level groups the steps",
   expect(screen.getByText("1 match")).toBeInTheDocument();
 
   await userEvent.clear(screen.getByRole("textbox", { name: "Search" }));
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Show" }), "subworkflow");
+  // the display settings wait in a popover behind one named button
+  await userEvent.click(screen.getByRole("button", { name: "Display" }));
+  await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Show" }), "subworkflow");
   await waitFor(() => expect(router.state.location.search).toMatchObject({ level: "subworkflow" }));
   const names = within(await listView()).getAllByRole("button").map((b) => b.textContent);
   expect(names.sort()).toEqual(["ALIGN", "QC", "REPORT"]);
@@ -140,7 +142,8 @@ test("Compare with another run marks the steps new in this run", async () => {
   });
   app(`/runs/${ID}?tab=graph&show=list`);
   await listView();
-  const compare = screen.getByRole("combobox", { name: "Compare with" });
+  await userEvent.click(screen.getByRole("button", { name: "Display" }));
+  const compare = await screen.findByRole("combobox", { name: "Compare with" });
   await waitFor(() => expect(within(compare).getAllByRole("option")).toHaveLength(2));
   await userEvent.selectOptions(compare, OTHER);
   expect(await screen.findByText("new in this run")).toBeInTheDocument();
@@ -194,8 +197,9 @@ test("Launch shows a Workflow map of the loaded pipeline, folded until opened", 
   expect(screen.getByRole("note")).toHaveTextContent("Static estimate");
   expect(screen.getByText("Every process of the pipeline. Which ones run depends on the configuration.")).toBeInTheDocument();
   // no run yet: no colour overlay and no Jobs level
+  await userEvent.click(screen.getByRole("button", { name: "Display" }));
+  expect(within(await screen.findByRole("combobox", { name: "Show" })).queryByRole("option", { name: "Jobs" })).toBeNull();
   expect(screen.queryByRole("combobox", { name: "Colour by" })).toBeNull();
-  expect(within(screen.getByRole("combobox", { name: "Show" })).queryByRole("option", { name: "Jobs" })).toBeNull();
 });
 
 test("a step with no job in this run is not drawn: it is listed in one folded group", async () => {
@@ -422,7 +426,7 @@ test("Focus at the Subworkflow level opens the group and shows only its steps (C
 test("a step folded away after it was opened dims nothing on the map (CR-01)", async () => {
   mocks();
   app(`/runs/${ID}?tab=graph&node=${encodeURIComponent(`${P}ALIGN:BWA`)}&fold=sub:${P}ALIGN`);
-  await screen.findByRole("toolbar", { name: "Graph view" });
+  await screen.findByRole("group", { name: "Graph view" });
   await waitFor(() => expect(document.querySelectorAll(".sp-gnode").length).toBeGreaterThan(0));
   expect(document.querySelectorAll(".sp-gnode[data-dim]")).toHaveLength(0);
 });
@@ -604,6 +608,19 @@ test("a step on the map shows its card on hover, with its name and state; the fi
   fireEvent.keyDown(document.body, { key: "Escape" });
   await waitFor(() => expect(document.querySelector(".sp-gtip")).toBeNull());
   expect(screen.getByRole("button", { name: "Fit the whole map in view", hidden: true })).toBeInTheDocument();
+});
+
+test("the toolbar's icon buttons are named; Escape in the Display settings closes them only, not the details panel", async () => {
+  mocks();
+  app(`/runs/${ID}?tab=graph&node=${encodeURIComponent(`${P}ALIGN:BWA`)}`);
+  await screen.findByRole("complementary", { name: "BWA (process)" });
+  const tools = screen.getByRole("group", { name: "Graph view" });
+  for (const name of ["Map", "List", "Auto-fold", "Unfold all", "Export", "Full screen"]) expect(within(tools).getByRole("button", { name })).toBeInTheDocument();
+  await userEvent.click(within(tools).getByRole("button", { name: "Display" }));
+  const settings = await screen.findByRole("dialog", { name: "Display" });
+  fireEvent.keyDown(within(settings).getByRole("combobox", { name: "Layout" }), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Display" })).toBeNull());
+  expect(screen.getByRole("complementary", { name: "BWA (process)" })).toBeInTheDocument();
 });
 
 test("Escape in the Export menu closes the menu only, not the details panel", async () => {
