@@ -1116,7 +1116,7 @@ test("UI-10: the Parameters tab: a filter in the toolbar, then the values in a c
   expect(screen.getByText("1 of 2")).toBeInTheDocument();
 });
 
-test("Parameters by the schema's groups: changed values first, the defaults behind N defaults, the rest in Other parameters", async () => {
+test("Parameters by the schema's groups: Changed only at first, the defaults behind Show all, the rest in Not in the schema", async () => {
   const schema = {
     definitions: {
       io: { title: "Input/output options", properties: { outdir: { type: "string" }, email: { type: "string" } } },
@@ -1128,21 +1128,25 @@ test("Parameters by the schema's groups: changed values first, the defaults behi
   app(`/runs/${ID}?tab=parameters`);
   const io = await screen.findByRole("region", { name: "Input/output options" });
   expect(fetched(mock).some((u) => u.startsWith("/api/v1/workflows:inspect?location="))).toBe(true);
+  const only = screen.getByRole("switch", { name: "Changed only" });
+  expect(only).toHaveAttribute("aria-checked", "true");
   expect(within(io).getAllByRole("term").map((t) => t.textContent)).toEqual(["outdir"]);
-  expect(within(io).getByText("1 changed · 1 default")).toBeInTheDocument();
-  // depth is set at its default: a default, folded with aligner
+  expect(within(io).getByText("1 changed")).toBeInTheDocument();
+  // depth is set at its default: nothing changed in Alignment options, so it is hidden
+  expect(screen.queryByRole("region", { name: "Alignment options" })).toBeNull();
+  expect(screen.getByText(/1 group with nothing changed and 3 defaults are hidden/)).toBeInTheDocument();
+  // a value the schema does not know
+  const other = screen.getByRole("region", { name: "Not in the schema" });
+  expect(within(other).getByText("extra").nextElementSibling).toHaveTextContent('{"a":1}');
+  await userEvent.click(screen.getByRole("button", { name: "Show all" }));
+  expect(only).toHaveAttribute("aria-checked", "false");
+  expect(within(io).getAllByRole("term").map((t) => t.textContent)).toEqual(["outdir", "email"]);
   const align = screen.getByRole("region", { name: "Alignment options" });
-  expect(within(align).getByText("Nothing changed: every value is the pipeline's default.")).toBeInTheDocument();
-  expect(within(align).queryByRole("term")).toBeNull();
-  const more = within(align).getByRole("button", { name: "2 defaults of Alignment options" });
-  expect(more).toHaveAttribute("aria-expanded", "false");
-  await userEvent.click(more);
-  expect(more).toHaveAttribute("aria-expanded", "true");
+  const fold = within(align).getByRole("button", { name: /^Alignment options/ });
+  expect(fold).toHaveAttribute("aria-expanded", "false");
+  await userEvent.click(fold);
   expect(within(align).getAllByRole("term").map((t) => t.textContent)).toEqual(["depth", "aligner"]);
   expect(within(align).getByText("aligner").nextElementSibling).toHaveTextContent("star");
-  // a value the schema does not know
-  const other = screen.getByRole("region", { name: "Other parameters" });
-  expect(within(other).getByText("extra").nextElementSibling).toHaveTextContent('{"a":1}');
 });
 
 test("UI-11: the Logs toolbar: the actions are named icon buttons, Copy copies the log", async () => {

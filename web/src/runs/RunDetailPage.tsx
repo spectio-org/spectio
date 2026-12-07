@@ -12,16 +12,13 @@ import {
   type Task,
   cancelRun,
   getLog,
-  type Inspected,
   getRun,
-  inspect,
   listProcesses,
   listStages,
   listTasks,
   logUrl,
 } from "../api";
-import { Icon, type IconName, groupIcon } from "../icons";
-import { type Section, effectiveDefault, schemaFields } from "../launch/schemaFields";
+import { Icon, type IconName } from "../icons";
 import { LiveStatus, useFrames } from "../live";
 import { GRAPH_VIEW, useFeatures } from "./graph/features";
 import { type GraphSearch, graphSearch } from "./graph/settings";
@@ -35,7 +32,7 @@ import { usePageCrumb } from "../shell/crumb";
 import { FoldSection } from "../shell/FoldSection";
 import { usePhone } from "../shell/layout";
 import { EmptyState, ErrorPanel } from "../shell/States";
-import { Toolbar, ToolbarSearch } from "../shell/Toolbar";
+import { Toolbar } from "../shell/Toolbar";
 import { useAccountingReads } from "./accounting";
 import { IconChip } from "../shell/ui";
 import { PillTabs } from "./RunVisuals";
@@ -49,6 +46,7 @@ import { LogLines, LogViewer, ToolButton } from "./LogViewer";
 import { ByProcess } from "./ByProcess";
 import { IdentityCells, IdentityHeads, identityColumns } from "./TaskIdentity";
 import { bytes, isLow, isNear, nearLimit, percent, resourcesLine } from "./resources";
+import { ParamsPanel } from "./ParamsPanel";
 import { ResultsSection } from "./ResultsSection";
 import { ResumeAction } from "./ResumeDialog";
 import { RunHeader, runDirectory } from "./RunHeader";
@@ -977,142 +975,6 @@ function LogsPanel({
           </button>
         </span>
       </p>
-    </section>
-  );
-}
-
-/** One parameter of the Parameters tab: its dotted key, its value, and whether the launch changed it
- * from the pipeline's default. */
-interface ParamRow {
-  key: string;
-  value: unknown;
-  changed: boolean;
-}
-interface ParamGroup {
-  title: string;
-  icon: IconName;
-  rows: ParamRow[];
-}
-
-const valueAt = (params: Record<string, unknown>, path: string[]): unknown =>
-  path.reduce<unknown>((at, part) => (at !== null && typeof at === "object" && !Array.isArray(at) && Object.hasOwn(at, part) ? (at as Record<string, unknown>)[part] : undefined), params);
-const valueText = (value: unknown): string => (value === undefined ? "not set" : typeof value === "string" ? value : JSON.stringify(value));
-
-/** The run's parameters in the schema's groups (Launch's sections): in each, the values the launch
- * set that differ from the effective default, then the defaults. A value no field of the schema
- * holds goes to "Other parameters"; without a schema, one group of every value set at launch. */
-export function paramGroups(params: RunDetail["params"], sections: Section[], defaults?: Inspected["defaults"]): ParamGroup[] {
-  const all = Object.entries(params).map(([key, value]) => ({ key, value, changed: true }));
-  if (!sections.length) return all.length ? [{ title: "Parameters", icon: "sliders", rows: all }] : [];
-  const held = new Set(sections.flatMap((s) => s.fields.map((f) => f.path[0])));
-  const groups: ParamGroup[] = sections.map((section) => ({
-    title: section.title,
-    icon: groupIcon(section.icon),
-    rows: section.fields.map((field) => {
-      const value = valueAt(params, field.path);
-      const fallback = effectiveDefault(field, defaults)?.value;
-      const changed = value !== undefined && JSON.stringify(value) !== JSON.stringify(fallback);
-      return { key: field.key, value: changed ? value : value ?? fallback, changed };
-    }),
-  }));
-  const other = all.filter((row) => !held.has(row.key));
-  if (other.length) groups.push({ title: "Other parameters", icon: "sliders", rows: other });
-  return groups;
-}
-
-/** Label/value rows: the key and the value in mono, a long value wrapped. */
-function ParamRows({ rows, quiet = false }: { rows: ParamRow[]; quiet?: boolean }) {
-  return (
-    <dl className="sp-param-rows" data-quiet={quiet || undefined}>
-      {rows.map((row) => (
-        <div key={row.key}>
-          <dt className="sp-mono">{row.key}</dt>
-          <dd className="sp-mono">{valueText(row.value)}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-/** One group: its changed values, then its defaults behind "N defaults" (open while filtering). */
-function ParamGroupCard({ group, filtering }: { group: ParamGroup; filtering: boolean }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const changed = group.rows.filter((r) => r.changed);
-  const defaults = group.rows.filter((r) => !r.changed);
-  const shown = open || filtering;
-  return (
-    <section className="sp-param-group" aria-labelledby={`${id}-title`}>
-      <header className="sp-param-group-head">
-        <IconChip icon={group.icon} size="sm" section="runs" />
-        <h4 id={`${id}-title`}>{group.title}</h4>
-        <span className="sp-muted">
-          {changed.length} changed{defaults.length ? ` · ${plural(defaults.length, "default", "defaults")}` : ""}
-        </span>
-      </header>
-      {changed.length > 0 ? <ParamRows rows={changed} /> : <p className="sp-muted">Nothing changed: every value is the pipeline's default.</p>}
-      {defaults.length > 0 && (
-        <>
-          <div id={`${id}-defaults`} hidden={!shown}>
-            {shown && <ParamRows rows={defaults} quiet />}
-          </div>
-          {!filtering && (
-            <button type="button" className="sp-param-more" aria-expanded={shown} aria-controls={`${id}-defaults`} aria-label={`${plural(defaults.length, "default", "defaults")} of ${group.title}`} onClick={() => setOpen(!open)}>
-              {plural(defaults.length, "default", "defaults")} <Icon name="chevronDown" />
-            </button>
-          )}
-        </>
-      )}
-    </section>
-  );
-}
-
-/** The Parameters tab (ui-spec §12.6, §12.7; UI-10; board Proposal-Run-G): a filter in the
- * toolbar, then the parameters in a card, grouped as the pipeline's schema groups them (read with
- * `workflows:inspect` when the tab opens), changed values first, the defaults folded. */
-function ParamsPanel({ run }: { run: RunDetail }) {
-  const [query, setQuery] = useState("");
-  const [schema, setSchema] = useState<{ sections: Section[]; defaults?: Inspected["defaults"] } | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    // the schema of the revision the run launched, not the pipeline's current one
-    inspect(run.workflow.location, run.workflow.revision ?? null, controller.signal, null, undefined, run.profiles.join(",") || null)
-      .then((found) => setSchema({ sections: schemaFields(found.schema, [], run.workflow.engine === "snakemake"), defaults: found.defaults }))
-      .catch(() => controller.signal.aborted || setSchema(null)); // no schema: one group of what was set
-    return () => controller.abort();
-  }, [run.workflow.location, run.workflow.revision, run.workflow.engine, run.profiles.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
-  const groups = paramGroups(run.params, schema?.sections ?? [], schema?.defaults);
-  if (groups.length === 0) return <EmptyState icon="sliders">No parameters were set at launch.</EmptyState>;
-  const needle = query.trim().toLowerCase();
-  const shown = groups
-    .map((g) => ({ ...g, rows: g.rows.filter((r) => !needle || `${r.key} ${valueText(r.value)}`.toLowerCase().includes(needle)) }))
-    .filter((g) => g.rows.length > 0);
-  const rows = groups.flatMap((g) => g.rows);
-  const changed = rows.filter((r) => r.changed).length;
-  const meta = needle
-    ? `${shown.reduce((n, g) => n + g.rows.length, 0)} of ${rows.length}`
-    : schema?.sections.length
-      ? `${changed} changed · ${plural(rows.length - changed, "default", "defaults")}`
-      : `${rows.length} set at launch`;
-  return (
-    <section className="sp-runs" aria-label="Parameters">
-      <Toolbar label="Parameters tools" search={<ToolbarSearch label="Filter the parameters" value={query} onChange={setQuery} />} />
-      <div className="sp-card sp-params-card">
-        <header className="sp-panel-head">
-          <span className="sp-panel-title">
-            <IconChip icon="sliders" size="sm" section="runs" />
-            <h3>Parameters</h3>
-          </span>
-          <span className="sp-muted">{meta}</span>
-        </header>
-        {shown.length === 0 ? (
-          <EmptyState icon="search">No parameter matches this filter.</EmptyState>
-        ) : schema?.sections.length ? (
-          shown.map((g) => <ParamGroupCard key={g.title} group={g} filtering={!!needle} />)
-        ) : (
-          <ParamRows rows={shown[0].rows} />
-        )}
-      </div>
     </section>
   );
 }

@@ -1,0 +1,175 @@
+/* The run's Parameters tab (board Proposal-Params-I): the schema's groups as folding sections, a
+   changed row on the accent rail with its default struck beside it, typed values. Theme tokens only. */
+
+.sp-prm-group {
+  border-top: 1px solid var(--sp-line-hairline);
+}
+.sp-prm-head {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+}
+.sp-prm-fold {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) 0;
+  border: none;
+  background: none;
+  color: var(--sp-text-primary);
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+.sp-prm-fold:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+  border-radius: var(--mantine-radius-sm);
+}
+.sp-prm-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin-left: auto;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 400;
+  color: var(--sp-text-muted);
+}
+.sp-prm-chev {
+  display: inline-flex;
+  color: var(--sp-text-faint);
+  transition: transform 120ms ease;
+}
+.sp-prm-fold[aria-expanded="false"] .sp-prm-chev {
+  transform: rotate(-90deg);
+}
+
+/* the rows: key, value, the default beside a changed value, the row's action */
+.sp-prm-rows {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr) max-content max-content;
+  margin: 0 0 var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-prm-rows:not([data-schema]) {
+  grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr) max-content;
+}
+.sp-prm-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  column-gap: var(--mantine-spacing-md);
+  min-height: 2.25rem;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-xs) var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-top: 1px solid var(--sp-line-hairline);
+}
+.sp-prm-row:first-child {
+  border-top: none;
+}
+.sp-prm-row[data-changed] {
+  box-shadow: inset 0.1875rem 0 0 var(--sp-accent);
+  background: linear-gradient(90deg, var(--sp-accent-subtle), transparent 60%);
+}
+.sp-prm-row dt,
+.sp-prm-row dd {
+  margin: 0;
+  min-width: 0;
+}
+.sp-prm-row dt {
+  color: var(--sp-text-primary);
+  overflow-wrap: anywhere;
+}
+.sp-prm-row[data-default] dt,
+.sp-prm-row[data-default] .sp-prm-value {
+  color: var(--sp-text-muted);
+}
+.sp-prm-value {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.sp-prm-value[data-kind="number"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sp-prm-default {
+  font-size: var(--mantine-font-size-xs);
+  white-space: nowrap;
+}
+.sp-prm-default s {
+  color: var(--sp-text-faint);
+}
+.sp-prm-act {
+  justify-self: end;
+}
+.sp-prm-hidden {
+  margin: 0;
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--sp-line-hairline);
+  font-size: var(--mantine-font-size-sm);
+}
+
+/* the "Changed only" switch: a native button, its track says on or off, the label stays */
+.sp-prm-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  height: 2.25rem;
+  padding: 0 var(--mantine-spacing-sm) 0 var(--mantine-spacing-xs);
+  border: 1px solid var(--sp-line-input);
+  border-radius: var(--mantine-radius-xl);
+  background: var(--sp-surface-raised);
+  color: var(--sp-text-primary);
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sp-prm-switch:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+.sp-prm-track {
+  display: inline-block;
+  width: 2rem;
+  height: 1.125rem;
+  padding: 0.125rem;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--sp-line-input);
+  transition: background 120ms ease;
+}
+.sp-prm-track::after {
+  content: "";
+  display: block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--sp-surface-raised);
+  transition: transform 120ms ease;
+}
+.sp-prm-switch[aria-checked="true"] .sp-prm-track {
+  background: var(--sp-accent);
+}
+.sp-prm-switch[aria-checked="true"] .sp-prm-track::after {
+  transform: translateX(0.875rem);
+}
+
+@media (max-width: 767.98px) {
+  .sp-prm-rows,
+  .sp-prm-rows:not([data-schema]) {
+    display: block;
+  }
+  .sp-prm-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  }
+  .sp-prm-row dt {
+    flex: 1 0 100%;
+  }
+  .sp-prm-value {
+    flex: 1 1 auto;
+  }
+}
