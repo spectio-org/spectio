@@ -56,6 +56,141 @@
   }
 }
 
+/* the bar's legend: a swatch in the segment's colour, the count, the word */
+.sp-seglegend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.sp-seglegend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-seglegend b {
+  font-weight: 650;
+  color: var(--sp-text-primary);
+}
+.sp-seglegend i {
+  display: block;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: var(--mantine-radius-xs);
+  background: var(--sp-well);
+  box-shadow: inset 0 0 0 1px var(--sp-line-border);
+}
+.sp-seglegend [data-seg="succeeded"] {
+  background: var(--sp-state-succeeded);
+  box-shadow: none;
+}
+.sp-seglegend [data-seg="cached"] {
+  background: var(--sp-state-cached);
+  box-shadow: none;
+}
+.sp-seglegend [data-seg="running"] {
+  background: var(--sp-state-running);
+  box-shadow: none;
+}
+.sp-seglegend [data-seg="queued"] {
+  background: color-mix(in srgb, var(--sp-state-queued) 40%, transparent);
+  box-shadow: none;
+}
+.sp-seglegend [data-seg="failed"] {
+  background: var(--sp-state-failed);
+  box-shadow: none;
+}
+
+/* ---- task durations as one mark: the shortest-to-longest line, the median tick ------------------ */
+.sp-range {
+  position: relative;
+  display: block;
+  height: 1.125rem;
+  min-width: 0;
+}
+.sp-range::before {
+  content: "";
+  position: absolute;
+  inset: 0.5rem 0 auto;
+  height: 0.125rem;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--sp-well);
+}
+.sp-range > .sp-range-span {
+  position: absolute;
+  top: 0.375rem;
+  height: 0.375rem;
+  min-width: 0.25rem;
+  border-radius: var(--mantine-radius-xl);
+  background: color-mix(in srgb, var(--sp-section-runs) 45%, transparent);
+}
+.sp-range > .sp-range-median {
+  position: absolute;
+  top: 0.125rem;
+  width: 0.1875rem;
+  height: 0.875rem;
+  margin-left: -0.09375rem;
+  border-radius: var(--mantine-radius-xs);
+  background: var(--sp-section-runs);
+}
+.sp-durations {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  align-items: center;
+  margin-bottom: var(--mantine-spacing-md);
+}
+.sp-durations-k {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}
+.sp-durations-v {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--sp-text-secondary);
+}
+.sp-durations-v > div {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-durations-v dt {
+  text-transform: lowercase;
+}
+.sp-durations-v dd {
+  margin: 0;
+  font-weight: 650;
+  color: var(--sp-text-primary);
+}
+/* the process panel's bar and its legend, under the head */
+.sp-focus-bar {
+  display: grid;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-focus-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+}
+.sp-focus-done {
+  font-size: var(--mantine-font-size-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---- the state dot: a small mark in the state's tone ------------------------------------- */
 .sp-pdot {
   --size: 1rem;
@@ -171,7 +306,7 @@
 /* the run tabs, as depictio's project detail draws them: equal cards across the page, each an icon
    chip, the name and a line of what it holds; the open one lit in the section's accent with a notch
    pointing at the panel it opens */
-.sp-run-c .sp-run-tabs > .mantine-Tabs-list {
+.sp-run-c .sp-run-tabs .mantine-Tabs-list {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -252,7 +387,7 @@
 }
 @media (max-width: 767.98px) {
   /* the strip scrolls inside itself; the notch and the meta lines go */
-  .sp-run-c .sp-run-tabs > .mantine-Tabs-list {
+  .sp-run-c .sp-run-tabs .mantine-Tabs-list {
     grid-auto-columns: minmax(8rem, 1fr);
     overflow-x: auto;
   }
@@ -624,9 +759,6 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.sp-figure[data-tone] dd > span {
-  color: var(--tone-fg);
-}
 .sp-figure dd > span:only-child {
   font-size: var(--mantine-font-size-xl);
   line-height: 1.2;
@@ -697,7 +829,14 @@
 }
 
 /* ---- a job in the Summary's panel: breadcrumb, a head, then sections ------------------------ */
-.sp-crumbs ol {
+/* scoped to the job: the top bar's breadcrumb keeps its own rules (shell.css). One gap, xs, between
+   every item and chevron; the chevron centred on the text's line */
+.sp-job .sp-crumbs {
+  display: block;
+  flex: none;
+  line-height: 1.25;
+}
+.sp-job .sp-crumbs ol {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -708,23 +847,30 @@
   font-size: var(--mantine-font-size-sm);
   color: var(--sp-text-muted);
 }
-.sp-crumbs li {
+.sp-job .sp-crumbs li {
   display: inline-flex;
   align-items: center;
   gap: var(--mantine-spacing-xs);
 }
-.sp-crumbs .sp-link-button {
+.sp-job .sp-crumbs li > svg {
+  display: block;
+  flex: none;
+  color: var(--sp-text-faint);
+}
+.sp-job .sp-crumbs .sp-link-button {
   display: inline-flex;
   align-items: center;
-  gap: var(--mantine-spacing-xs);
   font-weight: 600;
+  line-height: inherit;
   text-decoration: none;
 }
-.sp-crumbs .sp-link-button:hover,
-.sp-crumbs .sp-link-button:focus-visible {
+.sp-job .sp-crumbs .sp-link-button:hover,
+.sp-job .sp-crumbs .sp-link-button:focus-visible {
   text-decoration: underline;
 }
-.sp-crumbs li[aria-current] {
+.sp-job .sp-crumbs [aria-current="page"] {
+  padding: 0;
+  font-weight: 500;
   color: var(--sp-text-secondary);
 }
 .sp-job-head {
@@ -909,60 +1055,56 @@
   margin: 0;
 }
 
-/* ---- the compact band: it sticks under the top bar once the full header has scrolled away -- */
-.sp-run-c {
-  --sp-band-h: 0rem;
+/* ---- the run's compact head, in the top bar once the full header has scrolled away (PageHead's
+   mechanism): the name, the state, the progress and the primary action ------------------------ */
+.sp-run-compact .sp-compact-title {
+  flex: 1 1 auto;
 }
-.sp-run-c:has(.sp-run-band-card) {
-  --sp-band-h: 3.5rem;
-}
-/* no height of its own, and the page's gap above the header taken back: it moves nothing */
-.sp-run-band {
-  position: sticky;
-  top: calc(-1 * var(--mantine-spacing-lg)); /* the page's own top padding is above it */
-  z-index: 6;
-  height: 0;
-  margin-bottom: calc(-1 * var(--mantine-spacing-xl));
-}
-.sp-run-band-card {
-  position: absolute;
-  inset: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-md) var(--mantine-spacing-lg);
-  min-height: 3rem;
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
-  border-radius: 0 0 var(--mantine-radius-lg) var(--mantine-radius-lg);
-  background: var(--sp-surface-raised);
-  box-shadow: var(--sp-shadow), 0 0 0 1px var(--sp-line-hairline);
-}
-.sp-run-band-name {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--mantine-font-size-lg);
-  font-weight: 650;
-}
-.sp-run-band-progress {
+.sp-run-compact-progress {
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--mantine-spacing-md);
+  gap: var(--mantine-spacing-sm);
   font-size: var(--mantine-font-size-sm);
   font-variant-numeric: tabular-nums;
 }
-.sp-run-band-progress .sp-segbar {
-  width: 10rem;
+.sp-run-compact-progress .sp-segbar {
+  width: 6rem;
 }
-/* a control scrolled into view by focus lands under the band, not behind it */
-.sp-main:has(.sp-run-band-card) {
-  scroll-padding-top: 4.5rem;
+
+/* ---- the run tabs' own strip: it sticks under the top bar, and once the header has gone to the
+   bar (the compact head is shown) the tabs drop their description line ------------------------ */
+.sp-run-c {
+  --sp-band-h: 0rem;
 }
-@media (max-width: 767.98px) {
-  .sp-run-band {
+@media (min-width: 768px) {
+  .sp-run-c {
+    --sp-band-h: 3.75rem; /* the stuck strip, under which the master list and panel stick */
+  }
+  .sp-run-tabs-bar {
+    position: sticky;
+    top: calc(-1 * var(--mantine-spacing-lg)); /* the page's own top padding is above it */
+    z-index: 6;
+    margin: calc(-1 * var(--mantine-spacing-sm)) calc(-1 * var(--mantine-spacing-sm)) 0;
+    padding: var(--mantine-spacing-sm);
+    background: var(--sp-surface-page);
+  }
+  .sp-shell:has(.sp-run-compact) .sp-run-tabs-bar {
+    box-shadow: 0 1px 0 var(--sp-line-hairline);
+  }
+  .sp-shell:has(.sp-run-compact) .sp-run-c .sp-run-tabs .sp-run-tab {
+    padding-block: var(--mantine-spacing-xs);
+  }
+  .sp-shell:has(.sp-run-compact) .sp-run-tab-meta {
     display: none;
+  }
+  .sp-shell:has(.sp-run-compact) .sp-run-tab-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  /* a control scrolled into view by focus lands under the strip, not behind it */
+  .sp-main:has(.sp-run-tabs-bar) {
+    scroll-padding-top: 5rem;
   }
 }
 
@@ -1039,4 +1181,129 @@
   margin: 0;
   font-size: var(--mantine-font-size-sm);
   color: var(--sp-text-muted);
+}
+
+/* ---- the Parameters tab (board Proposal-Run-G): the schema's groups, changed values first, the
+   defaults folded; keys and values in mono, a long value wrapped ----------------------------- */
+.sp-params-card {
+  display: grid;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-param-group {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid var(--sp-line-hairline);
+}
+.sp-param-group > p {
+  margin: 0;
+}
+.sp-param-group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-param-group-head h4 {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 650;
+}
+.sp-param-group-head > .sp-muted {
+  margin-left: auto;
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-param-rows {
+  display: grid;
+  grid-template-columns: minmax(10rem, 18rem) minmax(0, 1fr);
+  gap: 0 var(--mantine-spacing-lg);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-param-rows > div {
+  display: contents;
+}
+.sp-param-rows dt,
+.sp-param-rows dd {
+  margin: 0;
+  padding: var(--mantine-spacing-xs) 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.sp-param-rows dt {
+  color: var(--sp-text-secondary);
+}
+.sp-param-rows dd {
+  color: var(--sp-text-primary);
+}
+.sp-param-rows[data-quiet] dt,
+.sp-param-rows[data-quiet] dd {
+  color: var(--sp-text-muted);
+}
+.sp-param-more {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border: none;
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-well);
+  color: var(--sp-text-secondary);
+  font: inherit;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.sp-param-more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+@media (max-width: 767.98px) {
+  .sp-param-rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-param-rows dt {
+    padding-bottom: 0;
+  }
+}
+
+/* ---- the run's Facts: a tight two-column grid of label/value rows, a wide fact on a row of its
+   own, the short ones packed into the gaps (scoped: other pages' .sp-facts do not reach it) ------ */
+.sp-run-head .sp-run-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  gap: 0 var(--mantine-spacing-xl);
+  margin: 0;
+}
+.sp-run-head .sp-run-facts > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  align-items: baseline;
+  padding: var(--mantine-spacing-xs) 0;
+  border-bottom: 1px solid var(--sp-line-hairline);
+}
+.sp-run-head .sp-run-facts > div[data-wide] {
+  grid-column: 1 / -1;
+  grid-template-columns: 8rem minmax(0, 1fr);
+}
+.sp-run-head .sp-run-facts dt {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}
+.sp-run-head .sp-run-facts dd {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767.98px) {
+  .sp-run-head .sp-run-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-run-head .sp-run-facts > div,
+  .sp-run-head .sp-run-facts > div[data-wide] {
+    grid-template-columns: 40% minmax(0, 1fr);
+  }
 }

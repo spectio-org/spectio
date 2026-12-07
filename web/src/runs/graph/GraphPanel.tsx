@@ -826,7 +826,7 @@ function Replay({ span, at, onAt }: { span: { from: number; to: number }; at: nu
   return (
     <div className="sp-greplay">
       <button type="button" role="switch" aria-checked={on} className="sp-gbtn" onClick={() => (setPlaying(false), onAt(on ? null : span.from))}>
-        Replay
+        <Icon name="history" /> Replay
       </button>
       {on && (
         <>
@@ -1020,12 +1020,8 @@ export function GraphPanel({ run, search, onSearch, onOpen, onTasks }: Props) {
             />
           </>
         }
-        extra={
-          <>
-            <Compare run={run} value={compareId} onChange={setCompareId} />
-            {span && span.to > span.from && <Replay span={span} at={replayAt} onAt={setReplayAt} />}
-          </>
-        }
+        extra={span && span.to > span.from && <Replay span={span} at={replayAt} onAt={setReplayAt} />}
+        more={<Compare run={run} value={compareId} onChange={setCompareId} />}
         notes={
           <>
             {note && <p className="sp-gnote">{note}</p>}

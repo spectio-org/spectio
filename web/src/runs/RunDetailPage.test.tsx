@@ -199,10 +199,9 @@ test("the parameters table, and a log loaded on click", async () => {
   detail({}, { [`${URL_}/logs?source=head-out`]: () => new Response("head says hello\n") });
   app(`/runs/${ID}`);
   await userEvent.click(await screen.findByRole("tab", { name: "Parameters" }));
-  // folded at first, its head saying how many were set; the fold shows them
+  // label and value rows, not a table; shown at once, the defaults are what folds
   expect(screen.queryByRole("table", { name: "Parameters" })).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Parameters", expanded: false }));
-  expect(screen.getByRole("table", { name: "Parameters" })).toHaveTextContent("outdir");
+  expect(within(screen.getByRole("region", { name: "Parameters" })).getByText("outdir").nextElementSibling).toHaveTextContent("results");
   await userEvent.click(screen.getByRole("tab", { name: "Logs" }));
   await userEvent.click(screen.getByRole("radio", { name: "Head output" }));
   expect(await screen.findByText(/head says hello/)).toBeInTheDocument();
@@ -1102,19 +1101,48 @@ test("UI-10: the Tasks tab starts with one toolbar: the view, the state filters 
   expect(document.querySelector("select")).toBeNull();
 });
 
-test("UI-10: the Parameters tab: a filter in the toolbar, then the table in a card", async () => {
+test("UI-10: the Parameters tab: a filter in the toolbar, then the values in a card, keys and values in mono", async () => {
   detail();
   app(`/runs/${ID}`);
   await userEvent.click(await screen.findByRole("tab", { name: "Parameters" }));
   expect(screen.getByRole("heading", { level: 3, name: "Parameters" })).toBeInTheDocument();
   expect(screen.getByText("2 set at launch")).toBeInTheDocument();
-  expect(screen.queryByRole("table", { name: "Parameters" })).toBeNull(); // folded by default
-  await userEvent.click(screen.getByRole("button", { name: "Parameters", expanded: false }));
-  const table = screen.getByRole("table", { name: "Parameters" });
-  expect(within(table).getAllByRole("row")).toHaveLength(3);
+  const panel = screen.getByRole("region", { name: "Parameters" });
+  expect(within(panel).getAllByRole("term").map((t) => t.textContent)).toEqual(["outdir", "depth"]);
+  expect(within(panel).getByText("depth")).toHaveClass("sp-mono");
+  expect(within(panel).getByText("3")).toHaveClass("sp-mono");
   await userEvent.type(within(screen.getByRole("group", { name: "Parameters tools" })).getByRole("searchbox", { name: "Filter the parameters" }), "depth");
-  expect(within(table).getAllByRole("row")).toHaveLength(2);
-  expect(table).not.toHaveTextContent("outdir");
+  expect(within(panel).getAllByRole("term").map((t) => t.textContent)).toEqual(["depth"]);
+  expect(screen.getByText("1 of 2")).toBeInTheDocument();
+});
+
+test("Parameters by the schema's groups: changed values first, the defaults behind N defaults, the rest in Other parameters", async () => {
+  const schema = {
+    definitions: {
+      io: { title: "Input/output options", properties: { outdir: { type: "string" }, email: { type: "string" } } },
+      align: { title: "Alignment options", properties: { depth: { type: "integer", default: 3 }, aligner: { type: "string", default: "star" } } },
+    },
+    allOf: [{ $ref: "#/definitions/io" }, { $ref: "#/definitions/align" }],
+  };
+  const mock = detail({}, { "/api/v1/workflows:inspect": { schema, defaults: {} }, [URL_]: { ...DETAIL, ...run({}), params: { outdir: "results", depth: 3, extra: { a: 1 } } } });
+  app(`/runs/${ID}?tab=parameters`);
+  const io = await screen.findByRole("region", { name: "Input/output options" });
+  expect(fetched(mock).some((u) => u.startsWith("/api/v1/workflows:inspect?location="))).toBe(true);
+  expect(within(io).getAllByRole("term").map((t) => t.textContent)).toEqual(["outdir"]);
+  expect(within(io).getByText("1 changed · 1 default")).toBeInTheDocument();
+  // depth is set at its default: a default, folded with aligner
+  const align = screen.getByRole("region", { name: "Alignment options" });
+  expect(within(align).getByText("Nothing changed: every value is the pipeline's default.")).toBeInTheDocument();
+  expect(within(align).queryByRole("term")).toBeNull();
+  const more = within(align).getByRole("button", { name: "2 defaults of Alignment options" });
+  expect(more).toHaveAttribute("aria-expanded", "false");
+  await userEvent.click(more);
+  expect(more).toHaveAttribute("aria-expanded", "true");
+  expect(within(align).getAllByRole("term").map((t) => t.textContent)).toEqual(["depth", "aligner"]);
+  expect(within(align).getByText("aligner").nextElementSibling).toHaveTextContent("star");
+  // a value the schema does not know
+  const other = screen.getByRole("region", { name: "Other parameters" });
+  expect(within(other).getByText("extra").nextElementSibling).toHaveTextContent('{"a":1}');
 });
 
 test("UI-11: the Logs toolbar: the actions are named icon buttons, Copy copies the log", async () => {
@@ -1245,8 +1273,8 @@ test("#385: a task waiting in the scheduler is Queued, in its own chip, filter a
   const row = within(list).getByText("NFCORE:RNASEQ:ALIGN").closest("li")!;
   expect(within(row).getByText("Queued")).toBeInTheDocument();
   expect(within(row).getByText("2 / 9")).toBeInTheDocument();
-  const figures = within(screen.getByRole("region", { name: "ALIGN, selected process" })).getByLabelText("ALIGN figures");
-  expect(within(figures).getByText("Queued").nextElementSibling).toHaveTextContent("4");
+  const legend = within(screen.getByRole("region", { name: "ALIGN, selected process" })).getByRole("list", { name: "ALIGN tasks by state" });
+  expect(within(legend).getByText("queued", { exact: false })).toHaveTextContent("4 queued");
   // the chip opens the Tasks tab on Queued, which asks for `submitted` only
   await userEvent.click(within(chips).getByRole("button", { name: "Show the 4 queued tasks" }));
   const filters = await screen.findByRole("group", { name: "Show tasks" });

@@ -2,7 +2,7 @@
 // or List, export), the map drawn with React Flow, and the List, its table equivalent. Shared by
 // the run's Graph tab and the Launch map. Every node is a native button whose name says its state;
 // pipeline text is rendered as text only.
-import { Drawer, Menu, NativeSelect, TextInput, useComputedColorScheme } from "@mantine/core";
+import { ActionIcon, Button, Drawer, Menu, NativeSelect, Popover, TextInput, useComputedColorScheme } from "@mantine/core";
 import {
   Background,
   ControlButton,
@@ -24,6 +24,8 @@ import { type MutableRefObject, type ReactNode, useCallback, useEffect, useLayou
 import type { ProcessStatus, Task } from "../../api";
 import { Icon, type IconName } from "../../icons";
 import { usePhone } from "../../shell/layout";
+import { Toolbar as ShellToolbar } from "../../shell/Toolbar";
+import { ToolButton } from "../LogViewer";
 import { tone } from "../stateWord";
 import { Code, type CodeSource } from "./Code";
 import { download, svgToPng, toHtml, toSvg } from "./export";
@@ -504,8 +506,10 @@ interface Props {
   jobs?: Record<string, Task[]>;
   decor?: Decor;
   onOpen: (node: ViewNode) => void;
-  /** More controls for the toolbar (Compare, Replay). */
+  /** More controls for the toolbar (Replay). */
   extra?: ReactNode;
+  /** More display settings, in the Display popover (Compare). */
+  more?: ReactNode;
   /** Where the pipeline's code is read (right-click on a step, and the sheets). */
   source?: CodeSource | null;
   /** A link was clicked on the map: what flows along it. */
@@ -1094,7 +1098,38 @@ export const LAYOUT_HELP: Record<GraphSettings["layout"], string> = {
   upstream: "Positions BioFlow-Insight computed from the code (Launch only).",
 };
 
-function Toolbar({ settings, onSettings, runtime, upstream, onNext, matches, onExport, extra, onCompact, onFullscreen, full }: {
+/** The display settings, in a popover behind one button: the level, the layout, the colour and
+ * what the caller adds (Compare). Escape closes the popover only, not the details panel. */
+function DisplaySettings({ settings, onSettings, runtime, upstream, more }: { settings: GraphSettings; onSettings: (p: Partial<GraphSettings>) => void; runtime: boolean; upstream: boolean; more?: ReactNode }) {
+  const levels = runtime ? LEVELS : LEVELS.filter((l) => l.value !== "jobs");
+  return (
+    <Popover position="bottom-end" withinPortal={false} shadow="md" trapFocus returnFocus closeOnEscape>
+      <Popover.Target>
+        <Button variant="default" size="sm" className="sp-gsettings-button" leftSection={<Icon name="sliders" />} rightSection={<Icon name="chevronDown" size="mark" />} aria-haspopup="dialog">
+          Display
+        </Button>
+      </Popover.Target>
+      <Popover.Dropdown className="sp-gsettings" onKeyDown={(e) => e.key === "Escape" && e.nativeEvent.preventDefault()}>
+        <NativeSelect size="xs" label="Show" value={settings.level} onChange={(e) => onSettings({ level: e.currentTarget.value as GraphSettings["level"], fold: [] })} data={levels} />
+        <NativeSelect
+          size="xs"
+          label="Layout"
+          value={settings.layout}
+          onChange={(e) => onSettings({ layout: e.currentTarget.value as GraphSettings["layout"] })}
+          data={LAYOUTS.map((l) => ({ ...l, disabled: l.value === "upstream" && !upstream }))}
+          disabled={settings.show === "list"}
+        />
+        {runtime && <NativeSelect size="xs" label="Colour by" value={settings.overlay} onChange={(e) => onSettings({ overlay: e.currentTarget.value as GraphSettings["overlay"] })} data={OVERLAYS} />}
+        {more}
+      </Popover.Dropdown>
+    </Popover>
+  );
+}
+
+/** The graph's toolbar, as every page's (shell Toolbar, ui-spec §12.6): the search at the left, then
+ * Map or List and the folds as grouped icon buttons, `extra` (Replay), the match count, and at the
+ * right the Display settings popover, Export and Full screen. Each icon button is named. */
+function Toolbar({ settings, onSettings, runtime, upstream, onNext, matches, onExport, extra, more, onCompact, onFullscreen, full }: {
   settings: GraphSettings;
   onSettings: (p: Partial<GraphSettings>) => void;
   runtime: boolean;
@@ -1103,88 +1138,86 @@ function Toolbar({ settings, onSettings, runtime, upstream, onNext, matches, onE
   matches: number;
   onExport: (kind: "svg" | "png" | "html" | "copy") => void;
   extra?: ReactNode;
+  more?: ReactNode;
   onCompact: (() => void) | null;
   onFullscreen: () => void;
   full: boolean;
 }) {
-  const levels = runtime ? LEVELS : LEVELS.filter((l) => l.value !== "jobs");
+  const opened = settings.level === "subworkflow" || settings.level === "stage";
+  const search = (
+    <TextInput
+      size="sm"
+      aria-label="Search"
+      placeholder="Search: name, state:failed, param:genome, file:…"
+      value={settings.q}
+      onChange={(e) => onSettings({ q: e.currentTarget.value })}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          onNext();
+        } else if (e.key === "Escape" && settings.q) {
+          e.preventDefault();
+          onSettings({ q: "" });
+        }
+      }}
+      leftSection={<Icon name="search" />}
+      className="sp-gsearch"
+    />
+  );
   return (
-    <div className="sp-gtoolbar" role="toolbar" aria-label="Graph view">
-      <NativeSelect size="xs" label="Show" value={settings.level} onChange={(e) => onSettings({ level: e.currentTarget.value as GraphSettings["level"], fold: [] })} data={levels} />
-      <NativeSelect
-        size="xs"
-        label="Layout"
-        value={settings.layout}
-        onChange={(e) => onSettings({ layout: e.currentTarget.value as GraphSettings["layout"] })}
-        data={LAYOUTS.map((l) => ({ ...l, disabled: l.value === "upstream" && !upstream }))}
-        disabled={settings.show === "list"}
-      />
-      {runtime && (
-        <NativeSelect size="xs" label="Colour by" value={settings.overlay} onChange={(e) => onSettings({ overlay: e.currentTarget.value as GraphSettings["overlay"] })} data={OVERLAYS} />
-      )}
-      <TextInput
-        size="xs"
-        label="Search"
-        placeholder="name, state:failed, param:genome, file:…"
-        value={settings.q}
-        onChange={(e) => onSettings({ q: e.currentTarget.value })}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            onNext();
-          } else if (e.key === "Escape" && settings.q) {
-            e.preventDefault();
-            onSettings({ q: "" });
-          }
-        }}
-        description={settings.q.trim() ? `${matches} ${matches === 1 ? "match" : "matches"}${matches > 0 && settings.show === "map" ? ", Enter for the next, Escape to clear" : ""}` : undefined}
-        inputWrapperOrder={["label", "input", "description"]}
-        leftSection={<Icon name="search" />}
-        className="sp-gsearch"
-      />
-      <div className="sp-gview" role="group" aria-label="View as">
-        {(["map", "list"] as const).map((v) => (
-          <button key={v} type="button" className="sp-gbtn" aria-pressed={settings.show === v} onClick={() => onSettings({ show: v })}>
-            {v === "map" ? "Map" : "List"}
-          </button>
-        ))}
-      </div>
-      <div className="sp-gview" role="group" aria-label="Fold">
-        <button type="button" className="sp-gbtn" onClick={onCompact ?? undefined} disabled={!onCompact}>
-          <Icon name={GICONS.compact} /> Auto-fold
-        </button>
-        <button type="button" className="sp-gbtn" onClick={() => onSettings({ fold: [] })} disabled={settings.fold.length === 0}>
-          <Icon name={GICONS.unfold} /> {settings.level === "subworkflow" || settings.level === "stage" ? "Fold all" : "Unfold all"}
-        </button>
-      </div>
-      {extra}
-      <Menu position="bottom-end" withinPortal={false} shadow="md">
-        <Menu.Target>
-          <button type="button" className="sp-gbtn sp-gbtn-line">
-            <Icon name="download" /> Export
-            <Icon name="chevronDown" size="mark" />
-          </button>
-        </Menu.Target>
-        {/* Escape closes the menu only, not the details panel behind it */}
-        <Menu.Dropdown onKeyDown={(e) => e.key === "Escape" && e.nativeEvent.preventDefault()}>
-          <Menu.Item leftSection={<Icon name="download" />} onClick={() => onExport("svg")}>
-            SVG
-          </Menu.Item>
-          <Menu.Item leftSection={<Icon name="download" />} onClick={() => onExport("png")}>
-            PNG
-          </Menu.Item>
-          <Menu.Item leftSection={<Icon name="download" />} onClick={() => onExport("html")}>
-            HTML
-          </Menu.Item>
-          <Menu.Item leftSection={<Icon name={GICONS.copy} />} onClick={() => onExport("copy")}>
-            Copy PNG
-          </Menu.Item>
-        </Menu.Dropdown>
-      </Menu>
-      <button type="button" className="sp-gbtn sp-gbtn-line" aria-pressed={full} onClick={onFullscreen} aria-label="Full screen">
-        <Icon name={GICONS.fullscreen} />
-      </button>
-    </div>
+    <ShellToolbar
+      label="Graph view"
+      search={search}
+      filters={
+        <>
+          <div className="sp-gview" role="group" aria-label="View as">
+            <ToolButton label="Map" icon="route" pressed={settings.show === "map"} onClick={() => onSettings({ show: "map" })} />
+            <ToolButton label="List" icon="list" pressed={settings.show === "list"} onClick={() => onSettings({ show: "list" })} />
+          </div>
+          <div className="sp-gview" role="group" aria-label="Fold">
+            <ToolButton label="Auto-fold" icon={GICONS.compact} onClick={onCompact ?? undefined} disabled={!onCompact} />
+            <ToolButton label={opened ? "Fold all" : "Unfold all"} icon={opened ? GICONS.fold : GICONS.unfold} onClick={() => onSettings({ fold: [] })} disabled={settings.fold.length === 0} />
+          </div>
+          {extra}
+        </>
+      }
+      caption={
+        settings.q.trim() && (
+          <span aria-live="polite">
+            {`${matches} ${matches === 1 ? "match" : "matches"}`}
+            {matches > 0 && settings.show === "map" && <span className="sp-sr">, Enter for the next, Escape to clear</span>}
+          </span>
+        )
+      }
+      actions={
+        <span className="sp-actions">
+          <DisplaySettings settings={settings} onSettings={onSettings} runtime={runtime} upstream={upstream} more={more} />
+          <Menu position="bottom-end" withinPortal={false} shadow="md">
+            <Menu.Target>
+              <ActionIcon variant="default" size="lg" aria-label="Export">
+                <Icon name="download" />
+              </ActionIcon>
+            </Menu.Target>
+            {/* Escape closes the menu only, not the details panel behind it */}
+            <Menu.Dropdown onKeyDown={(e) => e.key === "Escape" && e.nativeEvent.preventDefault()}>
+              <Menu.Item leftSection={<Icon name="download" />} onClick={() => onExport("svg")}>
+                SVG
+              </Menu.Item>
+              <Menu.Item leftSection={<Icon name="download" />} onClick={() => onExport("png")}>
+                PNG
+              </Menu.Item>
+              <Menu.Item leftSection={<Icon name="download" />} onClick={() => onExport("html")}>
+                HTML
+              </Menu.Item>
+              <Menu.Item leftSection={<Icon name={GICONS.copy} />} onClick={() => onExport("copy")}>
+                Copy PNG
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+          <ToolButton label="Full screen" icon={GICONS.fullscreen} pressed={full} onClick={onFullscreen} />
+        </span>
+      }
+    />
   );
 }
 
@@ -1194,7 +1227,7 @@ const FIT = { padding: { top: "56px", right: "24px", bottom: "24px", left: "24px
 /** At most this many boxes after Auto-fold. */
 const AUTO_FOLD_MAX = 24;
 
-function Inner({ doc, title, settings, onSettings, runtime = false, jobs, decor = {}, onOpen, onEdge, source, extra, notes, side, onReset, onGroup, banner }: Props) {
+function Inner({ doc, title, settings, onSettings, runtime = false, jobs, decor = {}, onOpen, onEdge, source, extra, more, notes, side, onReset, onGroup, banner }: Props) {
   const groupNames = useMemo(() => new Map(doc.groups.map((g) => [g.id, g.name])), [doc.groups]);
   const shown = useShown(doc, settings, jobs, decor, runtime);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -1279,6 +1312,7 @@ function Inner({ doc, title, settings, onSettings, runtime = false, jobs, decor 
           matches={shown.matches.size}
           onExport={onExport}
           extra={extra}
+          more={more}
           onCompact={auto.length ? () => onSettings({ fold: [...settings.fold, ...auto] }) : null}
           onFullscreen={onFullscreen}
           full={full}

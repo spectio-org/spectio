@@ -1,6 +1,7 @@
 import { ActionIcon, Button, Menu } from "@mantine/core";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
+import { type ReactNode, type Ref, useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { type Process, type RunDetail, type ServerVersion, type Stage, setPinned } from "../api";
 import { runEnvName, summary as envSummary } from "../environments/fields";
 import { Icon } from "../icons";
@@ -8,7 +9,7 @@ import { LiveStatus } from "../live";
 import { toYaml } from "../launch/schemaFields";
 import { EngineMark, PipelineMark, markFor } from "../shell/EngineMark";
 import { FoldSection } from "../shell/FoldSection";
-import { PhoneTitle, usePhone } from "../shell/layout";
+import { LayoutContext, PhoneTitle, usePhone } from "../shell/layout";
 import { type CopyItem, CopyButton, useCopyStatus } from "./CopyMenu";
 import { DeleteRuns } from "./DeleteRuns";
 import { extrasFacts } from "./RunDetailExtras";
@@ -118,8 +119,6 @@ function environmentFacts(run: RunDetail, server: ServerVersion | null): [string
   return [["Environment", value], ["Executor", executor]];
 }
 
-/** A fact that has no value yet, said in words and muted, never a lone dash. */
-const none = (word: string) => <span className="sp-none">{word}</span>;
 
 /** The facts that read the same whatever their value: wide ones (a path, a list) take the row. */
 const WIDE = new Set(["Pipeline directory", "Module directory", "Run directory", "Environment", "Engine settings", "Default resources", "Extra config file", "Resumed as"]);
@@ -164,18 +163,16 @@ function Facts({ run, server }: { run: RunDetail; server: ServerVersion | null }
         <span>{[engine, ...run.profiles].join(" · ")}</span>
       </span>,
     ],
-    ["Started", run.started_at ? <Ago iso={run.started_at} /> : none("Not started")],
-    ["Ended", ended ? <Ago iso={run.ended_at} /> : none(run.started_at ? "Not ended" : "Not started")],
-    ["Duration", run.started_at ? duration(run.started_at, run.ended_at) : none("Not started")],
-    ["Head session", run.head?.session ? <span className="sp-mono">{run.head.session}</span> : none("None yet")],
+    // a fact with no value yet has no row (the header's line says "Not started" or "live")
+    ["Started", run.started_at ? <Ago iso={run.started_at} /> : null],
+    ["Ended", ended && run.ended_at ? <Ago iso={run.ended_at} /> : null],
+    ["Duration", run.started_at ? duration(run.started_at, run.ended_at) : null],
     ["Head", headWord(run)],
-    ["Login node", run.head?.node ?? server?.node ?? none("Not known")],
-    [
-      "Exit code",
-      run.head?.exit_code != null ? String(run.head.exit_code) : ended ? none("Not recorded") : none(run.started_at ? "Still running" : "Not started"),
-    ],
+    ["Head session", run.head?.session ? <span className="sp-mono">{run.head.session}</span> : null],
+    ["Login node", run.head?.node ?? server?.node ?? null],
+    ["Exit code", run.head?.exit_code != null ? String(run.head.exit_code) : null],
     ...directory,
-    ["Run directory", runDirectory(run, server) ? pathFact(runDirectory(run, server)!, "Copy the run directory") : none("Not recorded")],
+    ["Run directory", runDirectory(run, server) ? pathFact(runDirectory(run, server)!, "Copy the run directory") : null],
     ...environmentFacts(run, server),
     ...extrasFacts(run),
     ...engineSettings(run),
@@ -201,9 +198,10 @@ function Facts({ run, server }: { run: RunDetail; server: ServerVersion | null }
       </span>,
     ]);
   }
+  // two label/value columns; a wide fact takes the row, the short ones fill the gaps (dense)
   return (
-    <dl className="sp-facts">
-      {facts.map(([name, value]) => (
+    <dl className="sp-facts sp-run-facts">
+      {facts.filter(([, value]) => value !== null && value !== undefined && value !== "").map(([name, value]) => (
         <div key={name} data-wide={WIDE.has(name) || undefined}>
           <dt>{name}</dt>
           <dd>{value}</dd>
@@ -234,12 +232,14 @@ interface Props {
 
 export function RunHeader({ run, stages, processes, server, titleRef, canCancel, onCancel, cancelError, onChip, onRun, summaryTab }: Props) {
   const phone = usePhone();
+  const { headSlot } = useContext(LayoutContext);
   const navigate = useNavigate();
   const [pinError, setPinError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [copied, copy] = useCopyStatus();
   const more = useRef<HTMLButtonElement>(null);
-  // the full header is only at the top: once its name row has scrolled away, a compact band sticks
+  // the full header is only at the top: once its name row has scrolled away, its compact form shows
+  // in the top bar, where a page head's does (PageHead), and the run tabs stick under the bar
   const top = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -340,24 +340,23 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
   const all = run.summary.tasks;
   return (
     <>
-      {/* a sticky band of no height, so it takes no room at the top of the page */}
-      {!phone && (
-        <div className="sp-run-band">
-          {scrolled && (
-            <div className="sp-run-band-card" role="group" aria-label="Run, compact" data-tone={tone(run.state)}>
-              <strong className="sp-run-band-name">{runName(run)}</strong>
-              <span className="sp-run-state" data-tone={tone(run.state)}>
-                <StateWord state={run.state} />
-              </span>
-              <span className="sp-run-band-progress">
-                {all.total ? <Progress done={all.done} total={all.total} lower={all.lower_bound} unit={units} /> : <span className="sp-done">No {units} yet</span>}
-                <SegBar counts={run.task_counts} lower={all.lower_bound} size="sm" />
-              </span>
-              {primary}
-            </div>
-          )}
-        </div>
-      )}
+      {!phone &&
+        scrolled &&
+        headSlot &&
+        createPortal(
+          <div className="sp-compact-head sp-run-compact" role="group" aria-label="Run, compact" data-tone={tone(run.state)}>
+            <strong className="sp-compact-title">{runName(run)}</strong>
+            <span className="sp-run-state" data-tone={tone(run.state)}>
+              <StateWord state={run.state} />
+            </span>
+            <span className="sp-run-compact-progress">
+              {all.total ? <Progress done={all.done} total={all.total} lower={all.lower_bound} unit={units} /> : <span className="sp-done">No {units} yet</span>}
+              <SegBar counts={run.task_counts} lower={all.lower_bound} size="sm" />
+            </span>
+            {primary}
+          </div>,
+          headSlot,
+        )}
       <header className="sp-card sp-run-head" data-tone={tone(run.state)}>
         {/* The phone: the name and state line in the top bar, with the way back (MLiteRunDetail; UX-PAR-08). */}
         <PhoneTitle title={runName(run)} sub={state} back={{ to: "/runs", label: "Runs" }} titleRef={titleRef} />

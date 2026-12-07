@@ -12,13 +12,16 @@ import {
   type Task,
   cancelRun,
   getLog,
+  type Inspected,
   getRun,
+  inspect,
   listProcesses,
   listStages,
   listTasks,
   logUrl,
 } from "../api";
-import { Icon, type IconName } from "../icons";
+import { Icon, type IconName, groupIcon } from "../icons";
+import { type Section, effectiveDefault, schemaFields } from "../launch/schemaFields";
 import { LiveStatus, useFrames } from "../live";
 import { GRAPH_VIEW, useFeatures } from "./graph/features";
 import { type GraphSearch, graphSearch } from "./graph/settings";
@@ -30,7 +33,6 @@ import { useServer } from "../server";
 import { HistoryPanel } from "./RunSharing";
 import { usePageCrumb } from "../shell/crumb";
 import { FoldSection } from "../shell/FoldSection";
-import { CardHead } from "../shell/CardHead";
 import { usePhone } from "../shell/layout";
 import { EmptyState, ErrorPanel } from "../shell/States";
 import { Toolbar, ToolbarSearch } from "../shell/Toolbar";
@@ -105,7 +107,12 @@ function tabSearch(search: Record<string, unknown>): RunSearch {
     const t = typeof search.t === "string" && TASK_ID.test(search.t) ? { t: search.t } : {};
     if (p.p || t.t) return { ...(tab ? { tab } : {}), ...p, ...t };
   }
-  if (tab === "tasks" && typeof search.process === "string" && search.process !== "") return { tab, process: search.process };
+  // Tasks keeps its process, and the job open in it (`&t=`): a job opened there stays there
+  if (tab === "tasks") {
+    const process = typeof search.process === "string" && search.process !== "" ? { process: search.process } : {};
+    const t = typeof search.t === "string" && TASK_ID.test(search.t) ? { t: search.t } : {};
+    return { tab, ...process, ...t };
+  }
   if (tab === "graph") return { tab, ...graphSearch(search) };
   if (tab !== "logs") return tab ? { tab } : {};
   const source = LOGS.find((l) => l.source === search.source)?.source ?? "engine";
@@ -974,47 +981,136 @@ function LogsPanel({
   );
 }
 
-/** The Parameters tab (ui-spec §12.6, §12.7; UI-10): a filter in the toolbar, then the parameters
- * set at launch in a card, a table on desktop and a list on the phone. */
-function ParamsPanel({ params }: { params: RunDetail["params"] }) {
-  const phone = usePhone();
-  const [query, setQuery] = useState("");
+/** One parameter of the Parameters tab: its dotted key, its value, and whether the launch changed it
+ * from the pipeline's default. */
+interface ParamRow {
+  key: string;
+  value: unknown;
+  changed: boolean;
+}
+interface ParamGroup {
+  title: string;
+  icon: IconName;
+  rows: ParamRow[];
+}
+
+const valueAt = (params: Record<string, unknown>, path: string[]): unknown =>
+  path.reduce<unknown>((at, part) => (at !== null && typeof at === "object" && !Array.isArray(at) && Object.hasOwn(at, part) ? (at as Record<string, unknown>)[part] : undefined), params);
+const valueText = (value: unknown): string => (value === undefined ? "not set" : typeof value === "string" ? value : JSON.stringify(value));
+
+/** The run's parameters in the schema's groups (Launch's sections): in each, the values the launch
+ * set that differ from the effective default, then the defaults. A value no field of the schema
+ * holds goes to "Other parameters"; without a schema, one group of every value set at launch. */
+export function paramGroups(params: RunDetail["params"], sections: Section[], defaults?: Inspected["defaults"]): ParamGroup[] {
+  const all = Object.entries(params).map(([key, value]) => ({ key, value, changed: true }));
+  if (!sections.length) return all.length ? [{ title: "Parameters", icon: "sliders", rows: all }] : [];
+  const held = new Set(sections.flatMap((s) => s.fields.map((f) => f.path[0])));
+  const groups: ParamGroup[] = sections.map((section) => ({
+    title: section.title,
+    icon: groupIcon(section.icon),
+    rows: section.fields.map((field) => {
+      const value = valueAt(params, field.path);
+      const fallback = effectiveDefault(field, defaults)?.value;
+      const changed = value !== undefined && JSON.stringify(value) !== JSON.stringify(fallback);
+      return { key: field.key, value: changed ? value : value ?? fallback, changed };
+    }),
+  }));
+  const other = all.filter((row) => !held.has(row.key));
+  if (other.length) groups.push({ title: "Other parameters", icon: "sliders", rows: other });
+  return groups;
+}
+
+/** Label/value rows: the key and the value in mono, a long value wrapped. */
+function ParamRows({ rows, quiet = false }: { rows: ParamRow[]; quiet?: boolean }) {
+  return (
+    <dl className="sp-param-rows" data-quiet={quiet || undefined}>
+      {rows.map((row) => (
+        <div key={row.key}>
+          <dt className="sp-mono">{row.key}</dt>
+          <dd className="sp-mono">{valueText(row.value)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** One group: its changed values, then its defaults behind "N defaults" (open while filtering). */
+function ParamGroupCard({ group, filtering }: { group: ParamGroup; filtering: boolean }) {
   const [open, setOpen] = useState(false);
-  const all = Object.entries(params);
-  if (all.length === 0) return <EmptyState icon="sliders">No parameters were set at launch.</EmptyState>;
+  const id = useId();
+  const changed = group.rows.filter((r) => r.changed);
+  const defaults = group.rows.filter((r) => !r.changed);
+  const shown = open || filtering;
+  return (
+    <section className="sp-param-group" aria-labelledby={`${id}-title`}>
+      <header className="sp-param-group-head">
+        <IconChip icon={group.icon} size="sm" section="runs" />
+        <h4 id={`${id}-title`}>{group.title}</h4>
+        <span className="sp-muted">
+          {changed.length} changed{defaults.length ? ` · ${plural(defaults.length, "default", "defaults")}` : ""}
+        </span>
+      </header>
+      {changed.length > 0 ? <ParamRows rows={changed} /> : <p className="sp-muted">Nothing changed: every value is the pipeline's default.</p>}
+      {defaults.length > 0 && (
+        <>
+          <div id={`${id}-defaults`} hidden={!shown}>
+            {shown && <ParamRows rows={defaults} quiet />}
+          </div>
+          {!filtering && (
+            <button type="button" className="sp-param-more" aria-expanded={shown} aria-controls={`${id}-defaults`} aria-label={`${plural(defaults.length, "default", "defaults")} of ${group.title}`} onClick={() => setOpen(!open)}>
+              {plural(defaults.length, "default", "defaults")} <Icon name="chevronDown" />
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** The Parameters tab (ui-spec §12.6, §12.7; UI-10; board Proposal-Run-G): a filter in the
+ * toolbar, then the parameters in a card, grouped as the pipeline's schema groups them (read with
+ * `workflows:inspect` when the tab opens), changed values first, the defaults folded. */
+function ParamsPanel({ run }: { run: RunDetail }) {
+  const [query, setQuery] = useState("");
+  const [schema, setSchema] = useState<{ sections: Section[]; defaults?: Inspected["defaults"] } | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    inspect(run.workflow.location, null, controller.signal, null, undefined, run.profiles.join(",") || null)
+      .then((found) => setSchema({ sections: schemaFields(found.schema, [], run.workflow.engine === "snakemake"), defaults: found.defaults }))
+      .catch(() => controller.signal.aborted || setSchema(null)); // no schema: one group of what was set
+    return () => controller.abort();
+  }, [run.workflow.location, run.workflow.engine, run.profiles.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const groups = paramGroups(run.params, schema?.sections ?? [], schema?.defaults);
+  if (groups.length === 0) return <EmptyState icon="sliders">No parameters were set at launch.</EmptyState>;
   const needle = query.trim().toLowerCase();
-  const shown = all.filter(([key, value]) => !needle || `${key} ${JSON.stringify(value)}`.toLowerCase().includes(needle));
+  const shown = groups
+    .map((g) => ({ ...g, rows: g.rows.filter((r) => !needle || `${r.key} ${valueText(r.value)}`.toLowerCase().includes(needle)) }))
+    .filter((g) => g.rows.length > 0);
+  const rows = groups.flatMap((g) => g.rows);
+  const changed = rows.filter((r) => r.changed).length;
+  const meta = needle
+    ? `${shown.reduce((n, g) => n + g.rows.length, 0)} of ${rows.length}`
+    : schema?.sections.length
+      ? `${changed} changed · ${plural(rows.length - changed, "default", "defaults")}`
+      : `${rows.length} set at launch`;
   return (
     <section className="sp-runs" aria-label="Parameters">
-      <Toolbar label="Parameters tools" search={<ToolbarSearch label="Filter the parameters" value={query} onChange={(value) => { setQuery(value); if (value) setOpen(true); }} />} />
-      <div className="sp-card">
-        <CardHead id="run-params" icon="sliders" title="Parameters" meta={needle ? `${shown.length} of ${all.length}` : `${all.length} set at launch`} open={open} onToggle={() => setOpen(!open)} />
-        <div id="run-params-body" hidden={!open}>
-          {shown.length === 0 ? (
-            <EmptyState icon="search">No parameter matches this filter.</EmptyState>
-          ) : phone ? (
-            <ParamsList params={Object.fromEntries(shown)} />
-          ) : (
-            <div className="sp-table-wrap">
-              <table className="sp-table" aria-label="Parameters">
-                <thead>
-                  <tr>
-                    <th scope="col">Parameter</th>
-                    <th scope="col">Value</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map(([key, value]) => (
-                    <tr key={key}>
-                      <td className="sp-mono">{key}</td>
-                      <td>{typeof value === "string" ? value : JSON.stringify(value)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+      <Toolbar label="Parameters tools" search={<ToolbarSearch label="Filter the parameters" value={query} onChange={setQuery} />} />
+      <div className="sp-card sp-params-card">
+        <header className="sp-panel-head">
+          <span className="sp-panel-title">
+            <IconChip icon="sliders" size="sm" section="runs" />
+            <h3>Parameters</h3>
+          </span>
+          <span className="sp-muted">{meta}</span>
+        </header>
+        {shown.length === 0 ? (
+          <EmptyState icon="search">No parameter matches this filter.</EmptyState>
+        ) : schema?.sections.length ? (
+          shown.map((g) => <ParamGroupCard key={g.title} group={g} filtering={!!needle} />)
+        ) : (
+          <ParamRows rows={shown[0].rows} />
+        )}
       </div>
     </section>
   );
@@ -1248,11 +1344,14 @@ export function RunDetailPage({ id }: { id: string }) {
     focusTasks(process);
     go("tasks", { process });
   };
-  // A process or a job opens at the same level, in the Summary's master-detail (?p=, &t=).
+  // A process or a job opens where it was pressed when that tab can show it: on Tasks a process
+  // filters the list and a job opens in the tab (?tab=tasks&t=). Elsewhere (the Summary, the
+  // Graph, the failure banner) it opens in the Summary's master-detail (?p=, &t=).
   const openDetail = (view: Detail) => {
-    if (view.kind === "process") return navigate({ search: runSearch({ tab: "summary", p: view.name }) });
+    if (view.kind === "process") return tab === "tasks" ? showProcess(view.name) : navigate({ search: runSearch({ tab: "summary", p: view.name }) });
     setJob({ task: view.task, attempt: view.attempt });
-    return navigate({ search: runSearch({ tab: "summary", p: view.task.process, t: view.task.id }) });
+    const where = tab === "tasks" ? { tab: "tasks", process: search.process } : { tab: "summary", p: view.task.process };
+    return navigate({ search: runSearch({ ...where, t: view.task.id }) });
   };
   const w = words(run.workflow.engine);
 
@@ -1275,20 +1374,23 @@ export function RunDetailPage({ id }: { id: string }) {
       <CancelDialog run={run} server={server} opened={asking} onClose={() => setAsking(false)} onConfirm={confirm} />
 
       <Tabs className="sp-run-tabs" value={tab} onChange={(t) => go(TABS.find((x) => x === t) ?? "summary")} keepMounted={false}>
-        <Tabs.List>
-          {resultsTab && <RunTab value="results" icon="folder" label="Results" meta="Files and reports" />}
-          <RunTab value="summary" icon="pulse" label="Summary" meta={plural(processes.length, w.group, w.groups)} />
-          <RunTab
-            value="tasks"
-            icon="list"
-            label={w.Units}
-            meta={`${run.summary.tasks.total} ${w.units}${run.summary.tasks.failed > 0 ? ` · ${run.summary.tasks.failed} failed` : ""}`}
-          />
-          <RunTab value="parameters" icon="sliders" label="Parameters" meta={`${Object.keys(run.params).length} set`} />
-          <RunTab value="logs" icon="terminal" label="Logs" meta={plural(logsOf(run).length, "source", "sources")} />
-          {graphOn && <RunTab value="graph" icon="route" label="Graph" meta={`${w.Groups} and their links`} />}
-          {central && <RunTab value="history" icon="history" label="History" meta="Who changed what" />}
-        </Tabs.List>
+        {/* the tabs' own strip, apart from the header: it sticks under the top bar (run-c.css) */}
+        <div className="sp-run-tabs-bar">
+          <Tabs.List>
+            {resultsTab && <RunTab value="results" icon="folder" label="Results" meta="Files and reports" />}
+            <RunTab value="summary" icon="pulse" label="Summary" meta={plural(processes.length, w.group, w.groups)} />
+            <RunTab
+              value="tasks"
+              icon="list"
+              label={w.Units}
+              meta={`${run.summary.tasks.total} ${w.units}${run.summary.tasks.failed > 0 ? ` · ${run.summary.tasks.failed} failed` : ""}`}
+            />
+            <RunTab value="parameters" icon="sliders" label="Parameters" meta={`${Object.keys(run.params).length} set`} />
+            <RunTab value="logs" icon="terminal" label="Logs" meta={plural(logsOf(run).length, "source", "sources")} />
+            {graphOn && <RunTab value="graph" icon="route" label="Graph" meta={`${w.Groups} and their links`} />}
+            {central && <RunTab value="history" icon="history" label="History" meta="Who changed what" />}
+          </Tabs.List>
+        </div>
         {resultsTab && (
           <Tabs.Panel value="results" pt="md">
             <ResultsSection run={run} />
@@ -1326,6 +1428,14 @@ export function RunDetailPage({ id }: { id: string }) {
           </div>
         </Tabs.Panel>
         <Tabs.Panel value="tasks" pt="md" ref={panels.tasks} tabIndex={-1}>
+          {openJob && tab === "tasks" ? (
+            <div className="sp-runs">
+              <button type="button" className="sp-link-button sp-logs-back" onClick={() => (focusPanel.current = true, go("tasks", { process: search.process }))}>
+                <Icon name="chevronLeft" /> All {w.units}
+              </button>
+              <JobPanel run={run} stages={stages} processes={processes} task={openJob.task} attempt={openJob.attempt} onProcess={showProcess} />
+            </div>
+          ) : (
           <TasksPanel
             run={run}
             processes={processes}
@@ -1335,9 +1445,10 @@ export function RunDetailPage({ id }: { id: string }) {
             setProcess={(process) => go("tasks", { process })}
             onOpen={openDetail}
           />
+          )}
         </Tabs.Panel>
         <Tabs.Panel value="parameters" pt="md">
-          <ParamsPanel params={run.params} />
+          <ParamsPanel run={run} />
         </Tabs.Panel>
         <Tabs.Panel value="logs" pt="md" ref={panels.logs} tabIndex={-1}>
           <LogsPanel
