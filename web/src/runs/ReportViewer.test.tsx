@@ -16,6 +16,7 @@ test("a report opens sandboxed, under the untrusted banner, with Download", asyn
   serve({ [URL_]: detail() });
   app(`/runs/${ID}/report?path=${encodeURIComponent(PATH)}`);
   expect(await screen.findByRole("heading", { level: 1, name: "MultiQC report" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "multiqc.info" })).toHaveAttribute("href", "https://multiqc.info");
   expect(screen.getByText(PATH)).toBeInTheDocument();
   expect(screen.getByText(/runs in a sandbox and cannot reach Spectio/)).toBeInTheDocument();
   const frame = screen.getByTitle("MultiQC report of rnaseq-2026-10-25, sandboxed");

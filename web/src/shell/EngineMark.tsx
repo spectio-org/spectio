@@ -41,12 +41,13 @@ export function PipelineMark({ engine, name, size = 20 }: { engine: string | nul
 }
 
 // The tools whose reports a run writes (the Results cards, the report viewer, the pipeline's
-// outputs). MultiQC's marks come from its own repository, github.com/MultiQC/MultiQC at commit
-// 01626d45746d9af610db89a26a8f435926a8a837 (GPL-3.0 repository; the logo is MultiQC's mark, shown
-// here only to name its reports): logo-multiqc.svg is the mark of docs/images/MultiQC_logo_dark.svg
-// (its four #160F26 paths, the black logo, wordmark left out), for the light theme; logo-multiqc-dark.svg
-// is multiqc/templates/default/assets/img/MultiQC_icon.svg unchanged, the orange mark of
-// docs/images/MultiQC_logo_darkbg.png, for the dark theme. Neither is recoloured.
+// outputs). MultiQC's marks come unchanged from its official logo repository, github.com/MultiQC/logo
+// (see multiqc.info/logos/), at commit 6457c08107914e59166c77a3ac8a92dbb2855a3d:
+// logo-multiqc.svg is logos/multiqc_icon_dark.svg (the black monochrome icon), for the light theme;
+// logo-multiqc-dark.svg is logos/multiqc_icon_white.svg (its monochrome variant for a dark
+// background), for the dark theme. No formal licence: its README lets anyone use the logo in work
+// related to the use of MultiQC, linking back to https://multiqc.info where possible (the card and
+// the report viewer do).
 
 export type Tool = "multiqc" | "nextflow" | "snakemake";
 type ToolMarkSpec = Mark & { dark?: string };

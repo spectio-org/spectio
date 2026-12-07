@@ -15,6 +15,15 @@ import { size } from "./preview";
 
 const MULTIQC = "multiqc_report.html";
 
+/** MultiQC's site: its logo's terms ask for a link back where possible (shell/EngineMark.tsx). */
+export function MultiqcLink() {
+  return (
+    <a className="sp-text-link" href="https://multiqc.info" target="_blank" rel="noopener noreferrer">
+      multiqc.info
+    </a>
+  );
+}
+
 /** "Send to depictio" waits for #361; no server feature names it yet, so the switch is here. */
 const DEPICTIO_PUSH_ENABLED = false;
 
@@ -243,6 +252,12 @@ function OneReport({ id, report, rkind }: { id: string; report: ResultReport; rk
       </div>
       <p className="sp-muted">
         <span className="sp-report-kind">{KINDS[rkind].word}</span> {[KINDS[rkind].title ? report.path.split("/").pop() : null, line].filter(Boolean).join(" · ")}
+        {rkind === "multiqc" && (
+          <>
+            {" · "}
+            <MultiqcLink />
+          </>
+        )}
       </p>
       <ReportActions id={id} report={report} title={title} />
     </li>
