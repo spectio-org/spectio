@@ -90,6 +90,9 @@
   white-space: pre-wrap;
 }
 .sp-prm-value[data-kind="number"] {
+  /* right-aligned in a box of its own, so numbers line up beside their keys */
+  justify-self: start;
+  min-width: 8ch;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
