@@ -396,3 +396,26 @@ def test_req13_write_lock_waited_for_outside_the_file_pool(
     assert entered and entered[0].startswith("spectio-files-")
     assert envfile.WRITE.acquire(blocking=False)
     envfile.WRITE.release()
+
+
+def test_resume_checks_the_rules_of_now(
+    authed_client: TestClient,
+    synthetic: Path,
+    settings: Settings,
+    writer: Writer,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """api §5.14: a resume runs the parent's layers again, so the compute's rules as they are now
+    apply to them; a rule broken since the launch refuses the resume (422), nothing is queued."""
+    from spectio_server.api import relaunch
+
+    monkeypatch.setattr(relaunch, "check_dirs", lambda ctx, parent: (0, 0))  # no /proc here
+    rid = failed(authed_client, writer, settings, synthetic, config_text="jobs: 50\n")
+    rules = f"{COMPUTES}/local/rules/snakemake"
+    tag = authed_client.get(rules).headers["etag"]
+    body = {"rules": [{"key": "jobs", "engine_key": "jobs", "mode": "bounded", "max": 10}]}
+    assert authed_client.put(rules, json=body, headers={"If-Match": tag}).status_code == 200
+    refused = resume(authed_client, rid)
+    assert refused.status_code == 422, refused.text
+    assert refused.json()["type"] == "/problems/config-rule-violation"
+    assert [v["setting"] for v in refused.json()["violations"]] == ["jobs"]
