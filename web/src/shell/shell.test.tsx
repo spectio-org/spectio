@@ -208,7 +208,8 @@ test("UI-04: the top bar keys share one face and one 20 px icon", async () => {
 test("UI-04: sidebar items share the 25 px icon, the fold key and status keep theirs", async () => {
   app();
   const sidebar = await screen.findByRole("navigation", { name: "Main" });
-  for (const link of within(sidebar).getAllByRole("link")) {
+  // the account link in the foot shows the avatar, not an icon
+  for (const link of within(sidebar).getAllByRole("link").filter((l) => !l.classList.contains("sp-acct"))) {
     expect(link.querySelector("svg")).toHaveAttribute("width", "25");
   }
   const fold = within(sidebar).getByRole("button", { name: "Fold the sidebar" });

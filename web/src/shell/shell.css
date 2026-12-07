@@ -1686,9 +1686,11 @@ body {
   color: var(--sp-text-primary);
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
-.sp-acct:hover {
+.sp-acct:hover,
+.sp-acct[aria-current="page"] {
   background: var(--sp-surface-subtle);
 }
 /* folded: the avatar keeps its x (the left padding is the same), the text fades out */

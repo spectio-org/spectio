@@ -1,5 +1,6 @@
-// The Account page of 0.0.1 (FU-P3-112; ui-spec §4.10.1; boards LiteProfile, MLiteProfile): who
-// the server runs as, this session and Sign out, the config paths with Copy, and the theme.
+// The Account page of 0.0.1 (FU-P3-112; ui-spec §4.10.1; boards LiteProfile, MLiteProfile): Sign
+// out in the head, who the server runs as, this session, the config paths with Copy, the theme and
+// the remembered views.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -71,25 +72,53 @@ test("a session with no end date says it ends when you sign out", async () => {
   expect(session).toHaveTextContent("Ends when you sign out");
 });
 
-test("Sign out of this session posts, then says how to sign in again", async () => {
+test("Sign out, in the page head, posts, then says how to sign in again", async () => {
   const mock = serve({ [ME_URL]: ME, [SIGN_OUT]: () => new Response(null, { status: 204 }) });
   app("/account");
-  await userEvent.click(await screen.findByRole("button", { name: "Sign out of this session" }));
+  const button = await screen.findByRole("button", { name: "Sign out" });
+  expect(button.closest(".sp-head")).not.toBeNull(); // placed at the top right, not inside a card
+  await userEvent.click(button);
   const out = mock.mock.calls.find(([input]) => String(input).endsWith(SIGN_OUT));
   expect(out?.[1]?.method).toBe("POST");
   const said = await screen.findByText(/^Signed out of this session\./);
   expect(said).toHaveAttribute("role", "status");
   expect(said).toHaveTextContent("spectio login --print-link");
-  expect(screen.queryByRole("button", { name: "Sign out of this session" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   expect(said).toHaveFocus(); // UX-P3FU112-01: the focused button is gone, its status takes focus
+  expect(screen.queryByRole("heading", { name: "This session" })).toBeNull();
+});
+
+test("no About link on the Account page: About is in the sidebar", async () => {
+  serve({ [ME_URL]: ME });
+  app("/account");
+  await screen.findByRole("heading", { name: "Your account" });
+  const main = document.querySelector<HTMLElement>(".sp-prof")!;
+  expect(within(main).queryByRole("link", { name: /About/ })).toBeNull();
+  expect(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "About" })).toBeInTheDocument();
+});
+
+test("Forget remembered views clears the views kept in this browser, not the theme", async () => {
+  serve({ [ME_URL]: ME });
+  app("/account");
+  const card = (await screen.findByRole("heading", { name: "Remembered views" })).closest("section")!;
+  window.localStorage.setItem("spectio.runs.tableDensity.v1", "compact");
+  window.localStorage.setItem("spectio-open:run:facts", "0");
+  window.localStorage.setItem(THEME_KEY, "dark");
+  window.localStorage.setItem("other", "kept");
+  await userEvent.click(within(card).getByRole("button", { name: "Forget remembered views" }));
+  expect(window.localStorage.getItem("spectio.runs.tableDensity.v1")).toBeNull();
+  expect(window.localStorage.getItem("spectio-open:run:facts")).toBeNull();
+  expect(window.localStorage.getItem(THEME_KEY)).toBe("dark");
+  expect(window.localStorage.getItem("other")).toBe("kept");
+  expect(within(card).getByRole("status")).toHaveTextContent("Forgotten: the pages open with their default views.");
 });
 
 test("a failed sign-out stays signed in and says why", async () => {
   serve({ [ME_URL]: ME, [SIGN_OUT]: () => json(500, { title: "Server error", detail: "boom" }) });
   app("/account");
-  await userEvent.click(await screen.findByRole("button", { name: "Sign out of this session" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Could not sign out. boom");
-  expect(screen.getByRole("button", { name: "Sign out of this session" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
 });
 
 test("the config paths are read-only text, each with its own Copy button", async () => {
@@ -151,7 +180,7 @@ test("phone (360 px): the title is the top bar's h1 and the avatar links to /acc
   expect(await within(bar).findByRole("heading", { level: 1, name: "Account" })).toBeInTheDocument();
   expect(within(bar).getByRole("link", { name: "Account" })).toHaveAttribute("href", "/account");
   expect(await within(bar).findByText("Single-user mode · amartin")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Sign out of this session" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
 });
 
 test("FU-P3-116: /account names the browser tab, as the other pages do", async () => {
@@ -215,7 +244,7 @@ test("the profile card in central mode: name, email, provider, role and groups",
   expect(facts).toHaveTextContent("GroupsDemo lab, Core facility");
   // the theme and sign-out parts stay below the card
   expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Sign out of this session" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
 });
 
 test("a central account without groups says None, and without a provider says Single sign-on", async () => {

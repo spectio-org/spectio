@@ -51,16 +51,16 @@
   align-items: center;
   min-height: 44px;
 }
-.sp-prof-out {
+.sp-prof-action {
   margin-top: var(--mantine-spacing-md);
 }
-/* On the phone (MLiteProfile, ui-spec §4.10.1): Copy keys are 44 px (ActionIcon xl), Sign out is
+/* On the phone (MLiteProfile, ui-spec §4.10.1): Copy keys are 44 px (ActionIcon xl), the card buttons are
    full width. */
 @media (max-width: 767.98px) {
   .sp-prof-card {
     padding: var(--mantine-spacing-md);
   }
-  .sp-prof-out {
+  .sp-prof-action {
     width: 100%;
   }
 }
