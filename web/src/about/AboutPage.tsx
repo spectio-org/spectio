@@ -103,7 +103,7 @@ export function AboutPage() {
       </SectionCard>
 
       <SectionCard title="This server" icon="server">
-        <dl className="sp-facts">
+        <dl className="sp-facts sp-facts-rows">
           <div>
             <dt>Version</dt>
             <dd>{server?.version ?? "Unknown"}</dd>

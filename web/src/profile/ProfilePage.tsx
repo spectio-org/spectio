@@ -35,10 +35,10 @@ const PATHS: { key: keyof Me["paths"]; label: string; what: string }[] = [
   { key: "db_dir", label: "Database directory", what: "the database directory path" },
   { key: "observed_dir", label: "Observed runs directory", what: "the observed runs directory path" },
 ];
-const THEMES: { value: MantineColorScheme; label: string }[] = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-  { value: "auto", label: "System" },
+const THEMES: { value: MantineColorScheme; label: string; icon: IconName }[] = [
+  { value: "light", label: "Light", icon: "sun" },
+  { value: "dark", label: "Dark", icon: "moon" },
+  { value: "auto", label: "System", icon: "laptop" },
 ];
 
 const focusIt = (el: HTMLElement | null) => el?.focus();
@@ -151,7 +151,7 @@ function Identity({ me, focus, onChanged }: { me: Me; focus: boolean; onChanged:
         <p className="sp-prof-name">{name}</p>
         {central && role && <p className="sp-prof-role">{role}</p>}
       </Photo>
-      <dl className="sp-facts">
+      <dl className="sp-facts sp-facts-rows">
         {p.email && <div><dt>Email</dt><dd>{p.email}</dd></div>}
         <div><dt>Sign-in</dt><dd>{central ? (p.provider ?? "Single sign-on") : "Unix account (single-user mode)"}</dd></div>
         {central && role && <div><dt>Role</dt><dd>{role}</dd></div>}
@@ -212,8 +212,16 @@ function Theme() {
   return (
     <Card id="prof-theme" icon="sun" title="Theme">
       <div role="radiogroup" aria-labelledby="prof-theme-title" className="sp-prof-themes">
-        {THEMES.map(({ value, label }) => (
-          <Radio key={value} size="sm" name="theme" value={value} label={label} checked={colorScheme === value} onChange={() => setColorScheme(value)} />
+        {THEMES.map(({ value, label, icon }) => (
+          <Radio
+            key={value}
+            size="sm"
+            name="theme"
+            value={value}
+            label={<span className="sp-prof-theme"><Icon name={icon} />{label}</span>}
+            checked={colorScheme === value}
+            onChange={() => setColorScheme(value)}
+          />
         ))}
       </div>
       <p className="sp-sub">Kept in this browser. System follows your device's setting.</p>
@@ -308,8 +316,8 @@ export function AccountPage() {
         <>
           <Identity me={me} focus={retried} onChanged={changed} />
           {!central && (
-          <Card id="prof-who" icon="person" title="Who the server runs as">
-            <dl className="sp-facts">
+          <Card id="prof-who" icon="terminal" title="Who the server runs as">
+            <dl className="sp-facts sp-facts-rows">
               <div><dt>Unix user</dt><dd>{me.principal.user}</dd></div>
               <div><dt>UID</dt><dd>{me.principal.uid}</dd></div>
             </dl>
@@ -318,7 +326,7 @@ export function AccountPage() {
           )}
           {out !== "yes" && (
           <Card id="prof-session" icon="clock" title="This session">
-            <dl className="sp-facts">
+            <dl className="sp-facts sp-facts-rows">
               <div><dt>Started</dt><dd><Ago iso={me.session.started_at} /></dd></div>
               <div>
                 <dt>Expires</dt>

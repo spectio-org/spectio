@@ -664,6 +664,21 @@
   font-size: var(--mantine-font-size-md);
   overflow-wrap: anywhere;
 }
+/* One fact a row, the labels in one column and the values aligned beside them (Account, About). */
+.sp-facts.sp-facts-rows {
+  grid-template-columns: 1fr;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-facts-rows > div {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--mantine-spacing-md);
+}
+.sp-facts-rows dd {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
 .sp-chips-row {
   display: flex;
   flex-wrap: wrap;

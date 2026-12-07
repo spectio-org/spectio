@@ -746,7 +746,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--mantine-spacing-sm);
+  gap: var(--mantine-spacing-xs);
   font-size: var(--mantine-font-size-xs);
 }
 .sp-status,
