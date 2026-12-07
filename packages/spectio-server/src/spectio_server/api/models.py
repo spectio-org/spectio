@@ -314,6 +314,73 @@ class ConfigFormat(BaseModel):
     diagnostics: list[ConfigDiagnostic]
 
 
+ConfigLevel = Literal["Cluster", "Pipeline", "This run"]
+
+
+class ConfigPreviewLayer(BaseModel):
+    """One whole file the engine reads (api §5.14): Spectio's layers, or a file it never edits
+    (`level` null)."""
+
+    id: str
+    file: str
+    group: Literal["pipeline-repo", "home", "spectio", "cluster", "pipeline", "run", "admin"]
+    level: ConfigLevel | None
+    origin: str
+    editable: bool
+    editable_by: str | None
+    why: str
+    text: str | None
+    path: str | None
+    sha: str | None
+    changed_since_last_run: bool
+    empty: bool
+
+
+class ConfigSummaryLine(BaseModel):
+    key: str
+    label: str
+    value: str
+    level: ConfigLevel
+    layer_id: str
+    locked: bool
+
+
+class ConfigConflict(BaseModel):
+    message: str
+    layer_id: str
+    line: int | None
+
+
+class ConfigViolation(BaseModel):
+    """An admin rule the resolved config breaks: the launch is blocked, nothing is changed."""
+
+    setting: str
+    value: str
+    allowed: str
+    layer_id: str
+    line: int | None
+    message: str
+
+
+class ConfigEffective(BaseModel):
+    text: str | None
+    produced_by: str
+    error: str | None
+
+
+class ConfigPreview(BaseModel):
+    """`POST /launch:config-preview` (api §5.14)."""
+
+    engine: Literal["nextflow", "snakemake"]
+    layers: list[ConfigPreviewLayer]
+    summary: list[ConfigSummaryLine]
+    conflicts: list[ConfigConflict]
+    violations: list[ConfigViolation]
+    blocked: bool
+    effective: ConfigEffective
+    command: str | None
+
+
 class RunShareGroup(BaseModel):
     id: str
     name: str
