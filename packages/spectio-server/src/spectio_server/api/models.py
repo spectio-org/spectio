@@ -43,6 +43,7 @@ class WorkflowRef(BaseModel):
     location: str
     name: str | None
     version: str | None
+    revision: str | None  # the Git revision launched; null for a local path
     main_script: str | None  # a Nextflow entry script other than `main.nf` (#351)
 
 

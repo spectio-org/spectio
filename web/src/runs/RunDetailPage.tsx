@@ -1075,11 +1075,12 @@ function ParamsPanel({ run }: { run: RunDetail }) {
   const [schema, setSchema] = useState<{ sections: Section[]; defaults?: Inspected["defaults"] } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    inspect(run.workflow.location, null, controller.signal, null, undefined, run.profiles.join(",") || null)
+    // the schema of the revision the run launched, not the pipeline's current one
+    inspect(run.workflow.location, run.workflow.revision ?? null, controller.signal, null, undefined, run.profiles.join(",") || null)
       .then((found) => setSchema({ sections: schemaFields(found.schema, [], run.workflow.engine === "snakemake"), defaults: found.defaults }))
       .catch(() => controller.signal.aborted || setSchema(null)); // no schema: one group of what was set
     return () => controller.abort();
-  }, [run.workflow.location, run.workflow.engine, run.profiles.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [run.workflow.location, run.workflow.revision, run.workflow.engine, run.profiles.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   const groups = paramGroups(run.params, schema?.sections ?? [], schema?.defaults);
   if (groups.length === 0) return <EmptyState icon="sliders">No parameters were set at launch.</EmptyState>;
   const needle = query.trim().toLowerCase();

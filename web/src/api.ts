@@ -249,6 +249,8 @@ export interface Run {
     location: string;
     name: string | null;
     version: string | null;
+    /** The Git revision launched; null for a local path, absent from an older server. */
+    revision?: string | null;
     /** A Nextflow entry script other than `main.nf` (#351). */
     main_script: string | null;
   };

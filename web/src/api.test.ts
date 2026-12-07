@@ -18,7 +18,7 @@ const run = {
   created_at: "",
   started_at: null,
   ended_at: null,
-  workflow: { engine: null, engine_version: null, location: "", name: null, version: null, main_script: null },
+  workflow: { engine: null, engine_version: null, location: "", name: null, version: null, revision: null, main_script: null },
   profiles: [],
   target: {
     kind: "module",

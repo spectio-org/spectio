@@ -7536,6 +7536,17 @@
             ],
             "title": "Name"
           },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
           "version": {
             "anyOf": [
               {
@@ -7554,6 +7565,7 @@
           "location",
           "name",
           "version",
+          "revision",
           "main_script"
         ],
         "title": "WorkflowRef",
