@@ -324,6 +324,226 @@
   font-size: var(--mantine-font-size-xs);
 }
 
+/* the Overview's run history (board Proposal-Pipeline-H): one bar per run, its duration, its tone */
+.sp-pl-history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin-bottom: var(--mantine-spacing-md);
+}
+.sp-pl-rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-pl-rate-value {
+  font-family: var(--sp-font-display);
+  font-size: var(--mantine-font-size-xl);
+  font-weight: 700;
+  color: var(--sp-text-primary);
+}
+.sp-pl-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--mantine-spacing-xs);
+  block-size: 6rem;
+  padding-top: var(--mantine-spacing-xs);
+  box-shadow: inset 0 -1px 0 var(--sp-line-divider);
+}
+.sp-pl-chart-bar {
+  flex: 1 1 0;
+  max-inline-size: 2rem;
+  min-block-size: 0.25rem;
+  border-radius: var(--mantine-radius-xs) var(--mantine-radius-xs) 0 0;
+  background: var(--tone);
+}
+.sp-pl-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-pl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+}
+.sp-pl-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-pl-legend-dot {
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-radius: var(--mantine-radius-xs);
+  background: var(--tone);
+}
+
+/* what the last successful run produced */
+.sp-pl-outputs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+.sp-pl-ofigs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+}
+.sp-pl-ofigs > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-well);
+}
+.sp-pl-ofigs dt {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.sp-pl-ofigs dd {
+  margin: 0;
+  font-weight: 600;
+}
+.sp-pl-olist {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-pl-olist li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) 0;
+  box-shadow: inset 0 1px 0 var(--sp-line-divider);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-pl-olist li > :last-child:not(a) {
+  margin-left: auto;
+  font-size: var(--mantine-font-size-xs);
+}
+
+/* the README, rendered from markdown */
+.sp-md {
+  overflow-wrap: anywhere;
+}
+.sp-md > :first-child {
+  margin-top: 0;
+}
+.sp-md :is(h4, h5, h6) {
+  margin: var(--mantine-spacing-md) 0 var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-md);
+}
+.sp-md :is(p, ul, ol, blockquote, pre) {
+  margin: 0 0 var(--mantine-spacing-sm);
+  color: var(--sp-text-secondary);
+}
+.sp-md blockquote {
+  padding-left: var(--mantine-spacing-md);
+  box-shadow: inset 2px 0 0 var(--sp-line-divider);
+}
+.sp-md code {
+  padding: 0 var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-xs);
+  background: var(--sp-well);
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-md pre {
+  overflow-x: auto;
+  padding: var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  color: var(--sp-code-text);
+  background: var(--sp-surface-code);
+}
+.sp-md pre code {
+  padding: 0;
+  color: inherit;
+  background: none;
+}
+.sp-md-table {
+  overflow-x: auto;
+  margin-bottom: var(--mantine-spacing-sm);
+}
+.sp-md-table table {
+  border-collapse: collapse;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-md-table :is(th, td) {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  text-align: left;
+  box-shadow: inset 0 -1px 0 var(--sp-line-divider);
+}
+
+/* the Inputs tab: one row per input; a samplesheet adds its columns and an example */
+.sp-pl-inputs {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-pl-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-md) 0;
+  box-shadow: inset 0 1px 0 var(--sp-line-divider);
+}
+.sp-pl-input:first-child {
+  padding-top: 0;
+  box-shadow: none;
+}
+.sp-pl-input p {
+  margin: 0;
+}
+.sp-pl-input-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-pl-input-name {
+  font-weight: 700;
+}
+.sp-pl-input-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+.sp-pl-sheet {
+  padding: 0;
+}
+.sp-pl-sheet table {
+  min-width: 28rem;
+}
+.sp-pl-example {
+  margin: 0;
+  overflow-x: auto;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  color: var(--sp-code-text);
+  background: var(--sp-surface-code);
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-xs);
+  tab-size: 12;
+}
+
 @media (max-width: 767.98px) {
   .sp-pl-head {
     padding: var(--mantine-spacing-md);
@@ -348,5 +568,8 @@
   }
   .sp-pl-runs li .sp-mono {
     display: none;
+  }
+  .sp-pl-ofigs {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

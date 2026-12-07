@@ -23,15 +23,18 @@ import { Source, StateDot, Version } from "./CatalogTable";
 import { ENGINES, entryLabel, mergeScopes, runsWith, sourceOf } from "./entry";
 import { RunSettingsTab } from "./RunSettingsTab";
 import { ScopeBadge } from "./ScopeBadge";
-import { type ParamGroup, type VersionRow, paramGroups, runsOfEntry, statsOf, valueLine, versionsOf } from "./pipelineData";
+import { InputsTab } from "./PipelineInputs";
+import { Outputs, Readme, RunHistory } from "./PipelineOverview";
+import { type ParamGroup, type VersionRow, inputsOf, paramGroups, runsOfEntry, statsOf, valueLine, versionsOf } from "./pipelineData";
 
-// The pipeline page (mockup Proposal-Pipeline-C): /catalog/<name>. A header with the logo, the name, the
-// version and the source, Launch as its one filled button; four figures from its runs; then tabs:
-// Overview, Versions, Runs, Parameters and Run settings (api §5.14 layer 2). Only what the API serves: the entry, the catalog, the
+// The pipeline page (mockups Proposal-Pipeline-C and -H): /catalog/<name>. A header with the logo, the
+// name, the version and the source, Launch as its one filled button; four figures from its runs; then
+// tabs: Overview (run history, outputs, README), Inputs, Versions, Runs, Parameters and Run settings
+// (api §5.14 layer 2). Only what the API serves: the entry, the catalog, the
 // server's recent runs and `workflows:inspect`. Editing is /catalog/<name>/edit.
 
-export type PipelineTab = "overview" | "versions" | "runs" | "parameters" | "run-settings";
-export const PIPELINE_TABS: PipelineTab[] = ["overview", "versions", "runs", "parameters", "run-settings"];
+export type PipelineTab = "overview" | "inputs" | "versions" | "runs" | "parameters" | "run-settings";
+export const PIPELINE_TABS: PipelineTab[] = ["overview", "inputs", "versions", "runs", "parameters", "run-settings"];
 /** `?tab=`: a known tab other than Overview, else none. */
 export const pipelineSearch = (search: Record<string, unknown>): { tab?: Exclude<PipelineTab, "overview"> } =>
   PIPELINE_TABS.includes(search.tab as PipelineTab) && search.tab !== "overview" ? { tab: search.tab as Exclude<PipelineTab, "overview"> } : {};
@@ -144,6 +147,7 @@ export function PipelinePage({ name, tab, onTab, onDeleted }: Props) {
   const loadingRuns = runs === null && !runsFailed;
   const tabs = [
     { key: "overview", label: "Overview", icon: "info" },
+    { key: "inputs", label: "Inputs", icon: "file", count: read.state === "ok" ? inputsOf(read.data).length : null },
     { key: "versions", label: "Versions", icon: "tag", count: versions.length },
     { key: "runs", label: "Runs", icon: "runs", count: runs ? mine.length : null },
     { key: "parameters", label: "Parameters", icon: "sliders", count: read.state === "ok" ? paramGroups(read.data.schema, read.data.defaults).reduce((n, g) => n + g.rows.length, 0) : null },
@@ -230,7 +234,8 @@ export function PipelinePage({ name, tab, onTab, onDeleted }: Props) {
           "overview",
           <div className="sp-pl-grid">
             <div className="sp-pl-main">
-              <SectionCard title="Recent runs" icon="history" section="catalog" description={`${plural(mine.length, "run", "runs")} on this pipeline, newest first`} actions={mine.length > 5 && <Button variant="default" onClick={() => onTab("runs")}>{`All ${mine.length}`}</Button>}>
+              <SectionCard title="Run history" icon="chart" section="catalog" description={`${plural(mine.length, "run", "runs")} on this pipeline, newest first`} actions={mine.length > 5 && <Button variant="default" onClick={() => onTab("runs")}>{`All ${mine.length}`}</Button>}>
+                {!loadingRuns && !runsFailed && <RunHistory runs={mine} successRate={stats.successRate} />}
                 {loadingRuns ? (
                   <SkeletonRows rows={2} label="Loading the runs…" />
                 ) : runsFailed ? (
@@ -262,8 +267,10 @@ export function PipelinePage({ name, tab, onTab, onDeleted }: Props) {
               >
                 <ParamSummary read={read} onRetry={() => setReads((n) => n + 1)} />
               </SectionCard>
+              {read.state === "ok" && read.data.readme && <Readme text={read.data.readme} />}
             </div>
             <div className="sp-pl-aside">
+              {!loadingRuns && !runsFailed && <Outputs runs={mine} />}
               <SectionCard title="Details" icon="info" section="catalog">
                 <Facts item={item} read={read} />
               </SectionCard>
@@ -274,6 +281,17 @@ export function PipelinePage({ name, tab, onTab, onDeleted }: Props) {
           </div>,
         )}
 
+      {tab === "inputs" &&
+        panel(
+          "inputs",
+          read.state === "loading" ? (
+            <SkeletonRows rows={3} label="Reading the pipeline…" />
+          ) : read.state === "failed" ? (
+            <ErrorPanel onRetry={() => setReads((n) => n + 1)}>The pipeline could not be read. {read.text}</ErrorPanel>
+          ) : (
+            <InputsTab data={read.data} />
+          ),
+        )}
       {tab === "versions" && panel("versions", <Versions item={item} versions={versions} label={label} />)}
       {tab === "runs" && panel("runs", loadingRuns ? <SkeletonRows rows={3} label="Loading the runs…" /> : runsFailed ? <ErrorPanel onRetry={reload}>The runs could not be read.</ErrorPanel> : <RunsTable runs={mine} label={label} />)}
       {tab === "parameters" && panel("parameters", <Parameters read={read} onRetry={() => setReads((n) => n + 1)} />)}

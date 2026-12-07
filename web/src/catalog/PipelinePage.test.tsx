@@ -215,8 +215,8 @@ test("tabs are native buttons: the arrow keys move and pick, the URL follows", a
   expect(overview.tagName).toBe("BUTTON");
   overview.focus();
   await userEvent.keyboard("{ArrowRight}");
-  await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: "versions" }));
-  await waitFor(() => expect(screen.getByRole("tab", { name: /Versions/ })).toHaveFocus());
+  await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: "inputs" }));
+  await waitFor(() => expect(screen.getByRole("tab", { name: /Inputs/ })).toHaveFocus());
   await userEvent.click(screen.getByRole("tab", { name: "Overview" }));
   await waitFor(() => expect(router.state.location.search).toEqual({}));
 });
