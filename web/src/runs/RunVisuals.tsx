@@ -31,6 +31,39 @@ export function SegBar({ counts, lower = false, size = "md" }: { counts: Counts;
   );
 }
 
+/** The words of the bar's segments, and of the rest (pending), in the legend. */
+const LEGEND = [...SEGMENTS.map((s) => ({ ...s, word: s.key as string })), { key: "pending", states: ["pending"], word: "pending" }];
+
+/** The bar's legend: a swatch, the count and the word of each state that has tasks, in the bar's
+ * order, then the rest (pending). The list is the text; the swatches are decoration. */
+export function SegLegend({ counts, label }: { counts: Counts; label: string }) {
+  const shown = LEGEND.map((l) => ({ ...l, n: sum(counts, ...l.states) })).filter((l) => l.n > 0);
+  if (!shown.length) return null;
+  return (
+    <ul className="sp-seglegend" aria-label={label}>
+      {shown.map((l) => (
+        <li key={l.key}>
+          <i data-seg={l.key} aria-hidden="true" />
+          <b>{l.n}</b> {l.word}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Task durations as one small mark: a line from the shortest to the longest, a tick at the median,
+ * on a scale from zero to `scale` (the time limit, else the longest). The values are in the text
+ * beside it. */
+export function RangeMark({ min, median, max, scale }: { min: number; median: number; max: number; scale: number }) {
+  const at = (v: number) => (scale > 0 ? Math.min(100, (v / scale) * 100) : 0);
+  return (
+    <span className="sp-range" aria-hidden="true">
+      <i className="sp-range-span" style={{ left: `${at(min)}%`, width: `${Math.max(0, at(max) - at(min))}%` }} />
+      <i className="sp-range-median" style={{ left: `${at(median)}%` }} />
+    </span>
+  );
+}
+
 /** The state of a process row as a small dot, in the state's tone: filled with a tiny check or cross
  * once it is done or failed, a ring that fills with its progress while it runs, a hollow ring while it
  * waits. The state's word is the title and the row's description; the dot is decoration. */

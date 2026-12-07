@@ -84,9 +84,11 @@ test("the panel shows its counts and resource meters from the process's efficien
   served([proc("NF:ALIGN", { succeeded: 4, running: 1, submitted: 1 }, { efficiency: EFF, retries: 2 })]);
   app(`/runs/${ID}`);
   const p = await panel("ALIGN");
+  // done, cached, running, queued and failed: one bar and its legend
+  expect(within(p).getByText("4 / 6").parentElement).toHaveTextContent("4 / 6 done");
+  const legend = within(p).getByRole("list", { name: "ALIGN tasks by state" });
+  expect(within(legend).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["4 succeeded", "1 running", "1 queued"]);
   const figures = within(p).getByLabelText("ALIGN figures");
-  expect(within(figures).getByText("Tasks done").nextElementSibling).toHaveTextContent("4 / 6");
-  expect(within(figures).getByText("Queued").nextElementSibling).toHaveTextContent("1");
   expect(within(figures).getByText("Peak memory").nextElementSibling).toHaveTextContent("4.0 GB of 8.0 GB");
   expect(within(figures).getByText("CPU efficiency").nextElementSibling).toHaveTextContent("50 %");
   expect(within(figures).getByText("Longest").nextElementSibling).toHaveTextContent("15 min of 1 h");

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Run detail G (process summary, parameters)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base (depictio glass, Spectio violet) — shared by every Proposal-* board ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--bad:#DC3B3B;--run:#3B82F6;--warn:#D9890B;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:100%;height:100vh;min-height:900px;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-rows:76px minmax(0,1fr);overflow:hidden}
+.pg main{grid-row:2;grid-column:2;min-width:0;min-height:0;overflow:hidden;padding:22px 30px 24px 22px;display:flex;flex-direction:column;gap:18px}
+.pg main a{color:var(--ac-fg)}
+.pg :is(a,button,input,select,summary,label):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.head{display:flex;align-items:center;gap:16px}
+.hicon{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.title{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em;line-height:1.15}
+.desc{margin:3px 0 0;font-size:15.5px;color:var(--mut)}
+.btn{height:38px;padding:0 16px;border-radius:999px;border:none;font:inherit;font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;text-decoration:none;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16)}
+.pg a.btn{color:var(--fg)}
+.btn:hover{background:#F8F9FA}
+.pg .btn.pri{height:46px;padding:0 22px;font-size:15.5px;background:var(--ac);color:#FFFFFF;box-shadow:0 8px 20px -8px rgba(119,80,212,.75),inset 0 1px 0 rgba(255,255,255,.2)}
+.pg .btn.pri:hover{background:#6840C4}
+.pg .btn.soft{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22)}
+.pg .btn.soft:hover{background:#E4DCF8}
+.btn.sm{height:32px;padding:0 13px;font-size:13.5px}
+.panel{background:#FFFFFF;border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.field{height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);background:#FFFFFF;display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--faint);font-size:15px}
+.field input,.field select{border:none;outline:none;background:transparent;font:inherit;color:var(--fg);flex:1;min-width:0;appearance:none}
+.tray{display:flex;gap:2px;padding:4px;border-radius:15px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 10px 24px -18px rgba(33,37,41,.2)}
+.key{width:38px;height:38px;border-radius:11px;border:none;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;padding:0}
+.key:hover{background:var(--well)}
+.key[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.violet{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill.red{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.ticks{display:inline-flex;gap:3px;align-items:flex-end}
+.ticks i{width:6px;height:16px;border-radius:2px;display:block}
+.logo{width:46px;height:46px;border-radius:13px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 4px 10px -6px rgba(33,37,41,.25);display:grid;place-items:center;flex-shrink:0}
+.logo img{width:30px;height:30px;object-fit:contain}
+.mono{font-family:var(--mono);font-size:.92em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- board ---- */
+
+.pg main{gap:16px;padding-top:18px;overflow:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.frame-t{margin:0;font-size:13px;font-weight:650;color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
+.note{margin:0;font-size:13px;color:var(--mut)}
+.ph{display:flex;align-items:center;gap:10px;padding:14px 18px 10px}
+.ph h2{margin:0;font-size:16px;font-weight:650}
+.ph .sub{font-size:13px;color:var(--mut)}
+.chip{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--ac-soft);color:var(--ac-fg);flex-shrink:0}
+/* item 4: the process panel's summary */
+.pp{padding:4px 18px 18px;display:flex;flex-direction:column;gap:14px}
+.phead{display:flex;align-items:center;gap:10px}
+.phead h3{margin:0;font-family:var(--mono);font-size:18px;font-weight:700}
+.dot{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;flex-shrink:0}
+.seg{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;background:#EEF0F3}
+.seg i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:13px;color:var(--fg2)}
+.leg .lead{font-size:15px;font-weight:700;color:var(--fg);font-variant-numeric:tabular-nums}
+.leg span{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.leg i{width:9px;height:9px;border-radius:3px;display:block}
+.leg b{font-weight:650;color:var(--fg)}
+.rng{display:grid;grid-template-columns:88px minmax(0,1fr);column-gap:14px;row-gap:4px;align-items:center}
+.rng .k{font-size:13px;color:var(--mut)}
+.track{position:relative;height:18px}
+.track::before{content:'';position:absolute;left:0;right:0;top:8px;height:2px;border-radius:1px;background:#E9ECEF}
+.track .span{position:absolute;top:6px;height:6px;border-radius:3px;background:#B9A6EC}
+.track .med{position:absolute;top:2px;width:3px;height:14px;border-radius:2px;background:var(--ac);margin-left:-1.5px}
+.track .end{position:absolute;top:3px;width:2px;height:12px;background:#ADB5BD;right:0}
+.rlab{grid-column:2;display:flex;justify-content:space-between;font-size:12.5px;color:var(--fg2);font-variant-numeric:tabular-nums}
+.rlab b{font-weight:650;color:var(--fg)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fig{padding:10px 12px;border-radius:12px;background:var(--well);display:flex;flex-direction:column;gap:4px}
+.fig .k{font-size:12px;color:var(--mut)}
+.fig .v{font-size:15px;font-weight:650}
+.meter{height:5px;border-radius:3px;background:#E2E5E9;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ac)}
+/* item 5: parameters */
+.pgroup{display:flex;flex-direction:column}
+.pgroup + .pgroup{border-top:1px solid var(--line)}
+.gh{display:flex;align-items:center;gap:10px;padding:12px 18px 6px}
+.gh h3{margin:0;font-size:14.5px;font-weight:650}
+.gh .m{margin-left:auto;font-size:12.5px;color:var(--mut)}
+.kv{display:grid;grid-template-columns:minmax(140px,34%) minmax(0,1fr);column-gap:16px;row-gap:2px;margin:0;padding:2px 18px 8px}
+.kv dt{font-family:var(--mono);font-size:12.5px;color:var(--fg2);padding:5px 0}
+.kv dd{margin:0;font-family:var(--mono);font-size:12.5px;color:var(--fg);padding:5px 0;overflow-wrap:anywhere}
+.kv.def dt,.kv.def dd{color:var(--mut)}
+.more{margin:0 18px 10px;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:none;border-radius:8px;background:var(--well);font:inherit;font-size:12.5px;font-weight:600;color:var(--fg2);cursor:pointer}
+.more[aria-expanded="true"] svg{transform:rotate(180deg)}
+
+</style>
+</helmet>
+<div class="pg">
+  <dc-import name="ProposalTopbar" section="runs" trail="Runs>#runs" here="rnaseq-liver-batch7" hint-size="100%,76px" style="grid-column: 1 / 3; grid-row: 1;"></dc-import>
+  <dc-import name="ProposalSidebar" active="runs" hint-size="268px,100%" style="grid-column: 1; grid-row: 2; min-height: 0;"></dc-import>
+  <main>
+    <div class="cols">
+      <div style="display:flex;flex-direction:column;gap:12px;min-width:0;">
+        <h2 class="frame-t">Process summary, graphic and condensed</h2>
+        
+      <section class="panel" aria-label="STAR_ALIGN, selected process">
+        <div class="pp">
+          <div class="phead"><span class="dot" style="background:#1F9D63;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><h3>STAR_ALIGN</h3><span class="pill red">1 failed</span><span class="pill orange">2 retried</span><button type="button" class="btn sm" style="margin-left:auto;">All tasks</button></div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="seg" aria-hidden="true"><i style="width:70.8%;background:#1F9D63;"></i><i style="width:25%;background:#ADB5BD;"></i><i style="width:4.2%;background:#DC3B3B;"></i></div>
+            <div class="leg"><span class="lead">23 / 24 done</span><span><i style="background:#1F9D63;"></i><b>17</b> succeeded</span><span><i style="background:#ADB5BD;"></i><b>6</b> cached</span><span><i style="background:#DC3B3B;"></i><b>1</b> failed</span></div>
+          </div>
+          <div class="rng" role="group" aria-label="Task durations">
+            <span class="k">Duration</span>
+            <div class="track" aria-hidden="true"><span class="span" style="left:12%;width:46%;"></span><span class="med" style="left:31%;"></span><span class="end"></span></div>
+            <div class="rlab"><span>shortest <b>14 min</b></span><span>median <b>36 min</b></span><span>longest <b>1 h 10 min</b> · limit 2 h</span></div>
+          </div>
+          <div class="figs"><div class="fig"><span class="k">Peak memory</span><span class="v">31.2 of 36 GB</span><span class="meter"><i style="width:87%;"></i></span></div><div class="fig"><span class="k">CPU efficiency</span><span class="v">86 %</span><span class="meter"><i style="width:86%;"></i></span></div><div class="fig"><span class="k">Longest</span><span class="v">1 h 10 of 2 h</span><span class="meter"><i style="width:58%;"></i></span></div></div>
+          <p class="note">The bar is the process's tasks by state; the line spans the shortest to the longest task, the tick is the median, on a scale up to the time limit (or the longest when none). The words beside say every value.</p>
+        </div>
+      </section>
+        
+      <section class="panel" aria-label="SALMON_QUANT, selected process">
+        <div class="pp">
+          <div class="phead"><span class="dot" style="box-shadow:inset 0 0 0 2px #3B82F6;"><span class="pulse" style="width:7px;height:7px;border-radius:4px;background:#3B82F6;"></span></span><h3>SALMON_QUANT</h3><span class="pill blue">Running</span><button type="button" class="btn sm" style="margin-left:auto;">All tasks</button></div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="seg" aria-hidden="true"><i style="width:58.3%;background:#1F9D63;"></i><i style="width:25%;background:#3B82F6;" class=stripe></i><i style="width:8.3%;background:#868E96;"></i></div>
+            <div class="leg"><span class="lead">14 / 24 done</span><span><i style="background:#1F9D63;"></i><b>14</b> succeeded</span><span><i style="background:#3B82F6;"></i><b>6</b> running</span><span><i style="background:#868E96;"></i><b>2</b> queued</span><span><i style="background:#EEF0F3;"></i><b>2</b> pending</span></div>
+          </div>
+          <div class="rng" role="group" aria-label="Task durations">
+            <span class="k">Duration</span>
+            <div class="track" aria-hidden="true"><span class="span" style="left:20%;width:51%;"></span><span class="med" style="left:34%;"></span></div>
+            <div class="rlab"><span>shortest <b>4 min</b></span><span>median <b>7 min</b></span><span>longest <b>15 min</b></span></div>
+          </div>
+          <div class="figs"><div class="fig"><span class="k">Peak memory</span><span class="v">9.8 of 16 GB</span><span class="meter"><i style="width:61%;"></i></span></div><div class="fig"><span class="k">CPU efficiency</span><span class="v">72 %</span><span class="meter"><i style="width:72%;"></i></span></div><div class="fig"><span class="k">Longest</span><span class="v">15 min</span><span class="meter"><i style="width:100%;"></i></span></div></div>
+          <p class="note">While it runs: the range covers the tasks that have ended; the bar keeps running striped and queued grey.</p>
+        </div>
+      </section>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;min-width:0;">
+        <h2 class="frame-t">Parameters, by the schema's groups</h2>
+        <div class="field" style="height:38px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"/></svg><input type="search" aria-label="Filter the parameters" placeholder="Filter the parameters"></div>
+        <section class="panel" aria-label="Parameters">
+          <div class="ph"><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"/></svg></span><h2>Parameters</h2><span class="sub">6 changed · 19 defaults · nf-core schema</span></div>
+          <div class="pgroup"><div class="gh"><h3>Input/output options</h3><span class="m">3 changed · 4 defaults</span></div><dl class="kv"><dt>input</dt><dd>/scratch/korbel/rnaseq/liver-batch7/samplesheet_liver_batch7_2026-12-01_final_v2.csv</dd><dt>outdir</dt><dd>/scratch/korbel/rnaseq/liver-batch7/results</dd><dt>email</dt><dd>alice@example.org</dd></dl><button type="button" class="more" aria-expanded="false">4 defaults <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="pgroup"><div class="gh"><h3>Reference genome options</h3><span class="m">2 changed · 6 defaults</span></div><dl class="kv"><dt>genome</dt><dd>GRCm39</dd><dt>gencode</dt><dd>true</dd></dl><dl class="kv def"><dt>fasta</dt><dd>null</dd><dt>gtf</dt><dd>null</dd><dt>gff</dt><dd>null</dd><dt>igenomes_ignore</dt><dd>false</dd><dt>save_reference</dt><dd>false</dd><dt>star_index</dt><dd>null</dd></dl><button type="button" class="more" aria-expanded="true">6 defaults <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="pgroup"><div class="gh"><h3>Alignment options</h3><span class="m">0 changed · 9 defaults</span></div><p class="note" style="padding:2px 18px 8px;">Nothing changed: every value is the pipeline's default.</p><button type="button" class="more" aria-expanded="false">9 defaults <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="pgroup"><div class="gh"><h3>Other parameters</h3><span class="m">1 set at launch</span></div><dl class="kv"><dt>max_memory_extra</dt><dd>{"bigmem": "512.GB", "queue": "bigmem"}</dd></dl></div>
+        </section>
+        <p class="note">Changed values first in each group, in mono and wrapped; the defaults wait behind "N defaults". A value the schema does not know goes to Other parameters. Without a schema: one group, every value as set at launch.</p>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+</body>
+</html>

@@ -1245,8 +1245,8 @@ test("#385: a task waiting in the scheduler is Queued, in its own chip, filter a
   const row = within(list).getByText("NFCORE:RNASEQ:ALIGN").closest("li")!;
   expect(within(row).getByText("Queued")).toBeInTheDocument();
   expect(within(row).getByText("2 / 9")).toBeInTheDocument();
-  const figures = within(screen.getByRole("region", { name: "ALIGN, selected process" })).getByLabelText("ALIGN figures");
-  expect(within(figures).getByText("Queued").nextElementSibling).toHaveTextContent("4");
+  const legend = within(screen.getByRole("region", { name: "ALIGN, selected process" })).getByRole("list", { name: "ALIGN tasks by state" });
+  expect(within(legend).getByText("queued", { exact: false })).toHaveTextContent("4 queued");
   // the chip opens the Tasks tab on Queued, which asks for `submitted` only
   await userEvent.click(within(chips).getByRole("button", { name: "Show the 4 queued tasks" }));
   const filters = await screen.findByRole("group", { name: "Show tasks" });

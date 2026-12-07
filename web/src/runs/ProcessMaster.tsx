@@ -7,7 +7,7 @@ import { Tag } from "../shell/ui";
 import { bytes, percent } from "./resources";
 import { CheckpointMark, ProcessName, Progress, Word } from "./RunState";
 import { IdentityCells, type IdentityColumn, IdentityHeads, identityColumns } from "./TaskIdentity";
-import { Meter, SegBar, StateDot } from "./RunVisuals";
+import { Meter, RangeMark, SegBar, SegLegend, StateDot } from "./RunVisuals";
 import { formatDuration, isTerminal, lastSegment, processState, sum, taskWord, total, type words } from "./stateWord";
 
 // The Summary's master-detail (Run C): the processes (rules) as compact rows on the left, the
@@ -225,12 +225,34 @@ function ProcessSummary({ run, p, w, onTasks }: { run: RunDetail; p: Process; w:
   const limit = e?.requested.time_limit_s ?? null;
   return (
     <>
-      <dl className="sp-figures" data-thirds="" aria-label={`${lastSegment(p.process)} summary`}>
-        {time && <Figure label="Shortest" value={formatDuration(time.min)} />}
-        {time && <Figure label="Median" value={formatDuration(time.median)} />}
-        {time && <Figure label="Longest" value={formatDuration(time.max)} meter={{ used: time.max, asked: limit }} />}
-        {!e && peak !== null && <Figure label="Peak memory" value={`${bytes(peak)} of ${bytes(heaviest?.resources.memory_bytes ?? null)}`} meter={{ used: peak, asked: heaviest?.resources.memory_bytes ?? null }} />}
-      </dl>
+      <div role="group" aria-label={`${lastSegment(p.process)} summary`}>
+      {time && (
+        <div className="sp-durations">
+          <span className="sp-durations-k">Duration</span>
+          <RangeMark min={time.min} median={time.median} max={time.max} scale={limit ?? time.max} />
+          <dl className="sp-durations-v">
+            <div>
+              <dt>Shortest</dt>
+              <dd>{formatDuration(time.min)}</dd>
+            </div>
+            <div>
+              <dt>Median</dt>
+              <dd>{formatDuration(time.median)}</dd>
+            </div>
+            <div>
+              <dt>Longest</dt>
+              <dd>{formatDuration(time.max)}</dd>
+              {limit !== null && <span className="sp-muted"> · limit {formatDuration(limit)}</span>}
+            </div>
+          </dl>
+        </div>
+      )}
+      {!e && peak !== null && (
+        <dl className="sp-figures" data-thirds="">
+          <Figure label="Peak memory" value={`${bytes(peak)} of ${bytes(heaviest?.resources.memory_bytes ?? null)}`} meter={{ used: peak, asked: heaviest?.resources.memory_bytes ?? null }} />
+        </dl>
+      )}
+      </div>
       {!time && peak === null && <p className="sp-muted">No timing or memory was recorded for these {w.units}.</p>}
       <div>
         <Button variant="default" size="xs" rightSection={<Icon name="arrowRight" size="button" />} onClick={onTasks}>
@@ -242,9 +264,9 @@ function ProcessSummary({ run, p, w, onTasks }: { run: RunDetail; p: Process; w:
 }
 
 /** One figure of the strip: a label, the value, and optionally a meter under it. */
-function Figure({ label, value, meter, tone }: { label: string; value: string; meter?: { used: number | null; asked: number | null }; tone?: string }) {
+function Figure({ label, value, meter }: { label: string; value: string; meter?: { used: number | null; asked: number | null } }) {
   return (
-    <div className="sp-figure" data-tone={tone} data-meter={meter ? "" : undefined}>
+    <div className="sp-figure" data-meter={meter ? "" : undefined}>
       <dt>{label}</dt>
       <dd>
         <span>{value}</span>
@@ -282,7 +304,6 @@ export function ProcessFocus({
   const running = sum(p.counts, "running");
   const queued = sum(p.counts, "submitted");
   const failed = sum(p.counts, "failed");
-  const cached = sum(p.counts, "cached", "stored");
   const live = running + queued + failed > 0; // else the process is done, or has not begun
   const e = p.efficiency;
   const panel = useRef<HTMLElement>(null);
@@ -313,26 +334,21 @@ export function ProcessFocus({
         </span>
       </header>
       {p.is_checkpoint && <p className="sp-muted">{CHECKPOINT_LINE}</p>}
-      <SegBar counts={p.counts} lower={p.lower_bound} size="lg" />
-      <dl className="sp-figures" aria-label={`${name} figures`}>
-        <Figure label={`${w.Units} done`} value={all ? `${done} / ${all}` : "—"} />
-        {live ? (
-          <>
-            <Figure label="Running" value={String(running)} tone={running ? "running" : undefined} />
-            <Figure label="Queued" value={String(queued)} />
-            <Figure label="Failed" value={String(failed)} tone={failed ? "failed" : undefined} />
-          </>
-        ) : (
-          <>
-            <Figure label="Cached" value={String(cached)} />
-            <Figure label="Failed" value="0" />
-            <Figure label="Retried" value={String(p.retries)} />
-          </>
-        )}
-        {e && <Figure label="Peak memory" value={`${bytes(e.used.peak_rss_bytes_max)} of ${bytes(e.requested.mem_bytes)}`} meter={{ used: e.used.peak_rss_bytes_max, asked: e.requested.mem_bytes }} />}
-        {e && <Figure label="CPU efficiency" value={percent(e.cpu_mean)} meter={{ used: e.cpu_mean, asked: 1 }} />}
-        {e && <Figure label="Longest" value={`${formatDuration(e.used.elapsed_s_max)} of ${formatDuration(e.requested.time_limit_s)}`} meter={{ used: e.used.elapsed_s_max, asked: e.requested.time_limit_s }} />}
-      </dl>
+      {/* done, cached, running, queued and failed as one bar, its legend the counts */}
+      <div className="sp-focus-bar">
+        <SegBar counts={p.counts} lower={p.lower_bound} size="lg" />
+        <div className="sp-focus-legend">
+          <span className="sp-focus-done">{all ? <><Progress done={done} total={all} lower={p.lower_bound} /> done</> : `0 ${w.units} yet`}</span>
+          <SegLegend counts={p.counts} label={`${name} ${w.units} by state`} />
+        </div>
+      </div>
+      {e && (
+        <dl className="sp-figures" aria-label={`${name} figures`}>
+          <Figure label="Peak memory" value={`${bytes(e.used.peak_rss_bytes_max)} of ${bytes(e.requested.mem_bytes)}`} meter={{ used: e.used.peak_rss_bytes_max, asked: e.requested.mem_bytes }} />
+          <Figure label="CPU efficiency" value={percent(e.cpu_mean)} meter={{ used: e.cpu_mean, asked: 1 }} />
+          <Figure label="Longest" value={`${formatDuration(e.used.elapsed_s_max)} of ${formatDuration(e.requested.time_limit_s)}`} meter={{ used: e.used.elapsed_s_max, asked: e.requested.time_limit_s }} />
+        </dl>
+      )}
       <div className="sp-focus-tasks">
         {live ? (
           <>
