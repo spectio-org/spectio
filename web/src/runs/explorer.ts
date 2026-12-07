@@ -48,6 +48,23 @@ export function filterEntries(entries: ResultEntry[], q: string): ResultEntry[] 
   return text ? entries.filter((e) => e.name.toLowerCase().includes(text)) : entries;
 }
 
+/** The explorer's filter by type: a few groups of kinds, each a toggle with its count. */
+export const TYPE_FILTERS = [
+  { key: "folder", label: "Folders", kinds: ["folder"] },
+  { key: "table", label: "Tables", kinds: ["table"] },
+  { key: "text", label: "Text", kinds: ["text", "json"] },
+  { key: "image", label: "Images", kinds: ["image", "tiff", "ometiff", "omezarr"] },
+  { key: "report", label: "Reports", kinds: ["html", "pdf"] },
+  { key: "other", label: "Other", kinds: ["binary", "file", "link"] },
+] as const satisfies readonly { key: string; label: string; kinds: readonly EntryKind[] }[];
+export type TypeFilter = (typeof TYPE_FILTERS)[number]["key"] | "all";
+
+/** The entries of the type group `type`; all of them for "all". */
+export function filterType(entries: ResultEntry[], type: TypeFilter): ResultEntry[] {
+  const group = TYPE_FILTERS.find((f) => f.key === type);
+  return group ? entries.filter((e) => (group.kinds as readonly EntryKind[]).includes(entryKind(e))) : entries;
+}
+
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** "2 folders, 7 files": the entries listed, every entry that is not a folder counted as a file. */

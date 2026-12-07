@@ -3,7 +3,7 @@
 // be the schema's properties, so a field added to or dropped from a response model fails here.
 import { expect, test } from "vitest";
 import snapshot from "../../packages/spectio-server/openapi/0.0.1.json";
-import type { AdminGroup, AdminGroupList, AdminGroupMember, AuditEntry, AuditList, RunHistory, RunHistoryEvent, RunShare, RunShareList, RunEnvironment, RunConfigLayer, CodeLoading, Efficiency, EngineSettings, Failure, LaunchTemplate, Me, Notification, Notifications, Process, ProcessEfficiency, ProvenanceInvocation, ProvenanceOutput, ProvenanceSample, ResultEntry, ResultReport, ResultStat, Results, Resources, Run, RunConfigFile, RunDefaultResources, RunDetail, Scheduler, ServerVersion, Slurm, SlurmAllocated, SlurmRequest, Stage, Task, TaskFile, TaskFiles, TaskOutput } from "./api";
+import type { AdminGroup, AdminGroupList, AdminGroupMember, AuditEntry, AuditList, RunHistory, RunHistoryEvent, RunShare, RunShareList, RunEnvironment, RunConfigLayer, CodeLoading, Efficiency, EngineSettings, Failure, LaunchTemplate, Me, Notification, Notifications, Process, ProcessEfficiency, ProvenanceInvocation, ProvenanceOutput, ProvenanceSample, ResultEntry, ResultFolder, ResultReport, ResultStat, ResultSummary, ResultTypeCount, Results, Resources, Run, RunConfigFile, RunDefaultResources, RunDetail, Scheduler, ServerVersion, Slurm, SlurmAllocated, SlurmRequest, Stage, Task, TaskFile, TaskFiles, TaskOutput } from "./api";
 
 const schemas = snapshot.components.schemas as unknown as Record<
   string,
@@ -194,8 +194,11 @@ const SAMPLES: Record<string, object> = {
     state: "recorded",
   } satisfies RunConfigFile,
   ResultEntry: { name: "", type: "file", size: null, mtime: null } satisfies ResultEntry,
-  ResultReport: { path: "", title: "", group: null } satisfies ResultReport,
-  Results: { root: "", path: "", exists: true, entries: [], truncated: false, reports: [] } satisfies Results,
+  ResultReport: { path: "", title: "", group: null, size: null, mtime: null } satisfies ResultReport,
+  Results: { root: "", path: "", exists: true, entries: [], truncated: false, reports: [], summary: null } satisfies Results,
+  ResultTypeCount: { type: "bam", files: 1 } satisfies ResultTypeCount,
+  ResultFolder: { name: "", files: 0, size: 0, mtime: null, types: [], first: [] } satisfies ResultFolder,
+  ResultSummary: { files: 0, size: 0, mtime: null, types: [], folders: [], partial: false } satisfies ResultSummary,
   ResultStat: { root: "", path: "", name: "", type: "file", size: null, mtime: null } satisfies ResultStat,
   CodeLoading: { field: "", value: "", writable_by_others: false } satisfies CodeLoading,
   LaunchTemplate: {

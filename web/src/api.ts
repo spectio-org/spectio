@@ -349,6 +349,35 @@ export interface ResultReport {
   path: string;
   title: string;
   group: string | null;
+  size: number | null;
+  mtime: string | null;
+}
+
+/** Schema `ResultTypeCount`: files of one type, the lower-case extension (`vcf.gz`; "" for none). */
+export interface ResultTypeCount {
+  type: string;
+  files: number;
+}
+
+/** Schema `ResultTally`: the files counted below a folder, at any depth. */
+export interface ResultTally {
+  files: number;
+  size: number;
+  mtime: string | null;
+  /** at most 12, most files first */
+  types: ResultTypeCount[];
+}
+
+/** Schema `ResultFolder`: one folder at the root, with its first three names (a folder's ends in `/`). */
+export interface ResultFolder extends ResultTally {
+  name: string;
+  first: string[];
+}
+
+/** Schema `ResultSummary`: the whole results directory; `partial` when the count stopped at its cap. */
+export interface ResultSummary extends ResultTally {
+  folders: ResultFolder[];
+  partial: boolean;
 }
 
 /** Schema `ResultStat`: the listing's entry for one results path, with the root and the path the
@@ -371,6 +400,8 @@ export interface Results {
   truncated: boolean;
   /** Absent from a work directory's listing. */
   reports: ResultReport[];
+  /** The root listing's counts; null below the root, absent from a work directory's listing. */
+  summary?: ResultSummary | null;
 }
 
 /** Schema `CodeLoading`: a value that loads code or configuration (dev-env §15.3 req. 16):
