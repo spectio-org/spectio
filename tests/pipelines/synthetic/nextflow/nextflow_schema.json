@@ -60,6 +60,13 @@
                     "enum": ["quiet", "normal", "loud"],
                     "description": "How many log lines each task writes to .command.out and .command.err; the results are the same.",
                     "help_text": "normal: 5 to 20 INFO lines on stdout and one WARN line on stderr. loud: about 1000 lines on each, more than the 64 KiB a log view shows at first. quiet: nothing. A failing task adds ERROR lines on stderr at every level."
+                },
+                "load": {
+                    "type": "string",
+                    "default": "none",
+                    "enum": ["none", "realistic"],
+                    "description": "How much CPU and memory each task uses; the results are the same.",
+                    "help_text": "none: about a second and a few MB per task. realistic: each task holds 40 to 480 MiB (under the 512 MB a first attempt asks) and keeps the CPU busy for part of 2 to 20 seconds, drawn per process and per sample, so the task metrics look like a real run's."
                 }
             }
         },

@@ -12,6 +12,13 @@ WARN line on stderr, and ERROR lines on stderr when it fails. SYNTH_VERBOSITY se
   loud     1000 progress lines on stdout and 1000 DEBUG lines on stderr, each stream above 64 KiB
 The outputs are the same at every level.
 
+SYNTH_LOAD=realistic makes each task use CPU and memory like a real tool would, so the task
+metrics (duration, CPU %, peak memory, efficiencies) vary per process and per sample:
+  none       (the default) the tasks take about a second and a few MB
+  realistic  each task holds some memory and burns CPU for part of its duration, both drawn per
+             task from its process's range (LOAD below), seeded by the command and its arguments
+The outputs are the same with either.
+
 Subcommands:
   reads    SAMPLE N_READS SEED OUT            write a fake reads file (one read per line)
   stats    READS OUT_JSON                     per-sample QC metrics (reads, gc, dup rate, q30)
@@ -26,7 +33,18 @@ import hashlib, json, os, random, sys, time
 
 
 STEPS = {"quiet": 0, "normal": 3, "loud": 1000}  # progress lines; loud adds as many DEBUG lines
-SHOWN_INPUTS = 3  # input files named one per line; the rest are counted
+SHOWN_INPUTS = 3
+# SYNTH_LOAD=realistic, per subcommand: (seconds min, max), (MiB min, max), (CPU share min, max).
+# Memory stays under the 512 MB a first attempt asks (nextflow.config, profiles/slurm).
+LOAD = {
+    "reads": ((2, 5), (40, 120), (0.3, 0.6)),
+    "stats": ((3, 9), (120, 400), (0.6, 0.95)),
+    "report": ((5, 9), (250, 400), (0.4, 0.7)),
+    "split": ((2, 5), (60, 200), (0.2, 0.5)),
+    "align": ((6, 20), (250, 480), (0.7, 1.0)),
+    "merge": ((3, 6), (150, 350), (0.3, 0.6)),
+    "compare": ((4, 12), (200, 450), (0.5, 0.9)),
+}  # input files named one per line; the rest are counted
 
 
 def _log(level, msg):
@@ -116,6 +134,26 @@ def compare(counts, group_a, group_b, out_tsv):
     open(out_tsv, "w").write(f"group_a\tgroup_b\tmean_a\tmean_b\tdelta\n{group_a}\t{group_b}\t{ma:.4f}\t{mb:.4f}\t{ma - mb:.4f}\n")
 
 
+def _load(cmd, args):
+    """Hold memory and burn CPU like a real tool (SYNTH_LOAD=realistic); outputs are unchanged."""
+    if os.environ.get("SYNTH_LOAD", "none") != "realistic" or cmd not in LOAD:
+        return
+    (s0, s1), (m0, m1), (c0, c1) = LOAD[cmd]
+    r = _rng("load", cmd, *[os.path.basename(a) for a in args])
+    seconds, mib, share = r.uniform(s0, s1), int(r.uniform(m0, m1)), r.uniform(c0, c1)
+    _log("INFO", f"synth {cmd}: load {seconds:.0f} s, {mib} MiB, {share:.0%} CPU")
+    held = bytearray(mib * 1024 * 1024)
+    for i in range(0, len(held), 4096):  # touch every page, so it counts as resident memory
+        held[i] = 1
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:  # busy for `share` of each 100 ms, asleep for the rest
+        busy = time.monotonic() + 0.1 * share
+        while time.monotonic() < busy:
+            pass
+        time.sleep(0.1 * (1 - share))
+    del held
+
+
 def _failed(mode, attempt, msg):
     _log("ERROR", f"synthetic failure: {msg}")
     _log("ERROR", f"synth fail: injected by fail_mode={mode} on attempt {attempt}")
@@ -172,6 +210,7 @@ def main(cmd, args):
         _log("INFO", f"synth {cmd}: step {i:04d}/{steps} processed block {block}")
         if verbosity == "loud":
             _log("DEBUG", f"synth {cmd}: step {i:04d}/{steps} buffer state {block}")
+    _load(cmd, args)
     globals()[cmd](*args)
     if steps:
         for a in args:

@@ -28,6 +28,7 @@ config.setdefault("fail_sample", "")
 config.setdefault("fail_gb", 2)
 config.setdefault("time_limit_s", 120)
 config.setdefault("verbosity", "normal")   # quiet | normal | loud: log lines per job (bin/synth.py)
+config.setdefault("load", "none")   # none | realistic: CPU and memory each job uses (bin/synth.py)
 
 OUT = config["outdir"]
 
@@ -59,7 +60,8 @@ def fail_hook(rule, sample=""):
 
 PRE = (
     "export SPECTIO_ATTEMPT={resources.attempt} SPECTIO_TIME_LIMIT={resources.time_limit_s} "
-    f"SYNTH_VERBOSITY={shlex.quote(str(config['verbosity']))}; "
+    f"SYNTH_VERBOSITY={shlex.quote(str(config['verbosity']))} "
+    f"SYNTH_LOAD={shlex.quote(str(config['load']))}; "
 )
 
 
