@@ -1566,3 +1566,15 @@ Same day, after Thomas tried it: a step's or link's details are docked beside th
   - A by-hand rerun gives the same result.
   - Every line can be traced to a file.
 - **Spec:** [api-and-data-model.md §5.14](../specs/api-and-data-model.md#514-config-layers-and-admin-rules-2026-12-02).
+
+## 2026-12-07 — Interoperability with Galaxy, Fractal and provenance exchange opened as ideas (Thomas)
+
+- **Decision.**
+  - Track T11 of the [next wave](../playbooks/next-wave.md#t11-interoperability-galaxy-as-a-backend-fractal-tasks-provenance-exchange-thomas-2026-12-07-464) and issue #464 record three directions as ideas:
+    - Galaxy as a backend (Spectio submits to and follows a Galaxy server);
+    - Fractal tasks run as modules;
+    - Workflow Run RO-Crate exchange.
+  - Nothing is researched or built until Thomas validates them.
+  - Open OnDemand stays a UX reference only.
+  - The Galaxy item of [inbox #17](../reviews/inbox.md) (a Galaxy adapter, answered "to rediscuss later" on 2026-10-27) is reopened for that validation.
+- **Why.** More and more work goes into running Nextflow pipelines on Galaxy (the Galaxy foundry lists draft Nextflow-to-Galaxy conversions **[to be validated]**). Spectio should know how it fits next to Galaxy and Fractal before its data model sets.
