@@ -923,6 +923,36 @@
         "title": "ComputeSlurm",
         "type": "object"
       },
+      "ConfigConflict": {
+        "properties": {
+          "layer_id": {
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "layer_id",
+          "line"
+        ],
+        "title": "ConfigConflict",
+        "type": "object"
+      },
       "ConfigDiagnostic": {
         "description": "One finding on a config text (the contract's `ConfigPreview.layers[].diagnostics`\nshape): a 1-based `line` and `col`, the `end_col` it stops before.",
         "properties": {
@@ -959,6 +989,43 @@
           "message"
         ],
         "title": "ConfigDiagnostic",
+        "type": "object"
+      },
+      "ConfigEffective": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "produced_by": {
+            "title": "Produced By",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "text",
+          "produced_by",
+          "error"
+        ],
+        "title": "ConfigEffective",
         "type": "object"
       },
       "ConfigFormat": {
@@ -998,6 +1065,243 @@
         "title": "ConfigLint",
         "type": "object"
       },
+      "ConfigPreview": {
+        "description": "`POST /launch:config-preview` (api \u00a75.14).",
+        "properties": {
+          "blocked": {
+            "title": "Blocked",
+            "type": "boolean"
+          },
+          "command": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Command"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigConflict"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "effective": {
+            "$ref": "#/components/schemas/ConfigEffective"
+          },
+          "engine": {
+            "enum": [
+              "nextflow",
+              "snakemake"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "layers": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigPreviewLayer"
+            },
+            "title": "Layers",
+            "type": "array"
+          },
+          "summary": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigSummaryLine"
+            },
+            "title": "Summary",
+            "type": "array"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigViolation"
+            },
+            "title": "Violations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "engine",
+          "layers",
+          "summary",
+          "conflicts",
+          "violations",
+          "blocked",
+          "effective",
+          "command"
+        ],
+        "title": "ConfigPreview",
+        "type": "object"
+      },
+      "ConfigPreviewLayer": {
+        "description": "One whole file the engine reads (api \u00a75.14): Spectio's layers, or a file it never edits\n(`level` null).",
+        "properties": {
+          "changed_since_last_run": {
+            "title": "Changed Since Last Run",
+            "type": "boolean"
+          },
+          "editable": {
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "editable_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editable By"
+          },
+          "empty": {
+            "title": "Empty",
+            "type": "boolean"
+          },
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "group": {
+            "enum": [
+              "pipeline-repo",
+              "home",
+              "spectio",
+              "cluster",
+              "pipeline",
+              "run",
+              "admin"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Cluster",
+                  "Pipeline",
+                  "This run"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "file",
+          "group",
+          "level",
+          "origin",
+          "editable",
+          "editable_by",
+          "why",
+          "text",
+          "path",
+          "sha",
+          "changed_since_last_run",
+          "empty"
+        ],
+        "title": "ConfigPreviewLayer",
+        "type": "object"
+      },
+      "ConfigSummaryLine": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "layer_id": {
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "Cluster",
+              "Pipeline",
+              "This run"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "level",
+          "layer_id",
+          "locked"
+        ],
+        "title": "ConfigSummaryLine",
+        "type": "object"
+      },
       "ConfigText": {
         "description": "The body of `POST /config:format` and `POST /config:lint` (api \u00a75.14): one engine's\nconfig text, at most 64 KiB.",
         "properties": {
@@ -1019,6 +1323,52 @@
           "text"
         ],
         "title": "ConfigText",
+        "type": "object"
+      },
+      "ConfigViolation": {
+        "description": "An admin rule the resolved config breaks: the launch is blocked, nothing is changed.",
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "string"
+          },
+          "layer_id": {
+            "title": "Layer Id",
+            "type": "string"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "setting": {
+            "title": "Setting",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setting",
+          "value",
+          "allowed",
+          "layer_id",
+          "line",
+          "message"
+        ],
+        "title": "ConfigViolation",
         "type": "object"
       },
       "DefaultResources": {
@@ -1198,75 +1548,7 @@
         "title": "Efficiency",
         "type": "object"
       },
-      "EngineSettings-Input": {
-        "additionalProperties": false,
-        "description": "Layer 1 (api \u00a75.14) of one compute and engine: a text in the engine's own language, or a\npath on the cluster, snapshotted at each launch. In a request body `name` is None: the\nroute names the pair.",
-        "properties": {
-          "mode": {
-            "default": "text",
-            "enum": [
-              "text",
-              "path"
-            ],
-            "title": "Mode",
-            "type": "string"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "path": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Path"
-          },
-          "snapshot_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Snapshot At"
-          },
-          "snapshot_sha": {
-            "anyOf": [
-              {
-                "pattern": "[0-9a-f]{64}",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Snapshot Sha"
-          },
-          "text": {
-            "default": "",
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "title": "EngineSettings",
-        "type": "object"
-      },
-      "EngineSettings-Output": {
+      "EngineSettings": {
         "description": "What the engine said of its temporary files (P1 Task 34): Nextflow's `cleanup`;\nSnakemake's `--notemp`, null in 0.0.1 (no event carries it).",
         "properties": {
           "cleanup": {
@@ -1361,6 +1643,74 @@
           "etag"
         ],
         "title": "EngineSettingsItem",
+        "type": "object"
+      },
+      "EngineSettingsLayer": {
+        "additionalProperties": false,
+        "description": "Layer 1 (api \u00a75.14) of one compute and engine: a text in the engine's own language, or a\npath on the cluster, snapshotted at each launch. In a request body `name` is None: the\nroute names the pair.",
+        "properties": {
+          "mode": {
+            "default": "text",
+            "enum": [
+              "text",
+              "path"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "snapshot_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot At"
+          },
+          "snapshot_sha": {
+            "anyOf": [
+              {
+                "pattern": "[0-9a-f]{64}",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Sha"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "title": "EngineSettingsLayer",
         "type": "object"
       },
       "Entry": {
@@ -3167,6 +3517,94 @@
         "title": "PinIn",
         "type": "object"
       },
+      "PreviewIn": {
+        "additionalProperties": false,
+        "description": "The launch as the form has it so far.",
+        "properties": {
+          "catalog_entry": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Entry"
+          },
+          "config_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Text"
+          },
+          "engine": {
+            "enum": [
+              "nextflow",
+              "snakemake"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "execution_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Profile"
+          },
+          "pipeline": {
+            "title": "Pipeline",
+            "type": "string"
+          },
+          "profiles": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Profiles",
+            "type": "array"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
+          "run_settings": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Settings"
+          }
+        },
+        "required": [
+          "pipeline",
+          "engine"
+        ],
+        "title": "PreviewIn",
+        "type": "object"
+      },
       "Principal": {
         "properties": {
           "avatar_has_provider": {
@@ -4930,7 +5368,7 @@
             "title": "Ended At"
           },
           "engine_settings": {
-            "$ref": "#/components/schemas/EngineSettings-Output"
+            "$ref": "#/components/schemas/EngineSettings"
           },
           "environment": {
             "anyOf": [
@@ -5185,7 +5623,156 @@
         "title": "RunDetail",
         "type": "object"
       },
-      "RunEnvironment": {},
+      "RunEnvironment": {
+        "description": "The run's own environment, as resolved at launch (FU-P3-86a, api \u00a75.4); its fields are\nnull unless `state` is `recorded`.",
+        "properties": {
+          "apptainer_args": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apptainer Args"
+          },
+          "compute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compute"
+          },
+          "config_layers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RunConfigLayer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Layers"
+          },
+          "execution_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Profile"
+          },
+          "executor": {
+            "anyOf": [
+              {
+                "enum": [
+                  "local",
+                  "slurm"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executor"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "local": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnvironmentLocal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "slurm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnvironmentSlurm"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "software": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "conda",
+                    "apptainer"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Software"
+          },
+          "state": {
+            "enum": [
+              "recorded",
+              "not_recorded",
+              "not_readable"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "executor",
+          "slurm",
+          "local",
+          "software",
+          "apptainer_args",
+          "compute",
+          "execution_profile",
+          "state"
+        ],
+        "title": "RunEnvironment",
+        "type": "object"
+      },
       "RunHistory": {
         "properties": {
           "items": {
@@ -8061,7 +8648,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EngineSettings-Input"
+                "$ref": "#/components/schemas/EngineSettingsLayer"
               }
             }
           },
@@ -8479,6 +9066,45 @@
           }
         },
         "summary": "Features"
+      }
+    },
+    "/api/v1/launch:config-preview": {
+      "post": {
+        "description": "The layers weakest first, what the engine will use, the conflicts and what blocks.",
+        "operationId": "config_preview_api_v1_launch_config_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Config Preview"
       }
     },
     "/api/v1/me": {

@@ -2,6 +2,7 @@
 // the live run's Graph tab. Built into one HTML file by `node scripts/demo.mjs`.
 import "@mantine/core/styles.css";
 import "../app.css";
+import "../fonts";
 import { MantineProvider } from "@mantine/core";
 import { RouterProvider, createMemoryHistory } from "@tanstack/react-router";
 import { StrictMode, useState } from "react";

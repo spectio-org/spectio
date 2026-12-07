@@ -46,6 +46,7 @@ from spectio.runner.headscript import nextflow_config
 from spectio.runner.rundir import RunManifest, Workflow, run_paths, write_run_manifest
 from spectio.runner.types import LaunchSpec
 from spectio_sdk.targets import RunTarget
+from spectio_server import configeffective
 from spectio_server.api.computes import Chosen, choose
 from spectio_server.api.environments import Store, offline
 from spectio_server.api.extras import check_resources, checked_config_file
@@ -244,9 +245,14 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
     resources = _resources(body, chosen)
     config_file, config_bytes = _config_file(request, body, resolved)
     entry = _catalog_entry(request, resolved.location)
-    layers = _config_layers(request, body, chosen, entry, resources)
-    if layers:  # api §5.14: the run's snapshot keeps every layer that exists
+    layers = spectio_layers(
+        request, engine, chosen, entry, body.run_settings, body.config_text, resources
+    )
+    # api §5.14: the run's snapshot keeps every layer that exists; a launch with none of layers
+    # 1 to 3 reads and writes exactly as before
+    if any(layer["id"] != "0-spectio" for layer in layers):
         environment["config_layers"] = layers
+    enforce_rules(request, engine, chosen, resolved.directory, body.profiles, layers)
 
     target = None if body.target is None else launch_rule(body.target)
     return _create(
@@ -309,9 +315,12 @@ def _launch_module(
     resources = _resources(body, chosen)
     # No catalog entry: a module has no run settings, but the compute's engine settings and the
     # launch's own text still apply (api §5.14).
-    layers = _config_layers(request, body, chosen, None, resources)
-    if layers:
+    layers = spectio_layers(
+        request, "nextflow", chosen, None, body.run_settings, body.config_text, resources
+    )
+    if any(layer["id"] != "0-spectio" for layer in layers):
         environment["config_layers"] = layers
+    enforce_rules(request, "nextflow", chosen, None, [], layers)  # no pipeline config of its own
     extras = (resources, None, None)
     workflow = Workflow(location=module.location, revision=None, engine="nextflow")
     source = module_source(t)
@@ -495,28 +504,63 @@ def _layer(id_: str, file: str, text: str | None = None, path: str | None = None
     ).model_dump(mode="json")
 
 
-def _config_layers(
+def spectio_layers(
     request: Request,
-    body: LaunchIn,
+    engine: str,
     chosen: Chosen,
     entry: str | None,
+    run_settings: str | None,
+    config_text: str | None,
     resources: dict[str, Any] | None,
-) -> list[dict[str, Any]] | None:
-    """The layers this launch adds, weakest first (api §5.14): `0-spectio` (the file Nextflow
-    gets today), `1-engine` (the compute's engine settings), `2-run-settings` (the catalog
-    entry's variant on the compute) and `3-this-run` (the launch's text). None when the launch
-    has no layer: then it reads and writes exactly as before."""
-    engine = body.workflow.engine
+) -> list[dict[str, Any]]:
+    """Spectio's layers of a launch on `chosen`, weakest first (api §5.14), as `POST /runs`
+    and `POST /launch:config-preview` both build them: `0-spectio` for Nextflow, then those of
+    layers 1 to 3 that exist."""
     engine_layer = _engine_layer(request, chosen.profile.compute, engine)
-    run_layer = _run_layer(request, body, chosen, entry)
-    this_run = _this_run_layer(body, engine)
-    if engine_layer is None and run_layer is None and this_run is None:
-        return None
+    run_layer = _run_layer(request, engine, run_settings, chosen, entry)
+    this_run = _this_run_layer(config_text, engine)
     layers: list[dict[str, Any]] = []
     if engine == "nextflow":  # Snakemake's generated values stay command-line flags (§5.14)
         layers.append(_layer("0-spectio", "0-spectio.config", _spectio_text(chosen, resources)))
     layers += [found for found in (engine_layer, run_layer, this_run) if found is not None]
     return layers
+
+
+def rules_of(request: Request, compute: str, engine: str) -> list[configlayers.Rule]:
+    """The admin rules of the compute and engine (api §5.14); none while nothing is stored."""
+    found = _stored(request, request.app.state.rules, configlayers.engine_key(compute, engine))
+    return [] if found is None else list(found.rules)
+
+
+def enforce_rules(
+    request: Request,
+    engine: str,
+    chosen: Chosen,
+    directory: Path | None,
+    profiles: list[str],
+    layers: list[dict[str, Any]],
+) -> None:
+    """Block a launch whose engine-resolved config breaks a rule (api §5.14): `422
+    config-rule-violation` with the violations, nothing changed. A config the engine cannot
+    resolve is refused too while a rule applies: the rules cannot be checked."""
+    rules = [r for r in rules_of(request, chosen.profile.compute, engine) if r.mode != "free"]
+    if not rules:
+        return
+    if engine == "nextflow":
+        found = configeffective.nextflow(
+            request.app.state.target_engine, directory, profiles, layers
+        )
+    else:
+        found = configeffective.snakemake(directory, layers)
+    if found.config is None:
+        detail = f"The config could not be resolved, so the rules cannot be checked: {found.error}"
+        raise Problem(422, "config-rule-violation", "Config rules not met", detail, violations=[])
+    violations = configeffective.check(engine, found.config, rules, layers)
+    if violations:
+        detail = "; ".join(v["message"] for v in violations)
+        raise Problem(
+            422, "config-rule-violation", "Config rules not met", detail, violations=violations
+        )
 
 
 def _stored(request: Request, store: Store[Any], key: str) -> Any | None:
@@ -565,12 +609,12 @@ def _engine_layer(request: Request, compute: str, engine: str) -> dict[str, Any]
 
 
 def _run_layer(
-    request: Request, body: LaunchIn, chosen: Chosen, entry: str | None
+    request: Request, engine: str, wanted: str | None, chosen: Chosen, entry: str | None
 ) -> dict[str, Any] | None:
     """Layer 2: the run settings variant of the catalog entry on the profile's compute (api
     §5.14). The default variant when the body names none; an unknown name is `422`."""
     if entry is None:
-        if body.run_settings is not None:
+        if wanted is not None:
             raise Invalid(
                 "run_settings", "this pipeline is not a catalog entry: it has no run settings"
             )
@@ -578,10 +622,9 @@ def _run_layer(
     compute = chosen.profile.compute
     found = _stored(request, request.app.state.run_settings, configlayers.run_key(entry, compute))
     if found is None:
-        if body.run_settings is not None:
+        if wanted is not None:
             raise Invalid("run_settings", f"there are no run settings for {entry} on {compute}")
         return None
-    wanted = body.run_settings
     variant = (
         next((v for v in found.variants if v.default), None)
         if wanted is None
@@ -593,19 +636,17 @@ def _run_layer(
     if variant is None or not variant.text:
         return None
     file = (
-        "2-run-settings.config"
-        if body.workflow.engine == "nextflow"
-        else ("profiles/2-run-settings/config.yaml")
+        "2-run-settings.config" if engine == "nextflow" else "profiles/2-run-settings/config.yaml"
     )
     return _layer("2-run-settings", file, variant.text)
 
 
-def _this_run_layer(body: LaunchIn, engine: str) -> dict[str, Any] | None:
+def _this_run_layer(text: str | None, engine: str) -> dict[str, Any] | None:
     """Layer 3: the launch's own text (api §5.14), at most 64 KiB (checked by the body)."""
-    if not body.config_text:
+    if not text:
         return None
     file = "3-this-run.config" if engine == "nextflow" else "profiles/3-this-run/config.yaml"
-    return _layer("3-this-run", file, body.config_text)
+    return _layer("3-this-run", file, text)
 
 
 def _spectio_text(chosen: Chosen, resources: dict[str, Any] | None) -> str:

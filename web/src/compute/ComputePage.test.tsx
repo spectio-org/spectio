@@ -300,8 +300,9 @@ test("a compute's page: the head says what it is, the tabs are role=tab buttons 
   expect(header).toHaveTextContent("SLURM");
   expect(header.querySelector(".sp-head-tile svg")).not.toBeNull();
   const tabs = within(screen.getByRole("tablist", { name: "EMBL cluster" })).getAllByRole("tab");
-  expect(tabs.map((t) => t.textContent)).toEqual(["Overview", "Profiles1", "Settings"]);
-  expect(tabs.map((t) => t.tagName)).toEqual(["BUTTON", "BUTTON", "BUTTON"]);
+  // Rules is an instance admin's only (RulesTab.test.tsx)
+  expect(tabs.map((t) => t.textContent)).toEqual(["Overview", "Profiles1", "Engine settings", "Settings"]);
+  expect(tabs.map((t) => t.tagName)).toEqual(["BUTTON", "BUTTON", "BUTTON", "BUTTON"]);
   expect(tabs[0]).toHaveAttribute("aria-selected", "true");
   const panel = screen.getByRole("tabpanel");
   expect(panel).toHaveTextContent("SLURM accountmylab");

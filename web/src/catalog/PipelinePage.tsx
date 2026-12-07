@@ -21,19 +21,20 @@ import { duration, formatDuration, plural, runWord, shortId, tone } from "../run
 import { DeleteAsk } from "./CatalogList";
 import { Source, StateDot, Version } from "./CatalogTable";
 import { ENGINES, entryLabel, mergeScopes, runsWith, sourceOf } from "./entry";
+import { RunSettingsTab } from "./RunSettingsTab";
 import { ScopeBadge } from "./ScopeBadge";
 import { type ParamGroup, type VersionRow, paramGroups, runsOfEntry, statsOf, valueLine, versionsOf } from "./pipelineData";
 
 // The pipeline page (mockup Proposal-Pipeline-C): /catalog/<name>. A header with the logo, the name, the
 // version and the source, Launch as its one filled button; four figures from its runs; then tabs:
-// Overview, Versions, Runs and Parameters. Only what the API serves: the entry, the catalog, the
+// Overview, Versions, Runs, Parameters and Run settings (api §5.14 layer 2). Only what the API serves: the entry, the catalog, the
 // server's recent runs and `workflows:inspect`. Editing is /catalog/<name>/edit.
 
-export type PipelineTab = "overview" | "versions" | "runs" | "parameters";
-export const PIPELINE_TABS: PipelineTab[] = ["overview", "versions", "runs", "parameters"];
+export type PipelineTab = "overview" | "versions" | "runs" | "parameters" | "run-settings";
+export const PIPELINE_TABS: PipelineTab[] = ["overview", "versions", "runs", "parameters", "run-settings"];
 /** `?tab=`: a known tab other than Overview, else none. */
 export const pipelineSearch = (search: Record<string, unknown>): { tab?: Exclude<PipelineTab, "overview"> } =>
-  search.tab === "versions" || search.tab === "runs" || search.tab === "parameters" ? { tab: search.tab } : {};
+  PIPELINE_TABS.includes(search.tab as PipelineTab) && search.tab !== "overview" ? { tab: search.tab as Exclude<PipelineTab, "overview"> } : {};
 
 /** What the edit page leaves for this one: a line for the polite region, and whether Edit takes the focus back. */
 export const handoff: { say: string; focusEdit: boolean } = { say: "", focusEdit: false };
@@ -146,6 +147,7 @@ export function PipelinePage({ name, tab, onTab, onDeleted }: Props) {
     { key: "versions", label: "Versions", icon: "tag", count: versions.length },
     { key: "runs", label: "Runs", icon: "runs", count: runs ? mine.length : null },
     { key: "parameters", label: "Parameters", icon: "sliders", count: read.state === "ok" ? paramGroups(read.data.schema, read.data.defaults).reduce((n, g) => n + g.rows.length, 0) : null },
+    { key: "run-settings", label: "Run settings", icon: "layers" },
   ] as const;
 
   return (
@@ -275,6 +277,7 @@ export function PipelinePage({ name, tab, onTab, onDeleted }: Props) {
       {tab === "versions" && panel("versions", <Versions item={item} versions={versions} label={label} />)}
       {tab === "runs" && panel("runs", loadingRuns ? <SkeletonRows rows={3} label="Loading the runs…" /> : runsFailed ? <ErrorPanel onRetry={reload}>The runs could not be read.</ErrorPanel> : <RunsTable runs={mine} label={label} />)}
       {tab === "parameters" && panel("parameters", <Parameters read={read} onRetry={() => setReads((n) => n + 1)} />)}
+      {tab === "run-settings" && panel("run-settings", <RunSettingsTab item={item} />)}
     </div>
   );
 }

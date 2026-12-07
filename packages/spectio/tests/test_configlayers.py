@@ -66,19 +66,19 @@ def test_engine_settings_strict() -> None:
         {"extra": 1},
     ):
         with pytest.raises(ValidationError):
-            cl.EngineSettings.model_validate(bad)
+            cl.EngineSettingsLayer.model_validate(bad)
 
 
 def test_engine_settings_name_is_the_pair() -> None:
-    ok = cl.EngineSettings(name="mylab.nextflow")
+    ok = cl.EngineSettingsLayer(name="mylab.nextflow")
     assert (ok.name, ok.mode, ok.text) == ("mylab.nextflow", "text", "")
     for bad in ("mylab", "mylab.docker", ".nextflow", "mylab.nextflow ", "Mylab.nextflow"):
         with pytest.raises(ValidationError):
-            cl.EngineSettings.model_validate({"name": bad})
+            cl.EngineSettingsLayer.model_validate({"name": bad})
 
 
 def test_engine_settings_accepts_the_file_shape() -> None:
-    found = cl.EngineSettings.model_validate(
+    found = cl.EngineSettingsLayer.model_validate(
         {
             "name": "mylab.nextflow",
             "mode": "path",
@@ -218,7 +218,7 @@ def test_files_sit_next_to_spectio_toml(path: Path) -> None:
 
 
 def test_engine_settings_written_and_read_back(path: Path) -> None:
-    body = cl.EngineSettings(mode="text", text=TEXT)
+    body = cl.EngineSettingsLayer(mode="text", text=TEXT)
     entry = body.model_copy(update={"name": cl.engine_key("mylab", "nextflow")})
     target = cl.ENGINE_SETTINGS.path()
     written = envfile.update_kind(cl.ENGINE_SETTINGS, target, [], lambda current: (None, [entry]))
@@ -229,10 +229,10 @@ def test_engine_settings_written_and_read_back(path: Path) -> None:
 
 
 def test_engine_settings_two_pairs_one_file(path: Path) -> None:
-    a = cl.EngineSettings(mode="text", text=TEXT).model_copy(
+    a = cl.EngineSettingsLayer(mode="text", text=TEXT).model_copy(
         update={"name": cl.engine_key("mylab", "nextflow")}
     )
-    b = cl.EngineSettings(mode="path", path="/lab/snakemake/profile").model_copy(
+    b = cl.EngineSettingsLayer(mode="path", path="/lab/snakemake/profile").model_copy(
         update={"name": cl.engine_key("mylab", "snakemake")}
     )
     target = cl.ENGINE_SETTINGS.path()
@@ -284,7 +284,7 @@ def test_rules_written_and_read_back(path: Path) -> None:
 
 def test_snapshot_at_round_trips_as_a_toml_datetime(path: Path) -> None:
     at = datetime(2026, 12, 2, 10, 30, tzinfo=UTC)
-    entry = cl.EngineSettings(
+    entry = cl.EngineSettingsLayer(
         mode="path", path="/lab/nextflow.conf", snapshot_sha="a" * 64, snapshot_at=at
     ).model_copy(update={"name": cl.engine_key("mylab", "nextflow")})
     target = cl.ENGINE_SETTINGS.path()
@@ -341,7 +341,7 @@ def test_hand_written_bad_entries_are_invalid(path: Path, kind: str, text: str) 
 def test_the_caps_keep_a_full_write_writable(path: Path) -> None:
     """A text of the full 64 KiB still renders under the file's cap: a write never fails on the
     file's size for content the models accept, and a file over the cap is `invalid`."""
-    entry = cl.EngineSettings(mode="text", text="a" * (64 * 1024)).model_copy(
+    entry = cl.EngineSettingsLayer(mode="text", text="a" * (64 * 1024)).model_copy(
         update={"name": cl.engine_key("mylab", "nextflow")}
     )
     target = cl.ENGINE_SETTINGS.path()

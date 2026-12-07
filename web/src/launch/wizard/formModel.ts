@@ -31,6 +31,7 @@ export function targetId(to: string): string {
   if (to === "rule") return "launch-rule";
   if (to === "version") return "launch-version";
   if (to === "config_file") return "launch-config-file";
+  if (to === "config") return "launch-config-blocked";
   if (to === "main_script") return "launch-main-script";
   if (to.startsWith("resources.")) return { "resources.cpus": "res-cpus", "resources.mem": "res-mem" }[to] ?? "res-time-h";
   return paramId(to.slice("params.".length));

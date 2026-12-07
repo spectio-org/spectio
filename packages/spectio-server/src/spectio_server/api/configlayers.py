@@ -108,7 +108,7 @@ def _put(
 # --- Layer 1: engine settings of a compute and engine ----------------------------------------
 
 
-def _engine_item(entry: configlayers.EngineSettings) -> dict[str, Any]:
+def _engine_item(entry: configlayers.EngineSettingsLayer) -> dict[str, Any]:
     return {**entry.model_dump(mode="json", exclude={"name"}), "etag": etag(entry)}
 
 
@@ -130,7 +130,7 @@ def put_engine_settings(
     response: Response,
     name: str,
     engine: configlayers.Engine,
-    body: configlayers.EngineSettings,
+    body: configlayers.EngineSettingsLayer,
 ) -> dict[str, Any]:
     _compute(request, name)
     key = configlayers.engine_key(name, engine)

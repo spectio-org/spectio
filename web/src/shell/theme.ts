@@ -211,7 +211,7 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
     ...scaleVars,
     // One family for all UI text: the display font is the body font (headings differ by weight and
     // size, not by face). Monospace is for code, paths and versions only.
-    "--sp-font-body": "'Inter', system-ui, sans-serif",
+    "--sp-font-body": "'Inter Variable', 'Inter', system-ui, sans-serif",
     "--sp-font-display": "var(--sp-font-body)",
     "--sp-font-mono": "'JetBrains Mono', ui-monospace, monospace",
     // The two spacing steps above the theme's xl (ui-spec §12.2).
