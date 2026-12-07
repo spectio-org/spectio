@@ -577,6 +577,9 @@ body {
   min-width: 0;
   padding: var(--mantine-spacing-lg) var(--mantine-spacing-xl) var(--sp-space-2xl);
   overflow-y: auto;
+  /* the containing block of absolute descendants (`.sp-sr`): without it they escape the scroll
+     box, stretch the document and give the window a second scrollbar */
+  position: relative;
 }
 
 /* Sidebar: 216 px open, the 60 px icon rail folded (ui-spec §2). Fixed beside the page: it fills the

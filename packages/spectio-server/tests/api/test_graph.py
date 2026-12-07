@@ -48,8 +48,13 @@ def got(client: TestClient, path: str) -> dict[str, Any]:
 # --- The feature flag ------------------------------------------------------------------------
 
 
-def test_features_off_by_default(settings: Settings, writer: Writer) -> None:
-    client = client_for(settings, writer)
+def test_features_on_by_default() -> None:
+    assert ServerOpts().features == ["graph_view"]  # Thomas, 2026-12-07
+
+
+def test_features_off(settings: Settings, writer: Writer) -> None:
+    off = settings.model_copy(update={"server": ServerOpts(features=[])})
+    client = client_for(off, writer)
     assert got(client, "/features") == {"features": []}
     for path in (
         f"/runs/{RUN}/graph",
@@ -69,6 +74,8 @@ def test_features_on(settings: Settings, writer: Writer) -> None:
 def test_features_env(monkeypatch: pytest.MonkeyPatch, settings: Settings) -> None:
     monkeypatch.setenv("SPECTIO_SERVER_FEATURES", "graph_view, ")
     assert Settings().server.features == ["graph_view"]
+    monkeypatch.setenv("SPECTIO_SERVER_FEATURES", "")
+    assert Settings().server.features == []
     monkeypatch.setenv("SPECTIO_SERVER_FEATURES", "nope")
     with pytest.raises(ValueError):
         Settings()

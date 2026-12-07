@@ -128,8 +128,9 @@ class ServerOpts(_Model):
     serve` aborts on it (dev-env §15.3 req. 1); there is no `--host` flag."""
 
     host: str = LOOPBACK
-    # Features off by default (dev-env §15.1); `graph_view`: the workflow graph (issue #160)
-    features: list[Literal["graph_view"]] = []
+    # `graph_view`: the workflow graph (issue #160), on by default since Thomas, 2026-12-07; an
+    # empty list (`SPECTIO_SERVER_FEATURES=""`) turns it off
+    features: list[Literal["graph_view"]] = ["graph_view"]
 
 
 class RunnerOpts(_Model):

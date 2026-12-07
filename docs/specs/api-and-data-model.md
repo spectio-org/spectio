@@ -776,7 +776,7 @@ The bridges cut reported values to 4096 characters, and the server refuses a lon
 
 *Added 2026-11-10, issue [#160](https://github.com/spectio-org/spectio/issues/160) (Thomas, 2026-11-10: interactive graph, views by subworkflow / stage / process / jobs, dynamic layouts, search, live params and outputs; build in 0.0.2 behind a flag). Spike: [MetroFlow](../research/spike-metroflow-2026-11-10.md). Decision: [log](../decisions/log.md#2026-11-10-workflow-graph-in-002-behind-a-flag-160-thomas). Screens: [ui-spec §4.14](ui-spec.md#414-workflow-graph-002-flag-graph_view).* This section owns the graph document and its routes.
 
-**Flag.** `server.features` (TOML) or `SPECTIO_SERVER_FEATURES` (comma-separated) contains `graph_view`. `GET /features` returns `{"features": [...]}`. When the flag is off, each graph route answers `404` with problem type `feature-disabled`.
+**Flag.** `server.features` (TOML) or `SPECTIO_SERVER_FEATURES` (comma-separated) contains `graph_view`. The default is on (Thomas, 2026-12-07); an empty list (`SPECTIO_SERVER_FEATURES=""`) turns it off. `GET /features` returns `{"features": [...]}`. When the flag is off, each graph route answers `404` with problem type `feature-disabled`.
 
 **Graph document, version 1.** The document is engine-neutral. The same shape serves Nextflow and Snakemake, and later CWL and WDL.
 
