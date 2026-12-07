@@ -105,7 +105,12 @@ function tabSearch(search: Record<string, unknown>): RunSearch {
     const t = typeof search.t === "string" && TASK_ID.test(search.t) ? { t: search.t } : {};
     if (p.p || t.t) return { ...(tab ? { tab } : {}), ...p, ...t };
   }
-  if (tab === "tasks" && typeof search.process === "string" && search.process !== "") return { tab, process: search.process };
+  // Tasks keeps its process, and the job open in it (`&t=`): a job opened there stays there
+  if (tab === "tasks") {
+    const process = typeof search.process === "string" && search.process !== "" ? { process: search.process } : {};
+    const t = typeof search.t === "string" && TASK_ID.test(search.t) ? { t: search.t } : {};
+    return { tab, ...process, ...t };
+  }
   if (tab === "graph") return { tab, ...graphSearch(search) };
   if (tab !== "logs") return tab ? { tab } : {};
   const source = LOGS.find((l) => l.source === search.source)?.source ?? "engine";
@@ -1248,11 +1253,14 @@ export function RunDetailPage({ id }: { id: string }) {
     focusTasks(process);
     go("tasks", { process });
   };
-  // A process or a job opens at the same level, in the Summary's master-detail (?p=, &t=).
+  // A process or a job opens where it was pressed when that tab can show it: on Tasks a process
+  // filters the list and a job opens in the tab (?tab=tasks&t=). Elsewhere (the Summary, the
+  // Graph, the failure banner) it opens in the Summary's master-detail (?p=, &t=).
   const openDetail = (view: Detail) => {
-    if (view.kind === "process") return navigate({ search: runSearch({ tab: "summary", p: view.name }) });
+    if (view.kind === "process") return tab === "tasks" ? showProcess(view.name) : navigate({ search: runSearch({ tab: "summary", p: view.name }) });
     setJob({ task: view.task, attempt: view.attempt });
-    return navigate({ search: runSearch({ tab: "summary", p: view.task.process, t: view.task.id }) });
+    const where = tab === "tasks" ? { tab: "tasks", process: search.process } : { tab: "summary", p: view.task.process };
+    return navigate({ search: runSearch({ ...where, t: view.task.id }) });
   };
   const w = words(run.workflow.engine);
 
@@ -1329,6 +1337,14 @@ export function RunDetailPage({ id }: { id: string }) {
           </div>
         </Tabs.Panel>
         <Tabs.Panel value="tasks" pt="md" ref={panels.tasks} tabIndex={-1}>
+          {openJob && tab === "tasks" ? (
+            <div className="sp-runs">
+              <button type="button" className="sp-link-button sp-logs-back" onClick={() => (focusPanel.current = true, go("tasks", { process: search.process }))}>
+                <Icon name="chevronLeft" /> All {w.units}
+              </button>
+              <JobPanel run={run} stages={stages} processes={processes} task={openJob.task} attempt={openJob.attempt} onProcess={showProcess} />
+            </div>
+          ) : (
           <TasksPanel
             run={run}
             processes={processes}
@@ -1338,6 +1354,7 @@ export function RunDetailPage({ id }: { id: string }) {
             setProcess={(process) => go("tasks", { process })}
             onOpen={openDetail}
           />
+          )}
         </Tabs.Panel>
         <Tabs.Panel value="parameters" pt="md">
           <ParamsPanel params={run.params} />

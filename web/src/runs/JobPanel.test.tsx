@@ -85,20 +85,36 @@ test("a task row of the process panel opens the job in the same panel: its facts
   expect(router.state.location.search).toEqual({ tab: "summary", p: ALIGN });
 });
 
-test("a task row in the Tasks tab opens the job in the Summary's panel; Snakemake words", async () => {
+test("a task row in the Tasks tab opens the job in the Tasks tab, not the Summary; Snakemake words", async () => {
   detail({ workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/p/smk", name: "smk", version: null } });
   const router = app(`/runs/${ID}?tab=tasks`);
   const table = await screen.findByRole("table", { name: "Jobs" });
   await userEvent.click(await within(table).findByRole("button", { name: "Open job ALIGN (S01)" }));
   const job = await screen.findByRole("region", { name: "ALIGN (S01), job" });
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(router.state.location.search).toEqual({ tab: "summary", p: ALIGN, t: "tsk_1" });
+  // the tab stays: Jobs can show a job
+  expect(router.state.location.search).toEqual({ tab: "tasks", t: "tsk_1" });
+  expect(screen.getByRole("tab", { name: "Jobs" })).toHaveAttribute("aria-selected", "true");
   expect(await within(job).findByText("Snakemake keeps no job script; the rule's command is in the Snakefile.")).toBeInTheDocument();
   expect(within(job).queryByRole("note")).toBeNull();
-  // the job's rule link opens that process in the same panel
-  await userEvent.click(within(job).getByRole("button", { name: `Open rule ${ALIGN}` }));
-  expect(await screen.findByRole("region", { name: "ALIGN, selected rule" })).toBeInTheDocument();
-  expect(router.state.location.search).toEqual({ tab: "summary", p: ALIGN });
+  // All jobs goes back to the list
+  await userEvent.click(screen.getByRole("button", { name: "All jobs" }));
+  await waitFor(() => expect(router.state.location.search).toEqual({ tab: "tasks" }));
+  expect(await screen.findByRole("table", { name: "Jobs" })).toBeInTheDocument();
+  // the job's rule link, in the Jobs tab, shows that rule's jobs there
+  await userEvent.click(await within(await screen.findByRole("table", { name: "Jobs" })).findByRole("button", { name: "Open job ALIGN (S01)" }));
+  await userEvent.click(within(await screen.findByRole("region", { name: "ALIGN (S01), job" })).getByRole("button", { name: `Open rule ${ALIGN}` }));
+  await waitFor(() => expect(router.state.location.search).toEqual({ tab: "tasks", process: ALIGN }));
+});
+
+test("a job opened in the Summary stays in the Summary's panel", async () => {
+  detail();
+  const router = app(`/runs/${ID}?tab=summary`);
+  await userEvent.click(await within(await alignList()).findByRole("button", { name: `Show process ${ALIGN}` }));
+  const panel = await screen.findByRole("region", { name: "ALIGN, selected process" });
+  await userEvent.click(await within(panel).findByRole("button", { name: "Open task ALIGN (S02)" }));
+  await screen.findByRole("region", { name: "ALIGN (S02), task" });
+  expect(router.state.location.search).toEqual({ tab: "summary", p: ALIGN, t: "tsk_2" });
 });
 
 test("the Files button of a Tasks row opens the same job panel", async () => {
