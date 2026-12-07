@@ -4,7 +4,7 @@ import { type Process, type RunDetail, type Task, listTasks } from "../api";
 import { Icon, type IconName } from "../icons";
 import { useFrames } from "../live";
 import { Tag } from "../shell/ui";
-import { bytes, percent } from "./resources";
+import { bytes, percent, usedOf } from "./resources";
 import { CheckpointMark, ProcessName, Progress, Word } from "./RunState";
 import { IdentityCells, type IdentityColumn, IdentityHeads, identityColumns } from "./TaskIdentity";
 import { Meter, RangeMark, SegBar, SegLegend, StateDot } from "./RunVisuals";
@@ -196,7 +196,7 @@ function InFlight({ run, p, w, onOpen }: { run: RunDetail; p: Process; w: Words;
 
 /** The shortest, median and longest realtime of the tasks that have one. */
 export function spread(tasks: Task[]): { min: number; median: number; max: number } | null {
-  const v = tasks.map((t) => t.resources.realtime_s).filter((x): x is number => x !== null).sort((a, b) => a - b);
+  const v = tasks.map((t) => usedOf(t.resources).realtime).filter((x): x is number => x !== null).sort((a, b) => a - b);
   if (!v.length) return null;
   const mid = Math.floor(v.length / 2);
   return { min: v[0], median: v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2, max: v[v.length - 1] };
@@ -220,7 +220,7 @@ function ProcessSummary({ run, p, w, onTasks }: { run: RunDetail; p: Process; w:
   if (tasks === null) return <p className="sp-muted">Loading the {w.units}…</p>;
   const time = spread(tasks);
   const heaviest = tasks.reduce<Task | null>((a, t) => ((t.resources.peak_rss_bytes ?? -1) > (a?.resources.peak_rss_bytes ?? -1) ? t : a), null);
-  const peak = heaviest?.resources.peak_rss_bytes ?? null;
+  const peak = heaviest ? usedOf(heaviest.resources).peak : null;
   const e = p.efficiency;
   const limit = e?.requested.time_limit_s ?? null;
   return (
@@ -343,10 +343,11 @@ export function ProcessFocus({
         </div>
       </div>
       {e && (
+        // a zero peak or longest is no metric (a local `exec` process): "—", not "0 B" and "0 s"
         <dl className="sp-figures" aria-label={`${name} figures`}>
-          <Figure label="Peak memory" value={`${bytes(e.used.peak_rss_bytes_max)} of ${bytes(e.requested.mem_bytes)}`} meter={{ used: e.used.peak_rss_bytes_max, asked: e.requested.mem_bytes }} />
-          <Figure label="CPU efficiency" value={percent(e.cpu_mean)} meter={{ used: e.cpu_mean, asked: 1 }} />
-          <Figure label="Longest" value={`${formatDuration(e.used.elapsed_s_max)} of ${formatDuration(e.requested.time_limit_s)}`} meter={{ used: e.used.elapsed_s_max, asked: e.requested.time_limit_s }} />
+          <Figure label="Peak memory" value={`${bytes(e.used.peak_rss_bytes_max || null)} of ${bytes(e.requested.mem_bytes)}`} meter={{ used: e.used.peak_rss_bytes_max || null, asked: e.requested.mem_bytes }} />
+          <Figure label="CPU efficiency" value={percent(e.cpu_mean || null)} meter={{ used: e.cpu_mean || null, asked: 1 }} />
+          <Figure label="Longest" value={`${formatDuration(e.used.elapsed_s_max || null)} of ${formatDuration(e.requested.time_limit_s)}`} meter={{ used: e.used.elapsed_s_max || null, asked: e.requested.time_limit_s }} />
         </dl>
       )}
       <div className="sp-focus-tasks">

@@ -29,7 +29,7 @@ export function resourcesLine(r: Resources): string {
   const near = nearLimit(r);
   return [
     `asked ${bytes(r.memory_bytes)}`,
-    `peak ${bytes(r.peak_rss_bytes)}${near.memory ? ", near limit" : ""}`,
+    `peak ${bytes(usedOf(r).peak)}${near.memory ? ", near limit" : ""}`,
     `limit ${formatDuration(r.time_s)}${near.time ? ", near limit" : ""}`,
   ].join(" · ");
 }
@@ -40,3 +40,12 @@ export const percent = (ratio: number | null | undefined): string => (ratio == n
 /** Efficiency under 25 % reads "low" (ui-spec §4.4 note 2026-11-07); memory above 90 % "near limit". */
 export const isLow = (ratio: number | null | undefined): boolean => ratio != null && ratio < 0.25;
 export const isNear = (ratio: number | null | undefined): boolean => ratio != null && ratio > 0.9;
+
+/** What a task used, each value null when the task recorded no metric at all (every used value
+ * zero or unknown, as a local `exec` process such as FINAL_REPORT): it then reads "—", never "0 B"
+ * and "0 s" (Thomas, 2026-12-07). */
+export function usedOf(r: Resources): { peak: number | null; realtime: number | null; cpuPercent: number | null } {
+  const none = !r.peak_rss_bytes && !r.realtime_s && !r.cpu_percent;
+  if (none) return { peak: null, realtime: null, cpuPercent: null };
+  return { peak: r.peak_rss_bytes, realtime: r.realtime_s, cpuPercent: r.cpu_percent };
+}
