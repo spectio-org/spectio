@@ -35,6 +35,12 @@ HOOK_STATES = {
 }
 TRACE_STATES = {"COMPLETED": "succeeded", "FAILED": "failed", "ABORTED": "aborted"}
 _RANK = {"pending": 0, "submitted": 1, "running": 2}  # every end state ranks 3 (api §7.2)
+# An end event with an error and no message, and no task to blame: Nextflow failed in its head, as
+# when a container image cannot be pulled before any task starts (T1, 2026-12-08, bacass).
+NO_MESSAGE = (
+    "Nextflow stopped with an error that names no task, for example an image that could not be "
+    "pulled before a task started. Its own output is in the run's head output (Logs)."
+)
 _INT = re.compile(r"-?[0-9]{1,19}")  # ASCII digits only: `str.isdigit` also takes "²"
 _INT64 = range(-(2**63), 2**63)
 
@@ -177,7 +183,8 @@ def _failure(p: Projection, message: str) -> dict[str, Any]:
     errorStrategy `finish`, or no errorAction, #377) its first task, by first sight, whose last
     attempt of the launch failed and was not ignored, blamed on that attempt (ties on first
     sight broken by task id, which need not follow event order); else `engine_fault`. The
-    fallback leaves `culprit_attempt_id` unset. An empty engine message names the task."""
+    fallback leaves `culprit_attempt_id` unset. An empty engine message names the task, or with
+    no task, points to the head's output (`NO_MESSAGE`)."""
     culprit = p.conn.execute(
         select(attempts.c.id, attempts.c.task_id, attempts.c.n)
         .join(launches, launches.c.culprit_attempt_id == attempts.c.id)
@@ -203,7 +210,7 @@ def _failure(p: Projection, message: str) -> dict[str, Any]:
             .limit(1)
         ).one_or_none()
         if culprit is None:
-            return failure_json("engine_fault", message)
+            return failure_json("engine_fault", message or NO_MESSAGE)
         p.conn.execute(
             update(attempts).where(attempts.c.id == culprit.id).values(failure_class="tool_error")
         )

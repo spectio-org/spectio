@@ -570,6 +570,16 @@ def test_failure_without_terminate_is_engine_fault(engine: Engine, writer: Write
     }
 
 
+def test_an_error_with_no_message_and_no_task_points_to_the_head_output(
+    engine: Engine, writer: Writer
+) -> None:
+    # T1, bacass: an image pull failed in the head before any task: the end event was empty.
+    ingest_events(writer, event(1, "onFlowComplete", success=False, errorMessage=""))
+    failure = run_row(engine).failure
+    assert failure["class"] == "engine_fault"
+    assert failure["message"] == nextflow_projector.NO_MESSAGE != ""
+
+
 def test_failed_task_without_terminate_names_the_run_failure(
     engine: Engine, writer: Writer
 ) -> None:
@@ -640,7 +650,7 @@ def test_an_ignored_failure_is_no_culprit(engine: Engine, writer: Writer, retrie
     ingest_events(writer, event(3, "onFlowComplete", success=False, errorMessage=""))
     assert run_row(engine).failure == {
         "class": "engine_fault",
-        "message": "",
+        "message": nextflow_projector.NO_MESSAGE,
         "task_id": None,
         "attempt_n": None,
     }
