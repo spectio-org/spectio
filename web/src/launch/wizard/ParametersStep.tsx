@@ -13,7 +13,8 @@ const LaunchMap = lazy(() => import("../../runs/graph/LaunchMap").then((m) => ({
 export function ParametersStep({ form }: { form: LaunchForm }) {
   const graphOn = useFeatures().includes(GRAPH_VIEW);
   const [mapOpen, setMapOpen] = useState(false);
-  const { loaded, engine, setPicked, values, rows, errors, tried, goTo, profilesDown, module, profile, profileNote, sentScript, skipped, defaultsMode, incomplete, sections, fields, hints, changed, dropUnmounted, editParam, editRows, reaskProfiles, notes } = form;
+  const { loaded, engine, setPicked, values, rows, errors, tried, goTo, profilesDown, module, profile, profileNote, sentScript, skipped, defaultsMode, incomplete, sections, fields, hints, changed, dropUnmounted, editParam, editRows, reaskProfiles, notes, sheetTexts, editSheet } = form;
+  const tables = useMemo(() => ({ texts: sheetTexts, edit: editSheet }), [sheetTexts, editSheet]);
   const version = engine ? loaded?.engine_versions[engine] : null;
   // inspect's samplesheets (api §5, 2026-12-07): each one's columns, under its field
   const sheets = useMemo(() => {
@@ -90,6 +91,7 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
                 prefill={defaultsMode}
                 incomplete={incomplete}
                 sheets={sheets}
+                tables={tables}
                 onChange={editParam}
               />
             ))}
@@ -110,6 +112,7 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
               prefill={defaultsMode}
               incomplete={incomplete}
               sheets={sheets}
+              tables={tables}
               onChange={editParam}
             />
           )}

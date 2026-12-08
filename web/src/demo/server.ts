@@ -455,6 +455,7 @@ export function answer(url: URL, method = "GET", body?: string): Response {
   if (method !== "GET") return json(403, { type: "/problems/forbidden", title: "Read-only demo", detail: "This demo does not launch, stop or change runs." });
   if (path === "/version") return json(200, { version: "0.0.2-demo", node: "login1", runs_root: "/scratch/demo/spectio-runs", account: "demo", executor: "slurm" });
   if (path === "/features") return json(200, { features: ["graph_view"] });
+  if (path === "/paths") return demoPath(q.get("path") ?? "");
   if (path === "/catalog") return json(200, { items: EMPTY ? [] : CATALOG, file: { path: "~/.spectio/catalog.toml", state: "ok", detail: null } });
   const entryOf = path.match(/^\/catalog\/([^/]+)$/);
   if (entryOf) {
@@ -855,3 +856,23 @@ const DEMO_RESULTS = {
     ],
   },
 };
+
+// Browse for a path parameter (next-wave T4): a small tree of the demo runner's folders.
+const DEMO_HOME = "/scratch/demo";
+const DEMO_TREE: Record<string, [string, "dir" | "file", number?][]> = {
+  [DEMO_HOME]: [["fastq", "dir"], ["references", "dir"], ["samplesheet.csv", "file", 412], ["notes.txt", "file", 96]],
+  [`${DEMO_HOME}/fastq`]: ["S01", "S02", "S03", "S04"].flatMap((s) => [[`${s}_R1.fastq.gz`, "file", 1.2e9], [`${s}_R2.fastq.gz`, "file", 1.3e9]] as [string, "file", number][]),
+  [`${DEMO_HOME}/references`]: [["genome.fa", "file", 3.1e9], ["genes.gtf", "file", 1.4e9]],
+};
+
+function demoPath(asked: string): Response {
+  const path = (asked || DEMO_HOME).replace(/\/+$/, "") || "/";
+  const parent = path === DEMO_HOME ? null : path.slice(0, path.lastIndexOf("/"));
+  if (!path.startsWith(DEMO_HOME)) return json(403, { type: "/problems/path-outside", title: "Path outside the roots", status: 403, detail: "Outside the folders the runner lists." });
+  const base = { path, root: DEMO_HOME, parent, roots: [DEMO_HOME], truncated: false };
+  const entries = DEMO_TREE[path];
+  if (entries) return json(200, { ...base, type: "dir", size: null, entries: entries.map(([name, type, size]) => ({ name, type, size: size ?? null, mtime: 1765000000 })) });
+  const file = parent ? DEMO_TREE[parent]?.find(([name, type]) => type === "file" && `${parent}/${name}` === path) : undefined;
+  if (file) return json(200, { ...base, type: "file", size: file[2] ?? null, entries: [] });
+  return json(404, { type: "/problems/not-found", title: "Not found", status: 404, detail: "no such file or folder" });
+}
