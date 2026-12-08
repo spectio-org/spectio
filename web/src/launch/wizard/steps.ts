@@ -26,6 +26,6 @@ export function stepOfKey(key: string, inputs: ReadonlySet<string> = new Set()):
   const param = key.startsWith("params.") ? key.slice("params.".length) : null;
   if (param !== null && (inputs.has(param) || inputs.has(param.split(".")[0]))) return "inputs";
   if (key === "profile" || key.startsWith("params.")) return "parameters";
-  if (key === "environment" || key === "config_file" || key === "config" || key.startsWith("resources")) return "where";
+  if (key === "environment" || key === "engine_version" || key === "config_file" || key === "config" || key.startsWith("resources")) return "where";
   return "review";
 }

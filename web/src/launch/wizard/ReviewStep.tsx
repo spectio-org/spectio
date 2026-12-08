@@ -7,12 +7,14 @@ import { keptAs, summaryLine } from "../RunExtras";
 import { isChanged, own, shownValue } from "../schemaFields";
 import { ParamsPreview } from "./ParamForm";
 import { targetId } from "./formModel";
+import { cacheEffects, resumeChanges } from "../resumeCache";
+import { buildParams } from "../schemaFields";
 import type { LaunchForm } from "./useLaunchForm";
 
 /** Step 5: what blocks Launch as a short list of links, the run's name, what Launch will send, and the
  * facts the server decides in a folded Details. */
 export function ReviewStep({ form }: { form: LaunchForm }) {
-  const { stepOf, testSent, scenario, softwareNote, loaded, engine, name, setName, errors, fields, values, rows, defaultsMode, profile, chosen, profilesFailed, res, extras, configFile, oneModule, targeting, module, rule, sentScript, tasksLine, fromEntry, server, headLine, runDirectory, missing, configRefused, unmounted, launchAnyway, focusField, setLaunchAnyway } = form;
+  const { resumeOf, prefill, leaves, pinnedVersion, stepOf, testSent, scenario, softwareNote, loaded, engine, name, setName, errors, fields, values, rows, defaultsMode, profile, chosen, profilesFailed, res, extras, configFile, oneModule, targeting, module, rule, sentScript, tasksLine, fromEntry, server, headLine, runDirectory, missing, configRefused, unmounted, launchAnyway, focusField, setLaunchAnyway } = form;
   const [details, setDetails] = useState(false);
   // what blocks Launch, and what the server or inspect refused: each a link to its step and field
   const refused = Object.entries(errors).filter(([key]) => key !== "form" && stepOf(key) !== "review");
@@ -25,7 +27,16 @@ export function ReviewStep({ form }: { form: LaunchForm }) {
     const v = defaultsMode ? shownValue(field, own(values, key)) : own(values, key);
     return typeof v === "boolean" ? String(v) : (v ?? "");
   };
-  const version = engine ? loaded?.engine_versions[engine] : null;
+  const version = pinnedVersion || (engine ? loaded?.engine_versions[engine] : null);
+  // Resume with changes (next-wave T4): each change and whether the engine keeps its cache for it
+  let effects: ReturnType<typeof cacheEffects> | null = null;
+  if (resumeOf && prefill && engine) {
+    try {
+      effects = cacheEffects(engine, resumeChanges(prefill.template, buildParams(fields, values, rows, leaves), res.sent));
+    } catch {
+      effects = null; // a JSON field still being typed: Before Launch lists it
+    }
+  }
   const error =
     problems.length > 0 || errors.form ? (
       <>
@@ -77,6 +88,32 @@ export function ReviewStep({ form }: { form: LaunchForm }) {
           autoComplete="off"
         />
       </SectionCard>
+      {effects && (
+        <SectionCard id="launch-resume-cache" icon="reload" section="launch" title="What the resume keeps" description={`Resuming ${prefill?.run}: ${engine === "nextflow" ? "Nextflow runs with -resume" : "Snakemake runs again in the same directory"}, in the same launch directory.`}>
+          {effects.length === 0 ? (
+            <p className="sp-muted">Nothing changed: every finished task is reused.</p>
+          ) : (
+            <table className="launch-review-table" aria-label="Changes and the cache">
+              <thead>
+                <tr>
+                  <th scope="col">Change</th>
+                  <th scope="col">Cache</th>
+                  <th scope="col">Why</th>
+                </tr>
+              </thead>
+              <tbody>
+                {effects.map((e) => (
+                  <tr key={e.what}>
+                    <th scope="row">{e.what}</th>
+                    <td>{e.keeps === "all" ? <Tag tone="ok">Kept</Tag> : <Tag tone="warn">Partly rerun</Tag>}</td>
+                    <td>{e.why}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </SectionCard>
+      )}
       {changedFields.length + typed.length > 0 && (
         <SectionCard id="launch-changed" icon="sliders" section="launch" title="Changed parameters" actions={<Tag tone="brand">{plural(changedFields.length + typed.length, "value", "values")}</Tag>}>
           <table className="launch-review-table" aria-label="Changed parameters">
@@ -116,7 +153,7 @@ export function ReviewStep({ form }: { form: LaunchForm }) {
             )}
             <dt>Engine</dt>
             <dd>
-              {engine ? `${engineName(engine)} ${version ?? "(version not found)"}, installed on the server` : "Not chosen yet"}
+              {engine ? `${engineName(engine)} ${version ?? "(version not found)"}${pinnedVersion ? ", pinned for this run" : ", installed on the server"}` : "Not chosen yet"}
               {sentScript ? ` · entry script ${sentScript}` : ""}
             </dd>
             {Object.keys(testSent).length > 0 && (

@@ -31,6 +31,8 @@ export interface Inspected {
   version: string | null;
   engine_version: string | null;
   engine_versions: Partial<Record<Engine, string | null>>;
+  /** next-wave T4: the engine versions the pipeline declares, as written (`!>=25.04.0`, `>=8.0`). */
+  engine_requirement?: string | null;
   schema: JSONSchema | null;
   schema_source: "nextflow_schema.json" | "config.schema.yaml" | "inferred" | "none";
   profiles: string[];
@@ -882,12 +884,19 @@ export function cancelRun(id: string): Promise<RunDetail> {
   return call(`${run(id)}:cancel`, { method: "POST" });
 }
 
+/** What Resume with changes sends (next-wave T4): parameters set (null takes one out), and the
+ * child's default resources (`{}` for none). */
+export interface ResumeChanges {
+  params_patch?: { [key: string]: Json | null };
+  resources?: { [key: string]: number };
+}
+
 /** Resume: a child run in the same launch directory (`:relaunch` with `mode: resume`, api §5.1). */
-export function resumeRun(id: string): Promise<RunDetail> {
+export function resumeRun(id: string, changes: ResumeChanges = {}): Promise<RunDetail> {
   return call(`${run(id)}:relaunch`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ mode: "resume" }),
+    body: JSON.stringify({ mode: "resume", ...changes }),
   });
 }
 
@@ -1151,6 +1160,8 @@ export interface Compute {
   /** The software deployment methods this backend has. */
   software: ("conda" | "apptainer")[];
   apptainer_args: string;
+  /** next-wave T4: the engine versions offered besides the installed one. */
+  engine_versions?: Partial<Record<Engine, string[]>> | null;
   builtin: boolean;
   usable: boolean;
   unusable_reason: string | null;
@@ -1239,6 +1250,38 @@ export interface ClusterFacts {
 }
 export const getClusterFacts = (signal?: AbortSignal): Promise<ClusterFacts> => call("/cluster/facts", { signal });
 
+/** A catalog entry's preset (next-wave T4): "test data", "lab default". */
+export interface Preset {
+  name: string;
+  description?: string | null;
+  values: { [key: string]: Json };
+}
+
+/** Schema `RegistryList` (next-wave T4, api §5.6 "Registries"): nf-core or the Snakemake workflow catalog. */
+export type RegistrySource = "nf-core" | "snakemake";
+export interface RegistryItem {
+  name: string;
+  location: string;
+  engine: Engine;
+  description: string | null;
+  topics: string[];
+  stars: number;
+  releases: { tag: string; published_at: string | null; engine_requirement: string | null }[];
+  latest: string | null;
+  software: string[];
+  updated_at: string | null;
+}
+export interface RegistryList {
+  source: RegistrySource;
+  url: string;
+  state: "ok" | "stale" | "loading" | "offline";
+  fetched_at: string | null;
+  detail: string | null;
+  items: RegistryItem[];
+}
+export const getRegistry = (source: RegistrySource, signal?: AbortSignal): Promise<RegistryList> =>
+  call(`/registries/${source}`, { signal });
+
 /** Schema `CatalogItem` (api §5.6): a named pipeline location with its launch defaults. */
 export interface CatalogItem {
   name: string;
@@ -1253,6 +1296,10 @@ export interface CatalogItem {
   default_profile?: string | null;
   /** The inputs descriptor, YAML (inputs K): what no schema says about the main input. */
   inputs?: string | null;
+  /** next-wave T4: named sets of Inputs and Parameters values, applied in Launch. */
+  presets?: Preset[] | null;
+  /** next-wave T4: the engine version Launch preselects when the compute offers it. */
+  engine_version?: string | null;
   etag: string;
   /** Central mode's list only: the caller's own entry, or one shared by an admin. */
   scope?: "mine" | "shared" | null;

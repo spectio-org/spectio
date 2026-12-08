@@ -51,12 +51,15 @@ export interface LaunchSearch {
   revision?: string;
   pipeline?: string;
   from?: string;
+  /** next-wave T4: Resume with changes, prefilled from that failed or cancelled run. */
+  resume?: string;
 }
 
 const ENTRY_NAME = /^[a-z][a-z0-9-]{0,31}$/;
 
 export function launchSearch(search: Record<string, unknown>): LaunchSearch {
   if (typeof search.from === "string" && RUN_ID.test(search.from)) return { from: search.from };
+  if (typeof search.resume === "string" && RUN_ID.test(search.resume)) return { resume: search.resume };
   const text = (v: unknown) => (typeof v === "string" && v !== "" ? v : undefined);
   const revision = text(search.revision) ?? text(search.rev);
   if (typeof search.pipeline === "string" && ENTRY_NAME.test(search.pipeline)) return { pipeline: search.pipeline };
@@ -68,7 +71,7 @@ export function launchSearch(search: Record<string, unknown>): LaunchSearch {
  * loaded at once (a run to copy, a catalog entry, a directory, a repository with its revision); else
  * Pipeline. */
 export function launchLanding(search: LaunchSearch): StepId {
-  if (search.from || search.pipeline) return "inputs";
+  if (search.from || search.resume || search.pipeline) return "inputs";
   const { location = "", revision } = search;
   return location.startsWith("/") || (location && revision) ? "inputs" : "pipeline";
 }
@@ -81,7 +84,7 @@ function LaunchRoute() {
   const recent = useRecentRuns();
   return (
     <LaunchWizard
-      key={search.from ?? ""}
+      key={search.from ?? search.resume ?? ""}
       onLaunched={(id) => navigate({ to: "/runs/$id", params: { id } })}
       recent={recent}
       start={search}

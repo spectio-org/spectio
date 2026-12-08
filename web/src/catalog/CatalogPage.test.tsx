@@ -216,7 +216,7 @@ test("a 500 in the Delete dialog does not claim nothing was deleted", async () =
   expect(await within(dialog).findByRole("alert")).not.toHaveTextContent("nothing was deleted");
 });
 
-test("Add pipeline: four cards; the location is read live, the name follows it; Save posts, focus on the saved row", async () => {
+test("Add pipeline: six cards; the location is read live, the name follows it; Save posts, focus on the saved row", async () => {
   const bodies: unknown[] = [];
   let items: unknown[] = [];
   serve({
@@ -231,7 +231,7 @@ test("Add pipeline: four cards; the location is read live, the name follows it; 
   });
   app("/catalog/new");
   await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Add pipeline" })).toHaveFocus());
-  expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Source", "Engine", "Defaults", "Identity"]);
+  expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Source", "What Spectio found", "Engine", "Defaults", "Presets", "Identity"]);
   expect(screen.queryByLabelText(/^Revision/)).toBeNull();
   await userEvent.type(screen.getByLabelText("Pipeline"), "nf-core/rnaseq");
   expect(screen.getByText("Read as nf-core pipeline")).toBeInTheDocument();

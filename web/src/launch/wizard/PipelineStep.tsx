@@ -205,7 +205,7 @@ export function PipelineStep({ form, recent }: { form: LaunchForm; recent: Run[]
             failed={catalogFailed}
             entry={fromEntry}
             pipeline={loaded.name}
-            draft={{ engine: engine ?? "nextflow", location: loaded.location, revision: loaded.revision ?? "", profile, params_file: "", profiles: fromEntry?.profiles ?? [], default_profile: fromEntry?.default_profile ?? "" }}
+            draft={{ engine: engine ?? "nextflow", location: loaded.location, revision: loaded.revision ?? "", profile, params_file: "", profiles: fromEntry?.profiles ?? [], default_profile: fromEntry?.default_profile ?? "", presets: fromEntry?.presets ?? [], engine_version: fromEntry?.engine_version ?? "" }}
             onSaved={(item) => void loadCatalog().then(() => (setEntryName(item.name), setFromName(item.name)))}
           />
         )}

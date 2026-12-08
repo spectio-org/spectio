@@ -14,7 +14,7 @@ const LaunchMap = lazy(() => import("../../runs/graph/LaunchMap").then((m) => ({
 export function ParametersStep({ form }: { form: LaunchForm }) {
   const graphOn = useFeatures().includes(GRAPH_VIEW);
   const [mapOpen, setMapOpen] = useState(false);
-  const { loaded, engine, setPicked, values, rows, errors, tried, goTo, profilesDown, module, profile, profileNote, sentScript, skipped, defaultsMode, incomplete, sections, fields, hints, changed, dropUnmounted, editParam, editRows, reaskProfiles, notes } = form;
+  const { fromEntry, applyPreset, presetNote, loaded, engine, setPicked, values, rows, errors, tried, goTo, profilesDown, module, profile, profileNote, sentScript, skipped, defaultsMode, incomplete, sections, fields, hints, changed, dropUnmounted, editParam, editRows, reaskProfiles, notes } = form;
   const cards = useCards(form);
   const { tables, sheets, inputs } = cards;
   const version = engine ? loaded?.engine_versions[engine] : null;
@@ -39,6 +39,20 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
   return (
     <CardsContext cards={cards}>
     <Stack gap="lg">
+      {loaded && !!fromEntry?.presets?.length && (
+        <SectionCard id="launch-presets" icon="sliders" section="launch" title="Presets" description={`Saved on the Launchpad pipeline ${fromEntry.label ?? fromEntry.name}: a preset fills its values over the pipeline's defaults.`}>
+          <NativeSelect
+            label="Apply a preset"
+            inputWrapperOrder={["label", "input", "description", "error"]}
+            value=""
+            onChange={(e) => applyPreset(e.currentTarget.value)}
+            data={[{ value: "", label: "Choose a preset…" }, ...fromEntry.presets.map((p) => ({ value: p.name, label: p.description ? `${p.name}: ${p.description}` : p.name }))]}
+          />
+          <p role="status" className="sp-muted launch-where-why">
+            {presetNote ?? ""}
+          </p>
+        </SectionCard>
+      )}
       <SectionCard
         id="launch-config-profile"
         icon="tag"

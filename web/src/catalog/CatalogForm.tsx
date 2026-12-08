@@ -1,12 +1,13 @@
 import "./catalog.css";
 import { Button, Checkbox, NativeSelect, TextInput } from "@mantine/core";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { ApiError, type CatalogBody, type CatalogItem, createCatalogEntry, listExecutionProfiles, replaceCatalogEntry } from "../api";
+import { ApiError, type CatalogBody, type CatalogItem, type Inspected, type Preset, createCatalogEntry, inspect, listExecutionProfiles, replaceCatalogEntry } from "../api";
 import { Icon } from "../icons";
 import { EngineCards } from "../launch/EngineCards";
 import { RevisionPicker } from "../revisions/RevisionPicker";
 import { markFor } from "../shell/EngineMark";
 import { SectionCard, Tag } from "../shell/ui";
+import { FoundCard, PresetsCard } from "./CatalogExtras";
 import { type SourceKind, sourceOf } from "./entry";
 
 // The one catalog entry form (ui-spec §4.7.1; mockup Proposal-Launchpad-B): four cards, Source, Engine,
@@ -27,21 +28,27 @@ export interface Draft {
   /** The execution profiles the pipeline runs with, and the one Launch preselects (#408). */
   profiles: string[];
   default_profile: string;
+  /** next-wave T4: the presets Launch applies, and the engine version it preselects. */
+  presets: Preset[];
+  engine_version: string;
 }
-export const EMPTY: Draft = { name: "", label: "", engine: "nextflow", location: "", revision: "", profile: "", params_file: "", profiles: [], default_profile: "" };
+export const EMPTY: Draft = { name: "", label: "", engine: "nextflow", location: "", revision: "", profile: "", params_file: "", profiles: [], default_profile: "", presets: [], engine_version: "" };
 export const fromItem = (e: CatalogItem): Draft => ({
   ...{ name: e.name, label: e.label ?? "", engine: e.engine, location: e.location },
   ...{ revision: e.revision ?? "", profile: e.profile ?? "", params_file: e.params_file ?? "" },
   ...{ profiles: e.profiles ?? [], default_profile: e.default_profile ?? "" },
+  ...{ presets: e.presets ?? [], engine_version: e.engine_version ?? "" },
 });
 
 type Field = keyof Draft;
-type TextField = Exclude<Field, "profiles">;
+type TextField = Exclude<Field, "profiles" | "presets">;
 type Errors = Partial<Record<string, string>>;
 const NAMES: Record<Field, string> = {
   ...{ name: "Name", label: "Label", engine: "Engine", location: "Pipeline", revision: "Revision" },
   ...{ profile: "Engine profile", params_file: "Params file", profiles: "Profiles", default_profile: "Default profile" },
+  ...{ presets: "Presets", engine_version: "Engine version" },
 };
+const VERSION = /^[0-9][0-9A-Za-z.+_-]{0,31}$/;
 const NAME = /^[a-z][a-z0-9-]{0,31}$/;
 const PROFILE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/;
 const PART = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/; // never "", "." or ".." (spectio.locations)
@@ -88,11 +95,14 @@ export function toBody(d: Draft): { body: CatalogBody | null; errors: Errors } {
   const parts = params.split("/");
   if (params && (parts.length > 8 || !parts.every((p) => PART.test(p)))) errors.params_file = "A path inside the pipeline: no '..' and no leading '/'";
   else if (params && !/\.(json|ya?ml)$/.test(params)) errors.params_file = "A .json, .yaml or .yml file";
+  const engineVersion = d.engine_version.trim();
+  if (engineVersion && !VERSION.test(engineVersion)) errors.engine_version = "A version as the engine prints it, such as 25.10.4";
   if (Object.keys(errors).length) return { body: null, errors };
   return {
     body: { name, label: d.label.trim() || null, engine: d.engine, location, revision: revision || null, profile: profile || null, params_file: params || null,
       // sent when set only, so an older server never sees them
-      ...(d.profiles.length && { profiles: d.profiles }), ...(d.default_profile && { default_profile: d.default_profile }) },
+      ...(d.profiles.length && { profiles: d.profiles }), ...(d.default_profile && { default_profile: d.default_profile }),
+      ...(d.presets.length && { presets: d.presets }), ...(engineVersion && { engine_version: engineVersion }) },
     errors,
   };
 }
@@ -110,9 +120,11 @@ interface Props {
   onCancel: () => void;
   /** Reload after a 412 or a file change: the page reads the entry again. */
   onReload: () => void;
+  /** Inspect the initial location at once (a pipeline added from a registry). */
+  inspectNow?: boolean;
 }
 
-export function CatalogForm({ initial, etag, onSaved, onCancel, onReload }: Props) {
+export function CatalogForm({ initial, etag, onSaved, onCancel, onReload, inspectNow = false }: Props) {
   const [draft, setDraft] = useState<Draft>(initial);
   // a new entry's name follows its location until the name is typed
   const nameTyped = useRef(initial.name !== "");
@@ -141,6 +153,30 @@ export function CatalogForm({ initial, etag, onSaved, onCancel, onReload }: Prop
     return () => stop.abort();
   }, []);
   const offered = [...new Set([...(known ?? []), ...draft.profiles])];
+  // What Spectio found (next-wave T4): inspect, asked with the Inspect button (a repository is
+  // fetched by the server), or at once for a pipeline added from a registry
+  const [found, setFound] = useState<Inspected | null>(null);
+  const [reading, setReading] = useState(false);
+  const [readError, setReadError] = useState<string | null>(null);
+  const where = draft.location.trim();
+  const canInspect = !where ? "Give the pipeline's location first." : isRepo(where) && !draft.revision.trim() ? "Choose a revision first." : null;
+  const runInspect = (at = where, rev = draft.revision.trim()) => {
+    setReading(true);
+    setReadError(null);
+    inspect(at, isRepo(at) ? rev : null)
+      .then((f) => {
+        setFound(f);
+        // a new entry takes the engine the pipeline has
+        if (!etag && f.engine) setDraft((d) => (d.location.trim() === at ? { ...d, engine: f.engine! } : d));
+      })
+      .catch((e: Error) => setReadError(e instanceof ApiError && e.errors.length ? e.errors.map((x) => x.message).join("; ") : e.message))
+      .finally(() => setReading(false));
+  };
+  useEffect(() => {
+    if (inspectNow && initial.location) runInspect(initial.location.trim(), initial.revision.trim());
+  }, []);
+  // a changed location or revision: what was found no longer applies
+  useEffect(() => setFound(null), [where, draft.revision]);
   // Unchecking the default profile clears it: the default is always one of the profiles
   const setProfiles = (profiles: string[]) => change({ profiles, ...(profiles.includes(draft.default_profile) ? {} : { default_profile: "" }) }, "profiles");
   const save = () => {
@@ -210,6 +246,7 @@ export function CatalogForm({ initial, etag, onSaved, onCancel, onReload }: Prop
             />}
         </div>
       </SectionCard>
+      <FoundCard found={found} reading={reading} error={readError} onInspect={() => runInspect()} canInspect={canInspect} pinned={draft.engine_version.trim()} />
       <SectionCard icon="terminal" section="catalog" title="Engine" description="Which workflow engine runs it.">
         <EngineCards value={draft.engine} onChange={(v) => set("engine")(v)} hideLabel />
       </SectionCard>
@@ -217,6 +254,14 @@ export function CatalogForm({ initial, etag, onSaved, onCancel, onReload }: Prop
         <div className="sp-lp-fields">
           {text("profile", "Engine profile (optional)", "The pipeline's own Nextflow -profile or Snakemake profile.")}
           {text("params_file", "Params file (optional)", "A JSON or YAML file inside the pipeline, such as conf/test.yaml.")}
+          {text(
+            "engine_version",
+            "Engine version (optional)",
+            found?.engine_requirement
+              ? `Launch preselects it when the compute offers it. The pipeline declares ${found.engine_requirement}.`
+              : "Launch preselects it when the compute offers it; none: the compute's installed version.",
+            { spellCheck: false, autoComplete: "off", placeholder: found?.engine ? (found.engine_versions[found.engine] ?? undefined) : undefined },
+          )}
         </div>
         <fieldset className="sp-lp-profiles">
           <legend>Profiles (optional)</legend>
@@ -245,6 +290,7 @@ export function CatalogForm({ initial, etag, onSaved, onCancel, onReload }: Prop
           />
         </fieldset>
       </SectionCard>
+      <PresetsCard presets={draft.presets} onChange={(presets) => change({ presets }, "presets")} />
       <SectionCard icon="tag" section="catalog" title="Identity" description="How the pipeline is named in the Launchpad and in links.">
         <div className="sp-lp-fields">
           {text(

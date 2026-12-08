@@ -19,6 +19,7 @@ import {
   inspect,
   inspectTarget,
   launch,
+  resumeRun,
   listCatalog,
   listComputes,
   listExecutionProfiles,
@@ -50,6 +51,8 @@ import {
 import { readDraft, writeDraft } from "./draft";
 import { type Errors, KINDS, type Kind, type Plan, type Prefill, type Reason, SHORT_NAME, loadingLabel, targetId, toErrors } from "./formModel";
 import { NO_TEST, cardKeys, sameTest, softwareFits } from "./inputs";
+import { mismatch } from "../engineVersion";
+import { resumeChanges } from "../resumeCache";
 import { SHEET_VALUE } from "./sheet";
 import { type StepId, stepOfKey } from "./steps";
 
@@ -65,6 +68,8 @@ export interface LaunchStart {
   pipeline?: string;
   /** A run to copy (Copy to a new launch). */
   from?: string;
+  /** A failed or cancelled run to resume with changes (next-wave T4). */
+  resume?: string;
 }
 
 interface LoadOptions {
@@ -148,6 +153,10 @@ export function useLaunchForm({
   // server's message and the confirmation that sends the launch again with `allow_unmounted`
   const [unmounted, setUnmounted] = useState<string | null>(null);
   const [launchAnyway, setLaunchAnyway] = useState(false);
+  // next-wave T4: the engine version chosen at Launch (null: not chosen, the entry's or the
+  // installed one); a preset applied, and what it set outside the form
+  const [engineVersion, setEngineVersion] = useState<string | null>(null);
+  const [presetNote, setPresetNote] = useState<string | null>(null);
   const inFlight = useRef<AbortController | null>(null);
   // What to run (ui-spec §4.15, api §5.10): the whole pipeline, or one module or one rule when the
   // server has single targets on. A module loads as a form of its inputs; a Snakemake pipeline
@@ -198,6 +207,19 @@ export function useLaunchForm({
   const fallback = offered.find((r) => r.name === (profiles?.default ?? server?.executor)) ?? offered[0] ?? null;
   const fitting = !asked && declared?.length && fallback && !softwareFits(fallback.software, declared) ? (offered.find((r) => softwareFits(r.software, declared)) ?? null) : null;
   const chosen: Resolved | null = asked ?? fitting ?? fallback;
+  // The engine version (next-wave T4): the installed one, then those the chosen compute lists; the
+  // entry's pin is preselected when the compute offers it; a mismatch with what the pipeline
+  // declares is a warning, not a blocker
+  const installedVersion = engine ? (loaded?.engine_versions[engine] ?? null) : null;
+  const computeVersions = (engine && computes.find((c) => c.name === chosen?.compute)?.engine_versions?.[engine]) || [];
+  const offeredVersions = [...new Set([installedVersion, ...computeVersions].filter((v): v is string => !!v))];
+  const entryVersion = fromEntry?.engine_version ?? null;
+  const pinnedVersion = engineVersion ?? (entryVersion && offeredVersions.includes(entryVersion) ? entryVersion : "");
+  const versionNote =
+    engineVersion === null && entryVersion && !offeredVersions.includes(entryVersion)
+      ? `The Launchpad pins ${entryVersion}, which this compute does not offer: ${installedVersion ? `${installedVersion}, the installed one,` : "the installed version"} runs.`
+      : null;
+  const versionWarning = engine ? mismatch(loaded?.engine_requirement, pinnedVersion || installedVersion, engine) : null;
   /** Why the software of the chosen profile is what it is, when the pipeline declares one. */
   const softwareNote = !declared?.length || !chosen
     ? null
@@ -541,7 +563,10 @@ export function useLaunchForm({
     if (at.startsWith("/") || rev) void load(at, rev);
     else setTimeout(() => revisionField.current?.focus(), 0);
   }
-  const { location: startLocation, revision: startRevision, pipeline: startPipeline, from: copyFrom } = start;
+  const { location: startLocation, revision: startRevision, pipeline: startPipeline, resume: resumeFrom } = start;
+  // Resume with changes (next-wave T4) opens prefilled as a copy does, and sends `:relaunch`
+  const copyFrom = start.from ?? resumeFrom;
+  const resumeOf = resumeFrom ?? null;
   useEffect(() => {
     if (startLocation) pick(startLocation, startRevision);
   }, [startLocation, startRevision]);
@@ -744,6 +769,13 @@ export function useLaunchForm({
     setErrors({});
     setConfigDown(null);
     try {
+      if (resumeOf && prefill) {
+        const changes = resumeChanges(prefill.template, params, res.sent);
+        const child = await resumeRun(resumeOf, changes);
+        writeDraft(null);
+        onLaunched(child.id);
+        return;
+      }
       const run = await launch({
         workflow: { location: loaded.location, revision: loaded.revision, engine, ...(sentScript ? { main_script: sentScript } : {}), ...testSent },
         ...(name.trim() ? { name: name.trim() } : {}),
@@ -756,6 +788,7 @@ export function useLaunchForm({
         ...(launchAnyway ? { allow_unmounted: true } : {}),
         ...(layered && config.text.trim() ? { config_text: config.text } : {}),
         ...(Object.keys(sheetsSent).length ? { samplesheets: sheetsSent } : {}),
+        ...(pinnedVersion ? { engine_version: pinnedVersion } : {}),
       });
       writeDraft(null);
       onLaunched(run.id);
@@ -795,7 +828,8 @@ export function useLaunchForm({
       ? { outdir: `Warning: same as ${prefill.name}. Change it to keep the two runs' results apart.` }
       : {};
   const missing = reasons();
-  const warnings: Reason[] = notes.outdir && prefill ? [{ text: `Warning, not a blocker: outdir is the same as ${prefill.name}`, to: "params.outdir" }] : [];
+  const warnings: Reason[] = notes.outdir && prefill && !resumeOf ? [{ text: `Warning, not a blocker: outdir is the same as ${prefill.name}`, to: "params.outdir" }] : [];
+  if (versionWarning) warnings.push({ text: `Warning, not a blocker: ${versionWarning}`, to: "engine_version" });
   // what in the params file, or the file itself, loads code (SEC-PRE-FU87-01): warnings, not blockers;
   // a file's value only while Launch sends it as read, not one left out or changed (SEC-P3FU87E-02)
   let sent: Record<string, unknown> = {};
@@ -864,6 +898,20 @@ export function useLaunchForm({
   const missingOn = (id: StepId) => missing.filter((r) => stepOf(r.to ?? "form") === id);
   /** Server and inspect errors by step, for the stepper. */
   const errorsOn = (id: StepId) => Object.keys(errors).filter((k) => stepOf(k) === id).length;
+  /** A catalog entry's preset (next-wave T4): its values over the form's; a key the form has no
+   * field for goes to the free rows, and the note says which. */
+  function applyPreset(name: string) {
+    const preset = fromEntry?.presets?.find((p) => p.name === name);
+    if (!preset) return;
+    const { values: set, left } = fields.length ? valuesFrom(fields, preset.values) : { values: {}, left: Object.keys(preset.values) };
+    setValues((old) => ({ ...old, ...set }));
+    if (left.length) {
+      const text = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v));
+      setRows((old) => [...old.filter((r) => !left.includes(r.key)), ...left.map((key) => ({ key, value: text(preset.values[key]) }))]);
+    }
+    setPresetNote(`Preset ${preset.name} applied: ${Object.keys(preset.values).length} ${Object.keys(preset.values).length === 1 ? "value" : "values"}${left.length && fields.length ? `; not in the form, sent as typed: ${left.join(", ")}` : ""}.`);
+  }
+
   /** The draft, the form and the link's prefill dropped: the wizard starts empty. */
   function discardDraft() {
     clear();
@@ -872,6 +920,16 @@ export function useLaunchForm({
   }
 
   return {
+    applyPreset,
+    presetNote,
+    engineVersion,
+    setEngineVersion,
+    installedVersion,
+    offeredVersions,
+    pinnedVersion,
+    versionNote,
+    versionWarning,
+    resumeOf,
     server,
     location,
     setLocation,
