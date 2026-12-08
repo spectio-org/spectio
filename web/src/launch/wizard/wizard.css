@@ -653,3 +653,307 @@
 .launch-sheet-more[open] > summary {
   margin-bottom: var(--mantine-spacing-sm);
 }
+
+/* A path parameter (next-wave T4, board Proposal-LaunchInputs-J): the input with Browse beside it,
+   and what the runner says of the path under it. */
+.launch-path-row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+.launch-path-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.launch-path-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin-top: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-state-failed-fg);
+}
+.launch-path-check[data-ok] {
+  color: var(--sp-state-succeeded-fg);
+}
+
+/* Browse's sheet: the roots, the breadcrumb, the filter and its hint, the listbox, the footer. */
+.launch-picker-roots,
+.launch-picker-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin-bottom: var(--mantine-spacing-sm);
+}
+.launch-picker-root {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border: none;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--sp-well);
+  font: inherit;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  color: var(--sp-text-secondary);
+  cursor: pointer;
+}
+.launch-picker-root[aria-pressed="true"] {
+  background: var(--sp-accent-subtle);
+  color: var(--sp-accent-fg);
+}
+.launch-picker-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  color: var(--sp-text-faint);
+}
+.launch-picker-crumb button {
+  padding: 0 var(--mantine-spacing-xs);
+  border: none;
+  border-radius: var(--mantine-radius-sm);
+  background: none;
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-accent-fg);
+  cursor: pointer;
+}
+.launch-picker-crumb button[aria-current] {
+  color: var(--sp-text-primary);
+  font-weight: 650;
+}
+.launch-picker-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-sm);
+}
+.launch-picker-filter {
+  flex: 1 1 14rem;
+}
+.launch-picker-hint {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--sp-well);
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-secondary);
+  overflow-wrap: anywhere;
+}
+.launch-picker-error,
+.launch-sheet-note {
+  margin: 0 0 var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-state-failed-fg);
+}
+.launch-sheet-note {
+  color: var(--sp-text-secondary);
+}
+.launch-picker-list {
+  max-height: 22rem;
+  margin: 0;
+  padding: var(--mantine-spacing-xs);
+  overflow: auto;
+  list-style: none;
+  border-top: 1px solid var(--sp-line-divider);
+  border-bottom: 1px solid var(--sp-line-divider);
+}
+.launch-picker-list:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+.launch-picker-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 5rem 5.5rem;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  font-size: var(--mantine-font-size-sm);
+  cursor: pointer;
+}
+.launch-picker-entry[data-type="dir"] svg {
+  color: var(--sp-accent-fg);
+}
+.launch-picker-entry[aria-selected="true"] {
+  background: var(--sp-accent-subtle);
+  box-shadow: inset 0 0 0 1px var(--sp-accent);
+}
+.launch-picker-entry[data-dim] {
+  color: var(--sp-text-faint);
+}
+.launch-picker-name {
+  overflow: hidden;
+  font-family: var(--sp-font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.launch-picker-size,
+.launch-picker-date {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.launch-picker-empty {
+  padding: var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}
+.launch-picker-foot,
+.launch-sheet-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-md);
+}
+.launch-picker-foot p,
+.launch-sheet-foot p {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-size: var(--mantine-font-size-xs);
+}
+
+/* A samplesheet as a table: the launcher under the field, then the editor's sheet. */
+.launch-sheet-use,
+.launch-sheet-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+.launch-sheet-tools {
+  margin-bottom: var(--mantine-spacing-sm);
+}
+.launch-sheet-in-use {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-state-succeeded-fg);
+}
+.launch-sheet-count {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+}
+.launch-sheet-paste {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-xs);
+  margin-bottom: var(--mantine-spacing-sm);
+}
+.launch-sheet-paste > :first-child {
+  align-self: stretch;
+}
+.launch-sheet-fill {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin-bottom: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-accent-subtle);
+}
+.launch-sheet-fill h3 {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-accent-fg);
+}
+.launch-sheet-fill ul {
+  margin: 0;
+  padding-left: var(--mantine-spacing-lg);
+  font-size: var(--mantine-font-size-xs);
+}
+.launch-sheet-scroll {
+  max-height: 60vh;
+  overflow: auto;
+}
+.launch-sheet-grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+.launch-sheet-grid th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--mantine-spacing-xs);
+  border-bottom: 1px solid var(--sp-line-divider);
+  background: var(--sp-surface-head);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 650;
+  text-align: left;
+  white-space: nowrap;
+}
+.launch-sheet-req {
+  color: var(--sp-state-failed-fg);
+}
+.launch-sheet-type {
+  display: block;
+  max-width: 14rem;
+  overflow: hidden;
+  font-family: var(--sp-font-mono);
+  font-weight: 400;
+  color: var(--sp-text-muted);
+  text-overflow: ellipsis;
+}
+.launch-sheet-grid td {
+  padding: var(--mantine-spacing-xs);
+  border-bottom: 1px solid var(--sp-line-divider);
+  vertical-align: top;
+}
+.launch-sheet-n {
+  color: var(--sp-text-faint);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.launch-sheet-cell {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 8rem;
+  height: 2rem;
+  padding: 0 var(--mantine-spacing-xs);
+  border: 1px solid var(--sp-input-line);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--sp-surface-raised);
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-primary);
+}
+.launch-sheet-cell:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 1px;
+}
+.launch-sheet-cell[aria-invalid="true"] {
+  border-color: var(--sp-state-failed-fg);
+}
+.launch-sheet-error {
+  display: block;
+  max-width: 16rem;
+  padding-top: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-state-failed-fg);
+}
+.launch-sheet-remove {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: var(--mantine-radius-sm);
+  background: none;
+  color: var(--sp-text-muted);
+  cursor: pointer;
+}
+.launch-sheet-remove:hover {
+  background: var(--sp-well);
+}
+.launch-sheet-remove:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+}
+
+/* what the picker is, above its roots (Thomas, 2026-12-08) */
+.launch-picker-about {
+  margin: 0 0 var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+}

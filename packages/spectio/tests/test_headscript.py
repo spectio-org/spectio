@@ -1772,3 +1772,18 @@ def test_config_layers_text_checked_against_sha(home: Path, bridges: Path) -> No
     spec = make_spec(home / "runs", config_layers=(layer.model_copy(update={"text": "a = 2\n"}),))
     with pytest.raises(ValueError, match="SHA-256"):
         write_launch_files(spec)
+
+
+def test_an_edited_samplesheet_is_written_into_the_launch_directory(
+    home: Path, bridges: Path
+) -> None:
+    """next-wave T4: the form's table, written beside `.spectio/` as the payload names it, 0600;
+    a name other than `samplesheet[-<param>].csv` is refused."""
+    text = "sample,fastq_1\nS01,/data/S01_R1.fastq.gz\n"
+    spec = make_spec(home / "runs", sheets=(("samplesheet.csv", text),))
+    write_launch_files(spec)
+    written = spec.launch_dir / "samplesheet.csv"
+    assert written.read_text() == text and written.stat().st_mode & 0o777 == 0o600
+    for name in ("../x.csv", ".spectio/params.json", "sheet.csv"):
+        with pytest.raises(ValueError, match="file name"):
+            write_launch_files(make_spec(home / "runs", sheets=((name, "x"),)))

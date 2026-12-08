@@ -797,6 +797,37 @@ def test_head_lost_fails_open_attempts(engine: Engine, writer: Writer) -> None:
     ]
 
 
+def test_a_killed_head_fails_the_running_task_only(engine: Engine, writer: Writer) -> None:
+    """minikube, 2026-12-07: the head killed (exit 137, no end event) failed every task in
+    flight and the banner named one. Only the task that ran is cut (`head_lost`, context for
+    the engine's failure); one only submitted is aborted, not counted as failed."""
+    ingest_events(
+        writer,
+        task(1, "onTaskStart", process="QC_STATS", tag="S09"),
+        task(2, "onTaskSubmit", process="QC_STATS", tag="S10"),
+    )
+    message = "Nextflow was killed (exit 137, signal 9): out of memory?"
+    failure = Failure("engine_fault", message, None)
+    head(writer, report(state="exited", ended=True, exit_code=137, failure=failure))
+    run = run_row(engine)
+    assert (run.state, run.failure["class"], run.failure["task_id"]) == (
+        "failed",
+        "engine_fault",
+        None,
+    )
+    assert run.failure["message"] == message
+    with engine.connect() as conn:
+        rows = conn.execute(
+            select(tasks.c.tag, tasks.c.state, attempts.c.failure_class).join(
+                attempts, attempts.c.task_id == tasks.c.id
+            )
+        ).all()
+    assert sorted(tuple(r) for r in rows) == [
+        ("S09", "failed", "head_lost"),
+        ("S10", "aborted", None),
+    ]
+
+
 def test_cancelling_ends_cancelled_whatever_the_engine_says(engine: Engine, writer: Writer) -> None:
     ingest_events(writer, task(1, "onTaskStart"))
     set_state(writer, "cancelling")

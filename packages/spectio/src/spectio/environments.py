@@ -176,7 +176,11 @@ class Snapshot(_Strict):
     """What a run ran with: its manifest's `environment`, and `runs.environment` less `state`.
 
     `software` and `apptainer_args` are what a Snakemake launch deploys with (inbox #161); the
-    default deploys with both tools; an environment written before the field gets that default."""
+    default deploys with both tools; an environment written before the field gets that default.
+    `software_auto` says no one chose `software` (neither the compute nor the profile): the
+    runner then deploys with those of its tools it finds on the login shell's PATH
+    (`found_software`), so a launch never requires a tool the machine does not have (minikube,
+    2026-12-07: "Error running conda info")."""
 
     name: Name
     label: Label | None = None
@@ -184,6 +188,7 @@ class Snapshot(_Strict):
     slurm: SlurmValues | None = None
     local: LocalValues | None = None
     software: Software = ["conda", "apptainer"]
+    software_auto: bool = False
     apptainer_args: ApptainerArgs = ""
     # the compute and execution profile it was built from (#408); null before, and for a run
     # started from an environment of the old file
@@ -208,6 +213,8 @@ class Snapshot(_Strict):
         found = super().model_dump(**kwargs)
         if found.get("config_layers") is None:
             found.pop("config_layers", None)
+        if not found.get("software_auto", True):  # a chosen software reads as before
+            found.pop("software_auto", None)
         return found
 
 
@@ -254,8 +261,22 @@ def server_builtin(settings: Settings) -> Builtin:
 
 
 def snapshot(env: Snapshot) -> dict[str, Any]:
-    """The manifest's `environment`: the run's values as resolved, without the profiles."""
-    return Snapshot.model_validate(env.model_dump(exclude={"profiles"})).model_dump(mode="json")
+    """The manifest's `environment`: the run's values as resolved, without the profiles. An
+    environment that does not set `software` leaves it to the runner (`software_auto`)."""
+    found = env.model_dump(exclude={"profiles"})
+    if "software" not in env.model_fields_set:
+        found["software_auto"] = True
+    return Snapshot.model_validate(found).model_dump(mode="json")
+
+
+# What each deployment method runs: Snakemake's conda method calls `conda info` (the minikube
+# error of 2026-12-07); its Apptainer method calls `apptainer` **[to be validated]**.
+SOFTWARE_COMMANDS = {"conda": "conda", "apptainer": "apptainer"}
+
+
+def found_software(software: list[str], found: dict[str, str | None]) -> list[str]:
+    """Those of `software` whose command `found` has a path for (`loginshell.which`)."""
+    return [tool for tool in software if found.get(SOFTWARE_COMMANDS.get(tool, tool))]
 
 
 _UNKNOWN = dict.fromkeys(

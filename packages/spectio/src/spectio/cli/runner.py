@@ -47,7 +47,9 @@ def run_connect(server: str, settings: Settings) -> int:
         write_config(settings)
         typer.echo(f"[runner] allowed_locations written: {settings.runner.allowed_locations}")
     sink = channel.ChannelSink(
-        channel.Http(record["server"], record["credential"]), settings.runs_root
+        channel.Http(record["server"], record["credential"]),
+        settings.runs_root,
+        settings.runner.allowed_locations,
     )
     launcher = LocalLauncher() if settings.executor == "local" else TmuxLauncher()
     loop = RunnerLoop(sink, launcher, settings, tick_s=settings.runner.spool_s)

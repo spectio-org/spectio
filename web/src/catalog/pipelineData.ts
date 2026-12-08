@@ -133,6 +133,8 @@ export interface SheetColumn {
   pattern: string | null;
   description: string | null;
   example: string;
+  /** An enum column's choices, as text; absent or null for any other. */
+  options?: string[] | null;
 }
 
 export interface InputRow {
@@ -232,7 +234,7 @@ export function sheetColumns(sheet: JSONSchema | null | undefined): SheetColumn[
     const prop = object(p);
     const options = Array.isArray(prop.enum) ? prop.enum.map(String) : null;
     const type = options ? `one of ${options.join(", ")}` : str(prop.format) ?? (Array.isArray(prop.type) ? prop.type.join(" | ") : str(prop.type) ?? "—");
-    return { name, type, required: need.has(name), pattern: str(prop.pattern), description: str(prop.description) ?? str(prop.errorMessage), example: exampleValue(name, prop) };
+    return { name, type, required: need.has(name), pattern: str(prop.pattern), description: str(prop.description) ?? str(prop.errorMessage), example: exampleValue(name, prop), options };
   });
 }
 

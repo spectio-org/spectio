@@ -358,12 +358,11 @@ test("Back from the browser goes to the run's Summary", async () => {
   expect(folder.getAttribute("href")).toBe(`/runs/${ID}/results?path=fastqc`);
 });
 
-test("Send to depictio is shown disabled, with its note in plain text, until #361", async () => {
+test("Send to depictio is hidden until #361 (Thomas, 2026-12-08)", async () => {
   detail();
   app(`/runs/${ID}`);
   const results = await section();
-  expect(within(results).getByRole("button", { name: "Send to depictio" })).toBeDisabled();
-  expect(within(results).getByText("coming with #361")).toBeInTheDocument();
+  expect(within(results).queryByRole("button", { name: "Send to depictio" })).toBeNull();
 });
 
 const SAMPLE = {

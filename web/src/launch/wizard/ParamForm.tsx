@@ -1,7 +1,7 @@
 import { Button, Checkbox, Group, NativeSelect, Stack, Text, TextInput, Textarea } from "@mantine/core";
-import { Fragment, type ReactNode, useEffect, useId, useState } from "react";
+import { Fragment, type ReactNode, useContext, useEffect, useId, useRef, useState } from "react";
 import type { Engine } from "../../api";
-import { groupIcon } from "../../icons";
+import { Icon, groupIcon } from "../../icons";
 import { SectionCard, Tag } from "../../shell/ui";
 import {
   type Field,
@@ -19,6 +19,18 @@ import {
 import { SheetColumns } from "../../catalog/SheetColumns";
 import { type SheetColumn, exampleSheet } from "../../catalog/pipelineData";
 import { type Errors, paramId } from "./formModel";
+import { PathBase, type PathKind, PathPicker, usePathCheck } from "./PathPicker";
+import { SHEET_VALUE } from "./sheet";
+import { SheetEditor } from "./SheetEditor";
+
+/** The schema formats that name a path, and what Browse picks for each (next-wave T4). */
+const PATH_KIND: Record<string, PathKind> = { "file-path": "file", "directory-path": "dir", path: "any" };
+
+/** The samplesheets edited as tables, by parameter, and how to set or drop one. */
+export interface Sheets {
+  texts: Record<string, string>;
+  edit: (key: string, csv: string | null) => void;
+}
 
 // The parameter form of step 2: the schema's groups as sections that fold (UX-PAR-30), the fields one
 // per row, the params preview and the name-and-value list of a pipeline with no schema.
@@ -39,6 +51,7 @@ export function ParamGroup({
   prefill,
   incomplete,
   sheets,
+  tables,
   onChange,
 }: {
   id: string;
@@ -57,6 +70,8 @@ export function ParamGroup({
   incomplete: boolean;
   /** Each samplesheet parameter's columns, shown under its field. */
   sheets?: Record<string, SheetColumn[]>;
+  /** The samplesheets edited as tables (next-wave T4). */
+  tables?: Sheets;
   onChange: (key: string, value: string | boolean) => void;
 }) {
   const required = section.fields.filter((f) => f.required && f.type !== "boolean");
@@ -96,6 +111,7 @@ export function ParamGroup({
           prefill={prefill}
           incomplete={incomplete}
           sheets={sheets}
+          tables={tables}
           onChange={onChange}
         />
       )}
@@ -114,6 +130,7 @@ export function ParamRows({
   prefill = false,
   incomplete = false,
   sheets = {},
+  tables,
   onChange,
 }: {
   fields: Field[];
@@ -130,6 +147,8 @@ export function ParamRows({
   incomplete?: boolean;
   /** Each samplesheet parameter's columns (inspect's `samplesheets`), shown under its field. */
   sheets?: Record<string, SheetColumn[]>;
+  /** The samplesheets edited as tables (next-wave T4); none: no "Edit as a table". */
+  tables?: Sheets;
   onChange: (key: string, value: string | boolean) => void;
 }) {
   return (
@@ -152,7 +171,7 @@ export function ParamRows({
               onChange={(v) => onChange(field.key, v)}
             />
             {note && <p className="launch-warning">{note}</p>}
-            {sheet && <SheetHint name={field.key} columns={sheet} />}
+            {sheet && <SheetHint name={field.key} columns={sheet} value={value} tables={tables} onChange={(v) => onChange(field.key, v)} />}
           </Fragment>
         );
       })}
@@ -162,9 +181,58 @@ export function ParamRows({
 
 /** A samplesheet field's expected columns, on one line, and the table and an example row one
  * fold away (board Proposal-Pipeline-H). */
-function SheetHint({ name, columns }: { name: string; columns: SheetColumn[] }) {
+function SheetHint({
+  name,
+  columns,
+  value,
+  tables,
+  onChange,
+}: {
+  name: string;
+  columns: SheetColumn[];
+  value: string | boolean | undefined;
+  tables?: Sheets;
+  onChange: (value: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const text = tables ? own(tables.texts, name) : undefined;
+  // the table is in use while the field names its file: a path typed over it wins
+  const used = text !== undefined && value === SHEET_VALUE;
+  const rows = used ? text.trimEnd().split("\n").length - 1 : 0;
   return (
     <div className="launch-sheet">
+      {tables && (
+        <div className="launch-sheet-use">
+          {used && <span className="launch-sheet-in-use">{`A table of ${rows} ${rows === 1 ? "row" : "rows"}, written as ${SHEET_VALUE} at launch`}</span>}
+          <Button variant="default" size="xs" leftSection={<Icon name="table" size="button" />} aria-haspopup="dialog" onClick={() => setEditing(true)}>
+            {used ? `Edit the table of ${name}` : `Edit ${name} as a table`}
+          </Button>
+          {used && (
+            <Button
+              variant="subtle"
+              size="xs"
+              onClick={() => {
+                tables.edit(name, null);
+                onChange("");
+              }}
+            >
+              Stop using the table
+            </Button>
+          )}
+          <SheetEditor
+            name={name}
+            columns={columns}
+            initial={text ?? null}
+            opened={editing}
+            onClose={() => setEditing(false)}
+            onUse={(csv) => {
+              tables.edit(name, csv);
+              onChange(SHEET_VALUE);
+              setEditing(false);
+            }}
+          />
+        </div>
+      )}
       <p className="launch-param-help">
         {"Expected columns: "}
         {columns.map((c, i) => (
@@ -358,6 +426,18 @@ function ParamField({
         />
       );
     default:
+      if (field.type === "string" && field.format && Object.hasOwn(PATH_KIND, field.format)) {
+        return (
+          <PathField
+            field={field}
+            kind={PATH_KIND[field.format]}
+            value={typeof value === "string" ? value : ""}
+            onChange={onChange}
+            placeholder={placeholder}
+            common={common}
+          />
+        );
+      }
       return (
         <TextInput
           {...common}
@@ -371,6 +451,72 @@ function ParamField({
         />
       );
   }
+}
+
+/** A path parameter (next-wave T4): its input with Browse beside it, which opens the runner's
+ * folders, and under it what the runner says of the path typed or pasted. */
+function PathField({
+  field,
+  kind,
+  value,
+  onChange,
+  placeholder,
+  common,
+}: {
+  field: Field;
+  kind: PathKind;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string | undefined;
+  common: { inputContainer: (input: ReactNode) => ReactNode } & Record<string, unknown>;
+}) {
+  const [browsing, setBrowsing] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const check = usePathCheck(value, kind);
+  const hint = [field.mimetype, field.pattern].filter(Boolean).join(" · ") || null;
+  const base = useContext(PathBase);
+  const start = value.startsWith("/") ? value : base; // a file opens on its folder, the file selected
+  return (
+    <>
+      <TextInput
+        {...common}
+        required={field.required}
+        value={value}
+        onChange={(e) => onChange(e.currentTarget.value)}
+        placeholder={placeholder}
+        spellCheck={false}
+        autoComplete="off"
+        inputContainer={(input) =>
+          common.inputContainer(
+            <>
+              <div className="launch-path-row">
+                {input}
+                <Button ref={button} variant="light" leftSection={<Icon name="folder" size="button" />} aria-haspopup="dialog" aria-label={`Browse for ${field.label}`} onClick={() => setBrowsing(true)}>
+                  Browse
+                </Button>
+              </div>
+              {check && (
+                <span className="launch-path-check" data-ok={check.ok || undefined} role="status">
+                  <Icon name={check.ok ? "check" : "warn"} size="mark" />
+                  {check.word}
+                </span>
+              )}
+            </>,
+          )
+        }
+      />
+      <PathPicker
+        opened={browsing}
+        onClose={() => setBrowsing(false)}
+        onPick={onChange}
+        start={start}
+        kind={kind}
+        title={`Choose a ${kind === "dir" ? "folder" : kind === "file" ? "file" : "path"} for ${field.label}`}
+        hint={hint}
+        pattern={field.pattern}
+      />
+    </>
+  );
 }
 
 /** The phone keyboard of a number field. A checked text input, not type="number": that one empties

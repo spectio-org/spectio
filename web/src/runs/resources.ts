@@ -41,11 +41,13 @@ export const percent = (ratio: number | null | undefined): string => (ratio == n
 export const isLow = (ratio: number | null | undefined): boolean => ratio != null && ratio < 0.25;
 export const isNear = (ratio: number | null | undefined): boolean => ratio != null && ratio > 0.9;
 
-/** What a task used, each value null when the task recorded no metric at all (every used value
- * zero or unknown, as a local `exec` process such as FINAL_REPORT): it then reads "—", never "0 B"
- * and "0 s" (Thomas, 2026-12-07). */
+/** What a task used, each value null when it was not measured. With no CPU recorded (a local
+ * `exec` process such as FINAL_REPORT, whose Nextflow trace says 0), a 0 peak and a duration that
+ * rounds to 0 s are "not measured": they read "—", never "0 B" and "0 s" (Thomas, 2026-12-07). */
 export function usedOf(r: Resources): { peak: number | null; realtime: number | null; cpuPercent: number | null } {
-  const none = !r.peak_rss_bytes && !r.realtime_s && !r.cpu_percent;
-  if (none) return { peak: null, realtime: null, cpuPercent: null };
-  return { peak: r.peak_rss_bytes, realtime: r.realtime_s, cpuPercent: r.cpu_percent };
+  if (r.cpu_percent) return { peak: r.peak_rss_bytes, realtime: r.realtime_s, cpuPercent: r.cpu_percent };
+  return { peak: r.peak_rss_bytes || null, realtime: measuredSeconds(r.realtime_s), cpuPercent: null };
 }
+
+/** A duration that says something: null for none, or for one that rounds to 0 s. */
+export const measuredSeconds = (s: number | null): number | null => (s !== null && Math.round(s) > 0 ? s : null);

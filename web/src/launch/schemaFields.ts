@@ -25,6 +25,8 @@ export interface Field {
   minimum?: number;
   maximum?: number;
   pattern?: string;
+  /** nf-core's `mimetype` of a file parameter (`text/csv`): Browse shows it as a hint. */
+  mimetype?: string;
 }
 
 export interface Section {
@@ -88,6 +90,7 @@ function field(path: string[], prop: Obj, required: boolean): Field {
     ...(num(prop.minimum) !== undefined ? { minimum: num(prop.minimum) } : {}),
     ...(num(prop.maximum) !== undefined ? { maximum: num(prop.maximum) } : {}),
     ...(typeof prop.pattern === "string" ? { pattern: prop.pattern } : {}),
+    ...(typeof prop.mimetype === "string" ? { mimetype: prop.mimetype } : {}),
   };
 }
 

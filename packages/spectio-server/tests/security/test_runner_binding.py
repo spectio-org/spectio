@@ -779,3 +779,17 @@ def test_pending_file_reads_of_a_runner_are_capped(
     alice.runner.post(f"/runner/reply/{got[0]['id']}", json=reply, headers=alice.auth())
     thread.join(10)
     assert box["response"].status_code == 200
+
+
+def test_browse_lists_through_the_callers_own_runner(bound: SimpleNamespace) -> None:
+    """next-wave T4: `GET /paths` in central mode is a `browse` request for the caller's runner,
+    never another user's; a path outside that runner's roots is a 403."""
+    alice, bob = bound.alice, bound.bob
+    response, request = serving(alice, bound, lambda: alice.browser.get("/api/v1/paths"))
+    assert response.status_code == 200, response.text
+    assert request["op"] == "browse" and response.json()["type"] == "dir"
+    assert bound.app.state.channel.take(bob.runner_id) == []
+    outside, _ = serving(
+        alice, bound, lambda: alice.browser.get("/api/v1/paths", params={"path": "/etc"})
+    )
+    assert outside.status_code == 403 and outside.json()["type"] == "/problems/path-outside"

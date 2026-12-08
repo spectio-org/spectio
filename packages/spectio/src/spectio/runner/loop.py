@@ -28,14 +28,17 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from spectio.config import Settings, software_cache_dir
 from spectio.environments import (
+    SOFTWARE_COMMANDS,
     DefaultResources,
     Snapshot,
     as_snapshot,
     check_on_server,
+    found_software,
     launch_fields,
     server_builtin,
     snapshot,
 )
+from spectio.loginshell import which
 from spectio.runner.engines import EngineError, check_engine
 from spectio.runner.local import checkable, same_process
 from spectio.runner.observed import check_observed_launch_dir, end_pointer, scan_observed
@@ -54,6 +57,8 @@ from spectio.runner.rundir import (
 from spectio.runner.sacct import site_accounting
 from spectio.runner.spool import SPOOL_REFUSED, SPOOL_STALLED, try_read_spool
 from spectio.runner.types import (
+    MAX_SHEET_BYTES,
+    SHEET_FILE,
     Command,
     ExtraFile,
     Failure,
@@ -110,6 +115,16 @@ class ConfigFilePayload(BaseModel):
     text: str | None
 
 
+class SamplesheetPayload(BaseModel):
+    """A samplesheet the form edited as a table (next-wave T4): its file in the launch
+    directory and its text; the parameter that names it is set to that file's path here."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    file: str = Field(pattern=rf"^{SHEET_FILE.pattern}$")
+    text: str = Field(max_length=MAX_SHEET_BYTES)
+
+
 class LaunchPayload(BaseModel):
     """The payload of a `launch` command (written by P1 Tasks 17 and 30). `environment` is the
     run's snapshot (FU-P3-86c), checked again here with the routes' strict model; a command
@@ -126,6 +141,9 @@ class LaunchPayload(BaseModel):
     default_resources: DefaultResources | None = None  # api §5.7 (FU-P3-110b)
     config_file: ConfigFilePayload | None = None
     main_script: str | None = Field(None, pattern=rf"^{MAIN_SCRIPT.pattern}$")  # #351
+    samplesheets: dict[
+        Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_.-]{0,127}$")], SamplesheetPayload
+    ] = Field(default_factory=dict, max_length=8)
 
 
 def location_allowed(location: str, allowed: list[str]) -> bool:
@@ -218,7 +236,8 @@ def engine_output_tail(
 def ended_failure(engine: str, report: HeadReport, output: str | None = None) -> HeadReport:
     """An ended head with the class the run fails with when no terminal engine event came
     (Assumption 15): `head_lost` with no exit code; `engine_fault` for a Nextflow head, which
-    ends on its own event, quoting the end of its `output` when there is one (#368). A
+    ends on its own event, quoting the end of its `output` when there is one (#368), and named
+    as killed when a signal ended it (exit 137: the kernel's OOM killer, minikube 2026-12-07). A
     Snakemake head's exit code ends its launch (Assumption 16): a non-zero one carries the end
     of its `output`, which the server quotes only when no job started and no `error` record came
     (#352), and one of 0 reports no failure: the run ends on the exit code alone."""
@@ -233,6 +252,10 @@ def ended_failure(engine: str, report: HeadReport, output: str | None = None) ->
             message += f" Its last lines:\n{output}"
         return replace(report, failure=Failure("engine_fault", message))
     message = f"Nextflow exited with code {report.exit_code} and sent no end event."
+    if report.exit_code > 128:  # a signal killed the head: the engine failed, not a task
+        signal = report.exit_code - 128
+        why = ": out of memory?" if signal == 9 else "."
+        message = f"Nextflow was killed (exit {report.exit_code}, signal {signal}){why}"
     if output:
         message += f" Its last lines:\n{output}"
     return replace(report, failure=Failure("engine_fault", message))
@@ -429,6 +452,10 @@ class RunnerLoop:
             cmd = engines.nextflow_cmd if ref.engine == "nextflow" else engines.snakemake_cmd
             info = check_engine(ref.engine, cmd)
             fields = launch_fields(environment)  # the run's own, never the server's (req. 18)
+            if environment.software_auto and ref.engine == "snakemake" and fields["software"]:
+                # nobody chose the software: only the tools this machine has (minikube, 2026-12-07)
+                found = which(*(SOFTWARE_COMMANDS[t] for t in fields["software"]))
+                fields["software"] = found_software(fields["software"], found)
             spec = LaunchSpec(
                 run_id=ref.run_id,
                 launch_n=ref.launch_n,
@@ -438,7 +465,12 @@ class RunnerLoop:
                 launch_dir=paths.launch_dir,
                 work_dir=paths.work_dir,
                 profiles=payload.profiles,
-                params=payload.params,
+                # each edited samplesheet's parameter names its file in the launch directory
+                params={
+                    **payload.params,
+                    **{k: str(paths.launch_dir / v.file) for k, v in payload.samplesheets.items()},
+                },
+                sheets=tuple((v.file, v.text) for v in payload.samplesheets.values()),
                 **fields,
                 nxf_opts=engines.nxf_opts,
                 task_metrics=engines.nextflow_task_metrics,

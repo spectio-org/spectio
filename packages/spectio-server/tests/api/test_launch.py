@@ -220,6 +220,33 @@ def test_inspect_ambiguous_engine_no_guess(authed_client: TestClient, tmp_path: 
 # --- Launch ----------------------------------------------------------------------------------
 
 
+def test_an_edited_samplesheet_goes_with_the_launch_command(
+    authed_client: TestClient, synthetic: Path, settings: Settings, writer: Writer
+) -> None:
+    """next-wave T4: a sheet edited as a table is carried by the launch command; its parameter
+    names `samplesheet.csv`, which the runner writes into the launch directory."""
+    text = "sample,fastq_1\nS01,/data/S01_R1.fastq.gz\n"
+    response = launch(
+        authed_client, str(synthetic / "nextflow"), "nextflow", samplesheets={"input": text}
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["params"] == {"input": "samplesheet.csv"}
+    (leased,) = StoreSink(writer, settings.runs_root).lease_commands()
+    payload = LaunchPayload.model_validate(leased.payload)
+    assert payload.params == {"input": "samplesheet.csv"}
+    assert payload.samplesheets["input"].file == "samplesheet.csv"
+    assert payload.samplesheets["input"].text == text
+    big = launch(
+        authed_client,
+        str(synthetic / "nextflow"),
+        "nextflow",
+        samplesheets={"input": "x" * (1048576 + 1)},
+    )
+    assert big.status_code == 413  # the 1 MiB body cap comes first (FU-P3-17)
+    bad = launch(authed_client, str(synthetic / "nextflow"), "nextflow", samplesheets={"../x": "a"})
+    assert bad.status_code == 422 and "samplesheets" in fields(bad)
+
+
 def test_launch_creates_run_and_command(
     authed_client: TestClient, synthetic: Path, settings: Settings, writer: Writer
 ) -> None:
@@ -264,6 +291,7 @@ def test_launch_creates_run_and_command(
         "executor": "local",
         "compute": "local",
         "execution_profile": "local",
+        "software_auto": True,  # the built-in chooses no software (minikube, 2026-12-07)
     }
     assert LaunchPayload.model_validate(leased.payload) == LaunchPayload.model_validate(
         {"location": location, "profiles": ["local"], "params": {"chunks": 2}, "environment": local}

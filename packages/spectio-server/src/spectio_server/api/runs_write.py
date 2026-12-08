@@ -44,7 +44,7 @@ from spectio.environments import (
 )
 from spectio.runner.headscript import nextflow_config
 from spectio.runner.rundir import RunManifest, Workflow, run_paths, write_run_manifest
-from spectio.runner.types import LaunchSpec
+from spectio.runner.types import MAX_SHEET_BYTES, LaunchSpec, sheet_file
 from spectio_sdk.targets import RunTarget
 from spectio_server import configeffective
 from spectio_server.api.computes import Chosen, choose
@@ -84,6 +84,7 @@ router = APIRouter()
 
 # "'x' is a required property": the missing name is in the message only (api §5.12).
 _REQUIRED_NAME = re.compile(r"^['\"](.+)['\"] is a required property$")
+PARAM_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_.-]{0,127}")  # the runner's params key
 
 
 class WorkflowIn(BaseModel):
@@ -116,6 +117,9 @@ class LaunchIn(BaseModel):
     # Built 2026-11-25 (api §5.2): launch although some of `params`' paths are not visible in the
     # containers. Absent or false: such a launch is refused with this field.
     allow_unmounted: bool = False
+    # next-wave T4: the samplesheets edited as a table, by parameter, as CSV text; each is
+    # written into the run's launch directory and its parameter points at it (`_sheets`)
+    samplesheets: dict[str, str] = Field(default_factory=dict, max_length=8)
 
     @field_validator("params")
     @classmethod
@@ -123,6 +127,25 @@ class LaunchIn(BaseModel):
         if depth(params) > MAX_DEPTH:
             raise ValueError(f"nested deeper than {MAX_DEPTH} levels")
         return params
+
+
+def _sheets(body: LaunchIn) -> dict[str, dict[str, str]]:
+    """The edited samplesheets as the launch command carries them, `{param: {file, text}}`;
+    each parameter is set to its file's name here, and the runner makes it the file's path in
+    the launch directory (`loop.SamplesheetPayload`). Nothing else reads the text."""
+    sheets = body.samplesheets
+    if sum(len(text.encode()) for text in sheets.values()) > MAX_SHEET_BYTES:
+        raise Invalid("samplesheets", "at most 1 MiB of samplesheets in one launch")
+    found = {}
+    for param, text in sheets.items():
+        if not PARAM_NAME.fullmatch(param):
+            raise Invalid("samplesheets", f"{param[:40]!r} is not a parameter name")
+        if "\x00" in text:
+            raise Invalid(f"samplesheets.{param}", "a samplesheet is text")
+        file = sheet_file(param, len(sheets) == 1)
+        body.params[param] = file
+        found[param] = {"file": file, "text": text}
+    return found
 
 
 def _check(body: LaunchIn) -> None:
@@ -196,9 +219,12 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
     if body.target is not None:
         require_flag(request.app.state.settings)
         if body.target.kind == "module":
+            if body.samplesheets:
+                raise Invalid("samplesheets", "a module run takes no samplesheet")
             return _launch_module(body, body.target, request, response)
         if engine != "snakemake":
             raise Invalid("target.kind", "a Nextflow run targets a module, not a rule")
+    sheets = _sheets(body)  # before the params are checked: each names its file
     try:
         resolved = resolve(
             request.app.state.settings.data_dir, body.workflow.location, body.workflow.revision
@@ -274,6 +300,7 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
         target,
         (resources, config_file, config_bytes),
         param_warnings,
+        sheets,
     )
 
 
@@ -345,6 +372,7 @@ def _create(
     target: RunTarget | None,
     extras: tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None],
     warnings: list[dict[str, str]] | None = None,  # the `201` answer's (api §5.12)
+    sheets: dict[str, dict[str, str]] | None = None,  # `_sheets`
 ) -> dict[str, Any]:
     resources, config_file, config_bytes = extras
     runs_root = request.app.state.settings.runs_root
@@ -375,6 +403,8 @@ def _create(
     }
     if workflow.main_script is not None:  # #351
         payload["main_script"] = workflow.main_script
+    if sheets:  # next-wave T4
+        payload["samplesheets"] = sheets
     if target is not None:
         payload["target"] = target.model_dump(exclude_none=True)
     writer: Writer = request.app.state.writer

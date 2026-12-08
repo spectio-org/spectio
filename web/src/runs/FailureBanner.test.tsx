@@ -167,3 +167,22 @@ test("on the phone the banner is one column of label and value rows", async () =
   expect(fact(job, "Exit code")).toHaveTextContent("137");
   expect(within(job).getByRole("button", { name: "Show the job ALIGN (S00)" })).toBeInTheDocument();
 });
+
+test("a killed Nextflow head is the engine's failure: its message is the title, the job it cut is context", async () => {
+  const cut = { ...FAILURE, process: "QC_STATS", tag: "S09", attempt_n: 1, exit_code: null, message: null, stopped_with_head: true };
+  failed({
+    ...run({
+      state: "failed",
+      ended_at: "2026-10-31T08:00:00+00:00",
+      failure: { class: "engine_fault", message: "Nextflow was killed (exit 137, signal 9): out of memory?", task_id: null, attempt_n: null },
+      summary: { tasks: { done: 3, total: 9, failed: 1, cached: 0 }, last_failure: null, stage_mode: "quarters" },
+    }),
+    failures: [cut],
+    failures_total: 1,
+  });
+  app(`/runs/${ID}`);
+  const banner = await screen.findByRole("region", { name: "Why it failed" });
+  expect(within(banner).getByRole("heading", { level: 2 })).toHaveTextContent("Nextflow was killed (exit 137, signal 9): out of memory?");
+  expect(within(banner).getByText("Running when Nextflow stopped, for context:")).toBeInTheDocument();
+  expect(within(banner).queryByText(/failed, and the run stopped/)).toBeNull();
+});
