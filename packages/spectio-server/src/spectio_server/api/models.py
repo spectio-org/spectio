@@ -233,6 +233,7 @@ class CatalogItem(BaseModel):
     params_file: str | None
     profiles: list[str] | None  # the execution profiles it offers (#408); null: all
     default_profile: str | None
+    inputs: str | None = None  # the inputs descriptor, YAML (inputs K)
     etag: str
     # central mode's list only: the caller's own entry, or one shared by an admin
     scope: Literal["mine", "shared"] | None = None

@@ -47,6 +47,7 @@ from spectio.config import Settings
 from spectio.environments import PROFILE
 from spectio.runner.engines import EngineError, check_engine
 from spectio.runner.rundir import MAIN_SCRIPT, private_dir
+from spectio_server.api.inputs import detect as detect_inputs
 from spectio_server.api.problems import Invalid, Problem
 from spectio_server.files.pool import READ_TIMEOUT_S, Stalled
 
@@ -759,12 +760,14 @@ def _properties(schema: dict[str, Any]) -> Iterator[tuple[str, Any]]:
 
 
 def _sheet_paths(schema: dict[str, Any] | None, engine: str | None, root: Path) -> dict[str, str]:
-    """The samplesheet schema of each parameter that names one: a `schema` key (nf-core's
-    `assets/schema_input.json`), a plain relative path; for Snakemake, also the `samples` and
-    `units` sheets of `workflow/schemas/` (the snakemake-workflows convention)."""
+    """The samplesheet schema of each parameter that names one: a `format: file-path` with a
+    `schema` key (nf-core's `assets/schema_input.json`), a plain relative path; for Snakemake,
+    also the `samples` and `units` sheets of `workflow/schemas/` (snakemake-workflows)."""
     found: dict[str, str] = {}
     for name, prop in _properties(schema or {}):
-        rel = prop.get("schema") if isinstance(prop, dict) else None
+        # only a file-path names a sheet: nanoseq's `protocol` has a `schema` key (survey §3.1)
+        is_file = isinstance(prop, dict) and prop.get("format") == "file-path"
+        rel = prop.get("schema") if is_file else None
         if isinstance(rel, str) and SHEET_PATH.fullmatch(rel) and ".." not in rel.split("/"):
             found[str(name)] = rel
     if engine == "snakemake":
@@ -1045,6 +1048,7 @@ def inspect(
     config_file: str | None = None,
     engine: Literal["nextflow", "snakemake"] | None = None,
     profiles: str | None = None,
+    catalog: str | None = None,
 ) -> dict[str, Any]:
     settings: Settings = request.app.state.settings
     chosen = _profiles(profiles)  # checked before anything is fetched, as params_file is
@@ -1075,6 +1079,11 @@ def inspect(
     if config_file is not None:
         config = _config_check(request, resolved, config_file, engine or found.engine)
     versions = request.app.state.engine_versions()
+    sheets = samplesheets_of(resolved.directory, found.schema, found.engine)
+    # inputs K: the catalog entry's descriptor, when the launch comes from one
+    from spectio_server.api.catalog import descriptor_for  # catalog imports computes, …
+
+    descriptor = None if catalog is None else descriptor_for(request, catalog, location)
     return {
         "location": resolved.location,
         "revision": resolved.revision,
@@ -1094,8 +1103,10 @@ def inspect(
         "params_file": params,
         "config_file": config,
         # api §5 (2026-12-07): the pipeline page's Inputs tab and README; left out when unread
-        "samplesheets": samplesheets_of(resolved.directory, found.schema, found.engine),
+        "samplesheets": sheets,
         "readme": readme_of(resolved.directory),
+        # inputs K: the main input, its alternatives, references and output, for the cards
+        "inputs": detect_inputs(found.schema, found.engine, defaults, sheets, descriptor),
     }
 
 

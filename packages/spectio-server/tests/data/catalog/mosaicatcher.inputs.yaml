@@ -1,0 +1,28 @@
+# The inputs descriptor of MosaiCatcher (friendsofstrandseq/mosaicatcher-pipeline), the seed of
+# inputs K: what its config has no schema to say. Sources: launch-inputs-survey-2026-12-08 §5.
+main: data_location
+kind: folder
+label: Data folder
+convention: "{sample}/{mode}/{cell}.*"
+mode:
+  key: ashleys_pipeline
+  choices:
+    - value: false
+      label: BAM, aligned
+      folder: bam
+      suffix: .sort.mdup.bam
+      index: .bai
+    - value: true
+      label: FASTQ pairs
+      folder: fastq
+      suffix: .fastq.gz
+      pairs: true
+samples_key: samples_to_process
+first: [window, email, breakpointR, MultiQC]
+reference:
+  key: reference
+  choices_from: references_data
+output: data_folder
+checks:
+  - pattern: "^([^_]*_){4}"
+    message: has four _ in its name, which ashleys-qc refuses

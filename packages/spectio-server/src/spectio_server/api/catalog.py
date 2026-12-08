@@ -22,7 +22,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import Connection, delete, func, insert, or_, select, update
 
 from spectio import envfile
-from spectio.catalog import MAX_ENTRIES, Entry
+from spectio.catalog import MAX_ENTRIES, Descriptor, Entry, parse_descriptor
 from spectio_server import audit, authz
 from spectio_server.api import models
 from spectio_server.api.computes import profiles_view
@@ -348,3 +348,23 @@ def publish_entry(name: str, request: Request, response: Response) -> dict[str, 
     entry = writer.submit(published).result()
     response.headers["ETag"] = etag(entry)
     return _item(entry)
+
+
+def descriptor_for(request: Request, name: str, location: str) -> Descriptor | None:
+    """The inputs descriptor of the caller's catalog entry `name` (inputs K), when that entry
+    names `location`; None when there is none, or it cannot be read: inspect never fails on it."""
+    try:
+        if not _tabled(request):
+            entry: Entry | None = next((e for e in _read(request).entries if e.name == name), None)
+        else:
+            with request.app.state.writer.engine.connect() as conn:
+                row = _resolve(conn, request, name)
+            entry = None if row is None else _entry(row)
+    except (Problem, Stalled, ValueError):
+        return None
+    if entry is None or entry.inputs is None or entry.location != location:
+        return None
+    try:
+        return parse_descriptor(entry.inputs)
+    except ValueError:
+        return None

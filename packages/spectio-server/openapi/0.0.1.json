@@ -427,6 +427,17 @@
             "title": "Etag",
             "type": "string"
           },
+          "inputs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inputs"
+          },
           "label": {
             "anyOf": [
               {
@@ -1734,6 +1745,17 @@
             ],
             "title": "Engine",
             "type": "string"
+          },
+          "inputs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inputs"
           },
           "label": {
             "anyOf": [
@@ -11966,6 +11988,22 @@
                 }
               ],
               "title": "Profiles"
+            }
+          },
+          {
+            "in": "query",
+            "name": "catalog",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Catalog"
             }
           }
         ],
