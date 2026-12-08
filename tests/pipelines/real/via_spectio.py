@@ -479,9 +479,23 @@ def inspect_params(api: Api, entry: dict) -> tuple[dict, str]:
     return params["values"], "read"
 
 
-def launch_body(entry: dict, software: str, execution_profile: str | None, params: dict) -> dict:
+def engine_profiles(entry: dict, software: str) -> list[str]:
+    """The engine profiles of a run: nf-core's `-profile test,<software>`. A Snakemake launch
+    names none: its software comes from the environment (a profile named `conda` would be read
+    as the workflow's own profiles/conda directory, api §5.7)."""
+    return [*entry["base_profiles"], software] if entry["engine"] == "nextflow" else []
+
+
+def launch_body(
+    entry: dict,
+    software: str,
+    execution_profile: str | None,
+    params: dict,
+    environment: str | None = None,
+) -> dict:
     """The 0.0.1 body of POST /runs (api §5): the Git workflow with its pinned revision, the
-    engine's profiles, and the effective parameters."""
+    engine's profiles, and the effective parameters. `environment` names where it runs, with
+    `{software}` replaced by the run's software (`slurm-{software}` is `slurm-apptainer`)."""
     eng = "nf" if entry["engine"] == "nextflow" else "smk"
     body = {
         "workflow": {
@@ -490,11 +504,13 @@ def launch_body(entry: dict, software: str, execution_profile: str | None, param
             "engine": entry["engine"],
         },
         "name": f"t1-{eng}-{entry['name'].lower()}-{software}",
-        "profiles": [*entry["base_profiles"], software],
+        "profiles": engine_profiles(entry, software),
         "params": params,
     }
     if execution_profile:
         body["execution_profile"] = execution_profile
+    if environment:
+        body["environment"] = environment.replace("{software}", software)
     return body
 
 
@@ -551,6 +567,7 @@ def run_one(
     execution_profile: str | None,
     timeout: float,
     poll: float,
+    environment: str | None = None,
 ) -> dict:
     """Register once, launch, follow to the end, and collect the row."""
     name = f"{entry['name']}/{software}"
@@ -571,7 +588,7 @@ def run_one(
         "params_file_read": None,
         "params_sent": dict(entry["params"]),
         "unmapped": list(entry["unmapped"]),
-        "profiles_sent": [*entry["base_profiles"], software],
+        "profiles_sent": engine_profiles(entry, software),
     }
     params = dict(entry["params"])
     if entry["params_file"]:
@@ -581,7 +598,9 @@ def run_one(
     row["params_sent"] = params
     t0 = time.monotonic()
     status, doc, _ = api.call(
-        "POST", f"{PROBLEMS}/runs", launch_body(entry, software, execution_profile, params)
+        "POST",
+        f"{PROBLEMS}/runs",
+        launch_body(entry, software, execution_profile, params, environment),
     )
     if status != 201 or not isinstance(doc, dict):
         row["result"], row["failure"] = "launch-refused", problem_summary(status, doc)
@@ -597,7 +616,8 @@ def run_one(
     if how == "timeout":
         row["failure"] = row["failure"] or f"still {detail.get('state', '?')} after {timeout:.0f} s"
     if execution_profile is None:
-        row["executor"] = str(detail.get("environment") or "default")
+        used = detail.get("environment")
+        row["executor"] = str((used.get("name") if isinstance(used, dict) else used) or "default")
     row["seconds"] = round(time.monotonic() - t0)
     print(
         f"{'PASS' if row['result'] == 'succeeded' else 'FAIL'}  {entry['engine']:9s} "
@@ -653,7 +673,7 @@ def run(argv: list[str], api: Api | None = None) -> int:
         return 0
     if args.all and (args.engine or args.name):
         sys.exit("--all selects everything; drop it beside --engine or --name")
-    runs = selected_runs(selected)
+    runs = selected_runs(selected, args.software)
     if args.limit is not None:
         runs = runs[: args.limit]
     if not runs:
@@ -689,6 +709,7 @@ def run(argv: list[str], api: Api | None = None) -> int:
                     args.execution_profile,
                     args.timeout,
                     args.poll,
+                    args.environment,
                 )
             )
         except ApiError as exc:
@@ -710,9 +731,11 @@ def run(argv: list[str], api: Api | None = None) -> int:
     return 1 if bad or not rows else 0
 
 
-def selected_runs(selected: list[dict]) -> list[tuple[dict, str]]:
-    """(entry, software) pairs in corpus order: one run per software profile of an entry."""
-    return [(e, s) for e in selected for s in e["software"]]
+def selected_runs(selected: list[dict], software: str | None = None) -> list[tuple[dict, str]]:
+    """(entry, software) pairs in corpus order: one run per software profile of an entry, or with
+    `software` one run per entry with that software (the corpus' lists name what an engine
+    supports; this host runs the one it has)."""
+    return [(e, s) for e in selected for s in ([software] if software else e["software"])]
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -743,6 +766,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--limit", type=int, help="run at most N runs")
     ap.add_argument(
         "--execution-profile", help="the execution profile (the matrix's executor column)"
+    )
+    ap.add_argument(
+        "--environment",
+        help="the launch's environment; {software} stands for the run's software"
+        " (slurm-{software}: slurm-apptainer, slurm-conda)",
+    )
+    ap.add_argument(
+        "--software",
+        choices=["conda", "apptainer", "singularity", "docker"],
+        help="run every selected entry with this software instead of the lists in the corpus",
     )
     ap.add_argument(
         "--timeout", type=float, default=TIMEOUT_S, help="per run, in seconds (default 7200)"

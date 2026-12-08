@@ -351,6 +351,39 @@ class RunOneTest(unittest.TestCase):
         self.assertEqual(body["name"], "t1-nf-demo-docker")
 
 
+class EnvironmentAndSoftwareTest(unittest.TestCase):
+    def test_the_environment_names_the_software_of_the_run(self):
+        body = via_spectio.launch_body(entry(), "apptainer", None, {}, "slurm-{software}")
+        self.assertEqual(body["environment"], "slurm-apptainer")
+        self.assertEqual(body["profiles"], ["test", "apptainer"])
+        self.assertNotIn("environment", via_spectio.launch_body(entry(), "docker", None, {}))
+
+    def test_a_snakemake_launch_sends_no_profile(self):
+        smk = entry(engine="snakemake", base_profiles=[], software=["conda"])
+        body = via_spectio.launch_body(smk, "conda", None, {}, "slurm-{software}")
+        self.assertEqual((body["profiles"], body["environment"]), ([], "slurm-conda"))
+
+    def test_the_software_flag_replaces_the_corpus_lists(self):
+        runs = via_spectio.selected_runs([entry(software=["docker", "conda"])], "apptainer")
+        self.assertEqual([s for _, s in runs], ["apptainer"])
+        runs = via_spectio.selected_runs([entry(software=["docker", "conda"])])
+        self.assertEqual([s for _, s in runs], ["docker", "conda"])
+
+    def test_the_executor_of_a_row_is_the_environment_name(self):
+        api = fake_api(
+            {
+                ("POST", "/api/v1/runs"): (201, {"id": "run_1"}, {}),
+                ("GET", "/api/v1/runs/run_1"): (
+                    200,
+                    {"state": "succeeded", "environment": {"name": "slurm-apptainer"}},
+                    {},
+                ),
+            }
+        )
+        row = via_spectio.run_one(api, entry(), "apptainer", "registered", None, 60, 0)
+        self.assertEqual(row["executor"], "slurm-apptainer")
+
+
 class LaunchRefusedTest(unittest.TestCase):
     def test_a_refused_launch_is_a_row_not_a_crash(self):
         api = fake_api(
