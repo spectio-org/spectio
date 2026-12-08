@@ -90,6 +90,7 @@ class Reference(_Strict):
 
     key: Key
     choices_from: Key
+    title: Words | None = None  # the References card's title (2026-12-08); none: "Reference data"
 
 
 class Descriptor(_Strict):
