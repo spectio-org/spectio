@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Launch inputs K (what do you analyse, the large picker, a sheet checked)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base (depictio glass, Spectio violet) — shared by every Proposal-* board ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--bad:#DC3B3B;--run:#3B82F6;--warn:#D9890B;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:100%;height:100vh;min-height:900px;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-rows:76px minmax(0,1fr);overflow:hidden}
+.pg main{grid-row:2;grid-column:2;min-width:0;min-height:0;overflow:hidden;padding:22px 30px 24px 22px;display:flex;flex-direction:column;gap:18px}
+.pg main a{color:var(--ac-fg)}
+.pg :is(a,button,input,select,summary,label):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.head{display:flex;align-items:center;gap:16px}
+.hicon{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.title{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em;line-height:1.15}
+.desc{margin:3px 0 0;font-size:15.5px;color:var(--mut)}
+.btn{height:38px;padding:0 16px;border-radius:999px;border:none;font:inherit;font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;text-decoration:none;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16)}
+.pg a.btn{color:var(--fg)}
+.btn:hover{background:#F8F9FA}
+.pg .btn.pri{height:46px;padding:0 22px;font-size:15.5px;background:var(--ac);color:#FFFFFF;box-shadow:0 8px 20px -8px rgba(119,80,212,.75),inset 0 1px 0 rgba(255,255,255,.2)}
+.pg .btn.pri:hover{background:#6840C4}
+.pg .btn.soft{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22)}
+.pg .btn.soft:hover{background:#E4DCF8}
+.btn.sm{height:32px;padding:0 13px;font-size:13.5px}
+.panel{background:#FFFFFF;border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.field{height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);background:#FFFFFF;display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--faint);font-size:15px}
+.field input,.field select{border:none;outline:none;background:transparent;font:inherit;color:var(--fg);flex:1;min-width:0;appearance:none}
+.tray{display:flex;gap:2px;padding:4px;border-radius:15px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 10px 24px -18px rgba(33,37,41,.2)}
+.key{width:38px;height:38px;border-radius:11px;border:none;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;padding:0}
+.key:hover{background:var(--well)}
+.key[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.violet{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill.red{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.ticks{display:inline-flex;gap:3px;align-items:flex-end}
+.ticks i{width:6px;height:16px;border-radius:2px;display:block}
+.logo{width:46px;height:46px;border-radius:13px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 4px 10px -6px rgba(33,37,41,.25);display:grid;place-items:center;flex-shrink:0}
+.logo img{width:30px;height:30px;object-fit:contain}
+.mono{font-family:var(--mono);font-size:.92em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- board ---- */
+.pg{height:auto;min-height:100vh}
+.pg main{gap:16px;padding-top:18px;overflow:visible}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.frame-t{margin:0;font-size:13px;font-weight:650;color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
+.note{margin:0;font-size:13px;color:var(--mut)}
+.chip{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--ac-soft);color:var(--ac-fg);flex-shrink:0}
+/* frame head: the pipeline, its engine, the step */
+.fh{display:flex;align-items:center;gap:12px}
+.fh .logo{width:40px;height:40px;border-radius:12px}
+.fh .logo img{width:26px;height:26px}
+.fhn{min-width:0}
+.fh h3{white-space:nowrap;margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.fh .sub{font-size:12.5px;color:var(--mut)}
+.eng{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px 0 5px;border-radius:999px;background:#FFFFFF;box-shadow:inset 0 0 0 1px var(--hair);font-size:12px;font-weight:600;color:var(--fg2)}
+.eng img{width:16px;height:16px;object-fit:contain}
+.steps{margin-left:auto;display:flex;gap:4px;font-size:12px;color:var(--mut)}
+.steps span{padding:3px 8px;border-radius:999px}
+.steps .cur{background:var(--ac-soft);color:var(--ac-fg);font-weight:650}
+/* a card of the Parameters step */
+.card{padding:0}
+.ch{display:flex;align-items:center;gap:10px;padding:13px 16px 10px}
+.ch h4{margin:0;font-size:15px;font-weight:700}
+.ch .n{width:22px;height:22px;border-radius:7px;background:var(--fg);color:#FFFFFF;font-size:12px;font-weight:700;display:grid;place-items:center;flex-shrink:0}
+.ch .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.cb{padding:0 16px 14px;display:flex;flex-direction:column;gap:10px}
+.src{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:11.5px;color:var(--mut)}
+.src code{font-family:var(--mono);font-size:11.5px;background:var(--well);border-radius:6px;padding:1px 6px;color:var(--fg2)}
+.lbl{font-size:13.5px;font-weight:650;display:flex;gap:8px;align-items:baseline}
+.lbl .k{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--mut)}
+.prow{display:flex;gap:8px;align-items:center}
+.prow .field{flex:1;height:38px;font-size:13.5px}
+.prow .field input{font-family:var(--mono);font-size:12.5px}
+.field select{font-family:var(--mono);font-size:13px;cursor:pointer}
+.ok{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#2B8A3E}
+.bad{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#C92A2A}
+.wn{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#B45309}
+.mut{color:var(--mut)}
+/* kind tabs: File / Edit as table / From a folder */
+.tabs{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--well);align-self:flex-start}
+.tab{height:30px;padding:0 12px;border:none;border-radius:9px;background:transparent;font:inherit;font-size:13px;font-weight:600;color:var(--fg2);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.tab[aria-selected="true"]{background:#FFFFFF;color:var(--fg);box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.08)}
+/* sheet check result */
+.chk{border-radius:14px;background:#FBFBFC;box-shadow:inset 0 0 0 1px var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.chk .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chk .top b{font-size:13.5px}
+.chk .top .r{margin-left:auto;display:flex;gap:6px}
+.cols4{display:flex;flex-wrap:wrap;gap:6px}
+.colp{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:7px;font-family:var(--mono);font-size:11.5px;background:#FFFFFF;box-shadow:inset 0 0 0 1px var(--hair);color:var(--fg2)}
+.colp svg{color:#2B8A3E}
+.colp.e{box-shadow:inset 0 0 0 1px #FFC9C9;background:#FFF5F5;color:#C92A2A}
+.colp.e svg{color:#C92A2A}
+.errs{width:100%;border-collapse:collapse;font-size:12.5px}
+.errs th{text-align:left;font-size:11.5px;font-weight:650;color:var(--mut);padding:4px 6px;border-bottom:1px solid var(--line)}
+.errs td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.errs tr:last-child td{border-bottom:none}
+.errs .m{font-family:var(--mono);font-size:11.5px;overflow-wrap:anywhere}
+.errs td.m:nth-child(2){white-space:nowrap}
+.errs .num{font-variant-numeric:tabular-nums;color:var(--mut);width:34px}
+/* radio choices (oneOf, mode) */
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts.row{flex-direction:row}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.14);cursor:pointer;background:#FFFFFF;flex:1}
+.opt input{margin:3px 0 0;accent-color:#7750D4;width:16px;height:16px;flex-shrink:0}
+.opt .t{font-size:13.5px;font-weight:650;display:block}
+.opt .d{font-size:12px;color:var(--mut);display:block}
+.opt.on{box-shadow:inset 0 0 0 1.5px rgba(119,80,212,.6);background:linear-gradient(180deg,rgba(119,80,212,.06),#FFFFFF)}
+.branch{border-left:3px solid var(--ac);padding:2px 0 2px 12px;display:flex;flex-direction:column;gap:8px}
+.branch.off{border-left-color:var(--line);color:var(--faint)}
+/* folder preview */
+.conv{font-family:var(--mono);font-size:12px;background:var(--ac-soft);color:var(--ac-fg);border-radius:8px;padding:4px 9px;align-self:flex-start}
+.pv{width:100%;border-collapse:collapse;font-size:13px}
+.pv th{text-align:left;font-size:11.5px;font-weight:650;color:var(--mut);padding:6px 8px;border-bottom:1px solid var(--line);background:#F8F9FA}
+.pv td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.pv td.c{width:30px}
+.pv td.num,.pv th.num{text-align:right;font-variant-numeric:tabular-nums}
+.pv .m{font-family:var(--mono);font-size:12.5px}
+.pv input[type=checkbox]{accent-color:#7750D4;width:15px;height:15px;margin:0}
+.pv tr.dimr td{color:var(--faint)}
+.warns{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.warns li{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;color:#9A4A06}
+.warns li svg{flex-shrink:0;margin-top:2px}
+.warns .m{font-family:var(--mono);font-size:11.5px}
+/* output note */
+.outnote{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--well);font-size:13px;color:var(--fg2)}
+.outnote svg{flex-shrink:0;margin-top:2px;color:var(--fg2)}
+/* settings */
+.grp{border-top:1px solid var(--line)}
+.gb{width:100%;display:flex;align-items:center;gap:10px;padding:9px 16px;border:none;background:transparent;font:inherit;color:var(--fg);cursor:pointer;text-align:left}
+.gb .tile{width:24px;height:24px;border-radius:7px;background:var(--well);color:var(--fg2);display:grid;place-items:center;flex-shrink:0}
+.gb h5{margin:0;font-size:13.5px;font-weight:650}
+.gb .cnt{margin-left:auto;font-size:12px;color:var(--mut)}
+.gb .chev{color:var(--faint)}
+.gb[aria-expanded="false"] .chev{transform:rotate(-90deg)}
+.kv{display:grid;grid-template-columns:minmax(150px,max-content) minmax(0,1fr);gap:8px 14px;align-items:center;padding:4px 16px 12px}
+.kv label{font-family:var(--mono);font-size:12.5px;color:var(--fg)}
+.kv label small{display:block;font-family:inherit;font-size:11.5px;color:var(--mut)}
+.kv .field{height:34px;font-size:13px}
+.kv .field input{font-family:var(--mono);font-size:12.5px}
+.sw{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 10px 0 6px;border:none;border-radius:999px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);font:inherit;font-size:12.5px;font-weight:600;color:var(--fg);cursor:pointer;justify-self:start}
+.sw .trk{width:28px;height:16px;border-radius:8px;background:#CED4DA;position:relative;flex-shrink:0}
+.sw .trk::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:6px;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw[aria-checked="true"] .trk{background:var(--ac)}
+.sw[aria-checked="true"] .trk::after{left:14px}
+.sent{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:#F8F9FA;border-radius:10px;padding:8px 10px;box-shadow:inset 0 0 0 1px var(--line);overflow-wrap:anywhere}
+/* the large picker: 3 panes */
+.scrim{border-radius:22px;background:rgba(33,37,41,.30);padding:34px 46px}
+.dlg{background:#FFFFFF;border-radius:20px;box-shadow:0 28px 70px -24px rgba(33,37,41,.55),0 0 0 1px var(--hair);display:flex;flex-direction:column;overflow:hidden;height:580px}
+.dh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dh h2{margin:0;font-size:16.5px;font-weight:700}
+.dh .sub{font-size:12.5px;color:var(--mut)}
+.dh .x{margin-left:auto}
+.panes{flex:1;min-height:0;display:grid;grid-template-columns:210px minmax(0,1fr) 330px}
+.pl{border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;gap:4px;background:#FBFBFC}
+.pl h3{margin:8px 8px 4px;font-size:11.5px;font-weight:650;color:var(--mut);letter-spacing:.05em;text-transform:uppercase}
+.pl h3:first-child{margin-top:0}
+.nav{display:flex;align-items:center;gap:9px;width:100%;height:34px;padding:0 9px;border:none;border-radius:9px;background:transparent;font:inherit;font-size:13px;color:var(--fg2);cursor:pointer;text-align:left}
+.nav svg{flex-shrink:0;color:var(--mut)}
+.nav .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:12px}
+.nav[aria-current="true"]{background:var(--ac-soft);color:var(--ac-fg);font-weight:650}
+.nav[aria-current="true"] svg{color:var(--ac-fg)}
+.nav .w{display:block;font-family:inherit;font-size:11px;color:var(--faint)}
+.nav.two{height:auto;padding:6px 9px;align-items:flex-start}
+.pm{display:flex;flex-direction:column;min-width:0}
+.crumbs{display:flex;align-items:center;flex-wrap:wrap;gap:2px;padding:12px 14px 8px}
+.crumbs button{border:none;background:none;padding:3px 6px;border-radius:7px;font:inherit;font-family:var(--mono);font-size:12.5px;color:var(--ac-fg);cursor:pointer}
+.crumbs button[aria-current]{color:var(--fg);font-weight:650}
+.crumbs svg{color:var(--faint)}
+.ftb{display:flex;gap:8px;align-items:center;padding:0 14px 10px}
+.ftb .field{height:34px;flex:1;font-size:13px}
+.hint{font-size:11.5px;color:var(--fg2);background:var(--well);border-radius:8px;padding:5px 9px;font-family:var(--mono);white-space:nowrap}
+.lh{display:grid;grid-template-columns:22px minmax(0,1fr) 84px 84px;gap:10px;padding:0 22px 0 22px;border-bottom:1px solid var(--line);border-top:1px solid var(--line);background:#F8F9FA}
+.lh button{border:none;background:none;font:inherit;font-size:11.5px;font-weight:650;color:var(--mut);height:30px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;padding:0}
+.lh button.rt{justify-content:flex-end}
+.lh [aria-sort="ascending"] button{color:var(--fg)}
+.list{margin:0;padding:4px 8px;list-style:none;flex:1;overflow:auto}
+.ent{display:grid;grid-template-columns:22px minmax(0,1fr) 84px 84px;gap:10px;align-items:center;padding:7px 14px;border-radius:9px;font-size:13px}
+.ent .nm{font-family:var(--mono);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ent .s,.ent .md{font-size:12px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.ent.dir svg{color:var(--ac-fg)}
+.ent[aria-selected="true"]{background:var(--ac-soft);box-shadow:inset 0 0 0 1.5px rgba(119,80,212,.45)}
+.ent.dim,.ent.dim .nm{color:var(--faint)}
+.ent .tag{font-family:inherit;font-size:11px;color:var(--ac-fg);font-weight:600;margin-left:6px}
+.pr{border-left:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.pr h3{margin:0;font-size:15px;font-weight:700;font-family:var(--mono);overflow-wrap:anywhere}
+.pr .meta{font-size:12px;color:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tl{border-radius:11px;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line);padding:7px 8px;display:flex;flex-direction:column}
+.tl b{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.tl span{font-size:11px;color:var(--mut)}
+.tl.zero b{color:var(--faint)}
+.smp{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px}
+.smp li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--line)}
+.smp li:last-child{border-bottom:none}
+.smp .m{font-family:var(--mono);font-size:12px}
+.smp .c{color:var(--mut);font-variant-numeric:tabular-nums}
+.sec{font-size:11.5px;font-weight:650;color:var(--mut);letter-spacing:.05em;text-transform:uppercase;margin:0}
+.df{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.df .note{flex:1}
+.kbd{font-family:var(--mono);font-size:11px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.2);border-radius:5px;padding:0 5px}
+/* bottom row: a file's details, the states, the phone */
+.cols3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr) 330px;gap:18px;align-items:start}
+.solo{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.states{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
+.states li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.states li:last-child{border-bottom:none}
+.states b{display:block;font-size:13px}
+.states .m{font-family:var(--mono);font-size:11.5px}
+.phone{width:330px;height:640px;border-radius:38px;background:#16181B;padding:10px;box-shadow:0 20px 50px -24px rgba(33,37,41,.6)}
+.scr{width:100%;height:100%;border-radius:30px;background:#FFFFFF;overflow:hidden;display:flex;flex-direction:column}
+.scr .dh{padding:14px 14px 10px}
+.scr .dh h2{font-size:15px}
+.scr .crumbs{padding:6px 10px}
+.scr .list{padding:2px 6px}
+.scr .ent{grid-template-columns:20px minmax(0,1fr) 64px;padding:9px 10px}
+.sumbar{margin:8px 10px 10px;border-radius:16px;background:var(--ac-soft);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.sumbar .t{font-size:13px;font-weight:650;color:var(--ac-fg)}
+.sumbar .d{font-size:12px;color:var(--fg2)}
+.sumbar .prow .btn{flex:1}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12.5px;color:var(--fg2);align-items:center}
+</style>
+</helmet>
+<div class="pg">
+  <dc-import name="ProposalTopbar" section="launchpad" trail="Launchpad>#launch" here="Launch inputs" hint-size="100%,76px" style="grid-column: 1 / 3; grid-row: 1;"></dc-import>
+  <dc-import name="ProposalSidebar" active="launchpad" hint-size="268px,100%" style="grid-column: 1; grid-row: 2; min-height: 0;"></dc-import>
+  <main>
+    <div class="cols">
+<div class="col">
+  <h2 class="frame-t">A. nf-core/rnaseq: a samplesheet, checked as soon as it is chosen</h2>
+  <div class="fh"><span class="logo"><img src="/_blob/b04c0e1634ffbccff3a43d65ce1316d4" alt="nf-core"></span><div class="fhn"><h3>nf-core/rnaseq</h3><span class="sub">3.19.0 · korbel SLURM runner</span></div><span class="eng"><img src="/_blob/636203cdee0bc09b61efe0fa351e239b" alt="">Nextflow</span></div>
+  <section class="panel card" aria-labelledby="a1">
+    <div class="ch"><span class="n" aria-hidden="true">1</span><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3 M7.5 14h9"/></svg></span><h4><span id="a1">What do you analyse?</span></h4><span class="r"><span class="pill violet">Samplesheet</span></span></div>
+    <div class="cb">
+      <div class="src">Detected from <code>nextflow_schema.json</code><code>input</code><code>format: file-path</code><code>schema: assets/schema_input.json</code><code>pattern: \.csv$</code><code>exists</code></div>
+      <div class="tabs" role="tablist" aria-label="How to give the samplesheet">
+        <button type="button" role="tab" class="tab" aria-selected="true" id="a-t1" aria-controls="a-p1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg>A file</button>
+        <button type="button" role="tab" class="tab" aria-selected="false" tabindex="-1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 10h18 M3 15h18 M9 5v14"/></svg>Edit as a table</button>
+        <button type="button" role="tab" class="tab" aria-selected="false" tabindex="-1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>From a folder</button>
+      </div>
+      <div id="a-p1" role="tabpanel" aria-labelledby="a-t1" style="display:flex;flex-direction:column;gap:10px;">
+        <label class="lbl" for="a-in">Samplesheet <span class="k">input · required</span></label>
+        <div class="prow"><span class="field"><input id="a-in" value="/scratch/korbel/rnaseq/liver-batch7/samplesheet_batch7.csv"></span><button type="button" class="btn sm soft" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Browse</button></div>
+        <div class="chk" role="status" aria-label="Check of samplesheet_batch7.csv">
+          <div class="top"><b>12 rows</b><span class="mut">· 4 columns · read by the runner, 2.1 KB, CSV by its extension</span><span class="r"><span class="pill red">2 to fix</span></span></div>
+          <div class="cols4" aria-label="Columns of the sheet schema">
+            <span class="colp e"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5 M12 16h.01 M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg>sample *</span><span class="colp e"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5 M12 16h.01 M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg>fastq_1 *</span><span class="colp"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>fastq_2</span><span class="colp"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>strandedness *</span>
+          </div>
+          <table class="errs" aria-label="Problems in the sheet">
+            <thead><tr><th>Row</th><th>Column</th><th>Value</th><th>Problem</th></tr></thead>
+            <tbody>
+              <tr><td class="num">3</td><td class="m">sample</td><td class="m">LIVER S03</td><td class="bad" style="display:table-cell;">no spaces (<span class="m">^\S+$</span>)</td></tr>
+              <tr><td class="num">9</td><td class="m">fastq_1</td><td class="m">fastq/LIVER_S09_R1.fastq.gz</td><td class="bad" style="display:table-cell;">missing: no such file for the runner</td></tr>
+            </tbody>
+          </table>
+          <div class="prow"><button type="button" class="btn sm soft"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 10h18 M3 15h18 M9 5v14"/></svg>Open in the table</button><button type="button" class="btn sm">Check again</button><span class="note">fixing here writes a new sheet with the launch</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="panel card" aria-labelledby="a2">
+    <div class="ch"><span class="n" aria-hidden="true">2</span><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg></span><h4><span id="a2">References</span></h4><span class="r"></span></div>
+    <div class="cb">
+      <div class="opts row" role="radiogroup" aria-label="Reference source">
+        <label class="opt on"><input type="radio" name="a-ref" checked><span><span class="t">A genome preset</span><span class="d">genome · 37 names from conf/igenomes.config</span></span></label>
+        <label class="opt"><input type="radio" name="a-ref"><span><span class="t">My own files</span><span class="d">fasta, gtf, star_index…</span></span></label>
+      </div>
+      <div class="prow"><label class="sr" for="a-g">Genome preset</label><span class="field"><select id="a-g"><option>GRCh38</option><option>GRCm39</option><option>GRCh37</option></select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
+    </div>
+  </section>
+  <section class="panel card" aria-labelledby="a3">
+    <div class="ch"><span class="n" aria-hidden="true">3</span><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6"/></svg></span><h4><span id="a3">Output</span></h4><span class="r"></span></div>
+    <div class="cb">
+      <label class="lbl" for="a-out">Results folder <span class="k">outdir · directory-path</span></label>
+      <div class="prow"><span class="field"><input id="a-out" value="/scratch/korbel/rnaseq/liver-batch7/results"></span><button type="button" class="btn sm soft" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Browse</button></div>
+      <span class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>New folder, the runner can create it</span>
+    </div>
+  </section>
+  <section class="panel card" aria-labelledby="a4">
+    <div class="ch"><span class="n" aria-hidden="true">4</span><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"/></svg></span><h4><span id="a4">Settings</span></h4><span class="r"><span class="note">108 parameters · 2 changed</span></span></div>
+    <div class="grp"><button type="button" class="gb" aria-expanded="false"><span class="tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16 M4 12h10 M4 18h16"/></svg></span><h5>Alignment options</h5><span class="cnt">24 · 1 changed</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    <div class="grp"><button type="button" class="gb" aria-expanded="false"><span class="tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"/></svg></span><h5>Read trimming options</h5><span class="cnt">7</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    <div class="grp"><button type="button" class="gb" aria-expanded="false"><span class="tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h12 M12 6l6 6-6 6"/></svg></span><h5>Process skipping options</h5><span class="cnt">22 · 1 changed</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    <div class="grp"><button type="button" class="gb" aria-expanded="false"><span class="tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"/></svg></span><h5>5 more groups</h5><span class="cnt">55</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+  </section>
+</div>
+<div class="col">
+  <h2 class="frame-t">C. nf-core/ampliseq: either reads or sequences (oneOf)</h2>
+  <div class="fh"><span class="logo"><img src="/_blob/b04c0e1634ffbccff3a43d65ce1316d4" alt="nf-core"></span><div class="fhn"><h3>nf-core/ampliseq</h3><span class="sub">2.14.0 · korbel SLURM runner</span></div><span class="eng"><img src="/_blob/636203cdee0bc09b61efe0fa351e239b" alt="">Nextflow</span></div>
+  <section class="panel card" aria-labelledby="c1">
+    <div class="ch"><span class="n" aria-hidden="true">1</span><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3 M7.5 14h9"/></svg></span><h4><span id="c1">What do you analyse?</span></h4><span class="r"><span class="pill violet">One of two</span></span></div>
+    <div class="cb">
+      <div class="src">Detected from <code>nextflow_schema.json</code><code>oneOf: [required: [input], required: [input_fasta]]</code></div>
+      <fieldset style="border:none;margin:0;padding:0;">
+        <legend class="sr">Start from</legend>
+        <div class="opts">
+          <label class="opt on"><input type="radio" name="c-b" checked><span><span class="t">Reads, listed in a samplesheet</span><span class="d"><span class="mono">input</span> · .tsv .csv .yml .yaml</span></span></label>
+          <label class="opt"><input type="radio" name="c-b"><span><span class="t">Sequences you already have (ASVs)</span><span class="d"><span class="mono">input_fasta</span> · a FASTA file</span></span></label>
+        </div>
+      </fieldset>
+      <div class="branch">
+        <div class="tabs" role="tablist" aria-label="How to give the samplesheet">
+          <button type="button" role="tab" class="tab" aria-selected="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg>A file</button>
+          <button type="button" role="tab" class="tab" aria-selected="false" tabindex="-1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 10h18 M3 15h18 M9 5v14"/></svg>Edit as a table</button>
+          <button type="button" role="tab" class="tab" aria-selected="false" tabindex="-1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>From a folder</button>
+        </div>
+        <label class="lbl" for="c-in">Samplesheet <span class="k">input</span></label>
+        <div class="prow"><span class="field"><input id="c-in" value="/scratch/korbel/16S/run12/samplesheet.tsv"></span><button type="button" class="btn sm soft" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Browse</button></div>
+        <div class="chk" role="status" aria-label="Check of samplesheet.tsv">
+          <div class="top"><span class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b style="color:var(--fg)">24 rows</b></span><span class="mut">· 4 columns · 48 FASTQ files found · TSV by its extension</span><span class="r"><button type="button" class="btn sm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 10h18 M3 15h18 M9 5v14"/></svg>Open in the table</button></span></div>
+        </div>
+      </div>
+      <div class="branch off" aria-label="input_fasta, not chosen"><span class="note">input_fasta stays empty and is not sent. Exactly one of the two goes with the launch.</span></div>
+    </div>
+  </section>
+  <section class="panel card" aria-labelledby="c2">
+    <div class="ch"><span class="n" aria-hidden="true">2</span><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg></span><h4><span id="c2">References</span></h4><span class="r"></span></div>
+    <div class="cb">
+      <label class="lbl" for="c-tax">Taxonomy database <span class="k">dada_ref_taxonomy · enum</span></label>
+      <div class="prow"><span class="field"><select id="c-tax"><option>silva=138</option><option>gtdb</option><option>unite-fungi</option></select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
+      <p class="note">No genome here: the group that holds reference parameters is shown with its own controls.</p>
+    </div>
+  </section>
+  <section class="panel card" aria-labelledby="c3">
+    <div class="ch"><span class="n" aria-hidden="true">3</span><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6"/></svg></span><h4><span id="c3">Output</span></h4><span class="r"></span></div>
+    <div class="cb">
+      <label class="lbl" for="c-out">Results folder <span class="k">outdir</span></label>
+      <div class="prow"><span class="field"><input id="c-out" value="/scratch/korbel/16S/run12/results"></span><button type="button" class="btn sm soft" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Browse</button></div>
+      <span class="wn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4 M12 17h.01 M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Exists and holds 3 items: a resumed run writes over them</span>
+    </div>
+  </section>
+  <section class="panel card" aria-labelledby="c4">
+    <div class="ch"><span class="n" aria-hidden="true">4</span><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"/></svg></span><h4><span id="c4">Settings</span></h4><span class="r"><span class="note">142 parameters</span></span></div>
+    <div class="grp"><button type="button" class="gb" aria-expanded="false"><span class="tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16 M4 12h10 M4 18h16"/></svg></span><h5>Primer removal</h5><span class="cnt">9 · FW_primer, RV_primer asked</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    <div class="grp"><button type="button" class="gb" aria-expanded="false"><span class="tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"/></svg></span><h5>11 more groups</h5><span class="cnt">133</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+  </section>
+  <p class="note">When the user picks the other branch, its section opens and the first one folds with its values kept, not sent. The check under the path is the same as rnaseq's: the server reads the sheet (item 4) and says rows, columns and missing files.</p>
+</div>
+    </div>
+    
+<h2 class="frame-t">B. MosaiCatcher: a data folder, read by the catalog's descriptor</h2>
+<div class="fh"><span class="logo"><img src="/_blob/7a35665829f51132cb3bcb9a4c3e638c" alt="friendsofstrandseq"></span><div class="fhn"><h3>friendsofstrandseq/mosaicatcher-pipeline</h3><span class="sub">2.3.5 · on the korbel SLURM runner · descriptor kept with the catalog entry</span></div><span class="eng"><img src="/_blob/7a35665829f51132cb3bcb9a4c3e638c" alt="">Snakemake</span><span class="steps" aria-label="Launch steps"><span>Pipeline</span><span>Where</span><span class="cur" aria-current="step">Parameters</span><span>Review</span></span></div>
+<div class="cols">
+  <div class="col">
+    <section class="panel card" aria-labelledby="b1">
+      <div class="ch"><span class="n" aria-hidden="true">1</span><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3 M7.5 14h9"/></svg></span><h4><span id="b1">What do you analyse?</span></h4><span class="r"><span class="pill violet">A folder</span></span></div>
+      <div class="cb">
+        <div class="src">Detected from the catalog descriptor <code>main: data_location</code><code>kind: folder</code><code>mode: ashleys_pipeline</code> · no config schema in the repository</div>
+        <label class="lbl" for="b-in">Data folder <span class="k">data_location · required</span></label>
+        <div class="prow"><span class="field"><input id="b-in" value="/scratch/korbel/strandseq/plate-41"></span><button type="button" class="btn sm soft" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Browse</button></div>
+        <fieldset style="border:none;margin:0;padding:0;">
+          <legend class="lbl" style="margin-bottom:6px;">The files are <span class="k">ashleys_pipeline</span></legend>
+          <div class="opts row">
+            <label class="opt on"><input type="radio" name="b-m" checked><span><span class="t">BAM, aligned</span><span class="d">bam/ · ashleys_pipeline: False</span></span></label>
+            <label class="opt"><input type="radio" name="b-m"><span><span class="t">FASTQ pairs</span><span class="d">fastq/ · ashleys_pipeline: True</span></span></label>
+          </div>
+        </fieldset>
+        <span class="conv">{sample}/bam/{cell}.sort.mdup.bam + .bai</span>
+        <table class="pv" aria-label="Samples the pipeline will find">
+          <thead><tr><th><span class="sr">Process</span></th><th>Sample</th><th class="num">Cells</th><th class="num">.bai</th><th>Note</th></tr></thead>
+          <tbody>
+            <tr><td class="c"><input type="checkbox" checked aria-label="Process HGSVC_P41_A"></td><td class="m">HGSVC_P41_A</td><td class="num">96</td><td class="num">96</td><td><span class="ok"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>ready</span></td></tr>
+            <tr><td class="c"><input type="checkbox" checked aria-label="Process HGSVC_P41_B"></td><td class="m">HGSVC_P41_B</td><td class="num">92</td><td class="num">90</td><td><span class="wn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4 M12 17h.01 M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>2 without .bai</span></td></tr>
+            <tr class="dimr"><td class="c"><input type="checkbox" aria-label="Process HGSVC_P41_C"></td><td class="m">HGSVC_P41_C</td><td class="num">0</td><td class="num">–</td><td>no bam/, has fastq/</td></tr>
+          </tbody>
+        </table>
+        <ul class="warns" aria-label="Warnings">
+          <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4 M12 17h.01 M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>HGSVC_P41_B: <span class="m">P41B_x07.sort.mdup.bam</span> and 1 more have no <span class="m">.bai</span></span></li>
+          <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4 M12 17h.01 M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>1 file name has four <span class="m">_</span>, which ashleys-qc refuses: <span class="m">P41_B_x_12.sort.mdup.bam</span></span></li>
+          <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4 M12 17h.01 M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>HGSVC_P41_C holds FASTQ only: switch to FASTQ pairs, or leave it out</span></li>
+        </ul>
+        <p class="note">Ticked samples go to <span class="mono">samples_to_process</span>; all ticked sends nothing. The preview is the descriptor's convention applied to the listing, as the pipeline's own rule does.</p>
+      </div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="panel card" aria-labelledby="b2">
+      <div class="ch"><span class="n" aria-hidden="true">2</span><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg></span><h4><span id="b2">References</span></h4><span class="r"></span></div>
+      <div class="cb">
+        <label class="lbl" for="b-ref">Reference genome <span class="k">reference · from references_data</span></label>
+        <div class="prow"><span class="field"><select id="b-ref"><option>hg38</option><option>hg19</option><option>T2T</option><option>mm10</option><option>mm39</option><option>canFam3</option><option>canFam4</option></select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
+      </div>
+    </section>
+    <section class="panel card" aria-labelledby="b3">
+      <div class="ch"><span class="n" aria-hidden="true">3</span><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6"/></svg></span><h4><span id="b3">Output</span></h4><span class="r"></span></div>
+      <div class="cb">
+        <div class="outnote"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span>Results go into the data folder: <span class="mono">plate-41/&lt;sample&gt;/…</span> and <span class="mono">plate-41/log/</span>. MosaiCatcher has no output setting.</span></div>
+        <span class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>The runner can write in plate-41</span>
+      </div>
+    </section>
+    <section class="panel card" aria-labelledby="b4">
+      <div class="ch"><span class="n" aria-hidden="true">4</span><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"/></svg></span><h4><span id="b4">Settings</span></h4><span class="r"><span class="note">63 keys · from config/config.yaml</span></span></div>
+      <div class="cb" style="padding-bottom:6px;">
+        <div class="tabs" role="tablist" aria-label="Settings view">
+          <button type="button" role="tab" class="tab" aria-selected="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"/></svg>Form</button>
+          <button type="button" role="tab" class="tab" aria-selected="false" tabindex="-1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8l-4 4 4 4 M15 8l4 4-4 4"/></svg>Raw YAML</button>
+        </div>
+      </div>
+      <div class="grp"><button type="button" class="gb" aria-expanded="true"><span class="tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"/></svg></span><h5>Shown first</h5><span class="cnt">descriptor · 4</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="kv">
+          <label for="b-w">window<small>bin size, bp</small></label><span class="field"><input id="b-w" value="200000"></span>
+          <label for="b-e">email<small>sent at the end</small></label><span class="field"><input id="b-e" value="" placeholder="not set"></span>
+          <span id="b-bp" style="font-family:var(--mono);font-size:12.5px;">breakpointR</span><button type="button" class="sw" role="switch" aria-checked="true" aria-labelledby="b-bp"><span class="trk" aria-hidden="true"></span>on</button>
+          <span id="b-mq" style="font-family:var(--mono);font-size:12.5px;">MultiQC</span><button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="b-mq"><span class="trk" aria-hidden="true"></span>off</button>
+        </div>
+      </div>
+      <div class="grp"><button type="button" class="gb" aria-expanded="false"><span class="tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16 M4 12h10 M4 18h16"/></svg></span><h5>Quality Control</h5><span class="cnt">config_metadata · 6</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      <div class="grp"><button type="button" class="gb" aria-expanded="false"><span class="tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16 M4 12h10 M4 18h16"/></svg></span><h5>Counts</h5><span class="cnt">5</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      <div class="grp"><button type="button" class="gb" aria-expanded="false"><span class="tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16 M4 12h10 M4 18h16"/></svg></span><h5>Downstream</h5><span class="cnt">9</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      <div class="grp"><button type="button" class="gb" aria-expanded="false"><span class="tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8l-4 4 4 4 M15 8l4 4-4 4"/></svg></span><h5>Not described</h5><span class="cnt">28 · in Raw YAML</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    </section>
+    <div class="sent" aria-label="What is sent"><b style="font-family:inherit;color:var(--fg)">Sent:</b> --config data_location=/scratch/korbel/strandseq/plate-41 reference=hg38 samples_to_process=[HGSVC_P41_A,HGSVC_P41_B]</div>
+  </div>
+</div>
+    
+<h2 class="frame-t">D. The large picker: roots, the list, what is in the selection</h2>
+<div class="scrim">
+  <section class="dlg" role="dialog" aria-modal="true" aria-labelledby="d-t">
+    <div class="dh"><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg></span><div><h2 id="d-t">Choose the data folder</h2><span class="sub">data_location · MosaiCatcher · BAM mode · as the korbel SLURM runner sees it</span></div><button type="button" class="key x" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"/></svg></button></div>
+    <div class="panes">
+      <nav class="pl" aria-label="Places">
+        <h3>Roots</h3>
+        <button type="button" class="nav"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7 M5 10v10h14V10"/></svg><span class="t">Home</span></button>
+        <button type="button" class="nav" aria-current="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v6H4z M4 13h16v6H4z M8 8h.01 M8 16h.01"/></svg><span class="t">/scratch/korbel</span></button>
+        <button type="button" class="nav"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v6H4z M4 13h16v6H4z M8 8h.01 M8 16h.01"/></svg><span class="t">/g/korbel</span></button>
+        <button type="button" class="nav"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v6H4z M4 13h16v6H4z M8 8h.01 M8 16h.01"/></svg><span class="t">Runs root</span></button>
+        <h3>Recent</h3>
+        <button type="button" class="nav two"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg><span><span class="t">strandseq/plate-40</span><span class="w">MosaiCatcher · 2 Dec</span></span></button>
+        <button type="button" class="nav two"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg><span><span class="t">rnaseq/liver-batch7</span><span class="w">nf-core/rnaseq · 7 Dec</span></span></button>
+        <button type="button" class="nav two"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg><span><span class="t">16S/run12</span><span class="w">nf-core/ampliseq · 5 Dec</span></span></button>
+      </nav>
+      <div class="pm">
+        <nav class="crumbs" aria-label="Folder"><button type="button">/scratch/korbel</button><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><button type="button" aria-current="location">strandseq</button></nav>
+        <div class="ftb"><span class="field"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"/></svg><input type="search" aria-label="Filter this folder" placeholder="Filter this folder"></span><span class="hint">a folder · {sample}/bam/</span></div>
+        <div class="lh" role="group" aria-label="Sort the list">
+          <span></span>
+          <span aria-sort="ascending"><button type="button" aria-label="Sort by name, ascending now">Name <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5 M6 11l6-6 6 6"/></svg></button></span>
+          <span><button type="button" class="rt" style="width:100%;" aria-label="Sort by size">Size</button></span>
+          <span><button type="button" class="rt" style="width:100%;" aria-label="Sort by date">Modified</button></span>
+        </div>
+        <ul class="list" role="listbox" aria-label="strandseq, folders first"><li role="option" aria-selected="false" class="ent dir" aria-label="plate-39/, folder" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="nm">plate-39/</span><span class="s"></span><span class="md">18 Nov</span></li><li role="option" aria-selected="false" class="ent dir" aria-label="plate-40/, folder" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="nm">plate-40/</span><span class="s"></span><span class="md">2 Dec</span></li><li role="option" aria-selected="true" class="ent dir" aria-label="plate-41/, folder" tabindex="0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="nm">plate-41/<span class="tag">2 samples fit</span></span><span class="s"></span><span class="md">6 Dec</span></li><li role="option" aria-selected="false" class="ent dir" aria-label="plate-42-partial/, folder" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="nm">plate-42-partial/</span><span class="s"></span><span class="md">7 Dec</span></li><li role="option" aria-selected="false" class="ent dim" aria-label="plate-38.zip, file, 4.2 GB" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg><span class="nm">plate-38.zip</span><span class="s">4.2 GB</span><span class="md">3 Nov</span></li><li role="option" aria-selected="false" class="ent dim" aria-label="README.md, file, 1.1 KB" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg><span class="nm">README.md</span><span class="s">1.1 KB</span><span class="md">1 Oct</span></li><li role="option" aria-selected="false" class="ent dim" aria-label="plates.tsv, file, 610 B" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg><span class="nm">plates.tsv</span><span class="s">610 B</span><span class="md">6 Dec</span></li></ul>
+      </div>
+      <aside class="pr" aria-label="Selection: plate-41">
+        <div><h3>plate-41/</h3><span class="meta">folder · 6 Dec · the runner can write in it</span></div>
+        <div class="tiles" aria-label="Files inside, two levels down">
+          <div class="tl"><b>188</b><span>BAM</span></div>
+          <div class="tl"><b>186</b><span>.bai</span></div>
+          <div class="tl"><b>96</b><span>FASTQ</span></div>
+          <div class="tl"><b>48</b><span>pairs</span></div>
+        </div>
+        <p class="sec">By the convention · BAM mode</p>
+        <ul class="smp">
+          <li><span class="m">HGSVC_P41_A</span><span class="c">96 cells</span></li>
+          <li><span class="m">HGSVC_P41_B</span><span class="c">92 cells</span></li>
+          <li><span class="m">HGSVC_P41_C</span><span class="c">FASTQ only · 48 pairs</span></li>
+        </ul>
+        <p class="sec">Warnings</p>
+        <ul class="warns">
+          <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4 M12 17h.01 M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>2 BAM without .bai in HGSVC_P41_B</span></li>
+          <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4 M12 17h.01 M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>1 name with four <span class="m">_</span></span></li>
+          <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4 M12 17h.01 M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>HGSVC_P41_C does not fit BAM mode</span></li>
+        </ul>
+        <p class="note">Counted on the runner, 2 levels down, 5,000 entries at most.</p>
+      </aside>
+    </div>
+    <div class="df"><p class="note"><span class="kbd">↑</span> <span class="kbd">↓</span> move · <span class="kbd">Enter</span> opens a folder · <span class="kbd">Backspace</span> goes up · <span class="kbd">Tab</span> goes Places → list → details → Choose</p><button type="button" class="btn sm">Cancel</button><button type="button" class="btn sm pri" style="height:32px;padding:0 14px;font-size:13.5px;">Choose plate-41</button></div>
+  </section>
+</div>
+<p class="note">About 80% of the window (here drawn smaller). Places on the left: the runner's roots, then the folders chosen in the last launches, with their pipeline. The list sorts by name, size or date (column buttons, <span class="mono">aria-sort</span>). The right pane follows the highlighted row. Focus returns to Browse when the picker closes.</p>
+    <div class="cols3">
+<div class="col">
+  <h2 class="frame-t">E. Details pane on a file (rnaseq)</h2>
+  <section class="panel solo" aria-label="Selection: samplesheet_batch7.csv">
+    <div><h3 style="margin:0;font-size:15px;font-family:var(--mono);">samplesheet_batch7.csv</h3><span class="note">file · 2.1 KB · 7 Dec</span></div>
+    <span class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Fits the pattern <span class="mono">^\S+\.csv$</span></span>
+    <p class="sec">Sheet check · assets/schema_input.json</p>
+    <div class="chk">
+      <div class="top"><b>12 rows</b><span class="mut">· sample, fastq_1, fastq_2, strandedness</span></div>
+      <ul class="warns">
+        <li style="color:#C92A2A;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5 M12 16h.01 M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg><span>row 3 · sample: no spaces</span></li>
+        <li style="color:#C92A2A;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5 M12 16h.01 M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg><span>row 9 · fastq_1: missing file</span></li>
+      </ul>
+    </div>
+    <div class="prow"><button type="button" class="btn sm soft"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 10h18 M3 15h18 M9 5v14"/></svg>Open in the table</button></div>
+  </section>
+</div>
+<div class="col">
+  <h2 class="frame-t">F. When the sheet cannot be read</h2>
+  <section class="panel solo" aria-label="States of the sheet check">
+    <ul class="states">
+      <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5 M12 16h.01 M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg><span><b>Too large to check</b>More than 256 KB: chosen as a path, not read. The run's own check still applies.</span></li>
+      <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg><span><b>Not a sheet</b><span class="m">notes.txt</span>: only .csv .tsv .yaml .yml .json declared as a sheet are read.</span></li>
+      <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5 M12 16h.01 M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg><span><b>The runner cannot read it</b>Permission denied for the runner's user.</span></li>
+      <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5 M12 16h.01 M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg><span><b>Outside the roots</b>A link that leads out of /scratch/korbel is refused, as Browse does.</span></li>
+      <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2"/></svg><span><b>Checking…</b>A line with a spinner under the path; the path stays editable.</span></li>
+    </ul>
+  </section>
+  <p class="note">The read goes through the same runner and roots as <span class="mono">GET /paths</span>. Sheet type by extension, otherwise comma count against tab count, as nf-schema does.</p>
+</div>
+<div class="col">
+  <h2 class="frame-t">G. Phone: full screen</h2>
+  <div class="phone"><section class="scr" role="dialog" aria-modal="true" aria-labelledby="g-t">
+    <div class="dh"><button type="button" class="key" aria-label="Places"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v6H4z M4 13h16v6H4z M8 8h.01 M8 16h.01"/></svg></button><h2 id="g-t">Data folder</h2><button type="button" class="key x" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"/></svg></button></div>
+    <nav class="crumbs" aria-label="Folder"><button type="button">/scratch/korbel</button><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><button type="button" aria-current="location">strandseq</button></nav>
+    <div class="ftb" style="padding:0 10px 8px;"><span class="field"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"/></svg><input type="search" aria-label="Filter this folder" placeholder="Filter"></span><button type="button" class="key" aria-label="Sort: name, ascending"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5 M6 11l6-6 6 6"/></svg></button></div>
+    <ul class="list" role="listbox" aria-label="strandseq"><li role="option" aria-selected="false" class="ent dir" aria-label="plate-39/, folder" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="nm">plate-39/</span><span class="md">18 Nov</span></li><li role="option" aria-selected="false" class="ent dir" aria-label="plate-40/, folder" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="nm">plate-40/</span><span class="md">2 Dec</span></li><li role="option" aria-selected="true" class="ent dir" aria-label="plate-41/, folder" tabindex="0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="nm">plate-41/</span><span class="md">6 Dec</span></li><li role="option" aria-selected="false" class="ent dir" aria-label="plate-42-partial/, folder" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="nm">plate-42-partial/</span><span class="md">7 Dec</span></li></ul>
+    <div class="sumbar" role="region" aria-label="Selection">
+      <span class="t">plate-41 · 2 samples · 188 cells</span>
+      <span class="d">3 warnings · 2 BAM without .bai</span>
+      <div class="prow"><button type="button" class="btn sm" aria-haspopup="dialog">Details</button><button type="button" class="btn sm pri" style="height:32px;font-size:13.5px;">Choose</button></div>
+    </div>
+  </section></div>
+  <p class="note">Places open from the top-left key; details open as a sheet over the list.</p>
+</div>
+    </div>
+    <p class="note" style="color:var(--fg2)"><b style="color:var(--fg)">Order in Parameters:</b> 1 What do you analyse? · 2 References · 3 Output · 4 Settings. The detection line under each title names its source: the pipeline's schema or config, or the catalog descriptor.</p>
+  </main>
+</div>
+</x-dc>
+</body>
+</html>
