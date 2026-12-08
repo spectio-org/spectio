@@ -73,6 +73,7 @@ snakemake_pipelines:  # snakemake-workflows org; test command per entry, all wit
     git: https://github.com/snakemake-workflows/species-quantification.git
     pin: {tag: "v1.0.0", released: "2021-09-06"}
     test: "snakemake --directory .test --configfile .test/config/config.yaml --sdm conda --cores 2"
+    workdir: .test  # Spectio launches it as `--directory .test` does (api §5.6)
     software: [conda]  # standard catalog layout (workflow/ + .snakemake-workflow-catalog.yml); no envs/ at root
     size: ".test ships config/, data/, resources/ (listings verified)"
     sources: [https://api.github.com/repos/snakemake-workflows/species-quantification/releases/latest, https://api.github.com/repos/snakemake-workflows/species-quantification/contents/.test, https://api.github.com/repos/snakemake-workflows/species-quantification/contents/.test/config, https://api.github.com/repos/snakemake-workflows/species-quantification/contents/]
@@ -81,6 +82,7 @@ snakemake_pipelines:  # snakemake-workflows org; test command per entry, all wit
     git: https://github.com/snakemake-workflows/rna-seq-xengsort.git
     pin: {tag: "v1.2.0", released: "2026-09-25"}
     test: "snakemake --directory .test --configfile .test/config/config.yaml --sdm conda --cores 2"
+    workdir: .test  # Spectio launches it as `--directory .test` does (api §5.6)
     software: [conda]
     size: ".test ships config/ and ngs-test-data/ (listing verified)"
     sources: [https://api.github.com/repos/snakemake-workflows/rna-seq-xengsort/releases/latest, https://api.github.com/repos/snakemake-workflows/rna-seq-xengsort/contents/.test, https://api.github.com/repos/snakemake-workflows/rna-seq-xengsort/contents/.test/config]
@@ -89,6 +91,7 @@ snakemake_pipelines:  # snakemake-workflows org; test command per entry, all wit
     git: https://github.com/snakemake-workflows/rna-longseq-de-isoform.git
     pin: {tag: "v2.6.0", released: "2026-04-20"}
     test: "snakemake --directory .test --configfile .test/config-simple/config.yml --sdm conda --cores 2"
+    workdir: .test  # Spectio launches it as `--directory .test` does (api §5.6)
     software: [conda]
     size: ".test test data via ngs-test-data git submodule (submodules: true, as in corpus); also ships .test/profile/config.yaml"
     sources: [https://api.github.com/repos/snakemake-workflows/rna-longseq-de-isoform/releases/latest, https://api.github.com/repos/snakemake-workflows/rna-longseq-de-isoform/contents/.test, https://api.github.com/repos/snakemake-workflows/rna-longseq-de-isoform/contents/.test/config-simple, https://api.github.com/repos/snakemake-workflows/rna-longseq-de-isoform/contents/.test/profile]
@@ -97,6 +100,8 @@ snakemake_pipelines:  # snakemake-workflows org; test command per entry, all wit
     git: https://github.com/snakemake-workflows/star-arriba-fusion-calling.git
     pin: {tag: "v1.0.2", released: "2026-04-09"}
     test: "snakemake --snakefile .test/Snakefile --directory .test --configfile .test/config/config.yaml --sdm conda --cores 2"
+    workdir: .test  # Spectio launches it as `--directory .test` does (api §5.6)
+    main_script: .test/Snakefile  # `--snakefile`, a path inside the pipeline
     software: [conda]
     size: ".test ships Snakefile (1677 B), config/ and resources/ (listing verified)"
     sources: [https://api.github.com/repos/snakemake-workflows/star-arriba-fusion-calling/releases/latest, https://api.github.com/repos/snakemake-workflows/star-arriba-fusion-calling/contents/.test, https://api.github.com/repos/snakemake-workflows/star-arriba-fusion-calling/contents/.test/config]
@@ -105,6 +110,8 @@ snakemake_pipelines:  # snakemake-workflows org; test command per entry, all wit
     git: https://github.com/snakemake-workflows/dna-seq-short-read-circle-map.git
     pin: {tag: "v1.3.0", released: "2024-04-23"}
     test: "snakemake --snakefile .test/Snakefile --directory .test --configfile .test/config/config.yaml --sdm conda --cores 2"
+    workdir: .test  # Spectio launches it as `--directory .test` does (api §5.6)
+    main_script: .test/Snakefile  # `--snakefile`, a path inside the pipeline
     software: [conda]
     size: ".test ships Snakefile + config/; input reads not visible in .test listing [to be validated: local or remote]"
     sources: [https://api.github.com/repos/snakemake-workflows/dna-seq-short-read-circle-map/releases/latest, https://api.github.com/repos/snakemake-workflows/dna-seq-short-read-circle-map/contents/.test, https://api.github.com/repos/snakemake-workflows/dna-seq-short-read-circle-map/contents/.test/config]
@@ -113,6 +120,8 @@ snakemake_pipelines:  # snakemake-workflows org; test command per entry, all wit
     git: https://github.com/snakemake-workflows/accel-amplicon-trimming.git
     pin: {commit: "babe6dd0b18004c2b93bf10943a5e77ebd85409b", date: "2018-11-23"}  # no releases/tags; head of master
     test: "snakemake --snakefile .test/Snakefile_1 --directory .test --configfile .test/config.yaml --sdm conda --cores 2 [to be validated: exact invocation; 2018-era envs may not solve]"
+    workdir: .test  # Spectio launches it as `--directory .test` does (api §5.6)
+    main_script: .test/Snakefile_1  # `--snakefile`, a path inside the pipeline
     software: [conda]
     size: ".test is tiny (Snakefile_1/_2 671/665 B, config.yaml 760 B, fastq/, primer fasta 12/11 B)"
     sources: [https://api.github.com/repos/snakemake-workflows/accel-amplicon-trimming/commits/master, https://api.github.com/repos/snakemake-workflows/accel-amplicon-trimming/contents/.test]
