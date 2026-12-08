@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from spectio.runner import wire
+from spectio.runner import browse, wire
 from spectio.runner.observed import ObservedRun
 from spectio.runner.rundir import private_dir, read_small, run_paths, write_file
 from spectio.runner.types import Command, HeadReport, LaunchRef, SpoolBatch
@@ -194,10 +194,19 @@ def list_confined(runs_root: Path, run_id: str, root: str, parts: Any, cap: int)
     return {"entries": entries, "truncated": truncated}
 
 
-def answer_request(runs_root: Path, request: dict[str, Any]) -> dict[str, Any]:
-    """The reply body for one file request; a refusal is a reply too, never an exception."""
+def answer_request(
+    runs_root: Path, request: dict[str, Any], allowed_locations: list[str] | None = None
+) -> dict[str, Any]:
+    """The reply body for one file request; a refusal is a reply too, never an exception. A
+    `browse` lists a folder of this machine for the launch form (`browse.browse`), within this
+    runner's roots."""
     try:
         args = request["args"]
+        if request["op"] == "browse":
+            allowed = browse.roots(runs_root, allowed_locations)
+            path = args.get("path") or (allowed[0] if allowed else "")  # none: home
+            found = browse.browse(path, allowed, int(args.get("cap", browse.LIST_MAX)))
+            return {"ok": True, "result": {**found, "roots": allowed}}
         run_id = str(request["run_id"])
         if request["op"] == "read":
             result = read_confined(
@@ -215,7 +224,7 @@ def answer_request(runs_root: Path, request: dict[str, Any]) -> dict[str, Any]:
         else:
             raise Refused("not-allowed")
         return {"ok": True, "result": result}
-    except Refused as exc:
+    except (Refused, browse.Refused) as exc:
         return {"ok": False, "error": exc.code}
     except (KeyError, TypeError, ValueError):
         return {"ok": False, "error": "not-allowed"}
@@ -327,9 +336,12 @@ class ChannelSink:
     """`RunnerSink` over the channel: a poll thread (`poll_loop`) feeds `lease_commands` and
     answers file requests; the rest are calls the runner loop makes itself."""
 
-    def __init__(self, http_: Http, runs_root: Path) -> None:
+    def __init__(
+        self, http_: Http, runs_root: Path, allowed_locations: list[str] | None = None
+    ) -> None:
         self.http = http_
         self.runs_root = runs_root
+        self.allowed_locations = allowed_locations  # a root of Browse (`browse.roots`)
         self._commands: deque[Command] = deque()
         self._seen: set[str] = set()
         self._lock = threading.Lock()
@@ -353,7 +365,7 @@ class ChannelSink:
             self.http.call(
                 "POST",
                 f"/runner/reply/{request['id']}",
-                answer_request(self.runs_root, request),
+                answer_request(self.runs_root, request, self.allowed_locations),
             )
         return len(got.get("commands", [])) + len(got.get("requests", []))
 

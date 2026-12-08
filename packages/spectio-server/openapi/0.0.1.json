@@ -3508,6 +3508,128 @@
         "title": "OutputHead",
         "type": "object"
       },
+      "PathEntry": {
+        "properties": {
+          "mtime": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mtime"
+          },
+          "name": {
+            "maxLength": 255,
+            "title": "Name",
+            "type": "string"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "type": {
+            "enum": [
+              "dir",
+              "file"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "size",
+          "mtime"
+        ],
+        "title": "PathEntry",
+        "type": "object"
+      },
+      "PathListing": {
+        "description": "One path of the launch's runner (`GET /paths`): a file's size, or a folder's entries,\nfolders first, at most 1,000 (`truncated` when there were more). `path` is resolved (links\nand `..`); `root` is the allowed root that holds it, `parent` null at a root; `roots` are\nevery allowed root of that runner.",
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/PathEntry"
+            },
+            "maxItems": 1000,
+            "title": "Entries",
+            "type": "array"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "root": {
+            "title": "Root",
+            "type": "string"
+          },
+          "roots": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "title": "Roots",
+            "type": "array"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "type": {
+            "enum": [
+              "dir",
+              "file"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "type",
+          "size",
+          "root",
+          "parent",
+          "roots",
+          "entries",
+          "truncated"
+        ],
+        "title": "PathListing",
+        "type": "object"
+      },
       "PinIn": {
         "additionalProperties": false,
         "properties": {
@@ -9424,6 +9546,47 @@
         "tags": [
           "me"
         ]
+      }
+    },
+    "/api/v1/paths": {
+      "get": {
+        "description": "`path` as the launch's runner sees it: a file's size, or a folder's entries.",
+        "operationId": "list_path_api_v1_paths_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathListing"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Path"
       }
     },
     "/api/v1/runs": {

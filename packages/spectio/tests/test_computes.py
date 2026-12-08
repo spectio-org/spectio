@@ -106,7 +106,9 @@ def test_software_nobody_chose_is_left_to_the_runner() -> None:
     builtin = computes.builtins(Settings(executor="local"))[0]
     auto = computes.resolve(builtin.compute, builtin.profile).model_dump(mode="json")
     assert auto["software"] == ["conda", "apptainer"] and auto["software_auto"] is True
-    assert envs.snapshot(builtin_env := envs.server_builtin(Settings(executor="local")).environment) == auto | {
+    assert envs.snapshot(
+        builtin_env := envs.server_builtin(Settings(executor="local")).environment
+    ) == auto | {
         "compute": None,
         "execution_profile": None,
     }

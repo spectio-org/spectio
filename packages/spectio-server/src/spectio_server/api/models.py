@@ -523,6 +523,29 @@ class Failure(BaseModel):
     stopped_with_head: bool = False
 
 
+class PathEntry(BaseModel):
+    name: str = Field(max_length=255)
+    type: Literal["dir", "file"]
+    size: int | None
+    mtime: float | None
+
+
+class PathListing(BaseModel):
+    """One path of the launch's runner (`GET /paths`): a file's size, or a folder's entries,
+    folders first, at most 1,000 (`truncated` when there were more). `path` is resolved (links
+    and `..`); `root` is the allowed root that holds it, `parent` null at a root; `roots` are
+    every allowed root of that runner."""
+
+    path: str
+    type: Literal["dir", "file"]
+    size: int | None
+    root: str
+    parent: str | None
+    roots: list[str] = Field(max_length=64)
+    entries: list[PathEntry] = Field(max_length=1000)
+    truncated: bool
+
+
 class Command(BaseModel):
     """The engine command as the head script runs it (P1 Task 30): `text` is `argv` quoted for a
     POSIX shell, and names the parameters file, never a value."""
