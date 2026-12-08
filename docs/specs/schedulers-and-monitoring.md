@@ -395,6 +395,19 @@ Command names and flags for LSF, PBS, Grid Engine and HTCondor are to be checked
 | **Long, small SLURM job** | resubmits itself before its walltime ends | last resort; costs a slot |
 | **Kubernetes** | runner Deployment in the cluster | Kubernetes environments |
 
+### 6.1 Container image pulls on a login node (2026-12-08, T1 issue 5)
+
+On login1, Nextflow runs that pulled several Apptainer images at once failed with `mksquashfs: FATAL ERROR: Failed to create thread`, even a single run ([T1 issue 5](../reviews/t1-issues-2026-12-08.md#5-parallel-image-pulls-on-a-login-node-can-fail-with-failed-to-create-thread-site)). Spectio has no option to pull one image at a time, because Nextflow has none to drive:
+
+- **No pull concurrency setting in Nextflow.** The `apptainer` and `singularity` config scopes document `pullTimeout` ("The amount of time the Apptainer pull can last, exceeding which the process is terminated (default: `20.m`)"), `cacheDir`, `libraryDir` and `ociAutoPull`, and nothing that limits how many images are pulled at once ([apptainer scope](https://docs.seqera.io/nextflow/reference/config/apptainer), [singularity scope](https://docs.seqera.io/nextflow/reference/config/singularity), read 2026-12-08). The environment variables page has none either ([env-vars](https://docs.seqera.io/nextflow/reference/env-vars), "Nextflow settings"). `pullTimeout` only ends a pull that is too long; it does not queue them.
+- **No documented pre-pull.** `nextflow inspect` lists each process's container without running the pipeline; its `-concretize` option "Build[s] the container images resolved by the inspect command", and the page does not say whether that applies to Apptainer images or to Wave only ([inspect](https://docs.seqera.io/nextflow/reference/cli/inspect)) **[to be validated]**. A pre-pull step built on it is not added until that is checked on a cluster.
+
+What a site can do instead, with no change to Spectio:
+
+1. **Cap mksquashfs' threads** in `apptainer.conf`: `mksquashfs procs = 4` (login1 has `0`, every CPU, read from `/etc/apptainer/apptainer.conf` during T1). `APPTAINER_MKSQUASHFS_ARGS="-processors 4"` was not read by `apptainer pull` 1.5.5 on login1 (its debug line still said 128 processors). This needs the site's administrators. The meaning of `procs = 0` as "all CPUs" is from the comment in the file, not from Apptainer's admin docs, whose config page does not list the key **[to be validated]**.
+2. **Move the pulls off the login node**: `apptainer.ociAutoPull = true` (Nextflow 24.04+) makes "the Apptainer run command" pull and convert OCI images "instead of Nextflow" ([apptainer scope](https://docs.seqera.io/nextflow/reference/config/apptainer)). With the SLURM executor the tasks, and so the pulls, run on compute nodes. A compute's engine settings layer (api §5.14) can carry the line for every run on that compute. Each task then converts its own image, so a shared `cacheDir` matters more **[to be validated: cache reuse across tasks with `ociAutoPull`]**.
+3. **Pull ahead of time**: a shared `cacheDir` (`NXF_APPTAINER_CACHEDIR`) filled once, for example with `nf-core pipelines download`, so a run finds its images and pulls none.
+
 **Open OnDemand.** At a site with Open OnDemand, a dashboard link or a Passenger app can open Spectio next to the user's files and jobs. Spectio does not depend on it.
 
 ## 7. Monitoring beyond the scheduler
