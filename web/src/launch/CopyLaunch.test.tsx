@@ -73,6 +73,7 @@ test("the form opens prefilled, with the banner naming exactly the values that d
     ),
   ).toBeInTheDocument();
   expect(fetched(mock)).toContain(`${URL_}:launch-template`);
+  await go("Parameters"); // a copy lands on Inputs; this pipeline's settings are on Parameters
   expect(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ })).toHaveValue("test");
   expect(screen.getByRole("textbox", { name: "input (required)" })).toHaveValue("samplesheet.csv");
   expect(screen.getByRole("textbox", { name: "depth (optional)" })).toHaveValue("3");
@@ -86,6 +87,7 @@ test("the form opens prefilled, with the banner naming exactly the values that d
 test("outdir warns while it is the run's own; a value that loads code says so, and writable by others", async () => {
   copy();
   app(`/launch?from=${ID}`);
+  await go("Parameters");
   const outdir = await screen.findByRole("textbox", { name: "outdir (optional)" });
   const warning = "Warning: same as wgs-cohort-12. Change it to keep the two runs' results apart.";
   expect(screen.getByText(warning)).toBeInTheDocument();
@@ -220,6 +222,7 @@ test("a copy of a module run sends no extra config file (api §5.10), and the pr
   const summary = await screen.findByRole("region", { name: "Pipeline summary" });
   await waitFor(() => expect(summary).toHaveTextContent("module nf-core/fastqc"));
   // the copied profile is not one a registry module lists, yet Launch sends it: the select shows it (SEC-161W-R2-02)
+  await go("Parameters");
   expect(screen.getByRole("combobox", { name: /^(Engine|Nextflow|Snakemake) profile/ })).toHaveDisplayValue("docker (not in this pipeline)");
   await userEvent.click(await launchOn("Launch module"));
   await waitFor(() => expect(mock.mock.calls.some(([u, i]) => String(u).endsWith("/api/v1/runs") && i?.method === "POST")).toBe(true));

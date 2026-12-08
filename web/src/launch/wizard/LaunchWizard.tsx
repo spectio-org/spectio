@@ -7,6 +7,7 @@ import { usePhone } from "../../shell/layout";
 import "../launch.css";
 import "./wizard.css";
 import { KINDS } from "./formModel";
+import { InputsStep } from "./InputsStep";
 import { ParametersStep } from "./ParametersStep";
 import { PipelineStep } from "./PipelineStep";
 import { PrefillBanner } from "./PrefillBanner";
@@ -17,8 +18,9 @@ import { WizardStepper } from "./WizardStepper";
 import { STEPS, type StepId, stepIndex } from "./steps";
 import { type LaunchStart, useLaunchForm } from "./useLaunchForm";
 
-// The Launch wizard (docs/research/ui-redesign-proposal-2026-12-01.md §3.1, mockup Launch A): four
-// steps (Pipeline, Parameters, Where & resources, Review & launch) under a stepper, a summary card
+// The Launch wizard (docs/research/ui-redesign-proposal-2026-12-01.md §3.1, mockup Launch A): five
+// steps (Pipeline, Inputs, Parameters, Where & resources, Review & launch; Inputs its own step,
+// Thomas 2026-12-08) under a stepper, a summary card
 // beside them. The form's state lives in `useLaunchForm`, above the steps, so Back and Next keep every
 // value; the step is the route's (`/launch/<step>`), or the wizard's own when it has no router.
 
@@ -165,6 +167,7 @@ export function LaunchWizard({ onLaunched, recent = null, start, step, onStep, o
         <Stack gap="lg" className="launch-wizard-main">
           <Stack gap="lg" role="group" aria-label={STEPS[index].title}>
             {current === "pipeline" && <PipelineStep form={form} recent={recent} />}
+            {current === "inputs" && <InputsStep form={form} />}
             {current === "parameters" && <ParametersStep form={form} />}
             {current === "where" && <WhereStep form={form} />}
             {current === "review" && <ReviewStep form={form} />}

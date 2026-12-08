@@ -1,22 +1,23 @@
-import { NativeSelect, TextInput } from "@mantine/core";
-import { useContext, useEffect, useId, useMemo, useState } from "react";
-import { type Inputs, type JSONSchema, type MainInput, type ModeChoice, type PathTree, listPath, treePath } from "../../api";
-import type { SheetColumn } from "../../catalog/pipelineData";
+import { NativeSelect, TextInput, Textarea } from "@mantine/core";
+import { type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
+import { type Inputs, type JSONSchema, type MainInput, type ModeChoice, type OwnTest, type PathTree, type Scenario, listPath, treePath } from "../../api";
+import { type SheetColumn, sheetColumns } from "../../catalog/pipelineData";
 import { Icon } from "../../icons";
 import { SectionCard, Tag } from "../../shell/ui";
 import { type Field, buildParams, own, toYaml } from "../schemaFields";
 import { type Sheets, ParamRows, SheetHint } from "./ParamForm";
-import { FolderWarnings, PathBase, SheetSummary, pathProblem, useSheetCheck } from "./PathPicker";
-import { type SampleRow, globParts, samplesByConvention } from "./inputs";
+import { FolderWarnings, PathBase, PickerDetails, type PickerInfo, SheetSummary, pathProblem, useSheetCheck } from "./PathPicker";
+import { NO_TEST, type SampleRow, declaredFiles, globParts, samplesByConvention } from "./inputs";
 import { SHEET_VALUE } from "./sheet";
 import { SheetEditor } from "./SheetEditor";
 import type { LaunchForm } from "./useLaunchForm";
 
-// The Parameters step's first cards (next-wave inputs K; board Proposal-LaunchInputs-K): "What do you
-// analyse?" (the main input, its control by kind: a samplesheet with its check, a folder with the
-// samples a catalog descriptor's convention finds, a glob with its matches, Snakemake's tables, a
-// PEP project, or a switch between the branches of a `oneOf`), References (a genome preset, or
-// files), Output (outdir, or where a Snakemake workflow writes). Settings, the rest, follow.
+// The Inputs step's cards (next-wave inputs K; board Proposal-LaunchInputs-K; their own step, Thomas
+// 2026-12-08): Data (the main input, its control by kind: a samplesheet with its check, a folder with
+// the samples a catalog descriptor's convention finds, a glob with its matches, Snakemake's tables, a
+// PEP project, a switch between the branches of a `oneOf`, or one of the pipeline's own tests),
+// reference data when the pipeline declares some (a preset it declares, or files, under its own
+// title), Output (outdir, or where a Snakemake workflow writes). No field of science is assumed.
 
 /** The format that gives a field Browse, by kind of main input. */
 const FORMAT: Partial<Record<MainInput["kind"], string>> = {
@@ -29,16 +30,49 @@ const FORMAT: Partial<Record<MainInput["kind"], string>> = {
   path: "path",
 };
 
-/** The keys the cards show: Settings leaves them out. */
-export function cardKeys(inputs: Inputs): Set<string> {
-  const keys = new Set<string>(inputs.main.map((m) => m.key));
-  for (const b of inputs.alternatives) for (const k of b) keys.add(k);
-  if (inputs.genome) keys.add(inputs.genome.key);
-  for (const k of inputs.references) keys.add(k);
-  if (inputs.outdir) keys.add(inputs.outdir);
-  if (inputs.mode) keys.add(inputs.mode.key);
-  if (inputs.samples_key) keys.add(inputs.samples_key);
-  return keys;
+export { cardKeys } from "./inputs";
+
+/** What the Inputs and Parameters steps share: the samplesheets' columns, the edited tables, the
+ * pipeline's folder for relative paths, the cards' inputs, and each field's picker details (the
+ * sheet schema, the descriptor's convention, the file kinds the pipeline declares). */
+export function useCards(form: LaunchForm) {
+  const { loaded, module, sheetTexts, editSheet } = form;
+  const tables = useMemo(() => ({ texts: sheetTexts, edit: editSheet }), [sheetTexts, editSheet]);
+  // inspect's samplesheets (api §5, 2026-12-07): each one's columns, under its field
+  const sheets = useMemo(() => {
+    const found: Record<string, SheetColumn[]> = {};
+    for (const [name, schema] of Object.entries(loaded?.samplesheets ?? {})) {
+      const columns = sheetColumns(schema);
+      if (columns?.length) found[name] = columns;
+    }
+    return found;
+  }, [loaded]);
+  const base = loaded?.location?.startsWith("/") ? loaded.location : "";
+  const inputs = loaded?.inputs && !module ? loaded.inputs : null;
+  const mode = inputs ? chosenMode(form, inputs) : null;
+  const pickerInfo = useCallback(
+    (key: string): PickerInfo => {
+      const schemas = loaded?.samplesheets ?? {};
+      const item = inputs?.main.find((m) => m.key === key);
+      const main = item !== undefined && key === inputs?.main[0]?.key;
+      return {
+        sheetSchema: Object.hasOwn(schemas, key) ? schemas[key] : undefined,
+        convention: inputs?.convention && main ? { convention: inputs.convention, mode, modes: inputs.mode?.choices ?? [], checks: inputs.checks } : null,
+        declared: declaredFiles(item?.pattern ?? null, Object.hasOwn(sheets, key) ? sheets[key] : null, main ? mode : null),
+      };
+    },
+    [loaded, inputs, mode, sheets],
+  );
+  return { tables, sheets, base, inputs, pickerInfo };
+}
+
+/** The pipeline's folder and the picker details, for the fields of a step. */
+export function CardsContext({ cards, children }: { cards: ReturnType<typeof useCards>; children: ReactNode }) {
+  return (
+    <PathBase.Provider value={cards.base}>
+      <PickerDetails.Provider value={cards.pickerInfo}>{children}</PickerDetails.Provider>
+    </PathBase.Provider>
+  );
 }
 
 interface Ctx {
@@ -84,16 +118,141 @@ function absolute(value: string, base: string): string | null {
 export function InputsCards({ form, sheets, tables, inputs }: Ctx & { inputs: Inputs }) {
   const ctx = { form, sheets, tables };
   const source = inputs.source === "descriptor" ? "the catalog entry's descriptor" : inputs.source === "schema" ? "the pipeline's schema" : "the pipeline's config";
+  const tests = form.testOn ? (form.loaded?.tests ?? []) : [];
+  const testing = form.testOn && Object.keys(form.testSent).length > 0;
+  const main = inputs.alternatives.length > 1 ? <Branches ctx={ctx} inputs={inputs} /> : inputs.main.map((m) => <MainField key={m.key} ctx={ctx} item={m} inputs={inputs} />);
   return (
     <>
-      {inputs.main.length > 0 && (
-        <SectionCard id="launch-inputs-main" icon="flask" section="launch" title="What do you analyse?" description={`Read from ${source}`} actions={<KindTag inputs={inputs} />}>
-          {inputs.alternatives.length > 1 ? <Branches ctx={ctx} inputs={inputs} /> : inputs.main.map((m) => <MainField key={m.key} ctx={ctx} item={m} inputs={inputs} />)}
+      {(inputs.main.length > 0 || tests.length > 0 || testing) && (
+        <SectionCard id="launch-inputs-main" icon="file" section="launch" title="Data" description={`Read from ${source}${tests.length ? ", and the pipeline's tests" : ""}`} actions={testing ? <Tag tone="brand">A pipeline test</Tag> : inputs.main.length ? <KindTag inputs={inputs} /> : undefined}>
+          {tests.length > 0 || testing ? <DataOrTest form={form} tests={tests} hasMain={inputs.main.length > 0} main={main} /> : main}
         </SectionCard>
       )}
       {(inputs.genome || inputs.references.length > 0) && <References ctx={ctx} inputs={inputs} />}
       {inputs.output && <Output ctx={ctx} inputs={inputs} />}
     </>
+  );
+}
+
+/** The data, or one of the pipeline's own tests (api §5.6, 2026-12-08): each test is a CI step
+ * of the pipeline or a config file of its test folder, and brings its own data. */
+function DataOrTest({ form, tests, hasMain, main }: { form: LaunchForm; tests: Scenario[]; hasMain: boolean; main: ReactNode }) {
+  const testing = Object.keys(form.testSent).length > 0;
+  const [on, setOn] = useState(testing);
+  const name = useId();
+  const choose = (test: boolean) => {
+    setOn(test);
+    if (!test) form.chooseScenario(null);
+    else if (!testing && tests[0]) form.chooseScenario(tests[0]);
+  };
+  return (
+    <div className="launch-inputs-branches">
+      <fieldset className="launch-inputs-opts" data-row>
+        <legend className="sp-sr">What the run reads</legend>
+        <label className="launch-inputs-opt" data-on={!on || undefined}>
+          <input type="radio" name={name} checked={!on} onChange={() => choose(false)} />
+          <span>
+            <span className="launch-inputs-opt-t">{hasMain ? "Your data" : "The pipeline's own config"}</span>
+            <span className="launch-inputs-opt-d">{hasMain ? "Given below" : "From the pipeline's folder"}</span>
+          </span>
+        </label>
+        <label className="launch-inputs-opt" data-on={on || undefined}>
+          <input type="radio" name={name} checked={on} onChange={() => choose(true)} />
+          <span>
+            <span className="launch-inputs-opt-t">Run one of the pipeline's tests</span>
+            <span className="launch-inputs-opt-d">{`${tests.length} ${tests.length === 1 ? "test" : "tests"}, from its CI and test folder`}</span>
+          </span>
+        </label>
+      </fieldset>
+      {on ? <TestPanel form={form} tests={tests} /> : main}
+    </div>
+  );
+}
+
+const TEST_FIELDS: [keyof Omit<OwnTest, "targets">, string, string][] = [
+  ["workdir", "Working directory", "The folder of the pipeline the run reads as its own (snakemake --directory), like .test"],
+  ["params_file", "Config file", "A config file of the pipeline, given first with --configfile"],
+  ["main_script", "Snakefile", "A Snakefile of the pipeline; empty: workflow/Snakefile"],
+  ["workflow_profile", "Workflow profile", "A profile folder of the pipeline, passed with --workflow-profile"],
+];
+
+/** A test chosen from inspect's list, what it sets, and an Advanced fold to type the fields. */
+function TestPanel({ form, tests }: { form: LaunchForm; tests: Scenario[] }) {
+  const { ownTest, setOwnTest, scenario, errors } = form;
+  const [advanced, setAdvanced] = useState(!scenario && Object.keys(form.testSent).length > 0);
+  const ids = useId();
+  const set = (patch: Partial<OwnTest>) => setOwnTest({ ...ownTest, ...patch });
+  const index = scenario ? tests.indexOf(scenario) : -1;
+  // the typed text, kept as typed so Enter makes a new line; the targets are its non-empty lines
+  const [text, setText] = useState(ownTest.targets.join("\n"));
+  const lines = (t: string) => t.split("\n").map((l) => l.trim()).filter(Boolean);
+  const shown = lines(text).join("\n") === ownTest.targets.join("\n") ? text : ownTest.targets.join("\n");
+  return (
+    <div id="launch-inputs-test" className="launch-inputs-test">
+      {tests.length > 0 && (
+        <NativeSelect
+          label="Test"
+          description="The pipeline's tests, as its CI runs them"
+          inputWrapperOrder={["label", "input", "description", "error"]}
+          value={index >= 0 ? String(index) : ""}
+          onChange={(e) => form.chooseScenario(e.currentTarget.value === "" ? NO_TEST : tests[Number(e.currentTarget.value)])}
+          data={[...(index < 0 ? [{ value: "", label: "(typed by hand, below)" }] : []), ...tests.map((t, i) => ({ value: String(i), label: t.name }))]}
+          error={errors.test}
+        />
+      )}
+      <dl className="launch-inputs-testkv" aria-label="What the test sets">
+        <dt>Working directory</dt>
+        <dd className="sp-mono">{ownTest.workdir || "the pipeline's folder"}</dd>
+        <dt>Config</dt>
+        <dd className="sp-mono">{ownTest.params_file || "the pipeline's own"}</dd>
+        <dt>Snakefile</dt>
+        <dd className="sp-mono">{ownTest.main_script || "workflow/Snakefile"}</dd>
+        <dt>Profile</dt>
+        <dd className="sp-mono">{ownTest.workflow_profile || "none"}</dd>
+        <dt>Targets</dt>
+        <dd className="sp-mono">{ownTest.targets.length ? ownTest.targets.join(" ") : "the default rule"}</dd>
+        {scenario && (
+          <>
+            <dt>Source</dt>
+            <dd className="sp-mono">{scenario.source}</dd>
+          </>
+        )}
+      </dl>
+      <button type="button" className="launch-inputs-fold" aria-expanded={advanced} aria-controls={`${ids}-adv`} onClick={() => setAdvanced(!advanced)}>
+        <Icon name={advanced ? "chevronDown" : "chevronRight"} size="button" />
+        Advanced: type the fields
+      </button>
+      {advanced && (
+        <div id={`${ids}-adv`} className="launch-inputs-adv">
+          {TEST_FIELDS.map(([key, label, help]) => (
+            <TextInput
+              key={key}
+              label={label}
+              description={help}
+              inputWrapperOrder={["label", "input", "description", "error"]}
+              value={ownTest[key] ?? ""}
+              onChange={(e) => set({ [key]: e.currentTarget.value || null })}
+              className="sp-mono"
+              spellCheck={false}
+              autoComplete="off"
+            />
+          ))}
+          <Textarea
+            label="Targets"
+            description="Files to make, one per line, relative to the working directory; empty: the default rule"
+            inputWrapperOrder={["label", "input", "description", "error"]}
+            value={shown}
+            onChange={(e) => {
+              setText(e.currentTarget.value);
+              set({ targets: lines(e.currentTarget.value) });
+            }}
+            autosize
+            minRows={2}
+            spellCheck={false}
+          />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -174,7 +333,7 @@ function MainField({ ctx, item, inputs }: { ctx: Ctx; item: MainInput; inputs: I
       return (
         <>
           <Rows ctx={ctx} fields={[labelled]} withSheet={item.kind === "ids"} />
-          {item.kind === "ids" && <p className="sp-muted launch-inputs-note">A file with one ID per row (SRA, ENA, DDBJ or GEO).</p>}
+          {item.kind === "ids" && <p className="sp-muted launch-inputs-note">A file with one ID per row.</p>}
           <Exists ctx={ctx} item={item} />
         </>
       );
@@ -522,7 +681,7 @@ function SamplesPreview({ ctx, inputs, samples, warnings }: { ctx: Ctx; inputs: 
             )}
             <th scope="col">Sample</th>
             <th scope="col" className="num">
-              Cells
+              Items
             </th>
             <th scope="col">Note</th>
           </tr>
@@ -548,7 +707,7 @@ function SamplesPreview({ ctx, inputs, samples, warnings }: { ctx: Ctx; inputs: 
                 ) : s.unpaired.length ? (
                   <span className="launch-inputs-warn">
                     <Icon name="warn" size="mark" />
-                    {`${s.unpaired.length} with one mate`}
+                    {`${s.unpaired.length} with one file of their pair`}
                   </span>
                 ) : (
                   <span className="launch-path-check" data-ok>
@@ -567,33 +726,34 @@ function SamplesPreview({ ctx, inputs, samples, warnings }: { ctx: Ctx; inputs: 
   );
 }
 
-/** References: a genome preset (its choices from the resolved config's `params.genomes`, or a
- * descriptor's map), else a name typed; or the reference files, when the pipeline has them. */
+/** Reference data, only when the pipeline declares some (Thomas, 2026-12-08): a preset it declares
+ * (its names from the resolved config, or a descriptor's map), else a name typed; or the files of
+ * the group the pipeline titles so. The card takes that title, else "Reference data". */
 function References({ ctx, inputs }: { ctx: Ctx; inputs: Inputs }) {
   const { form } = ctx;
-  const genome = inputs.genome;
+  const preset = inputs.genome;
   const files = inputs.references.map((k) => fieldOf(form, k));
   const hasFiles = files.some((f) => text(own(form.values, f.key)));
   const [own_, setOwn] = useState(hasFiles);
   const name = useId();
-  const value = genome ? text(own(form.values, genome.key)) : "";
-  const field = genome ? fieldOf(form, genome.key) : null;
+  const value = preset ? text(own(form.values, preset.key)) : "";
+  const field = preset ? fieldOf(form, preset.key) : null;
   const shown = value || (form.defaultsMode ? text(field?.default) : "");
   function choose(files_: boolean) {
     setOwn(files_);
-    if (files_ && genome) form.editParam(genome.key, "");
+    if (files_ && preset) form.editParam(preset.key, "");
     if (!files_) for (const f of files) if (text(own(form.values, f.key))) form.editParam(f.key, "");
   }
   return (
-    <SectionCard id="launch-inputs-refs" icon="dna" section="launch" title="References">
-      {genome && files.length > 0 && (
+    <SectionCard id="launch-inputs-refs" icon="layers" section="launch" title={inputs.references_title || "Reference data"}>
+      {preset && files.length > 0 && (
         <fieldset className="launch-inputs-opts" data-row>
           <legend className="sp-sr">Reference source</legend>
           <label className="launch-inputs-opt" data-on={!own_ || undefined}>
             <input type="radio" name={name} checked={!own_} onChange={() => choose(false)} />
             <span>
-              <span className="launch-inputs-opt-t">A genome preset</span>
-              <span className="launch-inputs-opt-d">{genome.choices ? `${genome.key} · ${genome.choices.length} names` : genome.key}</span>
+              <span className="launch-inputs-opt-t">A preset of the pipeline</span>
+              <span className="launch-inputs-opt-d">{preset.choices ? `${preset.key} · ${preset.choices.length} names` : preset.key}</span>
             </span>
           </label>
           <label className="launch-inputs-opt" data-on={own_ || undefined}>
@@ -605,31 +765,31 @@ function References({ ctx, inputs }: { ctx: Ctx; inputs: Inputs }) {
           </label>
         </fieldset>
       )}
-      {genome && !own_ &&
-        (genome.choices ? (
+      {preset && !own_ &&
+        (preset.choices ? (
           <NativeSelect
-            label={field?.label ?? genome.key}
-            description={`${genome.choices.length} names, from the pipeline's config`}
+            label={field?.label ?? preset.key}
+            description={`${preset.choices.length} names, from the pipeline's config`}
             inputWrapperOrder={["label", "input", "description", "error"]}
-            value={genome.choices.includes(shown) ? shown : shown ? shown : ""}
-            onChange={(e) => form.editParam(genome.key, e.currentTarget.value)}
-            data={[{ value: "", label: "(not set)" }, ...(shown && !genome.choices.includes(shown) ? [shown] : []), ...genome.choices]}
-            error={form.errors[`params.${genome.key}`]}
+            value={shown}
+            onChange={(e) => form.editParam(preset.key, e.currentTarget.value)}
+            data={[{ value: "", label: "(not set)" }, ...(shown && !preset.choices.includes(shown) ? [shown] : []), ...preset.choices]}
+            error={form.errors[`params.${preset.key}`]}
           />
         ) : (
           <TextInput
-            label={field?.label ?? genome.key}
-            description="A name from the pipeline's genome list, like GRCh38; the list could not be read from its config."
+            label={field?.label ?? preset.key}
+            description="A name from the pipeline's list of presets; the list could not be read from its config."
             inputWrapperOrder={["label", "input", "description", "error"]}
             value={value}
             placeholder={text(field?.default) || undefined}
-            onChange={(e) => form.editParam(genome.key, e.currentTarget.value)}
+            onChange={(e) => form.editParam(preset.key, e.currentTarget.value)}
             spellCheck={false}
             autoComplete="off"
-            error={form.errors[`params.${genome.key}`]}
+            error={form.errors[`params.${preset.key}`]}
           />
         ))}
-      {(own_ || !genome) && files.length > 0 && <Rows ctx={ctx} fields={files} />}
+      {(own_ || !preset) && files.length > 0 && <Rows ctx={ctx} fields={files} />}
     </SectionCard>
   );
 }

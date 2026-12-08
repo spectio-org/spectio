@@ -5,7 +5,7 @@ import { Icon, type IconName } from "../../icons";
 import { engineName, plural } from "../../runs/stateWord";
 import { EngineMark } from "../../shell/EngineMark";
 import { IconChip, SectionCard, Tag } from "../../shell/ui";
-import { stepState } from "./status";
+import { inputLine, stepState } from "./status";
 import { STEPS, type StepId } from "./steps";
 import { targetId } from "./formModel";
 import type { LaunchForm } from "./useLaunchForm";
@@ -73,6 +73,10 @@ export function SummaryCard({ form }: { form: LaunchForm }) {
             </Tag>
           )}
           {targeting && (module ? <Tag tone="brand">{`module ${module.name}`}</Tag> : rule ? <Tag tone="brand">{`rule ${rule}`}</Tag> : null)}
+        </Block>
+        <Block form={form} id="inputs" icon="file" value={loaded ? inputLine(form) : quiet("After the pipeline")}>
+          {loaded && Object.keys(form.testSent).length > 0 && <Tag tone="brand">pipeline test</Tag>}
+          {loaded && missingOn("inputs").length > 0 && <Tag tone="warn">{`${missingOn("inputs").length} to fix`}</Tag>}
         </Block>
         <Block form={form} id="parameters" icon="sliders" value={loaded ? (changed ? `${plural(changed, "parameter", "parameters")} changed` : "Defaults") : quiet("After the pipeline")}>
           {loaded && profile && <Tag icon="tag">{profile}</Tag>}

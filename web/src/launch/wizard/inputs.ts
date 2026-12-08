@@ -1,43 +1,90 @@
-import type { ModeChoice, PathTree } from "../../api";
+import type { Inputs, ModeChoice, OwnTest, PathTree } from "../../api";
+import type { SheetColumn } from "../../catalog/pipelineData";
 
 // Inputs K (board Proposal-LaunchInputs-K): what a folder holds, read from `GET /paths:tree`, and
 // the samples a catalog descriptor's naming convention finds in it. Pure functions: the picker's
-// details pane and the "What do you analyse?" card draw them.
+// details pane and the Inputs step's Data card draw them. Nothing here names a field of science
+// (Thomas, 2026-12-08): files are counted by what the pipeline declares, else by their extension.
 
 type Entry = PathTree["entries"][number];
 
-const FASTQ = /\.(fastq|fq)(\.gz)?$/i;
-const BAM = /\.bam$/i;
-// the mate token of a FASTQ name: `_R1`, `_1`, `.1.`; the rest of the name pairs them
-const MATE = /(_R?[12])(?=[._])|\.([12])(?=\.)/;
-
 const base = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
-export interface FolderCounts {
-  bam: number;
-  bai: number;
-  fastq: number;
-  pairs: number;
+/** A kind of file the pipeline declares: its label (a column, a suffix) and its name pattern. */
+export interface Declared {
+  label: string;
+  re: RegExp;
 }
 
-/** The BAM, BAI and FASTQ files of a tree, and the FASTQ pairs among them. */
-export function countFiles(entries: Entry[]): FolderCounts {
-  const files = entries.filter((e) => e.type === "file").map((e) => e.path);
-  const fastq = files.filter((f) => FASTQ.test(f));
-  const mates = new Map<string, Set<string>>();
-  for (const f of fastq) {
-    const m = MATE.exec(base(f));
-    if (!m) continue;
-    const key = f.slice(0, f.length - base(f).length) + base(f).replace(MATE, "_#");
-    const which = (m[1] ?? m[2]).slice(-1);
-    mates.set(key, (mates.get(key) ?? new Set()).add(which));
-  }
-  return {
-    bam: files.filter((f) => BAM.test(f)).length,
-    bai: files.filter((f) => /\.bai$/i.test(f)).length,
-    fastq: fastq.length,
-    pairs: [...mates.values()].filter((s) => s.size === 2).length,
+/** The file kinds the pipeline declares for an input: its own `pattern`, its samplesheet's file
+ * columns' patterns, the descriptor's mode suffix and index. Patterns that do not compile in the
+ * browser are left out. */
+export function declaredFiles(pattern: string | null, columns: SheetColumn[] | null, mode: ModeChoice | null): Declared[] {
+  const found: Declared[] = [];
+  const add = (label: string, source: string) => {
+    try {
+      found.push({ label, re: new RegExp(source) });
+    } catch {
+      // a pattern in a dialect the browser does not read: not counted
+    }
   };
+  for (const c of columns ?? []) if (c.pattern && /\\\./.test(c.pattern)) add(c.name, c.pattern);
+  if (pattern && !columns?.length) add("matching the pattern", pattern);
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (mode?.suffix) add(mode.suffix, `${esc(mode.suffix)}$`);
+  if (mode?.index) add(mode.index, `${esc(mode.index)}$`);
+  return found;
+}
+
+/** A file's extension, `.gz` and the like kept with the one before: `.fastq.gz`, `.tar.gz`. */
+function extension(name: string): string {
+  const parts = name.split(".").slice(1);
+  if (!parts.length) return "(no extension)";
+  const last = parts.length > 1 && /^(gz|bz2|xz|zst|zip)$/i.test(parts[parts.length - 1]) ? parts.slice(-2) : parts.slice(-1);
+  return `.${last.join(".").toLowerCase()}`;
+}
+
+export interface FolderCounts {
+  files: number;
+  /** One count per declared kind; with none declared, the four commonest extensions. */
+  by: { label: string; n: number }[];
+}
+
+/** The files of a tree, counted by the kinds the pipeline declares, else by extension. */
+export function countFiles(entries: Entry[], declared: Declared[] = []): FolderCounts {
+  const names = entries.filter((e) => e.type === "file").map((e) => base(e.path));
+  if (declared.length) return { files: names.length, by: declared.map((d) => ({ label: d.label, n: names.filter((n) => d.re.test(n)).length })) };
+  const tally = new Map<string, number>();
+  for (const n of names) tally.set(extension(n), (tally.get(extension(n)) ?? 0) + 1);
+  const by = [...tally.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 4).map(([label, n]) => ({ label, n }));
+  return { files: names.length, by };
+}
+
+/** The keys the Inputs step's cards show: Parameters leaves them out (Thomas, 2026-12-08). */
+export function cardKeys(inputs: Inputs): Set<string> {
+  const keys = new Set<string>(inputs.main.map((m) => m.key));
+  for (const b of inputs.alternatives) for (const k of b) keys.add(k);
+  if (inputs.genome) keys.add(inputs.genome.key);
+  for (const k of inputs.references) keys.add(k);
+  if (inputs.outdir) keys.add(inputs.outdir);
+  if (inputs.mode) keys.add(inputs.mode.key);
+  if (inputs.samples_key) keys.add(inputs.samples_key);
+  return keys;
+}
+
+/** No pipeline test: the pipeline's root, its own Snakefile and config (api §5.6). */
+export const NO_TEST: OwnTest = { workdir: null, params_file: null, main_script: null, workflow_profile: null, targets: [] };
+
+/** Whether two tests send the same fields. */
+export function sameTest(a: OwnTest, b: OwnTest): boolean {
+  const keys = ["workdir", "params_file", "main_script", "workflow_profile"] as const;
+  return keys.every((k) => (a[k] || null) === (b[k] || null)) && a.targets.join("\n") === b.targets.join("\n");
+}
+
+/** Whether a profile's software deploys one of the methods a pipeline declares
+ * (`apptainer+conda` needs both). */
+export function softwareFits(software: readonly string[], declared: readonly string[]): boolean {
+  return declared.some((m) => m.split("+").every((tool) => software.includes(tool)));
 }
 
 export interface SampleRow {

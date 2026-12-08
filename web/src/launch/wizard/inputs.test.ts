@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ModeChoice } from "../../api";
-import { countFiles, globParts, samplesByConvention } from "./inputs";
+import { countFiles, declaredFiles, globParts, samplesByConvention } from "./inputs";
 
 const f = (path: string) => ({ path, type: "file" as const, size: 1 });
 const d = (path: string) => ({ path, type: "dir" as const, size: null });
@@ -23,9 +23,16 @@ const PLATE = [
 ];
 
 describe("a folder's files", () => {
-  it("counts BAM, BAI, FASTQ and pairs", () => {
-    expect(countFiles(PLATE)).toEqual({ bam: 2, bai: 1, fastq: 4, pairs: 1 });
-    expect(countFiles([f("r/S1_R1.fq.gz"), f("r/S1_R2.fq.gz"), f("r/S2_1.fastq")]).pairs).toBe(1);
+  it("counts by the kinds the pipeline declares, else by extension (no field of science assumed)", () => {
+    // a descriptor's mode: its suffix and index
+    expect(countFiles(PLATE, declaredFiles(null, null, BAM))).toEqual({ files: 7, by: [{ label: ".sort.mdup.bam", n: 2 }, { label: ".bai", n: 1 }] });
+    // nothing declared: the commonest extensions, a compression kept with the one before
+    expect(countFiles(PLATE).by).toEqual([{ label: ".fastq.gz", n: 4 }, { label: ".bam", n: 2 }, { label: ".bai", n: 1 }]);
+    // an imaging pipeline: a sheet whose file column takes .tif images
+    const images = [f("p/a.ome.tif"), f("p/b.ome.tif"), f("p/notes.md"), f("p/model.pt")];
+    const columns = [{ name: "image", type: "file-path", required: true, pattern: "^\\S+\\.tiff?$", description: null, example: "" }];
+    expect(countFiles(images, declaredFiles(null, columns, null)).by).toEqual([{ label: "image", n: 2 }]);
+    expect(countFiles(images).by.map((b) => b.label)).toEqual([".tif", ".md", ".pt"]);
   });
 });
 

@@ -135,7 +135,7 @@ test("Versions: the entry's, the catalog's other entries on it and those the run
   expect(rows.map((r) => r?.replace("Pinned here", ""))).toEqual(expect.arrayContaining(["3.26.0", "3.25.0"]));
   const older = within(table).getByRole("rowheader", { name: /3\.26\.0/ }).closest("tr")!;
   expect(older).toHaveTextContent("rnaseq-old");
-  expect(within(older).getByRole("link", { name: "Launch rnaseq-test 3.26.0" })).toHaveAttribute("href", "/launch/parameters?location=nf-core%2Frnaseq&revision=3.26.0");
+  expect(within(older).getByRole("link", { name: "Launch rnaseq-test 3.26.0" })).toHaveAttribute("href", "/launch/inputs?location=nf-core%2Frnaseq&revision=3.26.0");
   expect(within(table).getByRole("link", { name: "Launch rnaseq-test 3.27.0" })).toHaveAttribute("href", "/launch?pipeline=rnaseq-test");
   expect(screen.getByRole("tab", { name: /Versions/ })).toHaveAttribute("aria-selected", "true");
 });
@@ -153,7 +153,7 @@ test("Versions: the repository's tags and branches are listed from the server, e
   app("/catalog/rnaseq-test?tab=versions");
   const tags = await screen.findByRole("region", { name: "Tags" });
   expect(within(tags).getAllByRole("listitem").map((l) => l.textContent)).toEqual([expect.stringMatching(/^3\.28\.0latest/), expect.stringMatching(/^3\.27\.0.*Pinned here/)]);
-  expect(within(tags).getByRole("link", { name: "Launch rnaseq-test at 3.28.0" })).toHaveAttribute("href", "/launch/parameters?location=nf-core%2Frnaseq&revision=3.28.0");
+  expect(within(tags).getByRole("link", { name: "Launch rnaseq-test at 3.28.0" })).toHaveAttribute("href", "/launch/inputs?location=nf-core%2Frnaseq&revision=3.28.0");
   expect(within(screen.getByRole("region", { name: "Branches" })).getByText("default")).toBeInTheDocument();
 });
 

@@ -195,7 +195,8 @@ export function SheetHint({
   value: string | boolean | undefined;
   tables?: Sheets;
   onChange: (value: string) => void;
-  /** "From a folder" (inputs K): the button fills the table from a folder of FASTQ pairs. */
+  /** "From a folder" (inputs K): the button fills the table from a folder, by the sheet's own file
+   * columns. */
   fill?: boolean;
   /** No column list under it: the card says it once. */
   bare?: boolean;
