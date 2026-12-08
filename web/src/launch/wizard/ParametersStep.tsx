@@ -5,6 +5,7 @@ import { engineName } from "../../runs/stateWord";
 import { useFeatures, GRAPH_VIEW } from "../../runs/graph/features";
 import { IconChip, SectionCard, Tag } from "../../shell/ui";
 import { KeyValueRows, ParamGroup, ParamRows } from "./ParamForm";
+import { PathBase } from "./PathPicker";
 import type { LaunchForm } from "./useLaunchForm";
 
 // the Workflow map, with React Flow and dagre: a lazy chunk (issue #160)
@@ -31,7 +32,9 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
       {changed > 0 ? <Tag tone="brand">{`${changed} changed`}</Tag> : <Tag>defaults</Tag>}
     </>
   );
+  const base = loaded?.location?.startsWith("/") ? loaded.location : "";
   return (
+    <PathBase.Provider value={base}>
     <Stack gap="lg">
       <SectionCard
         id="launch-config-profile"
@@ -129,5 +132,6 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
         </SectionCard>
       )}
     </Stack>
+    </PathBase.Provider>
   );
 }

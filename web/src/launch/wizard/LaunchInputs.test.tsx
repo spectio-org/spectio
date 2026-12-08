@@ -10,6 +10,7 @@ import type { SheetColumn } from "../../catalog/pipelineData";
 import type { Field } from "../schemaFields";
 import { LayoutContext } from "../../shell/layout";
 import { ParamRows } from "./ParamForm";
+import { PathBase } from "./PathPicker";
 
 const HOME = "/home/me";
 const listing = (path: string, entries: PathListing["entries"], over: Partial<PathListing> = {}): PathListing => ({
@@ -80,6 +81,18 @@ const ui = (node: React.ReactNode) =>
       <LayoutContext.Provider value={{ phone: false, titleRow: null }}>{node}</LayoutContext.Provider>
     </MantineProvider>,
   );
+
+test("with no path typed, Browse opens on the pipeline's folder, and says what choosing does", async () => {
+  ui(
+    <PathBase.Provider value={`${HOME}/data`}>
+      <Form />
+    </PathBase.Provider>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Browse for input" }));
+  const sheet = await screen.findByRole("dialog", { name: "Choose a file for input" });
+  expect(await within(sheet).findByRole("listbox", { name: `${HOME}/data, folders first` })).toBeInTheDocument();
+  expect(within(sheet).getByText(/nothing is copied or uploaded/)).toBeInTheDocument();
+});
 
 test("Browse opens a modal sheet of the runner's folders; the keyboard picks a file; focus returns to Browse", async () => {
   ui(<Form />);

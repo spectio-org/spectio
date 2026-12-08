@@ -1,5 +1,5 @@
 import { Button, Checkbox, Group, NativeSelect, Stack, Text, TextInput, Textarea } from "@mantine/core";
-import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Fragment, type ReactNode, useContext, useEffect, useId, useRef, useState } from "react";
 import type { Engine } from "../../api";
 import { Icon, groupIcon } from "../../icons";
 import { SectionCard, Tag } from "../../shell/ui";
@@ -19,7 +19,7 @@ import {
 import { SheetColumns } from "../../catalog/SheetColumns";
 import { type SheetColumn, exampleSheet } from "../../catalog/pipelineData";
 import { type Errors, paramId } from "./formModel";
-import { type PathKind, PathPicker, usePathCheck } from "./PathPicker";
+import { PathBase, type PathKind, PathPicker, usePathCheck } from "./PathPicker";
 import { SHEET_VALUE } from "./sheet";
 import { SheetEditor } from "./SheetEditor";
 
@@ -474,7 +474,8 @@ function PathField({
   const button = useRef<HTMLButtonElement>(null);
   const check = usePathCheck(value, kind);
   const hint = [field.mimetype, field.pattern].filter(Boolean).join(" · ") || null;
-  const start = value.startsWith("/") ? value : ""; // a file opens on its folder, the file selected
+  const base = useContext(PathBase);
+  const start = value.startsWith("/") ? value : base; // a file opens on its folder, the file selected
   return (
     <>
       <TextInput

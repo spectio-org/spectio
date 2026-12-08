@@ -1,5 +1,5 @@
 import { Button, Modal, TextInput } from "@mantine/core";
-import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, createContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ApiError, type PathEntry, type PathListing, listPath } from "../../api";
 import { Icon } from "../../icons";
 import { bytes } from "../../runs/resources";
@@ -42,6 +42,11 @@ function crumbsOf(listing: PathListing): { label: string; path: string }[] {
   for (const part of rest) out.push({ label: part, path: `${out[out.length - 1].path.replace(/\/$/, "")}/${part}` });
   return out;
 }
+
+/** Where Browse opens when the field holds no absolute path: the pipeline's own folder for a local
+ * pipeline (its data and samplesheets are there), else "" (the runner's home). Thomas, 2026-12-08:
+ * an empty home was a puzzling first view. */
+export const PathBase = createContext("");
 
 export function PathPicker({
   opened,
@@ -148,6 +153,10 @@ export function PathPicker({
           <Modal.CloseButton aria-label="Close" />
         </Modal.Header>
         <Modal.Body>
+          <p className="sp-muted launch-picker-about">
+            The folders of the machine that runs this launch, as its runner reads them. Choosing a file only fills in its path:
+            nothing is copied or uploaded, the run reads it where it is.
+          </p>
           {listing && listing.roots.length > 1 && (
             <div className="launch-picker-roots" role="group" aria-label="Start from">
               {listing.roots.map((r) => (

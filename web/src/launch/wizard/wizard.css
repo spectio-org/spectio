@@ -951,3 +951,9 @@
 .launch-sheet-remove:focus-visible {
   outline: 2px solid var(--sp-line-focus);
 }
+
+/* what the picker is, above its roots (Thomas, 2026-12-08) */
+.launch-picker-about {
+  margin: 0 0 var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+}
