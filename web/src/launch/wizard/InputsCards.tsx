@@ -577,14 +577,14 @@ export function sheetVerdict(check: SheetCheck | null): { why: string | null; wa
   const files = check.files.filter((f) => f.blocking);
   const errors = check.errors.filter((e) => e.blocking);
   const why = [
-    files.length ? `${plural(files.length, "file the sheet names is", "files the sheet names are")} missing (${where(files[0])})` : null,
+    files.length ? `${plural(files.length, "file listed in the sheet is", "files listed in the sheet are")} missing (${where(files[0])})` : null,
     errors.length ? `${plural(errors.length, "error", "errors")} in a required column or a choice (${where(errors[0])}: ${errors[0].message})` : null,
   ].filter(Boolean);
   const otherFiles = check.files.filter((f) => !f.blocking);
   const otherErrors = check.errors.filter((e) => !e.blocking);
   const warn = [
     otherErrors.length ? `${plural(otherErrors.length, "schema error", "schema errors")} in the sheet (${where(otherErrors[0])})` : null,
-    otherFiles.length ? `${plural(otherFiles.length, "file", "files")} the sheet names not found on the runner (${where(otherFiles[0])})` : null,
+    otherFiles.length ? `${plural(otherFiles.length, "file listed in the sheet was", "files listed in the sheet were")} not found on the runner (${where(otherFiles[0])})` : null,
   ].filter(Boolean);
   return { why: why.length ? why.join("; ") : null, warn: warn.length ? warn.join("; ") : null };
 }

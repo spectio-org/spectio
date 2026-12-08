@@ -85,7 +85,7 @@ test("a required column's error, an enum's, or a missing file with exists blocks
       { row: 2, column: "fastq_1", value: "b", state: "missing", blocking: true },
     ],
   });
-  expect(verdict.why).toBe("1 file the sheet names is missing (row 2, fastq_1); 1 error in a required column or a choice (row 2, sample: 'S 2' does not match)");
-  expect(verdict.warn).toBe("1 schema error in the sheet (row 2, n); 1 file the sheet names not found on the runner (row 1, fastq_2)");
+  expect(verdict.why).toBe("1 file listed in the sheet is missing (row 2, fastq_1); 1 error in a required column or a choice (row 2, sample: 'S 2' does not match)");
+  expect(verdict.warn).toBe("1 schema error in the sheet (row 2, n); 1 file listed in the sheet was not found on the runner (row 1, fastq_2)");
   expect(sheetVerdict({ ...base, errors: [], files: [] })).toEqual({ why: null, warn: null });
 });
