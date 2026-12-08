@@ -4,7 +4,7 @@ import { ApiError, type JSONSchema, type ModeChoice, type PathEntry, type PathLi
 import { Icon } from "../../icons";
 import { bytes } from "../../runs/resources";
 import { usePhone } from "../../shell/layout";
-import { countFiles, samplesByConvention } from "./inputs";
+import { type Declared, countFiles, samplesByConvention } from "./inputs";
 
 // Browse for a path parameter (next-wave T4; boards Proposal-LaunchInputs-J and -K): a large modal
 // sheet over `GET /paths`, the folders of the runner that will run the launch, in three panes.
@@ -13,7 +13,8 @@ import { countFiles, samplesByConvention } from "./inputs";
 // mimetype or pattern as a hint (the files it does not match are muted, still choosable), and the
 // keyboard: ↑↓ move, Enter opens a folder or chooses a file, Backspace goes up. Details: what the
 // highlighted row holds — a file: whether the pattern matches and, for a samplesheet, the server's
-// check (`POST /paths:sheet`); a folder: its BAM, BAI, FASTQ files and pairs, and the samples a
+// check (`POST /paths:sheet`); a folder: its files by the kinds the pipeline declares (else by
+// extension), and the samples a
 // catalog descriptor's convention finds (`GET /paths:tree`). On a phone the sheet is full screen,
 // Places and Details open from buttons. Mantine's Modal is aria-modal and gives focus back.
 
@@ -68,6 +69,9 @@ export interface Convention {
 export interface PickerInfo {
   sheetSchema?: JSONSchema | null;
   convention?: Convention | null;
+  /** The file kinds the pipeline declares for this input (`declaredFiles`): a folder's files are
+   * counted by them, else by extension. */
+  declared?: Declared[];
 }
 
 /** Each parameter's picker details, by key (inputs K): ParametersStep provides them. */
@@ -442,15 +446,15 @@ function Details({
   const { tree, error: treeError } = useTree(dir ? focus.path : null);
   const sheet = !dir && info?.sheetSchema !== undefined && SHEET_FILE.test(focus.name);
   const { check, error: sheetError, busy } = useSheetCheck(sheet ? focus.path : null, info?.sheetSchema);
-  const counts = tree ? countFiles(tree.entries) : null;
+  const counts = tree ? countFiles(tree.entries, info?.declared ?? []) : null;
   const conv = info?.convention;
   const found = tree && conv ? samplesByConvention(tree.entries, conv.convention, conv.mode, conv.modes, conv.checks) : null;
   const ready = found ? found.samples.filter((s) => s.cells > 0) : [];
   const summary = dir
     ? counts
       ? found && ready.length > 0
-        ? `${ready.length} samples · ${ready.reduce((n, s) => n + s.cells, 0)} cells`
-        : `${counts.bam} BAM · ${counts.fastq} FASTQ`
+        ? `${ready.length} samples · ${ready.reduce((n, s) => n + s.cells, 0)} items`
+        : [`${counts.files} files`, ...counts.by.slice(0, 2).map((b) => `${b.n} ${b.label}`)].join(" · ")
       : "Counting…"
     : check
       ? `${check.row_count} rows · ${check.errors.length + check.files.length} to fix`
@@ -472,14 +476,7 @@ function Details({
       {dir && counts && (
         <>
           <div className="launch-picker-tiles" aria-label="Files inside, two levels down">
-            {(
-              [
-                ["BAM", counts.bam],
-                [".bai", counts.bai],
-                ["FASTQ", counts.fastq],
-                ["pairs", counts.pairs],
-              ] as const
-            ).map(([label, n]) => (
+            {[["files", counts.files] as const, ...counts.by.map((b) => [b.label, b.n] as const)].map(([label, n]) => (
               <span key={label} className="launch-picker-tile" data-zero={n === 0 || undefined}>
                 <b>{n}</b>
                 <span>{label}</span>
@@ -496,7 +493,7 @@ function Details({
                   {found.samples.map((s) => (
                     <li key={s.sample}>
                       <span className="sp-mono">{s.sample || "(this folder)"}</span>
-                      <span className="sp-muted">{s.cells ? `${s.cells} cells` : s.otherMode ? `${s.otherMode} only` : "nothing"}</span>
+                      <span className="sp-muted">{s.cells ? `${s.cells} items` : s.otherMode ? `${s.otherMode} only` : "nothing"}</span>
                     </li>
                   ))}
                 </ul>
@@ -535,7 +532,7 @@ function Details({
 export function FolderWarnings({ samples, warnings }: { samples: ReturnType<typeof samplesByConvention>["samples"]; warnings: string[] }) {
   const lines = [
     ...samples.filter((s) => s.noIndex.length).map((s) => `${s.sample}: ${s.noIndex.length} without index (${s.noIndex.slice(0, 2).join(", ")}${s.noIndex.length > 2 ? ", …" : ""})`),
-    ...samples.filter((s) => s.unpaired.length).map((s) => `${s.sample}: ${s.unpaired.length} cells with one mate only`),
+    ...samples.filter((s) => s.unpaired.length).map((s) => `${s.sample}: ${s.unpaired.length} items with one file of their pair`),
     ...samples.filter((s) => s.otherMode).map((s) => `${s.sample} holds ${s.otherMode} only: switch the mode, or leave it out`),
     ...warnings.slice(0, 5),
   ];

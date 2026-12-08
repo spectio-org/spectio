@@ -3,6 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { ServerVersion } from "../api";
 import { Icon } from "../icons";
+import { STEPS } from "../launch/wizard/steps";
 import type { PageCrumb } from "./crumb";
 import { Logo } from "./Logo";
 import { NotificationsBell } from "./NotificationsBell";
@@ -34,7 +35,7 @@ const RUN_PAGES: Record<string, string> = { report: "Report", results: "Results"
  * either with `file`, the name `stat` answered (never the URL's `path`), "File" until then: the run
  * is named once (FU-P3-104, CR-P3FU104-01). */
 /** Launch's steps, the last crumb below Launch: Home > Launch > Parameters. */
-const LAUNCH_STEPS: Record<string, string> = { pipeline: "Pipeline", parameters: "Parameters", where: "Where & resources", review: "Review & launch" };
+const LAUNCH_STEPS: Record<string, string> = Object.fromEntries(STEPS.map((s) => [s.id, s.title]));
 
 export function crumbsFor(pathname: string, item: string | null = null, file: string | null = null, parents: Crumb[] = []): Crumb[] {
   const crumbs: Crumb[] = [{ label: "Home", to: "/" }];

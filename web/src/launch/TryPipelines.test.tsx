@@ -98,11 +98,11 @@ test("with no run on this server, Launch says how to get a test pipeline", async
   expect(link).toHaveAttribute("rel", "noopener noreferrer");
 });
 
-test("/launch?location= opens Launch on that pipeline, loads it and lands on Parameters", async () => {
+test("/launch?location= opens Launch on that pipeline, loads it and lands on Inputs", async () => {
   const mock = serve({ "/api/v1/runs": { items: [], next: null }, "/api/v1/workflows:inspect": INSPECTED });
   const router = app("/launch?location=%2Fg%2Fdemo-lab%2Fpipelines%2Fsynthetic");
   expect(await screen.findByRole("button", { name: /^Step 1: Pipeline, spectio\/synthetic-scenarios/ })).toBeInTheDocument();
-  expect(router.state.location.pathname).toBe("/launch/parameters");
+  expect(router.state.location.pathname).toBe("/launch/inputs");
   await userEvent.click(screen.getByRole("button", { name: "Edit Pipeline" }));
   expect(await pathField()).toHaveValue("/g/demo-lab/pipelines/synthetic");
   await waitFor(() => expect(fetched(mock)).toContain("/api/v1/workflows:inspect?location=/g/demo-lab/pipelines/synthetic"));

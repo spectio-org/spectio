@@ -435,7 +435,7 @@ function Versions({ item, versions, label }: { item: CatalogItem; versions: Vers
             main={
               v.pinned
                 ? { label: "Launch", icon: "runs", renderRoot: (props) => <Link to="/launch" search={{ pipeline: item.name }} {...props} /> }
-                : { label: "Launch", icon: "runs", renderRoot: (props) => <Link to="/launch/$step" params={{ step: "parameters" }} search={{ location: item.location, ...(v.revision ? { revision: v.revision } : {}) }} {...props} /> }
+                : { label: "Launch", icon: "runs", renderRoot: (props) => <Link to="/launch/$step" params={{ step: "inputs" }} search={{ location: item.location, ...(v.revision ? { revision: v.revision } : {}) }} {...props} /> }
             }
           />
         )}

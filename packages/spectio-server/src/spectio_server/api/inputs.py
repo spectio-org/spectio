@@ -9,11 +9,17 @@ a file: the schema, the effective defaults and the sheets are inspect's.
 Nextflow (nf-schema): a parameter with `format: file-path` and a `schema` key is a samplesheet, a
 list of IDs when its sheet's `items.type` is `string`; `file-path-pattern` is a glob,
 `directory-path` a folder, `path` a file or folder. The main inputs are the branches of a `oneOf`
-of `required` lists (at the top or in a group), else `input`. `outdir` is the output, `genome` a
-preset whose choices are the keys of the resolved config's `params.genomes` (`nextflow config`,
-`defaults.py`), else free text. Snakemake: the `samples` and `units` tables, a `pepfile` key; the
-results go into the working directory. Without a schema, a default holding `*`, `?` or `{a,b}` is a
-glob.
+of `required` lists (at the top or in a group), else `input`. `outdir` is the output.
+
+Nothing here is specific to one field of science (Thomas, 2026-12-08): reference-like inputs are
+the file parameters of a group the pipeline itself names so (a key or title holding one of
+REFERENCE_WORDS: nf-core's "Reference genome options", a "Databases" or "Models" group), and the
+card takes that group's title. A preset is offered only when the pipeline declares its names: a
+parameter `<p>` whose plural `<p>s` is a map in the resolved config (`nextflow config`,
+`defaults.py`; igenomes' `genome` and `params.genomes`), or a descriptor's `reference`.
+
+Snakemake: the `samples` and `units` tables, a `pepfile` key; the results go into the working
+directory. Without a schema, a default holding `*`, `?` or `{a,b}` is a glob.
 """
 
 from collections.abc import Iterator
@@ -28,8 +34,16 @@ KINDS = {
     "path": "path",
 }
 OUTDIRS = ("outdir", "out_dir")
+# a schema group whose key or title holds one of these holds reference-like inputs
+REFERENCE_WORDS = ("reference", "database", "model", "annotation", "index", "resource")
 MAX_REFERENCES = 12
 MAX_CHOICES = 200
+
+
+def _reference_group(name: str, body: dict[str, Any]) -> bool:
+    title = body.get("title")
+    words = f"{name} {title if isinstance(title, str) else ''}".lower()
+    return any(w in words for w in REFERENCE_WORDS)
 
 
 def _groups(schema: dict[str, Any]) -> Iterator[tuple[str, dict[str, Any]]]:
@@ -153,19 +167,33 @@ def detect(
         if sheet or globbed:
             add(str(sheet or globbed))
 
+    # a preset, only where the pipeline declares its names (the module's words)
     genome: dict[str, Any] | None = None
+    title: str | None = None
     if descriptor is not None and descriptor.reference is not None:
         ref = descriptor.reference
         genome = {"key": ref.key, "choices": _choices(defaults, ref.choices_from)}
-    elif "genome" in props:
-        genome = {"key": "genome", "choices": _choices(defaults, "genomes")}
+        title = ref.title
+    else:
+        declared = ((k, _choices(defaults, f"{k}s")) for k in props)
+        key, choices = next(((k, c) for k, c in declared if c), (None, None))
+        genome = None if key is None else {"key": key, "choices": choices}
 
     shown = {m["key"] for m in main} | ({genome["key"]} if genome else set())
+    groups = dict(_groups(schema))
     references = [
         k
         for k, (group, p) in props.items()
-        if "reference" in group.lower() and p.get("format") in KINDS and k not in shown
+        if group
+        and _reference_group(group, groups[group])
+        and p.get("format") in KINDS
+        and k not in shown
     ][:MAX_REFERENCES]
+    if title is None:
+        keys = [*references, *([genome["key"]] if genome else [])]
+        name = next((props[k][0] for k in keys if k in props and props[k][0]), None)
+        found = None if name is None else groups[name].get("title")
+        title = found if isinstance(found, str) and found.strip() else None
     outdir = next((k for k in OUTDIRS if k in props), None)
     output: str | None
     if descriptor is not None and descriptor.output is not None:
@@ -179,8 +207,9 @@ def detect(
         "main": main,
         # each branch's keys; empty: no alternative (ampliseq: [["input"], ["input_fasta"]])
         "alternatives": branches if descriptor is None else [],
-        "genome": genome,
+        "genome": genome,  # a preset the pipeline declares (the module's words)
         "references": references,
+        "references_title": title,  # the group's or the descriptor's; None: "Reference data"
         "outdir": outdir if output == "outdir" else None,
         "output": output,
         "first": list(descriptor.first) if descriptor is not None else [],

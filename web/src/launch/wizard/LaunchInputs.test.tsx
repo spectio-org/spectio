@@ -156,13 +156,13 @@ test("a samplesheet edited as a table: typed cells checked live, filled from a f
   await userEvent.click(within(editor).getByRole("button", { name: "Remove row 1" }));
   // fill from a folder: Browse, open data, open fastq, choose it
   await userEvent.click(within(editor).getByRole("button", { name: "Fill from a folder" }));
-  const picker = await screen.findByRole("dialog", { name: "Choose the folder of the FASTQ files" });
+  const picker = await screen.findByRole("dialog", { name: "Choose the folder of the files" });
   await userEvent.click(await within(picker).findByRole("option", { name: /data/ }));
   await userEvent.click(await within(picker).findByRole("option", { name: /fastq/ }));
   await within(picker).findByRole("listbox", { name: `${HOME}/data/fastq, folders first` });
   await userEvent.click(within(picker).getByRole("button", { name: "Choose this folder" }));
   const found = await within(editor).findByRole("region", { name: "Fill from a folder" });
-  expect(found).toHaveTextContent(`${HOME}/data/fastq: 2 samples found`);
+  expect(found).toHaveTextContent(`${HOME}/data/fastq: 2 rows found`); // neutral: rows, not samples
   await userEvent.click(within(found).getByRole("button", { name: "Replace the rows" }));
   expect(within(editor).getByRole("textbox", { name: "fastq_2, row 2" })).toHaveValue(`${HOME}/data/fastq/S2_2.fq.gz`);
   // the enum is a select; required, so the sheet waits for it
@@ -201,6 +201,6 @@ test("the large picker: Places with the recent folders inside the roots, a sorta
   // the highlighted folder's details: its files two levels down and the samples the convention finds
   const details = await within(sheet).findByRole("complementary", { name: "Selection: fastq" });
   expect(await within(details).findByText("By the convention · BAM, aligned")).toBeInTheDocument();
-  expect(within(details).getByLabelText("Files inside, two levels down")).toHaveTextContent("2BAM1.bai0FASTQ0pairs");
+  expect(within(details).getByLabelText("Files inside, two levels down")).toHaveTextContent("3files2.bam1.bai"); // no declared kinds: counted by extension
   expect(within(details).getByText("A: 1 without index (c2.sort.mdup.bam)")).toBeInTheDocument();
 });

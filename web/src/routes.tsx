@@ -64,13 +64,13 @@ export function launchSearch(search: Record<string, unknown>): LaunchSearch {
   return location ? { location, ...(revision ? { revision } : {}) } : {};
 }
 
-/** The step a link without a step lands on: Parameters when the link says what to launch and it can be
+/** The step a link without a step lands on: Inputs when the link says what to launch and it can be
  * loaded at once (a run to copy, a catalog entry, a directory, a repository with its revision); else
  * Pipeline. */
 export function launchLanding(search: LaunchSearch): StepId {
-  if (search.from || search.pipeline) return "parameters";
+  if (search.from || search.pipeline) return "inputs";
   const { location = "", revision } = search;
-  return location.startsWith("/") || (location && revision) ? "parameters" : "pipeline";
+  return location.startsWith("/") || (location && revision) ? "inputs" : "pipeline";
 }
 
 function LaunchRoute() {

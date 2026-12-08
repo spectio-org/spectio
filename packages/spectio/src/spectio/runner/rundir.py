@@ -18,21 +18,31 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
 
 from spectio.fsmodes import write_file as write_file  # its home before P1 Task 15
-from spectio.locations import PIPELINE_PATH
+from spectio.locations import check_pipeline_path
 from spectio_sdk.targets import RunTarget
 
 RUN_ID = re.compile(r"run_[0-7][0-9A-HJKMNP-TV-Z]{25}")  # a ULID with its prefix (api §7)
 MAX_SMALL_FILE = 1048576  # a manifest, PID, exit or marker file is never larger
 # A Nextflow entry script other than `main.nf` (#351): a bare file name at the pipeline's root
 MAIN_SCRIPT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.nf")
-# A run's entry script: that, or a Snakefile by its path inside the pipeline (T1 issue 2)
-ENTRY_SCRIPT = rf"^(?:{MAIN_SCRIPT.pattern}|{PIPELINE_PATH.pattern})$"
-IN_PIPELINE = rf"^{PIPELINE_PATH.pattern}$"
+MAX_TARGETS = 32  # file targets of a Snakemake test scenario (api §5.6, 2026-12-08)
+
+
+def _entry_script(value: str) -> str:
+    """A run's entry script: a MAIN_SCRIPT name, or a Snakefile by its path inside the pipeline
+    (T1 issue 2)."""
+    return value if MAIN_SCRIPT.fullmatch(value) else check_pipeline_path(value)
+
+
+InPipeline = Annotated[str, AfterValidator(check_pipeline_path)]
+EntryScript = Annotated[str, AfterValidator(_entry_script)]
+# Snakemake file targets (api §5.6, 2026-12-08): paths of the same rule, so never an option
+Targets = Annotated[list[InPipeline], Field(max_length=MAX_TARGETS)]
 
 # A runs directory is on a nearly full disk when its file system has less than 10 GiB free, or
 # is 90% used with less than 1 TiB free (FU-P3-74). The percentage catches a large shared file
@@ -66,11 +76,15 @@ class Workflow(BaseModel):
     engine: Literal["nextflow", "snakemake"]
     # The Nextflow entry script, run by its path in the pipeline directory (#351), or the
     # Snakefile's path in the pipeline (T1 issue 2); None: `main.nf`, or Snakemake's own
-    main_script: str | None = Field(None, pattern=ENTRY_SCRIPT)
+    main_script: EntryScript | None = None
     # Snakemake (T1 issue 1): the pipeline directory the launch directory mirrors (`.test`),
     # and the pipeline's own config file, given to the engine first (api §5.6)
-    workdir: str | None = Field(None, pattern=IN_PIPELINE)
-    params_file: str | None = Field(None, pattern=IN_PIPELINE)
+    workdir: InPipeline | None = None
+    params_file: InPipeline | None = None
+    # Snakemake, a test scenario (api §5.6, 2026-12-08): the scenario's workflow profile, a
+    # directory of the pipeline, and its file targets
+    workflow_profile: InPipeline | None = None
+    targets: Targets | None = None
 
 
 class RunManifest(BaseModel):

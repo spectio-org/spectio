@@ -124,18 +124,21 @@ def _profiles(runs_root: Path, run_id: str, launched: LaunchPayload | None) -> l
         return None
 
 
-def _own_test(
-    runs_root: Path, run_id: str, launched: LaunchPayload | None
-) -> tuple[str | None, str | None]:
-    """The run's Snakemake `workdir` and `params_file` (T1 issue 1): its launch command's, else
-    its manifest's; none when neither can be read."""
-    if launched is not None:
-        return launched.workdir, launched.params_file
-    try:
-        workflow = read_run_manifest(run_paths(runs_root, run_id).run_dir).workflow
-    except (OSError, ValueError):
-        return None, None
-    return workflow.workdir, workflow.params_file
+OWN_TEST = ("workdir", "params_file", "workflow_profile", "targets")
+
+
+def _own_test(runs_root: Path, run_id: str, launched: LaunchPayload | None) -> dict[str, Any]:
+    """The run's Snakemake `workdir`, `params_file` (T1 issue 1), `workflow_profile` and
+    `targets` (the scenarios of 2026-12-08), those that are set: its launch command's, else its
+    manifest's; none when neither can be read."""
+    source: Any = launched
+    if source is None:
+        try:
+            source = read_run_manifest(run_paths(runs_root, run_id).run_dir).workflow
+        except (OSError, ValueError):
+            return {}
+    found = {field: getattr(source, field) for field in OWN_TEST}
+    return {field: value for field, value in found.items() if value is not None}
 
 
 def _insert_child(
@@ -207,7 +210,7 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
     except NotResumable as exc:
         raise _conflict(exc.reason, str(exc)) from None
     target = None if parent.target is None else RunTarget.model_validate(parent.target)
-    workdir, own = _own_test(settings.runs_root, run_id, launched)
+    own_test = _own_test(settings.runs_root, run_id, launched)
     if target is not None:
         require_flag(settings)
     if target is not None and target.kind == "module":  # no pipeline to fetch (api §5.10)
@@ -227,9 +230,10 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
                 )
             else:
                 check_main_script(resolved.directory, parent.main_script, "workflow.main_script")
-        for field, value, kind in (("workdir", workdir, "directory"), ("params_file", own, "file")):
-            if value is not None:  # checked again, as Launch does (T1 issue 1)
-                check_in_pipeline(resolved.directory, value, f"workflow.{field}", kind)
+        kinds = {"workdir": "directory", "params_file": "file", "workflow_profile": "directory"}
+        for field, kind in kinds.items():
+            if field in own_test:  # checked again, as Launch does (T1 issue 1, the scenarios)
+                check_in_pipeline(resolved.directory, own_test[field], f"workflow.{field}", kind)
         location, source = str(resolved.directory), resolved.source
         default_name = resolved.default_name
         directory = resolved.directory
@@ -255,8 +259,7 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
             revision=parent.revision,
             engine=parent.engine,
             main_script=parent.main_script,  # Resume keeps the entry script (#351)
-            workdir=workdir,  # and the pipeline's own test (T1 issue 1)
-            params_file=own,
+            **own_test,  # and the pipeline's own test (T1 issue 1, the scenarios)
         ),
         params=params,
         profiles=profiles,
@@ -281,11 +284,9 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         "environment": environment,
         **extras_payload(resources, config_bytes),
     }
-    for field, value in (("main_script", parent.main_script), ("workdir", workdir)):
-        if value is not None:
-            payload[field] = value
-    if own is not None:
-        payload["params_file"] = own
+    if parent.main_script is not None:
+        payload["main_script"] = parent.main_script
+    payload |= own_test
     if manifest.target is not None:  # Resume keeps the target (api §5.10 Relaunch)
         payload["target"] = manifest.target.model_dump(exclude_none=True)
     paths = run_paths(settings.runs_root, child_id)
@@ -461,7 +462,7 @@ def launch_template(request: Request, run_id: str) -> dict[str, Any]:
     name, notice = _template_environment(request, row.environment)
     # a Copy keeps a module's version (§5.10)
     module = target if target is not None and target.kind == "module" else None
-    workdir, own = _own_test(settings.runs_root, run_id, payload)
+    own_test = _own_test(settings.runs_root, run_id, payload)
     template: dict[str, Any] = {
         # a module's version is the target's, not a revision
         "workflow": {
@@ -469,8 +470,8 @@ def launch_template(request: Request, run_id: str) -> dict[str, Any]:
             "revision": None if module else row.revision,
             "engine": row.engine,
             "main_script": row.main_script,  # #351
-            "workdir": workdir,  # T1 issue 1
-            "params_file": own,
+            **dict.fromkeys(OWN_TEST),  # T1 issue 1, the scenarios (2026-12-08)
+            **own_test,
         },
         "profiles": _profiles(settings.runs_root, run_id, payload) or [],
         "params": params,

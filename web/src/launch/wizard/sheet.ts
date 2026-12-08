@@ -106,7 +106,7 @@ export function toCsv(columns: SheetColumn[], rows: SheetRow[]): string {
   return `${lines.map((l) => l.join(",")).join("\n")}\n`;
 }
 
-/** A FASTQ file's sample and mate: `S1_R1.fastq.gz`, `S1_R2_001.fq.gz`, `S1_1.fastq.gz`; null for
+/** A FASTQ file's sample and mate (only when the sheet's columns take FASTQ files): `S1_R1.fastq.gz`, `S1_R2_001.fq.gz`, `S1_1.fastq.gz`; null for
  * any other name. */
 const MATE = /^(.+?)_R?([12])(?:_\d{3})?\.f(?:ast)?q(?:\.gz)?$/;
 
@@ -134,12 +134,47 @@ export function fastqPairs(names: string[]): Pair[] {
     .map(([sample, f]) => ({ sample, r1: f.r1!, r2: f.r2 ?? null }));
 }
 
-/** Where a pair goes: the sample column (`sample`, else the first), the first and second reads
- * (`fastq_1` and `fastq_2`, `r1`/`r2`, `read1`/`read2`); -1 when the schema has none. */
-export function pairColumns(columns: SheetColumn[]): { sample: number; r1: number; r2: number } {
-  const find = (re: RegExp) => columns.findIndex((c) => re.test(c.name));
-  const sample = find(/^sample(_?id|_?name)?$/i);
-  return { sample: sample >= 0 ? sample : 0, r1: find(/^(fastq_?1|r1|read_?1|fq1)$/i), r2: find(/^(fastq_?2|r2|read_?2|fq2)$/i) };
+// "From a folder" (Thomas, 2026-12-08: no field of science by default): the rows come from the
+// sheet schema's own file columns and their patterns; files pair as `_R1`/`_R2` only when two of
+// those columns' patterns take FASTQ names.
+const FASTQ_NAMES = ["/d/S_R1.fastq.gz", "/d/S_1.fq.gz", "/d/S_R1.fastq"];
+
+/** A column that holds a file: its pattern names a file extension, or its type is a path. */
+const isFile = (c: SheetColumn) => (!!c.pattern && /\\\./.test(c.pattern) && patternOf(c) !== null) || /path/.test(c.type);
+
+/** Where a folder's files go: the sample column (`sample`, an `id` or `name`, else the first
+ * that is no file), the file columns, and whether they take FASTQ pairs; -1 when the schema has
+ * no file column. */
+export function pairColumns(columns: SheetColumn[]): { sample: number; r1: number; r2: number; paired: boolean } {
+  const files = columns.flatMap((c, i) => (isFile(c) ? [i] : []));
+  const fastq = files.filter((i) => FASTQ_NAMES.some((n) => patternOf(columns[i])?.test(n)));
+  const named = columns.findIndex((c, i) => !files.includes(i) && /^sample(_?id|_?name)?$|(^|_)(id|name)$/i.test(c.name));
+  const plain = columns.findIndex((_, i) => !files.includes(i));
+  const sample = named >= 0 ? named : plain >= 0 ? plain : 0;
+  if (fastq.length >= 2) return { sample, r1: fastq[0], r2: fastq[1], paired: true };
+  return { sample, r1: files[0] ?? -1, r2: -1, paired: false };
+}
+
+/** The rows a folder's file names propose: FASTQ pairs when the columns take them, else one row
+ * per file the first file column's pattern accepts (any file without a pattern), its sample the
+ * name before the first `.`. */
+export function folderFiles(columns: SheetColumn[], names: string[]): Pair[] {
+  const at = pairColumns(columns);
+  if (at.r1 < 0) return [];
+  if (at.paired) return fastqPairs(names);
+  const re = patternOf(columns[at.r1]);
+  return names
+    .filter((n) => !re || re.test(n) || re.test(`/d/${n}`))
+    .sort((a, b) => a.localeCompare(b))
+    .map((n) => ({ sample: n.split(".")[0] || n, r1: n, r2: null }));
+}
+
+/** What the file columns take, in words, for the folder picker's hint. */
+export function folderHint(columns: SheetColumn[]): string {
+  const at = pairColumns(columns);
+  if (at.paired) return "*_R1 + *_R2, *_1 + *_2: one row per pair";
+  const c = at.r1 >= 0 ? columns[at.r1] : null;
+  return c ? `one row per file${c.pattern ? ` matching ${c.pattern}` : ""}, in ${c.name}` : "";
 }
 
 /** One row per pair, its paths absolute under `folder`; the other cells empty. */

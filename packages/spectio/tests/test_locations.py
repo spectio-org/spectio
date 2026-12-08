@@ -105,12 +105,23 @@ def test_req20_config_file_refusal_never_quotes_the_value() -> None:
         assert SECRET not in str(caught.value)
 
 
-# --- A path inside the pipeline: its own test directory (T1 issues 1 and 2) ------------------
+# --- A path inside the pipeline: its own tests, wherever they are (T1, scenarios 2026-12-08) ---
 
 
 @pytest.mark.parametrize(
     "value",
-    [".test", ".test/config/config.yaml", ".test/Snakefile_1", "workflow/Snakefile", "a/b/c"],
+    [
+        ".test",
+        ".test/config/config.yaml",
+        ".test/Snakefile_1",
+        "workflow/Snakefile",
+        "a/b/c",
+        ".tests/integration/config.yaml",  # older snakemake-workflows layouts
+        "x/.test",  # a dotted name anywhere
+        ".test/profile",
+        "test-data/.hidden",
+        "/".join(["d"] * 8),
+    ],
 )
 def test_pipeline_path_accepted(value: str) -> None:
     assert locations.check_pipeline_path(value) == value
@@ -126,13 +137,22 @@ def test_pipeline_path_accepted(value: str) -> None:
         "/etc/passwd",
         ".test/../x",
         ".test/./x",
-        "x/.test",  # `.test` leads only
         ".git",
-        ".tests",
+        ".git/config",
+        "x/.git/hooks",
+        ".GIT/config",  # a case-insensitive file system reads it as .git
+        ".snakemake/log",
+        ".spectio/params.json",
+        "a/.Spectio",
+        "-x",  # never an option
+        "a/-b",
+        "--configfile",
         ".test/",
         "a//b",
         "/".join(["d"] * 9),
         ".test/x\n",
+        "a b",
+        "a:b",
     ],
 )
 def test_pipeline_path_refused(value: str) -> None:
@@ -140,8 +160,9 @@ def test_pipeline_path_refused(value: str) -> None:
         locations.check_pipeline_path(value)
 
 
-def test_params_file_may_start_with_the_test_directory() -> None:
-    assert locations.check_params_file(".test/config/config.yaml") == ".test/config/config.yaml"
-    for bad in (".test/../config.yaml", "/abs/config.yaml", ".hidden/config.yaml"):
+def test_params_file_may_be_under_any_dotted_directory() -> None:
+    for good in (".test/config/config.yaml", ".tests/config.yml", "ci/.cfg/c.json"):
+        assert locations.check_params_file(good) == good
+    for bad in (".test/../config.yaml", "/abs/config.yaml", ".git/config.yaml"):
         with pytest.raises(ValueError, match="inside the pipeline"):
             locations.check_params_file(bad)

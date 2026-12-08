@@ -50,6 +50,7 @@ def test_nf_core_sheet_outdir_genome_and_references() -> None:
         required=["input", "outdir"],
     )
     schema["$defs"]["reference_genome_options"] = {
+        "title": "Reference genome options",
         "properties": {
             "genome": {"type": "string"},
             "fasta": {"type": "string", "format": "file-path"},
@@ -72,8 +73,46 @@ def test_nf_core_sheet_outdir_genome_and_references() -> None:
     assert found["genome"] == {"key": "genome", "choices": ["GRCh38", "GRCm39"]}
     assert found["references"] == ["fasta", "star_index"]
     assert (found["outdir"], found["output"], found["alternatives"]) == ("outdir", "outdir", [])
-    # no `params.genomes` in the resolved config: a text field with a hint
-    assert inputs.detect(schema, "nextflow", {}, {})["genome"] == {"key": "genome", "choices": None}
+    assert found["references_title"] == "Reference genome options"  # the group's own title
+    # no `params.genomes` in the resolved config: the pipeline declares no preset, so none is
+    # offered; `genome` stays a setting (Thomas, 2026-12-08)
+    assert inputs.detect(schema, "nextflow", {}, {})["genome"] is None
+
+
+def test_reference_like_inputs_are_not_omics_specific() -> None:
+    """An imaging or ML pipeline: a "Models" group's file parameters are its reference data,
+    titled as the pipeline titles them; a pipeline with none has no References card; a group
+    named for something else is not reference data."""
+    schema = group(
+        "input_output_options",
+        {"input": {"type": "string", "format": "directory-path"}},
+    )
+    schema["$defs"]["segmentation_models"] = {
+        "title": "Models",
+        "properties": {
+            "model": {"type": "string", "format": "file-path", "pattern": "^\\S+\\.pt$"},
+            "threshold": {"type": "number"},
+        },
+    }
+    schema["$defs"]["imaging_options"] = {
+        "properties": {"mask": {"type": "string", "format": "file-path"}},
+    }
+    found = inputs.detect(schema, "nextflow", {}, {})
+    assert (found["references"], found["references_title"], found["genome"]) == (
+        ["model"],
+        "Models",
+        None,
+    )
+    plain = group("input_output_options", {"input": {"type": "string", "format": "file-path"}})
+    found = inputs.detect(plain, "nextflow", {}, {})
+    assert (found["references"], found["references_title"], found["genome"]) == ([], None, None)
+
+
+def test_a_preset_any_pipeline_declares() -> None:
+    """`<p>` with a map `<p>s` in the resolved config is a preset, whatever its name."""
+    schema = group("atlas_options", {"atlas": {"type": "string"}})
+    found = inputs.detect(schema, "nextflow", {"atlass": {"value": {"allen": {}}}}, {})
+    assert found["genome"] == {"key": "atlas", "choices": ["allen"]}
 
 
 def test_one_of_two_inputs_is_two_branches() -> None:

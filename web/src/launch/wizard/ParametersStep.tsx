@@ -1,13 +1,11 @@
 import { NativeSelect, Stack, Text } from "@mantine/core";
 import { Suspense, lazy, useMemo, useState } from "react";
-import { type SheetColumn, sheetColumns } from "../../catalog/pipelineData";
 import { engineName } from "../../runs/stateWord";
 import { useFeatures, GRAPH_VIEW } from "../../runs/graph/features";
 import { IconChip, SectionCard, Tag } from "../../shell/ui";
 import type { Section } from "../schemaFields";
-import { InputsCards, RawConfig, SentLine, cardKeys, chosenMode } from "./InputsCards";
+import { CardsContext, RawConfig, SentLine, cardKeys, useCards } from "./InputsCards";
 import { KeyValueRows, ParamGroup, ParamRows } from "./ParamForm";
-import { PathBase, type PickerInfo, PickerDetails } from "./PathPicker";
 import type { LaunchForm } from "./useLaunchForm";
 
 // the Workflow map, with React Flow and dagre: a lazy chunk (issue #160)
@@ -16,37 +14,19 @@ const LaunchMap = lazy(() => import("../../runs/graph/LaunchMap").then((m) => ({
 export function ParametersStep({ form }: { form: LaunchForm }) {
   const graphOn = useFeatures().includes(GRAPH_VIEW);
   const [mapOpen, setMapOpen] = useState(false);
-  const { loaded, engine, setPicked, values, rows, errors, tried, goTo, profilesDown, module, profile, profileNote, sentScript, skipped, defaultsMode, incomplete, sections, fields, hints, changed, dropUnmounted, editParam, editRows, reaskProfiles, notes, sheetTexts, editSheet } = form;
-  const tables = useMemo(() => ({ texts: sheetTexts, edit: editSheet }), [sheetTexts, editSheet]);
+  const { loaded, engine, setPicked, values, rows, errors, tried, goTo, profilesDown, module, profile, profileNote, sentScript, skipped, defaultsMode, incomplete, sections, fields, hints, changed, dropUnmounted, editParam, editRows, reaskProfiles, notes } = form;
+  const cards = useCards(form);
+  const { tables, sheets, inputs } = cards;
   const version = engine ? loaded?.engine_versions[engine] : null;
-  // inspect's samplesheets (api §5, 2026-12-07): each one's columns, under its field
-  const sheets = useMemo(() => {
-    const found: Record<string, SheetColumn[]> = {};
-    for (const [name, schema] of Object.entries(loaded?.samplesheets ?? {})) {
-      const columns = sheetColumns(schema);
-      if (columns?.length) found[name] = columns;
-    }
-    return found;
-  }, [loaded]);
   const count = (
     <>
       {module ? <Tag>{`${fields.filter((f) => f.required).length} required`}</Tag> : null}
       {changed > 0 ? <Tag tone="brand">{`${changed} changed`}</Tag> : <Tag>defaults</Tag>}
     </>
   );
-  const base = loaded?.location?.startsWith("/") ? loaded.location : "";
-  // inputs K: the cards first (What do you analyse?, References, Output), then Settings, the rest
-  const inputs = loaded?.inputs && !module ? loaded.inputs : null;
+  // the Inputs step's cards (Data, reference data, Output) hold their keys: Settings shows the rest,
+  // so nothing appears twice (Thomas, 2026-12-08)
   const [raw, setRaw] = useState(false);
-  const mode = inputs ? chosenMode(form, inputs) : null;
-  const pickerInfo = useMemo(() => {
-    const schemas = loaded?.samplesheets ?? {};
-    const main = inputs?.main[0]?.key;
-    return (key: string): PickerInfo => ({
-      sheetSchema: Object.hasOwn(schemas, key) ? schemas[key] : undefined,
-      convention: inputs?.convention && key === main ? { convention: inputs.convention, mode, modes: inputs.mode?.choices ?? [], checks: inputs.checks } : null,
-    });
-  }, [loaded, inputs, mode]);
   const settings: Section[] = useMemo(() => {
     if (!inputs) return sections;
     const taken = cardKeys(inputs);
@@ -57,8 +37,7 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
   }, [inputs, sections, fields]);
   const snakemakeConfig = engine === "snakemake" && !module;
   return (
-    <PathBase.Provider value={base}>
-    <PickerDetails.Provider value={pickerInfo}>
+    <CardsContext cards={cards}>
     <Stack gap="lg">
       <SectionCard
         id="launch-config-profile"
@@ -94,7 +73,6 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
           error={errors.profile}
         />
       </SectionCard>
-      {inputs && <InputsCards form={form} sheets={sheets} tables={tables} inputs={inputs} />}
       {loaded && sections.length > 1 && (
         <section className="launch-params-sec" aria-labelledby="launch-params-title" id="launch-params">
           <header className="launch-params-head">
@@ -170,7 +148,6 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
         </SectionCard>
       )}
     </Stack>
-    </PickerDetails.Provider>
-    </PathBase.Provider>
+    </CardsContext>
   );
 }

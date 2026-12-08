@@ -31,7 +31,7 @@ export function RevisionList({ location, pinned, label }: { location: string; pi
       variant={name === pinned ? "filled" : "light"}
       size="compact-sm"
       aria-label={`Launch ${label} at ${name}`}
-      renderRoot={(props) => <Link to="/launch/$step" params={{ step: "parameters" }} search={{ location, revision: name }} {...props} />}
+      renderRoot={(props) => <Link to="/launch/$step" params={{ step: "inputs" }} search={{ location, revision: name }} {...props} />}
     >
       <Icon name="runs" /> Launch
     </Button>

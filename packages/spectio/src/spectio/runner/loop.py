@@ -44,9 +44,10 @@ from spectio.runner.local import checkable, same_process
 from spectio.runner.observed import check_observed_launch_dir, end_pointer, scan_observed
 from spectio.runner.resume import clear_stale_lock, prove
 from spectio.runner.rundir import (
-    ENTRY_SCRIPT,
-    IN_PIPELINE,
     RUN_ID,
+    EntryScript,
+    InPipeline,
+    Targets,
     check_launch_dir,
     make_run_dirs,
     private_dir,
@@ -141,9 +142,11 @@ class LaunchPayload(BaseModel):
     target: RunTarget | None = None  # one module or one rule (api §5.10)
     default_resources: DefaultResources | None = None  # api §5.7 (FU-P3-110b)
     config_file: ConfigFilePayload | None = None
-    main_script: str | None = Field(None, pattern=ENTRY_SCRIPT)  # #351, T1 issue 2
-    workdir: str | None = Field(None, pattern=IN_PIPELINE)  # T1 issue 1
-    params_file: str | None = Field(None, pattern=IN_PIPELINE)
+    main_script: EntryScript | None = None  # #351, T1 issue 2
+    workdir: InPipeline | None = None  # T1 issue 1
+    params_file: InPipeline | None = None
+    workflow_profile: InPipeline | None = None  # a test scenario (api §5.6, 2026-12-08)
+    targets: Targets | None = None
     samplesheets: dict[
         Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_.-]{0,127}$")], SamplesheetPayload
     ] = Field(default_factory=dict, max_length=8)
@@ -486,6 +489,8 @@ class RunnerLoop:
                 main_script=payload.main_script,
                 workdir=payload.workdir,
                 params_file=payload.params_file,
+                workflow_profile=payload.workflow_profile,
+                targets=tuple(payload.targets or ()),
                 # The shared cache of the software deployment (inbox #161): the conda
                 # environments and Apptainer images build once, off the home directory.
                 software_cache=software_cache_dir(self.settings),
