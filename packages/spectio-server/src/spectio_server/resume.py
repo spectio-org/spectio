@@ -137,6 +137,8 @@ def command(conn: Connection, row: Row[Any], settings: Settings) -> dict[str, An
         main_script=payload.main_script,  # #351
         workdir=payload.workdir,  # T1 issue 1
         params_file=payload.params_file,
+        workflow_profile=payload.workflow_profile,  # a test scenario (2026-12-08)
+        targets=tuple(payload.targets or ()),
         software_cache=software_cache_dir(settings),  # the server's (inbox #161)
     )
     try:

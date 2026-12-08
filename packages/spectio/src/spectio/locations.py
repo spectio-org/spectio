@@ -23,10 +23,13 @@ URL_CHARS = re.compile(r"[A-Za-z0-9._~:/@+-]+")  # no space, quote, `%`, `?`, `#
 HOST = re.compile(r"[a-z0-9]([a-z0-9.-]{0,252}[a-z0-9])?")
 PART = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,99}")  # never "", "." or ".."
 REVISION = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._/-]{0,199}")  # never an option, never a path
-# A path inside the pipeline (api §5.6, §5.7): 1 to 8 PART names, the first of which may be the
-# pipeline's own test directory, `.test`, the one name with a leading `.` (T1 issue 1).
-TEST_DIR = ".test"
-PIPELINE_PATH = re.compile(rf"(?:\.test|{PART.pattern})(?:/{PART.pattern}){{0,7}}")
+# A path inside the pipeline (api §5.6, §5.7): 1 to 8 names, a leading `.` allowed (`.test`,
+# `.tests`, `.github`: the test scenarios of 2026-12-08), never starting with `-`, never `.`,
+# `..` or a name Git, Snakemake or Spectio keeps for itself (any case: a case-insensitive file
+# system reads `.GIT` as `.git`).
+PIPELINE_PART = re.compile(r"[A-Za-z0-9_.][A-Za-z0-9._-]{0,99}")
+PIPELINE_RESERVED = frozenset({".", "..", ".git", ".snakemake", ".spectio"})
+MAX_PIPELINE_PARTS = 8
 PARAMS_SUFFIXES = (".json", ".yaml", ".yml")
 CONFIG_SUFFIXES = {"nextflow": (".config",), "snakemake": PARAMS_SUFFIXES}  # api §5.7
 MAX_CONFIG_PARTS = 32
@@ -103,12 +106,17 @@ def check_revision(revision: str | None) -> str:
 
 
 def check_pipeline_path(value: str) -> str:
-    """A path inside the pipeline: 1 to 8 PART names joined by `/`, the first of which may be
-    `.test` (api §5.6); never absolute, never `.`, `..` or empty. Reads nothing: the caller
-    opens it from the pipeline's directory with no symbolic link on the way."""
-    if not PIPELINE_PATH.fullmatch(value):
+    """A path inside the pipeline (api §5.6): 1 to 8 PIPELINE_PART names joined by `/`, none of
+    them in PIPELINE_RESERVED; never absolute, empty, or starting with `-`. Reads nothing: the
+    caller opens it from the pipeline's directory with no symbolic link on the way, so it
+    resolves inside the checkout."""
+    parts = value.split("/")
+    if len(parts) > MAX_PIPELINE_PARTS or not all(
+        PIPELINE_PART.fullmatch(p) and p.lower() not in PIPELINE_RESERVED for p in parts
+    ):
         raise ValueError(
-            "a path inside the pipeline: 1 to 8 plain names joined by '/', the first may be .test"
+            "a path inside the pipeline: 1 to 8 names joined by '/', "
+            "never '.', '..', .git, .snakemake or .spectio"
         )
     return value
 

@@ -693,6 +693,8 @@ class TemplateWorkflow(BaseModel):
     main_script: str | None  # #351
     workdir: str | None = None  # a Snakemake pipeline's own test (T1 issue 1)
     params_file: str | None = None
+    workflow_profile: str | None = None  # a test scenario (api §5.6, 2026-12-08)
+    targets: list[str] | None = None
 
 
 class CodeLoading(BaseModel):

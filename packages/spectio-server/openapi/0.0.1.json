@@ -7889,6 +7889,20 @@
             ],
             "title": "Revision"
           },
+          "targets": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targets"
+          },
           "workdir": {
             "anyOf": [
               {
@@ -7899,6 +7913,17 @@
               }
             ],
             "title": "Workdir"
+          },
+          "workflow_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Profile"
           }
         },
         "required": [
@@ -8140,6 +8165,22 @@
             ],
             "title": "Revision"
           },
+          "targets": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                "maxItems": 32,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targets"
+          },
           "workdir": {
             "anyOf": [
               {
@@ -8151,6 +8192,18 @@
               }
             ],
             "title": "Workdir"
+          },
+          "workflow_profile": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Profile"
           }
         },
         "required": [

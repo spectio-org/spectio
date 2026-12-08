@@ -851,9 +851,10 @@ def check_main_script(directory: Path, name: str, field: str) -> str:
 
 
 def check_in_pipeline(directory: Path, value: str, field: str, kind: str) -> str:
-    """A path inside the pipeline (`locations.check_pipeline_path`: a leading `.test` allowed,
-    T1 issues 1 and 2) to a regular file (`kind` "file") or a directory ("directory") of
-    `directory`, reached through no symbolic link (`_open`); raises Invalid (`field`)."""
+    """A path inside the pipeline (`locations.check_pipeline_path`: dotted names allowed but
+    `.git`, `.snakemake` and `.spectio`; T1 issues 1 and 2, 2026-12-08) to a regular file
+    (`kind` "file") or a directory ("directory") of `directory`, reached through no symbolic
+    link (`_open`); raises Invalid (`field`)."""
     try:
         locations.check_pipeline_path(value)
     except ValueError as exc:
@@ -1106,6 +1107,10 @@ def inspect(
     from spectio_server.api.catalog import descriptor_for  # catalog imports computes, …
 
     descriptor = None if catalog is None else descriptor_for(request, catalog, location)
+    # the scenarios of 2026-12-08 (api §5.6): a Snakemake pipeline's tests and its software
+    from spectio_server.api.scenarios import scenarios_of, software_of  # imports this module
+
+    smk = found.engine == "snakemake"
     return {
         "location": resolved.location,
         "revision": resolved.revision,
@@ -1129,6 +1134,8 @@ def inspect(
         "readme": readme_of(resolved.directory),
         # inputs K: the main input, its alternatives, references and output, for the cards
         "inputs": detect_inputs(found.schema, found.engine, defaults, sheets, descriptor),
+        "tests": scenarios_of(resolved.directory) if smk else [],
+        "software": software_of(resolved.directory) if smk else None,
     }
 
 
