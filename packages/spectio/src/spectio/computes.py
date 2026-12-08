@@ -13,12 +13,13 @@ compute and one profile, so the head script and every reader of `runs.environmen
 """
 
 from dataclasses import dataclass
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from spectio import envfile
 from spectio import environments as envs
+from spectio.catalog import EngineVersion
 from spectio.config import Settings, SlurmName
 from spectio.environments import (
     ApptainerArgs,
@@ -49,6 +50,19 @@ class ComputeSlurm(_Strict):
     account: SlurmName | None = None
 
 
+MAX_ENGINE_VERSIONS = 10
+
+
+class EngineVersions(_Strict):
+    """The engine versions a compute offers besides the one installed (next-wave T4): a Nextflow
+    version runs through `NXF_VER`, which the Nextflow launcher downloads into its cache once;
+    Snakemake has no such switch, so a Snakemake version listed here is one a launch may pin
+    and the head checks against the installed one."""
+
+    nextflow: Annotated[list[EngineVersion], Field(max_length=MAX_ENGINE_VERSIONS)] = []
+    snakemake: Annotated[list[EngineVersion], Field(max_length=MAX_ENGINE_VERSIONS)] = []
+
+
 class Compute(_Strict):
     name: Name
     label: Label | None = None
@@ -57,6 +71,7 @@ class Compute(_Strict):
     local: LocalValues | None = None
     software: Software = ["conda", "apptainer"]
     apptainer_args: ApptainerArgs = ""
+    engine_versions: EngineVersions | None = None  # next-wave T4
 
     @model_validator(mode="after")
     def _one_executor(self) -> "Compute":
@@ -162,7 +177,9 @@ def split(env: envs.Environment) -> tuple[Compute, ExecutionProfile]:
     """The compute and the profile, both named as `env`, that `resolve` turns back into it."""
     values = env.slurm or SlurmValues()
     # only a chosen software is passed on, so `resolve` still knows nobody chose it
-    software = {"software": env.software} if "software" in env.model_fields_set else {}
+    software: dict[str, Any] = (
+        {"software": env.software} if "software" in env.model_fields_set else {}
+    )
     compute = Compute(
         name=env.name,
         label=env.label,

@@ -9,6 +9,7 @@ Saving checks how the fields are written, not what they name: nothing here reads
 or contacts a remote.
 """
 
+import json
 import re
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -19,6 +20,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    JsonValue,
     ValidationError,
     ValidationInfo,
     field_validator,
@@ -142,6 +144,62 @@ def _descriptor_text(text: str) -> str:
     return text
 
 
+# --- Presets and the engine version (next-wave T4, 2026-12-08) --------------------------------
+# A preset is a named set of Inputs and Parameters values kept on the entry ("test data", "lab
+# default"); Launch applies it over the pipeline's defaults. The values are top-level parameter
+# keys with JSON values, never null (TOML has none), at most 64 KiB written as JSON.
+
+MAX_PRESETS = 20
+MAX_PRESET_KEYS = 200
+MAX_PRESET_BYTES = 64 * 1024
+MAX_PRESET_DEPTH = 8
+PARAM_KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_.-]{0,127}")  # as a launch's `params` keys
+# an engine version as the engines print it: 25.04.3, 9.5.1, 24.10.0-edge
+EngineVersion = Annotated[str, Field(pattern=r"^[0-9][0-9A-Za-z.+_-]{0,31}$")]
+
+
+def _depth(value: Any) -> int:
+    if isinstance(value, dict):
+        return 1 + max(map(_depth, value.values()), default=0)
+    if isinstance(value, list):
+        return 1 + max(map(_depth, value), default=0)
+    return 0
+
+
+def _no_null(value: Any) -> bool:
+    if value is None:
+        return False
+    if isinstance(value, dict):
+        return all(map(_no_null, value.values()))
+    if isinstance(value, list):
+        return all(map(_no_null, value))
+    return True
+
+
+class Preset(_Strict):
+    name: Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9 _.()-]{0,47}$")]
+    description: Annotated[str, Field(max_length=200)] | None = None
+    values: dict[str, JsonValue]
+
+    @field_validator("values")
+    @classmethod
+    def _values(cls, values: dict[str, Any]) -> dict[str, Any]:
+        if not values:
+            raise ValueError("a preset sets at least one value")
+        if len(values) > MAX_PRESET_KEYS:
+            raise ValueError(f"at most {MAX_PRESET_KEYS} values")
+        bad = next((k for k in values if not PARAM_KEY.fullmatch(k)), None)
+        if bad is not None:
+            raise ValueError("a key is a parameter name: letters, digits, '_', '.' and '-'")
+        if not _no_null(values):
+            raise ValueError("a value cannot be null: leave the key out")
+        if _depth(values) > MAX_PRESET_DEPTH:
+            raise ValueError(f"nested at most {MAX_PRESET_DEPTH} levels")
+        if len(json.dumps(values).encode()) > MAX_PRESET_BYTES:
+            raise ValueError(f"at most {MAX_PRESET_BYTES // 1024} KiB of values")
+        return values
+
+
 class Entry(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
@@ -159,9 +217,16 @@ class Entry(BaseModel):
     default_profile: Name | None = None
     # the inputs descriptor as YAML (inputs K); checked when saved, read by inspect
     inputs: Annotated[str, AfterValidator(_descriptor_text)] | None = None
+    # named sets of Inputs and Parameters values, applied in Launch (next-wave T4)
+    presets: Annotated[list[Preset], Field(max_length=MAX_PRESETS)] | None = None
+    # the engine version Launch preselects when the compute offers it (next-wave T4)
+    engine_version: EngineVersion | None = None
 
     @model_validator(mode="after")
     def _profiles(self) -> "Entry":
+        names = [p.name.lower() for p in self.presets or []]
+        if len(set(names)) != len(names):
+            raise ValueError("presets names a preset twice")
         if self.profiles is not None and len(set(self.profiles)) != len(self.profiles):
             raise ValueError("profiles names a profile twice")
         if self.profiles is not None and self.default_profile not in {*self.profiles, None}:

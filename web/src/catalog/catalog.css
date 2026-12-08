@@ -335,3 +335,110 @@ a.sp-lp-last:hover {
   white-space: nowrap;
   max-width: 18rem;
 }
+
+/* next-wave T4 (board Proposal-Catalog-L): Add pipeline's two ways, the registry table, What
+   Spectio found and the presets table */
+.sp-reg-tabs {
+  display: inline-flex;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-well);
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+.sp-cat-ways {
+  margin-bottom: var(--mantine-spacing-md);
+}
+.sp-reg-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  border: none;
+  border-radius: var(--mantine-radius-sm);
+  background: transparent;
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--sp-text-secondary);
+  cursor: pointer;
+}
+.sp-reg-tab[aria-selected="true"] {
+  background: var(--sp-surface-raised);
+  color: var(--sp-text-primary);
+  box-shadow: 0 0 0 1px var(--sp-line-border);
+}
+.sp-reg-tab:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+.sp-reg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-reg-fresh {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-reg-desc {
+  display: block;
+  max-width: 48ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sp-text-secondary);
+}
+.sp-cat-found {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-cat-found dt {
+  font-weight: 600;
+  color: var(--sp-text-secondary);
+}
+.sp-cat-found dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sp-cat-warn {
+  margin: var(--mantine-spacing-sm) 0 0;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-state-review-bg);
+  color: var(--sp-state-review-fg);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-cat-presets {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-cat-presets th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--sp-text-secondary);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  background: var(--sp-well);
+}
+.sp-cat-presets td {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--sp-line-border);
+}
+.sp-cat-preset-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+.sp-cat-preset-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-md);
+}

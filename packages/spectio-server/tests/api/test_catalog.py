@@ -44,6 +44,8 @@ ITEM_KEYS = {
     "profiles",
     "default_profile",
     "inputs",  # the inputs descriptor (inputs K)
+    "presets",  # next-wave T4
+    "engine_version",
     "etag",
 }
 

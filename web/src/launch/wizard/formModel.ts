@@ -28,6 +28,7 @@ export function targetId(to: string): string {
   if (to === "location") return "launch-location";
   if (to === "engine") return "engine-buttons";
   if (to === "environment") return "launch-where-body";
+  if (to === "engine_version") return "launch-engine-version";
   if (to === "rule") return "launch-rule";
   if (to === "version") return "launch-version";
   if (to === "config_file") return "launch-config-file";

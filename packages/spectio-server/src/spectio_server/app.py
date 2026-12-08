@@ -58,6 +58,7 @@ from spectio_server.api import (
     notifications,
     problems,
     provenance,
+    registries,
     relaunch,
     results,
     run_history,
@@ -79,6 +80,7 @@ from spectio_server.cluster import Facts
 from spectio_server.failure import Accounting, Measures
 from spectio_server.files.channel import ChannelFiles
 from spectio_server.files.pool import FilePool
+from spectio_server.registries import Registries
 from spectio_server.sink import StoreSink
 from spectio_server.stall import StallWatch
 from spectio_server.store.writer import Writer
@@ -255,6 +257,7 @@ def create_app(
         app.state.profiles = environments.Store(PROFILES.path(), PROFILES, "execution-profile")
         app.state.migrated = False
         app.state.catalog = environments.Store(catalog_path(), CATALOG, "catalog")  # api §5.6
+        app.state.registries = Registries(settings.data_dir / "registries")  # next-wave T4
         app.state.engine_settings = environments.Store(
             ENGINE_SETTINGS.path(), ENGINE_SETTINGS, "engine-settings"
         )
@@ -282,6 +285,7 @@ def create_app(
             configpreview,  # api §5.14: launch:config-preview
             browse_paths,  # next-wave T4: Browse for a path parameter
             catalog,
+            registries,  # next-wave T4: nf-core and the Snakemake workflow catalog
             run_shares,
             run_history,
             admin_groups,

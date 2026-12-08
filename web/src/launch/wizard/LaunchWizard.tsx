@@ -74,7 +74,7 @@ export function LaunchWizard({ onLaunched, recent = null, start, step, onStep, o
     else form.onStep(STEPS[index + 1].id);
   }
 
-  const primaryLabel = last ? (sending ? "Launching…" : !targeting ? "Launch" : kind === "module" ? "Launch module" : `Launch ${rule || "rule"}`) : STEPS[index].next;
+  const primaryLabel = last ? (sending ? "Launching…" : form.resumeOf ? "Resume" : !targeting ? "Launch" : kind === "module" ? "Launch module" : `Launch ${rule || "rule"}`) : STEPS[index].next;
   const nav = (
     <div className={phone ? "launch-bar" : "launch-wizard-bar"}>
       <div className="launch-bar-row launch-wizard-row">
@@ -126,7 +126,12 @@ export function LaunchWizard({ onLaunched, recent = null, start, step, onStep, o
           Not prefilled: {prefillError}
         </Text>
       )}
-      {prefill && (
+      {form.resumeOf && prefill && (
+        <Paper className="launch-prefill" p="sm" withBorder role="note">
+          <Text size="sm">{`Resuming ${prefill.run} with changes: the pipeline, its revision and the launch directory stay the run's. Change parameters, inputs or resources; Review says what the engine reuses.`}</Text>
+        </Paper>
+      )}
+      {prefill && !form.resumeOf && (
         <PrefillBanner
           prefill={prefill}
           onClear={onClear && (() => (form.discardDraft(), onClear()))}

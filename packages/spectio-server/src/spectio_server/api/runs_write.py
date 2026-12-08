@@ -33,6 +33,7 @@ from referencing.exceptions import Unresolvable
 from sqlalchemy import Connection, insert
 
 from spectio import configlayers, locations
+from spectio.catalog import EngineVersion
 from spectio.environments import (
     PROFILE,
     ConfigLayer,
@@ -139,6 +140,8 @@ class LaunchIn(BaseModel):
     # next-wave T4: the samplesheets edited as a table, by parameter, as CSV text; each is
     # written into the run's launch directory and its parameter points at it (`_sheets`)
     samplesheets: dict[str, str] = Field(default_factory=dict, max_length=8)
+    # next-wave T4: the engine version this run pins, one the chosen compute offers
+    engine_version: EngineVersion | None = None
 
     @field_validator("params")
     @classmethod
@@ -165,6 +168,23 @@ def _sheets(body: LaunchIn) -> dict[str, dict[str, str]]:
         body.params[param] = file
         found[param] = {"file": file, "text": text}
     return found
+
+
+ENGINE_FLOORS = {"nextflow": (25, 4), "snakemake": (9, 0)}  # spectio.runner.engines
+
+
+def check_engine_version(request: Request, chosen: Chosen, engine: str, version: str) -> None:
+    """A pinned engine version must be one the chosen compute offers (next-wave T4): the one
+    installed, or one its `engine_versions` lists; and not under the floor Spectio supports."""
+    installed = request.app.state.engine_versions().get(engine)
+    offered = chosen.engine_versions(engine, installed)
+    if version not in offered:
+        listed = ", ".join(offered) or "none"
+        raise Invalid("engine_version", f"the compute offers {engine} {listed}, not {version}")
+    numbers = re.match(r"(\d+)\.(\d+)", version)
+    if numbers is None or tuple(map(int, numbers.groups())) < ENGINE_FLOORS[engine]:
+        floor = ".".join(map(str, ENGINE_FLOORS[engine]))
+        raise Invalid("engine_version", f"older than {floor}, the oldest Spectio supports")
 
 
 def _check(body: LaunchIn) -> None:
@@ -287,6 +307,8 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
         param_warnings = _check_params(found, merged, complete)
     # the values as resolved now: the run keeps them whatever the file says later (req. 18)
     chosen = _choose(request, body)
+    if body.engine_version is not None:
+        check_engine_version(request, chosen, engine, body.engine_version)
     environment = snapshot(chosen.env)
     _check_mounts(request, body, chosen.env, resolved.directory)
     resources = _resources(body, chosen)
@@ -405,6 +427,8 @@ def _launch_module(
     t = module.target
     found = Found([], "nextflow", t.name, t.version, [], None, "none")
     chosen = _choose(request, body)
+    if body.engine_version is not None:
+        check_engine_version(request, chosen, "nextflow", body.engine_version)
     environment = snapshot(chosen.env)
     resources = _resources(body, chosen)
     # No catalog entry: a module has no run settings, but the compute's engine settings and the
@@ -471,6 +495,8 @@ def _create(
             payload[field] = getattr(workflow, field)
     if sheets:  # next-wave T4
         payload["samplesheets"] = sheets
+    if body.engine_version is not None:  # next-wave T4
+        payload["engine_version"] = body.engine_version
     if target is not None:
         payload["target"] = target.model_dump(exclude_none=True)
     writer: Writer = request.app.state.writer

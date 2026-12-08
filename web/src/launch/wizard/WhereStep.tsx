@@ -1,4 +1,5 @@
-import { Stack } from "@mantine/core";
+import { NativeSelect, Stack } from "@mantine/core";
+import { engineName } from "../../runs/stateWord";
 import { SectionCard } from "../../shell/ui";
 import { ConfigSection } from "../config/ConfigSection";
 import { ProfileRow } from "../ProfileRow";
@@ -10,7 +11,7 @@ import type { LaunchForm } from "./useLaunchForm";
  * their own. The login node, the engine head and the run directory are the server's: they are in
  * the review's Details. */
 export function WhereStep({ form }: { form: LaunchForm }) {
-  const { server, engine, errors, sending, profiles, computes, profilesFailed, goTo, resources, setResources, configFile, setConfigFile, fromEntry, listed, offered, chosen, oneModule, extras, dropErrors, chooseProfile, configRefused, loadProfiles, config, layered, softwareNote } = form;
+  const { offeredVersions, installedVersion, pinnedVersion, setEngineVersion, versionNote, versionWarning, server, engine, errors, sending, profiles, computes, profilesFailed, goTo, resources, setResources, configFile, setConfigFile, fromEntry, listed, offered, chosen, oneModule, extras, dropErrors, chooseProfile, configRefused, loadProfiles, config, layered, softwareNote } = form;
   return (
     <Stack gap="lg">
       <SectionCard id="launch-where" icon="server" section="launch" title="Where it runs">
@@ -30,6 +31,24 @@ export function WhereStep({ form }: { form: LaunchForm }) {
         {softwareNote && (
           <p className="sp-muted launch-where-why" role="note">
             {softwareNote}
+          </p>
+        )}
+        {engine && offeredVersions.length > 0 && (
+          <NativeSelect
+            id="launch-engine-version"
+            label={`${engineName(engine)} version`}
+            inputWrapperOrder={["label", "input", "description", "error"]}
+            description={versionNote ?? (offeredVersions.length > 1 ? "The versions this compute offers; the run keeps the one chosen." : "The one this compute offers.")}
+            value={pinnedVersion || installedVersion || ""}
+            onChange={(e) => setEngineVersion(e.currentTarget.value)}
+            data={offeredVersions.map((v) => ({ value: v, label: v === installedVersion ? `${v} (installed)` : v }))}
+            error={errors.engine_version}
+            mt="sm"
+          />
+        )}
+        {versionWarning && (
+          <p role="note" className="launch-banner" data-tone="warn">
+            {versionWarning}
           </p>
         )}
         {!layered && (

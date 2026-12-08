@@ -53,6 +53,13 @@ class Chosen:
 
     env: Snapshot
     profile: ExecutionProfile
+    compute: Compute | None = None  # None only where a test builds one by hand
+
+    def engine_versions(self, engine: str, installed: str | None) -> list[str]:
+        """The versions of `engine` this launch may pin (next-wave T4): the one installed on
+        the server's login shell, then those the compute lists, without repeats."""
+        listed = getattr(self.compute.engine_versions, engine, []) if self.compute else []
+        return list(dict.fromkeys([v for v in (installed, *(listed or [])) if v]))
 
 
 # --- Migration of environments.toml, on the first read ---------------------------------------
@@ -343,7 +350,7 @@ def choose(request: Request, name: str | None, field: str = "execution_profile")
     compute = _compute_of(request, profile.compute, field)
     if (problem := check(compute, profile)) is not None:
         raise Invalid(field, f"{profile.name}: {problem[1]}")
-    return Chosen(resolve(compute, profile), profile)
+    return Chosen(resolve(compute, profile), profile, compute)
 
 
 def _profile_entry(request: Request, name: str) -> tuple[PEntry, str]:

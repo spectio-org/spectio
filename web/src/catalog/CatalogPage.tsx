@@ -2,7 +2,7 @@ import "../runs/runs.css";
 import { Button } from "@mantine/core";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { ApiError, type CatalogItem, type CatalogList as List, getCatalogEntry, listCatalog } from "../api";
+import { ApiError, type CatalogItem, type CatalogList as List, type RegistryItem, getCatalogEntry, listCatalog } from "../api";
 import { Icon } from "../icons";
 import { useRecentRuns } from "../launch/TryPipelines";
 import { usePageCrumb } from "../shell/crumb";
@@ -14,6 +14,7 @@ import { CatalogForm, type Draft, EMPTY, fromItem } from "./CatalogForm";
 import { LaunchAgain } from "./LaunchAgain";
 import { handoff } from "./PipelinePage";
 import { mergeScopes } from "./entry";
+import { RegistryPanel } from "./RegistryPanel";
 import { CatalogList, DeleteAsk, WAITS_ID, entryLabel, focusHeading, waitsFor } from "./CatalogList";
 
 // The Launchpad pages (FU-P3-87d; ui-spec §4.7.1; mockup Proposal-Launchpad-B): `/catalog` (and
@@ -69,6 +70,16 @@ export function CatalogEntryPage({ name, from }: { name: string | null; from?: s
   const [round, setRound] = useState(0);
   const [copy, setCopy] = useState<Draft | null>(null);
   const [asking, setAsking] = useState(false);
+  // Add pipeline's two ways (next-wave T4): paste where it lives, or pick it from a registry
+  const [way, setWay] = useState<"url" | "registry">("url");
+  const [picked, setPicked] = useState<{ draft: Draft; n: number } | null>(null);
+  const addFrom = (r: RegistryItem) => {
+    const short = r.name.split("/").pop()!.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^[^a-z]+/, "").replace(/-+$/, "").slice(0, 32);
+    const draft: Draft = { ...EMPTY, name: short, label: r.name, engine: r.engine, location: r.location, revision: r.latest ?? "" };
+    setPicked((old) => ({ draft, n: (old?.n ?? 0) + 1 }));
+    setWay("url");
+    requestAnimationFrame(() => document.getElementById("cat-way-url")?.focus());
+  };
   usePageCrumb(name ? "Edit" : from ? "Duplicate pipeline" : "Add pipeline", null, name && item ? [{ label: entryLabel(item), to: `/catalog/${encodeURIComponent(name)}` }] : undefined);
   // Add and Edit open with focus on the page's heading (§4.8.1, inbox #146 item 10)
   const ready = (!name && (!from || !!copy)) || !!item || !!failed;
@@ -116,14 +127,50 @@ export function CatalogEntryPage({ name, from }: { name: string | null; from?: s
         title={item ? entryLabel(item) : from ? "Duplicate pipeline" : "Add pipeline"}
         sub={item?.label ? <span className="sp-mono">{item.name}</span> : "Save a pipeline under a name to launch it in one click"}
       />
+      {!name && !from && (
+        <div className="sp-reg-tabs sp-cat-ways" role="tablist" aria-label="How to add">
+          {(["url", "registry"] as const).map((w) => (
+            <button
+              key={w}
+              id={`cat-way-${w}`}
+              type="button"
+              role="tab"
+              className="sp-reg-tab"
+              aria-selected={way === w}
+              aria-controls={`cat-way-panel-${w}`}
+              tabIndex={way === w ? 0 : -1}
+              onClick={() => setWay(w)}
+              onKeyDown={(e) => {
+                if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+                const other = w === "url" ? "registry" : "url";
+                setWay(other);
+                document.getElementById(`cat-way-${other}`)?.focus();
+              }}
+            >
+              <Icon name={w === "url" ? "route" : "search"} />
+              {w === "url" ? "Paste a URL or a path" : "From a registry"}
+            </button>
+          ))}
+        </div>
+      )}
+      {!name && !from && way === "registry" && (
+        <div id="cat-way-panel-registry" role="tabpanel" aria-labelledby="cat-way-registry">
+          <RegistryPanel onAdd={addFrom} />
+        </div>
+      )}
+      {(name || from || way === "url") && (
+      <div id="cat-way-panel-url" role={!name && !from ? "tabpanel" : undefined} aria-labelledby={!name && !from ? "cat-way-url" : undefined}>
       <CatalogForm
-        key={`${round}:${item?.etag ?? ""}`}
-        initial={item ? fromItem(item) : (copy ?? EMPTY)}
+        key={`${round}:${item?.etag ?? ""}:${picked?.n ?? 0}`}
+        initial={item ? fromItem(item) : (copy ?? picked?.draft ?? EMPTY)}
+        inspectNow={!!picked && !item && !copy}
         etag={item?.etag ?? null}
         onSaved={(saved) => (name ? toPipeline(`Saved ${entryLabel(saved)}`) : toList(`Saved ${entryLabel(saved)}`, saved.name))}
         onCancel={() => (name ? toPipeline("") : toList("", name, from ? `Actions for ${from}` : "Add pipeline"))}
         onReload={reload}
       />
+      </div>
+      )}
       {/* The phone (UX-PRE-FU87-09): the entry's actions under its form, Delete last. */}
       {phone && item && (
         <div role="group" aria-labelledby="cat-more" className="sp-env-more">

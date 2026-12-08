@@ -147,6 +147,13 @@ export function ResumeAction({ run, server, fullWidth = false, name }: { run: Ru
           Not resumed: {error}
         </p>
       )}
+      {/* next-wave T4: the same resume, with parameters, inputs or resources changed in the Launch wizard */}
+      <p className="sp-note">
+        <Link className="sp-text-link" to="/launch/$step" params={{ step: "inputs" }} search={{ resume: run.id }}>
+          Resume with changes…
+        </Link>{" "}
+        opens Launch prefilled from this run, and says which changes keep the cache.
+      </p>
       {/* ui-spec §12.4: Cancel then Resume, the confirm last on the phone too */}
       <div className="sp-dialog-foot" data-stack={phone || undefined}>
         {cancel}

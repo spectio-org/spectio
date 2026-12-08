@@ -264,9 +264,16 @@ def software_cache_dir(settings: Settings) -> Path:
     return settings.software_cache or settings.runs_root / ".software-cache"
 
 
+_BARE = re.compile(r"[A-Za-z0-9_-]+")  # a TOML bare key; any other key is written quoted
+
+
+def _toml_key(key: str) -> str:
+    return key if _BARE.fullmatch(key) else _toml_value(key)
+
+
 def _toml_value(value: Any) -> str:
-    if isinstance(value, dict):  # an inline table; its keys are bare (engine names)
-        return "{" + ", ".join(f"{k} = {_toml_value(v)}" for k, v in value.items()) + "}"
+    if isinstance(value, dict):  # an inline table (engine names; a preset's parameter keys)
+        return "{" + ", ".join(f"{_toml_key(k)} = {_toml_value(v)}" for k, v in value.items()) + "}"
     if isinstance(value, list):
         return "[" + ", ".join(_toml_value(v) for v in value) + "]"
     if isinstance(value, bool):
