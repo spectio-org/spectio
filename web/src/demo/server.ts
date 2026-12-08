@@ -214,7 +214,7 @@ function inspected(location: string, revision: string | null): Record<string, un
       description: "Where the data comes from and where results go.",
       required: ["input", "outdir"],
       properties: {
-        input: prop("string", { format: "file-path", description: "Samplesheet with one row per sample (.csv, .tsv, .yaml or .yml)." }),
+        input: prop("string", { format: "file-path", mimetype: "text/csv", schema: "assets/schema_input.json", pattern: "^\\S+\\.(csv|tsv|yaml|yml)$", description: "Samplesheet with one row per sample (.csv, .tsv, .yaml or .yml)." }),
         outdir: prop("string", { format: "directory-path", description: "Absolute path where the results are written." }),
         email: prop("string", { description: "Email address for a summary when the run ends." }),
       },
@@ -258,8 +258,25 @@ function inspected(location: string, revision: string | null): Record<string, un
     schema_source: snakemake ? "config.schema.yaml" : "nextflow_schema.json",
     profiles: snakemake ? ["slurm", "local"] : ["test", "docker", "singularity"],
     params_file: null,
+    samplesheets: { input: SAMPLESHEET },
+    readme: `# ${name}\n\n**${name}** analyses sequencing data of samples against a reference genome. It takes a samplesheet and FASTQ files, runs read QC, trimming and alignment, and writes one MultiQC report.\n\n## Usage\n\n1. Write a samplesheet (see the Inputs tab).\n2. Launch with \`-profile test\` first.\n\n\`\`\`\nnextflow run ${name} --input samplesheet.csv --outdir results\n\`\`\`\n`,
   };
 }
+
+/** The demo's samplesheet schema, as nf-core's assets/schema_input.json. */
+const SAMPLESHEET = {
+  type: "array",
+  items: {
+    type: "object",
+    properties: {
+      sample: { type: "string", pattern: "^\\S+$", errorMessage: "Sample name must be provided and cannot contain spaces" },
+      fastq_1: { type: "string", format: "file-path", pattern: "^\\S+\\.f(ast)?q\\.gz$", description: "FastQ file for reads 1, gzipped" },
+      fastq_2: { type: "string", format: "file-path", pattern: "^\\S+\\.f(ast)?q\\.gz$", description: "FastQ file for reads 2, gzipped" },
+      strandedness: { type: "string", enum: ["forward", "reverse", "unstranded", "auto"], description: "Strandedness of the library" },
+    },
+    required: ["sample", "fastq_1", "strandedness"],
+  },
+};
 
 /** `?admin` opens the demo as an instance admin of a multi-user server: the Admin pages, with made-up people. */
 /** `?empty` : a server where nothing has run and nothing is saved, to see Home's welcome. */
@@ -498,6 +515,7 @@ export function answer(url: URL, method = "GET", body?: string): Response {
     const text = contentOf(p);
     return text === null ? json(422, { type: "/problems/not-text", title: "Not text", detail: "a binary file has no head to show" }) : json(200, { text: text.split("\n").slice(0, 40).join("\n"), more: true, gzip: /\.gz$/.test(p) });
   }
+  if (rest === "/results" && !q.get("path")) return json(200, DEMO_RESULTS);
   const res = /^\/results\/(stat|text|raw)\/(.+)$/.exec(rest);
   if (res) return fileReply(res[1], res[2], "/scratch/demo/results");
   return missing(path);
@@ -815,3 +833,25 @@ function efficiencyOf(id: string, seconds: number) {
   const peak = (2 + (h % 50) / 10) * 2 ** 30;
   return { cpu: (60 + (h % 35)) / 100 / 1.2, mem: peak / (8 * 2 ** 30), elapsed_s: Math.round(seconds * (0.8 + (h % 40) / 100)), peak_rss_bytes: peak, state: "available", source: "trace", reason: null };
 }
+
+/** The results root of a demo run: the counts the pipeline page's outputs card reads. */
+const DEMO_RESULTS = {
+  root: "/scratch/demo/results",
+  path: "",
+  exists: true,
+  truncated: false,
+  entries: [],
+  reports: [{ path: "multiqc/star_salmon/multiqc_report.html", title: "MultiQC report", group: null, size: 4_300_000, mtime: "2026-11-10T10:30:00Z" }],
+  summary: {
+    files: 1284,
+    size: 212 * 1024 ** 3,
+    mtime: "2026-11-10T10:30:00Z",
+    partial: false,
+    types: [{ type: "bam", files: 96 }, { type: "bai", files: 96 }, { type: "tsv", files: 312 }, { type: "html", files: 52 }],
+    folders: [
+      { name: "star_salmon/", files: 1102, size: 208 * 1024 ** 3, mtime: null, types: [], first: [] },
+      { name: "fastqc/", files: 96, size: 410 * 1024 ** 2, mtime: null, types: [], first: [] },
+      { name: "multiqc/", files: 54, size: 61 * 1024 ** 2, mtime: null, types: [], first: [] },
+    ],
+  },
+};

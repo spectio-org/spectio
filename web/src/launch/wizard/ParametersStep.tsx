@@ -1,5 +1,6 @@
 import { NativeSelect, Stack, Text } from "@mantine/core";
-import { Suspense, lazy, useState } from "react";
+import { Suspense, lazy, useMemo, useState } from "react";
+import { type SheetColumn, sheetColumns } from "../../catalog/pipelineData";
 import { engineName } from "../../runs/stateWord";
 import { useFeatures, GRAPH_VIEW } from "../../runs/graph/features";
 import { IconChip, SectionCard, Tag } from "../../shell/ui";
@@ -14,6 +15,15 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
   const [mapOpen, setMapOpen] = useState(false);
   const { loaded, engine, setPicked, values, rows, errors, tried, goTo, profilesDown, module, profile, profileNote, sentScript, skipped, defaultsMode, incomplete, sections, fields, hints, changed, dropUnmounted, editParam, editRows, reaskProfiles, notes } = form;
   const version = engine ? loaded?.engine_versions[engine] : null;
+  // inspect's samplesheets (api §5, 2026-12-07): each one's columns, under its field
+  const sheets = useMemo(() => {
+    const found: Record<string, SheetColumn[]> = {};
+    for (const [name, schema] of Object.entries(loaded?.samplesheets ?? {})) {
+      const columns = sheetColumns(schema);
+      if (columns?.length) found[name] = columns;
+    }
+    return found;
+  }, [loaded]);
   const count = (
     <>
       {module ? <Tag>{`${fields.filter((f) => f.required).length} required`}</Tag> : null}
@@ -79,6 +89,7 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
                 tried={tried}
                 prefill={defaultsMode}
                 incomplete={incomplete}
+                sheets={sheets}
                 onChange={editParam}
               />
             ))}
@@ -98,6 +109,7 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
               tried={tried}
               prefill={defaultsMode}
               incomplete={incomplete}
+              sheets={sheets}
               onChange={editParam}
             />
           )}

@@ -1,0 +1,35 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/spectio-org/spectio/main/tests/pipelines/synthetic/nextflow/assets/schema_input.json",
+    "title": "spectio/synthetic-scenarios samplesheet",
+    "description": "The columns of the samplesheet `input` names: one row per sample. The pipeline does not validate it; Spectio's pipeline page shows it.",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "sample": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "description": "Sample name, unique, with no space.",
+                "examples": ["S01"]
+            },
+            "group": {
+                "type": "string",
+                "enum": ["ctrl", "A", "B"],
+                "description": "The group compared against ctrl."
+            },
+            "replicate": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Replicate number within the group."
+            },
+            "n_reads": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "How many synthetic reads the sample gets.",
+                "examples": [400]
+            }
+        },
+        "required": ["sample", "group", "replicate", "n_reads"]
+    }
+}

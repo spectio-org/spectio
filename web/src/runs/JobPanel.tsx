@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type Process, type RunDetail, type Stage, type Task, type TaskFiles as Listing, getTaskFile, listTasks } from "../api";
 import { Icon, type IconName } from "../icons";
 import { SectionCard, Tag, type TagTone } from "../shell/ui";
-import { bytes, nearLimit } from "./resources";
+import { bytes, nearLimit, usedOf } from "./resources";
 import { NearLimit, taskLabel } from "./RunState";
 import { CopyButton } from "./CopyMenu";
 import { Meter } from "./RunVisuals";
@@ -93,6 +93,7 @@ function JobSections({ run, stages, processes, task, attempt, onProcess }: { run
   const w = words(run.workflow.engine);
   const known = processes.some((p) => p.process === task.process);
   const r = task.resources;
+  const used = usedOf(r); // "—", not "0 B" and "0 s", for a task that recorded nothing
   const near = nearLimit(r);
   // CON-SLURM-POLL-01: opening a job's SLURM facts reads that one task, which asks its job of
   // sacct while the run is live; the facts then show what the server has, for this task only
@@ -110,7 +111,7 @@ function JobSections({ run, stages, processes, task, attempt, onProcess }: { run
       .catch(() => undefined); // the list's own facts stay
     return () => controller.abort();
   }, [run.id, task.id, onSlurm]);
-  const cores = r.cpu_percent === null ? null : r.cpu_percent / 100;
+  const cores = used.cpuPercent === null ? null : used.cpuPercent / 100;
   // the job's key facts in one grid: the process, its stage, the attempt, and the result once there is one
   const facts: [string, ReactNode][] = [
     [
@@ -138,12 +139,12 @@ function JobSections({ run, stages, processes, task, attempt, onProcess }: { run
           <dl className="sp-meters">
             <MeterRow
               label="CPUs · CPU %"
-              value={<Pair asked={r.cpus === null ? "—" : String(r.cpus)} used={r.cpu_percent === null ? "—" : `${Math.round(r.cpu_percent)} %`} />}
+              value={<Pair asked={r.cpus === null ? "—" : String(r.cpus)} used={used.cpuPercent === null ? "—" : `${Math.round(used.cpuPercent)} %`} />}
               used={cores}
               asked={r.cpus}
             />
-            <MeterRow label="Memory, asked · peak" value={<Pair asked={bytes(r.memory_bytes)} used={bytes(r.peak_rss_bytes)} near={near.memory} />} used={r.peak_rss_bytes} asked={r.memory_bytes} />
-            <MeterRow label="Time limit · duration" value={<Pair asked={formatDuration(r.time_s)} used={formatDuration(r.realtime_s)} near={near.time} />} used={r.realtime_s} asked={r.time_s} />
+            <MeterRow label="Memory, asked · peak" value={<Pair asked={bytes(r.memory_bytes)} used={bytes(used.peak)} near={near.memory} />} used={used.peak} asked={r.memory_bytes} />
+            <MeterRow label="Time limit · duration" value={<Pair asked={formatDuration(r.time_s)} used={formatDuration(used.realtime)} near={near.time} />} used={used.realtime} asked={r.time_s} />
           </dl>
         </SectionCard>
       </div>

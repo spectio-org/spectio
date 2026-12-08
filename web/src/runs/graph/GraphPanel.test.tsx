@@ -615,7 +615,15 @@ test("the toolbar's icon buttons are named; Escape in the Display settings close
   app(`/runs/${ID}?tab=graph&node=${encodeURIComponent(`${P}ALIGN:BWA`)}`);
   await screen.findByRole("complementary", { name: "BWA (process)" });
   const tools = screen.getByRole("group", { name: "Graph view" });
-  for (const name of ["Map", "List", "Auto-fold", "Unfold all", "Export", "Full screen"]) expect(within(tools).getByRole("button", { name })).toBeInTheDocument();
+  for (const name of ["Map", "List", "Auto-fold", "Unfold all", "Legend", "Export", "Full screen"]) expect(within(tools).getByRole("button", { name })).toBeInTheDocument();
+  // the legend waits behind its toolbar button, so nothing is drawn over the map (board Proposal-Run-I)
+  expect(screen.queryByRole("dialog", { name: "Legend" })).toBeNull();
+  await userEvent.click(within(tools).getByRole("button", { name: "Legend" }));
+  const legend = await screen.findByRole("dialog", { name: "Legend" });
+  expect(legend).toHaveTextContent("Running");
+  fireEvent.keyDown(legend, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Legend" })).toBeNull());
+  expect(screen.getByRole("complementary", { name: "BWA (process)" })).toBeInTheDocument();
   await userEvent.click(within(tools).getByRole("button", { name: "Display" }));
   const settings = await screen.findByRole("dialog", { name: "Display" });
   fireEvent.keyDown(within(settings).getByRole("combobox", { name: "Layout" }), { key: "Escape" });

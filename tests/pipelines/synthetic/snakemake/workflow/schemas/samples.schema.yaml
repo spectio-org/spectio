@@ -1,0 +1,23 @@
+# The columns of the samplesheet the `samples` config key names: one row per sample. The Snakefile
+# does not validate it; Spectio's pipeline page shows it (the snakemake-workflows convention).
+$schema: "https://json-schema.org/draft/2020-12/schema"
+description: One row per sample of the synthetic pipeline.
+type: object
+properties:
+  sample:
+    type: string
+    pattern: '^\S+$'
+    description: Sample name, unique, with no space.
+  group:
+    type: string
+    enum: [ctrl, A, B]
+    description: The group compared against ctrl.
+  replicate:
+    type: integer
+    minimum: 1
+    description: Replicate number within the group.
+  n_reads:
+    type: integer
+    minimum: 1
+    description: How many synthetic reads the sample gets.
+required: [sample, group, replicate, n_reads]
