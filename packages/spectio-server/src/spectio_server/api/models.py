@@ -7,7 +7,7 @@ dictionaries; FastAPI checks each one against its model. The state enums repeat 
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, JsonValue, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from spectio_sdk.targets import RunTarget
 
@@ -544,6 +544,64 @@ class PathListing(BaseModel):
     roots: list[str] = Field(max_length=64)
     entries: list[PathEntry] = Field(max_length=1000)
     truncated: bool
+
+
+class TreeEntry(BaseModel):
+    path: str = Field(max_length=1024)  # relative to the listed folder: `sample/bam/cell.bam`
+    type: Literal["dir", "file"]
+    size: int | None
+
+
+class PathTree(BaseModel):
+    """A folder of the launch's runner two levels down (`GET /paths:tree`, inputs K): names,
+    kinds and sizes only, at most 5,000 entries (`truncated` when there were more)."""
+
+    path: str
+    root: str
+    entries: list[TreeEntry] = Field(max_length=5000)
+    truncated: bool
+
+
+class SheetIn(BaseModel):
+    """`POST /paths:sheet` (inputs K): a sheet file of the launch's runner and, for a samplesheet
+    parameter, the schema inspect gave for it (`samplesheets`). `kind: pep` reads a PEP project
+    file, then its `sample_table`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    path: str = Field(max_length=4096)
+    sheet_schema: dict[str, Any] | None = Field(None, alias="schema")
+    kind: Literal["sheet", "pep"] = "sheet"
+
+
+class SheetProblem(BaseModel):
+    row: int | None  # from 1; null: the sheet as a whole
+    column: str | None
+    message: str
+
+
+class SheetFile(BaseModel):
+    row: int
+    column: str
+    value: str
+    state: Literal["missing", "outside"]
+    # the column's schema says `exists`: Launch is refused while the file is missing
+    blocking: bool
+
+
+class SheetCheck(BaseModel):
+    """What the runner read and the server found (inputs K): the rows (at most 1,000 shown), the
+    schema's errors (at most 200) and the path cells that are missing or outside the roots."""
+
+    path: str
+    size: int
+    format: Literal["csv", "tsv", "yaml", "json"]
+    columns: list[str]
+    rows: list[dict[str, Any] | str] = Field(max_length=1000)
+    row_count: int
+    errors: list[SheetProblem]
+    files: list[SheetFile]
+    table: str | None = None  # kind pep: the sample table read
 
 
 class Command(BaseModel):

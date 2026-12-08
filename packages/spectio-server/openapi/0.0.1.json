@@ -3638,6 +3638,39 @@
         "title": "PathListing",
         "type": "object"
       },
+      "PathTree": {
+        "description": "A folder of the launch's runner two levels down (`GET /paths:tree`, inputs K): names,\nkinds and sizes only, at most 5,000 entries (`truncated` when there were more).",
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/TreeEntry"
+            },
+            "maxItems": 5000,
+            "title": "Entries",
+            "type": "array"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "root": {
+            "title": "Root",
+            "type": "string"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "root",
+          "entries",
+          "truncated"
+        ],
+        "title": "PathTree",
+        "type": "object"
+      },
       "PinIn": {
         "additionalProperties": false,
         "properties": {
@@ -6694,6 +6727,204 @@
         "title": "ServerVersion",
         "type": "object"
       },
+      "SheetCheck": {
+        "description": "What the runner read and the server found (inputs K): the rows (at most 1,000 shown), the\nschema's errors (at most 200) and the path cells that are missing or outside the roots.",
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/SheetProblem"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/SheetFile"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "format": {
+            "enum": [
+              "csv",
+              "tsv",
+              "yaml",
+              "json"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "row_count": {
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "anyOf": [
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "maxItems": 1000,
+            "title": "Rows",
+            "type": "array"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table"
+          }
+        },
+        "required": [
+          "path",
+          "size",
+          "format",
+          "columns",
+          "rows",
+          "row_count",
+          "errors",
+          "files"
+        ],
+        "title": "SheetCheck",
+        "type": "object"
+      },
+      "SheetFile": {
+        "properties": {
+          "blocking": {
+            "title": "Blocking",
+            "type": "boolean"
+          },
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "missing",
+              "outside"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "column",
+          "value",
+          "state",
+          "blocking"
+        ],
+        "title": "SheetFile",
+        "type": "object"
+      },
+      "SheetIn": {
+        "additionalProperties": false,
+        "description": "`POST /paths:sheet` (inputs K): a sheet file of the launch's runner and, for a samplesheet\nparameter, the schema inspect gave for it (`samplesheets`). `kind: pep` reads a PEP project\nfile, then its `sample_table`.",
+        "properties": {
+          "kind": {
+            "default": "sheet",
+            "enum": [
+              "sheet",
+              "pep"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 4096,
+            "title": "Path",
+            "type": "string"
+          },
+          "schema": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schema"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "SheetIn",
+        "type": "object"
+      },
+      "SheetProblem": {
+        "properties": {
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          }
+        },
+        "required": [
+          "row",
+          "column",
+          "message"
+        ],
+        "title": "SheetProblem",
+        "type": "object"
+      },
       "Slurm": {
         "description": "`custom_options`: `slurm_extra` or `clusterOptions` was set, the text never kept.",
         "properties": {
@@ -7584,6 +7815,41 @@
           "main_script"
         ],
         "title": "TemplateWorkflow",
+        "type": "object"
+      },
+      "TreeEntry": {
+        "properties": {
+          "path": {
+            "maxLength": 1024,
+            "title": "Path",
+            "type": "string"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "type": {
+            "enum": [
+              "dir",
+              "file"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "type",
+          "size"
+        ],
+        "title": "TreeEntry",
         "type": "object"
       },
       "Used": {
@@ -9595,6 +9861,85 @@
           }
         },
         "summary": "List Path"
+      }
+    },
+    "/api/v1/paths:sheet": {
+      "post": {
+        "description": "One sheet of the launch's runner, read and checked: its rows, the schema's errors and the\npath cells that are missing (api inputs K).",
+        "operationId": "check_sheet_api_v1_paths_sheet_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SheetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SheetCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Sheet"
+      }
+    },
+    "/api/v1/paths:tree": {
+      "get": {
+        "description": "The folder `path` two levels down: what the picker counts and a folder input previews.",
+        "operationId": "tree_path_api_v1_paths_tree_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathTree"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Tree Path"
       }
     },
     "/api/v1/runs": {
