@@ -74,8 +74,9 @@ COOKIE = "spectio_session_"
 POLL_S = 5.0
 TIMEOUT_S = 7200.0  # 2 h, as corpus.yaml's runner_limits.time
 CANCEL_WAIT_S = 180.0  # cancelling → cancelled, within the grace e2e_client allows for
-GET_TRIES = 3  # failed polls in a row before a run is left with state "error"
+GET_TRIES = 12  # failed polls in a row (a minute at 5 s) before a run is left with state "error"
 PROBLEMS = "/api/v1"
+SLOW_S = 600.0  # a launch or an inspect clones the repository and reads its config: 50 s seen
 
 
 class ApiError(Exception):
@@ -333,7 +334,12 @@ class Api:
         return new
 
     def call(
-        self, method: str, path: str, body: dict | None = None, headers: dict | None = None
+        self,
+        method: str,
+        path: str,
+        body: dict | None = None,
+        headers: dict | None = None,
+        timeout: float = 30.0,
     ) -> tuple[int, object, dict[str, list[str]]]:
         """(status, JSON body or its text, headers with their values as lists). An OSError or a
         broken response raises ApiError: the server is gone, not the request wrong."""
@@ -350,7 +356,7 @@ class Api:
             head["Cookie"] = self.cookie
         if headers:
             head.update(headers)
-        conn = self._new_conn(30.0)
+        conn = self._new_conn(timeout)
         try:
             conn.request(method, path, body=data, headers=head)
             answer = conn.getresponse()
@@ -451,7 +457,7 @@ def register(api: Api, entry: dict) -> str:
         "location": entry["location"],
         "revision": entry["revision"],
     }
-    if entry["params_file"]:
+    if entry["params_file"] and not hidden_path(entry["params_file"]):
         body["params_file"] = entry["params_file"]
     status, doc, _ = api.call("POST", f"{PROBLEMS}/catalog", body)
     if status == 201:
@@ -461,14 +467,41 @@ def register(api: Api, entry: dict) -> str:
     return f"failed: {problem_summary(status, doc)}"
 
 
+def hidden_path(path: str) -> bool:
+    """A path with a part starting with '.' (`.test/config/config.yaml`): the server's params-file
+    rule refuses it (api §5.7), so the driver reads such a file itself."""
+    return any(part.startswith(".") for part in path.split("/"))
+
+
+def raw_params(entry: dict) -> tuple[dict, str]:
+    """The values of a params file the server cannot read, fetched from the Git host at the
+    entry's pinned revision (GitHub's raw files): sent as the launch's `params`."""
+    import urllib.request
+
+    import yaml
+
+    repo = entry["location"][len("https://github.com/") : -len(".git")]
+    url = f"https://raw.githubusercontent.com/{repo}/{entry['revision']}/{entry['params_file']}"
+    try:
+        with urllib.request.urlopen(url, timeout=60) as answer:  # noqa: S310 (a https URL, above)
+            doc = yaml.safe_load(answer.read())
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        return {}, f"{url}: {exc}"[:300]
+    if not isinstance(doc, dict):
+        return {}, f"{url}: not a mapping"
+    return doc, "read from GitHub"
+
+
 def inspect_params(api: Api, entry: dict) -> tuple[dict, str]:
     """The values of the entry's params file, read by the server's inspect (which fetches the
     repository): sent as the launch's `params`. (status, values or the problem)."""
+    if hidden_path(entry["params_file"]) and entry["location"].startswith("https://github.com/"):
+        return raw_params(entry)
     where = (
         f"location={quote(entry['location'], safe='')}&revision={quote(entry['revision'], safe='')}"
         f"&engine={entry['engine']}&params_file={quote(entry['params_file'], safe='')}"
     )
-    status, doc, _ = api.call("GET", f"{PROBLEMS}/workflows:inspect?{where}")
+    status, doc, _ = api.call("GET", f"{PROBLEMS}/workflows:inspect?{where}", timeout=SLOW_S)
     if status != 200 or not isinstance(doc, dict):
         return {}, problem_summary(status, doc)
     params = doc.get("params_file") or {}
@@ -479,9 +512,25 @@ def inspect_params(api: Api, entry: dict) -> tuple[dict, str]:
     return params["values"], "read"
 
 
-def launch_body(entry: dict, software: str, execution_profile: str | None, params: dict) -> dict:
+def engine_profiles(entry: dict, software: str) -> list[str]:
+    """The engine profiles of a run: nf-core's `-profile test,<software>`. A Snakemake launch
+    names none: its software comes from the environment (a profile named `conda` would be read
+    as the workflow's own profiles/conda directory, api §5.7)."""
+    return [*entry["base_profiles"], software] if entry["engine"] == "nextflow" else []
+
+
+def launch_body(
+    entry: dict,
+    software: str,
+    execution_profile: str | None,
+    params: dict,
+    mem_mib: int | None = None,
+) -> dict:
     """The 0.0.1 body of POST /runs (api §5): the Git workflow with its pinned revision, the
-    engine's profiles, and the effective parameters."""
+    engine's profiles, and the effective parameters. `execution_profile` says where and with
+    which software it runs; `{software}` in it stands for the run's software
+    (`slurm-{software}` is `slurm-apptainer`). `mem_mib` is the run's default memory per job:
+    a Snakemake rule without `resources:` gets 1000 MB, and fastp or xengsort were OOM-killed."""
     eng = "nf" if entry["engine"] == "nextflow" else "smk"
     body = {
         "workflow": {
@@ -490,11 +539,13 @@ def launch_body(entry: dict, software: str, execution_profile: str | None, param
             "engine": entry["engine"],
         },
         "name": f"t1-{eng}-{entry['name'].lower()}-{software}",
-        "profiles": [*entry["base_profiles"], software],
+        "profiles": engine_profiles(entry, software),
         "params": params,
     }
     if execution_profile:
-        body["execution_profile"] = execution_profile
+        body["execution_profile"] = execution_profile.replace("{software}", software)
+    if mem_mib:
+        body["default_resources"] = {"mem_mib": mem_mib}
     return body
 
 
@@ -504,7 +555,10 @@ def follow(api: Api, run_id: str, name: str, timeout: float, poll: float) -> tup
     deadline = time.monotonic() + timeout
     seen, fails = "", 0
     while True:
-        status, doc, _ = api.call("GET", f"{PROBLEMS}/runs/{run_id}")
+        try:
+            status, doc, _ = api.call("GET", f"{PROBLEMS}/runs/{run_id}")
+        except ApiError as exc:  # a server restarting: the run goes on, so poll again
+            status, doc = 0, {"detail": str(exc)[:200]}
         if status == 200 and isinstance(doc, dict) and "state" in doc:
             fails = 0
             state = str(doc.get("state"))
@@ -551,6 +605,7 @@ def run_one(
     execution_profile: str | None,
     timeout: float,
     poll: float,
+    mem_mib: int | None = None,
 ) -> dict:
     """Register once, launch, follow to the end, and collect the row."""
     name = f"{entry['name']}/{software}"
@@ -571,17 +626,22 @@ def run_one(
         "params_file_read": None,
         "params_sent": dict(entry["params"]),
         "unmapped": list(entry["unmapped"]),
-        "profiles_sent": [*entry["base_profiles"], software],
+        "profiles_sent": engine_profiles(entry, software),
     }
     params = dict(entry["params"])
     if entry["params_file"]:
         values, how = inspect_params(api, entry)
         row["params_file_read"] = how
         params |= values
+    if entry["engine"] == "nextflow":
+        params.setdefault("outdir", "results")  # required, and no nf-core test profile sets it
     row["params_sent"] = params
     t0 = time.monotonic()
     status, doc, _ = api.call(
-        "POST", f"{PROBLEMS}/runs", launch_body(entry, software, execution_profile, params)
+        "POST",
+        f"{PROBLEMS}/runs",
+        launch_body(entry, software, execution_profile, params, mem_mib),
+        timeout=SLOW_S,
     )
     if status != 201 or not isinstance(doc, dict):
         row["result"], row["failure"] = "launch-refused", problem_summary(status, doc)
@@ -596,8 +656,11 @@ def run_one(
     row["task_counts"] = detail.get("task_counts") or {}
     if how == "timeout":
         row["failure"] = row["failure"] or f"still {detail.get('state', '?')} after {timeout:.0f} s"
-    if execution_profile is None:
-        row["executor"] = str(detail.get("environment") or "default")
+    if execution_profile:
+        row["executor"] = execution_profile.replace("{software}", software)
+    else:
+        used = detail.get("environment")
+        row["executor"] = str((used.get("name") if isinstance(used, dict) else used) or "default")
     row["seconds"] = round(time.monotonic() - t0)
     print(
         f"{'PASS' if row['result'] == 'succeeded' else 'FAIL'}  {entry['engine']:9s} "
@@ -653,7 +716,7 @@ def run(argv: list[str], api: Api | None = None) -> int:
         return 0
     if args.all and (args.engine or args.name):
         sys.exit("--all selects everything; drop it beside --engine or --name")
-    runs = selected_runs(selected)
+    runs = selected_runs(selected, args.software)
     if args.limit is not None:
         runs = runs[: args.limit]
     if not runs:
@@ -689,6 +752,7 @@ def run(argv: list[str], api: Api | None = None) -> int:
                     args.execution_profile,
                     args.timeout,
                     args.poll,
+                    args.default_mem_mib,
                 )
             )
         except ApiError as exc:
@@ -710,9 +774,11 @@ def run(argv: list[str], api: Api | None = None) -> int:
     return 1 if bad or not rows else 0
 
 
-def selected_runs(selected: list[dict]) -> list[tuple[dict, str]]:
-    """(entry, software) pairs in corpus order: one run per software profile of an entry."""
-    return [(e, s) for e in selected for s in e["software"]]
+def selected_runs(selected: list[dict], software: str | None = None) -> list[tuple[dict, str]]:
+    """(entry, software) pairs in corpus order: one run per software profile of an entry, or with
+    `software` one run per entry with that software (the corpus' lists name what an engine
+    supports; this host runs the one it has)."""
+    return [(e, s) for e in selected for s in ([software] if software else e["software"])]
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -742,7 +808,19 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--all", action="store_true", help="explicitly run every entry (the default)")
     ap.add_argument("--limit", type=int, help="run at most N runs")
     ap.add_argument(
-        "--execution-profile", help="the execution profile (the matrix's executor column)"
+        "--execution-profile",
+        help="the execution profile (the matrix's executor column); {software} stands for the"
+        " run's software (slurm-{software}: slurm-apptainer, slurm-conda)",
+    )
+    ap.add_argument(
+        "--default-mem-mib",
+        type=int,
+        help="the launch's default memory per job, in MiB (default_resources.mem_mib)",
+    )
+    ap.add_argument(
+        "--software",
+        choices=["conda", "apptainer", "singularity", "docker"],
+        help="run every selected entry with this software instead of the lists in the corpus",
     )
     ap.add_argument(
         "--timeout", type=float, default=TIMEOUT_S, help="per run, in seconds (default 7200)"
