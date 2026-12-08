@@ -9,10 +9,10 @@ import { type Field, type Values, isObj, own } from "./schemaFields";
 
 export class YamlError extends Error {
   constructor(
-    message: string,
+    readonly reason: string,
     readonly line: number,
   ) {
-    super(`line ${line}: ${message}`);
+    super(`line ${line}: ${reason}`);
   }
 }
 
@@ -155,7 +155,7 @@ export function readYaml(text: string): unknown {
 }
 
 /** What the raw YAML means for the form: each field's value (unset where it equals the field's
- * default or is gone), and the paths no field takes (not applied). */
+ * default, is gone, or is null outside a JSON field), and the paths no field takes (not applied). */
 export function valuesFromYaml(fields: Field[], parsed: unknown): { values: Values; unknown: string[] } {
   if (!isObj(parsed)) return { values: {}, unknown: ["(the top level is not a map)"] };
   const values: Values = {};
@@ -163,7 +163,8 @@ export function valuesFromYaml(fields: Field[], parsed: unknown): { values: Valu
   for (const field of fields) {
     let at: unknown = parsed;
     for (const part of field.path) at = isObj(at) ? own(at, part) : undefined;
-    if (at === undefined || same(at, field.default)) continue;
+    // gone, at its source's value, or null in a field that is not JSON: unset (the source's value)
+    if (at === undefined || same(at, field.default) || (at === null && field.type !== "json")) continue;
     if (field.type === "boolean" && typeof at === "boolean") values[field.key] = at;
     else values[field.key] = typeof at === "string" && field.type !== "json" ? at : JSON.stringify(at);
   }

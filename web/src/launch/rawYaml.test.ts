@@ -41,4 +41,6 @@ test("only the values that differ from their source go to the form; unknown keys
   const parsed = readYaml("threads: 8\nref:\n  species: homo sapiens\n  build: 112\nkeep: true\nextra: {\"a\": 1}\nnope: 1\n");
   expect(valuesFromYaml(fields, parsed)).toEqual({ values: { threads: "8", keep: true, extra: '{"a":1}' }, unknown: ["ref.build", "nope"] });
   expect(valuesFromYaml(fields, readYaml("threads: 4\n")).values).toEqual({});
+  // null in a field that is not JSON is unset: its source's value stays
+  expect(valuesFromYaml(fields, readYaml("threads: null\n")).values).toEqual({});
 });

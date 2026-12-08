@@ -61,6 +61,7 @@ export function useCards(form: LaunchForm) {
         sheetSchema: Object.hasOwn(schemas, key) ? schemas[key] : undefined,
         convention: inputs?.convention && main ? { convention: inputs.convention, mode, modes: inputs.mode?.choices ?? [], checks: inputs.checks } : null,
         declared: declaredFiles(item?.pattern ?? null, Object.hasOwn(sheets, key) ? sheets[key] : null, main ? mode : null),
+        output: inputs?.output === "outdir" && key === inputs.outdir,
       };
     },
     [loaded, inputs, mode, sheets],
@@ -1119,7 +1120,7 @@ export function RawConfig({ form }: { form: LaunchForm }) {
         onChange={edit}
         label={`The ${what} as YAML`}
         engine="snakemake"
-        diagnostics={problem ? [{ line: problem.line, col: 1, end_col: 1, severity: "error", message: problem.message }] : []}
+        diagnostics={problem ? [{ line: problem.line, col: 1, end_col: 1, severity: "error", message: problem.reason }] : []}
       />
       {problem ? (
         <p className="launch-picker-error" role="alert">{`Not applied: ${problem.message}`}</p>

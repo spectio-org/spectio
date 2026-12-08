@@ -72,6 +72,9 @@ export interface PickerInfo {
   /** The file kinds the pipeline declares for this input (`declaredFiles`): a folder's files are
    * counted by them, else by extension. */
   declared?: Declared[];
+  /** An output folder (2026-12-08): it need not exist, so the field's own "Nothing there" check
+   * is left out; the Output card says whether the runner can write or create it. */
+  output?: boolean;
 }
 
 /** Each parameter's picker details, by key (inputs K): ParametersStep provides them. */
