@@ -12,8 +12,9 @@ the `reason` of `actions.resume`. The session (req. 2) and the Origin check of r
 (`auth.writes`) run before any route.
 
 `GET /runs/{id}:launch-template` is the `POST /runs` body of the run, for Copy to a new launch,
-with `non_default` (the parameters that differ from the pipeline's schema defaults) and
-`code_loading` (the values that load code or configuration, req. 16).
+with `non_default` (the parameters that differ from the pipeline's schema defaults),
+`code_loading` (the values that load code or configuration, req. 16) and `samplesheets` (the
+sheets the form edited, from the launch command, 2026-12-08).
 
 `GET /runs/{id}/config-file` serves the run's kept extra config file (api §5.7), the copy in its
 own `.spectio/`, never a command row.
@@ -481,6 +482,8 @@ def launch_template(request: Request, run_id: str) -> dict[str, Any]:
         "target": None if target is None else _target_in(target),
         "default_resources": _recorded(row.default_resources),
         "config_file": None,  # a module run has none (api §5.10)
+        # the edited sheets, as the launch command carries them: Copy keeps them (2026-12-08)
+        "samplesheets": {k: v.text for k, v in (payload.samplesheets if payload else {}).items()},
     }
     if module is not None:  # a local module's directory loads code as a pipeline's does
         local = module.source == "local"  # (SEC-161S-02)

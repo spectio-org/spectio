@@ -225,3 +225,36 @@ def test_the_channel_answers_a_tree(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert ok["ok"] and [e["path"] for e in ok["result"]["entries"]] == ["a"]
     out = {"run_id": "", "op": "tree", "args": {"path": str(tmp_path)}}
     assert answer_request(runs, out) == {"ok": False, "error": "outside"}
+
+
+# --- the Output card (inputs follow-ups, 2026-12-08): can the runner write or create a folder
+
+
+def test_writable_says_whether_a_folder_can_be_written_or_created(
+    tree: tuple[Path, list[str]],
+) -> None:
+    home, allowed = tree
+    assert browse.writable(str(home / "data"), allowed)["state"] == "writable"
+    found = browse.writable(str(home / "data" / "out" / "run1"), allowed)
+    assert found["state"] == "creatable" and found["at"] == os.path.realpath(home / "data")
+    assert not (home / "data" / "out").exists()  # nothing created at check time
+    for path in (home / "data" / "sheet.csv", home / "data" / "sheet.csv" / "x"):
+        assert browse.writable(str(path), allowed)["state"] == "not-a-folder"
+    if os.geteuid() != 0:  # root writes everything
+        os.chmod(home / "data", 0o500)
+        try:
+            assert browse.writable(str(home / "data" / "new"), allowed)["state"] == "read-only"
+        finally:
+            os.chmod(home / "data", 0o700)
+
+
+def test_writable_keeps_to_the_roots_and_answers_over_the_channel(
+    tree: tuple[Path, list[str]], tmp_path: Path
+) -> None:
+    _, allowed = tree
+    with pytest.raises(browse.Refused) as exc:
+        browse.writable(str(tmp_path / "secret"), allowed)
+    assert exc.value.code == "outside"
+    request = {"op": "writable", "args": {"path": str(tmp_path / "secret")}, "run_id": ""}
+    answer = answer_request(tmp_path / "runs", request)
+    assert answer["ok"] is False

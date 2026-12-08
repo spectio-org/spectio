@@ -236,6 +236,11 @@ def test_an_edited_samplesheet_goes_with_the_launch_command(
     assert payload.params == {"input": "samplesheet.csv"}
     assert payload.samplesheets["input"].file == "samplesheet.csv"
     assert payload.samplesheets["input"].text == text
+    # Copy to a new launch sends the edited sheet again (2026-12-08)
+    run_id = response.json()["id"]
+    template = authed_client.get(f"/api/v1/runs/{run_id}:launch-template").json()
+    assert template["samplesheets"] == {"input": text}
+    assert template["params"]["input"] == "samplesheet.csv"
     big = launch(
         authed_client,
         str(synthetic / "nextflow"),
