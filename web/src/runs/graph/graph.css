@@ -3,7 +3,7 @@
 .sp-graph {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--mantine-spacing-sm);
 }
 /* the toolbar (shell .sp-toolbar): the search, then grouped icon buttons, the Display popover */
 .sp-graph .sp-toolbar {
@@ -296,14 +296,15 @@
 }
 
 /* Docked inspector (Thomas, 2026-11-11: no drawer over the map) */
-/* The map fills the screen under the toolbar (Thomas: less room for the header): the window's
-   height less the toolbar's (--sp-ghead, measured), never under 420 px. */
+/* The map fills the room it is given less the toolbar (--sp-ghead, measured): on the run page the
+   room under the stuck run tabs (--sp-gview-h, stage.ts; Thomas 2026-12-07, board Proposal-Run-I),
+   else the window's height; never under 420 px. */
 .sp-gbody {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--mantine-spacing-md);
   align-items: stretch;
-  height: max(420px, calc(var(--sp-gview-h, 100dvh) - var(--sp-ghead, 120px) - 28px));
+  height: max(420px, calc(var(--sp-gview-h, 100dvh) - var(--sp-ghead, 120px) - var(--mantine-spacing-sm)));
 }
 .sp-gbody[data-list] {
   height: auto;
@@ -728,68 +729,21 @@
   outline: 2px solid var(--sp-line-focus);
   outline-offset: 2px;
 }
-/* legend: one line, the rest on demand */
+/* legend: behind its button in the toolbar, so nothing covers the map (board Proposal-Run-I) */
 .sp-glegend {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  right: 8px;
-  z-index: 6;
   display: grid;
-  gap: 6px;
-  margin: 0;
-  font-size: 12px;
+  gap: var(--mantine-spacing-sm);
+  width: min(48rem, calc(100vw - 2 * var(--mantine-spacing-xl)));
+  max-height: 60vh;
+  overflow: auto;
+  font-size: var(--mantine-font-size-xs);
   color: var(--sp-text-secondary);
-  pointer-events: none;
 }
-.sp-glegend > * {
-  pointer-events: auto;
-}
-.sp-glegend-row {
-  justify-self: start;
-  max-width: 100%;
-  padding: 4px 10px 4px 4px;
-  border: 1px solid var(--sp-line-divider);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--sp-surface-raised) 92%, transparent);
-  box-shadow: var(--sp-shadow);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-}
-.sp-glegend-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid var(--sp-line-border);
-  border-radius: 999px;
-  font: inherit;
-  font-weight: 600;
-  color: var(--sp-text-primary);
-  background: var(--sp-surface-raised);
-  cursor: pointer;
-}
-.sp-glegend-toggle:focus-visible,
 .sp-gcode-copy:focus-visible,
 .sp-gwire-chip:focus-visible,
 .sp-gflow-end:focus-visible {
   outline: 2px solid var(--sp-line-focus);
   outline-offset: 1px;
-}
-.sp-glegend-more {
-  display: grid;
-  gap: 8px;
-  max-width: 760px;
-  max-height: 55vh;
-  overflow: auto;
-  box-shadow: var(--sp-shadow);
-  padding: 10px 12px;
-  border: 1px solid var(--sp-line-divider);
-  border-radius: 10px;
-  background: var(--sp-surface-raised);
 }
 .sp-glegend-help {
   margin: 0;

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Resources } from "../api";
-import { bytes, nearLimit, resourcesLine } from "./resources";
+import { bytes, nearLimit, resourcesLine, usedOf } from "./resources";
 
 const GIB = 1024 ** 3;
 const none: Resources = { cpus: null, memory_bytes: null, time_s: null, realtime_s: null, cpu_percent: null, peak_rss_bytes: null, source: null };
@@ -27,4 +27,12 @@ test("the phone's resources line: asked, peak and limit, near limit in words", (
     "asked 8.0 GB · peak 8.0 GB, near limit · limit 8 h",
   );
   expect(resourcesLine(none)).toBe("asked — · peak — · limit —");
+});
+
+test("a task that recorded nothing (all zero, as FINAL_REPORT) has no used value, so it reads —, not 0 B and 0 s", () => {
+  const zero = { ...none, memory_bytes: 8 * GIB, peak_rss_bytes: 0, realtime_s: 0, cpu_percent: 0 };
+  expect(usedOf(zero)).toEqual({ peak: null, realtime: null, cpuPercent: null });
+  expect(resourcesLine(zero)).toBe("asked 8.0 GB · peak — · limit —");
+  // one recorded value keeps the others as they are: a sub-second task still reads 0 s
+  expect(usedOf({ ...zero, peak_rss_bytes: GIB })).toEqual({ peak: GIB, realtime: 0, cpuPercent: 0 });
 });

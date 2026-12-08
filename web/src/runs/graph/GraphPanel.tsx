@@ -16,6 +16,7 @@ import { fileKind, size as sizeText } from "../preview";
 import { BAND_WORDS, FlagChip, GICONS, GraphView, Panel, formatSeconds, kindIcon, kindWord, progress, statusTone, statusWord, times, viewOf } from "./GraphView";
 import { type Declared, collapse, declarations, jobMetrics, jobStatus, type NodeDiff, OUTLIER, type View, type ViewEdge, type ViewNode, bandOf, diffGraphs, durationOf, lineage, timeSpan, toggled } from "./model";
 import { type GraphSearch, type GraphSettings, searchOf, settingsOf } from "./settings";
+import { useStage } from "./stage";
 import { type GraphDocument, type GraphNode, type NodeOutput, getNodeOutputs, getOutputHead, getRunGraph } from "./types";
 
 /** The Jobs level draws one node per job: every step's jobs, in pipeline order, until this many. */
@@ -948,6 +949,8 @@ export function GraphPanel({ run, search, onSearch, onOpen, onTasks }: Props) {
     return id.startsWith("stage:") || doc.groups.some((g) => g.id === id) ? groupViewOf(doc, id) : null;
   }, [doc, view, settings.node]);
   const span = doc ? timeSpan(doc) : null;
+  const stage = useRef<HTMLDivElement>(null);
+  useStage(stage, !error && !!view && !!doc?.nodes.length);
 
   if (error) return <p role="alert">The graph could not be read: {error}</p>;
   if (!doc || !shown || !view) return <p className="sp-muted">Drawing the graph…</p>;
@@ -964,7 +967,7 @@ export function GraphPanel({ run, search, onSearch, onOpen, onTasks }: Props) {
   const left = shown.nodes.filter((n) => Object.values(n.counts ?? {}).some((c) => c > 0) && !jobs[n.id]?.length).length;
 
   return (
-    <>
+    <div className="sp-gstage" ref={stage}>
       <GraphView
         doc={shown}
         title={run.name ?? run.id}
@@ -1049,6 +1052,6 @@ export function GraphPanel({ run, search, onSearch, onOpen, onTasks }: Props) {
         }
       />
       <Unused steps={unused} />
-    </>
+    </div>
   );
 }

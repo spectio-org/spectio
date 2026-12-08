@@ -1305,9 +1305,10 @@ test("#385: the header says the failed count with the progress, and the table he
   await userEvent.click(await screen.findByRole("tab", { name: "Tasks" }));
   const table = await screen.findByRole("table", { name: "Tasks" });
   expect(table).toHaveAttribute("data-density", "compact");
+  // one Resources cell for what each task asked and used (board Proposal-Run-I), as By process draws it
   const heads = within(table).getAllByRole("columnheader").map((h) => h.textContent);
-  expect(heads).toEqual(expect.arrayContaining(["CPUs asked", "Memory asked", "Peak memory"]));
-  expect(within(table).getByRole("columnheader", { name: "Peak memory" })).toHaveClass("sp-num");
+  expect(heads).toEqual(expect.arrayContaining(["State", "Attempt", "Resources"]));
+  for (const gone of ["CPUs asked", "Memory asked", "Peak memory", "Time limit", "CPU eff.", "Mem eff."]) expect(heads).not.toContain(gone);
 });
 
 test("#385: a long task name is cut by the CSS and shown whole in a tooltip on focus, its label unchanged", async () => {

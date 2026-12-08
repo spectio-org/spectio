@@ -794,6 +794,25 @@ function Map_({ settings, decor, shown, onOpen, onToggle, onCode, onEdge, onPane
     return () => clearTimeout(timer);
   }, [selected]); // on a new selection only, not on every layout
 
+  // the map opens fitted to its box, and fits again when the box changes size (the run header
+  // folding into the top bar, the details panel, the window) until it is panned or zoomed by hand
+  const touched = useRef(false);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const watch = new ResizeObserver(() => {
+      if (touched.current) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => void flow.fitView(FIT), 80);
+    });
+    watch.observe(el);
+    return () => {
+      watch.disconnect();
+      clearTimeout(timer);
+    };
+  }, [flow]);
+
   // a new level, layout, fold, focus or hidden set: fit the new drawing (React Flow fits only once)
   // One group folded or unfolded by hand keeps the zoom, and keeps that group where it was on
   // screen (Thomas: "on ne garde pas le zoom et la vue"); anything else fits the new drawing.
@@ -813,6 +832,7 @@ function Map_({ settings, decor, shown, onOpen, onToggle, onCode, onEdge, onPane
       void flow.setViewport({ x: x + (from.x - to.x) * zoom, y: y + (from.y - to.y) * zoom, zoom }, { duration: 200 });
       return;
     }
+    touched.current = false;
     const timer = setTimeout(() => void flow.fitView({ ...FIT, duration: 200 }), 60);
     return () => clearTimeout(timer);
   }, [shape, foldKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -852,6 +872,10 @@ function Map_({ settings, decor, shown, onOpen, onToggle, onCode, onEdge, onPane
         onEdgeClick={onEdge ? (_, edge) => onEdge((edge.data as { edge: ViewEdge }).edge) : undefined}
         onPaneClick={onPane}
         onMoveStart={() => setTip(null)}
+        // moved by hand (a press alone starts a move too, without moving); a fit or a centring has no event
+        onMove={(e) => {
+          if (e) touched.current = true;
+        }}
         onEdgeMouseEnter={(ev, e) => hover(ev, e)}
         onEdgeMouseLeave={() => setTip(null)}
         // the empty inside of a group's area is the map too
@@ -863,7 +887,7 @@ function Map_({ settings, decor, shown, onOpen, onToggle, onCode, onEdge, onPane
         <Controls showInteractive={false} showFitView={false} aria-label="Zoom" className="sp-gcontrols">
           {/* our own fit button: React Flow's drew a pale icon that read as disabled (Thomas); no
               animation, which a zoom still settling could cut short and leave the map unmoved */}
-          <ControlButton onClick={() => void flow.fitView(FIT)} aria-label="Fit the whole map in view" title="Fit the whole map in view">
+          <ControlButton onClick={() => ((touched.current = false), void flow.fitView(FIT))} aria-label="Fit the whole map in view" title="Fit the whole map in view">
             <Icon name={GICONS.fit} />
           </ControlButton>
         </Controls>
@@ -983,10 +1007,10 @@ export const BAND_WORDS: Record<string, string> = {
   over: "over 105 %: more used than asked",
 };
 
-/** The legend: one line always shown (the colour key), the rest behind a toggle so it does not
- * push the map down. */
+/** The legend, behind its button in the toolbar so nothing covers the map (board Proposal-Run-I):
+ * the colour key, the layout's help and the notes, the marks, the links and boxes. Escape closes
+ * it only, not the details panel. */
 function Legend({ overlay, view, runtime, help, notes }: { overlay: GraphSettings["overlay"]; view: View; runtime: boolean; help: string; notes?: ReactNode }) {
-  const [open, setOpen] = useState(false);
   const jobs = view.nodes.some((n) => n.kind === "job");
   const semantic = overlay === "cpu" || overlay === "memory";
   // jobs are coloured against their own step's jobs: the key's ends then come from the steps only
@@ -1027,65 +1051,61 @@ function Legend({ overlay, view, runtime, help, notes }: { overlay: GraphSetting
       <span className="sp-gkey">No step has a value yet: steps keep their state colour.</span>
     );
   return (
-    <div className="sp-glegend" role="note" aria-label="Legend">
-      <div className="sp-glegend-row">
-        <button type="button" className="sp-glegend-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <Icon name={GICONS.legend} />
+    <Popover position="bottom-end" withinPortal={false} shadow="md" returnFocus closeOnEscape>
+      <Popover.Target>
+        <Button variant="default" size="sm" leftSection={<Icon name={GICONS.legend} />} rightSection={<Icon name="chevronDown" size="mark" />} aria-haspopup="dialog">
           Legend
-          <Icon name={open ? "chevronDown" : "chevronRight"} size="mark" />
-        </button>
+        </Button>
+      </Popover.Target>
+      <Popover.Dropdown className="sp-glegend" role="dialog" aria-label="Legend" onKeyDown={(e) => e.key === "Escape" && e.nativeEvent.preventDefault()}>
         {runtime && key}
         {runtime && jobs && (overlay === "duration" || overlay === "cpu" || overlay === "memory") && (
           <span className="sp-gkey">
             <span className="sp-gswatch" data-odd aria-hidden="true" /> each job against its step's jobs; dashed: {OUTLIER}× above or below its step's median
           </span>
         )}
-      </div>
-      {open && (
-        <div className="sp-glegend-more">
-          <p className="sp-glegend-help">{help}</p>
-          {notes}
-          {runtime && <p className="sp-glegend-help">{OVERLAY_HELP[overlay]}</p>}
-          <ul className="sp-gkey sp-gkey-grid" aria-label="Marks">
-            {(Object.keys(FLAG_MARKS) as Flag[]).map((f) => (
-              <li key={f}>
-                <FlagChip flag={f} /> {FLAG_MARKS[f].words}
-              </li>
-            ))}
-          </ul>
-          <ul className="sp-gkey sp-gkey-grid" aria-label="Links and boxes">
-            <li>
-              <svg width="34" height="10" aria-hidden="true">
-                <path d="M2 5h26" className="sp-gkey-edge" />
-                <path d="M26 1l6 4-6 4z" className="sp-gkey-arrow" />
-              </svg>
-              a link: what the upstream step writes, the downstream step reads
+        <p className="sp-glegend-help">{help}</p>
+        {notes}
+        {runtime && <p className="sp-glegend-help">{OVERLAY_HELP[overlay]}</p>}
+        <ul className="sp-gkey sp-gkey-grid" aria-label="Marks">
+          {(Object.keys(FLAG_MARKS) as Flag[]).map((f) => (
+            <li key={f}>
+              <FlagChip flag={f} /> {FLAG_MARKS[f].words}
             </li>
-            <li>
-              <svg width="34" height="10" aria-hidden="true">
-                <path d="M2 5h26" className="sp-gkey-edge" strokeDasharray="4 3" />
-                <path d="M26 1l6 4-6 4z" className="sp-gkey-arrow" />
-              </svg>
-              a link under a condition (“if”)
-            </li>
-            <li>
-              <span className="sp-gfold sp-gfold-key" aria-hidden="true">
-                <Icon name={GICONS.fold} size="mark" />
-              </span>
-              fold a group into one box;{" "}
-              <span className="sp-gfold sp-gfold-key" data-folded aria-hidden="true">
-                <Icon name={GICONS.unfold} size="mark" />
-                <span>4</span>
-              </span>{" "}
-              unfold it (or double-click)
-            </li>
-            <li>
-              <span className="sp-gswatch" data-ring aria-hidden="true" /> the open step and the steps it is linked to
-            </li>
-          </ul>
-        </div>
-      )}
-    </div>
+          ))}
+        </ul>
+        <ul className="sp-gkey sp-gkey-grid" aria-label="Links and boxes">
+          <li>
+            <svg width="34" height="10" aria-hidden="true">
+              <path d="M2 5h26" className="sp-gkey-edge" />
+              <path d="M26 1l6 4-6 4z" className="sp-gkey-arrow" />
+            </svg>
+            a link: what the upstream step writes, the downstream step reads
+          </li>
+          <li>
+            <svg width="34" height="10" aria-hidden="true">
+              <path d="M2 5h26" className="sp-gkey-edge" strokeDasharray="4 3" />
+              <path d="M26 1l6 4-6 4z" className="sp-gkey-arrow" />
+            </svg>
+            a link under a condition (“if”)
+          </li>
+          <li>
+            <span className="sp-gfold sp-gfold-key" aria-hidden="true">
+              <Icon name={GICONS.fold} size="mark" />
+            </span>
+            fold a group into one box;{" "}
+            <span className="sp-gfold sp-gfold-key" data-folded aria-hidden="true">
+              <Icon name={GICONS.unfold} size="mark" />
+              <span>4</span>
+            </span>{" "}
+            unfold it (or double-click)
+          </li>
+          <li>
+            <span className="sp-gswatch" data-ring aria-hidden="true" /> the open step and the steps it is linked to
+          </li>
+        </ul>
+      </Popover.Dropdown>
+    </Popover>
   );
 }
 
@@ -1129,7 +1149,7 @@ function DisplaySettings({ settings, onSettings, runtime, upstream, more }: { se
 /** The graph's toolbar, as every page's (shell Toolbar, ui-spec §12.6): the search at the left, then
  * Map or List and the folds as grouped icon buttons, `extra` (Replay), the match count, and at the
  * right the Display settings popover, Export and Full screen. Each icon button is named. */
-function Toolbar({ settings, onSettings, runtime, upstream, onNext, matches, onExport, extra, more, onCompact, onFullscreen, full }: {
+function Toolbar({ settings, onSettings, runtime, upstream, onNext, matches, onExport, extra, more, legend, onCompact, onFullscreen, full }: {
   settings: GraphSettings;
   onSettings: (p: Partial<GraphSettings>) => void;
   runtime: boolean;
@@ -1139,6 +1159,7 @@ function Toolbar({ settings, onSettings, runtime, upstream, onNext, matches, onE
   onExport: (kind: "svg" | "png" | "html" | "copy") => void;
   extra?: ReactNode;
   more?: ReactNode;
+  legend: ReactNode;
   onCompact: (() => void) | null;
   onFullscreen: () => void;
   full: boolean;
@@ -1191,6 +1212,7 @@ function Toolbar({ settings, onSettings, runtime, upstream, onNext, matches, onE
       }
       actions={
         <span className="sp-actions">
+          {legend}
           <DisplaySettings settings={settings} onSettings={onSettings} runtime={runtime} upstream={upstream} more={more} />
           <Menu position="bottom-end" withinPortal={false} shadow="md">
             <Menu.Target>
@@ -1221,8 +1243,9 @@ function Toolbar({ settings, onSettings, runtime, upstream, onNext, matches, onE
   );
 }
 
-/** Fitting the map leaves room at the top for the legend drawn over it. */
-const FIT = { padding: { top: "56px", right: "24px", bottom: "24px", left: "24px" } } as const;
+/** Fitting the map leaves a margin round it; nothing is drawn over its top since the legend moved
+ * into the toolbar. */
+const FIT = { padding: "24px" } as const;
 
 /** At most this many boxes after Auto-fold. */
 const AUTO_FOLD_MAX = 24;
@@ -1313,6 +1336,7 @@ function Inner({ doc, title, settings, onSettings, runtime = false, jobs, decor 
           onExport={onExport}
           extra={extra}
           more={more}
+          legend={<Legend overlay={settings.overlay} view={shown.view} runtime={runtime} help={LAYOUT_HELP[layout]} notes={settings.show === "map" ? notes : undefined} />}
           onCompact={auto.length ? () => onSettings({ fold: [...settings.fold, ...auto] }) : null}
           onFullscreen={onFullscreen}
           full={full}
@@ -1353,8 +1377,6 @@ function Inner({ doc, title, settings, onSettings, runtime = false, jobs, decor 
         {settings.show === "map" ? (
           <div className="sp-gmapcell">
             <Map_ nextRef={nextRef} settings={settings} decor={decor} shown={shown} onOpen={onOpen} onToggle={onToggle} onCode={onCode} onEdge={onEdge} onPane={onReset} onGroup={onGroup} title={title} engine={doc.engine} groupNames={groupNames} />
-            {/* over the map's top left corner: the colour key, and behind its toggle the layout's help and the notes */}
-            <Legend overlay={settings.overlay} view={shown.view} runtime={runtime} help={LAYOUT_HELP[layout]} notes={notes} />
           </div>
         ) : (
           <List shown={shown} settings={settings} onOpen={onOpen} decor={decor} />

@@ -44,16 +44,16 @@ import { FailureBanner, failureCulprit } from "./FailureBanner";
 import { type Detail, JobPanel } from "./JobPanel";
 import { LogLines, LogViewer, ToolButton } from "./LogViewer";
 import { ByProcess } from "./ByProcess";
+import { ResourcesCell, problemOf } from "./ResourceBars";
 import { IdentityCells, IdentityHeads, identityColumns } from "./TaskIdentity";
-import { bytes, isLow, isNear, nearLimit, percent, resourcesLine } from "./resources";
+import { isLow, isNear, percent, resourcesLine } from "./resources";
 import { ParamsPanel } from "./ParamsPanel";
 import { ResultsSection } from "./ResultsSection";
 import { ResumeAction } from "./ResumeDialog";
 import { RunHeader, runDirectory } from "./RunHeader";
-import { CheckpointMark, Low, NearLimit, NameTip, ProcessName, Progress, TaskName, Word, runName, taskLabel } from "./RunState";
+import { CheckpointMark, NameTip, ProcessName, Progress, TaskName, Word, runName, taskLabel } from "./RunState";
 import {
   engineName,
-  formatDuration,
   isTerminal,
   lastSegment,
   neededFirst,
@@ -667,47 +667,44 @@ function TasksPanel({
   const count = (states: string[] | null) => (states ? sum(counts, ...states) : total(counts));
   const tasks = shown?.rows ?? null;
   const identity = identityColumns(tasks ?? [], w);
-  // one toolbar for both views (ui-spec §12.6), the view tabs first so they keep focus on a switch
+  // the scale of a duration with no time limit: the longest of the tasks shown
+  const longest = Math.max(0, ...(tasks ?? []).map((t) => t.resources.realtime_s ?? 0)) || null;
+  // the task list's toolbar (ui-spec §12.6); By process has its order in its own head, with no
+  // empty toolbar band above it (Thomas, 2026-12-07)
   const toolbar = (
     <Toolbar
       label={`${w.Units} tools`}
       filters={
         <>
-          {view === "list" && (
-            <>
-              <div className="sp-segments sp-pilltabs" role="group" aria-label={`Show ${w.units}`}>
-                {TASK_FILTERS.map((f, i) => (
-                  <button key={f.label} type="button" data-tone={f.tone} aria-pressed={filter === i} onClick={() => setFilter(i)}>
-                    <Icon name={f.icon} />
-                    {f.label}
-                    <span className="sp-count">{count(f.states)}</span>
-                  </button>
-                ))}
-              </div>
-              <Select
-                size="sm"
-                className="sp-task-group"
-                aria-label={w.Group}
-                allowDeselect={false}
-                value={process}
-                onChange={(value) => setProcess(value ?? "")}
-                data={[
-                  { value: "", label: `All ${w.groups} (${processes.length})` },
-                  ...processes.map((p) => ({ value: p.process, label: `${lastSegment(p.process)} (${total(p.counts)})` })),
-                  ...(process && !processes.some((p) => p.process === process) ? [{ value: process, label: lastSegment(process) }] : []),
-                ]}
-              />
-            </>
-          )}
+          <div className="sp-segments sp-pilltabs" role="group" aria-label={`Show ${w.units}`}>
+            {TASK_FILTERS.map((f, i) => (
+              <button key={f.label} type="button" data-tone={f.tone} aria-pressed={filter === i} onClick={() => setFilter(i)}>
+                <Icon name={f.icon} />
+                {f.label}
+                <span className="sp-count">{count(f.states)}</span>
+              </button>
+            ))}
+          </div>
+          <Select
+            size="sm"
+            className="sp-task-group"
+            aria-label={w.Group}
+            allowDeselect={false}
+            value={process}
+            onChange={(value) => setProcess(value ?? "")}
+            data={[
+              { value: "", label: `All ${w.groups} (${processes.length})` },
+              ...processes.map((p) => ({ value: p.process, label: `${lastSegment(p.process)} (${total(p.counts)})` })),
+              ...(process && !processes.some((p) => p.process === process) ? [{ value: process, label: lastSegment(process) }] : []),
+            ]}
+          />
         </>
       }
       caption={
-        view === "list" && (
-          <>
-            In the order {engineName(run.workflow.engine)} first reported them
-            {active && <LiveStatus />}
-          </>
-        )
+        <>
+          In the order {engineName(run.workflow.engine)} first reported them
+          {active && <LiveStatus />}
+        </>
       }
     />
   );
@@ -725,10 +722,11 @@ function TasksPanel({
     return (
       <section className="sp-runs" aria-label={w.Units}>
         {head}
-        {toolbar}
         <div role="tabpanel" id="view-panel-list" aria-labelledby="view-list" hidden />
         <div role="tabpanel" id="view-panel-process" aria-labelledby="view-process">
           <ByProcess
+            runId={id}
+            ended={!active}
             processes={processes}
             w={w}
             onShow={(name) => {
@@ -775,17 +773,8 @@ function TasksPanel({
                   <IdentityHeads columns={identity} showProcess={!process} w={w} />
                   <th scope="col">State</th>
                   <th scope="col" className="sp-num">Attempt</th>
-                  <th scope="col" className="sp-num">Duration</th>
-                  <th scope="col" className="sp-num" data-narrow="">CPUs asked</th>
-                  <th scope="col" className="sp-num" data-narrow="">CPU %</th>
-                  <th scope="col" className="sp-num">Memory asked</th>
-                  <th scope="col" className="sp-num">Peak memory</th>
-                  <th scope="col" className="sp-num">Time limit</th>
-                  <th scope="col" className="sp-num sp-nowrap-cell" aria-describedby={effSource}>
-                    CPU eff.
-                  </th>
-                  <th scope="col" className="sp-num sp-nowrap-cell" aria-describedby={effSource}>
-                    Mem eff.
+                  <th scope="col" aria-describedby={effSource}>
+                    Resources
                   </th>
                   <th scope="col">
                     <span className="sp-sr">Files</span>
@@ -794,35 +783,17 @@ function TasksPanel({
               </thead>
               <tbody>
                 {tasks.map((t) => {
-                  const r = t.resources;
-                  const near = nearLimit(r);
+                  const problem = problemOf(t);
                   return (
                     <tr key={t.id}>
                       <IdentityCells task={t} columns={identity} showProcess={!process} w={w} tone={tone(t.state)} onOpen={(task) => onOpen({ kind: "task", task })} />
                       <td>
                         <Word state={t.state} word={taskWord(t.state)} />
+                        {problem && <span className="sp-near" data-problem="">{problem}</span>}
                       </td>
                       <td className="sp-num">{t.attempt_n ?? "—"}</td>
-                      <td className="sp-num sp-nowrap-cell">
-                        {formatDuration(r.realtime_s)}
-                        <NearLimit on={near.time} />
-                      </td>
-                      <td className="sp-num" data-narrow="">{r.cpus ?? "—"}</td>
-                      <td className="sp-num" data-narrow="">{r.cpu_percent === null ? "—" : `${Math.round(r.cpu_percent)} %`}</td>
-                      <td className="sp-num sp-nowrap-cell">{bytes(r.memory_bytes)}</td>
-                      <td className="sp-num sp-nowrap-cell">
-                        {bytes(r.peak_rss_bytes)}
-                        <NearLimit on={near.memory} />
-                      </td>
-                      <td className="sp-num sp-nowrap-cell">{formatDuration(r.time_s)}</td>
-                      <td className="sp-num sp-nowrap-cell">
-                        {percent(t.efficiency?.cpu)}
-                        <Low on={isLow(t.efficiency?.cpu)} />
-                      </td>
-                      <td className="sp-num sp-nowrap-cell">
-                        {percent(t.efficiency?.mem)}
-                        <Low on={isLow(t.efficiency?.mem)} />
-                        <NearLimit on={isNear(t.efficiency?.mem)} />
+                      <td>
+                        <ResourcesCell task={t} longest={longest} />
                       </td>
                       <td>
                         <FilesButton task={t} onOpen={onOpen} />
@@ -836,7 +807,8 @@ function TasksPanel({
         )}
         {!!tasks?.length && !phone && (
           <p className="sp-muted">
-            CPU eff. and Mem eff.: <span id={effSource}>{EFF_SOURCE}</span>. "low": under 25 %.
+            Resources: peak memory, CPU used and duration against what the {w.unit} asked; the end line is the limit. Amber: above 90 %
+            of it; grey: under 25 %. <span id={effSource}>{EFF_SOURCE}</span>.
           </p>
         )}
         {!!tasks?.length && (
