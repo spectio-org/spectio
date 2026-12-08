@@ -138,3 +138,54 @@ def test_entry_profiles_round_trip_and_are_checked(path: Path) -> None:
         assert found.state == "invalid", bad
     (bare,) = read(path, LOCAL).entries
     assert (bare.profiles, bare.default_profile) == (None, None)
+
+
+# --- the inputs descriptor (inputs K, 2026-12-08)
+
+SEED = (
+    Path(__file__).resolve().parents[2]
+    / "spectio-server"
+    / "tests"
+    / "data"
+    / "catalog"
+    / "mosaicatcher.inputs.yaml"
+)
+
+
+def test_the_mosaicatcher_seed_descriptor_is_valid() -> None:
+    found = catalog.parse_descriptor(SEED.read_text())
+    assert (found.main, found.kind, found.convention) == (
+        "data_location",
+        "folder",
+        "{sample}/{mode}/{cell}.*",
+    )
+    assert found.mode is not None and [c.folder for c in found.mode.choices] == ["bam", "fastq"]
+    assert found.reference is not None and found.reference.choices_from == "references_data"
+    entry = catalog.Entry.model_validate(
+        {
+            "name": "mosaicatcher",
+            "engine": "snakemake",
+            "location": "/srv/mc",
+            "inputs": SEED.read_text(),
+        }
+    )
+    assert entry.inputs == SEED.read_text()
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        ("main: x\n", "inputs.kind"),
+        ("[1, 2]\n", "a YAML mapping"),
+        ("main: x\nkind: folder\nsurprise: 1\n", "inputs.surprise"),
+        ("main: 'a b'\nkind: folder\n", "inputs.main"),
+        ("main: x\nkind: folder\nconvention: '../{cell}'\n", "inputs.convention"),
+        ("main: x\nkind: folder\nchecks: [{pattern: '(', message: m}]\n", "inputs.checks"),
+        ("main: [unclosed\n", "not YAML"),
+        ("x: " + "y" * catalog.MAX_DESCRIPTOR, "16 KB"),
+    ],
+)
+def test_a_bad_descriptor_is_refused_in_words(text: str, words: str) -> None:
+    with pytest.raises(ValueError, match=r".") as exc:
+        catalog.parse_descriptor(text)
+    assert words in str(exc.value)

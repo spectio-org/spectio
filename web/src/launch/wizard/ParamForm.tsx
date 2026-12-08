@@ -19,7 +19,7 @@ import {
 import { SheetColumns } from "../../catalog/SheetColumns";
 import { type SheetColumn, exampleSheet } from "../../catalog/pipelineData";
 import { type Errors, paramId } from "./formModel";
-import { PathBase, type PathKind, PathPicker, usePathCheck } from "./PathPicker";
+import { PathBase, type PathKind, PathPicker, usePathCheck, usePickerInfo } from "./PathPicker";
 import { SHEET_VALUE } from "./sheet";
 import { SheetEditor } from "./SheetEditor";
 
@@ -181,18 +181,24 @@ export function ParamRows({
 
 /** A samplesheet field's expected columns, on one line, and the table and an example row one
  * fold away (board Proposal-Pipeline-H). */
-function SheetHint({
+export function SheetHint({
   name,
   columns,
   value,
   tables,
   onChange,
+  fill = false,
+  bare = false,
 }: {
   name: string;
   columns: SheetColumn[];
   value: string | boolean | undefined;
   tables?: Sheets;
   onChange: (value: string) => void;
+  /** "From a folder" (inputs K): the button fills the table from a folder of FASTQ pairs. */
+  fill?: boolean;
+  /** No column list under it: the card says it once. */
+  bare?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const text = tables ? own(tables.texts, name) : undefined;
@@ -204,8 +210,8 @@ function SheetHint({
       {tables && (
         <div className="launch-sheet-use">
           {used && <span className="launch-sheet-in-use">{`A table of ${rows} ${rows === 1 ? "row" : "rows"}, written as ${SHEET_VALUE} at launch`}</span>}
-          <Button variant="default" size="xs" leftSection={<Icon name="table" size="button" />} aria-haspopup="dialog" onClick={() => setEditing(true)}>
-            {used ? `Edit the table of ${name}` : `Edit ${name} as a table`}
+          <Button variant="default" size="xs" leftSection={<Icon name={fill ? "folder" : "table"} size="button" />} aria-haspopup="dialog" onClick={() => setEditing(true)}>
+            {fill ? `Fill ${name} from a folder` : used ? `Edit the table of ${name}` : `Edit ${name} as a table`}
           </Button>
           {used && (
             <Button
@@ -223,6 +229,7 @@ function SheetHint({
             name={name}
             columns={columns}
             initial={text ?? null}
+            fillFirst={fill}
             opened={editing}
             onClose={() => setEditing(false)}
             onUse={(csv) => {
@@ -233,6 +240,7 @@ function SheetHint({
           />
         </div>
       )}
+      {!bare && (<>
       <p className="launch-param-help">
         {"Expected columns: "}
         {columns.map((c, i) => (
@@ -250,6 +258,7 @@ function SheetHint({
           {exampleSheet(columns, ",")}
         </pre>
       </details>
+      </>)}
     </div>
   );
 }
@@ -473,6 +482,7 @@ function PathField({
   const [browsing, setBrowsing] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const check = usePathCheck(value, kind);
+  const info = usePickerInfo(field.key);
   const hint = [field.mimetype, field.pattern].filter(Boolean).join(" · ") || null;
   const base = useContext(PathBase);
   const start = value.startsWith("/") ? value : base; // a file opens on its folder, the file selected
@@ -514,6 +524,7 @@ function PathField({
         title={`Choose a ${kind === "dir" ? "folder" : kind === "file" ? "file" : "path"} for ${field.label}`}
         hint={hint}
         pattern={field.pattern}
+        info={info}
       />
     </>
   );

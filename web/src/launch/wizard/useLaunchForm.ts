@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
   type CatalogItem,
@@ -100,6 +100,9 @@ export function useLaunchForm({
   const [name, setName] = useState("");
   const [values, setValues] = useState<Values>({});
   const [sheetTexts, setSheetTexts] = useState<Record<string, string>>({}); // next-wave T4
+  // inputs K: what a check of the main input found that blocks Launch, by parameter (a sheet's
+  // missing file in a column with `exists`)
+  const [inputBlocks, setInputBlocks] = useState<Record<string, string>>({});
   const [rows, setRows] = useState<Row[]>([]);
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
@@ -282,6 +285,17 @@ export function useLaunchForm({
     });
   }
 
+  /** A check of a main input that blocks Launch (inputs K), or none (null). */
+  const blockInput = useCallback((key: string, why: string | null) => {
+    setInputBlocks((old) => {
+      if ((old[key] ?? null) === why) return old;
+      const next = { ...old };
+      if (why === null) delete next[key];
+      else next[key] = why;
+      return next;
+    });
+  }, []);
+
   /** A parameter edited: the paths the containers would not see are asked of the new values. */
   function editParam(key: string, value: string | boolean) {
     setValues((old) => ({ ...old, [key]: value }));
@@ -432,7 +446,7 @@ export function useLaunchForm({
       const from = !copy && via?.location === where ? via : null;
       const found = wantSingle
         ? await inspectSingle(where, isRepo && !isModule ? rev.trim() : null, ver, want, controller.signal)
-        : await inspect(where, isRepo ? rev.trim() : null, controller.signal, from?.params_file);
+        : await inspect(where, isRepo ? rev.trim() : null, controller.signal, from?.params_file, undefined, null, from?.name);
       setLoaded(found);
       setTried(false);
       setProfilesDown(false); // a fresh Load answers for itself (CR-06)
@@ -589,7 +603,7 @@ export function useLaunchForm({
     inFlight.current?.abort();
     const controller = new AbortController();
     inFlight.current = controller;
-    inspect(loaded.location, loaded.revision, controller.signal, paramsFile?.path ?? null, undefined, to || null).then(
+    inspect(loaded.location, loaded.revision, controller.signal, paramsFile?.path ?? null, undefined, to || null, fromName).then(
       (found) => {
         if (controller.signal.aborted) return;
         if (inFlight.current === controller) inFlight.current = null;
@@ -636,6 +650,19 @@ export function useLaunchForm({
         if (incomplete) continue;
         found.push({ text: `Fill the required field: ${field.key}`, to });
       } else if (wrong) found.push({ text: `Fix ${field.key}: ${wrong}`, to });
+    }
+    // inputs K: exactly one branch of a `oneOf` (ampliseq: input or input_fasta), and the checks
+    // of the main input that block (a missing file the sheet's schema says `exists` for)
+    const branches = loaded.inputs?.alternatives ?? [];
+    if (branches.length > 1 && !targeting) {
+      const filled = branches.filter((b) => b.some((k) => String(own(values, k) ?? "").trim() !== ""));
+      const names = branches.map((b) => b.join(" and ")).join(" or ");
+      if (filled.length === 0) found.push({ text: `Fill one of ${names}`, to: `params.${branches[0][0]}` });
+      else if (filled.length > 1) found.push({ text: `Fill only one of ${names}`, to: `params.${filled[1][0]}` });
+    }
+    for (const [id, why] of Object.entries(inputBlocks)) {
+      const key = id.split(":")[0]; // one parameter may have two checks: `input:sheet`, `input:exists`
+      found.push({ text: `Fix ${key}: ${why}`, to: `params.${key}` });
     }
     if (targeting && engine === "snakemake" && !rule) found.push({ text: "Choose a rule", to: "rule" });
     if (targeting && module?.source === "registry" && !version.trim()) found.push({ text: "Give the module's version", to: "version" });
@@ -914,6 +941,7 @@ export function useLaunchForm({
     editParam,
     sheetTexts,
     editSheet,
+    blockInput,
     editRows,
     chooseProfile,
     edit,

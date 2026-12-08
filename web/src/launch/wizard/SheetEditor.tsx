@@ -22,6 +22,7 @@ export function SheetEditor({
   opened,
   onClose,
   onUse,
+  fillFirst = false,
 }: {
   /** The parameter's name. */
   name: string;
@@ -31,6 +32,8 @@ export function SheetEditor({
   opened: boolean;
   onClose: () => void;
   onUse: (csv: string) => void;
+  /** Opened from "From a folder" (inputs K): the folder picker opens at once. */
+  fillFirst?: boolean;
 }) {
   const phone = usePhone();
   const [rows, setRows] = useState<SheetRow[]>([]);
@@ -48,7 +51,8 @@ export function SheetEditor({
     setPasting(false);
     setProposal(null);
     setNote(null);
-  }, [opened, initial, columns]);
+    if (fillFirst) setBrowsing(true);
+  }, [opened, initial, columns, fillFirst]);
 
   const errors = useMemo(() => sheetErrors(columns, rows), [columns, rows]);
   const filled = rows.filter((r) => r.some((v) => v.trim())).length;

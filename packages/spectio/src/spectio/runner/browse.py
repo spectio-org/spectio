@@ -13,7 +13,9 @@ The rules, each one tested (`tests/test_browse.py`):
   and a directory it cannot list is `unreadable`. A link is shown only when its target lies in a
   root, as its target's kind. Names that start with `.` or hold a control character are left out;
 - at most `LIST_MAX` entries, folders first, and `truncated` says when there were more;
-- nothing here opens a file for reading: only directories are opened, files are `stat`ed.
+- nothing here opens a file for reading: only directories are opened, files are `stat`ed;
+- `tree` (inputs K, 2026-12-08) lists a folder two levels down under the same rules, at most
+  5,000 entries, for the picker's counts and a folder input's preview of samples.
 """
 
 import getpass
@@ -24,6 +26,10 @@ from typing import Any
 
 LIST_MAX = 1000
 PATH_MAX = 4096
+# `tree` (inputs K): what a folder holds two levels down, for the picker's counts and a folder
+# input's preview of samples
+TREE_DEPTH = 2
+TREE_MAX = 5000
 
 
 class Refused(Exception):
@@ -195,3 +201,85 @@ def _list(fd: int, real: str, allowed: list[str], cap: int) -> dict[str, Any]:
         }
         (dirs if kind == "dir" else files).append(entry)
     return {"entries": [*dirs, *files], "truncated": truncated}
+
+
+def resolve_in(path: str, allowed: list[str]) -> tuple[str, str, list[str]]:
+    """`path` resolved (links, `..`), the root that holds it and the steps from that root; the
+    checks `browse` makes first, for the other reads of this machine (`tree`, `sheetread`)."""
+    if not isinstance(path, str) or not path.startswith("/") or "\x00" in path:
+        raise Refused("not-allowed")
+    if len(path.encode(errors="replace")) > PATH_MAX:
+        raise Refused("not-allowed")
+    real = os.path.realpath(path)
+    root = _root_of(real, allowed)
+    if root is None:
+        raise Refused("outside")
+    return real, root, [p for p in real[len(root) :].split("/") if p]
+
+
+def tree(
+    path: str, allowed: list[str], depth: int = TREE_DEPTH, cap: int = TREE_MAX
+) -> dict[str, Any]:
+    """The names, kinds and sizes inside the folder `path`, `depth` folders down: each entry's
+    `path` is relative to it (`sample/bam/cell.bam`). The same rules as `browse`: the walk is
+    `O_NOFOLLOW` from the root, hidden names and unreadable entries are left out, a link is shown
+    only when its target lies in a root and is never descended, no file is opened. At most `cap`
+    entries, `truncated` when there were more."""
+    real, root, rel = resolve_in(path, allowed)
+    if os.path.exists(real) and not os.path.isdir(real):
+        raise Refused("not-allowed")  # a file has no tree
+    depth = max(0, min(depth, TREE_DEPTH))
+    cap = max(1, min(cap, TREE_MAX))
+    fd = _walk(root, rel)
+    entries: list[dict[str, Any]] = []
+    truncated = False
+
+    def visit(fd: int, prefix: str, folder: str, level: int) -> None:
+        nonlocal truncated
+        try:
+            names = sorted(os.listdir(fd))
+        except OSError:
+            return
+        for name in names:
+            if truncated or not _shown(name):
+                continue
+            if len(entries) >= cap:
+                truncated = True
+                return
+            try:
+                st = os.stat(name, dir_fd=fd, follow_symlinks=False)
+                link = stat.S_ISLNK(st.st_mode)
+                if link:
+                    target = os.path.realpath(os.path.join(folder, name))
+                    if _root_of(target, allowed) is None:
+                        continue
+                    st = os.stat(target)
+            except OSError:
+                continue
+            kind = _kind(st.st_mode)
+            if kind is None:
+                continue
+            entries.append(
+                {
+                    "path": prefix + name,
+                    "type": kind,
+                    "size": st.st_size if kind == "file" else None,
+                }
+            )
+            if kind == "dir" and not link and level < depth:
+                try:
+                    child = os.open(
+                        name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd
+                    )
+                except OSError:
+                    continue
+                try:
+                    visit(child, f"{prefix}{name}/", os.path.join(folder, name), level + 1)
+                finally:
+                    os.close(child)
+
+    try:
+        visit(fd, "", real, 0)
+    finally:
+        os.close(fd)
+    return {"path": real, "root": root, "entries": entries, "truncated": truncated}

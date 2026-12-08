@@ -43,6 +43,7 @@ ITEM_KEYS = {
     "params_file",
     "profiles",
     "default_profile",
+    "inputs",  # the inputs descriptor (inputs K)
     "etag",
 }
 

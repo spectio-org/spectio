@@ -38,9 +38,24 @@ function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": status >= 400 ? "application/problem+json" : "application/json" } });
 }
 
+const TREE = {
+  path: `${HOME}/data`,
+  root: HOME,
+  truncated: false,
+  entries: [
+    { path: "A", type: "dir", size: null },
+    { path: "A/bam", type: "dir", size: null },
+    { path: "A/bam/c1.sort.mdup.bam", type: "file", size: 9 },
+    { path: "A/bam/c1.sort.mdup.bam.bai", type: "file", size: 1 },
+    { path: "A/bam/c2.sort.mdup.bam", type: "file", size: 9 },
+  ],
+};
+
 beforeEach(() =>
   vi.stubGlobal("fetch", (url: RequestInfo | URL) => {
     const u = new URL(String(url), "http://x");
+    if (u.pathname === "/api/v1/paths:recent") return Promise.resolve(json(200, { items: [{ path: `${HOME}/data`, pipeline: "mosaicatcher", at: "2026-12-07T10:00:00Z" }, { path: "/elsewhere", pipeline: "x", at: "2026-12-07T10:00:00Z" }] }));
+    if (u.pathname === "/api/v1/paths:tree") return Promise.resolve(json(200, { ...TREE, path: u.searchParams.get("path") }));
     const found = PATHS[u.searchParams.get("path") ?? ""];
     if (u.pathname !== "/api/v1/paths" || found === undefined) return Promise.resolve(json(404, { title: "Not found", detail: "no such file or folder" }));
     if (typeof found === "number") return Promise.resolve(json(403, { type: "/problems/path-outside", title: "Path outside the roots", detail: "x" }));
@@ -108,11 +123,11 @@ test("Browse opens a modal sheet of the runner's folders; the keyboard picks a f
   list.focus();
   await userEvent.keyboard("{Enter}");
   const data = await within(sheet).findByRole("listbox", { name: `${HOME}/data, folders first` });
-  expect(within(data).getAllByRole("option").map((o) => o.querySelector(".launch-picker-name")?.textContent)).toEqual(["fastq/", "sheet.csv", "README.md"]);
+  expect(within(data).getAllByRole("option").map((o) => o.querySelector(".launch-picker-name")?.textContent)).toEqual(["fastq/", "README.md", "sheet.csv"]); // folders first, then by name
   // the pattern does not match README.md: muted, still there
   expect(within(data).getByRole("option", { name: /README/ })).toHaveAttribute("data-dim", "true");
   data.focus();
-  await userEvent.keyboard("{ArrowDown}{Enter}");
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(screen.getByLabelText("value")).toHaveTextContent(`${HOME}/data/sheet.csv`);
   await waitFor(() => expect(browse).toHaveFocus());
@@ -159,4 +174,33 @@ test("a samplesheet edited as a table: typed cells checked live, filled from a f
   );
   expect(screen.getByLabelText("value")).toHaveTextContent("samplesheet.csv");
   expect(screen.getByText("A table of 2 rows, written as samplesheet.csv at launch")).toBeInTheDocument();
+});
+
+test("the large picker: Places with the recent folders inside the roots, a sortable list, a folder's details by the convention", async () => {
+  const { PathPicker, PickerDetails } = await import("./PathPicker");
+  const BAM = { value: false, label: "BAM, aligned", folder: "bam", suffix: ".sort.mdup.bam", index: ".bai", pairs: false };
+  const info = { convention: { convention: "{sample}/{mode}/{cell}.*", mode: BAM, modes: [BAM], checks: [] } };
+  ui(
+    <PickerDetails.Provider value={() => info}>
+      <PathPicker opened onClose={() => {}} onPick={() => {}} start={`${HOME}/data`} kind="dir" title="Choose the data folder" info={info} />
+    </PickerDetails.Provider>,
+  );
+  const sheet = await screen.findByRole("dialog", { name: "Choose the data folder" });
+  const places = within(sheet).getByRole("navigation", { name: "Places" });
+  // a recent folder outside the runner's roots is left out
+  expect(await within(places).findByRole("button", { name: `${HOME}/data, from mosaicatcher` })).toBeInTheDocument();
+  expect(within(places).queryByRole("button", { name: /elsewhere/ })).toBeNull();
+  const list = await within(sheet).findByRole("listbox", { name: `${HOME}/data, folders first` });
+  // sort by size: largest first, then smallest on a second press; folders stay first
+  const size = within(sheet).getByRole("button", { name: "Size" });
+  await userEvent.click(size);
+  expect(size.closest("[role=columnheader]")).toHaveAttribute("aria-sort", "descending");
+  await userEvent.click(size);
+  expect(size.closest("[role=columnheader]")).toHaveAttribute("aria-sort", "ascending");
+  expect(within(list).getAllByRole("option")[0]).toHaveAttribute("data-type", "dir");
+  // the highlighted folder's details: its files two levels down and the samples the convention finds
+  const details = await within(sheet).findByRole("complementary", { name: "Selection: fastq" });
+  expect(await within(details).findByText("By the convention · BAM, aligned")).toBeInTheDocument();
+  expect(within(details).getByLabelText("Files inside, two levels down")).toHaveTextContent("2BAM1.bai0FASTQ0pairs");
+  expect(within(details).getByText("A: 1 without index (c2.sort.mdup.bam)")).toBeInTheDocument();
 });
