@@ -65,7 +65,7 @@ const SPREAD_TASKS = {
     task("S01", "NFCORE:RNASEQ:FASTQC", { realtime_s: 60, peak_rss_bytes: GIB }),
     task("S02", "NFCORE:RNASEQ:FASTQC", { realtime_s: 120, peak_rss_bytes: 2 * GIB }),
     task("S03", "NFCORE:RNASEQ:FASTQC", { realtime_s: 600, peak_rss_bytes: 4 * GIB }),
-    task("R1", "NFCORE:RNASEQ:FINAL_REPORT", { realtime_s: 0, peak_rss_bytes: 0, cpu_percent: 0 }),
+    task("R1", "NFCORE:RNASEQ:FINAL_REPORT", { realtime_s: 0.012, peak_rss_bytes: 0, cpu_percent: 0 }),
   ],
   next: null,
 };
@@ -144,7 +144,7 @@ test("By process draws each process's tasks as ranges: lowest, median and highes
     [`${URL_}/processes`]: {
       items: [
         ...PROCESSES.items,
-        { process: "NFCORE:RNASEQ:FINAL_REPORT", stage_id: null, counts: { succeeded: 1 }, retries: 0, pipeline_order: 2, efficiency: eff({ jobs: { done: 1, total: 1 }, measured: 1, cpu_mean: 0, cpu_max: 0, mem_mean: 0, mem_max: 0, used: { peak_rss_bytes_max: 0, elapsed_s_max: 0 } }) },
+        { process: "NFCORE:RNASEQ:FINAL_REPORT", stage_id: null, counts: { succeeded: 1 }, retries: 0, pipeline_order: 2, efficiency: eff({ jobs: { done: 1, total: 1 }, measured: 1, cpu_mean: 0, cpu_max: 0, mem_mean: 0, mem_max: 0, used: { peak_rss_bytes_max: 0, elapsed_s_max: 0.012 } }) },
       ],
     },
     [`${URL_}/stages`]: { items: [] },
@@ -164,7 +164,7 @@ test("By process draws each process's tasks as ranges: lowest, median and highes
   expect(cells("FASTQC")[0]).toContain("6 CPUs · 36.0 GB · 4 h");
   // STAR_ALIGN's tasks were not read: the API's mean and highest
   expect(cells("STAR_ALIGN")[4]).toBe("mean 81 % · max 95 %");
-  // FINAL_REPORT recorded nothing: "—", not "0 B" and "0 s"
+  // FINAL_REPORT: the trace's 0 B and a few ms with no CPU (minikube, 2026-12-07) read "—", not "0 B" and "0 s"
   expect(cells("FINAL_REPORT").slice(2)).toEqual(["—", "—", "—"]);
 });
 

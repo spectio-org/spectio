@@ -775,6 +775,7 @@ def build_failures(
             attempts.c.logs,
             attempts.c.resources,
             attempts.c.scheduler,
+            attempts.c.failure_class,
         )
         .select_from(tasks)
         .join(attempts, attempts.c.id == _last_attempt())
@@ -819,6 +820,7 @@ def build_failures(
                 "scheduler": _scheduler(engine, r, cached.get(r.native_id or ""), ctx, run_id),
                 "log_tail": tail,
                 "work_dir": attempt_dir(f),
+                "stopped_with_head": r.failure_class == "head_lost",
             }
         )
     return found, total

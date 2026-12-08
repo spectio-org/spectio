@@ -42,6 +42,7 @@ LOCAL = {
     "slurm": None,
     "local": None,
     "software": ["conda", "apptainer"],
+    "software_auto": True,  # the built-in chooses none: the runner's tools (minikube, 2026-12-07)
     "apptainer_args": "",
     "compute": "local",
     "execution_profile": "local",
@@ -61,6 +62,7 @@ SLURM = {
     },
     "local": None,
     "software": ["conda", "apptainer"],
+    "software_auto": True,
     "apptainer_args": "",
     "compute": "slurm",
     "execution_profile": "slurm",
@@ -94,9 +96,10 @@ def test_req18_snapshot_written_at_launch(
     assert column(writer, rid) == LOCAL
     manifest = read_run_manifest(run_paths(settings.runs_root, rid).run_dir)
     assert manifest.environment == {k: v for k, v in LOCAL.items() if k != "state"}
-    assert authed_client.get(f"{API}/runs/{rid}").json()["environment"] == LOCAL
+    answered = {k: v for k, v in LOCAL.items() if k != "software_auto"}  # the runner's affair
+    assert authed_client.get(f"{API}/runs/{rid}").json()["environment"] == answered
     (item,) = authed_client.get(f"{API}/runs").json()["items"]
-    assert item["environment"] == LOCAL
+    assert item["environment"] == answered
 
 
 def test_req18_snapshot_rebuilt_from_the_manifest(settings: Settings, writer: Writer) -> None:

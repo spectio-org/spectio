@@ -506,7 +506,9 @@ class Scheduler(BaseModel):
 class Failure(BaseModel):
     """A job that failed on its last attempt (P1 Task 29); `log_tail` is the last 20 lines of
     its log, escape sequences removed, or null when it could not be read. `work_dir` is the
-    directory the job files listing shows, for the failure summary's Copy (P1 Task 32)."""
+    directory the job files listing shows, for the failure summary's Copy (P1 Task 32).
+    `stopped_with_head`: it did not fail on its own, the engine's head stopped while it ran
+    (class `head_lost`): context for the run's failure, not its cause (minikube, 2026-12-07)."""
 
     task_id: str
     attempt_n: int
@@ -518,6 +520,7 @@ class Failure(BaseModel):
     scheduler: Scheduler
     log_tail: str | None
     work_dir: str | None
+    stopped_with_head: bool = False
 
 
 class Command(BaseModel):

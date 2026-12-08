@@ -264,6 +264,7 @@ def test_launch_creates_run_and_command(
         "executor": "local",
         "compute": "local",
         "execution_profile": "local",
+        "software_auto": True,  # the built-in chooses no software (minikube, 2026-12-07)
     }
     assert LaunchPayload.model_validate(leased.payload) == LaunchPayload.model_validate(
         {"location": location, "profiles": ["local"], "params": {"chunks": 2}, "environment": local}

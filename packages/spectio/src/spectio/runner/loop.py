@@ -28,14 +28,17 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from spectio.config import Settings, software_cache_dir
 from spectio.environments import (
+    SOFTWARE_COMMANDS,
     DefaultResources,
     Snapshot,
     as_snapshot,
     check_on_server,
+    found_software,
     launch_fields,
     server_builtin,
     snapshot,
 )
+from spectio.loginshell import which
 from spectio.runner.engines import EngineError, check_engine
 from spectio.runner.local import checkable, same_process
 from spectio.runner.observed import check_observed_launch_dir, end_pointer, scan_observed
@@ -218,7 +221,8 @@ def engine_output_tail(
 def ended_failure(engine: str, report: HeadReport, output: str | None = None) -> HeadReport:
     """An ended head with the class the run fails with when no terminal engine event came
     (Assumption 15): `head_lost` with no exit code; `engine_fault` for a Nextflow head, which
-    ends on its own event, quoting the end of its `output` when there is one (#368). A
+    ends on its own event, quoting the end of its `output` when there is one (#368), and named
+    as killed when a signal ended it (exit 137: the kernel's OOM killer, minikube 2026-12-07). A
     Snakemake head's exit code ends its launch (Assumption 16): a non-zero one carries the end
     of its `output`, which the server quotes only when no job started and no `error` record came
     (#352), and one of 0 reports no failure: the run ends on the exit code alone."""
@@ -233,6 +237,10 @@ def ended_failure(engine: str, report: HeadReport, output: str | None = None) ->
             message += f" Its last lines:\n{output}"
         return replace(report, failure=Failure("engine_fault", message))
     message = f"Nextflow exited with code {report.exit_code} and sent no end event."
+    if report.exit_code > 128:  # a signal killed the head: the engine failed, not a task
+        signal = report.exit_code - 128
+        why = ": out of memory?" if signal == 9 else "."
+        message = f"Nextflow was killed (exit {report.exit_code}, signal {signal}){why}"
     if output:
         message += f" Its last lines:\n{output}"
     return replace(report, failure=Failure("engine_fault", message))
@@ -429,6 +437,10 @@ class RunnerLoop:
             cmd = engines.nextflow_cmd if ref.engine == "nextflow" else engines.snakemake_cmd
             info = check_engine(ref.engine, cmd)
             fields = launch_fields(environment)  # the run's own, never the server's (req. 18)
+            if environment.software_auto and ref.engine == "snakemake" and fields["software"]:
+                # nobody chose the software: only the tools this machine has (minikube, 2026-12-07)
+                found = which(*(SOFTWARE_COMMANDS[t] for t in fields["software"]))
+                fields["software"] = found_software(fields["software"], found)
             spec = LaunchSpec(
                 run_id=ref.run_id,
                 launch_n=ref.launch_n,

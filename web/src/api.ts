@@ -478,6 +478,8 @@ export interface Failure {
   /** The directory to copy: the attempt's work directory (Nextflow), the launch directory
    * (Snakemake); null when not recorded. */
   work_dir: string | null;
+  /** It did not fail on its own: the engine's head stopped while it ran (context, not cause). */
+  stopped_with_head?: boolean;
 }
 
 /** Schema `Resources`: asked for and used, by the task's last attempt; null until known. */

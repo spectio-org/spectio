@@ -97,3 +97,29 @@ def test_check_rules() -> None:
     assert computes.check(slurm, profile("s", partition="gpu", cpus=64, time_min=5)) is None
     both = computes.ExecutionProfile(name="p", compute="c")  # the default asks for apptainer too
     assert computes.check(local, both) == ("software", "c has no apptainer")
+
+
+def test_software_nobody_chose_is_left_to_the_runner() -> None:
+    """minikube, 2026-12-07: a Snakemake launch with no profile on the built-in asked for conda
+    ("Error running conda info"). The built-in sets no software, so its snapshot says
+    `software_auto` and the runner keeps only the tools it finds; a chosen one is kept."""
+    builtin = computes.builtins(Settings(executor="local"))[0]
+    auto = computes.resolve(builtin.compute, builtin.profile).model_dump(mode="json")
+    assert auto["software"] == ["conda", "apptainer"] and auto["software_auto"] is True
+    assert envs.snapshot(builtin_env := envs.server_builtin(Settings(executor="local")).environment) == auto | {
+        "compute": None,
+        "execution_profile": None,
+    }
+    assert builtin_env.software == ["conda", "apptainer"]
+    chosen = computes.Compute(name="c", executor="local", software=["apptainer"])
+    profile = computes.ExecutionProfile(name="p", compute="c", software=["apptainer"])
+    kept = computes.resolve(chosen, profile).model_dump(mode="json")
+    assert kept["software"] == ["apptainer"] and "software_auto" not in kept  # as before
+    # the compute's choice alone is a choice: not left to the runner
+    both = computes.Compute(name="c", executor="local", software=["conda", "apptainer"])
+    by_compute = computes.resolve(both, computes.ExecutionProfile(name="p", compute="c"))
+    assert by_compute.software_auto is False
+    assert envs.found_software(["conda", "apptainer"], {"conda": None, "apptainer": "/a"}) == [
+        "apptainer"
+    ]
+    assert envs.found_software(["conda", "apptainer"], {}) == []

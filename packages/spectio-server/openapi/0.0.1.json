@@ -2151,7 +2151,7 @@
         "type": "object"
       },
       "Failure": {
-        "description": "A job that failed on its last attempt (P1 Task 29); `log_tail` is the last 20 lines of\nits log, escape sequences removed, or null when it could not be read. `work_dir` is the\ndirectory the job files listing shows, for the failure summary's Copy (P1 Task 32).",
+        "description": "A job that failed on its last attempt (P1 Task 29); `log_tail` is the last 20 lines of\nits log, escape sequences removed, or null when it could not be read. `work_dir` is the\ndirectory the job files listing shows, for the failure summary's Copy (P1 Task 32).\n`stopped_with_head`: it did not fail on its own, the engine's head stopped while it ran\n(class `head_lost`): context for the run's failure, not its cause (minikube, 2026-12-07).",
         "properties": {
           "attempt_n": {
             "title": "Attempt N",
@@ -2207,6 +2207,11 @@
           },
           "scheduler": {
             "$ref": "#/components/schemas/Scheduler"
+          },
+          "stopped_with_head": {
+            "default": false,
+            "title": "Stopped With Head",
+            "type": "boolean"
           },
           "tag": {
             "anyOf": [

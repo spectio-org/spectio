@@ -117,7 +117,8 @@ def apply_head_report(conn: Connection, launch_id: str, report: HeadReport) -> N
 
     A running head starts a queued run. A failure fails a queued or running run: a launch that
     could not start, or a head that ended with no terminal engine event (`head_lost`,
-    `engine_fault`), whose open attempts then fail with class `head_lost`. A head that ends
+    `engine_fault`), whose running attempts then fail with class `head_lost` and whose pending
+    or submitted ones are aborted. A head that ends
     while the run is `cancelling` makes it `cancelled`. A Snakemake head's exit code ends its
     launch (P1 Assumption 16), even when the report also carries a `head_lost` or `engine_fault`
     failure: a Snakemake head never writes a terminal engine event (CR-P3T05-01). A Snakemake run
@@ -160,6 +161,9 @@ def apply_head_report(conn: Connection, launch_id: str, report: HeadReport) -> N
         snakemake.spool_end(p)
     elif failure is not None and p.state in ("queued", "running"):
         if failure.class_ in HEAD_FAILURES:
+            # a job only submitted never ran: the head's end aborts it, it did not fail
+            # (minikube, 2026-12-07); one that ran was cut with the head
+            p.end_launch("aborted", states=("pending", "submitted"))
             p.end_launch("failed", "head_lost")
         else:
             p.end_launch()

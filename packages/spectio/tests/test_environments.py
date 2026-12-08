@@ -233,7 +233,8 @@ def test_req18_snapshot_column_states() -> None:
         "apptainer_args": "",
         "compute": None,  # #408: null for a snapshot not built from a compute and a profile
         "execution_profile": None,
-        "state": "recorded",
+        "software_auto": True,  # the environment sets no software (minikube, 2026-12-07)
+            "state": "recorded",
     }
     assert envs.run_column(None)["state"] == "not_recorded"
     assert envs.run_column(None)["executor"] is None
