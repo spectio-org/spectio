@@ -4,8 +4,10 @@ import { type SheetColumn, sheetColumns } from "../../catalog/pipelineData";
 import { engineName } from "../../runs/stateWord";
 import { useFeatures, GRAPH_VIEW } from "../../runs/graph/features";
 import { IconChip, SectionCard, Tag } from "../../shell/ui";
+import type { Section } from "../schemaFields";
+import { InputsCards, RawConfig, SentLine, cardKeys, chosenMode } from "./InputsCards";
 import { KeyValueRows, ParamGroup, ParamRows } from "./ParamForm";
-import { PathBase } from "./PathPicker";
+import { PathBase, type PickerInfo, PickerDetails } from "./PathPicker";
 import type { LaunchForm } from "./useLaunchForm";
 
 // the Workflow map, with React Flow and dagre: a lazy chunk (issue #160)
@@ -33,8 +35,30 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
     </>
   );
   const base = loaded?.location?.startsWith("/") ? loaded.location : "";
+  // inputs K: the cards first (What do you analyse?, References, Output), then Settings, the rest
+  const inputs = loaded?.inputs && !module ? loaded.inputs : null;
+  const [raw, setRaw] = useState(false);
+  const mode = inputs ? chosenMode(form, inputs) : null;
+  const pickerInfo = useMemo(() => {
+    const schemas = loaded?.samplesheets ?? {};
+    const main = inputs?.main[0]?.key;
+    return (key: string): PickerInfo => ({
+      sheetSchema: Object.hasOwn(schemas, key) ? schemas[key] : undefined,
+      convention: inputs?.convention && key === main ? { convention: inputs.convention, mode, modes: inputs.mode?.choices ?? [], checks: inputs.checks } : null,
+    });
+  }, [loaded, inputs, mode]);
+  const settings: Section[] = useMemo(() => {
+    if (!inputs) return sections;
+    const taken = cardKeys(inputs);
+    const first = inputs.first.map((k) => fields.find((f) => f.key === k)).filter((f) => f !== undefined);
+    for (const f of first) taken.add(f.key);
+    const rest = sections.map((sec) => ({ ...sec, fields: sec.fields.filter((f) => !taken.has(f.key) && !taken.has(f.path[0])) })).filter((sec) => sec.fields.length);
+    return first.length ? [{ title: "Shown first", description: "The keys the catalog entry puts first", icon: null, fields: first }, ...rest] : rest;
+  }, [inputs, sections, fields]);
+  const snakemakeConfig = engine === "snakemake" && !module;
   return (
     <PathBase.Provider value={base}>
+    <PickerDetails.Provider value={pickerInfo}>
     <Stack gap="lg">
       <SectionCard
         id="launch-config-profile"
@@ -70,17 +94,30 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
           error={errors.profile}
         />
       </SectionCard>
+      {inputs && <InputsCards form={form} sheets={sheets} tables={tables} inputs={inputs} />}
       {loaded && sections.length > 1 && (
         <section className="launch-params-sec" aria-labelledby="launch-params-title" id="launch-params">
           <header className="launch-params-head">
             <IconChip icon="sliders" section="launch" />
             <h2 id="launch-params-title" className="launch-params-title">
-              {module ? "Module inputs" : "Parameters"}
+              {module ? "Module inputs" : inputs ? "Settings" : "Parameters"}
             </h2>
+            {snakemakeConfig && (
+              <div className="launch-inputs-tabs" role="tablist" aria-label="Settings view">
+                <button type="button" role="tab" className="launch-inputs-tab" aria-selected={!raw} tabIndex={raw ? -1 : 0} onClick={() => setRaw(false)} onKeyDown={(e) => (e.key === "ArrowRight" || e.key === "ArrowLeft") && setRaw(true)}>
+                  Form
+                </button>
+                <button type="button" role="tab" className="launch-inputs-tab" aria-selected={raw} tabIndex={raw ? 0 : -1} onClick={() => setRaw(true)} onKeyDown={(e) => (e.key === "ArrowRight" || e.key === "ArrowLeft") && setRaw(false)}>
+                  Raw YAML
+                </button>
+              </div>
+            )}
           </header>
+          {inputs && <SentLine form={form} />}
+          {raw && snakemakeConfig && <RawConfig form={form} />}
           {skipped.length > 0 && <Text size="sm" c="dimmed">{`Not in the form: ${skipped.join(", ")}; set them in the pipeline's own config.`}</Text>}
-          <Stack gap="md">
-            {sections.map((section, i) => (
+          {!(raw && snakemakeConfig) && <Stack gap="md">
+            {settings.map((section, i) => (
               <ParamGroup
                 key={`${loaded.location}:${i}`}
                 id={`params-g${i}`}
@@ -98,15 +135,16 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
                 onChange={editParam}
               />
             ))}
-          </Stack>
+          </Stack>}
         </section>
       )}
       {loaded && sections.length <= 1 && (
-        <SectionCard id="launch-params" icon="sliders" section="launch" title={module ? "Module inputs" : "Parameters"} actions={count}>
+        <SectionCard id="launch-params" icon="sliders" section="launch" title={module ? "Module inputs" : inputs ? "Settings" : "Parameters"} actions={count}>
           {skipped.length > 0 && <Text size="sm" c="dimmed" mb="sm">{`Not in the form: ${skipped.join(", ")}; set them in the pipeline's own config.`}</Text>}
+          {inputs && sections.length === 1 && <SentLine form={form} />}
           {sections.length === 1 && (
             <ParamRows
-              fields={sections[0].fields}
+              fields={settings.flatMap((sec) => sec.fields)}
               notes={notes}
               hints={hints}
               values={values}
@@ -132,6 +170,7 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
         </SectionCard>
       )}
     </Stack>
+    </PickerDetails.Provider>
     </PathBase.Provider>
   );
 }

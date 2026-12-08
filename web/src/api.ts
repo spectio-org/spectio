@@ -52,6 +52,49 @@ export interface Inspected {
   samplesheets?: Record<string, JSONSchema | null>;
   /** api §5 (2026-12-07): the pipeline's README.md as text, null without one. */
   readme?: string | null;
+  /** Inputs K (2026-12-08): what the pipeline takes as inputs, for the Parameters cards; absent
+   * from an older server. */
+  inputs?: Inputs;
+}
+
+/** The kind of a main input (inputs K): what control "What do you analyse?" shows. */
+export type InputKind = "sheet" | "ids" | "glob" | "folder" | "file" | "path" | "table" | "pep" | "text";
+
+export interface MainInput {
+  key: string;
+  kind: InputKind;
+  required: boolean;
+  /** The schema says `exists`: a missing file blocks Launch; else it only warns. */
+  exists: boolean;
+  pattern: string | null;
+  label: string | null;
+}
+
+export interface ModeChoice {
+  value: boolean | number | string;
+  label: string;
+  folder: string | null;
+  suffix: string | null;
+  index: string | null;
+  pairs: boolean;
+}
+
+/** Inspect's `inputs` (inputs K): read from the schema or config, and the catalog descriptor. */
+export interface Inputs {
+  main: MainInput[];
+  /** Each `oneOf` branch's keys: exactly one branch is sent. */
+  alternatives: string[][];
+  /** A genome preset (`genome`) or a descriptor's reference; `choices` null: free text. */
+  genome: { key: string; choices: string[] | null } | null;
+  references: string[];
+  outdir: string | null;
+  output: "outdir" | "workdir" | "data_folder" | null;
+  first: string[];
+  convention: string | null;
+  mode: { key: string; choices: ModeChoice[] } | null;
+  samples_key: string | null;
+  checks: { pattern: string; message: string }[];
+  source: "schema" | "config" | "descriptor";
 }
 
 export interface ParamsFile {
@@ -706,6 +749,8 @@ export function inspect(
   configFile?: { path: string; engine: Engine },
   /** The chosen profiles, comma-joined (api §5.12); empty or null asks without. */
   profiles?: string | null,
+  /** The catalog entry the pipeline comes from: its inputs descriptor applies (inputs K). */
+  catalog?: string | null,
 ): Promise<Inspected> {
   const query = new URLSearchParams({ location });
   if (revision) query.set("revision", revision);
@@ -715,6 +760,7 @@ export function inspect(
     query.set("engine", configFile.engine);
   }
   if (profiles) query.set("profiles", profiles);
+  if (catalog) query.set("catalog", catalog);
   return call(`/workflows:inspect?${query}`, { signal });
 }
 
@@ -1009,6 +1055,51 @@ export function listPath(path: string, signal?: AbortSignal): Promise<PathListin
   return call(`/paths${query({ path })}`, { signal });
 }
 
+/** Schema `PathTree`: `GET /paths:tree` (inputs K), a folder two levels down, names and sizes. */
+export interface PathTree {
+  path: string;
+  root: string;
+  entries: { path: string; type: "dir" | "file"; size: number | null }[];
+  truncated: boolean;
+}
+
+export function treePath(path: string, signal?: AbortSignal): Promise<PathTree> {
+  return call(`/paths:tree${query({ path })}`, { signal });
+}
+
+/** Schema `SheetCheck`: `POST /paths:sheet` (inputs K), a sheet read by the runner and checked. */
+export interface SheetCheck {
+  path: string;
+  size: number;
+  format: "csv" | "tsv" | "yaml" | "json";
+  columns: string[];
+  rows: (Record<string, unknown> | string)[];
+  row_count: number;
+  errors: { row: number | null; column: string | null; message: string }[];
+  files: { row: number; column: string; value: string; state: "missing" | "outside"; blocking: boolean }[];
+  table: string | null;
+}
+
+export function checkSheet(path: string, schema: JSONSchema | null, kind: "sheet" | "pep" = "sheet", signal?: AbortSignal): Promise<SheetCheck> {
+  return call("/paths:sheet", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ path, schema, kind }),
+    signal,
+  });
+}
+
+/** `GET /paths:recent` (inputs K): the folders of the caller's last 5 launches on its runner. */
+export interface RecentFolder {
+  path: string;
+  pipeline: string | null;
+  at: string;
+}
+
+export function recentFolders(signal?: AbortSignal): Promise<{ items: RecentFolder[] }> {
+  return call("/paths:recent", { signal });
+}
+
 export function launch(body: LaunchBody): Promise<Launched> {
   return call("/runs", {
     method: "POST",
@@ -1136,6 +1227,8 @@ export interface CatalogItem {
   /** The execution profiles the pipeline runs with, and the one Launch preselects (api §5.13, #408). */
   profiles?: string[];
   default_profile?: string | null;
+  /** The inputs descriptor, YAML (inputs K): what no schema says about the main input. */
+  inputs?: string | null;
   etag: string;
   /** Central mode's list only: the caller's own entry, or one shared by an admin. */
   scope?: "mine" | "shared" | null;
