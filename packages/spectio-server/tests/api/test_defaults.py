@@ -136,6 +136,14 @@ def test_nextflow_null_is_not_a_value(tmp_path: Path) -> None:
     assert complete and "input" not in values
 
 
+def test_a_schema_default_of_null_is_no_default(tmp_path: Path) -> None:
+    """nf-core/hic's schema says `"default": null` for `restriction_site` (type string): the
+    effective value stays unset, not None, which would be a type error at launch (T1 round 2)."""
+    schema = {"properties": {"site": {"type": "string", "default": None}, "n": {"default": 3}}}
+    values, _ = defaults_of(ConfigEngine(base={}), "nextflow", [], nf_root(tmp_path), schema)
+    assert values == {"n": {"value": 3, "source": "schema"}}
+
+
 def test_nextflow_failure_or_timeout_is_incomplete(tmp_path: Path) -> None:
     for i, rc in enumerate((1, 124, 125)):  # an error, run_login's timeout, its output cap
         engine = ConfigEngine(rc=rc)

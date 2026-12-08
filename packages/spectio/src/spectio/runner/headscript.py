@@ -808,7 +808,7 @@ MAX_ROOT_LINKS = 1000
 # Top-level names never linked into the launch directory (#367): `config` is copied by
 # `_copy_pipeline_config`; `.git` and `.snakemake` are the repository's and the engine's own;
 # the rest are the conventional output directories, a link to which would have a rule write
-# into the repository.
+# into the repository (a workdir's `resources/` gets its files linked one by one instead).
 ROOT_LINK_SKIPPED = frozenset(
     {".git", ".snakemake", ".nextflow", "config", "results", "resources", "logs", "benchmarks"}
 )
@@ -911,6 +911,8 @@ def _link_pipeline_root(spec: LaunchSpec, base: Path) -> None:
             # Spectio's own names (`.spectio/`, the launch lock) are never the repository's
             # (SEC-367-02)
             if entry.name in ROOT_LINK_SKIPPED or entry.name.startswith(".spectio"):
+                if entry.name == "resources" and spec.workdir is not None:
+                    _link_resource_files(entry.path, spec.engine_dir / "resources")
                 continue
             try:
                 st = entry.stat(follow_symlinks=False)
@@ -924,6 +926,30 @@ def _link_pipeline_root(spec: LaunchSpec, base: Path) -> None:
             try:
                 os.symlink(os.path.abspath(entry.path), target)
             except OSError:  # the launch goes on without the link: a rule that needs it fails
+                continue
+
+
+def _link_resource_files(source: str, target: Path) -> None:
+    """The regular files at the top of a workdir's `resources/` as links in a real `resources/`
+    of the launch directory (T1 round 2: star-arriba-fusion-calling's `.test/resources/` holds
+    an input). The directory is the launch's own, so a rule that downloads into `resources/`
+    writes there, never into the repository; a name it has already is kept. Subdirectories
+    are not linked."""
+    try:
+        os.makedirs(target, exist_ok=True)
+        entries = list(os.scandir(source))[:MAX_ROOT_LINKS]
+    except OSError:
+        return
+    for entry in entries:
+        try:
+            regular = stat.S_ISREG(entry.stat(follow_symlinks=False).st_mode)
+        except OSError:
+            continue
+        link = target / entry.name
+        if regular and not os.path.lexists(link):
+            try:
+                os.symlink(os.path.abspath(entry.path), link)
+            except OSError:
                 continue
 
 

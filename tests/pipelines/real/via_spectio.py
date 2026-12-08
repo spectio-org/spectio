@@ -21,10 +21,11 @@ the proposal's conda/apptainer/singularity/docker; the Snakemake picks: conda). 
   2. launch     POST /api/v1/runs: workflow {location, revision, engine}, the engine profiles
                 (nf-core: test plus the software; Snakemake: none, the server deploys conda
                 itself), and the parameters the corpus args carry as `--key value` pairs. A
-                Snakemake `--configfile` whose path the server's params-file rule accepts (no
-                part starting with '.', so .test/ configs cannot be sent) is read with
-                GET /api/v1/workflows:inspect and sent as `params`. Tokens the 0.0.1 launch body
-                cannot carry (--sdm, --cores, --all-temp, -n, env:KEY) are recorded per row.
+                Snakemake pipeline is launched as its authors test it (api §5.6): the entry's
+                `workdir` (`.test`), `--configfile` as `workflow.params_file` and `main_script`
+                (a Snakefile such as `.test/Snakefile_1`) go into `workflow`. Tokens the 0.0.1
+                launch body cannot carry (--sdm, --cores, --all-temp, -n, env:KEY) are recorded
+                per row.
   3. follow     GET /api/v1/runs/{id} every --poll seconds until succeeded, failed or cancelled;
                 at --timeout, POST /api/v1/runs/{id}:cancel and wait for the end state.
 
@@ -56,7 +57,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 PROPOSAL = "corpus-proposal-2026-11-30.yaml"
@@ -76,7 +77,7 @@ TIMEOUT_S = 7200.0  # 2 h, as corpus.yaml's runner_limits.time
 CANCEL_WAIT_S = 180.0  # cancelling → cancelled, within the grace e2e_client allows for
 GET_TRIES = 12  # failed polls in a row (a minute at 5 s) before a run is left with state "error"
 PROBLEMS = "/api/v1"
-SLOW_S = 600.0  # a launch or an inspect clones the repository and reads its config: 50 s seen
+SLOW_S = 600.0  # a launch clones the repository and reads its config: 50 s seen
 
 
 class ApiError(Exception):
@@ -142,6 +143,8 @@ def corpus_entries() -> list[dict]:
                 "base_profiles": ["test"],
                 "params": params,
                 "params_file": None,
+                "workdir": None,
+                "main_script": None,
                 "unmapped": unmapped + [f"env:{k}" for k in e.get("env", {})],
                 "tier": e["tier"],
                 "class": e.get("class", ""),
@@ -161,6 +164,8 @@ def corpus_entries() -> list[dict]:
                 "base_profiles": [],  # a Snakemake launch takes none: the server deploys conda
                 "params": {},
                 "params_file": configfile,
+                "workdir": e.get("directory"),
+                "main_script": e.get("snakefile"),  # none: the pipeline's own workflow/Snakefile
                 "unmapped": rest,
                 "tier": e["tier"],
                 "class": e.get("class", ""),
@@ -174,7 +179,9 @@ def corpus_entries() -> list[dict]:
 def proposal_entries() -> list[dict]:
     """corpus-proposal-2026-11-30.yaml's pipeline sections, adapted: the pin's tag or commit as
     the revision, its software list as one run each, the test command's --configfile as the
-    params file. The module sections are left out: a module run needs a server flag."""
+    params file, and the entry's `workdir` and `main_script` (Snakemake: the pipeline's own test
+    runs in `.test`, some from `.test/Snakefile`). The module sections are left out: a module run
+    needs a server flag."""
     import yaml
 
     doc = yaml.safe_load((HERE / PROPOSAL).read_text())
@@ -197,6 +204,8 @@ def proposal_entries() -> list[dict]:
                     "base_profiles": ["test"] if engine == "nextflow" else [],
                     "params": {},
                     "params_file": configfile,
+                    "workdir": e.get("workdir"),
+                    "main_script": e.get("main_script"),
                     "unmapped": rest,
                     "tier": "proposal",
                     "class": "",
@@ -233,6 +242,14 @@ def validate_entries(entries: list[dict]) -> list[str]:
             errs.append(
                 f"{n}: params_file {pf!r} is not a plain path to a .json, .yaml or .yml file"
             )
+        for key in ("workdir", "main_script"):
+            v = e[key]
+            if v is not None and not (
+                rc.PATH.fullmatch(v) and not v.startswith("/") and ".." not in v.split("/")
+            ):
+                errs.append(f"{n}: {key} {v!r} is not a plain path inside the pipeline")
+        if e["engine"] == "nextflow" and (e["workdir"] or e["main_script"]):
+            errs.append(f"{n}: workdir and main_script are for a Snakemake pipeline")
         if not e["software"]:
             errs.append(f"{n}: no software profile named")
         for i, name in enumerate([*e["base_profiles"], *e["software"]]):
@@ -457,7 +474,7 @@ def register(api: Api, entry: dict) -> str:
         "location": entry["location"],
         "revision": entry["revision"],
     }
-    if entry["params_file"] and not hidden_path(entry["params_file"]):
+    if entry["params_file"]:
         body["params_file"] = entry["params_file"]
     status, doc, _ = api.call("POST", f"{PROBLEMS}/catalog", body)
     if status == 201:
@@ -465,51 +482,6 @@ def register(api: Api, entry: dict) -> str:
     if status == 409:
         return "exists"
     return f"failed: {problem_summary(status, doc)}"
-
-
-def hidden_path(path: str) -> bool:
-    """A path with a part starting with '.' (`.test/config/config.yaml`): the server's params-file
-    rule refuses it (api §5.7), so the driver reads such a file itself."""
-    return any(part.startswith(".") for part in path.split("/"))
-
-
-def raw_params(entry: dict) -> tuple[dict, str]:
-    """The values of a params file the server cannot read, fetched from the Git host at the
-    entry's pinned revision (GitHub's raw files): sent as the launch's `params`."""
-    import urllib.request
-
-    import yaml
-
-    repo = entry["location"][len("https://github.com/") : -len(".git")]
-    url = f"https://raw.githubusercontent.com/{repo}/{entry['revision']}/{entry['params_file']}"
-    try:
-        with urllib.request.urlopen(url, timeout=60) as answer:  # noqa: S310 (a https URL, above)
-            doc = yaml.safe_load(answer.read())
-    except (OSError, ValueError, yaml.YAMLError) as exc:
-        return {}, f"{url}: {exc}"[:300]
-    if not isinstance(doc, dict):
-        return {}, f"{url}: not a mapping"
-    return doc, "read from GitHub"
-
-
-def inspect_params(api: Api, entry: dict) -> tuple[dict, str]:
-    """The values of the entry's params file, read by the server's inspect (which fetches the
-    repository): sent as the launch's `params`. (status, values or the problem)."""
-    if hidden_path(entry["params_file"]) and entry["location"].startswith("https://github.com/"):
-        return raw_params(entry)
-    where = (
-        f"location={quote(entry['location'], safe='')}&revision={quote(entry['revision'], safe='')}"
-        f"&engine={entry['engine']}&params_file={quote(entry['params_file'], safe='')}"
-    )
-    status, doc, _ = api.call("GET", f"{PROBLEMS}/workflows:inspect?{where}", timeout=SLOW_S)
-    if status != 200 or not isinstance(doc, dict):
-        return {}, problem_summary(status, doc)
-    params = doc.get("params_file") or {}
-    if not isinstance(params, dict):
-        return {}, "the params file was not read"
-    if params.get("error") or not isinstance(params.get("values"), dict):
-        return {}, f"the params file was not read: {params.get('error')}"
-    return params["values"], "read"
 
 
 def engine_profiles(entry: dict, software: str) -> list[str]:
@@ -532,12 +504,17 @@ def launch_body(
     (`slurm-{software}` is `slurm-apptainer`). `mem_mib` is the run's default memory per job:
     a Snakemake rule without `resources:` gets 1000 MB, and fastp or xengsort were OOM-killed."""
     eng = "nf" if entry["engine"] == "nextflow" else "smk"
+    workflow = {
+        "location": entry["location"],
+        "revision": entry["revision"],
+        "engine": entry["engine"],
+    }
+    # A Snakemake pipeline's own test (api §5.6): its directory, config file and Snakefile.
+    for key in ("workdir", "params_file", "main_script"):
+        if entry.get(key):
+            workflow[key] = entry[key]
     body = {
-        "workflow": {
-            "location": entry["location"],
-            "revision": entry["revision"],
-            "engine": entry["engine"],
-        },
+        "workflow": workflow,
         "name": f"t1-{eng}-{entry['name'].lower()}-{software}",
         "profiles": engine_profiles(entry, software),
         "params": params,
@@ -623,16 +600,13 @@ def run_one(
         "failure": None,
         "registered": registered,
         "params_file": entry["params_file"],
-        "params_file_read": None,
+        "workdir": entry.get("workdir"),
+        "main_script": entry.get("main_script"),
         "params_sent": dict(entry["params"]),
         "unmapped": list(entry["unmapped"]),
         "profiles_sent": engine_profiles(entry, software),
     }
     params = dict(entry["params"])
-    if entry["params_file"]:
-        values, how = inspect_params(api, entry)
-        row["params_file_read"] = how
-        params |= values
     if entry["engine"] == "nextflow":
         params.setdefault("outdir", "results")  # required, and no nf-core test profile sets it
     row["params_sent"] = params

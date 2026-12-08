@@ -59,6 +59,8 @@ def entry(**over):
         "base_profiles": ["test"],
         "params": {},
         "params_file": None,
+        "workdir": None,
+        "main_script": None,
         "unmapped": [],
         "tier": "pr",
         "class": "run-only",
@@ -389,48 +391,79 @@ class EnvironmentAndSoftwareTest(unittest.TestCase):
         self.assertEqual(row["executor"], "slurm-apptainer")
 
 
-class HiddenParamsFileTest(unittest.TestCase):
-    """A `.test/` config the server refuses is read from the Git host and sent as params."""
+class PipelineTestLaunchTest(unittest.TestCase):
+    """A Snakemake pipeline is launched as its authors test it: `workdir`, `params_file` and
+    `main_script` go into the launch's `workflow` (api §5.6), and the server reads the config
+    file itself, so the driver sends no `params` for it."""
 
-    def test_a_part_starting_with_a_dot_is_hidden(self):
-        self.assertTrue(via_spectio.hidden_path(".test/config/config.yaml"))
-        self.assertFalse(via_spectio.hidden_path("config/config.yaml"))
-
-    def test_the_catalog_gets_no_hidden_params_file(self):
-        api = fake_api({("POST", "/api/v1/catalog"): (201, {}, {})})
-        via_spectio.register(api, entry(params_file=".test/config/config.yaml"))
-        self.assertNotIn("params_file", api.calls[0][2])
-
-    def test_the_values_come_from_the_raw_file_at_the_pinned_revision(self):
-        e = entry(
-            location="https://github.com/snakemake-workflows/species-quantification.git",
-            revision="v1.0.0",
-            params_file=".test/config/config.yaml",
+    def smk(self, **over):
+        e = dict(
+            engine="snakemake",
+            name="accel-amplicon-trimming",
+            location="https://github.com/snakemake-workflows/accel-amplicon-trimming.git",
+            revision="babe6dd0b18004c2b93bf10943a5e77ebd85409b",
+            base_profiles=[],
+            software=["conda"],
+            params_file=".test/config.yaml",
+            workdir=".test",
+            main_script=".test/Snakefile_1",
         )
-        seen = []
+        return entry(**(e | over))
 
-        class Answer(io.BytesIO):
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *exc):
-                return False
-
-        def urlopen(url, timeout):
-            seen.append(url)
-            return Answer(b"samples: config/samples.tsv\nn: 2\n")
-
-        with mock.patch("urllib.request.urlopen", urlopen):
-            values, how = via_spectio.inspect_params(fake_api(), e)
-        self.assertEqual(values, {"samples": "config/samples.tsv", "n": 2})
-        self.assertEqual(how, "read from GitHub")
+    def test_the_three_fields_go_into_the_workflow(self):
+        body = via_spectio.launch_body(self.smk(), "conda", None, {})
         self.assertEqual(
-            seen,
-            [
-                "https://raw.githubusercontent.com/snakemake-workflows/species-quantification"
-                "/v1.0.0/.test/config/config.yaml"
-            ],
+            body["workflow"],
+            {
+                "location": "https://github.com/snakemake-workflows/accel-amplicon-trimming.git",
+                "revision": "babe6dd0b18004c2b93bf10943a5e77ebd85409b",
+                "engine": "snakemake",
+                "workdir": ".test",
+                "params_file": ".test/config.yaml",
+                "main_script": ".test/Snakefile_1",
+            },
         )
+        self.assertEqual(body["params"], {})
+
+    def test_an_entry_without_them_sends_none(self):
+        body = via_spectio.launch_body(entry(), "docker", None, {})
+        self.assertEqual(set(body["workflow"]), {"location", "revision", "engine"})
+
+    def test_the_catalog_gets_the_test_params_file(self):
+        api = fake_api({("POST", "/api/v1/catalog"): (201, {}, {})})
+        via_spectio.register(api, self.smk())
+        self.assertEqual(api.calls[0][2]["params_file"], ".test/config.yaml")
+
+    def test_run_one_sends_them_without_reading_the_file(self):
+        api = fake_api(
+            {
+                ("POST", "/api/v1/runs"): (201, {"id": "run_1"}, {}),
+                ("GET", "/api/v1/runs/run_1"): (200, {"state": "succeeded"}, {}),
+            }
+        )
+        row = via_spectio.run_one(api, self.smk(), "conda", "registered", None, 60, 0)
+        self.assertEqual(api.calls[0][:2], ("POST", "/api/v1/runs"))
+        self.assertEqual(api.calls[0][2]["workflow"]["main_script"], ".test/Snakefile_1")
+        self.assertEqual((row["workdir"], row["main_script"]), (".test", ".test/Snakefile_1"))
+
+    def test_the_corpus_entries_carry_them(self):
+        entries = via_spectio.load_entries()
+        by = {e["name"]: e for e in entries if e["engine"] == "snakemake"}
+        acc = by["accel-amplicon-trimming"]
+        self.assertEqual((acc["workdir"], acc["main_script"]), (".test", ".test/Snakefile_1"))
+        self.assertEqual(acc["params_file"], ".test/config.yaml")
+        self.assertEqual(by["species-quantification"]["workdir"], ".test")
+        self.assertIsNone(by["species-quantification"]["main_script"])
+        self.assertEqual(by["rna-seq-star-deseq2"]["workdir"], ".test")  # corpus.yaml `directory`
+        for e in entries:
+            if e["engine"] == "nextflow":
+                self.assertEqual((e["workdir"], e["main_script"]), (None, None))
+
+    def test_a_workdir_that_leaves_the_pipeline_is_rejected(self):
+        for bad in ("../x", "/etc", ".test/ a"):
+            self.assertEqual(len(via_spectio.validate_entries([self.smk(workdir=bad)])), 1, bad)
+        (err,) = via_spectio.validate_entries([entry(workdir=".test")])  # a Nextflow entry
+        self.assertIn("Snakemake", err)
 
 
 class LaunchRefusedTest(unittest.TestCase):

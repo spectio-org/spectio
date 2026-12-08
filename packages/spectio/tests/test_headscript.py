@@ -1933,6 +1933,28 @@ def test_snakemake_workdir_is_mirrored(home: Path, bridges: Path) -> None:
     assert not (launch / "workflow").exists()  # the root is not mirrored
 
 
+def test_snakemake_workdir_resources_inputs_are_linked_file_by_file(
+    home: Path, bridges: Path
+) -> None:
+    """A workdir's `resources/` holds test inputs (star-arriba-fusion-calling): its files are
+    linked into a real `resources/` of the launch directory, so a rule that writes there does
+    not write into the repository; a subdirectory and a name already there are left alone."""
+    _pipeline_with_test(home)
+    resources = home / "pipeline" / ".test" / "resources"
+    resources.mkdir()
+    (resources / "sample.vcf").write_text("##vcf\n")
+    (resources / "sub").mkdir()
+    spec = snakemake_spec(home, workdir=".test")
+    (spec.launch_dir / "resources").mkdir(parents=True)
+    (spec.launch_dir / "resources" / "kept.txt").write_text("mine\n")
+    assert write_launch_files(spec).is_file()
+    out = spec.launch_dir / "resources"
+    assert not out.is_symlink()
+    assert (out / "sample.vcf").is_symlink() and (out / "sample.vcf").read_text() == "##vcf\n"
+    assert not (out / "sub").exists()
+    assert (out / "kept.txt").read_text() == "mine\n"
+
+
 @pytest.mark.parametrize("kind", ["link", "file", "missing", "inner-link", "traversal"])
 def test_snakemake_workdir_refused(home: Path, bridges: Path, kind: str) -> None:
     """A workdir reached through a symbolic link (out of the checkout), a file or nothing is
