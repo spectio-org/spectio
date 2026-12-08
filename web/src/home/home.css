@@ -85,14 +85,29 @@
   font-size: var(--mantine-font-size-xs);
   overflow-wrap: anywhere;
 }
-/* the dashed link runs between two chips (48 px wide), centred on their vertical middle */
+/* the dashed link runs between two chips (--chip wide), centred on their vertical middle */
+.sp-flow {
+  --chip: 48px;
+}
+.sp-flow[data-size="sm"] {
+  --chip: 28px;
+}
 .sp-flow li + li::before {
   content: "";
   position: absolute;
-  top: 24px;
-  right: calc(50% + 24px + var(--mantine-spacing-xs));
-  width: calc(100% - 48px - 2 * var(--mantine-spacing-xs));
+  top: calc(var(--chip) / 2);
+  right: calc(50% + var(--chip) / 2 + var(--mantine-spacing-xs));
+  width: calc(100% - var(--chip) - 2 * var(--mantine-spacing-xs));
   border-top: 2px dashed var(--sp-line-border);
+}
+/* Where your runs go, small (Proposal Home H, item 6) */
+.sp-flow[data-size="sm"] li {
+  gap: calc(var(--mantine-spacing-xs) / 2);
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-flow[data-size="sm"] + .sp-flow-dir {
+  margin-top: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
 }
 .sp-flow-dir {
   display: flex;
@@ -181,63 +196,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* Lists of runs: compact rows (depictio's), the state's bar at the left edge, a divider between them,
-   the name and its pipeline on one line. */
-.sp-home-card .sp-list {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  border-radius: 0;
-  overflow: visible;
-  box-shadow: none;
-}
-.sp-home-card .sp-list li,
-.sp-home-card .sp-list.sp-ended li[data-rail] {
-  align-items: center;
-  min-height: 40px;
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md) var(--mantine-spacing-xs) var(--mantine-spacing-lg);
-  border-radius: 0;
-  background: none;
-  box-shadow: inset 4px 0 0 var(--tone), inset 0 -1px 0 var(--sp-line-divider);
-}
-.sp-home-card .sp-list li > span {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-/* the name and, muted, its pipeline and context: one line */
-.sp-home-card .sp-list li > span:nth-last-child(2) {
-  flex-direction: row;
-  align-items: baseline;
-  gap: var(--mantine-spacing-sm);
-}
-.sp-home-card .sp-list li > span:nth-last-child(2) > .sp-run-link {
-  flex: 0 1 auto;
-  font-weight: 600;
-}
-.sp-home-card .sp-list li > span:nth-last-child(2) > .sp-muted {
-  flex: 1 1 0;
-  min-width: 0;
-}
-.sp-home-card .sp-list li > :last-child .sp-bar {
-  width: 100%;
-  min-width: 6rem;
-}
-/* not the pipelines' paths: those wrap and stay whole (FU-P3-109) */
-.sp-home-card .sp-cardhead-title,
-.sp-home-card .sp-list li > span > * {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow-wrap: normal;
-}
-.sp-home-card .sp-ended-state {
-  flex: 0 0 8rem;
-}
-.sp-home-card .sp-list li > :last-child:not(:first-child) {
-  align-items: flex-end;
-  text-align: right;
 }
 
 /* The welcome of an empty Home: a paper card with a faint accent wash, the pitch at the left and
@@ -405,9 +363,9 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--mantine-spacing-lg);
+  gap: var(--mantine-spacing-md);
   height: 100%;
-  padding: var(--mantine-spacing-lg) var(--mantine-spacing-lg) var(--mantine-spacing-lg) var(--mantine-spacing-xl);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) var(--mantine-spacing-sm) var(--mantine-spacing-lg);
   border-radius: inherit;
   color: inherit;
   text-decoration: none;
@@ -423,8 +381,8 @@
 .sp-kpi-icon {
   display: grid;
   place-items: center;
-  width: 4rem;
-  height: 4rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: var(--mantine-radius-lg);
   color: var(--tone-fg);
   background: var(--tone-bg);
@@ -439,14 +397,22 @@
   font-size: var(--mantine-font-size-sm);
   font-weight: 600;
 }
+/* the number and its detail on one line */
+.sp-kpi-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+}
 .sp-kpi-n {
   font-family: var(--sp-font-display);
-  font-size: 2.75rem;
+  font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 .sp-kpi-detail {
+  min-width: 0;
   overflow: hidden;
   color: var(--sp-text-muted);
   font-size: var(--mantine-font-size-sm);
@@ -459,4 +425,261 @@
 }
 .sp-kpis li > a:hover > svg {
   color: var(--tone);
+}
+
+/* ---- Proposal Home H (design/ui-canvas/Proposal-Home-H.dc.html) -------------------------------- */
+
+/* compute.css draws a green dot before every .sp-state (its Online pill); a run's state has its icon */
+.sp-homepage .sp-state::before {
+  content: none;
+}
+
+/* Nothing running: one quiet line, not an empty card */
+.sp-home-quiet {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-well);
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+
+/* Running now and Needs attention: one row per run, the state's rail at the left, the name and its
+   pipeline, the state and elapsed time at the right, then the bar (or why) and the actions under them */
+.sp-home-runs {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-home-run {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) 0 var(--mantine-spacing-sm) calc(var(--mantine-spacing-md) + 0.25rem);
+  box-shadow: inset 4px 0 0 var(--tone), inset 0 -1px 0 var(--sp-line-divider);
+}
+.sp-home-run:last-child {
+  box-shadow: inset 4px 0 0 var(--tone);
+}
+.sp-home-run-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sp-home-run-who > .sp-run-link {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-home-run-who > .sp-muted {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-home-run-side {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  white-space: nowrap;
+}
+.sp-home-elapsed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  color: var(--sp-text-secondary);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+.sp-home-run-prog,
+.sp-home-why,
+.sp-home-acts {
+  grid-column: 1 / -1;
+}
+.sp-home-run-prog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-home-run-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+/* the process the run is busy with, at the line's end */
+.sp-home-proc {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin-left: auto;
+  padding: 0 var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--sp-well);
+  color: var(--sp-text-secondary);
+}
+.sp-home-proc .sp-mono {
+  color: var(--sp-text-primary);
+}
+/* why a run needs a look: the failed process, then the first line of its cause, on the state's tint */
+.sp-home-why {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--mantine-spacing-xs) / 2);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  background: var(--tone-bg);
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+.sp-home-why > strong {
+  font-weight: 600;
+}
+.sp-home-why > span {
+  color: var(--sp-text-secondary);
+}
+.sp-home-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-home-acts .sp-resume-why {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* Activity: the figures, then one HTML bar per day stacked by state, the day numbers under them */
+.sp-home-activity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-home-figs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+}
+.sp-home-figs > div {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-well);
+}
+.sp-home-figs dt {
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-home-figs dd {
+  margin: 0;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sp-home-chart,
+.sp-home-daynums {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: calc(var(--mantine-spacing-xs) / 2);
+}
+.sp-home-chart {
+  height: 7rem;
+  align-items: end;
+  border-bottom: 1px solid var(--sp-line-divider);
+}
+.sp-home-day {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+  height: 100%;
+}
+.sp-home-day > i {
+  display: block;
+  min-height: 0.1875rem;
+  border-radius: var(--mantine-radius-xs);
+}
+.sp-home-day[data-today] > i:last-child {
+  box-shadow: 0 0 0 1px var(--sp-surface-raised), 0 0 0 2px var(--sp-accent);
+}
+.sp-home-daynums {
+  color: var(--sp-text-faint);
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.sp-home-daynums [data-first] {
+  color: var(--sp-text-secondary);
+  font-weight: 600;
+}
+.sp-home-day > [data-seg="succeeded"],
+.sp-home-activity .sp-seglegend [data-seg="succeeded"] {
+  background: var(--sp-state-succeeded);
+}
+.sp-home-day > [data-seg="failed"],
+.sp-home-activity .sp-seglegend [data-seg="failed"] {
+  background: var(--sp-state-failed);
+}
+.sp-home-day > [data-seg="cancelled"],
+.sp-home-activity .sp-seglegend [data-seg="cancelled"] {
+  background: var(--sp-state-cancelled);
+}
+.sp-home-day > [data-seg="active"],
+.sp-home-activity .sp-seglegend [data-seg="active"] {
+  background: var(--sp-state-running);
+}
+.sp-home-activity .sp-seglegend i {
+  box-shadow: none;
+}
+.sp-home-note {
+  margin: 0;
+  font-size: var(--mantine-font-size-xs);
+}
+
+/* Finished recently: the admin table's frame inside the card, without a surface of its own */
+.sp-home-table {
+  background: none;
+  box-shadow: none;
+}
+.sp-home-table td,
+.sp-home-table th {
+  white-space: nowrap;
+}
+/* the run and its pipeline give way first, cut with an ellipsis; an exact date may wrap */
+.sp-home-table tbody th,
+.sp-home-table .sp-home-pipe {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sp-home-table .sp-home-pipe {
+  color: var(--sp-text-secondary);
+}
+.sp-home-table td:last-child {
+  white-space: normal;
+}
+.sp-home-table tbody th {
+  font-size: var(--mantine-font-size-sm);
+}
+
+/* Quick launch: the Launch button keeps its width; the source and when it was launched on one line */
+.sp-quick-entry > .mantine-Button-root {
+  flex: none;
+}
+.sp-quick-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--mantine-spacing-sm);
+  min-width: 0;
+  font-size: var(--mantine-font-size-xs);
 }

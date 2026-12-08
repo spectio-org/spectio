@@ -97,7 +97,9 @@ function Ask({ run, server }: { run: RunDetail; server: ServerVersion | null }) 
   );
 }
 
-export function ResumeAction({ run, server, fullWidth = false }: { run: RunDetail; server: ServerVersion | null; fullWidth?: boolean }) {
+/** `name`: the row's name, for a Resume among others (Home's Needs attention): "Resume <name>". */
+export function ResumeAction({ run, server, fullWidth = false, name }: { run: RunDetail; server: ServerVersion | null; fullWidth?: boolean; name?: string }) {
+  const whyId = name ? `resume-why-${run.id}` : "resume-why";
   const phone = usePhone();
   const navigate = useNavigate();
   const [asking, setAsking] = useState(false);
@@ -159,14 +161,15 @@ export function ResumeAction({ run, server, fullWidth = false }: { run: RunDetai
         onClick={() => allowed && setAsking(true)}
         aria-disabled={allowed ? undefined : true}
         data-disabled={allowed ? undefined : true}
-        aria-describedby={why ? "resume-why" : undefined}
+        aria-label={name ? `Resume ${name}` : undefined}
+        aria-describedby={why ? whyId : undefined}
         leftSection={<Icon name="reload" size="button" />}
         fullWidth={fullWidth}
       >
         Resume
       </Button>
       {why && (
-        <p id="resume-why" className="sp-resume-why">
+        <p id={whyId} className="sp-resume-why">
           <Icon name="info" /> <span>{why}</span>
         </p>
       )}

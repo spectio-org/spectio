@@ -63,6 +63,26 @@ test("UX-PAR-08: Home keeps its greeting in the page, as on MLiteHome", async ()
   expect(within(await topBar()).queryByRole("heading")).toBeNull();
 });
 
+test("UX-PAR-10: Home stacks its parts, and Finished recently is one card per run, not a table", async () => {
+  const at = new Date(Date.now() - 3600_000).toISOString();
+  const ended = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V3Y", name: "fetch-geo", state: "succeeded", created_at: at, started_at: at, ended_at: at });
+  serve({
+    "/api/v1/runs:summary": { groups: [{ key: "running", count: 1 }, { key: "succeeded", count: 1 }] },
+    "/api/v1/runs?state=": { items: [run({ created_at: at })], next: null },
+    "/api/v1/runs?sort=-ended_at": { items: [ended], next: null },
+    "/api/v1/runs": { items: [run({ created_at: at }), ended], next: null },
+  });
+  app("/");
+  const finished = await screen.findByRole("list", { name: "Finished recently" });
+  expect(within(finished).getByRole("link", { name: "Open run fetch-geo" }).closest("li")).toHaveClass("sp-run-card");
+  expect(screen.queryByRole("table", { name: "Finished recently" })).toBeNull();
+  const parts = ["Running now", "Finished recently", "Activity", "Quick launch"].map((name) => screen.getByRole("region", { name }));
+  // one column: every part is in the one grid, running first
+  const grid = document.querySelector(".sp-home-grid")!;
+  expect(parts.every((p) => grid.contains(p))).toBe(true);
+  expect(parts[0].compareDocumentPosition(parts[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
 test("UX-PAR-10: the runs list is one card per run, not a table", async () => {
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
   app("/runs");
