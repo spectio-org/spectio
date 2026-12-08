@@ -11,7 +11,8 @@ mode:
       label: BAM, aligned
       folder: bam
       suffix: .sort.mdup.bam
-      index: .bai
+      # no `index: .bai`: rule index_input_bam (utils.smk) makes each .bai, and the pipeline's own
+      # test data has none (seen on login1, 2026-12-08), so "without index" would be a false warning
     - value: true
       label: FASTQ pairs
       folder: fastq

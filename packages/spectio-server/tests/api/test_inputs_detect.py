@@ -175,6 +175,8 @@ def test_the_descriptor_speaks_where_no_schema_does() -> None:
     )
     assert found["mode"]["key"] == "ashleys_pipeline" and found["first"][0] == "window"
     assert found["convention"] == "{sample}/{mode}/{cell}.*" and len(found["checks"]) == 1
+    # the pipeline makes each .bai itself (index_input_bam), so the BAM mode declares none
+    assert [c["index"] for c in found["mode"]["choices"]] == [None, None]
 
 
 def test_inspect_answers_inputs_and_reads_the_catalog_descriptor(

@@ -147,3 +147,17 @@ Not reached: the corpus' other Snakemake workflows (dna-seq-gatk-variant-calling
 - `packages/spectio/tests/test_headscript.py`: 161 passed, 4 failed (`test_cancel_during_the_listing`, `test_resume_head_script_*`), the same 4 on the tree without the change. `packages/spectio-server/tests/api/test_defaults.py`: 33 passed.
 - The rows above come from `GET /runs/{id}` and `GET /runs/{id}/tasks` of the server, read 2026-12-08 between 17:00 and 19:30 (CET); the causes from `head.out`, the SLURM job logs and `sacct`. The manual steps are in issues 7, 8 and 11 (the submodule and a `raw/` directory in the cached checkout, the engine wrapper).
 - **Not checked:** the UI itself was not opened; no Snakemake run was resumed.
+
+## MosaiCatcher on login1 (round 3, partial)
+
+!!! info "2026-12-08, evening · Spectio from `feat/mosaic-login1` (`autopilot/integration` at `885eab45`) on `login1` · **stopped at Thomas's request before the run could finish**: no result"
+
+The check of release criterion 3: MosaiCatcher v2.5.6 (`friendsofstrandseq/mosaicatcher-pipeline`, Snakemake, conda) launched through the API as the Launch screens would.
+
+- **Server updated** to this branch (wheels built on the Mac, reinstalled in the venv, bridges kept, `spectio serve` restarted with no run active). The catalog entry `mosaicatcher` (v2.5.6) carries the seed descriptor of the Inputs step.
+- **Test data** under `/scratch/tweber/mosaic-t1` (about 0.5 GB): `mosaicatcher-testdata` (the pipeline's `.tests` submodule): `data/RPE-BM510/bam` (18 cells, chr17), `ref/chr17.fa`; `mosaicatcher-referencedata` copied into `workflow/data` of the cached checkout, by hand (issue 7). The container image (4.2 GB compressed) was not used: the pipeline supports conda only.
+- **Launch body** (`POST /runs`): `workflow` v2.5.6 Snakemake, `execution_profile: slurm-conda`, `default_resources.mem_mib: 4096`, `params`: `data_location`, `ashleys_pipeline: false`, `reference: hg38`, `samples_to_process: ["RPE-BM510"]`, `chromosomes: ["chr17"]`, `window: 200000`, `use_light_data: true`, `references_data.hg38.reference_fasta` pointing at `chr17.fa` (what the pipeline's own CI config does).
+- **Inputs step checked in the UI** over the tunnel (headless Playwright): descriptor source shown, BAM/FASTQ switch, preview "RPE-BM510, 18 items", reference choices (7 names from `references_data`), output note "Results go into the data folder". Screenshots in the scratchpad `mosaic/shots/`.
+- **Run `run_01M9BSZDH1KFGM1CJNEAES7TB4`**: started 22:49, spent its time building the `rtools` conda environment in the head (preflight estimate: about 72 min of environment and BSgenome downloads, no SLURM job yet), then **cancelled by us** at 22:56 when the cluster was needed; no SLURM job had been submitted. Two earlier launches failed on the login-shell timeout (issue 12).
+- **To do:** run it to the end (the conda environments are partly built in `software-cache/conda`), then check the run page, Results and Tasks resources in the UI. Drafts in [issues 12](../reviews/t1-issues-2026-12-08.md).
+- **Reproduce:** register the entry with the seed (`packages/spectio-server/tests/data/catalog/mosaicatcher.inputs.yaml`), fill `workflow/data` of the cached checkout from `mosaicatcher-referencedata`, then send the body above.
