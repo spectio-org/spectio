@@ -208,3 +208,16 @@ def test_a_snakemake_row_schema_and_a_broken_schema(authed_client: TestClient) -
     ]
     broken = _sheet(authed_client, home / "samples.tsv", {"type": 12}).json()
     assert broken["errors"][0]["row"] is None and "cannot be used" in broken["errors"][0]["message"]
+
+
+def test_recent_folders_come_from_the_last_launches(authed_client: TestClient) -> None:
+    from .conftest import SYNTHETIC
+
+    home = Path(os.environ["HOME"])
+    params = {"samplesheet": f"{home}/batch7/sheet.csv", "outdir": f"{home}/results", "n": "x"}
+    body = {"workflow": {"location": str(SYNTHETIC / "nextflow"), "engine": "nextflow"}}
+    made = authed_client.post("/api/v1/runs", json={**body, "params": params})
+    assert made.status_code == 201, made.text
+    items = authed_client.get(f"{API}:recent").json()["items"]
+    assert [i["path"] for i in items] == [f"{home}/batch7", f"{home}/results"]
+    assert items[0]["pipeline"]

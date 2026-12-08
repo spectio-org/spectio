@@ -5,6 +5,7 @@ dictionaries; FastAPI checks each one against its model. The state enums repeat 
 `store.schema`, and `test_openapi.py` checks that they agree.
 """
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
@@ -561,6 +562,18 @@ class PathTree(BaseModel):
     root: str
     entries: list[TreeEntry] = Field(max_length=5000)
     truncated: bool
+
+
+class RecentFolder(BaseModel):
+    path: str
+    pipeline: str | None
+    at: datetime
+
+
+class RecentFolders(BaseModel):
+    """The folders of the caller's last 5 launches on its runner (`GET /paths:recent`)."""
+
+    items: list[RecentFolder] = Field(max_length=20)
 
 
 class SheetIn(BaseModel):

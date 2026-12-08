@@ -29,11 +29,18 @@ from spectio import sheets
 from spectio.runner import browse, sheetread
 from spectio_server import authz
 from spectio_server.api import sheetcheck
-from spectio_server.api.models import PathListing, PathTree, SheetCheck, SheetIn
+from spectio_server.api.models import PathListing, PathTree, RecentFolders, SheetCheck, SheetIn
 from spectio_server.api.problems import Problem, not_found
 from spectio_server.files.channel import offline
 from spectio_server.files.pool import READ_TIMEOUT_S, Stalled
-from spectio_server.store.schema import runners
+from spectio_server.store.schema import (
+    run_inputs,
+    runner_commands,
+    runners,
+    runs,
+    workflow_versions,
+    workflows,
+)
 
 router = APIRouter(dependencies=[Depends(authz.check_runner)])
 
@@ -182,3 +189,52 @@ def check_sheet(body: SheetIn, request: Request) -> Any:
     result["size"] = found.get("size") or 0
     result["table"] = table
     return _checked(SheetCheck, result)
+
+
+RECENT_RUNS = 5
+
+
+def _folder(value: str) -> str:
+    """A path parameter's folder: the value itself, or its parent when it names a file."""
+    path = PurePosixPath(value)
+    return str(path.parent if path.suffix else path)
+
+
+@router.get("/paths:recent", response_model=RecentFolders)
+def recent_paths(request: Request) -> Any:
+    """The folders of the absolute paths the caller's last 5 launches on this runner took, for the
+    picker's Recent list (inputs K): newest first, each once, with the pipeline's name."""
+    principal: authz.Principal = request.state.principal
+    query = (
+        select(runs.c.id, runs.c.created_at, workflows.c.name, workflows.c.location)
+        .select_from(runs.join(workflow_versions).join(workflows))
+        .order_by(runs.c.created_at.desc())
+        .limit(RECENT_RUNS)
+    )
+    if not principal.single:
+        try:
+            runner_id = _own_runner(request)
+        except Problem:
+            return {"items": []}
+        on_runner = select(runner_commands.c.run_id).where(
+            runner_commands.c.runner_id == runner_id, runner_commands.c.kind == "launch"
+        )
+        query = query.where(runs.c.owner_principal_id == principal.id, runs.c.id.in_(on_runner))
+    items: list[dict[str, Any]] = []
+    with request.app.state.writer.engine.connect() as conn:
+        for run in conn.execute(query).fetchall():
+            params = conn.execute(
+                select(run_inputs.c.content)
+                .where(run_inputs.c.run_id == run.id, run_inputs.c.kind == "params")
+                .order_by(run_inputs.c.version.desc())
+                .limit(1)
+            ).scalar()
+            values = params.values() if isinstance(params, dict) else []
+            for value in values:
+                if not isinstance(value, str) or not value.startswith("/") or len(value) > 4096:
+                    continue
+                folder = _folder(value)
+                if folder != "/" and folder not in {i["path"] for i in items}:
+                    name = run.name or run.location
+                    items.append({"path": folder, "pipeline": name, "at": run.created_at})
+    return {"items": items[:20]}

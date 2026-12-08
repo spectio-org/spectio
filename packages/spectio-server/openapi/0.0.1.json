@@ -4523,6 +4523,55 @@
         "title": "ProvenanceSample",
         "type": "object"
       },
+      "RecentFolder": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "pipeline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pipeline"
+          }
+        },
+        "required": [
+          "path",
+          "pipeline",
+          "at"
+        ],
+        "title": "RecentFolder",
+        "type": "object"
+      },
+      "RecentFolders": {
+        "description": "The folders of the caller's last 5 launches on its runner (`GET /paths:recent`).",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecentFolder"
+            },
+            "maxItems": 20,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RecentFolders",
+        "type": "object"
+      },
       "RelaunchIn": {
         "additionalProperties": false,
         "description": "The body of `:relaunch` (api \u00a75.1); 0.0.1 takes `mode: resume` alone.",
@@ -9883,6 +9932,25 @@
           }
         },
         "summary": "List Path"
+      }
+    },
+    "/api/v1/paths:recent": {
+      "get": {
+        "description": "The folders of the absolute paths the caller's last 5 launches on this runner took, for the\npicker's Recent list (inputs K): newest first, each once, with the pipeline's name.",
+        "operationId": "recent_paths_api_v1_paths_recent_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecentFolders"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Recent Paths"
       }
     },
     "/api/v1/paths:sheet": {
