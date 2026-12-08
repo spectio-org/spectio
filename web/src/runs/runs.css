@@ -1630,16 +1630,11 @@
   margin-left: var(--mantine-spacing-sm);
 }
 
-/* Results and reports (LiteRunDetail) and the results browser (LiteResults). */
+/* Results and reports: the provenance rows and the states (Proposal-Results-H below), and the results browser (LiteResults). */
 .sp-results {
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-sm);
-}
-.sp-results-h {
-  margin: var(--mantine-spacing-sm) 0 0;
-  font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
 }
 .sp-results-list {
   list-style: none;
@@ -1672,15 +1667,6 @@
   overflow-wrap: anywhere;
   font-size: var(--mantine-font-size-xs);
 }
-.sp-results a {
-  flex-shrink: 0;
-  font-weight: 600;
-  color: var(--sp-text-link);
-  text-decoration: none;
-}
-.sp-results a:hover {
-  text-decoration: underline;
-}
 .sp-prov-toggle {
   align-self: flex-start;
   padding: 0;
@@ -1694,12 +1680,6 @@
 .sp-prov-toggle:hover {
   text-decoration: underline;
 }
-.sp-results-all {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mantine-spacing-xs);
-  font-size: var(--mantine-font-size-sm);
-}
 .sp-results-state {
   display: flex;
   flex-direction: column;
@@ -1707,6 +1687,287 @@
   padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
   border-radius: var(--mantine-radius-md);
   background: var(--sp-surface-subtle);
+}
+/* The Results tab (board Proposal-Results-H): the header strip, the report and folder cards, the
+   explorer in place. Report icons take the state tones, so the dark scheme follows. */
+.sp-results-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+.sp-results-strip,
+.sp-results-part,
+.sp-results-explorer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+.sp-results-strip {
+  gap: var(--mantine-spacing-sm);
+}
+.sp-results-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-results-path > .sp-mono {
+  min-width: 0;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--sp-surface-subtle);
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+.sp-results-tile {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-sm);
+  color: var(--sp-accent);
+  background: var(--sp-accent-subtle);
+}
+.sp-results-figs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+}
+.sp-results-figs > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-subtle);
+}
+.sp-results-figs dt {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.sp-results-figs dd {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sp-type-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-type-chip {
+  padding: 1px var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-xl);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--sp-text-secondary);
+  background: var(--sp-surface-sunken);
+}
+.sp-type-chip b {
+  font-weight: 700;
+  color: var(--sp-text-primary);
+}
+.sp-results-part {
+  container-type: inline-size;
+}
+.sp-report-grid,
+.sp-folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--mantine-spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-report-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+}
+@container (min-width: 32rem) {
+  .sp-report-card[data-wide] {
+    grid-column: span 2;
+  }
+}
+.sp-report-card[data-open] {
+  grid-column: 1 / -1;
+}
+.sp-report-card[data-kind="multiqc"] {
+  border-color: var(--sp-accent);
+  background: linear-gradient(135deg, var(--sp-accent-subtle), var(--sp-surface-raised) 70%);
+}
+.sp-report-card > p {
+  margin: 0;
+  font-size: var(--mantine-font-size-xs);
+  overflow-wrap: anywhere;
+}
+.sp-report-top {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+}
+.sp-report-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-md);
+  color: var(--sp-state-cached-fg);
+  background: var(--sp-state-cached-bg);
+}
+[data-kind="multiqc"] > .sp-report-top .sp-report-icon {
+  color: var(--sp-accent-on);
+  background: var(--sp-accent);
+}
+[data-kind="nf-report"] > .sp-report-top .sp-report-icon {
+  color: var(--sp-state-succeeded-fg);
+  background: var(--sp-state-succeeded-bg);
+}
+[data-kind="nf-timeline"] > .sp-report-top .sp-report-icon {
+  color: var(--sp-state-running-fg);
+  background: var(--sp-state-running-bg);
+}
+[data-kind="nf-dag"] > .sp-report-top .sp-report-icon {
+  color: var(--sp-state-paused-fg);
+  background: var(--sp-state-paused-bg);
+}
+[data-kind="snakemake"] > .sp-report-top .sp-report-icon {
+  color: var(--sp-state-review-fg);
+  background: var(--sp-state-review-bg);
+}
+.sp-report-name {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.sp-report-name h3 {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.sp-report-name > span {
+  font-size: var(--mantine-font-size-xs);
+  overflow-wrap: anywhere;
+}
+.sp-report-kind {
+  margin-right: var(--mantine-spacing-xs);
+  padding: 1px var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-xl);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  color: var(--sp-text-secondary);
+  background: var(--sp-surface-sunken);
+}
+.sp-report-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin-top: auto;
+}
+.sp-report-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-report-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) 0;
+  border-top: 1px solid var(--sp-line-divider);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-report-row-name {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sp-report-rows .sp-report-acts {
+  margin-top: 0;
+}
+.sp-folder-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  width: 100%;
+  height: 100%;
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-lg);
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  background: var(--sp-surface-raised);
+  cursor: pointer;
+}
+.sp-folder-card:hover {
+  border-color: var(--sp-accent);
+}
+.sp-folder-card:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 1px;
+}
+.sp-folder-top {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+}
+.sp-folder-name {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.sp-folder-first {
+  display: flex;
+  flex-direction: column;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-secondary);
+  background: var(--sp-surface-subtle);
+}
+.sp-folder-first span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-linkbutton {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: underline;
+  color: var(--sp-text-link);
+  background: none;
+  cursor: pointer;
+}
+.sp-result-name .sp-linkbutton {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.sp-explorer-body[data-bare] .sp-explorer-table {
+  border: 1px solid var(--sp-line-divider);
+  border-radius: var(--mantine-radius-md);
 }
 .sp-pathbar {
   display: flex;

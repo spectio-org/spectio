@@ -1578,3 +1578,7 @@ Same day, after Thomas tried it: a step's or link's details are docked beside th
   - Open OnDemand stays a UX reference only.
   - The Galaxy item of [inbox #17](../reviews/inbox.md) (a Galaxy adapter, answered "to rediscuss later" on 2026-10-27) is reopened for that validation.
 - **Why.** More and more work goes into running Nextflow pipelines on Galaxy (the Galaxy foundry lists draft Nextflow-to-Galaxy conversions **[to be validated]**). Spectio should know how it fits next to Galaxy and Fractal before its data model sets.
+
+## 2026-12-07 — The workflow graph is on by default (Thomas)
+
+Thomas, reviewing the run page on minikube: the graph "doit être enabled par défaut". `server.features` now defaults to `["graph_view"]`. An empty list turns the graph off (`SPECTIO_SERVER_FEATURES=""`). This ends the "behind a flag" rule of [2026-11-10](#2026-11-10-workflow-graph-in-002-behind-a-flag-160-thomas) for the graph; the flag stays as a way to turn it off. Spec: [api §5.11](../specs/api-and-data-model.md#511-workflow-graph-002-flag-graph_view).

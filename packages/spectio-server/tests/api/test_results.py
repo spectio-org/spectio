@@ -114,6 +114,7 @@ def test_results_listing(authed_client: TestClient, results: Results) -> None:
         "entries": [],
         "truncated": False,
         "reports": [],
+        "summary": None,
     }
     results.write("b.txt", "bee\n")
     results.write("a.tsv", "a\tb\n")
@@ -131,6 +132,7 @@ def test_results_listing(authed_client: TestClient, results: Results) -> None:
     inner = listing(authed_client, "multiqc").json()
     assert inner["path"] == "multiqc"
     assert [e["name"] for e in inner["entries"]] == ["x"]  # one level: no recursion
+    assert inner["summary"] is None  # the root listing's only
     assert listing(authed_client, "nothing/here").status_code == 404
 
 
@@ -207,6 +209,51 @@ def test_results_reports(authed_client: TestClient, results: Results) -> None:
     capped = listing(authed_client).json()["reports"]
     assert len(capped) == 50
     assert capped[0]["path"] == "multiqc/star_salmon/multiqc_report.html"  # CR-P3T31-01
+
+
+def test_results_summary(authed_client: TestClient, results: Results) -> None:
+    """The root listing counts the files at any depth, by type and by root folder, with each
+    folder's first three names; a `.zarr` folder is one file; reports carry size and mtime."""
+    results.write("star/S1.bam", "b" * 10)
+    results.write("star/S2.bam", "b" * 20)
+    results.write("star/counts.tsv", "t")
+    results.write("star/deep/a/b/c/d/calls.vcf.gz", "v" * 5)  # past the reports' depth
+    results.write("star/img.ome.zarr/0/0/0", "z" * 99)  # not walked
+    results.write("multiqc/multiqc_report.html", "<html>")
+    results.write("top.txt", "xy")
+    link = results.root / "star" / "linked.bam"
+    target = results.task_dir / "out.bam"
+    target.write_text("l" * 7)
+    link.symlink_to(target)  # a published link counts as its file
+    found = listing(authed_client).json()
+    summary = found["summary"]
+    assert (summary["files"], summary["size"], summary["partial"]) == (
+        8,
+        10 + 20 + 1 + 5 + 6 + 2 + 7,
+        False,
+    )
+    assert summary["mtime"] and summary["mtime"].endswith("+00:00")
+    assert summary["types"][0] == {"type": "bam", "files": 3}
+    assert {"type": "vcf.gz", "files": 1} in summary["types"]
+    assert {"type": "zarr", "files": 1} in summary["types"]
+    star, multiqc = summary["folders"][1], summary["folders"][0]
+    assert [f["name"] for f in summary["folders"]] == ["multiqc", "star"]
+    assert (star["files"], star["size"]) == (6, 10 + 20 + 1 + 5 + 7)
+    assert star["first"] == ["deep/", "img.ome.zarr/", "S1.bam"]
+    assert (multiqc["files"], multiqc["first"]) == (1, ["multiqc_report.html"])
+    report = found["reports"][0]
+    assert (report["path"], report["size"]) == ("multiqc/multiqc_report.html", 6)
+    assert report["mtime"].endswith("+00:00")
+
+
+def test_results_summary_partial(
+    authed_client: TestClient, results: Results, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for i in range(30):
+        results.write(f"f{i:02d}.txt")
+    monkeypatch.setattr(files_results, "SEARCH_ENTRIES", 20)
+    summary = listing(authed_client).json()["summary"]
+    assert (summary["files"], summary["partial"]) == (20, True)
 
 
 def test_results_reports_multiqc_kept_past_the_cap(

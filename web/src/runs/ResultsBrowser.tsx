@@ -11,7 +11,7 @@ import { PageHead } from "../shell/PageHead";
 import { EmptyState, ErrorPanel, SkeletonRows } from "../shell/States";
 import { Toolbar, ToolbarSearch } from "../shell/Toolbar";
 import { CopyButton } from "./CopyMenu";
-import { type EntryKind, OFFLINE, OFFLINE_WHY, type Sort, SORTS, counts, entryKind, filterEntries, hasDotPart, join, sortEntries, taskSearch } from "./explorer";
+import { type EntryKind, OFFLINE, OFFLINE_WHY, type Sort, SORTS, TYPE_FILTERS, type TypeFilter, counts, entryKind, filterEntries, filterType, hasDotPart, join, sortEntries, taskSearch } from "./explorer";
 import { kindWord, size } from "./preview";
 import { isPlainText, isResultPath } from "./ReportViewer";
 import { NotFound, findTask } from "./RunDetailPage";
@@ -103,10 +103,18 @@ const SORT_WORDS: Record<Sort, string> = {
 };
 
 /** The entry's name: a link to the folder, the report viewer or the preview; a link outside is
- * not followed. `view` is the sort and filter a file's page returns with. */
-function EntryLink({ id, folder, entry, view, work, focusRef, children }: { id: string; folder: string; entry: ResultEntry; view: { sort?: Sort; q?: string }; work?: WorkRoot; focusRef?: Ref<HTMLAnchorElement>; children: ReactNode }) {
+ * not followed. `view` is the sort and filter a file's page returns with. With `onFolder` (the
+ * Results tab's explorer), a folder is a button that opens it in place. */
+function EntryLink({ id, folder, entry, view, work, focusRef, onFolder, children }: { id: string; folder: string; entry: ResultEntry; view: { sort?: Sort; q?: string }; work?: WorkRoot; focusRef?: Ref<HTMLAnchorElement>; onFolder?: (path: string) => void; children: ReactNode }) {
   const path = join(folder, entry.name);
   const props = { ref: focusRef, className: "sp-explorer-link", params: { id } };
+  if (onFolder && entry.type === "dir") {
+    return (
+      <button type="button" className="sp-explorer-link sp-linkbutton" onClick={() => onFolder(path)}>
+        {children}
+      </button>
+    );
+  }
   if (work) {
     const keep = { task: work.task, attempt: work.attempt };
     return entry.type === "dir" ? (
@@ -137,28 +145,46 @@ function EntryLink({ id, folder, entry, view, work, focusRef, children }: { id: 
   );
 }
 
-function Listing({ id, folder, results, search, work }: { id: string; folder: string; results: Results; search: ResultsSearch; work?: WorkRoot }) {
+export interface ListingProps {
+  id: string;
+  folder: string;
+  results: Results;
+  work?: WorkRoot;
+  sort: Sort;
+  /** the name filter the listing opens with */
+  q?: string;
+  /** the row whose link takes the focus (back from a file's page) */
+  focus?: string;
+  onSort: (sort: Sort) => void;
+  /** the name filter, once typing stops */
+  onQuery?: (q: string | undefined) => void;
+  /** the Results tab's explorer: a folder opens in place */
+  onFolder?: (path: string) => void;
+  /** no card of its own: the Results tab's "Browse all results" section is the card */
+  bare?: boolean;
+}
+
+/** One folder as an explorer: filter by name and by type, sort by column, a table (rows on the
+ * phone) with each entry's kind icon, kind, size, date and Download. */
+export function Listing({ id, folder, results, work, sort, q, focus, onSort, onQuery, onFolder, bare = false }: ListingProps) {
   const phone = usePhone();
-  const navigate = useNavigate({ from: work ? "/runs/$id/workdir" : "/runs/$id/results" });
-  const sort = search.sort ?? "name";
-  const [typed, setTyped] = useState(search.q ?? "");
+  const [typed, setTyped] = useState(q ?? "");
+  const [type, setType] = useState<TypeFilter>("all");
   const [said, setSaid] = useState("");
   const [open, setOpen] = useState(true);
   const bar = useRef<HTMLDivElement>(null);
   const focused = useRef<HTMLAnchorElement>(null);
-  const write = (change: Partial<ResultsSearch>) =>
-    navigate({ search: (prev) => resultsSearch({ ...prev, ...change, focus: undefined }), replace: true });
 
   const entries = results.entries;
-  const shown = useMemo(() => sortEntries(filterEntries(entries, typed), sort), [entries, typed, sort]);
+  const shown = useMemo(() => sortEntries(filterType(filterEntries(entries, typed), type), sort), [entries, typed, type, sort]);
   // the count is said, and the filter written to the URL, once typing stops
   useEffect(() => {
     const timer = setTimeout(() => {
-      setSaid(typed ? `${shown.length} of ${entries.length} shown` : "");
-      write({ q: typed || undefined });
+      setSaid(typed || type !== "all" ? `${shown.length} of ${entries.length} shown` : "");
+      onQuery?.(typed || undefined);
     }, LIVE_DELAY);
     return () => clearTimeout(timer);
-  }, [typed]);
+  }, [typed, type]);
   // back from a file's page: its row in view, its link focused
   useEffect(() => {
     focused.current?.closest("tr, li")?.scrollIntoView?.({ block: "center" });
@@ -178,13 +204,20 @@ function Listing({ id, folder, results, search, work }: { id: string; folder: st
     );
   }
   const label = folder.split("/").pop() || (work ? "work directory" : "results");
-  const view = { sort: search.sort, q: typed || undefined };
-  const focusRef = (entry: ResultEntry) => (entry.name === search.focus ? focused : undefined);
+  const view = { sort: sort === "name" ? undefined : sort, q: typed || undefined };
+  const focusRef = (entry: ResultEntry) => (entry.name === focus ? focused : undefined);
   const facts = (entry: ResultEntry) => [kindWord(entryKind(entry), !!work), entry.type === "file" && entry.size !== null ? size(entry.size) : null, ago(entry.mtime)].filter(Boolean).join(" · ");
+  const byType = (key: TypeFilter) => filterType(entries, key).length;
   const clear = () => {
     setTyped("");
+    setType("all");
     bar.current?.querySelector("input")?.focus();
   };
+  const link = (entry: ResultEntry, children: ReactNode) => (
+    <EntryLink id={id} folder={folder} entry={entry} view={view} work={work} focusRef={focusRef(entry)} onFolder={onFolder}>
+      {children}
+    </EntryLink>
+  );
 
   const rows = phone ? (
     <ul className="sp-explorer-rows" aria-label={label}>
@@ -192,23 +225,13 @@ function Listing({ id, folder, results, search, work }: { id: string; folder: st
         const first = (
           <>
             <span className="sp-explorer-first">
-              <Icon name={entry.type === "dir" ? "folder" : "file"} />
+              <Icon name={KIND_ICONS[entryKind(entry)]} />
               <span data-name="">{entry.name}</span>
             </span>
             <span className="sp-muted">{entry.type === "link_outside" ? `${facts(entry)} · not followed` : facts(entry)}</span>
           </>
         );
-        return (
-          <li key={entry.name}>
-            {entry.type === "link_outside" ? (
-              <div className="sp-explorer-row">{first}</div>
-            ) : (
-              <EntryLink id={id} folder={folder} entry={entry} view={view} work={work} focusRef={focusRef(entry)}>
-                {first}
-              </EntryLink>
-            )}
-          </li>
-        );
+        return <li key={entry.name}>{entry.type === "link_outside" ? <div className="sp-explorer-row">{first}</div> : link(entry, first)}</li>;
       })}
     </ul>
   ) : (
@@ -221,16 +244,16 @@ function Listing({ id, folder, results, search, work }: { id: string; folder: st
               const down = on && sort.startsWith("-");
               const th = (
                 <th key={c.key} scope="col" className={c.num ? "sp-num" : undefined} aria-sort={on ? (down ? "descending" : "ascending") : undefined}>
-                  <button type="button" className="sp-sort" data-on={on || undefined} onClick={() => write({ sort: (on && !down ? `-${c.key}` : c.key) as Sort })}>
+                  <button type="button" className="sp-sort" data-on={on || undefined} onClick={() => onSort((on && !down ? `-${c.key}` : c.key) as Sort)}>
                     {c.label}
-                    {on && <span aria-hidden="true">{down ? " ↓" : " ↑"}</span>}
+                    <Icon name={on ? (down ? "sortDown" : "sortUp") : "sortBoth"} />
                   </button>
                 </th>
               );
               return i === 1 ? [<th key="kind" scope="col">Kind</th>, th] : th;
             })}
-            <th scope="col">
-              <span className="sp-sr">Download</span>
+            <th scope="col" className="sp-explorer-act">
+              <span className="sp-sr">Actions</span>
             </th>
           </tr>
         </thead>
@@ -239,15 +262,13 @@ function Listing({ id, folder, results, search, work }: { id: string; folder: st
             <tr key={entry.name}>
               <th scope="row">
                 <span className="sp-result-name">
-                  <Icon name={entry.type === "dir" ? "folder" : "file"} />
+                  <Icon name={KIND_ICONS[entryKind(entry)]} />
                   {entry.type === "link_outside" ? (
                     <span>
                       {entry.name} <span className="sp-muted">not followed</span>
                     </span>
                   ) : (
-                    <EntryLink id={id} folder={folder} entry={entry} view={view} work={work} focusRef={focusRef(entry)}>
-                      {entry.name}
-                    </EntryLink>
+                    link(entry, entry.name)
                   )}
                 </span>
               </th>
@@ -272,64 +293,115 @@ function Listing({ id, folder, results, search, work }: { id: string; folder: st
     </div>
   );
 
+  const types = TYPE_FILTERS.filter((f) => byType(f.key) > 0);
+  const body = (
+    <>
+      <div ref={bar}>
+        <Toolbar
+          label="Filter and sort"
+          search={<ToolbarSearch label="Filter this folder" placeholder="Filter by name" value={typed} onChange={setTyped} />}
+          filters={
+            <>
+              {types.length > 1 && (
+                <div className="sp-segments sp-pilltabs" role="group" aria-label="Filter by type">
+                  <button type="button" aria-pressed={type === "all"} onClick={() => setType("all")}>
+                    All<span className="sp-count">{entries.length}</span>
+                  </button>
+                  {types.map((f) => (
+                    <button key={f.key} type="button" aria-pressed={type === f.key} onClick={() => setType(type === f.key ? "all" : f.key)}>
+                      {f.label}
+                      <span className="sp-count">{byType(f.key)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {phone && (
+                <Select
+                  size="sm"
+                  label="Sort by"
+                  data={SORTS.map((s) => ({ value: s, label: SORT_WORDS[s] }))}
+                  value={sort}
+                  onChange={(v) => v && onSort(v as Sort)}
+                  allowDeselect={false}
+                />
+              )}
+            </>
+          }
+          caption={bare ? counts(entries) : undefined}
+        />
+        <span role="status" className="sp-sr">
+          {said}
+        </span>
+      </div>
+      {results.truncated && (
+        <div className="sp-note" role="note">
+          <p>This folder has more than 1,000 entries. Spectio lists 1,000 of them, in no particular order; sort and filter see only those.</p>
+          <p>
+            Open it on the cluster: <span className="sp-mono">{join(results.root, folder)}</span>
+          </p>
+        </div>
+      )}
+      {entries.length === 0 ? (
+        <EmptyState icon="folder">This folder is empty.</EmptyState>
+      ) : shown.length === 0 ? (
+        <EmptyState
+          icon="search"
+          action={
+            <Button variant="default" onClick={clear}>
+              Clear
+            </Button>
+          }
+        >
+          {typed ? `No entry in this folder matches '${typed}'` : "No entry of this type in this folder"}
+          {typed && type !== "all" ? " of this type" : ""}
+        </EmptyState>
+      ) : (
+        rows
+      )}
+    </>
+  );
+  const note = work
+    ? "Read-only. A folder's size is not counted. Names that start with a dot are not listed: the job's own files are in the task sheet. A staged input copied here, or linked from another task of this run, reads like an output."
+    : "Read-only. A folder's size is not counted. A file's name opens its preview; an HTML report opens in Spectio's report viewer.";
+
+  if (bare) {
+    return (
+      <div className="sp-explorer-body" data-bare="">
+        {body}
+        <p className="sp-muted">{note}</p>
+      </div>
+    );
+  }
   return (
     <>
       <section className="sp-card sp-explorer" aria-labelledby={`${id}-explorer-title`}>
         <CardHead id={`${id}-explorer`} icon="folder" title={work ? "Work directory" : "Results"} meta={counts(entries)} open={open} onToggle={() => setOpen(!open)} />
         <div id={`${id}-explorer-body`} className="sp-explorer-body" hidden={!open}>
-          <div ref={bar}>
-            <Toolbar
-              label="Filter and sort"
-              search={<ToolbarSearch label="Filter this folder" value={typed} onChange={setTyped} />}
-              filters={
-                phone && (
-                  <Select
-                    size="sm"
-                    label="Sort by"
-                    data={SORTS.map((s) => ({ value: s, label: SORT_WORDS[s] }))}
-                    value={sort}
-                    onChange={(v) => v && write({ sort: v as Sort })}
-                    allowDeselect={false}
-                  />
-                )
-              }
-            />
-            <span role="status" className="sp-sr">
-              {said}
-            </span>
-          </div>
-          {results.truncated && (
-            <div className="sp-note" role="note">
-              <p>This folder has more than 1,000 entries. Spectio lists 1,000 of them, in no particular order; sort and filter see only those.</p>
-              <p>
-                Open it on the cluster: <span className="sp-mono">{join(results.root, folder)}</span>
-              </p>
-            </div>
-          )}
-          {entries.length === 0 ? (
-            <EmptyState icon="folder">This folder is empty.</EmptyState>
-          ) : shown.length === 0 ? (
-            <EmptyState
-              icon="search"
-              action={
-                <Button variant="default" onClick={clear}>
-                  Clear
-                </Button>
-              }
-            >
-              No entry in this folder matches '{typed}'
-            </EmptyState>
-          ) : (
-            rows
-          )}
+          {body}
         </div>
       </section>
-      <p className="sp-muted">
-        {work
-          ? "Read-only. A folder's size is not counted. Names that start with a dot are not listed: the job's own files are in the task sheet. A staged input copied here, or linked from another task of this run, reads like an output."
-          : "Read-only. A folder's size is not counted. A file's name opens its preview; an HTML report opens in Spectio's report viewer."}
-      </p>
+      <p className="sp-muted">{note}</p>
     </>
+  );
+}
+
+/** The results page's listing: its sort and name filter kept in the URL (ui-spec §4.4.1). */
+function PageListing({ id, folder, results, search, work }: { id: string; folder: string; results: Results; search: ResultsSearch; work?: WorkRoot }) {
+  const navigate = useNavigate({ from: work ? "/runs/$id/workdir" : "/runs/$id/results" });
+  const write = (change: Partial<ResultsSearch>) =>
+    navigate({ search: (prev) => resultsSearch({ ...prev, ...change, focus: undefined }), replace: true });
+  return (
+    <Listing
+      id={id}
+      folder={folder}
+      results={results}
+      work={work}
+      sort={search.sort ?? "name"}
+      q={search.q}
+      focus={search.focus}
+      onSort={(sort) => write({ sort })}
+      onQuery={(q) => write({ q })}
+    />
   );
 }
 
@@ -372,11 +444,16 @@ function BackToTask({ id, work, name }: { id: string; work: WorkRoot; name: stri
   );
 }
 
-/** The path bar: links from `results` (or `work directory`) down, the last part the current page. */
-export function Crumbs({ id, parts, work, sort }: { id: string; parts: string[]; work?: WorkRoot; sort?: Sort }) {
+/** The path bar: links from `results` (or `work directory`) down, the last part the current page;
+ * with `onFolder` (the Results tab's explorer), buttons that open a folder in place. */
+export function Crumbs({ id, parts, work, sort, onFolder }: { id: string; parts: string[]; work?: WorkRoot; sort?: Sort; onFolder?: (path: string) => void }) {
   const keep = work ? { task: work.task, attempt: work.attempt } : {};
   const to = (path: string) =>
-    work ? (
+    onFolder ? (
+      <button type="button" className="sp-linkbutton" onClick={() => onFolder(path)}>
+        {path.split("/").pop() || "results"}
+      </button>
+    ) : work ? (
       <Link to="/runs/$id/workdir" params={{ id }} search={{ path: path || undefined, sort, ...keep }}>
         {path.split("/").pop() || "work directory"}
       </Link>
@@ -483,7 +560,7 @@ export function ResultsBrowser({ id, search, work }: { id: string; search: Resul
       ) : error ? (
         <p role="alert">{error.title}</p>
       ) : results ? (
-        <Listing key={path} id={id} folder={path} results={results} search={search} work={work} />
+        <PageListing key={path} id={id} folder={path} results={results} search={search} work={work} />
       ) : (
         <SkeletonRows label="Loading the folder…" />
       )}

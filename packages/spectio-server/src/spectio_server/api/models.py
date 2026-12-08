@@ -988,6 +988,36 @@ class ResultReport(BaseModel):
     path: str  # relative to the results root
     title: str
     group: str | None  # the folder it shares with other reports, such as FastQC's
+    size: int | None
+    mtime: str | None
+
+
+class ResultTypeCount(BaseModel):
+    type: str  # the lower-case extension, `vcf.gz` for a compressed one; "" for none
+    files: int
+
+
+class ResultTally(BaseModel):
+    """Files counted below a folder: their number, bytes, latest change, and the types with
+    the most files."""
+
+    files: int
+    size: int
+    mtime: str | None
+    types: list[ResultTypeCount]
+
+
+class ResultFolder(ResultTally):
+    name: str
+    first: list[str]  # its first three names, folders first, a folder's ending in `/`
+
+
+class ResultSummary(ResultTally):
+    """The whole results directory, for the Results tab; `partial` when the walk stopped at its
+    cap, so the counts are a lower bound."""
+
+    folders: list[ResultFolder]
+    partial: bool
 
 
 class WorkDir(BaseModel):
@@ -1010,6 +1040,7 @@ class Results(BaseModel):
     entries: list[ResultEntry]
     truncated: bool
     reports: list[ResultReport]
+    summary: ResultSummary | None  # the root listing's; null below it and while it is missing
 
 
 # --- The provenance of a run's results (T2a, MosaiCatcher's format) -------------------------
