@@ -3177,6 +3177,13 @@
             "title": "Profiles",
             "type": "array"
           },
+          "samplesheets": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Samplesheets",
+            "type": "object"
+          },
           "target": {
             "anyOf": [
               {
@@ -3691,6 +3698,41 @@
           "truncated"
         ],
         "title": "PathTree",
+        "type": "object"
+      },
+      "PathWritable": {
+        "description": "Whether the launch's runner can write a folder, or create it (`GET /paths:writable`, the\nOutput card, 2026-12-08). `at` is the deepest folder that exists on the way: the one whose\npermission answers when `path` does not exist yet. Nothing is created to find out.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "root": {
+            "title": "Root",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "writable",
+              "creatable",
+              "read-only",
+              "not-a-folder"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "root",
+          "state",
+          "at"
+        ],
+        "title": "PathWritable",
         "type": "object"
       },
       "PinIn": {
@@ -6961,6 +7003,11 @@
       },
       "SheetProblem": {
         "properties": {
+          "blocking": {
+            "default": false,
+            "title": "Blocking",
+            "type": "boolean"
+          },
           "column": {
             "anyOf": [
               {
@@ -10129,6 +10176,46 @@
           }
         },
         "summary": "Tree Path"
+      }
+    },
+    "/api/v1/paths:writable": {
+      "get": {
+        "description": "Whether the runner can write the folder `path`, or create it: the Output card's check.\nThe runner answers from the deepest folder that exists; it creates nothing (2026-12-08).",
+        "operationId": "writable_path_api_v1_paths_writable_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathWritable"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Writable Path"
       }
     },
     "/api/v1/runs": {

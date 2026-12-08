@@ -132,7 +132,11 @@ def test_a_sheet_is_checked_against_its_schema(authed_client: TestClient) -> Non
     body = found.json()
     assert (body["format"], body["row_count"]) == ("csv", 2)
     assert body["columns"] == ["sample", "fastq_1", "fastq_2", "n"]
-    assert {(e["row"], e["column"]) for e in body["errors"]} == {(2, "sample"), (2, "n")}
+    # a required column's error blocks Launch, another column's only warns (2026-12-08)
+    assert {(e["row"], e["column"], e["blocking"]) for e in body["errors"]} == {
+        (2, "sample", True),
+        (2, "n", False),
+    }
     assert body["files"] == [
         {
             "row": 1,
@@ -204,10 +208,19 @@ def test_a_snakemake_row_schema_and_a_broken_schema(authed_client: TestClient) -
     }
     body = _sheet(authed_client, home / "samples.tsv", row).json()
     assert body["errors"] == [
-        {"row": 2, "column": "sample_name", "message": "'sample_name' is a required property"}
+        {
+            "row": 2,
+            "column": "sample_name",
+            "message": "'sample_name' is a required property",
+            "blocking": True,
+        }
     ]
+    enum = {"type": "object", "properties": {"condition": {"enum": ["treated"]}}}
+    errors = _sheet(authed_client, home / "samples.tsv", enum).json()["errors"]
+    assert [(e["row"], e["column"], e["blocking"]) for e in errors] == [(2, "condition", True)]
     broken = _sheet(authed_client, home / "samples.tsv", {"type": 12}).json()
     assert broken["errors"][0]["row"] is None and "cannot be used" in broken["errors"][0]["message"]
+    assert broken["errors"][0]["blocking"] is False
 
 
 def test_recent_folders_come_from_the_last_launches(authed_client: TestClient) -> None:
@@ -221,3 +234,16 @@ def test_recent_folders_come_from_the_last_launches(authed_client: TestClient) -
     items = authed_client.get(f"{API}:recent").json()["items"]
     assert [i["path"] for i in items] == [f"{home}/batch7", f"{home}/results"]
     assert items[0]["pipeline"]
+
+
+def test_writable_answers_for_the_output_folder_and_creates_nothing(
+    authed_client: TestClient,
+) -> None:
+    home = Path(os.environ["HOME"])
+    found = authed_client.get(f"{API}:writable", params={"path": f"{home}/results/run1"})
+    assert found.status_code == 200, found.text
+    body = found.json()
+    assert body["state"] == "creatable" and body["at"] == os.path.realpath(home)
+    assert not (home / "results").exists()
+    outside = authed_client.get(f"{API}:writable", params={"path": "/etc/out"})
+    assert outside.status_code == 403

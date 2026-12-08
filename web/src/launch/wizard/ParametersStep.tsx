@@ -35,7 +35,19 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
     const rest = sections.map((sec) => ({ ...sec, fields: sec.fields.filter((f) => !taken.has(f.key) && !taken.has(f.path[0])) })).filter((sec) => sec.fields.length);
     return first.length ? [{ title: "Shown first", description: "The keys the catalog entry puts first", icon: null, fields: first }, ...rest] : rest;
   }, [inputs, sections, fields]);
-  const snakemakeConfig = engine === "snakemake" && !module;
+  // the raw view (2026-12-08): a Snakemake config, or a Nextflow params file, edited as YAML
+  const rawOffered = !!engine && !module && fields.length > 0;
+  const rawOn = raw && rawOffered;
+  const rawTabs = rawOffered && (
+    <div className="launch-inputs-tabs" role="tablist" aria-label="Settings view">
+      <button type="button" role="tab" className="launch-inputs-tab" aria-selected={!raw} tabIndex={raw ? -1 : 0} onClick={() => setRaw(false)} onKeyDown={(e) => (e.key === "ArrowRight" || e.key === "ArrowLeft") && setRaw(true)}>
+        Form
+      </button>
+      <button type="button" role="tab" className="launch-inputs-tab" aria-selected={raw} tabIndex={raw ? 0 : -1} onClick={() => setRaw(true)} onKeyDown={(e) => (e.key === "ArrowRight" || e.key === "ArrowLeft") && setRaw(false)}>
+        {engine === "snakemake" ? "Raw YAML config" : "Raw YAML params"}
+      </button>
+    </div>
+  );
   return (
     <CardsContext cards={cards}>
     <Stack gap="lg">
@@ -80,21 +92,12 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
             <h2 id="launch-params-title" className="launch-params-title">
               {module ? "Module inputs" : inputs ? "Settings" : "Parameters"}
             </h2>
-            {snakemakeConfig && (
-              <div className="launch-inputs-tabs" role="tablist" aria-label="Settings view">
-                <button type="button" role="tab" className="launch-inputs-tab" aria-selected={!raw} tabIndex={raw ? -1 : 0} onClick={() => setRaw(false)} onKeyDown={(e) => (e.key === "ArrowRight" || e.key === "ArrowLeft") && setRaw(true)}>
-                  Form
-                </button>
-                <button type="button" role="tab" className="launch-inputs-tab" aria-selected={raw} tabIndex={raw ? 0 : -1} onClick={() => setRaw(true)} onKeyDown={(e) => (e.key === "ArrowRight" || e.key === "ArrowLeft") && setRaw(false)}>
-                  Raw YAML
-                </button>
-              </div>
-            )}
+            {rawTabs}
           </header>
           {inputs && <SentLine form={form} />}
-          {raw && snakemakeConfig && <RawConfig form={form} />}
+          {rawOn && <RawConfig form={form} />}
           {skipped.length > 0 && <Text size="sm" c="dimmed">{`Not in the form: ${skipped.join(", ")}; set them in the pipeline's own config.`}</Text>}
-          {!(raw && snakemakeConfig) && <Stack gap="md">
+          {!rawOn && <Stack gap="md">
             {settings.map((section, i) => (
               <ParamGroup
                 key={`${loaded.location}:${i}`}
@@ -117,10 +120,11 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
         </section>
       )}
       {loaded && sections.length <= 1 && (
-        <SectionCard id="launch-params" icon="sliders" section="launch" title={module ? "Module inputs" : inputs ? "Settings" : "Parameters"} actions={count}>
+        <SectionCard id="launch-params" icon="sliders" section="launch" title={module ? "Module inputs" : inputs ? "Settings" : "Parameters"} actions={<>{count}{rawTabs}</>}>
           {skipped.length > 0 && <Text size="sm" c="dimmed" mb="sm">{`Not in the form: ${skipped.join(", ")}; set them in the pipeline's own config.`}</Text>}
           {inputs && sections.length === 1 && <SentLine form={form} />}
-          {sections.length === 1 && (
+          {rawOn && <RawConfig form={form} />}
+          {sections.length === 1 && !rawOn && (
             <ParamRows
               fields={settings.flatMap((sec) => sec.fields)}
               notes={notes}

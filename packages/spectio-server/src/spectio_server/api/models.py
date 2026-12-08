@@ -564,6 +564,17 @@ class PathTree(BaseModel):
     truncated: bool
 
 
+class PathWritable(BaseModel):
+    """Whether the launch's runner can write a folder, or create it (`GET /paths:writable`, the
+    Output card, 2026-12-08). `at` is the deepest folder that exists on the way: the one whose
+    permission answers when `path` does not exist yet. Nothing is created to find out."""
+
+    path: str
+    root: str
+    state: Literal["writable", "creatable", "read-only", "not-a-folder"]
+    at: str
+
+
 class RecentFolder(BaseModel):
     path: str
     pipeline: str | None
@@ -592,6 +603,9 @@ class SheetProblem(BaseModel):
     row: int | None  # from 1; null: the sheet as a whole
     column: str | None
     message: str
+    # a required column's error, or an enum's: Launch is refused; any other error only warns
+    # (2026-12-08)
+    blocking: bool = False
 
 
 class SheetFile(BaseModel):
@@ -722,6 +736,9 @@ class LaunchTemplate(BaseModel):
     target: dict[str, JsonValue] | None  # the launch's `target` (api §5.10)
     default_resources: dict[str, int | None] | None  # as sent (api §5.7)
     config_file: str | None  # the original path, read again at the new launch
+    # the sheets edited in the form (a table, a typed list of IDs), by parameter, as sent: a Copy
+    # sends them again (2026-12-08)
+    samplesheets: dict[str, str] = Field(default_factory=dict)
 
 
 class RunList(BaseModel):

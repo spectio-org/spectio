@@ -210,6 +210,9 @@ def answer_request(
         if request["op"] == "tree":  # inputs K: a folder two levels down, names and sizes only
             allowed = browse.roots(runs_root, allowed_locations)
             return {"ok": True, "result": browse.tree(str(args["path"]), allowed)}
+        if request["op"] == "writable":  # the Output card: can it write or create the folder
+            allowed = browse.roots(runs_root, allowed_locations)
+            return {"ok": True, "result": browse.writable(str(args["path"]), allowed)}
         if request["op"] == "sheet":  # inputs K: one samplesheet's text, at most 256 KB
             allowed = browse.roots(runs_root, allowed_locations)
             columns = args.get("columns") or []

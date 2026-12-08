@@ -7,7 +7,9 @@ row is validated against the row schema with jsonschema, its draft from `$schema
 retrieved (an empty registry, as `runs_write._check_params`); nf-schema's own keywords (`exists`,
 `meta`, `format: file-path`) are unknown to it and pass. A schema it cannot use is a sheet-level
 error, never a 500. A column with `format` `file-path`, `path` or `directory-path` is a path
-column: the runner checks its cells; `exists: true` makes a missing one block Launch.
+column: the runner checks its cells; `exists: true` makes a missing one block Launch, any other
+missing one only warns. A schema error blocks Launch when it is on a column the row schema
+requires, or is an `enum` or `required` error; any other only warns (2026-12-08).
 """
 
 import json
@@ -114,13 +116,23 @@ def check(path: str, text: str, schema: dict[str, Any] | None) -> dict[str, Any]
             cls = validators.validator_for(schema or one, default=validators.Draft7Validator)
             cls.check_schema(one)
             validator = cls(one, registry=Registry())
+            need = one.get("required")
+            required = {str(n) for n in need} if isinstance(need, list) else set()
             for i, row in enumerate(typed, start=1):
                 for error in validator.iter_errors(row):
                     if len(errors) >= MAX_ERRORS:
                         break
                     where = [str(p) for p in error.absolute_path]
                     column = where[0] if where else _missing(error)
-                    errors.append({"row": i, "column": column, "message": error.message[:300]})
+                    blocking = error.validator in ("required", "enum") or column in required
+                    errors.append(
+                        {
+                            "row": i,
+                            "column": column,
+                            "message": error.message[:300],
+                            "blocking": blocking,
+                        }
+                    )
         except (SchemaError, Unresolvable, RecursionError, TypeError) as exc:
             reason = exc.message if isinstance(exc, SchemaError) else type(exc).__name__
             errors = [

@@ -1,10 +1,12 @@
 import { NativeSelect, TextInput, Textarea } from "@mantine/core";
 import { type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
-import { type Inputs, type JSONSchema, type MainInput, type ModeChoice, type OwnTest, type PathTree, type Scenario, listPath, treePath } from "../../api";
+import { type Inputs, type JSONSchema, type MainInput, type ModeChoice, type OwnTest, type PathTree, type Scenario, type SheetCheck, listPath, treePath, writablePath } from "../../api";
 import { type SheetColumn, sheetColumns } from "../../catalog/pipelineData";
 import { Icon } from "../../icons";
 import { SectionCard, Tag } from "../../shell/ui";
-import { type Field, buildParams, own, toYaml } from "../schemaFields";
+import { CodeEditor } from "../config/CodeEditor";
+import { YamlError, readYaml, valuesFromYaml } from "../rawYaml";
+import { type Field, buildParams, isObj, own, toYaml } from "../schemaFields";
 import { type Sheets, ParamRows, SheetHint } from "./ParamForm";
 import { FolderWarnings, PathBase, PickerDetails, type PickerInfo, SheetSummary, pathProblem, useSheetCheck } from "./PathPicker";
 import { NO_TEST, type SampleRow, declaredFiles, globParts, samplesByConvention } from "./inputs";
@@ -59,6 +61,7 @@ export function useCards(form: LaunchForm) {
         sheetSchema: Object.hasOwn(schemas, key) ? schemas[key] : undefined,
         convention: inputs?.convention && main ? { convention: inputs.convention, mode, modes: inputs.mode?.choices ?? [], checks: inputs.checks } : null,
         declared: declaredFiles(item?.pattern ?? null, Object.hasOwn(sheets, key) ? sheets[key] : null, main ? mode : null),
+        output: inputs?.output === "outdir" && key === inputs.outdir,
       };
     },
     [loaded, inputs, mode, sheets],
@@ -329,26 +332,27 @@ function MainField({ ctx, item, inputs }: { ctx: Ctx; item: MainInput; inputs: I
       return <GlobInput ctx={ctx} field={labelled} />;
     case "pep":
       return <PepInput ctx={ctx} field={labelled} />;
+    case "ids":
+      return <IdsInput ctx={ctx} item={item} field={labelled} />;
     default:
       return (
         <>
-          <Rows ctx={ctx} fields={[labelled]} withSheet={item.kind === "ids"} />
-          {item.kind === "ids" && <p className="sp-muted launch-inputs-note">A file with one ID per row.</p>}
+          <Rows ctx={ctx} fields={[labelled]} />
           <Exists ctx={ctx} item={item} />
         </>
       );
   }
 }
 
-/** A main input whose schema says `exists`: missing on the runner, it blocks Launch; else the
- * field's own check only warns (inputs K, decision 3). */
+/** A main input missing on the runner: it blocks Launch when its schema says `exists`, else it
+ * only warns in "Before Launch" (inputs K, decision 3; 2026-12-08). */
 function Exists({ ctx, item }: { ctx: Ctx; item: MainInput }) {
   const value = text(own(ctx.form.values, item.key)).trim();
-  const { blockInput } = ctx.form;
+  const { blockInput, warnInput } = ctx.form;
   const [missing, setMissing] = useState(false);
   useEffect(() => {
     setMissing(false);
-    if (!item.exists || !value.startsWith("/")) return;
+    if (!value.startsWith("/")) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       listPath(value, controller.signal).catch((e: unknown) => controller.signal.aborted || setMissing(pathProblem(e) === "Nothing there on the runner."));
@@ -359,39 +363,33 @@ function Exists({ ctx, item }: { ctx: Ctx; item: MainInput }) {
     };
   }, [value, item.exists]);
   useEffect(() => {
-    blockInput(`${item.key}:exists`, missing ? "no such file on the runner, and the schema says it must exist" : null);
-    return () => blockInput(`${item.key}:exists`, null);
-  }, [missing, item.key, blockInput]);
+    blockInput(`${item.key}:exists`, missing && item.exists ? "no such file on the runner, and the schema says it must exist" : null);
+    warnInput(`${item.key}:exists`, missing && !item.exists ? "not found on the runner" : null);
+    return () => {
+      blockInput(`${item.key}:exists`, null);
+      warnInput(`${item.key}:exists`, null);
+    };
+  }, [missing, item.key, item.exists, blockInput, warnInput]);
   return null;
 }
 
-type SheetTab = "file" | "table" | "folder";
+type SheetTab = "file" | "table" | "folder" | "ids";
 
-/** A samplesheet: A file (its path, checked by the server), Edit as a table, From a folder. */
-function SheetInput({ ctx, item, field }: { ctx: Ctx; item: MainInput; field: Field }) {
-  const { form, sheets, tables } = ctx;
-  const columns = own(sheets, item.key);
-  const value = text(own(form.values, item.key));
-  const inTable = value === SHEET_VALUE && own(tables.texts, item.key) !== undefined;
-  const [tab, setTab] = useState<SheetTab>(inTable ? "table" : "file");
+/** How to give a main input, as tabs (arrow keys move between them), and the chosen tab's panel. */
+function InputTabs({ label, tabs, tab, setTab, children }: { label: string; tabs: [SheetTab, string, "file" | "table" | "folder"][]; tab: SheetTab; setTab: (t: SheetTab) => void; children: ReactNode }) {
   const ids = useId();
-  const tabs: [SheetTab, string, "file" | "table" | "folder"][] = [
-    ["file", "A file", "file"],
-    ["table", "Edit as a table", "table"],
-    ["folder", "From a folder", "folder"],
-  ];
-  const shown = columns ? tabs : tabs.slice(0, 1);
   function onKey(e: React.KeyboardEvent, i: number) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    const next = shown[(i + (e.key === "ArrowRight" ? 1 : shown.length - 1)) % shown.length][0];
+    const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length][0];
     setTab(next);
     document.getElementById(`${ids}-${next}`)?.focus();
   }
+  const many = tabs.length > 1;
   return (
     <div className="launch-inputs-sheet">
-      {shown.length > 1 && (
-        <div className="launch-inputs-tabs" role="tablist" aria-label={`How to give ${field.label}`}>
-          {shown.map(([id, label, icon], i) => (
+      {many && (
+        <div className="launch-inputs-tabs" role="tablist" aria-label={`How to give ${label}`}>
+          {tabs.map(([id, words, icon], i) => (
             <button
               key={id}
               id={`${ids}-${id}`}
@@ -405,24 +403,155 @@ function SheetInput({ ctx, item, field }: { ctx: Ctx; item: MainInput; field: Fi
               onKeyDown={(e) => onKey(e, i)}
             >
               <Icon name={icon} size="button" />
-              {label}
+              {words}
             </button>
           ))}
         </div>
       )}
-      <div id={`${ids}-panel`} role={shown.length > 1 ? "tabpanel" : undefined} aria-labelledby={shown.length > 1 ? `${ids}-${tab}` : undefined} className="launch-inputs-panel">
-        {tab === "file" && (
-          <>
-            <Rows ctx={ctx} fields={[field]} />
-            {!inTable && <SheetCheckFor ctx={ctx} item={item} columns={columns ?? null} path={value} />}
-            <Exists ctx={ctx} item={item} />
-          </>
-        )}
-        {tab !== "file" && columns && (
-          <SheetHint name={item.key} columns={columns} value={value} tables={tables} onChange={(v) => form.editParam(item.key, v)} fill={tab === "folder"} />
-        )}
+      <div id={`${ids}-panel`} role={many ? "tabpanel" : undefined} aria-labelledby={many ? `${ids}-${tab}` : undefined} className="launch-inputs-panel">
+        {children}
       </div>
     </div>
+  );
+}
+
+/** A samplesheet: A file (its path, checked by the server), Edit as a table, From a folder. */
+function SheetInput({ ctx, item, field }: { ctx: Ctx; item: MainInput; field: Field }) {
+  const { form, sheets, tables } = ctx;
+  const columns = own(sheets, item.key);
+  const value = text(own(form.values, item.key));
+  const inTable = value === SHEET_VALUE && own(tables.texts, item.key) !== undefined;
+  const [tab, setTab] = useState<SheetTab>(inTable ? "table" : "file");
+  const tabs: [SheetTab, string, "file" | "table" | "folder"][] = [
+    ["file", "A file", "file"],
+    ["table", "Edit as a table", "table"],
+    ["folder", "From a folder", "folder"],
+  ];
+  return (
+    <InputTabs label={field.label} tabs={columns ? tabs : tabs.slice(0, 1)} tab={tab} setTab={setTab}>
+      {tab === "file" && (
+        <>
+          <Rows ctx={ctx} fields={[field]} />
+          {!inTable && <SheetCheckFor ctx={ctx} item={item} columns={columns ?? null} path={value} />}
+          <Exists ctx={ctx} item={item} />
+        </>
+      )}
+      {tab !== "file" && columns && (
+        <SheetHint name={item.key} columns={columns} value={value} tables={tables} onChange={(v) => form.editParam(item.key, v)} fill={tab === "folder"} />
+      )}
+    </InputTabs>
+  );
+}
+
+/** One ID per line, each checked against the pattern of the sheet schema's `items` (fetchngs
+ * style, 2026-12-08); duplicates are named too, as nf-schema's `uniqueItems` would. Empty lines
+ * are left out. */
+export function idErrors(lines: string[], pattern: string | null): string[] {
+  let re: RegExp | null = null;
+  try {
+    re = pattern ? new RegExp(pattern, "u") : null;
+  } catch {
+    // a pattern in a dialect the browser does not read: the run's own check stays
+  }
+  const seen = new Set<string>();
+  const found: string[] = [];
+  lines.forEach((id, i) => {
+    if (re && !re.test(id)) found.push(`line ${i + 1}: ${id} does not match ${pattern}`);
+    else if (seen.has(id)) found.push(`line ${i + 1}: ${id} is given twice`);
+    seen.add(id);
+  });
+  return found;
+}
+
+const idLines = (t: string) => t.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+/** A list of IDs (a sheet schema whose `items` are strings, fetchngs style; 2026-12-08): A file,
+ * or Type the IDs, one per line, each checked against the schema's pattern; the typed list goes
+ * with the launch as the sheet, as an edited table does. A line that does not match blocks Launch. */
+function IdsInput({ ctx, item, field }: { ctx: Ctx; item: MainInput; field: Field }) {
+  const { form, tables } = ctx;
+  const value = text(own(form.values, item.key));
+  const sent = own(tables.texts, item.key);
+  const typed = value === SHEET_VALUE && sent !== undefined;
+  const [tab, setTab] = useState<SheetTab>(typed ? "ids" : "file");
+  // the text kept as typed, so Enter makes a new line; the sheet is its non-empty lines
+  const [draft, setDraft] = useState(typed ? (sent ?? "").trimEnd() : "");
+  const schema = own(form.loaded?.samplesheets ?? {}, item.key);
+  const items = schema && typeof schema.items === "object" && schema.items !== null ? (schema.items as Record<string, unknown>) : {};
+  const pattern = typeof items.pattern === "string" ? items.pattern : null;
+  const lines = idLines(draft);
+  const wrong = idErrors(lines, pattern);
+  const { blockInput, editParam } = form;
+  const editSheet = tables.edit;
+  useEffect(() => {
+    if (tab !== "ids") return;
+    blockInput(`${item.key}:ids`, wrong.length ? `${wrong.length} ${wrong.length === 1 ? "ID does" : "IDs do"} not fit (${wrong[0]})` : null);
+    return () => blockInput(`${item.key}:ids`, null);
+  }, [tab, wrong.join("\n"), item.key, blockInput]);
+  function type(t: string) {
+    setDraft(t);
+    const now = idLines(t);
+    editSheet(item.key, now.length ? `${now.join("\n")}\n` : null);
+    editParam(item.key, now.length ? SHEET_VALUE : "");
+  }
+  function choose(next: SheetTab) {
+    setTab(next);
+    if (next === "ids" && lines.length) type(draft); // the typed list is in use again
+    if (next === "file" && value === SHEET_VALUE) editParam(item.key, "");
+  }
+  const tabs: [SheetTab, string, "file" | "table" | "folder"][] = [
+    ["file", "A file", "file"],
+    ["ids", "Type the IDs", "table"],
+  ];
+  return (
+    <InputTabs label={field.label} tabs={tabs} tab={tab} setTab={choose}>
+      {tab === "file" ? (
+        <>
+          <Rows ctx={ctx} fields={[field]} />
+          <p className="sp-muted launch-inputs-note">A file with one ID per row.</p>
+          <Exists ctx={ctx} item={item} />
+        </>
+      ) : (
+        <>
+          <Textarea
+            label={field.label}
+            description={`One ID per line${pattern ? `, each matching ${pattern}` : ""}. The list goes with the launch as ${SHEET_VALUE}.`}
+            inputWrapperOrder={["label", "input", "description", "error"]}
+            value={draft}
+            onChange={(e) => type(e.currentTarget.value)}
+            autosize
+            minRows={4}
+            maxRows={14}
+            spellCheck={false}
+            autoComplete="off"
+            classNames={{ input: "sp-mono" }}
+            error={wrong.length ? undefined : form.errors[`params.${item.key}`]}
+          />
+          <div className="launch-sheet-check" role="status">
+            <p>
+              <b>{`${lines.length} ${lines.length === 1 ? "ID" : "IDs"}`}</b>
+            </p>
+            {lines.length > 0 &&
+              (wrong.length === 0 ? (
+                <span className="launch-path-check" data-ok>
+                  <Icon name="check" size="mark" />
+                  {pattern ? "Every ID fits the pipeline's pattern" : "The pipeline declares no pattern for its IDs"}
+                </span>
+              ) : (
+                <ul className="launch-warns" data-bad>
+                  {wrong.slice(0, 6).map((w) => (
+                    <li key={w}>
+                      <Icon name="alert" size="mark" />
+                      <span>{w}</span>
+                    </li>
+                  ))}
+                  {wrong.length > 6 && <li>{`… ${wrong.length - 6} more`}</li>}
+                </ul>
+              ))}
+          </div>
+        </>
+      )}
+    </InputTabs>
   );
 }
 
@@ -437,6 +566,29 @@ function csvOf(columns: SheetColumn[], rows: unknown[]): string {
   return `${lines.join("\n")}\n`;
 }
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** What a sheet check means for Launch (2026-12-08): a missing file whose column says `exists`,
+ * or a schema error of a required column or an enum, blocks; any other error or missing file only
+ * warns. Each is one line for "Before Launch", or null. */
+export function sheetVerdict(check: SheetCheck | null): { why: string | null; warn: string | null } {
+  if (!check) return { why: null, warn: null };
+  const where = (e: { row: number | null; column: string | null }) => (e.row === null ? "the sheet" : `row ${e.row}${e.column ? `, ${e.column}` : ""}`);
+  const files = check.files.filter((f) => f.blocking);
+  const errors = check.errors.filter((e) => e.blocking);
+  const why = [
+    files.length ? `${plural(files.length, "file listed in the sheet is", "files listed in the sheet are")} missing (${where(files[0])})` : null,
+    errors.length ? `${plural(errors.length, "error", "errors")} in a required column or a choice (${where(errors[0])}: ${errors[0].message})` : null,
+  ].filter(Boolean);
+  const otherFiles = check.files.filter((f) => !f.blocking);
+  const otherErrors = check.errors.filter((e) => !e.blocking);
+  const warn = [
+    otherErrors.length ? `${plural(otherErrors.length, "schema error", "schema errors")} in the sheet (${where(otherErrors[0])})` : null,
+    otherFiles.length ? `${plural(otherFiles.length, "file listed in the sheet was", "files listed in the sheet were")} not found on the runner (${where(otherFiles[0])})` : null,
+  ].filter(Boolean);
+  return { why: why.length ? why.join("; ") : null, warn: warn.length ? warn.join("; ") : null };
+}
+
 /** The server's check of the sheet a path names, inline and open (inputs K, decision 1): rows,
  * schema errors and missing files; "Open in the table" loads it into the table editor, and a
  * fixed sheet goes with the launch as a new file, the original never written. A missing file in a
@@ -448,13 +600,16 @@ function SheetCheckFor({ ctx, item, columns, path, schema, kind = "sheet" }: { c
   const sheetSchema = schema !== undefined ? schema : (own(form.loaded?.samplesheets ?? {}, item.key) ?? null);
   const { check, error, busy } = useSheetCheck(at, sheetSchema, kind);
   const [editing, setEditing] = useState(false);
-  const blocking = check?.files.filter((f) => f.blocking) ?? [];
-  const { blockInput } = form;
-  const why = blocking.length ? `${blocking.length} file${blocking.length > 1 ? "s" : ""} the sheet names ${blocking.length > 1 ? "are" : "is"} missing (row ${blocking[0].row}, ${blocking[0].column})` : null;
+  const { why, warn } = sheetVerdict(check);
+  const { blockInput, warnInput } = form;
   useEffect(() => {
     blockInput(`${item.key}:sheet`, why);
-    return () => blockInput(`${item.key}:sheet`, null);
-  }, [why, item.key, blockInput]);
+    warnInput(`${item.key}:sheet`, warn);
+    return () => {
+      blockInput(`${item.key}:sheet`, null);
+      warnInput(`${item.key}:sheet`, null);
+    };
+  }, [why, warn, item.key, blockInput, warnInput]);
   if (!at) return null;
   const objects = check?.rows.filter((r) => typeof r === "object") ?? [];
   return (
@@ -653,12 +808,30 @@ function FolderInput({ ctx, item, field, inputs }: { ctx: Ctx; item: MainInput; 
   );
 }
 
+/** The samples a samples key holds: a JSON list, or names split on commas. */
+function namedSamples(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value !== "string" || !value.trim()) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.map(String);
+  } catch {
+    // a comma list
+  }
+  return value.split(",").map((s) => s.trim()).filter(Boolean);
+}
+
 function SamplesPreview({ ctx, inputs, samples, warnings }: { ctx: Ctx; inputs: Inputs; samples: SampleRow[]; warnings: string[] }) {
   const { form } = ctx;
   const key = inputs.samples_key;
-  // a sample that does not fit the mode starts unticked (inputs K, decision 5)
-  const [ticked, setTicked] = useState(() => new Set(samples.filter((s) => s.cells > 0).map((s) => s.sample)));
   const field = key ? form.fields.find((f) => f.key === key) : undefined;
+  // the samples the key already names (a Copy, a draft, a step back) stay ticked; else a sample
+  // that does not fit the mode starts unticked (inputs K, decision 5)
+  const [ticked, setTicked] = useState(() => {
+    const named = key ? namedSamples(own(form.values, key)) : [];
+    const kept = samples.filter((s) => named.includes(s.sample));
+    return new Set((kept.length ? kept : samples.filter((s) => s.cells > 0)).map((s) => s.sample));
+  });
   const { editParam } = form;
   useEffect(() => {
     if (!key) return;
@@ -805,6 +978,7 @@ function Output({ ctx, inputs }: { ctx: Ctx; inputs: Inputs }) {
     return (
       <SectionCard id="launch-inputs-out" icon="externalLink" section="launch" title="Output">
         <Rows ctx={ctx} fields={[fieldOf(form, inputs.outdir, "folder")]} />
+        <OutputCheck form={form} name={inputs.outdir} />
       </SectionCard>
     );
   }
@@ -821,6 +995,50 @@ function Output({ ctx, inputs }: { ctx: Ctx; inputs: Inputs }) {
         <span>{words}</span>
       </p>
     </SectionCard>
+  );
+}
+
+/** Whether the runner can write the output folder, or create it (`GET /paths:writable`,
+ * 2026-12-08): asked of the typed or default value, from the deepest folder that exists; nothing
+ * is created. A folder it cannot write warns in "Before Launch". */
+function OutputCheck({ form, name }: { form: LaunchForm; name: string }) {
+  const field = fieldOf(form, name);
+  const value = (text(own(form.values, name)) || text(field.default)).trim();
+  const [found, setFound] = useState<{ path: string; word: string; ok: boolean } | null>(null);
+  const { warnInput } = form;
+  useEffect(() => {
+    if (!value.startsWith("/")) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      writablePath(value, controller.signal).then(
+        (w) => {
+          const words = {
+            writable: "The runner can write this folder",
+            creatable: `Does not exist yet: the runner can create it in ${w.at}`,
+            "read-only": w.at === w.path ? "The runner cannot write this folder" : `The runner cannot create it: ${w.at} is not writable`,
+            "not-a-folder": "A file, not a folder",
+          };
+          setFound({ path: value, word: words[w.state], ok: w.state === "writable" || w.state === "creatable" });
+        },
+        (e: unknown) => controller.signal.aborted || setFound({ path: value, word: pathProblem(e), ok: false }),
+      );
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [value]);
+  const shown = found && found.path === value ? found : null;
+  useEffect(() => {
+    warnInput(`${name}:writable`, shown && !shown.ok ? shown.word.toLowerCase() : null);
+    return () => warnInput(`${name}:writable`, null);
+  }, [shown?.ok, shown?.word, name, warnInput]);
+  if (!shown) return null;
+  return (
+    <p className="launch-path-check" data-ok={shown.ok || undefined} role="status">
+      <Icon name={shown.ok ? "check" : "warn"} size="mark" />
+      {shown.word}
+    </p>
   );
 }
 
@@ -841,20 +1059,79 @@ export function SentLine({ form }: { form: LaunchForm }) {
   );
 }
 
-/** Settings' raw view: the effective config as YAML (the sources' values under the changes). */
+/** The effective config, deep: the sources' values under the form's (a map the form sets one
+ * key of keeps its other keys). */
+function deepMerge(base: Record<string, unknown>, over: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = Object.create(null);
+  Object.assign(out, base);
+  for (const [k, v] of Object.entries(over)) out[k] = isObj(v) && isObj(out[k]) ? deepMerge(out[k] as Record<string, unknown>, v) : v;
+  return out;
+}
+
+/** Settings' raw view (2026-12-08): the effective config or params as YAML, editable. Each edit
+ * is read back into the form (only the keys that differ from their source are then sent, as the
+ * form sends them); a line that does not read, or a key that is not a setting of the pipeline, is
+ * said inline and not applied. Opened again, it shows the form's values. */
 export function RawConfig({ form }: { form: LaunchForm }) {
-  let sent: Record<string, unknown> = {};
-  try {
-    sent = buildParams(form.fields, form.values, form.rows, form.leaves);
-  } catch {
-    // a JSON field still being typed
+  const [text, setText] = useState(() => {
+    let sent: Record<string, unknown> = {};
+    try {
+      sent = buildParams(form.fields, form.values, form.rows, form.leaves);
+    } catch {
+      // a JSON field still being typed
+    }
+    // the sources' values: inspect's effective defaults, else each field's schema default
+    const defaults: Record<string, unknown> = Object.create(null);
+    for (const [k, d] of Object.entries(form.loaded?.defaults ?? {})) defaults[k] = d.value;
+    for (const f of form.fields) {
+      if (f.default === undefined || Object.hasOwn(defaults, f.path[0])) continue;
+      let at = defaults;
+      for (const part of f.path.slice(0, -1)) at = (isObj(at[part]) ? at[part] : (at[part] = Object.create(null))) as Record<string, unknown>;
+      at[f.path[f.path.length - 1]] = f.default;
+    }
+    return toYaml(deepMerge(defaults, sent));
+  });
+  const [problem, setProblem] = useState<YamlError | null>(null);
+  const [unknown, setUnknown] = useState<string[]>([]);
+  const { fields, setValues, dropUnmounted } = form;
+  function edit(next: string) {
+    setText(next);
+    let parsed: unknown;
+    try {
+      parsed = readYaml(next);
+    } catch (e) {
+      if (!(e instanceof YamlError)) throw e;
+      setProblem(e);
+      return;
+    }
+    setProblem(null);
+    const found = valuesFromYaml(fields, parsed);
+    setUnknown(found.unknown);
+    const keys = new Set(fields.map((f) => f.key));
+    setValues((old) => ({ ...Object.fromEntries(Object.entries(old).filter(([k]) => !keys.has(k))), ...found.values }));
+    dropUnmounted();
   }
-  const merged: Record<string, unknown> = {};
-  for (const [k, d] of Object.entries(form.loaded?.defaults ?? {})) merged[k] = d.value;
-  Object.assign(merged, sent);
+  const what = form.engine === "snakemake" ? "config" : "params";
   return (
-    <pre className="launch-preview" aria-label="The config as YAML">
-      {toYaml(merged)}
-    </pre>
+    <div className="launch-raw">
+      <CodeEditor
+        id="launch-raw-yaml"
+        value={text}
+        onChange={edit}
+        label={`The ${what} as YAML`}
+        engine="snakemake"
+        diagnostics={problem ? [{ line: problem.line, col: 1, end_col: 1, severity: "error", message: problem.reason }] : []}
+      />
+      {problem ? (
+        <p className="launch-picker-error" role="alert">{`Not applied: ${problem.message}`}</p>
+      ) : unknown.length > 0 ? (
+        <p className="launch-inputs-warn" role="status">
+          <Icon name="warn" size="mark" />
+          {`Not applied: ${unknown.slice(0, 4).join(", ")}${unknown.length > 4 ? ` and ${unknown.length - 4} more` : ""} ${unknown.length === 1 ? "is not a setting" : "are not settings"} of the pipeline.`}
+        </p>
+      ) : (
+        <p className="sp-muted launch-inputs-note">{`Edits go to the form as you type; only the keys that differ from their source are sent.`}</p>
+      )}
+    </div>
   );
 }
