@@ -1,17 +1,17 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { yaml } from "@codemirror/lang-yaml";
-import { HighlightStyle, StreamLanguage, bracketMatching, indentOnInput, syntaxHighlighting } from "@codemirror/language";
-import { groovy } from "@codemirror/legacy-modes/mode/groovy";
+import { StreamLanguage, bracketMatching, indentOnInput, syntaxHighlighting } from "@codemirror/language";
 import { type Diagnostic, setDiagnostics } from "@codemirror/lint";
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers } from "@codemirror/view";
-import { tags as t } from "@lezer/highlight";
 import { useEffect, useRef } from "react";
 import type { ConfigDiagnostic } from "../../api";
+import { MODES, tokenHighlighter } from "../../shell/code/highlight";
+import "../../shell/code/code.css";
 import type { EditorProps } from "./CodeEditor";
 
 // The config editor on CodeMirror 6 (Thomas, 2026-12-02), loaded on demand by CodeEditor.tsx so the
-// Launch chunk does not carry it: Nextflow through the Groovy mode, Snakemake profiles as YAML, line
+// Launch chunk does not carry it: Nextflow through the Groovy mode with Nextflow's words, Snakemake
+// profiles as YAML (shell/code/highlight.ts, the read-only views' modes and token classes), line
 // numbers, wrapped lines, bracket matching, the engine's diagnostics as underlines. Its colours are
 // the app's --sp-* tokens, so light and dark share one theme. Escape leaves the editor (Tab indents
 // nothing: the page's Tab order stays the browser's).
@@ -29,13 +29,9 @@ const theme = EditorView.theme({
   ".cm-lintRange-warning": { backgroundImage: "none", textDecoration: "underline wavy var(--sp-state-review)", textUnderlineOffset: "3px" },
 });
 
-const highlight = HighlightStyle.define([
-  { tag: [t.keyword, t.modifier, t.operatorKeyword], color: "var(--sp-accent-fg)", fontWeight: "600" },
-  { tag: [t.string, t.special(t.string)], color: "var(--sp-state-succeeded-fg)" },
-  { tag: [t.number, t.bool, t.atom], color: "var(--sp-section-catalog)" },
-  { tag: [t.comment, t.lineComment, t.blockComment], color: "var(--sp-text-muted)" },
-  { tag: [t.propertyName, t.definition(t.propertyName), t.variableName], color: "var(--sp-section-environments)" },
-]);
+/** The two languages, defined once: a Nextflow config, a Snakemake profile. */
+const NEXTFLOW = StreamLanguage.define(MODES.nextflow);
+const YAML = StreamLanguage.define(MODES.yaml);
 
 /** 1-based line and columns as CodeMirror positions, clamped to the text. */
 function toDiagnostics(state: EditorState, found: ConfigDiagnostic[]): Diagnostic[] {
@@ -61,8 +57,8 @@ export default function CodeMirrorEditor({ value, onChange, readOnly, label, eng
       indentOnInput(),
       bracketMatching(),
       EditorView.lineWrapping,
-      engine === "snakemake" ? yaml() : StreamLanguage.define(groovy),
-      syntaxHighlighting(highlight),
+      engine === "snakemake" ? YAML : NEXTFLOW,
+      syntaxHighlighting(tokenHighlighter),
       theme,
       EditorState.readOnly.of(!!readOnly),
       EditorView.editable.of(!readOnly),

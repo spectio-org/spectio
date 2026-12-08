@@ -8,6 +8,7 @@ import { PageHead } from "../shell/PageHead";
 import { SkeletonRows } from "../shell/States";
 import type { Sort } from "./explorer";
 import { resultsSearch } from "./ResultsBrowser";
+import { MultiqcLink, ReportMark, reportKind } from "./ResultsCards";
 import { NotFound } from "./RunDetailPage";
 import { runName } from "./RunState";
 
@@ -102,7 +103,12 @@ export function ReportViewer({ id, path, from, sort, q }: { id: string } & Retur
       <PageHead
         section="runs"
         icon="fileCode"
-        title={title}
+        title={
+          <span className="sp-report-title">
+            <ReportMark kind={reportKind(path, run.workflow.engine)} size={28} />
+            {title}
+          </span>
+        }
         sub={back}
         phoneTitle="title"
         secondary={[
@@ -135,6 +141,11 @@ export function ReportViewer({ id, path, from, sort, q }: { id: string } & Retur
             Untrusted report: <code>{path}</code>
           </p>
           <p className="sp-muted">Written by the pipeline. It runs in a sandbox and cannot reach Spectio. Spectio never asks you to paste a link.</p>
+          {reportKind(path, run.workflow.engine) === "multiqc" && (
+            <p className="sp-muted">
+              Made with MultiQC: <MultiqcLink />
+            </p>
+          )}
         </div>
       </div>
       <iframe

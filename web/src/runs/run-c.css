@@ -1187,88 +1187,10 @@
   color: var(--sp-text-muted);
 }
 
-/* ---- the Parameters tab (board Proposal-Run-G): the schema's groups, changed values first, the
-   defaults folded; keys and values in mono, a long value wrapped ----------------------------- */
+/* ---- the Parameters tab: its card; the groups and rows are in params.css ------------------- */
 .sp-params-card {
   display: grid;
   gap: var(--mantine-spacing-sm);
-}
-.sp-param-group {
-  display: grid;
-  gap: var(--mantine-spacing-xs);
-  padding-top: var(--mantine-spacing-md);
-  border-top: 1px solid var(--sp-line-hairline);
-}
-.sp-param-group > p {
-  margin: 0;
-}
-.sp-param-group-head {
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-}
-.sp-param-group-head h4 {
-  margin: 0;
-  font-size: var(--mantine-font-size-md);
-  font-weight: 650;
-}
-.sp-param-group-head > .sp-muted {
-  margin-left: auto;
-  font-size: var(--mantine-font-size-xs);
-}
-.sp-param-rows {
-  display: grid;
-  grid-template-columns: minmax(10rem, 18rem) minmax(0, 1fr);
-  gap: 0 var(--mantine-spacing-lg);
-  margin: 0;
-  font-size: var(--mantine-font-size-sm);
-}
-.sp-param-rows > div {
-  display: contents;
-}
-.sp-param-rows dt,
-.sp-param-rows dd {
-  margin: 0;
-  padding: var(--mantine-spacing-xs) 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-.sp-param-rows dt {
-  color: var(--sp-text-secondary);
-}
-.sp-param-rows dd {
-  color: var(--sp-text-primary);
-}
-.sp-param-rows[data-quiet] dt,
-.sp-param-rows[data-quiet] dd {
-  color: var(--sp-text-muted);
-}
-.sp-param-more {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mantine-spacing-xs);
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  border: none;
-  border-radius: var(--mantine-radius-md);
-  background: var(--sp-well);
-  color: var(--sp-text-secondary);
-  font: inherit;
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 600;
-  cursor: pointer;
-}
-.sp-param-more[aria-expanded="true"] svg {
-  transform: rotate(180deg);
-}
-@media (max-width: 767.98px) {
-  .sp-param-rows {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .sp-param-rows dt {
-    padding-bottom: 0;
-  }
 }
 
 /* ---- the run's Facts: a tight two-column grid of label/value rows, a wide fact on a row of its

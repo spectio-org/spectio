@@ -573,3 +573,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* a report's tool mark inside its kind tag: the engine marks keep a thin light chip on dark */
+[data-mantine-color-scheme="dark"] .sp-pl-okind .sp-engine-mark {
+  padding: 0.0625rem;
+}

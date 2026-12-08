@@ -1050,6 +1050,19 @@ body {
   background: var(--sp-surface-mark);
 }
 
+/* Tool marks with a dark variant (MultiQC): the theme shows one of the two images, never recoloured. */
+.sp-tool-mark {
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.sp-tool-mark[data-scheme="dark"],
+[data-mantine-color-scheme="dark"] .sp-tool-mark[data-scheme="light"] {
+  display: none;
+}
+[data-mantine-color-scheme="dark"] .sp-tool-mark[data-scheme="dark"] {
+  display: inline;
+}
+
 /* Folding sections (ui-spec §4.4 UX-318; UX-PAR-02), as the boards' .cx-btn. */
 .sp-foldsec {
   min-width: 0;

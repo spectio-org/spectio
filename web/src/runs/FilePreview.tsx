@@ -4,6 +4,7 @@ import { type ReactNode, Suspense, createContext, lazy, useCallback, useContext,
 import { type ApiError, type ResultStat, type RunDetail, type TextRead, type WorkRoot, getRun, readResultText, resultUrl, statResult } from "../api";
 import { Icon, type IconName } from "../icons";
 import { CardHead } from "../shell/CardHead";
+import { type CodeLang, langFor } from "../shell/code/highlight";
 import { usePageCrumb } from "../shell/crumb";
 import { usePhone } from "../shell/layout";
 import { ago } from "../shell/Ago";
@@ -101,9 +102,9 @@ function DownloadLink({ href, name, label = "Download" }: { href: string; name: 
 }
 
 /** Text shown whole: at most 20,000 lines, each cut at 10,000 characters, in LogViewer, under one
- * row of the view's `controls` and Wrap lines. A new `reset` starts LogViewer afresh; the row stays,
- * so a pressed control keeps its focus. */
-function Lines({ shown, label, levels, gutter, controls, reset, after, cap }: { shown: ReturnType<typeof capLines>; label: string; levels: boolean; gutter: boolean; controls?: ReactNode; reset?: string; after?: ReactNode; cap?: ReactNode }) {
+ * row of the view's `controls` and Wrap lines, highlighted when `lang` names its language. A new
+ * `reset` starts LogViewer afresh; the row stays, so a pressed control keeps its focus. */
+function Lines({ shown, label, levels, gutter, controls, reset, after, cap, lang = null }: { shown: ReturnType<typeof capLines>; label: string; levels: boolean; gutter: boolean; controls?: ReactNode; reset?: string; after?: ReactNode; cap?: ReactNode; lang?: CodeLang | null }) {
   const phone = usePhone();
   const [wrap, setWrap] = useState(phone);
   const { lines, capped } = shown;
@@ -113,7 +114,7 @@ function Lines({ shown, label, levels, gutter, controls, reset, after, cap }: { 
         {controls}
         <ViewControl label="Wrap lines" icon="wrap" pressed={wrap} onClick={() => setWrap(!wrap)} />
       </div>
-      <LogViewer key={reset} text={lines.map((l) => `${l}\n`).join("")} label={label} start="top" levels={levels} gutterFrom={gutter ? 1 : undefined} wrap={wrap} searchButton={phone} />
+      <LogViewer key={reset} text={lines.map((l) => `${l}\n`).join("")} label={label} start="top" levels={levels} gutterFrom={gutter ? 1 : undefined} wrap={wrap} searchButton={phone} lang={lang} />
       {after}
       {cap ?? (capped && <p className="sp-file-cap">{LINES_CAP}</p>)}
     </>
@@ -211,6 +212,7 @@ function TextView({ id, file, levels, note, retry }: { id: string; file: ResultS
         shown={shown}
         label={`${file.name}, ${whole ? "whole file" : end ? "last 64 KiB" : "from the start"}`}
         levels={levels}
+        lang={langFor(file.name)}
         gutter={!end}
         after={more && <span className="sp-muted sp-file-cut">… cut at {kib(next ?? 0)}</span>}
         cap={
@@ -255,7 +257,7 @@ function JsonView({ id, file, retry }: { id: string; file: ResultStat; retry: ()
     return (
       <div className="sp-file-viewer">
         <p className="sp-muted">{view.fallback}</p>
-        <Lines shown={capLines(text)} label={`${file.name}, whole file`} levels={false} gutter />
+        <Lines shown={capLines(text)} label={`${file.name}, whole file`} levels={false} gutter lang="json" />
       </div>
     );
   }
@@ -267,6 +269,7 @@ function JsonView({ id, file, retry }: { id: string; file: ResultStat; retry: ()
         label={`${file.name}, ${raw ? "whole file" : "formatted"}`}
         levels={false}
         gutter
+        lang="json"
         controls={
           <>
             <ViewControl label="Show as text" icon="file" pressed={raw} onClick={() => setRaw(!raw)} />

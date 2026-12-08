@@ -1,8 +1,11 @@
 // A step's code (issue #160): BioFlow-Insight's copy on the Launch map, else the definition the
 // server finds by name in the pipeline's files (GET /workflows:source). Shown as text only, with
-// line numbers, in the node sheet and in the map's right-click card.
-import { useEffect, useState } from "react";
+// line numbers and the shared syntax highlighting (shell/code), in the node sheet and in the map's
+// right-click card.
+import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../../icons";
+import { type CodeLang, highlightLines, langFor } from "../../shell/code/highlight";
+import { painted } from "../../shell/code/Painted";
 import { copyText } from "../CopyMenu";
 import { type SourceBlock, getSource } from "./types";
 
@@ -28,9 +31,13 @@ export function useCode(name: string, code?: string | null, where?: CodeSource |
   return { text: code ?? block?.code ?? null, block, error: code ? null : error ?? (where ? null : "not available here") };
 }
 
+/** A step's language: its file's, else Snakemake for a rule and Nextflow for anything else. */
+export const codeLang = (text: string, file?: string | null): CodeLang =>
+  langFor(file) ?? (/^\s*(rule|checkpoint)\s+\w+\s*:/m.test(text) ? "snakemake" : "nextflow");
+
 export function Code({ name, code, where }: { name: string; code?: string | null; where?: CodeSource | null }) {
   const { block, error } = useCode(name, code, where);
-  if (code) return <Lines text={code} first={1} label={`Code of ${name}`} name={name} />;
+  if (code) return <Lines text={code} first={1} label={`Code of ${name}`} name={name} lang={codeLang(code)} />;
   if (!where) return <p className="sp-muted">The code is not available here.</p>;
   if (error) return <p className="sp-muted">The code was not found: {error}</p>;
   if (!block) return <p className="sp-muted">Reading the code…</p>;
@@ -43,13 +50,14 @@ export function Code({ name, code, where }: { name: string; code?: string | null
         {block.truncated && " (cut after 300 lines)"}
         {where.fromRun && " · the pipeline's current code, which may differ from what this run used"}
       </p>
-      <Lines text={block.code} first={block.line} label={`Code of ${name}`} name={name} />
+      <Lines text={block.code} first={block.line} label={`Code of ${name}`} name={name} lang={codeLang(block.code, block.file)} />
     </>
   );
 }
 
-function Lines({ text, first, label, name }: { text: string; first: number; label: string; name: string }) {
+function Lines({ text, first, label, name, lang }: { text: string; first: number; label: string; name: string; lang: CodeLang }) {
   const lines = text.split("\n");
+  const spans = useMemo(() => highlightLines(text, lang), [text, lang]);
   const [said, setSaid] = useState<string | null>(null);
   return (
     <div className="sp-gcode-wrap">
@@ -70,7 +78,7 @@ function Lines({ text, first, label, name }: { text: string; first: number; labe
             <span className="sp-gcode-n" aria-hidden="true">
               {first + i}
             </span>
-            {l || " "}
+            {l ? painted(l, spans[i]) : " "}
             {"\n"}
           </span>
         ))}

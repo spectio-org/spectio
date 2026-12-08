@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { ResultEntry, ResultFolder, ResultReport, ResultTally, Results, RunDetail } from "../api";
 import { type IconName, Icon } from "../icons";
 import { Ago, ago } from "../shell/Ago";
+import { type Tool, ToolMark } from "../shell/EngineMark";
 import { CopyButton } from "./CopyMenu";
 import { size } from "./preview";
 
@@ -13,6 +14,15 @@ import { size } from "./preview";
 // one card per output folder. Everything is read from the root listing and its `summary`.
 
 const MULTIQC = "multiqc_report.html";
+
+/** MultiQC's site: its logo's terms ask for a link back where possible (shell/EngineMark.tsx). */
+export function MultiqcLink() {
+  return (
+    <a className="sp-text-link" href="https://multiqc.info" target="_blank" rel="noopener noreferrer">
+      multiqc.info
+    </a>
+  );
+}
 
 /** "Send to depictio" waits for #361; no server feature names it yet, so the switch is here. */
 const DEPICTIO_PUSH_ENABLED = false;
@@ -140,12 +150,12 @@ export function ResultsHeader({ run, root, results, onBrowse }: { run: RunDetail
 
 export type ReportKind = "multiqc" | "nf-report" | "nf-timeline" | "nf-dag" | "snakemake" | "pdf" | "html";
 
-const KINDS: Record<ReportKind, { icon: IconName; word: string; title?: string }> = {
-  multiqc: { icon: "chart", word: "MultiQC" },
-  "nf-report": { icon: "report", word: "Nextflow report", title: "Execution report" },
-  "nf-timeline": { icon: "timeline", word: "Nextflow timeline", title: "Execution timeline" },
-  "nf-dag": { icon: "dag", word: "Nextflow DAG", title: "Pipeline DAG" },
-  snakemake: { icon: "route", word: "Snakemake report" },
+const KINDS: Record<ReportKind, { icon: IconName; word: string; title?: string; tool?: Tool }> = {
+  multiqc: { icon: "chart", word: "MultiQC", tool: "multiqc" },
+  "nf-report": { icon: "report", word: "Nextflow report", title: "Execution report", tool: "nextflow" },
+  "nf-timeline": { icon: "timeline", word: "Nextflow timeline", title: "Execution timeline", tool: "nextflow" },
+  "nf-dag": { icon: "dag", word: "Nextflow DAG", title: "Pipeline DAG", tool: "nextflow" },
+  snakemake: { icon: "route", word: "Snakemake report", tool: "snakemake" },
   pdf: { icon: "file", word: "PDF" },
   html: { icon: "fileCode", word: "HTML" },
 };
@@ -160,6 +170,25 @@ export function reportKind(path: string, engine: string | null): ReportKind {
   if (name.startsWith("pipeline_dag")) return "nf-dag";
   if (engine === "snakemake" && name.includes("report")) return "snakemake";
   return name.endsWith(".pdf") ? "pdf" : "html";
+}
+
+/** A report kind's word: "MultiQC", "Nextflow timeline", "HTML". */
+export const reportWord = (kind: ReportKind): string => KINDS[kind].word;
+
+/** A report's mark: the tool's own (MultiQC, Nextflow, Snakemake), else the kind's line icon;
+ * decorative, as the report's name is written beside it. */
+export function ReportMark({ kind, size = 20 }: { kind: ReportKind; size?: number }) {
+  const { tool, icon } = KINDS[kind];
+  return tool ? <ToolMark tool={tool} size={size} /> : <Icon name={icon} size="nav" />;
+}
+
+/** The report's mark in its card's tile; a tool's mark sits on a plain tile. */
+function ReportTile({ kind }: { kind: ReportKind }) {
+  return (
+    <span className="sp-report-icon" data-tool={KINDS[kind].tool} aria-hidden="true">
+      <ReportMark kind={kind} />
+    </span>
+  );
 }
 
 export type ReportCard = { kind: "one"; report: ResultReport; rkind: ReportKind } | { kind: "group"; group: string; reports: ResultReport[] };
@@ -215,9 +244,7 @@ function OneReport({ id, report, rkind }: { id: string; report: ResultReport; rk
   return (
     <li className="sp-report-card" data-kind={rkind} data-wide={rkind === "multiqc" || undefined}>
       <div className="sp-report-top">
-        <span className="sp-report-icon" aria-hidden="true">
-          <Icon name={KINDS[rkind].icon} size="nav" />
-        </span>
+        <ReportTile kind={rkind} />
         <span className="sp-report-name">
           <h3>{title}</h3>
           <span className="sp-mono sp-muted">{folderOf(report.path)}</span>
@@ -225,6 +252,12 @@ function OneReport({ id, report, rkind }: { id: string; report: ResultReport; rk
       </div>
       <p className="sp-muted">
         <span className="sp-report-kind">{KINDS[rkind].word}</span> {[KINDS[rkind].title ? report.path.split("/").pop() : null, line].filter(Boolean).join(" · ")}
+        {rkind === "multiqc" && (
+          <>
+            {" · "}
+            <MultiqcLink />
+          </>
+        )}
       </p>
       <ReportActions id={id} report={report} title={title} />
     </li>
@@ -292,9 +325,7 @@ export function ReportGrid({ run, reports, missing, onFolder }: { run: RunDetail
       {missing && (
         <li className="sp-report-card" data-kind="multiqc" data-wide="" data-missing="">
           <div className="sp-report-top">
-            <span className="sp-report-icon" aria-hidden="true">
-              <Icon name="chart" size="nav" />
-            </span>
+            <ReportTile kind="multiqc" />
             <span className="sp-report-name">
               <h3>MultiQC report</h3>
               <span className="sp-muted">{missing}</span>

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Run parameters I (changed vs defaults, by the schema)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base (depictio glass, Spectio violet) — shared by every Proposal-* board ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--bad:#DC3B3B;--run:#3B82F6;--warn:#D9890B;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:100%;height:100vh;min-height:900px;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-rows:76px minmax(0,1fr);overflow:hidden}
+.pg main{grid-row:2;grid-column:2;min-width:0;min-height:0;overflow:hidden;padding:22px 30px 24px 22px;display:flex;flex-direction:column;gap:18px}
+.pg main a{color:var(--ac-fg)}
+.pg :is(a,button,input,select,summary,label):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.head{display:flex;align-items:center;gap:16px}
+.hicon{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.title{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em;line-height:1.15}
+.desc{margin:3px 0 0;font-size:15.5px;color:var(--mut)}
+.btn{height:38px;padding:0 16px;border-radius:999px;border:none;font:inherit;font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;text-decoration:none;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16)}
+.pg a.btn{color:var(--fg)}
+.btn:hover{background:#F8F9FA}
+.pg .btn.pri{height:46px;padding:0 22px;font-size:15.5px;background:var(--ac);color:#FFFFFF;box-shadow:0 8px 20px -8px rgba(119,80,212,.75),inset 0 1px 0 rgba(255,255,255,.2)}
+.pg .btn.pri:hover{background:#6840C4}
+.pg .btn.soft{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22)}
+.pg .btn.soft:hover{background:#E4DCF8}
+.btn.sm{height:32px;padding:0 13px;font-size:13.5px}
+.panel{background:#FFFFFF;border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.field{height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);background:#FFFFFF;display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--faint);font-size:15px}
+.field input,.field select{border:none;outline:none;background:transparent;font:inherit;color:var(--fg);flex:1;min-width:0;appearance:none}
+.tray{display:flex;gap:2px;padding:4px;border-radius:15px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 10px 24px -18px rgba(33,37,41,.2)}
+.key{width:38px;height:38px;border-radius:11px;border:none;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;padding:0}
+.key:hover{background:var(--well)}
+.key[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.violet{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill.red{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.ticks{display:inline-flex;gap:3px;align-items:flex-end}
+.ticks i{width:6px;height:16px;border-radius:2px;display:block}
+.logo{width:46px;height:46px;border-radius:13px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 4px 10px -6px rgba(33,37,41,.25);display:grid;place-items:center;flex-shrink:0}
+.logo img{width:30px;height:30px;object-fit:contain}
+.mono{font-family:var(--mono);font-size:.92em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- board ---- */
+
+.pg main{gap:14px;padding-top:18px;overflow:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.frame-t{margin:0;font-size:13px;font-weight:650;color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
+.note{margin:0;font-size:13px;color:var(--mut)}
+.chip{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--ac-soft);color:var(--ac-fg);flex-shrink:0}
+/* toolbar: search, the switch, the copies */
+.tb{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.tb .field{height:38px;flex:1 1 220px;font-size:14px}
+.sw{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 12px 0 8px;border:none;border-radius:999px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);font:inherit;font-size:13.5px;font-weight:600;color:var(--fg);cursor:pointer}
+.sw .trk{width:30px;height:18px;border-radius:9px;background:#CED4DA;position:relative;flex-shrink:0}
+.sw .trk::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:7px;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw[aria-checked="true"] .trk{background:var(--ac)}
+.sw[aria-checked="true"] .trk::after{left:14px}
+/* the panel */
+.ph{display:flex;align-items:center;gap:10px;padding:14px 18px 12px;border-bottom:1px solid var(--line)}
+.ph h2{margin:0;font-size:16px;font-weight:650}
+.ph .sub{font-size:13px;color:var(--mut);margin-left:auto}
+.grp{border-bottom:1px solid var(--line)}
+.grp:last-child{border-bottom:none}
+.gb{width:100%;display:flex;align-items:center;gap:10px;padding:11px 18px;border:none;background:transparent;font:inherit;color:var(--fg);cursor:pointer;text-align:left}
+.gb .tile{width:26px;height:26px;border-radius:8px;background:var(--well);color:var(--fg2);display:grid;place-items:center;flex-shrink:0}
+.gb h3{margin:0;font-size:14.5px;font-weight:650}
+.gb .cnt{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mut)}
+.gb .chev{color:var(--faint)}
+.gb[aria-expanded="false"] .chev{transform:rotate(-90deg)}
+.rows{margin:0;padding:0 18px 10px 18px}
+.rows{display:grid;grid-template-columns:minmax(120px,max-content) minmax(0,1fr) max-content max-content}
+.row{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;column-gap:12px;padding:6px 0 6px 10px;border-top:1px solid var(--line);font-size:13px}
+.row:first-child{border-top:none}
+.row.ch{box-shadow:inset 3px 0 0 var(--ac);background:linear-gradient(90deg,rgba(119,80,212,.05),transparent 60%)}
+.row dt{font-family:var(--mono);font-size:12.5px;color:var(--fg)}
+.row.def dt{color:var(--fg2)}
+.row dd{margin:0;min-width:0}
+.v{font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere}
+.row.def .v{color:var(--mut)}
+.v.num{text-align:right;font-variant-numeric:tabular-nums}
+.d{font-size:12px;color:var(--mut);display:flex;gap:5px;align-items:center}
+.d s{font-family:var(--mono);color:var(--faint)}
+.on{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:650;background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.off{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:650;background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.en{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:7px;font-family:var(--mono);font-size:12px;font-weight:600;background:var(--ac-soft);color:var(--ac-fg)}
+.cp{justify-self:end;height:26px;padding:0 9px;border:none;border-radius:8px;background:var(--well);font:inherit;font-size:12px;font-weight:600;color:var(--fg2);cursor:pointer}
+.hidden-line{display:flex;align-items:center;gap:10px;padding:12px 18px;font-size:13px;color:var(--mut)}
+.hidden-line button{border:none;background:none;padding:0;font:inherit;font-weight:600;color:var(--ac-fg);cursor:pointer}
+.mark{color:var(--ac-fg);font-weight:650}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12.5px;color:var(--fg2);align-items:center}
+</style>
+</helmet>
+<div class="pg">
+  <dc-import name="ProposalTopbar" section="runs" trail="Runs>#runs" here="rnaseq-liver-batch7" hint-size="100%,76px" style="grid-column: 1 / 3; grid-row: 1;"></dc-import>
+  <dc-import name="ProposalSidebar" active="runs" hint-size="268px,100%" style="grid-column: 1; grid-row: 2; min-height: 0;"></dc-import>
+  <main>
+    <div class="cols">
+      <div class="col">
+        <h2 class="frame-t">A. Changed only: the default when anything changed</h2>
+        <div class="tb" role="group" aria-label="Parameters tools">
+          <div class="field"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"/></svg><input type="search" aria-label="Filter the parameters" placeholder="Filter the parameters"></div>
+          <button type="button" class="sw" role="switch" aria-checked="true"><span class="trk" aria-hidden="true"></span>Changed only</button>
+          <button type="button" class="btn sm">Copy as params.json</button>
+          <button type="button" class="btn sm">Copy as -params-file YAML</button>
+        </div>
+        <section class="panel" aria-label="Parameters">
+          <div class="ph"><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"/></svg></span><h2>Parameters</h2><span class="sub"><b class="mark">6 changed</b> · 1 not in the schema · 111 defaults hidden</span></div>
+          <div class="grp">
+            <button type="button" class="gb" aria-expanded="true"><span class="tile"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg></span><h3>Input/output options</h3><span class="cnt"><span class="pill violet">2 changed</span>of 8</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <dl class="rows">
+              <div class="row ch"><dt>input</dt><dd class="v">/scratch/korbel/rnaseq/liver-batch7/samplesheet_batch7.csv</dd><dd class="d">no default</dd><dd><button type="button" class="cp" aria-label="Copy input">Copy</button></dd></div>
+              <div class="row ch"><dt>outdir</dt><dd class="v">/scratch/korbel/rnaseq/liver-batch7/results</dd><dd class="d">no default</dd><dd><button type="button" class="cp" aria-label="Copy outdir">Copy</button></dd></div>
+            </dl>
+          </div>
+          <div class="grp">
+            <button type="button" class="gb" aria-expanded="true"><span class="tile"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg></span><h3>Reference genome options</h3><span class="cnt"><span class="pill violet">1 changed</span>of 19</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <dl class="rows">
+              <div class="row ch"><dt>genome</dt><dd><span class="en">GRCm39</span></dd><dd class="d">no default</dd><dd></dd></div>
+            </dl>
+          </div>
+          <div class="grp">
+            <button type="button" class="gb" aria-expanded="true"><span class="tile"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16 M4 12h10 M4 18h16"/></svg></span><h3>Alignment options</h3><span class="cnt"><span class="pill violet">2 changed</span>of 24</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <dl class="rows">
+              <div class="row ch"><dt>pseudo_aligner</dt><dd><span class="en">salmon</span></dd><dd class="d">no default</dd><dd></dd></div>
+              <div class="row ch"><dt>min_mapped_reads</dt><dd class="v num">10</dd><dd class="d">default <s>5</s></dd><dd></dd></div>
+            </dl>
+          </div>
+          <div class="grp">
+            <button type="button" class="gb" aria-expanded="true"><span class="tile"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14 M13 6l6 6-6 6"/></svg></span><h3>Process skipping options</h3><span class="cnt"><span class="pill violet">1 changed</span>of 22</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <dl class="rows">
+              <div class="row ch"><dt>skip_markduplicates</dt><dd><span class="on">on</span></dd><dd class="d">default <span class="off">off</span></dd><dd></dd></div>
+            </dl>
+          </div>
+          <div class="grp">
+            <button type="button" class="gb" aria-expanded="true"><span class="tile"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4 M12 17h.01 M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span><h3>Not in the schema</h3><span class="cnt">1 set at launch</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <dl class="rows">
+              <div class="row ch"><dt>star_twopass</dt><dd><span class="on">on</span></dd><dd class="d">no default</dd><dd></dd></div>
+            </dl>
+          </div>
+          <div class="hidden-line">5 groups with nothing changed and 111 defaults are hidden. <button type="button">Show all</button></div>
+        </section>
+        <p class="note">Each group is a folding section with its icon and its "n changed". A changed row carries the violet rail and its default beside, struck. A value no field of the schema holds goes to "Not in the schema". The copies are the values the launch passed.</p>
+      </div>
+      <div class="col">
+        <h2 class="frame-t">B. All, filtered with "trim"</h2>
+        <div class="tb" role="group" aria-label="Parameters tools">
+          <div class="field"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"/></svg><input type="search" aria-label="Filter the parameters" value="trim"></div>
+          <button type="button" class="sw" role="switch" aria-checked="false"><span class="trk" aria-hidden="true"></span>Changed only</button>
+        </div>
+        <section class="panel" aria-label="Parameters, all">
+          <div class="ph"><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"/></svg></span><h2>Parameters</h2><span class="sub">8 of 118 match</span></div>
+          <div class="grp">
+            <button type="button" class="gb" aria-expanded="true"><span class="tile"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l12 16 M18 4L6 20"/></svg></span><h3>Read trimming options</h3><span class="cnt">0 changed · 7 defaults</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <dl class="rows">
+              <div class="row def"><dt>trimmer</dt><dd><span class="en">trimgalore</span></dd><dd class="d">default</dd><dd></dd></div>
+              <div class="row def"><dt>extra_trimgalore_args</dt><dd class="v">not set</dd><dd class="d">default</dd><dd></dd></div>
+              <div class="row def"><dt>extra_fastp_args</dt><dd class="v">not set</dd><dd class="d">default</dd><dd></dd></div>
+              <div class="row def"><dt>min_trimmed_reads</dt><dd class="v num">10000</dd><dd class="d">default</dd><dd></dd></div>
+              <div class="row def"><dt>save_trimmed</dt><dd><span class="off">off</span></dd><dd class="d">default</dd><dd></dd></div>
+              <div class="row def"><dt>skip_trimming</dt><dd><span class="off">off</span></dd><dd class="d">default</dd><dd></dd></div>
+              <div class="row def"><dt>trimgalore_qc_args</dt><dd class="v">--quality 20</dd><dd class="d">default</dd><dd></dd></div>
+            </dl>
+          </div>
+          <div class="grp">
+            <button type="button" class="gb" aria-expanded="true"><span class="tile"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16 M4 12h10 M4 18h16"/></svg></span><h3>Alignment options</h3><span class="cnt">0 changed · 1 default</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+            <dl class="rows">
+              <div class="row def"><dt>save_trimmed_fail</dt><dd><span class="off">off</span></dd><dd class="d">default</dd><dd></dd></div>
+            </dl>
+          </div>
+          <div class="grp">
+            <button type="button" class="gb" aria-expanded="false"><span class="tile"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg></span><h3>Input/output options</h3><span class="cnt"><span class="pill violet">2 changed</span>· 6 defaults</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          </div>
+        </section>
+        <div class="legend">
+          <span><span class="on">on</span> <span class="off">off</span> a boolean</span>
+          <span><span class="en">salmon</span> one of the schema's choices</span>
+          <span class="mono">/scratch/…</span><span>a path, in mono, with Copy</span>
+          <span>numbers right-aligned</span>
+        </div>
+        <p class="note">All shows the defaults muted, each group's changed rows first. The filter matches a key or a value and keeps the switch. Without a schema: one group, every value as set at launch, nothing called a default. Snakemake: the config schema's sections, and "Copy as --configfile YAML".</p>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+</body>
+</html>

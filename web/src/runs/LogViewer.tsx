@@ -1,6 +1,8 @@
 import { type KeyboardEvent, type ReactNode, memo, useEffect, useMemo, useRef, useState } from "react";
 import { ActionIcon, Button, TextInput, Tooltip } from "@mantine/core";
 import { Icon, type IconName } from "../icons";
+import { type CodeLang, type Span, highlightLines } from "../shell/code/highlight";
+import { painted } from "../shell/code/Painted";
 import { SkeletonRows } from "../shell/States";
 import { Toolbar } from "../shell/Toolbar";
 
@@ -36,20 +38,25 @@ const levelOf = (tone: string | undefined): Level => (tone === "failed" ? "error
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** One line, its matches marked; `current` is the index of the current match in `hits`, or -1.
- * `n`: its number, in a gutter that is aria-hidden and not selected, so not copied. */
-const Line = memo(function Line({ text, tone, hits = [], size, current, n }: { text: string; tone?: string; hits?: number[]; size: number; current: number; n?: number }) {
-  const parts: ReactNode[] = [];
-  let at = 0;
-  hits.forEach((start, i) => {
-    parts.push(text.slice(at, start));
-    parts.push(
-      <mark key={i} data-current={i === current || undefined}>
-        {text.slice(start, start + size)}
-      </mark>,
-    );
-    at = start + size;
-  });
-  parts.push(text.slice(at));
+ * `n`: its number, in a gutter that is aria-hidden and not selected, so not copied. `spans`: its
+ * syntax highlighting, for a code file. */
+const Line = memo(function Line({ text, tone, hits = [], size, current, n, spans }: { text: string; tone?: string; hits?: number[]; size: number; current: number; n?: number; spans?: Span[] }) {
+  let parts: ReactNode[];
+  if (spans) parts = painted(text, spans, { hits, size, current });
+  else {
+    parts = [];
+    let at = 0;
+    hits.forEach((start, i) => {
+      parts.push(text.slice(at, start));
+      parts.push(
+        <mark key={i} data-current={i === current || undefined}>
+          {text.slice(start, start + size)}
+        </mark>,
+      );
+      at = start + size;
+    });
+    parts.push(text.slice(at));
+  }
   if (n !== undefined) {
     return (
       <span className="sp-log-row" data-tone={tone}>
@@ -93,7 +100,8 @@ export function LogLines({ text }: { text: string }) {
  * counter, then the actions), then the lines. A run log opens at its end, follows it (Follow the
  * end) and has its own Wrap lines; the file preview (ui-spec §4.4.1) passes `start: "top"`, `levels`
  * only for .log, .out and .err, `gutterFrom` (the first line's number; no gutter for an End
- * read), its own `wrap`, and on the phone `searchButton`: the search behind a Search button.
+ * read), its own `wrap`, `lang` for a code file's highlighting (shell/code), and on the phone
+ * `searchButton`: the search behind a Search button.
  * `filters` and `actions` join the toolbar; `placeholder` (an empty or error state) replaces the
  * lines, and while `text` is null skeleton lines do (ui-spec §12.12). */
 export function LogViewer({
@@ -104,6 +112,7 @@ export function LogViewer({
   gutterFrom,
   wrap,
   searchButton = false,
+  lang = null,
   filters,
   actions,
   placeholder,
@@ -115,6 +124,7 @@ export function LogViewer({
   gutterFrom?: number;
   wrap?: boolean;
   searchButton?: boolean;
+  lang?: CodeLang | null;
   filters?: ReactNode;
   actions?: ReactNode;
   placeholder?: ReactNode;
@@ -137,6 +147,7 @@ export function LogViewer({
   }, [typed]);
 
   const lines = useMemo(() => splitLines(text ?? "").map((line) => ({ text: line, tone: levels ? level(line) : undefined })), [text, levels]);
+  const spans = useMemo(() => (lang && text ? highlightLines(text.replace(/\n$/, ""), lang) : null), [text, lang]);
   const counts = useMemo(() => {
     const found: Record<Level, number> = { all: lines.length, info: 0, warn: 0, error: 0 };
     for (const line of lines) found[levelOf(line.tone)] += 1;
@@ -270,6 +281,7 @@ export function LogViewer({
                   size={query.length}
                   current={at >= 0 && matches[at][0] === i ? matches[at][1] : -1}
                   n={gutterFrom === undefined ? undefined : gutterFrom + i}
+                  spans={spans?.[i]}
                 />
               ))}
         </pre>
