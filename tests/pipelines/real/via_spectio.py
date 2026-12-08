@@ -457,7 +457,7 @@ def register(api: Api, entry: dict) -> str:
         "location": entry["location"],
         "revision": entry["revision"],
     }
-    if entry["params_file"]:
+    if entry["params_file"] and not hidden_path(entry["params_file"]):
         body["params_file"] = entry["params_file"]
     status, doc, _ = api.call("POST", f"{PROBLEMS}/catalog", body)
     if status == 201:
@@ -467,9 +467,36 @@ def register(api: Api, entry: dict) -> str:
     return f"failed: {problem_summary(status, doc)}"
 
 
+def hidden_path(path: str) -> bool:
+    """A path with a part starting with '.' (`.test/config/config.yaml`): the server's params-file
+    rule refuses it (api §5.7), so the driver reads such a file itself."""
+    return any(part.startswith(".") for part in path.split("/"))
+
+
+def raw_params(entry: dict) -> tuple[dict, str]:
+    """The values of a params file the server cannot read, fetched from the Git host at the
+    entry's pinned revision (GitHub's raw files): sent as the launch's `params`."""
+    import urllib.request
+
+    import yaml
+
+    repo = entry["location"][len("https://github.com/") : -len(".git")]
+    url = f"https://raw.githubusercontent.com/{repo}/{entry['revision']}/{entry['params_file']}"
+    try:
+        with urllib.request.urlopen(url, timeout=60) as answer:  # noqa: S310 (a https URL, above)
+            doc = yaml.safe_load(answer.read())
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        return {}, f"{url}: {exc}"[:300]
+    if not isinstance(doc, dict):
+        return {}, f"{url}: not a mapping"
+    return doc, "read from GitHub"
+
+
 def inspect_params(api: Api, entry: dict) -> tuple[dict, str]:
     """The values of the entry's params file, read by the server's inspect (which fetches the
     repository): sent as the launch's `params`. (status, values or the problem)."""
+    if hidden_path(entry["params_file"]) and entry["location"].startswith("https://github.com/"):
+        return raw_params(entry)
     where = (
         f"location={quote(entry['location'], safe='')}&revision={quote(entry['revision'], safe='')}"
         f"&engine={entry['engine']}&params_file={quote(entry['params_file'], safe='')}"
