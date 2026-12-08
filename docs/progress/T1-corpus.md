@@ -1,6 +1,6 @@
 # T1 · The corpus, run through Spectio on the login node
 
-!!! info "Run 2026-12-08 on `login1.cluster.embl.de` · Spectio from `feat/corpus-j` (`autopilot/integration` at `876d3af5`) · SLURM executor, Apptainer and conda · 10 Nextflow runs of 7 nf-core pipelines (5 succeeded, on 4 pipelines), 7 Snakemake runs of 5 pipelines (none succeeded) · one Spectio bug fixed, six issue drafts"
+!!! info "Run 2026-12-08 on `login1.cluster.embl.de` · Spectio from `feat/corpus-j` (`autopilot/integration` at `876d3af5`) · SLURM executor, Apptainer and conda · 10 Nextflow runs of 7 nf-core pipelines (5 succeeded, on 4 pipelines), 7 Snakemake runs of 5 pipelines (none succeeded) · one Spectio bug fixed, six issue drafts · round 2 below"
 
 This is the release-criterion-1 check of [next-wave T1](../playbooks/next-wave.md): real pipelines, launched and followed through Spectio's own HTTP API, not by calling the engines. It is a Progress page outside the pipeline (no wave), so the front-matter check of `tools/docs/check.py` does not apply to it.
 
@@ -92,3 +92,58 @@ Also useful: **demo** `run_01M9AKWA68Q4FN293G40GMAKXF` (8 tasks, MultiQC and Fas
 - The matrix above: `collect_runs.py` against the server, 2026-12-08 between 11:41 and 14:00 (CET). The causes in the last column were read from `head.out`, the SLURM job logs and `sacct`; "not isolated" marks the ones that were not.
 - **Not checked:** the UI itself was not opened; the Snakemake runs under the `.test` workaround carry no SLURM accounting in Spectio (the server drops `sacct` lines whose `WorkDir` is outside the launch directory: "4 lines … dropped for their WorkDir" in the server log), so their resource columns are empty.
 - Site facts seen: login1 has 128 CPUs, load average above 45 during the runs; conda environments are built by the head, which was slow here: nf-core/demo with conda took 28 minutes for 8 tasks, and most of the hour of the first rna-seq-star-deseq2 run went to building environments.
+
+## Round 2: the Snakemake corpus with the pipeline's own test launch
+
+!!! info "Run 2026-12-08, evening, same server on `login1` · Spectio from `feat/corpus-r2` (`autopilot/integration` with PR #483, plus three small fixes) · 15 Snakemake runs of 7 pipelines (2 pipelines succeeded) · 3 Nextflow runs of 2 pipelines (none succeeded) · `extra_args` removed from `spectio.toml`"
+
+PR #483 added `workflow.workdir`, `workflow.params_file` and `workflow.main_script` for Snakemake ([api §5.6](../specs/api-and-data-model.md)). The server of round 1 was updated to this branch (wheels built on the Mac, installed into the same venv, bridges kept) and `extra_args = {snakemake = ["--directory", ".test"]}` was removed. `via_spectio.py` sends the three fields from the corpus entries (`workdir` and `main_script` are new keys of `corpus-proposal-2026-11-30.yaml`; `corpus.yaml`'s `directory` is the workdir), reads no `.test` config itself any more, and has 6 new tests (50 pass).
+
+### What worked, what was fixed
+
+- **The launch works as the authors test.** The launch directory mirrors `.test/`, `--configfile .test/config.yaml` and `--snakefile .test/Snakefile_1` are passed, and the outputs, `.snakemake/` and the SLURM jobs' `WorkDir` stay in the launch directory.
+- **SLURM accounting fills in and Results shows the outputs.** Every submitted job of every run has its `sacct` line (peak memory, elapsed time), within a few minutes of the first read; only local rules have none (`no_job_id`). The Results tab of the rna-seq-star-deseq2 run lists `results/qc/multiqc_report.html` and four fastp reports. Round 1's "4 lines dropped for their WorkDir" is gone.
+- **Three small Spectio fixes**, each with a test: a workdir's `resources/` files are linked into a real `resources/` (star-arriba's input lives there); a schema `"default": null` is no default (nf-core/hic was refused `422`); and `via_spectio` as above. Issue drafts 7 to 11 are in [`docs/reviews/t1-issues-2026-12-08.md`](../reviews/t1-issues-2026-12-08.md).
+- **Round 1's Snakemake "engine" failure was the site setup.** The engine wrapper put its own Python first on `PATH`, so a conda `script:` rule ran the wrong Python (issue 11). Fixed in the wrapper; two pipelines then ran past it.
+
+### The matrix (round 2)
+
+Software is conda on `slurm-conda` for all Snakemake runs, 8 GB default memory per job unless noted. Duration is `started_at` to `ended_at`. **SLURM accounting** is the share of tasks that have their `sacct` line, with the largest peak memory; the others are local rules.
+
+| # | Pipeline (pin) | Result | Duration | Tasks | SLURM accounting | Failure class and cause | Run |
+|---|---|---|---|---|---|---|---|
+| 18 | species-quantification v1.0.0 | failed | 729 s | 1 | 1 of 1, peak 202 MB | **site**: `kraken2-build --download-taxonomy` uses rsync to NCBI, refused from the nodes (issue 11) | `run_01M9B5A5AZ41DMMJZM2YHTT3T5` |
+| 19 | accel-amplicon-trimming `babe6dd`, `.test/Snakefile_1` | failed | 20 s | 0 | none (no job) | **pipeline**: its 2018 rules use `storage`, a keyword since Snakemake 8; the Snakefile and the config were found (the launch is right) | `run_01M9B5A5AWPG52BM999P9ZW4QT` |
+| 20 | rna-seq-star-deseq2 v3.1.2 | failed | 743 s | 53 | 8 of 8, peak 1.8 GB | **setup**: `rseqc_gtf2bed` ran the engine's Python (issue 11), fixed after this run | `run_01M9B5A5CWAGNPMJPDE3ETB11K` |
+| 21 | rna-seq-star-deseq2 v3.1.2 | **succeeded** | 1077 s | 53 (20 rules) | 50 of 50, peak 4.3 GB | MultiQC report and fastp reports in Results | `run_01M9B6B8AQ0N4J6SPFMRJDSDMC` |
+| 22 | rna-longseq-de-isoform v2.6.0 | failed | 19 s | 0 | none | **Spectio**: the test data is a submodule that a Git location does not fetch (issue 7) | `run_01M9B5D3S47P0FK0D6PS15BNVR` |
+| 23 | rna-longseq-de-isoform v2.6.0, data copied by hand | failed | 18 s | 0 | none | **Spectio and pipeline**: the pipeline walks its working directory, `os.walk` does not enter a linked directory (issue 8) | `run_01M9B5GHQ41XKZ1AQKCT40GSDQ` |
+| 24 | rna-longseq-de-isoform v2.6.0, plus a `raw/` directory | failed | 2348 s | 52 | 9 of 13, peak 627 MB | **setup**: `filter_reads` ran the engine's Python (`No module named 'Bio'`) | `run_01M9B5P41453HR4G9QF31G0J9T` |
+| 25 | rna-longseq-de-isoform v2.6.0 | failed | 543 s | 52 (30 run) | 24 of 24 jobs, peak 607 MB | **pipeline**: `count_reads` calls `salmon quant --ont`, which salmon 2.x refuses (the environment is unpinned) | `run_01M9B80RNKZT0GADTD5RWYJY7C` |
+| 26 | rna-seq-xengsort v1.2.0, 16 GB default | failed | 251 s | 15 (6 run) | 6 of 6, peak 1.4 GB | **pipeline**: `xengsort_index` asks 743 MiB by its own formula (`input.size_mb * 15`), a default cannot raise it; killed by the OOM killer (issue 9) | `run_01M9B7DDXWB827YQVG8SEX7TQV` |
+| 27 | star-arriba-fusion-calling v1.0.2, `.test/Snakefile` | failed | 0 s | 0 | none | **Spectio**: `.test/resources/` (an input) was not linked, fixed here (issue 11) | `run_01M9B65EQ45V3NK24E7GNV43GE` |
+| 28 | star-arriba-fusion-calling v1.0.2, `.test/Snakefile` | **succeeded** | 1533 s | 10 | 9 of 9 jobs, peak 5.7 GB | the largest memory of the round | `run_01M9B7DCWHXWV678WMATWJHCDR` |
+| 29 | dna-seq-short-read-circle-map v1.3.0, `.test/Snakefile` | cancelled | 3496 s | 22 (8 done) | 9 of 9 jobs | **pipeline**: `bwa_index` asks 369 GB (hard-coded), the largest node has 386 GB and was busy: pending for 45 minutes with an estimate 11 days out (issue 10); cancelled by us | `run_01M9B6CQX8X7EE6RG1S8FYG2BG` |
+| 30 | nf-core/hic 3.0.0, `test` | failed | 230 s | 5 | 5 of 5, peak 438 MB | **site**: `mksquashfs: Failed to create thread` pulling images, with one run alone (issue 5). An earlier launch was refused `422` (null schema default), fixed here | `run_01M9B96PS30CHH3DW5BC12V1RH` |
+| 31 | nf-core/funcscan 4.0.0, `test` | failed | 94 s | 4 | 4 of 4, peak 98 MB | **site**: the same `mksquashfs` failure | `run_01M9B907545B57HHNPT624VKS1` |
+
+Run 20 and 24 were launched before the wrapper fix, run 22 and 23 before the data was in place (the matrix keeps them: they are what the launch did). Run 27 was launched before the `resources/` fix. The two runs of xengsort and of rna-seq-star-deseq2 of round 1 (13, 14, 16, 17) are superseded by 21 and 26.
+
+**Summary.** Snakemake: every entry now has a definite result. **2 succeeded** (rna-seq-star-deseq2, star-arriba-fusion-calling), **5 failed for a cause that is not Spectio's launch**: kraken2's rsync (site), `storage` as a variable (accel), `salmon --ont` (rna-longseq), the xengsort memory formula (rna-seq-xengsort), and 369 GB hard-coded in circle-map (cancelled). Spectio's own gaps found on the way: submodules (7), linked directories (8), `resources/` (fixed). Nextflow: hic and funcscan, the two unrun entries that were tried, failed on the site's image pulls; rnafusion was not tried for the same reason. The Nextflow total of both rounds is 5 of 13 runs succeeded.
+
+Not reached: the corpus' other Snakemake workflows (dna-seq-gatk-variant-calling, kallisto-sleuth, varlociraptor, single-cell-rna-seq, chipseq, cyrcular-calling, ONT-AmpSeq, ms-proteomics), nf-core rnafusion, rnaseq and sarek, and pre-pulled images for hic and funcscan.
+
+### Examples for the UI review (round 2)
+
+- **Snakemake, MultiQC and varied resources:** `run_01M9B6B8AQ0N4J6SPFMRJDSDMC` (rna-seq-star-deseq2): 53 tasks of 20 rules, `results/qc/multiqc_report.html` and fastp reports, 1, 4, 8 and 24 CPUs at 8 GB requested, peaks up to 4.3 GB, all with SLURM accounting.
+- **Snakemake, largest memory:** `run_01M9B7DCWHXWV678WMATWJHCDR` (star-arriba-fusion-calling): 10 tasks, peak 5.7 GB.
+- **A failed Snakemake run with accounting and an OOM:** `run_01M9B7DDXWB827YQVG8SEX7TQV` (xengsort, 674 MB of 743 MB requested).
+- **A run that waits for resources and is cancelled:** `run_01M9B6CQX8X7EE6RG1S8FYG2BG` (circle-map, one task asking 369 GB).
+- **Retries and MultiQC (Nextflow):** still round 1's fetchngs `run_01M9AM4Z59Z6QQ0G8SXFCRNAXH` (a retried task) and pairgenomealign `run_01M9ANB8FD9MEKC66A38TJZ562` (MultiQC); no run has both.
+
+### Evidence (round 2)
+
+- `uv run --no-project --with pyyaml --with pytest python -m pytest test_via_spectio.py` in `tests/pipelines/real`: 50 passed (`test_run_corpus.py` has the 2 failures of round 1, the sandbox's `TMPDIR` link).
+- `packages/spectio/tests/test_headscript.py`: 161 passed, 4 failed (`test_cancel_during_the_listing`, `test_resume_head_script_*`), the same 4 on the tree without the change. `packages/spectio-server/tests/api/test_defaults.py`: 33 passed.
+- The rows above come from `GET /runs/{id}` and `GET /runs/{id}/tasks` of the server, read 2026-12-08 between 17:00 and 19:30 (CET); the causes from `head.out`, the SLURM job logs and `sacct`. The manual steps are in issues 7, 8 and 11 (the submodule and a `raw/` directory in the cached checkout, the engine wrapper).
+- **Not checked:** the UI itself was not opened; no Snakemake run was resumed.
