@@ -48,6 +48,7 @@ test("/launch?location=<directory> lands on Inputs with the pipeline loaded", as
   const router = app("/launch?location=%2Fdata%2Frnaseq");
   await waitFor(() => expect(router.state.location.pathname).toBe("/launch/inputs"));
   expect(router.state.location.search).toMatchObject({ location: "/data/rnaseq" });
+  expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByText("Inputs")).toBeInTheDocument();
   // no `inputs` from this server: the step says so, and the parameters are one step on
   expect(await screen.findByText(/declares no input this page can read/)).toBeInTheDocument();
   await userEvent.click(next());
