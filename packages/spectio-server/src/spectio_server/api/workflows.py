@@ -637,6 +637,48 @@ def nextflow_config(root: Path) -> tuple[str | None, str | None, list[str]]:
     return value("name"), value("version"), profiles
 
 
+REQUIREMENT = re.compile(
+    r"!?\s*(?:[<>=]=?\s*)?[0-9][0-9A-Za-z.+_-]{0,31}\+?(?:\s*,\s*[<>=]=?\s*[0-9][0-9A-Za-z.+_-]{0,31})?"
+)
+MIN_VERSION = re.compile(
+    r"^[ \t]*min_version\(\s*[\"']([0-9][0-9A-Za-z.+_-]{0,31})[\"']\s*\)", re.M
+)
+SNAKEFILES = ("Snakefile", "workflow/Snakefile")
+
+
+def engine_requirement(root: Path, engine: str | None) -> str | None:
+    """The engine versions the pipeline declares it runs with (next-wave T4), as written:
+    Nextflow's `manifest.nextflowVersion` (`!>=25.04.0`, `1.2+`; the docs.seqera.io manifest
+    reference), or `>=<v>` for a Snakefile's `min_version("<v>")` (snakemake.readthedocs.io,
+    "Depend on a Minimum Snakemake Version"); None when it declares none, or not in this form."""
+    if engine == "nextflow":
+        text = _read(root, "nextflow.config")
+        if text is None:
+            return None
+        strings: list[str] = []
+
+        def keep(m: re.Match[str]) -> str:
+            if m.group(0)[0] not in "'\"":
+                return " "
+            strings.append(m.group(0)[1:-1])
+            return f"'{len(strings) - 1}'"
+
+        code = _TOKENS.sub(keep, text)
+        manifest = _block(code, "manifest") or ""
+        m = re.search(r"(?<![\w.])nextflowVersion\s*=\s*'(\d+)'", manifest) or re.search(
+            r"manifest\.nextflowVersion\s*=\s*'(\d+)'", code
+        )
+        found = strings[int(m.group(1))].strip() if m else None
+        return found if found and REQUIREMENT.fullmatch(found) else None
+    if engine == "snakemake":
+        for name in SNAKEFILES:
+            text = _read(root, *name.split("/"))
+            if text is not None:
+                m = MIN_VERSION.search(text)
+                return f">={m.group(1)}" if m else None
+    return None
+
+
 def version_file(root: Path) -> str | None:
     """The first line of a `VERSION` file at `root`, the fetched repository's root (#400):
     stripped, at most 64 characters of `[0-9A-Za-z._+-]`, read through `_read` (no symlink, as
@@ -1122,6 +1164,8 @@ def inspect(
         "version_source": found.version_source,  # #400
         "engine_version": versions.get(found.engine) if found.engine else None,
         "engine_versions": versions,
+        # next-wave T4: the versions the pipeline declares it supports, as it writes them
+        "engine_requirement": _optional(engine_requirement, resolved.directory, found.engine),
         "schema": found.schema,
         "schema_source": found.schema_source,
         "defaults": defaults,  # api §5.12: each parameter's value and where it comes from

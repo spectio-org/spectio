@@ -174,6 +174,8 @@ class ComputeItem(BaseModel):
     local: EnvironmentLocal | None
     software: list[Literal["conda", "apptainer"]]  # the methods available on this backend
     apptainer_args: str
+    # the engine versions offered besides the installed one (next-wave T4); null: none listed
+    engine_versions: dict[Literal["nextflow", "snakemake"], list[str]] | None = None
     builtin: bool
     usable: bool
     unusable_reason: str | None
@@ -221,6 +223,42 @@ class ExecutionProfileList(BaseModel):
     file: EnvironmentsFile
 
 
+class RegistryRelease(BaseModel):
+    tag: str
+    published_at: str | None
+    engine_requirement: str | None  # nf-core's `nextflow_version` of the release
+
+
+class RegistryItem(BaseModel):
+    """One pipeline of a registry list (next-wave T4, api §5.6 "Registries")."""
+
+    name: str
+    location: str  # as Add pipeline saves it: `nf-core/<name>` or the repository's URL
+    engine: Literal["nextflow", "snakemake"]
+    description: str | None
+    topics: list[str]
+    stars: int
+    releases: list[RegistryRelease]  # newest first; the Snakemake catalog gives the latest only
+    latest: str | None
+    software: list[str]  # the Snakemake catalog's software stack deployment methods
+    updated_at: str | None
+
+
+class RegistryList(BaseModel):
+    source: Literal["nf-core", "snakemake"]
+    url: str  # where the server reads it
+    state: Literal["ok", "stale", "loading", "offline"]
+    fetched_at: str | None
+    detail: str | None  # why the last fetch failed
+    items: list[RegistryItem]
+
+
+class CatalogPreset(BaseModel):
+    name: str
+    description: str | None = None
+    values: dict[str, Any]
+
+
 class CatalogItem(BaseModel):
     """One entry of `GET /catalog` (FU-P3-87b, api §5.6): a named pipeline location with its
     launch defaults."""
@@ -235,6 +273,8 @@ class CatalogItem(BaseModel):
     profiles: list[str] | None  # the execution profiles it offers (#408); null: all
     default_profile: str | None
     inputs: str | None = None  # the inputs descriptor, YAML (inputs K)
+    presets: list[CatalogPreset] | None = None  # next-wave T4: named Inputs and Parameters values
+    engine_version: str | None = None  # next-wave T4: the version Launch preselects
     etag: str
     # central mode's list only: the caller's own entry, or one shared by an admin
     scope: Literal["mine", "shared"] | None = None

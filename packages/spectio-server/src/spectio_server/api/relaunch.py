@@ -1,12 +1,13 @@
 """Resume and Copy to a new launch (P1 Task 30; api §5 and §5.1, notes of 2026-10-28; dev-env
 §15.3 req. 7, 10 and 16).
 
-`POST /runs/{id}:relaunch` takes `{mode: "resume"}` only (every other field or mode is
-`422 not-in-this-version`). From a `failed` or `cancelled` run it creates a child run, `queued`,
-with its own run directory and `.spectio/`, whose head runs in the lineage's launch and work
-directories; the parent keeps its state. The checks of `spectio_server.resume` come first,
-outside the writer, then the store's again in the transaction that inserts the child
-(`BEGIN IMMEDIATE`, the writer's), so two parallel requests make one child. The runner checks
+`POST /runs/{id}:relaunch` takes `{mode: "resume"}`, with Resume with changes' `params_patch`
+and `resources` (next-wave T4; every other field or mode is `422 not-in-this-version`). From a
+`failed` or `cancelled` run it creates a child run, `queued`, with its own run directory and
+`.spectio/`, whose head runs in the lineage's launch and work directories; the parent keeps
+its state. The checks of `spectio_server.resume` come first, outside the writer, then the
+store's again in the transaction that inserts the child (`BEGIN IMMEDIATE`, the writer's), so
+two parallel requests make one child. The runner checks
 the directories once more before the head starts. A refusal is `409 run-state-conflict` with
 the `reason` of `actions.resume`. The session (req. 2) and the Origin check of req. 7
 (`auth.writes`) run before any route.
@@ -21,6 +22,7 @@ own `.spectio/`, never a command row.
 
 import hashlib
 import os
+import re
 import shutil
 import stat
 from datetime import UTC, datetime
@@ -29,10 +31,10 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import BaseModel, ConfigDict, JsonValue
+from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
 from sqlalchemy import Connection, insert, select
 
-from spectio.environments import NotAllowed, resume_snapshot
+from spectio.environments import DefaultResources, NotAllowed, Snapshot, resume_snapshot
 from spectio.runner.loop import LaunchPayload
 from spectio.runner.resume import NotResumable
 from spectio.runner.rundir import (
@@ -46,14 +48,16 @@ from spectio_sdk.targets import RunTarget
 from spectio_server import authz
 from spectio_server.api import models
 from spectio_server.api.computes import profiles_view
-from spectio_server.api.extras import read_kept
+from spectio_server.api.extras import check_resources, read_kept
 from spectio_server.api.problems import Invalid, Problem, not_found
 from spectio_server.api.runs_read import context, read, run_detail, run_row
 from spectio_server.api.runs_write import enforce_rules, extras_payload
 from spectio_server.api.taskfiles import HEADERS, TEXT_CSP
 from spectio_server.api.workflows import (
+    MAX_DEPTH,
     check_in_pipeline,
     check_main_script,
+    depth,
     inspect_dir,
     resolve,
     schema_defaults,
@@ -74,7 +78,9 @@ CONFIG_OPTIONS = {"nextflow": ("-c", "-config"), "snakemake": ("--configfile", "
 
 
 class RelaunchIn(BaseModel):
-    """The body of `:relaunch` (api §5.1); 0.0.1 takes `mode: resume` alone."""
+    """The body of `:relaunch` (api §5.1): `mode: resume`, and since next-wave T4 its
+    `params_patch` (parameters set, or taken out with null) and `resources` (the child's
+    `default_resources`; `{}` or null for none)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -85,6 +91,48 @@ class RelaunchIn(BaseModel):
     resources: JsonValue = None
     gates: JsonValue = None
     dry_run: JsonValue = None
+
+
+CHANGES = ("params_patch", "resources")  # what Resume with changes may send (next-wave T4)
+PARAM_KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_.-]{0,127}")  # as `LaunchPayload.params`
+
+
+def _params_patch(given: JsonValue) -> dict[str, Any]:
+    """`params_patch`: top-level parameters set (or taken out, with null) over the parent's."""
+    if given is None:
+        return {}
+    if not isinstance(given, dict):
+        raise Invalid("params_patch", "an object of parameters and their new values")
+    for key in given:
+        if not PARAM_KEY.fullmatch(key):
+            raise Invalid("params_patch", f"{key[:40]!r} is not a parameter name")
+    if depth(given) > MAX_DEPTH:
+        raise Invalid("params_patch", f"nested deeper than {MAX_DEPTH} levels")
+    return dict(given)
+
+
+def _resources(
+    given: JsonValue, engine: str, profiles: list[str], env: Snapshot
+) -> dict[str, Any] | None:
+    """The child's `default_resources` (api §5.7), checked as a launch checks them."""
+    if not given:
+        return None
+    try:
+        found = DefaultResources.model_validate(given)
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        where = ".".join(str(p) for p in first["loc"])
+        raise Invalid(f"resources.{where}" if where else "resources", first["msg"]) from None
+    if found == DefaultResources():
+        return None
+    try:
+        check_resources(found, engine, profiles, env)
+    except Invalid as exc:  # named as this body names them
+        renamed = [
+            {**e, "field": e["field"].replace("default_resources", "resources")} for e in exc.errors
+        ]
+        raise Invalid.many(renamed) from None
+    return found.model_dump(mode="json")
 
 
 def _conflict(reason: str, detail: str) -> Problem:
@@ -185,8 +233,11 @@ def _insert_child(
 
 @router.post("/runs/{run_id}:relaunch", status_code=201, response_model=models.RunDetail)
 def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response) -> dict[str, Any]:
-    if body.mode != "resume" or body.model_fields_set - {"mode"}:
-        raise _not_in_this_version("0.0.1 relaunches with {mode: resume} and nothing else.")
+    if body.mode != "resume" or body.model_fields_set - {"mode", *CHANGES}:
+        raise _not_in_this_version(
+            "Spectio relaunches with {mode: resume}, its params_patch and resources only."
+        )
+    patch = _params_patch(body.params_patch)
     settings = request.app.state.settings
     ctx = context(request)
     with read(request) as conn:
@@ -199,12 +250,15 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
     if reason is not None:
         raise _conflict(reason, REFUSED[reason])
     try:  # the launch rules again, on the parent's own snapshot (api §5.4, Resume)
-        environment = resume_snapshot(parent.environment, settings).model_dump(mode="json")
+        snap = resume_snapshot(parent.environment, settings)
     except NotAllowed as exc:
         raise Invalid("environment", str(exc)) from None
+    environment = snap.model_dump(mode="json")
     profiles = _profiles(settings.runs_root, run_id, launched)
     if profiles is None:
         raise _conflict("profiles_unknown", "The run's profiles cannot be read from its manifest.")
+    if patch:  # Resume with changes (next-wave T4): `null` takes a value out
+        params = {k: v for k, v in (params | patch).items() if v is not None}
     try:
         device, inode = check_dirs(ctx, parent)
     except NotResumable as exc:
@@ -248,6 +302,8 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         environment.get("config_layers") or [],
     )
     resources, config, config_bytes = _parent_extras(request, parent)
+    if "resources" in body.model_fields_set:  # Resume with changes: `{}` or null, none
+        resources = _resources(body.resources, parent.engine, profiles, snap)
 
     child_id = new_id("run")
     now = datetime.now(UTC)
@@ -286,6 +342,8 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
     }
     if parent.main_script is not None:
         payload["main_script"] = parent.main_script
+    if launched is not None and launched.engine_version is not None:  # the pin stays (T4)
+        payload["engine_version"] = launched.engine_version
     payload |= own_test
     if manifest.target is not None:  # Resume keeps the target (api §5.10 Relaunch)
         payload["target"] = manifest.target.model_dump(exclude_none=True)

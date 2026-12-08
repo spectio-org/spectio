@@ -39,7 +39,7 @@ from spectio.environments import (
     snapshot,
 )
 from spectio.loginshell import which
-from spectio.runner.engines import EngineError, check_engine
+from spectio.runner.engines import EngineError, EngineTooOld, check_engine
 from spectio.runner.local import checkable, same_process
 from spectio.runner.observed import check_observed_launch_dir, end_pointer, scan_observed
 from spectio.runner.resume import clear_stale_lock, prove
@@ -150,6 +150,23 @@ class LaunchPayload(BaseModel):
     samplesheets: dict[
         Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_.-]{0,127}$")], SamplesheetPayload
     ] = Field(default_factory=dict, max_length=8)
+    # next-wave T4: the engine version the run pins; Nextflow runs it through NXF_VER, a
+    # Snakemake head refuses another installed version
+    engine_version: Annotated[str, Field(pattern=r"^[0-9][0-9A-Za-z.+_-]{0,31}$")] | None = None
+
+
+def pinned_env(engine: str, version: str | None, installed: str) -> dict[str, str]:
+    """The head's variables for a pinned engine version (next-wave T4). Nextflow: `NXF_VER`,
+    which "defines which version of Nextflow to use" (docs.seqera.io/nextflow/reference/env-vars);
+    the launcher downloads it once. Snakemake has no such switch: another installed version is
+    refused, with the run's `engine_version` failure class."""
+    if version is None:
+        return {}
+    if engine == "nextflow":
+        return {"NXF_VER": version}
+    if version != installed:
+        raise EngineTooOld(f"the run pins Snakemake {version}; this machine has {installed}")
+    return {}
 
 
 def location_allowed(location: str, allowed: list[str]) -> bool:
@@ -457,6 +474,7 @@ class RunnerLoop:
             engines = self.settings.engines
             cmd = engines.nextflow_cmd if ref.engine == "nextflow" else engines.snakemake_cmd
             info = check_engine(ref.engine, cmd)
+            pinned = pinned_env(ref.engine, payload.engine_version, info.version)
             fields = launch_fields(environment)  # the run's own, never the server's (req. 18)
             if environment.software_auto and ref.engine == "snakemake" and fields["software"]:
                 # nobody chose the software: only the tools this machine has (minikube, 2026-12-07)
@@ -477,6 +495,7 @@ class RunnerLoop:
                     **{k: str(paths.launch_dir / v.file) for k, v in payload.samplesheets.items()},
                 },
                 sheets=tuple((v.file, v.text) for v in payload.samplesheets.values()),
+                env=pinned,
                 **fields,
                 nxf_opts=engines.nxf_opts,
                 task_metrics=engines.nextflow_task_metrics,

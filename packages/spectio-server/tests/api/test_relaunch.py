@@ -249,8 +249,11 @@ def test_resume_actions_field(
     [
         ({"mode": "rerun_from"}, "not-in-this-version"),
         ({"mode": "fresh"}, "not-in-this-version"),
-        ({"mode": "resume", "params_patch": {"chunks": 3}}, "not-in-this-version"),
         ({"mode": "resume", "dry_run": True}, "not-in-this-version"),
+        ({"mode": "resume", "samplesheets": {}}, "not-in-this-version"),
+        ({"mode": "resume", "params_patch": [1]}, "validation-failed"),  # next-wave T4
+        ({"mode": "resume", "params_patch": {"-x": 1}}, "validation-failed"),
+        ({"mode": "resume", "resources": {"cpus": "many"}}, "validation-failed"),
         ({}, "validation-failed"),
         ({"mode": "again"}, "validation-failed"),
         ({"mode": "resume", "colour": 1}, "validation-failed"),
@@ -263,6 +266,29 @@ def test_resume_other_fields_422(
     assert response.status_code == 422, response.text
     assert response.json()["type"] == f"/problems/{slug}"
     assert children(writer, failed_run) == []
+
+
+def test_resume_with_changes(
+    authed_client: TestClient, writer: Writer, settings: Settings, failed_run: str
+) -> None:
+    """Resume with changes (next-wave T4): the parent's parameters with the patch over them (null
+    takes one out), the resources sent, and the parent's launch directory to resume in."""
+    body = {
+        "mode": "resume",
+        "params_patch": {"chunks": 3, "extra": "x", "gone": None},
+        "resources": {"mem_mib": 2048},
+    }
+    response = resume(authed_client, failed_run, json=body)
+    assert response.status_code == 201, response.text
+    child = response.json()
+    assert child["params"] == {"chunks": 3, "extra": "x"}
+    command = next(r for r in rows(writer, runner_commands) if r.run_id == child["id"])
+    payload = LaunchPayload.model_validate(command.payload)
+    assert payload.params == {"chunks": 3, "extra": "x"}
+    assert payload.default_resources is not None and payload.default_resources.mem_mib == 2048
+    assert payload.resume_of is not None and payload.resume_of.parent_run_id == failed_run
+    manifest = read_run_manifest(run_paths(settings.runs_root, child["id"]).run_dir)
+    assert manifest.params == {"chunks": 3, "extra": "x"}
 
 
 def test_req16_relaunch_origin_csrf(
