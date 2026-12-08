@@ -23,6 +23,10 @@ URL_CHARS = re.compile(r"[A-Za-z0-9._~:/@+-]+")  # no space, quote, `%`, `?`, `#
 HOST = re.compile(r"[a-z0-9]([a-z0-9.-]{0,252}[a-z0-9])?")
 PART = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,99}")  # never "", "." or ".."
 REVISION = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._/-]{0,199}")  # never an option, never a path
+# A path inside the pipeline (api §5.6, §5.7): 1 to 8 PART names, the first of which may be the
+# pipeline's own test directory, `.test`, the one name with a leading `.` (T1 issue 1).
+TEST_DIR = ".test"
+PIPELINE_PATH = re.compile(rf"(?:\.test|{PART.pattern})(?:/{PART.pattern}){{0,7}}")
 PARAMS_SUFFIXES = (".json", ".yaml", ".yml")
 CONFIG_SUFFIXES = {"nextflow": (".config",), "snakemake": PARAMS_SUFFIXES}  # api §5.7
 MAX_CONFIG_PARTS = 32
@@ -98,12 +102,21 @@ def check_revision(revision: str | None) -> str:
     return revision
 
 
+def check_pipeline_path(value: str) -> str:
+    """A path inside the pipeline: 1 to 8 PART names joined by `/`, the first of which may be
+    `.test` (api §5.6); never absolute, never `.`, `..` or empty. Reads nothing: the caller
+    opens it from the pipeline's directory with no symbolic link on the way."""
+    if not PIPELINE_PATH.fullmatch(value):
+        raise ValueError(
+            "a path inside the pipeline: 1 to 8 plain names joined by '/', the first may be .test"
+        )
+    return value
+
+
 def check_params_file(value: str) -> str:
-    """A path inside the pipeline: 1 to 8 PART names joined by `/`, ending .json, .yaml or .yml
+    """A path inside the pipeline (`check_pipeline_path`), ending .json, .yaml or .yml
     (api §5.6)."""
-    parts = value.split("/")
-    if len(parts) > 8 or not all(PART.fullmatch(p) for p in parts):
-        raise ValueError("a path inside the pipeline: 1 to 8 plain names joined by '/'")
+    check_pipeline_path(value)
     if not value.endswith(PARAMS_SUFFIXES):
         raise ValueError("a .json, .yaml or .yml file")
     return value

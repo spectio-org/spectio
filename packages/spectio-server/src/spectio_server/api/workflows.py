@@ -850,6 +850,28 @@ def check_main_script(directory: Path, name: str, field: str) -> str:
     return name
 
 
+def check_in_pipeline(directory: Path, value: str, field: str, kind: str) -> str:
+    """A path inside the pipeline (`locations.check_pipeline_path`: a leading `.test` allowed,
+    T1 issues 1 and 2) to a regular file (`kind` "file") or a directory ("directory") of
+    `directory`, reached through no symbolic link (`_open`); raises Invalid (`field`)."""
+    try:
+        locations.check_pipeline_path(value)
+    except ValueError as exc:
+        raise Invalid(field, str(exc)) from None
+    try:
+        fd = _open(directory, *value.split("/"))
+    except OSError:
+        fd = None
+    if fd is not None:
+        try:
+            mode = os.fstat(fd).st_mode
+        finally:
+            os.close(fd)
+        if stat.S_ISDIR(mode) if kind == "directory" else stat.S_ISREG(mode):
+            return value
+    raise Invalid(field, f"{value} is not a {kind} of the pipeline reached through no link")
+
+
 def inspect_dir(
     directory: Path,
     default_name: str,

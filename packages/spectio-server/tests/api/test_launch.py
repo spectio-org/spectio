@@ -264,6 +264,8 @@ def test_launch_creates_run_and_command(
         "name": "spectio/synthetic-scenarios",
         "version": "0.1.0",
         "main_script": None,  # main.nf (#351)
+        "workdir": None,  # a Snakemake pipeline's own test (T1 issue 1)
+        "params_file": None,
     }
     assert (run["profiles"], run["params"]) == (["local"], {"chunks": 2})
 

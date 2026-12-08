@@ -1774,6 +1774,111 @@ def test_config_layers_text_checked_against_sha(home: Path, bridges: Path) -> No
         write_launch_files(spec)
 
 
+# --- A pipeline's own test (T1 issues 1 and 2): workdir, params file, Snakefile ---------------
+
+
+def _pipeline_with_test(home: Path) -> Path:
+    """A snakemake-workflows layout: `.test/` holds the test's config, sample sheet and reads."""
+    _pipeline_with_config(home)
+    location = home / "pipeline"
+    (location / "workflow").mkdir(exist_ok=True)
+    test = location / ".test"
+    (test / "config").mkdir(parents=True)
+    (test / "config" / "config.yaml").write_text("samples: config/samples.tsv\n")
+    (test / "config-simple").mkdir()
+    (test / "config-simple" / "config.yml").write_text("samples: samples.csv\n")
+    (test / "data").mkdir()
+    (test / "data" / "a.fastq").write_text("@a\n")
+    (test / "Snakefile_1").write_text('include: "../workflow/Snakefile"\n')
+    (test / "results").mkdir()  # an output directory: never linked
+    return location
+
+
+def test_snakemake_test_snakefile_and_params_file(home: Path) -> None:
+    """`--snakefile` names the chosen Snakefile, and the pipeline's own config file comes first,
+    by its path in the pipeline, so `workflow.configfiles[0]`'s neighbours resolve; the run's
+    extra file and Spectio's params follow and win (api §5.7)."""
+    location = _pipeline_with_test(home)
+    kept = extra("a: 1\n", "extra.yaml")
+    spec = snakemake_spec(
+        home,
+        workdir=".test",
+        main_script=".test/Snakefile_1",
+        params_file=".test/config-simple/config.yml",
+        config_file=kept,
+    )
+    args = engine_args(spec)
+    assert args[args.index("--snakefile") + 1] == str(location / ".test" / "Snakefile_1")
+    assert args[args.index("--directory") + 1] == str(spec.launch_dir)  # the outputs stay here
+    at = args.index("--configfile")
+    assert args[at + 1 : at + 4] == [
+        str(location / ".test" / "config-simple" / "config.yml"),
+        str(spec.launch_dir / ".spectio" / "extra.yaml"),
+        str(spec.launch_dir / ".spectio" / "params.json"),
+    ]
+    assert list_rules_args(spec)[:2] == ["--snakefile", str(location / ".test" / "Snakefile_1")]
+
+
+@pytest.mark.parametrize("field", [("main_script", "../Snakefile"), ("params_file", "/etc/x.yaml")])
+def test_snakemake_test_paths_checked_again(home: Path, field: tuple[str, str]) -> None:
+    _pipeline_with_test(home)
+    spec = snakemake_spec(home, **{field[0]: field[1]})
+    with pytest.raises(ValueError, match="inside the pipeline"):
+        engine_args(spec)
+
+
+def test_nextflow_takes_no_workdir_nor_params_file(home: Path) -> None:
+    for kw in ({"workdir": ".test"}, {"params_file": ".test/p.yaml"}):
+        with pytest.raises(ValueError, match="Snakemake"):
+            engine_args(make_spec(home / "runs", **kw))  # type: ignore[arg-type]
+
+
+def test_snakemake_workdir_is_mirrored(home: Path, bridges: Path) -> None:
+    """With `workdir`, the launch directory mirrors it instead of the repository root: its
+    `config/` copied, its other entries linked (not `results`), so `config/samples.tsv` and
+    `data/…` resolve as under `snakemake --directory .test`, while the outputs are written in
+    the launch directory."""
+    _pipeline_with_test(home)
+    spec = snakemake_spec(home, workdir=".test")
+    assert write_launch_files(spec).is_file()
+    launch = spec.launch_dir
+    config = launch / "config"
+    assert not config.is_symlink()
+    assert (config / "config.yaml").read_text() == "samples: config/samples.tsv\n"
+    assert (launch / "data").is_symlink() and (launch / "data" / "a.fastq").read_text() == "@a\n"
+    assert (launch / "config-simple").is_symlink()
+    assert not (launch / "results").exists()
+    assert not (launch / "workflow").exists()  # the root is not mirrored
+
+
+@pytest.mark.parametrize("kind", ["link", "file", "missing", "inner-link", "traversal"])
+def test_snakemake_workdir_refused(home: Path, bridges: Path, kind: str) -> None:
+    """A workdir reached through a symbolic link (out of the checkout), a file or nothing is
+    refused before anything is linked."""
+    location = _pipeline_with_test(home)
+    outside = home / "outside"
+    outside.mkdir()
+    (outside / "secret").write_text("x\n")
+    workdir = ".test"
+    if kind == "link":
+        shutil.rmtree(location / ".test")
+        (location / ".test").symlink_to(outside)
+    elif kind == "file":
+        shutil.rmtree(location / ".test")
+        (location / ".test").write_text("")
+    elif kind == "missing":
+        shutil.rmtree(location / ".test")
+    elif kind == "inner-link":
+        (location / ".test" / "sub").symlink_to(outside)
+        workdir = ".test/sub"
+    else:
+        workdir = "../outside"
+    spec = snakemake_spec(home, workdir=workdir)
+    with pytest.raises(ValueError, match="workdir"):
+        write_launch_files(spec)
+    assert not (spec.launch_dir / "secret").exists()
+
+
 def test_an_edited_samplesheet_is_written_into_the_launch_directory(
     home: Path, bridges: Path
 ) -> None:
