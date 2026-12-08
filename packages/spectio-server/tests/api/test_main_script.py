@@ -190,11 +190,20 @@ def test_launch_main_script_refused(authed_client: TestClient, tmp_path: Path, b
     assert fields(launch(authed_client, root, main_script=bad)) == ["workflow.main_script"]
 
 
-def test_launch_main_script_only_for_nextflow(authed_client: TestClient, tmp_path: Path) -> None:
+def test_launch_main_script_of_snakemake_is_a_path(
+    authed_client: TestClient, tmp_path: Path
+) -> None:
+    """A Snakemake `main_script` is a Snakefile's path in the pipeline (T1 issue 2), not a
+    Nextflow script name: a file there is taken, a directory or a link is not."""
     root = scripts(tmp_path)
     (root / "Snakefile").write_text("rule all:\n    input: []\n")
-    response = launch(authed_client, root, "snakemake", main_script="main_cellpose.nf")
-    assert fields(response) == ["workflow.main_script"]
+    (root / "sub").mkdir()
+    (root / "sub" / "Snakefile_1").write_text("rule all:\n    input: []\n")
+    response = launch(authed_client, root, "snakemake", main_script="sub/Snakefile_1")
+    assert response.status_code == 201, response.text
+    for bad in ("sub", "linked.nf", "../elsewhere.nf"):
+        response = launch(authed_client, root, "snakemake", main_script=bad)
+        assert fields(response) == ["workflow.main_script"]
 
 
 # --- Resume, Copy to a new launch ------------------------------------------------------------

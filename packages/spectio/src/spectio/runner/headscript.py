@@ -29,6 +29,7 @@ from spectio.environments import (
     LocalValues,
     SlurmValues,
 )
+from spectio.locations import check_params_file, check_pipeline_path
 from spectio.loginshell import KEEP
 from spectio.runner.engines import SNAKEMAKE_LOGGER, bridge, nf_plugin_copy, unpack_nf_spectio
 from spectio.runner.rundir import MAIN_SCRIPT, RUN_ID, private_dir, write_file
@@ -265,6 +266,8 @@ def engine_args(spec: LaunchSpec) -> list[str]:
         raise ValueError("a Snakemake launch takes one profile")
     target = spec.target
     if spec.engine == "nextflow":
+        if spec.workdir is not None or spec.params_file is not None:
+            raise ValueError("only a Snakemake launch takes a workdir or a params file")
         script = spec.location
         if spec.main_script is not None and target is None:  # #351, checked again here
             if not MAIN_SCRIPT.fullmatch(spec.main_script):
@@ -534,9 +537,12 @@ def _stops(arg: str) -> bool:
 
 
 def _snakemake_base(spec: LaunchSpec, target: RunTarget | None = None) -> list[str]:
-    snakefile = spec.location / "workflow" / "Snakefile"
-    if not snakefile.is_file():
-        snakefile = spec.location / "Snakefile"
+    if spec.main_script is not None:  # a Snakefile by its path in the pipeline, checked again
+        snakefile = spec.location / check_pipeline_path(spec.main_script)
+    else:
+        snakefile = spec.location / "workflow" / "Snakefile"
+        if not snakefile.is_file():
+            snakefile = spec.location / "Snakefile"
     rule: list[str] = []
     if target is not None:
         if target.kind != "rule" or not RULE.fullmatch(target.name):
@@ -544,9 +550,13 @@ def _snakemake_base(spec: LaunchSpec, target: RunTarget | None = None) -> list[s
         # A positional right after `--directory D`: after `--configfile`, which takes several
         # values, it would be read as a config file (spike module-run, finding 6).
         rule = [target.name]
-    # "Multiple files overwrite each other in the given order" (api §5.7): the user's, then
-    # the form's
-    files = [str(p) for p in (_extra(spec), _spectio(spec) / "params.json") if p is not None]
+    # "Multiple files overwrite each other in the given order" (api §5.7): the pipeline's own
+    # config file first, by its path in the pipeline, so that a Snakefile reading
+    # `workflow.configfiles[0]`'s neighbours finds them (T1 issue 1); then the user's, then the
+    # form's
+    own = None if spec.params_file is None else spec.location / check_params_file(spec.params_file)
+    found = (own, _extra(spec), _spectio(spec) / "params.json")
+    files = [str(p) for p in found if p is not None]
     return [
         "--snakefile",
         str(snakefile),
@@ -781,7 +791,29 @@ ROOT_LINK_SKIPPED = frozenset(
 )
 
 
-def _copy_pipeline_config(spec: LaunchSpec) -> None:
+def _mirrored(spec: LaunchSpec) -> Path:
+    """The pipeline directory the launch directory mirrors: its root, or the run's `workdir`
+    (`.test`: T1 issue 1), a directory reached through no symbolic link, so that nothing is
+    linked from outside the pipeline. Raises ValueError."""
+    if spec.workdir is None:
+        return spec.location
+    try:
+        parts = check_pipeline_path(spec.workdir).split("/")
+    except ValueError as exc:
+        raise ValueError(f"workdir: {exc}") from None
+    path = spec.location
+    for part in parts:
+        path = path / part
+        try:
+            st = os.lstat(path)
+        except OSError:
+            st = None
+        if st is None or not stat.S_ISDIR(st.st_mode):  # a link, a file, or nothing
+            raise ValueError("workdir: not a directory of the pipeline reached through no link")
+    return path
+
+
+def _copy_pipeline_config(spec: LaunchSpec, base: Path) -> None:
     """The pipeline directory's `config/` into the engine's launch directory (inbox #161,
     Snakedeploy-style), so that `configfile: "config/config.yaml"` and `config/samples.tsv`
     resolve as they do from the repository root: the engine runs in the launch directory
@@ -789,8 +821,9 @@ def _copy_pipeline_config(spec: LaunchSpec) -> None:
     Resume of a launch this feature made copies nothing. Only regular files and directories
     are copied: a `config` that is a symbolic link, and any link, FIFO or socket inside, are
     skipped, as is a file over MAX_CONFIG_FILE; past MAX_CONFIG_TOTAL bytes or
-    MAX_CONFIG_ENTRIES entries the launch stops (SEC-362-02, -03)."""
-    source = spec.location / "config"
+    MAX_CONFIG_ENTRIES entries the launch stops (SEC-362-02, -03). `base` is the pipeline's
+    root, or the run's workdir (`_mirrored`)."""
+    source = base / "config"
     target = spec.engine_dir / "config"
     try:
         st = os.lstat(source)
@@ -832,7 +865,7 @@ def _copy_pipeline_config(spec: LaunchSpec) -> None:
         raise
 
 
-def _link_pipeline_root(spec: LaunchSpec) -> None:
+def _link_pipeline_root(spec: LaunchSpec, base: Path) -> None:
     """The pipeline directory's top-level files and directories as symbolic links in the
     engine's launch directory (issue #367), so a Snakefile that reads `open("VERSION")` or
     `workflow/data/x.bed.gz` runs as it does from the repository root: the engine runs in the
@@ -842,9 +875,10 @@ def _link_pipeline_root(spec: LaunchSpec) -> None:
     repository. A name the launch directory has already is kept (`os.path.lexists`: a
     dangling link counts), so a Resume keeps what it has, the parent's links included, which
     point at the parent's repository (SEC-367-03); past MAX_ROOT_LINKS entries, in the
-    directory's own order, the linking stops, and does not fail."""
+    directory's own order, the linking stops, and does not fail. `base` is the pipeline's
+    root, or the run's workdir (`_mirrored`)."""
     try:
-        entries = os.scandir(spec.location)
+        entries = os.scandir(base)
     except OSError:
         return
     with entries:
@@ -939,8 +973,9 @@ def write_launch_files(spec: LaunchSpec) -> Path:
             _write_nextflow_layers(fd, spec)  # api §5.7, §5.14
             unpack_nf_spectio({**os.environ, **spec.env})
         else:
-            _copy_pipeline_config(spec)  # the engine's config/ (inbox #161), before the head runs
-            _link_pipeline_root(spec)  # the repository's top level (issue #367)
+            base = _mirrored(spec)  # the root, or the run's workdir (T1 issue 1)
+            _copy_pipeline_config(spec, base)  # the engine's config/ (inbox #161)
+            _link_pipeline_root(spec, base)  # the repository's top level (issue #367)
             if spec.software_cache is not None:
                 for name in _cache_dirs(spec):
                     _private_dir(spec.software_cache / name)

@@ -41,7 +41,8 @@ from spectio.runner.local import checkable, same_process
 from spectio.runner.observed import check_observed_launch_dir, end_pointer, scan_observed
 from spectio.runner.resume import clear_stale_lock, prove
 from spectio.runner.rundir import (
-    MAIN_SCRIPT,
+    ENTRY_SCRIPT,
+    IN_PIPELINE,
     RUN_ID,
     check_launch_dir,
     make_run_dirs,
@@ -125,7 +126,9 @@ class LaunchPayload(BaseModel):
     target: RunTarget | None = None  # one module or one rule (api §5.10)
     default_resources: DefaultResources | None = None  # api §5.7 (FU-P3-110b)
     config_file: ConfigFilePayload | None = None
-    main_script: str | None = Field(None, pattern=rf"^{MAIN_SCRIPT.pattern}$")  # #351
+    main_script: str | None = Field(None, pattern=ENTRY_SCRIPT)  # #351, T1 issue 2
+    workdir: str | None = Field(None, pattern=IN_PIPELINE)  # T1 issue 1
+    params_file: str | None = Field(None, pattern=IN_PIPELINE)
 
 
 def location_allowed(location: str, allowed: list[str]) -> bool:
@@ -449,6 +452,8 @@ class RunnerLoop:
                 default_resources=payload.default_resources,
                 config_file=extra_file(payload),
                 main_script=payload.main_script,
+                workdir=payload.workdir,
+                params_file=payload.params_file,
                 # The shared cache of the software deployment (inbox #161): the conda
                 # environments and Apptainer images build once, off the home directory.
                 software_cache=software_cache_dir(self.settings),

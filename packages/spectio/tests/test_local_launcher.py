@@ -1258,7 +1258,11 @@ def test_rundir_manifest_keeps_the_main_script(runs_root: Path) -> None:
         manifest.model_dump_json(exclude={"workflow": {"main_script"}})
     )
     assert old.workflow.main_script is None
-    for bad in ("../x.nf", "sub/x.nf", "-x.nf", "x.config"):
+    # a Snakefile's path in the pipeline is one too (T1 issue 2); the engine's own rule is
+    # checked by the route and the head script
+    snakefile = {**workflow, "engine": "snakemake", "main_script": ".test/Snakefile_1"}
+    assert RunManifest(**{**manifest.model_dump(), "workflow": snakefile}).workflow.main_script
+    for bad in ("../x.nf", "/p/x.nf", "-x.nf", "x/../y", ".git/x"):
         with pytest.raises(ValueError):
             RunManifest(**{**manifest.model_dump(), "workflow": {**workflow, "main_script": bad}})
 

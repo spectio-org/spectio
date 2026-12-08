@@ -23,12 +23,16 @@ from typing import Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
 
 from spectio.fsmodes import write_file as write_file  # its home before P1 Task 15
+from spectio.locations import PIPELINE_PATH
 from spectio_sdk.targets import RunTarget
 
 RUN_ID = re.compile(r"run_[0-7][0-9A-HJKMNP-TV-Z]{25}")  # a ULID with its prefix (api §7)
 MAX_SMALL_FILE = 1048576  # a manifest, PID, exit or marker file is never larger
 # A Nextflow entry script other than `main.nf` (#351): a bare file name at the pipeline's root
 MAIN_SCRIPT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.nf")
+# A run's entry script: that, or a Snakefile by its path inside the pipeline (T1 issue 2)
+ENTRY_SCRIPT = rf"^(?:{MAIN_SCRIPT.pattern}|{PIPELINE_PATH.pattern})$"
+IN_PIPELINE = rf"^{PIPELINE_PATH.pattern}$"
 
 # A runs directory is on a nearly full disk when its file system has less than 10 GiB free, or
 # is 90% used with less than 1 TiB free (FU-P3-74). The percentage catches a large shared file
@@ -60,9 +64,13 @@ class Workflow(BaseModel):
     location: str
     revision: str | None = None
     engine: Literal["nextflow", "snakemake"]
-    # The Nextflow entry script, run by its path in the pipeline directory (#351); None:
-    # Nextflow's `main.nf`
-    main_script: str | None = Field(None, pattern=rf"^{MAIN_SCRIPT.pattern}$")
+    # The Nextflow entry script, run by its path in the pipeline directory (#351), or the
+    # Snakefile's path in the pipeline (T1 issue 2); None: `main.nf`, or Snakemake's own
+    main_script: str | None = Field(None, pattern=ENTRY_SCRIPT)
+    # Snakemake (T1 issue 1): the pipeline directory the launch directory mirrors (`.test`),
+    # and the pipeline's own config file, given to the engine first (api §5.6)
+    workdir: str | None = Field(None, pattern=IN_PIPELINE)
+    params_file: str | None = Field(None, pattern=IN_PIPELINE)
 
 
 class RunManifest(BaseModel):

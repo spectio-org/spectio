@@ -145,6 +145,8 @@ class LaunchSpec:
     software: list[str] = field(default_factory=list)
     apptainer_args: str = ""
     main_script: str | None = None
+    workdir: str | None = None
+    params_file: str | None = None
     software_cache: Path | None = None
     config_layers: tuple[ConfigLayer, ...] = ()
 

@@ -32,7 +32,7 @@ from referencing import Registry
 from referencing.exceptions import Unresolvable
 from sqlalchemy import Connection, insert
 
-from spectio import configlayers
+from spectio import configlayers, locations
 from spectio.environments import (
     PROFILE,
     ConfigLayer,
@@ -56,11 +56,13 @@ from spectio_server.api.workflows import (
     MAX_DEPTH,
     Found,
     Resolved,
+    check_in_pipeline,
     check_main_script,
     depth,
     entry_files,
     inspect_dir,
     main_scripts,
+    read_params,
     refuse_control,
     resolve,
     schema_defaults,
@@ -92,7 +94,12 @@ class WorkflowIn(BaseModel):
     location: str
     revision: str | None = None
     engine: Literal["nextflow", "snakemake"]
-    main_script: str | None = Field(None, max_length=255)  # a Nextflow entry script (#351)
+    # A Nextflow entry script (#351), or a Snakefile's path in the pipeline (T1 issue 2)
+    main_script: str | None = Field(None, max_length=1000)
+    # Snakemake, a pipeline's own test (T1 issue 1, api §5.6): the directory of the pipeline the
+    # launch directory mirrors (`.test`), and the pipeline's config file, given first
+    workdir: str | None = Field(None, max_length=1000)
+    params_file: str | None = Field(None, max_length=1000)
 
 
 class LaunchIn(BaseModel):
@@ -212,6 +219,7 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
         names = " or ".join(files)
         raise Invalid("workflow.engine", f"no {names} in this pipeline: is it a {engine} one?")
     main_script = _main_script(body.workflow, resolved.directory, "main.nf" in present, scripts)
+    own_values = _own_test(body.workflow, resolved.directory)
     try:
         found = inspect_dir(
             resolved.directory,
@@ -236,7 +244,8 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
             body.profiles,
             found.schema,
         )
-        merged = {name: given["value"] for name, given in defaults.items()} | body.params
+        merged = {name: given["value"] for name, given in defaults.items()} | own_values
+        merged |= body.params
         param_warnings = _check_params(found, merged, complete)
     # the values as resolved now: the run keeps them whatever the file says later (req. 18)
     chosen = _choose(request, body)
@@ -266,6 +275,8 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
             revision=resolved.revision,
             engine=engine,
             main_script=main_script,
+            workdir=body.workflow.workdir,
+            params_file=body.workflow.params_file,
         ),
         str(resolved.directory),
         resolved.source,
@@ -288,9 +299,32 @@ def _main_script(
             names = ", ".join(scripts)
             raise Invalid("workflow.main_script", f"no main.nf: choose the main script ({names})")
         return None
-    if workflow.engine != "nextflow":
-        raise Invalid("workflow.main_script", "only a Nextflow pipeline takes a main script")
+    if workflow.engine == "snakemake":  # a Snakefile by its path in the pipeline (T1 issue 2)
+        return check_in_pipeline(directory, given, "workflow.main_script", "file")
     return check_main_script(directory, given, "workflow.main_script")
+
+
+def _own_test(workflow: WorkflowIn, directory: Path) -> dict[str, Any]:
+    """A Snakemake pipeline's own test (T1 issue 1): `workdir`, a directory of the pipeline,
+    and `params_file`, a config file of it, each reached through no link; returns the params
+    file's values, under the form's when the parameters are checked (api §5.12)."""
+    for field in ("workdir", "params_file"):
+        if getattr(workflow, field) is not None and workflow.engine != "snakemake":
+            raise Invalid(f"workflow.{field}", "only a Snakemake pipeline takes it")
+    if workflow.workdir is not None:
+        check_in_pipeline(directory, workflow.workdir, "workflow.workdir", "directory")
+    if workflow.params_file is None:
+        return {}
+    field = "workflow.params_file"
+    try:
+        locations.check_params_file(workflow.params_file)
+    except ValueError as exc:
+        raise Invalid(field, str(exc)) from None
+    check_in_pipeline(directory, workflow.params_file, field, "file")
+    try:
+        return read_params(directory, workflow.params_file)
+    except ValueError as exc:
+        raise Invalid(field, str(exc)) from None
 
 
 def _launch_module(
@@ -304,8 +338,9 @@ def _launch_module(
         raise Invalid("workflow.revision", "a module has a version, not a revision")
     if body.config_file is not None:  # its roots are a pipeline's (api §5.7, §5.10)
         raise Invalid("config_file", "a module run takes no extra config file")
-    if body.workflow.main_script is not None:  # #351: a pipeline's entry script
-        raise Invalid("workflow.main_script", "a module run takes no main script")
+    for field in ("main_script", "workdir", "params_file"):  # #351, T1: a pipeline's own
+        if getattr(body.workflow, field) is not None:
+            raise Invalid(f"workflow.{field}", f"a module run takes no {field}")
     state = request.app.state
     module = launch_module(
         state.settings, state.target_engine, state.files, body.workflow.location, given, body.params
@@ -373,8 +408,9 @@ def _create(
         "environment": environment,
         **extras_payload(resources, config_bytes),
     }
-    if workflow.main_script is not None:  # #351
-        payload["main_script"] = workflow.main_script
+    for field in ("main_script", "workdir", "params_file"):  # #351, T1 issues 1 and 2
+        if getattr(workflow, field) is not None:
+            payload[field] = getattr(workflow, field)
     if target is not None:
         payload["target"] = target.model_dump(exclude_none=True)
     writer: Writer = request.app.state.writer
@@ -401,6 +437,8 @@ def _create(
             "name": found.name,
             "version": found.version,
             "main_script": workflow.main_script,  # #351
+            "workdir": workflow.workdir,  # T1 issue 1
+            "params_file": workflow.params_file,
         },
         "profiles": body.profiles,
         "params": body.params,
