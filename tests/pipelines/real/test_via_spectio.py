@@ -498,6 +498,22 @@ class FollowTest(unittest.TestCase):
         self.assertEqual([c[0] for c in api.calls].count("GET"), via_spectio.GET_TRIES)
 
 
+    def test_a_dropped_connection_is_polled_again(self):
+        api = fake_api({("GET", "/api/v1/runs/run_1"): (200, {"state": "succeeded"}, {})})
+        real = api.call
+        dropped = []
+
+        def call(method, path, body=None, headers=None, timeout=30.0):
+            if not dropped:  # the server restarts once
+                dropped.append(path)
+                raise via_spectio.ApiError("Connection reset by peer")
+            return real(method, path, body, headers, timeout)
+
+        api.call = call
+        detail, how = via_spectio.follow(api, "run_1", "demo/apptainer", 60, 0)
+        self.assertEqual((how, detail["state"]), ("succeeded", "succeeded"))
+
+
 class MatrixTest(unittest.TestCase):
     def test_the_matrix_files_carry_every_row(self):
         rows = [

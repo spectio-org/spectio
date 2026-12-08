@@ -74,7 +74,7 @@ COOKIE = "spectio_session_"
 POLL_S = 5.0
 TIMEOUT_S = 7200.0  # 2 h, as corpus.yaml's runner_limits.time
 CANCEL_WAIT_S = 180.0  # cancelling → cancelled, within the grace e2e_client allows for
-GET_TRIES = 3  # failed polls in a row before a run is left with state "error"
+GET_TRIES = 12  # failed polls in a row (a minute at 5 s) before a run is left with state "error"
 PROBLEMS = "/api/v1"
 SLOW_S = 600.0  # a launch or an inspect clones the repository and reads its config: 50 s seen
 
@@ -546,7 +546,10 @@ def follow(api: Api, run_id: str, name: str, timeout: float, poll: float) -> tup
     deadline = time.monotonic() + timeout
     seen, fails = "", 0
     while True:
-        status, doc, _ = api.call("GET", f"{PROBLEMS}/runs/{run_id}")
+        try:
+            status, doc, _ = api.call("GET", f"{PROBLEMS}/runs/{run_id}")
+        except ApiError as exc:  # a server restarting: the run goes on, so poll again
+            status, doc = 0, {"detail": str(exc)[:200]}
         if status == 200 and isinstance(doc, dict) and "state" in doc:
             fails = 0
             state = str(doc.get("state"))
