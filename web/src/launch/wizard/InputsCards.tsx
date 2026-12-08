@@ -644,7 +644,11 @@ function FolderInput({ ctx, item, field, inputs }: { ctx: Ctx; item: MainInput; 
       {inputs.convention && <span className="launch-inputs-conv sp-mono">{inputs.convention.replace("{mode}", mode?.folder ?? "{mode}") + (mode?.index ? ` + ${mode.index}` : "")}</span>}
       {error && <p className="launch-picker-error">{error}</p>}
       {found && <SamplesPreview key={`${value}:${mode?.folder}`} ctx={ctx} inputs={inputs} samples={found.samples} warnings={found.warnings} />}
-      {!value && <p className="sp-muted launch-inputs-note">Choose the folder: the samples the pipeline will find are listed here.</p>}
+      {!value && (
+        <p className="sp-muted launch-inputs-note">
+          {inputs.convention ? "Choose the folder: the samples the pipeline will find are listed here." : "Choose the folder: Browse shows the files it holds, counted by the kinds the pipeline reads."}
+        </p>
+      )}
     </div>
   );
 }
