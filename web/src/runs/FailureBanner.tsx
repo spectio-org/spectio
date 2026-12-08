@@ -10,7 +10,7 @@ import { LogLines } from "./LogViewer";
 import { bytes, nearLimit } from "./resources";
 import { runDirectory } from "./RunHeader";
 import { NearLimit, shortFailure } from "./RunState";
-import { classWord, formatDuration, lastSegment, plural, words } from "./stateWord";
+import { classWord, engineName, formatDuration, lastSegment, plural, words } from "./stateWord";
 
 // The failed run's one failure banner, on the Summary above the same master-detail a running run has
 // (Thomas, review round 4: "run failed à reprendre, pas clair, pas consistent"): the job that failed
@@ -18,6 +18,9 @@ import { classWord, formatDuration, lastSegment, plural, words } from "./stateWo
 // asked and used, the engine's message, the last lines of its log, and "Show the job", which opens it
 // in the process panel at the right (P1 Task 32 on Task 29's `failures`; ui-spec §4.4 note
 // 2026-10-28, Failure summary). The other failed jobs are the Failed filter of the Tasks tab.
+
+/** The classes of a run whose engine's head stopped with no end of its own (api §7.1). */
+const HEAD_STOPS = new Set(["head_lost", "engine_fault"]);
 
 const label = (f: Failure) => (f.tag ? `${lastSegment(f.process)} (${f.tag})` : lastSegment(f.process));
 
@@ -172,7 +175,11 @@ export function FailureBanner({
   const w = words(run.workflow.engine);
   const failed = run.summary.tasks.failed;
   const culprit = failureCulprit(run);
-  const headline = failed > 0 ? `${plural(failed, w.unit, w.units)} failed, and the run stopped` : kind ? `The run stopped: ${classWord(kind)}` : "The run stopped";
+  // the engine's head stopped (killed, lost) and no job failed on its own: the engine failed, and
+  // the job it cut is context, never the cause (minikube, 2026-12-07)
+  const headStop = !!kind && HEAD_STOPS.has(kind) && run.failures.every((f) => f.stopped_with_head);
+  const headline =
+    failed > 0 && !headStop ? `${plural(failed, w.unit, w.units)} failed, and the run stopped` : kind ? `The run stopped: ${classWord(kind)}` : "The run stopped";
   const others = failed > 0 && (!culprit || run.failures_total > 1);
   return (
     <section className="sp-failbanner" aria-label="Why it failed" data-rail="" data-tone="failed">
@@ -198,6 +205,7 @@ export function FailureBanner({
           <pre className="sp-code">{message}</pre>
         </Disclosure>
       )}
+      {culprit && headStop && <p className="sp-failbanner-context">{`Running when ${engineName(run.workflow.engine)} stopped, for context:`}</p>}
       {culprit && <JobFailure run={run} failure={culprit} processes={processes} slurm={slurm} onOpen={onOpen} />}
       {others && (
         <p className="sp-failbanner-more">

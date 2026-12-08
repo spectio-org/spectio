@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Counts, Process, Task } from "../api";
 import { Icon, type IconName } from "../icons";
-import { bytes, usedOf } from "./resources";
+import { bytes, measuredSeconds, usedOf } from "./resources";
 import { formatDuration, sum } from "./stateWord";
 
 // Resources drawn, not listed (Thomas, 2026-12-07; board Proposal-Run-I): a task's memory, CPU and
@@ -180,7 +180,9 @@ export function aggregateSpreads(p: Process): ProcessSpreads {
     return { min: mid, mid, max, mean: mean !== null };
   };
   const memMean = e.mem_mean !== null && e.requested.mem_bytes ? e.mem_mean * e.requested.mem_bytes : null;
-  return { duration: one(e.used.elapsed_s_max, null), memory: one(e.used.peak_rss_bytes_max, memMean), cpu: one(e.cpu_max, e.cpu_mean) };
+  // with no CPU measured, a duration that rounds to 0 s was not measured either (usedOf)
+  const elapsed = e.cpu_max ? e.used.elapsed_s_max : measuredSeconds(e.used.elapsed_s_max);
+  return { duration: one(elapsed, null), memory: one(e.used.peak_rss_bytes_max, memMean), cpu: one(e.cpu_max, e.cpu_mean) };
 }
 
 /** One range: the line from the lowest to the highest, the tick at the middle, on a scale up to

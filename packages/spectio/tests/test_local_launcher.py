@@ -576,6 +576,23 @@ def test_ended_failure_of_a_snakemake_head() -> None:
     assert done.failure is None
 
 
+def test_ended_failure_of_a_killed_nextflow_head() -> None:
+    """minikube, 2026-12-07: a Nextflow head killed by a signal is the engine's failure, named
+    as such ("out of memory?" for SIGKILL), never a task's."""
+    head = HeadReport("exited", "4711", "login1", 137, True, None)
+    found = ended_failure("nextflow", head, "[a1/b2c3] QC_STATS (S09) | 3 of 9")
+    assert found.failure is not None and found.failure.class_ == "engine_fault"
+    assert found.failure.message.startswith(
+        "Nextflow was killed (exit 137, signal 9): out of memory? Its last lines:\n"
+    )
+    term = ended_failure("nextflow", replace(head, exit_code=143))
+    assert term.failure is not None
+    assert term.failure.message == "Nextflow was killed (exit 143, signal 15)."
+    plain = ended_failure("nextflow", replace(head, exit_code=1))
+    assert plain.failure is not None
+    assert plain.failure.message == "Nextflow exited with code 1 and sent no end event."
+
+
 def test_engine_output_tail_is_bounded() -> None:
     text = ("x" * 300 + "\n") * 100
     tail = engine_output_tail(text.encode())

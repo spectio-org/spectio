@@ -33,7 +33,7 @@ from spectio.locations import check_params_file, check_pipeline_path
 from spectio.loginshell import KEEP
 from spectio.runner.engines import SNAKEMAKE_LOGGER, bridge, nf_plugin_copy, unpack_nf_spectio
 from spectio.runner.rundir import MAIN_SCRIPT, RUN_ID, private_dir, write_file
-from spectio.runner.types import ExtraFile, LaunchSpec
+from spectio.runner.types import SHEET_FILE, ExtraFile, LaunchSpec
 from spectio_sdk.targets import REGISTRY_NAME, RULE, VERSION, RunTarget
 
 ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -965,6 +965,12 @@ def write_launch_files(spec: LaunchSpec) -> Path:
     if spec.engine == "nextflow":
         with contextlib.suppress(FileExistsError):  # a symlink there is refused at Resume
             os.mkdir(spec.engine_dir / ".nextflow", 0o700)
+    if spec.sheets:  # beside .spectio/, where the engine runs (next-wave T4)
+        if any(not SHEET_FILE.fullmatch(name) for name, _ in spec.sheets):
+            raise ValueError("a samplesheet's file name is not allowed")
+        with private_dir(spec.launch_dir) as fd:
+            for name, text in spec.sheets:
+                write_file(fd, name, text.encode())
     with private_dir(spec.launch_dir, ".spectio") as fd:
         write_file(fd, "params.json", params)
         if kept is not None:  # the run's snapshot (api §5.7)

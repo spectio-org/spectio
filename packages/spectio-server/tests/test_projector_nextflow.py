@@ -570,6 +570,16 @@ def test_failure_without_terminate_is_engine_fault(engine: Engine, writer: Write
     }
 
 
+def test_an_error_with_no_message_and_no_task_points_to_the_head_output(
+    engine: Engine, writer: Writer
+) -> None:
+    # T1, bacass: an image pull failed in the head before any task: the end event was empty.
+    ingest_events(writer, event(1, "onFlowComplete", success=False, errorMessage=""))
+    failure = run_row(engine).failure
+    assert failure["class"] == "engine_fault"
+    assert failure["message"] == nextflow_projector.NO_MESSAGE != ""
+
+
 def test_failed_task_without_terminate_names_the_run_failure(
     engine: Engine, writer: Writer
 ) -> None:
@@ -640,7 +650,7 @@ def test_an_ignored_failure_is_no_culprit(engine: Engine, writer: Writer, retrie
     ingest_events(writer, event(3, "onFlowComplete", success=False, errorMessage=""))
     assert run_row(engine).failure == {
         "class": "engine_fault",
-        "message": "",
+        "message": nextflow_projector.NO_MESSAGE,
         "task_id": None,
         "attempt_n": None,
     }
@@ -794,6 +804,37 @@ def test_head_lost_fails_open_attempts(engine: Engine, writer: Writer) -> None:
     assert sorted(tuple(r) for r in rows) == [
         ("S01", "failed", "head_lost"),
         ("S02", "succeeded", None),
+    ]
+
+
+def test_a_killed_head_fails_the_running_task_only(engine: Engine, writer: Writer) -> None:
+    """minikube, 2026-12-07: the head killed (exit 137, no end event) failed every task in
+    flight and the banner named one. Only the task that ran is cut (`head_lost`, context for
+    the engine's failure); one only submitted is aborted, not counted as failed."""
+    ingest_events(
+        writer,
+        task(1, "onTaskStart", process="QC_STATS", tag="S09"),
+        task(2, "onTaskSubmit", process="QC_STATS", tag="S10"),
+    )
+    message = "Nextflow was killed (exit 137, signal 9): out of memory?"
+    failure = Failure("engine_fault", message, None)
+    head(writer, report(state="exited", ended=True, exit_code=137, failure=failure))
+    run = run_row(engine)
+    assert (run.state, run.failure["class"], run.failure["task_id"]) == (
+        "failed",
+        "engine_fault",
+        None,
+    )
+    assert run.failure["message"] == message
+    with engine.connect() as conn:
+        rows = conn.execute(
+            select(tasks.c.tag, tasks.c.state, attempts.c.failure_class).join(
+                attempts, attempts.c.task_id == tasks.c.id
+            )
+        ).all()
+    assert sorted(tuple(r) for r in rows) == [
+        ("S09", "failed", "head_lost"),
+        ("S10", "aborted", None),
     ]
 
 

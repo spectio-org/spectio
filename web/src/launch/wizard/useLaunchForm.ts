@@ -47,6 +47,7 @@ import {
 } from "../schemaFields";
 import { readDraft, writeDraft } from "./draft";
 import { type Errors, KINDS, type Kind, type Plan, type Prefill, type Reason, SHORT_NAME, loadingLabel, targetId, toErrors } from "./formModel";
+import { SHEET_VALUE } from "./sheet";
 import { type StepId, stepOfKey } from "./steps";
 
 // The state and the rules of the launch form, kept above the four steps so that Back and Next keep
@@ -98,6 +99,7 @@ export function useLaunchForm({
   const [picked, setPicked] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [values, setValues] = useState<Values>({});
+  const [sheetTexts, setSheetTexts] = useState<Record<string, string>>({}); // next-wave T4
   const [rows, setRows] = useState<Row[]>([]);
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
@@ -268,6 +270,16 @@ export function useLaunchForm({
   function dropUnmounted() {
     setUnmounted(null);
     setLaunchAnyway(false);
+  }
+
+  /** A samplesheet edited as a table (next-wave T4), or dropped (null); its field names it. */
+  function editSheet(key: string, csv: string | null) {
+    setSheetTexts((old) => {
+      const next = { ...old };
+      if (csv === null) delete next[key];
+      else next[key] = csv;
+      return next;
+    });
   }
 
   /** A parameter edited: the paths the containers would not see are asked of the new values. */
@@ -653,6 +665,8 @@ export function useLaunchForm({
     const others = reasons().filter((r) => !(configRefused && r.to === "config_file"));
     if (others.length || !loaded || !engine) return setTried(true);
     const params = buildParams(fields, values, rows, leaves);
+    // the tables still in use: their field names the file (a path typed over one wins)
+    const sheetsSent = Object.fromEntries(Object.entries(sheetTexts).filter(([key]) => own(values, key) === SHEET_VALUE));
     const path = oneModule || layered ? "" : configFile.trim(); // none for a module (api §5.10)
     const target: TargetIn | null = !targeting
       ? null
@@ -678,6 +692,7 @@ export function useLaunchForm({
         ...(path ? { config_file: path } : {}),
         ...(launchAnyway ? { allow_unmounted: true } : {}),
         ...(layered && config.text.trim() ? { config_text: config.text } : {}),
+        ...(Object.keys(sheetsSent).length ? { samplesheets: sheetsSent } : {}),
       });
       writeDraft(null);
       onLaunched(run.id);
@@ -897,6 +912,8 @@ export function useLaunchForm({
     dropErrors,
     dropUnmounted,
     editParam,
+    sheetTexts,
+    editSheet,
     editRows,
     chooseProfile,
     edit,

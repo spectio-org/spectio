@@ -47,6 +47,7 @@ nav:
       - Glossary: glossary.md
       - Progress:
           - progress/index.md
+          - "T1: the corpus on login1": progress/T1-corpus.md
       - Specifications:
           - "MVP 0.0.1": specs/mvp-0.0.1.md
           - Synthesis: specs/synthesis.md

@@ -235,21 +235,27 @@ class Projection:
         )
         return None
 
-    def end_launch(self, to: str = "aborted", failure_class: str | None = None) -> None:
-        """Close this launch's open attempts: `aborted` (api §7.2), or `failed` when the head is
-        lost (api §7.1)."""
+    def end_launch(
+        self,
+        to: str = "aborted",
+        failure_class: str | None = None,
+        states: tuple[str, ...] = OPEN_ATTEMPT_STATES,
+    ) -> None:
+        """Close this launch's open attempts (those in `states`): `aborted` (api §7.2), or
+        `failed` when the head is lost (api §7.1)."""
         run_tasks = select(tasks.c.id).where(tasks.c.run_id == self.run_id)
         closed = self.conn.execute(
             update(attempts)
             .where(
                 attempts.c.task_id.in_(run_tasks.scalar_subquery()),
                 attempts.c.launch_n == self.launch_n,
-                attempts.c.state.in_(OPEN_ATTEMPT_STATES),
+                attempts.c.state.in_(states),
             )
             .values(state=to, failure_class=failure_class)
             .returning(attempts.c.task_id)
         )
-        self.sync_tasks(set(closed.scalars()))
+        if ids := set(closed.scalars()):
+            self.sync_tasks(ids)
 
     def sync_tasks(self, task_ids: Iterable[str]) -> None:
         """A task's state is its last attempt's (api §7.2)."""

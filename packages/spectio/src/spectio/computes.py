@@ -145,22 +145,31 @@ def resolve(compute: Compute, profile: ExecutionProfile) -> Snapshot:
         slurm=slurm,
         local=local,
         software=list(profile.software),
+        # nobody chose it: the runner keeps those of its tools it finds (minikube, 2026-12-07)
+        software_auto=not chose(profile) and not chose(compute),
         apptainer_args=compute.apptainer_args,
         compute=compute.name,
         execution_profile=profile.name,
     )
 
 
+def chose(model: Compute | ExecutionProfile) -> bool:
+    """Whether `software` was set, not left at its default."""
+    return "software" in model.model_fields_set
+
+
 def split(env: envs.Environment) -> tuple[Compute, ExecutionProfile]:
     """The compute and the profile, both named as `env`, that `resolve` turns back into it."""
     values = env.slurm or SlurmValues()
+    # only a chosen software is passed on, so `resolve` still knows nobody chose it
+    software = {"software": env.software} if "software" in env.model_fields_set else {}
     compute = Compute(
         name=env.name,
         label=env.label,
         executor=env.executor,
         slurm=ComputeSlurm(account=values.account) if values.account else None,
         local=env.local,
-        software=env.software,
+        **software,
         apptainer_args=env.apptainer_args,
     )
     resources = Resources(
@@ -175,7 +184,7 @@ def split(env: envs.Environment) -> tuple[Compute, ExecutionProfile]:
         label=env.label,
         compute=env.name,
         resources=resources,
-        software=env.software,
+        **software,
         engine_profiles=env.profiles,
     )
     return compute, profile

@@ -58,7 +58,12 @@ if [ "${1:-}" = --rebuild ] || [ "$(cat "$build/wheels.sha" 2>/dev/null || true)
   NEXTFLOW=$(command -v "${NEXTFLOW:-nextflow}") || die "nextflow is needed to build nf-spectio into the spectio wheel"
   export NEXTFLOW
   log "web screens"
-  npm --prefix "$repo/web" ci --ignore-scripts --no-audit --no-fund >/dev/null
+  # npm ci only when package-lock.json changed since the last install (it reinstalls everything otherwise)
+  lock=$(shasum -a 256 "$repo/web/package-lock.json" | cut -c1-64)
+  if [ ! -d "$repo/web/node_modules" ] || [ "$(cat "$build/npm.sha" 2>/dev/null || true)" != "$lock" ]; then
+    npm --prefix "$repo/web" ci --ignore-scripts --no-audit --no-fund >/dev/null
+    echo "$lock" >"$build/npm.sha"
+  fi
   (cd "$repo/web" && ./node_modules/.bin/vite build --configLoader runner >/dev/null)
   log "wheels"
   rm -rf "$build/wheels" "$build/wheels.sha"

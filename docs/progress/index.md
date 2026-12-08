@@ -18,4 +18,5 @@ What each step changed and how it was checked: one page per step, by wave (this 
 - [FONT1 · The hand-drawn figures switch to Excalifont](W4/FONT1.md): Thomas's choice of font; all 32 figures re-rendered, the font still uncommitted (running).
 - [OPEN1 · The laptop command becomes `spectio open`](W4/OPEN1.md): one package, `spectio`, carries the laptop command; the `spectio-open` package and PyPI name are dropped (running).
 - [NAMES · Prepare the four package-name claims](W4/NAMES.md): a manual PyPI trusted-publishing workflow, three working `0.0.0` packages and the guide for the registry and PyPI claims; nothing published (running).
+- [T1 · The corpus, run through Spectio on the login node](T1-corpus.md): 17 real runs on `login1` through the HTTP API, with the matrix, the failures and six issue drafts (done).
 - [UILITE · The 0.0.1 lite boards: review, stages and Thomas's design requests](W4/UILITE.md): four screens, stages with their processes, logos and collapsible sections (running).

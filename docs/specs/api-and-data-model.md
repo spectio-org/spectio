@@ -946,6 +946,15 @@ The `/environments` routes, the `environments-*` problems and `:make-default` en
 
 The run snapshot records every layer's text and hash, so a relaunch, a resume and a by-hand rerun see the same files.
 
+### 5.15 Launch inputs: Browse and samplesheets (2026-12-08)
+
+Built for next-wave T4 (board `design/ui-canvas/Proposal-LaunchInputs-J.dc.html`).
+
+| Route | Answer |
+|---|---|
+| `GET /paths?path=` | `PathListing {path, type: dir \| file, size, root, parent, roots[], entries[{name, type, size, mtime}], truncated}`. The path as the runner that will run the launch sees it: in local mode the server's own runner, in the file pool; in central mode the caller's own most recent online runner, over the channel (op `browse`), never another user's. `path` is absolute; links and `..` are resolved, and the result must lie in one of the runner's roots: its home, `runs_root`, the path entries of `allowed_locations`, and `/scratch/<user>` when it exists. The walk from the root is `O_NOFOLLOW`. Only what the runner's user can read is listed; names starting with `.` are left out; folders first, at most 1,000 entries, `truncated` when there were more. A file is `stat`ed, never opened: a pasted path is checked by the same route. No `path`: the runner's home. Problems: `422 path-not-allowed`, `403 path-outside`, `403 path-unreadable`, `404 not-found`, `503 runner-offline`. Rules and tests: `spectio.runner.browse` |
+| `POST /runs` | gains `samplesheets {param: csv text}` (at most 8, 1 MiB in all): each parameter is set to `samplesheet.csv` (`samplesheet-<param>.csv` when there are several); the launch command carries the text, and the runner writes it into the run's launch directory (0600) and passes the file's absolute path in `params.json`. A module run takes none |
+
 ## 6. Identity, tenancy and permissions
 
 Sign-in methods, sessions, tokens, magic links, share links and pipeline provisioning are specified in [`authentication-and-access.md`](authentication-and-access.md). This section owns principals, tenancy and roles.

@@ -333,7 +333,9 @@ test("UX-PAR-32: the params.json preview is exactly the params Launch sends", as
   fetchMock.mockResolvedValueOnce(json(201, { id: "run_1" }));
   await userEvent.click((await launch()));
   await waitFor(() => expect(onLaunched).toHaveBeenCalledWith("run_1"));
-  const sent = JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).params;
+  // the launch's POST: the input's path check (GET /paths, next-wave T4) may come before it
+  const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
+  const sent = JSON.parse(String(post?.[1]?.body)).params;
   expect(JSON.parse(preview.textContent!)).toEqual(sent);
   expect(sent).toEqual({ input: "/data/s.csv", min_mapped_reads: 10 });
   expect(screen.getByText(/written to .spectio\/params.json/)).toBeInTheDocument();

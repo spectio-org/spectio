@@ -36,7 +36,7 @@ def fake_api(script=None):
             self.calls = []
             self.cookie = None
 
-        def call(self, method, path, body=None, headers=None):
+        def call(self, method, path, body=None, headers=None, timeout=30.0):
             self.calls.append((method, path, body, headers))
             key = (method, path.split("?")[0])
             assert key in self.script, f"no script for {method} {path}"
@@ -351,6 +351,88 @@ class RunOneTest(unittest.TestCase):
         self.assertEqual(body["name"], "t1-nf-demo-docker")
 
 
+class EnvironmentAndSoftwareTest(unittest.TestCase):
+    def test_the_execution_profile_names_the_software_of_the_run(self):
+        body = via_spectio.launch_body(entry(), "apptainer", "slurm-{software}", {})
+        self.assertEqual(body["execution_profile"], "slurm-apptainer")
+        self.assertEqual(body["profiles"], ["test", "apptainer"])
+        self.assertNotIn("execution_profile", via_spectio.launch_body(entry(), "docker", None, {}))
+
+    def test_the_default_memory_goes_into_default_resources(self):
+        body = via_spectio.launch_body(entry(), "apptainer", None, {}, 8192)
+        self.assertEqual(body["default_resources"], {"mem_mib": 8192})
+        self.assertNotIn("default_resources", via_spectio.launch_body(entry(), "apptainer", None, {}))
+
+    def test_a_snakemake_launch_sends_no_profile(self):
+        smk = entry(engine="snakemake", base_profiles=[], software=["conda"])
+        body = via_spectio.launch_body(smk, "conda", "slurm-{software}", {})
+        self.assertEqual((body["profiles"], body["execution_profile"]), ([], "slurm-conda"))
+
+    def test_the_software_flag_replaces_the_corpus_lists(self):
+        runs = via_spectio.selected_runs([entry(software=["docker", "conda"])], "apptainer")
+        self.assertEqual([s for _, s in runs], ["apptainer"])
+        runs = via_spectio.selected_runs([entry(software=["docker", "conda"])])
+        self.assertEqual([s for _, s in runs], ["docker", "conda"])
+
+    def test_the_executor_of_a_row_is_the_environment_name_the_run_reports(self):
+        api = fake_api(
+            {
+                ("POST", "/api/v1/runs"): (201, {"id": "run_1"}, {}),
+                ("GET", "/api/v1/runs/run_1"): (
+                    200,
+                    {"state": "succeeded", "environment": {"name": "slurm-apptainer"}},
+                    {},
+                ),
+            }
+        )
+        row = via_spectio.run_one(api, entry(), "apptainer", "registered", None, 60, 0)
+        self.assertEqual(row["executor"], "slurm-apptainer")
+
+
+class HiddenParamsFileTest(unittest.TestCase):
+    """A `.test/` config the server refuses is read from the Git host and sent as params."""
+
+    def test_a_part_starting_with_a_dot_is_hidden(self):
+        self.assertTrue(via_spectio.hidden_path(".test/config/config.yaml"))
+        self.assertFalse(via_spectio.hidden_path("config/config.yaml"))
+
+    def test_the_catalog_gets_no_hidden_params_file(self):
+        api = fake_api({("POST", "/api/v1/catalog"): (201, {}, {})})
+        via_spectio.register(api, entry(params_file=".test/config/config.yaml"))
+        self.assertNotIn("params_file", api.calls[0][2])
+
+    def test_the_values_come_from_the_raw_file_at_the_pinned_revision(self):
+        e = entry(
+            location="https://github.com/snakemake-workflows/species-quantification.git",
+            revision="v1.0.0",
+            params_file=".test/config/config.yaml",
+        )
+        seen = []
+
+        class Answer(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        def urlopen(url, timeout):
+            seen.append(url)
+            return Answer(b"samples: config/samples.tsv\nn: 2\n")
+
+        with mock.patch("urllib.request.urlopen", urlopen):
+            values, how = via_spectio.inspect_params(fake_api(), e)
+        self.assertEqual(values, {"samples": "config/samples.tsv", "n": 2})
+        self.assertEqual(how, "read from GitHub")
+        self.assertEqual(
+            seen,
+            [
+                "https://raw.githubusercontent.com/snakemake-workflows/species-quantification"
+                "/v1.0.0/.test/config/config.yaml"
+            ],
+        )
+
+
 class LaunchRefusedTest(unittest.TestCase):
     def test_a_refused_launch_is_a_row_not_a_crash(self):
         api = fake_api(
@@ -419,6 +501,22 @@ class FollowTest(unittest.TestCase):
         self.assertEqual(row["result"], "error")
         self.assertIn("the server is restarting", row["failure"])
         self.assertEqual([c[0] for c in api.calls].count("GET"), via_spectio.GET_TRIES)
+
+
+    def test_a_dropped_connection_is_polled_again(self):
+        api = fake_api({("GET", "/api/v1/runs/run_1"): (200, {"state": "succeeded"}, {})})
+        real = api.call
+        dropped = []
+
+        def call(method, path, body=None, headers=None, timeout=30.0):
+            if not dropped:  # the server restarts once
+                dropped.append(path)
+                raise via_spectio.ApiError("Connection reset by peer")
+            return real(method, path, body, headers, timeout)
+
+        api.call = call
+        detail, how = via_spectio.follow(api, "run_1", "demo/apptainer", 60, 0)
+        self.assertEqual((how, detail["state"]), ("succeeded", "succeeded"))
 
 
 class MatrixTest(unittest.TestCase):

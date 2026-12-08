@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Launch inputs J (Browse for a path, samplesheet as a table)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base (depictio glass, Spectio violet) — shared by every Proposal-* board ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--bad:#DC3B3B;--run:#3B82F6;--warn:#D9890B;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:100%;height:100vh;min-height:900px;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-rows:76px minmax(0,1fr);overflow:hidden}
+.pg main{grid-row:2;grid-column:2;min-width:0;min-height:0;overflow:hidden;padding:22px 30px 24px 22px;display:flex;flex-direction:column;gap:18px}
+.pg main a{color:var(--ac-fg)}
+.pg :is(a,button,input,select,summary,label):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.head{display:flex;align-items:center;gap:16px}
+.hicon{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.title{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em;line-height:1.15}
+.desc{margin:3px 0 0;font-size:15.5px;color:var(--mut)}
+.btn{height:38px;padding:0 16px;border-radius:999px;border:none;font:inherit;font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;text-decoration:none;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16)}
+.pg a.btn{color:var(--fg)}
+.btn:hover{background:#F8F9FA}
+.pg .btn.pri{height:46px;padding:0 22px;font-size:15.5px;background:var(--ac);color:#FFFFFF;box-shadow:0 8px 20px -8px rgba(119,80,212,.75),inset 0 1px 0 rgba(255,255,255,.2)}
+.pg .btn.pri:hover{background:#6840C4}
+.pg .btn.soft{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22)}
+.pg .btn.soft:hover{background:#E4DCF8}
+.btn.sm{height:32px;padding:0 13px;font-size:13.5px}
+.panel{background:#FFFFFF;border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.field{height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);background:#FFFFFF;display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--faint);font-size:15px}
+.field input,.field select{border:none;outline:none;background:transparent;font:inherit;color:var(--fg);flex:1;min-width:0;appearance:none}
+.tray{display:flex;gap:2px;padding:4px;border-radius:15px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 10px 24px -18px rgba(33,37,41,.2)}
+.key{width:38px;height:38px;border-radius:11px;border:none;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;padding:0}
+.key:hover{background:var(--well)}
+.key[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.violet{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill.red{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.ticks{display:inline-flex;gap:3px;align-items:flex-end}
+.ticks i{width:6px;height:16px;border-radius:2px;display:block}
+.logo{width:46px;height:46px;border-radius:13px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 4px 10px -6px rgba(33,37,41,.25);display:grid;place-items:center;flex-shrink:0}
+.logo img{width:30px;height:30px;object-fit:contain}
+.mono{font-family:var(--mono);font-size:.92em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- board ---- */
+.pg main{gap:14px;padding-top:18px;overflow:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.frame-t{margin:0;font-size:13px;font-weight:650;color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
+.note{margin:0;font-size:13px;color:var(--mut)}
+.chip{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--ac-soft);color:var(--ac-fg);flex-shrink:0}
+/* a path parameter with Browse */
+.prm{padding:14px 18px;display:flex;flex-direction:column;gap:6px}
+.prm label{font-size:14px;font-weight:650}
+.prm .meta{font-size:12px;color:var(--mut);font-family:var(--mono)}
+.prow{display:flex;gap:8px;align-items:center}
+.prow .field{flex:1;height:40px;font-size:13.5px}
+.prow .field input{font-family:var(--mono);font-size:13px}
+.ok{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#2B8A3E}
+.bad{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#C92A2A}
+.field.err{box-shadow:inset 0 0 0 1.5px #E03131}
+/* the picker sheet */
+.scrim{position:relative;border-radius:20px;background:rgba(33,37,41,.28);padding:22px 20px}
+.sheet{background:#FFFFFF;border-radius:18px;box-shadow:0 24px 60px -20px rgba(33,37,41,.5),0 0 0 1px var(--hair);display:flex;flex-direction:column;overflow:hidden}
+.sh{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}
+.sh h2{margin:0;font-size:16px;font-weight:650}
+.sh .x{margin-left:auto}
+.crumbs{display:flex;align-items:center;flex-wrap:wrap;gap:2px;padding:0 16px 10px;font-size:13px}
+.crumbs button{border:none;background:none;padding:3px 6px;border-radius:7px;font:inherit;font-family:var(--mono);font-size:12.5px;color:var(--ac-fg);cursor:pointer}
+.crumbs button[aria-current]{color:var(--fg);font-weight:650}
+.crumbs svg{color:var(--faint)}
+.roots{display:flex;gap:6px;padding:0 16px 10px;flex-wrap:wrap}
+.root{height:26px;padding:0 10px;border:none;border-radius:999px;background:var(--well);font:inherit;font-size:12px;font-weight:600;color:var(--fg2);cursor:pointer}
+.root[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg)}
+.ftb{display:flex;gap:8px;align-items:center;padding:0 16px 10px}
+.ftb .field{height:36px;flex:1;font-size:13.5px}
+.hint{font-size:12px;color:var(--fg2);background:var(--well);border-radius:8px;padding:5px 9px;font-family:var(--mono)}
+.list{margin:0;padding:4px 8px;list-style:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line);max-height:300px;overflow:auto}
+.ent{display:grid;grid-template-columns:22px minmax(0,1fr) 70px 92px;gap:10px;align-items:center;padding:7px 8px;border-radius:9px;font-size:13px}
+.ent .n{font-family:var(--mono);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ent .s,.ent .m{font-size:12px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.ent.dir svg{color:var(--ac-fg)}
+.ent[aria-selected="true"]{background:var(--ac-soft);box-shadow:inset 0 0 0 1.5px rgba(119,80,212,.45)}
+.ent.dim{color:var(--faint)}
+.ent.dim .n{color:var(--faint)}
+.sf{display:flex;align-items:center;gap:8px;padding:12px 16px}
+.sf .note{flex:1}
+/* the samplesheet table */
+.sth{display:flex;align-items:center;gap:10px;padding:14px 18px 10px;border-bottom:1px solid var(--line)}
+.sth h2{margin:0;font-size:16px;font-weight:650}
+.sth .sub{font-size:13px;color:var(--mut)}
+.stb{display:flex;flex-wrap:wrap;gap:8px;padding:10px 18px}
+.grid{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.grid th{position:sticky;top:0;text-align:left;font-size:12px;font-weight:650;color:var(--fg2);padding:8px 8px;background:#F8F9FA;border-bottom:1px solid var(--line);white-space:nowrap}
+.grid th .req{color:#C92A2A;font-weight:700}
+.grid th .ty{display:block;font-weight:500;color:var(--mut);font-family:var(--mono);font-size:11px}
+.grid td{padding:4px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.grid td.rn{width:30px;text-align:right;color:var(--faint);font-size:12px;padding-top:12px;font-variant-numeric:tabular-nums}
+.cell{height:32px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.14);display:flex;align-items:center;padding:0 8px;background:#FFFFFF}
+.cell input,.cell select{border:none;outline:none;background:transparent;font:inherit;font-family:var(--mono);font-size:12px;color:var(--fg);width:100%;min-width:0}
+.cell select{font-family:inherit;appearance:auto}
+.cell.err{box-shadow:inset 0 0 0 1.5px #E03131;background:#FFF5F5}
+.cerr{display:block;font-size:11.5px;color:#C92A2A;padding:3px 2px 0}
+.rm{width:30px;height:30px;border:none;border-radius:8px;background:transparent;color:var(--mut);display:grid;place-items:center;cursor:pointer}
+.rm:hover{background:var(--well)}
+.fill{margin:12px 18px;padding:12px 14px;border-radius:14px;background:var(--ac-soft);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22);display:flex;flex-direction:column;gap:8px}
+.fill h3{margin:0;font-size:14px;font-weight:650;color:var(--ac-fg)}
+.fill ul{margin:0;padding-left:18px;font-family:var(--mono);font-size:12px;color:var(--fg2)}
+.foot{display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--line)}
+.foot .note{flex:1}
+</style>
+</helmet>
+<div class="pg">
+  <dc-import name="ProposalTopbar" section="launchpad" trail="Launchpad>#launch" here="nf-core/rnaseq" hint-size="100%,76px" style="grid-column: 1 / 3; grid-row: 1;"></dc-import>
+  <dc-import name="ProposalSidebar" active="launchpad" hint-size="268px,100%" style="grid-column: 1; grid-row: 2; min-height: 0;"></dc-import>
+  <main>
+    <div class="cols">
+      <div class="col">
+        <h2 class="frame-t">A. A path parameter: Browse, or paste and check</h2>
+        <section class="panel" aria-label="Input/output options">
+          <div class="prm">
+            <label for="p-input">input <span class="meta">(required)</span></label>
+            <span class="meta">string · file-path · text/csv</span>
+            <div class="prow">
+              <span class="field"><input id="p-input" value="/scratch/korbel/rnaseq/liver-batch7/samplesheet_batch7.csv"></span>
+              <button type="button" class="btn sm soft" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Browse</button>
+            </div>
+            <span class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>A file the runner can read · 2.1 KB</span>
+            <div class="prow"><button type="button" class="btn sm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 10h18 M3 15h18 M9 5v14"/></svg>Edit as a table</button><span class="note">the columns from assets/schema_input.json</span></div>
+          </div>
+          <div class="prm" style="border-top:1px solid var(--line);">
+            <label for="p-fasta">fasta <span class="meta">(optional)</span></label>
+            <span class="meta">string · file-path · ^\S+\.fn?a(sta)?(\.gz)?$</span>
+            <div class="prow">
+              <span class="field err"><input id="p-fasta" value="/etc/../root/genome.fa" aria-invalid="true"></span>
+              <button type="button" class="btn sm soft" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Browse</button>
+            </div>
+            <span class="bad"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5 M12 16h.01 M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg>Outside the folders the runner lists: your home, the runs root, /scratch/korbel</span>
+          </div>
+        </section>
+        <div class="scrim">
+          <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="pk-t">
+            <div class="sh"><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg></span><h2 id="pk-t">Choose a file for input</h2><button type="button" class="key x" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"/></svg></button></div>
+            <div class="roots" role="group" aria-label="Start from"><button type="button" class="root" aria-pressed="false">Home</button><button type="button" class="root" aria-pressed="true">/scratch/korbel</button><button type="button" class="root" aria-pressed="false">Runs root</button></div>
+            <nav class="crumbs" aria-label="Folder"><button type="button">/scratch/korbel</button><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><button type="button">rnaseq</button><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><button type="button" aria-current="location">liver-batch7</button></nav>
+            <div class="ftb"><span class="field"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"/></svg><input type="search" aria-label="Filter this folder" placeholder="Filter this folder"></span><span class="hint">text/csv · *.csv *.tsv *.yaml</span></div>
+            <ul class="list" role="listbox" aria-label="liver-batch7, folders first"><li role="option" aria-selected="false" class="ent dir" aria-label="fastq, folder" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="n">fastq/</span><span class="s"></span><span class="m">2 Dec</span></li><li role="option" aria-selected="false" class="ent dir" aria-label="references, folder" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="n">references/</span><span class="s"></span><span class="m">28 Nov</span></li><li role="option" aria-selected="false" class="ent dir" aria-label="results-batch6, folder" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span class="n">results-batch6/</span><span class="s"></span><span class="m">30 Nov</span></li><li role="option" aria-selected="true" class="ent " aria-label="samplesheet_batch7.csv, file, 2.1 KB" tabindex="0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg><span class="n">samplesheet_batch7.csv</span><span class="s">2.1 KB</span><span class="m">7 Dec</span></li><li role="option" aria-selected="false" class="ent " aria-label="samplesheet_batch6.csv, file, 1.9 KB" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg><span class="n">samplesheet_batch6.csv</span><span class="s">1.9 KB</span><span class="m">29 Nov</span></li><li role="option" aria-selected="false" class="ent " aria-label="samples.tsv, file, 840 B" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg><span class="n">samples.tsv</span><span class="s">840 B</span><span class="m">12 Nov</span></li><li role="option" aria-selected="false" class="ent  dim" aria-label="README.md, file, 3.0 KB" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg><span class="n">README.md</span><span class="s">3.0 KB</span><span class="m">1 Oct</span></li><li role="option" aria-selected="false" class="ent  dim" aria-label="run_notes.txt, file, 612 B" tabindex="-1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg><span class="n">run_notes.txt</span><span class="s">612 B</span><span class="m">5 Dec</span></li></ul>
+            <div class="sf"><p class="note">8 entries · files the pattern does not match are muted, still choosable · ↑↓ move, Enter opens a folder or chooses, Backspace goes up</p><button type="button" class="btn sm">Cancel</button><button type="button" class="btn sm pri" style="height:32px;padding:0 14px;font-size:13.5px;">Choose</button></div>
+          </section>
+        </div>
+        <p class="note">The listing comes from the runner that will run the launch (the server's own in local mode, the user's runner in central mode), as that user reads it: no folder outside the roots, links resolved, 1,000 entries at most with "the list is cut" said, never a file's content. Focus returns to Browse when the sheet closes.</p>
+      </div>
+      <div class="col">
+        <h2 class="frame-t">B. The samplesheet as a table (nf-core/rnaseq)</h2>
+        <section class="panel" aria-label="Samplesheet of input">
+          <div class="sth"><span class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18v14H3z M3 10h18 M3 15h18 M9 5v14"/></svg></span><h2>input · samplesheet</h2><span class="sub">4 rows · 2 to fix</span></div>
+          <div class="stb" role="group" aria-label="Samplesheet tools">
+            <button type="button" class="btn sm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14 M5 12h14"/></svg>Add a row</button>
+            <button type="button" class="btn sm">Paste CSV</button>
+            <button type="button" class="btn sm soft" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Fill from a folder</button>
+          </div>
+          <div style="padding:0 14px;overflow:auto;">
+            <table class="grid" aria-label="Samplesheet rows">
+              <thead><tr><th><span class="sr">Row</span></th><th>sample <span class="req">*</span><span class="ty">^\S+$</span></th><th>fastq_1 <span class="req">*</span><span class="ty">*.f(ast)q.gz</span></th><th>fastq_2<span class="ty">*.f(ast)q.gz, optional</span></th><th>strandedness <span class="req">*</span><span class="ty">one of 4</span></th><th><span class="sr">Remove</span></th></tr></thead>
+              <tbody><tr><td class="rn">1</td><td><span class="cell"><input aria-label="sample, row 1" value="LIVER_S01"></span></td><td><span class="cell"><input aria-label="fastq_1, row 1" value="fastq/LIVER_S01_R1.fastq.gz"></span></td><td><span class="cell"><input aria-label="fastq_2, row 1" value="fastq/LIVER_S01_R2.fastq.gz"></span></td><td><span class="cell"><select aria-label="strandedness, row 1"><option selected>auto</option><option>forward</option><option>reverse</option><option>unstranded</option></select></span></td><td><button type="button" class="rm" aria-label="Remove row 1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"/></svg></button></td></tr><tr><td class="rn">2</td><td><span class="cell"><input aria-label="sample, row 2" value="LIVER_S02"></span></td><td><span class="cell"><input aria-label="fastq_1, row 2" value="fastq/LIVER_S02_R1.fastq.gz"></span></td><td><span class="cell"><input aria-label="fastq_2, row 2" value="fastq/LIVER_S02_R2.fastq.gz"></span></td><td><span class="cell"><select aria-label="strandedness, row 2"><option selected>auto</option><option>forward</option><option>reverse</option><option>unstranded</option></select></span></td><td><button type="button" class="rm" aria-label="Remove row 2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"/></svg></button></td></tr><tr><td class="rn">3</td><td><span class="cell err"><input aria-label="sample, row 3" value="LIVER S03" aria-invalid="true"></span><span class="cerr">sample: no spaces (^\S+$)</span></td><td><span class="cell"><input aria-label="fastq_1, row 3" value="fastq/LIVER_S03_R1.fastq.gz"></span></td><td><span class="cell"><input aria-label="fastq_2, row 3" value="fastq/LIVER_S03_R2.fastq.gz"></span></td><td><span class="cell"><select aria-label="strandedness, row 3"><option>auto</option><option>forward</option><option selected>reverse</option><option>unstranded</option></select></span></td><td><button type="button" class="rm" aria-label="Remove row 3"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"/></svg></button></td></tr><tr><td class="rn">4</td><td><span class="cell"><input aria-label="sample, row 4" value="LIVER_S04"></span></td><td><span class="cell err"><input aria-label="fastq_1, row 4" value="fastq/LIVER_S04_R1.fq" aria-invalid="true"></span><span class="cerr">fastq_1: ends in .fq.gz or .fastq.gz</span></td><td><span class="cell"><input aria-label="fastq_2, row 4" value=""></span></td><td><span class="cell"><select aria-label="strandedness, row 4"><option selected>auto</option><option>forward</option><option>reverse</option><option>unstranded</option></select></span></td><td><button type="button" class="rm" aria-label="Remove row 4"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"/></svg></button></td></tr></tbody>
+            </table>
+          </div>
+          <div class="fill" role="region" aria-label="Fill from a folder">
+            <h3>Fill from /scratch/korbel/fastq: 6 pairs found</h3>
+            <ul><li>LIVER_S05 · LIVER_S05_R1.fastq.gz + _R2</li><li>LIVER_S06 · LIVER_S06_1.fq.gz + _2</li><li>… 4 more · 1 file with no mate: LIVER_S11_R1.fastq.gz (one row, fastq_2 empty)</li></ul>
+            <div class="prow"><button type="button" class="btn sm soft">Add 6 rows</button><button type="button" class="btn sm">Replace the rows</button><button type="button" class="btn sm">Cancel</button></div>
+          </div>
+          <div class="foot"><p class="note"><b>* required.</b> Patterns are checked as you type. On Launch the sheet is written as <span class="mono">samplesheet.csv</span> in the run's launch directory and <span class="mono">input</span> points at it.</p><button type="button" class="btn sm">Cancel</button><button type="button" class="btn sm pri" style="height:32px;padding:0 14px;font-size:13.5px;">Use this sheet</button></div>
+        </section>
+        <p class="note">The columns come from the parameter's schema (inspect's samplesheets): an enum is a select, a required column is starred, a pattern is checked live and named under the cell. Paste CSV takes a header row and maps its columns by name. Fill from a folder pairs <span class="mono">_R1/_R2</span> and <span class="mono">_1/_2</span> FASTQ files and proposes one row per pair, a sample name from the shared prefix.</p>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+</body>
+</html>

@@ -24,7 +24,7 @@ export function MultiqcLink() {
   );
 }
 
-/** "Send to depictio" waits for #361; no server feature names it yet, so the switch is here. */
+/** "Send to depictio" waits for #361: hidden until then (Thomas, 2026-12-08: too early to show). */
 const DEPICTIO_PUSH_ENABLED = false;
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
@@ -102,12 +102,13 @@ export function ResultsHeader({ run, root, results, onBrowse }: { run: RunDetail
             Browse all results
           </Button>
         )}
-        <span className="sp-actions">
-          <Button variant="default" size="xs" disabled={!DEPICTIO_PUSH_ENABLED}>
-            Send to depictio
-          </Button>
-          {!DEPICTIO_PUSH_ENABLED && <span className="sp-muted">coming with #361</span>}
-        </span>
+        {DEPICTIO_PUSH_ENABLED && (
+          <span className="sp-actions">
+            <Button variant="default" size="xs">
+              Send to depictio
+            </Button>
+          </span>
+        )}
       </div>
       <span className="sp-muted">{from} Read-only.</span>
       {summary && results?.exists && (

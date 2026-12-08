@@ -40,6 +40,7 @@ from spectio_server.api import (
     admin_audit,
     admin_groups,
     admin_users,
+    browse_paths,
     browser,
     cancel,
     catalog,
@@ -279,6 +280,7 @@ def create_app(
             configlayers,  # api §5.14: the engine settings, run settings and admin rules
             configlint,  # api §5.14: config:format and config:lint
             configpreview,  # api §5.14: launch:config-preview
+            browse_paths,  # next-wave T4: Browse for a path parameter
             catalog,
             run_shares,
             run_history,

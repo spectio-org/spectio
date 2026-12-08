@@ -506,7 +506,9 @@ class Scheduler(BaseModel):
 class Failure(BaseModel):
     """A job that failed on its last attempt (P1 Task 29); `log_tail` is the last 20 lines of
     its log, escape sequences removed, or null when it could not be read. `work_dir` is the
-    directory the job files listing shows, for the failure summary's Copy (P1 Task 32)."""
+    directory the job files listing shows, for the failure summary's Copy (P1 Task 32).
+    `stopped_with_head`: it did not fail on its own, the engine's head stopped while it ran
+    (class `head_lost`): context for the run's failure, not its cause (minikube, 2026-12-07)."""
 
     task_id: str
     attempt_n: int
@@ -518,6 +520,30 @@ class Failure(BaseModel):
     scheduler: Scheduler
     log_tail: str | None
     work_dir: str | None
+    stopped_with_head: bool = False
+
+
+class PathEntry(BaseModel):
+    name: str = Field(max_length=255)
+    type: Literal["dir", "file"]
+    size: int | None
+    mtime: float | None
+
+
+class PathListing(BaseModel):
+    """One path of the launch's runner (`GET /paths`): a file's size, or a folder's entries,
+    folders first, at most 1,000 (`truncated` when there were more). `path` is resolved (links
+    and `..`); `root` is the allowed root that holds it, `parent` null at a root; `roots` are
+    every allowed root of that runner."""
+
+    path: str
+    type: Literal["dir", "file"]
+    size: int | None
+    root: str
+    parent: str | None
+    roots: list[str] = Field(max_length=64)
+    entries: list[PathEntry] = Field(max_length=1000)
+    truncated: bool
 
 
 class Command(BaseModel):

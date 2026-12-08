@@ -33,6 +33,10 @@ test("a task that recorded nothing (all zero, as FINAL_REPORT) has no used value
   const zero = { ...none, memory_bytes: 8 * GIB, peak_rss_bytes: 0, realtime_s: 0, cpu_percent: 0 };
   expect(usedOf(zero)).toEqual({ peak: null, realtime: null, cpuPercent: null });
   expect(resourcesLine(zero)).toBe("asked 8.0 GB · peak — · limit —");
-  // one recorded value keeps the others as they are: a sub-second task still reads 0 s
-  expect(usedOf({ ...zero, peak_rss_bytes: GIB })).toEqual({ peak: GIB, realtime: 0, cpuPercent: 0 });
+  // with no CPU, a 0 peak and a duration that rounds to 0 s are not measured (minikube, 2026-12-07)
+  expect(usedOf({ ...zero, peak_rss_bytes: GIB })).toEqual({ peak: GIB, realtime: null, cpuPercent: null });
+  expect(usedOf({ ...zero, realtime_s: 0.012 })).toEqual({ peak: null, realtime: null, cpuPercent: null });
+  expect(usedOf({ ...zero, realtime_s: 3 })).toEqual({ peak: null, realtime: 3, cpuPercent: null });
+  // a task with CPU keeps its values as they are: a sub-second task still reads 0 s
+  expect(usedOf({ ...zero, cpu_percent: 40 })).toEqual({ peak: 0, realtime: 0, cpuPercent: 40 });
 });
