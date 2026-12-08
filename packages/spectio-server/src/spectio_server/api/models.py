@@ -619,6 +619,8 @@ class TemplateWorkflow(BaseModel):
     revision: str | None
     engine: Literal["nextflow", "snakemake"]
     main_script: str | None  # #351
+    workdir: str | None = None  # a Snakemake pipeline's own test (T1 issue 1)
+    params_file: str | None = None
 
 
 class CodeLoading(BaseModel):

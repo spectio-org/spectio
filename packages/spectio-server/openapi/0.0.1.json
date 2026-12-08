@@ -7565,6 +7565,17 @@
             ],
             "title": "Main Script"
           },
+          "params_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Params File"
+          },
           "revision": {
             "anyOf": [
               {
@@ -7575,6 +7586,17 @@
               }
             ],
             "title": "Revision"
+          },
+          "workdir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workdir"
           }
         },
         "required": [
@@ -7749,7 +7771,7 @@
           "main_script": {
             "anyOf": [
               {
-                "maxLength": 255,
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -7757,6 +7779,18 @@
               }
             ],
             "title": "Main Script"
+          },
+          "params_file": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Params File"
           },
           "revision": {
             "anyOf": [
@@ -7768,6 +7802,18 @@
               }
             ],
             "title": "Revision"
+          },
+          "workdir": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workdir"
           }
         },
         "required": [

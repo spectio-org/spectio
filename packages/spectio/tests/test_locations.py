@@ -103,3 +103,45 @@ def test_req20_config_file_refusal_never_quotes_the_value() -> None:
         with pytest.raises(ValueError) as caught:
             locations.check_config_file(value, ROOTS, "nextflow")
         assert SECRET not in str(caught.value)
+
+
+# --- A path inside the pipeline: its own test directory (T1 issues 1 and 2) ------------------
+
+
+@pytest.mark.parametrize(
+    "value",
+    [".test", ".test/config/config.yaml", ".test/Snakefile_1", "workflow/Snakefile", "a/b/c"],
+)
+def test_pipeline_path_accepted(value: str) -> None:
+    assert locations.check_pipeline_path(value) == value
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "",
+        ".",
+        "..",
+        "../x",
+        "/etc/passwd",
+        ".test/../x",
+        ".test/./x",
+        "x/.test",  # `.test` leads only
+        ".git",
+        ".tests",
+        ".test/",
+        "a//b",
+        "/".join(["d"] * 9),
+        ".test/x\n",
+    ],
+)
+def test_pipeline_path_refused(value: str) -> None:
+    with pytest.raises(ValueError, match="inside the pipeline"):
+        locations.check_pipeline_path(value)
+
+
+def test_params_file_may_start_with_the_test_directory() -> None:
+    assert locations.check_params_file(".test/config/config.yaml") == ".test/config/config.yaml"
+    for bad in (".test/../config.yaml", "/abs/config.yaml", ".hidden/config.yaml"):
+        with pytest.raises(ValueError, match="inside the pipeline"):
+            locations.check_params_file(bad)
