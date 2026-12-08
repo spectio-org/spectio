@@ -524,7 +524,7 @@ function IdsInput({ ctx, item, field }: { ctx: Ctx; item: MainInput; field: Fiel
             maxRows={14}
             spellCheck={false}
             autoComplete="off"
-            className="sp-mono"
+            classNames={{ input: "sp-mono" }}
             error={wrong.length ? undefined : form.errors[`params.${item.key}`]}
           />
           <div className="launch-sheet-check" role="status">
