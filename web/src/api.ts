@@ -82,6 +82,9 @@ export interface LaunchBody {
   /** Config layers: a Run settings variant's name, and this run's own text (`launch:config-preview`). */
   run_settings?: string;
   config_text?: string;
+  /** next-wave T4: samplesheets edited as a table, by parameter, as CSV text; each is written into
+   * the run's launch directory as `samplesheet.csv` and its parameter points at it. */
+  samplesheets?: Record<string, string>;
 }
 
 export interface Launched {
@@ -977,6 +980,33 @@ export async function getConfigFile(id: string, signal?: AbortSignal): Promise<{
   }
   const etag = response.headers.get("etag");
   return { text: await response.text(), sha256: etag ? etag.replace(/^(W\/)?"|"$/g, "") : null };
+}
+
+/** Schema `PathEntry`: one entry of a folder of the launch's runner. */
+export interface PathEntry {
+  name: string;
+  type: "dir" | "file";
+  size: number | null;
+  mtime: number | null;
+}
+
+/** Schema `PathListing`: `GET /paths` (next-wave T4), a path as the launch's runner sees it, links
+ * and `..` resolved; a folder's entries (folders first, at most 1,000) or a file's size. */
+export interface PathListing {
+  path: string;
+  type: "dir" | "file";
+  size: number | null;
+  root: string;
+  parent: string | null;
+  roots: string[];
+  entries: PathEntry[];
+  truncated: boolean;
+}
+
+/** One path of the runner that will run a launch: Browse, and the check of a pasted path. "" is
+ * the runner's home. */
+export function listPath(path: string, signal?: AbortSignal): Promise<PathListing> {
+  return call(`/paths${query({ path })}`, { signal });
 }
 
 export function launch(body: LaunchBody): Promise<Launched> {

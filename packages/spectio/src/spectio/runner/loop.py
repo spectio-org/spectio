@@ -57,6 +57,8 @@ from spectio.runner.rundir import (
 from spectio.runner.sacct import site_accounting
 from spectio.runner.spool import SPOOL_REFUSED, SPOOL_STALLED, try_read_spool
 from spectio.runner.types import (
+    MAX_SHEET_BYTES,
+    SHEET_FILE,
     Command,
     ExtraFile,
     Failure,
@@ -113,6 +115,16 @@ class ConfigFilePayload(BaseModel):
     text: str | None
 
 
+class SamplesheetPayload(BaseModel):
+    """A samplesheet the form edited as a table (next-wave T4): its file in the launch
+    directory and its text; the parameter that names it is set to that file's path here."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    file: str = Field(pattern=rf"^{SHEET_FILE.pattern}$")
+    text: str = Field(max_length=MAX_SHEET_BYTES)
+
+
 class LaunchPayload(BaseModel):
     """The payload of a `launch` command (written by P1 Tasks 17 and 30). `environment` is the
     run's snapshot (FU-P3-86c), checked again here with the routes' strict model; a command
@@ -129,6 +141,9 @@ class LaunchPayload(BaseModel):
     default_resources: DefaultResources | None = None  # api §5.7 (FU-P3-110b)
     config_file: ConfigFilePayload | None = None
     main_script: str | None = Field(None, pattern=rf"^{MAIN_SCRIPT.pattern}$")  # #351
+    samplesheets: dict[
+        Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_.-]{0,127}$")], SamplesheetPayload
+    ] = Field(default_factory=dict, max_length=8)
 
 
 def location_allowed(location: str, allowed: list[str]) -> bool:
@@ -450,7 +465,12 @@ class RunnerLoop:
                 launch_dir=paths.launch_dir,
                 work_dir=paths.work_dir,
                 profiles=payload.profiles,
-                params=payload.params,
+                # each edited samplesheet's parameter names its file in the launch directory
+                params={
+                    **payload.params,
+                    **{k: str(paths.launch_dir / v.file) for k, v in payload.samplesheets.items()},
+                },
+                sheets=tuple((v.file, v.text) for v in payload.samplesheets.values()),
                 **fields,
                 nxf_opts=engines.nxf_opts,
                 task_metrics=engines.nextflow_task_metrics,

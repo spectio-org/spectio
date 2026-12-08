@@ -1,5 +1,6 @@
 """What the runner hands to the server; the runner never imports the server (architecture §6)."""
 
+import re
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -29,6 +30,15 @@ class SpoolBatch:
 
 REFUSED = -1  # a cursor offset: the file is never read, and its drop is counted
 EXCESS = "#excess"  # a cursor key: the most names found with no slot, already counted
+# A samplesheet the launch form edited as a table (next-wave T4): written into the launch
+# directory under this name, its parameter pointing at it; all of one launch's at most this much.
+SHEET_FILE = re.compile(r"samplesheet(-[A-Za-z_][A-Za-z0-9_.-]{0,127})?\.csv")
+MAX_SHEET_BYTES = 1048576
+
+
+def sheet_file(param: str, alone: bool) -> str:
+    """The name a samplesheet is written as: `samplesheet.csv`, or one per parameter."""
+    return "samplesheet.csv" if alone else f"samplesheet-{param}.csv"
 
 
 @dataclass(frozen=True)
@@ -147,6 +157,8 @@ class LaunchSpec:
     main_script: str | None = None
     software_cache: Path | None = None
     config_layers: tuple[ConfigLayer, ...] = ()
+    # the samplesheets the form edited, (file, text): written into `launch_dir` (`SHEET_FILE`)
+    sheets: tuple[tuple[str, str], ...] = ()
 
     @property
     def engine_dir(self) -> Path:

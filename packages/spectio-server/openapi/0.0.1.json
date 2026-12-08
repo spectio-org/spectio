@@ -3045,6 +3045,14 @@
             ],
             "title": "Run Settings"
           },
+          "samplesheets": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 8,
+            "title": "Samplesheets",
+            "type": "object"
+          },
           "target": {
             "anyOf": [
               {
