@@ -555,7 +555,7 @@ export function SheetSummary({ check, error, busy }: { check: SheetCheck | null;
   if (error) return <p className="launch-picker-error">{error}</p>;
   if (!check) return null;
   const problems = [
-    ...check.errors.map((e) => `${e.row === null ? "the sheet" : `row ${e.row}`}${e.column ? ` · ${e.column}` : ""}: ${e.message}`),
+    ...check.errors.map((e) => `${e.row === null ? "the sheet" : `row ${e.row}`}${e.column ? ` · ${e.column}` : ""}: ${e.message}${e.blocking ? "" : " (warning)"}`),
     ...check.files.map((f) => `row ${f.row} · ${f.column}: ${f.state === "outside" ? "outside the runner's folders" : "missing file"}${f.blocking ? "" : " (warning)"}`),
   ];
   return (

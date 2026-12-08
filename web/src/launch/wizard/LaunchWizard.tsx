@@ -167,7 +167,11 @@ export function LaunchWizard({ onLaunched, recent = null, start, step, onStep, o
         <Stack gap="lg" className="launch-wizard-main">
           <Stack gap="lg" role="group" aria-label={STEPS[index].title}>
             {current === "pipeline" && <PipelineStep form={form} recent={recent} />}
-            {current === "inputs" && <InputsStep form={form} />}
+            {/* kept mounted, hidden on the other steps: its checks (a sheet, a missing file, the
+                output folder) stay in "Before Launch" wherever the user is (2026-12-08) */}
+            <div hidden={current !== "inputs"} className="launch-step-keep">
+              <InputsStep form={form} />
+            </div>
             {current === "parameters" && <ParametersStep form={form} />}
             {current === "where" && <WhereStep form={form} />}
             {current === "review" && <ReviewStep form={form} />}

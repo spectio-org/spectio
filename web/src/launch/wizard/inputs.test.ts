@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 import type { ModeChoice } from "../../api";
+import { idErrors, sheetVerdict } from "./InputsCards";
 import { countFiles, declaredFiles, globParts, samplesByConvention } from "./inputs";
 
 const f = (path: string) => ({ path, type: "file" as const, size: 1 });
@@ -61,4 +62,30 @@ describe("a glob", () => {
     expect(globParts("/data/**/x.bam")!.re.test("a/b/x.bam")).toBe(true);
     expect(globParts("relative/*.fq")).toBeNull();
   });
+});
+
+// --- the inputs follow-ups (2026-12-08): an ID list, and what a sheet check means for Launch
+
+
+test("each ID is checked against the schema's pattern, and twice is named", () => {
+  expect(idErrors(["SRR123", "ERR9", "nope", "SRR123"], "^(SRR|ERR)\\d+$")).toEqual(["line 3: nope does not match ^(SRR|ERR)\\d+$", "line 4: SRR123 is given twice"]);
+  expect(idErrors(["anything"], null)).toEqual([]);
+});
+
+test("a required column's error, an enum's, or a missing file with exists blocks; the rest warns", () => {
+  const base = { path: "/s.csv", size: 1, format: "csv" as const, columns: [], rows: [], row_count: 2, table: null };
+  const verdict = sheetVerdict({
+    ...base,
+    errors: [
+      { row: 2, column: "sample", message: "'S 2' does not match", blocking: true },
+      { row: 2, column: "n", message: "'x' is not an integer", blocking: false },
+    ],
+    files: [
+      { row: 1, column: "fastq_2", value: "a", state: "missing", blocking: false },
+      { row: 2, column: "fastq_1", value: "b", state: "missing", blocking: true },
+    ],
+  });
+  expect(verdict.why).toBe("1 file the sheet names is missing (row 2, fastq_1); 1 error in a required column or a choice (row 2, sample: 'S 2' does not match)");
+  expect(verdict.warn).toBe("1 schema error in the sheet (row 2, n); 1 file the sheet names not found on the runner (row 1, fastq_2)");
+  expect(sheetVerdict({ ...base, errors: [], files: [] })).toEqual({ why: null, warn: null });
 });
