@@ -519,11 +519,18 @@ def engine_profiles(entry: dict, software: str) -> list[str]:
     return [*entry["base_profiles"], software] if entry["engine"] == "nextflow" else []
 
 
-def launch_body(entry: dict, software: str, execution_profile: str | None, params: dict) -> dict:
+def launch_body(
+    entry: dict,
+    software: str,
+    execution_profile: str | None,
+    params: dict,
+    mem_mib: int | None = None,
+) -> dict:
     """The 0.0.1 body of POST /runs (api §5): the Git workflow with its pinned revision, the
     engine's profiles, and the effective parameters. `execution_profile` says where and with
     which software it runs; `{software}` in it stands for the run's software
-    (`slurm-{software}` is `slurm-apptainer`)."""
+    (`slurm-{software}` is `slurm-apptainer`). `mem_mib` is the run's default memory per job:
+    a Snakemake rule without `resources:` gets 1000 MB, and fastp or xengsort were OOM-killed."""
     eng = "nf" if entry["engine"] == "nextflow" else "smk"
     body = {
         "workflow": {
@@ -537,6 +544,8 @@ def launch_body(entry: dict, software: str, execution_profile: str | None, param
     }
     if execution_profile:
         body["execution_profile"] = execution_profile.replace("{software}", software)
+    if mem_mib:
+        body["default_resources"] = {"mem_mib": mem_mib}
     return body
 
 
@@ -596,6 +605,7 @@ def run_one(
     execution_profile: str | None,
     timeout: float,
     poll: float,
+    mem_mib: int | None = None,
 ) -> dict:
     """Register once, launch, follow to the end, and collect the row."""
     name = f"{entry['name']}/{software}"
@@ -630,7 +640,7 @@ def run_one(
     status, doc, _ = api.call(
         "POST",
         f"{PROBLEMS}/runs",
-        launch_body(entry, software, execution_profile, params),
+        launch_body(entry, software, execution_profile, params, mem_mib),
         timeout=SLOW_S,
     )
     if status != 201 or not isinstance(doc, dict):
@@ -742,6 +752,7 @@ def run(argv: list[str], api: Api | None = None) -> int:
                     args.execution_profile,
                     args.timeout,
                     args.poll,
+                    args.default_mem_mib,
                 )
             )
         except ApiError as exc:
@@ -800,6 +811,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--execution-profile",
         help="the execution profile (the matrix's executor column); {software} stands for the"
         " run's software (slurm-{software}: slurm-apptainer, slurm-conda)",
+    )
+    ap.add_argument(
+        "--default-mem-mib",
+        type=int,
+        help="the launch's default memory per job, in MiB (default_resources.mem_mib)",
     )
     ap.add_argument(
         "--software",

@@ -358,6 +358,11 @@ class EnvironmentAndSoftwareTest(unittest.TestCase):
         self.assertEqual(body["profiles"], ["test", "apptainer"])
         self.assertNotIn("execution_profile", via_spectio.launch_body(entry(), "docker", None, {}))
 
+    def test_the_default_memory_goes_into_default_resources(self):
+        body = via_spectio.launch_body(entry(), "apptainer", None, {}, 8192)
+        self.assertEqual(body["default_resources"], {"mem_mib": 8192})
+        self.assertNotIn("default_resources", via_spectio.launch_body(entry(), "apptainer", None, {}))
+
     def test_a_snakemake_launch_sends_no_profile(self):
         smk = entry(engine="snakemake", base_profiles=[], software=["conda"])
         body = via_spectio.launch_body(smk, "conda", "slurm-{software}", {})
