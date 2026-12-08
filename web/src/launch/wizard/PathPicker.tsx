@@ -362,7 +362,7 @@ export function PathPicker({
           </div>
           <div className="launch-picker-foot">
             <p className="sp-muted">
-              {listing ? `${listing.entries.length} entries${listing.truncated ? ", the first 1,000 only: open a subfolder" : ""}` : "Asking the runner…"} · ↑↓ move, Enter opens or chooses, Backspace goes up
+              {listing ? `${listing.entries.length} ${listing.entries.length === 1 ? "entry" : "entries"}${listing.truncated ? ", the first 1,000 only: open a subfolder" : ""}` : "Asking the runner…"} · ↑↓ move, Enter opens or chooses, Backspace goes up
             </p>
             <Button variant="default" onClick={onClose}>
               Cancel
@@ -448,7 +448,7 @@ function Details({
   const ready = found ? found.samples.filter((s) => s.cells > 0) : [];
   const summary = dir
     ? counts
-      ? found
+      ? found && ready.length > 0
         ? `${ready.length} samples · ${ready.reduce((n, s) => n + s.cells, 0)} cells`
         : `${counts.bam} BAM · ${counts.fastq} FASTQ`
       : "Counting…"
@@ -565,7 +565,7 @@ export function SheetSummary({ check, error, busy }: { check: SheetCheck | null;
     <div className="launch-sheet-check" role="status">
       <p>
         <b>{`${check.row_count} rows`}</b>
-        {check.columns.length > 0 && <span className="sp-muted">{` · ${check.columns.join(", ")}`}</span>}
+        {check.columns.length > 0 && ` · ${check.columns.join(", ")}`}
       </p>
       {problems.length === 0 ? (
         <span className="launch-path-check" data-ok>
