@@ -36,7 +36,7 @@ def fake_api(script=None):
             self.calls = []
             self.cookie = None
 
-        def call(self, method, path, body=None, headers=None):
+        def call(self, method, path, body=None, headers=None, timeout=30.0):
             self.calls.append((method, path, body, headers))
             key = (method, path.split("?")[0])
             assert key in self.script, f"no script for {method} {path}"
