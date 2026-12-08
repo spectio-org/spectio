@@ -7,16 +7,15 @@ import { keptAs, summaryLine } from "../RunExtras";
 import { isChanged, own, shownValue } from "../schemaFields";
 import { ParamsPreview } from "./ParamForm";
 import { targetId } from "./formModel";
-import { stepOfKey } from "./steps";
 import type { LaunchForm } from "./useLaunchForm";
 
-/** Step 4: what blocks Launch as a short list of links, the run's name, what Launch will send, and the
+/** Step 5: what blocks Launch as a short list of links, the run's name, what Launch will send, and the
  * facts the server decides in a folded Details. */
 export function ReviewStep({ form }: { form: LaunchForm }) {
-  const { loaded, engine, name, setName, errors, fields, values, rows, defaultsMode, profile, chosen, profilesFailed, res, extras, configFile, oneModule, targeting, module, rule, sentScript, tasksLine, fromEntry, server, headLine, runDirectory, missing, configRefused, unmounted, launchAnyway, focusField, setLaunchAnyway } = form;
+  const { stepOf, testSent, scenario, softwareNote, loaded, engine, name, setName, errors, fields, values, rows, defaultsMode, profile, chosen, profilesFailed, res, extras, configFile, oneModule, targeting, module, rule, sentScript, tasksLine, fromEntry, server, headLine, runDirectory, missing, configRefused, unmounted, launchAnyway, focusField, setLaunchAnyway } = form;
   const [details, setDetails] = useState(false);
   // what blocks Launch, and what the server or inspect refused: each a link to its step and field
-  const refused = Object.entries(errors).filter(([key]) => key !== "form" && stepOfKey(key) !== "review");
+  const refused = Object.entries(errors).filter(([key]) => key !== "form" && stepOf(key) !== "review");
   const blockers = missing.filter((r) => r.to && !(configRefused && r.to === "config_file"));
   const problems = [...blockers.map((r) => ({ key: r.to!, message: r.text })), ...refused.filter(([key]) => !blockers.some((r) => r.to === key)).map(([key, message]) => ({ key, message }))];
   const changedFields = fields.filter((f) => isChanged(f, own(values, f.key)));
@@ -120,10 +119,30 @@ export function ReviewStep({ form }: { form: LaunchForm }) {
               {engine ? `${engineName(engine)} ${version ?? "(version not found)"}, installed on the server` : "Not chosen yet"}
               {sentScript ? ` · entry script ${sentScript}` : ""}
             </dd>
+            {Object.keys(testSent).length > 0 && (
+              <>
+                <dt>Pipeline test</dt>
+                <dd>
+                  {scenario ? `${scenario.name} (${scenario.source})` : "typed by hand"}
+                  <span className="sp-mono">
+                    {[
+                      testSent.workdir && ` · directory ${testSent.workdir}`,
+                      testSent.params_file && ` · config ${testSent.params_file}`,
+                      testSent.main_script && ` · Snakefile ${testSent.main_script}`,
+                      testSent.workflow_profile && ` · profile ${testSent.workflow_profile}`,
+                      testSent.targets?.length && ` · targets ${testSent.targets.join(" ")}`,
+                    ].filter(Boolean).join("")}
+                  </span>
+                </dd>
+              </>
+            )}
             <dt>Config profile</dt>
             <dd>{profile || "none"}</dd>
             <dt>Compute</dt>
-            <dd>{chosen ? `${envLabel(chosen)} on ${chosen.compute} (${executorLabel(chosen.executor)})` : profilesFailed ? "the server's default" : "Not chosen yet"}</dd>
+            <dd>
+              {chosen ? `${envLabel(chosen)} on ${chosen.compute} (${executorLabel(chosen.executor)})` : profilesFailed ? "the server's default" : "Not chosen yet"}
+              {softwareNote && <span className="sp-muted">{` · ${softwareNote}`}</span>}
+            </dd>
             <dt>Run resources</dt>
             <dd>{summaryLine(res.sent, extras)}</dd>
             {!oneModule && (

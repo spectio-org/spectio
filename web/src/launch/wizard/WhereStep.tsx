@@ -10,7 +10,7 @@ import type { LaunchForm } from "./useLaunchForm";
  * their own. The login node, the engine head and the run directory are the server's: they are in
  * the review's Details. */
 export function WhereStep({ form }: { form: LaunchForm }) {
-  const { server, engine, errors, sending, profiles, computes, profilesFailed, goTo, resources, setResources, configFile, setConfigFile, fromEntry, listed, offered, chosen, oneModule, extras, dropErrors, chooseProfile, configRefused, loadProfiles, config, layered } = form;
+  const { server, engine, errors, sending, profiles, computes, profilesFailed, goTo, resources, setResources, configFile, setConfigFile, fromEntry, listed, offered, chosen, oneModule, extras, dropErrors, chooseProfile, configRefused, loadProfiles, config, layered, softwareNote } = form;
   return (
     <Stack gap="lg">
       <SectionCard id="launch-where" icon="server" section="launch" title="Where it runs">
@@ -26,6 +26,12 @@ export function WhereStep({ form }: { form: LaunchForm }) {
           onRetry={loadProfiles}
           error={errors.environment}
         />
+        {/* the software the pipeline declares (.snakemake-workflow-catalog.yml), and why this profile */}
+        {softwareNote && (
+          <p className="sp-muted launch-where-why" role="note">
+            {softwareNote}
+          </p>
+        )}
         {!layered && (
           <ResourcesRow
             draft={resources}

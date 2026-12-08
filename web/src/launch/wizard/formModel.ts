@@ -33,6 +33,7 @@ export function targetId(to: string): string {
   if (to === "config_file") return "launch-config-file";
   if (to === "config") return "launch-config-blocked";
   if (to === "main_script") return "launch-main-script";
+  if (to === "test") return "launch-inputs-test";
   if (to.startsWith("resources.")) return { "resources.cpus": "res-cpus", "resources.mem": "res-mem" }[to] ?? "res-time-h";
   return paramId(to.slice("params.".length));
 }
@@ -44,6 +45,8 @@ export function formKey(field: string, keys: string[]): string {
   const bare = field.replace(/^workflow\./, "");
   if (bare === "target.version") return "version";
   if (bare === "target.name" || bare === "rule") return "rule";
+  // a pipeline's own test (api §5.6, 2026-12-08): the Inputs step's test fields
+  if (/^(workdir|params_file|workflow_profile|targets)(\.|$)/.test(bare)) return "test";
   if (["location", "revision", "engine", "main_script", "name", "config_file"].includes(bare)) return bare;
   if (bare === "execution_profile" || bare === "environment") return "environment"; // the form key of the Profile row
   // api §5.7: default_resources.cpus, .mem_mib, .time_min, or the whole (a Snakemake profile)

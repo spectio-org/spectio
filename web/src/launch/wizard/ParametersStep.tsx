@@ -1,11 +1,11 @@
 import { NativeSelect, Stack, Text } from "@mantine/core";
 import { Suspense, lazy, useMemo, useState } from "react";
-import { type SheetColumn, sheetColumns } from "../../catalog/pipelineData";
 import { engineName } from "../../runs/stateWord";
 import { useFeatures, GRAPH_VIEW } from "../../runs/graph/features";
 import { IconChip, SectionCard, Tag } from "../../shell/ui";
+import type { Section } from "../schemaFields";
+import { CardsContext, RawConfig, SentLine, cardKeys, useCards } from "./InputsCards";
 import { KeyValueRows, ParamGroup, ParamRows } from "./ParamForm";
-import { PathBase } from "./PathPicker";
 import type { LaunchForm } from "./useLaunchForm";
 
 // the Workflow map, with React Flow and dagre: a lazy chunk (issue #160)
@@ -14,27 +14,30 @@ const LaunchMap = lazy(() => import("../../runs/graph/LaunchMap").then((m) => ({
 export function ParametersStep({ form }: { form: LaunchForm }) {
   const graphOn = useFeatures().includes(GRAPH_VIEW);
   const [mapOpen, setMapOpen] = useState(false);
-  const { loaded, engine, setPicked, values, rows, errors, tried, goTo, profilesDown, module, profile, profileNote, sentScript, skipped, defaultsMode, incomplete, sections, fields, hints, changed, dropUnmounted, editParam, editRows, reaskProfiles, notes, sheetTexts, editSheet } = form;
-  const tables = useMemo(() => ({ texts: sheetTexts, edit: editSheet }), [sheetTexts, editSheet]);
+  const { loaded, engine, setPicked, values, rows, errors, tried, goTo, profilesDown, module, profile, profileNote, sentScript, skipped, defaultsMode, incomplete, sections, fields, hints, changed, dropUnmounted, editParam, editRows, reaskProfiles, notes } = form;
+  const cards = useCards(form);
+  const { tables, sheets, inputs } = cards;
   const version = engine ? loaded?.engine_versions[engine] : null;
-  // inspect's samplesheets (api §5, 2026-12-07): each one's columns, under its field
-  const sheets = useMemo(() => {
-    const found: Record<string, SheetColumn[]> = {};
-    for (const [name, schema] of Object.entries(loaded?.samplesheets ?? {})) {
-      const columns = sheetColumns(schema);
-      if (columns?.length) found[name] = columns;
-    }
-    return found;
-  }, [loaded]);
   const count = (
     <>
       {module ? <Tag>{`${fields.filter((f) => f.required).length} required`}</Tag> : null}
       {changed > 0 ? <Tag tone="brand">{`${changed} changed`}</Tag> : <Tag>defaults</Tag>}
     </>
   );
-  const base = loaded?.location?.startsWith("/") ? loaded.location : "";
+  // the Inputs step's cards (Data, reference data, Output) hold their keys: Settings shows the rest,
+  // so nothing appears twice (Thomas, 2026-12-08)
+  const [raw, setRaw] = useState(false);
+  const settings: Section[] = useMemo(() => {
+    if (!inputs) return sections;
+    const taken = cardKeys(inputs);
+    const first = inputs.first.map((k) => fields.find((f) => f.key === k)).filter((f) => f !== undefined);
+    for (const f of first) taken.add(f.key);
+    const rest = sections.map((sec) => ({ ...sec, fields: sec.fields.filter((f) => !taken.has(f.key) && !taken.has(f.path[0])) })).filter((sec) => sec.fields.length);
+    return first.length ? [{ title: "Shown first", description: "The keys the catalog entry puts first", icon: null, fields: first }, ...rest] : rest;
+  }, [inputs, sections, fields]);
+  const snakemakeConfig = engine === "snakemake" && !module;
   return (
-    <PathBase.Provider value={base}>
+    <CardsContext cards={cards}>
     <Stack gap="lg">
       <SectionCard
         id="launch-config-profile"
@@ -75,12 +78,24 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
           <header className="launch-params-head">
             <IconChip icon="sliders" section="launch" />
             <h2 id="launch-params-title" className="launch-params-title">
-              {module ? "Module inputs" : "Parameters"}
+              {module ? "Module inputs" : inputs ? "Settings" : "Parameters"}
             </h2>
+            {snakemakeConfig && (
+              <div className="launch-inputs-tabs" role="tablist" aria-label="Settings view">
+                <button type="button" role="tab" className="launch-inputs-tab" aria-selected={!raw} tabIndex={raw ? -1 : 0} onClick={() => setRaw(false)} onKeyDown={(e) => (e.key === "ArrowRight" || e.key === "ArrowLeft") && setRaw(true)}>
+                  Form
+                </button>
+                <button type="button" role="tab" className="launch-inputs-tab" aria-selected={raw} tabIndex={raw ? 0 : -1} onClick={() => setRaw(true)} onKeyDown={(e) => (e.key === "ArrowRight" || e.key === "ArrowLeft") && setRaw(false)}>
+                  Raw YAML
+                </button>
+              </div>
+            )}
           </header>
+          {inputs && <SentLine form={form} />}
+          {raw && snakemakeConfig && <RawConfig form={form} />}
           {skipped.length > 0 && <Text size="sm" c="dimmed">{`Not in the form: ${skipped.join(", ")}; set them in the pipeline's own config.`}</Text>}
-          <Stack gap="md">
-            {sections.map((section, i) => (
+          {!(raw && snakemakeConfig) && <Stack gap="md">
+            {settings.map((section, i) => (
               <ParamGroup
                 key={`${loaded.location}:${i}`}
                 id={`params-g${i}`}
@@ -98,15 +113,16 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
                 onChange={editParam}
               />
             ))}
-          </Stack>
+          </Stack>}
         </section>
       )}
       {loaded && sections.length <= 1 && (
-        <SectionCard id="launch-params" icon="sliders" section="launch" title={module ? "Module inputs" : "Parameters"} actions={count}>
+        <SectionCard id="launch-params" icon="sliders" section="launch" title={module ? "Module inputs" : inputs ? "Settings" : "Parameters"} actions={count}>
           {skipped.length > 0 && <Text size="sm" c="dimmed" mb="sm">{`Not in the form: ${skipped.join(", ")}; set them in the pipeline's own config.`}</Text>}
+          {inputs && sections.length === 1 && <SentLine form={form} />}
           {sections.length === 1 && (
             <ParamRows
-              fields={sections[0].fields}
+              fields={settings.flatMap((sec) => sec.fields)}
               notes={notes}
               hints={hints}
               values={values}
@@ -132,6 +148,6 @@ export function ParametersStep({ form }: { form: LaunchForm }) {
         </SectionCard>
       )}
     </Stack>
-    </PathBase.Provider>
+    </CardsContext>
   );
 }

@@ -18,7 +18,7 @@
                     "schema": "assets/schema_input.json",
                     "pattern": "^\\S+\\.csv$",
                     "description": "Samplesheet: a CSV file with the columns sample, group, replicate and n_reads.",
-                    "help_text": "Left unset, the pipeline reads data/samplesheet.csv next to its directory: 12 samples in the groups ctrl, A and B.",
+                    "help_text": "Left unset, the pipeline reads data/samplesheet.csv next to its directory: 12 samples in the groups ctrl, treatA and treatB.",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "outdir": {

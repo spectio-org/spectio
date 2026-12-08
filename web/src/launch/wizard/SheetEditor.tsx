@@ -5,12 +5,13 @@ import type { SheetColumn } from "../../catalog/pipelineData";
 import { Icon } from "../../icons";
 import { usePhone } from "../../shell/layout";
 import { PathPicker, pathProblem } from "./PathPicker";
-import { type Pair, type SheetRow, fastqPairs, parseCsv, rowsFromCsv, rowsFromPairs, sheetErrors, toCsv } from "./sheet";
+import { type Pair, type SheetRow, folderFiles, folderHint, parseCsv, rowsFromCsv, rowsFromPairs, sheetErrors, toCsv } from "./sheet";
 
 // "Edit as a table" (next-wave T4; board Proposal-LaunchInputs-J): a samplesheet parameter's rows in
 // the columns of its schema. An enum is a select, a required column starred, a pattern checked as
 // the cell changes and named under it. Add a row, remove one, paste CSV (a header maps by name), or
-// fill from a folder: Browse, then one row per FASTQ pair. "Use this sheet" hands the CSV back; the
+// fill from a folder: Browse, then one row per file of the sheet's file columns (a FASTQ pair when
+// two of them take FASTQ names). "Use this sheet" hands the CSV back; the
 // launch writes it into the run's launch directory as samplesheet.csv.
 
 const emptyRow = (columns: SheetColumn[]): SheetRow => columns.map(() => "");
@@ -22,6 +23,7 @@ export function SheetEditor({
   opened,
   onClose,
   onUse,
+  fillFirst = false,
 }: {
   /** The parameter's name. */
   name: string;
@@ -31,6 +33,8 @@ export function SheetEditor({
   opened: boolean;
   onClose: () => void;
   onUse: (csv: string) => void;
+  /** Opened from "From a folder" (inputs K): the folder picker opens at once. */
+  fillFirst?: boolean;
 }) {
   const phone = usePhone();
   const [rows, setRows] = useState<SheetRow[]>([]);
@@ -48,7 +52,8 @@ export function SheetEditor({
     setPasting(false);
     setProposal(null);
     setNote(null);
-  }, [opened, initial, columns]);
+    if (fillFirst) setBrowsing(true);
+  }, [opened, initial, columns, fillFirst]);
 
   const errors = useMemo(() => sheetErrors(columns, rows), [columns, rows]);
   const filled = rows.filter((r) => r.some((v) => v.trim())).length;
@@ -68,8 +73,8 @@ export function SheetEditor({
     setNote(null);
     listPath(folder)
       .then((l) => {
-        const pairs = fastqPairs(l.entries.filter((e) => e.type === "file").map((e) => e.name));
-        if (!pairs.length) setNote(`No FASTQ file named like S1_R1.fastq.gz or S1_1.fq.gz in ${l.path}.`);
+        const pairs = folderFiles(columns, l.entries.filter((e) => e.type === "file").map((e) => e.name));
+        if (!pairs.length) setNote(`No file in ${l.path} fits the sheet's file columns (${folderHint(columns) || "none declared"}).`);
         else setProposal({ folder: l.path, pairs });
       })
       .catch((e: unknown) => setNote(pathProblem(e)));
@@ -120,11 +125,11 @@ export function SheetEditor({
             )}
             {proposal && (
               <section className="launch-sheet-fill" aria-label="Fill from a folder">
-                <h3>{`${proposal.folder}: ${proposal.pairs.length} ${proposal.pairs.length === 1 ? "sample" : "samples"} found`}</h3>
+                <h3>{`${proposal.folder}: ${proposal.pairs.length} ${proposal.pairs.length === 1 ? "row" : "rows"} found`}</h3>
                 <ul>
                   {proposal.pairs.slice(0, 4).map((p) => (
                     <li key={p.sample} className="sp-mono">
-                      {`${p.sample} · ${p.r1}${p.r2 ? ` + ${p.r2}` : " (single end)"}`}
+                      {`${p.sample} · ${p.r1}${p.r2 ? ` + ${p.r2}` : ""}`}
                     </li>
                   ))}
                   {proposal.pairs.length > 4 && <li>{`… ${proposal.pairs.length - 4} more`}</li>}
@@ -238,8 +243,8 @@ export function SheetEditor({
         onPick={fillFrom}
         start=""
         kind="dir"
-        title="Choose the folder of the FASTQ files"
-        hint="*_R1.fastq.gz + *_R2.fastq.gz, *_1.fq.gz + *_2.fq.gz"
+        title="Choose the folder of the files"
+        hint={folderHint(columns)}
       />
     </>
   );

@@ -266,6 +266,8 @@ def test_launch_creates_run_and_command(
         "main_script": None,  # main.nf (#351)
         "workdir": None,  # a Snakemake pipeline's own test (T1 issue 1)
         "params_file": None,
+        "workflow_profile": None,  # a test scenario (api §5.6, 2026-12-08)
+        "targets": None,
     }
     assert (run["profiles"], run["params"]) == (["local"], {"chunks": 2})
 

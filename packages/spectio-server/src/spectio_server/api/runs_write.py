@@ -16,7 +16,7 @@ import re
 import shutil
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Request, Response
 from jsonschema import validators
@@ -43,7 +43,13 @@ from spectio.environments import (
     snapshot,
 )
 from spectio.runner.headscript import nextflow_config
-from spectio.runner.rundir import RunManifest, Workflow, run_paths, write_run_manifest
+from spectio.runner.rundir import (
+    MAX_TARGETS,
+    RunManifest,
+    Workflow,
+    run_paths,
+    write_run_manifest,
+)
 from spectio.runner.types import MAX_SHEET_BYTES, LaunchSpec, sheet_file
 from spectio_sdk.targets import RunTarget
 from spectio_server import configeffective
@@ -101,6 +107,12 @@ class WorkflowIn(BaseModel):
     # launch directory mirrors (`.test`), and the pipeline's config file, given first
     workdir: str | None = Field(None, max_length=1000)
     params_file: str | None = Field(None, max_length=1000)
+    # Snakemake, a test scenario (api §5.6, 2026-12-08): the scenario's workflow profile, a
+    # directory of the pipeline, and its file targets, each a path of the same rule
+    workflow_profile: str | None = Field(None, max_length=1000)
+    targets: list[Annotated[str, Field(max_length=1000)]] | None = Field(
+        None, max_length=MAX_TARGETS
+    )
 
 
 class LaunchIn(BaseModel):
@@ -245,7 +257,7 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
         names = " or ".join(files)
         raise Invalid("workflow.engine", f"no {names} in this pipeline: is it a {engine} one?")
     main_script = _main_script(body.workflow, resolved.directory, "main.nf" in present, scripts)
-    own_values = _own_test(body.workflow, resolved.directory)
+    own_values = _own_test(body, resolved.directory)
     try:
         found = inspect_dir(
             resolved.directory,
@@ -303,6 +315,8 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
             main_script=main_script,
             workdir=body.workflow.workdir,
             params_file=body.workflow.params_file,
+            workflow_profile=body.workflow.workflow_profile,
+            targets=body.workflow.targets,
         ),
         str(resolved.directory),
         resolved.source,
@@ -331,15 +345,31 @@ def _main_script(
     return check_main_script(directory, given, "workflow.main_script")
 
 
-def _own_test(workflow: WorkflowIn, directory: Path) -> dict[str, Any]:
-    """A Snakemake pipeline's own test (T1 issue 1): `workdir`, a directory of the pipeline,
-    and `params_file`, a config file of it, each reached through no link; returns the params
-    file's values, under the form's when the parameters are checked (api §5.12)."""
-    for field in ("workdir", "params_file"):
+OWN_TEST = ("workdir", "params_file", "workflow_profile", "targets")
+
+
+def _own_test(body: LaunchIn, directory: Path) -> dict[str, Any]:
+    """A Snakemake pipeline's own test (T1 issue 1, the scenarios of 2026-12-08): `workdir` and
+    `workflow_profile`, directories of the pipeline, and `params_file`, a config file of it,
+    each reached through no link; `targets`, paths by the same rule (outputs: not read). Returns
+    the params file's values, under the form's when the parameters are checked (api §5.12)."""
+    workflow = body.workflow
+    for field in OWN_TEST:
         if getattr(workflow, field) is not None and workflow.engine != "snakemake":
             raise Invalid(f"workflow.{field}", "only a Snakemake pipeline takes it")
-    if workflow.workdir is not None:
-        check_in_pipeline(directory, workflow.workdir, "workflow.workdir", "directory")
+    for field in ("workdir", "workflow_profile"):
+        value = getattr(workflow, field)
+        if value is not None:
+            check_in_pipeline(directory, value, f"workflow.{field}", "directory")
+    if workflow.workflow_profile is not None and body.profiles:
+        raise Invalid("workflow.workflow_profile", "a Snakemake launch takes one profile")
+    for i, value in enumerate(workflow.targets or []):
+        try:
+            locations.check_pipeline_path(value)
+        except ValueError as exc:
+            raise Invalid(f"workflow.targets.{i}", str(exc)) from None
+    if workflow.targets and body.target is not None:
+        raise Invalid("workflow.targets", "a run targets a rule or files, not both")
     if workflow.params_file is None:
         return {}
     field = "workflow.params_file"
@@ -365,7 +395,7 @@ def _launch_module(
         raise Invalid("workflow.revision", "a module has a version, not a revision")
     if body.config_file is not None:  # its roots are a pipeline's (api §5.7, §5.10)
         raise Invalid("config_file", "a module run takes no extra config file")
-    for field in ("main_script", "workdir", "params_file"):  # #351, T1: a pipeline's own
+    for field in ("main_script", *OWN_TEST):  # #351, T1: a pipeline's own
         if getattr(body.workflow, field) is not None:
             raise Invalid(f"workflow.{field}", f"a module run takes no {field}")
     state = request.app.state
@@ -436,7 +466,7 @@ def _create(
         "environment": environment,
         **extras_payload(resources, config_bytes),
     }
-    for field in ("main_script", "workdir", "params_file"):  # #351, T1 issues 1 and 2
+    for field in ("main_script", *OWN_TEST):  # #351, T1 issues 1 and 2, the scenarios
         if getattr(workflow, field) is not None:
             payload[field] = getattr(workflow, field)
     if sheets:  # next-wave T4
@@ -469,6 +499,8 @@ def _create(
             "main_script": workflow.main_script,  # #351
             "workdir": workflow.workdir,  # T1 issue 1
             "params_file": workflow.params_file,
+            "workflow_profile": workflow.workflow_profile,  # the scenarios (2026-12-08)
+            "targets": workflow.targets,
         },
         "profiles": body.profiles,
         "params": body.params,

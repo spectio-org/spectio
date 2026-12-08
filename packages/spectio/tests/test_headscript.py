@@ -1828,9 +1828,91 @@ def test_snakemake_test_paths_checked_again(home: Path, field: tuple[str, str]) 
 
 
 def test_nextflow_takes_no_workdir_nor_params_file(home: Path) -> None:
-    for kw in ({"workdir": ".test"}, {"params_file": ".test/p.yaml"}):
+    for kw in (
+        {"workdir": ".test"},
+        {"params_file": ".test/p.yaml"},
+        {"workflow_profile": ".test/profile"},
+        {"targets": ("results/x",)},
+    ):
         with pytest.raises(ValueError, match="Snakemake"):
             engine_args(make_spec(home / "runs", **kw))  # type: ignore[arg-type]
+
+
+# --- A test scenario (api §5.6, 2026-12-08): its workflow profile and its file targets ------
+
+
+def test_scenario_profile_and_targets(home: Path) -> None:
+    """rna-longseq-de-isoform's CI: `--workflow-profile .test/profile` beside Spectio's own
+    software and concurrency; dna-seq-varlociraptor's giab case: file targets, placed right
+    after `--directory D`, where no `--configfile` can take them as config files."""
+    location = _pipeline_with_test(home)
+    (location / ".test" / "profile").mkdir()
+    targets = ("results/final-calls/NA12878.present.fdr-controlled.vcf.gz", ".test/out.txt")
+    spec = snakemake_spec(
+        home,
+        workdir=".test",
+        params_file=".test/config-simple/config.yml",
+        workflow_profile=".test/profile",
+        targets=targets,
+        software=["conda"],
+    )
+    args = engine_args(spec)
+    at = args.index("--directory")
+    assert args[at + 2 : at + 4] == list(targets)
+    assert args[at + 4] == "--configfile"
+    assert args[args.index("--workflow-profile") + 1] == str(location / ".test" / "profile")
+    assert args.count("--workflow-profile") == 1
+    assert "--software-deployment-method" in args  # the profile owns no software
+    assert args[args.index("--cores") + 1] == "all"  # nor the concurrency
+
+
+def test_scenario_profile_goes_first_among_the_layers(home: Path) -> None:
+    """With config layers the scenario's profile is a plain `--profile` before them, in place of
+    the pipeline's `profiles/default`, so the layers still win (S10, spike §1.7)."""
+    location = _pipeline_with_test(home)
+    (location / ".test" / "profile").mkdir()
+    (location / "profiles" / "default").mkdir(parents=True)
+    layers = (config_layer("1-engine", "a: 1\n", "snakemake"),)
+    spec = snakemake_spec(home, workflow_profile=".test/profile", config_layers=layers)
+    args = engine_args(spec)
+    at = args.index("--workflow-profile")
+    assert args[at : at + 4] == [
+        "--workflow-profile",
+        "none",
+        "--profile",
+        str(location / ".test" / "profile"),
+    ]
+    assert args[at + 4] == "--profile" and args[at + 5].endswith("1-engine")
+    assert str(location / "profiles" / "default") not in args
+    assert args.count("--workflow-profile") == 1
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"workflow_profile": "../profile"},
+        {"workflow_profile": ".git/hooks"},
+        {"targets": ("--forceall",)},
+        {"targets": ("-n",)},
+        {"targets": ("results/../../x",)},
+        {"targets": ("/etc/passwd",)},
+        {"targets": tuple(f"r/{i}" for i in range(33))},
+    ],
+)
+def test_scenario_paths_checked_again(home: Path, kw: dict[str, object]) -> None:
+    _pipeline_with_test(home)
+    with pytest.raises(ValueError, match=r"inside the pipeline|at most 32"):
+        engine_args(snakemake_spec(home, **kw))
+
+
+def test_scenario_takes_one_profile_and_no_rule_beside_files(home: Path) -> None:
+    location = _pipeline_with_test(home)
+    (location / ".test" / "profile").mkdir()
+    with pytest.raises(ValueError, match="one profile"):
+        engine_args(snakemake_spec(home, workflow_profile=".test/profile", profiles=("slurm",)))
+    rule = RunTarget(kind="rule", name="align", flag="target")
+    with pytest.raises(ValueError, match="not both"):
+        engine_args(snakemake_spec(home, targets=("results/x",), target=rule))
 
 
 def test_snakemake_workdir_is_mirrored(home: Path, bridges: Path) -> None:

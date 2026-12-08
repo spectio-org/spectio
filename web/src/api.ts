@@ -52,6 +52,73 @@ export interface Inspected {
   samplesheets?: Record<string, JSONSchema | null>;
   /** api §5 (2026-12-07): the pipeline's README.md as text, null without one. */
   readme?: string | null;
+  /** Inputs K (2026-12-08): what the pipeline takes as inputs, for the Parameters cards; absent
+   * from an older server. */
+  inputs?: Inputs;
+  /** A Snakemake pipeline's test scenarios (api §5.6, 2026-12-08): its CI steps, then its
+   * `.test*` config files; absent from an older server. */
+  tests?: Scenario[];
+  /** The software `.snakemake-workflow-catalog.yml` says the pipeline works with; null unknown. */
+  software?: ("conda" | "apptainer" | "apptainer+conda")[] | null;
+}
+
+/** A pipeline's own test, as Launch sends it (`workflow.*` of `POST /runs`, api §5.6). */
+export interface OwnTest {
+  workdir: string | null;
+  params_file: string | null;
+  main_script: string | null;
+  workflow_profile: string | null;
+  targets: string[];
+}
+
+/** One test scenario of inspect: the fields, its name, and where it was read (`file:line`). */
+export interface Scenario extends OwnTest {
+  name: string;
+  source: string;
+}
+
+/** The kind of a main input (inputs K): what control "What do you analyse?" shows. */
+export type InputKind = "sheet" | "ids" | "glob" | "folder" | "file" | "path" | "table" | "pep" | "text";
+
+export interface MainInput {
+  key: string;
+  kind: InputKind;
+  required: boolean;
+  /** The schema says `exists`: a missing file blocks Launch; else it only warns. */
+  exists: boolean;
+  pattern: string | null;
+  label: string | null;
+}
+
+export interface ModeChoice {
+  value: boolean | number | string;
+  label: string;
+  folder: string | null;
+  suffix: string | null;
+  index: string | null;
+  pairs: boolean;
+}
+
+/** Inspect's `inputs` (inputs K): read from the schema or config, and the catalog descriptor. */
+export interface Inputs {
+  main: MainInput[];
+  /** Each `oneOf` branch's keys: exactly one branch is sent. */
+  alternatives: string[][];
+  /** A preset the pipeline declares (a parameter whose plural is a map in its config, or a
+   * descriptor's reference); `choices` null: the names could not be read, free text. */
+  genome: { key: string; choices: string[] | null } | null;
+  references: string[];
+  /** The References card's title: the pipeline's own group title or the descriptor's; null:
+   * "Reference data". Absent from an older server. */
+  references_title?: string | null;
+  outdir: string | null;
+  output: "outdir" | "workdir" | "data_folder" | null;
+  first: string[];
+  convention: string | null;
+  mode: { key: string; choices: ModeChoice[] } | null;
+  samples_key: string | null;
+  checks: { pattern: string; message: string }[];
+  source: "schema" | "config" | "descriptor";
 }
 
 export interface ParamsFile {
@@ -64,7 +131,7 @@ export interface ParamsFile {
 /** The body of `POST /api/v1/runs` (api §5 note of 2026-10-30). */
 export interface LaunchBody {
   /** `main_script`: a Nextflow entry script other than `main.nf` (#351). */
-  workflow: { location: string; revision: string | null; engine: Engine; main_script?: string };
+  workflow: { location: string; revision: string | null; engine: Engine; main_script?: string } & Partial<Omit<OwnTest, "main_script">>;
   name?: string;
   profiles: string[];
   /** An execution profile's name (api §5.13, #408); absent: the server's default. */
@@ -425,7 +492,7 @@ export interface CodeLoading {
  * a run, for Copy to a new launch (P1 Task 30). */
 export interface LaunchTemplate {
   /** `main_script`: the run's Nextflow entry script, kept by the copy (#351). */
-  workflow: { location: string; revision: string | null; engine: Engine; main_script: string | null };
+  workflow: { location: string; revision: string | null; engine: Engine; main_script: string | null } & Partial<Omit<OwnTest, "main_script" | "targets"> & { targets: string[] | null }>;
   profiles: string[];
   params: { [key: string]: Json };
   /** The top-level parameters that differ from the pipeline's schema defaults. */
@@ -706,6 +773,8 @@ export function inspect(
   configFile?: { path: string; engine: Engine },
   /** The chosen profiles, comma-joined (api §5.12); empty or null asks without. */
   profiles?: string | null,
+  /** The catalog entry the pipeline comes from: its inputs descriptor applies (inputs K). */
+  catalog?: string | null,
 ): Promise<Inspected> {
   const query = new URLSearchParams({ location });
   if (revision) query.set("revision", revision);
@@ -715,6 +784,7 @@ export function inspect(
     query.set("engine", configFile.engine);
   }
   if (profiles) query.set("profiles", profiles);
+  if (catalog) query.set("catalog", catalog);
   return call(`/workflows:inspect?${query}`, { signal });
 }
 
@@ -1009,6 +1079,51 @@ export function listPath(path: string, signal?: AbortSignal): Promise<PathListin
   return call(`/paths${query({ path })}`, { signal });
 }
 
+/** Schema `PathTree`: `GET /paths:tree` (inputs K), a folder two levels down, names and sizes. */
+export interface PathTree {
+  path: string;
+  root: string;
+  entries: { path: string; type: "dir" | "file"; size: number | null }[];
+  truncated: boolean;
+}
+
+export function treePath(path: string, signal?: AbortSignal): Promise<PathTree> {
+  return call(`/paths:tree${query({ path })}`, { signal });
+}
+
+/** Schema `SheetCheck`: `POST /paths:sheet` (inputs K), a sheet read by the runner and checked. */
+export interface SheetCheck {
+  path: string;
+  size: number;
+  format: "csv" | "tsv" | "yaml" | "json";
+  columns: string[];
+  rows: (Record<string, unknown> | string)[];
+  row_count: number;
+  errors: { row: number | null; column: string | null; message: string }[];
+  files: { row: number; column: string; value: string; state: "missing" | "outside"; blocking: boolean }[];
+  table: string | null;
+}
+
+export function checkSheet(path: string, schema: JSONSchema | null, kind: "sheet" | "pep" = "sheet", signal?: AbortSignal): Promise<SheetCheck> {
+  return call("/paths:sheet", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ path, schema, kind }),
+    signal,
+  });
+}
+
+/** `GET /paths:recent` (inputs K): the folders of the caller's last 5 launches on its runner. */
+export interface RecentFolder {
+  path: string;
+  pipeline: string | null;
+  at: string;
+}
+
+export function recentFolders(signal?: AbortSignal): Promise<{ items: RecentFolder[] }> {
+  return call("/paths:recent", { signal });
+}
+
 export function launch(body: LaunchBody): Promise<Launched> {
   return call("/runs", {
     method: "POST",
@@ -1136,6 +1251,8 @@ export interface CatalogItem {
   /** The execution profiles the pipeline runs with, and the one Launch preselects (api §5.13, #408). */
   profiles?: string[];
   default_profile?: string | null;
+  /** The inputs descriptor, YAML (inputs K): what no schema says about the main input. */
+  inputs?: string | null;
   etag: string;
   /** Central mode's list only: the caller's own entry, or one shared by an admin. */
   scope?: "mine" | "shared" | null;

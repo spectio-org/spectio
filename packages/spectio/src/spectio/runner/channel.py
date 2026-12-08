@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from spectio.runner import browse, wire
+from spectio.runner import browse, sheetread, wire
 from spectio.runner.observed import ObservedRun
 from spectio.runner.rundir import private_dir, read_small, run_paths, write_file
 from spectio.runner.types import Command, HeadReport, LaunchRef, SpoolBatch
@@ -207,6 +207,16 @@ def answer_request(
             path = args.get("path") or (allowed[0] if allowed else "")  # none: home
             found = browse.browse(path, allowed, int(args.get("cap", browse.LIST_MAX)))
             return {"ok": True, "result": {**found, "roots": allowed}}
+        if request["op"] == "tree":  # inputs K: a folder two levels down, names and sizes only
+            allowed = browse.roots(runs_root, allowed_locations)
+            return {"ok": True, "result": browse.tree(str(args["path"]), allowed)}
+        if request["op"] == "sheet":  # inputs K: one samplesheet's text, at most 256 KB
+            allowed = browse.roots(runs_root, allowed_locations)
+            columns = args.get("columns") or []
+            if not isinstance(columns, list):
+                raise TypeError("columns")
+            found = sheetread.read_sheet(str(args["path"]), allowed, [str(c) for c in columns])
+            return {"ok": True, "result": found}
         run_id = str(request["run_id"])
         if request["op"] == "read":
             result = read_confined(

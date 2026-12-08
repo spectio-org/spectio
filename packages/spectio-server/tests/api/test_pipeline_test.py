@@ -25,6 +25,9 @@ TEST = {
     "workdir": ".test",
     "main_script": ".test/Snakefile_1",
     "params_file": ".test/config/config.yaml",
+    # a test scenario (api §5.6, 2026-12-08)
+    "workflow_profile": ".test/profile",
+    "targets": ["results/a.txt", ".test/b.txt"],
 }
 SCHEMA = """$schema: "http://json-schema.org/draft-07/schema#"
 type: object
@@ -46,6 +49,8 @@ def smk(tmp_path: Path) -> Path:
     (test / "config").mkdir(parents=True)
     (test / "config" / "config.yaml").write_text("samples: config/samples.tsv\n")
     (test / "Snakefile_1").write_text('include: "../workflow/Snakefile"\n')
+    (test / "profile").mkdir()
+    (test / "profile" / "config.yaml").write_text("default-resources:\n  cpus_per_task: 2\n")
     (tmp_path / "outside").mkdir()
     (tmp_path / "outside" / "config.yaml").write_text("samples: x\n")
     return root
@@ -75,7 +80,8 @@ def test_launch_the_pipelines_own_test(
     launcher = RecordingLauncher()
     loop.RunnerLoop(StoreSink(writer, settings.runs_root), launcher, settings).tick()
     (spec,) = launcher.specs
-    assert (spec.workdir, spec.main_script, spec.params_file) == tuple(TEST.values())
+    found = {k: getattr(spec, k) for k in TEST}
+    assert found == {**TEST, "targets": tuple(TEST["targets"])}
 
 
 def test_launch_without_the_params_file_misses_a_required_key(
@@ -104,6 +110,12 @@ def test_launch_without_the_params_file_misses_a_required_key(
         ("params_file", "linked/config.yaml"),
         ("params_file", ".test/missing.yaml"),
         ("params_file", ".test/Snakefile_1"),  # not .json, .yaml or .yml
+        ("params_file", ".git/config.yaml"),
+        ("workflow_profile", ".test/missing"),
+        ("workflow_profile", ".test/profile/config.yaml"),  # a file
+        ("workflow_profile", "linked"),
+        ("workflow_profile", "../outside"),
+        ("workdir", ".snakemake"),
     ],
 )
 def test_launch_test_paths_refused(
@@ -114,7 +126,43 @@ def test_launch_test_paths_refused(
     assert fields(launch(authed_client, root, **{field: bad})) == [f"workflow.{field}"]
 
 
-@pytest.mark.parametrize("field", ["workdir", "params_file"])
+@pytest.mark.parametrize(
+    ("target", "message"),
+    [
+        ("--forceall", "inside the pipeline"),
+        ("-n", "inside the pipeline"),
+        ("../x", "inside the pipeline"),
+        ("/etc/passwd", "inside the pipeline"),
+        (".spectio/params.json", "inside the pipeline"),
+    ],
+)
+def test_launch_targets_refused(
+    authed_client: TestClient, tmp_path: Path, target: str, message: str
+) -> None:
+    """A target is never an option, never outside the run's directory (api §5.6)."""
+    response = launch(authed_client, smk(tmp_path), targets=["results/ok.txt", target])
+    assert fields(response) == ["workflow.targets.1"]
+    assert message in response.text
+
+
+def test_launch_scenario_limits(authed_client: TestClient, tmp_path: Path) -> None:
+    root = smk(tmp_path)
+    many = [f"results/{i}.txt" for i in range(33)]
+    assert fields(launch(authed_client, root, targets=many)) == ["workflow.targets"]
+    body = {
+        "workflow": {
+            "location": str(root),
+            "engine": "snakemake",
+            "workflow_profile": ".test/profile",
+        },
+        "profiles": ["default"],
+        "params": {},
+    }
+    (root / "profiles" / "default").mkdir(parents=True)
+    assert fields(authed_client.post(RUNS, json=body)) == ["workflow.workflow_profile"]
+
+
+@pytest.mark.parametrize("field", ["workdir", "params_file", "workflow_profile", "targets"])
 def test_launch_test_fields_only_for_snakemake(
     authed_client: TestClient, tmp_path: Path, field: str
 ) -> None:
@@ -150,7 +198,7 @@ def test_catalog_takes_a_params_file_under_test(authed_client: TestClient) -> No
     }
     found = authed_client.post("/api/v1/catalog", json=entry)
     assert found.status_code == 201, found.text
-    bad = {**entry, "name": "smk-bad", "params_file": ".hidden/config.yaml"}
+    bad = {**entry, "name": "smk-bad", "params_file": ".git/config.yaml"}
     assert fields(authed_client.post("/api/v1/catalog", json=bad)) == ["params_file"]
 
 
@@ -189,7 +237,7 @@ def test_resume_keeps_the_test_fields(
         if c.kind == "launch" and c.launch.run_id == child_id
     ]
     payload = LaunchPayload.model_validate(command.payload)
-    assert (payload.workdir, payload.main_script, payload.params_file) == tuple(TEST.values())
+    assert {k: getattr(payload, k) for k in TEST} == TEST
 
 
 def test_resume_checks_the_workdir_again(

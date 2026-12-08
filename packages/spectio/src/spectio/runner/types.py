@@ -157,6 +157,8 @@ class LaunchSpec:
     main_script: str | None = None
     workdir: str | None = None
     params_file: str | None = None
+    workflow_profile: str | None = None  # a test scenario (api §5.6, 2026-12-08)
+    targets: tuple[str, ...] = ()
     software_cache: Path | None = None
     config_layers: tuple[ConfigLayer, ...] = ()
     # the samplesheets the form edited, (file, text): written into `launch_dir` (`SHEET_FILE`)

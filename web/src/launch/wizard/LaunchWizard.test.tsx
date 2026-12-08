@@ -5,7 +5,9 @@ import { app, fetched, json, serve, viewport, pathField } from "../../testing";
 import { DRAFT_KEY } from "./draft";
 
 // The wizard's own behaviour: the routes `/launch/<step>` and the redirects of today's links, Back and
-// Next keeping every value, the stepper, the draft in sessionStorage, and the phone's "Step 2 of 4".
+// Next keeping every value, the stepper, the draft in sessionStorage, and the phone's "Step 3 of 5".
+// Five steps since Inputs has its own (Thomas, 2026-12-08); a pipeline whose inspect has no `inputs`
+// keeps every parameter on Parameters.
 
 const INSPECTED = {
   location: "/data/rnaseq",
@@ -41,11 +43,15 @@ test("an unknown step falls back to Pipeline", async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe("/launch/pipeline"));
 });
 
-test("/launch?location=<directory> lands on Parameters with the pipeline loaded", async () => {
+test("/launch?location=<directory> lands on Inputs with the pipeline loaded", async () => {
   const mock = serve(answers);
   const router = app("/launch?location=%2Fdata%2Frnaseq");
-  await waitFor(() => expect(router.state.location.pathname).toBe("/launch/parameters"));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/launch/inputs"));
   expect(router.state.location.search).toMatchObject({ location: "/data/rnaseq" });
+  expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByText("Inputs")).toBeInTheDocument();
+  // no `inputs` from this server: the step says so, and the parameters are one step on
+  expect(await screen.findByText(/declares no input this page can read/)).toBeInTheDocument();
+  await userEvent.click(next());
   expect(await screen.findByRole("textbox", { name: /^input/ })).toBeInTheDocument();
   expect(fetched(mock)).toContain("/api/v1/workflows:inspect?location=/data/rnaseq");
 });
@@ -66,10 +72,10 @@ test("/launch/review?location= opens on Review, loading the pipeline (a quick la
   expect(launch).toHaveAccessibleDescription("Fill the required field: input");
 });
 
-test("/launch?from=<run> lands on Parameters", async () => {
+test("/launch?from=<run> lands on Inputs", async () => {
   serve({ "/api/v1/runs": { items: [], next: null } });
   const router = app("/launch?from=run_01JBC6Q4ZK7M8N2P3R5S7T9V1W");
-  await waitFor(() => expect(router.state.location.pathname).toBe("/launch/parameters"));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/launch/inputs"));
   expect(router.state.location.search).toMatchObject({ from: "run_01JBC6Q4ZK7M8N2P3R5S7T9V1W" });
 });
 
@@ -83,6 +89,9 @@ test("Next waits for the pipeline; then Back and Next keep every value, and Laun
   await screen.findByText("Loaded");
   expect(stepper().getByRole("button", { name: /^Step 1: Pipeline/ })).toHaveAttribute("aria-current", "step");
   await userEvent.click(next());
+  await waitFor(() => expect(router.state.location.pathname).toBe("/launch/inputs"));
+  expect(stepper().getByRole("button", { name: /^Step 2: Inputs/ })).toHaveAttribute("aria-current", "step");
+  await userEvent.click(next());
   await waitFor(() => expect(router.state.location.pathname).toBe("/launch/parameters"));
 
   await userEvent.type(await screen.findByRole("textbox", { name: /^input/ }), "/data/s.csv");
@@ -93,7 +102,7 @@ test("Next waits for the pipeline; then Back and Next keep every value, and Laun
   expect(await screen.findByRole("textbox", { name: /^input/ })).toHaveValue("/data/s.csv"); // kept
   expect(screen.getByRole("combobox", { name: /profile/ })).toHaveValue("docker");
 
-  await userEvent.click(stepper().getByRole("button", { name: /^Step 4: Review/ }));
+  await userEvent.click(stepper().getByRole("button", { name: /^Step 5: Review/ }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/launch/review"));
   const table = await screen.findByRole("table", { name: "Changed parameters" });
   expect(within(table).getByText("/data/s.csv")).toBeInTheDocument();
@@ -142,7 +151,8 @@ test("the draft comes back after leaving the wizard: the fields are put back and
   await userEvent.type(await pathField(), "/data/rnaseq");
   await userEvent.click(screen.getByRole("button", { name: "Load" }));
   await screen.findByText("Loaded");
-  await userEvent.click(next());
+  await userEvent.click(next()); // Inputs
+  await userEvent.click(next()); // Parameters
   await userEvent.type(await screen.findByRole("textbox", { name: /^input/ }), "/data/s.csv");
   expect(JSON.parse(window.sessionStorage.getItem(DRAFT_KEY)!)).toMatchObject({ location: "/data/rnaseq", values: { input: "/data/s.csv" } });
   await router.navigate({ to: "/runs" });
@@ -169,12 +179,12 @@ test("a blocked sessionStorage does not break the wizard", async () => {
   vi.restoreAllMocks();
 });
 
-test("on the phone the stepper is one line, Step 2 of 4, and the summary comes after the step", async () => {
+test("on the phone the stepper is one line, Step 3 of 5, and the summary comes after the step", async () => {
   viewport(390);
   serve(answers);
   app("/launch/parameters?location=%2Fdata%2Frnaseq");
   const bar = await screen.findByRole("navigation", { name: "Launch steps" });
-  expect(within(bar).getByText("Step 2 of 4")).toBeInTheDocument();
+  expect(within(bar).getByText("Step 3 of 5")).toBeInTheDocument();
   expect(within(bar).queryByRole("button")).toBeNull();
   const input = await screen.findByRole("textbox", { name: /^input/ });
   const summary = screen.getByRole("heading", { name: "Summary" });
@@ -184,7 +194,7 @@ test("on the phone the stepper is one line, Step 2 of 4, and the summary comes a
 test("a samplesheet parameter shows its expected columns under the field, the table and an example one fold away", async () => {
   const sheet = { type: "array", items: { properties: { sample: { type: "string" }, fastq_1: { type: "string", format: "file-path", pattern: "^\\S+\\.f(ast)?q\\.gz$" }, fastq_2: { type: "string" } }, required: ["sample", "fastq_1"] } };
   serve({ ...answers, "/api/v1/workflows:inspect": { ...INSPECTED, samplesheets: { input: sheet } } });
-  app("/launch?location=%2Fdata%2Frnaseq");
+  app("/launch/parameters?location=%2Fdata%2Frnaseq");
   const input = await screen.findByRole("textbox", { name: /^input/ });
   const hint = await screen.findByText(/^Expected columns:/);
   expect(hint).toHaveTextContent("Expected columns: sample, fastq_1, fastq_2 (optional)");

@@ -1,4 +1,4 @@
-import type { Engine } from "../../api";
+import type { Engine, OwnTest } from "../../api";
 import type { Draft as Resources } from "../RunExtras";
 import type { Row, Values } from "../schemaFields";
 import type { Kind } from "./formModel";
@@ -19,6 +19,8 @@ export interface LaunchDraft {
   rows: Row[];
   resources: Resources;
   configFile: string;
+  /** A Snakemake pipeline's own test (api §5.6); absent from an older draft. */
+  ownTest?: OwnTest;
   entryName: string | null;
   single: boolean;
   kind: Kind;

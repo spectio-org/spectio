@@ -15,7 +15,7 @@
             },
             "group": {
                 "type": "string",
-                "enum": ["ctrl", "A", "B"],
+                "enum": ["ctrl", "treatA", "treatB"],
                 "description": "The group compared against ctrl."
             },
             "replicate": {

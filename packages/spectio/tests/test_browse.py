@@ -144,3 +144,84 @@ def test_the_channel_answers_a_browse_within_the_runners_roots(
     assert ok["result"]["roots"][:2] == [os.path.realpath(home), os.path.realpath(runs)]
     out = {"id": "r", "run_id": "", "op": "browse", "args": {"path": str(tmp_path)}}
     assert answer_request(runs, out) == {"ok": False, "error": "outside"}
+
+
+# --- `tree` (inputs K, 2026-12-08): a folder two levels down, for the picker and a folder input
+
+
+@pytest.fixture
+def plate(tree: tuple[Path, list[str]]) -> Path:
+    """A MosaiCatcher-like data folder: `<sample>/bam/<cell>.sort.mdup.bam` and `.bai`."""
+    home, _ = tree
+    root = home / "plate"
+    for sample in ("S1", "S2"):
+        (root / sample / "bam").mkdir(parents=True)
+        for cell in ("c1", "c2"):
+            (root / sample / "bam" / f"{cell}.sort.mdup.bam").write_text("bam")
+            (root / sample / "bam" / f"{cell}.sort.mdup.bam.bai").write_text("i")
+    (root / "S1" / "bam" / "deep").mkdir()
+    (root / "S1" / "bam" / "deep" / "x.bam").write_text("too deep")
+    return root
+
+
+def test_a_tree_lists_two_levels_down_names_kinds_and_sizes(
+    tree: tuple[Path, list[str]], plate: Path
+) -> None:
+    _, allowed = tree
+    found = browse.tree(str(plate), allowed)
+    paths = {e["path"]: (e["type"], e["size"]) for e in found["entries"]}
+    assert paths["S1"] == ("dir", None) and paths["S1/bam"] == ("dir", None)
+    assert paths["S2/bam/c1.sort.mdup.bam"] == ("file", 3)
+    assert "S1/bam/deep" in paths and "S1/bam/deep/x.bam" not in paths  # deeper: not listed
+    assert found["truncated"] is False and found["path"] == os.path.realpath(plate)
+    assert set(found["entries"][0]) == {"path", "type", "size"}  # no date, no content
+
+
+def test_a_tree_stops_at_its_cap(tree: tuple[Path, list[str]], plate: Path) -> None:
+    _, allowed = tree
+    found = browse.tree(str(plate), allowed, cap=5)
+    assert len(found["entries"]) == 5 and found["truncated"] is True
+    assert browse.TREE_MAX == 5000
+
+
+@pytest.mark.parametrize("rel", ["../secret", "plate/../../secret"])
+def test_a_tree_out_of_the_roots_is_refused(
+    tree: tuple[Path, list[str]], plate: Path, rel: str
+) -> None:
+    home, allowed = tree
+    with pytest.raises(browse.Refused) as exc:
+        browse.tree(f"{home}/{rel}", allowed)
+    assert exc.value.code == "outside"
+
+
+def test_a_tree_neither_follows_nor_descends_a_link_out(
+    tree: tuple[Path, list[str]], plate: Path
+) -> None:
+    home, allowed = tree
+    (plate / "S1" / "out").symlink_to(home.parent / "secret")
+    (plate / "S2" / "again").symlink_to(plate / "S1")  # inside: shown, not descended
+    with pytest.raises(browse.Refused) as exc:
+        browse.tree(str(plate / "S1" / "out"), allowed)
+    assert exc.value.code == "outside"
+    paths = [e["path"] for e in browse.tree(str(plate), allowed)["entries"]]
+    assert "S1/out" not in paths and not any("key.txt" in p for p in paths)
+    assert "S2/again" in paths and not any(p.startswith("S2/again/") for p in paths)
+
+
+def test_a_tree_of_a_file_is_not_allowed(tree: tuple[Path, list[str]]) -> None:
+    home, allowed = tree
+    with pytest.raises(browse.Refused) as exc:
+        browse.tree(str(home / "data" / "sheet.csv"), allowed)
+    assert exc.value.code == "not-allowed"
+
+
+def test_the_channel_answers_a_tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    home = tmp_path / "home"
+    (home / "in" / "a").mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    ok = answer_request(runs, {"run_id": "", "op": "tree", "args": {"path": str(home / "in")}})
+    assert ok["ok"] and [e["path"] for e in ok["result"]["entries"]] == ["a"]
+    out = {"run_id": "", "op": "tree", "args": {"path": str(tmp_path)}}
+    assert answer_request(runs, out) == {"ok": False, "error": "outside"}

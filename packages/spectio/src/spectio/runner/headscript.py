@@ -32,7 +32,7 @@ from spectio.environments import (
 from spectio.locations import check_params_file, check_pipeline_path
 from spectio.loginshell import KEEP
 from spectio.runner.engines import SNAKEMAKE_LOGGER, bridge, nf_plugin_copy, unpack_nf_spectio
-from spectio.runner.rundir import MAIN_SCRIPT, RUN_ID, private_dir, write_file
+from spectio.runner.rundir import MAIN_SCRIPT, MAX_TARGETS, RUN_ID, private_dir, write_file
 from spectio.runner.types import SHEET_FILE, ExtraFile, LaunchSpec
 from spectio_sdk.targets import REGISTRY_NAME, RULE, VERSION, RunTarget
 
@@ -229,6 +229,12 @@ def _nextflow_configs(spec: LaunchSpec) -> list[Path]:
     return [*files, _spectio(spec) / "spectio.config"]
 
 
+def _scenario_profile(spec: LaunchSpec) -> str:
+    """A test scenario's workflow profile (api §5.6, 2026-12-08), by its path in the pipeline,
+    checked again."""
+    return str(spec.location / check_pipeline_path(spec.workflow_profile or ""))
+
+
 def _profile_args(spec: LaunchSpec) -> list[str]:
     """Each layer as one `--profile` directory, weakest first (api §5.14). The pipeline's own
     `profiles/default` is an implicit workflow profile that Snakemake reads after those and
@@ -239,7 +245,9 @@ def _profile_args(spec: LaunchSpec) -> list[str]:
         return []
     args: list[str] = []
     default = spec.location / "profiles" / "default"
-    if not spec.profiles and default.is_dir():  # a chosen profile is placed by the caller
+    if spec.workflow_profile is not None:  # a test scenario's, in place of the default
+        args += ["--workflow-profile", "none", "--profile", _scenario_profile(spec)]
+    elif not spec.profiles and default.is_dir():  # a chosen profile is placed by the caller
         args += ["--workflow-profile", "none", "--profile", str(default)]
     for layer in layers:
         args += ["--profile", str(_spectio(spec) / "profiles" / layer.id)]
@@ -266,8 +274,8 @@ def engine_args(spec: LaunchSpec) -> list[str]:
         raise ValueError("a Snakemake launch takes one profile")
     target = spec.target
     if spec.engine == "nextflow":
-        if spec.workdir is not None or spec.params_file is not None:
-            raise ValueError("only a Snakemake launch takes a workdir or a params file")
+        if any((spec.workdir, spec.params_file, spec.workflow_profile, spec.targets)):
+            raise ValueError("only a Snakemake launch takes a pipeline's own test")
         script = spec.location
         if spec.main_script is not None and target is None:  # #351, checked again here
             if not MAIN_SCRIPT.fullmatch(spec.main_script):
@@ -296,6 +304,8 @@ def engine_args(spec: LaunchSpec) -> list[str]:
             raise ValueError("Snakemake takes CPUs from each rule's threads")
         if run and profiles:
             raise ValueError(f"the profile {profiles[0]} sets the resources")
+        if profiles and spec.workflow_profile is not None:
+            raise ValueError("a Snakemake launch takes one profile")
         # The software deploys, as a profile would ask it (inbox #161), without a profile only.
         # Right before `--logger`: the method flag takes one or more values, so an always-present
         # flag must follow it, never extra_args' first word (CR-03).
@@ -328,6 +338,12 @@ def engine_args(spec: LaunchSpec) -> list[str]:
             else:
                 args += ["--workflow-profile", chosen]
         else:
+            # A test scenario's own profile (api §5.6, 2026-12-08), in place of the pipeline's
+            # `profiles/default`, as its CI passes it; with layers, `_profile_args` places it. It
+            # owns neither the software nor the concurrency: its CI passes those beside it, and
+            # so does Spectio, below.
+            if spec.workflow_profile is not None and not _layers(spec):
+                args += ["--workflow-profile", _scenario_profile(spec)]
             # The config layers, weakest first (api §5.14), before the resources and concurrency
             # below, which stay where they are (a profile owns those: CR-P3T09-06).
             args += _profile_args(spec)
@@ -550,6 +566,13 @@ def _snakemake_base(spec: LaunchSpec, target: RunTarget | None = None) -> list[s
         # A positional right after `--directory D`: after `--configfile`, which takes several
         # values, it would be read as a config file (spike module-run, finding 6).
         rule = [target.name]
+    if spec.targets:  # a test scenario's files (api §5.6, 2026-12-08), placed as a rule is
+        if target is not None:
+            raise ValueError("a run targets a rule or files, not both")
+        if len(spec.targets) > MAX_TARGETS:
+            raise ValueError(f"at most {MAX_TARGETS} targets")
+        # each a path inside the pipeline's rule: never `-`-led, so never read as an option
+        rule = [check_pipeline_path(t) for t in spec.targets]
     # "Multiple files overwrite each other in the given order" (api §5.7): the pipeline's own
     # config file first, by its path in the pipeline, so that a Snakefile reading
     # `workflow.configfiles[0]`'s neighbours finds them (T1 issue 1); then the user's, then the

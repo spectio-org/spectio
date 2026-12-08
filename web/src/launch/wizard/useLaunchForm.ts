@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
   type CatalogItem,
@@ -9,7 +9,9 @@ import {
   type ExecutionProfileList,
   type FieldError,
   type Inspected,
+  type OwnTest,
   type ParamsFile,
+  type Scenario,
   type TargetIn,
   type TargetInspected,
   getLaunchTemplate,
@@ -47,6 +49,7 @@ import {
 } from "../schemaFields";
 import { readDraft, writeDraft } from "./draft";
 import { type Errors, KINDS, type Kind, type Plan, type Prefill, type Reason, SHORT_NAME, loadingLabel, targetId, toErrors } from "./formModel";
+import { NO_TEST, cardKeys, sameTest, softwareFits } from "./inputs";
 import { SHEET_VALUE } from "./sheet";
 import { type StepId, stepOfKey } from "./steps";
 
@@ -100,6 +103,9 @@ export function useLaunchForm({
   const [name, setName] = useState("");
   const [values, setValues] = useState<Values>({});
   const [sheetTexts, setSheetTexts] = useState<Record<string, string>>({}); // next-wave T4
+  // inputs K: what a check of the main input found that blocks Launch, by parameter (a sheet's
+  // missing file in a column with `exists`)
+  const [inputBlocks, setInputBlocks] = useState<Record<string, string>>({});
   const [rows, setRows] = useState<Row[]>([]);
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
@@ -127,6 +133,8 @@ export function useLaunchForm({
   // Resources and the extra config file (api §5.7, FU-P3-110d); the 503 of a file that could not be read
   const [resources, setResources] = useState<Draft>(NO_DRAFT);
   const [configFile, setConfigFile] = useState("");
+  // A Snakemake pipeline's own test (api §5.6, 2026-12-08): a scenario's fields, or typed by hand
+  const [ownTest, setOwnTest] = useState<OwnTest>(NO_TEST);
   const [configDown, setConfigDown] = useState<string | null>(null);
   // What Launch would refuse of that file, asked of inspect before Launch (FU-P3-121); asked again
   // when the window comes back (a chmod in a terminal) and when Launch is pressed while it blocks;
@@ -183,10 +191,19 @@ export function useLaunchForm({
   });
   const listed = usable.filter((r) => fromEntry?.profiles?.includes(r.name));
   const offered = listed.length ? listed : usable;
-  const chosen: Resolved | null =
-    [profileName, fromEntry?.default_profile, profiles?.default ?? server?.executor].map((n) => offered.find((r) => r.name === n)).find(Boolean) ??
-    offered[0] ??
-    null;
+  // the software the pipeline declares (`.snakemake-workflow-catalog.yml`): with no choice of the
+  // user's or the entry's, the default profile when it deploys one of them, else the first that does
+  const declared = loaded?.software ?? null;
+  const asked = [profileName, fromEntry?.default_profile].map((n) => offered.find((r) => r.name === n)).find(Boolean) ?? null;
+  const fallback = offered.find((r) => r.name === (profiles?.default ?? server?.executor)) ?? offered[0] ?? null;
+  const fitting = !asked && declared?.length && fallback && !softwareFits(fallback.software, declared) ? (offered.find((r) => softwareFits(r.software, declared)) ?? null) : null;
+  const chosen: Resolved | null = asked ?? fitting ?? fallback;
+  /** Why the software of the chosen profile is what it is, when the pipeline declares one. */
+  const softwareNote = !declared?.length || !chosen
+    ? null
+    : softwareFits(chosen.software, declared)
+      ? `${fitting ? "Chosen because it deploys" : "Deploys"} with ${chosen.software.join(" and ")}, which the pipeline supports (${declared.join(", ")}, from its .snakemake-workflow-catalog.yml).`
+      : `The pipeline supports ${declared.join(", ")} (its .snakemake-workflow-catalog.yml); this profile deploys ${chosen.software.length ? `with ${chosen.software.join(" and ")}` : "no software"}: its tools must be on the PATH.`;
   // Engine profile: the entry's, then the execution profile's, each when the pipeline has it (§4.7.1, §4.8.1)
   const wanted = chosen && engine ? chosen.profiles[engine] : null;
   const inPipeline = !!wanted && !!loaded?.profiles.includes(wanted);
@@ -227,6 +244,17 @@ export function useLaunchForm({
   const entryChoice = !!loaded && !targeting && engine === "nextflow" && ((scripts.length > 0 && (scripts.length > 1 || !hasMain)) || gone);
   const entryScript = mainScript ?? (hasMain ? "main.nf" : "");
   const sentScript = entryChoice && entryScript && entryScript !== "main.nf" ? entryScript : null;
+  // A Snakemake pipeline's own test (api §5.6, 2026-12-08): what Launch sends of it, and the
+  // scenario of inspect's `tests` it is, if any
+  const testOn = !!loaded && engine === "snakemake" && !single;
+  const testSent = (testOn ? Object.fromEntries(Object.entries(ownTest).filter(([, v]) => (Array.isArray(v) ? v.length > 0 : v !== null && v.trim() !== ""))) : {}) as {
+    [K in keyof OwnTest]?: NonNullable<OwnTest[K]>;
+  };
+  const scenario: Scenario | null = (testOn && Object.keys(testSent).length && loaded?.tests?.find((t) => sameTest(t, ownTest))) || null;
+  const chooseScenario = useCallback((s: OwnTest | null) => setOwnTest(s ? { workdir: s.workdir, params_file: s.params_file, main_script: s.main_script, workflow_profile: s.workflow_profile, targets: s.targets } : NO_TEST), []);
+  // the parameters the Inputs step's cards show: their errors and reasons belong to it
+  const inputKeys = loaded?.inputs && !single ? cardKeys(loaded.inputs) : new Set<string>();
+  const stepOf = (key: string) => stepOfKey(key, inputKeys);
 
   const repo = location.trim() !== "" && !location.trim().startsWith("/");
   const github = SHORT_NAME.test(location.trim()) ? `https://github.com/${location.trim()}` : null;
@@ -281,6 +309,17 @@ export function useLaunchForm({
       return next;
     });
   }
+
+  /** A check of a main input that blocks Launch (inputs K), or none (null). */
+  const blockInput = useCallback((key: string, why: string | null) => {
+    setInputBlocks((old) => {
+      if ((old[key] ?? null) === why) return old;
+      const next = { ...old };
+      if (why === null) delete next[key];
+      else next[key] = why;
+      return next;
+    });
+  }, []);
 
   /** A parameter edited: the paths the containers would not see are asked of the new values. */
   function editParam(key: string, value: string | boolean) {
@@ -403,6 +442,7 @@ export function useLaunchForm({
     setRows([]);
     setResources(NO_DRAFT);
     setConfigFile("");
+    setOwnTest(NO_TEST);
   }
 
   async function load(at = location, rev = revision, options: LoadOptions = {}) {
@@ -432,7 +472,7 @@ export function useLaunchForm({
       const from = !copy && via?.location === where ? via : null;
       const found = wantSingle
         ? await inspectSingle(where, isRepo && !isModule ? rev.trim() : null, ver, want, controller.signal)
-        : await inspect(where, isRepo ? rev.trim() : null, controller.signal, from?.params_file);
+        : await inspect(where, isRepo ? rev.trim() : null, controller.signal, from?.params_file, undefined, null, from?.name);
       setLoaded(found);
       setTried(false);
       setProfilesDown(false); // a fresh Load answers for itself (CR-06)
@@ -452,6 +492,14 @@ export function useLaunchForm({
         setRows(shape.length ? [] : Object.entries(params).map(([key, v]) => ({ key, value: typeof v === "string" ? v : JSON.stringify(v) })));
         setResources(draftFrom(copy.template.default_resources));
         setConfigFile(copy.template.config_file ?? ""); // read again at this launch (api §5.7)
+        const w = copy.template.workflow; // the copied run's own test (api §5.6, 2026-12-08)
+        setOwnTest({
+          workdir: w.workdir ?? null,
+          params_file: w.params_file ?? null,
+          main_script: was === "snakemake" ? (w.main_script ?? null) : null,
+          workflow_profile: w.workflow_profile ?? null,
+          targets: w.targets ?? [],
+        });
         setPrefill({ ...copy, left });
       } else if (!keep) {
         // one step's engine is its kind's; else the entry's engine and params file (§4.7.1); every
@@ -463,6 +511,7 @@ export function useLaunchForm({
         setEngine(was);
         setMainScript(null);
         setPicked(null);
+        setOwnTest(NO_TEST);
         setValues(shape.length && found.defaults === undefined ? valuesFrom(shape, params).values : {});
         setRows(shape.length ? [] : Object.entries(params).map(([key, v]) => ({ key, value: typeof v === "string" ? v : JSON.stringify(v) })));
       }
@@ -542,6 +591,7 @@ export function useLaunchForm({
     setRows(d.rows);
     setResources(d.resources);
     setConfigFile(d.configFile);
+    setOwnTest(d.ownTest ?? NO_TEST);
     setEntryName(d.entryName);
     setSingle(d.single);
     setKind(d.kind);
@@ -551,8 +601,8 @@ export function useLaunchForm({
   }, [pending, catalog, catalogFailed]);
   useEffect(() => {
     if (pending || !location.trim()) return;
-    writeDraft({ location, revision, engine, mainScript, picked, profileName, name, values, rows, resources, configFile, entryName, single, kind, version, rule });
-  }, [pending, location, revision, engine, mainScript, picked, profileName, name, values, rows, resources, configFile, entryName, single, kind, version, rule]);
+    writeDraft({ location, revision, engine, mainScript, picked, profileName, name, values, rows, resources, configFile, ownTest, entryName, single, kind, version, rule });
+  }, [pending, location, revision, engine, mainScript, picked, profileName, name, values, rows, resources, configFile, ownTest, entryName, single, kind, version, rule]);
 
   const configAsked = loaded && engine && configFile.trim() && !layered ? JSON.stringify([loaded.location, loaded.revision, engine, configFile.trim()]) : null;
   /** The pre-check of the extra config file; a failed one shows nothing: Launch's own read stays the check. */
@@ -589,7 +639,7 @@ export function useLaunchForm({
     inFlight.current?.abort();
     const controller = new AbortController();
     inFlight.current = controller;
-    inspect(loaded.location, loaded.revision, controller.signal, paramsFile?.path ?? null, undefined, to || null).then(
+    inspect(loaded.location, loaded.revision, controller.signal, paramsFile?.path ?? null, undefined, to || null, fromName).then(
       (found) => {
         if (controller.signal.aborted) return;
         if (inFlight.current === controller) inFlight.current = null;
@@ -637,6 +687,19 @@ export function useLaunchForm({
         found.push({ text: `Fill the required field: ${field.key}`, to });
       } else if (wrong) found.push({ text: `Fix ${field.key}: ${wrong}`, to });
     }
+    // inputs K: exactly one branch of a `oneOf` (ampliseq: input or input_fasta), and the checks
+    // of the main input that block (a missing file the sheet's schema says `exists` for)
+    const branches = loaded.inputs?.alternatives ?? [];
+    if (branches.length > 1 && !targeting) {
+      const filled = branches.filter((b) => b.some((k) => String(own(values, k) ?? "").trim() !== ""));
+      const names = branches.map((b) => b.join(" and ")).join(" or ");
+      if (filled.length === 0) found.push({ text: `Fill one of ${names}`, to: `params.${branches[0][0]}` });
+      else if (filled.length > 1) found.push({ text: `Fill only one of ${names}`, to: `params.${filled[1][0]}` });
+    }
+    for (const [id, why] of Object.entries(inputBlocks)) {
+      const key = id.split(":")[0]; // one parameter may have two checks: `input:sheet`, `input:exists`
+      found.push({ text: `Fix ${key}: ${why}`, to: `params.${key}` });
+    }
     if (targeting && engine === "snakemake" && !rule) found.push({ text: "Choose a rule", to: "rule" });
     if (targeting && module?.source === "registry" && !version.trim()) found.push({ text: "Give the module's version", to: "version" });
     if (sending) found.push({ text: "Launching…" });
@@ -647,7 +710,7 @@ export function useLaunchForm({
    * section is not rendered yet, so the sections open and it is tried again on the next frames
    * (inbox #146 item 11). */
   function focusField(to: string, frames = 40) {
-    if (frames === 40 && stepOfKey(to) !== step) onStep(stepOfKey(to)); // the field's own step first
+    if (frames === 40 && stepOf(to) !== step) onStep(stepOf(to)); // the field's own step first
     const at = document.getElementById(targetId(to));
     const control = at?.matches("input, select, textarea, button") ? at : at?.querySelector<HTMLElement>("input, select, textarea, button");
     if (control) {
@@ -682,7 +745,7 @@ export function useLaunchForm({
     setConfigDown(null);
     try {
       const run = await launch({
-        workflow: { location: loaded.location, revision: loaded.revision, engine, ...(sentScript ? { main_script: sentScript } : {}) },
+        workflow: { location: loaded.location, revision: loaded.revision, engine, ...(sentScript ? { main_script: sentScript } : {}), ...testSent },
         ...(name.trim() ? { name: name.trim() } : {}),
         profiles: profile ? [profile] : [],
         ...(chosen ? { execution_profile: chosen.name } : {}),
@@ -798,9 +861,9 @@ export function useLaunchForm({
           : `Guessed from ${found.join(", ")} · change it if the guess is wrong`;
 
   /** The reasons Launch waits that belong to one step (a reason without a field is the review's). */
-  const missingOn = (id: StepId) => missing.filter((r) => stepOfKey(r.to ?? "form") === id);
+  const missingOn = (id: StepId) => missing.filter((r) => stepOf(r.to ?? "form") === id);
   /** Server and inspect errors by step, for the stepper. */
-  const errorsOn = (id: StepId) => Object.keys(errors).filter((k) => stepOfKey(k) === id).length;
+  const errorsOn = (id: StepId) => Object.keys(errors).filter((k) => stepOf(k) === id).length;
   /** The draft, the form and the link's prefill dropped: the wizard starts empty. */
   function discardDraft() {
     clear();
@@ -820,6 +883,14 @@ export function useLaunchForm({
     setEngine,
     mainScript,
     setMainScript,
+    ownTest,
+    setOwnTest,
+    testOn,
+    testSent,
+    scenario,
+    chooseScenario,
+    stepOf,
+    softwareNote,
     picked,
     setPicked,
     name,
@@ -914,6 +985,7 @@ export function useLaunchForm({
     editParam,
     sheetTexts,
     editSheet,
+    blockInput,
     editRows,
     chooseProfile,
     edit,
