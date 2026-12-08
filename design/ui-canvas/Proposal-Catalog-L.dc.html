@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Catalog L (add from a URL or a registry, what inspect found)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base (depictio glass, Spectio violet) — shared by every Proposal-* board ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--bad:#DC3B3B;--run:#3B82F6;--warn:#D9890B;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:100%;height:100vh;min-height:900px;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-rows:76px minmax(0,1fr);overflow:hidden}
+.pg main{grid-row:2;grid-column:2;min-width:0;min-height:0;overflow:hidden;padding:22px 30px 24px 22px;display:flex;flex-direction:column;gap:18px}
+.pg main a{color:var(--ac-fg)}
+.pg :is(a,button,input,select,summary,label):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.head{display:flex;align-items:center;gap:16px}
+.hicon{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.title{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em;line-height:1.15}
+.desc{margin:3px 0 0;font-size:15.5px;color:var(--mut)}
+.btn{height:38px;padding:0 16px;border-radius:999px;border:none;font:inherit;font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;text-decoration:none;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16)}
+.pg a.btn{color:var(--fg)}
+.btn:hover{background:#F8F9FA}
+.pg .btn.pri{height:46px;padding:0 22px;font-size:15.5px;background:var(--ac);color:#FFFFFF;box-shadow:0 8px 20px -8px rgba(119,80,212,.75),inset 0 1px 0 rgba(255,255,255,.2)}
+.pg .btn.pri:hover{background:#6840C4}
+.pg .btn.soft{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22)}
+.pg .btn.soft:hover{background:#E4DCF8}
+.btn.sm{height:32px;padding:0 13px;font-size:13.5px}
+.panel{background:#FFFFFF;border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.field{height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);background:#FFFFFF;display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--faint);font-size:15px}
+.field input,.field select{border:none;outline:none;background:transparent;font:inherit;color:var(--fg);flex:1;min-width:0;appearance:none}
+.tray{display:flex;gap:2px;padding:4px;border-radius:15px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 10px 24px -18px rgba(33,37,41,.2)}
+.key{width:38px;height:38px;border-radius:11px;border:none;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;padding:0}
+.key:hover{background:var(--well)}
+.key[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.violet{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill.red{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.ticks{display:inline-flex;gap:3px;align-items:flex-end}
+.ticks i{width:6px;height:16px;border-radius:2px;display:block}
+.logo{width:46px;height:46px;border-radius:13px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 4px 10px -6px rgba(33,37,41,.25);display:grid;place-items:center;flex-shrink:0}
+.logo img{width:30px;height:30px;object-fit:contain}
+.mono{font-family:var(--mono);font-size:.92em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- board ---- */
+.tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--well);width:max-content}
+.tab{height:38px;padding:0 16px;border-radius:11px;border:none;background:transparent;font:inherit;font-size:14.5px;font-weight:600;color:var(--fg2);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.tab[aria-selected="true"]{background:#FFFFFF;color:var(--fg);box-shadow:0 0 0 1px var(--hair),0 2px 6px -3px rgba(33,37,41,.25)}
+.tab img{width:18px;height:18px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;flex:1 1 auto;min-height:0}
+.tbl{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:14px}
+.tbl td{overflow:hidden}
+.tbl th{font-size:13.5px;font-weight:600;color:var(--fg2);text-align:left;padding:0 12px;height:42px;background:#F3F4F6;white-space:nowrap}
+.tbl th:first-child{border-radius:12px 0 0 12px;padding-left:16px}
+.tbl th:last-child{border-radius:0 12px 12px 0}
+.tbl td{padding:0 12px;height:62px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl td:first-child{padding-left:16px}
+.tbl tr:last-child td{border-bottom:none}
+.pn{font-size:15px;font-weight:650;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pn img{width:20px;height:20px;flex-shrink:0}
+.pd{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.found{padding:18px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;align-items:flex-start;gap:12px;font-size:14px}
+.row b{width:110px;flex-shrink:0;color:var(--fg2);font-weight:600}
+.note{font-size:13px;color:var(--mut)}
+.warn{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#FFF4E6;color:#8A4B08;font-size:13.5px;box-shadow:inset 0 0 0 1px #FFD8A8}
+</style>
+</helmet>
+<div class="pg">
+  <dc-import name="ProposalTopbar" section="launchpad" here="Add pipeline" hint-size="100%,76px" style="grid-column: 1 / 3; grid-row: 1;"></dc-import>
+  <dc-import name="ProposalSidebar" active="launchpad" hint-size="268px,100%" style="grid-column: 1; grid-row: 2; min-height: 0;"></dc-import>
+  <main>
+    <div class="head">
+      <span class="hicon" style="background: #FDF1E3;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C2710C" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14 M5 12h14"/></svg>
+      </span>
+      <div style="flex-grow: 1; min-width: 0;">
+        <h1 class="title">Add pipeline</h1>
+        <p class="desc">Paste where it lives, or pick it from a registry: Spectio reads it and fills in the rest.</p>
+      </div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="How to add">
+      <button type="button" role="tab" class="tab" aria-selected="false">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Paste a URL or a path</button>
+      <button type="button" role="tab" class="tab" aria-selected="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"/></svg>From a registry</button>
+    </div>
+    <div class="cols">
+      <section class="panel" aria-labelledby="reg-h" style="padding: 16px 16px 6px; display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; overflow: hidden;">
+        <h2 id="reg-h" class="sr">Registry</h2>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <div class="tabs" role="tablist" aria-label="Registry">
+            <button type="button" role="tab" class="tab" aria-selected="true"><img src="{{nfc}}" alt="">nf-core <span class="pill grey">151</span></button>
+            <button type="button" role="tab" class="tab" aria-selected="false"><img src="{{smk}}" alt="">Snakemake catalog <span class="pill grey">483</span></button>
+          </div>
+          <label class="field" style="height: 40px; font-size: 14px; flex: 1; min-width: 220px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"/></svg>
+            <input type="search" placeholder="Search by name, description or topic" aria-label="Search the registry">
+          </label>
+        </div>
+        <p class="note" style="margin: 0;">From nf-co.re/pipelines.json, read 12 minutes ago. Offline, the last list read is shown with its date.</p>
+        <table class="tbl">
+          <colgroup><col style="width: 30%;"><col><col style="width: 120px;"><col style="width: 80px;"><col style="width: 92px;"></colgroup>
+          <thead><tr><th>Pipeline</th><th>Description</th><th>Latest</th><th>Stars</th><th><span class="sr">Add</span></th></tr></thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+              <tr>
+                <td><span class="pn"><img src="{{nfc}}" alt="">{{r.name}}</span></td>
+                <td><span class="pd">{{r.desc}}</span></td>
+                <td><span class="pill green">{{r.ver}}</span></td>
+                <td style="font-variant-numeric: tabular-nums; color: var(--fg2);">{{r.stars}}</td>
+                <td><button type="button" class="btn soft sm" aria-label="Add {{r.name}}">Add</button></td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </section>
+      <aside class="panel found" aria-labelledby="found-h">
+        <h2 id="found-h" style="margin: 0; font-size: 17px; font-weight: 650; display: flex; align-items: center; gap: 10px;">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"/></svg>
+          What Spectio found</h2>
+        <p class="note" style="margin: 0;">nf-core/rnaseq at 3.28.0, read before you save.</p>
+        <div class="row"><b>Engine</b><span style="display: flex; align-items: center; gap: 6px;"><img src="{{nf}}" alt="" width="18" height="18">Nextflow, from main.nf</span></div>
+        <div class="row"><b>Parameters</b><span>124, from nextflow_schema.json</span></div>
+        <div class="row"><b>Main input</b><span>input: a sample sheet</span></div>
+        <div class="row"><b>Tests</b><span>profile test</span></div>
+        <div class="row"><b>Engine version</b><span>Declares <span class="mono">!&gt;=25.10.4</span>; installed 26.10.4</span></div>
+        <div class="warn" role="note">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px;"><path d="M12 9v4 M12 17h.01 M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          <span>The pinned 25.04.3 does not satisfy <span class="mono">!&gt;=25.10.4</span>: Nextflow stops before it runs.</span>
+        </div>
+        <div class="row"><b>Presets</b><span>test data · lab default <a href="#presets">Edit</a></span></div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+  const nfc = '/_blob/b04c0e1634ffbccff3a43d65ce1316d4', smk = '/_blob/7a35665829f51132cb3bcb9a4c3e638c';
+  const nf = '../../web/src/assets/logos/logo-nextflow.png';
+  const R = (name, desc, ver, stars) => ({ name, desc, ver, stars });
+  const rows = [
+    R('nf-core/rnaseq', 'RNA sequencing analysis pipeline using STAR, RSEM, HISAT2 or Salmon', '3.28.0', '1.2k'),
+    R('nf-core/sarek', 'Analysis pipeline to detect germline or somatic variants', '3.6.1', '500'),
+    R('nf-core/scrnaseq', 'Single-cell RNA-Seq pipeline', '4.1.0', '280'),
+    R('nf-core/methylseq', 'Methylation (Bisulfite-Sequencing) analysis pipeline', '4.2.0', '170'),
+    R('nf-core/ampliseq', 'Amplicon sequencing analysis workflow', '2.15.0', '210'),
+    R('nf-core/fetchngs', 'Fetch metadata and raw files from public databases', '1.12.0', '170'),
+    R('nf-core/mag', 'Assembly and binning of metagenomes', '4.0.0', '250')
+  ];
+  return { nfc, smk, nf, rows };
+}
+}
+</script>
+</body>
+</html>
