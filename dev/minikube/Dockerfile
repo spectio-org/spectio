@@ -31,15 +31,12 @@ RUN apt-get update \
 COPY --from=uv /uv /usr/local/bin/uv
 RUN uv python install "${PYTHON_VERSION}" \
  && ln -s "$(uv python find "${PYTHON_VERSION}")" /opt/python/python3
-# Spectio: the hashed third-party dependencies first, then the three wheels without dependencies; `uv pip check`
-# fails the build when a dependency of the wheels is missing or incompatible (they are installed with --no-deps)
+# Spectio's hashed third-party dependencies. The layers that change rarely come first (dependencies, Snakemake,
+# Nextflow) and the three wheels last, so a redeploy after a code change reuses the cached layers and only
+# reinstalls the wheels (Thomas, 2026-12-08: the rebuild was redoing every layer)
 COPY requirements.txt /tmp/requirements.txt
-COPY wheels /tmp/wheels
 RUN uv venv --python "${PYTHON_VERSION}" /opt/spectio \
- && uv pip install --python /opt/spectio/bin/python --require-hashes --no-deps -r /tmp/requirements.txt \
- && uv pip install --python /opt/spectio/bin/python --no-deps /tmp/wheels/spectio_sdk-*.whl \
-      /tmp/wheels/spectio-*.whl /tmp/wheels/spectio_server-*.whl \
- && uv pip check --python /opt/spectio/bin/python
+ && uv pip install --python /opt/spectio/bin/python --require-hashes --no-deps -r /tmp/requirements.txt
 # Snakemake in its own environment, from the lock file of this architecture
 COPY snakemake.lock.txt snakemake.lock.arm64.txt /tmp/
 RUN case "${TARGETARCH}" in \
@@ -55,8 +52,16 @@ RUN mkdir /opt/nextflow \
       "https://github.com/nextflow-io/nextflow/releases/download/v${NEXTFLOW_VERSION}/nextflow-${NEXTFLOW_VERSION}-dist" \
  && echo "${NEXTFLOW_SHA256}  /opt/nextflow/nextflow" | sha256sum -c - \
  && chmod 0755 /opt/nextflow/nextflow
+# Spectio: the three wheels without dependencies; `uv pip check` fails the build when a dependency of the wheels is
+# missing or incompatible (they are installed with --no-deps)
+COPY wheels /tmp/wheels
+RUN uv pip install --python /opt/spectio/bin/python --no-deps /tmp/wheels/spectio_sdk-*.whl \
+      /tmp/wheels/spectio-*.whl /tmp/wheels/spectio_server-*.whl \
+ && uv pip check --python /opt/spectio/bin/python
 
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS minimal
+# The system layers of both targets first (packages, Python, the user; Java and the engines for `engines`), Spectio
+# last: a redeploy after a code change rebuilds only the Spectio layer, not the apt installs (Thomas, 2026-12-08)
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS os
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONDONTWRITEBYTECODE=1
 # procps: Nextflow's task wrapper calls `ps`; tini: PID 1 that reaps the engine heads' children (the Deployment
@@ -65,12 +70,24 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates procps tini tmux git \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /opt/python /opt/python
-COPY --from=builder /opt/spectio /opt/spectio
-RUN ln -s /opt/spectio/bin/spectio /usr/local/bin/spectio \
- && /opt/spectio/bin/python -c "import sqlite3; print('sqlite', sqlite3.sqlite_version)" \
- && useradd --uid 10001 --create-home --home-dir /home/spectio --shell /bin/bash spectio \
+RUN useradd --uid 10001 --create-home --home-dir /home/spectio --shell /bin/bash spectio \
  && mkdir -p /var/lib/spectio /var/lib/spectio-runs \
  && chown spectio:spectio /var/lib/spectio /var/lib/spectio-runs
+
+FROM os AS os-engines
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openjdk-21-jre-headless \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /opt/nextflow/nextflow /usr/local/bin/nextflow
+COPY --from=builder /opt/snakemake /opt/snakemake
+# `python3` for the pipelines' scripts: the uv-managed interpreter itself, not the Spectio environment
+RUN ln -s /opt/snakemake/bin/snakemake /usr/local/bin/snakemake \
+ && ln -s /opt/python/python3 /usr/local/bin/python3
+
+FROM os AS minimal
+COPY --from=builder /opt/spectio /opt/spectio
+RUN ln -s /opt/spectio/bin/spectio /usr/local/bin/spectio \
+ && /opt/spectio/bin/python -c "import sqlite3; print('sqlite', sqlite3.sqlite_version)"
 USER 10001:10001
 WORKDIR /home/spectio
 ENV HOME=/home/spectio \
@@ -81,15 +98,17 @@ ENV HOME=/home/spectio \
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["spectio", "serve", "--pane"]
 
-FROM minimal AS engines
-USER root
-RUN apt-get update \
- && apt-get install -y --no-install-recommends openjdk-21-jre-headless \
- && rm -rf /var/lib/apt/lists/*
-COPY --from=builder /opt/nextflow/nextflow /usr/local/bin/nextflow
-COPY --from=builder /opt/snakemake /opt/snakemake
-# `python3` for the pipelines' scripts: the uv-managed interpreter itself, not the Spectio environment
-RUN ln -s /opt/snakemake/bin/snakemake /usr/local/bin/snakemake \
- && ln -s /opt/python/python3 /usr/local/bin/python3
+FROM os-engines AS engines
+COPY --from=builder /opt/spectio /opt/spectio
+RUN ln -s /opt/spectio/bin/spectio /usr/local/bin/spectio \
+ && /opt/spectio/bin/python -c "import sqlite3; print('sqlite', sqlite3.sqlite_version)"
 USER 10001:10001
+WORKDIR /home/spectio
+ENV HOME=/home/spectio \
+    SPECTIO_DATA_DIR=/var/lib/spectio/data \
+    SPECTIO_DB_DIR=/var/lib/spectio/db \
+    SPECTIO_RUNS_ROOT=/var/lib/spectio-runs \
+    SPECTIO_CONFIG=/var/lib/spectio/data/spectio.toml
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["spectio", "serve", "--pane"]
 ENV NXF_ANSI_LOG=false

@@ -56,6 +56,18 @@ kubectl --context spectio -n spectio exec deploy/spectio -c spectio -- spectio l
 
 The link names `http://127.0.0.1:<port>`: use the forwarded port `8080` as the command prints it.
 
+## UI work with hot reload
+
+`bash dev/minikube/web.sh` serves the web screens of the checkout with `vite dev` on `127.0.0.1:5173` and proxies
+`/api`, `/auth` and `/health` to the Spectio in minikube (it starts the port-forward when 8080 is free). A change to
+`web/src` shows at once, with the cluster's runs, and no image is built. Sign in with the link it prints, on 5173. The
+server stays the image's: a server change still goes through `up.sh`. The script runs from any worktree that has a
+`web/node_modules`, so a branch's screens can be looked at before they are merged.
+
+A redeploy with `up.sh` after a code change reuses the cached image layers (dependencies, Snakemake, Nextflow, Java):
+only the wheels and the Spectio layer are rebuilt, and `npm ci` runs only when `web/package-lock.json` changed
+(about 1 minute, rollout included, against 2.5 minutes for a full build; measured 2026-12-08).
+
 ## Check it
 
 ```bash
