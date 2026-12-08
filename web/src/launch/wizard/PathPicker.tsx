@@ -72,6 +72,9 @@ export interface PickerInfo {
   /** The file kinds the pipeline declares for this input (`declaredFiles`): a folder's files are
    * counted by them, else by extension. */
   declared?: Declared[];
+  /** An output folder (2026-12-08): it need not exist, so the field's own "Nothing there" check
+   * is left out; the Output card says whether the runner can write or create it. */
+  output?: boolean;
 }
 
 /** Each parameter's picker details, by key (inputs K): ParametersStep provides them. */
@@ -555,7 +558,7 @@ export function SheetSummary({ check, error, busy }: { check: SheetCheck | null;
   if (error) return <p className="launch-picker-error">{error}</p>;
   if (!check) return null;
   const problems = [
-    ...check.errors.map((e) => `${e.row === null ? "the sheet" : `row ${e.row}`}${e.column ? ` · ${e.column}` : ""}: ${e.message}`),
+    ...check.errors.map((e) => `${e.row === null ? "the sheet" : `row ${e.row}`}${e.column ? ` · ${e.column}` : ""}: ${e.message}${e.blocking ? "" : " (warning)"}`),
     ...check.files.map((f) => `row ${f.row} · ${f.column}: ${f.state === "outside" ? "outside the runner's folders" : "missing file"}${f.blocking ? "" : " (warning)"}`),
   ];
   return (

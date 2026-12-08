@@ -15,7 +15,9 @@ The rules, each one tested (`tests/test_browse.py`):
 - at most `LIST_MAX` entries, folders first, and `truncated` says when there were more;
 - nothing here opens a file for reading: only directories are opened, files are `stat`ed;
 - `tree` (inputs K, 2026-12-08) lists a folder two levels down under the same rules, at most
-  5,000 entries, for the picker's counts and a folder input's preview of samples.
+  5,000 entries, for the picker's counts and a folder input's preview of samples;
+- `writable` (inputs follow-ups, 2026-12-08) says whether this account can write a folder or
+  create it, from the deepest folder that exists, under the same walk; it creates nothing.
 """
 
 import getpass
@@ -283,3 +285,44 @@ def tree(
     finally:
         os.close(fd)
     return {"path": real, "root": root, "entries": entries, "truncated": truncated}
+
+
+def writable(path: str, allowed: list[str]) -> dict[str, Any]:
+    """Whether this account can write the folder `path`, or create it (inputs follow-ups,
+    2026-12-08: the Output card's check). Nothing is created or opened for writing: the walk is
+    `O_NOFOLLOW` from the root, as `browse`'s, down to the deepest folder that exists, and
+    `os.access` answers for that folder. `state` is `writable` (the folder exists and this account
+    can write it), `creatable` (it does not exist yet, and its deepest existing folder, `at`, is
+    writable), `read-only` (it, or that folder, is not writable) or `not-a-folder` (a file, or a
+    file on the way)."""
+    real, root, rel = resolve_in(path, allowed)
+    fd = _walk(root, [])
+    at, steps = root, 0
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    try:
+        for name in rel:
+            try:
+                st = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            except FileNotFoundError:
+                break
+            except PermissionError:
+                raise Refused("unreadable") from None
+            if not stat.S_ISDIR(st.st_mode):
+                if stat.S_ISLNK(st.st_mode):  # a link swapped in since realpath
+                    raise Refused("outside")
+                return {"path": real, "root": root, "state": "not-a-folder", "at": at}
+            try:
+                child = os.open(name, flags, dir_fd=fd)
+            except PermissionError:
+                raise Refused("unreadable") from None
+            except OSError:
+                raise Refused("outside") from None
+            os.close(fd)
+            fd = child
+            at, steps = os.path.join(at, name), steps + 1
+        can = os.access(at, os.W_OK | os.X_OK)
+    finally:
+        os.close(fd)
+    exists = steps == len(rel)
+    state = "read-only" if not can else "writable" if exists else "creatable"
+    return {"path": real, "root": root, "state": state, "at": at}

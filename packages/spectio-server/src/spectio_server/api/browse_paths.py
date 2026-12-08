@@ -14,6 +14,10 @@ a folder input's preview) and `POST /paths:sheet` (one sheet file, `.csv .tsv .y
 only, at most 256 KB, parsed as nf-schema does and checked against the sheet's schema; its path
 cells checked for existence within the roots). Their own problems: `422 not-a-sheet`,
 `413 sheet-too-large`.
+
+The inputs follow-ups (2026-12-08) add `GET /paths:writable`: whether the runner can write an
+output folder or create it, answered from the deepest folder that exists, with the same roots and
+walk; nothing is created at check time.
 """
 
 from collections.abc import Callable
@@ -29,7 +33,14 @@ from spectio import sheets
 from spectio.runner import browse, sheetread
 from spectio_server import authz
 from spectio_server.api import sheetcheck
-from spectio_server.api.models import PathListing, PathTree, RecentFolders, SheetCheck, SheetIn
+from spectio_server.api.models import (
+    PathListing,
+    PathTree,
+    PathWritable,
+    RecentFolders,
+    SheetCheck,
+    SheetIn,
+)
 from spectio_server.api.problems import Problem, not_found
 from spectio_server.files.channel import offline
 from spectio_server.files.pool import READ_TIMEOUT_S, Stalled
@@ -144,6 +155,16 @@ def tree_path(request: Request, path: str) -> Any:
     """The folder `path` two levels down: what the picker counts and a folder input previews."""
     found = _ask(request, "tree", {"path": path}, lambda allowed: browse.tree(path, allowed))
     return _checked(PathTree, found)
+
+
+@router.get("/paths:writable", response_model=PathWritable)
+def writable_path(request: Request, path: str) -> Any:
+    """Whether the runner can write the folder `path`, or create it: the Output card's check.
+    The runner answers from the deepest folder that exists; it creates nothing (2026-12-08)."""
+    found = _ask(
+        request, "writable", {"path": path}, lambda allowed: browse.writable(path, allowed)
+    )
+    return _checked(PathWritable, found)
 
 
 def _read(request: Request, path: str, columns: list[str]) -> dict[str, Any]:

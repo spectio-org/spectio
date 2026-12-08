@@ -511,6 +511,8 @@ export interface LaunchTemplate {
   /** As recorded, and the extra config file's path (FU-P3-110a, api §5.7). */
   default_resources: { [key: string]: number | null } | null;
   config_file: string | null;
+  /** The sheets the form edited (a table, a typed list of IDs), by parameter: Copy sends them again (2026-12-08). */
+  samplesheets?: { [key: string]: string };
 }
 
 /** Why Resume is refused (`actions.resume.reason`, and the `reason` of a `409`). */
@@ -1100,6 +1102,19 @@ export function treePath(path: string, signal?: AbortSignal): Promise<PathTree> 
   return call(`/paths:tree${query({ path })}`, { signal });
 }
 
+/** Schema `PathWritable`: `GET /paths:writable` (2026-12-08), whether the runner can write an
+ * output folder or create it, from the deepest folder that exists (`at`); nothing is created. */
+export interface PathWritable {
+  path: string;
+  root: string;
+  state: "writable" | "creatable" | "read-only" | "not-a-folder";
+  at: string;
+}
+
+export function writablePath(path: string, signal?: AbortSignal): Promise<PathWritable> {
+  return call(`/paths:writable${query({ path })}`, { signal });
+}
+
 /** Schema `SheetCheck`: `POST /paths:sheet` (inputs K), a sheet read by the runner and checked. */
 export interface SheetCheck {
   path: string;
@@ -1108,7 +1123,8 @@ export interface SheetCheck {
   columns: string[];
   rows: (Record<string, unknown> | string)[];
   row_count: number;
-  errors: { row: number | null; column: string | null; message: string }[];
+  /** `blocking`: a required column's error, or an enum's, refuses Launch; any other warns (2026-12-08). */
+  errors: { row: number | null; column: string | null; message: string; blocking?: boolean }[];
   files: { row: number; column: string; value: string; state: "missing" | "outside"; blocking: boolean }[];
   table: string | null;
 }

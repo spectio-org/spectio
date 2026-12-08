@@ -482,8 +482,8 @@ function PathField({
 }) {
   const [browsing, setBrowsing] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const check = usePathCheck(value, kind);
   const info = usePickerInfo(field.key);
+  const check = usePathCheck(info.output ? "" : value, kind);
   const hint = [field.mimetype, field.pattern].filter(Boolean).join(" · ") || null;
   const base = useContext(PathBase);
   const start = value.startsWith("/") ? value : base; // a file opens on its folder, the file selected

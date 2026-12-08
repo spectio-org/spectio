@@ -111,6 +111,9 @@ export function useLaunchForm({
   // inputs K: what a check of the main input found that blocks Launch, by parameter (a sheet's
   // missing file in a column with `exists`)
   const [inputBlocks, setInputBlocks] = useState<Record<string, string>>({});
+  // ...and what only warns (2026-12-08): a sheet's other schema errors and missing files, an
+  // output folder the runner cannot write
+  const [inputWarns, setInputWarns] = useState<Record<string, string>>({});
   const [rows, setRows] = useState<Row[]>([]);
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
@@ -333,15 +336,9 @@ export function useLaunchForm({
   }
 
   /** A check of a main input that blocks Launch (inputs K), or none (null). */
-  const blockInput = useCallback((key: string, why: string | null) => {
-    setInputBlocks((old) => {
-      if ((old[key] ?? null) === why) return old;
-      const next = { ...old };
-      if (why === null) delete next[key];
-      else next[key] = why;
-      return next;
-    });
-  }, []);
+  const blockInput = useCallback((key: string, why: string | null) => setInputBlocks((old) => keyed(old, key, why)), []);
+  /** A check of an input that only warns in "Before Launch" (2026-12-08), or none (null). */
+  const warnInput = useCallback((key: string, why: string | null) => setInputWarns((old) => keyed(old, key, why)), []);
 
   /** A parameter edited: the paths the containers would not see are asked of the new values. */
   function editParam(key: string, value: string | boolean) {
@@ -514,6 +511,7 @@ export function useLaunchForm({
         setRows(shape.length ? [] : Object.entries(params).map(([key, v]) => ({ key, value: typeof v === "string" ? v : JSON.stringify(v) })));
         setResources(draftFrom(copy.template.default_resources));
         setConfigFile(copy.template.config_file ?? ""); // read again at this launch (api §5.7)
+        setSheetTexts(copy.template.samplesheets ?? {}); // an edited sheet goes again (2026-12-08)
         const w = copy.template.workflow; // the copied run's own test (api §5.6, 2026-12-08)
         setOwnTest({
           workdir: w.workdir ?? null,
@@ -830,6 +828,10 @@ export function useLaunchForm({
   const missing = reasons();
   const warnings: Reason[] = notes.outdir && prefill && !resumeOf ? [{ text: `Warning, not a blocker: outdir is the same as ${prefill.name}`, to: "params.outdir" }] : [];
   if (versionWarning) warnings.push({ text: `Warning, not a blocker: ${versionWarning}`, to: "engine_version" });
+  for (const [id, why] of Object.entries(inputWarns)) {
+    const key = id.split(":")[0];
+    warnings.push({ text: `Warning, not a blocker: ${key}: ${why}`, to: `params.${key}` });
+  }
   // what in the params file, or the file itself, loads code (SEC-PRE-FU87-01): warnings, not blockers;
   // a file's value only while Launch sends it as read, not one left out or changed (SEC-P3FU87E-02)
   let sent: Record<string, unknown> = {};
@@ -1044,6 +1046,7 @@ export function useLaunchForm({
     sheetTexts,
     editSheet,
     blockInput,
+    warnInput,
     editRows,
     chooseProfile,
     edit,
@@ -1087,3 +1090,12 @@ export function useLaunchForm({
 }
 
 export type LaunchForm = ReturnType<typeof useLaunchForm>;
+
+/** `old` with `key` set to `why`, or without it (null); the same object when nothing changes. */
+function keyed(old: Record<string, string>, key: string, why: string | null): Record<string, string> {
+  if ((old[key] ?? null) === why) return old;
+  const next = { ...old };
+  if (why === null) delete next[key];
+  else next[key] = why;
+  return next;
+}

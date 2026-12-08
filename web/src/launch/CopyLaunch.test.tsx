@@ -263,3 +263,19 @@ test("#351: a copied entry script the pipeline no longer lists is shown, marked 
   expect(entry).toHaveValue("main_old.nf");
   expect(entry).toHaveDisplayValue("main_old.nf (not found)");
 });
+
+test("2026-12-08: a copy keeps the run's edited sheet and sends it again", async () => {
+  const posted: Record<string, unknown>[] = [];
+  const sheet = "sample,fastq_1\nS1,/g/reads/S1_R1.fastq.gz\n";
+  serve({
+    [`${URL_}:launch-template`]: { ...TEMPLATE, samplesheets: { input: sheet } },
+    [URL_]: { ...DETAIL, ...run({ state: "failed", name: "wgs-cohort-12" }) },
+    "/api/v1/workflows:inspect": INSPECTED,
+    "/api/v1/runs?": { items: [], next: null },
+    "/api/v1/runs": (_url: URL, init?: RequestInit) => (posted.push(JSON.parse(String(init?.body))), json(201, { id: "run_2", name: "x", state: "queued" })),
+  });
+  app(`/launch?from=${ID}`);
+  await userEvent.click(await launchOn());
+  await waitFor(() => expect(posted).toHaveLength(1));
+  expect(posted[0]).toMatchObject({ params: { input: "samplesheet.csv" }, samplesheets: { input: sheet } });
+});
