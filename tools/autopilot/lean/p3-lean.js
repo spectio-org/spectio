@@ -9,7 +9,7 @@ export const meta = {
   ],
 }
 
-// args: {step, task, base, title, extra, session, security: 'always'|'never'|undefined}
+// args: {step, task, base, title, extra, session, security: 'always'|'never'|undefined, milestone: true|undefined}
 // task is the full task text (not a P1 heading). Boards-only tasks set no gate: render and look instead.
 const A = args
 const branch = `autopilot/${A.step}`
@@ -72,11 +72,14 @@ Worker's report:\n${build.report}
 One pass only: report every blocker and major you find now; there is no second full review. Minors are listed, not chased.
 Number findings ${kind === 'Review' ? 'CR' : 'SEC'}-${A.step.replace('-', '').toUpperCase()}-NN. Keep the report short.`
 phase('Review')
+// Dev mode (autopilot.md §15, Thomas 2026-12-09): no review per task; reviewers run only when the
+// orchestrator passes milestone: true (or security: 'always' for a sensitive path it chose to check).
+const review = A.milestone === true
 const verdicts = (await parallel([
-  () => agent(prompt('Review'), { label: 'code-reviewer', phase: 'Review', agentType: 'code-reviewer', schema: FINDINGS }),
-  ...(sec ? [() => agent(prompt('Security-review'), { label: 'security-reviewer', phase: 'Review', agentType: 'security-reviewer', schema: FINDINGS })] : []),
+  ...(review ? [() => agent(prompt('Review'), { label: 'code-reviewer', phase: 'Review', agentType: 'code-reviewer', schema: FINDINGS })] : []),
+  ...((review && sec) || A.security === 'always' ? [() => agent(prompt('Security-review'), { label: 'security-reviewer', phase: 'Review', agentType: 'security-reviewer', schema: FINDINGS })] : []),
 ])).filter(Boolean)
-if (!verdicts.length) throw new Error('no reviewer returned')
+if ((review || A.security === 'always') && !verdicts.length) throw new Error('no reviewer returned')
 
 // One fix round, only when a blocker or major was found; defect minors ride along in it, otherwise they go
 // to the batch's follow-up list (autopilot.md §14). A verify-only check runs after a blocker or any security
@@ -99,7 +102,7 @@ If a finding is wrong, say why instead of changing anything. ${gate} ${trailer}`
 }
 
 phase('Docs')
-const rec = `Round 1: ${verdicts.map(v => `${v.verdict}: ${v.findings.map(f => `${f.id} ${f.severity}${f.defect ? ' defect' : ''} ${f.summary}`).join(' | ')}`).join(' || ')}${check ? `\nFix check: resolved ${check.resolved.join(', ') || 'none'}; unresolved ${check.unresolved.map(u => `${u.id} (${u.why})`).join(', ') || 'none'}` : ''}`
+const rec = !verdicts.length ? 'No review: dev mode, reviews run at the milestone (autopilot.md §15).' : `Round 1: ${verdicts.map(v => `${v.verdict}: ${v.findings.map(f => `${f.id} ${f.severity}${f.defect ? ' defect' : ''} ${f.summary}`).join(' | ')}`).join(' || ')}${check ? `\nFix check: resolved ${check.resolved.join(', ') || 'none'}; unresolved ${check.unresolved.map(u => `${u.id} (${u.why})`).join(', ') || 'none'}` : ''}`
 const docs = await agent(`Write the short per-task docs for step ${A.step}, worktree ${wt}, branch ${branch}, BASE ${A.base} (git log/diff BASE..HEAD).
 Worker report:\n${build.report}\nSecurity review: ${sec ? 'ran' : 'skipped (no sensitive path)'}. Reviews:\n${rec}
 Write only, briefly (documentation-system §3.5, per-task part):

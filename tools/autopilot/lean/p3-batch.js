@@ -1,6 +1,6 @@
 export const meta = {
   name: 'p3-batch',
-  description: 'Close a batch of merged P3 tasks: one simplify pass on the batch diff and the Progress page; at a milestone end also one figure and doc-reviewer',
+  description: 'Close a batch of merged P3 tasks: the Progress page; at a milestone end also the simplify pass, one figure and doc-reviewer',
   whenToUse: 'The autopilot runs it after 3 to 5 P3 tasks have merged into autopilot/integration, or when a milestone ends (milestone: true) (docs/playbooks/autopilot.md §11, §14). The orchestrator then pushes, opens the PR and merges it; promotion to main runs once at the end of the session run.',
   phases: [
     { title: 'Simplify', detail: 'code-simplifier on the batch diff, re-review when more than trivial' },
@@ -52,8 +52,9 @@ const DOCREVIEW = {
 }
 
 phase('Simplify')
+// Dev mode (autopilot.md §15, Thomas 2026-12-09): the simplifier and its re-review run only at a milestone.
 const simplifyIn = A.steps.map(s => `docs/reviews/code/${s}.md`).join(', ')
-let simplify = await agent(
+let simplify = !A.milestone ? { result: 'none', removed: 0, added: 0, tests: 'pass', report: 'skipped: dev mode, simplify runs at the milestone' } : await agent(
   `Create a git worktree: \`git worktree add ${wt} -b ${branch} ${A.head}\` (from the repository root), and work only there.
 Simplify the code of batch ${A.batch} (steps ${steps}): only the diff ${A.base}..${A.head} under packages/ and web/src/, never behaviour, public names or tests of kept code.
 Consider the simplify: findings in ${simplifyIn}. Test command: ${gate}. Commit on the branch. ${trailer}
@@ -90,7 +91,7 @@ Per step: its review record docs/reviews/code/<step>.md (CODE line, findings, as
 Simplifier: ${simplify.result} -${simplify.removed}/+${simplify.added} tests=${simplify.tests}. ${simplify.report}
 Re-review of the simplification: ${rereview ? rereview.map(v => `${v.verdict}: ${v.findings.map(f => `${f.id} ${f.severity} ${f.summary}`).join(' | ') || 'no findings'}`).join(' || ') : 'not needed'}.`
 const [docs] = await parallel([
-  () => agent(`Write the batch docs for ${evidence}
+  () => agent(`${A.milestone ? '' : `First create the worktree: \`git worktree add ${wt} -b ${branch} ${A.head}\` (from the repository root), and work only there.\n`}Write the batch docs for ${evidence}
 Follow docs/specs/documentation-system.md §3.5: save the re-review of the simplification, if any, to docs/reviews/code/${A.batch}.md with its CODE line; add one short section per step to the milestone Progress page under docs/progress/W5/ (3 to 5 bullets, the CODE line, links${A.milestone ? '' : '; keep status: running'}), its Findings and open questions and the follow-up list of minors left open, the guide or reference pages the batch needs, and the screenshots for new screens only (media-capture, docs/assets/media.yaml). ${A.milestone ? `This batch closes the milestone: complete the page (Evidence, Figures and media); a diagram-artist draws docs/assets/diagrams/${A.batch.toLowerCase()}-*_{light,dark}.png in parallel on the branch: embed it first under the !!! line.` : 'No figure: it comes at the milestone end.'}
 Run python3 tools/docs/check.py (CI's docs-gate builds the site). Write the PR body (title "${A.title}") to docs-pr-body.md at the worktree root but do not commit that file; ${A.milestone ? 'it needs a Markdown image line to the figure on raw.githubusercontent.com/spectio-org/spectio/<sha>/... and' : 'the PR carries the no-figure label; it needs'} preview links https://pr-PR_NUMBER.spectio.pages.dev/...; check it with \`python3 tools/docs/check.py --only pr-body --pr-title "${A.title}" --pr-body docs-pr-body.md --changed <(git diff --name-only ${A.base}..HEAD)${A.milestone ? '' : ' --labels no-figure'}\`. ${trailer}`,
     { label: 'doc-writer', phase: 'Docs', agentType: 'doc-writer' }),

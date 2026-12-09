@@ -279,7 +279,7 @@ Thomas, in the session of 2026-11-04: review and document in larger batches, so 
    - Short docs (`documentation-system.md` §3.5).
    - Since 2026-11-09 the per-task loop is lean: [§13](#13-a-shorter-build-cycle-thomas-2026-11-09) items 7 and 8.
    - The orchestrator pushes, opens the PR with the `no-figure` label, and squash-merges it into `autopilot/integration` when CI is green. There is no promotion to `main` per task.
-2. **Sensitive paths.** The list is owned by `SENSITIVE` in `.claude/workflows/p3-task.js`. It covers:
+2. **Sensitive paths.** The list is owned by `SENSITIVE` in `tools/autopilot/lean/p3-lean.js` (the `.claude/workflows/p3-*.js` scripts were removed on 2026-12-09, replaced by `tools/autopilot/lean/`). It covers:
    - the HTTP surface, file access and spool input;
    - run directories and stage config;
    - the runner and the web views of untrusted content;
@@ -287,7 +287,7 @@ Thomas, in the session of 2026-11-04: review and document in larger batches, so 
    - names like auth or token.
 
    The paths come from the worker and from `code-reviewer`'s own `git diff --name-only`. A sensitive path found in any round starts the security review on the whole task.
-3. **A batch** is 3 to 5 merged tasks, or fewer when a milestone ends. Then the orchestrator runs `p3-batch` (`.claude/workflows/p3-batch.js`) on the batch's range of `autopilot/integration`:
+3. **A batch** is 3 to 5 merged tasks, or fewer when a milestone ends. Then the orchestrator runs `p3-batch` (now `tools/autopilot/lean/p3-batch.js`) on the batch's range of `autopilot/integration`:
    - one `code-simplifier` pass on the batch diff; a change over 20 lines is re-reviewed by both reviewers, and reverted if they find a blocker or major;
    - the full Progress page, media and one figure;
    - `doc-reviewer` with up to two revisions.
