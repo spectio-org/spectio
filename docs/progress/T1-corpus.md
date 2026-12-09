@@ -161,3 +161,24 @@ The check of release criterion 3: MosaiCatcher v2.5.6 (`friendsofstrandseq/mosai
 - **Run `run_01M9BSZDH1KFGM1CJNEAES7TB4`**: started 22:49, spent its time building the `rtools` conda environment in the head (preflight estimate: about 72 min of environment and BSgenome downloads, no SLURM job yet), then **cancelled by us** at 22:56 when the cluster was needed; no SLURM job had been submitted. Two earlier launches failed on the login-shell timeout (issue 12).
 - **To do:** run it to the end (the conda environments are partly built in `software-cache/conda`), then check the run page, Results and Tasks resources in the UI. Drafts in [issues 12](../reviews/t1-issues-2026-12-08.md).
 - **Reproduce:** register the entry with the seed (`packages/spectio-server/tests/data/catalog/mosaicatcher.inputs.yaml`), fill `workflow/data` of the cached checkout from `mosaicatcher-referencedata`, then send the body above.
+
+## MosaiCatcher run to the end, and the corpus again (round 4, 2026-12-09)
+
+!!! info "2026-12-09 · Spectio from `feat/mosaic-login1` (`autopilot/integration` at `f1405af1`, lot A part 1) on `login1`, `SPECTIO_LOGIN_SHELL_TIMEOUT=90` · MosaiCatcher v2.5.6 **succeeded**: 227 of 227 jobs in 1 h 58 min · 3 corpus reruns, none green · no Spectio code change"
+
+- **MosaiCatcher `run_01M9E8BVXSD096ZT9304VPT6SS`: succeeded, 1 h 58 min (20:37 to 22:35 UTC), 227 of 227 jobs** (47 at the first DAG, 227 after the checkpoints; 3 DAG updates), no failure, no retry. Same launch body as round 3 (above), conda, `slurm-conda`, 4 GB default per job. The submodules (`workflow/data`, `.tests`) were fetched by the launch itself (lot A): no hand copy. Peak memory 1.8 GB, mean CPU use 48 % over 49 measured jobs. Outputs (`counts`, `ploidy`, `sv_calls`, `final_results`, `plots`) are in `/scratch/tweber/mosaic-t1/data/RPE-BM510/`.
+- **Where the time went:** about 35 minutes of conda environments built by the head (`mc_bioinfo_tools`, `rtools`: the "pre-built" `rtools` directory had no `.env_setup_done` and was rebuilt), then queueing. `htc-el8` had 280 jobs pending: 7 of this run's jobs waited with an estimate of 9 hours (`Reason=Priority`); they were moved to `htc-el10` by hand (`scontrol update JobId=… Partition=htc-el10`, only jobs whose `WorkDir` is this run's launch directory) and ran at once. Issue 10 (no queue hint) applies.
+- **UI over the tunnel (headless Playwright):** Inputs step (descriptor, preview "RPE-BM510, 18 items"), run page (8 of 8 stages, 227 succeeded, peak memory, CPU and memory use), Jobs tab, Results tab. **One gap:** Results shows the launch directory ("3 files, no HTML report"), while MosaiCatcher writes into `data_location` (the descriptor says `output: data_folder`): [issue 13](../reviews/t1-issues-2026-12-08.md). Screenshots: `mosaic/shots/` of the session scratchpad (`3-inputs-preview.png`, `4-run.png`, `5-jobs.png`, `5-results.png`).
+- **Reproduce:** the body of round 3 to `POST /runs`; the launch is synchronous on this server (202 `preparing` is lot A part 2, merged as #495 and not yet installed here).
+
+### Corpus reruns (the entries that were not green)
+
+`nextflow.sh` on login1 now exports `NXF_SYNTAX_PARSER=v1` (site setting, for nf-core pipelines older than Nextflow 26's strict parser) and `APPTAINER_MKSQUASHFS_PROCS=1`. Two runs at a time at most, MosaiCatcher included.
+
+| # | Pipeline | Result | Duration | Tasks | Class and cause | Run |
+|---|---|---|---|---|---|---|
+| 32 | nf-core/chipseq 2.1.0, `test`, Apptainer | failed | 122 s | 0 | **site**: the strict-parser error of run 9 is gone with `NXF_SYNTAX_PARSER=v1`; the head then fails pulling an image (`mksquashfs … Failed to create thread`, issue 5; the `PROCS=1` variable has no effect) | `run_01M9E8E8XAAY8ZM6R5AHVFNAVD` |
+| 33 | nf-core/smrnaseq 2.4.1, `test`, Apptainer | failed | 189 s | 10 (aborted) | **site**: the same, after the parser passed | `run_01M9E8HZZQ1H7X9JR8NNB6DJNG` |
+| 34 | rna-longseq-de-isoform v2.6.0, conda | failed | 32 s | 0 | **pipeline**: the submodule is now fetched by the launch (issue 7 closed), but the pipeline wants `raw/` with reads that its CI links by hand; the mirror skips symbolic links by design, so `raw/` is empty (issue 8) | `run_01M9E8RSBMCT5QSDFXWKS4MDQJ` |
+
+Not rerun, because the cause is unchanged and not Spectio's: bacass (PROKKA container), accel-amplicon-trimming (`storage` keyword), rna-seq-xengsort (memory formula), circle-map (369 GB), species-quantification (rsync to NCBI), rna-longseq-de-isoform past `raw/` (`salmon --ont`); hic and funcscan fail on the same image-pull limit as 32 and 33. **Totals:** Nextflow 5 of 15 runs green, Snakemake 2 pipelines of 7 green, plus MosaiCatcher (Snakemake, conda) green.
