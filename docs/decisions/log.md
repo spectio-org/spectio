@@ -1603,3 +1603,15 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
   - **ux-reviewer back on Opus**, with `ui-designer`; the entry above moved it to Sonnet by mistake (CLAUDE.md, usage and cost).
 - **Why.** The launch problems found by the corpus and MosaiCatcher (a one-minute `POST /runs`, submodules, `.tests`) block release criteria 1 and 3 more than the deployment does. A central server that fetches any URL could reach internal services, so the fetch rule comes with the first shared deployment.
 - **Source:** the [Spectio roadmap of 2026-12-09](../playbooks/next-wave.md) and the session brief of the same day.
+
+## 2026-12-09 — T9 access levels: a group tutor first, simple (Thomas)
+
+- **Decided.**
+  - A permanent `tutor` role per group, which reads every run of the group's members: metadata, logs, the work directory and results.
+  - The instance roles stay `user` and `admin`.
+  - There is no "Ask for help" to start with.
+  - The tutor only reads. Duplicating a run under the tutor's own UNIX account is to be evaluated.
+  - Grants are shaped for projects later.
+  - What IT sees, and the audit view, are to be rediscussed; today's rules stay.
+- **Why.** Thomas: "simple pour démarrer", for the concept and the UI.
+- **Note:** [access-levels-2026-12-09.md §12](../research/access-levels-2026-12-09.md#12-thomass-answers-2026-12-09).
