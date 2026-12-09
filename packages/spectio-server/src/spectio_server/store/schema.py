@@ -86,8 +86,10 @@ def _mutable() -> list[Any]:
     ]
 
 
-# api §7.1: the full enum; 0.0.1 uses queued, running, cancelling, succeeded, failed, cancelled.
+# api §7.1: the full enum; 0.0.1 uses preparing, queued, running, cancelling, succeeded, failed,
+# cancelled (`preparing`: the launch answered `202` and the pipeline is fetched and checked, §5.16).
 RUN_STATES = (
+    "preparing",
     "queued",
     "running",
     "pausing",

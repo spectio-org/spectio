@@ -9,6 +9,8 @@ from fastapi.testclient import TestClient
 
 from spectio.config import Settings
 
+from .conftest import settled
+
 API = "/api/v1/paths"
 
 
@@ -230,6 +232,7 @@ def test_recent_folders_come_from_the_last_launches(authed_client: TestClient) -
     params = {"samplesheet": f"{home}/batch7/sheet.csv", "outdir": f"{home}/results", "n": "x"}
     body = {"workflow": {"location": str(SYNTHETIC / "nextflow"), "engine": "nextflow"}}
     made = authed_client.post("/api/v1/runs", json={**body, "params": params})
+    made = settled(authed_client, made)
     assert made.status_code == 201, made.text
     items = authed_client.get(f"{API}:recent").json()["items"]
     assert [i["path"] for i in items] == [f"{home}/batch7", f"{home}/results"]

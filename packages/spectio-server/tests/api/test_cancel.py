@@ -18,7 +18,7 @@ from spectio_server.store.runs import first as first_row
 from spectio_server.store.schema import events, principals, runner_commands, runs
 from spectio_server.store.writer import Writer
 
-from .conftest import add_run
+from .conftest import add_run, settled
 
 RUN = "run_01K8T2F1XTVRES000000000201"
 
@@ -122,6 +122,7 @@ def test_cancel_reaches_the_runner(
         "/api/v1/runs",
         json={"workflow": {"location": str(synthetic / "nextflow"), "engine": "nextflow"}},
     )
+    launched = settled(authed_client, launched)
     assert launched.status_code == 201, launched.text
     run_id = launched.json()["id"]
     assert cancel(authed_client, run_id).status_code == 202

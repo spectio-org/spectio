@@ -133,7 +133,7 @@ def _launch_root(runs_root: Path, row: Any, source: str) -> Iterator[Root]:
             with run_root(runs_root, owner, "launch", recorded) as launch:
                 yield launch
         except Cleaned:
-            if row.state not in ("queued", "cancelling") or owner != row.id:
+            if row.state not in ("preparing", "queued", "cancelling") or owner != row.id:
                 raise
             raise NotFound(f"the run has not launched yet: no {source} log") from None
         return

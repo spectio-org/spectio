@@ -125,6 +125,8 @@ export function shortFailure(message: string, pipelineRoot?: string | readonly s
 export function stateContext(run: Run): string {
   const { unit, units } = words(run.workflow.engine);
   switch (run.state) {
+    case "preparing": // api §5.16: the step the preparation is on, when the API names it
+      return run.preparing_step ?? "";
     case "queued":
       return run.head ? "head started" : "head not started yet";
     case "running": {

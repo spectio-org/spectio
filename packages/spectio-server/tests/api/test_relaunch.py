@@ -30,7 +30,7 @@ from spectio_server.store.db import open_db
 from spectio_server.store.schema import launches, runner_commands, runs
 from spectio_server.store.writer import Writer
 
-from .conftest import client_for
+from .conftest import client_for, settled
 
 SESSION = "5f1c8a43-7f62-4a5e-9d4f-0a1b2c3d4e5f"
 SLEEP = shutil.which("sleep") or "/bin/sleep"
@@ -38,7 +38,7 @@ SLEEP = shutil.which("sleep") or "/bin/sleep"
 
 def launch(client: TestClient, location: Path, engine: str = "nextflow", **body: Any) -> str:
     sent = {"workflow": {"location": str(location), "engine": engine}, **body}
-    response = client.post("/api/v1/runs", json=sent)
+    response = settled(client, client.post("/api/v1/runs", json=sent))
     assert response.status_code == 201, response.text
     return str(response.json()["id"])
 
@@ -446,7 +446,7 @@ def test_launch_template(
     assert template["non_default"] == ["chunks"]  # its default is 0
     # the template is a body POST /runs takes as it is
     body = {k: template[k] for k in ("workflow", "profiles", "params")}
-    assert authed_client.post("/api/v1/runs", json=body).status_code == 201
+    assert settled(authed_client, authed_client.post("/api/v1/runs", json=body)).status_code == 201
     same = launch(authed_client, synthetic / "nextflow", params={"chunks": 0, "outdir": "results"})
     found = authed_client.get(f"/api/v1/runs/{same}:launch-template").json()
     assert found["non_default"] == []

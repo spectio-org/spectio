@@ -70,7 +70,7 @@ import {
 } from "./stateWord";
 
 export const RUN_ID = /^run_[0-7][0-9A-HJKMNP-TV-Z]{25}$/; // api §7, as the server checks it
-const CANCELLABLE = new Set(["queued", "running"]);
+const CANCELLABLE = new Set(["preparing", "queued", "running"]); // api §5.16: a preparing run too
 const LOGS: { source: LogSource; label: string }[] = [
   { source: "head-out", label: "Head output" },
   { source: "head-err", label: "Head errors" },

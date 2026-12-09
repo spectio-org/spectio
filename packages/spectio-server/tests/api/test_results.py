@@ -31,7 +31,7 @@ from spectio_server.files import results as files_results
 from spectio_server.store.schema import runs
 from spectio_server.store.writer import Writer
 
-from .conftest import add_run, client_for
+from .conftest import add_run, client_for, settled
 
 RUN = "run_01K8T2F1XTVRES0000000000R1"
 API = "/api/v1"
@@ -1046,9 +1046,12 @@ def test_observed_run_no_results(
 
 
 def launched(client: TestClient, writer: Writer, location: Path, engine: str, **params: Any) -> Any:
-    found = client.post(
-        f"{API}/runs",
-        json={"workflow": {"location": str(location), "engine": engine}, "params": params},
+    found = settled(
+        client,
+        client.post(
+            f"{API}/runs",
+            json={"workflow": {"location": str(location), "engine": engine}, "params": params},
+        ),
     )
     assert found.status_code == 201, found.text
     run_id = found.json()["id"]

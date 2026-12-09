@@ -161,6 +161,8 @@ export interface LaunchBody {
 export interface Launched {
   id: string;
   name: string;
+  /** api §5.16: `preparing` (the pipeline is fetched and checked in the background), or `queued`
+   * for a module run, which needs no pipeline. */
   state: string;
   /** api §5.12: a required field no complete source filled; the engine's own check has the last
    * word, and the form shows the lines. */
@@ -253,6 +255,7 @@ export interface Me {
 
 /** api §7.1 (schema `Run.state`). */
 export type RunState =
+  | "preparing"
   | "queued"
   | "running"
   | "pausing"
@@ -319,6 +322,8 @@ export interface Run {
   id: string;
   name: string | null;
   state: RunState;
+  /** api §5.16: the step a `preparing` run is on, or null in any other state. */
+  preparing_step?: string | null;
   origin: "ui" | "api" | "wes" | "cli-observed" | "cli-adopted" | null;
   created_at: string;
   started_at: string | null;

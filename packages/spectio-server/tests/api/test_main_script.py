@@ -21,6 +21,7 @@ from spectio_server.sink import StoreSink
 from spectio_server.store.schema import launches, runs
 from spectio_server.store.writer import Writer
 
+from .conftest import settled
 from .test_graph import graph_client
 from .test_launch import INSPECT, RUNS, RecordingLauncher, fields, table
 
@@ -46,7 +47,7 @@ def scripts(tmp_path: Path, main: bool = False) -> Path:
 
 def launch(client: TestClient, root: Path, engine: str = "nextflow", **workflow: Any) -> Any:
     body = {"workflow": {"location": str(root), "engine": engine, **workflow}, "params": {}}
-    return client.post(RUNS, json=body)
+    return settled(client, client.post(RUNS, json=body))
 
 
 def message(response: Any) -> str:

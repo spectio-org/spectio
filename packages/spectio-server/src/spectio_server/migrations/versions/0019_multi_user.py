@@ -171,7 +171,10 @@ def downgrade() -> None:
     op.drop_column("runners", "host")
     op.drop_column("runners", "unix_groups")
     op.drop_column("runners", "owner_principal_id")
-    op.drop_column("runs", "owner_principal_id")
+    # a table copy (0022 rewrote `runs`, whose foreign key is then a table constraint that
+    # SQLite's DROP COLUMN refuses)
+    with op.batch_alter_table("runs") as batch:
+        batch.drop_column("owner_principal_id")
     op.drop_column("sessions", "principal_id")
     op.drop_index(op.f("ix_audit_log_created"), table_name="audit_log")
     op.drop_table("audit_log")

@@ -80,6 +80,7 @@ from spectio_server.cluster import Facts
 from spectio_server.failure import Accounting, Measures
 from spectio_server.files.channel import ChannelFiles
 from spectio_server.files.pool import FilePool
+from spectio_server.preparing import Preparing
 from spectio_server.registries import Registries
 from spectio_server.sink import StoreSink
 from spectio_server.stall import StallWatch
@@ -167,6 +168,8 @@ def create_app(
     )
     app.state.settings = settings
     app.state.writer = writer
+    # api §5.16: the background preparations of the runs `POST /runs` answered `202` for
+    app.state.preparing = Preparing(writer)
     # P4 §0: `single` (the default: one implicit user who owns everything) or central mode, where
     # `authz` checks every route family and the settings of `auth.central` apply (a bad one
     # refuses to start). They are read from the environment, as the mode always was.
@@ -299,6 +302,8 @@ def create_app(
         )
         for module in (*routers, stream):
             app.include_router(module.router, prefix=API)
+        # api §5.16: a restart finds the runs still `preparing` and prepares them again
+        runs_write.resume_preparing(app)
     else:
 
         @app.api_route(API + "/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])

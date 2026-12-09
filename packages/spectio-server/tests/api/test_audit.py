@@ -137,14 +137,24 @@ def test_the_history_follows_the_runs_visibility(central: SimpleNamespace, alice
     not_behind(c["bob"].get(path), alice_run)  # the share let the group member in
     behind(c["carol"].get(path), alice_run)
     history = c["alice"].get(path).json()["items"]
-    assert [e["type"] for e in history] == ["spectio.run.shared", "spectio.run.state_changed"]
-    assert [e["actor_principal_id"] for e in history] == [ids["alice"], ids["alice"]]
+    # the first is the preparation's `preparing` to `queued` (api §5.16): the server's, no actor
+    assert [e["type"] for e in history] == [
+        "spectio.run.state_changed",
+        "spectio.run.shared",
+        "spectio.run.state_changed",
+    ]
+    assert [e["actor_principal_id"] for e in history][1:] == [ids["alice"], ids["alice"]]
     assert [e["seq"] for e in history] == sorted(e["seq"] for e in history)
 
     assert c["alice"].delete(f"{RUNS}/{alice_run}/shares/{group}").status_code == 204
     behind(c["bob"].get(path), alice_run)  # unshared: the run is private again
     types = [e["type"] for e in c["alice"].get(path).json()["items"]]
-    assert types == ["spectio.run.shared", "spectio.run.state_changed", "spectio.run.unshared"]
+    assert types == [
+        "spectio.run.state_changed",
+        "spectio.run.shared",
+        "spectio.run.state_changed",
+        "spectio.run.unshared",
+    ]
 
 
 def test_no_secret_reaches_the_audit_log(central: SimpleNamespace) -> None:

@@ -93,7 +93,7 @@ test("#161: the state filter's items are radios with their icon and their count;
   await waitFor(() => expect(fetched(mock)).toContain("/api/v1/runs?state=failed&limit=50"));
   await userEvent.click(screen.getByRole("radio", { name: /^Active/ }));
   await waitFor(() =>
-    expect(fetched(mock)).toContain("/api/v1/runs?state=queued,running,pausing,paused,awaiting_review,cancelling&limit=50"),
+    expect(fetched(mock)).toContain("/api/v1/runs?state=preparing,queued,running,pausing,paused,awaiting_review,cancelling&limit=50"),
   );
   await userEvent.type(screen.getByRole("searchbox", { name: "Filter by run name" }), "rna");
   await waitFor(() => expect(fetched(mock).some((u) => u.includes("q=rna"))).toBe(true));

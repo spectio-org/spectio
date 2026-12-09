@@ -38,7 +38,7 @@ from spectio_server.store.schema import (
 )
 from spectio_server.store.writer import Writer
 
-from .conftest import ENGINE_VERSIONS, client_for, git
+from .conftest import ENGINE_VERSIONS, client_for, git, settled
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 INSPECT = "/api/v1/workflows:inspect"
@@ -66,6 +66,35 @@ def launch(client: TestClient, location: str, engine: str, **body: Any) -> Any:
     if "revision" in body:
         workflow["revision"] = body.pop("revision")
     return client.post(RUNS, json={"workflow": workflow, "params": {}, **body})
+
+
+def prepared(client: TestClient, response: Any, timeout: float = 30.0) -> dict[str, Any]:
+    """Api §5.16: the run the `202` answered, read again until its preparation is done — its
+    body, in whatever state that left it (`queued`, or `failed` on a check)."""
+    run_id = response.json()["id"]
+    deadline = time.monotonic() + timeout
+    while True:
+        found = client.get(f"{RUNS}/{run_id}")
+        assert found.status_code == 200, found.text
+        run = found.json()
+        if run["state"] != "preparing":
+            return run
+        assert time.monotonic() < deadline, f"run {run_id} still preparing after {timeout} s"
+        time.sleep(0.02)
+
+
+def launch_settled(client: TestClient, location: str, engine: str, **body: Any) -> Any:
+    return settled(client, launch(client, location, engine, **body))
+
+
+def refused(client: TestClient, response: Any, field: str) -> dict[str, Any]:
+    """Api §5.16: a check the preparation refused — the run `failed` with `input_check`, the
+    message naming the field as the `422` did."""
+    run = prepared(client, response)
+    assert run["state"] == "failed", run
+    assert run["failure"]["class"] == "input_check", run["failure"]
+    assert field in run["failure"]["message"], run["failure"]
+    return run
 
 
 def table(writer: Writer, t: Any) -> list[Any]:
@@ -229,8 +258,9 @@ def test_an_edited_samplesheet_goes_with_the_launch_command(
     response = launch(
         authed_client, str(synthetic / "nextflow"), "nextflow", samplesheets={"input": text}
     )
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
     assert response.json()["params"] == {"input": "samplesheet.csv"}
+    prepared(authed_client, response)
     (leased,) = StoreSink(writer, settings.runs_root).lease_commands()
     payload = LaunchPayload.model_validate(leased.payload)
     assert payload.params == {"input": "samplesheet.csv"}
@@ -257,23 +287,28 @@ def test_launch_creates_run_and_command(
 ) -> None:
     location = str(synthetic / "nextflow")
     response = launch(authed_client, location, "nextflow", profiles=["local"], params={"chunks": 2})
-    assert response.status_code == 201, response.text
-    run = response.json()
+    assert response.status_code == 202, response.text
+    assert response.json()["state"] == "preparing"
+    assert response.headers["location"] == f"/api/v1/runs/{response.json()['id']}"
+    assert response.json()["name"] == f"nextflow-{response.json()['id'][-6:]}"
+    # the pipeline's own name and version come with the version, from the preparation (§5.16)
+    run = prepared(authed_client, response)
     assert run["state"] == "queued"
-    assert response.headers["location"] == f"/api/v1/runs/{run['id']}"
     assert run["name"] == f"spectio/synthetic-scenarios-{run['id'][-6:]}"
     assert run["workflow"] == {
-        "location": location,
-        "revision": None,
         "engine": "nextflow",
+        "engine_version": None,
+        "location": location,
         "name": "spectio/synthetic-scenarios",
         "version": "0.1.0",
+        "revision": None,
         "main_script": None,  # main.nf (#351)
-        "workdir": None,  # a Snakemake pipeline's own test (T1 issue 1)
-        "params_file": None,
-        "workflow_profile": None,  # a test scenario (api §5.6, 2026-12-08)
-        "targets": None,
     }
+    # the `202` answer keeps the launch's own parts, which the run body leaves out (§5.16)
+    assert response.json()["workflow"]["workdir"] is None  # T1 issue 1
+    assert response.json()["workflow"]["params_file"] is None
+    assert response.json()["workflow"]["workflow_profile"] is None  # a scenario (2026-12-08)
+    assert response.json()["workflow"]["targets"] is None
     assert (run["profiles"], run["params"]) == (["local"], {"chunks": 2})
 
     (row,) = table(writer, runs)
@@ -319,15 +354,18 @@ def test_launch_validates_params(
     root = pipeline(tmp_path, "main.nf", schema="nf_schema_defs.json", to="nextflow_schema.json")
     bad = {"outdir": "results", "chunks": "x"}
     response = launch(client, str(root), "nextflow", params=bad)
-    assert fields(response)[0] == "params.chunks"
-    assert table(writer, runs) == [] and list(settings.runs_root.iterdir()) == []
+    # a check the preparation refused: `failed`, the message naming the field (api §5.16)
+    assert refused(client, response, "params.chunks")["failure"]["message"].startswith(
+        "params.chunks: "
+    )
     # `outdir` is required but has a schema default: the effective params carry it (api §5.12),
     # so the empty form launches and params.json keeps only what the form sent
     ok = launch(client, str(root), "nextflow")
-    assert ok.status_code == 201, ok.text
-    assert ok.json()["params"] == {}
+    assert ok.status_code == 202, ok.text
+    assert prepared(client, ok)["params"] == {}
     ok = launch(client, str(root), "nextflow", params={"outdir": "out", "chunks": 3})
-    assert ok.status_code == 201, ok.text
+    assert ok.status_code == 202, ok.text
+    assert prepared(client, ok)["state"] == "queued"
 
 
 def test_launch_required_errors_name_their_own_field(
@@ -342,10 +380,12 @@ def test_launch_required_errors_name_their_own_field(
         )
     )
     response = launch(authed_client, str(root), "nextflow")
-    assert fields(response) == ["params.a", "params.b", "params.c"]
-    errors = {e["field"]: e["message"] for e in response.json()["errors"]}
-    assert errors["params.b"] == "'b' is a required property"
-    assert errors["params.c"] == "'c' is a required property"
+    run = prepared(authed_client, response)
+    assert run["state"] == "failed" and run["failure"]["class"] == "input_check", run["failure"]
+    message = run["failure"]["message"]
+    assert "params.a: 'a' is a required property" in message
+    assert "params.b: 'b' is a required property" in message
+    assert "params.c: 'c' is a required property" in message
 
 
 def test_launch_draft7_schema(authed_client: TestClient, tmp_path: Path) -> None:
@@ -353,12 +393,17 @@ def test_launch_draft7_schema(authed_client: TestClient, tmp_path: Path) -> None
         tmp_path, "main.nf", schema="nf_schema_definitions.json", to="nextflow_schema.json"
     )
     bad = {"outdir": "results", "fail_mode": "maybe"}
-    assert fields(launch(authed_client, str(root), "nextflow", params=bad)) == ["params.fail_mode"]
+    assert refused(
+        authed_client, launch(authed_client, str(root), "nextflow", params=bad), "params.fail_mode"
+    )
 
 
 def test_launch_engine_file_missing_422(authed_client: TestClient, synthetic: Path) -> None:
     response = launch(authed_client, str(synthetic / "nextflow"), "snakemake")
-    assert fields(response) == ["workflow.engine"]
+    assert refused(authed_client, response, "workflow.engine")["failure"]["message"] == (
+        "workflow.engine: no Snakefile or workflow/Snakefile in this pipeline: "
+        "is it a snakemake one?"
+    )
 
 
 def test_launch_snakemake_accepted(
@@ -368,7 +413,8 @@ def test_launch_snakemake_accepted(
     not in the bridges directory: the wheel bundles it with P1 Task 21."""
     location = str(synthetic / "snakemake")
     response = launch(authed_client, location, "snakemake", profiles=["local"])
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
+    assert prepared(authed_client, response)["state"] == "queued"
     two = launch(authed_client, location, "snakemake", profiles=["local", "slurm"])
     assert fields(two) == ["profiles"]  # a Snakemake launch takes one profile
     (workflow,) = table(writer, workflows)
@@ -377,7 +423,9 @@ def test_launch_snakemake_accepted(
 
 def test_launch_one_engine_per_location(authed_client: TestClient, tmp_path: Path) -> None:
     both = str(pipeline(tmp_path, "main.nf", "Snakefile"))
-    assert launch(authed_client, both, "nextflow").status_code == 201
+    ok = launch(authed_client, both, "nextflow")
+    assert ok.status_code == 202
+    assert prepared(authed_client, ok)["state"] == "queued"
     assert fields(launch(authed_client, both, "snakemake")) == ["workflow.engine"]
 
 
@@ -397,14 +445,12 @@ def test_launch_snakemake_refuses_paths_the_containers_do_not_see(
     without_site_binds(monkeypatch)
     params = {f"reads{i}": f"/shared/scratch/{i}.fastq" for i in range(7)}
     response = launch(authed_client, str(synthetic / "snakemake"), "snakemake", params=params)
-    assert response.status_code == 422, response.text
-    (error,) = response.json()["errors"]
-    assert error["field"] == "allow_unmounted"
-    assert error["message"] == (
-        "May not be visible in the containers: /shared/scratch/0.fastq, /shared/scratch/1.fastq,"
-        " /shared/scratch/2.fastq, /shared/scratch/3.fastq, /shared/scratch/4.fastq,"
-        " and 2 more. Add -B /shared to the Apptainer options of compute local,"
-        " or confirm to launch anyway."
+    run = refused(authed_client, response, "allow_unmounted")
+    assert run["failure"]["message"] == (
+        "allow_unmounted: May not be visible in the containers: /shared/scratch/0.fastq,"
+        " /shared/scratch/1.fastq, /shared/scratch/2.fastq, /shared/scratch/3.fastq,"
+        " /shared/scratch/4.fastq, and 2 more. Add -B /shared to the Apptainer options of"
+        " compute local, or confirm to launch anyway."
     )
 
 
@@ -416,11 +462,10 @@ def test_launch_snakemake_refusal_echoes_only_plain_paths(
     without_site_binds(monkeypatch)
     params = {"reads0": "/shared/scratch/0.fastq", "odd": "/x --writable-tmpfs/y"}
     response = launch(authed_client, str(synthetic / "snakemake"), "snakemake", params=params)
-    assert response.status_code == 422, response.text
-    (error,) = response.json()["errors"]
-    assert error["message"] == (
-        "May not be visible in the containers: /shared/scratch/0.fastq, and 1 more."
-        " Add -B /shared to the Apptainer options of compute local,"
+    run = refused(authed_client, response, "allow_unmounted")
+    assert run["failure"]["message"] == (
+        "allow_unmounted: May not be visible in the containers: /shared/scratch/0.fastq,"
+        " and 1 more. Add -B /shared to the Apptainer options of compute local,"
         " or confirm to launch anyway."
     )
 
@@ -433,7 +478,8 @@ def test_launch_snakemake_pipeline_dir_is_visible(
     pipeline = synthetic / "snakemake"
     params = {"ref": str(pipeline / "resources" / "ref.fa")}
     response = launch(authed_client, str(pipeline), "snakemake", params=params)
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
+    assert prepared(authed_client, response)["state"] == "queued"
 
 
 def test_launch_snakemake_allow_unmounted_launches(
@@ -447,7 +493,8 @@ def test_launch_snakemake_allow_unmounted_launches(
         params={"reads0": "/shared/scratch/0.fastq"},
         allow_unmounted=True,
     )
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
+    assert prepared(authed_client, response)["state"] == "queued"
 
 
 def test_launch_snakemake_with_a_profile_is_not_checked(
@@ -461,7 +508,8 @@ def test_launch_snakemake_with_a_profile_is_not_checked(
         params={"reads0": "/shared/scratch/0.fastq"},
         profiles=["local"],
     )
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
+    assert prepared(authed_client, response)["state"] == "queued"
 
 
 def test_launch_nextflow_is_not_checked(
@@ -472,7 +520,8 @@ def test_launch_nextflow_is_not_checked(
     response = launch(
         authed_client, str(root), "nextflow", params={"reads0": "/shared/scratch/0.fastq"}
     )
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
+    assert prepared(authed_client, response)["state"] == "queued"
 
 
 def mylab(client: TestClient, compute: dict[str, Any]) -> None:
@@ -496,7 +545,8 @@ def test_launch_snakemake_without_apptainer_is_not_checked(
         params={"reads0": "/shared/scratch/0.fastq"},
         execution_profile="mylab",
     )
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
+    assert prepared(authed_client, response)["state"] == "queued"
 
 
 def test_launch_snakemake_sees_the_environment_binds(
@@ -511,7 +561,8 @@ def test_launch_snakemake_sees_the_environment_binds(
         params={"reads0": "/shared/scratch/0.fastq"},
         execution_profile="mylab",
     )
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
+    assert prepared(authed_client, response)["state"] == "queued"
 
 
 @pytest.mark.parametrize(
@@ -672,7 +723,8 @@ def test_git_short_name(authed_client: TestClient, fake_git: FakeGit, writer: Wr
     assert body.json()["location"] == "https://github.com/nf-core/rnaseq"
     assert fake_git.calls[0][-2] == "https://github.com/nf-core/rnaseq"
     response = launch(authed_client, "nf-core/rnaseq", "nextflow", revision="3.14.0")
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
+    assert prepared(authed_client, response)["state"] == "queued"
     assert len([c for c in fake_git.calls if "clone" in c]) == 1  # fetched once per revision
     (workflow,) = table(writer, workflows)
     assert (workflow.source, workflow.location) == ("git", "https://github.com/nf-core/rnaseq")
@@ -701,9 +753,13 @@ def test_git_cache_not_a_directory_is_refused(
     assert fields(response) == ["location"]
     detail = response.json()["detail"]
     assert "data_dir" in detail and str(cache) in detail
-    assert fields(launch(authed_client, params["location"], "nextflow", revision="v1")) == [
-        "workflow.location"
-    ]
+    gone = launch(authed_client, params["location"], "nextflow", revision="v1")
+    assert gone.status_code == 202
+    # api §5.16: the fetch that cannot be stored is the preparation's launch error, naming the
+    # setting as the inspect route's 422 does
+    run = prepared(authed_client, gone)
+    assert run["state"] == "failed" and run["failure"]["class"] == "launch_error", run["failure"]
+    assert "data_dir" in run["failure"]["message"] and str(cache) in run["failure"]["message"]
     assert fake_git.calls == []
 
 
@@ -767,7 +823,8 @@ def test_git_location_fetched_once(
     assert inspected.status_code == 200, inspected.text
     assert (inspected.json()["engine"], inspected.json()["version"]) == ("nextflow", "1.0")
     response = launch(authed_client, url, "nextflow", revision="v1.0")
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
+    assert prepared(authed_client, response)["state"] == "queued"
     (clone,) = [c for c in calls if "clone" in c]  # fetched once per revision
     assert "protocol.file.allow=always" in clone and "file" in url
     assert calls[-1][-4:] == ["submodule", "update", "--init", "--recursive"]
@@ -853,7 +910,8 @@ def test_launch_reaches_the_runner(
     monkeypatch.setattr(loop, "check_engine", lambda engine, cmd: EngineInfo("nextflow", "26.10.4"))
     location = synthetic / "nextflow"
     response = launch(authed_client, str(location), "nextflow", profiles=["local"])
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
+    assert prepared(authed_client, response)["state"] == "queued"
     launcher = RecordingLauncher()
     loop.RunnerLoop(StoreSink(writer, settings.runs_root), launcher, settings).tick()
     (spec,) = launcher.specs
@@ -913,9 +971,9 @@ def test_launch_schema_remote_ref_not_fetched(
     (root / "nextflow_schema.json").write_text(json.dumps(schema))
     started = time.monotonic()
     response = launch(authed_client, str(root), "nextflow", params={"x": "a"})
-    assert time.monotonic() - started < 5
-    assert fields(response) == ["params"]
-    assert "TOP-SECRET-VALUE" not in response.text
+    assert time.monotonic() - started < 5  # the `202` answers at once (api §5.16)
+    run = refused(authed_client, response, "params")
+    assert "TOP-SECRET-VALUE" not in run["failure"]["message"]
 
 
 def test_inspect_symlink_out_of_tree_not_read(
@@ -984,7 +1042,11 @@ def test_inspect_symlinked_directory_not_followed(
     assert "gho_SECRET" not in response.text
     assert body["engine_files"] == ["Snakefile"] and body["profiles"] == []
     refused = launch(authed_client, str(root), "nextflow")
-    assert refused.status_code == 422 and fields(refused) == ["workflow.engine"]
+    # api §5.16: the entry file is checked by the preparation; a symlinked one is not read
+    assert refused.status_code == 202
+    run = prepared(authed_client, refused)
+    assert run["state"] == "failed" and run["failure"]["class"] == "input_check", run["failure"]
+    assert "workflow.engine" in run["failure"]["message"]
 
 
 def test_inspect_symlinked_profile_not_listed(authed_client: TestClient, tmp_path: Path) -> None:
@@ -1171,7 +1233,9 @@ def test_large_config_gives_no_form_but_launches(authed_client: TestClient, tmp_
         config.write_bytes(raw)
         body = authed_client.get(INSPECT, params={"location": str(root)}).json()
         assert body["schema_source"] == "none" and body["engine"] == "snakemake"
-        assert launch(authed_client, str(root), "snakemake").status_code == 201
+        ok = launch(authed_client, str(root), "snakemake")
+        assert ok.status_code == 202
+        assert prepared(authed_client, ok)["state"] == "queued"
     (root / "config.schema.yaml").write_text("# padding\n" * 30000)
     response = authed_client.get(INSPECT, params={"location": str(root)})
     assert response.status_code == 422
@@ -1237,7 +1301,8 @@ def put_run_settings(client: TestClient, variants: list[dict[str, Any]]) -> None
 
 
 def snapshot(client: TestClient, run: Any) -> dict[str, Any]:
-    found = client.get(f"/api/v1/runs/{run.json()['id']}")
+    run_id = run["id"] if isinstance(run, dict) else run.json()["id"]
+    found = client.get(f"/api/v1/runs/{run_id}")
     assert found.status_code == 200, found.text
     return found.json()["environment"]
 
@@ -1258,8 +1323,8 @@ def test_launch_config_layers_in_the_snapshot(authed_client: TestClient, synthet
         ],
     )
     run = launch(authed_client, location, "nextflow", config_text="executor.queueSize = 5\n")
-    assert run.status_code == 201, run.text
-    layers = snapshot(authed_client, run)["config_layers"]
+    assert run.status_code == 202, run.text
+    layers = snapshot(authed_client, prepared(authed_client, run))["config_layers"]
     assert [layer["id"] for layer in layers] == [
         "0-spectio",
         "1-engine",
@@ -1298,8 +1363,8 @@ def test_launch_run_settings_variant_named(authed_client: TestClient, synthetic:
         ],
     )
     run = launch(authed_client, location, "nextflow", run_settings="big")
-    assert run.status_code == 201, run.text
-    layers = snapshot(authed_client, run)["config_layers"]
+    assert run.status_code == 202, run.text
+    layers = snapshot(authed_client, prepared(authed_client, run))["config_layers"]
     assert [layer["id"] for layer in layers] == ["0-spectio", "2-run-settings"]
     assert layers[1]["text"] == "process.cpus = 8\n"
 
@@ -1331,8 +1396,8 @@ def test_launch_config_text_at_most_64_kib(authed_client: TestClient, synthetic:
     too_big = launch(authed_client, location, "nextflow", config_text="a" * (64 * 1024 + 1))
     assert fields(too_big) == ["config_text"]
     at_bound = launch(authed_client, location, "nextflow", config_text="a" * (64 * 1024))
-    assert at_bound.status_code == 201, at_bound.text
-    layers = snapshot(authed_client, at_bound)["config_layers"]
+    assert at_bound.status_code == 202, at_bound.text
+    layers = snapshot(authed_client, prepared(authed_client, at_bound))["config_layers"]
     assert [layer["id"] for layer in layers] == ["0-spectio", "3-this-run"]
 
 
@@ -1347,8 +1412,8 @@ def test_launch_engine_settings_path_snapshot(
     source.write_text("process.memory = '7 GB'\n")
     put_engine_settings(authed_client, {"mode": "path", "path": str(source)})
     run = launch(authed_client, location, "nextflow")
-    assert run.status_code == 201, run.text
-    assert snapshot(authed_client, run)["config_layers"][1] == {
+    assert run.status_code == 202, run.text
+    assert snapshot(authed_client, prepared(authed_client, run))["config_layers"][1] == {
         "id": "1-engine",
         "file": "1-engine.config",
         "text": None,
@@ -1363,8 +1428,8 @@ def test_launch_without_layers_keeps_the_snapshot(
     """No engine settings, no run settings and no config_text: the snapshot has no
     `config_layers` at all, exactly as a run recorded before (api §5.14)."""
     run = launch(authed_client, str(synthetic / "nextflow"), "nextflow")
-    assert run.status_code == 201, run.text
-    assert "config_layers" not in snapshot(authed_client, run)
+    assert run.status_code == 202, run.text
+    assert "config_layers" not in snapshot(authed_client, prepared(authed_client, run))
 
 
 def test_launch_snakemake_layers_are_profile_files(
@@ -1373,8 +1438,8 @@ def test_launch_snakemake_layers_are_profile_files(
     """A Snakemake layer is a profile directory's `config.yaml`, and there is no `0-spectio`:
     its generated values stay command-line flags (api §5.14)."""
     run = launch(authed_client, str(synthetic / "snakemake"), "snakemake", config_text="a: 1\n")
-    assert run.status_code == 201, run.text
-    assert snapshot(authed_client, run)["config_layers"] == [
+    assert run.status_code == 202, run.text
+    assert snapshot(authed_client, prepared(authed_client, run))["config_layers"] == [
         {
             "id": "3-this-run",
             "file": "profiles/3-this-run/config.yaml",

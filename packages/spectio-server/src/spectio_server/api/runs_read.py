@@ -189,6 +189,7 @@ def run_json(
     profiles: list[str],
     stage_mode: str | None = None,
     checkpoints: tuple[list[str], int] = ([], 0),
+    preparing_step: str | None = None,
 ) -> dict[str, Any]:
     counts: dict[str, int] = row.task_counts or {}
     total = row.tasks_expected if row.tasks_expected is not None else sum(counts.values())
@@ -214,6 +215,8 @@ def run_json(
         "id": row.id,
         "name": row.name,
         "state": row.state,
+        # api §5.16: the step a `preparing` run is on, from the preparation's own pool
+        "preparing_step": preparing_step,
         "origin": row.origin,
         "created_at": _iso(row.created_at),
         "started_at": _iso(row.started_at),
@@ -274,15 +277,19 @@ def context(request: Request) -> Context:
     )
 
 
-def run_detail(conn: Connection, run_id: str, ctx: Context) -> dict[str, Any]:
+def run_detail(
+    conn: Connection, run_id: str, ctx: Context, preparing_step: str | None = None
+) -> dict[str, Any]:
     """The run, with its failures (P1 Task 29): each job that failed on its last attempt; and
-    its command, parent, children and whether it can be resumed (P1 Task 30)."""
+    its command, parent, children and whether it can be resumed (P1 Task 30). `preparing_step`
+    is the run's step while it is `preparing` (api §5.16)."""
     row = run_row(conn, run_id)
     found = run_json(
         row,
         _profiles(conn, [run_id]).get(run_id, []),
         _stage_modes(conn, [run_id]).get(run_id),
         _checkpoints(conn, [row])[run_id],
+        preparing_step,
     )
     frozen = conn.execute(
         select(events.c.payload).where(events.c.run_id == run_id, events.c.type == STAGES_FROZEN)
@@ -505,8 +512,10 @@ def list_runs(
         page = [r.id for r in rows[:limit]]
         profiles, modes = _profiles(conn, page), _stage_modes(conn, page)
         marked = _checkpoints(conn, list(rows[:limit]))
+    steps = request.app.state.preparing.steps(page)
     items = [
-        run_json(r, profiles.get(r.id, []), modes.get(r.id), marked[r.id]) for r in rows[:limit]
+        run_json(r, profiles.get(r.id, []), modes.get(r.id), marked[r.id], steps.get(r.id))
+        for r in rows[:limit]
     ]
     next_ = _cursor_of(rows[limit - 1], keys) if len(rows) > limit else None
     return {"items": items, "next": next_}
@@ -543,7 +552,9 @@ def server_version(request: Request) -> dict[str, Any]:
 @router.get("/runs/{run_id}", response_model=models.RunDetail)
 def get_run(request: Request, run_id: str) -> dict[str, Any]:
     with read(request) as conn:
-        return run_detail(conn, run_id, context(request))
+        row = run_row(conn, run_id)
+        steps = request.app.state.preparing.steps([run_id]) if row.state == "preparing" else {}
+        return run_detail(conn, run_id, context(request), steps.get(run_id))
 
 
 @router.get("/runs/{run_id}/processes", response_model=models.ProcessList)
@@ -760,8 +771,9 @@ _NEXT_WILDCARD = re.compile(r", (?=\w[\w.-]*=)")
 
 
 def wildcards_of(engine: str | None, tag: str | None) -> dict[str, str] | None:
-    """A Snakemake job's wildcards, read back from its tag (`k=v, k=v`, sorted; projector/snakemake.py).
-    The tag is cut at each `, name=`, so a value may hold other commas. A Nextflow tag is free text."""
+    """A Snakemake job's wildcards, read back from its tag (`k=v, k=v`, sorted; see
+    projector/snakemake.py). The tag is cut at each `, name=`, so a value may hold other commas.
+    A Nextflow tag is free text."""
     if engine != "snakemake" or not tag:
         return None
     pairs = [piece.partition("=") for piece in _NEXT_WILDCARD.split(tag)]

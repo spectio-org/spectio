@@ -27,12 +27,13 @@ import { RunningNow } from "./RunningNow";
 /** Home's three KPIs, always the same three in the same place (Thomas, 2026-12-01): every active
  * state counts as Active, then Failed and Succeeded; each opens the Runs list filtered to it. */
 const KPIS: { key: "active" | "failed" | "succeeded"; label: string; icon: IconName; states: RunState[] }[] = [
-  { key: "active", label: "Active", icon: "play", states: ["running", "queued", "cancelling", "pausing", "paused", "awaiting_review"] as RunState[] },
+  { key: "active", label: "Active", icon: "play", states: ["preparing", "running", "queued", "cancelling", "pausing", "paused", "awaiting_review"] as RunState[] },
   { key: "failed", label: "Failed", icon: "cross", states: ["failed"] },
   { key: "succeeded", label: "Succeeded", icon: "check", states: ["succeeded"] },
 ];
 /** The words of the active states in the subtitle, in the cards' order (UX-PAR-13). */
 const ACTIVE_WORDS: Partial<Record<RunState, string>> = {
+  preparing: "preparing",
   running: "running",
   queued: "queued",
   cancelling: "cancelling",

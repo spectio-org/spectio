@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 from spectio_sdk.targets import RunTarget
 
 RunState = Literal[
+    "preparing",
     "queued",
     "running",
     "pausing",
@@ -513,6 +514,9 @@ class Run(BaseModel):
     id: str
     name: str | None
     state: RunState
+    # The step of a `preparing` run (api §5.16): "fetching the pipeline", "reading its config",
+    # "checking the parameters"; null in any other state.
+    preparing_step: str | None = None
     origin: RunOrigin | None
     created_at: str
     started_at: str | None

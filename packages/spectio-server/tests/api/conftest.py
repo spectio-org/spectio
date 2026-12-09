@@ -8,6 +8,7 @@ not mounted. `served` is the app on a real port, and `session` the cookie a brow
 
 import subprocess
 import threading
+import time
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from functools import partial
@@ -15,6 +16,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import httpx2
 import pytest
 import uvicorn
 from fastapi import FastAPI
@@ -306,10 +308,48 @@ def not_behind(response: Any, run_id: str) -> None:
 
 
 def launch(client: TestClient, location: Path = SYNTHETIC / "nextflow") -> str:
+    """A run of the pipeline at `location`, `202` at once (api §5.16), then prepared: it answers
+    its ID once it is `queued` (or `failed`)."""
     body = {"workflow": {"location": str(location), "engine": "nextflow"}}
     response = client.post(RUNS, json=body)
-    assert response.status_code == 201, response.text
-    return str(response.json()["id"])
+    assert response.status_code == 202, response.text
+    run_id = str(response.json()["id"])
+    wait_prepared(client, run_id)
+    return run_id
+
+
+def settled(client: TestClient, response: Any) -> Any:
+    """For tests of what a launch checks, not of how it answers: the `202` waited out, then the
+    old shape of the answer (api §5.16) -- `201` with the run once `queued`, `422` with the
+    failure's message once `failed`, whose `field: message` lines become the problem's errors."""
+    if response.status_code != 202:
+        return response
+    run = wait_prepared(client, response.json()["id"])
+    if run["state"] != "failed":
+        return httpx2.Response(201, json=run, headers=response.headers)
+    message = run["failure"]["message"]
+    errors = []
+    for part in message.split("; "):
+        field, _, text = part.partition(": ")
+        errors.append({"field": field, "message": text})
+    return httpx2.Response(
+        422,
+        json={"type": "/problems/validation-failed", "errors": errors, "failure": run["failure"]},
+        headers={"content-type": "application/problem+json"},
+    )
+
+
+def wait_prepared(client: TestClient, run_id: str, timeout: float = 30.0) -> dict[str, Any]:
+    """Api §5.16: the run, read again until its preparation is done (`preparing` left behind)."""
+    deadline = time.monotonic() + timeout
+    while True:
+        found = client.get(f"{RUNS}/{run_id}")
+        assert found.status_code == 200, found.text
+        run = found.json()
+        if run["state"] != "preparing":
+            return dict(run)
+        assert time.monotonic() < deadline, f"run {run_id} still preparing after {timeout} s"
+        time.sleep(0.02)
 
 
 @pytest.fixture

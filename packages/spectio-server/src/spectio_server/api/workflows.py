@@ -131,6 +131,12 @@ class Found:
     version_source: VersionSource | None = None  # where `version` came from (#400)
 
 
+class NotFetched(Invalid):
+    """A Git clone or fetch failed (api §5.16): the server could not reach or check out the
+    pipeline, which fails the run with `launch_error`, not an input check. An `Invalid` still, so
+    that the inspect and revision routes answer it as they always did."""
+
+
 @contextlib.contextmanager
 def _as_invalid(field: str) -> Iterator[None]:
     """A ValueError of `spectio.locations`, as `Invalid` for `field`."""
@@ -332,21 +338,21 @@ def _git(
     try:
         out = run_git(argv, **options)
     except OutputTooLarge:
-        raise Invalid("location", "the repository lists too many refs") from None
+        raise NotFetched("location", "the repository lists too many refs") from None
     except OSError as exc:
-        raise Invalid("location", f"git cannot run on this machine: {exc}") from None
+        raise NotFetched("location", f"git cannot run on this machine: {exc}") from None
     if out.returncode != 0:
         if max_out is not None:
-            raise Invalid("location", f"not {did}: {_failure_class(out.returncode, out.stderr)}")
+            raise NotFetched("location", f"not {did}: {_failure_class(out.returncode, out.stderr)}")
         said = " ".join(out.stderr.strip().splitlines()[-3:])[:500]
         field = "revision" if NO_REVISION.search(out.stderr) else "location"
-        raise Invalid(field, f"not {did}: {said or f'git exited {out.returncode}'}")
+        raise NotFetched(field, f"not {did}: {said or f'git exited {out.returncode}'}")
     return out.stdout
 
 
 def _cache_refused(
     data_dir: Path, where: tuple[str, ...], exc: OSError, reason: str | None
-) -> Invalid:
+) -> NotFetched:
     """The refusal (#352) of a pipeline cache that is a symlink, a file, or not private to the
     account; it names the first part that is not a real directory (a part's name can repeat, so
     not by name), else `pipelines`."""
@@ -356,7 +362,7 @@ def _cache_refused(
         if part.is_symlink() or not part.is_dir():
             path = part
             break
-    return Invalid(
+    return NotFetched(
         "location",
         f"the pipeline cache {path} cannot be used ({reason or exc.strerror}): data_dir must"
         " hold a real directory 'pipelines' that only this account can write; check the data_dir"
@@ -404,13 +410,13 @@ def _submodules(directory: Path) -> None:
     try:
         out = run_git(argv)
     except OSError as exc:
-        raise Invalid("location", f"git cannot run on this machine: {exc}") from None
+        raise NotFetched("location", f"git cannot run on this machine: {exc}") from None
     if out.returncode != 0:
         found = _SUBMODULE.search(out.stderr)
         name = "".join(c for c in found[1] if c.isprintable())[:MAX_SUBMODULE_NAME] if found else ""
         what = f"the submodule {name!r}" if name else "a submodule"
         said = _failure_class(out.returncode, out.stderr)
-        raise Invalid("location", f"not fetched: {what} could not be checked out ({said})")
+        raise NotFetched("location", f"not fetched: {what} could not be checked out ({said})")
 
 
 def fetch(data_dir: Path, url: str, parts: tuple[str, ...], revision: str) -> Path:

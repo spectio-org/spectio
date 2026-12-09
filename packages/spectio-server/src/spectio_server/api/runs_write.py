@@ -1,24 +1,37 @@
-"""`POST /api/v1/runs`: the 0.0.1 launch (P1 Task 17, Assumption 2; api §5, §5.2).
+"""`POST /api/v1/runs`: the 0.0.1 launch (P1 Task 17, Assumption 2; api §5, §5.16, §5.2).
 
-The body is checked whole before anything is written: the location and revision (the rules of
-`workflows.resolve`), the chosen engine's file, the profiles and the name, and the parameters
-against the pipeline's schema (`nextflow_schema.json` or `config.schema.yaml`; types inferred
-from `config/config.yaml` only shape the form and are not enforced). Then the run directory and
-its manifest are written (`write_run_manifest`, Assumption 21), and the rows in one transaction:
-the workflow (one row per location, with one engine: api §7), its version, the run (`queued`,
-origin `ui`), its parameters (`run_inputs.kind = params`), launch 1 and its `launch` command,
-which the runner leases (P1 Task 9). The runner launches the directory read here, the clone for
-a Git location; the run keeps the location as given, the repository's URL for Git.
+The launch answers at once (api §5.16, 2026-12-09): the checks that need no checkout — the body
+and `_check`, the execution profile, the engine version, the resources against the caps, the
+samplesheets' size, the location's grammar and a local directory's readability — pass first;
+then the run directory and its manifest are written (`write_run_manifest`, Assumption 21), and
+the rows in one transaction: the workflow (one row per location, with one engine: api §7), its
+version (no version yet), the run (`preparing`, origin `ui`), its parameters
+(`run_inputs.kind = params`) and launch 1. `202 Accepted` answers with the run and
+`Location: /api/v1/runs/{id}`.
+
+A worker of `preparing.Preparing` then fetches the pipeline, inspects it, reads its effective
+defaults and checks the parameters, the mounts and the config rules; it writes the workflow
+version, the launch command (`queued` runs the runner's lease, P1 Task 9) and the run's
+`queued` state in one writer transaction. A check that fails moves the run to `failed` with
+`input_check`; a clone or `nextflow config` that fails with `launch_error`; a cancel during the
+preparation moves it to `cancelled` and the result is dropped. The runner launches the
+directory read by the preparation, the clone for a Git location; the run keeps the location as
+given, the repository's URL for Git. A module run needs no pipeline: it is checked whole here
+and answers `queued`.
 """
 
 import hashlib
+import logging
+import os
 import re
 import shutil
+from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, FastAPI, Request, Response
 from jsonschema import validators
 from jsonschema.exceptions import SchemaError
 from pydantic import (
@@ -30,7 +43,7 @@ from pydantic import (
 )
 from referencing import Registry
 from referencing.exceptions import Unresolvable
-from sqlalchemy import Connection, insert
+from sqlalchemy import Connection, insert, select, update
 
 from spectio import configlayers, locations
 from spectio.catalog import EngineVersion
@@ -43,11 +56,15 @@ from spectio.environments import (
     launch_fields,
     snapshot,
 )
+from spectio.fsmodes import write_file
 from spectio.runner.headscript import nextflow_config
 from spectio.runner.rundir import (
     MAX_TARGETS,
     RunManifest,
     Workflow,
+    private_dir,
+    read_run_manifest,
+    read_small,
     run_paths,
     write_run_manifest,
 )
@@ -56,18 +73,23 @@ from spectio_sdk.targets import RunTarget
 from spectio_server import configeffective
 from spectio_server.api.computes import Chosen, choose
 from spectio_server.api.environments import Store, offline
-from spectio_server.api.extras import check_resources, checked_config_file
+from spectio_server.api.extras import KeptConfig, check_resources, checked_config_file, column
 from spectio_server.api.problems import Invalid, Problem
 from spectio_server.api.workflows import (
     ENTRY_FILES,
     MAX_DEPTH,
+    MAX_LOCATION,
     Found,
+    NotFetched,
     Resolved,
     check_in_pipeline,
     check_main_script,
+    check_revision,
     depth,
     entry_files,
+    git_url,
     inspect_dir,
+    local_dir,
     main_scripts,
     read_params,
     refuse_control,
@@ -76,6 +98,7 @@ from spectio_server.api.workflows import (
 )
 from spectio_server.defaults import effective_defaults
 from spectio_server.files.pool import Stalled
+from spectio_server.files.results import results_dir
 from spectio_server.ids import new_id
 from spectio_server.mounts import (
     echoed_paths,
@@ -84,12 +107,21 @@ from spectio_server.mounts import (
     suggested_binds,
     unmounted_paths,
 )
+from spectio_server.preparing import Preparing
+from spectio_server.projector.runs import Projection, failure_json
 from spectio_server.store.runs import EngineConflict, insert_run, module_source
-from spectio_server.store.schema import runner_commands
+from spectio_server.store.schema import (
+    launches,
+    runner_commands,
+    runs,
+    workflow_versions,
+    workflows,
+)
 from spectio_server.store.writer import Writer
 from spectio_server.targets import TargetIn, launch_module, launch_rule, require_flag
 
 router = APIRouter()
+log = logging.getLogger(__name__)
 
 # "'x' is a required property": the missing name is in the message only (api §5.12).
 _REQUIRED_NAME = re.compile(r"^['\"](.+)['\"] is a required property$")
@@ -251,8 +283,12 @@ def _check_params(
     return [entry for entry, soft in found_errors if soft]
 
 
-@router.post("/runs", status_code=201)
+@router.post("/runs", status_code=202)
 def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str, Any]:
+    """The launch (api §5.16, 2026-12-09): the checks that need no checkout, the run in
+    `preparing`, `202` at once. The pipeline is fetched and checked in the background, which
+    moves the run `queued` or `failed`. A module run needs no pipeline: it is checked whole here
+    and answers `queued`."""
     _check(body)
     engine = body.workflow.engine
     if body.target is not None:
@@ -264,56 +300,42 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
         if engine != "snakemake":
             raise Invalid("target.kind", "a Nextflow run targets a module, not a rule")
     sheets = _sheets(body)  # before the params are checked: each names its file
-    try:
-        resolved = resolve(
-            request.app.state.settings.data_dir, body.workflow.location, body.workflow.revision
-        )
-    except Invalid as exc:
-        raise exc.under("workflow") from None
-    files = ENTRY_FILES[engine]
-    present = entry_files(resolved.directory)
-    scripts = main_scripts(resolved.directory)  # read once, inspect_dir reuses them
-    if not set(files) & set(present) and not (engine == "nextflow" and scripts):
-        names = " or ".join(files)
-        raise Invalid("workflow.engine", f"no {names} in this pipeline: is it a {engine} one?")
-    main_script = _main_script(body.workflow, resolved.directory, "main.nf" in present, scripts)
-    own_values = _own_test(body, resolved.directory)
-    try:
-        found = inspect_dir(
-            resolved.directory,
-            resolved.default_name,
-            scripts,
-            git_name=resolved.git_name,
-            revision=resolved.revision,
-        )
-    except Invalid as exc:
-        raise exc.under("workflow") from None
-    # the effective parameters (api §5.12): the sources' defaults under the form's values; the
-    # 0.0.1 body carries no params file, whose values the form sends within `params` (§5.6).
-    # Only when the schema is usable: `_check_params` has nothing to validate against otherwise,
-    # and `nextflow config` would start the JVM for nothing (CR-03).
-    if found.schema is None or found.schema_source == "inferred":
-        param_warnings = None
-    else:
-        defaults, complete = effective_defaults(
-            resolved.directory,
-            request.app.state.target_engine,
-            engine,
-            body.profiles,
-            found.schema,
-        )
-        merged = {name: given["value"] for name, given in defaults.items()} | own_values
-        merged |= body.params
-        param_warnings = _check_params(found, merged, complete)
-    # the values as resolved now: the run keeps them whatever the file says later (req. 18)
+    plan = _plan(request, body, sheets)
+    return _create_preparing(body, request, response, plan)
+
+
+@dataclass(frozen=True)
+class Plan:
+    """What a launch settles before it answers `202` (api §5.16): every value that needs no
+    checkout, and the workflow as the run keeps it. The preparation adds the workflow's version,
+    its main script and the checks of the pipeline's own files."""
+
+    workflow: Workflow
+    location: str
+    revision: str | None
+    source: str
+    chosen: Chosen
+    environment: dict[str, Any]
+    resources: dict[str, Any] | None
+    layers: list[dict[str, Any]]
+    target: RunTarget | None
+    sheets: dict[str, dict[str, str]]
+    entry: str | None
+
+
+def _plan(request: Request, body: LaunchIn, sheets: dict[str, dict[str, str]]) -> Plan:
+    """The checks of `POST /runs` that need no checkout (api §5.16): the location's grammar and
+    a local directory's readability, the execution profile, the pinned engine version, the
+    resources against the caps, the catalog entry and the config layers. Raises the `422` it
+    always did."""
+    engine = body.workflow.engine
+    location, revision, source = _location(body.workflow)
     chosen = _choose(request, body)
     if body.engine_version is not None:
         check_engine_version(request, chosen, engine, body.engine_version)
-    environment = snapshot(chosen.env)
-    _check_mounts(request, body, chosen.env, resolved.directory)
     resources = _resources(body, chosen)
-    config_file, config_bytes = _config_file(request, body, resolved)
-    entry = _catalog_entry(request, resolved.location)
+    environment = snapshot(chosen.env)
+    entry = _catalog_entry(request, location)
     layers = spectio_layers(
         request, engine, chosen, entry, body.run_settings, body.config_text, resources
     )
@@ -321,34 +343,458 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
     # 1 to 3 reads and writes exactly as before
     if any(layer["id"] != "0-spectio" for layer in layers):
         environment["config_layers"] = layers
-    enforce_rules(
-        request, engine, chosen.profile.compute, resolved.directory, body.profiles, layers
-    )
-
     target = None if body.target is None else launch_rule(body.target)
-    return _create(
-        body,
-        request,
-        response,
-        Workflow(
-            location=resolved.location,
-            revision=resolved.revision,
+    try:
+        workflow = Workflow(
+            location=location,
+            revision=revision,
             engine=engine,
-            main_script=main_script,
+            main_script=body.workflow.main_script,
             workdir=body.workflow.workdir,
             params_file=body.workflow.params_file,
             workflow_profile=body.workflow.workflow_profile,
             targets=body.workflow.targets,
-        ),
-        str(resolved.directory),
-        resolved.source,
-        found,
-        environment,
-        target,
-        (resources, config_file, config_bytes),
-        param_warnings,
-        sheets,
+        )
+    except ValueError:  # a path field that is not a pipeline path: the preparation refuses it by
+        # name (`_own_test`, `_main_script`), as the `422` always did; it never reaches a launch
+        workflow = Workflow(location=location, revision=revision, engine=engine)
+    return Plan(
+        workflow=workflow,
+        location=location,
+        revision=revision,
+        source=source,
+        chosen=chosen,
+        environment=environment,
+        resources=resources,
+        layers=layers,
+        target=target,
+        sheets=sheets,
+        entry=entry,
     )
+
+
+def _location(workflow: WorkflowIn) -> tuple[str, str | None, str]:
+    """The location and revision a run keeps, and its source: the checks of `workflows.resolve`
+    that need no checkout (the location's grammar, a revision, a local directory's
+    readability). The fetch of a Git location is the preparation's (api §5.16)."""
+    location = workflow.location
+    if len(location) > MAX_LOCATION:
+        raise Invalid("workflow.location", f"longer than {MAX_LOCATION} characters")
+    if location.startswith("/"):
+        try:
+            refuse_control("location", location)
+            directory = local_dir(location)
+        except Invalid as exc:
+            raise exc.under("workflow") from None
+        return str(directory), None, "local"
+    try:
+        url, _parts = git_url(location)
+        return url, check_revision(workflow.revision), "git"
+    except Invalid as exc:
+        raise exc.under("workflow") from None
+
+
+def _short(location: str) -> str:
+    """The last part of a location, for a run's provisional name: `rnaseq` for a repository,
+    the directory's own name for a local path."""
+    last = location.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git")
+    return last or location
+
+
+# --- The preparation (api §5.16) --------------------------------------------------------------
+
+PREPARATION = "preparation.json"  # the body a restart prepares the run from
+MAX_PREPARATION = 8 * 1024 * 1024  # its file, past any body the 1 MiB request cap admits
+
+
+def _create_preparing(
+    body: LaunchIn, request: Request, response: Response, plan: Plan
+) -> dict[str, Any]:
+    """Write the run directory and manifest, insert the run in `preparing` (no workflow version,
+    no launch command), answer `202`, then schedule the preparation. The manifest is written
+    before the rows (Assumption 21); `shutil.rmtree` keeps a directory without its row from
+    being left behind."""
+    state = request.app.state
+    run_id = new_id("run")
+    now = datetime.now(UTC)
+    name = body.name or f"{_short(plan.location)}-{run_id[-6:]}"
+    paths = run_paths(state.settings.runs_root, run_id)
+    manifest = RunManifest(
+        run_id=run_id,
+        name=name,
+        workflow=plan.workflow,
+        params=body.params,
+        profiles=body.profiles,
+        created_at=now,
+        environment=plan.environment,
+        target=plan.target,
+        default_resources=plan.resources,
+        config_file=None,  # read and checked by the preparation (api §5.7)
+    )
+    write_run_manifest(paths.run_dir, manifest)
+    try:
+        _write_preparation(paths.run_dir, body)
+        state.writer.submit(
+            lambda conn: _insert_preparing(
+                conn, manifest, plan, now, state.settings.runs_root, request.state.principal.id
+            )
+        ).result()
+    except BaseException:  # no run directory without its row
+        shutil.rmtree(paths.run_dir, ignore_errors=True)
+        raise
+    response.headers["Location"] = f"/api/v1/runs/{run_id}"
+    preparing: Preparing = state.preparing
+    preparing.submit(
+        run_id,
+        (plan.location, plan.revision),
+        lambda: _prepare(request.app, run_id, body, plan),
+    )
+    # the answer is what the launch settled, not a read of the row: a preparation of a local
+    # pipeline can be done before the answer is written, and the `202` says `preparing` (§5.16)
+    return {
+        "id": run_id,
+        "name": name,
+        "state": "preparing",
+        "origin": "ui",
+        "created_at": now.isoformat(),
+        "workflow": {
+            "location": plan.workflow.location,
+            "revision": plan.workflow.revision,
+            "engine": plan.workflow.engine,
+            "name": None,  # the preparation writes it with the version (§5.16)
+            "version": None,
+            "main_script": body.workflow.main_script,  # #351
+            "workdir": body.workflow.workdir,  # T1 issue 1
+            "params_file": body.workflow.params_file,
+            "workflow_profile": body.workflow.workflow_profile,  # the scenarios (2026-12-08)
+            "targets": body.workflow.targets,
+        },
+        "profiles": body.profiles,
+        "params": body.params,
+        "target": None if plan.target is None else plan.target.model_dump(),
+    }
+
+
+def _insert_preparing(
+    conn: Connection,
+    manifest: RunManifest,
+    plan: Plan,
+    now: datetime,
+    runs_root: Path,
+    owner: str,
+) -> None:
+    """The rows the `202` writes: the workflow (its name comes with the version), its version
+    without one, the run `preparing`, its parameters and launch 1. No launch command yet: the
+    preparation writes it with the version (`_finish`)."""
+    try:
+        insert_run(
+            conn,
+            manifest,
+            source=plan.source,
+            runs_root=runs_root,
+            now=now,
+            state="preparing",
+            origin="ui",
+            workflow_name=None,
+            workflow_version=None,
+            workflow_version_source=None,
+            default_outdir=None,
+            owner=owner,
+        )
+    except EngineConflict as exc:
+        raise Invalid(
+            "workflow.engine",
+            f"this pipeline was launched with {exc.engine} before; "
+            "a location keeps one engine in 0.0.1",
+        ) from None
+
+
+def _write_preparation(run_dir: Path, body: LaunchIn) -> None:
+    """Keep the body a restart prepares the run from, in the run's private `.spectio/`."""
+    with private_dir(run_dir.parent, run_dir.name, ".spectio", create=True) as fd:
+        write_file(fd, PREPARATION, body.model_dump_json().encode())
+
+
+def _read_preparation(run_dir: Path) -> LaunchIn | None:
+    """The body `_write_preparation` kept, or None when it is gone or unreadable."""
+    try:
+        with private_dir(run_dir.parent, run_dir.name, ".spectio") as fd:
+            data = read_small(fd, PREPARATION, cap=MAX_PREPARATION)
+    except (OSError, ValueError):
+        return None
+    if data is None:
+        return None
+    try:
+        return LaunchIn.model_validate_json(data)
+    except ValueError:
+        return None
+
+
+def _remove_preparation(run_dir: Path) -> None:
+    try:
+        with private_dir(run_dir.parent, run_dir.name, ".spectio") as fd:
+            os.unlink(PREPARATION, dir_fd=fd)
+    except (OSError, ValueError):
+        pass
+
+
+def _app_request(app: FastAPI) -> Request:
+    """A request the background can read `app.state` from (its helpers take one)."""
+    return Request(cast(Any, {"type": "http", "app": app}))
+
+
+def _message(exc: Invalid) -> str:
+    """An `Invalid` in the words of the `422` it was: `params.input: …`."""
+    return "; ".join(f"{e['field']}: {e['message']}" for e in exc.errors)
+
+
+def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None) -> None:
+    """Fetch and check the pipeline in the background, then move the run `preparing` →
+    `queued` in one writer transaction (api §5.16). `plan` is `create_run`'s: a restart plans
+    again, which may itself fail. Every failure moves the run `failed` — `input_check` for a
+    check, `launch_error` for a clone, a `nextflow config` or anything unexpected — unless it
+    was cancelled meanwhile, in which case the result is dropped."""
+    preparing: Preparing = app.state.preparing
+    try:
+        preparing.step(run_id, "fetching the pipeline")
+        request = _app_request(app)
+        if plan is None:
+            plan = _plan(request, body, _sheets(body))
+        engine = plan.workflow.engine
+        try:
+            resolved = resolve(
+                app.state.settings.data_dir, body.workflow.location, body.workflow.revision
+            )
+        except NotFetched:
+            raise
+        except Invalid as exc:
+            raise exc.under("workflow") from None
+        files = ENTRY_FILES[engine]
+        present = entry_files(resolved.directory)
+        scripts = main_scripts(resolved.directory)  # read once, inspect_dir reuses them
+        if not set(files) & set(present) and not (engine == "nextflow" and scripts):
+            names = " or ".join(files)
+            raise Invalid("workflow.engine", f"no {names} in this pipeline: is it a {engine} one?")
+        main_script = _main_script(body.workflow, resolved.directory, "main.nf" in present, scripts)
+        own_values = _own_test(body, resolved.directory)
+        try:
+            found = inspect_dir(
+                resolved.directory,
+                resolved.default_name,
+                scripts,
+                git_name=resolved.git_name,
+                revision=resolved.revision,
+            )
+        except Invalid as exc:
+            raise exc.under("workflow") from None
+        preparing.step(run_id, "reading its config")
+        # the effective parameters (api §5.12): the sources' defaults under the form's values;
+        # only when the schema is usable, `_check_params` has nothing to validate against
+        # otherwise, and `nextflow config` would start the JVM for nothing (CR-03). A `required`
+        # miss with a source unread stays a warning (as it was, unshown: the body has no place).
+        if found.schema is not None and found.schema_source != "inferred":
+            defaults, complete = effective_defaults(
+                resolved.directory,
+                app.state.target_engine,
+                engine,
+                body.profiles,
+                found.schema,
+            )
+            merged = {key: given["value"] for key, given in defaults.items()} | own_values
+            merged |= body.params
+            _check_params(found, merged, complete)
+        if body.engine_version is not None:
+            check_engine_version(request, plan.chosen, engine, body.engine_version)
+        config_file, config_bytes = _config_file(request, body, resolved)
+        preparing.step(run_id, "checking the parameters")
+        _check_mounts(request, body, plan.chosen.env, resolved.directory)
+        enforce_rules(
+            request,
+            engine,
+            plan.chosen.profile.compute,
+            resolved.directory,
+            body.profiles,
+            plan.layers,
+        )
+        # the run's name is the pipeline's when the body gave none (with the provisional one
+        # `202` answered: the checkout names it); then the workflow version, the launch command
+        # and `queued` are one transaction
+        runs_root = app.state.settings.runs_root
+        name = body.name or f"{found.name}-{run_id[-6:]}"
+        manifest = read_run_manifest(run_paths(runs_root, run_id).run_dir)
+        manifest = manifest.model_copy(update={"name": name, "config_file": config_file})
+        write_run_manifest(run_paths(runs_root, run_id).run_dir, manifest)
+        app.state.writer.submit(
+            lambda conn: _finish(
+                conn,
+                run_id,
+                body,
+                plan,
+                found,
+                resolved,
+                main_script,
+                config_file,
+                config_bytes,
+                name,
+                datetime.now(UTC),
+                runs_root,
+            )
+        ).result()
+    except NotFetched as exc:
+        _fail_with(app, run_id, "launch_error", _message(exc))
+    except Invalid as exc:
+        _fail_with(app, run_id, "input_check", _message(exc))
+    except Problem as exc:
+        if exc.slug == "config-rule-violation" and exc.extra.get("violations"):
+            _fail_with(app, run_id, "input_check", exc.detail)
+        else:  # `nextflow config` failed, or a store could not be read: a launch error
+            _fail_with(app, run_id, "launch_error", exc.detail)
+    except Exception as exc:  # a bug, or a file system that vanished: never leaves `preparing`
+        log.exception("preparing run %s failed", run_id)
+        _fail_with(app, run_id, "launch_error", f"preparing the run failed: {type(exc).__name__}")
+    finally:
+        _remove_preparation(run_paths(app.state.settings.runs_root, run_id).run_dir)
+
+
+def _fail_with(app: FastAPI, run_id: str, class_: str, message: str) -> None:
+    """Move a run still `preparing` to `failed`, one writer transaction (§5.16); a run the user
+    cancelled meanwhile is left `cancelled`."""
+    message = message[:4096]  # the server's cap (SEC-NFERR-03)
+    try:
+        app.state.writer.submit(lambda conn: _fail(conn, run_id, class_, message)).result()
+    except Exception:  # the writer is gone: the log says so, the row says `preparing`
+        log.exception("failing run %s after a preparation error failed", run_id)
+
+
+def _fail(conn: Connection, run_id: str, class_: str, message: str) -> bool:
+    row = conn.execute(
+        select(runs.c.state, launches.c.id)
+        .join(launches, launches.c.run_id == runs.c.id)
+        .where(runs.c.id == run_id)
+        .order_by(launches.c.n.desc())
+        .limit(1)
+    ).one_or_none()
+    if row is None or row.state != "preparing":  # cancelled meanwhile: the result is dropped
+        return False
+    p = Projection.load(conn, row.id)
+    p.move("failed", failure=failure_json(class_, message), source="api")
+    p.finish()
+    return True
+
+
+def _finish(
+    conn: Connection,
+    run_id: str,
+    body: LaunchIn,
+    plan: Plan,
+    found: Found,
+    resolved: Resolved,
+    main_script: str | None,
+    config_file: dict[str, Any] | None,
+    config_bytes: dict[str, Any] | None,
+    name: str,
+    now: datetime,
+    runs_root: Path,
+) -> bool:
+    """One writer transaction (api §5.16): the workflow version and name, the run's name, results
+    directory and config file, its `launch` command, and `preparing` → `queued`. A run the user
+    cancelled meanwhile keeps no command and stays `cancelled`."""
+    row = conn.execute(
+        select(
+            runs.c.state,
+            runs.c.workflow_version_id,
+            runs.c.launch_dir,
+            runs.c.results_dir,
+            runs.c.owner_principal_id,
+        ).where(runs.c.id == run_id)
+    ).one_or_none()
+    if row is None or row.state != "preparing":
+        return False
+    conn.execute(
+        update(workflow_versions)
+        .where(workflow_versions.c.id == row.workflow_version_id)
+        .values(version=found.version, version_source=found.version_source)
+    )
+    workflow_id = conn.execute(
+        select(workflow_versions.c.workflow_id).where(
+            workflow_versions.c.id == row.workflow_version_id
+        )
+    ).scalar_one()
+    conn.execute(update(workflows).where(workflows.c.id == workflow_id).values(name=found.name))
+    outdir = schema_defaults(found.schema).get("outdir")
+    results = results_dir(
+        plan.workflow.engine,
+        run_id,
+        runs_root,
+        row.launch_dir,
+        body.params,
+        outdir if isinstance(outdir, str) else None,
+    )
+    values: dict[str, Any] = {"name": name}
+    if results != row.results_dir:
+        values["results_dir"] = results
+    if config_file is not None:
+        values["config_file"] = column(KeptConfig, config_file)
+    conn.execute(update(runs).where(runs.c.id == run_id).values(**values))
+    launch_id = conn.execute(
+        select(launches.c.id)
+        .where(launches.c.run_id == run_id)
+        .order_by(launches.c.n.desc())
+        .limit(1)
+    ).scalar_one()
+    conn.execute(
+        insert(runner_commands).values(
+            id=new_id("cmd"),
+            run_id=run_id,
+            launch_id=launch_id,
+            kind="launch",
+            payload=launch_payload(
+                body,
+                plan.workflow.model_copy(update={"main_script": main_script}),
+                str(resolved.directory),  # the runner launches the checkout (or the directory)
+                plan.environment,
+                plan.resources,
+                config_bytes,
+                plan.target,
+                plan.sheets,
+            ),
+            state="pending",
+            created_at=now,
+            created_by=row.owner_principal_id,
+        )
+    )
+    p = Projection.load(conn, launch_id)
+    p.move("queued", source="api")
+    p.finish()
+    return True
+
+
+def resume_preparing(app: FastAPI) -> int:
+    """Prepare again every run a restart finds `preparing` (api §5.16), from the body its run
+    directory kept: the server's answer to "a restart finds `preparing` rows and prepares them
+    again". Returns how many were scheduled."""
+    writer: Writer = app.state.writer
+    run_ids = writer.submit(
+        lambda conn: list(
+            conn.execute(select(runs.c.id).where(runs.c.state == "preparing")).scalars()
+        )
+    ).result()
+    scheduled = 0
+    for run_id in run_ids:
+        run_dir = run_paths(app.state.settings.runs_root, run_id).run_dir
+        body = _read_preparation(run_dir)
+        if body is None:  # no body to prepare it from: it cannot launch
+            _fail_with(app, run_id, "launch_error", "the launch's record is gone: launch it again")
+            continue
+        try:
+            location, revision, _source = _location(body.workflow)
+        except Invalid:
+            location, revision = body.workflow.location, body.workflow.revision
+        app.state.preparing.submit(
+            run_id, (location, revision), partial(_prepare, app, run_id, body)
+        )
+        scheduled += 1
+    return scheduled
 
 
 def _main_script(
@@ -449,6 +895,39 @@ def _launch_module(
     )
 
 
+def launch_payload(
+    body: LaunchIn,
+    workflow: Workflow,
+    location: str,
+    environment: dict[str, Any],
+    resources: dict[str, Any] | None,
+    config_bytes: dict[str, Any] | None,
+    target: RunTarget | None,
+    sheets: dict[str, dict[str, str]] | None = None,
+) -> dict[str, Any]:
+    """The `launch` command's payload (api §5.2, §5.6, §5.7, §5.10, §5.14; next-wave T4): what
+    the runner launches, the parameters as their files, the run's snapshot, and the launch's own
+    parts. `POST /runs` writes it in the preparation's transaction with the workflow version."""
+    payload: dict[str, Any] = {
+        "location": location,
+        "profiles": body.profiles,
+        "params": body.params,
+        "environment": environment,
+        **extras_payload(resources, config_bytes),
+    }
+    for field in ("main_script", *OWN_TEST):  # #351, T1 issues 1 and 2, the scenarios
+        value = getattr(workflow, field)
+        if value is not None:
+            payload[field] = value
+    if sheets:  # next-wave T4
+        payload["samplesheets"] = sheets
+    if body.engine_version is not None:  # next-wave T4
+        payload["engine_version"] = body.engine_version
+    if target is not None:
+        payload["target"] = target.model_dump(exclude_none=True)
+    return payload
+
+
 def _create(
     body: LaunchIn,
     request: Request,
@@ -460,7 +939,6 @@ def _create(
     environment: dict[str, Any],
     target: RunTarget | None,
     extras: tuple[dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None],
-    warnings: list[dict[str, str]] | None = None,  # the `201` answer's (api §5.12)
     sheets: dict[str, dict[str, str]] | None = None,  # `_sheets`
 ) -> dict[str, Any]:
     resources, config_file, config_bytes = extras
@@ -483,22 +961,9 @@ def _create(
         config_file=config_file,
     )
     write_run_manifest(paths.run_dir, manifest)
-    payload: dict[str, Any] = {
-        "location": location,
-        "profiles": body.profiles,
-        "params": body.params,
-        "environment": environment,
-        **extras_payload(resources, config_bytes),
-    }
-    for field in ("main_script", *OWN_TEST):  # #351, T1 issues 1 and 2, the scenarios
-        if getattr(workflow, field) is not None:
-            payload[field] = getattr(workflow, field)
-    if sheets:  # next-wave T4
-        payload["samplesheets"] = sheets
-    if body.engine_version is not None:  # next-wave T4
-        payload["engine_version"] = body.engine_version
-    if target is not None:
-        payload["target"] = target.model_dump(exclude_none=True)
+    payload = launch_payload(
+        body, workflow, location, environment, resources, config_bytes, target, sheets
+    )
     writer: Writer = request.app.state.writer
     try:
         writer.submit(
@@ -532,8 +997,6 @@ def _create(
         "params": body.params,
         "target": None if target is None else target.model_dump(),
     }
-    if warnings:  # a `required` error with the sources not complete (api §5.12)
-        answer["warnings"] = warnings
     return answer
 
 

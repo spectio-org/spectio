@@ -3,6 +3,7 @@
 import type { Counts, Page, Process, RunState, Stage, Task } from "../api";
 
 const RUN_WORDS: Record<RunState, string> = {
+  preparing: "Preparing…",
   queued: "Queued",
   running: "Running",
   awaiting_review: "Awaiting review",
@@ -16,8 +17,8 @@ const RUN_WORDS: Record<RunState, string> = {
 
 export const runWord = (state: RunState): string => RUN_WORDS[state] ?? state;
 
-/** The run states that count as active (api §7.1). */
-export const ACTIVE: string[] = ["queued", "running", "pausing", "paused", "awaiting_review", "cancelling"];
+/** The run states that count as active (api §7.1; `preparing`: api §5.16). */
+export const ACTIVE: string[] = ["preparing", "queued", "running", "pausing", "paused", "awaiting_review", "cancelling"];
 
 /** The eight colour families of `--sp-state-*` (design/tokens/spectio-tokens.css). */
 export type Tone = "queued" | "running" | "review" | "paused" | "succeeded" | "failed" | "cancelled" | "cached";
