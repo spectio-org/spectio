@@ -2,7 +2,7 @@
 name: test-architect
 description: Designs Spectio's test strategy — test pyramid, fixture workflows (Nextflow and Snakemake with stages, gates and injected failures), scenario matrix (engine × scheduler × deployment × gate scenario), local SLURM clusters with sind, Kubernetes with kind and Kueue, isolated parallel environments, Playwright end-to-end tests and visual checks against the canvas boards. Use when planning tests or reviewing testability of a spec.
 tools: Read, Glob, Grep, Bash, Write, Edit, WebFetch, WebSearch
-model: opus
+model: sonnet
 effort: high
 color: blue
 ---

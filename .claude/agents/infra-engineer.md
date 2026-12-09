@@ -2,7 +2,7 @@
 name: infra-engineer
 description: Builds and verifies Spectio's development infrastructure — Claude Code cloud environment setup script, devcontainer, CI workflows, pinned toolchains (uv, pixi, Java + Nextflow, Snakemake, kind, kubectl, helm, sind, Playwright), dev previews (Cloudflare Pages, GitHub Codespaces), and GitHub Actions deploy jobs. Use for anything about environments, CI or previews.
 tools: Read, Glob, Grep, Bash, Write, Edit, WebFetch, WebSearch
-model: opus
+model: sonnet
 effort: high
 color: yellow
 ---
