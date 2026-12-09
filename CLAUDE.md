@@ -33,7 +33,8 @@ Budget: `/autopilot --budget 30%w` (a share of the weekly window) or `--budget u
 - **Dev mode (Thomas, 2026-11-26).** `docs/playbooks/autopilot.md` §15 overrides the two rules below where they differ: no code review per PR (a security pass on sensitive paths only), review, simplify, full tests and doc review once per milestone, never wait for CI on integration PRs, and a feature is done when it works in the deployed app.
 - **Docs are part of done.** Every step and PR leaves its docs (`write-docs` skill): a Progress page, the owning spec, figures and media. It is then checked by `python3 tools/docs/check.py` and approved by `doc-reviewer`. Rules: `docs/specs/documentation-system.md`. P3 tasks are feature slices run in batches of 3 to 5: each task leaves its review record, the owning spec and its PR body; the Progress sections come once per batch; the figure, the full Progress page and `doc-reviewer` once per milestone (`documentation-system.md` §3.5, `autopilot.md` §14).
 - **UI boards.** Render them with `node tools/canvas/render.js design/ui-canvas/<Board>.dc.html 1440 1180 /tmp/out.png`, then look at the PNG before claiming a UI change works. Board conventions: `main > *{flex-shrink:0}`, no `sc-for` inside `<svg>` (draw charts in HTML), shared components through `dc-import` (`AppSidebar`, `AppTopbar`, `AdminNav`, `MobileTopbar`, `MobileTabbar`). Keyboard: every control is reachable by keyboard: native `<input>` or `<button>` (tabs as `<button role="tab">`, switches as `<button role="switch" aria-checked>`), never a `<span>` with a role; per-row labels name the row; nothing is hover-only (`title=` is not a label); sheets are `aria-modal` with focus returned to the opener (ui-spec §4.11, R7 UX-219).
-- **Coding behaviour.** Follow the `karpathy-guidelines` skill: think before coding, simplicity first, surgical changes, goal-driven execution with explicit verification. Every change to code goes through the `review-code` skill before its docs and its PR: code-reviewer and security-reviewer in parallel, then code-simplifier. For P3 tasks (`autopilot.md` §11, §14): security-reviewer only on sensitive paths, one fix round for blockers and majors, code-simplifier once per batch.
+- **Coding behaviour.** Follow the `karpathy-guidelines` skill: think before coding, simplicity first, surgical changes, goal-driven execution with explicit verification. **Reviews run at milestones only** (Thomas, 2026-12-09; `autopilot.md` §15): the `review-code` skill (code-reviewer and security-reviewer, then code-simplifier) and `doc-reviewer` run once per milestone, never per task or per batch. The lean scripts gate them on `milestone: true`, and a local hook refuses reviewer agents whose description does not say "milestone". Between milestones: focused tests and a check in the deployed app.
+- **UI work.** Read `design/ui-canon.md` first (the look, patterns and checklist Thomas decided). A new or reworked layout starts with `ui-designer`: a comparison board with options, Thomas picks one, the build follows it, and `ux-reviewer` checks the built screen once against the canon.
 - **Engineering workflow.** Use the vendored superpowers skills: `brainstorming`, `writing-plans`, `subagent-driven-development`, `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `requesting-code-review`, `using-git-worktrees`.
 
 ## Agents in `.claude/agents/`
@@ -44,7 +45,8 @@ Budget: `/autopilot --budget 30%w` (a share of the weekly window) or `--budget u
 | `fact-checker` | verifying external claims against primary sources |
 | `constraints-hunter` | implementation risks, scale limits, operational constraints, things that will break |
 | `security-reviewer` | threat model, authz, secrets, multi-tenancy, supply chain; the diff of every build step |
-| `ux-reviewer` | UI boards against the UI spec: states, accessibility, consistency, phone |
+| `ui-designer` | comparison boards for a new or reworked screen (options, depictio reference, states, phone), following `design/ui-canon.md` |
+| `ux-reviewer` | one check of a board or built screen against the UI canon and the UI spec: states, accessibility, consistency, phone |
 | `depictio-liaison` | compatibility claims against the real depictio and LabID code |
 | `test-architect` | test strategy, fixtures, scenario matrix, local SLURM and Kubernetes clusters |
 | `infra-engineer` | dev environments, CI, dev previews (Cloudflare Pages, Codespaces), containers, sind / kind |
@@ -55,7 +57,7 @@ Budget: `/autopilot --budget 30%w` (a share of the weekly window) or `--budget u
 | `code-reviewer` | independent review of a build step's diff: requirement fit, correctness, tests, Karpathy simplicity and surgical changes; approve / changes / block |
 | `code-simplifier` | behaviour-preserving simplification of the step's own diff after an approved review, tests re-run |
 
-Reviewers are read-only and report findings. They never edit specs. Two exceptions: `ux-reviewer` edits a board only when asked to fix it, and `code-simplifier` edits code, only on the step's branch; the `review-code` skill chains it after `code-reviewer` and `security-reviewer`.
+Reviewers are read-only and report findings. They never edit specs. Two exceptions: `ux-reviewer` edits a board only when asked to fix it, and `code-simplifier` edits code, only on the step's branch; the `review-code` skill chains it after `code-reviewer` and `security-reviewer`. `ui-designer` writes boards, never product code.
 
 ## Skills in `.claude/skills/`
 

@@ -1582,3 +1582,12 @@ Same day, after Thomas tried it: a step's or link's details are docked beside th
 ## 2026-12-07 — The workflow graph is on by default (Thomas)
 
 Thomas, reviewing the run page on minikube: the graph "doit être enabled par défaut". `server.features` now defaults to `["graph_view"]`. An empty list turns the graph off (`SPECTIO_SERVER_FEATURES=""`). This ends the "behind a flag" rule of [2026-11-10](#2026-11-10-workflow-graph-in-002-behind-a-flag-160-thomas) for the graph; the flag stays as a way to turn it off. Spec: [api §5.11](../specs/api-and-data-model.md#511-workflow-graph-002-flag-graph_view).
+
+## 2026-12-09 — Reviews at milestones only; a UI canon and a ui-designer agent (Thomas)
+
+- **Decided.**
+  - **Reviews.** Reviewers and simplifiers run at milestones only. The lean scripts (`tools/autopilot/lean/p3-lean.js`, `p3-batch.js`) run `code-reviewer`, `security-reviewer`, `code-simplifier` and `doc-reviewer` only with `milestone: true`; `security: 'always'` still asks for one security pass. The old `.claude/workflows/p3-*.js` scripts are removed. CLAUDE.md states this rule.
+  - **UI canon.** [`design/ui-canon.md`](https://github.com/spectio-org/spectio/blob/autopilot/integration/design/ui-canon.md) gathers Thomas's UI decisions: reuse what exists, harmony with depictio, the look, the patterns, the content rules, the comparison-board format and a checklist.
+  - **UI agents.** The new `ui-designer` agent (Opus) draws comparison boards from the canon. `ux-reviewer` moves to Sonnet and checks a screen once, against the canon.
+  - **Models.** Every other project agent runs on Sonnet.
+- **Why.** Thomas wants fewer review rounds and fewer comments in all directions on UI quality: "améliorer l'efficacité de ce qui est produit pour gagner en consistance". He also wants several design options compared side by side to ease adoption, a constant look at what already exists, and harmony between Spectio and depictio.
