@@ -1591,3 +1591,15 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
   - **UI agents.** The new `ui-designer` agent (Opus) draws comparison boards from the canon. `ux-reviewer` moves to Sonnet and checks a screen once, against the canon.
   - **Models.** Every other project agent runs on Sonnet.
 - **Why.** Thomas wants fewer review rounds and fewer comments in all directions on UI quality: "améliorer l'efficacité de ce qui est produit pour gagner en consistance". He also wants several design options compared side by side to ease adoption, a constant look at what already exists, and harmony between Spectio and depictio.
+
+## 2026-12-09 — Chantier order, Git fetch in central mode, the lab catalog, and two inbox answers (Thomas)
+
+- **Decided.**
+  - **Order.** Chantier A (robust launch) first, then the T5 deployment to `datasci-spectio-dev-internal`. MosaiCatcher waits for a free slot on the cluster; the T9 access design runs beside A.
+  - **Git fetch in central mode.** The server refuses to fetch from private, loopback and link-local addresses, with an admin allow-list of exceptions. It is built with the T5 deployment, not with A.
+  - **Lab catalog.** Registry sources are declared by the admin (shared with everyone) and by each user (personal). Tokens for private sources live in the T8 connections. WorkflowHub comes later, after the lab catalog.
+  - **Inbox #160.** Today's routes (`GET /workflows:inspect`, `/catalog`) are documented now; the register and params routes, with user-scoped tokens, come in 0.0.2 with T6.
+  - **Inbox #164.** The multi-user mode is named `central`.
+  - **ux-reviewer back on Opus**, with `ui-designer`; the entry above moved it to Sonnet by mistake (CLAUDE.md, usage and cost).
+- **Why.** The launch problems found by the corpus and MosaiCatcher (a one-minute `POST /runs`, submodules, `.tests`) block release criteria 1 and 3 more than the deployment does. A central server that fetches any URL could reach internal services, so the fetch rule comes with the first shared deployment.
+- **Source:** the [Spectio roadmap of 2026-12-09](../playbooks/next-wave.md) and the session brief of the same day.

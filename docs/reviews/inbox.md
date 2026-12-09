@@ -2471,6 +2471,8 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
   2. Registering by script needs a token first. **Recommendation:** bring "tokens for scripts" forward from "Later" into 0.0.2, with the scopes `catalog:write` and `runs:read`, and nothing that launches, until the authorization design covers it ([authentication-and-access](../specs/authentication-and-access.md)).
 - **Why a question:** it changes the 0.0.2 scope and the authentication design, which are Thomas's decisions (triage-policy, scope).
 - **Not assumed:** it is a scope question asked by Thomas, so it waits for his answer. Nothing was built.
+- **Thomas (2026-12-09):** (a) now: document today's routes (inspect, catalog) with an example in the API guide; the register and params routes, with user-scoped tokens, come in 0.0.2 with T6 ([decision log 2026-12-09](../decisions/log.md)).
+- **State:** answered.
 
 ### #161 · Decided: what blocks sharing 0.0.1, from Thomas's own test on the EMBL login node (Thomas, 2026-11-24)
 
@@ -2538,4 +2540,5 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Open:** reuse `single` mode plus OIDC or keep the new `central` mode name (built as `central`); porting depictio's OIDC code (MIT, same author) into Spectio [licence to be validated].
 - **Next, needing Thomas:** the deployment to `datasci-spectio-dev-internal` with a link only Thomas can use, then the IT request (OIDC client, DNS name, certificate).
 - **Thomas (2026-11-30):** accepted the six defaults; the deployment waits for his cluster access (the `k8s` context does not answer unattended).
+- **Thomas (2026-12-09):** the multi-user mode keeps the name `central` ([decision log 2026-12-09](../decisions/log.md)). The licence of depictio's OIDC code stays to be validated.
 - **State:** decided.
