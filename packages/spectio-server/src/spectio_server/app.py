@@ -268,6 +268,7 @@ def create_app(
         app.state.cluster = Facts(settings)  # #401
         routers = (
             graph,  # `/workflows:graph` before any `/workflows/{…}`
+            cancel,  # `/runs/{…}:cancel` before the `/runs/{…}` routes of the modules below
             workflows,
             runs_write,
             runs_manage,
@@ -278,7 +279,6 @@ def create_app(
             results,
             provenance,
             workdir,
-            cancel,
             computes,
             configlayers,  # api §5.14: the engine settings, run settings and admin rules
             configlint,  # api §5.14: config:format and config:lint

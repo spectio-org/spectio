@@ -820,6 +820,50 @@ def test_engine_missing_and_too_old(home: Path, login: Callable[..., None]) -> N
     assert info.version == "9.27.1"
 
 
+def test_login_timeout_from_the_environment(
+    home: Path, login: Callable[..., None], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """T1 review §12: SPECTIO_LOGIN_SHELL_TIMEOUT overrides TIMEOUT_S, for a login profile
+    that calls `squeue`/`sinfo` and can take a minute when the scheduler is overloaded."""
+    login(Path("/usr/bin"), Path("/bin"))
+    monkeypatch.setenv("SPECTIO_LOGIN_SHELL_TIMEOUT", "1")
+    started = time.monotonic()
+    done = loginshell.run_login("sleep 30")
+    assert done.returncode == 124 and "timed out after 1" in done.stderr
+    assert time.monotonic() - started < 15
+    for bad in ("nope", "0", "-1", ""):
+        monkeypatch.setenv("SPECTIO_LOGIN_SHELL_TIMEOUT", bad)
+        assert loginshell.timeout_s() == loginshell.TIMEOUT_S
+
+
+def test_engine_version_check_retries_a_timeout(
+    home: Path, login: Callable[..., None], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """T1 review §12: the version check is retried once when the login shell times out, so a
+    profile that misses the 30 s once (a loaded slurmctld) does not fail the launch."""
+    monkeypatch.setenv("SPECTIO_LOGIN_SHELL_TIMEOUT", "1")
+    counter = home / "counted"
+    sleep = shutil.which("sleep") or "/bin/sleep"  # the login PATH holds the stub only
+    body = f"#!/bin/bash\n[ -f {shlex.quote(str(counter))} ] && {{ echo 9.27.1; exit 0; }}\n"
+    body += f": > {shlex.quote(str(counter))}\n{shlex.quote(sleep)} 5\n"
+    engine = stub_engine(home / "slow", body)
+    login(home / "slow")
+    info = check_engine("snakemake", shlex.quote(str(engine)))
+    assert info.version == "9.27.1"
+
+
+def test_engine_version_check_stops_after_one_retry(
+    home: Path, login: Callable[..., None], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A login shell that times out twice is still missing: one retry, not a loop."""
+    monkeypatch.setenv("SPECTIO_LOGIN_SHELL_TIMEOUT", "1")
+    sleep = shutil.which("sleep") or "/bin/sleep"
+    engine = stub_engine(home / "slow", f"#!/bin/bash\n{shlex.quote(sleep)} 30\n")
+    login(home / "slow")
+    with pytest.raises(EngineMissing, match="exited 124"):
+        check_engine("snakemake", shlex.quote(str(engine)))
+
+
 def test_unpack_is_idempotent(home: Path, bridges: Path) -> None:
     env = {"NXF_HOME": str(home / "nxf")}
     copy = unpack_nf_spectio(env)
@@ -1917,9 +1961,10 @@ def test_scenario_takes_one_profile_and_no_rule_beside_files(home: Path) -> None
 
 def test_snakemake_workdir_is_mirrored(home: Path, bridges: Path) -> None:
     """With `workdir`, the launch directory mirrors it instead of the repository root: its
-    `config/` copied, its other entries linked (not `results`), so `config/samples.tsv` and
-    `data/…` resolve as under `snakemake --directory .test`, while the outputs are written in
-    the launch directory."""
+    `config/` copied, its other entries mirrored, so `config/samples.tsv` and `data/…` resolve
+    as under `snakemake --directory .test`, while the outputs are written in the launch
+    directory. A directory of the mirror is a real directory holding links to its files (T1
+    issue 8), not a link itself."""
     _pipeline_with_test(home)
     spec = snakemake_spec(home, workdir=".test")
     assert write_launch_files(spec).is_file()
@@ -1927,10 +1972,33 @@ def test_snakemake_workdir_is_mirrored(home: Path, bridges: Path) -> None:
     config = launch / "config"
     assert not config.is_symlink()
     assert (config / "config.yaml").read_text() == "samples: config/samples.tsv\n"
-    assert (launch / "data").is_symlink() and (launch / "data" / "a.fastq").read_text() == "@a\n"
-    assert (launch / "config-simple").is_symlink()
+    data = launch / "data"
+    assert not data.is_symlink() and data.is_dir()
+    assert (data / "a.fastq").is_symlink() and (data / "a.fastq").read_text() == "@a\n"
+    simple = launch / "config-simple"
+    assert not simple.is_symlink() and (simple / "config.yml").is_symlink()
     assert not (launch / "results").exists()
     assert not (launch / "workflow").exists()  # the root is not mirrored
+
+
+def test_snakemake_workdir_directories_are_real_and_walkable(home: Path, bridges: Path) -> None:
+    """T1 issue 8: a directory of the workdir is a real directory of links, recursively, so a
+    pipeline that walks its working directory finds the reads (rna-longseq-de-isoform's
+    `os.walk(Path.cwd())`): `os.walk` lists a link to a directory but never enters it."""
+    _pipeline_with_test(home)
+    test = home / "pipeline" / ".test"
+    (test / "ngs-test-data" / "raw").mkdir(parents=True)
+    (test / "ngs-test-data" / "raw" / "a.fastq").write_text("@a\n")
+    (test / "ngs-test-data" / "README").write_text("x\n")
+    spec = snakemake_spec(home, workdir=".test")
+    assert write_launch_files(spec).is_file()
+    launch = spec.launch_dir
+    assert (launch / "ngs-test-data").is_dir() and not (launch / "ngs-test-data").is_symlink()
+    assert (launch / "ngs-test-data" / "raw").is_dir()
+    assert (launch / "ngs-test-data" / "raw" / "a.fastq").is_symlink()
+    walked = {str(Path(top, name)) for top, _, names in os.walk(launch) for name in names}
+    assert str(launch / "ngs-test-data" / "raw" / "a.fastq") in walked
+    assert str(launch / "ngs-test-data" / "README") in walked
 
 
 def test_snakemake_workdir_resources_inputs_are_linked_file_by_file(
@@ -1938,12 +2006,14 @@ def test_snakemake_workdir_resources_inputs_are_linked_file_by_file(
 ) -> None:
     """A workdir's `resources/` holds test inputs (star-arriba-fusion-calling): its files are
     linked into a real `resources/` of the launch directory, so a rule that writes there does
-    not write into the repository; a subdirectory and a name already there are left alone."""
+    not write into the repository; a subdirectory is a real directory of links too (T1 issue
+    8), and a name already there is kept."""
     _pipeline_with_test(home)
     resources = home / "pipeline" / ".test" / "resources"
     resources.mkdir()
     (resources / "sample.vcf").write_text("##vcf\n")
     (resources / "sub").mkdir()
+    (resources / "sub" / "more.vcf").write_text("##vcf2\n")
     spec = snakemake_spec(home, workdir=".test")
     (spec.launch_dir / "resources").mkdir(parents=True)
     (spec.launch_dir / "resources" / "kept.txt").write_text("mine\n")
@@ -1951,7 +2021,8 @@ def test_snakemake_workdir_resources_inputs_are_linked_file_by_file(
     out = spec.launch_dir / "resources"
     assert not out.is_symlink()
     assert (out / "sample.vcf").is_symlink() and (out / "sample.vcf").read_text() == "##vcf\n"
-    assert not (out / "sub").exists()
+    assert (out / "sub").is_dir() and not (out / "sub").is_symlink()
+    assert (out / "sub" / "more.vcf").is_symlink()
     assert (out / "kept.txt").read_text() == "mine\n"
 
 

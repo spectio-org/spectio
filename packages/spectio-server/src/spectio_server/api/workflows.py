@@ -364,9 +364,59 @@ def _cache_refused(
     )
 
 
+# The submodules' own git calls (T1 issue 7): the protocol allow-list of the checkout, plus
+# `file://` refused (a submodule of the pipeline is untrusted input too), and the two SSH forms
+# rewritten to https, so that a host without a key can fetch them.
+SUBMODULE_FLAGS = (
+    "-c",
+    "protocol.allow=never",
+    "-c",
+    "protocol.https.allow=always",
+    "-c",
+    "protocol.ssh.allow=always",
+    "-c",
+    "protocol.file.allow=never",
+    "-c",
+    "url.https://github.com/.insteadOf=git@github.com:",
+    "-c",
+    "url.https://.insteadOf=ssh://",
+)
+_SUBMODULE = re.compile(r"submodule path '([^']{1,200})'")
+MAX_SUBMODULE_NAME = 100
+
+
+def _submodules(directory: Path) -> None:
+    """The fetched repository's submodules (T1 issue 7): `git submodule update --init
+    --recursive` under SUBMODULE_FLAGS, so that a workdir's test data (rna-longseq-de-isoform's
+    `.test/ngs-test-data`, MosaiCatcher's `workflow/data` and `.tests`) is there with its
+    revision. A failure is a launch error that names the submodule (from git's own "submodule
+    path '<name>'"), never its text."""
+    argv = [
+        "git",
+        *SUBMODULE_FLAGS,
+        "-C",
+        str(directory),
+        "submodule",
+        "update",
+        "--init",
+        "--recursive",
+    ]
+    try:
+        out = run_git(argv)
+    except OSError as exc:
+        raise Invalid("location", f"git cannot run on this machine: {exc}") from None
+    if out.returncode != 0:
+        found = _SUBMODULE.search(out.stderr)
+        name = "".join(c for c in found[1] if c.isprintable())[:MAX_SUBMODULE_NAME] if found else ""
+        what = f"the submodule {name!r}" if name else "a submodule"
+        said = _failure_class(out.returncode, out.stderr)
+        raise Invalid("location", f"not fetched: {what} could not be checked out ({said})")
+
+
 def fetch(data_dir: Path, url: str, parts: tuple[str, ...], revision: str) -> Path:
     """`<data dir>/pipelines/<parts…>/<revision>`, fetched once: into a temporary name, then
-    renamed, so that a fetch cut short is never taken for a whole one."""
+    renamed, so that a fetch cut short is never taken for a whole one. The submodules are
+    updated with the revision (T1 issue 7), before the rename."""
     where = ("pipelines", *parts)
     try:
         with private_dir(data_dir, *where, create=True):  # each part 0700 and the user's (req. 10)
@@ -394,6 +444,7 @@ def fetch(data_dir: Path, url: str, parts: tuple[str, ...], revision: str) -> Pa
             _git("-C", str(tmp), "checkout", "--detach", "FETCH_HEAD")
         else:
             _git("clone", "--depth", "1", "--branch", revision, "--", url, str(tmp))
+        _submodules(tmp)
         try:
             tmp.rename(target)
         except OSError:
@@ -677,6 +728,38 @@ def engine_requirement(root: Path, engine: str | None) -> str | None:
                 m = MIN_VERSION.search(text)
                 return f">={m.group(1)}" if m else None
     return None
+
+
+CLAUSE = re.compile(r"^\s*(>=|<=|>|<)?\s*([0-9][0-9A-Za-z.+_-]*?)(\+)?\s*$")
+
+
+def requirement_words(requirement: str | None) -> str | None:
+    """The requirement in words (T1 review §7): the `!` of `!>=25.10.4` does not negate the
+    range — it only makes Nextflow stop instead of warning, which the launch's version warning
+    says — so the words are of the range alone: `25.10.4 or later`, `1.2 or later within major
+    1` (`1.2+`), `>=1.2, <=1.5` is `1.2 or later and 1.5 or earlier`, `1.2.3` is `1.2.3 exactly`;
+    None for None or a form `engine_requirement` keeps out."""
+    if requirement is None:
+        return None
+    said: list[str] = []
+    for clause in requirement.lstrip("!").split(","):
+        m = CLAUSE.fullmatch(clause)
+        if m is None:
+            return None
+        op, version, plus = m.groups()
+        if plus:
+            said.append(f"{version} or later within major {version.split('.')[0]}")
+        elif op == ">=":
+            said.append(f"{version} or later")
+        elif op == "<=":
+            said.append(f"{version} or earlier")
+        elif op == ">":
+            said.append(f"later than {version}")
+        elif op == "<":
+            said.append(f"earlier than {version}")
+        else:
+            said.append(f"{version} exactly")
+    return " and ".join(said)
 
 
 def version_file(root: Path) -> str | None:
@@ -1153,6 +1236,7 @@ def inspect(
     from spectio_server.api.scenarios import scenarios_of, software_of  # imports this module
 
     smk = found.engine == "snakemake"
+    declared = _optional(engine_requirement, resolved.directory, found.engine)
     return {
         "location": resolved.location,
         "revision": resolved.revision,
@@ -1165,7 +1249,9 @@ def inspect(
         "engine_version": versions.get(found.engine) if found.engine else None,
         "engine_versions": versions,
         # next-wave T4: the versions the pipeline declares it supports, as it writes them
-        "engine_requirement": _optional(engine_requirement, resolved.directory, found.engine),
+        "engine_requirement": declared,
+        # T1 review §7: the same in words — `!>=25.10.4` reads as `25.10.4 or later`
+        "engine_requirement_words": requirement_words(declared),
         "schema": found.schema,
         "schema_source": found.schema_source,
         "defaults": defaults,  # api §5.12: each parameter's value and where it comes from

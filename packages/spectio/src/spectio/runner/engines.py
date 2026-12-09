@@ -67,6 +67,8 @@ def check_engine(engine: str, cmd: str | None = None) -> EngineInfo:
     else:
         path = cmd
     out = run_login(f"{cmd} {flag}")
+    if out.returncode == 124:  # a timed-out version check gets one more try (T1 review §12):
+        out = run_login(f"{cmd} {flag}")  # a login profile can miss once and answer in time
     match = pattern.search(out.stdout) if out.returncode == 0 else None
     if not match:
         first = "".join((out.stderr or out.stdout).strip().splitlines()[:1])

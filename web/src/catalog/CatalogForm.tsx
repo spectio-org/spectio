@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ApiError, type CatalogBody, type CatalogItem, type Inspected, type Preset, createCatalogEntry, inspect, listExecutionProfiles, replaceCatalogEntry } from "../api";
 import { Icon } from "../icons";
 import { EngineCards } from "../launch/EngineCards";
+import { words } from "../launch/engineVersion";
 import { RevisionPicker } from "../revisions/RevisionPicker";
 import { markFor } from "../shell/EngineMark";
 import { SectionCard, Tag } from "../shell/ui";
@@ -258,7 +259,8 @@ export function CatalogForm({ initial, etag, onSaved, onCancel, onReload, inspec
             "engine_version",
             "Engine version (optional)",
             found?.engine_requirement
-              ? `Launch preselects it when the compute offers it. The pipeline declares ${found.engine_requirement}.`
+              ? // T1 review §7: in words — `!>=25.10.4` reads as "25.10.4 or later"
+                `Launch preselects it when the compute offers it. The pipeline declares ${found.engine_requirement_words ?? words(found.engine_requirement) ?? found.engine_requirement}.`
               : "Launch preselects it when the compute offers it; none: the compute's installed version.",
             { spellCheck: false, autoComplete: "off", placeholder: found?.engine ? (found.engine_versions[found.engine] ?? undefined) : undefined },
           )}

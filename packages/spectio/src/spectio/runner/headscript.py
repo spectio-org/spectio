@@ -899,7 +899,11 @@ def _link_pipeline_root(spec: LaunchSpec, base: Path) -> None:
     dangling link counts), so a Resume keeps what it has, the parent's links included, which
     point at the parent's repository (SEC-367-03); past MAX_ROOT_LINKS entries, in the
     directory's own order, the linking stops, and does not fail. `base` is the pipeline's
-    root, or the run's workdir (`_mirrored`)."""
+    root, or the run's workdir (`_mirrored`). With a workdir, a directory of the mirror is a
+    real directory of the launch directory holding a link to each file inside, recursively
+    (T1 issue 8): `os.walk` from the launch directory lists a link to a directory but never
+    enters it, so a pipeline that walks its workdir would find nothing."""
+    budget = [MAX_ROOT_LINKS]
     try:
         entries = os.scandir(base)
     except OSError:
@@ -912,7 +916,7 @@ def _link_pipeline_root(spec: LaunchSpec, base: Path) -> None:
             # (SEC-367-02)
             if entry.name in ROOT_LINK_SKIPPED or entry.name.startswith(".spectio"):
                 if entry.name == "resources" and spec.workdir is not None:
-                    _link_resource_files(entry.path, spec.engine_dir / "resources")
+                    _mirror_dir(entry.path, spec.engine_dir / "resources", budget)
                 continue
             try:
                 st = entry.stat(follow_symlinks=False)
@@ -923,30 +927,50 @@ def _link_pipeline_root(spec: LaunchSpec, base: Path) -> None:
             target = spec.engine_dir / entry.name
             if os.path.lexists(target):
                 continue
+            if stat.S_ISDIR(st.st_mode) and spec.workdir is not None:  # T1 issue 8
+                _mirror_dir(entry.path, target, budget)
+                continue
             try:
                 os.symlink(os.path.abspath(entry.path), target)
             except OSError:  # the launch goes on without the link: a rule that needs it fails
                 continue
 
 
-def _link_resource_files(source: str, target: Path) -> None:
-    """The regular files at the top of a workdir's `resources/` as links in a real `resources/`
-    of the launch directory (T1 round 2: star-arriba-fusion-calling's `.test/resources/` holds
-    an input). The directory is the launch's own, so a rule that downloads into `resources/`
-    writes there, never into the repository; a name it has already is kept. Subdirectories
-    are not linked."""
+def _mirror_dir(source: str, target: Path, budget: list[int]) -> None:
+    """One directory of a workdir's mirror as a real directory of the launch directory, holding
+    a symbolic link to each regular file inside and a real directory for each directory inside,
+    recursively (T1 issue 8). The directory is the launch's own, so a rule that writes there
+    writes in the launch directory, never into the repository (a write through one of the links
+    writes in the repository, as for a linked file of #367); a name it has already is kept. A
+    symbolic link, FIFO or socket inside is skipped, and `budget[0]` entries at most are
+    mirrored, the launch going on when it runs out (the counts of #367)."""
     try:
-        os.makedirs(target, exist_ok=True)
-        entries = list(os.scandir(source))[:MAX_ROOT_LINKS]
+        os.mkdir(target, 0o700)
+    except FileExistsError:  # a mirrored name of an earlier launch, kept as it is
+        pass
+    except OSError:  # an unwritable launch directory: the launch goes on without it
+        return
+    try:
+        entries = os.scandir(source)
     except OSError:
         return
-    for entry in entries:
-        try:
-            regular = stat.S_ISREG(entry.stat(follow_symlinks=False).st_mode)
-        except OSError:
-            continue
-        link = target / entry.name
-        if regular and not os.path.lexists(link):
+    with entries:
+        for entry in entries:
+            if budget[0] <= 0:
+                return
+            try:
+                st = entry.stat(follow_symlinks=False)
+            except OSError:
+                continue
+            if not (stat.S_ISREG(st.st_mode) or stat.S_ISDIR(st.st_mode)):
+                continue
+            budget[0] -= 1
+            link = target / entry.name
+            if os.path.lexists(link):
+                continue
+            if stat.S_ISDIR(st.st_mode):
+                _mirror_dir(entry.path, link, budget)
+                continue
             try:
                 os.symlink(os.path.abspath(entry.path), link)
             except OSError:

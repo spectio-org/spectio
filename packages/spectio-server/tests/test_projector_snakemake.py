@@ -225,6 +225,29 @@ def test_tool_error(tmp_path: Path, engine: Engine, writer: Writer) -> None:
     ]
 
 
+def test_out_of_memory_names_the_job(engine: Engine, writer: Writer) -> None:
+    """T1 issue 9: the SLURM executor plugin reports OUT_OF_MEMORY for the culprit, so the
+    failure names the job and the memory, not only the WorkflowError."""
+    ingest_events(
+        writer,
+        job_info(1, 7, "xengsort_index"),
+        event(
+            2,
+            "job_error",
+            jobid=7,
+            rule_name="xengsort_index",
+            msg="SLURM-job '8812477' failed, SLURM status is: 'OUT_OF_MEMORY'.",
+        ),
+    )
+    head(writer, exited(1))
+    failure = run_row(engine).failure
+    assert failure["class"] == "tool_error"
+    assert failure["message"] == (
+        "Job xengsort_index was killed for using too much memory (SLURM OUT_OF_MEMORY)"
+    )
+    assert failure["task_id"] is not None and failure["attempt_n"] == 1
+
+
 def test_success_needs_head_exit_zero(tmp_path: Path, engine: Engine, writer: Writer) -> None:
     replay(tmp_path, writer, "snakemake-9.27.1_tool_error_rerun.spool.jsonl")
     assert run_row(engine).state == "running"  # every job finished, no head report yet

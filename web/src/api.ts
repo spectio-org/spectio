@@ -33,6 +33,8 @@ export interface Inspected {
   engine_versions: Partial<Record<Engine, string | null>>;
   /** next-wave T4: the engine versions the pipeline declares, as written (`!>=25.04.0`, `>=8.0`). */
   engine_requirement?: string | null;
+  /** T1 review §7: the same in words — `!>=25.10.4` reads as "25.10.4 or later"; null with none. */
+  engine_requirement_words?: string | null;
   schema: JSONSchema | null;
   schema_source: "nextflow_schema.json" | "config.schema.yaml" | "inferred" | "none";
   profiles: string[];
