@@ -263,3 +263,16 @@ Each becomes an `AskUserQuestion` for Thomas. The options are concrete; "Claude'
 ## 11. Next step
 
 Thomas answers Q1 to Q10, then T9 step 2 draws one comparison board from the existing Admin (Users, Groups) and Run pages, with the depictio reference panel, for "Ask for help" and granting access, the levels in Admin, and what a support viewer sees on someone else's run. Only after that do spec edits (`authentication-and-access.md`, `api-and-data-model.md` §6, a decision log entry) and a build lot follow.
+
+## 12. Thomas's answers (2026-12-09)
+
+Thomas answered the open questions of §10 on 2026-12-09. His line: "simple pour démarrer", for the concept and the UI.
+
+- **Q1, model: B.** A permanent tutor only. No "Ask for help" to start with, so Q3 and board option 1 fall away.
+- **Q2, the tutor's reach.** The tutor reads every run of the group's members, not only the runs shared with the group.
+- **Q4, what read covers.** Everything the run routes serve: metadata, logs, the work directory and results.
+- **Q5, IT, and Q6–Q7, audit: to rediscuss.** Keep the simplest form for now. Today's rule stays: an admin does not read private runs. The audit keeps the existing insert-only log, with no new view.
+- **Q8, levels.** The instance roles stay `user` and `admin`, and `tutor` is added as a group role.
+- **Q9, acting.** The tutor has read only, with one exception being evaluated: duplicating someone's run under the tutor's own UNIX account, as a new run the tutor owns. Thomas asked "dupliquer sous son uname ?". This is still to be evaluated.
+- **Q10, projects.** Grants are shaped so projects can come later. Projects themselves are not built now.
+- **Board.** Simplify the UI and the concept before the build. The comparison board `AccessLevels.dc.html` stays as the record of the options. A reduced board comes first: a Tutor role in Groups › Members, and a read-only banner on someone else's run.

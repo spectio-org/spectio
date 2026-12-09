@@ -27,12 +27,13 @@ from sqlalchemy import inspect, select, update
 
 from spectio.config import Settings
 from spectio.runner.rundir import RunPaths, make_run_dirs
-from spectio.runner.types import SpoolBatch
+from spectio.runner.types import HeadReport, SpoolBatch
 from spectio_sdk.events import SpoolEvent
 from spectio_server import failure
+from spectio_server.api import runs_read
 from spectio_server.failure import Accounting, parse_smk_slurm_message
 from spectio_server.files.pool import FilePool, Stalled
-from spectio_server.projector.ingest import ingest
+from spectio_server.projector.ingest import apply_head_report, ingest
 from spectio_server.serve import boot
 from spectio_server.stages.freeze import StageSources
 from spectio_server.stall import GRACE_S, StallWatch
@@ -667,6 +668,13 @@ def smk_job(run: Run, jobid: int, rule: str, sample: str, **info: Any) -> None:
     )
 
 
+def ended(writer: Writer, run: Run) -> None:
+    """The head exits non-zero: the run's failure names its culprit (api §7), which the
+    `failures[]` entry needs for its message."""
+    report = HeadReport("exited", "4242", None, 1, True, None)
+    writer.submit(lambda conn: apply_head_report(conn, run.launch_id, report)).result()
+
+
 def test_resources_smk(settings: Settings, writer: Writer, fakebin: Fake) -> None:
     """threads and mem_mb requested; a benchmark file gives the measures (source benchmark);
     without one, sacct for the job's SLURM ID, in the run's end sweep (source sacct). On a
@@ -714,9 +722,13 @@ def test_resources_smk(settings: Settings, writer: Writer, fakebin: Fake) -> Non
     }
 
 
-def test_smk_failure_from_message(settings: Settings, writer: Writer, fakebin: Fake) -> None:
+def test_smk_failure_from_message(
+    settings: Settings, writer: Writer, fakebin: Fake, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The SLURM state and reason come from the executor plugin's text, which is parsed and
-    never stored; the tail is the job's SLURM log; Snakemake failures ask sacct nothing."""
+    never stored; the tail is the job's SLURM log; Snakemake failures ask sacct nothing. T1
+    issue 9: the OUT_OF_MEMORY state names the memory in the failure's message."""
+    monkeypatch.setattr(runs_read, "resume_refusal", lambda conn, row, ctx: None)  # darwin: /proc
     client = client_for(settings, writer)
     acct = client.app.state.accounting = accounting(settings, fakebin)  # type: ignore[attr-defined]
     run = Run(settings, writer, "snakemake")
@@ -735,6 +747,7 @@ def test_smk_failure_from_message(settings: Settings, writer: Writer, fakebin: F
         aux={"external_jobid": "8812477"},
         msg=text,
     )
+    ended(writer, run)
     (failure,) = detail(client)["failures"]
     assert failure["scheduler"]["state"] == "OUT_OF_MEMORY"
     assert failure["scheduler"]["reason"] == "Step 0: OutOfMemory"
@@ -744,10 +757,41 @@ def test_smk_failure_from_message(settings: Settings, writer: Writer, fakebin: F
     assert failure["native_id"] == "8812477"
     assert failure["work_dir"] == str(run.paths.launch_dir)  # Snakemake: the launch directory
     assert failure["log_tail"] == "start\nslurmstepd: error: Detected 1 oom_kill"
+    assert failure["message"] == (
+        "Job align was killed for using too much memory (SLURM OUT_OF_MEMORY)"
+    )
     assert not acct.step() and fakebin.calls() == []
     with writer.engine.connect() as conn:
         stored = json.dumps(list(conn.execute(select(events.c.payload)).scalars()))
     assert "s3cret" not in stored and "SLURM-job" not in stored
+
+
+def test_smk_failure_from_the_job_log(
+    settings: Settings, writer: Writer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """T1 issue 9: the plugin reported only FAILED (as sacct would), and the job's SLURM log
+    holds `Detected 1 oom_kill` — the failure still names the memory, not just the workflow's
+    "At least one job did not complete"."""
+    monkeypatch.setattr(runs_read, "resume_refusal", lambda conn, row, ctx: None)  # darwin: /proc
+    client = client_for(settings, writer)
+    run = Run(settings, writer, "snakemake")
+    smk_job(run, 7, "xengsort_index", "S1")
+    log = ".snakemake/slurm_logs/rule_xengsort_index/S1/8812477.log"
+    write_private(run.paths.launch_dir / log, "Detected 1 oom_kill event\nOut Of Memory\n")
+    run.push(
+        "snakemake.job_error",
+        jobid=7,
+        rule_name="xengsort_index",
+        log=[log],
+        aux={"external_jobid": "8812477"},
+        msg="SLURM-job '8812477' failed, SLURM status is: 'FAILED'.",
+    )
+    ended(writer, run)
+    (failure,) = detail(client)["failures"]
+    assert failure["scheduler"]["state"] == "FAILED"  # no OOM in the plugin's state
+    assert failure["message"] == (
+        "Job xengsort_index was killed for using too much memory (SLURM OUT_OF_MEMORY)"
+    )
 
 
 def test_smk_real_plugin(settings: Settings, writer: Writer) -> None:

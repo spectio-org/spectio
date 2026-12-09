@@ -573,12 +573,60 @@ def test_git_clone_argv(authed_client: TestClient, fake_git: FakeGit, settings: 
     url = "https://gitlab.example.org/lab/sub/pipeline.git"
     response = authed_client.get(INSPECT, params={"location": url, "revision": "v2.1"})
     assert response.status_code == 200, response.text
-    (argv,) = fake_git.calls
+    clone, submodules = fake_git.calls
     target = settings.data_dir / "pipelines" / "gitlab.example.org" / "lab" / "sub" / "pipeline"
-    assert argv[0] == "git" and argv[1:7] == PROTOCOL_FLAGS
-    assert argv[7:] == ["clone", "--depth", "1", "--branch", "v2.1", "--", url, argv[-1]]
-    assert Path(argv[-1]).parent == target  # a temporary name, renamed to the revision
+    assert clone[0] == "git" and clone[1:7] == PROTOCOL_FLAGS
+    assert clone[7:] == ["clone", "--depth", "1", "--branch", "v2.1", "--", url, clone[-1]]
+    assert Path(clone[-1]).parent == target  # a temporary name, renamed to the revision
     assert (target / "v2.1" / "main.nf").is_file()
+    # T1 issue 7: the submodules are updated in the temporary clone, before the rename
+    assert submodules[: 1 + len(wf.SUBMODULE_FLAGS)] == ["git", *wf.SUBMODULE_FLAGS]
+    assert submodules[submodules.index("-C") + 1] == clone[-1]
+    assert submodules[-4:] == ["submodule", "update", "--init", "--recursive"]
+
+
+def test_git_submodules_fetch_https_and_refuse_file(
+    authed_client: TestClient, fake_git: FakeGit
+) -> None:
+    """T1 issue 7: a submodule's `git@github.com:` and `ssh://` URLs are fetched over https (a
+    host without a key cannot fetch them), and `file://` is refused."""
+    response = authed_client.get(
+        INSPECT, params={"location": "https://github.com/lab/pipeline", "revision": "v1"}
+    )
+    assert response.status_code == 200, response.text
+    (submodules,) = [c for c in fake_git.calls if "submodule" in c]
+    flags = submodules[1 : 1 + len(wf.SUBMODULE_FLAGS)]
+    assert "protocol.file.allow=never" in flags
+    assert "url.https://github.com/.insteadOf=git@github.com:" in flags
+    assert "url.https://.insteadOf=ssh://" in flags
+
+
+def test_git_submodule_failure_names_the_submodule(
+    authed_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """T1 issue 7: a submodule that cannot be fetched is a launch error that names it, never
+    git's own text (its stderr can quote a URL)."""
+
+    def git(argv: list[str]) -> Any:
+        if "clone" in argv:
+            Path(argv[-1]).mkdir(parents=True)
+            (Path(argv[-1]) / "main.nf").write_text("\n")
+            return subprocess.CompletedProcess(argv, 0, "", "")
+        return subprocess.CompletedProcess(
+            argv,
+            128,
+            "",
+            "fatal: Unable to find current revision in submodule path '.tests'\n"
+            "fatal: see https://example.org/secret",
+        )
+
+    monkeypatch.setattr(wf, "run_git", git)
+    response = authed_client.get(
+        INSPECT, params={"location": "https://github.com/lab/pipeline", "revision": "v1"}
+    )
+    assert fields(response) == ["location"]
+    said = response.json()["errors"][0]["message"]
+    assert "'.tests'" in said and "https://example.org/secret" not in said
 
 
 def test_git_commit_is_fetched(
@@ -598,12 +646,12 @@ def test_git_commit_is_fetched(
     monkeypatch.setattr(wf, "run_git", fetch)
     response = authed_client.get(INSPECT, params={"location": url, "revision": sha})
     assert response.status_code == 200, response.text
-    verbs = [
-        next(a for a in argv[7:] if a in ("init", "fetch", "checkout")) for argv in fake_git.calls
-    ]
+    checkouts = [argv for argv in fake_git.calls if "submodule" not in argv]
+    verbs = [next(a for a in argv[7:] if a in ("init", "fetch", "checkout")) for argv in checkouts]
     assert verbs == ["init", "fetch", "checkout"]
-    assert fake_git.calls[1][-3:] == ["--", url, sha]
-    assert all(argv[1:7] == PROTOCOL_FLAGS for argv in fake_git.calls)
+    assert checkouts[1][-3:] == ["--", url, sha]
+    assert all(argv[1:7] == PROTOCOL_FLAGS for argv in checkouts)
+    assert fake_git.calls[-1][-4:] == ["submodule", "update", "--init", "--recursive"]
 
 
 @pytest.mark.parametrize("revision", ["--upload-pack=touch /tmp/x", "-b", "a..b", "v1\n", None])
@@ -625,7 +673,7 @@ def test_git_short_name(authed_client: TestClient, fake_git: FakeGit, writer: Wr
     assert fake_git.calls[0][-2] == "https://github.com/nf-core/rnaseq"
     response = launch(authed_client, "nf-core/rnaseq", "nextflow", revision="3.14.0")
     assert response.status_code == 201, response.text
-    assert len(fake_git.calls) == 1  # fetched once per revision
+    assert len([c for c in fake_git.calls if "clone" in c]) == 1  # fetched once per revision
     (workflow,) = table(writer, workflows)
     assert (workflow.source, workflow.location) == ("git", "https://github.com/nf-core/rnaseq")
     (version,) = table(writer, workflow_versions)
@@ -720,8 +768,9 @@ def test_git_location_fetched_once(
     assert (inspected.json()["engine"], inspected.json()["version"]) == ("nextflow", "1.0")
     response = launch(authed_client, url, "nextflow", revision="v1.0")
     assert response.status_code == 201, response.text
-    assert len(calls) == 1 and "clone" in calls[0]
-    assert "protocol.file.allow=always" in calls[0]
+    (clone,) = [c for c in calls if "clone" in c]  # fetched once per revision
+    assert "protocol.file.allow=always" in clone and "file" in url
+    assert calls[-1][-4:] == ["submodule", "update", "--init", "--recursive"]
     clone = settings.data_dir / "pipelines" / "local" / Path(*git_repo.parts[1:]) / "v1.0"
     assert (clone / "main.nf").is_file()
     (command,) = table(writer, runner_commands)

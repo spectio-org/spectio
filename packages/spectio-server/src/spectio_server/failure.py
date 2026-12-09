@@ -808,6 +808,10 @@ def build_failures(
     message = (failure or {}).get("message") or None
     found = []
     for r, f, tail in zip(rows, files, tails, strict=True):
+        scheduler = _scheduler(engine, r, cached.get(r.native_id or ""), ctx, run_id)
+        said = None
+        if culprit == (r.task_id, r.n):
+            said = _oom_message(engine, r.process_or_rule, scheduler, tail) or message
         found.append(
             {
                 "task_id": r.task_id,
@@ -815,15 +819,30 @@ def build_failures(
                 "process": r.process_or_rule,
                 "tag": r.tag,
                 "exit_code": r.exit,
-                "message": message if culprit == (r.task_id, r.n) else None,
+                "message": said,
                 "native_id": r.native_id,
-                "scheduler": _scheduler(engine, r, cached.get(r.native_id or ""), ctx, run_id),
+                "scheduler": scheduler,
                 "log_tail": tail,
                 "work_dir": attempt_dir(f),
                 "stopped_with_head": r.failure_class == "head_lost",
             }
         )
     return found, total
+
+
+# T1 issue 9: the job's own log, when SLURM killed it for using too much memory.
+OOM_WORDS = re.compile(r"oom[-_]kill|exceeded job memory limit|out of memory", re.I)
+
+
+def _oom_message(engine: str, rule: str, scheduler: dict[str, Any], tail: str | None) -> str | None:
+    """The failure message of a Snakemake job that SLURM killed for using too much memory:
+    scheduler state `OUT_OF_MEMORY` (the executor plugin's, else sacct's), or the job's log
+    saying `oom-kill`, `Exceeded job memory limit` or `Out Of Memory` (T1 issue 9)."""
+    if engine != "snakemake":
+        return None
+    if scheduler.get("state") != "OUT_OF_MEMORY" and not (tail and OOM_WORDS.search(tail)):
+        return None
+    return f"Job {rule} was killed for using too much memory (SLURM OUT_OF_MEMORY)"
 
 
 def _files(runs_root: Path, dir_run: str, engine: str, r: Any) -> AttemptFiles:

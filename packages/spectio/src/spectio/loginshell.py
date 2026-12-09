@@ -11,8 +11,20 @@ import subprocess
 import time
 
 KEEP = ("HOME", "USER", "LOGNAME", "SHELL", "LANG", "TMPDIR")  # P1 Assumption 13
-TIMEOUT_S = 30
+TIMEOUT_S = 30  # the default; SPECTIO_LOGIN_SHELL_TIMEOUT overrides it (T1 review §12)
 _MARK = "\x1espectio\t"  # tells our lines from what the user's profile prints
+
+
+def timeout_s() -> float:
+    """The login shell's timeout in seconds: `SPECTIO_LOGIN_SHELL_TIMEOUT` when it holds a
+    number over 0 (T1 review §12: a login profile that calls `squeue`/`sinfo` can take 30 s or
+    more when the scheduler is overloaded), else TIMEOUT_S. Read at each call, so the variable
+    applies to a running server too."""
+    try:
+        given = float(os.environ.get("SPECTIO_LOGIN_SHELL_TIMEOUT", ""))
+    except ValueError:
+        return TIMEOUT_S
+    return given if given > 0 else TIMEOUT_S
 
 
 def run_login(
@@ -27,6 +39,7 @@ def run_login(
     bash = shutil.which("bash") or "/bin/bash"
     env = {k: os.environ[k] for k in KEEP if k in os.environ}
     argv = [bash, "-lc", script, "spectio", *args]
+    timeout = timeout_s()
     with subprocess.Popen(  # noqa: S603 - an argument list, no shell of ours
         argv,
         env=env,
@@ -37,9 +50,9 @@ def run_login(
         start_new_session=True,
     ) as proc:
         if max_bytes is not None:
-            return _capped(proc, argv, max_bytes)
+            return _capped(proc, argv, max_bytes, timeout)
         try:
-            out, err = proc.communicate(timeout=TIMEOUT_S)
+            out, err = proc.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
             _kill(proc)
             try:
@@ -49,7 +62,7 @@ def run_login(
                     if pipe is not None:
                         pipe.close()
                 proc.wait(timeout=5)
-            return subprocess.CompletedProcess(argv, 124, "", f"timed out after {TIMEOUT_S} s")
+            return subprocess.CompletedProcess(argv, 124, "", f"timed out after {timeout} s")
     return subprocess.CompletedProcess(argv, proc.returncode, out, err)
 
 
@@ -59,12 +72,12 @@ def _kill(proc: "subprocess.Popen[str]") -> None:
 
 
 def _capped(
-    proc: "subprocess.Popen[str]", argv: list[str], max_bytes: int
+    proc: "subprocess.Popen[str]", argv: list[str], max_bytes: int, timeout: float
 ) -> subprocess.CompletedProcess[str]:
     """Both pipes read in chunks until they close, the timeout, or `max_bytes`."""
     out_fd, err_fd = (p.fileno() for p in (proc.stdout, proc.stderr) if p is not None)
     got = {out_fd: bytearray(), err_fd: bytearray()}
-    deadline = time.monotonic() + TIMEOUT_S
+    deadline = time.monotonic() + timeout
     with selectors.DefaultSelector() as sel:
         for fd in got:
             sel.register(fd, selectors.EVENT_READ)
@@ -73,7 +86,7 @@ def _capped(
             ready = sel.select(left) if left > 0 else []
             if not ready:
                 _kill(proc)
-                return subprocess.CompletedProcess(argv, 124, "", f"timed out after {TIMEOUT_S} s")
+                return subprocess.CompletedProcess(argv, 124, "", f"timed out after {timeout} s")
             for key, _ in ready:
                 chunk = os.read(key.fd, 65536)
                 if not chunk:
@@ -89,7 +102,7 @@ def _capped(
         code = proc.wait(max(deadline - time.monotonic(), 0))
     except subprocess.TimeoutExpired:
         _kill(proc)
-        return subprocess.CompletedProcess(argv, 124, "", f"timed out after {TIMEOUT_S} s")
+        return subprocess.CompletedProcess(argv, 124, "", f"timed out after {timeout} s")
     out, err = (got[fd].decode(errors="replace") for fd in (out_fd, err_fd))
     return subprocess.CompletedProcess(argv, code, out, err)
 

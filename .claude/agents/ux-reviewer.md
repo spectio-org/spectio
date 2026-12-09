@@ -2,7 +2,7 @@
 name: ux-reviewer
 description: Reviews Spectio UI boards in design/ui-canvas against docs/specs/ui-spec.md and the other specs — missing loading/empty/error/permission states, inconsistent patterns, accessibility, phone layouts, data the API cannot serve. Renders boards to PNG and looks at them. Can propose board changes but only edits boards when explicitly asked.
 tools: Read, Glob, Grep, Bash, Write, Edit
-model: sonnet
+model: opus
 effort: medium
 color: pink
 ---

@@ -1,7 +1,7 @@
 import { Button, Textarea, TextInput } from "@mantine/core";
 import { useState } from "react";
 import type { Inspected, Json, Preset } from "../api";
-import { mismatch } from "../launch/engineVersion";
+import { mismatch, words } from "../launch/engineVersion";
 import { schemaFields } from "../launch/schemaFields";
 import { engineName } from "../runs/stateWord";
 import { EngineMark } from "../shell/EngineMark";
@@ -92,13 +92,10 @@ export function FoundCard({
           </dd>
           <dt>Engine version</dt>
           <dd>
-            {found.engine_requirement ? (
-              <>
-                Declares <code>{found.engine_requirement}</code>
-              </>
-            ) : (
-              "Declares none"
-            )}
+            {found.engine_requirement
+              ? // T1 review §7: in words — `!>=25.10.4` reads as "25.10.4 or later"
+                `Declares ${found.engine_requirement_words ?? words(found.engine_requirement) ?? found.engine_requirement}`
+              : "Declares none"}
             {installed && `; ${installed} installed`}
           </dd>
         </dl>

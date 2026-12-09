@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fits, mismatch } from "./engineVersion";
+import { fits, mismatch, words } from "./engineVersion";
 
 describe("fits", () => {
   it("reads Nextflow's manifest forms", () => {
@@ -23,10 +23,23 @@ describe("fits", () => {
   });
 });
 
+describe("words", () => {
+  it("speaks the range, not the `!` (T1 review §7)", () => {
+    expect(words("!>=25.10.4")).toBe("25.10.4 or later");
+    expect(words(">=8.0")).toBe("8.0 or later");
+    expect(words("24.10+")).toBe("24.10 or later within major 24");
+    expect(words(">=1.2, <=1.5")).toBe("1.2 or later and 1.5 or earlier");
+    expect(words(">1.2, <1.5")).toBe("later than 1.2 and earlier than 1.5");
+    expect(words("1.2.3")).toBe("1.2.3 exactly");
+    expect(words(null)).toBeNull();
+    expect(words("whatever")).toBeNull();
+  });
+});
+
 describe("mismatch", () => {
   it("words a mismatch and nothing else", () => {
     expect(mismatch("!>=25.10.4", "25.04.3", "nextflow")).toBe(
-      "Nextflow 25.04.3 does not meet !>=25.10.4, which the pipeline declares: Nextflow stops before it runs.",
+      "Nextflow 25.04.3 does not meet 25.10.4 or later, which the pipeline declares: Nextflow stops before it runs.",
     );
     expect(mismatch(">=25.10", "25.04.3", "nextflow")).toMatch(/warns and runs anyway/);
     expect(mismatch("!>=25.10.4", "26.10.4", "nextflow")).toBeNull();

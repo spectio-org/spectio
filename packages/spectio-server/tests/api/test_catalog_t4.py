@@ -18,7 +18,7 @@ from spectio_server import registries as reg
 from spectio_server.api.computes import Chosen
 from spectio_server.api.problems import Invalid
 from spectio_server.api.relaunch import _params_patch, _resources
-from spectio_server.api.workflows import engine_requirement
+from spectio_server.api.workflows import engine_requirement, requirement_words
 
 from .test_catalog import CAT, RNASEQ, create, path
 from .test_execution_profiles import problem
@@ -254,11 +254,25 @@ def test_engine_requirement(tmp_path: Path) -> None:
     assert engine_requirement(tmp_path, None) is None
 
 
+def test_requirement_words() -> None:
+    """T1 review §7: the words of what the pipeline declares — `!>=25.10.4` does not negate the
+    range, it only makes Nextflow stop instead of warning, so the words are of the range."""
+    assert requirement_words(None) is None
+    assert requirement_words("!>=25.10.4") == "25.10.4 or later"
+    assert requirement_words(">=8.20.1") == "8.20.1 or later"
+    assert requirement_words("24.10+") == "24.10 or later within major 24"
+    assert requirement_words(">=1.2, <=1.5") == "1.2 or later and 1.5 or earlier"
+    assert requirement_words(">1.2, <1.5") == "later than 1.2 and earlier than 1.5"
+    assert requirement_words("1.2.3") == "1.2.3 exactly"
+    assert requirement_words("latest") is None  # not a form `engine_requirement` keeps
+
+
 def test_inspect_answers_engine_requirement(authed_client: TestClient, synthetic: Path) -> None:
     body = authed_client.get(
         f"{API}/workflows:inspect", params={"location": str(synthetic / "nextflow")}
     ).json()
     assert "engine_requirement" in body
+    assert body["engine_requirement_words"] == requirement_words(body["engine_requirement"])
 
 
 # --- A pinned engine version at launch -------------------------------------------------------

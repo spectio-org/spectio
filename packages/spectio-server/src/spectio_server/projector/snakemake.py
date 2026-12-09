@@ -408,7 +408,9 @@ def _failure(p: Projection, exit_code: int, reported: str | None = None) -> dict
     """`tool_error` when the launch's last failed job is its task's last attempt, else
     `engine_fault`; the message is the last `error` record's text (already hidden, §14.1), or,
     with none and no attempt of the launch at all, the head report's own text — the end of the
-    engine's output (#352, 2026-11-26) — else the exit code."""
+    engine's output (#352, 2026-11-26) — else the exit code. When the SLURM executor plugin
+    reported the culprit as `OUT_OF_MEMORY`, the message names that (T1 issue 9); an OOM that
+    only sacct or the job's log shows is named by the failure view, which reads the log."""
     payload = p.conn.execute(
         select(events.c.payload)
         .where(events.c.run_id == p.run_id, events.c.type == ERROR_EVENT)
@@ -418,7 +420,13 @@ def _failure(p: Projection, exit_code: int, reported: str | None = None) -> dict
     msg = (payload or {}).get("msg")
     message = msg or f"snakemake exited with code {exit_code}"
     culprit = p.conn.execute(
-        select(attempts.c.id, attempts.c.task_id, attempts.c.n)
+        select(
+            attempts.c.id,
+            attempts.c.task_id,
+            attempts.c.n,
+            attempts.c.scheduler,
+            tasks.c.process_or_rule,
+        )
         .join(launches, launches.c.culprit_attempt_id == attempts.c.id)
         .join(tasks, tasks.c.id == attempts.c.task_id)
         .where(launches.c.id == p.launch_id, tasks.c.state == "failed")
@@ -436,4 +444,9 @@ def _failure(p: Projection, exit_code: int, reported: str | None = None) -> dict
     p.conn.execute(
         update(attempts).where(attempts.c.id == culprit.id).values(failure_class="tool_error")
     )
+    if (culprit.scheduler or {}).get("state") == "OUT_OF_MEMORY":
+        message = (
+            f"Job {culprit.process_or_rule} was killed for using too much memory"
+            " (SLURM OUT_OF_MEMORY)"
+        )
     return failure_json("tool_error", message, culprit.task_id, culprit.n)

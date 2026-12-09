@@ -53,11 +53,33 @@ export function fits(requirement: string, version: string, engine: "nextflow" | 
   return { ok: found.every(Boolean), stops };
 }
 
+/** The requirement in words (T1 review §7): `!>=25.10.4` does not negate the range — the
+ * leading `!` only makes Nextflow stop instead of warning — so `words` speaks the range alone:
+ * "25.10.4 or later", "24.10 or later within major 24" (`24.10+`), "1.2 or later and 1.5 or
+ * earlier" (`>=1.2, <=1.5`), "1.2.3 exactly"; null for a form `fits` cannot read. */
+export function words(requirement: string | null | undefined): string | null {
+  if (!requirement) return null;
+  const said: string[] = [];
+  for (const clause of requirement.trim().replace(/^!/, "").split(",")) {
+    const m = /^\s*(>=|<=|>|<)?\s*([0-9][0-9A-Za-z.+_-]*?)(\+)?\s*$/.exec(clause);
+    if (!m) return null;
+    const [, op, version, plus] = m;
+    if (plus) said.push(`${version} or later within major ${version.split(".")[0]}`);
+    else if (op === ">=") said.push(`${version} or later`);
+    else if (op === "<=") said.push(`${version} or earlier`);
+    else if (op === ">") said.push(`later than ${version}`);
+    else if (op === "<") said.push(`earlier than ${version}`);
+    else said.push(`${version} exactly`);
+  }
+  return said.join(" and ");
+}
+
 /** The warning to show when `version` misses the requirement, else null. */
 export function mismatch(requirement: string | null | undefined, version: string | null | undefined, engine: "nextflow" | "snakemake"): string | null {
   if (!requirement || !version) return null;
   const { ok, stops } = fits(requirement, version, engine);
   if (ok !== false) return null;
   const name = engine === "nextflow" ? "Nextflow" : "Snakemake";
-  return `${name} ${version} does not meet ${requirement}, which the pipeline declares: ${stops ? `${name} stops before it runs` : `${name} warns and runs anyway`}.`;
+  const said = words(requirement) ?? requirement; // T1 review §7: in words, when they read
+  return `${name} ${version} does not meet ${said}, which the pipeline declares: ${stops ? `${name} stops before it runs` : `${name} warns and runs anyway`}.`;
 }
