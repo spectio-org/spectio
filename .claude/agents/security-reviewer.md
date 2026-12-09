@@ -2,7 +2,7 @@
 name: security-reviewer
 description: Threat-models the Spectio design (runners, tokens, embed tokens, plugins, AI agents deciding gates, webhooks and event bridges, backups, multi-tenancy, depictio trust, supply chain) and reviews auth and secrets handling. Use in review rounds, and on the diff of every build step and every PR that changes code. Read-only.
 tools: Read, Glob, Grep, Bash, WebFetch, WebSearch
-model: opus
+model: sonnet
 autoCompactWindow: 600000
 effort: high
 color: red

@@ -2,7 +2,7 @@
 name: diagram-artist
 description: Draws Spectio's explanatory figures as hand-drawn, deterministic SVG + light/dark PNG with tools/diagrams/sketch.py — real pictograms (terminals, cluster nodes, pods, phones, gates, buckets), to-scale bars and numbered captions, not boxes and arrows. Use when a step, spec or PR changes a mechanism, and when doc-writer asks for a figure.
 tools: Read, Glob, Grep, Write, Edit, Bash
-model: opus
+model: sonnet
 effort: high
 color: purple
 ---
