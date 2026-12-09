@@ -37,6 +37,30 @@ Budget: `/autopilot --budget 30%w` (a share of the weekly window) or `--budget u
 - **UI work.** Read `design/ui-canon.md` first (the look, patterns and checklist Thomas decided). A new or reworked layout starts with `ui-designer`: a comparison board with options, Thomas picks one, the build follows it, and `ux-reviewer` checks the built screen once against the canon.
 - **Engineering workflow.** Use the vendored superpowers skills: `brainstorming`, `writing-plans`, `subagent-driven-development`, `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `requesting-code-review`, `using-git-worktrees`.
 
+## Usage and cost (Thomas, 2026-12-09)
+
+These rules hold in every session, without being repeated. The hook and the settings in `.claude/settings.local.json` enforce part of them.
+- **Sessions.**
+  - One session per lot or per half-day; `/clear` when the subject changes.
+  - Before stopping, offer « mets à jour le contexte de Spectio ».
+  - Stop at 100 % of the 5-hour window. Above 90 % of the week: targeted tests only, no new lot, ask first.
+- **Agents.**
+  - At most 2 at a time.
+  - Token-heavy mechanical lots go to `refract-dispatch`. Claude subagents run on Sonnet; Opus only for `ui-designer` and `ux-reviewer`.
+  - Effort `medium` for mechanical lots, `high` for design and judgement.
+  - Stop an agent once it has reported, including the background work it leaves (port-forwards, monitors).
+- **Reviews** only at milestones (see Rules).
+- **Briefs.**
+  - Short: goal, constraints, checks, report format.
+  - Point to specs, files and the UI canon instead of copying them.
+  - Kept in `../briefs/` when a lot is queued.
+- **Context.**
+  - Re-read at most 1 or 2 screenshots per lot.
+  - Never poll: wait for notifications. One until-loop in the background with a timeout is fine when a stop must be confirmed.
+  - Keep command output short (`tail`, `grep`).
+- **Cluster (login1).** Nothing without Thomas's OK on the day. Small runs from `/scratch/tweber` only, at most 3 runs at a time. Never touch his own jobs.
+- **Decisions.** Ask with `AskUserQuestion`, giving concrete examples. When Thomas says « à discuter », write the options up and start nothing.
+
 ## Agents in `.claude/agents/`
 
 | Agent | Use it for |
