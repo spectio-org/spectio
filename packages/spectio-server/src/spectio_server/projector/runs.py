@@ -34,8 +34,10 @@ OPEN_ATTEMPT_STATES = ("pending", "submitted", "running")
 IN_CHUNK = 500  # IDs per `IN (…)`, well under SQLite's bound-parameter limit
 # The engine's own end of a launch, kept in `launches.head_state` (api §8.2: the first wins).
 ENGINE_ENDED = frozenset({"succeeded", "failed"})
-# The transitions of api §7.1 that 0.0.1 uses.
+# The transitions of api §7.1 that 0.0.1 uses. `preparing` (§5.16): the launch's checks and the
+# pipeline's fetch pass (`queued`), a check fails (`failed`), or the user cancels (`cancelled`).
 _NEXT = {
+    "preparing": frozenset({"queued", "failed", "cancelled"}),
     "queued": frozenset({"running", "failed", "cancelling"}),
     "running": frozenset({"succeeded", "failed", "cancelling"}),
     "cancelling": frozenset({"cancelled"}),

@@ -423,6 +423,17 @@
             "title": "Engine",
             "type": "string"
           },
+          "engine_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine Version"
+          },
           "etag": {
             "title": "Etag",
             "type": "string"
@@ -467,6 +478,20 @@
               }
             ],
             "title": "Params File"
+          },
+          "presets": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CatalogPreset"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presets"
           },
           "profile": {
             "anyOf": [
@@ -560,6 +585,36 @@
           "file"
         ],
         "title": "CatalogList",
+        "type": "object"
+      },
+      "CatalogPreset": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": true,
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "values"
+        ],
+        "title": "CatalogPreset",
         "type": "object"
       },
       "ClusterFacts": {
@@ -709,6 +764,16 @@
             "title": "Apptainer Args",
             "type": "string"
           },
+          "engine_versions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EngineVersions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "executor": {
             "enum": [
               "local",
@@ -785,6 +850,29 @@
           "builtin": {
             "title": "Builtin",
             "type": "boolean"
+          },
+          "engine_versions": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "propertyNames": {
+                  "enum": [
+                    "nextflow",
+                    "snakemake"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine Versions"
           },
           "etag": {
             "title": "Etag",
@@ -1724,6 +1812,34 @@
         "title": "EngineSettingsLayer",
         "type": "object"
       },
+      "EngineVersions": {
+        "additionalProperties": false,
+        "description": "The engine versions a compute offers besides the one installed (next-wave T4): a Nextflow\nversion runs through `NXF_VER`, which the Nextflow launcher downloads into its cache once;\nSnakemake has no such switch, so a Snakemake version listed here is one a launch may pin\nand the head checks against the installed one.",
+        "properties": {
+          "nextflow": {
+            "default": [],
+            "items": {
+              "pattern": "^[0-9][0-9A-Za-z.+_-]{0,31}$",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Nextflow",
+            "type": "array"
+          },
+          "snakemake": {
+            "default": [],
+            "items": {
+              "pattern": "^[0-9][0-9A-Za-z.+_-]{0,31}$",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Snakemake",
+            "type": "array"
+          }
+        },
+        "title": "EngineVersions",
+        "type": "object"
+      },
       "Entry": {
         "additionalProperties": false,
         "properties": {
@@ -1745,6 +1861,18 @@
             ],
             "title": "Engine",
             "type": "string"
+          },
+          "engine_version": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9][0-9A-Za-z.+_-]{0,31}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine Version"
           },
           "inputs": {
             "anyOf": [
@@ -1786,6 +1914,21 @@
               }
             ],
             "title": "Params File"
+          },
+          "presets": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Preset"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presets"
           },
           "profile": {
             "anyOf": [
@@ -3006,6 +3149,18 @@
               }
             ]
           },
+          "engine_version": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9][0-9A-Za-z.+_-]{0,31}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine Version"
+          },
           "environment": {
             "anyOf": [
               {
@@ -3747,6 +3902,41 @@
           "pinned"
         ],
         "title": "PinIn",
+        "type": "object"
+      },
+      "Preset": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 _.()-]{0,47}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "values"
+        ],
+        "title": "Preset",
         "type": "object"
       },
       "PreviewIn": {
@@ -4614,9 +4804,204 @@
         "title": "RecentFolders",
         "type": "object"
       },
+      "RegistryItem": {
+        "description": "One pipeline of a registry list (next-wave T4, api \u00a75.6 \"Registries\").",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "engine": {
+            "enum": [
+              "nextflow",
+              "snakemake"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/RegistryRelease"
+            },
+            "title": "Releases",
+            "type": "array"
+          },
+          "software": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Software",
+            "type": "array"
+          },
+          "stars": {
+            "title": "Stars",
+            "type": "integer"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Topics",
+            "type": "array"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "name",
+          "location",
+          "engine",
+          "description",
+          "topics",
+          "stars",
+          "releases",
+          "latest",
+          "software",
+          "updated_at"
+        ],
+        "title": "RegistryItem",
+        "type": "object"
+      },
+      "RegistryList": {
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetched At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RegistryItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "nf-core",
+              "snakemake"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "stale",
+              "loading",
+              "offline"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "url",
+          "state",
+          "fetched_at",
+          "detail",
+          "items"
+        ],
+        "title": "RegistryList",
+        "type": "object"
+      },
+      "RegistryRelease": {
+        "properties": {
+          "engine_requirement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine Requirement"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "tag": {
+            "title": "Tag",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag",
+          "published_at",
+          "engine_requirement"
+        ],
+        "title": "RegistryRelease",
+        "type": "object"
+      },
       "RelaunchIn": {
         "additionalProperties": false,
-        "description": "The body of `:relaunch` (api \u00a75.1); 0.0.1 takes `mode: resume` alone.",
+        "description": "The body of `:relaunch` (api \u00a75.1): `mode: resume`, and since next-wave T4 its\n`params_patch` (parameters set, or taken out with null) and `resources` (the child's\n`default_resources`; `{}` or null for none).",
         "properties": {
           "dry_run": {
             "$ref": "#/components/schemas/JsonValue"
@@ -5478,6 +5863,17 @@
             "title": "Pinned",
             "type": "boolean"
           },
+          "preparing_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preparing Step"
+          },
           "profiles": {
             "items": {
               "type": "string"
@@ -5498,6 +5894,7 @@
           },
           "state": {
             "enum": [
+              "preparing",
               "queued",
               "running",
               "pausing",
@@ -5929,6 +6326,17 @@
             "title": "Pinned",
             "type": "boolean"
           },
+          "preparing_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preparing Step"
+          },
           "profiles": {
             "items": {
               "type": "string"
@@ -5988,6 +6396,7 @@
           },
           "state": {
             "enum": [
+              "preparing",
               "queued",
               "running",
               "pausing",
@@ -6336,6 +6745,7 @@
           },
           "state": {
             "enum": [
+              "preparing",
               "queued",
               "running",
               "pausing",
@@ -10218,6 +10628,49 @@
         "summary": "Writable Path"
       }
     },
+    "/api/v1/registries/{source}": {
+      "get": {
+        "operationId": "registry_api_v1_registries__source__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "enum": [
+                "nf-core",
+                "snakemake"
+              ],
+              "title": "Source",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Registry"
+      }
+    },
     "/api/v1/runs": {
       "get": {
         "description": "Newest first by `created_at`, or by the sort of `_run_keys`, pinned runs first;\n`sort=-ended_at`: ended runs only, by end time (FU-P3-115a). `target=any` lists runs of\none module or one rule only, `none` whole-pipeline runs (\u00a75.10).",
@@ -10354,6 +10807,7 @@
         "summary": "List Runs"
       },
       "post": {
+        "description": "The launch (api \u00a75.16, 2026-12-09): the checks that need no checkout, the run in\n`preparing`, `202` at once. The pipeline is fetched and checked in the background, which\nmoves the run `queued` or `failed`. A module run needs no pipeline: it is checked whole here\nand answers `queued`.",
         "operationId": "create_run_api_v1_runs_post",
         "requestBody": {
           "content": {
@@ -10366,7 +10820,7 @@
           "required": true
         },
         "responses": {
-          "201": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {

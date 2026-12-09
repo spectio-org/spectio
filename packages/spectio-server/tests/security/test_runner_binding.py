@@ -34,7 +34,7 @@ from spectio_server.store.schema import (
 )
 from spectio_server.store.writer import Writer
 
-from ..api.conftest import ENGINE_VERSIONS, SYNTHETIC, QuietEngine
+from ..api.conftest import ENGINE_VERSIONS, SYNTHETIC, QuietEngine, settled
 
 RUNS = "/api/v1/runs"
 REGISTER = "/api/v1/runners:register-token"
@@ -79,7 +79,7 @@ class Person:
 
     def launch(self) -> str:
         body = {"workflow": {"location": str(SYNTHETIC / "nextflow"), "engine": "nextflow"}}
-        response = self.browser.post(RUNS, json=body)
+        response = settled(self.browser, self.browser.post(RUNS, json=body))
         assert response.status_code == 201, response.text
         self.run_id = str(response.json()["id"])
         return self.run_id

@@ -15,7 +15,7 @@ from spectio_server.api import workflows as wf
 from spectio_server.store.schema import workflow_versions, workflows
 from spectio_server.store.writer import Writer
 
-from .conftest import git
+from .conftest import git, settled
 
 INSPECT = "/api/v1/workflows:inspect"
 RUNS = "/api/v1/runs"
@@ -77,7 +77,7 @@ def launch(client: TestClient, location: str, engine: str, **body: Any) -> Any:
     workflow = {"location": location, "engine": engine}
     if "revision" in body:
         workflow["revision"] = body.pop("revision")
-    return client.post(RUNS, json={"workflow": workflow, "params": {}, **body})
+    return settled(client, client.post(RUNS, json={"workflow": workflow, "params": {}, **body}))
 
 
 def table(writer: Writer, t: Any) -> list[Any]:

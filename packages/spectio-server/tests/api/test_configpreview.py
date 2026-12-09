@@ -5,10 +5,10 @@ from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
-from sqlalchemy import select
 
-from spectio_server.store.schema import runs
 from spectio_server.store.writer import Writer
+
+from .conftest import settled, wait_prepared
 
 PREVIEW = "/api/v1/launch:config-preview"
 RUNS = "/api/v1/runs"
@@ -176,17 +176,18 @@ def test_launch_blocked_by_a_rule(
             "config_text": "process.queue = 'gpu'\n",
         },
     )
-    assert made.status_code == 422, made.text
-    problem = made.json()
-    assert problem["type"] == "/problems/config-rule-violation"
-    assert [(v["setting"], v["allowed"]) for v in problem["violations"]] == [
-        ("process.queue", "locked to htc")
-    ]
-    assert writer.submit(lambda c: list(c.execute(select(runs)).all())).result() == []
+    assert made.status_code == 202, made.text  # api §5.16: the rules are checked in the background
+    failed = wait_prepared(authed_client, made.json()["id"])
+    assert failed["state"] == "failed", failed
+    assert failed["failure"]["class"] == "input_check"
+    assert "queue" in failed["failure"]["message"], failed["failure"]
     # within the rule, the launch goes through
     fake_nextflow(authed_client, {"process": {"queue": "htc"}})
-    ok = authed_client.post(
-        RUNS, json={"workflow": {"location": location, "engine": "nextflow"}, "params": {}}
+    ok = settled(
+        authed_client,
+        authed_client.post(
+            RUNS, json={"workflow": {"location": location, "engine": "nextflow"}, "params": {}}
+        ),
     )
     assert ok.status_code == 201, ok.text
 
@@ -207,6 +208,7 @@ def test_preview_says_what_changed_since_the_last_run(
             "config_text": "process.cpus = 2\n",
         },
     )
+    made = settled(authed_client, made)
     assert made.status_code == 201, made.text
     same = preview(authed_client, location, "nextflow", config_text="process.cpus = 2\n").json()
     assert not any(layer["changed_since_last_run"] for layer in same["layers"])

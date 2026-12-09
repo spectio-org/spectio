@@ -29,7 +29,8 @@ from spectio_server.store.schema import runner_commands, runs, workflows
 from spectio_server.store.writer import Writer
 
 from ..test_serve import make_run, run_id
-from .test_launch import RecordingLauncher, fields, launch, table
+from .test_launch import RecordingLauncher, fields, table
+from .test_launch import launch_settled as launch
 from .test_relaunch import end, resume
 
 API = "/api/v1"

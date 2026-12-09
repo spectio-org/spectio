@@ -20,6 +20,7 @@ from spectio_server.api.problems import Invalid
 from spectio_server.api.relaunch import _params_patch, _resources
 from spectio_server.api.workflows import engine_requirement, requirement_words
 
+from .conftest import settled
 from .test_catalog import CAT, RNASEQ, create, path
 from .test_execution_profiles import problem
 
@@ -300,11 +301,15 @@ def test_launch_pins_an_offered_engine_version(
     from spectio_server.store.schema import runner_commands
 
     location = {"location": str(synthetic / "nextflow"), "engine": "nextflow"}
-    bad = authed_client.post(
-        f"{API}/runs", json={"workflow": location, "engine_version": "24.10.0"}
+    bad = settled(
+        authed_client,
+        authed_client.post(f"{API}/runs", json={"workflow": location, "engine_version": "24.10.0"}),
     )
     problem(bad, 422, "validation-failed", "engine_version")
-    ok = authed_client.post(f"{API}/runs", json={"workflow": location, "engine_version": "26.10.4"})
+    ok = settled(
+        authed_client,
+        authed_client.post(f"{API}/runs", json={"workflow": location, "engine_version": "26.10.4"}),
+    )
     assert ok.status_code == 201, ok.text
     payloads = writer.submit(
         lambda c: [r.payload for r in c.execute(runner_commands.select())]

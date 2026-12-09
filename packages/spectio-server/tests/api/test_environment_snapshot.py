@@ -27,6 +27,7 @@ from spectio_server.store.schema import environments, launches, principals, runs
 from spectio_server.store.writer import Writer
 
 from ..test_serve import make_run, run_id
+from .conftest import settled
 from .test_failure import Fake, accounting, event, push
 
 API = "/api/v1"
@@ -77,7 +78,7 @@ def fakebin(tmp_path: Path) -> Fake:
 
 def launch(client: TestClient, synthetic: Path, engine: str = "snakemake") -> str:
     workflow = {"location": str(synthetic / engine), "engine": engine}
-    found = client.post(f"{API}/runs", json={"workflow": workflow, "params": {}})
+    found = settled(client, client.post(f"{API}/runs", json={"workflow": workflow, "params": {}}))
     assert found.status_code == 201, found.text
     return str(found.json()["id"])
 

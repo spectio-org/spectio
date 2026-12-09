@@ -19,7 +19,7 @@ from spectio_server.sink import StoreSink
 from spectio_server.store.schema import runs
 from spectio_server.store.writer import Writer
 
-from .test_launch import INSPECT, RUNS, RecordingLauncher, fields
+from .test_launch import INSPECT, RUNS, RecordingLauncher, fields, prepared, refused
 
 TEST = {
     "workdir": ".test",
@@ -71,9 +71,10 @@ def test_launch_the_pipelines_own_test(
     """The three fields reach the answer, the manifest and the runner's spec; the schema's
     `required` is met by the params file's values, not by `params`."""
     response = launch(authed_client, smk(tmp_path), **TEST)
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
     assert {k: response.json()["workflow"][k] for k in TEST} == TEST
     run_id = response.json()["id"]
+    assert prepared(authed_client, response)["state"] == "queued"  # api §5.16
     manifest = read_run_manifest(run_paths(settings.runs_root, run_id).run_dir)
     assert {k: getattr(manifest.workflow, k) for k in TEST} == TEST
     monkeypatch.setattr(loop, "check_engine", lambda engine, cmd: EngineInfo(engine, "9.27.1"))
@@ -89,7 +90,7 @@ def test_launch_without_the_params_file_misses_a_required_key(
 ) -> None:
     root = smk(tmp_path)
     (root / "config" / "config.yaml").write_text("other: 1\n")
-    assert fields(launch(authed_client, root, workdir=".test")) == ["params.samples"]
+    refused(authed_client, launch(authed_client, root, workdir=".test"), "params.samples")
 
 
 @pytest.mark.parametrize(
@@ -123,7 +124,7 @@ def test_launch_test_paths_refused(
 ) -> None:
     root = smk(tmp_path)
     (root / "linked").symlink_to(tmp_path / "outside")
-    assert fields(launch(authed_client, root, **{field: bad})) == [f"workflow.{field}"]
+    refused(authed_client, launch(authed_client, root, **{field: bad}), f"workflow.{field}")
 
 
 @pytest.mark.parametrize(
@@ -141,8 +142,8 @@ def test_launch_targets_refused(
 ) -> None:
     """A target is never an option, never outside the run's directory (api §5.6)."""
     response = launch(authed_client, smk(tmp_path), targets=["results/ok.txt", target])
-    assert fields(response) == ["workflow.targets.1"]
-    assert message in response.text
+    run = refused(authed_client, response, "workflow.targets.1")
+    assert message in run["failure"]["message"]
 
 
 def test_launch_scenario_limits(authed_client: TestClient, tmp_path: Path) -> None:
@@ -159,7 +160,7 @@ def test_launch_scenario_limits(authed_client: TestClient, tmp_path: Path) -> No
         "params": {},
     }
     (root / "profiles" / "default").mkdir(parents=True)
-    assert fields(authed_client.post(RUNS, json=body)) == ["workflow.workflow_profile"]
+    refused(authed_client, authed_client.post(RUNS, json=body), "workflow.workflow_profile")
 
 
 @pytest.mark.parametrize("field", ["workdir", "params_file", "workflow_profile", "targets"])
@@ -169,7 +170,7 @@ def test_launch_test_fields_only_for_snakemake(
     root = smk(tmp_path)
     (root / "main.nf").write_text("workflow {\n}\n")
     response = launch(authed_client, root, "nextflow", **{field: TEST[field]})
-    assert fields(response) == [f"workflow.{field}"]
+    refused(authed_client, response, f"workflow.{field}")
 
 
 def test_inspect_reads_a_params_file_under_test(authed_client: TestClient, tmp_path: Path) -> None:
@@ -206,8 +207,9 @@ def failed_run(
     client: TestClient, root: Path, settings: Settings, writer: Writer, **workflow: str
 ) -> str:
     response = launch(client, root, **(workflow or TEST))
-    assert response.status_code == 201, response.text
+    assert response.status_code == 202, response.text
     run_id: str = response.json()["id"]
+    assert prepared(client, response)["state"] == "queued"  # api §5.16
     make_run_dirs(settings.runs_root, run_id)  # its head ran and failed
     writer.submit(
         lambda c: c.execute(update(runs).where(runs.c.id == run_id).values(state="failed"))

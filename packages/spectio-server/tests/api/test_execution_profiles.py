@@ -23,6 +23,7 @@ from spectio_server.sink import StoreSink
 from spectio_server.store.schema import runner_commands, runs
 from spectio_server.store.writer import Writer
 
+from .conftest import settled
 from .test_launch import RecordingLauncher
 from .test_relaunch import end, resume
 
@@ -73,7 +74,9 @@ def as_slurm(client: TestClient, settings: Settings, partition: str = "htc") -> 
 
 def launch(client: TestClient, synthetic: Path, engine: str = "snakemake", **body: Any) -> Any:
     workflow = {"location": str(synthetic / engine), "engine": engine}
-    return client.post(f"{API}/runs", json={"workflow": workflow, "params": {}, **body})
+    return settled(
+        client, client.post(f"{API}/runs", json={"workflow": workflow, "params": {}, **body})
+    )
 
 
 def launched(client: TestClient, synthetic: Path, **body: Any) -> str:

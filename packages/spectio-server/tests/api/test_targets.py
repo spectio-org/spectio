@@ -46,7 +46,7 @@ from spectio_server.store.writer import Writer
 from spectio_server.targets import FETCHES, INSPECTIONS, MAX_META_BYTES, login_engine, plan_of
 
 from ..test_serve import run_id
-from .conftest import client_for
+from .conftest import client_for, settled
 from .test_failure import event, push
 from .test_launch import RUNS, RecordingLauncher, fields, table
 from .test_relaunch import end, resume
@@ -96,7 +96,7 @@ def module_launch(client: TestClient, **target: Any) -> Any:
         "params": target.pop("params", {"meta": {"id": "s1"}, "reads": "/data/s1.fq.gz"}),
         "target": {"kind": "module", **target},
     }
-    return client.post(RUNS, json=body)
+    return settled(client, client.post(RUNS, json=body))
 
 
 def test_flag_off_refuses_targets(authed_client: TestClient) -> None:
@@ -197,7 +197,7 @@ def test_rule_launch(on: TestClient, synthetic: Path, writer: Writer) -> None:
         "params": {},
         "target": {"kind": "rule", "name": "qc_report"},
     }
-    response = on.post(RUNS, json=body)
+    response = settled(on, on.post(RUNS, json=body))
     assert response.status_code == 201, response.text
     assert response.json()["target"] == {
         **NONE,
@@ -211,9 +211,9 @@ def test_rule_launch(on: TestClient, synthetic: Path, writer: Writer) -> None:
     (cmd,) = table(writer, runner_commands)
     assert LaunchPayload.model_validate(cmd.payload).target is not None
     bad = {**body, "target": {"kind": "rule", "name": "all; rm"}}
-    assert fields(on.post(RUNS, json=bad)) == ["target.name"]
+    assert fields(settled(on, on.post(RUNS, json=bad))) == ["target.name"]
     nf = {**body, "workflow": {"location": str(synthetic / "nextflow"), "engine": "nextflow"}}
-    assert fields(on.post(RUNS, json=nf)) == ["target.kind"]
+    assert fields(settled(on, on.post(RUNS, json=nf))) == ["target.kind"]
 
 
 def test_inspect_module(on: TestClient) -> None:
@@ -431,7 +431,9 @@ def test_copy_and_resume_keep_the_target(on: TestClient, writer: Writer) -> None
     template = on.get(f"/api/v1/runs/{run}:launch-template").json()
     assert template["target"] == {"kind": "module", "version": VERSION}
     assert template["workflow"]["location"] == "nf-core/fastqc"
-    copy = on.post(RUNS, json={k: template[k] for k in ("workflow", "params", "target")})
+    copy = settled(
+        on, on.post(RUNS, json={k: template[k] for k in ("workflow", "params", "target")})
+    )
     assert copy.status_code == 201, copy.text
     assert copy.json()["target"]["version"] == VERSION
 
@@ -689,7 +691,7 @@ def test_runner_refuses_a_relative_location_unless_a_registry_module(
         "workflow": {"location": str(synthetic / "snakemake"), "engine": "snakemake"},
         "target": {"kind": "rule", "name": "qc_report"},
     }
-    assert on.post(RUNS, json=body).status_code == 201
+    assert settled(on, on.post(RUNS, json=body)).status_code == 201
     (cmd,) = table(writer, runner_commands)
     target = {"kind": "rule", "name": "qc_report", "source": "registry"}
     payload = {**cmd.payload, "location": "nf-core/fastqc", "target": target}

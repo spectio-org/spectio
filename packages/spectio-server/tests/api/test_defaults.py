@@ -15,7 +15,7 @@ from spectio_server.store.schema import runs
 from spectio_server.store.writer import Writer
 from spectio_server.targets import INSPECTIONS
 
-from .conftest import client_for
+from .conftest import client_for, settled
 from .test_launch import table
 
 INSPECT = "/api/v1/workflows:inspect"
@@ -252,8 +252,7 @@ def test_busy_pool_reads_nothing(settings: Settings, writer: Writer, tmp_path: P
         assert engine.calls == []  # the busy check answers before the engine is asked
         response = launch(client, root, "nextflow")  # no source gives the required names
         assert response.status_code == 201, response.text
-        warnings = response.json()["warnings"]
-        assert {w["field"] for w in warnings} == {"params.input", "params.outdir"}
+        assert "warnings" not in response.json()  # api §5.16: the 202 has no place for them
     finally:
         for slot in taken:
             if slot:
@@ -454,8 +453,11 @@ def test_inspect_snakemake_defaults(settings: Settings, writer: Writer, tmp_path
 
 
 def launch(client: TestClient, root: Path, engine: str, **body: Any) -> Any:
-    return client.post(
-        RUNS, json={"workflow": {"location": str(root), "engine": engine}, "params": {}, **body}
+    return settled(
+        client,
+        client.post(
+            RUNS, json={"workflow": {"location": str(root), "engine": engine}, "params": {}, **body}
+        ),
     )
 
 
@@ -476,17 +478,14 @@ def test_launch_profiles_defaults_fill_required(
     assert read_run_manifest(paths.run_dir).params == {"outdir": "mine"}
 
 
-def test_launch_required_is_a_warning_when_incomplete(
+def test_launch_required_is_let_through_when_incomplete(
     settings: Settings, writer: Writer, tmp_path: Path
 ) -> None:
     client = client_for(settings, writer)
     client.app.state.target_engine = ConfigEngine(rc=1)  # type: ignore[attr-defined]
     response = launch(client, nf_root(tmp_path), "nextflow")
     assert response.status_code == 201, response.text
-    body = response.json()
-    warnings = body["warnings"]
-    assert {w["field"] for w in warnings} == {"params.input", "params.outdir"}
-    assert all(w["message"].endswith("is a required property") for w in warnings)
+    assert "warnings" not in response.json()  # api §5.16: no place in the 202; the engine decides
     assert len(table(writer, runs)) == 1  # the run was created; the engine has the last word
 
 
@@ -500,7 +499,7 @@ def test_launch_required_is_a_422_when_complete(
     errors = response.json()["errors"]
     assert errors[0]["field"].startswith("params.")
     assert errors[0]["message"].endswith("is a required property")
-    assert table(writer, runs) == []
+    assert [r.state for r in table(writer, runs)] == ["failed"]  # api §5.16: kept, with its reason
 
 
 def test_launch_type_error_stays_a_422_when_incomplete(
@@ -511,7 +510,7 @@ def test_launch_type_error_stays_a_422_when_incomplete(
     response = launch(client, nf_root(tmp_path), "nextflow", params={"outdir": 3})
     assert response.status_code == 422, response.text
     assert response.json()["errors"][0]["field"] == "params.outdir"
-    assert table(writer, runs) == []
+    assert [r.state for r in table(writer, runs)] == ["failed"]  # api §5.16: kept, with its reason
 
 
 def test_launch_snakemake_config_supplies_required(
@@ -523,7 +522,7 @@ def test_launch_snakemake_config_supplies_required(
     assert "warnings" not in response.json()
 
 
-def test_launch_snakemake_not_a_literal_warns(
+def test_launch_snakemake_not_a_literal_is_let_through(
     settings: Settings, writer: Writer, tmp_path: Path
 ) -> None:
     client = client_for(settings, writer)
@@ -532,9 +531,7 @@ def test_launch_snakemake_not_a_literal_warns(
     (root / "config" / "config.yaml").write_text("outdir: results\n")  # there, but not read
     response = launch(client, root, "snakemake")
     assert response.status_code == 201, response.text
-    warnings = response.json()["warnings"]
-    assert warnings and warnings[0]["field"].startswith("params.")
-    assert warnings[0]["message"].endswith("is a required property")
+    assert "warnings" not in response.json()  # api §5.16: no place in the 202
 
 
 def test_launch_without_a_usable_schema_runs_no_engine(

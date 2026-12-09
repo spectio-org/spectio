@@ -983,15 +983,17 @@ Built for next-wave T4 (board `design/ui-canvas/Proposal-LaunchInputs-J.dc.html`
 
 **Raw YAML (2026-12-08).** The Settings view of the Parameters step has a raw YAML tab for every pipeline engine: a Snakemake config or a Nextflow params file. It shows the effective values (§5.12) under the form's, and each edit is read back into the form: a value equal to its source's is unset, so only the keys that differ are sent, as the form sends them. A line that does not read, or a key that is not a setting of the pipeline, is shown inline and is not applied. The reader takes block YAML and flow (JSON) values; anchors, tags and multi-line strings are refused with their line.
 
-### 5.16 A launch that answers at once (design, 2026-12-08; T1 issue 4; not built)
+### 5.16 A launch that answers at once (built 2026-12-09; T1 issue 4)
 
 The first launch of a pipeline takes about a minute inside `POST /runs` on login1: the clone, `nextflow config` and the schema checks ([T1 issue 4](../reviews/t1-issues-2026-12-08.md)). This design moves that work out of the request. It was not built with the inputs follow-ups: the run row needs a workflow version, which needs the clone, so the insert path, the `runs.state` `CHECK` constraint, the WES mapping and every client's list of states change together, and the form loses its field errors (below). It is written here so the change is made once, on its own.
+
+Which checks stay before the `202`: only the ones that need no checkout — the body's shape (`_check`), the samplesheets' size and names, the execution profile, the resources against the caps, the pinned engine version, the location's grammar and a local directory's readability, the catalog entry and the config layers, the environment snapshot. They stay synchronous because they are fast (no clone, no JVM) and because the `422` they raise is the form's field error, which the user must see before anything is created. Everything that reads the pipeline — the fetch, the entry files, the main script, the schema and effective defaults, the params, the mounts, the config file, the rules — runs in the background. **TODO:** `POST /runs:validate` (§5, not built) so the form can run the same checks on a cached pipeline before Launch; until then a check failure lands on the failed run's page, not on its field. The `warnings` of §5.12 (a `required` miss while a defaults source could not be read) have no place in the `202` and are dropped: the engine's own check has the last word.
 
 1. **Answer.** `POST /runs` checks what needs no checkout (the body's shape, `_check`, the profile, the resources against the caps, the samplesheets' size) and answers `202 Accepted` with the run in a new state `preparing`, `Location: /api/v1/runs/{id}`. The run row is inserted with the workflow's location and revision as given, and no workflow version yet.
 2. **Background.** One worker of the server's pool resolves the location (clone or fetch), inspects the pipeline, reads the effective defaults (`nextflow config`), checks the params, the mounts and the config rules, then writes the workflow version and the launch command and moves the run `preparing` → `queued` in one writer transaction. At most one preparation per pipeline revision runs at once; others wait for its checkout.
 3. **Errors.** A check that fails moves the run `preparing` → `failed` with `failure {class: input_check, message}`, the message naming the field as the `422` did (`params.input: …`). A clone or `nextflow config` that fails is `launch_error`. For field errors before Launch, the form needs `POST /runs:validate` (§5, not built yet) to run the same checks on a cached pipeline, so the user still sees them on their fields.
 4. **State machine (§7.1).** `preparing` is added before `queued`: `preparing` → `queued` (prepared), `preparing` → `failed` (a check failed), `preparing` → `cancelled` (a cancel request: the preparation's result is dropped). WES maps it to `QUEUED`. A server restart finds `preparing` rows and prepares them again.
-5. **UI.** The run page shows "Preparing…" with the step in progress (fetching the pipeline, reading its config, checking the parameters) until the state changes; a failed preparation shows its reason as any failed run does.
+5. **UI.** The run page shows "Preparing…" with the step in progress (fetching the pipeline, reading its config, checking the parameters) until the state changes; a failed preparation shows its reason as any failed run does. The run body carries the step as `preparing_step`.
 6. **Smaller alternative.** Without the state, api §5 documents that a first launch may take a minute, and clients use a timeout of at least 120 s. The corpus driver already waits for a slow launch (PR #484).
 
 ## 6. Identity, tenancy and permissions
@@ -1146,7 +1148,7 @@ Indexes on `(project_id, created_at)` for every list, `(run_id, seq)` for events
 
 This section owns the run and gate state enums and their WES mapping. *(assumed — pending Thomas, inbox #29)*
 
-1. **Run states.** `runs.state` ∈ {`queued`, `running`, `pausing`, `paused`, `awaiting_review`, `cancelling`, `succeeded`, `failed`, `cancelled`}, lower snake case, enforced by a `CHECK` constraint.
+1. **Run states.** `runs.state` ∈ {`preparing`, `queued`, `running`, `pausing`, `paused`, `awaiting_review`, `cancelling`, `succeeded`, `failed`, `cancelled`}, lower snake case, enforced by a `CHECK` constraint.
 2. **Run transitions** and their trigger:
     - `queued` → `running`: the runner reports the head process started, or the first engine event arrives;
     - `queued` → `failed`: the runner reports that the launch could not start; `runs.failure = {class, message}` *(assumed — pending Thomas, inbox #40)*;
@@ -1168,12 +1170,13 @@ This section owns the run and gate state enums and their WES mapping. *(assumed 
 
     Every transition emits `spectio.run.state_changed` with the new value.
 3. **Gate states.** `gates.state` ∈ {`open`, `decided`, `expired`, `superseded`}: `open` → `decided` (a decision is recorded); `open` → `expired` (the policy timeout passes and `on_timeout` applies); `open` → `superseded` (the run is cancelled, or a relaunch from an earlier stage replaces the gate). Timeouts are persisted (`gates.timeout_at`) and evaluated by a sweep. A gate whose `timeout_at` passed while the server was down gets a grace period after boot of three heartbeat intervals (as in [`admin-and-operations.md`](admin-and-operations.md) §3.2) before `on_timeout` applies; the decision records `applied after restart`. An automatic approval is recorded as a decision with `decisions.actor_kind = service` ([`checking-scenarios.md`](checking-scenarios.md) §12.4) *(decided — Thomas, 2026-10-27, inbox #33)*.
-    *Design 2026-12-08 (not built):* a state `preparing` before `queued`, while the server fetches and checks the pipeline in the background after a `202` answer; its transitions are in §5.16.
+    *Built 2026-12-09 (§5.16):* a state `preparing` before `queued`, while the server fetches and checks the pipeline in the background after a `202` answer: `preparing` → `queued` (prepared), `preparing` → `failed` (a check failed), `preparing` → `cancelled` (a cancel request; the preparation's result is dropped). A server restart finds `preparing` rows and prepares them again.
 4. **Not states.** "Head silent" and "runner offline" are flags on the run (`runs.flags`); waiting for an external signal is a condition of an open gate.
 5. **WES 1.1.0 mapping.**
 
 | Spectio `runs.state` | WES `State` |
 |---|---|
+| `preparing` | `QUEUED` |
 | `queued` | `QUEUED` |
 | `running` | `RUNNING` |
 | `pausing`, `paused`, `awaiting_review` | `PAUSED` |

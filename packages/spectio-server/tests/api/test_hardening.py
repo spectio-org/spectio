@@ -9,6 +9,8 @@ from fastapi.testclient import TestClient
 
 from spectio_server.app import NO_API
 
+from .conftest import settled
+
 RUNS = "/api/v1/runs"
 INSPECT = "/api/v1/workflows:inspect"
 
@@ -64,7 +66,9 @@ def test_unusable_schema_is_422(authed_client: TestClient, tmp_path: Path, schem
     root.mkdir()
     (root / "main.nf").write_text("\n")
     (root / "nextflow_schema.json").write_text(json.dumps(schema))
-    response = authed_client.post(RUNS, json=body(str(root), params={"a": 1}))
+    response = settled(
+        authed_client, authed_client.post(RUNS, json=body(str(root), params={"a": 1}))
+    )
     assert response.status_code == 422, response.text
     assert response.json()["errors"][0]["field"].startswith("params")
 

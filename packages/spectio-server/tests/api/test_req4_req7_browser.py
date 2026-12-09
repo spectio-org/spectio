@@ -16,7 +16,7 @@ from spectio_server.auth.middleware import cookie_name
 from spectio_server.store.schema import runs
 from spectio_server.store.writer import Writer
 
-from .conftest import client_for
+from .conftest import client_for, settled
 
 INSPECT = "/api/v1/workflows:inspect"
 RUNS = "/api/v1/runs"
@@ -101,6 +101,7 @@ def test_req7_json_with_charset_accepted(authed_client: TestClient, synthetic: P
         content=json.dumps(body(synthetic)),
         headers={"Content-Type": "application/json; charset=utf-8"},
     )
+    response = settled(authed_client, response)
     assert response.status_code == 201, response.text
 
 
