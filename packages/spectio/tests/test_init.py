@@ -16,8 +16,9 @@ import pytest
 from sqlalchemy import select
 from typer.testing import CliRunner
 
+from spectio import config
 from spectio.cli.main import app
-from spectio.config import Settings, config_path, software_cache_dir
+from spectio.config import Settings, config_path, image_cache_dir, software_cache_dir
 from spectio_server.store.db import DB_FILE, open_db
 from spectio_server.store.schema import environments, principals, projects, runners
 
@@ -249,6 +250,29 @@ def test_software_cache_defaults_to_the_runs_root(
     assert software_cache_dir(Settings(runs_root=runs)) == runs / ".software-cache"
     monkeypatch.setenv("SPECTIO_SOFTWARE_CACHE", str(tmp_path / "group" / "cache"))
     assert software_cache_dir(Settings(runs_root=runs)) == tmp_path / "group" / "cache"
+
+
+def test_image_cache_dir_fallback_order(
+    home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The per-user Apptainer image cache: the setting first (SPECTIO_IMAGE_CACHE sets it),
+    then `/scratch/<user>/.spectio/images` where `/scratch` is a directory, else `images` under
+    the software cache."""
+    runs = tmp_path / "big" / "runs"
+    chosen = tmp_path / "group" / "images"
+    settings = Settings(runs_root=runs)
+    assert image_cache_dir(Settings(runs_root=runs, image_cache=chosen)) == chosen
+    monkeypatch.setenv("SPECTIO_IMAGE_CACHE", str(chosen))
+    assert image_cache_dir(Settings(runs_root=runs)) == chosen
+    monkeypatch.delenv("SPECTIO_IMAGE_CACHE")
+    # no /scratch directory here (a dev machine): under the software cache
+    assert image_cache_dir(settings) == runs / ".software-cache" / "images"
+    # a cluster's /scratch: one cache per user
+    cluster = tmp_path / "cluster"
+    (cluster / "scratch" / "me").mkdir(parents=True)
+    monkeypatch.setattr(config, "Path", lambda p="": cluster / str(p).lstrip("/"))
+    monkeypatch.setattr("spectio.config.getpass.getuser", lambda: "me")
+    assert image_cache_dir(settings) == cluster / "scratch" / "me" / ".spectio" / "images"
 
 
 def test_bad_config_refused(home: Path, fakebin: Path) -> None:

@@ -423,6 +423,55 @@ def test_snakemake_tool_caches_follow_the_software_cache(home: Path, bridges: Pa
     assert stat.S_IMODE(cache.stat().st_mode) == 0o700
 
 
+def test_nextflow_image_cache(home: Path, bridges: Path) -> None:
+    """The per-user Apptainer image cache: a Nextflow launch points Nextflow at it by both
+    variable names, a spec.env value wins (applied after), and it is made 0700 at write time;
+    unset, neither name is set and nothing is made. Snakemake never sees the variables."""
+    cache = home / "scratch" / "me" / ".spectio" / "images"
+    engine = shlex.quote(str(stub_engine(home / "bin")))
+    spec = make_spec(home / "runs", engine_cmd=engine, image_cache=cache)
+    env = engine_env(spec)
+    assert env["NXF_SINGULARITY_CACHEDIR"] == str(cache)
+    assert env["NXF_APPTAINER_CACHEDIR"] == str(cache)
+    mine = engine_env(replace(spec, env={"NXF_APPTAINER_CACHEDIR": str(home / "mine")}))
+    assert mine["NXF_APPTAINER_CACHEDIR"] == str(home / "mine")  # spec.env wins
+    assert mine["NXF_SINGULARITY_CACHEDIR"] == str(cache)
+    write_launch_files(replace(spec, image_cache=None))
+    assert not cache.exists()  # unset: nothing is made
+    plain = engine_env(replace(spec, image_cache=None))
+    assert "NXF_SINGULARITY_CACHEDIR" not in plain and "NXF_APPTAINER_CACHEDIR" not in plain
+    write_launch_files(spec)
+    assert stat.S_IMODE(cache.stat().st_mode) == 0o700
+    smk = engine_env(snakemake_spec(home, image_cache=cache))
+    assert "NXF_SINGULARITY_CACHEDIR" not in smk and "NXF_APPTAINER_CACHEDIR" not in smk
+
+
+def test_snakemake_apptainer_prefix_uses_the_image_cache(home: Path, bridges: Path) -> None:
+    """The per-user Apptainer image cache: a Snakemake launch that deploys Apptainer points
+    `--apptainer-prefix` at it (the conda prefix stays under the software cache), never doubles
+    the user's own flag, and makes it 0700 only when Apptainer is deployed without a profile;
+    unset keeps the software cache's `apptainer` directory."""
+    cache = home / "scratch" / "me" / ".spectio" / "images"
+    software = home / "data" / "cache"
+    spec = snakemake_spec(
+        home, software_cache=software, image_cache=cache, software=["conda", "apptainer"]
+    )
+    args = engine_args(spec)
+    assert args[args.index("--apptainer-prefix") + 1] == str(cache)
+    assert args[args.index("--conda-prefix") + 1] == str(software / "conda")
+    old = engine_args(replace(spec, image_cache=None))
+    assert old[old.index("--apptainer-prefix") + 1] == str(software / "apptainer")
+    given = engine_args(replace(spec, extra_args=["--apptainer-prefix", "/my/img"]))
+    assert given[given.index("--apptainer-prefix") + 1] == "/my/img"  # never doubled
+    write_launch_files(spec)
+    assert stat.S_IMODE(cache.stat().st_mode) == 0o700
+    # no Apptainer deployed, or a workflow profile owns the software: nothing is made (CR-02)
+    other = home / "elsewhere" / "images"
+    write_launch_files(replace(spec, image_cache=other, software=["conda"]))
+    write_launch_files(replace(spec, image_cache=other, profiles=["slurm"]))
+    assert not other.exists()
+
+
 CONDA_PKGS_STUB = """#!/bin/bash
 printf '%s\\0' "$@" > argv.out
 export -p > env.out

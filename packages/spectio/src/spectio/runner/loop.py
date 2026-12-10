@@ -26,7 +26,7 @@ from typing import Annotated, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from spectio.config import Settings, software_cache_dir
+from spectio.config import Settings, image_cache_dir, software_cache_dir
 from spectio.environments import (
     SOFTWARE_COMMANDS,
     DefaultResources,
@@ -513,6 +513,8 @@ class RunnerLoop:
                 # The shared cache of the software deployment (inbox #161): the conda
                 # environments and Apptainer images build once, off the home directory.
                 software_cache=software_cache_dir(self.settings),
+                # The per-user Apptainer image cache (Nextflow and Snakemake).
+                image_cache=image_cache_dir(self.settings),
                 # Only the Snakemake SLURM plugin has a status command to set (FU-P3-106b);
                 # a definite answer is kept for the process, a failure asked again later.
                 slurm_accounting=(

@@ -14,7 +14,7 @@ from typing import Any
 
 from sqlalchemy import Connection, Row, select
 
-from spectio.config import Settings, software_cache_dir
+from spectio.config import Settings, image_cache_dir, software_cache_dir
 from spectio.environments import as_snapshot, launch_fields, read_as
 from spectio.runner.headscript import SESSION_ID, engine_args
 from spectio.runner.loop import LaunchPayload, extra_file
@@ -140,6 +140,7 @@ def command(conn: Connection, row: Row[Any], settings: Settings) -> dict[str, An
         workflow_profile=payload.workflow_profile,  # a test scenario (2026-12-08)
         targets=tuple(payload.targets or ()),
         software_cache=software_cache_dir(settings),  # the server's (inbox #161)
+        image_cache=image_cache_dir(settings),  # the per-user Apptainer image cache
     )
     try:
         argv = [*_words(spec.engine_cmd), *engine_args(spec)]

@@ -123,7 +123,8 @@ class LaunchSpec:
     None when unknown or not a SLURM Snakemake launch. `software` and `apptainer_args` are the
     environment's Snakemake software deployment (inbox #161), and `software_cache` the directory
     the conda environments and Apptainer images are kept in, shared by the runs
-    (`config.software_cache_dir`). `main_script` is a Nextflow entry script other than `main.nf`
+    (`config.software_cache_dir`); `image_cache` is the per-user Apptainer image cache
+    (`config.image_cache_dir`). `main_script` is a Nextflow entry script other than `main.nf`
     (#351). `config_layers` are the run's config layers, weakest first (api §5.14): each one with
     text is written into `.spectio/`, and the engine gets each in order.
     """
@@ -160,6 +161,7 @@ class LaunchSpec:
     workflow_profile: str | None = None  # a test scenario (api §5.6, 2026-12-08)
     targets: tuple[str, ...] = ()
     software_cache: Path | None = None
+    image_cache: Path | None = None  # the per-user Apptainer image cache
     config_layers: tuple[ConfigLayer, ...] = ()
     # the samplesheets the form edited, (file, text): written into `launch_dir` (`SHEET_FILE`)
     sheets: tuple[tuple[str, str], ...] = ()

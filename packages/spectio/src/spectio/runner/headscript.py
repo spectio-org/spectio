@@ -444,10 +444,11 @@ def _sets_software(arg: str, flag: str) -> bool:
 def _software_args(spec: LaunchSpec) -> list[str]:
     """The software the environment's snapshot asks a Snakemake launch to deploy with (inbox
     #161): `--software-deployment-method` with each tool in the user's order, then each tool's
-    prefix under the server's data directory, so the conda environments and Apptainer images are
-    built once and found by every run, a resume's too; then the environment's Apptainer
-    arguments. A flag the user already gives in extra_args is never doubled, as with
-    `--slurm-status-command`; checked again here, as the SLURM names are (SEC-PRE-FU86-R1-06)."""
+    prefix — Apptainer's images in the per-user image cache when there is one, the others
+    under the software cache — so they are built once and found by every run, a resume's too;
+    then the environment's Apptainer arguments. A flag the user already gives in extra_args is
+    never doubled, as with `--slurm-status-command`; checked again here, as the SLURM names
+    are (SEC-PRE-FU86-R1-06)."""
     values = spec.software
     if not values:
         return []
@@ -460,12 +461,12 @@ def _software_args(spec: LaunchSpec) -> list[str]:
     if not any(_sets_software(arg, SOFTWARE_METHOD) for arg in given):
         args += [SOFTWARE_METHOD, *values]
     for tool, prefix in SOFTWARE_PREFIXES.items():
-        if (
-            tool in values
-            and spec.software_cache is not None
-            and not any(_sets_software(arg, prefix) for arg in given)
-        ):
-            args += [prefix, str(spec.software_cache / tool)]
+        if tool in values and not any(_sets_software(arg, prefix) for arg in given):
+            # Apptainer's images: the per-user image cache, not the shared software cache
+            if tool == "apptainer" and spec.image_cache is not None:
+                args += [prefix, str(spec.image_cache)]
+            elif spec.software_cache is not None:
+                args += [prefix, str(spec.software_cache / tool)]
     if spec.apptainer_args and not APPTAINER_WORDS.fullmatch(spec.apptainer_args):
         raise ValueError("the Apptainer arguments hold a character a shell would read")
     if spec.apptainer_args and not any(_sets_software(arg, APPTAINER_ARGS) for arg in given):
@@ -630,6 +631,12 @@ def engine_env(spec: LaunchSpec) -> dict[str, str]:
                     f"NXF_SYNTAX_PARSER: {spec.nxf_syntax_parser!r} is not 'v1' or 'v2'"
                 )
             env["NXF_SYNTAX_PARSER"] = spec.nxf_syntax_parser
+        # The per-user Apptainer image cache: both names, whichever Nextflow reads; a value
+        # in spec.env wins, applied after.
+        if spec.image_cache is not None:
+            for name in ("NXF_SINGULARITY_CACHEDIR", "NXF_APPTAINER_CACHEDIR"):
+                if name not in spec.env:
+                    env[name] = str(spec.image_cache)
     elif spec.software_cache is not None:
         # Apptainer's layers otherwise cache under ~/.apptainer/cache [to be validated]: kept
         # beside the environments instead (inbox #161). conda's package cache is the head
@@ -1038,6 +1045,8 @@ def write_launch_files(spec: LaunchSpec) -> Path:
     if spec.engine == "nextflow":
         with contextlib.suppress(FileExistsError):  # a symlink there is refused at Resume
             os.mkdir(spec.engine_dir / ".nextflow", 0o700)
+        if spec.image_cache is not None:  # the per-user image cache, made 0700
+            _private_dir(spec.image_cache)
     if spec.sheets:  # beside .spectio/, where the engine runs (next-wave T4)
         if any(not SHEET_FILE.fullmatch(name) for name, _ in spec.sheets):
             raise ValueError("a samplesheet's file name is not allowed")
@@ -1058,6 +1067,10 @@ def write_launch_files(spec: LaunchSpec) -> Path:
             if spec.software_cache is not None:
                 for name in _cache_dirs(spec):
                     _private_dir(spec.software_cache / name)
+            # The per-user image cache: only when Apptainer is deployed and no profile owns
+            # the software (CR-02)
+            if spec.image_cache is not None and "apptainer" in spec.software and not spec.profiles:
+                _private_dir(spec.image_cache)
             pylib = _spectio(spec) / "pylib"
             shutil.rmtree(pylib, ignore_errors=True)
             os.mkdir("pylib", 0o700, dir_fd=fd)
