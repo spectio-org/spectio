@@ -553,3 +553,27 @@ def test_launch_without_a_usable_schema_runs_no_engine(
     response = launch(client, root, "nextflow")
     assert response.status_code == 201, response.text
     assert engine.calls == []
+
+
+def test_a_schema_that_is_not_json_schema_is_not_checked() -> None:
+    """snakemake-workflows/rna-seq-kallisto-sleuth has `required:` under `properties:`, so a list
+    is the schema of a property: invalid JSON Schema that Snakemake's own `validate` accepts. The
+    launch goes on with a warning (T1 issue 18); an unresolvable `$ref` stays a refusal."""
+    from spectio_server.api.runs_write import Invalid, _check_params
+
+    class Found:
+        schema_source = "pipeline"
+
+        def __init__(self, schema: dict[str, Any]) -> None:
+            self.schema = schema
+
+    broken = {"type": "object", "properties": {"required": ["a", "b"], "a": {"type": "string"}}}
+    warnings = _check_params(Found(broken), {"a": 1})  # type: ignore[arg-type]
+    assert [w["message"].startswith("schema not checked:") for w in warnings] == [True]
+    ok = {"type": "object", "properties": {"a": {"type": "string"}}}
+    try:
+        _check_params(Found(ok), {"a": 1})  # type: ignore[arg-type]
+    except Invalid:
+        pass
+    else:
+        raise AssertionError("a usable schema still refuses a wrong type")

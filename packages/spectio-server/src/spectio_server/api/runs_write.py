@@ -252,14 +252,18 @@ def _check_params(
     if not isinstance(found.schema.get("$schema", ""), str):
         raise Invalid("params", "the pipeline's schema cannot be used: $schema is not a URI")
     cls = validators.validator_for(found.schema, default=validators.Draft7Validator)
-    try:
+    try:  # a schema that is not valid JSON Schema is not checked (T1 issue 18), as with no schema
         cls.check_schema(found.schema)
+    except SchemaError as exc:
+        return [{"field": "params", "message": f"schema not checked: {exc.message}"[:300]}]
+    try:
         errors = sorted(
             cls(found.schema, registry=Registry()).iter_errors(params), key=lambda e: list(e.path)
         )
-    except (SchemaError, Unresolvable, RecursionError) as exc:  # `{"$ref": "#"}` recurses
-        reason = exc.message if isinstance(exc, SchemaError) else type(exc).__name__
-        raise Invalid("params", f"the pipeline's schema cannot be used: {reason}") from None
+    except (Unresolvable, RecursionError) as exc:  # `{"$ref": "#"}` recurses
+        raise Invalid(
+            "params", f"the pipeline's schema cannot be used: {type(exc).__name__}"
+        ) from None
     found_errors: list[tuple[dict[str, str], bool]] = []
     for error in errors:
         path = [str(p) for p in error.absolute_path]
