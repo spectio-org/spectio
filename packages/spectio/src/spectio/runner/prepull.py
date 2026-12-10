@@ -103,7 +103,7 @@ def pull(binary: str, container: str, cache: Path) -> bool:
     and is tried three times, 30 s apart."""
     target = cache / simple_name(container)
     if target.exists():  # Nextflow skips an image whose file is in the cache
-        print(f"spectio: image cached: {container}")
+        print(f"spectio: image cached: {container}", flush=True)
         return True
     tmp = cache / f".{target.name}.{os.getpid()}.tmp"
     url = container if "://" in container else f"docker://{container}"
@@ -118,13 +118,17 @@ def pull(binary: str, container: str, cache: Path) -> bool:
             break
         # mksquashfs's "Failed to create thread" comes and goes with the login node's load
         if attempt < PULL_TRIES:
-            print(f"spectio: image pull failed, trying again: {container}", file=sys.stderr)
+            print(
+                f"spectio: image pull failed, trying again: {container}",
+                file=sys.stderr,
+                flush=True,
+            )
             time.sleep(float(os.environ.get("SPECTIO_PREPULL_RETRY_S", PULL_RETRY_S)))
     else:
-        print(f"spectio: image pull failed: {container}", file=sys.stderr)
+        print(f"spectio: image pull failed: {container}", file=sys.stderr, flush=True)
         return False
     os.replace(tmp, target)
-    print(f"spectio: image pulled: {container}")
+    print(f"spectio: image pulled: {container}", flush=True)
     return True
 
 
