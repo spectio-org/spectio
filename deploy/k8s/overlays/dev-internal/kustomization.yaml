@@ -22,9 +22,12 @@ configMapGenerator:
     envs: [config.env]
 patches:
   - path: deployment.patch.yaml
+  - target: {kind: PersistentVolumeClaim, name: spectio-backups}
+    patch: |
+      - {op: replace, path: /spec/resources/requests/storage, value: 3Gi} # two instances share the tenant's 10Gi
   - target: {kind: Ingress, name: spectio}
     patch: |
       - {op: replace, path: /spec/ingressClassName, value: internal-users}
-      - {op: replace, path: /spec/rules/0/host, value: spectio.spectio.invalid}
+      - {op: replace, path: /spec/rules/0/host, value: dev.spectio.embl.de}
       # no secretName: the ingress controller's default certificate (the spike's setup); a real one is to be validated with IT
-      - {op: replace, path: /spec/tls, value: [{hosts: [spectio.spectio.invalid]}]}
+      - {op: replace, path: /spec/tls, value: [{hosts: [dev.spectio.embl.de]}]}

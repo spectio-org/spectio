@@ -1644,3 +1644,14 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
   - The ghcr.io image package is public; the repository already is.
 - **Why.** The two apps already have the same OIDC design (a JSON list of providers, one callback per provider, the secret outside the list). One IT request can cover both clients.
 - **Where.** [Progress · T5](../progress/T5-deploy.md).
+
+## 2026-12-10 — Two instances on the tenant, dev and prod, EMBL SSO directly (Thomas)
+
+- **Decided.**
+  - Spectio runs as two instances of the tenant `datasci-spectio-dev`:
+    - dev: `datasci-spectio-dev-internal` at `dev.spectio.embl.de`, image `:dev`;
+    - prod: `datasci-spectio-dev-prod` at `spectio.embl.de`, a pinned `sha-` image.
+  - Sign-in goes through EMBL SSO directly, with no interim provider (no Google, no Dex). IT is asked for a client per instance, plus depictio's, and for both DNS names. Until then the admin bootstrap link stays on.
+- **Why.** Thomas wants the same system as depictio and a test instance in front of the production one.
+- **Constraints met.** The tenant quota is tenant-wide (4 CPU / 8Gi limits, 10Gi storage), so each instance has limits of 1.75 CPU / 3.5Gi and 5Gi of PVCs. Capsule forces `imagePullPolicy: Always`.
+- **Where.** `deploy/k8s/README.md` ("prod-internal", "EMBL SSO"); [Progress · T5](../progress/T5-deploy.md).
