@@ -15,6 +15,25 @@ spec:
       initContainers:
         - $patch: delete
           name: own-volumes
+        # Non-root: makes the data volume's `own` directory, 0700 and the server's. The containers mount it as
+        # /var/lib/spectio (subPath), so no parent of the database is group-writable (the fsGroup root is 2775,
+        # which store/db.py's StrictModes check refuses).
+        - name: make-own
+          image: spectio:dev
+          imagePullPolicy: Always
+          command: ["sh", "-c", "mkdir -p -m 0700 /vol/own && chmod 0700 /vol/own"]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: data, mountPath: /vol}
       containers:
         - name: spectio
           imagePullPolicy: Always
@@ -22,6 +41,8 @@ spec:
           # a runs root of its own that others cannot write, so it is a 0700 subdirectory, made on every start.
           env:
             - {name: SPECTIO_RUNS_ROOT, value: /var/lib/spectio-runs/own}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/spectio, subPath: own}
           args:
             - |
               set -e
@@ -39,6 +60,8 @@ spec:
             limits: {cpu: 1500m, memory: 3Gi, ephemeral-storage: 2Gi}
         - name: backup
           imagePullPolicy: Always
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/spectio, subPath: own}
           env: # T5: a daily backup, the last 7 kept (backup.retention)
             - {name: SPECTIO_BACKUP_KEEP_DAILY, value: "7"}
             - {name: SPECTIO_BACKUP_KEEP_WEEKLY, value: "0"}

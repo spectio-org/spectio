@@ -36,3 +36,10 @@ IT gives one client per instance (redirect `https://<host>/api/v1/auth/oidc/embl
    The Deployment already reads it (`envFrom`, `optional`).
 2. In the overlay's `config.env`, uncomment `SPECTIO_OIDC_PROVIDERS` with the issuer and client id, and `SPECTIO_ADMIN_EMAILS`.
 3. Apply, sign in with EMBL, then set `SPECTIO_BOOTSTRAP_LINK=off` and apply again.
+
+## On the EMBL tenant (both instances)
+
+- The database volume is `basic-csi-iscsi` (block): `basic-csi` is NFS, which the store refuses. Backups stay on `basic-csi`.
+- A non-root init container `make-own` creates the volume's `own` directory (0700), mounted as `/var/lib/spectio` (`subPath`): under fsGroup the volume root is 2775, which the database's StrictModes check refuses.
+- TLS: `harica-issuer` and the secret `spectio-tls` (certificates issued).
+- Restore: `overlays/dev-internal/restore-pod.yaml` (tested on dev on 2026-12-10).
