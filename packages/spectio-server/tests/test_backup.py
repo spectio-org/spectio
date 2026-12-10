@@ -132,3 +132,21 @@ def test_retention_keeps_14_days_and_8_weeks(tmp_path: Path) -> None:
     assert gone and 14 <= len(kept) <= 22
     assert kept[-1].name.startswith("spectio-20260430")  # the newest day stays
     assert len(list(tmp_path.glob("*.json"))) == len(kept)
+
+
+def test_retention_from_the_environment_keeps_7_copies(tmp_path: Path) -> None:
+    """T5 dev-internal: SPECTIO_BACKUP_KEEP_DAILY=7 and _WEEKLY=0 keep the last 7 days."""
+    assert backup.retention({}) == (backup.KEEP_DAILY, backup.KEEP_WEEKLY)
+    daily, weekly = backup.retention(
+        {"SPECTIO_BACKUP_KEEP_DAILY": "7", "SPECTIO_BACKUP_KEEP_WEEKLY": "0"}
+    )
+    start = datetime(2026, 1, 1, 3, tzinfo=UTC)
+    for i in range(30):
+        (tmp_path / f"spectio-{(start + timedelta(days=i)).strftime(backup.STAMP)}.db").write_bytes(
+            b""
+        )
+    backup.prune(tmp_path, daily, weekly)
+    kept = sorted(tmp_path.glob("spectio-*.db"))
+    assert len(kept) == 7 and kept[-1].name.startswith("spectio-20260130")
+    with pytest.raises(backup.BackupError):
+        backup.retention({"SPECTIO_BACKUP_KEEP_DAILY": "seven"})

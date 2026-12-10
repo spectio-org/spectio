@@ -37,7 +37,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
-from urllib.parse import quote
+from urllib.parse import quote, urljoin
 
 import yaml
 from fastapi import APIRouter, Request
@@ -47,6 +47,7 @@ from spectio.config import Settings
 from spectio.environments import PROFILE
 from spectio.runner.engines import EngineError, check_engine
 from spectio.runner.rundir import MAIN_SCRIPT, private_dir
+from spectio_server.api import git_guard
 from spectio_server.api.inputs import detect as detect_inputs
 from spectio_server.api.problems import Invalid, Problem
 from spectio_server.files.pool import READ_TIMEOUT_S, Stalled
@@ -370,6 +371,56 @@ def _cache_refused(
     )
 
 
+def _pins(url: str) -> list[str]:
+    """The fetch guard's git options for `url` in central mode (`git_guard`), none in single
+    mode; a refused location is NotFetched."""
+    if git_guard.GUARD is None:
+        return []
+    try:
+        return git_guard.GUARD.pins(url)
+    except git_guard.Blocked as exc:
+        raise NotFetched("location", f"not fetched: {exc}") from None
+
+
+_SCP = re.compile(r"(?:[^@/:]+@)?([^/:]+):(?!//)(.+)")
+MAX_SUBMODULE_DEPTH = 4
+
+
+def _submodule_urls(directory: Path, parent: str) -> list[tuple[str, str]]:
+    """`(path, url)` of each submodule `.gitmodules` declares, the URL as git will fetch it under
+    SUBMODULE_FLAGS: relative to `parent`, `git@host:` and `ssh://` rewritten."""
+    out = run_git(
+        [
+            "git",
+            "config",
+            "-f",
+            str(directory / ".gitmodules"),
+            "--get-regexp",
+            r"^submodule\..*\.(path|url)$",
+        ]
+    )
+    if out.returncode != 0:  # no .gitmodules, or no submodule in it
+        return []
+    paths: dict[str, str] = {}
+    urls: dict[str, str] = {}
+    for line in out.stdout.splitlines():
+        key, _, value = line.partition(" ")
+        name, _, kind = key.removeprefix("submodule.").rpartition(".")
+        (paths if kind == "path" else urls)[name] = value
+    found = []
+    for name, url in urls.items():
+        if url.startswith(("./", "../")):
+            url = urljoin(parent.rstrip("/") + "/", url)
+        elif url.startswith("git@github.com:"):
+            url = "https://github.com/" + url.removeprefix("git@github.com:")
+        elif url.startswith("ssh://"):
+            url = "https://" + url.removeprefix("ssh://")
+        elif (scp := _SCP.fullmatch(url)) and "://" not in url:
+            url = f"ssh://{scp[1]}/{scp[2]}"  # scp form: ssh, allow-listed hosts only
+        found.append((paths.get(name, name), url))
+    return found
+
+
 # The submodules' own git calls (T1 issue 7): the protocol allow-list of the checkout, plus
 # `file://` refused (a submodule of the pipeline is untrusted input too), and the two SSH forms
 # rewritten to https, so that a host without a key can fetch them.
@@ -391,21 +442,36 @@ _SUBMODULE = re.compile(r"submodule path '([^']{1,200})'")
 MAX_SUBMODULE_NAME = 100
 
 
-def _submodules(directory: Path) -> None:
+def _submodules(directory: Path, url: str = "", depth: int = 0) -> None:
     """The fetched repository's submodules (T1 issue 7): `git submodule update --init
     --recursive` under SUBMODULE_FLAGS, so that a workdir's test data (rna-longseq-de-isoform's
     `.test/ngs-test-data`, MosaiCatcher's `workflow/data` and `.tests`) is there with its
     revision. A failure is a launch error that names the submodule (from git's own "submodule
-    path '<name>'"), never its text."""
+    path '<name>'"), never its text. In central mode every submodule URL goes through the fetch
+    guard first, one level at a time (a nested `.gitmodules` is read once its parent is there)."""
+    pins: list[str] = []
+    found: list[tuple[str, str]] = []
+    if git_guard.GUARD is not None:
+        found = _submodule_urls(directory, url)
+        if found and depth >= MAX_SUBMODULE_DEPTH:
+            raise NotFetched("location", "not fetched: submodules nest too deep")
+        opts: list[str] = []  # each `-c` value once
+        for _, sub in found:
+            opts += [o for o in _pins(sub)[1::2] if o not in opts]
+        pins = [a for o in opts for a in ("-c", o)]
+        if not found:
+            return
+    recursive = [] if git_guard.GUARD is not None else ["--recursive"]
     argv = [
         "git",
         *SUBMODULE_FLAGS,
+        *pins,
         "-C",
         str(directory),
         "submodule",
         "update",
         "--init",
-        "--recursive",
+        *recursive,
     ]
     try:
         out = run_git(argv)
@@ -417,6 +483,8 @@ def _submodules(directory: Path) -> None:
         what = f"the submodule {name!r}" if name else "a submodule"
         said = _failure_class(out.returncode, out.stderr)
         raise NotFetched("location", f"not fetched: {what} could not be checked out ({said})")
+    for path, sub in found:  # central mode: the next level, guarded the same way
+        _submodules(directory / path, sub, depth + 1)
 
 
 def fetch(data_dir: Path, url: str, parts: tuple[str, ...], revision: str) -> Path:
@@ -442,15 +510,16 @@ def fetch(data_dir: Path, url: str, parts: tuple[str, ...], revision: str) -> Pa
     target = parent / quote(revision, safe="")  # one path part: '/' becomes %2F
     if target.is_dir():
         return target
+    pins = _pins(url)  # central mode: checked before any git call (git_guard)
     tmp = parent / f".{target.name}.{secrets.token_hex(6)}"
     try:
         if COMMIT.fullmatch(revision):
             _git("init", str(tmp))
-            _git("-C", str(tmp), "fetch", "--depth", "1", "--", url, revision)
+            _git(*pins, "-C", str(tmp), "fetch", "--depth", "1", "--", url, revision)
             _git("-C", str(tmp), "checkout", "--detach", "FETCH_HEAD")
         else:
-            _git("clone", "--depth", "1", "--branch", revision, "--", url, str(tmp))
-        _submodules(tmp)
+            _git(*pins, "clone", "--depth", "1", "--branch", revision, "--", url, str(tmp))
+        _submodules(tmp, url)
         try:
             tmp.rename(target)
         except OSError:
@@ -1404,6 +1473,7 @@ def list_revisions(url: str) -> dict[str, Any]:
                 )
             try:
                 listing = _git(
+                    *_pins(url),
                     "-c",
                     "credential.helper=",
                     "-c",
