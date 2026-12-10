@@ -1615,3 +1615,13 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
   - What IT sees, and the audit view, are to be rediscussed; today's rules stay.
 - **Why.** Thomas: "simple pour démarrer", for the concept and the UI.
 - **Note:** [access-levels-2026-12-09.md §12](../research/access-levels-2026-12-09.md#12-thomass-answers-2026-12-09).
+
+## 2026-12-10 — Per-user image cache and sequential pre-pull (Thomas)
+
+- **Decided.**
+  - Apptainer images go into a per-user cache: `/scratch/$USER/.spectio/images` by default, which an environment variable can change.
+  - A Nextflow head pulls the pipeline's images one at a time before the engine starts.
+  - A failed pull fails the run and names the image.
+  - A shared read-only library, pulled by a service account, is described but not built.
+- **Why.** Corpus round 4: parallel image pulls on login1 failed in `mksquashfs` (t1-issues issue 5), which blocked five nf-core pipelines.
+- **Where.** [api §5.4, built 2026-12-10](../specs/api-and-data-model.md#54-environments-001).

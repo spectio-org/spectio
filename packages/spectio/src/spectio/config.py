@@ -6,6 +6,7 @@ then `spectio.toml`, then `SPECTIO_*` variables, then flags (the keyword argumen
 shared home holds it (dev-env §15.3, Where data lives), whatever `data_dir` says.
 """
 
+import getpass
 import json
 import os
 import re
@@ -173,6 +174,7 @@ _ENV: dict[str, tuple[str, ...]] = {
     "SPECTIO_DB_DIR": ("db_dir",),
     "SPECTIO_RUNS_ROOT": ("runs_root",),
     "SPECTIO_SOFTWARE_CACHE": ("software_cache",),
+    "SPECTIO_IMAGE_CACHE": ("image_cache",),
     "SPECTIO_PORT": ("port",),
     "SPECTIO_EXECUTOR": ("executor",),
     "SPECTIO_SERVER_HOST": ("server", "host"),
@@ -232,6 +234,8 @@ class Settings(BaseSettings):
     # conda environments and Apptainer images of Snakemake launches (inbox #161); unset:
     # `<runs_root>/.software-cache`, on the runs' storage, never the size-capped home
     software_cache: AbsPath | None = None
+    # the per-user Apptainer image cache, Nextflow's and Snakemake's; unset: `image_cache_dir()`
+    image_cache: AbsPath | None = None
     port: int = Field(DEFAULT_PORT, ge=1024, le=65535)
     executor: Literal["slurm", "local"] = "slurm"  # local: P1 Assumption 23
     host: str | None = None  # the login node spectio init ran on (the host pin)
@@ -262,6 +266,18 @@ def software_cache_dir(settings: Settings) -> Path:
     runs (inbox #161): `software_cache`, else `.software-cache` under the runs root, which
     `spectio init` puts on large storage; a home directory is often capped (50 GB at EMBL)."""
     return settings.software_cache or settings.runs_root / ".software-cache"
+
+
+def image_cache_dir(settings: Settings) -> Path:
+    """Where launches keep Apptainer images, one cache per user: `image_cache`, else
+    `/scratch/<user>/.spectio/images` where `/scratch` is a directory (a cluster's per-user
+    scratch), else `images` under the software cache."""
+    if settings.image_cache is not None:
+        return settings.image_cache
+    scratch = Path("/scratch")
+    if scratch.is_dir():
+        return scratch / getpass.getuser() / ".spectio" / "images"
+    return software_cache_dir(settings) / "images"
 
 
 _BARE = re.compile(r"[A-Za-z0-9_-]+")  # a TOML bare key; any other key is written quoted

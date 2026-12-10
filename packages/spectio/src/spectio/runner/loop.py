@@ -26,7 +26,7 @@ from typing import Annotated, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from spectio.config import Settings, software_cache_dir
+from spectio.config import Settings, image_cache_dir, software_cache_dir
 from spectio.environments import (
     SOFTWARE_COMMANDS,
     DefaultResources,
@@ -513,6 +513,8 @@ class RunnerLoop:
                 # The shared cache of the software deployment (inbox #161): the conda
                 # environments and Apptainer images build once, off the home directory.
                 software_cache=software_cache_dir(self.settings),
+                # The per-user Apptainer image cache (Nextflow and Snakemake).
+                image_cache=image_cache_dir(self.settings),
                 # Only the Snakemake SLURM plugin has a status command to set (FU-P3-106b);
                 # a definite answer is kept for the process, a failure asked again later.
                 slurm_accounting=(
@@ -622,6 +624,11 @@ class RunnerLoop:
                     return  # its last events may still be in the spool (Assumption 15)
             if not ref.engine_ended:  # an engine that ended on its own event has no failure
                 report = ended_failure(ref.engine, report, self._head_output(ref))
+            elif ref.engine == "nextflow" and report.exit_code:
+                # the engine's end event is in, but its head exited non-zero: the run can still
+                # fail with no culprit task and no engine message (T1, 2026-12-08, bacass), and
+                # the server quotes the head's output only then: it goes with the report
+                report = replace(report, output_tail=self._head_output(ref))
         if self._last.get(ref.launch_id) == report:
             return
         self._last[ref.launch_id] = report
@@ -630,7 +637,8 @@ class RunnerLoop:
     def _head_output(self, ref: LaunchRef) -> str | None:
         """The end of the launch's `.spectio/head.out` (#368), None for a run started from a
         terminal or a file that cannot be read safely: a Nextflow head quotes it when the
-        engine sent no end event, a failed Snakemake head when no job started (#352)."""
+        engine sent no end event, or carries it on its report when it ended on one with a
+        non-zero exit code, and a failed Snakemake head when no job started (#352)."""
         if ref.terminal is not None:
             return None
         try:

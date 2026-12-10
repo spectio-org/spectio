@@ -1064,6 +1064,52 @@ def test_nextflow_end_after_its_end_event_skips_the_spool_grace(runs_root: Path,
     assert events == ["nextflow.onFlowError"]  # read before the end
 
 
+@pytest.mark.parametrize("code", [0, 1])
+def test_the_loop_carries_the_heads_last_lines_after_the_engines_end_event(
+    runs_root: Path, code: int
+) -> None:
+    """A Nextflow head that ends after its engine's end event reports no failure (G7), but with
+    a non-zero exit code it carries the end of its head's output: the run can have failed with
+    no culprit task and no engine message, and the server quotes the tail then (T1, 2026-12-08,
+    bacass). A head that exits 0 carries none."""
+    paths = make_run_dirs(runs_root, RUN_A)
+    out = paths.launch_dir / ".spectio" / "head.out"
+    out.write_text("ERROR ~ Image pull failed\n")
+    out.chmod(0o600)
+    sink = FakeSink()
+    loop = RunnerLoop(
+        sink, EndedLauncher(code), Settings(runs_root=runs_root, executor="local"), tick_s=0.05
+    )
+    ref = LaunchRef(
+        "lch_" + RUN_A[4:], RUN_A, 1, "nextflow", paths.launch_dir, "1.1", engine_ended=True
+    )
+    sink.launches[ref.launch_id] = ref
+    loop.tick()
+    report = sink.last(ref.launch_id)
+    assert (report.ended, report.exit_code, report.failure) == (True, code, None), report
+    assert report.output_tail == ("ERROR ~ Image pull failed" if code else None)
+
+
+class EndedLauncher:
+    """A launcher that adopts a head as running, then reports it ended with one exit code."""
+
+    def __init__(self, code: int) -> None:
+        self.code = code
+
+    def submit(self, spec: LaunchSpec) -> str:
+        return "1.1"
+
+    def poll(self, ids: list[str]) -> dict[str, HeadReport]:
+        return {i: HeadReport("exited", i, None, self.code, True, None) for i in ids}
+
+    def cancel(self, native_id: str, grace_s: int = 60) -> None: ...
+
+    def adopt(self, launch: LaunchRef) -> HeadReport:
+        return HeadReport("running", launch.native_id, None, None, False, None)
+
+    def forget(self, ids: object) -> None: ...
+
+
 # --- Head files scoped by launch, and the Resume launch (P1 Task 30, CR-P3T09-11) -----------
 
 

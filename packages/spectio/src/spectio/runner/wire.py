@@ -111,6 +111,7 @@ def report_to_json(report: HeadReport) -> dict[str, Any]:
         "failure": None
         if failure is None
         else {"class": failure.class_, "message": failure.message, "task_id": failure.task_id},
+        "output_tail": report.output_tail,
     }
 
 
@@ -126,6 +127,7 @@ def report_from_json(body: Any) -> HeadReport:
             else Failure(str(raw["class"]), str(raw["message"]), raw.get("task_id"))
         )
         exit_code = body.get("exit_code")
+        tail = body.get("output_tail")
         return HeadReport(
             state=cast(HeadState, state),
             native_id=body.get("native_id"),
@@ -133,6 +135,7 @@ def report_from_json(body: Any) -> HeadReport:
             exit_code=None if exit_code is None else int(exit_code),
             ended=bool(body["ended"]),
             failure=failure,
+            output_tail=None if tail is None else str(tail),
         )
     except (KeyError, TypeError, AttributeError) as exc:
         raise ValueError(f"not a head report: {exc!r}") from None
