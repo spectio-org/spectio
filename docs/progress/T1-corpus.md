@@ -225,3 +225,53 @@ Not run: nf-core hic and funcscan (not tried, the same images route as the three
 - The pre-pull itself, seen in `head.out` of the runs: `spectio: image pulled: quay.io/biocontainers/…` lines, one image at a time, files in `/scratch/tweber/.spectio/images` (mode 0700, reused from one run to the next: `image cached` for the second run's shared images).
 - Rows 44 to 49 are `collect_runs.py` output of 2026-12-10, 14:50 to 15:10 (CET); causes from `head.out`, the SLURM logs and the pipelines' schema. No run is left running; the server is the one that was running at the start, with `execution-profiles.toml` extended by `slurm-apptainer-el10` and `slurm-conda-el10` (partition `htc-el10`) and `nextflow.sh` keeping a preset image-cache directory.
 - **Not checked:** the UI; whether `kaleido` fails on any apptainer site or only here (`-B /scratch`, no `--writable-tmpfs`).
+
+## Round 6: hic and funcscan green, Snakemake in Apptainer (2026-12-10, evening)
+
+!!! info "2026-12-10 · Spectio from `autopilot/integration` at `b959ea8e` (PR #498, #499) plus three small fixes of this branch, applied to the running server as single files (the web screens were not rebuilt) · `login1`, htc-el10 · 8 Nextflow runs of 4 pipelines (hic and funcscan **green**), 7 Snakemake runs of 2 pipelines (rna-seq-star-deseq2 **green in Apptainer**) · greens per pipeline: Nextflow 5 to 7, Snakemake 3 to 3 · the window was at 94 % at the end: sarek and ampliseq were launched and stopped in their pre-pull"
+
+Same setup as rounds 4 and 5. Two more execution profiles were added to the server (the files are re-read, no restart): the compute `slurm-conda-apptainer` (software `conda` then `apptainer`, `-B /scratch`) and the profile `slurm-conda-apptainer-el10` on `htc-el10`, for Snakemake with its conda environments built inside the pipeline's container (`--software-deployment-method conda apptainer`). Nextflow runs used `slurm-apptainer-el10`.
+
+### Fixes of this round
+
+Each is small, has its test, and is applied to the server at the time of the run that needed it.
+
+| Fix | Cause | Test |
+|---|---|---|
+| The environment's `apptainer_args` reach Nextflow as `apptainer.runOptions` ([issue 20](../reviews/t1-issues-2026-12-08.md)) | nf-core/hic: `hicPlotDistVsCounts` died `cannot create a temporary file … /scratch/jobs/<id>`: Nextflow passed SLURM's `TMPDIR` into the container, which had no `-B /scratch` (only Snakemake used `apptainer_args`) | `test_nextflow_config_carries_the_environments_apptainer_args` |
+| A schema that is not valid JSON Schema is not checked, not refused ([issue 18](../reviews/t1-issues-2026-12-08.md)) | rna-seq-kallisto-sleuth was refused `422` at launch | `test_a_schema_that_is_not_json_schema_is_not_checked` |
+| An error on a value that only the pipeline's own defaults supply is a warning ([issue 21](../reviews/t1-issues-2026-12-08.md)) | nf-core/sarek 3.10.0: `freebayes_filter = 30` in its config, typed `string` in its schema: the launch failed in `preparing` | `test_a_default_that_the_pipelines_own_schema_rejects_is_a_warning` |
+
+### The matrix (round 6)
+
+Duration is `started_at` to `ended_at` of the last attempt; for a Nextflow run it includes the pre-pull. Tasks are the run's final count.
+
+| # | Engine | Pipeline (pin), software | Result | Duration | Tasks | Class and cause | Run |
+|---|---|---|---|---|---|---|---|
+| 50 | Nextflow | nf-core/hic 3.0.0, `test`, Apptainer | failed | 1382 s | 22 | **Spectio** (fixed): `HIC_PLOT_DIST_VS_COUNTS` and the job's `TMPDIR`, as above; the 21 other tasks passed | `run_01M9G6FTKWZANF52HS4HAB02PY` |
+| 51 | Nextflow | nf-core/funcscan 4.0.0, `test`, Apptainer | cancelled by us | 7183 s | 0 | still pre-pulling after 2 h (31 images, a load of 120); cancelled to update the server, the pulled images stayed in the cache | `run_01M9G6FTR37PAGPA7W8Y9EQV2Q` |
+| 52 | Nextflow | nf-core/hic 3.0.0, `test`, Apptainer | **succeeded** | 1316 s | 24 | with the fix; images from the cache | `run_01M9GDVWYKAHKW7FB0GCHG9VFJ` |
+| 53 | Nextflow | nf-core/funcscan 4.0.0, `test`, Apptainer | **succeeded** | 2904 s | 66 | the `RUNDBCAN_DATABASE` task took about 30 minutes (a download) | `run_01M9GDVWYHEQFJHCC4QCS0AR9G` |
+| 54 | Nextflow | nf-core/ampliseq 3.0.0, `test`, Apptainer | failed | 64 s | 0 | **site**: `main.nf` uses a `params { }` block (Nextflow 26 syntax) and the wrapper forced `NXF_SYNTAX_PARSER=v1` ([issue 22](../reviews/t1-issues-2026-12-08.md)) | `run_01M9GFAJ3RBKSP9RA8FHM7NKHV` |
+| 55 | Nextflow | nf-core/ampliseq 3.0.0, `test`, Apptainer | cancelled by us | 5974 s | 0 | the wrapper now picks `v2` for ampliseq and sarek; 42 images, 3 pulled in 1 h 40 min, one of them `qiime2` (40 min and still pulling) ([issue 24](../reviews/t1-issues-2026-12-08.md)) | `run_01M9GFMN5J945T3H6QNWHDYQ99` |
+| 56 | Nextflow | nf-core/sarek 3.10.0, `test`, Apptainer | failed in `preparing` | | 0 | **Spectio** (fixed): `params.freebayes_filter: 30 is not of type 'string'` (issue 21) | `run_01M9GHQCZQEMJ93MDKYMHGSB0V` |
+| 57 | Nextflow | nf-core/sarek 3.10.0, `test`, Apptainer | cancelled by us | 125 s | 0 | the fix works (the run reached the pre-pull); 54 images, so not waited for | `run_01M9GNHG4RRH873YSSJWACH4YE` |
+| 58 | Snakemake | rna-seq-star-deseq2 v3.1.2, conda inside Apptainer | failed | 430 s | 0 | **site**: Snakemake's `conda info` in the container got the wrapper's `XDG_CACHE_HOME`, read-only there ([issue 23](../reviews/t1-issues-2026-12-08.md)) | `run_01M9G6WQ3SDHQWV3286C4KX3VN` |
+| 59 | Snakemake | the same | failed | 61 s | 0 | **site**: `snakemake.sh --version` died `OpenBLAS … pthread_create failed` on a loaded login node; relaunched | `run_01M9G7NVHRHGM1VP9T9BF3WTH6` |
+| 60 | Snakemake | the same | failed | 259 s | 0 | **site**: the image's own `.condarc` lists `defaults`, `repo.anaconda.com` is not reachable (issue 19); `rseqc.yaml` | `run_01M9G8GVY5DETT3C4JM91V4J4C` |
+| 61 | Snakemake | the same | failed | 188 s | 0 | **site**: the same with `CONDA_CHANNELS` set, which only adds channels; `biomart.yaml` | `run_01M9G8VP18F1DEBBGFVAX2THXF` |
+| 62 | Snakemake | the same, `CONDA_DEFAULT_CHANNELS=conda-forge` | **succeeded** | 2352 s | 51 | the environments were built inside `continuumio/miniconda3` (one image, 306 MB) | `run_01M9G98G8G52K1T1Z85M48SH7N` |
+| 63 | Snakemake | rna-seq-kallisto-sleuth v4.1.1, conda inside Apptainer | failed | 3101 s | 61 | **pipeline or engine, not isolated**: `compose_sample_sheet`, a Python `script:` in a grouped job, ran the container's Python 3.14 with the engine's numpy bound in (`libcblas.so.3` not found) | `run_01M9GDVWYGXKYVJ0JSKJZBEQ53` |
+| 64 | Snakemake | rna-seq-kallisto-sleuth v4.1.1, conda | failed | 4457 s | 61 | **pipeline**: 52 of 53 jobs ran; `goatools_go_enrichment` exits 1 after "1 of 1 study items" (the test data has one study gene), no traceback in the log; not isolated | `run_01M9GH0JPYGFNH418Q3GRHM97S` |
+
+**Greens.** Nextflow: **7 pipelines** have a green run (demo, fetchngs, pairgenomealign, epitopeprediction, smrnaseq, **hic**, **funcscan**), against 5 before; 9 of 36 Nextflow runs of six rounds are green. Snakemake: **3 pipelines** (rna-seq-star-deseq2, star-arriba-fusion-calling, MosaiCatcher), unchanged; rna-seq-star-deseq2 is now green with both conda and conda-in-Apptainer, and rna-seq-kallisto-sleuth went from refused at launch to 52 of 53 jobs green.
+
+Not reached: ampliseq and sarek (the pre-pull of 42 and 54 images, hours at the load of this site; see [issue 24](../reviews/t1-issues-2026-12-08.md)); a second Snakemake workflow green; chipseq's `MULTIQC` (kaleido), bacass's `PROKKA`, rnafusion, rnaseq.
+
+### Evidence (round 6)
+
+- `packages/spectio-server/tests/api/test_defaults.py`: 35 passed (2 new). The whole `tests/api` has 34 failures, the same 34 on a pristine `b959ea8e` tree (sandbox: `test_relaunch`, `test_targets`, `test_results`, `test_config_file`, `test_execution_profiles`, `test_read`, `test_failure`, `test_authz_matrix`).
+- `packages/spectio/tests/test_headscript.py`: 181 passed, the 4 failures of the baseline (`test_cancel_during_the_listing`, `test_resume_head_script_*`), 1 new test.
+- The matrix: `collect_runs.py` against the server on 2026-12-10, 15:50 to 21:10 (CET); causes from `head.out`, the SLURM logs, `sacct` and the pipelines' sources. No run is left running, the tunnel and the monitors are stopped.
+- **Not checked:** the UI; the server was updated by copying two changed files into the venv (`runner/headscript.py`, `api/runs_write.py`) because a wheel needs the web build; the setup of Snakemake in Apptainer (wrapper variables `APPTAINERENV_XDG_CACHE_HOME=/tmp` and `APPTAINERENV_CONDA_DEFAULT_CHANNELS=https://conda.anaconda.org/conda-forge`, and the parser choice of `nextflow.sh`) is a site setting of this server, in `snakemake.sh` and `nextflow.sh`.
+

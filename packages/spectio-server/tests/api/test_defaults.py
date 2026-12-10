@@ -553,3 +553,50 @@ def test_launch_without_a_usable_schema_runs_no_engine(
     response = launch(client, root, "nextflow")
     assert response.status_code == 201, response.text
     assert engine.calls == []
+
+
+def test_a_schema_that_is_not_json_schema_is_not_checked() -> None:
+    """snakemake-workflows/rna-seq-kallisto-sleuth has `required:` under `properties:`, so a list
+    is the schema of a property: invalid JSON Schema that Snakemake's own `validate` accepts. The
+    launch goes on with a warning (T1 issue 18); an unresolvable `$ref` stays a refusal."""
+    from spectio_server.api.runs_write import Invalid, _check_params
+
+    class Found:
+        schema_source = "pipeline"
+
+        def __init__(self, schema: dict[str, Any]) -> None:
+            self.schema = schema
+
+    broken = {"type": "object", "properties": {"required": ["a", "b"], "a": {"type": "string"}}}
+    warnings = _check_params(Found(broken), {"a": 1})  # type: ignore[arg-type]
+    assert [w["message"].startswith("schema not checked:") for w in warnings] == [True]
+    ok = {"type": "object", "properties": {"a": {"type": "string"}}}
+    try:
+        _check_params(Found(ok), {"a": 1}, given=frozenset({"a"}))  # type: ignore[arg-type]
+    except Invalid:
+        pass
+    else:
+        raise AssertionError("a usable schema still refuses a wrong type")
+
+
+def test_a_default_that_the_pipelines_own_schema_rejects_is_a_warning() -> None:
+    """nf-core/sarek 3.10.0 sets `freebayes_filter = 30` in its config and types it `string` in
+    its schema (T1 round 6): the launch is refused for a value nobody gave. The same value given
+    in the form is still a 422."""
+    from spectio_server.api.runs_write import Invalid, _check_params
+
+    class Found:
+        schema_source = "pipeline"
+
+        def __init__(self) -> None:
+            self.schema = {"type": "object", "properties": {"filter": {"type": "string"}}}
+
+    warnings = _check_params(Found(), {"filter": 30})  # type: ignore[arg-type]
+    assert [w["field"] for w in warnings] == ["params.filter"]
+    assert warnings[0]["message"].endswith("(a default)")
+    try:
+        _check_params(Found(), {"filter": 30}, given=frozenset({"filter"}))  # type: ignore[arg-type]
+    except Invalid:
+        pass
+    else:
+        raise AssertionError("a wrong value given in the form is refused")
