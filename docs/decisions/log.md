@@ -1634,3 +1634,13 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
   - Until OIDC, sign-in is the existing admin bootstrap link: first admin only, single use, short-lived, `SPECTIO_BOOTSTRAP_LINK=off` once OIDC works.
 - **Why.** The session brief of 2026-12-10 (T5) and the decision of 2026-12-09 on Git fetches in central mode.
 - **Where.** [api §5, Imports are untrusted input](../specs/api-and-data-model.md#imports-are-untrusted-input); [Progress · T5](../progress/T5-deploy.md).
+
+## 2026-12-10 — T5 sign-in and names: the same IdP as depictio, `dev.spectio.embl.de` (Thomas)
+
+- **Decided.**
+  - Spectio and depictio sign in through the same EMBL identity provider, with provider id `embl` on both sides. A shared OIDC library is a later lot, to evaluate in #365.
+  - The test instance is `datasci-spectio-dev-internal` at `dev.spectio.embl.de`. Both apps stay under `embl.de` for now; `embl.org` names come later.
+  - TLS comes from the cert-manager issuer `harica-issuer`, as for depictio **[to be validated with IT for this namespace]**.
+  - The ghcr.io image package is public; the repository already is.
+- **Why.** The two apps already have the same OIDC design (a JSON list of providers, one callback per provider, the secret outside the list). One IT request can cover both clients.
+- **Where.** [Progress · T5](../progress/T5-deploy.md).

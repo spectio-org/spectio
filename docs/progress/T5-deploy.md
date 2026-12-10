@@ -1,6 +1,6 @@
 # T5 · Spectio deployed in `datasci-spectio-dev-internal`
 
-!!! info "2026-12-10 · branch `feat/t5-deploy` from `autopilot/integration` at `133086bc` · overlay `deploy/k8s/overlays/dev-internal` (PR #435) · status: built, apply pending Thomas's OK"
+!!! info "2026-12-10 · branch `feat/t5-deploy` from `autopilot/integration` at `133086bc` · overlay `deploy/k8s/overlays/dev-internal` (PR #435) · status: applied 2026-12-10, pod waiting for the public image"
 
 This is [next-wave T5](../playbooks/next-wave.md): the central server, multi-user, in the namespace `datasci-spectio-dev-internal`, safe enough for two or three colleagues before OIDC.
 
@@ -21,7 +21,12 @@ This is [next-wave T5](../playbooks/next-wave.md): the central server, multi-use
 
 The steps are those of `deploy/k8s/restore-pod.yaml` (scale to 0, the restore pod with one backup file, scale back to 1), run once after the first backup. The result is recorded below after the apply.
 
+## Deployment, 2026-12-10
+
+- `kubectl apply -k deploy/k8s/overlays/dev-internal` (Thomas's OK): the 7 objects were created. The two PVCs are bound (`basic-csi`). The Ingress has the address `10.11.6.98`.
+- The pod is in `ImagePullBackOff`: `ghcr.io/spectio-org/spectio:dev` was private ("failed to authorize"). Thomas makes the package public, and the kubelet's next retry starts the pod.
+
 ## Next
 
-- `kubectl apply` after Thomas's OK, then one backup run, the restore test, and Thomas signs in with his link.
-- The ingress host is the placeholder `spectio.spectio.invalid` until IT gives a DNS name ([IT request](../playbooks/next-wave.md)).
+- Once the pod runs: one backup, the restore test, then Thomas's link.
+- OIDC: the same EMBL identity provider as depictio (provider id `embl`), name `dev.spectio.embl.de`, TLS by `harica-issuer` ([decision log](../decisions/log.md)).
