@@ -288,9 +288,11 @@ Project imports between instances follow [`admin-and-operations.md`](admin-and-o
 - **Pinned.** git gets the checked addresses through `http.curloptResolve` (git 2.37 or later, [git-config](https://git-scm.com/docs/git-config#Documentation/git-config.txt-httpcurloptResolve)), so a DNS answer that changes after the check is not used.
 - **No redirects.** `http.followRedirects=false` on every fetch: a redirect names a host that was never checked. A renamed GitHub repository is fetched under its new name.
 - **`ssh://`** reaches allow-listed hosts only: ssh resolves on its own and cannot be pinned.
-- **Submodules.** Each `.gitmodules` URL, as git will fetch it (relative URLs, `git@github.com:` and `ssh://` rewritten), goes through the same check, one level at a time, at most 4 levels.
+- **Submodules.** `git submodule init` resolves each URL (a relative one against the origin, as git does: `../` can climb past the host, so Spectio never resolves it itself). The URLs are read back with `git config -z`, so a newline in a `.gitmodules` value cannot forge a record. They are rewritten as `SUBMODULE_FLAGS` rewrite them, then checked the same way, one level at a time, at most 4 levels.
+- **Isolated git.** Guarded git runs without the server account's git config (no `url.*.insteadOf`, no `http.<url>.*`), and without `http_proxy`, `https_proxy` or `all_proxy`: a proxy resolves the host itself, so the pin would not hold. A site that needs a proxy for Git is not supported yet.
+- **NAT64** (`64:ff9b::/96`) is refused too: it reaches IPv4 addresses, internal ones included.
 - **Allow-list.** `SPECTIO_GIT_ALLOW`: host names (no lookup, no pin) or CIDRs (an internal answer inside one is accepted and pinned), comma-separated, for an internal Git server.
-- **Tests:** `tests/security/test_git_guard.py`, one per address class, a mixed answer, the allow-list, the pin, a real git call that connects to the pinned address, and submodule URLs.
+- **Tests:** `tests/security/test_git_guard.py`, one per address class, a mixed answer, the allow-list, the pin, a real git call that connects to the pinned address, the proxies, and submodule URLs: one that climbs past the host and one forged by a newline (both found by the T5 security pass, 2026-12-10).
 
 ### 5.1 Run actions
 

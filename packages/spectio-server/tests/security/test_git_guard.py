@@ -145,22 +145,101 @@ def test_single_mode_has_no_guard(monkeypatch: pytest.MonkeyPatch) -> None:
     assert workflows._pins("https://10.0.0.1/a") == []
 
 
-def test_submodule_urls_are_guarded(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    if shutil.which("git") is None:
-        pytest.skip("git is not installed")
-    (tmp_path / ".gitmodules").write_text(
+def superproject(tmp_path: Path, gitmodules: str, *paths: str) -> Path:
+    """A repository whose origin is github.com/org/pipe, with `.gitmodules` and a gitlink for
+    each of `paths` (what `git submodule init` registers)."""
+    repo = tmp_path / "pipe"
+    repo.mkdir()
+
+    def git(*args: str) -> None:
+        subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)  # noqa: S607
+
+    git("init", "-q")
+    git("remote", "add", "origin", "https://github.com/org/pipe")
+    (repo / ".gitmodules").write_text(gitmodules)
+    git("add", ".gitmodules")
+    for path in paths:
+        git("update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},{path}")
+    return repo
+
+
+def resolve_as(monkeypatch: pytest.MonkeyPatch, names: dict[str, str]) -> None:
+    """Names answer from `names`; an IP literal answers itself, as getaddrinfo does."""
+
+    def fake(host: str, port: int, *args: object, **kwargs: object) -> list[tuple]:
+        ip = names.get(host, host)
+        ipaddress.ip_address(ip)  # anything else is a test mistake
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, port))]
+
+    monkeypatch.setattr(git_guard.socket, "getaddrinfo", fake)
+
+
+needs_git = pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
+
+
+@needs_git
+def test_submodule_urls_are_the_ones_git_resolves(tmp_path: Path) -> None:
+    repo = superproject(
+        tmp_path,
         '[submodule "data"]\n\tpath = data\n\turl = ../data.git\n'
         '[submodule "inner"]\n\tpath = inner\n\turl = git@gitlab.internal:grp/inner.git\n'
+        '[submodule "gh"]\n\tpath = gh\n\turl = git@github.com:o/gh.git\n',
+        "data",
+        "inner",
+        "gh",
     )
-    urls = workflows._submodule_urls(tmp_path, "https://github.com/org/pipe")
-    assert urls == [
+    assert sorted(workflows._submodule_urls(repo)) == [
         ("data", "https://github.com/org/data.git"),
+        ("gh", "https://github.com/o/gh.git"),
         ("inner", "ssh://gitlab.internal/grp/inner.git"),
     ]
+
+
+@needs_git
+def test_a_relative_url_that_climbs_out_of_the_host_is_refused(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """git, unlike urljoin, lets `../` climb past the host: the URL checked is git's."""
+    repo = superproject(
+        tmp_path,
+        '[submodule "s"]\n\tpath = s\n\turl = ../../../169.254.169.254/latest\n',
+        "s",
+    )
+    resolve_as(monkeypatch, {"github.com": "140.82.121.4"})
     monkeypatch.setattr(git_guard, "GUARD", Guard())
-    answer(monkeypatch, "140.82.121.4")
-    with pytest.raises(workflows.NotFetched, match="ssh://"):
-        workflows._submodules(tmp_path, "https://github.com/org/pipe")
+    with pytest.raises(workflows.NotFetched, match="internal address"):
+        workflows._submodules(repo)
+
+
+@needs_git
+def test_a_newline_in_a_value_cannot_forge_a_url(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    repo = superproject(
+        tmp_path,
+        '[submodule "s"]\n\tpath = s\n\turl = https://169.254.169.254/latest\n'
+        '[submodule "t"]\n\tpath = "t\\nsubmodule.s.url https://github.com/ok/ok"\n'
+        "\turl = https://github.com/ok/t\n",
+        "s",
+    )
+    resolve_as(monkeypatch, {"github.com": "140.82.121.4"})
+    monkeypatch.setattr(git_guard, "GUARD", Guard())
+    with pytest.raises(workflows.NotFetched, match="internal address"):
+        workflows._submodules(repo)
+
+
+def test_nat64_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    answer(monkeypatch, "64:ff9b::a9fe:a9fe")  # 169.254.169.254 through NAT64
+    with pytest.raises(Blocked):
+        Guard().pins("https://h.example/a")
+
+
+def test_the_guard_drops_proxies_from_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("https_proxy", "http://proxy.site:3128")
+    monkeypatch.setattr(git_guard, "GUARD", Guard())
+    assert "https_proxy" not in workflows._git_env(isolated=True)
+    monkeypatch.setattr(git_guard, "GUARD", None)
+    assert workflows._git_env(isolated=False)["https_proxy"] == "http://proxy.site:3128"
 
 
 def test_git_connects_to_the_pinned_address(tmp_path: Path) -> None:

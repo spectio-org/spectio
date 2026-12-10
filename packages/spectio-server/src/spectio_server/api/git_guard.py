@@ -32,9 +32,14 @@ class Blocked(ValueError):
     """The location leads to an address the guard refuses; the message never names it."""
 
 
+NAT64 = ipaddress.ip_network("64:ff9b::/96")  # global by the registry, but it reaches IPv4 inside
+
+
 def forbidden(ip: Address) -> bool:
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         ip = ip.ipv4_mapped
+    if ip in NAT64:
+        return True
     return not ip.is_global or ip.is_multicast or ip.is_reserved or ip.is_unspecified
 
 

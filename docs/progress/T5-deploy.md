@@ -14,7 +14,8 @@ This is [next-wave T5](../playbooks/next-wave.md): the central server, multi-use
 
 - `kubectl kustomize deploy/k8s/overlays/dev-internal` renders 7 objects: ConfigMap, Deployment (server and backup sidecar), Service, Ingress, NetworkPolicy and two PVCs.
 - `kubectl diff` against the namespace, read-only: the namespace is empty, so all 7 are created.
-- Tests: `test_git_guard.py` (23 tests), `test_backup.py`, and the workflow, revision, OIDC and central tests: 183 passed.
+- Tests: `test_git_guard.py` (27 tests), `test_backup.py`, and the workflow, revision, launch, OIDC and central tests: 400 passed. The 19 failures of `test_relaunch.py` and `test_serve.py` fail the same on `autopilot/integration` on macOS (known sandbox failures).
+- Security pass on the guard (milestone, scoped): two submodule bypasses (a relative URL climbing past the host, a newline forging a URL) and the proxy and git-config gap, all fixed with a test each.
 
 ## Restore test
 
