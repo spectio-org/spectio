@@ -6,11 +6,11 @@ hide: [navigation, toc]
 <div class="sp-hero2">
 <a class="sp-status" href="roadmap/"><b>0.0.1 · built, release in preparation</b> Launch, monitor and resume runs from the browser<span class="sp-status__go">→</span></a>
 <div class="sp-hero2__brand">
-<svg class="sp-emblem" viewBox="0 0 200 100" role="img" aria-label="Spectio emblem"><path fill="#5A4FCF" d="M86.09 94.24L4.17 94.24A96 96 0 0 1 28.17 36.31Z"/><path fill="#8B5CF6" d="M94.24 86.09L36.31 28.17A96 96 0 0 1 94.24 4.17Z"/><path fill="#EC5F87" d="M105.76 86.09L105.76 4.17A96 96 0 0 1 163.69 28.17Z"/><path fill="#F9A947" d="M113.91 94.24L171.83 36.31A96 96 0 0 1 195.83 94.24Z"/></svg>
-<span class="sp-wordmark">Spectio</span>
+<img class="sp-logo" src="assets/brand/logo_light.svg#only-light" alt="Spectio" width="420">
+<img class="sp-logo" src="assets/brand/logo_dark.svg#only-dark" alt="Spectio" width="420">
 </div>
 <p class="sp-hero2__tagline">Launch, monitor and resume your Nextflow and Snakemake runs, on your own cluster.</p>
-<p class="sp-hero2__sub">Open-source run manager. The first version runs on a SLURM login node or on one machine, for one user, from a browser. It is built and not released yet.</p>
+<p class="sp-hero2__sub">Open-source run manager. 0.0.1 runs on a SLURM login node or one machine, from a browser; it is built, not released yet. A multi-user test instance runs on Kubernetes at EMBL.</p>
 <p class="sp-hero2__actions"><a class="md-button md-button--primary" href="usage/">How it works</a> <a class="md-button" href="roadmap/">Roadmap</a></p>
 </div>
 
@@ -99,6 +99,6 @@ hide: [navigation, toc]
 
 ## Later { .sp-h2 }
 
-Optional QC gates between stages, Kubernetes, the hand-off to Depictio, accounts and administration are planned and not in 0.0.1. See the [roadmap](roadmap/index.md).
+Optional QC gates, runs on Kubernetes, the hand-off to Depictio and EMBL sign-in are planned after 0.0.1. See the [roadmap](roadmap/index.md).
 
 <p class="sp-more"><a href="roadmap/">Roadmap</a> · <a href="installation/">Installation</a> · <a href="changelog/">Changelog</a></p>
