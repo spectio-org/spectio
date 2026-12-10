@@ -18,6 +18,19 @@ spec:
       containers:
         - name: spectio
           imagePullPolicy: Always
+          # The runs emptyDir is root's and 2777 under fsGroup (no root init container on this tenant): Spectio wants
+          # a runs root of its own that others cannot write, so it is a 0700 subdirectory, made on every start.
+          env:
+            - {name: SPECTIO_RUNS_ROOT, value: /var/lib/spectio-runs/own}
+          args:
+            - |
+              set -e
+              mkdir -p -m 0700 "$SPECTIO_RUNS_ROOT"
+              if [ ! -f "$SPECTIO_CONFIG" ]; then
+                spectio init --local --port "$SPECTIO_PORT" --data-dir "$SPECTIO_DATA_DIR" --db-dir "$SPECTIO_DB_DIR" \
+                  --runs-root "$SPECTIO_RUNS_ROOT" --nextflow /usr/local/bin/nextflow --snakemake /usr/local/bin/snakemake
+              fi
+              exec spectio serve --pane
           envFrom: # the base's config, plus the EMBL SSO client secret once Thomas creates it (README, "EMBL SSO")
             - configMapRef: {name: spectio-config}
             - secretRef: {name: spectio-oidc, optional: true}

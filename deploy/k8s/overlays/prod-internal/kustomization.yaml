@@ -10,7 +10,7 @@ resources:
   - ../dev-internal
 images:
   - name: ghcr.io/spectio-org/spectio
-    newTag: sha-27787b5c
+    newTag: sha-27787b5 # image.yml tags sha-<7 characters>
 configMapGenerator:
   - name: spectio-config
     behavior: merge
