@@ -19,5 +19,5 @@ What each step changed and how it was checked: one page per step, by wave (this 
 - [OPEN1 · The laptop command becomes `spectio open`](W4/OPEN1.md): one package, `spectio`, carries the laptop command; the `spectio-open` package and PyPI name are dropped (running).
 - [NAMES · Prepare the four package-name claims](W4/NAMES.md): a manual PyPI trusted-publishing workflow, three working `0.0.0` packages and the guide for the registry and PyPI claims; nothing published (running).
 - [T1 · The corpus, run through Spectio on the login node](T1-corpus.md): 17 real runs on `login1` through the HTTP API, with the matrix, the failures and six issue drafts (done).
-- [T5 · Spectio deployed in `datasci-spectio-dev-internal`](T5-deploy.md): the Git fetch guard, 7 daily backups and the bootstrap sign-in; apply pending (running).
+- [T5 · Spectio deployed on the tenant: dev and prod](T5-deploy.md): the Git fetch guard, 7 daily backups, two instances applied, EMBL SSO requested (running).
 - [UILITE · The 0.0.1 lite boards: review, stages and Thomas's design requests](W4/UILITE.md): four screens, stages with their processes, logos and collapsible sections (running).

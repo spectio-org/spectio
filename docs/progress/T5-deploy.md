@@ -1,6 +1,6 @@
-# T5 · Spectio deployed in `datasci-spectio-dev-internal`
+# T5 · Spectio deployed on the tenant: dev and prod
 
-!!! info "2026-12-10 · branch `feat/t5-deploy` from `autopilot/integration` at `133086bc` · overlay `deploy/k8s/overlays/dev-internal` (PR #435) · status: applied 2026-12-10, pod waiting for the public image"
+!!! info "2026-12-10 · branch `feat/t5-deploy` from `autopilot/integration` at `133086bc` · overlay `deploy/k8s/overlays/dev-internal` (PR #435) · status: dev and prod applied 2026-12-10, pods waiting for the public image"
 
 This is [next-wave T5](../playbooks/next-wave.md): the central server, multi-user, in the namespace `datasci-spectio-dev-internal`, safe enough for two or three colleagues before OIDC.
 
@@ -26,7 +26,15 @@ The steps are those of `deploy/k8s/restore-pod.yaml` (scale to 0, the restore po
 - `kubectl apply -k deploy/k8s/overlays/dev-internal` (Thomas's OK): the 7 objects were created. The two PVCs are bound (`basic-csi`). The Ingress has the address `10.11.6.98`.
 - The pod is in `ImagePullBackOff`: `ghcr.io/spectio-org/spectio:dev` was private ("failed to authorize"). Thomas makes the package public, and the kubelet's next retry starts the pod.
 
+## Two instances, 2026-12-10 evening
+
+- **prod-internal** (`datasci-spectio-dev-prod`, `spectio.embl.de`, image `sha-27787b5c`) is applied beside **dev-internal** (`dev.spectio.embl.de`).
+- To fit the tenant-wide quota, dev's backup PVC was recreated at 3Gi (it was empty: the pod had never started) and its limits were lowered.
+- Capsule refused `imagePullPolicy: IfNotPresent`, so prod pins its image by tag only.
+- Both Deployments read the secret `spectio-oidc` as optional, so EMBL SSO needs only the secret and `SPECTIO_OIDC_PROVIDERS` (`deploy/k8s/README.md`, "EMBL SSO").
+
 ## Next
 
-- Once the pod runs: one backup, the restore test, then Thomas's link.
-- OIDC: the same EMBL identity provider as depictio (provider id `embl`), name `dev.spectio.embl.de`, TLS by `harica-issuer` ([decision log](../decisions/log.md)).
+- Thomas makes the ghcr package public; both pods start on their next pull.
+- Then, on each instance: one backup, the restore test (dev first), and Thomas's link.
+- EMBL SSO once IT answers: one client per instance, `dev.spectio.embl.de` and `spectio.embl.de`, TLS by `harica-issuer` ([decision log](../decisions/log.md)).
