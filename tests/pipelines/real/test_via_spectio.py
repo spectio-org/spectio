@@ -390,6 +390,16 @@ class EnvironmentAndSoftwareTest(unittest.TestCase):
         row = via_spectio.run_one(api, entry(), "apptainer", "registered", None, 60, 0)
         self.assertEqual(row["executor"], "slurm-apptainer")
 
+    def test_a_202_launch_is_followed_while_the_run_is_preparing(self):
+        api = fake_api(
+            {
+                ("POST", "/api/v1/runs"): (202, {"id": "run_1", "state": "preparing"}, {}),
+                ("GET", "/api/v1/runs/run_1"): (200, {"state": "succeeded"}, {}),
+            }
+        )
+        row = via_spectio.run_one(api, entry(), "apptainer", "registered", None, 60, 0)
+        self.assertEqual((row["result"], row["run_id"]), ("succeeded", "run_1"))
+
 
 class PipelineTestLaunchTest(unittest.TestCase):
     """A Snakemake pipeline is launched as its authors test it: `workdir`, `params_file` and

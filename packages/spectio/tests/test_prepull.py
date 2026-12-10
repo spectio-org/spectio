@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from spectio.runner.prepull import simple_name
+from spectio.runner.prepull import qualified, registry, simple_name
 
 FASTQC = "https://depot.galaxyproject.org/singularity/fastqc:0.12.1--hdfd78af_0"
 MULTIQC = "docker://biocontainers/multiqc:1.21"
@@ -19,6 +19,7 @@ FAKE = """#!/bin/bash
 name=$3
 url=$4
 printf 'fake image of %s' "$url" > "$name"
+[ -n "$MARK" ] && printf '%s %s' "$APPTAINER_CACHEDIR" "$APPTAINER_MKSQUASHFS_PROCS" > "$MARK"
 [ "$url" = "$PULL_FAILS" ] && { echo "cannot pull $url" >&2; exit 1; }
 exit 0
 """
@@ -46,6 +47,11 @@ def run_prepull(inspect: Path, cache: Path) -> subprocess.CompletedProcess[str]:
         timeout=60,
         check=False,
     )
+
+
+def entries(cache: Path) -> list[Path]:
+    """What the cache holds, but for the blob cache's own directory."""
+    return [e for e in cache.iterdir() if e.name != ".blobs"]
 
 
 def test_simple_name_of_an_image() -> None:
@@ -79,7 +85,7 @@ def test_prepull_skips_a_cached_image_and_pulls_the_missing(
     assert f"spectio: image pulled: {SALMON}" in done.stdout
     for url in (MULTIQC, f"docker://{SALMON}"):
         assert (cache / simple_name(url)).read_text() == f"fake image of {url}"
-    assert not [e for e in cache.iterdir() if e.name.startswith(".")]  # no temporary file
+    assert not [e for e in entries(cache) if e.name.startswith(".")]  # no temporary file
 
 
 def test_prepull_failed_image_pull_exits_1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -94,7 +100,7 @@ def test_prepull_failed_image_pull_exits_1(tmp_path: Path, monkeypatch: pytest.M
     done = run_prepull(inspect, cache)
     assert done.returncode == 1
     assert f"spectio: image pull failed: {FASTQC}" in done.stderr
-    assert not list(cache.iterdir())  # the partial file removed, MULTIQC never reached
+    assert not entries(cache)  # the partial file removed, MULTIQC never reached
 
 
 @pytest.mark.parametrize("there", [False, True])
@@ -119,4 +125,65 @@ def test_prepull_skips_an_unusable_inspect(
     done = run_prepull(inspect, cache)
     assert done.returncode == 0
     assert "spectio: pre-pull skipped:" in done.stdout
-    assert not list(cache.iterdir())
+    assert not entries(cache)
+
+
+def test_prepull_keeps_apptainers_blobs_out_of_home(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With no blob cache in the environment the pull gets a private `.blobs` directory in the
+    image cache (the head has no wrapper to set it); one already set is left alone."""
+    fake_apptainer(tmp_path / "bin")
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    monkeypatch.delenv("APPTAINER_CACHEDIR", raising=False)
+    monkeypatch.delenv("SINGULARITY_CACHEDIR", raising=False)
+    monkeypatch.setenv("MARK", str(tmp_path / "mark"))
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    done = run_prepull(write_inspect(tmp_path / "inspect.json", [FASTQC]), cache)
+    assert done.returncode == 0
+    assert (cache / ".blobs").is_dir() and (cache / ".blobs").stat().st_mode & 0o777 == 0o700
+    assert (tmp_path / "mark").read_text() == f"{cache / '.blobs'} 2"  # and two mksquashfs threads
+    monkeypatch.setenv("APPTAINER_CACHEDIR", str(tmp_path / "mine"))
+    other = tmp_path / "cache2"
+    other.mkdir()
+    run_prepull(write_inspect(tmp_path / "i2.json", [FASTQC]), other)
+    assert not (other / ".blobs").exists()
+
+
+def test_the_registry_of_the_config_goes_before_an_image_with_none(tmp_path: Path) -> None:
+    """`inspect` names `biocontainers/x`; the engine pulls `quay.io/biocontainers/x` (the
+    config's registry), under that name. A scheme, or a host name first, is left alone."""
+    flat = tmp_path / "config.flat"
+    flat.write_text("apptainer.enabled = true\napptainer.registry = 'quay.io'\n")
+    reg = registry(flat)
+    assert reg == "quay.io"
+    assert qualified("biocontainers/fastqc:1", reg) == "quay.io/biocontainers/fastqc:1"
+    assert qualified("community.wave.seqera.io/library/x:1", reg).startswith("community.")
+    assert qualified("https://depot.galaxyproject.org/singularity/x:1", reg).startswith("https")
+    assert qualified("docker.io/library/ubuntu:20.04", reg) == "docker.io/library/ubuntu:20.04"
+    assert qualified("biocontainers/fastqc:1", None) == "biocontainers/fastqc:1"
+    assert registry(tmp_path / "missing") is None
+    flat.write_text("singularity.registry = 'ghcr.io'\n")
+    assert registry(flat) == "ghcr.io"
+
+
+def test_prepull_pulls_under_the_engines_name_with_the_registry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_apptainer(tmp_path / "bin")
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    flat = tmp_path / "config.flat"
+    flat.write_text("apptainer.registry = 'quay.io'\n")
+    inspect = write_inspect(tmp_path / "inspect.json", [SALMON])
+    done = subprocess.run(
+        [sys.executable, "-m", "spectio.runner.prepull", str(inspect), str(cache), str(flat)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    assert (cache / "quay.io-biocontainers-salmon-1.10.3.img").exists()

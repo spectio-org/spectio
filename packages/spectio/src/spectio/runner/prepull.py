@@ -31,6 +31,34 @@ def simple_name(container: str) -> str:
     return url.replace(":", "-").replace("/", "-") + (".sif" if ".sif" in url else ".img")
 
 
+def registry(flat: Path | None) -> str | None:
+    """The registry the engine puts before an image with none, from `nextflow config -flat`
+    (`apptainer.registry = 'quay.io'`; singularity's when apptainer has none), or None when the
+    file is missing or names none."""
+    try:
+        text = flat.read_text() if flat else ""
+    except OSError:
+        return None
+    found = {}
+    for line in text.splitlines():
+        key, _, value = line.partition(" = ")
+        if key in ("apptainer.registry", "singularity.registry"):
+            found[key] = value.strip().strip("'\"")
+    return found.get("apptainer.registry") or found.get("singularity.registry") or None
+
+
+def qualified(container: str, registry: str | None) -> str:
+    """The image as the engine names it: with the registry in front when the string has no
+    scheme and its first part is no host name (a `.` or `:` in it, or `localhost`) —
+    `biocontainers/fastqc:1` is `quay.io/biocontainers/fastqc:1` for nf-core."""
+    if registry is None or "://" in container:
+        return container
+    first = container.split("/", 1)[0]
+    if "/" in container and ("." in first or ":" in first or first == "localhost"):
+        return container
+    return f"{registry.rstrip('/')}/{container}"
+
+
 def containers(doc: object) -> list[str]:
     """The unique non-empty container strings of `nextflow inspect -format json`'s output, in
     the order the processes were listed."""
@@ -44,6 +72,26 @@ def containers(doc: object) -> list[str]:
     return found
 
 
+MKSQUASHFS_PROCS = "2"
+
+
+def pull_env(cache: Path) -> dict[str, str]:
+    """The environment of a pull: mksquashfs limited to two threads unless the site sets its own.
+    The engine's wrapper sets Apptainer's blob cache (`APPTAINER_CACHEDIR`) but the head runs
+    this module without the wrapper: with none set the blobs would fill `~/.apptainer`, a home
+    quota (T1 round 5, `disk quota exceeded`). Unset, they go into a private `.blobs` directory
+    of the image cache."""
+    env = dict(os.environ)
+    # mksquashfs starts one thread per CPU by default: "Failed to create thread" on a busy login
+    # node (T1 round 5: 2 of 3 pulls failed that way; 1 or 2 threads, the same image, passed).
+    env.setdefault("APPTAINER_MKSQUASHFS_PROCS", MKSQUASHFS_PROCS)
+    if not (env.get("APPTAINER_CACHEDIR") or env.get("SINGULARITY_CACHEDIR")):
+        blobs = cache / ".blobs"
+        blobs.mkdir(mode=0o700, exist_ok=True)
+        env["APPTAINER_CACHEDIR"] = str(blobs)
+    return env
+
+
 def pull(binary: str, container: str, cache: Path) -> bool:
     """Pull one image into the cache, one at a time: True once it is there. Nextflow pulls
     every URL with `pull --name <file> <url>` and then moves the file; a string with no scheme
@@ -55,7 +103,7 @@ def pull(binary: str, container: str, cache: Path) -> bool:
     tmp = cache / f".{target.name}.{os.getpid()}.tmp"
     url = container if "://" in container else f"docker://{container}"
     done = subprocess.run(  # noqa: S603 - an argument list, no shell of ours
-        [binary, "pull", "--name", str(tmp), url], check=False
+        [binary, "pull", "--name", str(tmp), url], check=False, env=pull_env(cache)
     )
     if done.returncode != 0:
         with contextlib.suppress(OSError):
@@ -68,8 +116,9 @@ def pull(binary: str, container: str, cache: Path) -> bool:
 
 
 def main(argv: list[str]) -> int:
-    """`<inspect.json> <cache_dir>`: pull the images the inspection named; 0 also when nothing
-    could be pulled (the engine then pulls as before), 1 at the first failure."""
+    """`<inspect.json> <cache_dir> [<config.flat>]`: pull the images the inspection named, with
+    the registry of the config in front of one that has none; 0 also when nothing could be
+    pulled (the engine then pulls as before), 1 at the first failure."""
     try:
         doc = json.loads(Path(argv[1]).read_text())
     except (OSError, ValueError) as e:
@@ -80,8 +129,9 @@ def main(argv: list[str]) -> int:
         print(f"spectio: pre-pull skipped: neither {BINARIES[0]} nor {BINARIES[1]} on PATH")
         return 0
     cache = Path(argv[2])
+    named = registry(Path(argv[3])) if len(argv) > 3 else None
     for container in containers(doc):
-        if not pull(binary, container, cache):
+        if not pull(binary, qualified(container, named), cache):
             return 1
     return 0
 
