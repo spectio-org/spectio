@@ -292,6 +292,22 @@ def test_nextflow_config_carries_constraint_and_gres(home: Path, bridges: Path) 
             nextflow_config(make_spec(home / "runs", slurm=bad))
 
 
+def test_nextflow_config_carries_the_environments_apptainer_args(home: Path, bridges: Path) -> None:
+    """T1 round 6: nf-core/hic's `hicPlotDistVsCounts` died because SLURM's `TMPDIR`
+    (`/scratch/jobs/<id>`) is not in the container; the environment's `-B /scratch` reaches
+    Nextflow as `apptainer.runOptions`, only where Apptainer deploys the software."""
+    slurm = SlurmValues(partition="htc")
+    given = make_spec(
+        home / "runs", slurm=slurm, software=["apptainer"], apptainer_args="-B /scratch"
+    )
+    assert "apptainer.runOptions = '-B /scratch'\n" in nextflow_config(given)
+    assert "runOptions" not in nextflow_config(make_spec(home / "runs", slurm=slurm))
+    conda = make_spec(home / "runs", slurm=slurm, software=["conda"], apptainer_args="-B /scratch")
+    assert "runOptions" not in nextflow_config(conda)
+    with pytest.raises(ValueError, match="Apptainer arguments"):
+        nextflow_config(make_spec(home / "runs", software=["apptainer"], apptainer_args="-B $(id)"))
+
+
 def test_snakemake_default_resources_carry_constraint_and_gres(home: Path, bridges: Path) -> None:
     """#401: Snakemake's SLURM plugin reads the `constraint` and `gres` resources; each is a
     Python string literal, as the partition is, and one shell word after quoting."""

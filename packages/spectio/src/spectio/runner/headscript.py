@@ -847,6 +847,10 @@ def nextflow_config(spec: LaunchSpec) -> str:
         lines.append(f"process.memory = '{_int(mem, *MEM_MIB)} MB'")
     if (time := run.get("time_min", own.time_min)) is not None:
         lines.append(f"process.time = '{_int(time, *TIME_MIN)}m'")
+    if spec.apptainer_args and "apptainer" in spec.software:  # T1 round 6: the job's TMPDIR
+        if not APPTAINER_WORDS.fullmatch(spec.apptainer_args):
+            raise ValueError("the Apptainer arguments hold a character a shell would read")
+        lines.append(f"apptainer.runOptions = {_groovy(spec.apptainer_args)}")
     if slurm is not None:
         return "\n".join(lines) + "\n"
     caps = []
