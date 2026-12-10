@@ -617,7 +617,7 @@ def run_one(
         launch_body(entry, software, execution_profile, params, mem_mib),
         timeout=SLOW_S,
     )
-    if status != 201 or not isinstance(doc, dict):
+    if status not in (201, 202) or not isinstance(doc, dict):  # 202: preparing in the background (api §5.16)
         row["result"], row["failure"] = "launch-refused", problem_summary(status, doc)
         print(f"FAIL  {entry['engine']:9s} {name}: launch refused: {row['failure']}", flush=True)
         return row

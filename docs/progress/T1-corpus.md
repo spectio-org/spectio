@@ -182,3 +182,31 @@ The check of release criterion 3: MosaiCatcher v2.5.6 (`friendsofstrandseq/mosai
 | 34 | rna-longseq-de-isoform v2.6.0, conda | failed | 32 s | 0 | **pipeline**: the submodule is now fetched by the launch (issue 7 closed), but the pipeline wants `raw/` with reads that its CI links by hand; the mirror skips symbolic links by design, so `raw/` is empty (issue 8) | `run_01M9E8RSBMCT5QSDFXWKS4MDQJ` |
 
 Not rerun, because the cause is unchanged and not Spectio's: bacass (PROKKA container), accel-amplicon-trimming (`storage` keyword), rna-seq-xengsort (memory formula), circle-map (369 GB), species-quantification (rsync to NCBI), rna-longseq-de-isoform past `raw/` (`salmon --ont`); hic and funcscan fail on the same image-pull limit as 32 and 33. **Totals:** Nextflow 5 of 15 runs green, Snakemake 2 pipelines of 7 green, plus MosaiCatcher (Snakemake, conda) green.
+
+## Round 5: the Nextflow corpus with the pre-pull (2026-12-10)
+
+!!! info "2026-12-10 · Spectio from `docs/corpus-r5` (`autopilot/integration` at `133086bc`, PR #497, plus the five fixes below) on `login1`, server restarted four times with `SPECTIO_LOGIN_SHELL_TIMEOUT=90`, no run active at each update · bacass, chipseq and smrnaseq, `test`, Apptainer, three runs at once · **status of this section: the first PR; the final rows are in the next one**"
+
+Goal: rerun the nf-core pipelines that the `mksquashfs` failure blocked, now that the head pre-pulls their images one at a time into `/scratch/tweber/.spectio/images` ([api §5.4](../specs/api-and-data-model.md#54-environments-001)).
+
+### What the first runs showed
+
+PR #497's pre-pull did not work as built on a real login node. Five defects, all Spectio's, each fixed with a test ([T1 issue 16](../reviews/t1-issues-2026-12-08.md)):
+
+| # | Run (attempt) | What was seen | Fix |
+|---|---|---|---|
+| 35 to 37 | `run_01M9FMXHHYR7AMSVM50C1FJ6NC`, `…HHX7SEKKESM13EENBF7`, `…HHW6MSA3P12QP6B0T9X` (bacass, chipseq, smrnaseq) | **Spectio**: `succeeded` after 2 seconds with 0 tasks while the head was still pulling: `nextflow inspect` loaded `nf-spectio`, whose `onFlowComplete` went into the run's events. The head then failed on `biocontainers/deeptools:3.5.5` from Docker Hub (no registry in front) and exited 1. | inspection events to `.spectio/inspect-events`; registry from `nextflow config -flat` |
+| 38 to 40 | `run_01M9FNQT3Y5BGT2FD6VTB34FDQ`, `…3XYPF6092DSTH6E64Y`, `…3ZRTRKB6G1SM0G1466` | the registry was right (`quay.io/biocontainers/…`), 25 images pulled for bacass, then **`write … disk quota exceeded`** in `~/.apptainer/cache` (the head has no wrapper to set `APPTAINER_CACHEDIR`); chipseq and smrnaseq had pulled depot URLs that the apptainer engine never asks for (a first, wrong attempt to make `inspect` name them) | blob cache `<image cache>/.blobs`; the inspect left as the engine runs |
+| 41 to 43 | `run_01M9FPFFA…` | **site**: `mksquashfs: Failed to create thread` on the first image of 2 of 3 runs (default of 128 threads) | `APPTAINER_MKSQUASHFS_PROCS=8`, three tries per image |
+
+The driver also read `202 preparing` as a refused launch (`test_a_202_launch_is_followed_while_the_run_is_preparing`).
+
+### Round 5 proper
+
+Runs `run_01M9FR4MBB3023T57650QDXH86` (bacass), `run_01M9FR4MBADVGB9VE7EDRXK92J` (chipseq) and `run_01M9FR4MB90W6G9TMM6MY3BY0W` (smrnaseq), launched 12:32 CET, one pre-pull at a time per run, three at once. After 1 h 40 min the cache had 145 images (91 before this round, from the engine's own pulls) and the runs were still pulling: a `community.wave.seqera.io` image takes 5 to 20 minutes under a load of 30 to 60 ([issue 17](../reviews/t1-issues-2026-12-08.md)). **Results: in the next PR.**
+
+### Evidence (round 5, so far)
+
+- `packages/spectio/tests/test_prepull.py`: 9 passed (4 new: registry, blob cache and threads, retry, qualified names). `test_headscript.py`: the 4 failures of the baseline (`test_cancel_during_the_listing`, `test_resume_head_script_*`) and nothing else; 1 new test.
+- `uv run --with pytest python -m pytest test_via_spectio.py` in `tests/pipelines/real`: 51 passed.
+- The pre-pull itself, seen in `head.out` of the runs: `spectio: image pulled: quay.io/biocontainers/…` lines, one image at a time, files in `/scratch/tweber/.spectio/images` (mode 0700, reused from one run to the next: `image cached` for the second run's shared images).

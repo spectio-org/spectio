@@ -461,6 +461,29 @@ def test_nextflow_head_prepulls_the_images_before_the_engine(home: Path, bridges
         assert "spectio.runner.prepull" in render_head_script(spec)
 
 
+def test_the_inspect_keeps_its_events_apart_and_the_registry_is_read(
+    home: Path, bridges: Path
+) -> None:
+    """The bridge's onFlowComplete in `events/` would end the run as succeeded before the
+    engine ran, so the inspection spools to `inspect-events`; and `inspect` names `biocontainers/x`
+    without the registry the engine adds, so `config -flat` (profiles and script only) writes it
+    for the pre-pull (T1 round 5)."""
+    cache = home / "scratch" / "me" / ".spectio" / "images"
+    engine = shlex.quote(str(stub_engine(home / "bin")))
+    spec = make_spec(
+        home / "runs", engine_cmd=engine, image_cache=cache, profiles=["test", "apptainer"]
+    )
+    lines = render_head_script(spec).splitlines()
+    inspect = next(line for line in lines if "inspect -format json" in line)
+    assert inspect.lstrip().startswith("SPECTIO_SPOOL_DIR=")
+    assert "/.spectio/inspect-events " in inspect and "/.spectio/events" not in inspect
+    flat = next(line for line in lines if " config -flat " in line)
+    assert "-profile test,apptainer" in flat and "-c " not in flat and "-params-file" not in flat
+    assert "/.spectio/config.flat" in flat.split(" > ")[1]
+    prepull = next(line for line in lines if "spectio.runner.prepull" in line)
+    assert "/.spectio/inspect.json" in prepull and "/.spectio/config.flat" in prepull
+
+
 def test_head_prepulls_only_a_nextflow_launch_with_apptainer_and_a_cache(
     home: Path, bridges: Path
 ) -> None:

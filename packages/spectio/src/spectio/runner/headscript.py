@@ -677,6 +677,14 @@ def _inspect_args(spec: LaunchSpec) -> list[str]:
     return found
 
 
+def _config_args(spec: LaunchSpec) -> list[str]:
+    """The `nextflow config -flat` arguments: the profiles and the script, which is all `config`
+    takes of a launch (no -c, no -params-file)."""
+    args = _inspect_args(spec)
+    at = args.index("-profile") if "-profile" in args else None
+    return [*(args[at : at + 2] if at is not None else []), args[0]]
+
+
 def _prepull(spec: LaunchSpec) -> bool:
     """Whether the head pre-pulls the pipeline's Apptainer images into the per-user image
     cache, one at a time before the engine starts: a Nextflow launch with an image cache,
@@ -724,8 +732,13 @@ def render_head_script(spec: LaunchSpec) -> str:
         if _prepull(spec):  # the images are pulled one at a time before the engine starts
             inspect_json = shlex.quote(own + "/inspect.json")
             inspect_err = shlex.quote(own + "/inspect.err")
+            config_flat = shlex.quote(own + "/config.flat")
+            # The bridge's events of the inspection go to a directory the server does not read:
+            # its onFlowComplete in `events/` would end the run as succeeded before the engine
+            # ran (T1 round 5).
             inspect = " ".join(
                 [
+                    f"SPECTIO_SPOOL_DIR={shlex.quote(own + '/inspect-events')}",
                     tools["timeout"],
                     str(INSPECT_S),
                     spec.engine_cmd,
@@ -735,12 +748,26 @@ def render_head_script(spec: LaunchSpec) -> str:
                     *map(shlex.quote, _inspect_args(spec)),
                 ]
             )
+            # `inspect` leaves out the registry the engine puts before an image with none
+            # (`biocontainers/x` is `quay.io/biocontainers/x` for nf-core): its setting is read
+            # from the pipeline's own config, which `config` takes without -c or -params-file.
+            flat = " ".join(
+                [
+                    tools["timeout"],
+                    str(INSPECT_S),
+                    spec.engine_cmd,
+                    "config",
+                    "-flat",
+                    *map(shlex.quote, _config_args(spec)),
+                ]
+            )
+            inner += f"{flat} > {config_flat} 2>> {inspect_err}\n"
             # A failed inspection is no run failure: prepull skips on the JSON it cannot read,
             # and the engine pulls the images as before. A failed pull stops the run instead.
             inner += f"{inspect} > {inspect_json} 2>> {inspect_err}\n"
             inner += (
                 f"{shlex.quote(sys.executable)} -m spectio.runner.prepull"
-                f" {inspect_json} {shlex.quote(str(spec.image_cache))} || exit $?\n"
+                f" {inspect_json} {shlex.quote(str(spec.image_cache))} {config_flat} || exit $?\n"
             )
     if spec.engine == "snakemake":  # in front of the login profile's own (CR-P3T09-05)
         pylib = shlex.quote(str(_spectio(spec) / "pylib"))
