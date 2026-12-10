@@ -144,7 +144,9 @@ def test_prepull_keeps_apptainers_blobs_out_of_home(
     done = run_prepull(write_inspect(tmp_path / "inspect.json", [FASTQC]), cache)
     assert done.returncode == 0
     assert (cache / ".blobs").is_dir() and (cache / ".blobs").stat().st_mode & 0o777 == 0o700
-    assert (tmp_path / "mark").read_text() == f"{cache / '.blobs'} 2"  # and two mksquashfs threads
+    assert (
+        tmp_path / "mark"
+    ).read_text() == f"{cache / '.blobs'} 8"  # and eight mksquashfs threads
     monkeypatch.setenv("APPTAINER_CACHEDIR", str(tmp_path / "mine"))
     other = tmp_path / "cache2"
     other.mkdir()

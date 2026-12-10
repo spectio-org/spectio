@@ -73,20 +73,21 @@ def containers(doc: object) -> list[str]:
     return found
 
 
-MKSQUASHFS_PROCS = "2"
+MKSQUASHFS_PROCS = "8"
 PULL_TRIES = 3
 PULL_RETRY_S = "30"
 
 
 def pull_env(cache: Path) -> dict[str, str]:
-    """The environment of a pull: mksquashfs limited to two threads unless the site sets its own.
+    """The environment of a pull: mksquashfs limited to eight threads unless the site sets its own.
     The engine's wrapper sets Apptainer's blob cache (`APPTAINER_CACHEDIR`) but the head runs
     this module without the wrapper: with none set the blobs would fill `~/.apptainer`, a home
     quota (T1 round 5, `disk quota exceeded`). Unset, they go into a private `.blobs` directory
     of the image cache."""
     env = dict(os.environ)
     # mksquashfs starts one thread per CPU by default: "Failed to create thread" on a busy login
-    # node (T1 round 5: 2 of 3 pulls failed that way; 1 or 2 threads, the same image, passed).
+    # node (T1 round 5: 2 of 3 pulls failed that way; with 1 or 2 threads one passed, but 2 took
+    # over 10 minutes for one image under load 60).
     env.setdefault("APPTAINER_MKSQUASHFS_PROCS", MKSQUASHFS_PROCS)
     if not (env.get("APPTAINER_CACHEDIR") or env.get("SINGULARITY_CACHEDIR")):
         blobs = cache / ".blobs"
