@@ -1625,3 +1625,12 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
   - A shared read-only library, pulled by a service account, is described but not built.
 - **Why.** Corpus round 4: parallel image pulls on login1 failed in `mksquashfs` (t1-issues issue 5), which blocked five nf-core pipelines.
 - **Where.** [api §5.4, built 2026-12-10](../specs/api-and-data-model.md#54-environments-001).
+
+## 2026-12-10 — T5: Git fetch guard, 7 daily backups, bootstrap link kept (Thomas)
+
+- **Decided.**
+  - In central mode the server pins the Git host's checked addresses, refuses internal ones and every redirect, and lets `ssh://` reach allow-listed hosts only. `SPECTIO_GIT_ALLOW` holds the exceptions.
+  - dev-internal keeps 7 daily backups (`SPECTIO_BACKUP_KEEP_DAILY=7`, `_WEEKLY=0`). The backup stays the pod's sidecar rather than a CronJob: the backup volume and the database volume are `ReadWriteOnce`, which a second pod could not mount on another node.
+  - Until OIDC, sign-in is the existing admin bootstrap link: first admin only, single use, short-lived, `SPECTIO_BOOTSTRAP_LINK=off` once OIDC works.
+- **Why.** The session brief of 2026-12-10 (T5) and the decision of 2026-12-09 on Git fetches in central mode.
+- **Where.** [api §5, Imports are untrusted input](../specs/api-and-data-model.md#imports-are-untrusted-input); [Progress · T5](../progress/T5-deploy.md).

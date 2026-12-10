@@ -4,7 +4,7 @@ A backup is one consistent copy of the live database, made with the SQLite onlin
 (the server keeps serving), then checked with `PRAGMA integrity_check`. It is a `spectio-<UTC
 stamp>.db` file and a `.json` beside it with the Alembic revision, the SHA-256 and the size. The
 audit log is a table of the file, so it is in the copy. Retention keeps the newest backup of each
-of the last 14 days and of each of the last 8 ISO weeks.
+of the last 14 days and of each of the last 8 ISO weeks (`retention`: an overlay can change both).
 
 A restore refuses a backup whose checksum, integrity or revision does not hold (the revision
 must be one this release's migrations know: a database written by newer code is not served by
@@ -22,6 +22,7 @@ import logging
 import os
 import sqlite3
 import tempfile
+from collections.abc import Mapping
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -127,8 +128,19 @@ def backup(db_dir: Path, dest: Path, now: datetime | None = None) -> Backup:
     side = final.with_suffix(".json")
     side.write_text(json.dumps(meta, indent=2) + "\n")
     side.chmod(0o600)
-    prune(dest)
+    prune(dest, *retention(os.environ))
     return Backup(final, revision, digest, size)
+
+
+def retention(env: Mapping[str, str]) -> tuple[int, int]:
+    """`SPECTIO_BACKUP_KEEP_DAILY` and `SPECTIO_BACKUP_KEEP_WEEKLY` (T5: 7 and 0 on dev-internal),
+    else KEEP_DAILY and KEEP_WEEKLY; the newest backup always stays."""
+    try:
+        daily = int(env.get("SPECTIO_BACKUP_KEEP_DAILY") or KEEP_DAILY)
+        weekly = int(env.get("SPECTIO_BACKUP_KEEP_WEEKLY") or KEEP_WEEKLY)
+    except ValueError:
+        raise BackupError("SPECTIO_BACKUP_KEEP_DAILY and _WEEKLY must be whole numbers") from None
+    return max(daily, 1), max(weekly, 0)
 
 
 def prune(dest: Path, daily: int = KEEP_DAILY, weekly: int = KEEP_WEEKLY) -> list[Path]:

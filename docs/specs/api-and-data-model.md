@@ -283,6 +283,17 @@ Response `201` with the run, its `id`, `state: queued` and `links: {self, events
 
 Project imports between instances follow [`admin-and-operations.md`](admin-and-operations.md) §4.3. **Tests:** a zip-slip crate, an `ext::` git URL and a crate that names a remote JSON-LD context are refused or processed offline.
 
+**Git fetch guard, central mode** *(decided — Thomas, 2026-12-09, [decision log](../decisions/log.md); built 2026-12-10, `api/git_guard.py`)*. A central server fetches Git locations for other people, from inside the cluster, so a location must not reach an internal address (SSRF). Single mode has no guard: its one account can reach those addresses anyway.
+- **Resolved, then checked.** The host is resolved once; every address must be global. Private (RFC 1918, `fc00::/7`), loopback, link-local (`169.254.0.0/16`, the cloud metadata address included, `fe80::/10`), CGNAT, unspecified, reserved, multicast and IPv4-mapped private addresses are refused. The refusal (`launch_error`, or `422` on `workflows:inspect` and `:revisions`) never names the address.
+- **Pinned.** git gets the checked addresses through `http.curloptResolve` (git 2.37 or later, [git-config](https://git-scm.com/docs/git-config#Documentation/git-config.txt-httpcurloptResolve)), so a DNS answer that changes after the check is not used.
+- **No redirects.** `http.followRedirects=false` on every fetch: a redirect names a host that was never checked. A renamed GitHub repository is fetched under its new name.
+- **`ssh://`** reaches allow-listed hosts only: ssh resolves on its own and cannot be pinned.
+- **Submodules.** `git submodule init` resolves each URL (a relative one against the origin, as git does: `../` can climb past the host, so Spectio never resolves it itself). The URLs are read back with `git config -z`, so a newline in a `.gitmodules` value cannot forge a record. They are rewritten as `SUBMODULE_FLAGS` rewrite them, then checked the same way, one level at a time, at most 4 levels.
+- **Isolated git.** Guarded git runs without the server account's git config (no `url.*.insteadOf`, no `http.<url>.*`), and without `http_proxy`, `https_proxy` or `all_proxy`: a proxy resolves the host itself, so the pin would not hold. A site that needs a proxy for Git is not supported yet.
+- **NAT64** (`64:ff9b::/96`) is refused too: it reaches IPv4 addresses, internal ones included.
+- **Allow-list.** `SPECTIO_GIT_ALLOW`: host names (no lookup, no pin) or CIDRs (an internal answer inside one is accepted and pinned), comma-separated, for an internal Git server.
+- **Tests:** `tests/security/test_git_guard.py`, one per address class, a mixed answer, the allow-list, the pin, a real git call that connects to the pinned address, the proxies, and submodule URLs: one that climbs past the host and one forged by a newline (both found by the T5 security pass, 2026-12-10).
+
 ### 5.1 Run actions
 
 This section owns the source states, results and responses of the run actions. *(assumed — pending Thomas, inbox #32)*

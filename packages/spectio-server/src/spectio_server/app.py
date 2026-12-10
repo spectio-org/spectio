@@ -51,6 +51,7 @@ from spectio_server.api import (
     configpreview,
     environments,
     extras,
+    git_guard,
     graph,
     logs,
     me,
@@ -181,6 +182,10 @@ def create_app(
     )
     if app.state.central is not None:
         app.state.oidc = Oidc(app.state.central.providers)
+    # T5: the Git fetch guard, central mode only (set on every start: a single-mode app clears it)
+    git_guard.GUARD = (
+        git_guard.Guard.from_env(os.environ) if app.state.central is not None else None
+    )
     app.state.files = FilePool() if files is None else files  # dev-env §15.3 req. 13
     app.state.home = extras.home_roots()  # read once, from the password database (api §5.7)
     app.state.imaging_slots = results.ImagingSlots(results.IMAGING_SLOTS)  # api §5.3.1
