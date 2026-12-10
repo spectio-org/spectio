@@ -94,6 +94,7 @@ def test_prepull_failed_image_pull_exits_1(tmp_path: Path, monkeypatch: pytest.M
     fake_apptainer(tmp_path / "bin")
     monkeypatch.setenv("PATH", str(tmp_path / "bin"))
     monkeypatch.setenv("PULL_FAILS", FASTQC)
+    monkeypatch.setenv("SPECTIO_PREPULL_RETRY_S", "0")
     cache = tmp_path / "cache"
     cache.mkdir()
     inspect = write_inspect(tmp_path / "inspect.json", [FASTQC, MULTIQC])
@@ -187,3 +188,25 @@ def test_prepull_pulls_under_the_engines_name_with_the_registry(
     )
     assert done.returncode == 0, done.stderr
     assert (cache / "quay.io-biocontainers-salmon-1.10.3.img").exists()
+
+
+def test_prepull_tries_a_failed_pull_again(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A pull that fails once (mksquashfs's "Failed to create thread" under load) is tried
+    again and the run goes on; the first failure is not the end."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    flaky = bin_dir / "apptainer"
+    flaky.write_text(
+        '#!/bin/bash\nn=0; [ -e "$COUNT" ] && read -r n < "$COUNT"; echo $((n+1)) > "$COUNT"\n'
+        '[ "$n" -lt 1 ] && exit 1\nprintf x > "$3"\n'
+    )
+    flaky.chmod(0o755)
+    monkeypatch.setenv("PATH", str(bin_dir))
+    monkeypatch.setenv("COUNT", str(tmp_path / "count"))
+    monkeypatch.setenv("SPECTIO_PREPULL_RETRY_S", "0")
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    done = run_prepull(write_inspect(tmp_path / "inspect.json", [FASTQC]), cache)
+    assert done.returncode == 0, done.stderr
+    assert "trying again" in done.stderr and "image pulled" in done.stdout
+    assert (cache / simple_name(FASTQC)).exists()

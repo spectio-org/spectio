@@ -16,6 +16,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 # apptainer first, as Nextflow's own names go (NXF_APPTAINER_CACHEDIR): whichever is on PATH.
@@ -73,6 +74,8 @@ def containers(doc: object) -> list[str]:
 
 
 MKSQUASHFS_PROCS = "2"
+PULL_TRIES = 3
+PULL_RETRY_S = "30"
 
 
 def pull_env(cache: Path) -> dict[str, str]:
@@ -95,19 +98,28 @@ def pull_env(cache: Path) -> dict[str, str]:
 def pull(binary: str, container: str, cache: Path) -> bool:
     """Pull one image into the cache, one at a time: True once it is there. Nextflow pulls
     every URL with `pull --name <file> <url>` and then moves the file; a string with no scheme
-    is a Docker image, pulled as `docker://<string>`. A failed pull leaves no half-pulled file."""
+    is a Docker image, pulled as `docker://<string>`. A failed pull leaves no half-pulled file
+    and is tried three times, 30 s apart."""
     target = cache / simple_name(container)
     if target.exists():  # Nextflow skips an image whose file is in the cache
         print(f"spectio: image cached: {container}")
         return True
     tmp = cache / f".{target.name}.{os.getpid()}.tmp"
     url = container if "://" in container else f"docker://{container}"
-    done = subprocess.run(  # noqa: S603 - an argument list, no shell of ours
-        [binary, "pull", "--name", str(tmp), url], check=False, env=pull_env(cache)
-    )
-    if done.returncode != 0:
+    for attempt in range(1, PULL_TRIES + 1):
+        done = subprocess.run(  # noqa: S603 - an argument list, no shell of ours
+            [binary, "pull", "--name", str(tmp), url], check=False, env=pull_env(cache)
+        )
         with contextlib.suppress(OSError):
-            tmp.unlink()
+            if done.returncode != 0:
+                tmp.unlink()
+        if done.returncode == 0:
+            break
+        # mksquashfs's "Failed to create thread" comes and goes with the login node's load
+        if attempt < PULL_TRIES:
+            print(f"spectio: image pull failed, trying again: {container}", file=sys.stderr)
+            time.sleep(float(os.environ.get("SPECTIO_PREPULL_RETRY_S", PULL_RETRY_S)))
+    else:
         print(f"spectio: image pull failed: {container}", file=sys.stderr)
         return False
     os.replace(tmp, target)
