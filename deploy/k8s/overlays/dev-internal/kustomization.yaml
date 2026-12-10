@@ -22,6 +22,11 @@ configMapGenerator:
     envs: [config.env]
 patches:
   - path: deployment.patch.yaml
+  # The database needs a block volume: basic-csi is NFS, which the store refuses; basic-csi-iscsi is EMBL's block class
+  # "for databases" (EMBL Kubernetes Managed Service page, read 2026-12-10). Backups stay on basic-csi (NFS, the default).
+  - target: {kind: PersistentVolumeClaim, name: spectio-data}
+    patch: |
+      - {op: add, path: /spec/storageClassName, value: basic-csi-iscsi}
   - target: {kind: PersistentVolumeClaim, name: spectio-backups}
     patch: |
       - {op: replace, path: /spec/resources/requests/storage, value: 3Gi} # two instances share the tenant's 10Gi
@@ -29,5 +34,6 @@ patches:
     patch: |
       - {op: replace, path: /spec/ingressClassName, value: internal-users}
       - {op: replace, path: /spec/rules/0/host, value: dev.spectio.embl.de}
-      # no secretName: the ingress controller's default certificate (the spike's setup); a real one is to be validated with IT
-      - {op: replace, path: /spec/tls, value: [{hosts: [dev.spectio.embl.de]}]}
+      # TLS from cert-manager's harica-issuer, as the EMBL Kubernetes Managed Service page says (read 2026-12-10)
+      - {op: add, path: /metadata/annotations, value: {cert-manager.io/cluster-issuer: harica-issuer}}
+      - {op: replace, path: /spec/tls, value: [{hosts: [dev.spectio.embl.de], secretName: spectio-tls}]}

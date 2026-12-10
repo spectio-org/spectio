@@ -19,4 +19,4 @@ patches:
   - target: {kind: Ingress, name: spectio}
     patch: |
       - {op: replace, path: /spec/rules/0/host, value: spectio.embl.de}
-      - {op: replace, path: /spec/tls, value: [{hosts: [spectio.embl.de]}]}
+      - {op: replace, path: /spec/tls, value: [{hosts: [spectio.embl.de], secretName: spectio-tls}]}

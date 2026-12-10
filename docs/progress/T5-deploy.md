@@ -1,6 +1,6 @@
 # T5 · Spectio deployed on the tenant: dev and prod
 
-!!! info "2026-12-10 · branch `feat/t5-deploy` from `autopilot/integration` at `133086bc` · overlay `deploy/k8s/overlays/dev-internal` (PR #435) · status: dev and prod applied 2026-12-10, pods waiting for the public image"
+!!! info "2026-12-10 · branch `feat/t5-deploy` from `autopilot/integration` at `133086bc` · overlay `deploy/k8s/overlays/dev-internal` (PR #435) · status: dev and prod running 2026-12-10, EMBL SSO pending IT"
 
 This is [next-wave T5](../playbooks/next-wave.md): the central server, multi-user, in the namespace `datasci-spectio-dev-internal`, safe enough for two or three colleagues before OIDC.
 
@@ -33,8 +33,16 @@ The steps are those of `deploy/k8s/restore-pod.yaml` (scale to 0, the restore po
 - Capsule refused `imagePullPolicy: IfNotPresent`, so prod pins its image by tag only.
 - Both Deployments read the secret `spectio-oidc` as optional, so EMBL SSO needs only the secret and `SPECTIO_OIDC_PROVIDERS` (`deploy/k8s/README.md`, "EMBL SSO").
 
+## Running, 2026-12-10 night
+
+- Once the image was public, three tenant constraints showed up, and each was fixed in the overlay:
+  - the data volume moved to `basic-csi-iscsi`, because the store refuses NFS;
+  - the data volume and the runs directory are mounted through a `0700` subdirectory, because fsGroup makes the volume roots group-writable and the store's StrictModes check refuses them;
+  - prod pins `sha-27787b5` (seven characters).
+- Both instances answer `200` through the ingress. Their `harica-issuer` certificates are issued.
+- Dev: one backup (`spectio-20261210T213349Z.db`, revision 0022), then restored with `overlays/dev-internal/restore-pod.yaml`. The server started again on the restored database.
+
 ## Next
 
-- Thomas makes the ghcr package public; both pods start on their next pull.
-- Then, on each instance: one backup, the restore test (dev first), and Thomas's link.
+- Thomas signs in with his bootstrap link on each instance.
 - EMBL SSO once IT answers: one client per instance, `dev.spectio.embl.de` and `spectio.embl.de`, TLS by `harica-issuer` ([decision log](../decisions/log.md)).
