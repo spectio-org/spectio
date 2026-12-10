@@ -239,14 +239,17 @@ def _choose(request: Request, body: LaunchIn) -> Chosen:
 
 
 def _check_params(
-    found: Found, params: dict[str, Any], complete: bool = True
+    found: Found, params: dict[str, Any], complete: bool = True, given: frozenset[str] = frozenset()
 ) -> list[dict[str, str]]:
     """Validate against the pipeline's own schema (draft 7 or 2020-12, from its `$schema`).
     `params` are the *effective* ones (api §5.12): the sources' defaults under the form's
     values. When the sources are not complete, a `required` error is returned as a warning
     instead of raised: the engine's own check has the last word. No `$ref` is retrieved (no
     file, no URL: api §5, Imports are untrusted input): an empty registry replaces jsonschema's
-    default one, which fetches; one that cannot resolve is a 422."""
+    default one, which fetches; one that cannot resolve is a 422. A value that nobody in the
+    launch gave (`given` holds the names that the form or the test scenario did) is the
+    pipeline's own default: one that its own schema rejects, a number for a `string` (nf-core/
+    sarek's `freebayes_filter`, T1 round 6), is the pipeline's fault, a warning here."""
     if found.schema is None or found.schema_source == "inferred":
         return []
     if not isinstance(found.schema.get("$schema", ""), str):
@@ -265,8 +268,14 @@ def _check_params(
             "params", f"the pipeline's schema cannot be used: {type(exc).__name__}"
         ) from None
     found_errors: list[tuple[dict[str, str], bool]] = []
+    own_defaults: list[dict[str, str]] = []
     for error in errors:
         path = [str(p) for p in error.absolute_path]
+        if error.validator != "required" and path and path[0] not in given:
+            own_defaults.append(
+                {"field": ".".join(["params", *path]), "message": f"{error.message} (a default)"}
+            )
+            continue
         # soft/hard by the validator, not the words of the message (CR-04)
         required = error.validator == "required"
         if required:  # one error per missing name, in the message only
@@ -276,7 +285,7 @@ def _check_params(
         entry = {"field": ".".join(["params", *path]), "message": error.message}
         found_errors.append((entry, required))
     if not found_errors:
-        return []
+        return own_defaults
     if complete:
         raise Invalid.many([entry for entry, _ in found_errors])
     # api §5.12: with a source unread, a `required` error is a warning; every other one —
@@ -284,7 +293,7 @@ def _check_params(
     hard = [entry for entry, soft in found_errors if not soft]
     if hard:
         raise Invalid.many(hard)
-    return [entry for entry, soft in found_errors if soft]
+    return [*own_defaults, *(entry for entry, soft in found_errors if soft)]
 
 
 @router.post("/runs", status_code=202)
@@ -606,7 +615,7 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
             )
             merged = {key: given["value"] for key, given in defaults.items()} | own_values
             merged |= body.params
-            _check_params(found, merged, complete)
+            _check_params(found, merged, complete, frozenset(own_values) | set(body.params))
         if body.engine_version is not None:
             check_engine_version(request, plan.chosen, engine, body.engine_version)
         config_file, config_bytes = _config_file(request, body, resolved)

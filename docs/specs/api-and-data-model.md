@@ -894,7 +894,7 @@ Not every pipeline sets every value: an nf-core pipeline leaves `outdir` and `in
 
 **Validation in `POST /runs`.** The effective parameters are validated against the schema, not the form alone.
 
-- A wrong type, enum or pattern is a `422` as before.
+- A wrong type, enum or pattern is a `422` as before, for a value the form (or the test scenario) gave. The same error on a value that only the pipeline's own config, profile or schema default supplies (nf-core/sarek 3.10.0 sets `freebayes_filter = 30`, typed `string`, T1 round 6) is a warning "… (a default)", not a refusal.
 - A `required` error is a `422` only when the sources are complete. When they are not, the run is created and the `201` answer carries `warnings: [{"field", "message"}]`; the engine's own check (nf-schema, Snakemake's `validate`) has the last word.
 - A schema that is not valid JSON Schema (T1 issue 18, 2026-12-10: rna-seq-kallisto-sleuth has a list where a property's schema should be) is not checked, as with no schema: the run is created with a warning "schema not checked: …" and the engine's own check has the last word. A `$ref` that cannot be resolved stays a `422`.
 - The field of a `required` error is `params.<the missing name>`, the name of that error, not the first missing one.
