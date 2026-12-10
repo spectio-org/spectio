@@ -185,7 +185,7 @@ Not rerun, because the cause is unchanged and not Spectio's: bacass (PROKKA cont
 
 ## Round 5: the Nextflow corpus with the pre-pull (2026-12-10)
 
-!!! info "2026-12-10 · Spectio from `docs/corpus-r5` (`autopilot/integration` at `133086bc`, PR #497, plus the five fixes below) on `login1`, server restarted four times with `SPECTIO_LOGIN_SHELL_TIMEOUT=90`, no run active at each update · bacass, chipseq and smrnaseq, `test`, Apptainer, three runs at once · **status of this section: the first PR; the final rows are in the next one**"
+!!! info "2026-12-10 · Spectio from `autopilot/integration` at `133086bc` (PR #497) plus the fixes of PR #498 on `login1`, server restarted six times with `SPECTIO_LOGIN_SHELL_TIMEOUT=90`, no run active at each update · 2 Nextflow pipelines newly green or green again (smrnaseq, fetchngs), chipseq at 214 of 215 tasks · 6 runs of the final attempt, 49 rows in all · the pre-pull works: 170 images, 62 GB, in `/scratch/tweber/.spectio/images` (mode 0700), reused from run to run"
 
 Goal: rerun the nf-core pipelines that the `mksquashfs` failure blocked, now that the head pre-pulls their images one at a time into `/scratch/tweber/.spectio/images` ([api §5.4](../specs/api-and-data-model.md#54-environments-001)).
 
@@ -203,10 +203,25 @@ The driver also read `202 preparing` as a refused launch (`test_a_202_launch_is_
 
 ### Round 5 proper
 
-Runs `run_01M9FR4MBB3023T57650QDXH86` (bacass), `run_01M9FR4MBADVGB9VE7EDRXK92J` (chipseq) and `run_01M9FR4MB90W6G9TMM6MY3BY0W` (smrnaseq), launched 12:32 CET, one pre-pull at a time per run, three at once. After 1 h 40 min the cache had 145 images (91 before this round, from the engine's own pulls) and the runs were still pulling: a `community.wave.seqera.io` image takes 5 to 20 minutes under a load of 30 to 60 ([issue 17](../reviews/t1-issues-2026-12-08.md)). **Results: in the next PR.**
+Attempt 4 (bacass `run_01M9FR4MBB3023T57650QDXH86`, chipseq `…ADVGB9VE7EDRXK92J`, smrnaseq `…90W6G9TMM6MY3BY0W`) pre-pulled for 1 h 20 min (34, 36 and 24 images; a `community.wave.seqera.io` image takes 5 to 20 minutes under a load of 30 to 60, [issue 17](../reviews/t1-issues-2026-12-08.md)), then ran into two setup problems that were not Spectio's code: the engine wrapper `nextflow.sh` of this server forced `NXF_SINGULARITY_CACHEDIR` to its own directory, so the engine ignored the per-user cache and pulled in parallel again (`mksquashfs: Failed to create thread`, chipseq and smrnaseq failed); and `htc-el8` had 339 jobs pending with starts 9 hours out while `htc-el10` was idle (issue 14). The wrapper now keeps a value that is already set, and a second execution profile `slurm-apptainer-el10` (partition `htc-el10`) was added instead of moving jobs by hand. Attempt 5 reused the cache: the head printed `image cached` for every image (36, 24 and 34 lines), pulled nothing, and the engine started within a minute.
 
-### Evidence (round 5, so far)
+| # | Engine | Pipeline (pin) | Software | Result | Duration | Tasks | Class and cause | Run |
+|---|---|---|---|---|---|---|---|---|
+| 44 | Nextflow | nf-core/smrnaseq 2.4.1, `test` | Apptainer | **succeeded** | 919 s | 244 | first green; the strict-parser failure of run 10 is gone with `NXF_SYNTAX_PARSER=v1`, the image pulls with the pre-pull | `run_01M9G2DM9ZZB5Y4SXJBZDSM4RS` |
+| 45 | Nextflow | nf-core/chipseq 2.1.0, `test` | Apptainer | failed | 1174 s | 215 | **pipeline**: 214 tasks ran; `MULTIQC` exit 1, `kaleido` cannot start its Chromium inside the container (`Failed to start Kaleido subprocess`) | `run_01M9G2DMA1M5C6A00ZT3DGGT4T` |
+| 46 | Nextflow | nf-core/bacass 2.7.0, `test` | Apptainer | failed | 1185 s | 12 | **pipeline**: `PROKKA` exit 2, the failure of runs 7 and 8; the images were no longer the problem | `run_01M9G2DM9XJP1X4RBVPC4A0AHM` |
+| 47 | Nextflow | nf-core/fetchngs 1.13.0, `test` | Apptainer | **succeeded** | 576 s | 39 | 6 images pulled by the head (the others were in the cache of an earlier run), one at a time | `run_01M9G3XCR5DK3YZYZDG6684H82` |
+| 48 | Snakemake | dna-seq-gatk-variant-calling v2.1.1, `.test` | conda | failed | 95 s | 0 | **site**: `repo.anaconda.com` (the `defaults` channel of a snakemake-wrapper environment) is not reachable from the node: `CondaHTTPError … CONNECTION FAILED`; `curl` from login1 answers nothing either | `run_01M9G3XCR3Z2F18K567S58QXMQ` |
+| 49 | Snakemake | rna-seq-kallisto-sleuth v4.1.1 | conda | refused at launch | 11 s | 0 | **pipeline**: its `config.schema.yaml` has `required:` under `properties:` (an indentation slip), so the schema is not valid JSON Schema and Spectio says "the pipeline's schema cannot be used" ([issue 18](../reviews/t1-issues-2026-12-08.md)) | `run_01M9G3XCREJ8E1XR1QB4W0HNBW` |
+
+Not run: nf-core hic and funcscan (not tried, the same images route as the three), ampliseq and sarek (hours of pre-pull each, and the weekly budget was past its target), the second Snakemake workflow with Apptainer (a conda-only corpus entry has no `container:` to deploy), a second round of rows 35 to 43 (superseded by 44 to 46).
+
+**Greens.** Nextflow: **5 pipelines** now have a green run (demo, fetchngs, pairgenomealign, epitopeprediction, **smrnaseq**), against 4 before; chipseq has 214 of 215 tasks green, bacass fails in a task as before. 7 of 28 Nextflow runs of the five rounds are green (round 5 itself: 2 of 4 runs that reached the engine; the 9 attempts of rows 35 to 43 stopped in the head). Snakemake: **3 pipelines** green (rna-seq-star-deseq2, star-arriba-fusion-calling, MosaiCatcher), unchanged: the two new entries failed on the site and on a pipeline schema.
+
+### Evidence (round 5)
 
 - `packages/spectio/tests/test_prepull.py`: 9 passed (4 new: registry, blob cache and threads, retry, qualified names). `test_headscript.py`: the 4 failures of the baseline (`test_cancel_during_the_listing`, `test_resume_head_script_*`) and nothing else; 1 new test.
 - `uv run --with pytest python -m pytest test_via_spectio.py` in `tests/pipelines/real`: 51 passed.
 - The pre-pull itself, seen in `head.out` of the runs: `spectio: image pulled: quay.io/biocontainers/…` lines, one image at a time, files in `/scratch/tweber/.spectio/images` (mode 0700, reused from one run to the next: `image cached` for the second run's shared images).
+- Rows 44 to 49 are `collect_runs.py` output of 2026-12-10, 14:50 to 15:10 (CET); causes from `head.out`, the SLURM logs and the pipelines' schema. No run is left running; the server is the one that was running at the start, with `execution-profiles.toml` extended by `slurm-apptainer-el10` and `slurm-conda-el10` (partition `htc-el10`) and `nextflow.sh` keeping a preset image-cache directory.
+- **Not checked:** the UI; whether `kaleido` fails on any apptainer site or only here (`-B /scratch`, no `--writable-tmpfs`).
