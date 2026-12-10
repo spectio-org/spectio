@@ -50,7 +50,7 @@ A support person helping with a failed run needs, in order of how often: the fai
 | Surface | What it serves | Who actually reads the bytes |
 |---|---|---|
 | Run page (UI) | state, `failure`, `failures[].log_tail`, `command`, params, config layers, history | the server's store |
-| Logs | `GET /runs/{id}/logs`, `GET /tasks/{id}/logs/…`, with `?follow=true` | the user's **runner**, under the user's own UNIX account ([api §5](../specs/api-and-data-model.md#5-rest-api); `503 runner-offline` when the runner is down) |
+| Logs | `GET /runs/{id}/logs`, `GET /tasks/{id}/logs/…`, with `?follow=true` | the user's **runner**, under the user's own UNIX account ([api §5](../specs/api-and-data-model.md#5-endpoint-catalogue-api-v1); `503 runner-offline` when the runner is down) |
 | Files | results listing and text, task attempt files, a Nextflow attempt's work directory (`workdir`) | the same runner, limited by the routes' path rules (`check_rel`: relative paths, no `.nextflow`, `.snakemake` or `.spectio` parts) |
 | CLI (`spectio`) | the same routes with a token (`spk_<kind>_<random>`, scopes such as `runs:read`, [api §6](../specs/api-and-data-model.md#6-identity-tenancy-and-permissions)) | same as above |
 | MCP (later) | same | same; the spec says `can()` serves REST, WES and MCP alike |

@@ -16,6 +16,7 @@ import re
 import shlex
 import shutil
 import stat
+import sys
 from pathlib import Path
 
 from spectio.config import NF_SPECTIO_VERSION, slurm_name
@@ -56,6 +57,10 @@ LOCAL_CORES = 2
 # `timeout`, `mv` and `rm` are taken from the server's PATH: the login profile may set one
 # without them.
 LIST_RULES_S = 120
+# `nextflow inspect -format json` before the run: it names the pipeline's images without
+# running a task (CmdInspect.groovy, ContainersInspector.renderJson), for the pre-pull below;
+# bounded like the listing, for a pipeline whose configuration takes long to read.
+INSPECT_S = 900
 # `--foreground` keeps the listing in the head's process group, so a Cancel's signal reaches
 # it; the cancel marker, written before the signal, is checked again after it, so the engine
 # never starts once the run is cancelled (CR-P3T27-01).
@@ -651,6 +656,44 @@ def engine_env(spec: LaunchSpec) -> dict[str, str]:
     return env
 
 
+# The `inspect` options that name a launch's configuration; `-work-dir` and the extra
+# arguments are dropped, `inspect` writes no task files.
+INSPECT_FLAGS = ("-params-file", "-c", "-profile")
+
+
+def _inspect_args(spec: LaunchSpec) -> list[str]:
+    """The `nextflow inspect` arguments of a Nextflow launch: the run's own script beside the
+    same params file, config files and profiles as the engine's, taken from `engine_args` so
+    the two never drift apart."""
+    args = engine_args(spec)
+    found = [args[1]]  # `run <script>`: a module run never gets this far (see `_prepull`)
+    at = 2
+    while at < len(args):
+        if args[at] in INSPECT_FLAGS:
+            found += args[at : at + 2]
+            at += 2
+        else:
+            at += 1
+    return found
+
+
+def _prepull(spec: LaunchSpec) -> bool:
+    """Whether the head pre-pulls the pipeline's Apptainer images into the per-user image
+    cache, one at a time before the engine starts: a Nextflow launch with an image cache,
+    never a module run or a Resume, and only where Apptainer runs the processes — deployed as
+    the environment's software, or asked for by a profile named `apptainer` or `singularity`."""
+    return (
+        spec.engine == "nextflow"
+        and spec.image_cache is not None
+        and spec.target is None
+        and spec.resume_of is None
+        and (
+            "apptainer" in spec.software
+            or any(name in ("apptainer", "singularity") for name in spec.profiles)
+        )
+    )
+
+
 def render_head_script(spec: LaunchSpec) -> str:
     # Both go into a comment line of head.sh (CR-P3T09-10, SEC-P3T09-07).
     if not RUN_ID.fullmatch(spec.run_id):
@@ -678,6 +721,27 @@ def render_head_script(spec: LaunchSpec) -> str:
         inner += _RESUME.format(stat=tools["stat"], dev=int(resume.device), ino=int(resume.inode))
     if spec.engine == "nextflow":  # `.command.log` never starts with the environment (req. 13)
         inner += "unset NXF_DEBUG\n"
+        if _prepull(spec):  # the images are pulled one at a time before the engine starts
+            inspect_json = shlex.quote(own + "/inspect.json")
+            inspect_err = shlex.quote(own + "/inspect.err")
+            inspect = " ".join(
+                [
+                    tools["timeout"],
+                    str(INSPECT_S),
+                    spec.engine_cmd,
+                    "inspect",
+                    "-format",
+                    "json",
+                    *map(shlex.quote, _inspect_args(spec)),
+                ]
+            )
+            # A failed inspection is no run failure: prepull skips on the JSON it cannot read,
+            # and the engine pulls the images as before. A failed pull stops the run instead.
+            inner += f"{inspect} > {inspect_json} 2>> {inspect_err}\n"
+            inner += (
+                f"{shlex.quote(sys.executable)} -m spectio.runner.prepull"
+                f" {inspect_json} {shlex.quote(str(spec.image_cache))} || exit $?\n"
+            )
     if spec.engine == "snakemake":  # in front of the login profile's own (CR-P3T09-05)
         pylib = shlex.quote(str(_spectio(spec) / "pylib"))
         inner += f"export PYTHONPATH={pylib}${{PYTHONPATH:+:$PYTHONPATH}}\n"

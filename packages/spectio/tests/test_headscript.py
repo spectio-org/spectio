@@ -446,6 +446,53 @@ def test_nextflow_image_cache(home: Path, bridges: Path) -> None:
     assert "NXF_SINGULARITY_CACHEDIR" not in smk and "NXF_APPTAINER_CACHEDIR" not in smk
 
 
+def test_nextflow_head_prepulls_the_images_before_the_engine(home: Path, bridges: Path) -> None:
+    """Before the engine starts, the head inspects the pipeline and pre-pulls its Apptainer
+    images into the per-user cache one at a time, so the engine's parallel pulls no longer run
+    one mksquashfs per image: the inspect line first, then prepull, both before the engine."""
+    cache = home / "scratch" / "me" / ".spectio" / "images"
+    engine = shlex.quote(str(stub_engine(home / "bin")))
+    spec = make_spec(home / "runs", engine_cmd=engine, image_cache=cache, software=["apptainer"])
+    text = render_head_script(spec)
+    assert text.index("inspect -format json") < text.index("spectio.runner.prepull")
+    assert text.index("spectio.runner.prepull") < text.index("-work-dir")  # before the engine
+    for profiles in (["apptainer"], ["singularity"]):  # a profile asks for Apptainer too
+        spec = make_spec(home / "runs", engine_cmd=engine, image_cache=cache, profiles=profiles)
+        assert "spectio.runner.prepull" in render_head_script(spec)
+
+
+def test_head_prepulls_only_a_nextflow_launch_with_apptainer_and_a_cache(
+    home: Path, bridges: Path
+) -> None:
+    """No pre-pull without a per-user image cache, without Apptainer (a profile named neither
+    apptainer nor singularity), for a Resume or a module run; a Snakemake launch pulls its
+    images one at a time in its own process already."""
+    cache = home / "scratch" / "me" / ".spectio" / "images"
+    engine = shlex.quote(str(stub_engine(home / "bin")))
+    assert "spectio.runner.prepull" not in render_head_script(
+        make_spec(home / "runs", engine_cmd=engine, software=["apptainer"])  # no image cache
+    )
+    assert "spectio.runner.prepull" not in render_head_script(
+        make_spec(home / "runs", engine_cmd=engine, image_cache=cache, profiles=["standard"])
+    )
+    assert "spectio.runner.prepull" not in render_head_script(
+        resume_spec(home, engine_cmd=engine, image_cache=cache, software=["apptainer"])
+    )
+    assert "spectio.runner.prepull" not in render_head_script(
+        make_spec(  # a module run has no pipeline directory to inspect
+            home / "runs",
+            engine_cmd=engine,
+            image_cache=cache,
+            software=["apptainer"],
+            location=Path("nf-core/fastqc"),
+            target=REGISTRY_MODULE,
+        )
+    )
+    assert "spectio.runner.prepull" not in render_head_script(
+        snakemake_spec(home, image_cache=cache, software=["apptainer"])
+    )
+
+
 def test_snakemake_apptainer_prefix_uses_the_image_cache(home: Path, bridges: Path) -> None:
     """The per-user Apptainer image cache: a Snakemake launch that deploys Apptainer points
     `--apptainer-prefix` at it (the conda prefix stays under the software cache), never doubles
