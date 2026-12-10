@@ -66,7 +66,9 @@ class HeadReport:
     setting `engine_fault` with the end of the head's output when it exited non-zero — the
     projector quotes it only when no job started (#352) — and `head_lost` when the exit code is
     unknown. The projector lets a known exit code win over `head_lost` / `engine_fault`
-    (CR-P3T05-01).
+    (CR-P3T05-01). `output_tail` is the end of the head's output of a Nextflow head that ended
+    on its engine's own end event with a non-zero exit code: the projector quotes it when the
+    run then failed with no culprit task and no engine message (T1, 2026-12-08).
     """
 
     state: HeadState
@@ -75,6 +77,7 @@ class HeadReport:
     exit_code: int | None
     ended: bool
     failure: Failure | None
+    output_tail: str | None = None
 
 
 Engine = Literal["nextflow", "snakemake"]

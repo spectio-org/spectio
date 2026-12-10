@@ -719,6 +719,25 @@ def test_a_runner_failure_message_is_cleaned_and_capped(engine: Engine, writer: 
     assert stored.startswith("ERROR ~ boom\nxxx") and len(stored) == 4096
 
 
+def test_a_no_message_failure_quotes_the_heads_last_lines(engine: Engine, writer: Writer) -> None:
+    """T1, bacass: the engine ended with no culprit task and an empty message, and the head's
+    report carries the end of its output: the generic message quotes it, as `ended_failure`
+    does for a head that ended with no end event."""
+    ingest_events(writer, event(1, "onFlowComplete", success=False, errorMessage=""))
+    head(writer, report(state="exited", ended=True, exit_code=1, output_tail="ERROR ~ boom"))
+    failure = run_row(engine).failure
+    assert failure["class"] == "engine_fault"
+    assert failure["message"] == nextflow_projector.NO_MESSAGE + " Its last lines:\nERROR ~ boom"
+
+
+def test_a_failure_with_a_real_message_gets_no_tail(engine: Engine, writer: Writer) -> None:
+    """A real engine message is left alone: only the engine fault with no message of its own
+    (`NO_MESSAGE`) quotes the head's output, and a culprit task's failure is a `tool_error`."""
+    ingest_events(writer, event(1, "onFlowComplete", success=False, errorMessage="boom"))
+    head(writer, report(state="exited", ended=True, exit_code=1, output_tail="ERROR ~ late"))
+    assert run_row(engine).failure["message"] == "boom"
+
+
 @pytest.mark.parametrize(
     "text",
     [

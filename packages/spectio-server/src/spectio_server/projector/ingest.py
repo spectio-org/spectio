@@ -25,7 +25,7 @@ from spectio_server.projector.runs import (
     failure_json,
 )
 from spectio_server.stages.freeze import StageSources
-from spectio_server.store.schema import events, launches, spool_cursors, spool_drops
+from spectio_server.store.schema import events, launches, runs, spool_cursors, spool_drops
 
 # Classes of a head that ended with no terminal engine event: its open attempts failed (§7.1).
 HEAD_FAILURES = frozenset({"head_lost", "engine_fault"})
@@ -124,6 +124,8 @@ def apply_head_report(conn: Connection, launch_id: str, report: HeadReport) -> N
     failure: a Snakemake head never writes a terminal engine event (CR-P3T05-01). A Snakemake run
     started from a terminal has no exit code: its spool ends it (inbox #113). A terminal
     run does not move, and the engine's own end (`head_state` set by `onFlowComplete`) is kept.
+    A report that carries the end of the head's output (`output_tail`) quotes it in the run's
+    failure message when that is the engine fault with no message of its own (`NO_MESSAGE`).
     """
     p = Projection.load(conn, launch_id)
     values: dict[str, Any] = {}
@@ -171,7 +173,25 @@ def apply_head_report(conn: Connection, launch_id: str, report: HeadReport) -> N
         p.move("failed", failure_json(failure.class_, message, failure.task_id))
     elif report.state == "running" and not report.ended:
         p.move("running")
+    if report.output_tail:  # the head's output, for a run the engine failed with no more (T1)
+        _quote_head_output(p, report.output_tail)
     p.finish()
+
+
+def _quote_head_output(p: Projection, tail: str) -> None:
+    """The run's failure message, once the head report carries the end of the head's output: a
+    failure that is exactly the projector's `NO_MESSAGE` — the engine ended with no culprit task
+    and no message of its own — quotes it, as `ended_failure` does on the runner (T1, 2026-12-08).
+    A run with a culprit task or a real engine message keeps it; the tail is stripped and capped
+    again, as the server trusts no runner's text (SEC-NFERR-03)."""
+    failure = p.conn.execute(select(runs.c.failure).where(runs.c.id == p.run_id)).scalar_one()
+    if not isinstance(failure, dict) or failure.get("class") != "engine_fault":
+        return
+    if failure.get("message") != nextflow.NO_MESSAGE:
+        return
+    message = nextflow.NO_MESSAGE + " Its last lines:\n" + strip_escapes(tail)
+    failure["message"] = message[:MAX_FAILURE_MESSAGE]
+    p.conn.execute(update(runs).where(runs.c.id == p.run_id).values(failure=failure))
 
 
 def _own_message(report: HeadReport) -> str | None:
