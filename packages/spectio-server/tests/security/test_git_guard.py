@@ -95,14 +95,14 @@ def test_ssh_reaches_only_an_allow_listed_host(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_the_allow_list_takes_hosts_and_cidrs(monkeypatch: pytest.MonkeyPatch) -> None:
-    guard = Guard.from_env({"SPECTIO_GIT_ALLOW": " Git.EMBL.de , 10.11.0.0/16,,fd00::/8"})
-    assert guard.hosts == frozenset({"git.embl.de"})
-    assert guard.nets == (ipaddress.ip_network("10.11.0.0/16"), ipaddress.ip_network("fd00::/8"))
-    answer(monkeypatch, "10.11.4.5")
+    guard = Guard.from_env({"SPECTIO_GIT_ALLOW": " Git.Example.ORG , 10.20.0.0/16,,fd00::/8"})
+    assert guard.hosts == frozenset({"git.example.org"})
+    assert guard.nets == (ipaddress.ip_network("10.20.0.0/16"), ipaddress.ip_network("fd00::/8"))
+    answer(monkeypatch, "10.20.4.5")
     assert (
-        guard.pins("https://gitlab.site/a")[-1] == "http.curloptResolve=gitlab.site:443:10.11.4.5"
+        guard.pins("https://gitlab.site/a")[-1] == "http.curloptResolve=gitlab.site:443:10.20.4.5"
     )
-    answer(monkeypatch, "10.12.4.5")
+    answer(monkeypatch, "10.21.4.5")
     with pytest.raises(Blocked):
         guard.pins("https://gitlab.site/a")
 

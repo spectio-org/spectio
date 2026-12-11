@@ -133,7 +133,7 @@ def backup(db_dir: Path, dest: Path, now: datetime | None = None) -> Backup:
 
 
 def retention(env: Mapping[str, str]) -> tuple[int, int]:
-    """`SPECTIO_BACKUP_KEEP_DAILY` and `SPECTIO_BACKUP_KEEP_WEEKLY` (T5: 7 and 0 on dev-internal),
+    """`SPECTIO_BACKUP_KEEP_DAILY` and `SPECTIO_BACKUP_KEEP_WEEKLY` (T5: 7 and 0 on the site),
     else KEEP_DAILY and KEEP_WEEKLY; the newest backup always stays."""
     try:
         daily = int(env.get("SPECTIO_BACKUP_KEEP_DAILY") or KEEP_DAILY)
