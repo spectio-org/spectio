@@ -25,5 +25,8 @@ What a site usually has to adapt (each was needed on the first real cluster):
   mount the data volume through a 0700 subdirectory (`subPath`), made by a non-root init container: a group-writable
   volume root fails the database's StrictModes check. Same for the runs directory (a 0700 subdirectory).
 - **Image pull policy.** Some clusters force `Always`; pin the image by its `sha-` tag.
+- **Trusted proxies.** Set `SPECTIO_TRUSTED_PROXIES` to the ingress controller's address range. Without it the
+  server takes every request for `http`, refuses the browser's `https` Origin on the sign-in exchange, and SSO loops
+  back to the provider.
 - **Sign-in.** `SPECTIO_OIDC_PROVIDERS` in the overlay's config, the client secret in a Secret read with `envFrom`
   (never in the repository), then `SPECTIO_BOOTSTRAP_LINK=off`.
