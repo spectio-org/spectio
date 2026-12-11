@@ -1630,28 +1630,17 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
 
 - **Decided.**
   - In central mode the server pins the Git host's checked addresses, refuses internal ones and every redirect, and lets `ssh://` reach allow-listed hosts only. `SPECTIO_GIT_ALLOW` holds the exceptions.
-  - dev-internal keeps 7 daily backups (`SPECTIO_BACKUP_KEEP_DAILY=7`, `_WEEKLY=0`). The backup stays the pod's sidecar rather than a CronJob: the backup volume and the database volume are `ReadWriteOnce`, which a second pod could not mount on another node.
+  - The site keeps 7 daily backups (`SPECTIO_BACKUP_KEEP_DAILY=7`, `_WEEKLY=0`). The backup stays the pod's sidecar rather than a CronJob: the backup volume and the database volume are `ReadWriteOnce`, which a second pod could not mount on another node.
   - Until OIDC, sign-in is the existing admin bootstrap link: first admin only, single use, short-lived, `SPECTIO_BOOTSTRAP_LINK=off` once OIDC works.
 - **Why.** The session brief of 2026-12-10 (T5) and the decision of 2026-12-09 on Git fetches in central mode.
 - **Where.** [api §5, Imports are untrusted input](../specs/api-and-data-model.md#imports-are-untrusted-input); [Progress · T5](../progress/T5-deploy.md).
 
-## 2026-12-10 — T5 sign-in and names: the same IdP as depictio, `dev.spectio.embl.de` (Thomas)
+## 2026-12-10 — T5: two instances, site SSO, site details kept private (Thomas)
 
 - **Decided.**
-  - Spectio and depictio sign in through the same EMBL identity provider, with provider id `embl` on both sides. A shared OIDC library is a later lot, to evaluate in #365.
-  - The test instance is `datasci-spectio-dev-internal` at `dev.spectio.embl.de`. Both apps stay under `embl.de` for now; `embl.org` names come later.
-  - TLS comes from the cert-manager issuer `harica-issuer`, as for depictio **[to be validated with IT for this namespace]**.
-  - The ghcr.io image package is public; the repository already is.
-- **Why.** The two apps already have the same OIDC design (a JSON list of providers, one callback per provider, the secret outside the list). One IT request can cover both clients.
-- **Where.** [Progress · T5](../progress/T5-deploy.md).
-
-## 2026-12-10 — Two instances on the tenant, dev and prod, EMBL SSO directly (Thomas)
-
-- **Decided.**
-  - Spectio runs as two instances of the tenant `datasci-spectio-dev`:
-    - dev: `datasci-spectio-dev-internal` at `dev.spectio.embl.de`, image `:dev`;
-    - prod: `datasci-spectio-dev-prod` at `spectio.embl.de`, a pinned `sha-` image.
-  - Sign-in goes through EMBL SSO directly, with no interim provider (no Google, no Dex). IT is asked for a client per instance, plus depictio's, and for both DNS names. Until then the admin bootstrap link stays on.
-- **Why.** Thomas wants the same system as depictio and a test instance in front of the production one.
-- **Constraints met.** The tenant quota is tenant-wide (4 CPU / 8Gi limits, 10Gi storage), so each instance has limits of 1.75 CPU / 3.5Gi and 5Gi of PVCs. Capsule forces `imagePullPolicy: Always`.
-- **Where.** `deploy/k8s/README.md` ("prod-internal", "EMBL SSO"); [Progress · T5](../progress/T5-deploy.md).
+  - Spectio runs as two instances on the site cluster: a test instance on `:dev` and a production instance on a pinned `sha-` image.
+  - Sign-in goes through the site's SSO (OIDC, the same identity provider and provider id `embl` as depictio), with no interim provider. Until it is set up, the admin bootstrap link stays on.
+  - A shared OIDC library with depictio comes later, to evaluate in #365.
+  - (2026-12-11) The site's overlays and infrastructure details (addresses, namespaces, quotas, storage classes) stay out of the public repository. `deploy/k8s/README.md` keeps the generic notes.
+- **Why.** Thomas wants the same system as depictio, and a test instance in front of production. The repository is public.
+- **Where.** `deploy/k8s/README.md`; [Progress · T5](../progress/T5-deploy.md).

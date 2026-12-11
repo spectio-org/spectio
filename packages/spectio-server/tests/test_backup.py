@@ -135,7 +135,7 @@ def test_retention_keeps_14_days_and_8_weeks(tmp_path: Path) -> None:
 
 
 def test_retention_from_the_environment_keeps_7_copies(tmp_path: Path) -> None:
-    """T5 dev-internal: SPECTIO_BACKUP_KEEP_DAILY=7 and _WEEKLY=0 keep the last 7 days."""
+    """T5 site instances: SPECTIO_BACKUP_KEEP_DAILY=7 and _WEEKLY=0 keep the last 7 days."""
     assert backup.retention({}) == (backup.KEEP_DAILY, backup.KEEP_WEEKLY)
     daily, weekly = backup.retention(
         {"SPECTIO_BACKUP_KEEP_DAILY": "7", "SPECTIO_BACKUP_KEEP_WEEKLY": "0"}
