@@ -1,26 +1,29 @@
 ---
 name: progress-section
-description: Step-by-step method to write one Spectio Progress page (docs/progress/<step>.md) from a research note, add it to the Progress index and the dev nav, and pass the docs checks. Use when asked to "write the Progress page for <step>".
+description: Step-by-step method to write one Spectio Progress page (docs/progress/<step>.md) from one research note or from several sources (a note, a spec block, a diff), add it to the Progress index and the dev nav, and pass the docs checks. Use when asked to "write the Progress page for <step>".
 ---
 
-# Write a Spectio Progress page from a research note
+# Write a Spectio Progress page from a research note or from several sources
 
 ## Goal
 
-The prompt gives you: the step id (e.g. `T8`), the page file name, the research note, the date, the branch,
-and the plan section. Below, `<STEP>`, `<page>`, `<note>`, `<date>`, `<branch>` stand for them.
+The prompt gives you: the step id (e.g. `T8`), the page file name, the **sources**, the date, the branch,
+the plan section, the style model and the links to make. Below, `<STEP>`, `<page>`, `<date>`, `<branch>` stand for
+them. The sources are either one research note (`<note>`) or 2–3 named sources, for example a decision log entry,
+a spec block and a diff file. When the prompt names only part of a file ("only that entry", "only that block"),
+that part is the source: facts and numbers from the rest of the file do not count.
 
 One new Markdown page that tells a developer what a step changed and how it was checked, built only
-from the facts of one research note, plus two one-line entries (index and nav). Three files change, nothing else.
+from the facts of the sources, plus two one-line entries (index and nav). Three files change, nothing else.
 
 ## Done means
 
 - [ ] `docs/progress/<page>.md` exists, title `# <STEP> · <what the step is>`.
 - [ ] Line 3 is `!!! info "<date> · `<branch>` · <short status>"`.
-- [ ] One intro paragraph links `../playbooks/next-wave.md` and `../research/<note>.md`.
+- [ ] One intro paragraph links `../playbooks/next-wave.md` and every link the prompt asks for (with one note: `../research/<note>.md`).
 - [ ] Exactly three `##` sections, in this order: `## What changed`, `## Evidence`, `## Next`.
-- [ ] 450–600 words by `wc -w` (the T5 model is about 420; a dense note needs more, but not more than 600). Every number on the page appears in the note (or the plan). No invented fact.
-- [ ] Every point of your must-cover list (step 2) is on the page.
+- [ ] 450–600 words by `wc -w` (the T5 model is about 420; a dense note needs more, but not more than 600). Every number on the page appears in a source (or the plan section). No invented fact.
+- [ ] Every point of your must-cover list (step 2) is on the page, **for each source**.
 - [ ] One line added under `## Steps outside the pipeline` in `docs/progress/index.md`.
 - [ ] One line added to `mkdocs.dev.yml` nav, directly after the T1 entry.
 - [ ] Both checks pass (commands at the end). `git status --short` shows only the three files.
@@ -29,23 +32,32 @@ from the facts of one research note, plus two one-line entries (index and nav). 
 
 - Use the `Read` tool to read files. Do not `cat` a whole long file in Bash; output gets cut.
 - The mkdocs build takes about 15 seconds. Run it in the foreground with `2>&1 | tail -15`.
-- `uv`: use **`/opt/homebrew/bin/uv`** (full path) in every `uv run` command. The `uv` first in PATH (`~/.local/bin/uv`, 0.6.2) cannot read the offline cache and fails with "No solution found" / offline errors. Do not investigate it.
-- No network. Do not run `pip install`, `uvx` or `npm`. Use the exact `/opt/homebrew/bin/uv run --offline ...` commands below.
+- The check commands: use **exactly the ones the prompt gives** (for example plain `python3 ...` and `mkdocs ...`
+  when they are on PATH). Only when the prompt gives none, use the `/opt/homebrew/bin/uv run --offline` ones at the end
+  (never the `uv` first in PATH, which cannot read the offline cache). Do not investigate the toolchain.
+- No network. Do not run `pip install`, `uvx` or `npm`.
 - Do not commit, do not create branches.
 
 ## Steps
 
-1. **Read the note in full**: `docs/research/<note>.md` (the prompt names it). Use `Read` with no limit; if the
-   result is cut, read the rest with `offset`. List for yourself: what was done, what was applied or not,
-   numbers, tables, what is next. You should know the note's section titles before step 5.
-2. **Write the must-cover list** (in your head or a scratch note, not in the repository). One line per item, 6–10 items:
+1. **Read every source, and only its named part.** One note: `Read` it in full (with `offset` if cut).
+   A part of a large file (a decision log entry, a spec block): `Grep -n` for its heading, then `Read` from that line
+   until the next heading of the same level. A diff file: read its `--stat` header first, then the hunks; note the
+   files it touches, the new functions, settings and environment variables, the tests it adds or changes.
+   List for yourself, per source: what was done, what was applied or not, numbers, what is next.
+2. **Write the must-cover list** (in your head or a scratch note, not in the repository). One line per item,
+   6–10 items in all, and **3–4 from each source** when there are several (each source is checked separately):
    - the main result of each `##` section of the note (one line each, with its key number or version);
    - every **caveat or limit** the note states (things not tested, isolation or environment caveats,
      "silently", "not validated", "docs only"): a reader must not miss them;
    - what was **not** done or not applied, and the open decisions or questions;
-   - the next steps the note proposes.
+   - the next steps the note proposes;
+   - from a **spec block**: its section and the contract terms it introduces (named mechanisms, settings, refusals);
+   - from a **diff**: the new module or file names, the new settings or environment variables, the deployment
+     change (overlay, config), and the tests added. Name them in backticks as the diff spells them.
    The page fails review if one of these is missing, even when every number is right.
-3. **Read the style model**: `docs/progress/T5-deploy.md` (about 420 words). Copy its shape: title with ` · `,
+3. **Read the style model** the prompt names (`docs/progress/T5-deploy.md`, about 420 words, when it exists; only
+   the first 30 lines of a long one). Copy its shape: title with ` · `,
    the `!!! info` line, one intro paragraph, short bold-led bullets (`- **Topic.** Sentence.`).
 4. **Read where it goes**: the `### <STEP>` section of `docs/playbooks/next-wave.md` (`Grep` for `^### <STEP>`,
    then `Read` with offset), `docs/progress/index.md`, and the `Progress:` block of `mkdocs.dev.yml`
@@ -53,12 +65,15 @@ from the facts of one research note, plus two one-line entries (index and nav). 
 5. **Write the page** with the `Write` tool, at `docs/progress/<page>`:
    - Title: `# <STEP> · <one-line description of the step>`.
    - Blank line, then `!!! info "<date> · `<branch>` · <status, e.g. spike done, nothing applied>"`.
-   - Intro paragraph: "This is [next-wave <STEP>](../playbooks/next-wave.md): ..." and a link
-     `[research note](../research/<note>)`.
+   - Intro paragraph: "This is [next-wave <STEP>](../playbooks/next-wave.md): ..." and every link the prompt
+     asks for (one note: `[research note](../research/<note>)`; several sources: the spec block with its anchor,
+     the decision log, as the prompt spells them).
    - `## What changed`: one bullet per main part of the note (say what was **not** applied, if the note says so).
      Keep each caveat next to the result it limits ("..., but X was not tested").
    - `## Evidence`: the measured results, copied faithfully (a small table from the note may be reused
-     as is). Keep estimates marked as estimates. Put **[to be validated]** only where the note itself has it.
+     as is). With a diff and no note of results, the evidence is what the sources show: the tests named and what
+     they cover, the overlay values, the spec's test list. Never a count you made yourself (tests, lines, files),
+     unless the number is written in a source (a `--stat` line counts). Keep estimates marked as estimates. Put **[to be validated]** only where the note itself has it.
    - `## Next`: the note's next steps and open decisions, 3–5 bullets.
    Indent a table that sits inside a bullet by 4 spaces.
    Then go through your must-cover list and tick each item against the page; add a short clause for any missing one.
@@ -80,7 +95,7 @@ from the facts of one research note, plus two one-line entries (index and nav). 
 
 ## Decisions (and why)
 
-- Facts only from the note — the page is checked number by number against it.
+- Facts only from the sources — the page is checked number by number against them, and point by point per source.
 - Plain English, short sentences, no French — the docs are English only.
 - Link the plan without an `#anchor` — plan headings carry names and dates, so anchors are fragile.
 - Status "(running)" in the index — a spike or lot 0 applies nothing yet.
@@ -89,7 +104,8 @@ from the facts of one research note, plus two one-line entries (index and nav). 
 
 ## Don't
 
-- Don't add numbers you computed or remembered (sums, percentages not in the note): the check rejects them.
+- Don't add numbers you computed or remembered (sums, percentages, counts not written in a source): the check rejects them.
+- Don't take facts from the parts of a file the prompt did not name (other decision log entries, other spec sections).
 - Don't add other `##` sections ("Summary", "Context"...): exactly three.
 - Don't edit any other file, and don't leave `.site/` behind.
 - Don't paste the whole note: aim for 450–600 words.
@@ -97,6 +113,7 @@ from the facts of one research note, plus two one-line entries (index and nav). 
 
 ## Verify before you say you're done
 
+The prompt's check commands first; without them:
 ```
 /opt/homebrew/bin/uv run --offline --no-project --with pyyaml python3 tools/docs/check.py --skip build,mermaid 2>&1 | tail -4
 /opt/homebrew/bin/uv run --offline --no-project --with mkdocs-material mkdocs build --strict -f mkdocs.dev.yml -d .site 2>&1 | tail -5

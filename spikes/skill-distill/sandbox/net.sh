@@ -12,6 +12,7 @@ case "${1:-up}" in
     docker network connect --alias egress student-net student-egress
     echo "student-net up, egress proxy at egress:3128" ;;
   down)
+    docker logs student-egress > "$HERE/../runs/egress-$(date +%Y%m%d-%H%M).log" 2>&1 || true
     docker rm -f student-egress >/dev/null 2>&1 || true
     docker network rm student-net >/dev/null 2>&1 || true
     echo "student-net down" ;;

@@ -328,3 +328,84 @@ All 3 C2 trials put their test in `test_relaunch.py` rather than in the referenc
 **Result.** GLM-5.3 does this kind of small server slice correctly, 6/6. The skill written on C1 transfers to C2 unchanged. It is slow, though: about 48 turns and 4 min, against an expected 15–25. A small server slice could go to GLM when its plan task names the route and the behaviour. The hidden-test check is what makes this safe.
 
 **Volume.** 12 trials (3 B-smk, 9 C) plus 3 void ones (no tokens): 8.53M tokens in and 0.12M out through Refract.
+
+### 7.4 Fifth teacher session: lot A3 (a page from three sources) and lot C v3 (a list of files) (2026-12-14)
+
+Same rules as §7.3. Every trial ran in the student sandbox with the image `spectio-student-py:2.1.346`. `net.sh up` needed no `EGRESS_DNS` this time, and `isolation_test.sh` passed 16/16 with that image before any trial. New files under `spikes/skill-distill/`: `checks/lot-a3-prompt.md` and `checks/a3_checks.sh`; changed: `checks/a_check.py`, `skills/progress-section/SKILL.md` (v5) and `skills/server-api-slice/SKILL.md` (v3).
+
+**Lot A3, the instance.** The T5 Progress page, `docs/progress/T5-deploy.md`, rewritten from three sources at commit `ab195082` (2026-12-10, the commit that first wrote that page):
+
+1. the note: the decision log entry "2026-12-10 — T5";
+2. the spec: the block "Git fetch guard, central mode" of api §5;
+3. the diff: `sources/T5-code.diff`, the commit's code and overlay change (`git show --stat` plus `git diff`, 419 lines, the 268-line `test_git_guard.py` left out).
+
+The start is `ab195082` without its page or its index line, as a repository with one commit (`git archive`), so that `git show` cannot reveal the page. The page of that commit is no answer key: its Evidence section quotes a cluster render and test runs that are in none of the three sources.
+
+**The A3 checks.** `a_check.py` takes new options; with none of them it behaves as before.
+
+- `--source NAME=PATH::START::END`: the excerpt of a file between two literals. When `--source` is given, the sources replace the note and the plan as the place every number on the page must come from.
+- `--must-src`: must-cover points for each source:
+  - note: `SPECTIO_GIT_ALLOW`, `ReadWriteOnce` or CronJob, bootstrap;
+  - spec: `curloptResolve`, redirect, submodule, proxy;
+  - diff: `git_guard.py`, `SPECTIO_BACKUP_KEEP_DAILY`, dev-internal.
+- `--link`: links the page must hold (the spec anchor, the decision log).
+- `--max-words`.
+
+`a3_checks.sh` runs `tools/docs/check.py` and `mkdocs build --strict` in the image, with `--network none` and the workspace read-only. On the untouched start, the page check fails and mkdocs fails on the decision log's link to the missing page.
+
+**The A3 reference** ran headless on Sonnet, on the host: 9 turns, 92 s, 437k / 5.7k tokens. It failed only the length check: 823 words by `\w+` against a cap of 700. A page from three sources is denser than one from a note, so A3's cap is 900 (`--max-words 900`). With that cap the reference passes all 27 checks.
+
+**Skill `progress-section` v5** is v4.1 generalised, not a new skill.
+
+- The sources are a list. When the prompt names a part of a file, only that part counts.
+- The must-cover list takes 3–4 points from each source, with what to pick from a spec block (contract terms) and from a diff (new files, settings, overlay, tests).
+- Evidence from a diff is what the sources show, never a count the student makes itself.
+- The check commands are the prompt's. In the box they are plain `python3` and `mkdocs`, not the host `uv` path of v4.1.
+- The length budget of v4.1 is unchanged.
+
+**Lot C v3.** The same instance C2, start, checks and hidden tests as §7.3. The prompt now lists the files to read and names their parts:
+
+- `relaunch.py` (`def relaunch`);
+- `runs_write.py` (`def enforce_rules` and its two callers);
+- `test_configpreview.py` (`test_launch_blocked_by_a_rule`);
+- `test_relaunch.py` (the `resume` helper and `test_resume_failed_creates_child`);
+- spec §5.14.
+
+The list names no line numbers and says nothing of the design. Skill `server-api-slice` v3 adds one rule: when the prompt lists files, read those and nothing else before the first edit, at most 6 reads.
+
+| Lot | Skill | Model | Passes | Turns | Time | Tokens in / out | Calls before first edit | Cost (CLI estimate) |
+|---|---|---|---|---|---|---|---|---|
+| A3 (T5, 3 sources), reference | none | Sonnet | 1/1 | 9 | 92 s | 437k / 5.7k | n/a | n/a |
+| A3, box | progress-section v5 | GLM-5.3 | **3/3** | **20** | 153 s | 343k / 7.3k | n/a | $0.25–0.35 |
+| C2, box (§7.3) | server-api-slice v2 | GLM-5.3 | 3/3 | 48 | 287 s | 987k / 15.9k | 25 | $0.54–0.77 |
+| C2, box, file list | server-api-slice v3 | GLM-5.3 | **3/3** | 40 | 211 s | 1,067k / 13.8k | 21 | $0.49–0.62 |
+
+Medians, except the ranges. Calls before the first edit come from the traces (first `Edit` or `Write` outside `.skill/`).
+
+**What the trials showed.**
+
+1. **A3 transfers.** The skill of one note works with three sources: 3/3 at 20 turns, and all 10 must-cover points of the three sources are on every page. The pages have 611–672 words by `\w+`, against 823 for the reference.
+2. **A3 quality, read by hand (trial 2).** Every fact is in a source:
+   - the `--stat` line (7 files, 243 insertions, 8 deletions);
+   - `SPECTIO_BOOTSTRAP_LINK=on` in `config.env`;
+   - the backup test that prunes 30 files to 7;
+   - the IT request (OIDC client, DNS name, certificate), from the plan's T5 section.
+
+   The overlay values are in one small table, and the page says what is not supported (a Git proxy).
+3. **The file list helps, but not enough.** Calls before the first edit fell from 25 to 21, and turns from 48 to 40. The median stays above 25. Every trial still read 3–5 modules that were not on the list:
+   - `environments.py` and `computes.py`, where the parent's compute and its rules live;
+   - `conftest.py`, for the fixtures.
+
+   Either the list was missing what the change needs, or GLM checks what it is about to call. No trial ran the whole `tests/api` directory, the §7.3 issue.
+4. **C v3 quality, read by hand (trial 1).** This is the reference's design: `enforce_rules` takes the compute name, `None` means no rules, the two launch callers pass `chosen.profile.compute`, and `relaunch` calls it on the parent's layers. The diffs add 58–82 lines (the cap is 92), and all three put the test in `test_relaunch.py`.
+
+**Limits.**
+
+- One A3 instance, 3 GLM trials. A3's word cap (900) was set from the reference, after it had run.
+- The A3 must-cover points are literal strings. A page could name them without explaining them; the hand reading covers 1 page of 3.
+- C v3 is one instance. The file list was written by a teacher who knew the reference. A list written from the plan alone would likely be shorter.
+- The egress log of this session was lost: the proxy container was removed by `net.sh down` before its log was saved. The isolation probes passed 16/16 at the start, and the proxy allows only `refract.embl.de:443`. `net.sh down` now saves the log to `runs/egress-<time>.log` first.
+
+**Result.** A Progress page from several sources can go to GLM-5.3 with skill v5: 3/3, 20 turns, about $0.30 by the CLI's estimate. A file list in the prompt cuts lot C by about a sixth (48 → 40 turns), not to 25. The next lever is the list itself: it should name the helpers the change calls, not only the files it changes.
+
+**Volume.** 6 trials: 3.75M tokens in and 0.064M out through Refract. One Sonnet reference: 437k / 5.7k.

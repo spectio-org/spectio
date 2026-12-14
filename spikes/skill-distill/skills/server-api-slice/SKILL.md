@@ -14,8 +14,12 @@ in the existing test file for that route, and, only if the task says so, one spe
   existing test file under `packages/spectio-server/tests/api/`, and the spec row the task names. Never touch
   `openapi/`, migrations (`store/migrations`), `web/`, `models.py`, other tests or other specs.
 - About 15–25 tool calls. Do not read whole large files: use `grep -n` and `sed -n 'A,Bp'`.
-- At most 12 reads (grep, sed, Read) before your first edit. You need three things only: the handler, the one
-  pattern you will reuse, and the test file's helpers. Stop exploring once you have them.
+- **If the prompt lists files to read, read those and nothing else before your first edit.** Read only the named
+  functions and tests in them (`grep -n <name>` then `sed -n`), not whole files. Leave the list only when a
+  name you need is not defined in it, and then with one `grep -rn`.
+- At most 6 reads (grep, sed, Read) before your first edit when the prompt lists files, 12 otherwise. You need
+  three things only: the handler, the one pattern you will reuse, and the test file's helpers. Stop exploring once
+  you have them; your first edit is the test (step 4).
 - Line length and layout: never fix by hand. Run `ruff format <your changed .py files>` and
   `ruff check --fix <your changed .py files>` once, after the tests pass (add `--no-cache` to both).
 - Never run a whole test directory (`tests/api` takes over 10 minutes and the session drops): only the test file
