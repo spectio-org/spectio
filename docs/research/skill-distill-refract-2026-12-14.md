@@ -121,3 +121,48 @@ git -C spikes/skill-distill/upstream checkout 4c3b307096aea36ecd6cffddf52d1b415c
 ```
 
 The two dry runs are in `spikes/skill-distill/runs/` (git-ignored, local only).
+
+## 7. Teacher session: two local lots (2026-12-14)
+
+Two local lots, distilled with skill-distill at `4c3b307` (`distill.py init / trial -k 3 / evidence / verdict`, Claude Code adapter). Students: `--bare --settings ~/.claude/refract.json --max-budget-usd 20`, `--env ANTHROPIC_SMALL_FAST_MODEL=<same model>`, 20-minute timeout, no network apart from Refract, nothing on login1. The references ran headless on Sonnet (`claude -p --model sonnet`) in a fresh clone, with the prompt the students get.
+
+**The lots.**
+
+- **A, a Progress section.** Write `docs/progress/T16-tokens.md` from this note, in the style of `T5-deploy.md`, and add it to the Progress index and to the `mkdocs.dev.yml` nav. Start: `spike/skill-distill@b3b06bb`. 18 scripted checks: the page's shape, the three sections, 200–700 words, **every number on the page found in this note or the plan**, the index and nav entries, `tools/docs/check.py` and `mkdocs build --strict` (offline), only three files changed, no commit.
+- **B, a capability-matrix row.** `spectio check` does not exist yet. The stand-in task is a static analysis of a local nf-core clone into `capabilities.json` (11 keys: manifest, schema groups, parameters and required ones, profiles, containers, module counts, test profiles, overlay needs, sources), plus one Markdown table line. Start: nf-core/rnaseq 3.20.0. 28 checks against values **recomputed independently** from the files (for example 11 groups, 115 parameters, 18 profiles, modules 59 / 8 / 17 / 4).
+- **B on a second pipeline (generalisation).** The same frozen skill, unchanged, on nf-core/ampliseq 2.7.0dev (12 groups, 104 parameters, 23 profiles, modules 16 / 0 / 1 / 0).
+
+Both checks pass on their reference before any trial. Prompts, skills and checks are in `spikes/skill-distill/` (`skills/`, `checks/`).
+
+**Results.** Medians over three trials. Tokens are those the gateway reports to Claude Code (input including cache reads / output). There is no price: see §4, point 4.
+
+| Lot | Model | Passes | Turns | Time | Tokens in / out |
+|---|---|---|---|---|---|
+| A, reference | Sonnet | 1/1 | 12 | 55 s | 372k / 4.1k |
+| A, skill v1 | GLM-5.3 | 3/3 | 39 | 133 s | 576k / 8.7k |
+| A, skill v1 | DeepSeek-V4.1-Flash | 3/3 | 36 | 193 s | 1,088k / 17.9k |
+| A, skill v1 | Qwen4-35B-A3B | not counted (budget cap) | 25 | 101 s | 407k / 11.8k |
+| A, skill v2 | GLM-5.3 | **3/3** | 18 | 84 s | 143k / 3.0k |
+| A, skill v2 | DeepSeek-V4.1-Flash | 2/3 | 18 | 137 s | 150k / 5.9k |
+| A, skill v2 | Qwen4-35B-A3B | **3/3** | 21 | 168 s | 309k / 16.3k |
+| B rnaseq, reference | Sonnet | 1/1 | 9 | 29 s | 304k / 3.4k |
+| B rnaseq | GLM-5.3 | **3/3** | 10 | 25 s | 56k / 2.5k |
+| B rnaseq | DeepSeek-V4.1-Flash | **3/3** | 13 | 52 s | 102k / 4.6k |
+| B rnaseq | Qwen4-35B-A3B | **3/3** | 15 | 55 s | 117k / 6.1k |
+| B ampliseq, same skill | GLM-5.3 | **3/3** | 11 | 24 s | 74k / 2.8k |
+| B ampliseq, same skill | DeepSeek-V4.1-Flash | **3/3** | 18 | 49 s | 147k / 4.8k |
+| B ampliseq, same skill | Qwen4-35B-A3B | **3/3** | 13 | 41 s | 100k / 6.0k |
+
+**What the trials showed.**
+
+1. **Skill v1 → v2 (lot A) fixed the environment, not the method.** In iteration 1 every student spent about 20 turns on `uv`. The `uv` first in the students' PATH (`~/.local/bin/uv` 0.6.2) cannot read the offline cache; `/opt/homebrew/bin/uv` (0.7.17) can. The three Qwen trials also hit `--max-budget-usd 2`, which is Claude Code's estimate for an unknown id, not a price, so they were not counted. v2 names the `uv` path, aims at about 450 words and puts **[to be validated]** only where the note has it, and the cap went to 20. Turns then fell by about half, and tokens by three quarters or more.
+2. **The one miss** (DeepSeek, A v2, trial 3) left out the note's isolation caveat (`--bare`, the repository's CLAUDE.md does not reach the student). Fix for a v3: list the note's must-cover points in the skill.
+3. **Quality, read by hand.** I read 2 of 18 lot A pages and one overlay list per model for B; the rest were judged by the scripts only. The pages are faithful to the note, but longer than the reference (513–550 words in v2 against about 450). The B overlay lists adapt to the pipeline: for ampliseq they name the SILVA/UNITE downloads, for rnaseq igenomes on S3.
+4. **Pass rule (T16): 3/3 on both lots.** GLM-5.3 on A v2 and on B (two pipelines); Qwen4 on A v2 and on B; DeepSeek-V4.1-Flash on B only. By tokens and time, **GLM-5.3 is the cheapest model that passes both lot types**. A price per model would confirm it **[to be validated with the Refract admins]**.
+5. **Volume.** 36 trials in all: 9.55M tokens in and 0.29M out through Refract.
+
+**Limits.**
+
+- Lot A's skill is written for the T16 page; it has not been tried on another note.
+- Lot B is a stand-in for `spectio check`: it covers Nextflow / nf-core only, not Snakemake.
+- The students still run without a sandbox (§4, point 5), which is why only local lots were run.
