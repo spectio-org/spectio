@@ -256,3 +256,10 @@ With v4.1, the pages have 544–646 words by `wc -w`. All 7 must-cover checks an
 - The sandbox runs the A lots only if `mkdocs-material` is added to the image. It is not there now: the docs checks of lot A run on the host.
 - The proxy filters by host name only. A student could still send arbitrary requests to Refract with the key it holds. Refract is the allowed service, so this is accepted for a spike.
 - colima shares `/Users` with its VM, so the mount list is what isolates the container from the host home. Nothing else in `/Users` is reachable, because only the workspace is mounted. The probe `/Users absent` checks this.
+
+**Next lots (Thomas, 2026-12-14).** Two new lot types are worth distilling to GLM-5.3, both run in the sandbox:
+
+1. **C, code.** A small function and its tests, taken from a plan task that Sonnet has already built, which serves as the reference. Checks: `pytest` green, plus hidden tests the student does not see; only the expected files change; the diff stays within a size bound. If C passes 3/3, part of the build steps can go to GLM.
+2. **A3, documentation from several sources.** A Progress page from 2 or 3 sources (note, spec, diff). Checks: `a_check.py` with must-cover points from each source, and every number found in one of them.
+
+Not pursued: fact-checking and milestone reviews stay on Sonnet, because both rest on judgment. The teacher role (references and check scripts) also stays on Sonnet or Opus.
