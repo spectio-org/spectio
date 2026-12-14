@@ -8,7 +8,7 @@ docker run --rm -i --network student-net --read-only --tmpfs /home/student:uid=1
   --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 --memory 4g --cpus 4 \
   -e REFRACT_KEY -e HTTPS_PROXY=http://egress:3128 -e NO_PROXY= \
   -v "$WS:/work" -v "$BOX/student-settings.json:/etc/student-settings.json:ro" -w /work \
-  spectio-student:2.1.346 bash -s <<'PROBE'
+  "${STUDENT_IMAGE:-spectio-student:2.1.346}" bash -s <<'PROBE'
 t() { if eval "$2" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"; fi; }
 t "no direct route out (github.com, no proxy)"        "! curl -sS -m 5 --noproxy '*' https://github.com"
 t "no DNS for outside names"                          "! getent hosts github.com"

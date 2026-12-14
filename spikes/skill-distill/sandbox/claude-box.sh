@@ -13,7 +13,7 @@ docker run --rm -i --network student-net --read-only --tmpfs /home/student:uid=1
   -e REFRACT_KEY -e HTTPS_PROXY=http://egress:3128 -e NO_PROXY= \
   ${ANTHROPIC_SMALL_FAST_MODEL:+-e ANTHROPIC_SMALL_FAST_MODEL="$ANTHROPIC_SMALL_FAST_MODEL"} \
   -v "$WORKSPACE:/work" -v "$BOX/student-settings.json:/etc/student-settings.json:ro" -w /work \
-  spectio-student:2.1.346 \
+  "${STUDENT_IMAGE:-spectio-student:2.1.346}" \
   claude -p --dangerously-skip-permissions --output-format stream-json --verbose ${MODEL:+--model "$MODEL"} \
     ${STUDENT_ARGS:-} --settings /etc/student-settings.json "$(cat "$PROMPT_FILE")" \
   | tee "$TRACE_DIR/session.jsonl" \

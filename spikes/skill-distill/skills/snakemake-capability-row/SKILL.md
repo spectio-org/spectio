@@ -51,8 +51,11 @@ from the files by one script (never guessed), then one Markdown table line print
      the Snakefile and use that string. `top_level_keys` = `len(yaml.safe_load(...))` of that file.
    - `schemas`: sorted relative paths of the files directly in `workflow/schemas/` (`[]` if missing);
      `validated`: any code line containing `validate(`.
-   - `profiles`: for every file named `config.yaml` or matching `config.v<N>+.yaml` whose path has a folder
-     `profiles` or `snakemake_profiles`, take the parent folder (relative path); sorted, no duplicates.
+   - `profiles`: for every file whose **name** matches the exact regex `^config(\.v\d+\+)?\.yaml$` and whose
+     path has a folder `profiles` or `snakemake_profiles`, take the parent folder (relative path); sorted, no
+     duplicates. The `+` is a literal character of the file name (`config.v8+.yaml`): keep the `\+` in your regex.
+     Use this one-liner, do not rewrite the regex:
+     `find . -path ./.git -prune -o -type f -print | python3 -c "import sys,re,os;print(sorted({os.path.dirname(p)[2:] for p in map(str.strip,sys.stdin) if re.match(r'^config(\.v\d+\+)?\.yaml$',os.path.basename(p)) and set(p.split('/'))&{'profiles','snakemake_profiles'}}))"`.
      Expect many when profiles are kept per Snakemake version (v7/v8/v9, local and HPC).
    - `test_configs`: sorted relative paths of every `config.yaml` under `.test/` or `.tests/` (rglob).
    - `catalog`: `yaml.safe_load(catalog)["usage"]["software-stack-deployment"]`, or `None` if the file is missing.

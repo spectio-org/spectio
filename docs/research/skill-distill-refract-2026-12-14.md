@@ -263,3 +263,68 @@ With v4.1, the pages have 544–646 words by `wc -w`. All 7 must-cover checks an
 2. **A3, documentation from several sources.** A Progress page from 2 or 3 sources (note, spec, diff). Checks: `a_check.py` with must-cover points from each source, and every number found in one of them.
 
 Not pursued: fact-checking and milestone reviews stay on Sonnet, because both rest on judgment. The teacher role (references and check scripts) also stays on Sonnet or Opus.
+
+### 7.3 Fourth teacher session: skill B-smk v3 and lot C (code) in the sandbox (2026-12-14)
+
+Same rules as §7.1 (`--bare --max-budget-usd 20`, Refract only, no login1, ssh or gh). Every trial ran in the student sandbox of §7.2 (adapter `claude-box`). New files are under `spikes/skill-distill/`: `skills/server-api-slice/SKILL.md`, the `checks/c_*` files, `sandbox/Dockerfile.py` and `sandbox/build-py.sh`. Thomas approved one teacher-side image build with network on 2026-12-14. It downloaded from PyPI and fetched uv-managed CPython.
+
+**Skill B-smk v3.** The profile rule is now the exact regex `^config(\.v\d+\+)?\.yaml$`, with a ready one-liner that finds 21 folders on MosaiCatcher `d65cfba`, the truth. The `checks.sh` of §7.2 still held the literal `${CHECKS_DIR}` and `${BASE_REF}`, which `runs/init-smk.sh` fills in with `sed`. The rerun fills them in, and all 27 checks then pass in each trial.
+
+| Lot | Skill | Model | Passes | Turns | Time | Tokens in / out |
+|---|---|---|---|---|---|---|
+| B-smk, box (§7.2) | v2 | GLM-5.3 | 0/1 (profiles 17/21) | 15 | 25 s | 97k / 4.0k |
+| B-smk, box | **v3** | GLM-5.3 | **3/3** | 13 | 27 s | 66k / 4.0k |
+
+**Lot C, code.** The task type is a small behaviour change in an existing API route of `spectio-server`, with a test. There are two instances of the same shape, and for each the start is the reference commit's parent:
+
+- C1 `5f204238`: `changed_since_last_run` in `POST /launch:config-preview` becomes real (3 files, +57).
+- C2 `c3a9a876`: a resume checks the compute's rules as they are now (3 files, +46).
+
+- **Who built the references.** The brief asked for Sonnet instances. The session logs show that both commits were written by **Opus 5.5** on 2026-12-07, before the rule that workers run on Sonnet (2026-12-09). I found no small server slice of this shape built by Sonnet in the last 600 commits.
+- **Bases without history.** Each start is a fresh repository with a single commit, the `git archive` of the parent. In a full clone, the solution would be readable with `git show`. The two starts must not share a repository either: C2 is the older commit, so C1's start already contains C2's solution.
+- **Image `spectio-student-py:2.1.346`.** It builds on the §7.2 image and adds:
+  - uv 0.11.32 and CPython 3.13.14, the versions pinned in `dev/versions.env`. Debian's SQLite 3.40 fails `check_sqlite_version`; this Python ships SQLite 3.53.1.
+  - the locked dependencies (`uv export --frozen --group dev`) and `mkdocs-material`;
+  - the three workspace packages, installed editable at `/work/packages/*`. Their metadata comes from the build, their code from the trial's workspace.
+
+  The 16 probes of `isolation_test.sh` pass with this image (`STUDENT_IMAGE=spectio-student-py:2.1.346`).
+- **Checks** (`checks/c_checks.sh` with `c1.env` or `c2.env`). Tests run in that image with `--network none` and a read-only workspace:
+  1. nothing is committed;
+  2. the changed files are among the route's module or modules, a test file under `tests/api/` and the spec;
+  3. a source file changed;
+  4. at most twice the reference's added lines;
+  5. the student's own test files pass;
+  6. the hidden tests pass: the reference commit's version of the test file, mounted over the student's.
+
+  Before any trial, the checker was run on two trees. On the reference applied to the start, all checks pass. On the untouched start, the hidden tests fail with 1 failed (6 or 17 passed).
+- **Skill `server-api-slice`**, written from C1 only:
+  - v1: the files and line budget, then find the route, look for an existing pattern, read the test file's helpers, write the test and see it fail, make the change, run the test file, finish with `git diff --stat`.
+  - v2 adds four rules: format with `ruff` instead of trimming lines by hand, never run a whole test directory, at most 12 reads before the first edit, and a format step.
+  - An earlier draft also held hints from C2 (a problem slug, the compute key, the resume helpers). I removed them before the first trial, so that C2 tests transfer.
+
+| Instance | Skill | Model | Passes | Turns | Time | Tokens in / out | Added lines | Cost (CLI estimate) |
+|---|---|---|---|---|---|---|---|---|
+| C1 | v1 | GLM-5.3 | 3/3 | 43 | 193 s | 898k / 10.7k | 67–85 | $0.29–0.58 |
+| C1 | v2 | GLM-5.3 | 3/3 | 48 | 222 s | 781k / 10.8k | 74–81 | $0.42–0.48 |
+| C2 (transfer, v2 unchanged) | v2 | GLM-5.3 | **3/3** | 48 | 287 s | 987k / 15.9k | 63–73 | $0.54–0.77 |
+
+Medians, except the ranges. I read two diffs by hand:
+
+- **C1 t2 (v1)** matches the reference's design: the same join on `workflows`, the newest run of the caller, and the layer hashes from `environment.config_layers`. It also filters out deleted runs, which the reference does not.
+- **C2 t2** turns `enforce_rules` into a function of the compute name, returns early when it is `None`, updates the two launch callers and calls it from `relaunch`. That is the reference's design. The pipeline folder is passed as `Path(location)` where the reference uses `resolved.directory`; in that branch `location` is `str(resolved.directory)`, so the two are equal.
+
+All 3 C2 trials put their test in `test_relaunch.py` rather than in the reference's `test_execution_profiles.py`, and the checks allow it.
+
+**Limits.**
+
+- **Turns.** The skill aims at 15–25 tool calls; the students used 46–58. Before the first edit, GLM made 25–34 calls, against the 12 that v2 allows: the cap in words does not hold. A list of the files to read, given by the prompt or the teacher, would likely cut exploration; this is not tried.
+- **Context.** Input grows to 0.8–1.6M tokens per trial, because each turn resends the context. The extracted traces carry no usage figures per turn, so the peak context was not measured. No autocompact was seen.
+- **Budget.**
+  - The CLI's own cost estimate was $0.29–0.77 per trial, far below `--max-budget-usd 20`. The model name is unknown to the CLI (`unrecognized_model`), so this figure is nominal.
+  - Time was 2–5 min per trial, except C1 v1 t1: it ran the whole `tests/api` directory (about 10 min), and the proxy connection then dropped (`ECONNRESET`, exit 1, but its checks pass). C2 t1 took 13 min for the same reason, inside the 25-min timeout, even after v2's rule against it.
+- **Infrastructure.** Around 13:10, `refract.embl.de` stopped resolving: the EMBL VPN was down. After it came back, the colima VM's resolver still failed on that name. `net.sh` now takes `EGRESS_DNS=<ip>`, a DNS server for the proxy container only. The students stay on the internal network. The first run of C1 v2, which made no tool call at all, was discarded and run again. The egress log of the second proxy shows 24 `ALLOW CONNECT refract.embl.de:443` and nothing else.
+- **Scope.** There are two instances of one task type, 3 trials each, GLM only. The references are Opus code, not Sonnet. The size bound (twice the reference) is loose: the students write 20–50 % more than the reference, mostly in their tests.
+
+**Result.** GLM-5.3 does this kind of small server slice correctly, 6/6. The skill written on C1 transfers to C2 unchanged. It is slow, though: about 48 turns and 4 min, against an expected 15–25. A small server slice could go to GLM when its plan task names the route and the behaviour. The hidden-test check is what makes this safe.
+
+**Volume.** 12 trials (3 B-smk, 9 C) plus 3 void ones (no tokens): 8.53M tokens in and 0.12M out through Refract.
