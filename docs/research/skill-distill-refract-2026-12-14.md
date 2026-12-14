@@ -496,3 +496,66 @@ Medians, except the ranges. Calls before the first edit come from the traces: th
 **Result.** A3 holds on a second step: 3/3 at 18 turns with skill v5 unchanged, about $0.30 by the CLI's estimate. A list that names the helpers cuts C1 to 38 turns and 99 s. It does not cut C2, where the cost is building the test. The next lever for C2 is to name the existing test setup (`failed(..., config_text=...)` in `test_execution_profiles.py`) in place of more source helpers.
 
 **Volume.** 9 trials: 5.21M tokens in and 0.080M out through Refract. One Sonnet reference: 882k / 6.5k.
+
+### 7.6 Same session: Sonnet references for lot C, and a skill that works in batches (2026-12-14)
+
+**The target (Thomas, 2026-12-14).** A student is equivalent to Sonnet when it gets the same result (checks, hidden tests, design) with at most 1.5 × the turns of a Sonnet reference on the same prompt. The Refract cost does not matter for now. The lot C references so far were Opus commits from the autopilot, with no turn count. The two references below ran like the A and B references: headless `claude -p --model sonnet`, on the host, in a fresh clone, with the v4 prompt of §7.5.
+
+| Lot | Sonnet | Target | Best GLM before |
+|---|---|---|---|
+| A | 12 | 18 | 17 |
+| A2 | 13 | 19 | 17 |
+| B-smk | 11 | 16 | 15 |
+| A3 (T5) | 9 | 13 | 20 |
+| A3b (image cache) | 16 | 24 | 18 |
+| C1 | **16** (104 s, 998k / 7.2k, $0.44) | 24 | 38 |
+| C2 | **26** (217 s, 1,794k / 10.7k, $0.60) | 39 | 40 |
+
+Both references pass all 6 checks, hidden tests included (C1: 82 added lines; C2: 62). They seldom run tools in parallel: 15 calls in 13 turns for C1, 25 in 22 for C2.
+
+**Where the gap is.** On C2 Sonnet also makes 21 calls before its first edit, as GLM did with v3. The difference is in how each call is used:
+
+- Sonnet reads in large pieces: the whole test file with `cat`, or `grep -A45`, or several `sed` ranges in one call.
+- It writes its test in one heredoc and changes the source in one `python3` script.
+- It runs pytest 2 or 3 times.
+
+After the first edit, Sonnet makes about 4 calls on C2 and GLM about 20.
+
+**Skill `server-api-slice` v4, then v5.** v4 asks for work in batches:
+
+- several reads per call, about 10 read calls before the first edit, and the listed parts in 2–4 calls;
+- one edit for the test and one per source file;
+- pytest at most 3 times;
+- ruff and the re-test in one call, and one finishing call.
+
+v5 adds two things: an example of a `python3` script that makes several replacements in one call, and the rule that a failing test is run once with `-x -vv`, then fixed in one edit, with no debug scripts.
+
+**The prompts.**
+
+- **C2 v5** names the test setup the start already has: `failed(..., config_text=...)`, `resume` and `COMPUTES` in `test_execution_profiles.py`. It drops the source helpers the change does not call; `rules_of` and `Chosen` stay.
+- **C1 v6** adds two parts the v5 trials all opened: where `POST /runs` records `config_layers` (`runs_write.py`) and `class ConfigLayer`.
+
+| Lot | Skill | Trials | Passes | Turns (median, range) | Time | Tokens in / out | Calls before first edit | Added lines | Cost (CLI estimate) |
+|---|---|---|---|---|---|---|---|---|---|
+| C2 v5 | v4 | 3 | **3/3** | **36** (28–42) | 149 s | 756k / 12.9k | 16–23 | 54–65 | $0.44–0.77 |
+| C1 v4 prompt | v4 | 3 | 3/3 | 35 (29–48) | 119 s | 499k / 11.3k | 15–23 | 73–87 | $0.32–0.61 |
+| C1 v6 | v5 | 5 | **5/5** | **29** (29–32) | 122 s | 474k / 10.3k | 12–22 | 66–75 | $0.31–0.43 |
+
+**What the trials showed.**
+
+1. **C2 meets the target.** The median is 36 turns, against 39. Naming the existing test setup was the lever: the best trial took 28 turns, near Sonnet's 26.
+2. **C1 is close, not there.** The median is 29 against 24 (1.8 × Sonnet), and the spread fell from 29–48 to 29–32.
+   - With v5, trial 1 made 3 edits and ran pytest 3 times, as the skill asks.
+   - Trials 3–5 still made 5–7 edits and ran pytest 6–9 times: GLM follows the batching rule only in part.
+3. **The variance came from the student's own test.** The 48-turn trial of the v4 run spent 13 calls debugging its test, with a debug script. With the v5 rule, no trial went over 32.
+4. **The result matches Sonnet everywhere:** 11/11 trials pass all checks and hidden tests, within the line budgets.
+
+**Limits.**
+
+- One Sonnet reference per lot. It ran on the host with the user's skills loaded, not `--bare`, so the targets rest on a single run.
+- The lists were written by the teacher after reading traces.
+- C1 v6 changed the list and the skill at once, so their effects are not separated.
+
+**Result.** Lot C reaches Sonnet's result on both instances. On turns, C2 is within the target (36 against 39) and C1 is at 1.8 × Sonnet (29 against 24). The working method (batches) and the prompt's list of the existing test setup are what move GLM towards Sonnet. Further hints about sources barely move it.
+
+**Volume.** 11 trials: 6.81M tokens in and 0.132M out through Refract. Two Sonnet references: 2.79M / 17.9k, $1.04. Egress logs: `runs/egress-20261214-2034.log` and the one before it show only the probe denials and `refract.embl.de:443`.

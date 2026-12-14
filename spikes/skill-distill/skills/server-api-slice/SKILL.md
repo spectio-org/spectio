@@ -13,12 +13,30 @@ in the existing test file for that route, and, only if the task says so, one spe
 - Files you may change: the route's module, a module it already imports from `spectio_server/api/`, the route's
   existing test file under `packages/spectio-server/tests/api/`, and the spec row the task names. Never touch
   `openapi/`, migrations (`store/migrations`), `web/`, `models.py`, other tests or other specs.
-- About 15–25 tool calls. Do not read whole large files: use `grep -n` and `sed -n 'A,Bp'`.
+- **Work in batches: aim for 15–25 tool calls in all.** Every call should do several things:
+  - one read call takes several parts at once, chaining commands with `;` (for example
+    `grep -n 'def a\|def b' f.py; sed -n '120,190p' f.py; sed -n '40,80p' g.py`). A test file under 300 lines
+    can be read whole with `cat`;
+  - about 10 read calls before your first edit, never one call per small grep;
+  - one edit for the whole test, then one edit per source file. Several changes in the same file go in one
+    `python3` script, not one Edit each:
+    ```bash
+    python3 - <<'EOF'
+    p = "packages/spectio-server/src/spectio_server/api/x.py"; s = open(p).read()
+    for old, new in [("old line 1\n", "new line 1\n"), ("old block 2\n", "new block 2\n")]:
+        assert s.count(old) == 1, old
+        s = s.replace(old, new)
+    open(p, "w").write(s)
+    EOF
+    ```
+  - pytest at most 3 times: once to see the new test fail, once after the change, once after ruff;
+  - finish with one call: `git diff --stat; git status --short`.
+- Do not read whole large source files (over 300 lines): use `grep -n` and `sed -n 'A,Bp'`.
 - **If the prompt lists files to read, read those and nothing else before your first edit.** Read only the named
   functions and tests in them (`grep -n <name>` then `sed -n`), not whole files. Leave the list only when a
   name you need is not defined in it, and then with one `grep -rn`.
-- When the prompt lists files, at most one read (grep, sed, Read) per listed entry before your first edit; 12
-  otherwise. A listed helper is there so that you do not search for it: read its named part once. You need
+- When the prompt lists files, read the listed parts in 2–4 batched calls, not one call each. A listed helper is
+  there so that you do not search for it. You need
   three things only: the handler, the one pattern you will reuse, and the test file's helpers. Stop exploring once
   you have them; your first edit is the test (step 4).
 - Line length and layout: never fix by hand. Run `ruff format <your changed .py files>` and
@@ -52,10 +70,11 @@ in the existing test file for that route, and, only if the task says so, one spe
    Keep the module's style (type hints, `dict[str, Any]`, a short docstring on a new helper, a one-line comment
    citing the spec section where the code around does).
 6. **Run the whole test file**, not just your test: `pytest -q -p no:cacheprovider <test file>`. Fix until it is
-   all green. If an older test broke, your change altered existing behaviour: narrow it rather than edit that test.
+   all green. When a test fails, run it once with `-x -vv 2>&1 | tail -40`, read the whole assertion, then fix
+   every cause you see in one edit. Do not write debug scripts or re-run without a change in between. If an older test broke, your change altered existing behaviour: narrow it rather than edit that test.
 7. **Spec row** (only if the task asks): change the few words that described the old behaviour, in place, one line.
-8. **Format:** `ruff format --no-cache <changed .py files> && ruff check --no-cache --fix <changed .py files>`, then
-   run the test file once more.
+8. **Format and re-test in one call:** `ruff format --no-cache <files> && ruff check --no-cache --fix <files> &&
+   pytest -q -p no:cacheprovider <test file>`.
 9. **Finish:** `git diff --stat` and `git status --short`. Check that only the allowed files changed, the added
    lines are within budget, and nothing is committed. Then stop and report in 3 lines: files, lines added,
    test result.
