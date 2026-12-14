@@ -209,3 +209,50 @@ Both check sets pass on their Sonnet reference before any trial, and a grep cros
 - Skill B-smk v2 was tried on rna-seq-star-deseq2 with DeepSeek only; GLM and Qwen passed there with v1.
 - A2's quality was read by hand for 1 page of 6; the rest were judged by the scripts.
 - Still no student sandbox (§4, point 5).
+
+### 7.2 Third teacher session: skill A v4 (length rule) and a student sandbox (2026-12-14)
+
+Same rules as §7.1. New files: `spikes/skill-distill/skills/progress-section/SKILL.md` (v4) and `spikes/skill-distill/sandbox/`. The only network access outside Refract was one image build by the teacher (the Claude Code installer and apt packages), approved by Thomas on 2026-12-14 before any trial.
+
+**Skill A v4.** Two iterations, both on lot A2 (T8 page, start `b3b06bb`, checks unchanged: 200–700 words by the regex `\w+`).
+
+- **v4.0** replaced the 550-word cap with "aim for 450–600 words, count once, shorten once above 650, never trim below". The trimming loop went away (median 21 turns), but the first drafts came out at 824–956 words. Each rewrite cut only 3–5 % of them, so all 3 pages ended above 700 words and failed the check.
+- **v4.1** adds a budget for each part of the page (intro about 60 words, at most 5 bullets in "What changed", one table of at most 6 rows in "Evidence", 3 or 4 bullets in "Next"). The one shortening must drop whole bullets or rows worth at least (count − 520) words. The skill also says that the check counts about 5 % more words than `wc -w`.
+
+| Lot | Skill | Model | Passes | Turns | Time | Tokens in / out |
+|---|---|---|---|---|---|---|
+| A2 (T8) | v3 (§7.1) | GLM-5.3 | 3/3 | 40 | 183 s | 684k / 24.8k |
+| A2 (T8) | v4.0 | GLM-5.3 | 0/3 (length 740–931) | 21 | 113 s | 326k / 16.8k |
+| A2 (T8) | **v4.1** | GLM-5.3 | **3/3** | **17** | 74 s | 186k / 9.4k |
+
+With v4.1, the pages have 544–646 words by `wc -w`. All 7 must-cover checks and both docs builds pass. I read one page by hand (trial 2), and the sampled numbers are all in the note: 196 options, 266 and 340 nodes, `nf-amazon` 3.9.2. The caveats sit next to their results, and **[to be validated]** appears only where the note has it. The target, a median under 20 turns, is met, and the input tokens drop to 27 % of v3.
+
+**Student sandbox.** A Docker container (colima) for each trial. The files are in `spikes/skill-distill/sandbox/`:
+
+- `Dockerfile` and `build.sh`: image `spectio-student:2.1.346`, built from the local `ghcr.io/astral-sh/uv:python3.13-bookworm-slim` with git, curl and Claude Code 2.1.346 (the host version). The native installer is documented at <https://docs.claude.com/en/docs/claude-code/setup>. PyYAML 6.0.4 (pure Python) is copied from the host's uv cache, so nothing comes from PyPI. A stand-in at `/opt/homebrew/bin/uv` accepts only `uv run [--offline] [--no-project] [--with pyyaml] CMD`, so the skills run unchanged.
+- `net.sh`: creates a Docker network with `--internal`, which has no route out ([docker network create](https://docs.docker.com/reference/cli/docker/network/create/)), and starts `egress.py`. That proxy accepts HTTP CONNECT to `refract.embl.de:443` only and logs every request; it is the one container attached to both networks.
+- `claude-box.sh`: a skill-distill adapter with the same contract as `adapters/claude.sh` (it is linked into `upstream/.../adapters/`).
+  - The container has a read-only root, `--cap-drop ALL` and `no-new-privileges`. It runs as user `student` (uid 1000) with a tmpfs home, at most 512 processes, 4 GB and 4 CPUs.
+  - Its only mounts are the trial workspace (read-write) and `student-settings.json` (read-only).
+  - The Refract key is read from the host keychain and passed to the container by variable name. The settings file has the `env` block of `~/.claude/refract.json` and `apiKeyHelper: printenv REFRACT_KEY`, because `security` does not exist in Linux. This is the one change from `--settings ~/.claude/refract.json`; the students still run with `--bare --max-budget-usd 20`.
+- `isolation_test.sh`: 16 probes, all PASS:
+  - no direct route out, and no DNS for outside names;
+  - the proxy refuses github.com and api.anthropic.com, and `login1` cannot be reached;
+  - Refract `/v1/models` answers through the proxy;
+  - no `ssh`, `gh` or `sudo`, and no `~/.ssh`, `~/.config/gh` or `~/.claude`;
+  - no `/Users` in the container, a read-only root, and a writable workspace;
+  - the uv stand-in imports `yaml`.
+
+  The first run failed only on the writable-workspace probe: a `mktemp` folder under `/var/folders` is not shared with the colima VM. The probe now uses a folder under `/Users`, where the real trial workspaces are.
+
+**B-smk inside the sandbox.** One GLM-5.3 trial on MosaiCatcher (`d65cfba`, skill v2; the host checks are unchanged). It took 15 turns, 25 s and 97k / 4.0k tokens, against 14 turns and 102k on the host (§7.1). The proxy log of the trial shows only `ALLOW CONNECT refract.embl.de:443`. The trial **failed one key**: `profiles` lists 17 folders where the truth has 21. The student's regex `config\.v\d+\.yaml` leaves out the literal `+` of `config.v8+.yaml`, so the 4 `slurm_EMBL_*` folders of v8 and v9 were missed. All the other keys pass. This is a model slip on a rule the skill states in words only ("matching `config.v<N>+.yaml`"); it is not an effect of the sandbox, since the files and paths were all readable. The fix for skill B-smk v3 is to give the exact regex `^config(\.v\d+\+)?\.yaml$`. Not run.
+
+**Volume.** 7 trials: 1.61M tokens in and 0.075M out through Refract.
+
+**Limits.**
+
+- The A2 v4.1 result rests on 3 GLM trials; DeepSeek and Qwen were not re-run with v4.
+- In the sandbox, 1 trial only, which missed one key; GLM passed 3/3 on the host (§7.1). Pass rates in the box and on the host are not compared yet.
+- The sandbox runs the A lots only if `mkdocs-material` is added to the image. It is not there now: the docs checks of lot A run on the host.
+- The proxy filters by host name only. A student could still send arbitrary requests to Refract with the key it holds. Refract is the allowed service, so this is accepted for a spike.
+- colima shares `/Users` with its VM, so the mount list is what isolates the container from the host home. Nothing else in `/Users` is reachable, because only the workspace is mounted. The probe `/Users absent` checks this.

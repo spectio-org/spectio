@@ -19,7 +19,7 @@ from the facts of one research note, plus two one-line entries (index and nav). 
 - [ ] Line 3 is `!!! info "<date> · `<branch>` · <short status>"`.
 - [ ] One intro paragraph links `../playbooks/next-wave.md` and `../research/<note>.md`.
 - [ ] Exactly three `##` sections, in this order: `## What changed`, `## Evidence`, `## Next`.
-- [ ] 350–550 words (the T5 model is about 420). Every number on the page appears in the note (or the plan). No invented fact.
+- [ ] 450–600 words by `wc -w` (the T5 model is about 420; a dense note needs more, but not more than 600). Every number on the page appears in the note (or the plan). No invented fact.
 - [ ] Every point of your must-cover list (step 2) is on the page.
 - [ ] One line added under `## Steps outside the pipeline` in `docs/progress/index.md`.
 - [ ] One line added to `mkdocs.dev.yml` nav, directly after the T1 entry.
@@ -61,8 +61,14 @@ from the facts of one research note, plus two one-line entries (index and nav). 
      as is). Keep estimates marked as estimates. Put **[to be validated]** only where the note itself has it.
    - `## Next`: the note's next steps and open decisions, 3–5 bullets.
    Indent a table that sits inside a bullet by 4 spaces.
-   Then go through your must-cover list and tick each item against the page; add a short clause for any missing one
-   (shorten elsewhere to stay under 550 words).
+   Then go through your must-cover list and tick each item against the page; add a short clause for any missing one.
+   **Length rule (budget per part, total 450–600 words).** Before writing, plan to this budget:
+   intro ≈ 60 words; `## What changed` ≤ 5 bullets of ≤ 35 words (≈ 180); `## Evidence` one table of ≤ 6 rows
+   plus ≤ 2 bullets (≈ 180); `## Next` 3–4 bullets of ≤ 20 words (≈ 80). A must-cover point needs a clause, not a bullet.
+   Run `wc -w` once. If it is over 600, shorten it **once**: one `Write` of the whole page that **removes whole
+   bullets or table rows** worth at least (count − 520) words (rephrasing saves almost nothing; earlier students
+   trimmed 900 → 850 → 800 and still failed). Keep every must-cover point. Then move on: never count again.
+   The check counts words with the regex `\w+`, about 5% more than `wc -w`, and rejects anything above 700.
 6. **Add the index line**: in `docs/progress/index.md`, under `## Steps outside the pipeline`, after the last `T<n>` line
    (or at the end of the list), add `- [<STEP> · <same title text>](<page>): <one-line summary> (running).` with the `Edit` tool.
 7. **Add the nav line**: in `mkdocs.dev.yml`, right after the line containing `progress/T1-corpus.md`, add a line
@@ -78,6 +84,7 @@ from the facts of one research note, plus two one-line entries (index and nav). 
 - Plain English, short sentences, no French — the docs are English only.
 - Link the plan without an `#anchor` — plan headings carry names and dates, so anchors are fragile.
 - Status "(running)" in the index — a spike or lot 0 applies nothing yet.
+- One length pass at most — repeated trimming cost earlier students 5 to 12 extra turns for no gain in quality.
 - The must-cover list exists because a page that is exact but leaves out the note's main caveat still misleads.
 
 ## Don't
@@ -85,7 +92,8 @@ from the facts of one research note, plus two one-line entries (index and nav). 
 - Don't add numbers you computed or remembered (sums, percentages not in the note): the check rejects them.
 - Don't add other `##` sections ("Summary", "Context"...): exactly three.
 - Don't edit any other file, and don't leave `.site/` behind.
-- Don't paste the whole note: aim for about 450 words, never over 550.
+- Don't paste the whole note: aim for 450–600 words.
+- Don't trim the page in small edits, word by word: at most one rewrite for length, and only above 600, by dropping whole items.
 
 ## Verify before you say you're done
 
@@ -93,7 +101,7 @@ from the facts of one research note, plus two one-line entries (index and nav). 
 /opt/homebrew/bin/uv run --offline --no-project --with pyyaml python3 tools/docs/check.py --skip build,mermaid 2>&1 | tail -4
 /opt/homebrew/bin/uv run --offline --no-project --with mkdocs-material mkdocs build --strict -f mkdocs.dev.yml -d .site 2>&1 | tail -5
 grep -c '^## ' docs/progress/<page>     # must print 3
-wc -w docs/progress/<page>              # 350-550
+wc -w docs/progress/<page>              # 450-600; above 600, one cut of whole items
 rm -rf .site; git status --short
 ```
 
