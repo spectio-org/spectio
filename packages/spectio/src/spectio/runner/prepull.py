@@ -11,6 +11,7 @@ apptainer or singularity on PATH, pulls nothing: the engine then pulls as before
 """
 
 import contextlib
+import fcntl
 import json
 import os
 import shutil
@@ -76,6 +77,35 @@ def containers(doc: object) -> list[str]:
 MKSQUASHFS_PROCS = "8"
 PULL_TRIES = 3
 PULL_RETRY_S = "30"
+# Pulls of all the user's runs at once, through the shared cache: two ran side by side on login1
+# all evening, a third broke mksquashfs ("Failed to create thread", T1 round 7).
+PULL_SLOTS = "2"
+
+
+@contextlib.contextmanager
+def pull_slot(cache: Path):
+    """One of the cache's pull slots (`SPECTIO_PREPULL_SLOTS`, default 2), held with flock by
+    whichever run of the user pulls: the lock goes with the process, also when it is killed."""
+    slots = max(1, int(os.environ.get("SPECTIO_PREPULL_SLOTS", PULL_SLOTS)))
+    locks = cache / ".locks"
+    locks.mkdir(mode=0o700, exist_ok=True)
+    files = [os.open(locks / f"pull-slot-{n}", os.O_RDWR | os.O_CREAT, 0o600) for n in range(slots)]
+    try:
+        while True:
+            for fd in files:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    continue
+                try:
+                    yield
+                finally:
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+                return
+            time.sleep(1)
+    finally:
+        for fd in files:
+            os.close(fd)
 
 
 def pull_env(cache: Path) -> dict[str, str]:
@@ -108,9 +138,13 @@ def pull(binary: str, container: str, cache: Path) -> bool:
     tmp = cache / f".{target.name}.{os.getpid()}.tmp"
     url = container if "://" in container else f"docker://{container}"
     for attempt in range(1, PULL_TRIES + 1):
-        done = subprocess.run(  # noqa: S603 - an argument list, no shell of ours
-            [binary, "pull", "--name", str(tmp), url], check=False, env=pull_env(cache)
-        )
+        with pull_slot(cache):
+            if target.exists():  # another run pulled it while this one waited for a slot
+                print(f"spectio: image cached: {container}", flush=True)
+                return True
+            done = subprocess.run(  # noqa: S603 - an argument list, no shell of ours
+                [binary, "pull", "--name", str(tmp), url], check=False, env=pull_env(cache)
+            )
         with contextlib.suppress(OSError):
             if done.returncode != 0:
                 tmp.unlink()

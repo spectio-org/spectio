@@ -50,8 +50,8 @@ def run_prepull(inspect: Path, cache: Path) -> subprocess.CompletedProcess[str]:
 
 
 def entries(cache: Path) -> list[Path]:
-    """What the cache holds, but for the blob cache's own directory."""
-    return [e for e in cache.iterdir() if e.name != ".blobs"]
+    """What the cache holds, but for the blob cache's and the pull slots' own directories."""
+    return [e for e in cache.iterdir() if e.name not in (".blobs", ".locks")]
 
 
 def test_simple_name_of_an_image() -> None:
@@ -212,3 +212,50 @@ def test_prepull_tries_a_failed_pull_again(tmp_path: Path, monkeypatch: pytest.M
     assert done.returncode == 0, done.stderr
     assert "trying again" in done.stderr and "image pulled" in done.stdout
     assert (cache / simple_name(FASTQC)).exists()
+
+
+COUNTING = """#!/bin/bash
+# pull --name <file> <url>: notes how many pulls run at this moment, then writes the image
+touch "$ACTIVE/$$"; ls "$ACTIVE" | wc -l >> "$SEEN"; sleep 0.4
+printf x > "$3"; echo "$4" >> "$PULLED"; rm -f "$ACTIVE/$$"
+"""
+
+
+def test_runs_that_prepull_at_once_share_two_pull_slots(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Three runs pre-pulling at once broke mksquashfs on login1 ("Failed to create thread",
+    T1 round 7), two did not: the pulls of all runs of the user share the cache's two slots,
+    and an image another run pulled while this one waited is not pulled again."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "apptainer").write_text(COUNTING)
+    (bin_dir / "apptainer").chmod(0o755)
+    (tmp_path / "active").mkdir()
+    monkeypatch.setenv("PATH", f"{bin_dir}:/usr/bin:/bin")
+    monkeypatch.setenv("ACTIVE", str(tmp_path / "active"))
+    monkeypatch.setenv("SEEN", str(tmp_path / "seen"))
+    monkeypatch.setenv("PULLED", str(tmp_path / "pulled"))
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    images = [f"biocontainers/tool{i}:1.0" for i in range(4)]
+    runs = [
+        subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "spectio.runner.prepull",
+                str(write_inspect(tmp_path / f"inspect{n}.json", [images[n], images[0]])),
+                str(cache),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        for n in range(4)
+    ]
+    assert [r.wait(timeout=60) for r in runs] == [0, 0, 0, 0]
+    seen = [int(x) for x in (tmp_path / "seen").read_text().split()]
+    assert max(seen) <= 2
+    pulled = (tmp_path / "pulled").read_text().split()
+    assert sorted(pulled) == sorted(f"docker://{i}" for i in images)  # tool0 once only
