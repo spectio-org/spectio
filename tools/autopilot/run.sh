@@ -57,7 +57,7 @@ for tick in $(seq 1 "$MAX_TICKS"); do
   before=$(done_count)
   LOG=".autopilot/runs/$(date -u +%Y%m%dT%H%M%SZ)-tick$tick.jsonl"
   # Auto mode: a classifier reviews actions instead of prompting; anything that would still prompt is denied.
-  claude -p "/autopilot ${UNTIL} --max-parallel ${fits}" \
+  CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000 claude -p "/autopilot ${UNTIL} --max-parallel ${fits}" \
     --permission-mode auto --permission-prompts none \
     --max-budget-usd "$TICK_USD" \
     --output-format stream-json --verbose \
