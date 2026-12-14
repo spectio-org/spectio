@@ -1644,3 +1644,20 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
   - (2026-12-11) The site's overlays and infrastructure details (addresses, namespaces, quotas, storage classes) stay out of the public repository. `deploy/k8s/README.md` keeps the generic notes.
 - **Why.** Thomas wants the same system as depictio, and a test instance in front of production. The repository is public.
 - **Where.** `deploy/k8s/README.md`; [Progress · T5](../progress/T5-deploy.md).
+
+## 2026-12-14 — Plan to mid-January: compatibility, simple gates, Galaxy, distillation (Thomas)
+
+- **Decided.**
+    - The four release criteria stay. Until mid-January the plan adds tracks T11 to T16.
+    - **T11, any pipeline.** Any Snakemake or Nextflow pipeline and its modules must be usable: `spectio check`, the catalog corpus, pipelines from outside the catalogs, zero intrusion.
+    - **T12, QC gates.** Checks on outputs in YAML, from MultiQC first. Designed now, built in January.
+    - **T13, SLURM.** Standard sbatch stays. slurmrestd is evaluated in a spike.
+    - **T14, Galaxy.** A research note and a mini spike, for Galaxy as Spectio's backend and as its frontend.
+    - **T15, adoption.** Pilot users, a maintenance page, a matrix of existing systems, and a "bring your pipeline" guide.
+    - **T16, tokens.** Token efficiency first: repeated lot types are distilled into skills for Refract models (GLM, DeepSeek, Qwen, on equal terms). A lot type moves when three trials out of three pass.
+    - The budget runs until it is exhausted. Work goes on through the holidays.
+- **Why.**
+    - People worry most about integration, adoption, compatibility with existing systems, and maintenance, and they ask "why not Galaxy?".
+    - Thomas: compatibility with any pipeline decides adoption.
+    - Credits must last each week.
+- **Where.** [Next wave §2, T11 to T16](../playbooks/next-wave.md#t11-any-snakemake-or-nextflow-pipeline-thomas-2026-12-14-369-350-351-457); [roadmap](../roadmap/index.md).

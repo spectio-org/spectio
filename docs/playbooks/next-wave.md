@@ -243,6 +243,93 @@ Spike: `docs/research/spike-engine-stack-2026-12-02.md` on branch `spike/engine-
   2. a compatibility matrix;
   3. at most 2 spikes: the Fractal schemas rendered in Launch, and a WES submission to a test Galaxy.
 
+### T11. Any Snakemake or Nextflow pipeline (Thomas, 2026-12-14; #369, #350, #351, #457)
+
+Thomas: any Snakemake or Nextflow pipeline, and its modules, must be usable. This decides adoption.
+
+- **`spectio check <repo|path>`.** A static report: it launches nothing. It gives one list of capabilities: parameter schema, profiles, configfile, containers and conda, modules or wrappers, entry scripts, checkpoints, and what would need an overlay.
+- **Zero intrusion.** List every place where Spectio asks a pipeline to change, then remove each one.
+- **Catalogs.** nf-core, snakemake-workflows, the Snakemake Workflow Catalog, WorkflowHub, nf-core/modules and snakemake-wrappers:
+    - `check` on all of them;
+    - end-to-end runs on a growing sample.
+- **Off-catalog pipelines.** Found through GitHub and Zenodo searches, papers that cite a Snakemake or Nextflow pipeline, and institute Git hosts. Thomas validates the list before anything runs.
+- **Exit.** A capabilities matrix page, one issue per failure, and the dashboard. The corpus lots go to Refract (T16), and the analysis to Sonnet.
+
+### T12. QC gates that are simple to declare (Thomas, 2026-12-14)
+
+The owner stays [checking-scenarios](../specs/checking-scenarios.md). The inventory is [qc-gates-inventory](../research/qc-gates-inventory-2026-11-29.md).
+
+- **Model.** Checks run on outputs and are declared in YAML: `spectio-checks.yml`, in the pipeline or in the lab overlay, so the pipeline need not change. It has four keys: `after:` (a stage), `file:`, `rule:`, and `on_fail: block|warn`. MultiQC is the first source.
+- **Steps:**
+    - 2026-12-14 week: the format, MultiQC examples on two pipelines and on MosaiCatcher, and a ui-designer board. Thomas decides.
+    - Early January: post-run checks, with a verdict and a report.
+    - Mid-January: a stop after the stage, then a resume with the cache ([synthesis §5](../specs/synthesis.md#5-qc-gates-and-stage-by-stage-execution)).
+
+### T13. SLURM: standard sbatch, slurmrestd evaluated (Thomas, 2026-12-14)
+
+- Runs still go through the engines' own SLURM executors (sbatch, squeue, sacct), launched by the runner on the login node.
+- The spike `spike/slurmrestd` asks four questions:
+    - Is slurmrestd offered on the site?
+    - How are users authenticated (JWT)?
+    - What would it add: status and accounting without a runner, read from Kubernetes?
+- Cluster trials need Thomas's OK on the day. The exit is a note in `docs/research/`.
+
+### T14. Galaxy, both ways (Thomas, 2026-12-14; #464)
+
+- **Research note, with sources.** It covers:
+    - Galaxy's support for Nextflow and Snakemake;
+    - BioBlend;
+    - IWC workflows;
+    - Pulsar and the SLURM job runner;
+    - the cost of wrapping each tool in XML.
+- **Mini spike, with a local Galaxy in a container:**
+    - (a) a Galaxy tool launches a corpus pipeline through the Spectio API;
+    - (b) Spectio drives Galaxy through BioBlend.
+- **Exit.** A decision note, and a short FAQ with sources: "Spectio and Galaxy".
+
+### T15. Adoption and maintenance (Thomas, 2026-12-14)
+
+These answer what people worry about: integration with what they already use, adoption, maintenance.
+
+- **Pilot users.** Two or three on the test instance, each with their own pipeline, for 30 minutes each. Their feedback goes into issues.
+- **Maintenance page.** It covers the install footprint, upgrades, backups and pins, and what remains if Spectio stops: the pipelines, which are unchanged.
+- **Existing systems.** A matrix of site modules, conda and Apptainer, existing profiles, LabID, depictio, and runs started from a terminal.
+- **Bring your pipeline.** A guide: "test your pipeline in 5 minutes" with `spectio check`.
+
+### T16. Token efficiency and skills distilled to Refract (Thomas, 2026-12-14, "très important")
+
+This track is lot 0 of the 2026-12-14 week, before every other track.
+
+- **Sessions.**
+    - One lot per session, then `/clear` and a handoff brief of 40 lines or fewer in `../briefs/`.
+    - Autocompact earlier. The setting is read from the Claude Code documentation **[to be validated]**.
+    - One token line per session report: tokens, share of the 5-hour window and of the week, share sent to Refract.
+    - An audit of the context loaded at startup: the CLAUDE.md files, the memory index, the skill list. Thomas validates every cut.
+- **Distillation.** [skill-distill](https://github.com/sybil-solutions/skill-distill) (MIT, created 2026-11-21, young):
+    - A teacher session writes a skill.
+    - A student (a harness and an open-weight model) replays the task on a fresh copy, three times.
+    - The skill is fixed at the first divergence.
+    - Alternatives to look at: [d-skill-forge](https://github.com/d-init-d/d-skill-forge) and [agent-skill-eval](https://pypi.org/project/agent-skill-eval/).
+- **Student.** Claude Code pointed at the Refract gateway, which is Anthropic-compatible, through skill-distill's Claude Code adapter. If that fails, a small `refract` adapter.
+- **Models.** GLM, DeepSeek and Qwen, latest versions, on equal terms. A family the gateway does not serve is requested before the trials.
+- **Lot types.** Corpus run and triage; `spectio check` plus a matrix row; a Progress section; the off-catalog search; others picked from past briefs.
+- **Pass rule.** Three trials out of three pass the reference's exit check. Each lot type goes to the cheapest model that passes. `refract-dispatch` then routes by lot type. A lot that fails twice goes back to Sonnet.
+- **Exit.**
+    - A note in `docs/research/`, with a table of lot type × model: passes out of three, time, cost.
+    - The skills that pass go into `.claude/skills/`.
+
+### Calendar to mid-January (Thomas, 2026-12-14)
+
+The budget runs until it is exhausted, within the session rules of `CLAUDE.md`. Work goes on through the holidays: Claude decides and logs.
+
+| Week | Work |
+|---|---|
+| 14–20/12 | T16 lot 0 (session measures, the student on Refract, the list of models, the first distillation from a T11 corpus lot); finish T5 (restore test, #509); T11 `check` spec and prototype, and the zero-intrusion audit; T12 format and board; T14 note; T15 maintenance page and matrix; T13 question to IT |
+| 21–27/12 | The T11 catalog corpus at scale on Refract; the off-catalog list (Thomas validates); the T14 spike; T13 spike if possible; T16 distillation of the other lot types |
+| 28/12–03/01 | T11 off-catalog runs and fixes; T12 post-run checks; MosaiCatcher end to end; the bring-your-pipeline guide |
+| 04–10/01 | Pilot sessions; T12 stop and resume; the UI pages left; #510, #511 |
+| 11–17/01 | The four release criteria checked; the milestone review (once); the roadmap page |
+
 ## 3. Not in this wave
 
 - Sending emails: the bell only for now. T10 designs the run report.
