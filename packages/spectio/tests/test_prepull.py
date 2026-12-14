@@ -88,20 +88,25 @@ def test_prepull_skips_a_cached_image_and_pulls_the_missing(
     assert not [e for e in entries(cache) if e.name.startswith(".")]  # no temporary file
 
 
-def test_prepull_failed_image_pull_exits_1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A pull that fails names its image on stderr and stops: exit 1, the half-pulled
-    temporary file removed, the images after it never pulled."""
+def test_prepull_leaves_a_failed_image_to_the_engine_and_goes_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A pull that fails three times names its image on stderr, removes the half-pulled file
+    and goes on with the next images: `inspect` names every process's image, also one the
+    profile never runs (nf-core/rnaseq 3.27.0's `clara-parabricks`, T1 round 7), and the
+    engine pulls whatever a task does need. Exit 0."""
     fake_apptainer(tmp_path / "bin")
     monkeypatch.setenv("PATH", str(tmp_path / "bin"))
-    monkeypatch.setenv("PULL_FAILS", FASTQC)
+    monkeypatch.setenv("PULL_FAILS", "docker://" + SALMON)
     monkeypatch.setenv("SPECTIO_PREPULL_RETRY_S", "0")
     cache = tmp_path / "cache"
     cache.mkdir()
-    inspect = write_inspect(tmp_path / "inspect.json", [FASTQC, MULTIQC])
+    inspect = write_inspect(tmp_path / "inspect.json", [SALMON, MULTIQC])
     done = run_prepull(inspect, cache)
-    assert done.returncode == 1
-    assert f"spectio: image pull failed: {FASTQC}" in done.stderr
-    assert not entries(cache)  # the partial file removed, MULTIQC never reached
+    assert done.returncode == 0, done.stderr
+    assert f"spectio: image pull failed, left to the engine: {SALMON}" in done.stderr
+    assert f"spectio: image pulled: {MULTIQC}" in done.stdout
+    assert [e.name for e in entries(cache)] == [simple_name(MULTIQC)]  # no partial file
 
 
 @pytest.mark.parametrize("there", [False, True])

@@ -159,7 +159,11 @@ def pull(binary: str, container: str, cache: Path) -> bool:
             )
             time.sleep(float(os.environ.get("SPECTIO_PREPULL_RETRY_S", PULL_RETRY_S)))
     else:
-        print(f"spectio: image pull failed: {container}", file=sys.stderr, flush=True)
+        print(
+            f"spectio: image pull failed, left to the engine: {container}",
+            file=sys.stderr,
+            flush=True,
+        )
         return False
     os.replace(tmp, target)
     print(f"spectio: image pulled: {container}", flush=True)
@@ -168,8 +172,9 @@ def pull(binary: str, container: str, cache: Path) -> bool:
 
 def main(argv: list[str]) -> int:
     """`<inspect.json> <cache_dir> [<config.flat>]`: pull the images the inspection named, with
-    the registry of the config in front of one that has none; 0 also when nothing could be
-    pulled (the engine then pulls as before), 1 at the first failure."""
+    the registry of the config in front of one that has none. Always 0: an image that could not
+    be pulled is left to the engine, which pulls it only if a task of the run uses it (`inspect`
+    names every process's image, T1 round 7)."""
     try:
         doc = json.loads(Path(argv[1]).read_text())
     except (OSError, ValueError) as e:
@@ -182,8 +187,7 @@ def main(argv: list[str]) -> int:
     cache = Path(argv[2])
     named = registry(Path(argv[3])) if len(argv) > 3 else None
     for container in containers(doc):
-        if not pull(binary, qualified(container, named), cache):
-            return 1
+        pull(binary, qualified(container, named), cache)
     return 0
 
 

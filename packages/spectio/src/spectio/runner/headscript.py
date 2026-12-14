@@ -763,7 +763,7 @@ def render_head_script(spec: LaunchSpec) -> str:
             )
             inner += f"{flat} > {config_flat} 2>> {inspect_err}\n"
             # A failed inspection is no run failure: prepull skips on the JSON it cannot read,
-            # and the engine pulls the images as before. A failed pull stops the run instead.
+            # and the engine pulls the images as before; so does an image whose pull failed.
             inner += f"{inspect} > {inspect_json} 2>> {inspect_err}\n"
             inner += (
                 f"{shlex.quote(sys.executable)} -m spectio.runner.prepull"
