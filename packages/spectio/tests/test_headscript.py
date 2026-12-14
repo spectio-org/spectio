@@ -2202,3 +2202,27 @@ def test_an_edited_samplesheet_is_written_into_the_launch_directory(
     for name in ("../x.csv", ".spectio/params.json", "sheet.csv"):
         with pytest.raises(ValueError, match="file name"):
             write_launch_files(make_spec(home / "runs", sheets=((name, "x"),)))
+
+
+def test_the_inspect_writes_no_report_into_the_results(home: Path, bridges: Path) -> None:
+    """nf-core enables the report, timeline, trace and DAG in its config, and `inspect` ran
+    them: every run held a second, empty set in `results/pipeline_info` (T1 round 7). The
+    inspection alone reads a last config file that turns the four off."""
+    cache = home / "scratch" / "me" / ".spectio" / "images"
+    engine = shlex.quote(str(stub_engine(home / "bin")))
+    spec = make_spec(
+        home / "runs", engine_cmd=engine, image_cache=cache, profiles=["test", "apptainer"]
+    )
+    text = render_head_script(spec)
+    lines = text.splitlines()
+    inspect = next(line for line in lines if "inspect -format json" in line)
+    config = inspect.split(" > ")[0].split()[-1]
+    assert inspect.split(" > ")[0].split()[-2] == "-c" and config.endswith(
+        "/.spectio/inspect.config"
+    )
+    write = text.index(config)
+    assert write < text.index("inspect -format json")
+    for name in ("report", "timeline", "trace", "dag"):
+        assert f"{name}.enabled = false" in text[write - 300 : text.index("inspect -format json")]
+    engine_line = next(line for line in lines if "-work-dir" in line)
+    assert "inspect.config" not in engine_line
