@@ -409,3 +409,90 @@ Medians, except the ranges. Calls before the first edit come from the traces (fi
 **Result.** A Progress page from several sources can go to GLM-5.3 with skill v5: 3/3, 20 turns, about $0.30 by the CLI's estimate. A file list in the prompt cuts lot C by about a sixth (48 → 40 turns), not to 25. The next lever is the list itself: it should name the helpers the change calls, not only the files it changes.
 
 **Volume.** 6 trials: 3.75M tokens in and 0.064M out through Refract. One Sonnet reference: 437k / 5.7k.
+
+### 7.5 Sixth teacher session: lot C v4 (a list with helpers) and lot A3 on a second step (2026-12-14)
+
+Same rules as §7.4: students run with `--bare --max-budget-usd 20` in the sandbox, image `spectio-student-py:2.1.346`, Refract only. `isolation_test.sh` passed 16/16 before any trial. `net.sh down` saved the egress log: the two denials of the isolation probes (github.com, api.anthropic.com), then only `ALLOW CONNECT refract.embl.de:443`. New files under `spikes/skill-distill/checks/`:
+
+- `lot-c2v3-prompt.md`, the §7.4 prompt, kept for the record;
+- `lot-c2v4-prompt.md` and `lot-c1v4-prompt.md`;
+- `lot-a3b-prompt.md` and `a3b_checks.sh`.
+
+Changed: `skills/server-api-slice/SKILL.md` (v3.1).
+
+**Lot C v4, a list that names the helpers.** The C2 prompt keeps the v3 list. A second list, "Helpers the change calls", names one part per file, with no line numbers and no design. The parts are the ones the v3 trials opened (from their traces):
+
+- `rules_of` in `runs_write.py`;
+- `Chosen` and `choose` in `api/computes.py`;
+- `Snapshot` and `resume_snapshot` in `spectio/environments.py`;
+- `builtins` in `spectio/computes.py`;
+- the fixtures `settings`, `writer`, `authed_client` and `synthetic`.
+
+Skill v3.1 changes one rule. The cap of 6 reads before the first edit becomes one read per listed entry, so that the longer list does not clash with the skill.
+
+**C1 with the same list style (transfer).** I wrote the list for C1 from the task and the code at the start, without the reference diff. The files to read:
+
+- `config_preview` and `_layer_view` in `configpreview.py`;
+- the helpers `preview` and `fake_nextflow` of the route's test file;
+- the spec row.
+
+The helpers:
+
+- `read` in `runs_read.py`;
+- the tables `runs`, `workflow_versions` and `workflows`;
+- the same fixtures as C2.
+
+**Lot A3b, a second instance.** The instance is the image-cache change, commit `133086bc` (2026-12-10, #497), with three sources:
+
+1. the note: the decision log entry "2026-12-10 — Per-user image cache and sequential pre-pull";
+2. the spec: the block "Built 2026-12-10, per-user image cache…" of api §5.4;
+3. the diff: `sources/IC-code.diff` (546 lines), which is `git show --stat` plus `git diff` over the 8 source files. The tests are left out of the diff, but they appear in the stat.
+
+The page is `docs/progress/T1-image-cache.md`, step T1, and the info line names `#497`. The branch name is not in the local repository. The start is `133086bc` as a repository with one commit, and no page existed there. The must-cover points were fixed before the reference ran:
+
+- note: `/scratch`, `mksquashfs`, library;
+- spec: `NXF_APPTAINER_CACHEDIR`, `nextflow inspect`, `--apptainer-prefix`, 0700;
+- diff: `prepull`, `SPECTIO_IMAGE_CACHE`, `output_tail` or `head.out`.
+
+The cap stays at 900 words. The check fails on the untouched start only for the missing page; both docs gates pass there. The Sonnet reference passes 27/27 with 841 words. Skill `progress-section` v5 is unchanged (same file as §7.4).
+
+| Lot | Skill | Model | Passes | Turns | Time | Tokens in / out | Calls before first edit | Added lines | Cost (CLI estimate) |
+|---|---|---|---|---|---|---|---|---|---|
+| C2, file list (§7.4) | v3 | GLM-5.3 | 3/3 | 40 | 211 s | 1,067k / 13.8k | 21 | 58–82 | $0.49–0.62 |
+| C2, list with helpers | v3.1 | GLM-5.3 | **3/3** | 44 | 207 s | 891k / 12.0k | 28 | 54–80 | $0.46–0.63 |
+| C1, no list (§7.3) | v2 | GLM-5.3 | 3/3 | 48 | 222 s | 781k / 10.8k | n/a | 74–81 | $0.42–0.48 |
+| C1, list with helpers | v3.1 | GLM-5.3 | **3/3** | **38** | **99 s** | 493k / 7.4k | 22 | 69–75 | $0.30–0.32 |
+| A3b (image cache), reference | none | Sonnet | 1/1 | 16 | 89 s | 882k / 6.5k | n/a | n/a | $0.41 |
+| A3b, box | progress-section v5 | GLM-5.3 | **3/3** | **18** | 97 s | 264k / 6.2k | n/a | n/a | $0.28–0.34 |
+
+Medians, except the ranges. Calls before the first edit come from the traces: the first `Edit` or `Write` outside `.skill/`.
+
+**What the trials showed.**
+
+1. **The helpers do not take C2 under 25 turns.** The median rose from 40 to 44 turns, and calls before the first edit from 21 to 28. Trial 1 used about 17 reads on the listed parts, more than one per entry. It then left the list to find how a layer's text breaks a rule (`configeffective.py`, `resolve`), which it needed to build its test. The start already has that setup: `failed(..., config_text=...)` in `test_execution_profiles.py`, which the reference test uses. Neither list names it.
+2. **The bottleneck in C2 is the test, not the source.** The source change of trial 2, read by hand, is the reference's design:
+   - `enforce_rules` takes the compute name and returns when it is `None`;
+   - the launch callers pass `chosen.profile.compute`;
+   - the resume calls it on the parent's layers.
+
+   The diffs add 54–80 lines (the cap is 92).
+3. **The list style transfers to C1, and helps there.** Against v2 with no list, the median fell from 48 to 38 turns, and the time from 222 to 99 s. The input tokens fell by 37 %. C1's change is local to one route, so its list holds everything the change needs.
+4. **A3 generalises.** On a second step with a longer diff (546 lines against 419), skill v5 unchanged passes 3/3 at 18 turns (T5: 20). It uses 30 % of the reference's input tokens. The pages have 616–649 words, against 841 for the reference.
+5. **A3b quality, read by hand (trial 2).** I traced 10 sampled facts, and each is in exactly one source:
+   - in the diff: `INSPECT_S = 900`, `MAX_FAILURE_MESSAGE`, SEC-NFERR-03, `_quote_head_output`, `_inspect_args`;
+   - in the spec: the rename into place, `getCachePathFor`, `Image.pull`, the per-environment lock;
+   - in the note: "five nf-core".
+
+   The test counts come from the diff's stat, not from a count the student made. **[to be validated]** is kept where the spec has it.
+
+**Limits.**
+
+- One instance per lot, 3 trials each.
+- The C lists were written by a teacher who had read the earlier traces (C2) or knew the task (C1); a list written from the plan alone is not tested.
+- The C1 comparison is against v2 with no list. v3 with a files-only list was never run on C1, so the list's two halves are not separated there.
+- The A3b must-cover points are still literal strings, and the hand reading covers 1 page of 3.
+- The reference ran on the host with the user's skills loaded, not `--bare`.
+
+**Result.** A3 holds on a second step: 3/3 at 18 turns with skill v5 unchanged, about $0.30 by the CLI's estimate. A list that names the helpers cuts C1 to 38 turns and 99 s. It does not cut C2, where the cost is building the test. The next lever for C2 is to name the existing test setup (`failed(..., config_text=...)` in `test_execution_profiles.py`) in place of more source helpers.
+
+**Volume.** 9 trials: 5.21M tokens in and 0.080M out through Refract. One Sonnet reference: 882k / 6.5k.

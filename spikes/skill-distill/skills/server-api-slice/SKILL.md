@@ -17,7 +17,8 @@ in the existing test file for that route, and, only if the task says so, one spe
 - **If the prompt lists files to read, read those and nothing else before your first edit.** Read only the named
   functions and tests in them (`grep -n <name>` then `sed -n`), not whole files. Leave the list only when a
   name you need is not defined in it, and then with one `grep -rn`.
-- At most 6 reads (grep, sed, Read) before your first edit when the prompt lists files, 12 otherwise. You need
+- When the prompt lists files, at most one read (grep, sed, Read) per listed entry before your first edit; 12
+  otherwise. A listed helper is there so that you do not search for it: read its named part once. You need
   three things only: the handler, the one pattern you will reuse, and the test file's helpers. Stop exploring once
   you have them; your first edit is the test (step 4).
 - Line length and layout: never fix by hand. Run `ruff format <your changed .py files>` and
