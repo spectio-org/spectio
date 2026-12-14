@@ -1,0 +1,123 @@
+# T16 lot 0: startup audit, autocompact, Refract students, skill-distill (2026-12-14)
+
+Branch `spike/skill-distill`. Scope: measures and proposals only. **No cut and no setting change was applied.** Token figures are estimates (bytes ÷ 4), not counted by a tokenizer **[to be validated]**.
+
+## 1. Startup-context audit
+
+What loads at the start of a Spectio session, besides the harness's own system prompt:
+
+| Item | Size | ≈ tokens | Note |
+|---|---|---|---|
+| `~/.claude-embl/CLAUDE.md` (global) | 3.1 KB | 800 | includes a `claude-mem-context` block of about 1.4 KB, dated Sep–Oct |
+| `~/.claude/RTK.md` (imported by it) | 1.0 KB | 250 | the hook rewrites commands without it |
+| `~/CLAUDE.md` (parent of the repo) | 1.0 KB | 270 | only a `claude-mem-context` block (tmux, ESP32): unrelated to Spectio |
+| `spectio/CLAUDE.md` | 10.5 KB | 2,600 | agents table about 700, "Usage and cost" about 600, Autopilot about 350 |
+| `MEMORY.md` (index of 29 memories) | 5.7 KB | 1,500 | about 200 bytes a line; several lines describe a state that is over |
+| Skill listing (about 65 skills: project 22, plugins, claude.ai) | n/a | about 4,000 | capped by `skillListingBudgetFraction` (default 0.01 of the window); the 22 project skills carry 5.2 KB of descriptions (about 1,300) |
+| Agent listing (15 project agents + built-ins) | 5.2 KB project | about 2,300 | |
+| Deferred tool names (chrome 29, playwright 22, others) | n/a | about 700 | schemas load only on demand |
+| Auto-mode rules, git status, date | n/a | about 1,000 | not cuttable |
+| **Total** | | **about 13,500** | |
+
+MCP servers that remain: `chrome` (chrome-devtools-mcp, project scope) and the `playwright` plugin. `claude-mem` is already disabled in `enabledPlugins`, `.claude/settings.local.json` already disables 13 plugins, and the vendored superpowers skills replace the plugin.
+
+**Reading.** The startup context is about 13.5k tokens, 3% of a 400K window and read from the prompt cache after the first turn. The cuts below save about 4k tokens a session at most. The cost that matters is what a session accumulates after startup, which is what autocompact (§2), one lot per session and the Refract routing address.
+
+### Cut proposals (Thomas validates each; none applied)
+
+| # | Cut | Saves (≈ tok) | Risk |
+|---|---|---|---|
+| C1 | Delete `~/CLAUDE.md`; delete the `claude-mem-context` block in `~/.claude-embl/CLAUDE.md` (the plugin is disabled, nothing regenerates them) | 600 | none |
+| C2 | Replace `RTK.md` by 3 lines (`rtk gain`, `rtk proxy`, "the hook rewrites commands") | 150 | none |
+| C3 | `spectio/CLAUDE.md`: drop the agents table (the descriptions are already listed); cut "Usage and cost" to 6 lines that point to the memory entries; cut the Autopilot paragraph to 3 lines that point to `docs/playbooks/autopilot.md` | 1,300 | the file is shared: Thomas validates the wording |
+| C4 | `MEMORY.md`: one line of 100 characters or fewer per entry; archive or merge the superseded entries (`next-wave-2026-12`, `next-wave-kickoff-2026-11-29`, `ui-redesign-implementation`, `ui-next-round-2026-12-02`, `state-2026-12-10`, `launch-inputs-decisions`) into one `project-state` entry | 700 | low: the files stay on disk |
+| C5 | `skillOverrides` in `.claude/settings.local.json` (documented: `"off"`, `"name-only"`, `"user-invocable-only"`): `name-only` or `off` for the vendored skills used rarely in dev mode (`dispatching-parallel-agents`, `executing-plans`, `finishing-a-development-branch`, `receiving-code-review`, `requesting-code-review`, `writing-skills`, `writing-plans`, `subagent-driven-development`) and for the unused plugin skills (`commit-commands`, `claude-md-management`) | 600–900 | a skill hidden from Claude is not triggered by itself; `/name` still works with `user-invocable-only` |
+| C6 | Optional: `skillListingBudgetFraction` 0.005 (halves the listing cap) | up to 2,000 | descriptions get cut short |
+| C7 | Disable the `playwright` plugin in the project (the memory says "Playwright headless only"; the chrome MCP covers joint reviews) | 300 | low |
+
+Not proposed: cutting agents. No usage data tells which ones are idle. A count over past transcripts would give it (next step, optional).
+
+## 2. Autocompact: proposal (not applied)
+
+Facts, from <https://code.claude.com/docs/en/settings-reference.md> and `model-config.md` (read 2026-12-14):
+
+- `autoCompactWindow` (settings, any file) is a token count of 100000 or more, or `"auto"`. Per model, `modelSettings.<model>.autoCompactWindow` takes precedence over it in the same file (Claude Code v2.1.288 or later; installed: 2.1.346).
+- `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (env, a token count such as `200000` or `200k`) overrides the flag, the command and the setting. `--autocompact 200k` is the per-launch flag, `/autocompact 200k` saves the value for the current model.
+- The default `auto` window is **400K** on current 1M-native models.
+- `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` also exists (a percentage of the window). On native 1M models outside cloud sessions it makes the default window 1M, so it is the wrong tool for compacting earlier. Use an absolute token window.
+
+Current state: `spectio/.claude/settings.json` has `autoCompactWindow: 400000`, which equals `auto`: **it changes nothing**. In `~/.claude/settings.json`, `modelSettings` sets 400000 for `claude-opus-5-5` and 300000 for `claude-sonnet-5-5`, and those entries win over the project's top-level key for that model.
+
+**Proposal.**
+
+| Where | Value | Why |
+|---|---|---|
+| `modelSettings.claude-sonnet-5-5` (workers, headless runs) | 200000 | lots are one-session; each request re-reads the context, so a smaller window cuts the tokens of long runs |
+| `modelSettings.claude-opus-5-5` (orchestrator) | 250000 | it keeps the plan and the decisions: a little more room |
+| Project `autoCompactWindow` | remove (no effect today) or set 200000 | the per-model entries win anyway |
+| `tools/autopilot/run.sh` | `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` for the headless ticks | the env overrides every other level, so unattended runs do not depend on `modelSettings` |
+
+Do not go below 200K: a compaction is a full-context call and loses detail. Re-check the effect on the week's share after one week **[to be validated]**.
+
+## 3. Refract as student
+
+`~/.claude/refract.json` is a Claude Code settings file: `apiKeyHelper` plus an `env` block (base URL, default and small-fast models, gateway model discovery). It is passed with `--settings`. The key comes from the helper and never appears in a file or a log. `GET /v1/models` answers with 15 entries. Model ids below are the gateway's; the chat-capable ones were pinged once through `/v1/messages` (a 64-token reply).
+
+| Family | Served ids | Ping |
+|---|---|---|
+| GLM | `zai-org/GLM-5.3` (latest), `zai-org/GLM-5.3-Flash`, `GLM-5.2-NVFP4` | all 3 answer |
+| DeepSeek | `deepseek-ai/DeepSeek-V4.1-Flash-1017` (latest), `openai/DeepSeek-V4-Flash-0731` | both answer |
+| Qwen | `openai/Qwen4-35B-A3B-FP8` (latest), `openai/Qwen3.8-27B-NVFP4`, `openai/Qwen3.6-35B-A3B` | Qwen4 answers; Qwen3.8 returns an empty text with the 64-token cap (a reasoning model that spends it thinking, to re-test with a larger cap); Qwen3.6 returns HTTP 400 |
+
+Also served, not chat students: BGE-M3, Qwen3-Reranker-4B, Qwen3-ASR, Qwen3-TTS, Qianfan-OCR, Gemma-4-12B-it-QAT, and one internal alias.
+
+**Gaps to request from the Refract admins.** No DeepSeek Pro or full V4.1 (only the Flash line); no GLM larger than 5.3. The Qwen4 and DeepSeek V4.1 Flash ids carry a build date or suffix, so the "latest" label should be re-checked before the trials. Thomas decides whether to ask.
+
+## 4. skill-distill
+
+Source: `sybil-solutions/skill-distill` at `4c3b307` (2026-11-20, MIT, 1 shallow clone, 12 files, 58 KB). Read before any run: `SKILL.md` (208 lines), `adapters/*.sh`, `scripts/distill.py` (373 lines). No network call in the scripts apart from `capture_web.py` (Playwright, not used here).
+
+**How it works.** The teacher session writes `runs/<task>/skill/SKILL.md`, `acceptance.md` and `checks.sh`. `distill.py trial -k 3` makes 3 fresh copies of the start state (a git commit or empty), copies the frozen skill into `.skill/<name>/`, and starts each student in a tmux window through `adapters/<harness>.sh`, with the original prompt plus one line that points at the skill. The teacher then judges each trial (`evidence`, `verdict` with the first divergence), fixes the skill and loops, up to 8 iterations. The user's `accept` closes it.
+
+**The Claude Code adapter works with `refract.json`.** The contract is `STUDENT_ARGS` (appended unquoted), `MODEL` (goes to `--model`) and the environment. Dry run, two students, empty start, prompt "create hello.txt containing hi, then reply DONE":
+
+```
+init  --student claude:<model> --base empty --timeout-min 5 \
+      --student-args "--bare --settings ~/.claude/refract.json --max-budget-usd 1"
+trial -k 1   ->   wait
+```
+
+| Student | Result | Turns | Tokens in / out | Time |
+|---|---|---|---|---|
+| `zai-org/GLM-5.3` | `hello.txt` = `hi`, exit 0, `DONE` | 3 | 1,661 / 149 | 4 s |
+| `deepseek-ai/DeepSeek-V4.1-Flash-1017` | `hello.txt` = `hi`, exit 0, verified, `DONE` | 4 | 2,710 / 357 | 5 s |
+
+Both read the unfilled template skill, said so, and did the task. The harness reports `model` = the Refract id, so the requests go through the gateway.
+
+**Points to know before the teacher session.**
+
+1. **Isolation needs `--bare`.** `claude.sh` has no isolation of its own, although the adapter contract asks for it. Without `--bare` the student would load `~/.claude` (CLAUDE.md, hooks, skills, plugins). With `--bare`: 3 tools only (Bash, Edit, Read), 19 bundled skills, no CLAUDE.md, no hook, no memory. Consequence: the repository's CLAUDE.md does **not** reach the student. The skill must carry the rules the lot needs (language, commands, exit check).
+2. **Small-fast model.** `refract.json` fixes `ANTHROPIC_SMALL_FAST_MODEL` to GLM-5.3-Flash. A DeepSeek or Qwen student must override it with `init --env ANTHROPIC_SMALL_FAST_MODEL=<same model>`, or its helper calls go to GLM. Done in the dry run; whether it takes effect was not observed (no helper call in a 4-turn run) **[to be validated]**.
+3. **Unknown model ids.** Claude Code prints `[claude-code:unrecognized_model]` and assumes a context window for the id. Set `--env CLAUDE_CODE_AUTO_COMPACT_WINDOW=<below the real window>` once the real window of each model is known **[to be validated with the Refract admins]**.
+4. **Cost.** The `total_cost_usd` in the result (0.010 and 0.019 USD) is Claude Code's own estimate for an unknown id, not a Refract price. The report table should carry tokens and wall time. A price needs a rate from Thomas or the admins.
+5. **No sandbox.** The adapter runs `claude -p --dangerously-skip-permissions`: the student has Bash on the whole Mac (ssh agent, gh credentials, login1 keys), not only in its workspace copy. For a corpus lot this breaks the rule "nothing on login1 without Thomas's OK on the day". Run students in a container or a restricted user, and give corpus lots no SLURM access during the trials.
+6. **Small details.** `STUDENT_ARGS` with a path containing a space breaks (unquoted); `--env` values are stored in plain text in `runs/<task>/run.json` (no secret there: the key stays behind `apiKeyHelper`); the tmux session and its windows are left open (`sleep 86400`), so each trial's session must be killed after the verdict.
+7. **Maturity.** One commit, 3 weeks old; the author's pilot used omp. The skill's own advice on judging (check at full resolution, suspect the check first, the student's final message is not evidence) fits our exit checks.
+
+## 5. Next steps for the teacher session
+
+1. Pick the first lot by cost and risk. Recommended order: a Progress section, then `spectio check` plus a matrix row (both local, no cluster), then the corpus run with triage. The T11 corpus lot needs login1: it waits for Thomas's OK on the day and is not run by a student without a sandbox.
+2. The teacher session is one lot on Sonnet, one session, `/clear` after it. `extract_session.py --current claude --cwd <dir>` reads that session as the reference, so the lot's first prompt must be the one the student gets.
+3. Write `acceptance.md` and `checks.sh` from the lot's exit check; run them on the reference first.
+4. Student arguments: `--bare --settings <refract.json> --max-budget-usd <cap>` and `--env ANTHROPIC_SMALL_FAST_MODEL=<model>`; one run directory per model; 3 trials; start with GLM-5.3, DeepSeek-V4.1-Flash-1017 and Qwen4-35B-A3B-FP8 on equal terms.
+5. Before the trials: decide the sandbox (point 5), learn the context window of each model, re-test Qwen3.8 with a larger token cap, and ask for a rate to turn tokens into cost.
+6. Alternatives to look at only if skill-distill stalls: `d-skill-forge`, `agent-skill-eval`.
+
+## 6. Reproduce
+
+```bash
+git clone https://github.com/sybil-solutions/skill-distill spikes/skill-distill/upstream
+git -C spikes/skill-distill/upstream checkout 4c3b307096aea36ecd6cffddf52d1b415cf63d68
+```
+
+The two dry runs are in `spikes/skill-distill/runs/` (git-ignored, local only).
