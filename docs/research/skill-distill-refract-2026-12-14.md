@@ -559,3 +559,43 @@ v5 adds two things: an example of a `python3` script that makes several replacem
 **Result.** Lot C reaches Sonnet's result on both instances. On turns, C2 is within the target (36 against 39) and C1 is at 1.8 × Sonnet (29 against 24). The working method (batches) and the prompt's list of the existing test setup are what move GLM towards Sonnet. Further hints about sources barely move it.
 
 **Volume.** 11 trials: 6.81M tokens in and 0.132M out through Refract. Two Sonnet references: 2.79M / 17.9k, $1.04. Egress logs: `runs/egress-20261214-2034.log` and the one before it show only the probe denials and `refract.embl.de:443`.
+
+### 7.7 Same session: a fixed read plan closes the turn gap on C1 and A3 (2026-12-14)
+
+**Where C1's turns went.** The v6 traces of §7.6 and Sonnet's reference split the same way: few calls after the first edit (GLM 8–9, Sonnet 6–7), but **19–22 calls before it for GLM against 8 for Sonnet**. Each Sonnet read call chains 3–4 commands (`cat` a test file, `grep -A45`, several `sed` ranges). Most GLM read calls answer one question with one `grep` or one `sed`, then leave the list for side questions (the principal, the run's owner, `insert_run`). The A3 traces show the same pattern: GLM opened each source, the plan, the style model and the index with its own `Read` (12 calls before the page), against 4 batched Bash calls for Sonnet.
+
+**The fix is in the method; the lists and prompts are unchanged.**
+
+- **`server-api-slice` v6.** Read call 1 takes the whole list in one Bash call (`grep -n -A<lines>` per named part, `cat` for a test file under 300 lines). Read call 2 takes what call 1 cut short. Calls 3–5 only answer questions written down beforehand, all in one call. At most 5 read calls before the first edit, 12–16 calls in all. After that, each edit is chained with its check: test and run in one call; source, spec row and run in one call.
+- **`progress-section` v6 (batch rule).**
+  - Call 1 is one Bash call that prints each named part with `awk`, the plan section, the style model's head, the index section and the nav lines. Call 2 is one `Read` of the diff (Bash cuts output above 30 KB, and the A3b diff is 29.5 KB).
+  - The page is written in one `Write`. The index and nav lines go in one `python3` call, and both checks and the clean-up in one call: 6–9 calls in all.
+  - The example uses placeholders, not the T5 headings.
+
+| Lot | Sonnet | Target | Before (§7.5, §7.6) | v6: passes | Turns (median, range) | Time (median) | Tokens in / out (sum) |
+|---|---|---|---|---|---|---|---|
+| C1 | 16 | 24 | 29 | **5/5** | **13** (10–16) | 88 s | 835k / 37.6k |
+| A3 (T5) | 9 | 13 | 20 | **3/3** | **8** (7–13) | 94 s | 468k / 19.0k |
+| A3b (image cache) | 16 | 24 | 18 | **3/3** | **11** (8–16) | 108 s | 570k / 22.8k |
+
+**What the trials showed.**
+
+1. **All three lots are within the target, and at or below Sonnet's turns.** Every trial passes all checks: C1 hidden tests 7/7 and 67–78 added lines (max 114); A3 and A3b every must-cover point, both docs gates, and only three files.
+2. **C1 calls before the first edit fell from 19–22 to 5–8**, the skill read included; pytest ran 3–5 times. The trial 2 diff has the reference's design: one query on `runs` joined to `workflow_versions` and `workflows`, filtered on owner, location and engine, newest first.
+3. **The spread comes from two avoidable slips.**
+   - A read call whose `awk` range ran too far: Claude Code saved the output to a file, and reading it back cost 2–3 calls (A3 trial 2, A3b trial 2).
+   - An index insert that put the line in the wrong place: 3 more calls in A3b trial 2.
+4. **A3b trial 1 read by hand.** 653 words. 14 sampled facts were each found in a source, among them `17 files changed, 582 insertions(+), 18 deletions`, `INSPECT_S = 900`, 9.27.2, SEC-NFERR-03 and `procs = 4`. One loose wording: the page says `test_init.py` "grows by 26 lines", but its `--stat` line counts 26 changed lines, one of them a deletion.
+
+**Installed.** Both v6 skills are in `.claude/skills/` (`server-api-slice`, `progress-section`), with `disable-model-invocation: true`. They are for the Refract students: `refract-dispatch` copies them into the workspace, and they stay off Claude's own skill list, so they add nothing to the startup context.
+
+`progress-section` now carries A3's cap: 450–800 words from several sources, and the check rejects a page above 900 words (above 700 from one note). The trials ran with the 600/700 wording; the looser cap was not re-run. The frontmatter check passes: 24 skills, 0 problems.
+
+**Limits.**
+
+- One Sonnet reference per lot, run on the host with the user's skills and not with `--bare`.
+- 3–5 trials per lot, and one page of three read by hand.
+- The C1 list was written by the teacher (§7.6).
+- The skill examples are close to these lots (the route tables, the three-source layout). Transfer to a lot of another shape has not been measured.
+
+**Volume.** 11 trials: 1.87M tokens in and 0.079M out through Refract. No Sonnet reference this time. Egress log `runs/egress-20261214-2058.log`: only `refract.embl.de:443` (18 connects).

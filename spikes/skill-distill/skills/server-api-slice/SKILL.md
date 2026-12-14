@@ -13,13 +13,26 @@ in the existing test file for that route, and, only if the task says so, one spe
 - Files you may change: the route's module, a module it already imports from `spectio_server/api/`, the route's
   existing test file under `packages/spectio-server/tests/api/`, and the spec row the task names. Never touch
   `openapi/`, migrations (`store/migrations`), `web/`, `models.py`, other tests or other specs.
-- **Work in batches: aim for 15–25 tool calls in all.** Every call should do several things:
-  - one read call takes several parts at once, chaining commands with `;` (for example
-    `grep -n 'def a\|def b' f.py; sed -n '120,190p' f.py; sed -n '40,80p' g.py`). A test file under 300 lines
-    can be read whole with `cat`;
-  - about 10 read calls before your first edit, never one call per small grep;
-  - one edit for the whole test, then one edit per source file. Several changes in the same file go in one
-    `python3` script, not one Edit each:
+- **Work in batches: 12–16 tool calls in all, at most 5 read calls before your first edit.** A good run is:
+  1. **Read call 1 takes the whole list at once**, in one Bash call: every listed part, separated by `echo`
+     headers. Use `grep -n -A<lines>` to print a named function or class with its body, `cat` for a test file
+     under 300 lines, `grep -n -B2 -A6` for a spec row. Do not open listed files one by one with `Read`.
+     Keep one call under about 500 lines of output (Bash cuts output above 30 KB); split into two calls if needed.
+     ```bash
+     cd packages/spectio-server; echo '== route'; grep -n -A60 'def <route>\|def <helper>' src/spectio_server/api/<module>.py
+     echo '== tests'; cat tests/api/test_<module>.py; echo '== read'; grep -n -A25 'def read' src/spectio_server/api/runs_read.py
+     echo '== tables'; grep -n -A40 '^runs = \|^workflows = ' src/spectio_server/store/schema.py; echo '== fixtures'; grep -n -A20 'def settings\|def writer' tests/conftest.py
+     ```
+  2. **Read call 2** takes what call 1 cut short (wider `sed -n 'A,Bp'` ranges), all of it in one call.
+  3. **Read calls 3–5, only if needed.** Before each, write down every question you still have and answer all of
+     them in that one call. A call that answers one question (a single `grep`) costs a turn for nothing; 
+     earlier students spent 12–14 such calls and took twice Sonnet's turns for the same diff.
+  4. **Then stop reading and write the test.** Anything still unknown shows up when the test runs.
+  After the first edit, chain each edit with the command that checks it:
+  - **test + run, one call:** add the test (a `python3` script that adds any import it needs and appends the
+    test) `&& pytest -q -p no:cacheprovider <test file> -k <name> 2>&1 | tail -15`; it must fail on an assertion;
+  - **source + spec row + run, one call:** one `python3` script for every replacement in the source (and the
+    spec row, if the task asks), then `&& pytest -q -p no:cacheprovider <test file> 2>&1 | tail -15`:
     ```bash
     python3 - <<'EOF'
     p = "packages/spectio-server/src/spectio_server/api/x.py"; s = open(p).read()
@@ -29,13 +42,13 @@ in the existing test file for that route, and, only if the task says so, one spe
     open(p, "w").write(s)
     EOF
     ```
-  - pytest at most 3 times: once to see the new test fail, once after the change, once after ruff;
-  - finish with one call: `git diff --stat; git status --short`.
+  - if it fails: one `-x -vv 2>&1 | tail -40` call, then one fix call that re-runs the file;
+  - **ruff + re-test, one call** (step 8), and **one finishing call**: `git diff --stat; git status --short`.
 - Do not read whole large source files (over 300 lines): use `grep -n` and `sed -n 'A,Bp'`.
 - **If the prompt lists files to read, read those and nothing else before your first edit.** Read only the named
-  functions and tests in them (`grep -n <name>` then `sed -n`), not whole files. Leave the list only when a
+  functions and tests in them (`grep -n -A<lines> <name>`, all in read call 1), not whole files. Leave the list only when a
   name you need is not defined in it, and then with one `grep -rn`.
-- When the prompt lists files, read the listed parts in 2–4 batched calls, not one call each. A listed helper is
+- When the prompt lists files, read call 1 takes all the listed parts (see above). A listed helper is
   there so that you do not search for it. You need
   three things only: the handler, the one pattern you will reuse, and the test file's helpers. Stop exploring once
   you have them; your first edit is the test (step 4).
@@ -57,9 +70,9 @@ in the existing test file for that route, and, only if the task says so, one spe
      by `runs.c.created_at.desc()`, `.limit(1)`, `.first()`.
    - A run's `environment` column is a dict: its `config_layers` list holds `{"id", "sha", ...}`; older runs may
      lack a key, so read with `(x or {}).get(...) or []`.
-3. **Read the test file first.** `grep -n '^def \|^from\|^import\|^[A-Z_]* = ' <test file>` lists its helpers
+3. **Read the test file in read call 1.** `cat` it when under 300 lines, otherwise `grep -n '^def \|^from\|^import\|^[A-Z_]* = ' <test file>` lists its helpers
    (e.g. `preview(...)`, `fake_nextflow(...)`) and constants (e.g. `RUNS`, `RESOLVED`). Read the 1–2 existing tests
-   closest to the task (`sed -n`) and copy their fixtures (e.g. `authed_client`, `synthetic`) and setup lines
+   closest to the task (`sed -n`, in the same call) and copy their fixtures (e.g. `authed_client`, `synthetic`) and setup lines
    exactly, including any `monkeypatch.setattr` a similar test needs.
 4. **Write the test, then run it and see it fail** for the right reason (an assertion, not an import or fixture
    error): `pytest -q -p no:cacheprovider <test file> -k <name>`. One test, 10–25 lines, with a one-line docstring
