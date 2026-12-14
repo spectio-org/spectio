@@ -166,3 +166,46 @@ Both checks pass on their reference before any trial. Prompts, skills and checks
 - Lot A's skill is written for the T16 page; it has not been tried on another note.
 - Lot B is a stand-in for `spectio check`: it covers Nextflow / nf-core only, not Snakemake.
 - The students still run without a sandbox (§4, point 5), which is why only local lots were run.
+
+### 7.1 Second teacher session: skill A v3 on another track, skill B for Snakemake (2026-12-14)
+
+Same rules as above (students `--bare`, Refract only, `/opt/homebrew/bin/uv`, nothing on login1). Prompts, skills and checks: `spikes/skill-distill/checks/` (`lot-a2-prompt.md`, `a2_checks.sh`, `lot-bsmk-prompt.md`, `bsmk_check.py`, `bsmk_checks.sh`) and `spikes/skill-distill/skills/` (`progress-section` v3, `snakemake-capability-row`).
+
+**The lots.**
+
+- **A2, skill A v3 on another track.** The T8 Progress page (`docs/progress/T8-engine-stack.md`) from `docs/research/spike-engine-stack-2026-12-02.md` (3,034 words), start `b3b06bb`. v3 makes the skill generic (step, page, note, date and branch are inputs) and adds a must-cover step: before writing, list the main result of each section, every caveat, what was not done, and the next steps; tick them on the page. `a_check.py` is now parametrised; A2 adds 7 must-cover checks (`9.27.2`, `26.04.6`, "silent", `lint`, EESSI, `workflow-profile`, conda).
+- **B-smk, a Snakemake capability row.** Same shape as lot B, 13 keys for a Snakemake workflow (entry, version, `min_version`, configfile, config keys and schemas, rule and checkpoint counts, conda envs and directives, wrappers, container directives, profile folders, test configs, catalog, overlay, sources). `bsmk_check.py` recomputes the truth from the files (PyYAML through `uv`). Start: MosaiCatcher, local clone at `d65cfba` (2.5.0: 26 rule files, 198 rules, 4 checkpoints, 190 `conda:` lines, 5 envs, 21 profile folders, 57 config keys, no schema, no test config).
+- **B-smk generalisation.** The same skill on `snakemake-workflows/rna-seq-star-deseq2` at `b9617cf` (3.1.2: `min_version` 8.8.0, 6 rule files, 25 rules, 14 `conda:` lines, 10 wrappers, 3 schemas, 3 test configs, no profile). This was the session's only network access outside Refract: one shallow `git clone` by the teacher, before any trial (Thomas, 2026-12-14).
+
+Both check sets pass on their Sonnet reference before any trial, and a grep cross-check matches the MosaiCatcher truth (198 rules, 190 `conda:` lines, 26 rule files).
+
+**Results.** Medians over three trials, as in the table above.
+
+| Lot | Model | Passes | Turns | Time | Tokens in / out |
+|---|---|---|---|---|---|
+| A2 (T8), reference | Sonnet | 1/1 | 13 | 71 s | 588k / 4.9k |
+| A2, skill v3 | GLM-5.3 | **3/3** | 40 | 183 s | 684k / 24.8k |
+| A2, skill v3 | DeepSeek-V4.1-Flash | **3/3** | 26 | 214 s | 647k / 19.2k |
+| B-smk MosaiCatcher, reference | Sonnet | 1/1 | 11 | 51 s | 670k / 6.4k |
+| B-smk MosaiCatcher | GLM-5.3 | **3/3** | 14 | 27 s | 102k / 4.2k |
+| B-smk MosaiCatcher | DeepSeek-V4.1-Flash | **3/3** | 16 | 89 s | 126k / 5.8k |
+| B-smk MosaiCatcher | Qwen4-35B-A3B | **3/3** | 24 | 74 s | 216k / 12.4k |
+| B-smk rna-seq-star-deseq2, skill v1 | GLM-5.3 | **3/3** | 10 | 23 s | 54k / 4.6k |
+| B-smk rna-seq-star-deseq2, skill v1 | DeepSeek-V4.1-Flash | 2/3 | 12 | 91 s | 82k / 5.5k |
+| B-smk rna-seq-star-deseq2, skill v1 | Qwen4-35B-A3B | **3/3** | 13 | 46 s | 114k / 7.4k |
+| B-smk rna-seq-star-deseq2, skill v2 | DeepSeek-V4.1-Flash | **3/3** | 11 | 63 s | 101k / 6.2k |
+
+**What the trials showed.**
+
+1. **The must-cover step works on a new note.** All 6 A2 pages carry the 7 must-cover points. I read one (DeepSeek, trial 1) by hand: faithful, caveats kept next to their results, **[to be validated]** only where the note has it.
+2. **A2 costs more turns than A, because of the length cap.** On a denser note the students write too long, then trim the page 5 to 12 times to get under 550 words; the pages end at 549–550 words, the reference at 597. Fix for a v4: target 450–600 words and trim at most once (the check allows 200–700).
+3. **The one B-smk miss was a skill defect.** The skill gave `^\s+container:`; DeepSeek applied it with `re.M` to the whole text, where `\s+` also matches the newline of a blank line, so the column-0 `container:` of the Snakefile counted as a rule container (1 against 0). v2 says to match line by line with `[ \t]+`; DeepSeek then passed 3/3.
+4. **Snakemake is no harder than nf-core for the students.** GLM-5.3 stays the cheapest model that passes: 14 turns and 102k tokens on MosaiCatcher, 10 and 54k on rna-seq-star-deseq2. The B-smk overlay lists name what the files show (the ghcr image of the top-level `containerized:`, the downloads of `external_data.smk`, the SLURM profiles).
+5. **Volume.** 27 trials: 6.64M tokens in and 0.275M out through Refract.
+
+**Limits.**
+
+- The MosaiCatcher clone holds `CLAUDE.md`, `GEMINI.md` and `QWEN.md` for agents; the Sonnet reference ran without `--bare` and so loaded that `CLAUDE.md`, while the students did not.
+- Skill B-smk v2 was tried on rna-seq-star-deseq2 with DeepSeek only; GLM and Qwen passed there with v1.
+- A2's quality was read by hand for 1 page of 6; the rest were judged by the scripts.
+- Still no student sandbox (§4, point 5).

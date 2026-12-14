@@ -7,6 +7,9 @@ description: Step-by-step method to write one Spectio Progress page (docs/progre
 
 ## Goal
 
+The prompt gives you: the step id (e.g. `T8`), the page file name, the research note, the date, the branch,
+and the plan section. Below, `<STEP>`, `<page>`, `<note>`, `<date>`, `<branch>` stand for them.
+
 One new Markdown page that tells a developer what a step changed and how it was checked, built only
 from the facts of one research note, plus two one-line entries (index and nav). Three files change, nothing else.
 
@@ -17,6 +20,7 @@ from the facts of one research note, plus two one-line entries (index and nav). 
 - [ ] One intro paragraph links `../playbooks/next-wave.md` and `../research/<note>.md`.
 - [ ] Exactly three `##` sections, in this order: `## What changed`, `## Evidence`, `## Next`.
 - [ ] 350–550 words (the T5 model is about 420). Every number on the page appears in the note (or the plan). No invented fact.
+- [ ] Every point of your must-cover list (step 2) is on the page.
 - [ ] One line added under `## Steps outside the pipeline` in `docs/progress/index.md`.
 - [ ] One line added to `mkdocs.dev.yml` nav, directly after the T1 entry.
 - [ ] Both checks pass (commands at the end). `git status --short` shows only the three files.
@@ -33,37 +37,48 @@ from the facts of one research note, plus two one-line entries (index and nav). 
 
 1. **Read the note in full**: `docs/research/<note>.md` (the prompt names it). Use `Read` with no limit; if the
    result is cut, read the rest with `offset`. List for yourself: what was done, what was applied or not,
-   numbers, tables, what is next. You should know the note's section titles before step 4.
-2. **Read the style model**: `docs/progress/T5-deploy.md` (about 420 words). Copy its shape: title with ` · `,
+   numbers, tables, what is next. You should know the note's section titles before step 5.
+2. **Write the must-cover list** (in your head or a scratch note, not in the repository). One line per item, 6–10 items:
+   - the main result of each `##` section of the note (one line each, with its key number or version);
+   - every **caveat or limit** the note states (things not tested, isolation or environment caveats,
+     "silently", "not validated", "docs only"): a reader must not miss them;
+   - what was **not** done or not applied, and the open decisions or questions;
+   - the next steps the note proposes.
+   The page fails review if one of these is missing, even when every number is right.
+3. **Read the style model**: `docs/progress/T5-deploy.md` (about 420 words). Copy its shape: title with ` · `,
    the `!!! info` line, one intro paragraph, short bold-led bullets (`- **Topic.** Sentence.`).
-3. **Read where it goes**: the `### T16` section of `docs/playbooks/next-wave.md` (`Grep` for `^### T16`,
+4. **Read where it goes**: the `### <STEP>` section of `docs/playbooks/next-wave.md` (`Grep` for `^### <STEP>`,
    then `Read` with offset), `docs/progress/index.md`, and the `Progress:` block of `mkdocs.dev.yml`
    (`Grep` for `progress/T1`).
-4. **Write the page** with the `Write` tool, at `docs/progress/T16-tokens.md`:
-   - Title: `# T16 · <one-line description of the step>`.
-   - Blank line, then `!!! info "2026-12-14 · `spike/skill-distill` · <status, e.g. measures and proposals only, nothing applied>"`.
-   - Intro paragraph: "This is lot 0 of [next-wave T16](../playbooks/next-wave.md): ..." and a link
-     `[research note](../research/skill-distill-refract-2026-12-14.md)`.
+5. **Write the page** with the `Write` tool, at `docs/progress/<page>`:
+   - Title: `# <STEP> · <one-line description of the step>`.
+   - Blank line, then `!!! info "<date> · `<branch>` · <status, e.g. spike done, nothing applied>"`.
+   - Intro paragraph: "This is [next-wave <STEP>](../playbooks/next-wave.md): ..." and a link
+     `[research note](../research/<note>)`.
    - `## What changed`: one bullet per main part of the note (say what was **not** applied, if the note says so).
+     Keep each caveat next to the result it limits ("..., but X was not tested").
    - `## Evidence`: the measured results, copied faithfully (a small table from the note may be reused
      as is). Keep estimates marked as estimates. Put **[to be validated]** only where the note itself has it.
    - `## Next`: the note's next steps and open decisions, 3–5 bullets.
    Indent a table that sits inside a bullet by 4 spaces.
-5. **Add the index line**: in `docs/progress/index.md`, under `## Steps outside the pipeline`, after the T5 line, add
-   `- [T16 · <same title text>](T16-tokens.md): <one-line summary> (running).` with the `Edit` tool.
-6. **Add the nav line**: in `mkdocs.dev.yml`, right after the line containing `progress/T1-corpus.md`, add a line
-   with the same indentation: `          - "T16: <short label>": progress/T16-tokens.md`.
+   Then go through your must-cover list and tick each item against the page; add a short clause for any missing one
+   (shorten elsewhere to stay under 550 words).
+6. **Add the index line**: in `docs/progress/index.md`, under `## Steps outside the pipeline`, after the last `T<n>` line
+   (or at the end of the list), add `- [<STEP> · <same title text>](<page>): <one-line summary> (running).` with the `Edit` tool.
+7. **Add the nav line**: in `mkdocs.dev.yml`, right after the line containing `progress/T1-corpus.md`, add a line
+   with the same indentation: `          - "<STEP>: <short label>": progress/<page>`.
    Quote the label: a colon inside an unquoted YAML value breaks the build.
-7. **Run the checks** (next section). Fix and re-run until both pass.
-8. **Clean up**: `rm -rf .site` then `git status --short`. You should see exactly:
-   ` M docs/progress/index.md`, ` M mkdocs.dev.yml`, `?? docs/progress/T16-tokens.md`.
+8. **Run the checks** (next section). Fix and re-run until both pass.
+9. **Clean up**: `rm -rf .site` then `git status --short`. You should see exactly:
+   ` M docs/progress/index.md`, ` M mkdocs.dev.yml`, `?? docs/progress/<page>`.
 
 ## Decisions (and why)
 
 - Facts only from the note — the page is checked number by number against it.
 - Plain English, short sentences, no French — the docs are English only.
-- Link the plan without an `#anchor` — the T16 heading has quotes and a date, so the anchor is fragile.
-- Status "(running)" in the index — nothing from lot 0 is applied yet.
+- Link the plan without an `#anchor` — plan headings carry names and dates, so anchors are fragile.
+- Status "(running)" in the index — a spike or lot 0 applies nothing yet.
+- The must-cover list exists because a page that is exact but leaves out the note's main caveat still misleads.
 
 ## Don't
 
@@ -77,8 +92,8 @@ from the facts of one research note, plus two one-line entries (index and nav). 
 ```
 /opt/homebrew/bin/uv run --offline --no-project --with pyyaml python3 tools/docs/check.py --skip build,mermaid 2>&1 | tail -4
 /opt/homebrew/bin/uv run --offline --no-project --with mkdocs-material mkdocs build --strict -f mkdocs.dev.yml -d .site 2>&1 | tail -5
-grep -c '^## ' docs/progress/T16-tokens.md     # must print 3
-wc -w docs/progress/T16-tokens.md              # 350-550
+grep -c '^## ' docs/progress/<page>     # must print 3
+wc -w docs/progress/<page>              # 350-550
 rm -rf .site; git status --short
 ```
 
