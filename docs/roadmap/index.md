@@ -16,6 +16,19 @@ hide: [navigation]
 - **REST API** under `/api/v1`, with live events over SSE ([API and CLI](../api/index.md)).
 - **Sign-in** with a single-use link, for one user per server.
 
+## Until mid-January 2027
+
+0.0.1-rc1 is still postponed. It waits for the four release criteria of the [next wave](../playbooks/next-wave.md#1-release-criteria). The work until mid-January has two pillars:
+
+- **Any Snakemake or Nextflow pipeline, with its modules** ([T11](../playbooks/next-wave.md#t11-any-snakemake-or-nextflow-pipeline-thomas-2026-12-14-369-350-351-457)): `spectio check`, the catalog corpus and pipelines from outside the catalogs.
+- **QC gates that are simple to declare** ([T12](../playbooks/next-wave.md#t12-qc-gates-that-are-simple-to-declare-thomas-2026-12-14)): checks on outputs, written in YAML.
+
+Beside them:
+
+- an evaluation of slurmrestd;
+- Galaxy in both directions;
+- pilot users and a maintenance page.
+
 ## 0.0.1-rc1, the release candidate
 
 The first tag is a release candidate, `v0.0.1-rc1` (`0.0.1rc1` on PyPI), so that people outside the project can install it from PyPI and try it before `0.0.1`. Its test campaign is the [RC1 acceptance matrix](../reviews/RC1-acceptance.md): unit tests, the browser tests against a real server, the SLURM test cluster, and the EMBL login node. It is tagged only when no cell of that matrix is a FAIL, and every cell left UNTESTED has a reason the owner accepted.
