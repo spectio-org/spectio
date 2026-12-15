@@ -1661,3 +1661,56 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
     - Thomas: compatibility with any pipeline decides adoption.
     - Credits must last each week.
 - **Where.** [Next wave §2, T11 to T16](../playbooks/next-wave.md#t11-any-snakemake-or-nextflow-pipeline-thomas-2026-12-14-369-350-351-457); [roadmap](../roadmap/index.md).
+
+## 2026-12-15 — Four-week goals, five release criteria, cluster span, CI at milestones (Thomas)
+
+- **Decided.**
+    - **Goals for 2026-12-16 → 2027-01-12.** Seven goals, in priority order: G1 autonomy (autopilot v2), G2 interop evaluation, G3 corpus, G4 any pipeline, G5 API + LabID + depictio flow, G6 central UI and access levels, G7 UI redesign. Only Thomas changes them. The autopilot's direction review (`steer`) measures only these goals and splits the budget by gap, with a 5 % floor per goal and G1 + G2 ≥ 50 % in the first week. The goals file is kept with the briefs, outside the repository.
+    - **Five release criteria.** [Next wave §1](../playbooks/next-wave.md#1-release-criteria) adds "any pipeline works" (G4). "UI redesign done" now means every `ui-spec` page on the canon.
+    - **login1.** A dated span `cluster_ok: 2026-12-16 → 2027-01-12` in the inbox replaces the per-day OK for this period. Each lot checks in shell before it starts: login-node load, at most 3 Spectio runs and 2 pre-pulls, `/scratch/tweber` only, never Thomas's own jobs. Heavy batches at night and at weekends.
+    - **CI at milestones only.** Full CI and checks run at milestones, not on every lot. Lots run focused tests; `main` is promoted at milestones. The trigger cut and the red baseline are one lot ([autopilot §15](../playbooks/autopilot.md#15-dev-mode-features-first-gates-at-the-milestone-thomas-2026-11-26) item 10).
+    - **Milestone = a goal reached.** The dev-mode reviews run once at each one; a final review around 2027-01-12.
+    - **Briefs stay private.** The autopilot v2 lots point to briefs in the private folder beside the repository; they are not moved into `docs/` (this drops step 6 of the T17 brief).
+- **Why.** The roadmap changed too often to drive a loop; fixed goals with a measure do not. CI on every step cost too much time. login1 is a shared production cluster: a span plus shell checks is safer than a daily message.
+- **Where.** [Next wave §1](../playbooks/next-wave.md#1-release-criteria); [autopilot §15](../playbooks/autopilot.md#15-dev-mode-features-first-gates-at-the-milestone-thomas-2026-11-26); `CLAUDE.md` (Cluster, Dev mode); [inbox #168](../reviews/inbox.md).
+
+
+## 2026-12-15 — Steering review: first admission from the queue (assumed: steering)
+
+- **Decided.** G7-BOARD-RUNS (board options for ui-spec §4.3, the runs list) is admitted, without its `thomas` need ([inbox #171](../reviews/inbox.md)); G7-BOARD-PERFORMANCE and G7-BOARD-TARGET stay proposed. One lot was done since the last review, so one is admitted. The replay's G1-DRIVER proposal is dropped: the v2 driver landed (`aa469f54`) and its tests pass.
+- **Why.** The runs list is the page the G6 pilots will use first (04–10/01), and G7 has no other lot that can start. Board lots run on Opus, so one at a time keeps G7 near its 5 % floor in week 1.
+- **Where.** [Steering review 2026-12-15](../reviews/steering-2026-12-15.md).
+
+## 2026-12-15 — First autopilot v2 run: drain the week to 95 % before the reset (Thomas)
+
+- **Decided.** The first v2 run starts after #518, on the evening of 2026-12-15, without the supervised night first. It runs until the weekly reset (2026-12-16 14:00) and uses the week up to about 95 % (`--weekly 22` from 73 %). This overrides, for this run only, the `CLAUDE.md` rule that above 90 % of the week no new lot starts. The Refract box stays locked while the T16 overfitting measurement runs.
+- **Why.** Tokens left in the week are lost at the reset. The 5 % kept are for T16's Sonnet references and Thomas's own sessions.
+- **Where.** [Autopilot §16](../playbooks/autopilot.md#16-autopilot-v2-queue-driver-steering-thomas-2026-12-15); the run's log and `docs/reviews/steering-<date>.md`.
+
+## 2026-12-15 — Steering review 2: G2 spikes, the quarantine fix and T11's landing admitted (assumed: steering)
+
+- **Decided.** Admitted G2-SPIKE-API-TOKEN, G2-SPIKE-GALAXY and G2-SPIKE-OOD (G2 is due 2026-12-22 and needs one spike per ecosystem; the token spike also unblocks G5-SPECTIO-MINIKUBE and the G6 real smoke). Added and admitted CI-QUARANTINE (G1, inbox #172) and T11-CHECK-LAND (G4, inbox #176; it waits on the T11 pause). G5's and G6's successors stay proposed. Five admissions for four lots done: G4 is blocked, which allows one more.
+- **Why.** G2 has the closest deadline and the week-1 rule asks G1 + G2 ≥ 50 %. T11-CHECK's failure is a selector that picks a macOS-incompatible test, not a fault in its work.
+- **Where.** [Steering review 2026-12-15 18:55](../reviews/steering-2026-12-15-1855.md); [inbox #176, #177](../reviews/inbox.md).
+
+## 2026-12-15 — Steering review 3: land the two blocked lots, close G2 (assumed: steering)
+
+- **Decided.** Admitted G2-SPIKE-OOD-LAND (inbox #179 (a)), CI-QUARANTINE-LAND (inbox #178 (a), exit check pinned to `vitest --maxWorkers=3`, the setting the worker used) and G2-CLOSE (spike results into the interop note). The blocked originals stay blocked. G7 board lots wait on #180.
+- **Why.** Both blocked lots finished their work and failed on check mechanics. G2 is due 2026-12-22. The weekly window is at 76 %, so every admitted lot is small (max_usd ≤ 3).
+- **Where.** [Steering review 2026-12-15 20:10](../reviews/steering-2026-12-15-2010.md); [inbox #178, #179](../reviews/inbox.md).
+
+## 2026-12-15 — Steering review 4: replace the two landing lots that could not start (assumed: steering)
+
+- **Decided.** Rejected G2-SPIKE-OOD-LAND and CI-QUARANTINE-LAND and admitted G2-SPIKE-OOD-LAND2 and CI-QUARANTINE-LAND2 with the same briefs and exit checks, but no `branch:` field: each starts from `autopilot/integration` and merges the original lot branch first. G2-CLOSE now depends on G2-SPIKE-OOD-LAND2. T11-CHECK-LAND (paused track) lost its `branch:` the same way.
+- **Why.** The driver cannot add a second worktree for a branch that the blocked lot's worktree still holds. The error was this steer's own, so the replacements do not count as new admissions.
+- **Where.** [Steering review 2026-12-15 20:15](../reviews/steering-2026-12-15-2015.md); [inbox #181](../reviews/inbox.md).
+
+## 2026-12-15 — Steering review 5: replace the two failed landing lots (assumed: steering)
+
+- **Decided.**
+  - Rejected G2-SPIKE-OOD-LAND2 and CI-QUARANTINE-LAND2, and admitted G2-SPIKE-OOD-LAND3 and CI-QUARANTINE-LAND3. Each one merges its predecessor's branch.
+  - G2-SPIKE-OOD-LAND3 must write the exact `successors: none —` line.
+  - CI-QUARANTINE-LAND3 de-flakes the load-sensitive web tests with per-test timeouts: no retry, no skip, `--maxWorkers=2`.
+  - G2-CLOSE now depends on G2-SPIKE-OOD-LAND3.
+- **Why.** Both predecessors did their work and failed only driver checks: an ambiguous steer brief, and vitest under Mac load. Without them, G2 and G1 stay blocked.
+- **Where.** [Steering review 2026-12-15 20:30](../reviews/steering-2026-12-15-2030.md); [inbox #182, #183, #184](../reviews/inbox.md).

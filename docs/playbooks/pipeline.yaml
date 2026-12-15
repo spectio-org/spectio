@@ -75,3 +75,35 @@ waves:
     steps:
       - {id: P2, kind: plan, prompt_ref: "P2"}
       - {id: P3, kind: build, prompt_ref: "P3", depends_on: [P2], worktree: true}
+  - id: W6
+    title: Autopilot v2 lots, steered by the four-week goals (2026-12-16 to 2027-01-12; autopilot §16)
+    # kind: lot steps are read only by `ready.py --auto`; the legacy tick ignores them. Briefs live outside
+    # the repository (BRIEFS, autopilot §16). State: .autopilot/state.json, written by run.sh only.
+    steps:
+      - {id: G7-PAGES, kind: lot, track: T3, goal: G7, brief: lots/g7-pages.md, route: sonnet, needs: [], max_usd: 3, max_turns: 30,
+         writes: [docs/plans/ui-pages.md],
+         exit_check: "python3 -c \"import re,sys;s=open('docs/specs/ui-spec.md').read();p=open('docs/plans/ui-pages.md').read();m=[t for t in re.findall(r'^### (4\\.\\d+) ',s,re.M) if '| '+t+' |' not in p];print('missing',m) if m else 0;sys.exit(1 if m else 0)\""}
+      - {id: G2-INTEROP, kind: lot, track: T14, goal: G2, brief: lots/g2-interop.md, route: opus, needs: [], max_usd: 15, max_turns: 120,
+         writes: [docs/research/interop-*.md],
+         exit_check: "f=$(ls docs/research/interop-20*.md | tail -1) && grep -qi 'no-go' \"$f\" && grep -qi galaxy \"$f\" && grep -qi ondemand \"$f\""}
+      - {id: CI-MILESTONE, kind: lot, track: T17, goal: G1, brief: lots/ci-milestone.md, route: sonnet, needs: [], max_usd: 8, max_turns: 80,
+         writes: [.github/workflows/*.yml, docs/specs/dev-environment-and-testing.md],
+         exit_check: "test -f .github/workflows/milestone.yml && uv run --with pyyaml python3 -c \"import yaml,glob;[yaml.safe_load(open(f)) for f in glob.glob('.github/workflows/*.yml')]\""}
+      - {id: T11-CHECK, kind: lot, track: T11, goal: G4, brief: lots/t11-check.md, route: opus, needs: [], max_usd: 20, max_turns: 150, branch: feat/t11-check,
+         writes: [docs/specs/cli-and-shared-libraries.md, packages/spectio/src/spectio/check*, packages/spectio/tests/test_check*],
+         exit_check: "uv run --locked pytest -q packages/spectio/tests -k check && uvx --with mkdocs-material mkdocs build --strict -q"}
+      - {id: G4-CHECKREPORT, kind: lot, track: T11, goal: G4, brief: lots/g4-checkreport.md, route: sonnet, needs: [vpn], depends_on: [T11-CHECK], max_usd: 6, max_turns: 60,
+         writes: [tools/corpus/*, docs/progress/check-report.md],
+         exit_check: "uv run --locked pytest -q tools/corpus/test_check_report.py"}
+      - {id: G3-PREPULL, kind: lot, track: T1, goal: G3, brief: issue-prepull-login-node.md, route: opus, needs: [cluster], max_usd: 15, max_turns: 120,
+         writes: [packages/spectio/src/spectio/runner/prepull.py, packages/spectio/tests/test_prepull.py],
+         exit_check: "uv run --locked pytest -q packages/spectio/tests/test_prepull.py"}
+      - {id: G3-CLASSIFY, kind: lot, track: T1, goal: G3, brief: lots/g3-classify.md, route: sonnet, needs: [], max_usd: 6, max_turns: 60,
+         writes: [tests/pipelines/real/classify.py, tests/pipelines/real/test_classify.py, tests/pipelines/real/history*],
+         exit_check: "uv run --locked pytest -q tests/pipelines/real/test_classify.py"}
+      - {id: G5-DEMO, kind: lot, track: T2, goal: G5, brief: lots/g5-demo.md, route: opus, needs: [], max_usd: 15, max_turns: 120,
+         writes: [dev/demo/**],
+         exit_check: "bash dev/demo/g5-flow.sh --mock"}
+      - {id: G6-SMOKE, kind: lot, track: T5, goal: G6, brief: lots/g6-smoke.md, route: sonnet, needs: [k8s, vpn], max_usd: 6, max_turns: 60,
+         writes: [dev/smoke/**],
+         exit_check: "bash dev/smoke/dev-internal.sh --dry-run"}

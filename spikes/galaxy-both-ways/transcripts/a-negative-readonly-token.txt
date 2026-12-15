@@ -1,0 +1,15 @@
+tools in the panel: ['spectio_run']
+job ebfb8f50c6abde6d submitted; dataset ebfb8f50c6abde6d
+  job state new (+0s)
+  job state running (+3s)
+  job state error (+44s)
+--- job stdout (token masked) ---
+
+--- job stderr ---
+HTTP 403 on POST /api/v1/runs: b'{"error": "insufficient_scope", "required": "runs:launch", "granted": ["runs:read"]}'
+dataset: name='Spectio: quant/counts_matrix.tsv' state=error ext=tabular size=0
+--- first lines ---
+
+--- does the job record keep the token? (spike-only exposure) ---
+token in job params: True
+HISTORY_ID ebfb8f50c6abde6d

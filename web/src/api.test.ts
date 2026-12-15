@@ -14,6 +14,7 @@ const run = {
   id: "run_x",
   name: null,
   state: "queued",
+  preparing_step: null,
   origin: null,
   created_at: "",
   started_at: null,
@@ -86,6 +87,7 @@ const failure = {
   log_tail: null,
   scheduler,
   work_dir: null,
+  stopped_with_head: false,
 } satisfies Failure;
 
 const resources = {
@@ -213,8 +215,18 @@ const SAMPLES: Record<string, object> = {
     target: null,
     default_resources: null,
     config_file: null,
+    samplesheets: {},
   } satisfies LaunchTemplate,
-  TemplateWorkflow: { location: "", revision: null, engine: "nextflow", main_script: null },
+  TemplateWorkflow: {
+    location: "",
+    revision: null,
+    engine: "nextflow",
+    main_script: null,
+    params_file: null,
+    targets: null,
+    workdir: null,
+    workflow_profile: null,
+  },
   Failure: failure,
   Scheduler: scheduler,
   "Resources-Output": resources,
@@ -296,8 +308,12 @@ const SAMPLES: Record<string, object> = {
 const OPTIONAL: Record<string, string[]> = {
   EnvironmentSlurm: ["constraint", "gres"],
   Principal: ["avatar_has_provider", "avatar_source", "avatar_url", "display_name", "email", "groups", "id", "role"],
-  RunDetail: ["owner_principal_id"],
+  Failure: ["stopped_with_head"],
+  LaunchTemplate: ["samplesheets"],
+  Run: ["preparing_step"],
+  RunDetail: ["owner_principal_id", "preparing_step"],
   RunEnvironment: ["config_layers"],
+  TemplateWorkflow: ["params_file", "targets", "workdir", "workflow_profile"],
 };
 
 test.each(Object.keys(SAMPLES))("the client's %s has the snapshot's fields", (name) => {

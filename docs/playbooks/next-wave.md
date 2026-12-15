@@ -4,12 +4,13 @@ Decided with Thomas on 2026-11-26. It runs in dev mode ([autopilot §15](autopil
 
 ## 1. Release criteria
 
-0.0.1-rc1 is **postponed**. Spectio goes to its first users only when all four of these hold:
+0.0.1-rc1 is **postponed**. Spectio goes to its first users only when all five of these hold (five since 2026-12-15, [decision log](../decisions/log.md#2026-12-15-four-week-goals-five-release-criteria-cluster-span-ci-at-milestones-thomas)):
 
 1. **Corpus green.** 5 to 10 pipelines per engine (Nextflow, Snakemake), plus single modules, pass end to end on the login node.
 2. **Central UI live.** The multi-user UI runs on Kubernetes with EMBL OIDC.
 3. **MosaiCatcher validated.** A real mosaicatcher run is followed in Spectio and its results open there.
-4. **UI redesign done.**
+4. **UI redesign done.** Every page of [`ui-spec`](../specs/ui-spec.md) is on the canon (`design/ui-canon.md`).
+5. **Any pipeline works.** `spectio check` gives a verdict (ready, overlay needed, unsupported, with the reason) for the whole corpus and the full catalogs (nf-core, the Snakemake workflow catalog), and pipelines from outside the catalogs run with no change to their repository ([T11](#t11-any-snakemake-or-nextflow-pipeline-thomas-2026-12-14-369-350-351-457)).
 
 ## 2. Tracks
 

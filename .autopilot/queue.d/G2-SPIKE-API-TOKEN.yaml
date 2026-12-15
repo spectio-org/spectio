@@ -1,0 +1,4 @@
+lots:
+  - {id: G2-PAT-SPEC, status: proposed, proposed_by: G2-SPIKE-API-TOKEN, track: T14, goal: G2, brief: lots/g2-pat-spec.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
+     writes: [docs/specs/authentication-and-access.md, docs/specs/api-and-data-model.md, docs/decisions/log.md],
+     exit_check: "grep -q 'spt_' docs/specs/authentication-and-access.md && uvx --with mkdocs-material mkdocs build --strict"}

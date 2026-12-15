@@ -263,7 +263,7 @@ Thomas, in the session of 2026-10-30: the autopilot should depend only on its ow
 
    Progress, findings and fixes go to the journal, the Progress pages and the review records, as before. A reminder that the session has been silent is answered in one line.
 3. **One workflow per P3 task.** *(Since 2026-11-04, per task and per batch: [§11](#11-batches-of-p3-tasks-thomas-2026-11-04).)* Each P3 task runs as the saved workflow `.claude/workflows/p3-task.js`: build in its own worktree (test-driven), `code-reviewer` and `security-reviewer` in parallel with the fix rounds of §9, defects among the minors fixed after approval and re-reviewed once, `code-simplifier`, then `doc-writer` and `diagram-artist` in parallel and `doc-reviewer` with up to two revisions. The orchestrator then pushes, opens the PR, merges when CI is green, promotes to `main`, records cost and state, and starts the next task while the budget check answers `go`.
-4. **Chaining without a `/goal`.** A cloud session cannot type `/goal` for itself. The orchestrator keeps the run going with self check-ins (`send_later`): one to re-check CI on an open PR, one to start the next tick when a tick ends with work ready and budget left. It stops when the budget check answers `stop`, nothing is ready, or a human gate is reached, and says so once.
+4. **Chaining without a `/goal`.** **[to be validated]**: `send_later` and self check-ins are not documented in Claude Code (read 2026-12-15); v2 chains lots from the shell instead ([§16](#16-autopilot-v2-queue-driver-steering-thomas-2026-12-15)). A cloud session cannot type `/goal` for itself. The orchestrator keeps the run going with self check-ins (`send_later`): one to re-check CI on an open PR, one to start the next tick when a tick ends with work ready and budget left. It stops when the budget check answers `stop`, nothing is ready, or a human gate is reached, and says so once.
 
 ## 11. Batches of P3 tasks (Thomas, 2026-11-04)
 
@@ -279,7 +279,7 @@ Thomas, in the session of 2026-11-04: review and document in larger batches, so 
    - Short docs (`documentation-system.md` §3.5).
    - Since 2026-11-09 the per-task loop is lean: [§13](#13-a-shorter-build-cycle-thomas-2026-11-09) items 7 and 8.
    - The orchestrator pushes, opens the PR with the `no-figure` label, and squash-merges it into `autopilot/integration` when CI is green. There is no promotion to `main` per task.
-2. **Sensitive paths.** The list is owned by `SENSITIVE` in `tools/autopilot/lean/p3-lean.js` (the `.claude/workflows/p3-*.js` scripts were removed on 2026-12-09, replaced by `tools/autopilot/lean/`). It covers:
+2. **Sensitive paths.** The list is owned by `SENSITIVE` in `.claude/workflows/p3-lean.js` (the older `p3-task.js` and `p3-batch.js` were removed on 2026-12-09 for the lean scripts, which moved from `tools/autopilot/lean/` to `.claude/workflows/` on 2026-12-15 so that `claude -p` runs them as saved workflows, [§16](#16-autopilot-v2-queue-driver-steering-thomas-2026-12-15)). It covers:
    - the HTTP surface, file access and spool input;
    - run directories and stage config;
    - the runner and the web views of untrusted content;
@@ -287,7 +287,7 @@ Thomas, in the session of 2026-11-04: review and document in larger batches, so 
    - names like auth or token.
 
    The paths come from the worker and from `code-reviewer`'s own `git diff --name-only`. A sensitive path found in any round starts the security review on the whole task.
-3. **A batch** is 3 to 5 merged tasks, or fewer when a milestone ends. Then the orchestrator runs `p3-batch` (now `tools/autopilot/lean/p3-batch.js`) on the batch's range of `autopilot/integration`:
+3. **A batch** is 3 to 5 merged tasks, or fewer when a milestone ends. Then the orchestrator runs `p3-batch` (now `.claude/workflows/p3-batch.js`) on the batch's range of `autopilot/integration`:
    - one `code-simplifier` pass on the batch diff; a change over 20 lines is re-reviewed by both reviewers, and reverted if they find a blocker or major;
    - the full Progress page, media and one figure;
    - `doc-reviewer` with up to two revisions.
@@ -355,3 +355,42 @@ Thomas, 2026-11-26: too many validation steps; review and simplify agents run to
 7. **Done means it works.** A feature is done when it runs in the deployed app (minikube, or the login node) and its result is shown: a screenshot or the command output.
 8. **Leaner still** (Thomas, 2026-11-26, later the same day). There is no reviewer at all on an ordinary feature PR. The security pass stays for the sensitive paths of item 1. A builder writes the code and the tests for its new behaviour, checks the feature quickly on minikube or locally, and stops there: it does not polish, re-run broad suites or write long reports. Docs are only the PR body and a dated spec line when a contract changes. End-to-end runs with real pipelines come when a feature is complete, not per PR.
 9. **Agent efficiency.** Each brief is short and self-contained, names the files to start from and has one "done when" command. Lots are feature-sized with disjoint files, so that 3 or 4 run in parallel. A lot that stalls or times out once is taken over, not retried as is. The orchestrator reads diffs and command tails, never whole transcripts.
+10. **CI at milestones only** (Thomas, 2026-12-15). Full CI and the broad checks run at the end of a milestone, not on every lot or PR. A milestone is a goal of the four-week goals reached; at each one, `code-reviewer`, `security-reviewer`, `code-simplifier` and `doc-reviewer` run once, and `main` is promoted. The workflow triggers are cut down, and the red baseline (`e2e`, `web`, `product`, `osv-scanner`) fixed, by a lot of its own (W6 `CI-MILESTONE`). [Decision log](../decisions/log.md#2026-12-15-four-week-goals-five-release-criteria-cluster-span-ci-at-milestones-thomas).
+
+## 16. Autopilot v2: queue, driver, steering (Thomas, 2026-12-15)
+
+Design and its reasons: `docs/research/autopilot-v2-2026-12-15.md` (§3, §9 and §10). The direction comes from the four-week goals ([decision log 2026-12-15](../decisions/log.md#2026-12-15-four-week-goals-five-release-criteria-cluster-span-ci-at-milestones-thomas)). The model decides inside a lot, the shell decides between lots, and a separate review decides on the direction.
+
+1. **The queue.**
+   - The planned lots are wave `W6` of `pipeline.yaml`, as `kind: lot` steps with `track`, `goal`, `brief`, `route` (`opus` | `sonnet` | `refract-box`), `needs` (`cluster`, `box`, `k8s`, `thomas`, `vpn`), `exit_check`, `max_usd`, `max_turns`, `writes` and an optional `branch`.
+   - Lots proposed by lots go to `.autopilot/queue.d/<lot>.yaml` as `proposed`; the direction review admits them.
+   - A lot with no `exit_check` is never ready. Statuses live in `state.json` and only the driver writes them.
+2. **Briefs stay private.** A `brief` is a path under the briefs folder beside the repository (`SPECTIO_BRIEFS`, else `<main checkout>/../briefs`), and so are the handoffs (`handoffs/handoff-<lot>.md`). Nothing site-specific enters the repository.
+3. **Gates** (`ready.py --auto`, each a shell-level fact, not a judgement):
+   - `cluster`: a `cluster_ok: <from> → <to>` line in the inbox covers today;
+   - `box`: no `.autopilot/locks/box`;
+   - `k8s`: the context answers;
+   - `vpn`: the Refract host resolves;
+   - `thomas`: a `board chosen: <lot>` line exists;
+   - a `manual: <track>` line, or a track paused by the driver, skips the track;
+   - a branch held by a live lock is skipped.
+4. **The driver** (`tools/autopilot/run.sh --auto`, the Mac, under `caffeinate`):
+   - each lot runs in its own worktree (`../wt/<lot>`), as a fresh `claude -p "/autopilot --lot <id>"` with the lot's model, `--max-budget-usd` and `--max-turns`, with `AskUserQuestion` disabled and permission prompts answered "no";
+   - at most two lots at once, on different tracks with disjoint `writes`;
+   - the shell then checks the `exit_check`, a handoff of 40 lines or fewer, the successors (or `successors: none — <reason>`), and that the last line is not a question (`tools/autopilot/lotcheck.sh`);
+   - a passing lot is squash-merged into the integration branch;
+   - a lot that fails twice is `blocked`, with an inbox entry; a track that fails twice is paused for the run;
+   - the five-hour window is slept through; `touch .autopilot/STOP` ends the run.
+5. **Verify.** On one lot in three among those with `verify: true` (an API or a screen changed), `/autopilot --verify <lot>` (Sonnet, read-only) compares the diff with the spec sections the brief cites: `conforms`, `deviates` (the lot fails, with the finding) or `spec-gap` (inbox entry + successor).
+6. **Steer.** Every four lots and at the end of a run, `/autopilot --steer` (Opus, fresh, `.claude/agents/steering-reviewer.md`):
+   - it reads artifacts only and measures only the goals;
+   - it admits, reorders or rejects lots, and writes new ones from the largest gap;
+   - it writes `docs/reviews/steering-<date>.md`;
+   - a "drifting" or "stuck" verdict sends a notification.
+7. **Saved workflows.** `p3-lean` and `p3-batch` are in `.claude/workflows/`. `tools/autopilot/claude-settings.json` allows them (`Workflow(p3-lean)`, `Workflow(p3-batch)`), and the driver passes that file with `--settings`.
+8. **Commands.**
+   - `python3 tools/autopilot/ready.py --auto --dry-run`: the next lots, their model and their gates.
+   - `tools/autopilot/run.sh --auto --dry-run`: the `claude -p` lines it would run.
+   - A watched run: `tools/autopilot/run.sh --auto --weekly 15 --max-ticks 1 --only <lot>`.
+   - A night: `tmux new -d -s autopilot 'tools/autopilot/run.sh --auto --weekly 30 --deadline 08:00'`.
+

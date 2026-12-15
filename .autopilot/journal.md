@@ -1001,3 +1001,26 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
   - the PyPI and GitHub release settings;
   - the login1 checks that need his laptop;
   - the release-please PR.
+- 2026-12-15 17:08 lot G7-PAGES (sonnet): failed, cost $0.5752876; FAIL successors: no lot with proposed_by: G7-PAGES in .autopilot/queue.d/G7-PAGES.yaml and no 'successors: none —' line in the handoff
+- 2026-12-15 17:10 lot G7-PAGES (sonnet): done, cost $0.1769136
+- 2026-12-15 17:12 lot steer (opus): steer (end of run), cost $0.8756188000000003
+- 2026-12-15 18:37 lot G2-INTEROP (opus): done, cost $9.801608
+- 2026-12-15 18:37 lot CI-MILESTONE (sonnet): done, cost $3.4968648000000004
+- 2026-12-15 18:50 lot T11-CHECK (opus): failed, cost $4.0370175999999995; FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests -k check && uvx --with mkdocs-material mkdocs build --strict -q' exited 1: 12 failed, 45 passed, 924 deselected in 5.32s
+- 2026-12-15 18:50 lot G5-DEMO (opus): done, cost $1.1153069999999998
+- 2026-12-15 18:52 lot T11-CHECK (opus): failed, cost $0.33633579999999996; FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests -k check && uvx --with mkdocs-material mkdocs build --strict -q' exited 1: 12 failed, 45 passed, 924 deselected in 5.09s
+- 2026-12-15 18:52 lot T11-CHECK (opus): track T11 paused, cost $0; two failed lots in this run
+- 2026-12-15 18:52 lot G6-SMOKE (sonnet): done, cost $0.6413413000000001
+- 2026-12-15 18:55 lot steer (opus): steer (every 4 lots), cost $1.183338
+- 2026-12-15 19:30 lot CI-QUARANTINE (sonnet): failed, cost $8.0295276; FAIL exit_check: 'uv run --locked mypy packages && (cd web && npx vitest run) && ! grep -q QUARANTINE .github/workflows/ci.yml' exited 1:    Duration  115.32s (transform 19.21s, setup 17.80s, import 125.46s, tests 720.54s, environment 58.60s)
+- 2026-12-15 19:31 lot G2-SPIKE-API-TOKEN (sonnet): done, cost $0.45420330000000003
+- 2026-12-15 19:53 lot G2-SPIKE-GALAXY (sonnet): done, cost $1.3768006
+- 2026-12-15 19:54 lot G2-SPIKE-OOD (sonnet): failed, cost $1.2040561; FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'research/spike-ood-batch-connect-2026-12-15.md' contains a link '../../spikes/ood-batch-connect/rnode.png', but the target '../spikes/ood-batch-connect/rnode.png' is not found among documentation files. WARNING -  Doc file 'research/spike-ood-batch-connect-2026-12-15.md' contain
+- 2026-12-15 20:08 lot G7-BOARD-RUNS (opus): done, cost $4.647515999999999
+- 2026-12-15 20:11 lot steer (opus): steer (nothing ready), cost $1.1708762000000001
+- 2026-12-15 20:12 lot steer (opus): steer (nothing ready), cost $0.8019066000000002
+- 2026-12-15 20:20 lot G2-SPIKE-OOD-LAND2 (sonnet): failed, cost $0.21024170000000003; FAIL successors: no lot with proposed_by: G2-SPIKE-OOD-LAND2 in .autopilot/queue.d/G2-SPIKE-OOD-LAND2.yaml and no 'successors: none —' line in the handoff
+- 2026-12-15 20:20 lot G2-SPIKE-OOD-LAND2 (sonnet): track T3 paused, cost $0; two failed lots in this run
+- 2026-12-15 20:23 lot CI-QUARANTINE-LAND2 (sonnet): failed, cost $0.236329; FAIL exit_check: 'uv run --locked mypy packages && (cd web && npx vitest run --maxWorkers=3) && ! grep -q QUARANTINE .github/workflows/ci.yml' exited 1:    Duration  182.06s (transform 6.45s, setup 9.99s, import 58.25s, tests 426.13s, environment 37.77s)
+- 2026-12-15 20:23 lot CI-QUARANTINE-LAND2 (sonnet): track T17 paused, cost $0; two failed lots in this run
+- 2026-12-15 20:25 lot steer (opus): steer (nothing ready), cost $0.8403104

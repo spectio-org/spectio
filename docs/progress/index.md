@@ -19,5 +19,6 @@ What each step changed and how it was checked: one page per step, by wave (this 
 - [OPEN1 · The laptop command becomes `spectio open`](W4/OPEN1.md): one package, `spectio`, carries the laptop command; the `spectio-open` package and PyPI name are dropped (running).
 - [NAMES · Prepare the four package-name claims](W4/NAMES.md): a manual PyPI trusted-publishing workflow, three working `0.0.0` packages and the guide for the registry and PyPI claims; nothing published (running).
 - [T1 · The corpus, run through Spectio on the login node](T1-corpus.md): 17 real runs on `login1` through the HTTP API, with the matrix, the failures and six issue drafts (done).
+- [T17 · Autopilot v2: a queue, a fresh session per lot, and a direction review](T17-autopilot-v2.md): ready.py gates, the run.sh --auto driver, steer and verify, one watched lot (running).
 - [T5 · Spectio deployed on Kubernetes: a test and a production instance](T5-deploy.md): the Git fetch guard, daily backups, two instances running, site SSO requested (running).
 - [UILITE · The 0.0.1 lite boards: review, stages and Thomas's design requests](W4/UILITE.md): four screens, stages with their processes, logos and collapsible sections (running).

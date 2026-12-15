@@ -1,0 +1,13 @@
+run run_29dfe639: 23 output files; publishing 4
+galaxy user: alice@example.org
+history 33b43b4e7093c91f created
+  uploaded final_report.html (261 B) -> dataset 33b43b4e7093c91f job 33b43b4e7093c91f
+  uploaded multiqc/general_stats.tsv (339 B) -> dataset a799d38679e985db job a799d38679e985db
+  uploaded multiqc/multiqc_data.json (1159 B) -> dataset 5969b1f7201f12ae job 5969b1f7201f12ae
+  uploaded multiqc/multiqc_report.html (1048 B) -> dataset df7a1f0c02a5b08e job df7a1f0c02a5b08e
+  dataset multiqc/multiqc_report.html: state=ok ext=html
+  dataset multiqc/multiqc_data.json: state=ok ext=json
+  dataset multiqc/general_stats.tsv: state=ok ext=tabular
+  dataset final_report.html: state=ok ext=html
+history state_details: {'ok': 4}
+HISTORY_ID 33b43b4e7093c91f

@@ -1,7 +1,8 @@
 """The token link (dev-env §15.3 "Access" and req. 2; auth §2.1; P1 Task 12).
 
 - `GET /auth/link`, `GET /auth/link.js` and `GET /auth/link.css`: the bootstrap page, static,
-  with no data. Its script reads the ticket from the fragment, drops it from the history and posts the exchange.
+  with no data. Its script reads the ticket from the fragment, drops it from the history and posts
+  the exchange.
 - `POST /api/v1/auth/magic-links:exchange` (`{"ticket"}`): burns the ticket and answers 204 with
   the session cookie (`HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age` the absolute lifetime of
   a session, named after the `Host` port: req. 3); a used, expired or unknown ticket gets 401

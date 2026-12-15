@@ -4,8 +4,7 @@ name: dev · bootstrap and doctor
 # (dev/doctor.sh), on a runner with cgroup v2, so sind and kind run here even though they
 # cannot run in a Claude Code cloud session. Spec: docs/specs/dev-environment-and-testing.md §1, §11.
 on:
-  push:                    # any branch, so autopilot branches are checked before their PR
-    paths: ["dev/**", "tests/pipelines/synthetic/**", ".github/workflows/dev-env.yml"]
+  workflow_call:           # called by milestone.yml
   schedule:
     - cron: "41 3 * * 1"   # weekly: catches pins whose downloads or images disappear upstream
   workflow_dispatch:

@@ -77,7 +77,7 @@ class Guard:
             infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
         except (OSError, UnicodeError):
             raise Blocked("the repository's host does not resolve") from None
-        ips = list(dict.fromkeys(ipaddress.ip_address(i[4][0].split("%")[0]) for i in infos))
+        ips = list(dict.fromkeys(ipaddress.ip_address(str(i[4][0]).split("%")[0]) for i in infos))
         if not ips or not all(self.allowed(ip) for ip in ips):
             raise Blocked(REFUSED)
         pinned = ",".join(f"[{ip}]" if ip.version == 6 else str(ip) for ip in ips)

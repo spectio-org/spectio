@@ -56,7 +56,7 @@ def test_nf_core_sheet_outdir_genome_and_references() -> None:
             "fasta": {"type": "string", "format": "file-path"},
             "star_index": {"type": "string", "format": "path"},
             "igenomes_ignore": {"type": "boolean"},
-        }
+        },
     }
     genomes = {"genomes": {"value": {"GRCh38": {"fasta": "x"}, "GRCm39": {}}, "source": "config"}}
     found = inputs.detect(schema, "nextflow", genomes, {"input": {"type": "array"}})

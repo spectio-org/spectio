@@ -1,0 +1,29 @@
+# Lots added by steering reviews (proposed_by: steer). Lot successors go in queue.d/<id>.yaml.
+lots:
+  - {id: T11-CHECK-LAND, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-check-land.md, route: sonnet, needs: [], max_usd: 4, max_turns: 40,
+     writes: [docs/specs/cli-and-shared-libraries.md, packages/spectio/src/spectio/check*, packages/spectio/tests/test_check*, docs/reviews/inbox.md],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && uvx --with mkdocs-material mkdocs build --strict -q"}
+  - {id: CI-QUARANTINE, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/ci-quarantine.md, route: sonnet, needs: [], max_usd: 8, max_turns: 100,
+     writes: [packages/*/tests/**, web/src/**/*.test.tsx, web/src/*.test.tsx, .github/workflows/ci.yml, docs/specs/dev-environment-and-testing.md],
+     exit_check: "uv run --locked mypy packages && (cd web && npx vitest run) && ! grep -q QUARANTINE .github/workflows/ci.yml"}
+  - {id: G2-SPIKE-OOD-LAND, status: rejected, reason: 'branch lot/G2-SPIKE-OOD is checked out in wt/G2-SPIKE-OOD, worktree add failed twice; replaced by G2-SPIKE-OOD-LAND2', proposed_by: steer, track: T3, goal: G2, brief: lots/g2-spike-ood-land.md, route: sonnet, needs: [], branch: lot/G2-SPIKE-OOD, max_usd: 2, max_turns: 25,
+     writes: [docs/research/spike-ood-batch-connect-*.md, docs/assets/media/spike-ood/**, spikes/ood-batch-connect/**],
+     exit_check: "f=$(/bin/ls docs/research/spike-ood-batch-connect-20*.md | tail -1) && grep -qi 'rnode' \"$f\" && grep -qi 'go' \"$f\" && uvx --with mkdocs-material mkdocs build --strict -q"}
+  - {id: CI-QUARANTINE-LAND, status: rejected, reason: 'branch lot/CI-QUARANTINE is checked out in wt/CI-QUARANTINE, worktree add failed twice; replaced by CI-QUARANTINE-LAND2', proposed_by: steer, track: T17, goal: G1, brief: lots/ci-quarantine-land.md, route: sonnet, needs: [], branch: lot/CI-QUARANTINE, max_usd: 3, max_turns: 40,
+     writes: [packages/*/tests/**, web/src/**/*.test.tsx, web/src/*.test.tsx, .github/workflows/ci.yml, docs/specs/dev-environment-and-testing.md],
+     exit_check: "uv run --locked mypy packages && (cd web && npx vitest run --maxWorkers=3) && ! grep -q QUARANTINE .github/workflows/ci.yml"}
+  - {id: G2-CLOSE, status: admitted, proposed_by: steer, track: T14, goal: G2, brief: lots/g2-close.md, route: sonnet, needs: [], depends_on: [G2-SPIKE-OOD-LAND3], max_usd: 3, max_turns: 40,
+     writes: [docs/research/interop-2026-12-15.md, docs/reviews/inbox.md],
+     exit_check: "grep -qi 'spike results' docs/research/interop-2026-12-15.md && grep -q 'spike-ood-batch-connect' docs/research/interop-2026-12-15.md && grep -q 'spike-galaxy-both-ways' docs/research/interop-2026-12-15.md && grep -q 'spike-api-end-user-token' docs/research/interop-2026-12-15.md && uvx --with mkdocs-material mkdocs build --strict -q"}
+  - {id: G2-SPIKE-OOD-LAND2, status: rejected, reason: 'work done on lot/G2-SPIKE-OOD-LAND2, failed only the successors line (brief ambiguous); replaced by G2-SPIKE-OOD-LAND3', proposed_by: steer, track: T3, goal: G2, brief: lots/g2-spike-ood-land.md, route: sonnet, needs: [], max_usd: 2, max_turns: 25,
+     writes: [docs/research/spike-ood-batch-connect-*.md, docs/assets/media/spike-ood/**, spikes/ood-batch-connect/**, .autopilot/queue.d/G2-SPIKE-OOD.yaml],
+     exit_check: "f=$(/bin/ls docs/research/spike-ood-batch-connect-20*.md | tail -1) && grep -qi 'rnode' \"$f\" && grep -qi 'go' \"$f\" && uvx --with mkdocs-material mkdocs build --strict -q"}
+  - {id: CI-QUARANTINE-LAND2, status: rejected, reason: 'merged on lot/CI-QUARANTINE-LAND2, vitest failed under load ~17 in the driver check; replaced by CI-QUARANTINE-LAND3 (de-flake)', proposed_by: steer, track: T17, goal: G1, brief: lots/ci-quarantine-land.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
+     writes: [packages/*/tests/**, packages/*/pyproject.toml, pyproject.toml, web/src/**/*.test.tsx, web/src/*.test.tsx, .github/workflows/ci.yml, docs/specs/dev-environment-and-testing.md],
+     exit_check: "uv run --locked mypy packages && (cd web && npx vitest run --maxWorkers=3) && ! grep -q QUARANTINE .github/workflows/ci.yml"}
+  - {id: G2-SPIKE-OOD-LAND3, status: admitted, proposed_by: steer, track: T3, goal: G2, brief: lots/g2-spike-ood-land3.md, route: sonnet, needs: [], max_usd: 1, max_turns: 15,
+     writes: [docs/research/spike-ood-batch-connect-*.md, docs/assets/media/spike-ood/**, spikes/ood-batch-connect/**, .autopilot/queue.d/G2-SPIKE-OOD.yaml],
+     exit_check: "f=$(/bin/ls docs/research/spike-ood-batch-connect-20*.md | tail -1) && grep -q 'assets/media/spike-ood/rnode.png' \"$f\" && test -s docs/assets/media/spike-ood/rnode.png && uvx --with mkdocs-material mkdocs build --strict -q"}
+  - {id: CI-QUARANTINE-LAND3, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/ci-quarantine-land3.md, route: sonnet, needs: [], max_usd: 3, max_turns: 50,
+     writes: [packages/*/tests/**, packages/*/pyproject.toml, pyproject.toml, web/src/**/*.test.tsx, web/src/*.test.tsx, web/vitest.config.*, .github/workflows/ci.yml, docs/specs/dev-environment-and-testing.md],
+     exit_check: "uv run --locked mypy packages && (cd web && npx vitest run --maxWorkers=2) && ! grep -q QUARANTINE .github/workflows/ci.yml && ! grep -rqE 'retry *:' web/vitest.config.*"}

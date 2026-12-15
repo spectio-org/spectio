@@ -1,0 +1,10 @@
+lots:
+  - {id: G2-SPIKE-API-TOKEN, status: admitted, proposed_by: G2-INTEROP, track: T14, goal: G2, brief: lots/g2-spike-api-token.md, route: sonnet, needs: [], max_usd: 8, max_turns: 80,
+     writes: [spikes/api-end-user-token/**, docs/research/spike-api-end-user-token-*.md],
+     exit_check: "f=$(/bin/ls docs/research/spike-api-end-user-token-20*.md | tail -1) && grep -qi 'go' \"$f\" && grep -qi 'runs:launch' \"$f\""}
+  - {id: G2-SPIKE-GALAXY, status: admitted, proposed_by: G2-INTEROP, track: T14, goal: G2, brief: lots/g2-spike-galaxy.md, route: sonnet, needs: [], max_usd: 10, max_turns: 100,
+     writes: [spikes/galaxy-both-ways/**, docs/research/spike-galaxy-both-ways-*.md],
+     exit_check: "f=$(/bin/ls docs/research/spike-galaxy-both-ways-20*.md | tail -1) && grep -qi 'bioblend' \"$f\" && grep -qi 'no-go\\|go' \"$f\" && grep -qi 'FAQ' \"$f\""}
+  - {id: G2-SPIKE-OOD, status: admitted, proposed_by: G2-INTEROP, track: T3, goal: G2, brief: lots/g2-spike-ood.md, route: sonnet, needs: [], max_usd: 8, max_turns: 80,
+     writes: [spikes/ood-batch-connect/**, docs/research/spike-ood-batch-connect-*.md],
+     exit_check: "f=$(/bin/ls docs/research/spike-ood-batch-connect-20*.md | tail -1) && grep -qi 'rnode' \"$f\" && grep -qi 'go' \"$f\""}
