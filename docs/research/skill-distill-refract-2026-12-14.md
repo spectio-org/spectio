@@ -731,3 +731,50 @@ The row is one JSON object per pipeline, `compat_row.json`: pipeline, pin, engin
 `spikes/skill-distill/routing-diff-wave2-s1.diff`: the first row of the §4b table widened to "small change + test in one module" (a route of `spectio-server` or the runner of `spectio`, caps 16 and 15 from the Sonnet medians), a row for `corpus-compat-row` (cap 6), the "is the box in use" check before `up` and `down`, and the `/tmp:exec` note.
 
 **Volume.** 45 student trials through Refract: 5.14M tokens in, 0.20M out. 26 Sonnet reference runs: 3.53M in, 0.07M out, about $2.2 by the CLI's estimate. Opus: about 120 tool calls.
+
+### 7.10 Wave 2, session 3: lot 2, a small web fix (2026-12-15)
+
+Lot 2 is a fix of a state or behaviour in the web client (`web/src`, React + TypeScript) with its vitest test. Layout, styling and the design canon stay with Opus and `ui-designer`: both prompts say so, and the check allows only `web/src/**/*.ts(x)`, no CSS. Same method as §7.9: the reference commit's test files are the hidden tests, the check passed on the references and failed on the starts before any trial, and the trials ran in the box (GLM-5.3, `--bare --max-budget-usd 20`).
+
+**A web image.** `sandbox/build-web.sh <ref>` builds `spectio-student-web:<sha8 of web/package-lock.json>` on `spectio-student:2.1.346`. Node 24.22.1 (`dev/versions.env`) comes from `node:24.22.1-bookworm-slim` (digest `be8204d4…`), because the host is arm64 and `versions.env` pins only the linux-x64 tarball. `npm ci --ignore-scripts` (as CI) into `/opt/web` is the one download. The two starts have different lockfiles, so there are two images: `e8e6628f` and `30f354f5`. The box's root is read-only. vite and vitest write `node_modules/.vite` and `.vite-temp`, so both are links into the `/tmp` tmpfs, and the image's `npm` and `npx` wrappers create the two directories first. A trial's workspace links `web/node_modules` to `/opt/web/node_modules` (distill `--setup`); the link goes into `.git/info/exclude`, because the pattern `node_modules/` does not match a symlink. The egress log shows the students' `npx` asking `registry.npmjs.org:443` about 20 times, each one denied. Every check still ran.
+
+**No linter.** `web/` has no eslint or biome; CI runs `npm test` and `tsc --noEmit && vite build`. The check's "lint" is a grep of the added lines for `: any`, `as any`, `@ts-ignore`, `@ts-expect-error`, `.only(`/`.skip(` and `console.log`. Its first form matched "page: any other error" in a test name and failed a correct trial; it now matches `any` only in a type position.
+
+| Instance | Reference commit | Start | Contract the prompt states |
+|---|---|---|---|
+| L2a, learn | `6c4b280e` FU-P3-85e review (+52 web lines) | `cb4ae603` | the work-directory folder page: 409 "The run's directory is not reachable" + the error's message, 503 "Spectio cannot read the cluster's files right now" + its sentence, each in a `role="alert"` with Retry that reads again; the file page's back link goes to its folder with `sort`, `q`, `focus`, `task`, `attempt`, named after the folder or "work directory" |
+| L2b, transfer | `c391fae8` FU-P3-124, web half (+41) | its parent plus the commit's server, OpenAPI and spec files (the API already sends `head_logs`) | `head_logs` on `RunDetail` and its fixtures; the failed run's aside tails "Head errors" only when `head-err` is listed, else the engine log; the Logs tab offers Head errors only then; a `source=head-err` link falls back to the engine log; `source=head-err` is never asked for |
+
+| Instance | Sonnet (3 runs) | Target | Skill | GLM turns, median (range) | Passes | Tokens in / out (3 trials) |
+|---|---|---|---|---|---|---|
+| L2a | **9** (see limits) | 13 | v1 | 22 (21–37) | 3/3 | 1701k / 53k |
+| L2a | | | v2 | 13 (12–15) | 3/3 | 660k / 56k |
+| L2a | | | v3 | 15 (9–17) | 3/3 | 712k / 43k |
+| L2a | | | **v4** | **10** (10–25) | 3/3 | 984k / 58k |
+| L2b | **8** (6–9) | 12 | v2 | 20 (17–20) | 3/3 | 901k / 30k |
+| L2b | | | v3 | 12 (11–15) | 3/3 | 574k / 29k |
+| L2b | | | **v4** | **14** (11–15) | 3/3 | 729k / 33k |
+
+Every trial passes every check: its own tests, the hidden tests, `tsc`, the lint grep, files in the allow-list, and diffs within twice the reference (max 104 and 82 lines).
+
+**What the trials showed.**
+
+1. **The result is never the problem: 21 of 21 trials pass, from v1 on.** The turns are. v1 read 6–9 times outside the list (the route table, sort types, other test files), and one trial ran two test files the task never named. A test there failed under load, and the student spent 6 calls on `git stash` to prove it was not its own.
+2. **v2** caps the reads at 3 before the first edit and makes the prompt's list the map ("no `ls`, copy the sibling the task names"). It also says to read results with `tail -60` and to run only the named test files, never `git stash`. L2a went from 22 to 13.
+3. **The transfer at v2 took 20 turns, from the reading of a 1,234-line file.** The student read `RunDetailPage.tsx` in 8 narrow `sed` calls. Sonnet does it in two: one `grep -n` over every keyword of the task, then one `sed -n 'A,Bp;C,Dp;…'` of all the ranges. **v3** teaches this map-then-cut plan, with its example taken from L2a and not from L2b. L2b came to 12, at its target. v3 also says not to finish on `tsc` alone: one v2 trial never ran its tests (it passed anyway).
+4. **v4 adds one rule from the v3 traces**: copy a link's `to`, `params` and `search` from the sibling link, and do not read route or type files for them. L2a came to 10; L2b stayed at 14.
+5. **The spread between batches is as large as the effect of the edits.** L2a's last two batches range 9–17 and 10–25, and L2b's 11–15 twice. One student in three still reads outside the list before its first edit, whatever the rule. Over v3 and v4 together, the median is 12.5 on L2a (target 13) and 13 on L2b (target 12).
+
+#### Limits
+
+- **The skill's author saw both instances.** v1 was written after reading both references, so its generic tips (a new field goes into every fixture; `fetched` shows a request was never made; query by role) also fit L2b. The L2b prompt itself states the fixture step. v3 and v4 were tuned on traces of both instances. The overfitting test (`briefs/t16-overfit-prompts-2026-12-15.md`, session B) measures the transfer on 3 web fixes never seen, and with no skill.
+- **Sonnet's turn counts are unreliable on two L2a runs.** `num_turns` was 2 and 6 for 12 and 20 tool calls; these were the slow runs, at 278 s and 712 s. The target uses the first run, 9 turns for 8 calls; the three runs' tool calls were 8, 12 and 20. The references ran on the host with Node 20.19, not the pinned 24, and their checks ran in the box image.
+- **A prompt was revised during the session.** The first L2a prompt said "an alert", and Sonnet reused a component without `role="alert"`, so 2 hidden tests failed. The prompt now names the role, and the reference was re-run on it.
+- **Flaky checks under load.** Two Sonnet L2b references failed their own tests when 6 runs shared the machine, and passed alone (Testing Library's `findBy` waits 1 s). The check now retries a failing vitest run once and marks it `(retry)`; no trial needed the retry.
+- **The shared box.** `net.sh up` at about 12:50, before I looked at `tmux ls`, replaced the proxy of a lot 5 batch (§7.9 Limits, and `t16-distill-wave2-s2-2026-12-15.md`, which voided that iteration). My trials ran from 15:20, after the other sessions had ended. Egress log `runs/egress-20261215-1612.log`: ALLOW only `refract.embl.de:443`, plus the `registry.npmjs.org` denials above.
+
+#### Routing diff for `refract-dispatch` (not applied; waiting for Thomas and the overfitting test)
+
+`spikes/skill-distill/routing-diff-wave2-lot2.diff`: a `web-state-fix` row (image per lockfile, `w_checks.sh`, cap 1.5 × Sonnet: 13 and 12), and the `node_modules` link for a web lot's workspace.
+
+**Volume.** 21 student trials through Refract: 6.26M tokens in, 0.30M out. 7 Sonnet reference runs that counted (6 in the table, plus the first L2a run on the old prompt): 1.77M in, about $1.4 by the CLI's estimate. Opus: about 130 tool calls.
