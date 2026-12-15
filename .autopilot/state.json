@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T21:30:45Z",
+  "updated_at": "2026-12-15T21:31:27Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -774,10 +774,10 @@
     },
     "T17-DRIVER-FIX": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-15T21:27:39Z",
-      "finished_at": null,
+      "finished_at": "2026-12-15T21:31:27Z",
       "outputs": [],
       "notes": ""
     }
