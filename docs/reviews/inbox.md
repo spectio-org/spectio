@@ -2629,3 +2629,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) briefs for landing lots never set `branch:`; the lot starts from `autopilot/integration` and runs `git merge --no-ff <original branch>` first (applied); (b) also teach `setup_lot` to reuse the worktree that already holds the branch, in a small T17 lot; (c) remove the stale worktree of a blocked lot when a landing lot is admitted (deletes local state: not done by steer).
 - **Recommendation:** (a) now, (b) when a T17 lot is next admitted.
 - **State:** assumed: steering, (a) applied: G2-SPIKE-OOD-LAND2 and CI-QUARANTINE-LAND2 replace the two rejected lots; T11-CHECK-LAND lost its `branch:` the same way.
+
+### #182 · Lot G2-SPIKE-OOD-LAND2 blocked after two failed attempts (autopilot driver, 2026-12-15)
+
+- **What:** the lot failed its shell checks twice: FAIL successors: no lot with proposed_by: G2-SPIKE-OOD-LAND2 in .autopilot/queue.d/G2-SPIKE-OOD-LAND2.yaml and no 'successors: none —' line in the handoff
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.

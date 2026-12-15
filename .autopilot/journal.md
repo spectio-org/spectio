@@ -1019,3 +1019,5 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-15 20:08 lot G7-BOARD-RUNS (opus): done, cost $4.647515999999999
 - 2026-12-15 20:11 lot steer (opus): steer (nothing ready), cost $1.1708762000000001
 - 2026-12-15 20:12 lot steer (opus): steer (nothing ready), cost $0.8019066000000002
+- 2026-12-15 20:20 lot G2-SPIKE-OOD-LAND2 (sonnet): failed, cost $0.21024170000000003; FAIL successors: no lot with proposed_by: G2-SPIKE-OOD-LAND2 in .autopilot/queue.d/G2-SPIKE-OOD-LAND2.yaml and no 'successors: none —' line in the handoff
+- 2026-12-15 20:20 lot G2-SPIKE-OOD-LAND2 (sonnet): track T3 paused, cost $0; two failed lots in this run
