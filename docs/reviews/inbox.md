@@ -2663,3 +2663,11 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL successors: no lot with proposed_by: T11-CHECK-LAND in .autopilot/queue.d/T11-CHECK-LAND.yaml and no 'successors: none —' line in the handoff
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+
+### #187 · Assumed: the G2 interop verdicts I1–I9 (G2-CLOSE, 2026-12-15)
+
+- **What:** [interop §10](../research/interop-2026-12-15.md#10-spike-results-2026-12-15) gives the final go / no-go per integration after the three spikes. Go: I1 (token not in a tool parameter), I2, I4 (read only), I5, I6 (four conditions), I6c, I7 (poll first), I8 (reference only). No-go: I3, I6b, I9 (kept as a use case).
+- **Options:** (a) accept all; (b) accept, but also queue a build lot for I6 (base path and trailing-slash redirect in the web UI); (c) change a verdict.
+- **Recommendation:** (a) now; I6's conditions go to G2-OOD-SPEC, then a build lot once Thomas wants OOD sites.
+- **State:** assumed, pending Thomas. No spec was edited by this lot; G2-PAT-SPEC and G2-OOD-SPEC apply the spec lines.
+
