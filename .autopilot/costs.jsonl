@@ -134,3 +134,4 @@
 {"at": 1797372315.1030421, "usd": 1.0644236, "kind": "steer", "step": "steer"}
 {"at": 1797372419.2346601, "usd": 0.3522008, "kind": "lot", "step": "T17-REFRACT-ROUTE"}
 {"at": 1797372525.645725, "usd": 0.5493236, "kind": "steer", "step": "steer"}
+{"at": 1797372823.5939012, "usd": 0.7091921999999999, "kind": "lot", "step": "G5-LABID-LOCAL"}
