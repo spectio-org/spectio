@@ -12,6 +12,7 @@ import threading
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -181,7 +182,7 @@ def test_an_expired_or_unknown_token_fails(central: SimpleNamespace) -> None:
 
     central.writer.submit(expire).result()
     for candidate in (token, "spectio-reg_nothing", ""):
-        body = {"token": candidate, "unix_groups": []}
+        body: dict[str, Any] = {"token": candidate, "unix_groups": []}
         assert central.alice.runner.post("/runner/connect", json=body).status_code == 401
 
 
@@ -241,9 +242,14 @@ def test_a_disabled_user_s_credential_stops(bound: SimpleNamespace) -> None:
 def test_every_runner_route_but_connect_wants_the_credential(bound: SimpleNamespace) -> None:
     from fastapi.routing import APIRoute, iter_route_contexts
 
-    seen = []
+    seen: list[tuple[str, set[str]]] = []
     for ctx in iter_route_contexts(bound.app.routes):
-        if not isinstance(ctx.original_route, APIRoute) or not ctx.path.startswith("/runner/"):
+        if (
+            not isinstance(ctx.original_route, APIRoute)
+            or ctx.path is None
+            or ctx.methods is None
+            or not ctx.path.startswith("/runner/")
+        ):
             continue
         names = {getattr(d.call, "__name__", "") for d in ctx.dependant.dependencies}
         if ctx.path == "/runner/connect":
@@ -548,9 +554,7 @@ def test_a_symlink_is_refused_whatever_it_points_at(bound: SimpleNamespace) -> N
     alice = bound.alice
     make_files(bound, alice.run_id)
     for path in ("link", "dirlink/deep.txt"):
-        response, request = serving(
-            alice, bound, lambda path=path: ask(alice.browser, alice.run_id, path)
-        )
+        response, request = serving(alice, bound, partial(ask, alice.browser, alice.run_id, path))
         assert request  # the server passed it on: the runner is what refuses
         assert response.status_code == 422, response.text
         assert response.json()["type"] == "/problems/file-not-allowed"
@@ -565,9 +569,7 @@ def test_a_fifo_and_a_directory_are_not_files(bound: SimpleNamespace) -> None:
     make_files(bound, alice.run_id)
     os.mkfifo(bound.settings.runs_root / alice.run_id / "launch" / "pipe")
     for path in ("pipe", "sub"):
-        response, _ = serving(
-            alice, bound, lambda path=path: ask(alice.browser, alice.run_id, path)
-        )
+        response, _ = serving(alice, bound, partial(ask, alice.browser, alice.run_id, path))
         assert response.status_code == 422
 
 

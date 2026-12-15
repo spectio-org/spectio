@@ -8,7 +8,7 @@ import time
 import zlib
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -482,7 +482,7 @@ def test_the_fetch_refuses_a_private_answer_and_ignores_the_proxy_environment(
     import urllib.request as ur
 
     monkeypatch.setenv("https_proxy", "http://proxy.example:3128")
-    assert not [h for h in avatars._opener().handlers if isinstance(h, ur.ProxyHandler)]
+    assert not [h for h in cast(Any, avatars._opener()).handlers if isinstance(h, ur.ProxyHandler)]
 
 
 # --- SEC-AV-03, 04: one answer for no picture, the session needed, disabled users out ----------

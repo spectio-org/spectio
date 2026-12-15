@@ -8,6 +8,7 @@ import shutil
 import socket
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -19,12 +20,12 @@ def answer(monkeypatch: pytest.MonkeyPatch, *ips: str) -> list[str]:
     """Make every lookup answer `ips`; the hosts asked, in order."""
     asked: list[str] = []
 
-    def fake(host: str, port: int, *args: object, **kwargs: object) -> list[tuple]:
+    def fake(host: str, port: int, *args: object, **kwargs: object) -> list[tuple[Any, ...]]:
         asked.append(host)
         family = socket.AF_INET6 if ":" in ips[0] else socket.AF_INET
         return [(family, socket.SOCK_STREAM, 6, "", (ip, port)) for ip in ips]
 
-    monkeypatch.setattr(git_guard.socket, "getaddrinfo", fake)
+    monkeypatch.setattr("spectio_server.api.git_guard.socket.getaddrinfo", fake)
     return asked
 
 
@@ -80,7 +81,7 @@ def test_a_host_that_does_not_resolve_is_refused(monkeypatch: pytest.MonkeyPatch
     def fail(*args: object, **kwargs: object) -> None:
         raise socket.gaierror("no such host")
 
-    monkeypatch.setattr(git_guard.socket, "getaddrinfo", fail)
+    monkeypatch.setattr("spectio_server.api.git_guard.socket.getaddrinfo", fail)
     with pytest.raises(Blocked, match="does not resolve"):
         Guard().pins("https://nowhere.example/a")
 
@@ -166,12 +167,12 @@ def superproject(tmp_path: Path, gitmodules: str, *paths: str) -> Path:
 def resolve_as(monkeypatch: pytest.MonkeyPatch, names: dict[str, str]) -> None:
     """Names answer from `names`; an IP literal answers itself, as getaddrinfo does."""
 
-    def fake(host: str, port: int, *args: object, **kwargs: object) -> list[tuple]:
+    def fake(host: str, port: int, *args: object, **kwargs: object) -> list[tuple[Any, ...]]:
         ip = names.get(host, host)
         ipaddress.ip_address(ip)  # anything else is a test mistake
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, port))]
 
-    monkeypatch.setattr(git_guard.socket, "getaddrinfo", fake)
+    monkeypatch.setattr("spectio_server.api.git_guard.socket.getaddrinfo", fake)
 
 
 needs_git = pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")

@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from spectio.config import Settings
 from spectio_server.api import workflows as wf
+from spectio_server.api.problems import Invalid
 from spectio_server.store.writer import Writer
 
 from .conftest import client_for, git
@@ -175,7 +176,7 @@ def test_revisions_refuses_bad_locations(
 def test_revisions_git_failure_is_a_problem(
     authed_client: TestClient, ls_remote: FakeLsRemote
 ) -> None:
-    ls_remote.error = wf.Invalid("location", "not listed: repository not found")
+    ls_remote.error = Invalid("location", "not listed: repository not found")
     answer = get(authed_client, "nf-core/nope")
     assert answer.status_code == 422
     assert answer.json()["errors"][0]["message"] == "not listed: repository not found"
@@ -303,7 +304,7 @@ def test_revisions_failure_is_kept_briefly(
 ) -> None:
     now = [1000.0]
     monkeypatch.setattr(wf, "_now", lambda: now[0])
-    ls_remote.error = wf.Invalid("location", "not listed: unreachable")
+    ls_remote.error = Invalid("location", "not listed: unreachable")
     assert get(authed_client, "nf-core/nope").status_code == 422
     assert get(authed_client, "nf-core/nope").status_code == 422
     assert len(ls_remote.calls) == 1

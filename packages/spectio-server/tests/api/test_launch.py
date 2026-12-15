@@ -76,7 +76,7 @@ def prepared(client: TestClient, response: Any, timeout: float = 30.0) -> dict[s
     while True:
         found = client.get(f"{RUNS}/{run_id}")
         assert found.status_code == 200, found.text
-        run = found.json()
+        run: dict[str, Any] = found.json()
         if run["state"] != "preparing":
             return run
         assert time.monotonic() < deadline, f"run {run_id} still preparing after {timeout} s"
@@ -828,10 +828,10 @@ def test_git_location_fetched_once(
     (clone,) = [c for c in calls if "clone" in c]  # fetched once per revision
     assert "protocol.file.allow=always" in clone and "file" in url
     assert calls[-1][-4:] == ["submodule", "update", "--init", "--recursive"]
-    clone = settings.data_dir / "pipelines" / "local" / Path(*git_repo.parts[1:]) / "v1.0"
-    assert (clone / "main.nf").is_file()
+    cloned = settings.data_dir / "pipelines" / "local" / Path(*git_repo.parts[1:]) / "v1.0"
+    assert (cloned / "main.nf").is_file()
     (command,) = table(writer, runner_commands)
-    assert command.payload["location"] == str(clone)  # the runner launches the clone
+    assert command.payload["location"] == str(cloned)  # the runner launches the clone
     run_id = response.json()["id"]
     manifest = read_run_manifest(run_paths(settings.runs_root, run_id).run_dir)
     assert (manifest.workflow.location, manifest.workflow.revision) == (url, "v1.0")
@@ -1304,7 +1304,8 @@ def snapshot(client: TestClient, run: Any) -> dict[str, Any]:
     run_id = run["id"] if isinstance(run, dict) else run.json()["id"]
     found = client.get(f"/api/v1/runs/{run_id}")
     assert found.status_code == 200, found.text
-    return found.json()["environment"]
+    environment: dict[str, Any] = found.json()["environment"]
+    return environment
 
 
 def test_launch_config_layers_in_the_snapshot(authed_client: TestClient, synthetic: Path) -> None:

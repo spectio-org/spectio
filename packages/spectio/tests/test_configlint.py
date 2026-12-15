@@ -51,7 +51,7 @@ def fake(lint_json: str, config_out: str = "", rewrite: str | None = None) -> co
 
 def no_binary(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("SPECTIO_NEXTFLOW", raising=False)
-    monkeypatch.setattr(configlint.shutil, "which", lambda _: None)
+    monkeypatch.setattr("spectio.configlint.shutil.which", lambda _: None)
 
 
 # --- The fact sheet --------------------------------------------------------------------------

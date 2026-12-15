@@ -32,9 +32,12 @@ def test_the_registration_token_is_never_an_argument(
     monkeypatch.setattr(channel, "connect", connect)
     monkeypatch.setattr(channel, "load", lambda data_dir: None)
     prompts: list[str] = []
-    monkeypatch.setattr(
-        cli_runner.getpass, "getpass", lambda prompt: prompts.append(prompt) or " from-prompt "
-    )
+
+    def getpass_stub(prompt: str) -> str:
+        prompts.append(prompt)
+        return " from-prompt "
+
+    monkeypatch.setattr("spectio.cli.runner.getpass.getpass", getpass_stub)
     settings = Settings(data_dir=tmp_path, runs_root=tmp_path / "runs", executor="local")
     monkeypatch.setenv("SPECTIO_RUNNER_TOKEN", "from-env")
     assert cli_runner.run_connect("https://s.example", settings) == 2

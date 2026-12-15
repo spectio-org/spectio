@@ -21,7 +21,7 @@ from spectio_server.store.writer import Writer
 
 from .test_launch import INSPECT, RUNS, RecordingLauncher, fields, prepared, refused
 
-TEST = {
+TEST: dict[str, Any] = {
     "workdir": ".test",
     "main_script": ".test/Snakefile_1",
     "params_file": ".test/config/config.yaml",

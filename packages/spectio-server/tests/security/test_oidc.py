@@ -165,7 +165,7 @@ class Browser:
         ticket = location.fragment.split("&")[0]
         done = self.client.post(EXCHANGE, json={"ticket": ticket}, headers={"Origin": BASE})
         assert done.status_code == 204, done.text
-        return location.fragment
+        return str(location.fragment)
 
 
 @pytest.fixture

@@ -460,7 +460,12 @@ def test_every_api_route_has_a_check_or_an_allowlisted_reason(central: SimpleNam
     `check_run` counts only on a path that names a run or a task: it is a no-op on any other."""
     bare = {}
     for ctx in iter_route_contexts(central.app.routes):
-        if not isinstance(ctx.original_route, APIRoute) or not ctx.path.startswith("/api/"):
+        if (
+            not isinstance(ctx.original_route, APIRoute)
+            or ctx.path is None
+            or ctx.methods is None
+            or not ctx.path.startswith("/api/")
+        ):
             continue
         run_scoped = "{run_id}" in ctx.path or "{task_id}" in ctx.path
         checked = any(

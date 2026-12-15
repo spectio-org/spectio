@@ -158,10 +158,18 @@ class Clock:
         return self.now
 
 
-def registry(tmp_path: Path, fetcher: Any, clock: Clock) -> reg.Registries:
+class PendingRegistries(reg.Registries):
+    """The registry with the fetches its `spawn` was asked for, to run by hand."""
+
+    pending: list[Any]
+
+
+def registry(tmp_path: Path, fetcher: Any, clock: Clock) -> PendingRegistries:
     runs: list[Any] = []
-    found = reg.Registries(tmp_path / "registries", fetcher=fetcher, clock=clock, spawn=runs.append)
-    found.pending = runs  # type: ignore[attr-defined]
+    found = PendingRegistries(
+        tmp_path / "registries", fetcher=fetcher, clock=clock, spawn=runs.append
+    )
+    found.pending = runs
     return found
 
 
@@ -178,7 +186,8 @@ def test_registries_loading_ok_stale_offline(tmp_path: Path) -> None:
         calls.append(url)
         if isinstance(answer["data"], Exception):
             raise answer["data"]
-        return answer["data"]
+        data: bytes = answer["data"]
+        return data
 
     r = registry(tmp_path, fetcher, clock)
     first = r.get("nf-core")
@@ -334,7 +343,8 @@ def test_params_patch_checks() -> None:
     deep: dict[str, Any] = {"z": 1}
     for _ in range(40):
         deep = {"a": deep}
-    for bad in ([1], "x", {"-x": 1}, deep):
+    bad_patches: list[Any] = [[1], "x", {"-x": 1}, deep]
+    for bad in bad_patches:
         with pytest.raises(Invalid):
             _params_patch(bad)
 
