@@ -137,6 +137,7 @@ a_steer() { # a_steer reason
     --max-budget-usd 8 --max-turns 60 --output-format stream-json --verbose
   journal steer opus "steer ($1)" "$(json_lines "$log" | jq -rs 'map(select(.type=="result")|.total_cost_usd // 0)|add // 0' 2>/dev/null || echo 0)"
   commit_sweep "autopilot: steer tick ($1)"
+  push_integration
   # shellcheck disable=SC2012
   newest=$(ls -t "$DRV"/docs/reviews/steering-*.md 2>/dev/null | head -1)
   if [ -n "$newest" ] && [ "$newest" -nt "$marker" ] && grep -Eqi 'drifting|stuck' "$newest"; then
@@ -147,6 +148,9 @@ a_steer() { # a_steer reason
 
 # ---------- one lot: set up, then finish ----------
 lot_field() { jq -r "$2" "$TICKDIR/$1.json"; }
+wt_for_branch() { # wt_for_branch branch -> path of the worktree that has it checked out, if any
+  g worktree list --porcelain | awk -v b="branch refs/heads/$1" '/^worktree /{p=substr($0,10)} $0==b{print p; exit}'
+}
 
 setup_lot() { # setup_lot id -> 0 when launched in background
   local id=$1 branch wt track model usd turns
@@ -154,6 +158,9 @@ setup_lot() { # setup_lot id -> 0 when launched in background
   track=$(lot_field "$id" '.track // "?"'); model=$(lot_field "$id" '.model // "sonnet"')
   usd=$(lot_field "$id" '.max_usd // 3'); turns=$(lot_field "$id" '.max_turns // 30')
   mkdir -p "$LOCKS" "$WT_ROOT"
+  # A lot that continues another lot's branch reuses the worktree that already holds it (run 1: "worktree add failed").
+  local held; held=$(wt_for_branch "$branch"); [ -n "$held" ] && wt=$held
+  echo "$wt" > "$TICKDIR/$id.wt"
   if [ -d "$wt" ]; then
     [ "$(git -C "$wt" rev-parse --abbrev-ref HEAD 2>/dev/null)" = "$branch" ] \
       || { a_log "lot $id: worktree $wt is not on $branch"; mark "$id" failed "worktree $wt is not on $branch" >/dev/null; return 1; }
@@ -214,7 +221,7 @@ inbox_blocked() { # inbox_blocked id notes
 
 finish_lot() { # finish_lot id
   local id=$1 branch wt model track verify stream handoff fails rc cost note attempts
-  branch=$(lot_field "$id" '.branch // ("lot/" + .id)'); wt="$WT_ROOT/$id"
+  branch=$(lot_field "$id" '.branch // ("lot/" + .id)'); wt=$(cat "$TICKDIR/$id.wt" 2>/dev/null || echo "$WT_ROOT/$id")
   model=$(lot_field "$id" '.model // "sonnet"'); track=$(lot_field "$id" '.track // "?"')
   verify=$(lot_field "$id" '.verify // false')
   stream=$(tail -n 1 "$RUNS/$TS-$id.attempts" 2>/dev/null)
@@ -225,7 +232,10 @@ finish_lot() { # finish_lot id
     git -C "$wt" add -A >/dev/null 2>&1
     printf 'lot(%s): leftover changes the lot did not commit\n\n%s\n' "$id" "$TRAILERS" | git -C "$wt" commit -q -F - >/dev/null 2>&1 || true
   fi
-  fails=$("$HERE/lotcheck.sh" "$id" "$wt" "${stream:-/dev/null}" 2>&1); rc=$?
+  local checklog="$RUNS/$TS-$id.check.log"
+  fails=$(LOTCHECK_OUT="$checklog" "$HERE/lotcheck.sh" "$id" "$wt" "${stream:-/dev/null}" 2>&1); rc=$?
+  [ $rc -ne 0 ] && [ -s "$checklog" ] && fails="$fails
+(full output: ${checklog#"$DRV"/})"
 
   if [ $rc -eq 0 ] && [ "$verify" = true ]; then
     VERIFY_COUNT=$((VERIFY_COUNT + 1))
@@ -276,6 +286,17 @@ finish_lot() { # finish_lot id
   local lock; lock=$(cat "$TICKDIR/$id.lock" 2>/dev/null)
   [ -n "$lock" ] && { rm -f "$lock"; list_del LOCK_TAKEN "$lock"; }
   list_del IN_FLIGHT "$id"
+}
+
+expire_pauses() { # a track paused by this run comes back after PAUSE_MIN minutes (run 1 ended with every track paused)
+  local f track rest t
+  for f in $PAUSED_TAKEN; do
+    [ -n "$(find "$f" -mmin +"$PAUSE_MIN" 2>/dev/null)" ] || continue
+    rm -f "$f"; list_del PAUSED_TAKEN "$f"; track=${f##*/paused-}; rest=""
+    for t in $FAILED_TRACKS; do [ "$t" = "$track" ] || rest="$rest $t"; done
+    FAILED_TRACKS=$rest
+    a_log "track $track resumed after $PAUSE_MIN min"
+  done
 }
 
 # ---------- main ----------
@@ -356,13 +377,15 @@ auto_main() {
   if [ $HAVE_BUDGET = 1 ]; then (cd "$DRV" && $BUDGET start "${BUDGET_ARGS[@]}"); else (cd "$DRV" && $BUDGET off >/dev/null); fi
 
   DONE_SINCE_STEER=0; LOTS_DONE=0; VERIFY_COUNT=0; RUN_FAILS=0; FAILED_TRACKS=""
-  local tick=0 steered_since_empty=0 reason="max ticks" steer_final=1
+  local tick=0 idle=0 reason="max ticks" steer_final=1
+  PAUSE_MIN=${AUTOPILOT_PAUSE_MIN:-120}; IDLE_S=${AUTOPILOT_IDLE_S:-1800}; IDLE_MAX=${AUTOPILOT_IDLE_MAX:-16}
   TICKDIR=$(mktemp -d "${TMPDIR:-/tmp}/autopilot-tick.XXXXXX")
   while [ $tick -lt "$MAX_TICKS" ]; do
     tick=$((tick + 1))
     if [ -e "$MAIN/.autopilot/STOP" ] || [ -e ".autopilot/STOP" ] || [ -e "$DRV/.autopilot/STOP" ]; then
       reason="STOP file"; steer_final=0; break
     fi
+    expire_pauses
     local kinds="" decision rc fits
     for _ in $(seq 1 "$SLOTS"); do kinds="${kinds:+$kinds,}lot"; done
     decision=$(cd "$DRV" && $BUDGET check --kinds "$kinds"); rc=$?
@@ -385,12 +408,14 @@ auto_main() {
     n=$(printf '%s' "$json" | jq -r '.batch | length' 2>/dev/null || echo 0)
     a_log "$(printf '%s' "$json" | jq -r '.status_line // "no status"' 2>/dev/null)"
     if [ "${n:-0}" -eq 0 ]; then
-      if [ $steered_since_empty = 0 ]; then
-        steered_since_empty=1; a_steer "nothing ready"; continue
-      fi
-      reason="nothing ready"; break
+      # Nothing ready is not the end (autopilot-v2 §9.1): steer, then wait for pauses to expire, steer again every 4th idle tick.
+      idle=$((idle + 1))
+      if [ "$idle" -gt "$IDLE_MAX" ]; then reason="nothing ready after $idle idle ticks"; break; fi
+      if [ $((idle % 4)) -eq 1 ]; then a_steer "nothing ready"
+      else a_log "nothing ready: waiting $((IDLE_S / 60)) min"; sleep "$IDLE_S"; fi
+      continue
     fi
-    steered_since_empty=0
+    idle=0
 
     # launch the batch (at most what the budget says fits), then wait for all of it
     PIDS=""; TS=$(date -u +%Y%m%dT%H%M%SZ); local ids="" launched="" id
@@ -406,6 +431,7 @@ auto_main() {
     if [ "$DONE_SINCE_STEER" -ge "$STEER_EVERY" ]; then a_steer "every $STEER_EVERY lots"; fi
   done
   if [ "$steer_final" = 1 ] && [ "$DONE_SINCE_STEER" -gt 0 ]; then a_steer "end of run"; fi
+  push_integration
   a_log "end of run: $reason; $LOTS_DONE lot(s) done, $RUN_FAILS failed attempt(s)"
   rm -rf "$TICKDIR"
   return 0

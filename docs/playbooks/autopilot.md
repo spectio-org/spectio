@@ -393,4 +393,11 @@ Design and its reasons: `docs/research/autopilot-v2-2026-12-15.md` (§3, §9 and
    - `tools/autopilot/run.sh --auto --dry-run`: the `claude -p` lines it would run.
    - A watched run: `tools/autopilot/run.sh --auto --weekly 15 --max-ticks 1 --only <lot>`.
    - A night: `tmux new -d -s autopilot 'tools/autopilot/run.sh --auto --weekly 30 --deadline 08:00'`.
+9. **After run 1** (2026-12-15: 7 lots done, then the run ended at 20:25 with every track paused).
+   - A lot that continues a branch reuses the worktree that already holds it.
+   - "Nothing ready" no longer ends the run: the driver steers, waits 30 min, and steers again every fourth idle tick. It ends after 16 idle ticks (`AUTOPILOT_IDLE_S`, `AUTOPILOT_IDLE_MAX`).
+   - A track paused by the driver comes back after 2 h (`AUTOPILOT_PAUSE_MIN`).
+   - lotcheck keeps a failed check's whole output in `.autopilot/runs/*-<lot>.check.log`.
+   - The driver also pushes after each `steer` and at the end of a run.
+   - `steer` writes focused exit checks (never a whole suite), continues a failed lot on its own branch, and routes a lot whose type has a distilled skill to `refract-box`.
 
