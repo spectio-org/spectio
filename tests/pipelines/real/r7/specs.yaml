@@ -1,0 +1,310 @@
+# Spec sheet of the corpus round 7 pipelines, read on 2026-12-14 from the pipelines' own sources at the pinned tag.
+# Every value comes from a file at <src>/<path> (src = the "src" key of the entry); paths are given in the value or note.
+# Counting method (reproducible: shallow clone at the tag):
+#   processes_or_rules: unique `process NAME` in modules/ + subworkflows/ (Nextflow); `rule NAME` in workflow/Snakefile + workflow/rules/*.smk (Snakemake).
+#   container_images:   distinct non-https strings (docker-style names) inside `container ...` directives of modules/**/*.nf; each module also lists a
+#                       depot.galaxyproject.org/Wave https URL for Apptainer, not counted. "~" = regex count, may be off by a few.
+# Not tested against a real Nextflow 26.10 strict parser: every "strict parser" statement below is read from the sources only.
+# Common to all nf-core entries except nanoseq: nextflow.config has profiles conda, mamba, docker, singularity, podman, shifter, charliecloud,
+#   apptainer, wave (+ debug, arm64, emulate_amd64, gpu), and sets docker/apptainer/singularity.registry = 'quay.io' (host-less image names go to quay.io).
+#   Test inputs are https URLs under raw.githubusercontent.com/nf-core/test-datasets (PTB = params.pipelines_testdata_base_path); size is stated nowhere: unknown.
+
+nextflow:
+  fetchngs:
+      engine: "nextflow"
+      repo: "nf-core/fetchngs"
+      tag: "1.13.0"
+      src: "https://github.com/nf-core/fetchngs/tree/1.13.0"
+      class: "public-data download (SRA/ENA/GEO ids to FASTQ)"
+      min_engine: ">=25.10.4 (nextflow.config manifest)"
+      uses_params_block: true
+      typed_params_in_main_nf: false
+      profiles: "common set, no test_* besides test, test_full"
+      test_profile_caps: "conf/test.config: resourceLimits cpus 4, memory 15.GB, time 1.h"
+      test_data: "conf/test.config input = raw.githubusercontent.com .../testdata/v1.12.0/sra_ids_test.csv (list of SRA ids; size unknown)"
+      processes_or_rules: 9
+      container_images: "~6"
+      needs_network_on_nodes: "yes by design: downloads reads from SRA/ENA at run time (hosts not verified, [to be validated])"
+      notes: "Nothing to fetch from Docker Hub in the sources (quay.io, community.wave.seqera.io)."
+  ampliseq:
+      engine: "nextflow"
+      repo: "nf-core/ampliseq"
+      tag: "3.0.0"
+      src: "https://github.com/nf-core/ampliseq/tree/3.0.0"
+      class: "amplicon 16S/ITS/18S"
+      min_engine: ">=26.04.0"
+      uses_params_block: true
+      typed_params_in_main_nf: true
+      profiles: "common set + test_single, test_multi, test_doubleprimers, test_pacbio_its, test_iontorrent, test_fasta, test_full ... (many)"
+      test_profile_caps: "conf/test.config: resourceLimits cpus 4, memory 15.GB, time 1.h"
+      test_data: "samplesheet + metadata from PTB + ampliseq/samplesheets/ (raw.githubusercontent.com); size unknown"
+      processes_or_rules: 127
+      container_images: "~41"
+      needs_network_on_nodes: "yes: test sets dada_ref_taxonomy gtdb=R07-RS207 and qiime_ref_taxonomy greengenes85; conf/ref_databases.config downloads them (hosts there: data.gtdb.ecogenomic.org, ndownloader.figshare.com, s3.hpc.ut.ee, zenodo.org, www.arb-silva.de)"
+      notes: "main.nf:76 has a typed top-level `params {` block (input: Path?, ...; 171 typed lines): the Nextflow 26 syntax, so it needs >=26.04.0. Qiime2 images also under host-less names."
+  rnaseq:
+      engine: "nextflow"
+      repo: "nf-core/rnaseq"
+      tag: "3.27.0"
+      src: "https://github.com/nf-core/rnaseq/tree/3.27.0"
+      class: "bulk RNA-seq"
+      min_engine: ">=25.10.4"
+      uses_params_block: true
+      typed_params_in_main_nf: false
+      profiles: "common set + test, test_gpu, test_full, test_prokaryotic, rapid_quant, test_full_aws/gcp/azure"
+      test_profile_caps: "nextflow.config profiles { test { process.resourceLimits cpus 4, memory 15.GB, time 1.h } } (lines ~290-294); conf/test.config itself has none"
+      test_data: "conf/test.config: samplesheet, fasta, gtf, gff, transcript fasta, hisat2.tar.gz, salmon_2.7.0.tar.gz, kraken2.tar.gz, all 10 URLs on raw.githubusercontent.com/nf-core/test-datasets at pinned commits; size unknown"
+      processes_or_rules: 78
+      container_images: "~51"
+      needs_network_on_nodes: "no extra database download in the test config (indexes are supplied as tarballs)"
+      notes: "Over 40 images. Modules use explicit hosts community.wave.seqera.io and nvcr.io (NVIDIA, GPU modules) besides quay.io."
+  taxprofiler:
+      engine: "nextflow"
+      repo: "nf-core/taxprofiler"
+      tag: "2.0.1"
+      src: "https://github.com/nf-core/taxprofiler/tree/2.0.1"
+      class: "metagenomic profiling (taxonomic classification)"
+      min_engine: ">=25.10.4"
+      uses_params_block: true
+      typed_params_in_main_nf: false
+      profiles: "common set + test, test_full, test_nopreprocessing, test_minimal, test_motus, test_malt, test_alternativepreprocessing, test_falcobbduk, metaval"
+      test_profile_caps: "conf/test.config: resourceLimits cpus 4, memory 15.GB, time 6.h"
+      test_data: "PTB + taxprofiler/samplesheet.csv and taxprofiler/database_v2.1.csv (database tarballs are listed inside that CSV, not read: unknown); host reference PTB + modules/data/genomics/homo_sapiens/genome/genome.fasta"
+      processes_or_rules: 61
+      container_images: "~37"
+      needs_network_on_nodes: "databases are fetched from the URLs in database_v2.1.csv (contents not read: unknown)"
+      notes: "Test runs kaiju, kraken2, bracken, metaphlan (no malt); the real databases of these tools are large, the test ones are small."
+  methylseq:
+      engine: "nextflow"
+      repo: "nf-core/methylseq"
+      tag: "4.2.0"
+      src: "https://github.com/nf-core/methylseq/tree/4.2.0"
+      class: "bisulfite/EM-seq methylation (WGBS)"
+      min_engine: ">=25.04.0"
+      uses_params_block: true
+      typed_params_in_main_nf: false
+      profiles: "common set + test, test_gpu, test_single_gpu, test_full, aws_batch"
+      test_profile_caps: "conf/test.config: resourceLimits cpus 4, memory 15.GB, time 1.h"
+      test_data: "input = assets/samplesheet.csv in the repo, whose FASTQ URLs are github.com/nf-core/test-datasets/raw/methylseq/testdata/*.fastq.gz; fasta + fai from PTB + reference/; size unknown"
+      processes_or_rules: 39
+      container_images: "~16"
+      needs_network_on_nodes: "no database download in the test config"
+      notes: "Explicit hosts: community.wave.seqera.io, nvcr.io (GPU modules). github.com/.../raw/ URLs redirect, so github.com must be reachable as well as raw.githubusercontent.com."
+  viralrecon:
+      engine: "nextflow"
+      repo: "nf-core/viralrecon"
+      tag: "3.0.0"
+      src: "https://github.com/nf-core/viralrecon/tree/3.0.0"
+      class: "viral amplicon/metagenomic consensus and variants (SARS-CoV-2)"
+      min_engine: ">=25.04.0"
+      uses_params_block: true
+      typed_params_in_main_nf: false
+      profiles: "common set + test, test_sispa, test_nanopore, test_full, test_full_aws/illumina/nanopore/sispa"
+      test_profile_caps: "conf/test.config: resourceLimits cpus 4, memory 15.GB, time 1.h"
+      test_data: "PTB-style base: samplesheet/v2.6/samplesheet_test_amplicon_illumina.csv, kraken2_hs22.tar.gz; genome = MN908947.3 (where it is resolved from: unknown)"
+      processes_or_rules: 70
+      container_images: "~39"
+      needs_network_on_nodes: "probably: modules nextflow/nextclade datasetget and run are in the tree and conf/test.config does not skip nextclade (to be validated); default kraken2_db is s3://ngi-igenomes/... (nextflow.config:62) but the test overrides it with an https URL"
+      notes: "Cites s3://ngi-igenomes in defaults: a site without S3 access must not use the default kraken2_db."
+  differentialabundance:
+      engine: "nextflow"
+      repo: "nf-core/differentialabundance"
+      tag: "2.0.0"
+      src: "https://github.com/nf-core/differentialabundance/tree/2.0.0"
+      class: "differential abundance (RNA-seq counts, microarray)"
+      min_engine: ">=25.10.4"
+      uses_params_block: true
+      typed_params_in_main_nf: false
+      profiles: "common set + about 20 data profiles (rnaseq, rnaseq_deseq2_gsea, rnaseq_limma, rnaseq_dream, rnaseq_propd ...) + test, test_full"
+      test_profile_caps: "unknown: conf/test.config has no resourceLimits and only includes conf/profile/rnaseq/rnaseq_deseq2_gsea.config and conf/testdata/rnaseq.config"
+      test_data: "conf/testdata/rnaseq.config: raw.githubusercontent.com (samplesheet, count matrix, contrasts, gmt), github.com/nf-core/test-datasets/raw/... (progeny network), and gtf from ftp.ensembl.org/pub/release-81; size unknown"
+      processes_or_rules: 26
+      container_images: "~20"
+      needs_network_on_nodes: "yes: test gtf is read from ftp.ensembl.org (https/ftp URL in conf/testdata/rnaseq.config); no other database seen"
+      notes: "All images are community.wave.seqera.io (Wave): a site that blocks that host cannot run it. Reads FTP, which many proxies drop."
+  scrnaseq:
+      engine: "nextflow"
+      repo: "nf-core/scrnaseq"
+      tag: "4.2.0"
+      src: "https://github.com/nf-core/scrnaseq/tree/4.2.0"
+      class: "single-cell RNA-seq (10x, STAR/Alevin/Kallisto)"
+      min_engine: ">=25.10.4"
+      uses_params_block: true
+      typed_params_in_main_nf: false
+      profiles: "common set + test, test_full, test_cellrangermulti"
+      test_profile_caps: "conf/test.config: resourceLimits cpus 4, memory 15.GB, time 1.h; CELLRANGER_COUNT maxForks 1"
+      test_data: "github.com/nf-core/test-datasets/raw/scrnaseq/ (samplesheet-2-0.csv, GRCm38 chr19 fasta, gencode vM19 chr19 gtf); size unknown"
+      processes_or_rules: 30
+      container_images: "~20"
+      needs_network_on_nodes: "no database download in the test config (STAR index is built from the fasta and gtf)"
+      notes: "Explicit hosts: community.wave.seqera.io, us.gcr.io (Google registry), quay.io. cellbender and qcatch are skipped by the test."
+  sarek:
+      engine: "nextflow"
+      repo: "nf-core/sarek"
+      tag: "3.10.0"
+      src: "https://github.com/nf-core/sarek/tree/3.10.0"
+      class: "WGS/WES germline and somatic variant calling"
+      min_engine: ">=25.10.4"
+      uses_params_block: true
+      typed_params_in_main_nf: false
+      profiles: "common set + spark, test, test_aws, test_full, test_full_aws, test_full_germline*, mutect ... (many)"
+      test_profile_caps: "conf/test.config: resourceLimits cpus 4, memory 15.GB, time 2.h; BWAMEM2_INDEX memory 6.GB"
+      test_data: "input = tests/csv/3.0/fastq_single.csv in the repo; igenomes_base = raw.githubusercontent.com/nf-core/test-datasets/modules/data/, genome testdata.nf-core.sarek; size unknown"
+      processes_or_rules: 124
+      container_images: "~54"
+      needs_network_on_nodes: "test reads reference files over https from raw.githubusercontent.com; sentieon_dnascope_model points to s3://ngi-igenomes (used only if Sentieon is on)"
+      notes: "Over 40 images. Modules name docker.io and nvcr.io explicitly (not rewritten by the quay.io registry setting), besides community.wave.seqera.io and quay.io."
+  demo:
+      engine: "nextflow"
+      repo: "nf-core/demo"
+      tag: "1.2.0"
+      src: "https://github.com/nf-core/demo/tree/1.2.0"
+      class: "demo/training (FASTQ QC and trimming)"
+      min_engine: ">=25.10.4"
+      uses_params_block: true
+      typed_params_in_main_nf: false
+      profiles: "common set + test, test_full"
+      test_profile_caps: "conf/test.config: resourceLimits cpus 2, memory 4.GB, time 1.h"
+      test_data: "raw.githubusercontent.com/nf-core/test-datasets/viralrecon/samplesheet/samplesheet_test_illumina_amplicon.csv; size unknown"
+      processes_or_rules: 4
+      container_images: "~4"
+      needs_network_on_nodes: "no database download"
+      notes: "Smallest pipeline of the round: 4 modules, no host beyond quay.io and community.wave.seqera.io."
+  pairgenomealign:
+      engine: "nextflow"
+      repo: "nf-core/pairgenomealign"
+      tag: "3.0.5"
+      src: "https://github.com/nf-core/pairgenomealign/tree/3.0.5"
+      class: "pairwise whole-genome alignment (LAST)"
+      min_engine: ">=26.04.0"
+      uses_params_block: true
+      typed_params_in_main_nf: false
+      profiles: "common set + test, test_reads, test_small, test_full"
+      test_profile_caps: "conf/test.config: resourceLimits cpus 4, memory 15.GB, time 1.h"
+      test_data: "PTB + pairgenomealign/tests/testsamplesheet.csv and PTB + modules/data/genomics/sarscov2/genome/genome.fasta (SARS-CoV-2, small); size unknown"
+      processes_or_rules: 15
+      container_images: "~6"
+      needs_network_on_nodes: "no database download in the test config (test.config also sets genome = R64-1-1; whether it triggers a download: unknown)"
+      notes: "Requires Nextflow >=26.04.0."
+  mag:
+      engine: "nextflow"
+      repo: "nf-core/mag"
+      tag: "5.5.0"
+      src: "https://github.com/nf-core/mag/tree/5.5.0"
+      class: "metagenome assembly and binning"
+      min_engine: ">=26.04.0"
+      uses_params_block: true
+      typed_params_in_main_nf: false
+      profiles: "common set + test, test_minimal, test_full, test_alternatives, test_single_end, test_longreadonly, test_hybrid, test_assembly_input"
+      test_profile_caps: "conf/test.config: resourceLimits cpus 4, memory 15.GB, time 1.h; singularity.pullTimeout = 30.m"
+      test_data: "PTB + mag/samplesheets/samplesheet.multirun.v4.csv; databases as tarballs on PTB + mag/databases/ (busco bacteria_odb10, gtdbtk mockup r232, cat minigut); size unknown"
+      processes_or_rules: 94
+      container_images: "~60"
+      needs_network_on_nodes: "test databases come from raw.githubusercontent.com tarballs, no other download seen (comment cites data.ace.uq.edu.au only as the source of the GTDB-Tk mockup)"
+      notes: "Over 40 images, the largest count of the round. Requires Nextflow >=26.04.0. The test raises singularity.pullTimeout to 30 min: image pulls are slow."
+  molkart:
+      engine: "nextflow"
+      repo: "nf-core/molkart"
+      tag: "1.2.0"
+      src: "https://github.com/nf-core/molkart/tree/1.2.0"
+      class: "spatial transcriptomics (Molecular Cartography) imaging"
+      min_engine: ">=25.04.0"
+      uses_params_block: true
+      typed_params_in_main_nf: false
+      profiles: "common set + test, test_full"
+      test_profile_caps: "conf/test.config: resourceLimits cpus 1, memory 4.GB, time 1.h"
+      test_data: "raw.githubusercontent.com/nf-core/test-datasets/molkart/test_data/samplesheets/samplesheet_membrane.csv (images); size unknown"
+      processes_or_rules: 18
+      container_images: "~7"
+      needs_network_on_nodes: "unknown: the test runs mesmer, cellpose and stardist; whether they download models at run time was not read"
+      notes: "Explicit hosts: docker.io, ghcr.io besides community.wave.seqera.io (docker.io names are not rewritten to quay.io)."
+  mhcquant:
+      engine: "nextflow"
+      repo: "nf-core/mhcquant"
+      tag: "3.3.0"
+      src: "https://github.com/nf-core/mhcquant/tree/3.3.0"
+      class: "immunopeptidomics (MS, HLA peptides)"
+      min_engine: ">=25.10.4"
+      uses_params_block: true
+      typed_params_in_main_nf: false
+      profiles: "common set + test, test_sdrf, test_mokapot, test_ionannotator, test_speclib, test_timstof, test_single_quant, test_search_presets, test_full"
+      test_profile_caps: "conf/test.config: resourceLimits cpus 2, memory 6.GB, time 2.h"
+      test_data: "PTB + mhcquant/testdata/HepG2_sample_sheet.tsv and PTB + mhcquant/testdata/UP000005640_9606.fasta (human proteome); size unknown"
+      processes_or_rules: 36
+      container_images: "~16"
+      needs_network_on_nodes: "no database download in the test config"
+      notes: "Explicit host docker.io in some modules (not rewritten to quay.io), besides community.wave.seqera.io and quay.io."
+  nanoseq:
+      engine: "nextflow"
+      repo: "nf-core/nanoseq"
+      tag: "3.1.0"
+      src: "https://github.com/nf-core/nanoseq/tree/3.1.0"
+      class: "Nanopore DNA/RNA sequencing (latest release at the time: 3.1.0)"
+      min_engine: ">=22.10.1"
+      uses_params_block: true
+      typed_params_in_main_nf: false
+      profiles: "conda, mamba, docker, arm, singularity, podman, shifter, charliecloud, gitpod, test, test_full, test_nodx_*; NO apptainer profile, no registry setting (old template)"
+      test_profile_caps: "conf/test.config: params max_cpus 2, max_memory 6.GB, max_time 12.h (old max_* style, not resourceLimits)"
+      test_data: "raw.githubusercontent.com/nf-core/test-datasets/nanoseq/ (samplesheet_nobc_dx.csv, sample_nobc_dx.fastq.gz); size unknown"
+      processes_or_rules: 51
+      container_images: "~39 (counted in all modules/**/*.nf: only 17 are main.nf, the rest are local processes)"
+      needs_network_on_nodes: "no database download in the test config"
+      notes: "Oldest template of the round: use `--profile singularity` for Apptainer; the max_* params and old DSL2 style are likely rejected by a Nextflow 26.10 strict parser (not tested)."
+
+snakemake:
+  dna-seq-varlociraptor:
+      uses_params_block: "n/a"
+      engine: "snakemake"
+      repo: "snakemake-workflows/dna-seq-varlociraptor"
+      tag: "v6.11.3"
+      src: "https://github.com/snakemake-workflows/dna-seq-varlociraptor/tree/v6.11.3"
+      class: "DNA-seq variant calling (small and structural variants, varlociraptor)"
+      min_engine: "\"min_version(\\\"9.25.2\\\") (workflow/Snakefile:10)\""
+      profiles: "global container: docker://continuumio/miniconda3 (workflow/Snakefile:28, Docker Hub) + 27 conda env files in workflow/envs, channels conda-forge, bioconda, nodefaults"
+      test_profile_caps: ".test/config-*/config.yaml (8 configs: simple, giab, chm-eval, sra, target-regions, pangenome-small, no-candidate-filtering, primers); CI runs --sdm conda --resources mem_mb=16000 --cores 10 (.github/workflows/main.yml:125); no default-resources found"
+      test_data: "small reads committed in .test/; reference downloaded at run time through the ensembl-sequence wrapper (species saccharomyces_cerevisiae, release 100); config-sra fetches from SRA"
+      processes_or_rules: 119
+      needs_network_on_nodes: "yes: Ensembl reference/annotation (workflow/rules/ref.smk), conda channels, wrappers (snakemake-wrappers, v7.3.0), VEP (annotation config mentions Ensembl plugins; cache download not read); SRA for config-sra"
+      notes: "Needs Docker Hub for the global container unless the image is mirrored; with --sdm apptainer every job runs inside it and creates its conda envs there (needs conda-forge and bioconda reachable, no repo.anaconda.com)."
+  rna-seq-star-deseq2:
+      uses_params_block: "n/a"
+      engine: "snakemake"
+      repo: "snakemake-workflows/rna-seq-star-deseq2"
+      tag: "v3.1.2"
+      src: "https://github.com/snakemake-workflows/rna-seq-star-deseq2/tree/v3.1.2"
+      class: "bulk RNA-seq (STAR + DESeq2)"
+      min_engine: "\"min_version(\\\"8.8.0\\\") (workflow/Snakefile:4)\""
+      profiles: "global container: docker://continuumio/miniconda3 (workflow/Snakefile:19, Docker Hub) + 5 conda env files in workflow/envs, channels conda-forge, bioconda, nodefaults"
+      test_profile_caps: ".test/config_basic/config.yaml (also config_complex, config_sra); CI args in .github/workflows/main.yml:95-111, cores unknown; no default-resources found"
+      test_data: "reads in the .test/data submodule (https://github.com/snakemake-workflows/ngs-test-data, .gitmodules); reference downloaded: species saccharomyces_cerevisiae, Ensembl release 114"
+      processes_or_rules: 25
+      needs_network_on_nodes: "yes: Ensembl reference and annotation (workflow/rules/ref.smk), biomart (workflow/envs/biomart.yaml), conda channels, wrappers; config_sra fetches from SRA"
+      notes: "The test reads are in a git submodule: clone with --recurse-submodules or the .test/data directory is empty. Same Docker Hub and conda notes as dna-seq-varlociraptor."
+  ONT-AmpSeq:
+      uses_params_block: "n/a"
+      engine: "snakemake"
+      repo: "MathiasEskildsen/ONT-AmpSeq"
+      tag: "v1.1.2"
+      src: "https://github.com/MathiasEskildsen/ONT-AmpSeq/tree/v1.1.2"
+      class: "amplicon sequencing, ONT (OTU clustering, taxonomy)"
+      min_engine: "\"min_version(\\\"7.18.2\\\") (workflow/Snakefile:8; environment.yml pins snakemake=7.18.2)\""
+      profiles: "no global container:/containerized: found; 9 conda env files in workflow/envs, channels conda-forge, bioconda; one env uses channel 'anaconda'; none lists nodefaults"
+      test_profile_caps: ".test/config/config.yaml with max_threads 32; CI: --use-conda --cores 3 (.github/workflows/main.yml:47); profiles/biocloud/config.yaml is a SLURM profile needing resources.partition, qos, mem_mb, runtime"
+      test_data: "all in the repo: .test/test_data/sample{1,2,3}.fastq, .test/databases (zymo_reference.fa, blast_zymo.*); no download"
+      processes_or_rules: 27
+      needs_network_on_nodes: "conda environments only (test databases are local); production runs use user-supplied SINTAX and BLAST databases"
+      notes: "Conda only: with no repo.anaconda.com, the 'anaconda' channel (conda.anaconda.org) and absent nodefaults may pull the defaults channel unless conda is configured. Old Snakemake (7.18.2): the --use-conda flag, not --sdm."
+  snakemake-ms-proteomics:
+      uses_params_block: "n/a"
+      engine: "snakemake"
+      repo: "MPUSP/snakemake-ms-proteomics"
+      tag: "v1.1.1"
+      src: "https://github.com/MPUSP/snakemake-ms-proteomics/tree/v1.1.1"
+      class: "mass-spectrometry proteomics (FragPipe, MSstats)"
+      min_engine: "no min_version in workflow/Snakefile; pixi.toml pins snakemake >=9.25.1,<10"
+      profiles: "no global container:/containerized: found; 7 conda env files in workflow/envs, channels conda-forge, bioconda, nodefaults"
+      test_profile_caps: ".test/config/config.yml (run as snakemake -c 4 -d .test --sdm conda, pixi.toml; CI uses cores 2); no default-resources found"
+      test_data: "database and samplesheet in .test/config/; the .raw files named in the samplesheet (data/E1_220707_22C012_sample_*.raw) are not in the repo (.test/data holds only .gitignore): source unknown"
+      processes_or_rules: 13
+      needs_network_on_nodes: "yes: FragPipe 24.0 is downloaded at run time from https://github.com/Nesvilab/FragPipe/releases (.test/config/config.yml, config/README.md:57) because it is not on conda"
+      notes: "Run time download from github.com release assets (not a conda channel); FragPipe/MSFragger license terms are not read: unknown."

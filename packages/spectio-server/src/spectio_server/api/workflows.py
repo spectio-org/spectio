@@ -474,21 +474,17 @@ def _submodules(directory: Path, depth: int = 0) -> None:
         if not found:
             return
     recursive = [] if git_guard.GUARD is not None else ["--recursive"]
-    argv = [
-        "git",
-        *SUBMODULE_FLAGS,
-        *pins,
-        "-C",
-        str(directory),
-        "submodule",
-        "update",
-        "--init",
-        *recursive,
-    ]
+    base = ["git", *SUBMODULE_FLAGS, *pins, "-C", str(directory), "submodule", "update", "--init"]
+    # Shallow first: a whole nf-core/test-datasets (snakemake-workflows/chipseq's test data) did
+    # not clone within GIT_TIMEOUT_S (T1 round 7); a host that serves no single commit gets the
+    # plain update after it.
     try:
-        out = run_git(
-            argv, **({"isolated": True} if git_guard.GUARD else {})
-        )  # a fake takes no more
+        for argv in ([*base, "--depth", "1", *recursive], [*base, *recursive]):
+            out = run_git(
+                argv, **({"isolated": True} if git_guard.GUARD else {})
+            )  # a fake takes no more
+            if out.returncode == 0:
+                break
     except OSError as exc:
         raise NotFetched("location", f"git cannot run on this machine: {exc}") from None
     if out.returncode != 0:

@@ -733,6 +733,9 @@ def render_head_script(spec: LaunchSpec) -> str:
             inspect_json = shlex.quote(own + "/inspect.json")
             inspect_err = shlex.quote(own + "/inspect.err")
             config_flat = shlex.quote(own + "/config.flat")
+            # nf-core turns on the report, timeline, trace and DAG, and `inspect` ran them: a
+            # second, empty set in the run's results (T1 round 7). Off for the inspection only.
+            inspect_config = shlex.quote(own + "/inspect.config")
             # The bridge's events of the inspection go to a directory the server does not read:
             # its onFlowComplete in `events/` would end the run as succeeded before the engine
             # ran (T1 round 5).
@@ -746,6 +749,8 @@ def render_head_script(spec: LaunchSpec) -> str:
                     "-format",
                     "json",
                     *map(shlex.quote, _inspect_args(spec)),
+                    "-c",
+                    inspect_config,
                 ]
             )
             # `inspect` leaves out the registry the engine puts before an image with none
@@ -763,7 +768,11 @@ def render_head_script(spec: LaunchSpec) -> str:
             )
             inner += f"{flat} > {config_flat} 2>> {inspect_err}\n"
             # A failed inspection is no run failure: prepull skips on the JSON it cannot read,
-            # and the engine pulls the images as before. A failed pull stops the run instead.
+            # and the engine pulls the images as before; so does an image whose pull failed.
+            inner += (
+                "printf '%s\\n' 'report.enabled = false' 'timeline.enabled = false'"
+                f" 'trace.enabled = false' 'dag.enabled = false' > {inspect_config}\n"
+            )
             inner += f"{inspect} > {inspect_json} 2>> {inspect_err}\n"
             inner += (
                 f"{shlex.quote(sys.executable)} -m spectio.runner.prepull"

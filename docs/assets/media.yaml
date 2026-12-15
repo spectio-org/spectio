@@ -1129,3 +1129,23 @@ media:
       - docs/assets/diagrams/runner_channel_spike_dark.svg
       - docs/assets/diagrams/runner_channel_spike_light.png
       - docs/assets/diagrams/runner_channel_spike_dark.png
+  - id: t1-r7-timeline
+    kind: diagram
+    # data plot, not a sketch: one lane per run of T1 round 7, SLURM jobs pending / running / failed, my pending jobs and login1's load.
+    # The data (sacct.txt, queue.log, names.json, lives.json) are kept outside the repository; the SVG-to-PNG converter was not recorded.
+    generator: "python3 tests/pipelines/real/queue_report.py --sacct sacct.txt --queue queue.log --names names.json --lives lives.json --out <dir>"
+    outputs:
+      - docs/assets/t1-r7/timeline.svg
+      - docs/assets/t1-r7/timeline.png
+  - id: t1-r7-run-screens
+    kind: screenshot
+    # the run page of each run, through the tunnel of docs/progress/T1-corpus.md ("Workarounds and how this was set up"), signed in with the server key, at 1440 px wide.
+    # Captured in the browser during the round; the capture script is not in the repository. Run IDs are in the matrix of round 7.
+    generator: "manual: open the run page of the run named in the file (rows 65 to 98 of docs/progress/T1-corpus.md) and capture the top of the page"
+    outputs:
+      - docs/assets/t1-r7/run-fetchngs.png
+      - docs/assets/t1-r7/run-ampliseq.png
+      - docs/assets/t1-r7/run-chipseq.png
+      - docs/assets/t1-r7/run-taxprofiler-resume-of-2.png
+      - docs/assets/t1-r7/run-sarek.png
+      - docs/assets/t1-r7/run-snakemake-ms-proteomics.png

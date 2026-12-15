@@ -46,6 +46,16 @@ def test_launch_grammars() -> None:
     assert REGISTRY_NAME.fullmatch("nf-core/fastqc")
     assert not REGISTRY_NAME.fullmatch("nf-core/../x/y")
     assert not REGISTRY_NAME.fullmatch("NF/fastqc")
+
+
+def test_registry_names_with_a_sub_path_are_valid() -> None:
+    """The registry names most nf-core modules with a sub-path (`nf-core/samtools/sort`: 1263 of
+    1561 search hits, T1 round 8 catalog); a segment still never starts with a dot."""
+    assert REGISTRY_NAME.fullmatch("nf-core/samtools/sort")
+    assert REGISTRY_NAME.fullmatch("nf-core/gatk4/haplotypecaller")
+    assert not REGISTRY_NAME.fullmatch("nf-core/samtools/../sort")
+    assert not REGISTRY_NAME.fullmatch("nf-core/samtools/")
+    assert not REGISTRY_NAME.fullmatch("nf-core/a/b/c/d/e")
     assert VERSION.fullmatch("0.0.0-6d1763b") and not VERSION.fullmatch("-x")
     assert RULE.fullmatch("qc_report") and not RULE.fullmatch("1rule")
     assert not RULE.fullmatch("all; rm -rf /")

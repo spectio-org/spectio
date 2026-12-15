@@ -11,6 +11,7 @@ apptainer or singularity on PATH, pulls nothing: the engine then pulls as before
 """
 
 import contextlib
+import fcntl
 import json
 import os
 import shutil
@@ -76,6 +77,49 @@ def containers(doc: object) -> list[str]:
 MKSQUASHFS_PROCS = "8"
 PULL_TRIES = 3
 PULL_RETRY_S = "30"
+# Pulls of all the user's runs at once, through the shared cache: two ran side by side on login1
+# all evening, a third broke mksquashfs ("Failed to create thread", T1 round 7).
+PULL_SLOTS = "2"
+
+
+@contextlib.contextmanager
+def image_lock(cache: Path, name: str):
+    """The image's own lock, held from the check that its file is missing to the move of the
+    pulled file: two runs that want one image pull it once, also from two slots."""
+    locks = cache / ".locks"
+    locks.mkdir(mode=0o700, exist_ok=True)
+    fd = os.open(locks / f"image-{name}", os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+@contextlib.contextmanager
+def pull_slot(cache: Path):
+    """One of the cache's pull slots (`SPECTIO_PREPULL_SLOTS`, default 2), held with flock by
+    whichever run of the user pulls: the lock goes with the process, also when it is killed."""
+    slots = max(1, int(os.environ.get("SPECTIO_PREPULL_SLOTS", PULL_SLOTS)))
+    locks = cache / ".locks"
+    locks.mkdir(mode=0o700, exist_ok=True)
+    files = [os.open(locks / f"pull-slot-{n}", os.O_RDWR | os.O_CREAT, 0o600) for n in range(slots)]
+    try:
+        while True:
+            for fd in files:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    continue
+                try:
+                    yield
+                finally:
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+                return
+            time.sleep(1)
+    finally:
+        for fd in files:
+            os.close(fd)
 
 
 def pull_env(cache: Path) -> dict[str, str]:
@@ -105,12 +149,22 @@ def pull(binary: str, container: str, cache: Path) -> bool:
     if target.exists():  # Nextflow skips an image whose file is in the cache
         print(f"spectio: image cached: {container}", flush=True)
         return True
+    with image_lock(cache, target.name):
+        if target.exists():  # another run pulled it while this one waited
+            print(f"spectio: image cached: {container}", flush=True)
+            return True
+        return pull_locked(binary, container, cache, target)
+
+
+def pull_locked(binary: str, container: str, cache: Path, target: Path) -> bool:
+    """The pull itself, under the image's lock: a pull slot for each try, then the move."""
     tmp = cache / f".{target.name}.{os.getpid()}.tmp"
     url = container if "://" in container else f"docker://{container}"
     for attempt in range(1, PULL_TRIES + 1):
-        done = subprocess.run(  # noqa: S603 - an argument list, no shell of ours
-            [binary, "pull", "--name", str(tmp), url], check=False, env=pull_env(cache)
-        )
+        with pull_slot(cache):
+            done = subprocess.run(  # noqa: S603 - an argument list, no shell of ours
+                [binary, "pull", "--name", str(tmp), url], check=False, env=pull_env(cache)
+            )
         with contextlib.suppress(OSError):
             if done.returncode != 0:
                 tmp.unlink()
@@ -125,7 +179,11 @@ def pull(binary: str, container: str, cache: Path) -> bool:
             )
             time.sleep(float(os.environ.get("SPECTIO_PREPULL_RETRY_S", PULL_RETRY_S)))
     else:
-        print(f"spectio: image pull failed: {container}", file=sys.stderr, flush=True)
+        print(
+            f"spectio: image pull failed, left to the engine: {container}",
+            file=sys.stderr,
+            flush=True,
+        )
         return False
     os.replace(tmp, target)
     print(f"spectio: image pulled: {container}", flush=True)
@@ -134,8 +192,9 @@ def pull(binary: str, container: str, cache: Path) -> bool:
 
 def main(argv: list[str]) -> int:
     """`<inspect.json> <cache_dir> [<config.flat>]`: pull the images the inspection named, with
-    the registry of the config in front of one that has none; 0 also when nothing could be
-    pulled (the engine then pulls as before), 1 at the first failure."""
+    the registry of the config in front of one that has none. Always 0: an image that could not
+    be pulled is left to the engine, which pulls it only if a task of the run uses it (`inspect`
+    names every process's image, T1 round 7)."""
     try:
         doc = json.loads(Path(argv[1]).read_text())
     except (OSError, ValueError) as e:
@@ -148,8 +207,7 @@ def main(argv: list[str]) -> int:
     cache = Path(argv[2])
     named = registry(Path(argv[3])) if len(argv) > 3 else None
     for container in containers(doc):
-        if not pull(binary, qualified(container, named), cache):
-            return 1
+        pull(binary, qualified(container, named), cache)
     return 0
 
 

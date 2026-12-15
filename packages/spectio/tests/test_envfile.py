@@ -325,3 +325,14 @@ def test_req18_file_render_round_trip() -> None:
     ]
     found = envfile.parse(envfile.render("b", envs), NAMES)
     assert found.state == "ok" and found.environments == tuple(envs) and found.default == "b"
+
+
+def test_req18_file_invalid_name_states_the_whole_rule(path: Path) -> None:
+    """A name of allowed characters but too long is refused with the length in the rule
+    (T1 corpus round 7: `slurm-conda-apptainer-el10-datasci`, 34 characters, was refused
+    "a-z, 0-9 and '-'", which it is). The name itself is still not echoed."""
+    name = "slurm-conda-apptainer-el10-datasci"
+    put(path, f"[environments.{name}]\nexecutor = 'local'\n")
+    detail = read(path).detail or ""
+    assert "at most 32 characters" in detail and "a letter first" in detail
+    assert name not in detail

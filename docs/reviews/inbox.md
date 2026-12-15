@@ -2542,3 +2542,24 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Thomas (2026-11-30):** accepted the six defaults; the deployment waits for his cluster access (the `k8s` context does not answer unattended).
 - **Thomas (2026-12-09):** the multi-user mode keeps the name `central` ([decision log 2026-12-09](../decisions/log.md)). The licence of depictio's OIDC code stays to be validated.
 - **State:** decided.
+
+### #165 · Snakemake on SLURM: which `--cores` should Spectio pass? (T11 corpus round 7, 2026-12-14)
+
+- **What:** MPUSP/snakemake-ms-proteomics v1.1.1 failed in 61 s: "Workflow requires a total number of cores to be defined" (`protein_search.smk:35`, threads as a share of `workflow.cores`). On a SLURM environment Spectio passes `--jobs 100` and no `--cores`; with a remote executor Snakemake 9.27.1 then leaves `cores` unset (`snakemake/cli.py:2103-2108` sets it from `--jobs` only for a local executor). [T1 issue 26](t1-issues-2026-12-08.md).
+- **Options:**
+  - (a) pass `--cores N` beside `--jobs` on SLURM, with N the environment's CPUs-per-job cap when set, else 8 (a rule's `threads` then becomes the job's CPUs);
+  - (b) a per-launch `cores` field (api §5.7 `default_resources` style), no default;
+  - (c) leave it: such pipelines need a workflow profile.
+- **Recommendation:** (a), with (b) later if a site asks. **Assumed:** (a) is drafted only (issue 26), not built tonight.
+
+### #166 · A failed pre-pull image no longer fails the run (T11 corpus round 7, 2026-12-14, applied)
+
+- **What:** nf-core/rnaseq failed in its pre-pull on `clara-parabricks` (a GPU image the `test` profile never runs). The pre-pull now reports a failed image and goes on; the engine pulls it if a task needs it ([T1 issue 28](t1-issues-2026-12-08.md), api §5.4 note of 2026-12-14).
+- **Options:** (a) as applied: go on, report; (b) back to "a failed pull fails the run".
+- **Recommendation:** (a): the engine's own behaviour, and the failure, if any, then names the task. **Assumed:** (a), built on `docs/corpus-r7` and installed on the login1 server.
+
+### #167 · Four round-7 runs still pre-pulling after the night (T11 corpus round 7, 2026-12-15)
+
+- **What:** at 07:25 on 2026-12-15, after the night's cluster OK, nf-core/viralrecon, scrnaseq, mhcquant and mag (rows 87, 90, 93, 97 of [round 7](../progress/T1-corpus.md)) were still in their heads on login1, pulling images through the two pull slots. None had a SLURM job yet. Every image they pull stays in `/scratch/tweber/.spectio/images` for later rounds.
+- **Options:** (a) let them finish, collect them and add their rows to the PR; (b) cancel them through Spectio's API and resume them in a later round, from the cache.
+- **Recommendation:** (a) until 09:30, then (b) for any run still pre-pulling, so that nothing loads login1 during the day without Thomas's OK. **Assumed:** (a), waited for until 09:30; the PR states the outcome.

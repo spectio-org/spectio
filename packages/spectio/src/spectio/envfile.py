@@ -71,6 +71,7 @@ class Kind(Generic[E]):
     has_default: bool  # a top-level `default`
     max_bytes: int = MAX_BYTES
     key: re.Pattern[str] = NAME  # what an entry's name (its key) must match
+    key_rule: str = "a letter first, then a-z, 0-9 and '-', at most 32 characters"  # `key` in words
     render: Render | None = None  # None: `render` above, the plain `[<table>.<name>]` way
 
     def path(self) -> Path:
@@ -243,7 +244,7 @@ def _parse(kind: Kind[E], data: bytes) -> File[E]:
     found = []
     for key, table in sorted(tables.items()):
         if not kind.key.fullmatch(key):
-            return _invalid(f"a name in {kind.table} is not valid: a-z, 0-9 and '-'")
+            return _invalid(f"a name in {kind.table} is not valid: {kind.key_rule}")
         if key in kind.reserved:
             return _invalid(f"{kind.table}.{key}: {key} is a reserved name")
         if not isinstance(table, dict) or "name" in table:
