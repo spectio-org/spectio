@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T19:08:33Z",
+  "updated_at": "2026-12-15T19:11:03Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -690,6 +690,24 @@
       "finished_at": "2026-12-15T19:08:33Z",
       "outputs": [],
       "notes": ""
+    },
+    "G2-SPIKE-OOD-LAND": {
+      "wave": "queue",
+      "status": "failed",
+      "attempts": 2,
+      "started_at": null,
+      "finished_at": null,
+      "outputs": [],
+      "notes": "worktree add failed"
+    },
+    "CI-QUARANTINE-LAND": {
+      "wave": "queue",
+      "status": "failed",
+      "attempts": 2,
+      "started_at": null,
+      "finished_at": null,
+      "outputs": [],
+      "notes": "worktree add failed"
     }
   }
 }
