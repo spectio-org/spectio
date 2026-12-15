@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T22:02:56Z",
+  "updated_at": "2026-12-15T22:05:22Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -825,6 +825,15 @@
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'specs/api-and-data-model.md' contains a link 'cli-and-shared-libraries.md#74-json-contract---json-schema-1', but the doc 'specs/cli-and-shared-libraries.md' does not contain an anchor '#74-json-contract---json-schema-1'. |(full output: .autopilot/runs/20261215T220223Z-T11-WIRE.check.log)"
+    },
+    "T17-REFRACT-ROUTE": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-15T22:05:22Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
     }
   }
 }
