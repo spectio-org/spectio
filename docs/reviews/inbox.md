@@ -2580,3 +2580,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Issue draft:** "Rewrite the stale web tests and type the tests/ directory" — lists the two groups above; done when both `continue-on-error` lines are gone.
 - **Recommendation:** one lot (track T17 or the owner of the Launchpad) before the first `milestone-*` tag, so a milestone run is green without exceptions.
 - **State:** assumed (CI-MILESTONE), pending Thomas.
+
+### #173 · Lot T11-CHECK blocked after two failed attempts (autopilot driver, 2026-12-15)
+
+- **What:** the lot failed its shell checks twice: FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests -k check && uvx --with mkdocs-material mkdocs build --strict -q' exited 1: 12 failed, 45 passed, 924 deselected in 5.09s
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.

@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T17:50:04Z",
+  "updated_at": "2026-12-15T17:52:50Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -621,12 +621,12 @@
     },
     "T11-CHECK": {
       "wave": "W6",
-      "status": "failed",
-      "attempts": 1,
-      "started_at": "2026-12-15T17:37:42Z",
+      "status": "blocked",
+      "attempts": 2,
+      "started_at": "2026-12-15T17:50:09Z",
       "finished_at": null,
       "outputs": [],
-      "notes": "FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests -k check && uvx --with mkdocs-material mkdocs build --strict -q' exited 1: 12 failed, 45 passed, 924 deselected in 5.32s"
+      "notes": "FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests -k check && uvx --with mkdocs-material mkdocs build --strict -q' exited 1: 12 failed, 45 passed, 924 deselected in 5.09s"
     },
     "G5-DEMO": {
       "wave": "W6",
@@ -634,6 +634,15 @@
       "attempts": 0,
       "started_at": "2026-12-15T17:37:45Z",
       "finished_at": "2026-12-15T17:50:04Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-SMOKE": {
+      "wave": "W6",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-15T17:50:12Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
