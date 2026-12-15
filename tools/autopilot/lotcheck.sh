@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Shell checks at the end of one lot: the shell verifies, not the model (autopilot-v2 §3.2, §9.1).
+#
+#   tools/autopilot/lotcheck.sh <lot-id> <worktree> <stream.jsonl>
+#
+# Exit 0 = pass. Each failure prints one line "FAIL <check>: <detail>" and the exit code is 1.
+#   exit_check   the lot's exit_check (from `ready.py --lot ID --json`) exits 0 in the worktree
+#   handoff      $BRIEFS/handoffs/handoff-<lot>.md exists and has 1 to 40 lines
+#   successors   <worktree>/.autopilot/queue.d/<lot>.yaml has a lot with `proposed_by: <lot>`,
+#                or the handoff has a line starting "successors: none —"
+#   question     the last non-empty line of the final result text does not end with "?"
+#   is_error     the stream has a result line and it is not is_error
+# Environment: AUTOPILOT_READY (command that replaces `python3 tools/autopilot/ready.py`),
+# SPECTIO_BRIEFS (briefs directory, default $MAIN/../briefs).
+set -u
+[ $# -eq 3 ] || { echo "usage: lotcheck.sh <lot-id> <worktree> <stream.jsonl>" >&2; exit 2; }
+id=$1; wt=$2; stream=$3
+HERE=$(cd "$(dirname "$0")" && pwd)
+READY=${AUTOPILOT_READY:-uv run -q --with pyyaml python3 $HERE/ready.py}
+if [ -n "${SPECTIO_BRIEFS:-}" ]; then
+  BRIEFS=$SPECTIO_BRIEFS
+else
+  common=$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || common=""
+  BRIEFS="$(dirname "${common:-$wt/.git}")/../briefs"
+fi
+fail=0
+f() { printf 'FAIL %s: %s\n' "$1" "$2"; fail=1; }
+
+# 1. exit_check, run with bash -c in the worktree (read even when the lot is not "ready")
+# shellcheck disable=SC2086  # READY is a command line, split on purpose
+lot_json=$($READY --lot "$id" --json 2>/dev/null)
+ec=$(printf '%s' "$lot_json" | jq -r '.lot.exit_check // empty' 2>/dev/null)
+if [ -z "$ec" ]; then
+  f exit_check "no exit_check found for lot $id"
+else
+  out=$(cd "$wt" && bash -c "$ec" 2>&1); rc=$?
+  if [ $rc -ne 0 ]; then
+    tailtxt=$(printf '%s' "$out" | tail -n 1 | cut -c1-200)
+    f exit_check "'$ec' exited $rc${tailtxt:+: $tailtxt}"
+  fi
+fi
+
+# 2. handoff
+handoff="$BRIEFS/handoffs/handoff-$id.md"
+if [ ! -f "$handoff" ]; then
+  f handoff "missing $handoff"
+else
+  n=$(awk 'END{print NR}' "$handoff")
+  if [ "$n" -lt 1 ] || [ "$n" -gt 40 ]; then f handoff "$n lines, expected 1 to 40"; fi
+fi
+
+# 3. successors
+qfile="$wt/.autopilot/queue.d/$id.yaml"
+if [ -f "$qfile" ] && grep -Eq "proposed_by:[[:space:]]*[\"']?${id}[\"']?[[:space:]]*$" "$qfile"; then
+  :
+elif [ -f "$handoff" ] && grep -q '^successors: none —' "$handoff"; then
+  :
+else
+  f successors "no lot with proposed_by: $id in .autopilot/queue.d/$id.yaml and no 'successors: none —' line in the handoff"
+fi
+
+# 4 and 5. the stream's final result
+res=$(jq -c -s 'map(select(.type=="result")) | last // empty' "$stream" 2>/dev/null)
+if [ -z "$res" ]; then
+  f is_error "no result line in $stream"
+else
+  if [ "$(printf '%s' "$res" | jq -r '.is_error // false')" = "true" ]; then
+    f is_error "result is an error: $(printf '%s' "$res" | jq -r '(.subtype // "") + " " + ((.result // "") | tostring)' | tr '\n' ' ' | cut -c1-200)"
+  fi
+  last=$(printf '%s' "$res" | jq -r '.result // ""' | awk 'NF{l=$0} END{print l}' | sed -E 's/[[:space:]]+$//')
+  case "$last" in
+    *\?) f question "the last line of the result ends with a question: $(printf '%s' "$last" | cut -c1-160)";;
+  esac
+fi
+
+exit $fail
