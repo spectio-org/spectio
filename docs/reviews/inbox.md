@@ -2593,6 +2593,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) remove the pause file `.autopilot/locks/paused-T11` in the main checkout so the admitted T11-CHECK-LAND lands the branch with a narrowed exit check (`test_check.py` only), and narrow T11-CHECK's exit check in `pipeline.yaml` and mark it done so G4-CHECKREPORT can start; (b) leave T11 paused until a manual session.
 - **Recommendation:** (a). Steering added T11-CHECK-LAND (admitted, it renumbers the branch's inbox entries); the pause and the `pipeline.yaml` change are yours.
 - **State:** assumed: steering (the lot is admitted; it waits on the pause).
+- **Update (steering, 2026-12-15 22:25):** T11-CHECK-LAND failed only its successors line; T11-CHECK-LAND2 replaces it. G4-CHECKREPORT still depends on the pipeline step T11-CHECK, which steering may not mark done: once T11-CHECK-LAND2 merges, set T11-CHECK to done (or narrow its exit check to `test_check.py`) so G4-CHECKREPORT can start. Still yours.
 
 ### #177 · G1's Refract share is 0 of 7 lots while the box is locked (steering, 2026-12-15)
 
@@ -2663,6 +2664,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL successors: no lot with proposed_by: T11-CHECK-LAND in .autopilot/queue.d/T11-CHECK-LAND.yaml and no 'successors: none —' line in the handoff
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **Handled (steering, 2026-12-15 22:25):** option (a). The work is done on `lot/T11-CHECK-LAND`; the handoff wrote "successors: none new." mid-line. T11-CHECK-LAND2 merges that branch, renumbers its three inbox entries after the highest number here (they collide with #186 and #187), and writes the exact line. T17-DRIVER-FIX makes the successors check tolerant. *Assumed: steering.*
 
 ### #187 · Assumed: the G2 interop verdicts I1–I9 (G2-CLOSE, 2026-12-15)
 

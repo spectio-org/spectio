@@ -1,4 +1,4 @@
 lots:
-  - {id: G2-SPIKE-GALAXY-CRED, status: proposed, proposed_by: G2-SPIKE-GALAXY, track: T14, goal: G2, brief: lots/g2-spike-galaxy-cred.md, route: sonnet, needs: [], max_usd: 8, max_turns: 80,
+  - {id: G2-SPIKE-GALAXY-CRED, status: rejected, reason: 'steer 22:25: G2 asks one spike per ecosystem, Galaxy has one; a second spike moves no goal measure', proposed_by: G2-SPIKE-GALAXY, track: T14, goal: G2, brief: lots/g2-spike-galaxy-cred.md, route: sonnet, needs: [], max_usd: 8, max_turns: 80,
      writes: [spikes/galaxy-both-ways/**, docs/research/spike-galaxy-credentials-*.md],
      exit_check: "f=$(/bin/ls docs/research/spike-galaxy-credentials-20*.md | tail -1) && grep -qi 'vault' \"$f\" && grep -qi 'go' \"$f\""}
