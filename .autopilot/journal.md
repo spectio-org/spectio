@@ -1007,3 +1007,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-15 18:37 lot G2-INTEROP (opus): done, cost $9.801608
 - 2026-12-15 18:37 lot CI-MILESTONE (sonnet): done, cost $3.4968648000000004
 - 2026-12-15 18:50 lot T11-CHECK (opus): failed, cost $4.0370175999999995; FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests -k check && uvx --with mkdocs-material mkdocs build --strict -q' exited 1: 12 failed, 45 passed, 924 deselected in 5.32s
+- 2026-12-15 18:50 lot G5-DEMO (opus): done, cost $1.1153069999999998
