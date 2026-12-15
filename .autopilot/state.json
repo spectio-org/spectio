@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T16:08:18Z",
+  "updated_at": "2026-12-15T16:09:35Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -594,12 +594,12 @@
     },
     "G7-PAGES": {
       "wave": "W6",
-      "status": "failed",
+      "status": "running",
       "attempts": 1,
-      "started_at": "2026-12-15T16:06:25Z",
+      "started_at": "2026-12-15T16:09:35Z",
       "finished_at": null,
       "outputs": [],
-      "notes": "FAIL successors: no lot with proposed_by: G7-PAGES in .autopilot/queue.d/G7-PAGES.yaml and no 'successors: none \u2014' line in the handoff"
+      "notes": ""
     }
   }
 }
