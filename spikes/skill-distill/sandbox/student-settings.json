@@ -1,0 +1,10 @@
+{
+  "apiKeyHelper": "printenv REFRACT_KEY",
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://refract.embl.de",
+    "ANTHROPIC_MODEL": "zai-org/GLM-5.3",
+    "ANTHROPIC_SMALL_FAST_MODEL": "zai-org/GLM-5.3-Flash",
+    "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
+    "CLAUDE_CODE_ATTRIBUTION_HEADER": "0"
+  }
+}

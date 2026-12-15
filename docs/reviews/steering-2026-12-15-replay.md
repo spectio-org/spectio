@@ -34,7 +34,7 @@
 - **Round 8**, launched 2026-12-15 08:09 on `docs/corpus-r7`, still running: `tests/pipelines/real/r8/plan.yaml`, 70 entries in wave 8 (day, 30) and wave 9 (night, 40), 35 whole pipelines and 35 single targets (27 Nextflow modules, 8 Snakemake rule targets). Fixes so far: module names with a sub-path (`b9cb42b2`), software enabled for a profile-less module run (`2e81f7e5`). A `manual: T1` line in the inbox (#169) keeps the loop off T1.
 
 **T16, skill distillation to Refract** (branches `spike/skill-distill` and `spike/skill-distill-w2b`, **not merged**; one merged PR, #513).
-- **Lot 0**, 2026-12-14 (`7dd95bab`; inbox #165 `b3b06bbc`): startup audit, autocompact, Refract models, distillation dry run. Merged part: headless ticks compact at 200k tokens (#513, `2557d788`).
+- **Lot 0**, 2026-12-14 (`7dd95bab`; inbox #185 `b3b06bbc`): startup audit, autocompact, Refract models, distillation dry run. Merged part: headless ticks compact at 200k tokens (#513, `2557d788`).
 - **Teacher sessions 1–7**, 2026-12-14:
   - session 1, lots A (Progress section) and B (nf-core capability row) (`c17dce1f`);
   - session 2, skill A v3 and the Snakemake capability row (`7b032c39`);

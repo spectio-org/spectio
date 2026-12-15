@@ -2651,3 +2651,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Recommendation:** (b), which also serves pytest and mkdocs. Bundle it with option (b) of #181 in one T17 lot after CI-QUARANTINE-LAND3.
 - **State:** assumed: steering, queued as a proposal only (no lot admitted: none were done in the period).
 
+### #185 · To decide: T16 lot 0 proposals and the student sandbox (2026-12-14)
+
+- **What:** [findings](../research/skill-distill-refract-2026-12-14.md). Startup context about 13.5k tokens; cuts C1–C7 (about 4k at most); autocompact proposal (Sonnet 200000, Opus 250000, env in `tools/autopilot/run.sh`); Refract serves GLM-5.3, DeepSeek-V4.1-Flash-1017 and Qwen4-35B-A3B-FP8; skill-distill's Claude Code adapter works with `refract.json`.
+- **Recommendation:** apply C1, C2, C4 and C7 (no risk); C3 and C5 after reading the diff; the autocompact values as proposed. Run students in a container or restricted user; no login1 access for trials; first teacher lot is local (Progress section).
+- **Open:** real context window of each Refract model and a rate for cost **[to be validated]**; whether to ask the admins for a larger DeepSeek or GLM.
+- **State:** open; nothing applied.

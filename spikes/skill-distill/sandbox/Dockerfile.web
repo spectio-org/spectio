@@ -1,0 +1,22 @@
+# Lot 2 (web fix) in the box: spectio-student plus Node 24 and web/node_modules from one `npm ci`.
+# Built once per web/package-lock.json by the teacher with network (npm registry); trials stay Refract-only.
+ARG NODE_IMAGE=node:24.22.1-bookworm-slim
+FROM ${NODE_IMAGE} AS node
+FROM spectio-student:2.1.346
+USER root
+# Node 24.22.1 (dev/versions.env). The host is arm64 and versions.env pins only the linux-x64 tarball,
+# so node and npm come from the official image; build-web.sh records its digest.
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+# npm and npx first make the /tmp dirs that node_modules/.vite and .vite-temp point to (tmpfs, empty at start).
+RUN for c in npm npx; do printf '#!/bin/sh\nmkdir -p /tmp/vite /tmp/vite-temp\nexec node /usr/local/lib/node_modules/npm/bin/%s-cli.js "$@"\n' $c \
+      > /usr/local/bin/$c && chmod 755 /usr/local/bin/$c; done \
+ && mkdir -p /opt/web && chown student /opt/web
+USER student
+COPY --chown=student package.json package-lock.json /opt/web/
+# As CI: npm ci checks each package's integrity hash against package-lock.json; no install script runs.
+# The box root is read-only: vite caches under node_modules/.vite and bundles its config in .vite-temp, both sent to the /tmp tmpfs.
+RUN cd /opt/web && npm ci --no-audit --no-fund --ignore-scripts && rm -rf /home/student/.npm \
+ && rm -rf node_modules/.vite node_modules/.vite-temp && ln -s /tmp/vite node_modules/.vite && ln -s /tmp/vite-temp node_modules/.vite-temp && node --version
+# A trial workspace links web/node_modules -> /opt/web/node_modules (distill --setup).
+WORKDIR /work

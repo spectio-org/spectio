@@ -1,0 +1,122 @@
+{
+ "_note": "Frozen instances of the T16 overfitting test (2026-12-15), listed after the Sonnet references and before any student trial. target = floor(1.5 x Sonnet turns).",
+ "lot5": {
+  "fu102d2": {
+   "sonnet_turns": 8,
+   "target": 12,
+   "sonnet_passes": true,
+   "frozen": true
+  },
+  "fu87b": {
+   "sonnet_turns": 11,
+   "target": 16,
+   "sonnet_passes": false,
+   "frozen": false,
+   "note": "dropped: Sonnet's security counts 0/0/2 differ from the input's 0/1/3 (the input's counts are the round-1 report; ambiguous)"
+  },
+  "fu121": {
+   "sonnet_turns": 8,
+   "target": 12,
+   "sonnet_passes": true,
+   "frozen": true
+  },
+  "fu110a": {
+   "sonnet_turns": 8,
+   "target": 12,
+   "sonnet_passes": true,
+   "frozen": true
+  },
+  "fu104": {
+   "sonnet_turns": 11,
+   "target": 16,
+   "sonnet_passes": true,
+   "frozen": true
+  }
+ },
+ "lot1": {
+  "r8-22": {
+   "sonnet_turns": 5,
+   "target": 7,
+   "sonnet_passes": true,
+   "frozen": true,
+   "role": "frozen"
+  },
+  "r8-02": {
+   "sonnet_turns": 5,
+   "target": 7,
+   "sonnet_passes": true,
+   "frozen": true,
+   "role": "frozen"
+  },
+  "r8-14": {
+   "sonnet_turns": 6,
+   "target": 9,
+   "sonnet_passes": true,
+   "frozen": true,
+   "role": "frozen"
+  },
+  "r8-24": {
+   "sonnet_turns": 5,
+   "target": 7,
+   "sonnet_passes": true,
+   "frozen": true,
+   "role": "frozen"
+  },
+  "r8-06": {
+   "sonnet_turns": 4,
+   "target": 6,
+   "sonnet_passes": true,
+   "frozen": true,
+   "role": "frozen"
+  },
+  "r8-08": {
+   "sonnet_turns": 5,
+   "target": 7,
+   "sonnet_passes": true,
+   "frozen": false,
+   "role": "spare, unused"
+  },
+  "r8-28": {
+   "sonnet_turns": 5,
+   "target": 7,
+   "sonnet_passes": true,
+   "frozen": true,
+   "role": "frozen"
+  },
+  "r8-30": {
+   "sonnet_turns": 6,
+   "target": 9,
+   "sonnet_passes": true,
+   "frozen": true,
+   "role": "frozen"
+  },
+  "r8-03": {
+   "sonnet_turns": 4,
+   "target": 6,
+   "sonnet_passes": true,
+   "frozen": true,
+   "role": "frozen"
+  },
+  "r8-11": {
+   "sonnet_turns": 5,
+   "target": 7,
+   "sonnet_passes": true,
+   "frozen": true,
+   "role": "frozen"
+  },
+  "r8-05": {
+   "sonnet_turns": 6,
+   "target": 9,
+   "sonnet_passes": true,
+   "frozen": true,
+   "role": "frozen"
+  },
+  "r8-23": {
+   "sonnet_turns": null,
+   "target": null,
+   "sonnet_passes": null,
+   "frozen": false,
+   "role": "disputed, not scored, no reference"
+  }
+ }
+}

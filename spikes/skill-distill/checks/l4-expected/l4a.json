@@ -1,0 +1,3 @@
+{"pipeline": "nf-core/rnaseq", "pin": "3.27.0", "engine": "nextflow", "min_engine": "25.10.4", "processes_or_rules": 78,
+ "software": ["apptainer"], "overlay": "none", "result": "green",
+ "runs": ["run_01M9V561YK5SHX467537BH46XT", "run_01M9VAG77HM19XVTYFT6NBYMAK"], "failed_classes": ["spectio"], "zero_intrusion": "none"}

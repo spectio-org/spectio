@@ -1,0 +1,56 @@
+{
+ "_source": "docs/reviews/code/P3-fu116.md at 492240d2 and docs/reviews/code/P3-fu51.md at 5c57392f (the reference records)",
+ "fu116": {
+  "step": "P3-fu116",
+  "alias": "FU-P3-116",
+  "base": "7bec48f7",
+  "head": "7e6a24f3",
+  "prefix": "P3FU116",
+  "findings": {
+   "CR-P3FU116-01": "minor",
+   "CR-P3FU116-02": "minor",
+   "CR-P3FU116-03": "minor",
+   "CR-P3FU116-04": "minor",
+   "CR-P3FU116-05": "minor"
+  },
+  "fixed": [
+   "CR-P3FU116-01",
+   "CR-P3FU116-03"
+  ],
+  "code": {
+   "review": "approve b/M/m=0/0/5",
+   "security": "skipped",
+   "tests": "pass"
+  },
+  "tbv_min": 1
+ },
+ "fu51": {
+  "step": "P3-fu51",
+  "alias": "FU-P3-51",
+  "base": "0ad4321",
+  "head": "97e749f",
+  "prefix": "P3FU51",
+  "findings": {
+   "CR-P3FU51-01": "minor",
+   "CR-P3FU51-02": "minor",
+   "CR-P3FU51-03": "minor",
+   "SEC-P3FU51-01": "minor",
+   "SEC-P3FU51-02": "minor"
+  },
+  "fixed": [],
+  "code": {
+   "review": "approve b/M/m=0/0/3",
+   "security": "approve b/M/m=0/0/2",
+   "tests": [
+    "partial",
+    "fail"
+   ]
+  },
+  "tbv_min": 1,
+  "links_to": [
+   "P3-t26.md",
+   "dev-environment-and-testing.md"
+  ]
+ },
+ "_note": "tests accepts partial (the reference) or fail (review-code's pass|fail grammar); an inbox link is not required (the reference has one, the input only names the inbox items)"
+}

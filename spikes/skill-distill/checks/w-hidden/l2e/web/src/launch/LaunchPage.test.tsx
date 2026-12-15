@@ -1,0 +1,638 @@
+import { MantineProvider } from "@mantine/core";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ICONS } from "../icons";
+import { LayoutContext } from "../shell/layout";
+import { LaunchPage } from "./LaunchPage";
+
+const INSPECTED = {
+  location: "/data/rnaseq",
+  revision: null,
+  engine: "nextflow",
+  engine_files: ["main.nf"],
+  name: "rnaseq",
+  version: "3.27.0",
+  engine_version: "26.10.4",
+  engine_versions: { nextflow: "26.10.4", snakemake: "9.27.1" },
+  schema: {
+    type: "object",
+    required: ["input"],
+    properties: { input: { type: "string" }, depth: { type: "integer", default: 3 } },
+  },
+  schema_source: "nextflow_schema.json",
+  profiles: ["docker", "test"],
+};
+
+function json(status: number, body: unknown): Response {
+  const type = status >= 400 ? "application/problem+json" : "application/json";
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": type } });
+}
+
+const fetchMock = vi.fn<typeof fetch>();
+// The Environment row reads its list on its own (LaunchEnvironment.test.tsx): it fails here, so the
+// form sends no environment and the calls below are the form's own.
+beforeEach(() =>
+  vi.stubGlobal("fetch", (url: RequestInfo | URL, init?: RequestInit) =>
+    String(url) === "/api/v1/environments" ? Promise.resolve(json(500, { title: "x" })) : fetchMock(url, init),
+  ),
+);
+afterEach(() => {
+  fetchMock.mockReset();
+  vi.unstubAllGlobals();
+});
+
+function page(onLaunched = vi.fn(), phone = false) {
+  render(
+    <MantineProvider>
+      <LayoutContext.Provider value={{ phone, titleRow: null }}>
+        <LaunchPage onLaunched={onLaunched} />
+      </LayoutContext.Provider>
+    </MantineProvider>,
+  );
+  return onLaunched;
+}
+
+const pipeline = () => screen.getByRole("textbox", { name: /^Pipeline/ });
+/** The Launch beside the form (the aside's, or the phone's pinned bar); the page head has one too. */
+const launch = () => screen.getAllByRole("button", { name: "Launch" }).at(-1)!;
+
+async function load(inspected: unknown = INSPECTED, location = "/data/rnaseq") {
+  fetchMock.mockResolvedValueOnce(json(200, inspected));
+  await userEvent.type(pipeline(), location);
+  await userEvent.click(screen.getByRole("button", { name: "Load" }));
+  await screen.findByText(/form from nextflow_schema.json|no parameter schema/);
+}
+
+test('the page title is "Launch a workflow"', () => {
+  page();
+  expect(screen.getByRole("heading", { level: 1, name: "Launch a workflow" })).toBeInTheDocument();
+});
+
+test("Revision shows only once the Pipeline field reads as a repository (UX-G2-08)", async () => {
+  page();
+  await userEvent.type(pipeline(), "/data/rnaseq");
+  expect(screen.queryByRole("textbox", { name: /Revision/ })).toBeNull();
+  await userEvent.clear(pipeline());
+  await userEvent.type(pipeline(), "nf-core/rnaseq");
+  const revision = screen.getByRole("textbox", { name: /Revision/ });
+  expect(revision).toBeRequired();
+  expect(screen.getByText("Read as GitHub: https://github.com/nf-core/rnaseq")).toBeInTheDocument();
+});
+
+test("Load inspects; the guess is pressed; Launch waits for the required field, then posts", async () => {
+  const onLaunched = page();
+  expect(launch()).toHaveAttribute("aria-disabled", "true");
+  expect(launch()).toHaveAccessibleDescription("Load a pipeline first");
+  await load();
+  const [url] = fetchMock.mock.calls[0];
+  expect(url).toBe("/api/v1/workflows:inspect?location=%2Fdata%2Frnaseq");
+  expect(screen.getByRole("button", { name: "Nextflow" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByText(/Guessed from main.nf/)).toBeInTheDocument();
+  expect(launch()).toHaveAttribute("aria-disabled", "true");
+  expect(launch()).toHaveAccessibleDescription("Fill the required field: input");
+  await userEvent.click(launch()); // aria-disabled: nothing is sent
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+
+  await userEvent.type(screen.getByRole("textbox", { name: /^input/ }), "/data/samples.csv");
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: /Profile/ }), "docker");
+  expect(launch()).not.toHaveAttribute("aria-disabled");
+  fetchMock.mockResolvedValueOnce(json(201, { id: "run_1", name: "rnaseq-x", state: "queued" }));
+  await userEvent.click(launch());
+  await waitFor(() => expect(onLaunched).toHaveBeenCalledWith("run_1"));
+  const [postUrl, init] = fetchMock.mock.calls[1];
+  expect(postUrl).toBe("/api/v1/runs");
+  expect(init?.method).toBe("POST");
+  expect(JSON.parse(String(init?.body))).toEqual({
+    workflow: { location: "/data/rnaseq", revision: null, engine: "nextflow" },
+    profiles: ["docker"],
+    params: { input: "/data/samples.csv" }, // depth kept its default: not sent
+  });
+});
+
+test("an edit of the Pipeline field cancels the inspect in flight", async () => {
+  page();
+  let signal: AbortSignal | undefined;
+  fetchMock.mockImplementationOnce((_url, init) => {
+    signal = init?.signal ?? undefined;
+    return new Promise((_resolve, reject) =>
+      signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))),
+    );
+  });
+  await userEvent.type(pipeline(), "/data/rnaseq");
+  await userEvent.click(screen.getByRole("button", { name: "Load" }));
+  expect(screen.getByRole("button", { name: /Loading/ })).toHaveAttribute("aria-busy", "true");
+  await userEvent.type(pipeline(), "2");
+  expect(signal?.aborted).toBe(true);
+  expect(screen.getByRole("button", { name: "Load" })).not.toHaveAttribute("aria-busy", "true");
+  expect(screen.queryByRole("alert")).toBeNull(); // a cancel is not an error
+  await userEvent.clear(pipeline());
+  await load();
+  await userEvent.type(pipeline(), "2"); // an edit after a load forgets its guess too (CR-P3T19-01)
+  for (const name of ["Nextflow", "Snakemake"]) {
+    expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "false");
+  }
+});
+
+test("an integer enum is sent as its integer, not its text (CR-P3T19-02)", async () => {
+  const onLaunched = page();
+  const schema = { type: "object", properties: { level: { type: "integer", enum: [1, 2] } } };
+  await load({ ...INSPECTED, schema });
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: /^level/ }), "2");
+  fetchMock.mockResolvedValueOnce(json(201, { id: "run_1", name: "rnaseq-x", state: "queued" }));
+  await userEvent.click(launch());
+  await waitFor(() => expect(onLaunched).toHaveBeenCalledWith("run_1"));
+  expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).params).toEqual({ level: 2 });
+});
+
+test("a 422 of inspect lands on the Pipeline field", async () => {
+  page();
+  fetchMock.mockResolvedValueOnce(
+    json(422, { status: 422, errors: [{ field: "location", message: "not a directory" }] }),
+  );
+  await userEvent.type(pipeline(), "/nope");
+  await userEvent.click(screen.getByRole("button", { name: "Load" }));
+  await waitFor(() => expect(pipeline()).toHaveAttribute("aria-invalid", "true"));
+  expect(pipeline()).toHaveAccessibleDescription(expect.stringContaining("not a directory"));
+});
+
+test("a 422 of the launch maps each error onto its field, with aria-describedby", async () => {
+  page();
+  await load();
+  await userEvent.type(screen.getByRole("textbox", { name: /^input/ }), "x");
+  fetchMock.mockResolvedValueOnce(
+    json(422, {
+      status: 422,
+      errors: [
+        { field: "params.input", message: "is not a file" },
+        { field: "workflow.engine", message: "no main.nf in this pipeline" },
+        { field: "name", message: "too long" },
+      ],
+    }),
+  );
+  await userEvent.click(launch());
+  const input = screen.getByRole("textbox", { name: /^input/ });
+  await waitFor(() => expect(input).toHaveAttribute("aria-invalid", "true"));
+  expect(input).toHaveAccessibleDescription(expect.stringContaining("is not a file"));
+  expect(screen.getByRole("group", { name: "Engine" })).toHaveAccessibleDescription(
+    expect.stringContaining("no main.nf in this pipeline"),
+  );
+  expect(screen.getByRole("textbox", { name: /Run name/ })).toHaveAccessibleDescription(
+    expect.stringContaining("too long"),
+  );
+});
+
+test("no schema: key/value rows, each labelled with its row", async () => {
+  page();
+  await load({ ...INSPECTED, schema: null, schema_source: "none" });
+  await userEvent.click(screen.getByRole("button", { name: "Add a parameter" }));
+  await userEvent.type(screen.getByRole("textbox", { name: "Name, row 1" }), "outdir");
+  await userEvent.type(screen.getByRole("textbox", { name: "Value, row 1" }), "results");
+  expect(screen.getByRole("button", { name: "Remove row 1" })).toBeInTheDocument();
+  fetchMock.mockResolvedValueOnce(json(201, { id: "run_2" }));
+  await userEvent.click(launch());
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).params).toEqual({ outdir: "results" });
+});
+
+test("both entry files: no guess, Launch says to choose the engine", async () => {
+  page();
+  await load({ ...INSPECTED, engine: null, engine_files: ["main.nf", "workflow/Snakefile"] });
+  expect(screen.getByRole("button", { name: "Nextflow" })).toHaveAttribute("aria-pressed", "false");
+  // every reason, in order (FU-P3-86h)
+  expect(launch()).toHaveAccessibleDescription("Choose the engine Fill the required field: input");
+  await userEvent.click(screen.getByRole("link", { name: "Choose the engine" }));
+  expect(screen.getByRole("button", { name: "Nextflow" })).toHaveFocus();
+});
+
+// An nf-core schema with two groups (LiteLaunch): one with a required field, one without.
+const NF_CORE = {
+  ...INSPECTED,
+  name: "nf-core/rnaseq",
+  schema: {
+    type: "object",
+    $defs: {
+      input_output_options: {
+        title: "Input/output options",
+        description: "Where the pipeline finds its data.",
+        fa_icon: "fas fa-folder-open",
+        required: ["input"],
+        properties: { input: { type: "string", format: "file-path", description: "The samplesheet." }, outdir: { type: "string" } },
+      },
+      alignment_options: {
+        title: "Alignment options",
+        fa_icon: "fas fa-dna",
+        properties: { min_mapped_reads: { type: "number", default: 5 }, aligner: { type: "string", enum: ["star", "hisat2"] } },
+      },
+      other: { title: "Other", fa_icon: "fas fa-unknown-thing", properties: { x: { type: "string" } } },
+    },
+    allOf: [{ $ref: "#/$defs/input_output_options" }, { $ref: "#/$defs/alignment_options" }, { $ref: "#/$defs/other" }],
+  },
+};
+const group = (name: RegExp) => screen.getByRole("region", { name });
+const toggle = (name: RegExp) => screen.getByRole("button", { name });
+
+test("UX-PAR-30: each schema group folds, with its icon, description, counts and status; issues open", async () => {
+  page();
+  await load(NF_CORE);
+  // A required field still empty: open, and says so.
+  const io = toggle(/^Input\/output options/);
+  expect(io).toHaveAttribute("aria-expanded", "true");
+  expect(io).toHaveAccessibleName("Input/output options 1 required field empty");
+  expect(io).toHaveAccessibleDescription("Where the pipeline finds its data. · 2 parameters · 1 required");
+  expect(group(/^Input\/output/).querySelector("path")).toHaveAttribute("d", ICONS.folder);
+  // Defaults only: folded, and an unknown fa_icon falls back to the neutral icon.
+  const align = toggle(/^Alignment options/);
+  expect(align).toHaveAttribute("aria-expanded", "false");
+  expect(align).toHaveAccessibleName("Alignment options defaults");
+  expect(group(/^Alignment/).querySelector("path")).toHaveAttribute("d", ICONS.dna);
+  expect(group(/^Other/).querySelector("path")).toHaveAttribute("d", ICONS.sliders);
+  expect(screen.getByText("One section per schema group · 0 values differ from their defaults")).toBeInTheDocument();
+  // Filled and changed: the status follows, the field's hint says so.
+  await userEvent.type(screen.getByRole("textbox", { name: /^input/ }), "/data/s.csv");
+  expect(io).toHaveAccessibleName("Input/output options 1 required · filled 1 changed");
+  expect(screen.getByRole("textbox", { name: /^input/ })).toHaveAccessibleDescription(
+    "The samplesheet. · string · file-path · changed · no default",
+  );
+  await userEvent.click(align);
+  await userEvent.type(screen.getByRole("textbox", { name: /^min_mapped_reads/ }), "10");
+  expect(align).toHaveAccessibleName("Alignment options 1 changed");
+  expect(screen.getByRole("textbox", { name: /^min_mapped_reads/ })).toHaveAccessibleDescription("number · changed · default 5");
+  expect(screen.getByText("One section per schema group · 2 values differ from their defaults")).toBeInTheDocument();
+});
+
+// A Snakemake config inferred from config/config.yaml (LiteLaunchSnakemake): a nested map is a
+// section of dotted keys.
+const SNAKEMAKE = {
+  ...INSPECTED,
+  name: "rna-seq-star-deseq2",
+  version: null,
+  engine: "snakemake",
+  engine_files: ["workflow/Snakefile"],
+  schema_source: "inferred",
+  profiles: ["slurm"],
+  schema: {
+    type: "object",
+    properties: {
+      samples: { type: "string", default: "config/samples.tsv" },
+      ref: { type: "object", default: { species: "homo_sapiens", release: 113 } },
+    },
+  },
+};
+
+test("UX-PAR-31/32: a Snakemake nested map is a section of dotted keys, rebuilt on submit; the preview is YAML", async () => {
+  const onLaunched = page();
+  fetchMock.mockResolvedValueOnce(json(200, SNAKEMAKE));
+  await userEvent.type(pipeline(), "/data/smk");
+  await userEvent.click(screen.getByRole("button", { name: "Load" }));
+  const ref = await screen.findByRole("region", { name: /^ref/ });
+  await userEvent.click(within(ref).getByRole("button", { name: /^ref/ }));
+  const release = within(ref).getByRole("textbox", { name: "ref.release (optional)" });
+  await userEvent.type(release, "114");
+  await userEvent.click(screen.getByRole("button", { name: /^Config preview, as YAML/ })); // folded by default
+  const preview = screen.getByLabelText("Config preview, as YAML", { selector: "pre" });
+  expect(preview.textContent).toBe("ref:\n  species: homo_sapiens\n  release: 114\n");
+  fetchMock.mockResolvedValueOnce(json(422, { status: 422, errors: [{ field: "params.ref.release", message: "no such release" }] }));
+  await userEvent.click(launch());
+  await waitFor(() => expect(release).toHaveAttribute("aria-invalid", "true"));
+  expect(release).toHaveAccessibleDescription(expect.stringContaining("no such release"));
+  expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).params).toEqual({ ref: { species: "homo_sapiens", release: 114 } });
+  expect(onLaunched).not.toHaveBeenCalled();
+  expect(screen.getByText(/passed as --workflow-profile/)).toBeInTheDocument();
+});
+
+test("UX-PAR-32: the params.json preview is exactly the params Launch sends", async () => {
+  const onLaunched = page();
+  await load(NF_CORE);
+  await userEvent.type(screen.getByRole("textbox", { name: /^input/ }), "/data/s.csv");
+  await userEvent.click(toggle(/^Alignment options/));
+  await userEvent.type(screen.getByRole("textbox", { name: /^min_mapped_reads/ }), "10");
+  await userEvent.click(screen.getByRole("button", { name: /^params.json preview/ })); // folded by default
+  const preview = screen.getByLabelText("params.json preview", { selector: "pre" });
+  fetchMock.mockResolvedValueOnce(json(201, { id: "run_1" }));
+  await userEvent.click(launch());
+  await waitFor(() => expect(onLaunched).toHaveBeenCalledWith("run_1"));
+  const sent = JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).params;
+  expect(JSON.parse(preview.textContent!)).toEqual(sent);
+  expect(sent).toEqual({ input: "/data/s.csv", min_mapped_reads: 10 });
+  expect(screen.getByText(/passed with -params-file/)).toBeInTheDocument();
+  expect(screen.getByText(/passed as -profile/)).toBeInTheDocument();
+});
+
+test("UX-PAR-33: the Loaded card's status, and Where it runs names the engine and the tasks", async () => {
+  page();
+  await load(NF_CORE);
+  const card = screen.getByText("nf-core/rnaseq 3.27.0", { selector: "[data-loaded] *" }).closest("[data-loaded]")!;
+  expect(within(card as HTMLElement).getByText("Loaded")).toBeInTheDocument();
+  // inbox #91 (b): a manifest name starting "nf-core/" shows the nf-core mark
+  expect(within(card as HTMLElement).getByRole("img", { name: "nf-core" })).toBeInTheDocument();
+  // "Where it runs" is a section of the main column (ui-spec §4.6, FU-P3-86e3)
+  const where = screen.getByRole("region", { name: "Where it runs" });
+  expect(within(where).getByText("Tasks")).toBeInTheDocument();
+  expect(within(where).getByText(/fixed for this server/)).toBeInTheDocument();
+});
+
+test("UX-PAR-34: on the phone the pinned bar says why Launch waits, then what it launches", async () => {
+  page(vi.fn(), true);
+  expect(launch()).toHaveAccessibleDescription("Load a pipeline first");
+  await load({ ...NF_CORE, profiles: ["docker"] });
+  await userEvent.type(screen.getByRole("textbox", { name: /^input/ }), "/data/s.csv");
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: /Profile/ }), "docker");
+  expect(launch()).not.toHaveAttribute("aria-disabled");
+  expect(launch()).toHaveAccessibleDescription("Nothing is missing. nf-core/rnaseq 3.27.0 · Nextflow · docker · 1 value changed");
+});
+
+test("SEC-P3PARB-01: a schema key Launch refuses is named, not dropped silently", async () => {
+  page();
+  const schema = JSON.parse('{"type":"object","properties":{"__proto__":{"type":"string"},"depth":{"type":"integer"}}}');
+  await load({ ...INSPECTED, schema });
+  expect(screen.getByRole("textbox", { name: /^depth/ })).toBeInTheDocument();
+  expect(screen.getByText(/Not in the form: __proto__/)).toBeInTheDocument();
+});
+
+test("P3-parC: one parameter per line: the name with its type, default and state, the input, the help under it", async () => {
+  page();
+  await load(NF_CORE);
+  const io = group(/^Input\/output/);
+  expect(io.querySelector(".mantine-SimpleGrid-root")).toBeNull();
+  const rows = io.querySelectorAll(".launch-param");
+  expect(rows).toHaveLength(2);
+  const input = screen.getByRole("textbox", { name: /^input/ });
+  const row = input.closest(".launch-param")!;
+  expect(row).toBe(rows[0]);
+  expect(row.querySelectorAll("input, select, textarea")).toHaveLength(1);
+  expect(row.querySelector(".launch-param-meta")).toHaveTextContent("string · file-path");
+  const help = row.querySelector(".launch-param-help")!;
+  expect(help).toHaveTextContent("The samplesheet.");
+  expect(input.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  // the accessible description is unchanged: help, then type, format and state
+  expect(input).toHaveAccessibleDescription("The samplesheet. · string · file-path");
+  await userEvent.type(input, "/data/s.csv");
+  expect(row.querySelector(".launch-param-meta")).toHaveTextContent("string · file-path · changed · no default");
+});
+
+test("P3-parC: one parameter per line in a form of one section too", async () => {
+  page();
+  await load();
+  const params = screen.getByRole("region", { name: "Parameters" });
+  expect(params.querySelector(".mantine-SimpleGrid-root")).toBeNull();
+  expect(params.querySelectorAll(".launch-param")).toHaveLength(2);
+});
+
+test("P3-parC: Pipeline, Parameters, Where it runs and the preview are sections that fold, each with its icon tile", async () => {
+  page();
+  await load(NF_CORE);
+  const icon = (name: string) => screen.getByRole("region", { name }).querySelector(".sp-fold-tile path");
+  expect(icon("Pipeline")).toHaveAttribute("d", ICONS.route);
+  expect(icon("Parameters")).toHaveAttribute("d", ICONS.sliders);
+  expect(icon("Where it runs")).toHaveAttribute("d", ICONS.server);
+  expect(icon("params.json preview")).toHaveAttribute("d", ICONS.fileCode);
+  expect(screen.getByRole("region", { name: "params.json preview" })).toHaveClass("launch-preview-card");
+  const fold = screen.getByRole("button", { name: /^Where it runs/ });
+  expect(fold).toHaveAttribute("aria-expanded", "true");
+  await userEvent.click(fold);
+  expect(fold).toHaveAttribute("aria-expanded", "false");
+});
+
+test("P3-parC: Launch sits in the page head too, the same action with the same reason", async () => {
+  const onLaunched = page();
+  const [head, side] = screen.getAllByRole("button", { name: "Launch" });
+  expect(head.closest("header")).not.toBeNull();
+  expect(side.closest("header")).toBeNull();
+  for (const b of [head, side]) {
+    expect(b).toHaveAttribute("aria-disabled", "true");
+    expect(b).toHaveAccessibleDescription("Load a pipeline first");
+  }
+  await load();
+  expect(head).toHaveAccessibleDescription("Fill the required field: input");
+  await userEvent.type(screen.getByRole("textbox", { name: /^input/ }), "/data/s.csv");
+  expect(head).not.toHaveAttribute("aria-disabled");
+  fetchMock.mockResolvedValueOnce(json(201, { id: "run_1" }));
+  await userEvent.click(head);
+  await waitFor(() => expect(onLaunched).toHaveBeenCalledWith("run_1"));
+});
+
+test("P3-parC: on the phone Launch is the pinned bar's only", () => {
+  page(vi.fn(), true);
+  expect(screen.getAllByRole("button", { name: "Launch" })).toHaveLength(1);
+});
+
+test("P3-parC: the engine buttons show the Nextflow and Snakemake marks", () => {
+  page();
+  for (const name of ["Nextflow", "Snakemake"]) {
+    const img = screen.getByRole("button", { name }).querySelector("img.sp-engine-mark");
+    expect(img).toHaveAttribute("src", expect.stringContaining(`logo-${name.toLowerCase()}`));
+    expect(img).toHaveAttribute("alt", ""); // the button's text names the engine
+  }
+});
+
+test("P3-parC: a pipeline not named nf-core/ shows its engine's mark on the Loaded card", async () => {
+  page();
+  await load();
+  const card = screen.getByText("rnaseq 3.27.0", { selector: "[data-loaded] *" }).closest("[data-loaded]") as HTMLElement;
+  expect(within(card).getByRole("img", { name: "Nextflow" })).toBeInTheDocument();
+});
+
+test("CR-P3PARC-01: a boolean is a row too: the name with its type, default and state, the help under it", async () => {
+  page();
+  const schema = {
+    type: "object",
+    properties: { skip_qc: { type: "boolean", default: false, description: "Skip the QC steps." } },
+  };
+  await load({ ...INSPECTED, schema });
+  const box = screen.getByRole("checkbox", { name: /^skip_qc/ });
+  const row = box.closest(".launch-param")!;
+  expect(row.querySelector(".launch-param-meta")).toHaveTextContent("boolean · default false");
+  expect(row.querySelector(".launch-param-help")).toHaveTextContent("Skip the QC steps.");
+  expect(box).toHaveAccessibleDescription("Skip the QC steps. · boolean · default false");
+  await userEvent.click(box);
+  expect(row.querySelector(".launch-param-meta")).toHaveTextContent("boolean · changed · default false");
+  expect(box).toHaveAccessibleDescription("Skip the QC steps. · boolean · changed · default false");
+});
+
+// The client check (Thomas, 2026-10-31, todo.md UI; P1 Task 32): each value against its schema type
+// before Launch; the error on its field, tied by aria-describedby; Launch stays disabled with the
+// reason as text; the server still checks.
+const CHECKED = {
+  ...INSPECTED,
+  schema: {
+    type: "object",
+    required: ["input"],
+    properties: {
+      input: { type: "string", pattern: "\\.csv$" },
+      depth: { type: "integer", minimum: 1, maximum: 9, default: 3 },
+      ratio: { type: "number" },
+      flag: { type: "boolean" },
+    },
+  },
+};
+
+test("each row says required or optional, as text in its accessible name", async () => {
+  page();
+  await load(CHECKED);
+  expect(screen.getByRole("textbox", { name: "input (required)" })).toBeRequired();
+  // the word replaces Mantine's asterisk (CR-P3T32-01)
+  expect(document.querySelector(".mantine-InputWrapper-required")).toBeNull();
+  expect(screen.getByRole("textbox", { name: "depth (optional)" })).not.toBeRequired();
+  expect(screen.getByRole("checkbox", { name: "flag (optional)" })).toBeInTheDocument();
+});
+
+test("a value of the wrong type shows its error on the field and keeps Launch disabled, with the reason", async () => {
+  page();
+  await load(CHECKED);
+  await userEvent.type(screen.getByRole("textbox", { name: /^input/ }), "/data/s.csv");
+  expect(launch()).not.toHaveAttribute("aria-disabled");
+  const depth = screen.getByRole("textbox", { name: /^depth/ });
+  expect(depth).toHaveAttribute("inputmode", "numeric");
+  expect(depth).not.toHaveAttribute("type", "number"); // a checked text input
+  await userEvent.type(depth, "12");
+  expect(depth).toHaveAttribute("aria-invalid", "true");
+  expect(depth).toHaveAccessibleDescription(expect.stringContaining("Must be at most 9."));
+  expect(launch()).toHaveAttribute("aria-disabled", "true");
+  expect(launch()).toHaveAccessibleDescription("Fix depth: Must be at most 9.");
+  await userEvent.click(launch());
+  expect(fetchMock).toHaveBeenCalledTimes(1); // nothing sent
+  await userEvent.clear(depth);
+  await userEvent.type(depth, "4");
+  expect(depth).toHaveAttribute("aria-invalid", "false");
+  expect(launch()).not.toHaveAttribute("aria-disabled");
+  const ratio = screen.getByRole("textbox", { name: /^ratio/ });
+  expect(ratio).toHaveAttribute("inputmode", "decimal");
+  await userEvent.type(ratio, "1,5");
+  expect(ratio).toHaveAccessibleDescription(expect.stringContaining("Must be a number, such as 0.5."));
+});
+
+test("an empty required field says so on the field once Launch is pressed; a wrong value says what is wrong", async () => {
+  page();
+  await load(CHECKED);
+  const input = screen.getByRole("textbox", { name: /^input/ });
+  expect(input).toHaveAttribute("aria-invalid", "false"); // not before anyone touched it
+  await userEvent.click(launch());
+  expect(input).toHaveAttribute("aria-invalid", "true");
+  expect(input).toHaveAccessibleDescription(expect.stringContaining("Required: give a value."));
+  await userEvent.type(input, "/data/s.tsv");
+  expect(input).toHaveAccessibleDescription(expect.stringContaining("Must match the pattern \\.csv$."));
+});
+
+test("the server still checks: a refusal of a value the client let through shows on its field", async () => {
+  page();
+  await load(CHECKED);
+  await userEvent.type(screen.getByRole("textbox", { name: /^input/ }), "/data/s.csv");
+  fetchMock.mockResolvedValueOnce(json(422, { status: 422, errors: [{ field: "params.input", message: "is not a file" }] }));
+  await userEvent.click(launch());
+  const input = screen.getByRole("textbox", { name: /^input/ });
+  await waitFor(() => expect(input).toHaveAttribute("aria-invalid", "true"));
+  expect(input).toHaveAccessibleDescription(expect.stringContaining("is not a file"));
+});
+
+// The aside (ui-spec §4.6 layout note, FU-P3-86h; boards LiteLaunch and MLiteLaunch): the summary,
+// "Before Launch" as the list of every reason, the preview folded, both Launch described by the list.
+const before = () => screen.getByRole("status", { name: "Before Launch" });
+
+test("FU-P3-86h: Before Launch lists every reason, each a link that moves focus to its field", async () => {
+  page();
+  await load(CHECKED);
+  await userEvent.type(screen.getByRole("textbox", { name: /^depth/ }), "12");
+  const links = within(before()).getAllByRole("link");
+  expect(links.map((a) => a.textContent)).toEqual(["Fill the required field: input", "Fix depth: Must be at most 9."]);
+  await userEvent.click(links[1]);
+  expect(screen.getByRole("textbox", { name: /^depth/ })).toHaveFocus();
+  await userEvent.click(links[0]);
+  expect(screen.getByRole("textbox", { name: /^input/ })).toHaveFocus();
+  // both Launch buttons are described by the whole list
+  for (const b of screen.getAllByRole("button", { name: "Launch" })) {
+    expect(b).toHaveAttribute("aria-describedby", before().id);
+    expect(b).toHaveAccessibleDescription("Fill the required field: input Fix depth: Must be at most 9.");
+  }
+});
+
+test("FU-P3-86h: a reason's link opens the folded section of its field", async () => {
+  page();
+  await load(CHECKED);
+  await userEvent.click(screen.getByRole("button", { name: /^Parameters/ }));
+  expect(screen.queryByRole("textbox", { name: /^input/ })).toBeNull();
+  await userEvent.click(within(before()).getByRole("link", { name: "Fill the required field: input" }));
+  await waitFor(() => expect(screen.getByRole("textbox", { name: /^input/ })).toHaveFocus());
+});
+
+test("CR-P3FU86H-01: a reason's link opens a folded group that already has a server error", async () => {
+  page();
+  await load(NF_CORE);
+  const input = screen.getByRole("textbox", { name: /^input/ });
+  await userEvent.type(input, "/data/s.csv");
+  fetchMock.mockResolvedValueOnce(json(422, { status: 422, errors: [{ field: "params.outdir", message: "is not writable" }] }));
+  await userEvent.click(launch());
+  await waitFor(() => expect(screen.getByRole("textbox", { name: /^outdir/ })).toHaveAttribute("aria-invalid", "true"));
+  await userEvent.clear(input);
+  const io = toggle(/^Input\/output options/);
+  await userEvent.click(io);
+  expect(io).toHaveAttribute("aria-expanded", "false");
+  await userEvent.click(within(before()).getByRole("link", { name: "Fill the required field: input" }));
+  await waitFor(() => expect(screen.getByRole("textbox", { name: /^input/ })).toHaveFocus());
+});
+
+test("FU-P3-86h: Load a pipeline first links the Pipeline field; nothing missing says so", async () => {
+  page();
+  await userEvent.click(within(before()).getByRole("link", { name: "Load a pipeline first" }));
+  expect(pipeline()).toHaveFocus();
+  await load();
+  await userEvent.type(screen.getByRole("textbox", { name: /^input/ }), "/data/s.csv");
+  expect(before()).toHaveTextContent("Nothing is missing.");
+  expect(within(before()).queryByRole("link")).toBeNull();
+  expect(launch()).toHaveAccessibleDescription("Nothing is missing.");
+});
+
+test("FU-P3-86h: the aside has the summary, then Before Launch, the preview folded, then Launch", async () => {
+  page();
+  await load();
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: /Profile/ }), "docker");
+  const aside = screen.getByRole("complementary", { name: "Launch" });
+  const summary = within(aside).getByRole("region", { name: "Summary" });
+  const facts = [...summary.querySelectorAll("dt")].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);
+  expect(facts).toEqual([
+    ["Pipeline", "rnaseq 3.27.0 · profile docker"],
+    ["Engine", "Nextflow 26.10.4"],
+    ["Environment", "the server's default"],
+    ["Engine head", "…"],
+    ["Tasks", "by Nextflow, in the server's default environment"],
+    ["Run directory", "…"],
+  ]);
+  const preview = within(aside).getByRole("button", { name: /^params.json preview/ });
+  expect(preview).toHaveAttribute("aria-expanded", "false");
+  const order = [summary, before(), preview, within(aside).getByRole("button", { name: "Launch" })];
+  for (let i = 1; i < order.length; i++) {
+    expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }
+});
+
+test("FU-P3-86h: on the phone the summary comes after Parameters", async () => {
+  page(vi.fn(), true);
+  await load();
+  const params = screen.getByRole("region", { name: "Parameters" });
+  const summary = screen.getByRole("region", { name: "Summary" });
+  expect(params.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test("FU-P3-108b: a link to a field in a folded group moves focus to it once open, and scrolls it into view", async () => {
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  try {
+    page();
+    await load(NF_CORE);
+    const io = toggle(/^Input\/output options/);
+    await userEvent.click(io);
+    expect(io).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(within(before()).getByRole("link", { name: "Fill the required field: input" }));
+    const input = await screen.findByRole("textbox", { name: /^input/ });
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(scroll.mock.contexts).toContain(input);
+  } finally {
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  }
+});
+
+test("FU-P3-108b: the Engine head reads the same in Where it runs and in the summary", () => {
+  page();
+  const heads = [...document.querySelectorAll("dt")].filter((dt) => dt.textContent === "Engine head");
+  expect(heads.map((dt) => dt.nextElementSibling?.textContent)).toEqual(["Not chosen yet", "Not chosen yet"]);
+});
