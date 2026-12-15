@@ -348,6 +348,11 @@ auto_main() {
   trap a_cleanup EXIT
   trap 'exit 130' INT TERM HUP
   # shellcheck disable=SC2086
+  # One usage reading for every checkout: the interactive status line writes it in the main checkout,
+  # and ingest-stream updates it from the ticks' streams (headless reading: autopilot §16, [to be validated]).
+  if [ "$DRV" != "$MAIN" ] && [ ! -e "$DRV/.autopilot/usage.json" ]; then
+    mkdir -p "$MAIN/.autopilot" && ln -s "$MAIN/.autopilot/usage.json" "$DRV/.autopilot/usage.json"
+  fi
   if [ $HAVE_BUDGET = 1 ]; then (cd "$DRV" && $BUDGET start "${BUDGET_ARGS[@]}"); else (cd "$DRV" && $BUDGET off >/dev/null); fi
 
   DONE_SINCE_STEER=0; LOTS_DONE=0; VERIFY_COUNT=0; RUN_FAILS=0; FAILED_TRACKS=""
