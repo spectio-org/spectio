@@ -1,0 +1,28 @@
+<tool id="spectio_run" name="Run a pipeline in Spectio" version="0.1.0" profile="23.0">
+    <description>launch, follow and collect one output (spike)</description>
+    <requirements/>
+    <command detect_errors="exit_code"><![CDATA[
+        SPECTIO_TOKEN='$spectio_token' python '$__tool_directory__/spectio_run.py'
+            --url '$spectio_url'
+            #for $p in $params
+            --param '$p.key=$p.value'
+            #end for
+            --output-path '$output_path'
+            --out '$counts'
+    ]]></command>
+    <inputs>
+        <param name="spectio_url" type="text" label="Spectio URL" value="http://host.docker.internal:8765"/>
+        <!-- SPIKE ONLY: a plain text param is stored in the job record and shown in the job details.
+             A product tool must take the token from Galaxy's user preferences or a vault. -->
+        <param name="spectio_token" type="text" label="Spectio personal access token (scopes runs:launch, runs:read)"/>
+        <repeat name="params" title="Pipeline parameter">
+            <param name="key" type="text" label="Name"/>
+            <param name="value" type="text" label="Value"/>
+        </repeat>
+        <param name="output_path" type="text" value="quant/counts_matrix.tsv" label="Output file to collect"/>
+    </inputs>
+    <outputs>
+        <data name="counts" format="tabular" label="Spectio: ${output_path}"/>
+    </outputs>
+    <help>Spike G2-SPIKE-GALAXY. Not for production use.</help>
+</tool>

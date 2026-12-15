@@ -1,0 +1,21 @@
+tools in the panel: ['spectio_run']
+job 1cd8e2f6b131e891 submitted; dataset 1cd8e2f6b131e891
+  job state new (+0s)
+  job state running (+3s)
+  job state ok (+57s)
+--- job stdout (token masked) ---
+launched run_29dfe639
+run_29dfe639 RUNNING (+0s)
+run_29dfe639 COMPLETE (+12s)
+collected quant/counts_matrix.tsv: 249 bytes
+--- job stderr ---
+
+dataset: name='Spectio: quant/counts_matrix.tsv' state=ok ext=tabular size=249
+--- first lines ---
+sample	total	mapped	mapped_rate
+S01	400	337	0.8425
+S02	400	342	0.855
+S03	40	33	0.825
+--- does the job record keep the token? (spike-only exposure) ---
+token in job params: True
+HISTORY_ID 1cd8e2f6b131e891

@@ -1,0 +1,6 @@
+alice, x-api-key  GET /api/histories/<hers>        -> 200
+bob,   x-api-key  GET /api/histories/<alice's>     -> 403 {'err_msg': 'History is not accessible by user', 'err_code': 403002}
+bob,   x-api-key  GET /api/histories (his own list) -> names: []
+no key            GET /api/histories/<alice's>     -> 403 {'err_msg': 'History is not accessible by user', 'err_code': 403002}
+wrong key         GET /api/histories/<alice's>     -> 401 {'err_msg': 'Provided API key is not valid.', 'err_code': 401001}
+alice, ?key=      GET /api/histories/<hers>        -> 200 (legacy query-string key)
