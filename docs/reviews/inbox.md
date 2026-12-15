@@ -2657,3 +2657,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Recommendation:** apply C1, C2, C4 and C7 (no risk); C3 and C5 after reading the diff; the autocompact values as proposed. Run students in a container or restricted user; no login1 access for trials; first teacher lot is local (Progress section).
 - **Open:** real context window of each Refract model and a rate for cost **[to be validated]**; whether to ask the admins for a larger DeepSeek or GLM.
 - **State:** open; nothing applied.
+
+### #186 · Lot T11-CHECK-LAND blocked after two failed attempts (autopilot driver, 2026-12-15)
+
+- **What:** the lot failed its shell checks twice: FAIL successors: no lot with proposed_by: T11-CHECK-LAND in .autopilot/queue.d/T11-CHECK-LAND.yaml and no 'successors: none —' line in the handoff
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.

@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T21:01:32Z",
+  "updated_at": "2026-12-15T21:02:16Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -729,9 +729,9 @@
     },
     "T11-CHECK-LAND": {
       "wave": "queue",
-      "status": "failed",
-      "attempts": 1,
-      "started_at": "2026-12-15T20:59:57Z",
+      "status": "blocked",
+      "attempts": 2,
+      "started_at": "2026-12-15T21:01:37Z",
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL successors: no lot with proposed_by: T11-CHECK-LAND in .autopilot/queue.d/T11-CHECK-LAND.yaml and no 'successors: none \u2014' line in the handoff"
