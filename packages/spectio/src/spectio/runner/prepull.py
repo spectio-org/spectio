@@ -83,6 +83,20 @@ PULL_SLOTS = "2"
 
 
 @contextlib.contextmanager
+def image_lock(cache: Path, name: str):
+    """The image's own lock, held from the check that its file is missing to the move of the
+    pulled file: two runs that want one image pull it once, also from two slots."""
+    locks = cache / ".locks"
+    locks.mkdir(mode=0o700, exist_ok=True)
+    fd = os.open(locks / f"image-{name}", os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+@contextlib.contextmanager
 def pull_slot(cache: Path):
     """One of the cache's pull slots (`SPECTIO_PREPULL_SLOTS`, default 2), held with flock by
     whichever run of the user pulls: the lock goes with the process, also when it is killed."""
@@ -135,13 +149,19 @@ def pull(binary: str, container: str, cache: Path) -> bool:
     if target.exists():  # Nextflow skips an image whose file is in the cache
         print(f"spectio: image cached: {container}", flush=True)
         return True
+    with image_lock(cache, target.name):
+        if target.exists():  # another run pulled it while this one waited
+            print(f"spectio: image cached: {container}", flush=True)
+            return True
+        return pull_locked(binary, container, cache, target)
+
+
+def pull_locked(binary: str, container: str, cache: Path, target: Path) -> bool:
+    """The pull itself, under the image's lock: a pull slot for each try, then the move."""
     tmp = cache / f".{target.name}.{os.getpid()}.tmp"
     url = container if "://" in container else f"docker://{container}"
     for attempt in range(1, PULL_TRIES + 1):
         with pull_slot(cache):
-            if target.exists():  # another run pulled it while this one waited for a slot
-                print(f"spectio: image cached: {container}", flush=True)
-                return True
             done = subprocess.run(  # noqa: S603 - an argument list, no shell of ours
                 [binary, "pull", "--name", str(tmp), url], check=False, env=pull_env(cache)
             )
