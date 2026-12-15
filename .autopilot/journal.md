@@ -1011,3 +1011,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-15 18:52 lot T11-CHECK (opus): failed, cost $0.33633579999999996; FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests -k check && uvx --with mkdocs-material mkdocs build --strict -q' exited 1: 12 failed, 45 passed, 924 deselected in 5.09s
 - 2026-12-15 18:52 lot T11-CHECK (opus): track T11 paused, cost $0; two failed lots in this run
 - 2026-12-15 18:52 lot G6-SMOKE (sonnet): done, cost $0.6413413000000001
+- 2026-12-15 18:55 lot steer (opus): steer (every 4 lots), cost $1.183338
