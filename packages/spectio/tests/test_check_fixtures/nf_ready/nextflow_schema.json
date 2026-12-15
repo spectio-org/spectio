@@ -1,0 +1,4 @@
+{"$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$defs": {"input_output_options": {"required": ["input", "outdir"],
+   "properties": {"input": {"type": "string"}, "outdir": {"type": "string"}}},
+  "generic_options": {"properties": {"help": {"type": "boolean"}}}}}

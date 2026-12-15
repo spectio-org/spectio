@@ -1,0 +1,145 @@
+"""`spectio check` (cli §7): three Nextflow fixtures pinned in the repository, one Snakemake
+pipeline written by the test, and a local Git clone; nothing reaches the network."""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from spectio.check import EXIT, check, main, mask
+
+FIXTURES = Path(__file__).parent / "test_check_fixtures"
+
+
+def test_mask_keeps_offsets_and_hides_strings_and_comments():
+    text = "a = 'x { y' // c { \n/* { */ b { }"
+    masked = mask(text)
+    assert len(masked) == len(text)
+    assert masked.count("{") == 1 and masked.count("}") == 1
+    assert masked.index("{") == text.rindex("{")
+
+
+def test_a_current_nf_core_pipeline_is_ready():
+    report = check(FIXTURES / "nf_ready")
+    caps = report["capabilities"]
+    assert report["engine"] == "nextflow" and report["verdict"] == "ready"
+    assert caps["profiles"] == [
+        "apptainer",
+        "conda",
+        "debug",
+        "singularity",
+        "test",
+        "test_full",
+    ]  # `withName: 'X' {` inside conda and the brace in a string are not profiles
+    assert caps["test_profiles"] == ["test", "test_full"]
+    assert caps["parameter_schema"] == {
+        "file": "nextflow_schema.json",
+        "dialect": "https://json-schema.org/draft/2020-12/schema",
+        "groups": 2,
+        "parameters": 3,
+        "required": ["input", "outdir"],
+    }
+    assert (caps["containers"], caps["conda"]) == (1, 1)
+    assert caps["modules"]["modules/nf-core"] == 1
+    assert caps["min_engine"] == "!>=25.10.4" and caps["plugins"] == ["nf-schema@2.5.1"]
+    assert caps["entry_scripts"] == ["main.nf"]
+    assert report["overlay"] == [] and report["unsupported"] == []
+
+
+def test_an_old_template_without_the_software_profile_needs_an_overlay():
+    report = check(FIXTURES / "nf_old", software="apptainer")
+    assert report["verdict"] == "overlay"
+    assert report["overlay"][0]["what"] == "apptainer.enabled = true"
+    assert "'singularity' is there" in report["overlay"][0]["why"]
+    notes = " ".join(report["notes"])
+    assert "params.max_*" in notes
+    assert "BWA_INDEX" in notes and "memory = 1.GB" in notes  # a note, not an overlay
+    assert "NXF_SYNTAX_PARSER=v1" in notes
+    assert check(FIXTURES / "nf_old", software="conda")["verdict"] == "ready"
+
+
+def test_a_typed_params_block_is_v2_and_an_older_engine_is_unsupported():
+    assert check(FIXTURES / "nf_v2")["capabilities"]["syntax"].startswith("v2")
+    assert check(FIXTURES / "nf_v2", engine_version="26.10.4")["verdict"] == "ready"
+    old = check(FIXTURES / "nf_v2", engine_version="25.10.4")
+    assert old["verdict"] == "unsupported"
+    assert old["unsupported"] == ["the pipeline needs nextflow 26.4.0, the engine is 25.10.4"]
+
+
+def test_a_missing_test_profile_is_a_note_not_an_overlay():
+    report = check(FIXTURES / "nf_ready", profile="test_missing")
+    assert report["verdict"] == "ready"
+    assert "no 'test_missing' profile: the launch needs its own params file" in report["notes"]
+
+
+@pytest.fixture
+def smk(tmp_path):
+    root = tmp_path / "smk"
+    (root / "workflow/rules/sub").mkdir(parents=True)
+    (root / "workflow/envs").mkdir()
+    (root / "workflow/schemas").mkdir()
+    (root / ".test/config").mkdir(parents=True)
+    (root / "profiles/slurm").mkdir(parents=True)
+    (root / "workflow/Snakefile").write_text(
+        'from snakemake.utils import min_version, validate\nmin_version("9.1.0")\n'
+        'CONFIG = "config/config.yaml"\nconfigfile: CONFIG\n'
+        'validate(config, "schemas/config.schema.yaml")\n'
+        'include: "rules/a.smk"\n# rule commented:\nrule all:\n    input: "x"\n'
+    )
+    (root / "workflow/rules/a.smk").write_text(
+        "rule a:\n    conda: '../envs/a.yaml'\n    threads: workflow.cores // 2\n"
+        "    shell: 'true'\n"
+        "checkpoint b:\n    wrapper: 'v5.0.0/bio/fastqc'\n"
+    )
+    (root / "workflow/rules/sub/c.smk").write_text("if True:\n    rule c:\n        shell: 'true'\n")
+    (root / "workflow/envs/a.yaml").write_text("dependencies: [python]\n")
+    (root / "workflow/schemas/config.schema.yaml").write_text("type: object\n")
+    (root / ".test/config/config.yaml").write_text("samples: s.tsv\n")
+    (root / "profiles/slurm/config.v8+.yaml").write_text("executor: slurm\n")
+    return root
+
+
+def test_a_snakemake_pipeline_lists_its_capabilities(smk):
+    report = check(smk, software="conda")
+    caps = report["capabilities"]
+    assert report["engine"] == "snakemake" and report["verdict"] == "ready"
+    assert (caps["rules"], caps["checkpoints"], caps["wrappers"]) == (3, 1, 1)
+    assert (caps["conda_envs"], caps["conda_directives"], caps["smk_files"]) == (1, 1, 3)
+    assert caps["configfile"] == "config/config.yaml" and caps["validated"] is True
+    assert caps["profiles"] == ["profiles/slurm"]
+    assert caps["test_configs"] == [".test/config/config.yaml"]
+    assert caps["min_engine"] == "9.1.0"
+    assert [i["what"] for i in report["launch_values"]] == [
+        "--cores N beside --jobs",
+        "--directory .test (or .tests)",
+    ]
+    assert check(smk, software="apptainer")["verdict"] == "overlay"  # no image anywhere
+
+
+def test_an_unknown_directory_is_unsupported(tmp_path):
+    report = check(tmp_path)
+    assert report["engine"] is None and report["verdict"] == "unsupported"
+
+
+def test_main_clones_a_local_repository_at_a_tag_and_prints_json(tmp_path, capsys):
+    repo = tmp_path / "repo"
+    shutil.copytree(FIXTURES / "nf_old", repo)
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.org"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "commit", "-qm", "fixture"], check=True)
+    subprocess.run([*git, "tag", "1.0.0"], check=True)
+    code = main([str(repo), "--rev", "1.0.0", "--json"])
+    report = json.loads(capsys.readouterr().out)
+    assert code == EXIT["overlay"] == 20
+    assert report["rev"] == "1.0.0" and report["verdict"] == "overlay"
+    assert report["schema"] == 1
+
+
+def test_main_exit_codes_and_a_refused_revision(capsys):
+    assert main([str(FIXTURES / "nf_ready")]) == 0
+    assert capsys.readouterr().out.rstrip().endswith("verdict: ready")
+    assert main([str(FIXTURES / "nf_v2"), "--engine-version", "25.10.4"]) == 21
+    assert main([str(FIXTURES / "nf_ready"), "--rev=-x"]) == 1  # never an option to git

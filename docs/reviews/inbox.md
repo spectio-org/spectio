@@ -2673,3 +2673,23 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Recommendation:** (a) now; I6's conditions go to G2-OOD-SPEC, then a build lot once Thomas wants OOD sites.
 - **State:** assumed, pending Thomas. No spec was edited by this lot; G2-PAT-SPEC and G2-OOD-SPEC apply the spec lines.
 
+### #188 · Assumed: `spectio check` exit codes 20 and 21 (T11-CHECK, 2026-12-15)
+
+- **What:** `spectio check` needs one exit code per verdict ([cli §7.3](../specs/cli-and-shared-libraries.md#73-verdict-and-exit-codes)).
+- **Options:** (a) `ready` 0, `overlay` 20, `unsupported` 21, apart from the codes of cli §2 (1 failure, 2 usage, 4 not found, 10 gate); (b) 0 / 1 / 1 with the verdict only in the JSON; (c) reuse 10 and 11.
+- **Recommendation:** (a): a script tells a verdict from a failure without parsing JSON, and 10 stays the gate's.
+- **State:** assumed (T11-CHECK), pending Thomas.
+
+### #189 · Assumed: the server runs `check` at inspect and at catalog registration, as advice only (T11-CHECK, 2026-12-15)
+
+- **What:** the CLI ↔ API relation of `spectio check` ([cli §7.5](../specs/cli-and-shared-libraries.md#75-the-cli-and-the-api)).
+- **Options:** (a) `GET /workflows:inspect` adds a `check` field and the catalog keeps the report with each entry; the verdict never refuses a launch; (b) the same, and `unsupported` refuses a catalog entry; (c) CLI only.
+- **Recommendation:** (a). The reader is one library function on the checkout the server already makes; a refusal would block pipelines the static rules misjudge (round 7: the sized-memory rule matches three pipelines, one failed).
+- **State:** assumed (T11-CHECK), pending Thomas. Not built: the prototype is the library and `python -m spectio.check`.
+
+### #190 · Assumed: the Nextflow syntax parser per pipeline, decided by `check --lint` (T11-CHECK, 2026-12-15)
+
+- **What:** login1's `nextflow.sh` sets `NXF_SYNTAX_PARSER=v1` for a hard-coded list of pipelines (T1 issue 22). Statically, `check` finds a v2 pipeline (a typed `params` block) but cannot tell which ones need v1: the "manifest older than 25.10" heuristic misses bacass 2.7.0, funcscan 4.0.0 and hic 3.0.0 ([cli §7.6](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit), item 4).
+- **Options:** (a) `check --lint` runs the site's `nextflow lint` once (an engine call, no run) and the catalog entry keeps `nxf_syntax_parser`; (b) the head retries once with v1 when the first compile fails; (c) keep the site wrapper's list.
+- **Recommendation:** (a), with (b) as the fallback for a pipeline outside the catalog. A spike first: `nextflow lint` on the 7 v1 pipelines of round 7 **[to be validated]**.
+- **State:** assumed (T11-CHECK), pending Thomas. Successor lot T11-LINT proposed.

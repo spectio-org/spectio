@@ -1,0 +1,3 @@
+workflow {
+    FASTQC(channel.empty())
+}
