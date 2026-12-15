@@ -255,8 +255,16 @@ The driver's gate `needs: cluster` opens a lot only when all of these hold. Each
 
 ### 10.3 What is still missing (built or decided in T17 and later)
 
-1. **A machine-readable roadmap.** Each release criterion needs a metric and a script. Only the corpus greens are measured today. Still missing: UI pages done out of pages planned, MosaiCatcher's last end-to-end result, dev-internal and OIDC answering.
-2. **Lots generated from the specs.** `steer` needs a written method that turns a `[to be validated]` item, a spec section with no code, or a drafted issue into a lot with an `exit_check`. Without it, the queue empties.
+1. **Goals instead of a roadmap** (Thomas, 2026-12-15). The roadmap changes too often to be written as data.
+   - The loop steers by **4 to 6 goals that stay fixed for 4 weeks**, a period with heavy, dedicated usage.
+   - Each goal has a measurable "done", a script that measures it, a weight in the budget, and what is out of its scope.
+   - Only Thomas changes the goals. Tracks and lots change freely.
+   - The goals are defined with Thomas in a back-and-forth session (brief `brief-goals-4-weeks.md`).
+   - `steer` measures only these goals, and may split the budget among them according to their gap.
+2. **Lots generated from the gap to a goal.** This replaces "lots generated from the specs". When the queue is empty, `steer` takes the goal furthest from done, reads its measure, and writes the next lot, with an `exit_check` that moves that measure.
+   - The specs do not create work. They define what "right" means, and `verify` checks the lot against them.
+   - Example 1: G1 measures Snakemake at 3/10. The lot: run 2 snakemake-workflows not tried yet and triage them. Its check: 2 new rows in the matrix, each one green or classified.
+   - Example 2: the spec of `spectio check` defines exit code 1 as "overlay needed", and no test covers it. The lot: the test, then the code. `verify` compares the diff with that section.
 3. **The "works in the deployed app" check per feature.** A smoke script on minikube or dev-internal.
 4. **Milestone detection.** When a milestone is reached, the reviews of dev mode run once: `code-reviewer`, `security-reviewer`, `code-simplifier`, `doc-reviewer`.
 5. **A reliable usage reading in headless runs.** `budget.py` reads the status line of an interactive session **[to be validated for `claude -p`]**.
