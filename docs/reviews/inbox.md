@@ -2693,3 +2693,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) `check --lint` runs the site's `nextflow lint` once (an engine call, no run) and the catalog entry keeps `nxf_syntax_parser`; (b) the head retries once with v1 when the first compile fails; (c) keep the site wrapper's list.
 - **Recommendation:** (a), with (b) as the fallback for a pipeline outside the catalog. A spike first: `nextflow lint` on the 7 v1 pipelines of round 7 **[to be validated]**.
 - **State:** assumed (T11-CHECK), pending Thomas. Successor lot T11-LINT proposed.
+
+### #191 · Lot T11-WIRE blocked after two failed attempts (autopilot driver, 2026-12-15)
+
+- **What:** the lot failed its shell checks twice: FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'specs/api-and-data-model.md' contains a link 'cli-and-shared-libraries.md#74-json-contract---json-schema-1', but the doc 'specs/cli-and-shared-libraries.md' does not contain an anchor '#74-json-contract---json-schema-1'. |(full output: .autopilot/runs/20261215T220223Z-T11-WIRE.check.log)
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
