@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Runs list A (one table, depictio Projects)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base (depictio glass, Spectio violet), as in AccessLevels and Proposal-LaunchInputs-K ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--bad:#DC3B3B;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:1440px;min-height:100vh;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;display:flex;flex-direction:column}
+.pg main{padding:18px 40px 48px;display:flex;flex-direction:column;gap:24px}
+.pg a{color:var(--ac-fg)}
+.pg :is(a,button,input,select,summary,label):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.btn{height:38px;padding:0 15px;border-radius:999px;border:none;font:inherit;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap;text-decoration:none;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16)}
+.pg a.btn{color:var(--fg)}
+.btn.sm{height:32px;padding:0 12px;font-size:13px}
+.pg .btn.pri{background:var(--ac);color:#FFFFFF;box-shadow:0 8px 20px -10px rgba(119,80,212,.75)}
+.pg .btn.soft{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22)}
+.panel{background:#FFFFFF;border-radius:18px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.violet{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill.red{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.mono{font-family:var(--mono);font-size:.9em}
+.mut{color:var(--mut)}
+.ico{width:32px;height:32px;border-radius:10px;border:none;background:transparent;color:var(--fg2);display:inline-grid;place-items:center;cursor:pointer;padding:0;flex-shrink:0}
+.ico:hover{background:var(--well)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- board chrome ---- */
+.h1{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em}
+.lead{margin:4px 0 0;font-size:15px;color:var(--mut);max-width:1080px}
+.strip{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.dt{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.dt th{text-align:left;font-size:12px;font-weight:650;color:var(--fg2);background:#F1F3F5;padding:7px 10px}
+.dt th:first-child{border-radius:999px 0 0 999px}.dt th:last-child{border-radius:0 999px 999px 0}
+.dt td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--fg2)}
+.dt td b{color:var(--fg)}
+.dt td.rec{background:#F4FBF6}
+.sec{display:flex;flex-direction:column;gap:12px}
+.sech{display:flex;align-items:center;gap:12px}
+.sech h2{margin:0;font-size:21px;font-weight:720;letter-spacing:-.015em}
+.sech p{margin:0;font-size:13.5px;color:var(--mut)}
+.num{width:30px;height:30px;border-radius:10px;background:var(--fg);color:#FFFFFF;font-weight:700;display:grid;place-items:center;font-size:14px;flex-shrink:0}
+.refs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.opt{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:22px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair)}
+.opt[data-rec="true"]{box-shadow:0 0 0 2px #2F9E44,0 14px 32px -20px rgba(47,158,68,.45)}
+.ot{display:flex;flex-direction:column;gap:3px}
+.ot h3{margin:0;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ot p{margin:0;font-size:13px;color:var(--mut)}
+.frame{background:#F8F9FA;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0;overflow:hidden}
+.fc{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
+.note{margin:0;font-size:12px;color:var(--mut)}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13px;color:var(--fg2)}
+.pc ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.pc li{display:grid;grid-template-columns:18px 1fr;gap:6px;align-items:start}
+.pc .h{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px}
+/* ---- the screen, at real size ---- */
+.screen{background:#FFFFFF;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:20px 22px 18px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.phead{display:flex;align-items:center;gap:16px}
+.hicon{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex-shrink:0;background:#F1ECFC;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.ptitle{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em;line-height:1.15}
+.psub{margin:3px 0 0;font-size:14.5px;color:var(--mut);display:flex;gap:8px;align-items:center}
+.psub i{font-style:normal;color:#CED4DA}
+.live{display:inline-flex;align-items:center;gap:6px}
+.live::before{content:"";width:7px;height:7px;border-radius:4px;background:#1F9D63}
+.tbar{display:flex;gap:12px;align-items:center}
+.search{flex:1;height:46px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.14);background:#FFFFFF;display:flex;align-items:center;gap:10px;padding:0 18px;color:var(--faint)}
+.search input{border:none;outline:none;background:transparent;font:inherit;font-size:15px;color:var(--fg);flex:1;min-width:0}
+.tray{display:flex;gap:2px;padding:4px;border-radius:16px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 10px 24px -18px rgba(33,37,41,.2)}
+.key{width:38px;height:38px;border-radius:11px;border:none;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;padding:0}
+.key[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.tpanel{padding:12px 14px 6px}
+.ptop{display:flex;align-items:center;gap:10px;padding:2px 2px 12px}
+.sf{display:flex;gap:4px;padding:3px;border-radius:999px;background:var(--well)}
+.sf button{height:34px;padding:0 13px;border:none;border-radius:999px;background:transparent;font:inherit;font-size:13.5px;font-weight:600;color:var(--fg2);display:inline-flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap}
+.sf button .c{font-weight:500;color:var(--faint);font-variant-numeric:tabular-nums}
+.sf button[aria-pressed="true"]{background:#FFFFFF;color:var(--ac-fg);box-shadow:0 0 0 1px rgba(119,80,212,.3),0 2px 6px -3px rgba(33,37,41,.25)}
+.vt{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--well)}
+.vt button{width:34px;height:32px;border:none;border-radius:9px;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;padding:0}
+.vt button[aria-pressed="true"]{background:#FFFFFF;color:var(--ac-fg);box-shadow:0 0 0 1px rgba(119,80,212,.3)}
+.rt{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13.5px}
+.rt th{text-align:left;font-size:13px;font-weight:600;color:var(--fg2);background:#F1F3F5;padding:0 10px;height:42px;white-space:nowrap}
+.rt th:first-child{border-radius:999px 0 0 999px;padding-left:14px}.rt th:last-child{border-radius:0 999px 999px 0}
+.rt th button{border:none;background:transparent;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:4px;padding:0;cursor:pointer}
+.rt th button svg{color:var(--faint)}
+.rt th[aria-sort="descending"] button svg{color:var(--ac-fg)}
+.rt td{padding:0 10px;height:62px;border-bottom:1px solid var(--line);vertical-align:middle;min-width:0;overflow:hidden}
+.rt td:first-child{padding-left:14px}
+.rt tr:last-child td{border-bottom:none}
+.rt tr[data-sel="true"] td{background:#F8F6FE}
+.cbx{width:16px;height:16px;margin:0;accent-color:var(--ac)}
+.star{width:30px;height:30px;border:none;border-radius:9px;background:transparent;display:grid;place-items:center;cursor:pointer;padding:0;color:#ADB5BD}
+.star[aria-pressed="true"]{color:#F59F00}
+.cell{display:flex;flex-direction:column;gap:3px;min-width:0}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.rn{font-weight:650;color:var(--fg) !important;text-decoration:none}
+.sub{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);white-space:nowrap;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;font-size:11.5px;font-weight:600;background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6;white-space:nowrap}
+.pipe{display:flex;align-items:center;gap:7px;min-width:0}
+.pipe img{width:18px;height:18px;object-fit:contain;flex-shrink:0}
+.pipe .loc{font-family:var(--mono);font-size:12.5px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ver{height:19px;padding:0 6px;font-size:11px;font-family:var(--mono)}
+.pb{display:flex;height:6px;border-radius:3px;background:#E9ECEF;overflow:hidden;gap:1px}
+.pb i{display:block;height:6px}
+.num-s{font-variant-numeric:tabular-nums;white-space:nowrap}
+.foot{display:flex;align-items:center;gap:12px;padding:12px 4px 8px;font-size:13px;color:var(--mut)}
+/* ---- states ---- */
+.states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.st{padding:12px;display:flex;flex-direction:column;gap:10px}
+.mini{background:#FFFFFF;border-radius:14px;box-shadow:0 0 0 1px var(--hair);padding:10px 12px;display:flex;flex-direction:column;gap:9px;min-height:214px}
+.mhead{height:30px;border-radius:999px;background:#F1F3F5}
+.sk{height:12px;border-radius:6px;background:linear-gradient(90deg,#F1F3F5,#E9ECEF,#F1F3F5)}
+.skr{display:grid;grid-template-columns:16px 1.3fr 1fr 1.2fr .8fr;gap:12px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--line)}
+.land{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:8px}
+.land h4{margin:0;font-size:16px;font-weight:700}
+.land p{margin:0;font-size:13px;color:var(--mut);max-width:330px}
+.ferr{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#FFF5F5;box-shadow:inset 0 0 0 1px #FFC9C9;color:#8A1C1C;font-size:13px}
+/* ---- phone ---- */
+.phones{display:grid;grid-template-columns:410px 410px minmax(0,1fr);gap:20px;align-items:start}
+.phone{width:390px;height:800px;border-radius:40px;background:#FFFFFF;box-shadow:0 0 0 10px #212529,0 30px 60px -20px rgba(33,37,41,.45);overflow:hidden;position:relative;display:flex;flex-direction:column;margin:10px}
+.pbody{flex:1;min-height:0;padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:#F8F9FA;overflow:hidden}
+.psearch{height:46px;border-radius:999px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.14);display:flex;align-items:center;gap:10px;padding:0 6px 0 16px;color:var(--faint)}
+.psearch input{border:none;outline:none;background:transparent;font:inherit;font-size:15px;flex:1;min-width:0;color:var(--fg)}
+.pchips{display:flex;gap:6px;overflow:hidden}
+.pchips button{height:44px;padding:0 14px;border:none;border-radius:999px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.14);font:inherit;font-size:14px;font-weight:600;color:var(--fg2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0}
+.pchips button[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.3)}
+.card{background:#FFFFFF;border-radius:16px;box-shadow:0 0 0 1px var(--hair),0 8px 20px -16px rgba(33,37,41,.3);padding:8px 8px 12px 6px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:0 4px;align-items:start;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--tone)}
+.hit{width:44px;height:44px;display:grid;place-items:center}
+.scrim{position:absolute;inset:0;background:rgba(33,37,41,.38)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:26px 26px 0 0;padding:10px 16px 22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 -20px 40px -20px rgba(33,37,41,.4)}
+.grab{width:40px;height:5px;border-radius:3px;background:#CED4DA;align-self:center}
+.seg{display:flex;gap:4px;padding:3px;border-radius:999px;background:var(--well)}
+.seg button{flex:1;white-space:nowrap;padding:0 8px;height:44px;border:none;border-radius:999px;background:transparent;font:inherit;font-size:14px;font-weight:600;color:var(--fg2);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.seg button[aria-pressed="true"]{background:#FFFFFF;color:var(--ac-fg);box-shadow:0 0 0 1px rgba(119,80,212,.3)}
+.sw{width:46px;height:28px;border-radius:14px;border:none;background:#ADB5BD;position:relative;padding:0;flex-shrink:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw[aria-checked="true"]{background:var(--ac)}
+.sw[aria-checked="true"]::after{left:21px}
+.lab{font-size:13px;font-weight:650;color:var(--fg2)}
+.gaps{border-radius:18px;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line);padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.gaps ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--fg2)}
+.check{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--fg2)}
+.check li{display:grid;grid-template-columns:18px 1fr;gap:6px}
+</style>
+</helmet>
+<div class="pg">
+  <dc-import name="ProposalTopbar" section="runs" trail="Runs>#runs" here="Runs list, proposal A" hint-size="100%,76px"></dc-import>
+  <main>
+
+    <header>
+      <h1 class="h1">Runs list A: one table, cut like depictio's Projects</h1>
+      <p class="lead">ui-spec §4.3, inbox #161 ("one line per state, a more visual status filter"). Read from <span class="mono">web/src/runs/RunsPage.tsx</span> (commit 7341314f), the boards LiteRuns, RunsTable, RunsRows, and depictio's Projects page. The other option: <a href="Proposal-Runs-B.dc.html">Proposal-Runs-B</a>, grouped by what needs you.</p>
+    </header>
+
+    <!-- ===== decision strip ===== -->
+    <section class="panel strip" aria-labelledby="ds-h">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <h2 id="ds-h" style="margin: 0; font-size: 17px; font-weight: 700;">Decision for Thomas: how should the Runs list be cut?</h2>
+        <span class="pill green"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{I.check}}"/></svg>Green ring = recommended</span>
+      </div>
+      <table class="dt">
+        <thead><tr><th style="width: 13%;">Option</th><th>What it is</th><th style="width: 30%;">What changes from today</th><th style="width: 15%;">Build cost</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="rec"><b>A · One table</b><br><a href="Proposal-Runs-A.dc.html">this board</a></td>
+            <td class="rec">depictio's Projects page, applied to runs: pill search and icon tray, the state filter with counts, one glass panel with a grey pill header, star column, light tags, the logo with the location in monospace.</td>
+            <td class="rec">State is one tag plus one short line. Scope and Origin columns fold into tags. Tasks becomes Progress. Where is new. Row actions are icons.</td>
+            <td class="rec">About ½ web lot. AG Grid, URL filters, sort, selection and Load more are kept.</td>
+          </tr>
+          <tr>
+            <td><b>B · Grouped by what needs you</b><br><a href="Proposal-Runs-B.dc.html">Proposal-Runs-B</a></td>
+            <td>Three collapsible SectionCards: Needs you, Running and queued, Finished. Each has its own table with the same columns as A. A Needs you row has one action (Resume…, See the failure).</td>
+            <td>The state filter goes away; the sections do its job. The spec's "Rows" mode returns as sections, not cards.</td>
+            <td>About 1½ web lots, plus a server lot: a "needs you" filter and its fields on list items.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="margin: 0; font-size: 13.5px;"><b>Recommendation: A.</b> Canon §2 names depictio's Projects page as the model for every list, and #161 asked for a simpler list, not a second Home. Home H already gives "Needs attention" and "Running now", so B would repeat it. A is also the cheaper build, and it needs nothing new from the API.</p>
+      <p class="note"><b style="color: var(--fg2);">New patterns, and why:</b> none in A. The Progress bar and the Where cell reuse Home's run row and Run detail's Environment fact.</p>
+    </section>
+
+    <!-- ===== current and depictio ===== -->
+    <section class="sec" aria-labelledby="ref-h">
+      <div class="sech"><span class="num" aria-hidden="true">0</span><div><h2 id="ref-h">Today in Spectio, and depictio's answer</h2><p>Redrawn from the capture <span class="mono">docs/assets/shots/app-single-target-runs_light.webp</span> (2026-11-17) with the filter of #161 (7341314f), and from depictio <span class="mono">docs/images/glass-chrome/projects-light.png</span>.</p></div></div>
+      <div class="refs">
+        <article class="opt">
+          <div class="ot"><h3>Current <span class="pill grey">deployed 0.0.2</span></h3><p>AG Grid with 8 columns, a segmented state filter with counts and a second Scope filter. The State cell carries the word and a context line. A Pin icon sits next to the name.</p></div>
+          <div class="frame" aria-hidden="true" style="gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="width: 30px; height: 30px; border-radius: 9px; background: #F1ECFC; display: grid; place-items: center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="2" stroke-linejoin="round"><path d="{{I.play}}"/></svg></span>
+              <div style="flex: 1;"><b style="font-size: 17px;">Runs</b><div style="font-size: 10.5px; color: var(--mut);">4 runs · 2 active · heads in tmux sessions on login1 · live, updated 0 s ago</div></div>
+              <span class="btn sm pri" style="height: 26px; font-size: 11px; padding: 0 10px;">Launch a workflow</span>
+            </div>
+            <div style="display: flex; gap: 6px; align-items: center; font-size: 10.5px;">
+              <span style="flex: 1; height: 24px; border-radius: 7px; box-shadow: inset 0 0 0 1px #CED4DA; background: #FFF; padding: 0 8px; display: flex; align-items: center; color: var(--faint);">Filter by run name</span>
+              <span style="display: flex; gap: 6px; padding: 4px 8px; border-radius: 8px; background: #F1F3F5; white-space: nowrap;"><b>All 4</b><span>Active 2</span><span>Failed 0</span><span>Succeeded 2</span><span>Cancelled 0</span></span>
+              <span style="display: flex; gap: 6px; padding: 4px 8px; border-radius: 8px; background: #F1F3F5; white-space: nowrap;"><b>Any scope</b><span>Pipelines</span><span>Single steps</span></span>
+            </div>
+            <table class="rt" style="font-size: 10.5px; background: #FFF; border-radius: 10px;">
+              <thead><tr><th style="width: 22%; height: 26px; font-size: 10px; border-radius: 0;">Run</th><th style="height: 26px; font-size: 10px;">State</th><th style="width: 11%; height: 26px; font-size: 10px;">Scope</th><th style="width: 22%; height: 26px; font-size: 10px;">Workflow</th><th style="width: 12%; height: 26px; font-size: 10px;">Tasks</th><th style="width: 13%; height: 26px; font-size: 10px; border-radius: 0;">Started</th></tr></thead>
+              <tbody>
+                <tr><td style="height: 40px; box-shadow: inset 3px 0 0 #3B82F6;"><b>fastqc-sampleA</b><br><span class="mono" style="color: var(--mut);">M0D1AB</span></td><td><span style="color: #1971C2; font-weight: 600;">▷ Running</span><br><span class="mut">1 task running</span></td><td><span class="pill violet" style="height: 16px; font-size: 9px; padding: 0 5px;">MODULE</span></td><td>nf-core/fastqc<br>0.0.0-6d1763b</td><td>2 / 3<br><span class="mut">known so far</span></td><td>Today 18:42</td></tr>
+                <tr><td style="height: 40px; box-shadow: inset 3px 0 0 #3B82F6;"><b>rnaseq-cohort-3</b><br><span class="mono" style="color: var(--mut);">P10000</span></td><td><span style="color: #1971C2; font-weight: 600;">▷ Running</span><br><span class="mut">8 tasks running</span></td><td><span class="pill grey" style="height: 16px; font-size: 9px; padding: 0 5px;">PIPELINE</span></td><td>nf-core/rnaseq<br>3.27.0</td><td>120 / 168<br><span class="mut">known so far</span></td><td>Today 18:15</td></tr>
+                <tr><td style="height: 40px; box-shadow: inset 3px 0 0 #2F9E44;"><b>fastqc-terminal</b><br><span class="chip" style="height: 15px; font-size: 9px;">From a terminal</span></td><td><span style="color: #2B8A3E; font-weight: 600;">✓ Succeeded</span><br><span class="mut">completed</span></td><td><span class="pill violet" style="height: 16px; font-size: 9px; padding: 0 5px;">MODULE</span></td><td>nf-core/fastqc<br><span class="pill orange" style="height: 15px; font-size: 9px; padding: 0 5px;">checksum changed</span></td><td>1 / 1</td><td>Today 17:45</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note"><b style="color: var(--fg2);">Kept by both options:</b> the filters in the URL, server sort, the checkbox column with the bulk Delete sheet (LiteRuns), Load more, live refresh, "From a terminal", "checksum changed".</p>
+        </article>
+        <article class="opt">
+          <div class="ot"><h3>depictio reference <span class="pill grey">glass, Projects</span></h3><p>Pill search over the page, an icon tray (star, filter, link), one glass panel with column and density toggles on the right, a grey pill header with sort chevrons, a star column, light tags, the tool's logo with the location in monospace.</p></div>
+          <div class="frame" aria-hidden="true" style="gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="width: 30px; height: 30px; border-radius: 9px; background: #E6F6EF; display: grid; place-items: center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1F9D63" stroke-width="2" stroke-linejoin="round"><path d="M3 6h7l2 2h9v11H3z M9 13v3 M12 12v4 M15 14v2"/></svg></span>
+              <div style="flex: 1;"><b style="font-size: 17px;">Projects</b><div style="font-size: 10.5px; color: var(--mut);">The data behind your dashboards: workflows, data collections and who can use them.</div></div>
+              <span class="btn sm" style="height: 26px; font-size: 11px; padding: 0 10px; background: #228BE6; color: #FFF; box-shadow: none;">+ New project</span>
+            </div>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <span style="flex: 1; height: 26px; border-radius: 999px; box-shadow: inset 0 0 0 1px #DEE2E6; background: #FFF; padding: 0 10px; display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--faint);"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="{{I.search}}"/></svg>Search projects…</span>
+              <span style="display: flex; gap: 8px; padding: 5px 9px; border-radius: 10px; background: #FFF; box-shadow: 0 0 0 1px var(--hair); color: var(--fg2);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="{{I.star}}"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16 M7 12h10 M10 18h4"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="{{I.link}}"/></svg></span>
+            </div>
+            <div style="background: #FFF; border-radius: 12px; box-shadow: 0 0 0 1px var(--hair); padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 6px;">
+              <div style="display: flex; justify-content: flex-end; gap: 6px; color: var(--fg2);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="{{I.columns}}"/></svg><span style="background: #E7F5FF; border-radius: 4px; padding: 0 2px; color: #1971C2;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="{{I.density}}"/></svg></span></div>
+              <div style="display: grid; grid-template-columns: 16px 1.4fr .8fr .8fr 1.8fr 1fr; gap: 8px; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; background: #F1F3F5; font-size: 10px; font-weight: 600; color: var(--fg2);"><span></span><span>Name ⌃</span><span>Type ⇕</span><span>Visibility ⇕</span><span>Template ⇕</span><span>Created ⇕</span></div>
+              <div style="display: grid; grid-template-columns: 16px 1.4fr .8fr .8fr 1.8fr 1fr; gap: 8px; align-items: center; padding: 6px 8px; font-size: 10.5px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#ADB5BD" stroke-width="1.8" stroke-linejoin="round"><path d="{{I.star}}"/></svg><span>TREC Advanced Mobile Lab 2024</span><span><span class="pill orange" style="height: 16px; font-size: 9px; padding: 0 5px;">Advanced</span></span><span><span class="pill green" style="height: 16px; font-size: 9px; padding: 0 5px;">Public</span></span><span style="display: flex; align-items: center; gap: 4px; min-width: 0;"><img src="{{NFC}}" alt="" style="width: 12px; height: 12px;"><span class="pill green" style="height: 15px; font-size: 8.5px; padding: 0 4px;">v2.18.0</span><span class="mono" style="color: var(--mut); font-size: 9.5px;">nf-core/ampliseq</span></span><span>2026-10-05 14:45</span></div>
+            </div>
+          </div>
+          <p class="note"><b style="color: var(--fg2);">A follows:</b> the page head, the pill search and tray, the panel with its toggles, the header, the star column, the logo + version tag + monospace location. <b style="color: var(--fg2);">A departs:</b> the state filter with counts sits on the panel (depictio has no states), the row checkbox for bulk Delete, and the Pin keeps its name ("Pin run …") behind a star.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== option A ===== -->
+    <section class="sec" aria-labelledby="oa-h">
+      <div class="sech"><span class="num" aria-hidden="true" style="background: #2F9E44;">A</span><div><h2 id="oa-h">Option A · One table <span class="pill green" style="vertical-align: middle;">Recommended</span></h2><p>At real size, 1440 px window without the sidebar. Nine runs of korbel-lab's day; one run targets a single rule, one came from a terminal, one is a non-omics pipeline.</p></div></div>
+      <article class="opt" data-rec="true" aria-label="Option A, one table">
+        <div class="screen">
+          <div class="phead">
+            <span class="hicon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="{{I.play}}"/></svg></span>
+            <div style="flex: 1; min-width: 0;">
+              <h3 class="ptitle">Runs</h3>
+              <p class="psub"><span>184 runs</span><i>·</i><span>3 active</span><i>·</i><span class="live">live, updated 2 s ago</span></p>
+            </div>
+            <a class="btn pri" href="Proposal-Launch-A.dc.html" style="height: 44px; padding: 0 20px; font-size: 15px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{{I.play}}"/></svg>Launch a workflow</a>
+          </div>
+          <div class="tbar" role="search" aria-label="Filter runs">
+            <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.search}}"/></svg><input type="search" placeholder="Filter by run name" aria-label="Filter by run name"></label>
+            <div class="tray">
+              <button type="button" class="key" aria-pressed="false" aria-label="Column filters"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="{{I.filter}}"/></svg></button>
+              <button type="button" class="key" aria-label="Copy a link to this view"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="{{I.link}}"/></svg></button>
+            </div>
+          </div>
+          <section class="panel tpanel" aria-label="Runs">
+            <div class="ptop">
+              <div class="sf" role="group" aria-label="Show runs">
+                <sc-for list="{{filters}}" as="f" hint-placeholder-count="5">
+                  <button type="button" aria-pressed="{{f.on}}" aria-label="{{f.label}}, {{f.n}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="{{f.c}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{f.icon}}"/></svg>{{f.label}}<span class="c">{{f.n}}</span></button>
+                </sc-for>
+              </div>
+              <span style="flex: 1;"></span>
+              <div class="vt" role="group" aria-label="Table display">
+                <button type="button" aria-pressed="false" aria-label="Choose columns"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="{{I.columns}}"/></svg></button>
+                <button type="button" aria-pressed="true" aria-label="Comfortable rows"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="{{I.comfy}}"/></svg></button>
+                <button type="button" aria-pressed="false" aria-label="Compact rows"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="{{I.density}}"/></svg></button>
+              </div>
+            </div>
+            <table class="rt">
+              <colgroup><col style="width: 40px;"><col style="width: 40px;"><col style="width: 16%;"><col style="width: 14%;"><col style="width: 20%;"><col style="width: 15%;"><col style="width: 10%;"><col style="width: 6.5%;"><col style="width: 6.5%;"><col style="width: 84px;"></colgroup>
+              <thead><tr>
+                <th><input type="checkbox" class="cbx" aria-label="Select all runs on this page"></th>
+                <th><span class="sr">Pinned</span></th>
+                <th aria-sort="none"><button type="button">Run<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{I.sortBoth}}"/></svg></button></th>
+                <th aria-sort="none"><button type="button">State<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{I.sortBoth}}"/></svg></button></th>
+                <th>Pipeline</th>
+                <th>Progress</th>
+                <th>Where</th>
+                <th aria-sort="descending"><button type="button">Started<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{I.sortDown}}"/></svg></button></th>
+                <th aria-sort="none"><button type="button">Duration<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{I.sortBoth}}"/></svg></button></th>
+                <th><span class="sr">Actions</span></th>
+              </tr></thead>
+              <tbody>
+                <sc-for list="{{runs}}" as="r" hint-placeholder-count="9">
+                  <tr style="box-shadow: inset 3px 0 0 {{r.tone}};">
+                    <td><input type="checkbox" class="cbx" aria-label="Select run {{r.name}}"></td>
+                    <td><button type="button" class="star" aria-pressed="{{r.pin}}" aria-label="Pin run {{r.name}}"><svg width="17" height="17" viewBox="0 0 24 24" fill="{{r.pinFill}}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="{{I.star}}"/></svg></button></td>
+                    <td><div class="cell"><a class="rn one" href="Proposal-Run-I.dc.html">{{r.name}}</a><span class="sub"><span class="mono">{{r.sid}}</span><sc-if value="{{r.term}}" hint-placeholder-val="{{false}}"><span class="chip"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{I.terminal}}"/></svg>From a terminal</span></sc-if></span></div></td>
+                    <td><div class="cell"><span><span class="pill {{r.tag}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"/></svg>{{r.word}}</span></span><span class="one" style="font-size: 12px; color: {{r.ctxc}};">{{r.ctx}}</span></div></td>
+                    <td><div class="cell"><span class="pipe"><img src="{{r.logo}}" alt="{{r.mark}}"><span class="pill green ver">{{r.ver}}</span><span class="loc">{{r.loc}}</span></span><sc-if value="{{r.scope}}" hint-placeholder-val="{{false}}"><span class="sub"><span class="pill violet" style="height: 19px; font-size: 11px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="{{I.step}}"/></svg>{{r.scope}}</span><sc-if value="{{r.cksum}}" hint-placeholder-val="{{false}}"><span class="pill orange" style="height: 19px; font-size: 11px;">checksum changed</span></sc-if></span></sc-if></div></td>
+                    <td><div class="cell" style="gap: 5px;"><span class="sub" style="color: var(--fg); font-size: 12.5px;"><b class="num-s" style="font-weight: 600;">{{r.done}}</b><span class="mut">{{r.unit}}</span><span style="color: #C92A2A; font-weight: 600;">{{r.failed}}</span></span><span class="pb" role="progressbar" aria-label="{{r.name}}: {{r.done}} {{r.unit}}" aria-valuenow="{{r.pct}}" aria-valuemin="0" aria-valuemax="100"><i style="width: {{r.pct}}%; background: {{r.barc}};"></i><i style="width: {{r.fpct}}%; background: #E03131;"></i></span></div></td>
+                    <td><div class="cell"><span class="one" style="font-size: 13px;">{{r.where}}</span><span class="sub mono">{{r.whereSub}}</span></div></td>
+                    <td><span class="num-s" style="font-size: 13px;">{{r.started}}</span></td>
+                    <td><span class="num-s" style="font-size: 13px;">{{r.dur}}</span></td>
+                    <td><div style="display: flex; gap: 2px; justify-content: flex-end;">
+                      <button type="button" class="ico" aria-label="{{r.a1}} {{r.name}}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.a1i}}"/></svg></button>
+                      <button type="button" class="ico" style="color: {{r.a2c}};" aria-label="{{r.a2}} {{r.name}}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.a2i}}"/></svg></button>
+                    </div></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+            <div class="foot"><span>9 of 184 runs · pinned first, then latest started first</span><span style="flex: 1;"></span><button type="button" class="btn sm">Load more</button></div>
+          </section>
+        </div>
+        <div class="pc">
+          <div><div class="h" style="color: #2B8A3E;">Pros</div><ul><sc-for list="{{pros}}" as="p" hint-placeholder-count="3"><li><span style="color: #2B8A3E; font-weight: 700;">+</span><span>{{p}}</span></li></sc-for></ul></div>
+          <div><div class="h" style="color: #C92A2A;">Cons</div><ul><sc-for list="{{cons}}" as="p" hint-placeholder-count="3"><li><span style="color: #C92A2A; font-weight: 700;">−</span><span>{{p}}</span></li></sc-for></ul></div>
+        </div>
+        <p class="note"><b style="color: var(--fg2);">Hover and focus:</b> row actions are always shown, never only on hover; each has its name ("Cancel rnaseq-liver-batch7"). A clamped name keeps its full text in the cell's accessible name and in the tooltip that opens on focus (ui-spec §4.3, #353). Every row has one height, as built.</p>
+      </article>
+    </section>
+
+    <!-- ===== states ===== -->
+    <section class="sec" aria-labelledby="st-h">
+      <div class="sech"><span class="num" aria-hidden="true">S</span><div><h2 id="st-h">States of option A</h2><p>The page head and the search stay; only the panel changes. Wording as built where it exists (ui-spec §11).</p></div></div>
+      <div class="states">
+        <div class="panel st">
+          <span class="fc">Loading</span>
+          <div class="mini" role="status" aria-label="Loading the runs">
+            <div class="mhead"></div>
+            <sc-for list="{{sk}}" as="s" hint-placeholder-count="5"><div class="skr"><span class="sk" style="width: 14px;"></span><span class="sk" style="width: {{s.a}}%;"></span><span class="sk" style="width: 70%;"></span><span class="sk" style="width: {{s.b}}%;"></span><span class="sk"></span></div></sc-for>
+            <span class="note">Loading the runs…  The state counts load with the summary.</span>
+          </div>
+        </div>
+        <div class="panel st">
+          <span class="fc">Empty, first use</span>
+          <div class="mini">
+            <div class="land">
+              <span class="hicon" style="width: 48px; height: 48px; border-radius: 14px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="{{I.play}}"/></svg></span>
+              <h4>No runs yet.</h4>
+              <p>A run appears here as soon as it starts, from this page, the API or a terminal.</p>
+              <div style="display: flex; gap: 8px;"><a class="btn pri sm" href="Proposal-Launch-A.dc.html">Launch a workflow</a><a class="btn sm" href="#test-pipelines">Run a test pipeline</a></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel st">
+          <span class="fc">Error</span>
+          <div class="mini">
+            <div class="mhead"></div>
+            <div class="ferr" role="alert"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C92A2A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px;"><path d="{{I.alert}}"/></svg><div style="display: flex; flex-direction: column; gap: 8px;"><span><b>The runs could not be read:</b> the server did not answer (502).</span><span><button type="button" class="btn sm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{I.reload}}"/></svg>Retry</button></span></div></div>
+            <span class="note">The rows already shown stay, greyed, under the message; the live line reads "Reconnecting…".</span>
+          </div>
+        </div>
+        <div class="panel st">
+          <span class="fc">Filtered, nothing matches</span>
+          <div class="mini">
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;"><span class="pill violet">Failed</span><span class="pill grey">name starts with "landsat"</span></div>
+            <div class="mhead"></div>
+            <div class="land">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8A9199" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="{{I.search}}"/></svg>
+              <h4 style="font-size: 15px;">No run matches these filters.</h4>
+              <button type="button" class="btn sm">Clear the filters</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel st">
+          <span class="fc">No permission</span>
+          <div class="mini">
+            <div class="land">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{I.lock}}"/></svg>
+              <h4 style="font-size: 15px;">You cannot see runs on this server yet.</h4>
+              <p>Your account is in no group. An administrator adds you to one; then your runs and those shared with the group show here.</p>
+              <a class="btn sm" href="#profile">Your profile</a>
+            </div>
+          </div>
+        </div>
+        <div class="panel st">
+          <span class="fc">Large data, 12,408 runs</span>
+          <div class="mini">
+            <div class="mhead"></div>
+            <sc-for list="{{sk}}" as="s" hint-placeholder-count="3"><div class="skr" style="grid-template-columns: 16px 1.3fr 1fr 1.2fr .8fr;"><span class="sk" style="width: 14px; background: #E9ECEF;"></span><span style="height: 12px; border-radius: 6px; background: #DEE2E6; width: {{s.a}}%;"></span><span style="height: 12px; border-radius: 6px; background: #D3F9D8; width: 60%;"></span><span style="height: 12px; border-radius: 6px; background: #DEE2E6; width: {{s.b}}%;"></span><span style="height: 12px; border-radius: 6px; background: #DEE2E6;"></span></div></sc-for>
+            <div class="foot" style="padding: 4px 0 0;"><span>50 of 12,408 runs · latest started first</span><span style="flex: 1;"></span><button type="button" class="btn sm">Load more</button></div>
+            <span class="note">50 rows a page on a cursor; the total comes from <span class="mono">GET /runs:summary</span> and is dropped while a name filter is set. Counts above 999 read "12.4k".</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== phone ===== -->
+    <section class="sec" aria-labelledby="ph-h">
+      <div class="sech"><span class="num" aria-hidden="true" style="background: #2F9E44;">✓</span><div><h2 id="ph-h">Phone, option A</h2><p>Below 768 px the table becomes one card per run (as built). The state filter scrolls sideways; the other filters open as a bottom sheet (aria-modal, focus back on the Filters button). 44 px targets.</p></div></div>
+      <div class="phones">
+        <div class="phone" aria-label="Phone: the runs list">
+          <dc-import name="MobileTopbar" title="Runs" sub="184 runs · 3 active · live" hint-size="100%,60px"></dc-import>
+          <div class="pbody">
+            <div style="display: flex; gap: 8px;">
+              <label class="psearch" style="flex: 1;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.search}}"/></svg><input type="search" placeholder="Filter by run name" aria-label="Filter by run name"></label>
+              <button type="button" class="key" style="width: 46px; height: 46px; border-radius: 23px; background: #FFF; box-shadow: inset 0 0 0 1px rgba(33,37,41,.14);" aria-label="Filters" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="{{I.filter}}"/></svg></button>
+            </div>
+            <div class="pchips" role="group" aria-label="Show runs">
+              <sc-for list="{{filters}}" as="f" hint-placeholder-count="5"><button type="button" aria-pressed="{{f.on}}" aria-label="{{f.label}}, {{f.n}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="{{f.c}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{f.icon}}"/></svg>{{f.label}}<span style="color: var(--faint); font-weight: 500;">{{f.n}}</span></button></sc-for>
+            </div>
+            <sc-for list="{{phoneRuns}}" as="r" hint-placeholder-count="4">
+              <article class="card" style="--tone: {{r.tone}};" aria-label="{{r.name}}">
+                <label class="hit"><input type="checkbox" class="cbx" style="width: 18px; height: 18px;" aria-label="Select run {{r.name}}"></label>
+                <div style="display: flex; flex-direction: column; gap: 5px; min-width: 0; padding-top: 4px;">
+                  <span style="display: flex; align-items: center; gap: 8px;"><span class="pill {{r.tag}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"/></svg>{{r.word}}</span><span class="num-s mut" style="font-size: 12.5px; margin-left: auto;">{{r.dur}}</span></span>
+                  <a class="rn one" href="Proposal-Run-I.dc.html" style="font-size: 15.5px;">{{r.name}}</a>
+                  <span class="pipe"><img src="{{r.logo}}" alt="{{r.mark}}"><span class="pill green ver">{{r.ver}}</span><span class="loc">{{r.loc}}</span></span>
+                  <span class="pb" aria-hidden="true"><i style="width: {{r.pct}}%; background: {{r.barc}};"></i><i style="width: {{r.fpct}}%; background: #E03131;"></i></span>
+                  <span class="sub one" style="color: {{r.ctxc}};">{{r.done}} {{r.unit}} · {{r.ctx}}</span>
+                </div>
+                <button type="button" class="star" style="width: 44px; height: 44px;" aria-pressed="{{r.pin}}" aria-label="Pin run {{r.name}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="{{r.pinFill}}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="{{I.star}}"/></svg></button>
+              </article>
+            </sc-for>
+          </div>
+          <dc-import name="MobileTabbar" active="runs" hint-size="100%,72px"></dc-import>
+        </div>
+
+        <div class="phone" aria-label="Phone: the Filters sheet">
+          <dc-import name="MobileTopbar" title="Runs" sub="184 runs · 3 active · live" hint-size="100%,60px"></dc-import>
+          <div class="pbody">
+            <span class="psearch" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="{{I.search}}"/></svg>Filter by run name</span>
+            <div aria-hidden="true" inert style="display: flex; flex-direction: column; gap: 10px;">
+            <sc-for list="{{phoneRuns}}" as="r" hint-placeholder-count="3">
+              <div class="card" style="--tone: {{r.tone}};" aria-label="{{r.name}}">
+                <label class="hit"><input type="checkbox" class="cbx" style="width: 18px; height: 18px;" aria-label="Select run {{r.name}}"></label>
+                <div style="display: flex; flex-direction: column; gap: 5px; min-width: 0; padding-top: 4px;">
+                  <span style="display: flex; align-items: center; gap: 8px;"><span class="pill {{r.tag}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"/></svg>{{r.word}}</span><span class="num-s mut" style="font-size: 12.5px; margin-left: auto;">{{r.dur}}</span></span>
+                  <a class="rn one" href="Proposal-Run-I.dc.html" style="font-size: 15.5px;">{{r.name}}</a>
+                  <span class="pipe"><img src="{{r.logo}}" alt="{{r.mark}}"><span class="pill green ver">{{r.ver}}</span><span class="loc">{{r.loc}}</span></span>
+                  <span class="pb" aria-hidden="true"><i style="width: {{r.pct}}%; background: {{r.barc}};"></i><i style="width: {{r.fpct}}%; background: #E03131;"></i></span>
+                  <span class="sub one" style="color: {{r.ctxc}};">{{r.done}} {{r.unit}} · {{r.ctx}}</span>
+                </div>
+                <button type="button" class="star" style="width: 44px; height: 44px;" aria-pressed="{{r.pin}}" aria-label="Pin run {{r.name}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="{{r.pinFill}}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="{{I.star}}"/></svg></button>
+              </div>
+            </sc-for>
+            </div>
+          </div>
+          <dc-import name="MobileTabbar" active="runs" hint-size="100%,72px"></dc-import>
+          <div class="scrim" aria-hidden="true"></div>
+          <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="ph2-t">
+            <span class="grab" aria-hidden="true"></span>
+            <div style="display: flex; align-items: center;"><h4 id="ph2-t" style="margin: 0; font-size: 18px; font-weight: 700; flex: 1;">Filters</h4><button type="button" class="ico" style="width: 44px; height: 44px;" aria-label="Close the filters"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{I.cross}}"/></svg></button></div>
+            <span class="lab" id="ph2-scope">Scope</span>
+            <div class="seg" role="group" aria-labelledby="ph2-scope">
+              <button type="button" aria-pressed="true">Any</button>
+              <button type="button" aria-pressed="false">Pipelines</button>
+              <button type="button" aria-pressed="false">Single steps</button>
+            </div>
+            <label class="lab" style="display: flex; flex-direction: column; gap: 6px;">Sort
+              <select style="height: 46px; border-radius: 12px; border: none; box-shadow: inset 0 0 0 1px rgba(33,37,41,.16); font: inherit; font-size: 15px; padding: 0 12px; background: #FFF; color: var(--fg);"><option>Latest started first</option><option>By name</option><option>Longest first</option></select>
+            </label>
+            <div style="display: flex; align-items: center; gap: 12px; min-height: 44px;"><span id="ph2-term" style="flex: 1; font-size: 14.5px;">Started from a terminal only</span><button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="ph2-term"></button></div>
+            <div style="display: flex; gap: 10px;"><button type="button" class="btn" style="height: 48px; flex: 1;">Clear</button><button type="button" class="btn pri" style="height: 48px; flex: 2;">Show 184 runs</button></div>
+          </section>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 14px; padding-top: 10px; min-width: 0;">
+          <div class="gaps">
+            <h3 style="margin: 0; font-size: 15px; font-weight: 700;">What today's API cannot serve</h3>
+            <ul><sc-for list="{{gaps}}" as="g" hint-placeholder-count="5"><li>{{g}}</li></sc-for></ul>
+          </div>
+          <div class="gaps" style="background: #FFFFFF;">
+            <h3 style="margin: 0; font-size: 15px; font-weight: 700;">Canon §6 checklist</h3>
+            <ul class="check"><sc-for list="{{checks}}" as="c" hint-placeholder-count="11"><li><span style="color: {{c.col}}; font-weight: 700;">{{c.mark}}</span><span>{{c.t}}</span></li></sc-for></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4000}}'>
+class Component extends DCLogic {
+renderVals() {
+  const NFC = '/_blob/b04c0e1634ffbccff3a43d65ce1316d4', NF = '/_blob/636203cdee0bc09b61efe0fa351e239b', SMK = '/_blob/7a35665829f51132cb3bcb9a4c3e638c';
+  const I = {
+    check: 'M5 12l5 5 9-10', cross: 'M6 6l12 12 M18 6L6 18', play: 'M7 5l12 7-12 7z', slash: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M6 18L18 6',
+    clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2', list: 'M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01',
+    search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4', filter: 'M4 5h16l-6 7v6l-4 2v-8z', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
+    terminal: 'M4 5h16v14H4z M7 9l3 3-3 3 M12 15h5', step: 'M7 7h10v10H7z M10 12h4', pipeline: 'M3 4h6v5H3z M15 4h6v5h-6z M9 15h6v5H9z M6 9v2.5h12V9 M12 11.5V15',
+    copy: 'M9 9h11v11H9z M5 15H4V4h11v1', trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v5 M14 11v5', stop: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.5 9.5h5v5h-5z',
+    file: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7', alert: 'M12 4l9 16H3z M12 10v4 M12 17h.01', lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4',
+    reload: 'M20 11a8 8 0 1 0-2.3 5.7 M20 4v7h-7', link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+    columns: 'M4 5h16v14H4z M10 5v14 M15 5v14', density: 'M4 6h16 M4 10h16 M4 14h16 M4 18h16', comfy: 'M4 7h16 M4 12h16 M4 17h16',
+    sortBoth: 'M7.5 9l4.5-4.5 4.5 4.5 M7.5 15l4.5 4.5 4.5-4.5', sortDown: 'M12 4.5v15 M6 13.5l6 6 6-6'
+  };
+  const filters = [
+    { label: 'All', n: 184, icon: I.list, c: '#5F6670', on: 'true' },
+    { label: 'Active', n: 3, icon: I.play, c: '#1971C2', on: 'false' },
+    { label: 'Failed', n: 12, icon: I.cross, c: '#C92A2A', on: 'false' },
+    { label: 'Succeeded', n: 161, icon: I.check, c: '#2B8A3E', on: 'false' },
+    { label: 'Cancelled', n: 8, icon: I.slash, c: '#5F6670', on: 'false' }
+  ];
+  const ST = {
+    run: { tag: 'blue', icon: I.play, word: 'Running', tone: '#3B82F6', barc: '#3B82F6', a1: 'Logs of', a1i: I.file, a2: 'Cancel', a2i: I.stop, a2c: '#495057' },
+    queued: { tag: 'grey', icon: I.clock, word: 'Queued', tone: '#ADB5BD', barc: '#ADB5BD', a1: 'Logs of', a1i: I.file, a2: 'Cancel', a2i: I.stop, a2c: '#495057' },
+    failed: { tag: 'red', icon: I.cross, word: 'Failed', tone: '#E03131', barc: '#ADB5BD', a1: 'Copy to a new launch:', a1i: I.copy, a2: 'Delete', a2i: I.trash, a2c: '#C92A2A' },
+    ok: { tag: 'green', icon: I.check, word: 'Succeeded', tone: '#2F9E44', barc: '#40C057', a1: 'Copy to a new launch:', a1i: I.copy, a2: 'Delete', a2i: I.trash, a2c: '#C92A2A' },
+    cancelled: { tag: 'grey', icon: I.slash, word: 'Cancelled', tone: '#ADB5BD', barc: '#ADB5BD', a1: 'Copy to a new launch:', a1i: I.copy, a2: 'Delete', a2i: I.trash, a2c: '#C92A2A' }
+  };
+  const R = (s, o) => ({ ...ST[s], pin: 'false', pinFill: 'none', term: false, scope: '', cksum: false, failed: '', fpct: 0, ctxc: '#5F6670', ...o, ...(o.pin === 'true' ? { pinFill: 'currentColor' } : {}) });
+  const runs = [
+    R('run', { pin: 'true', name: 'rnaseq-liver-batch7', sid: 'R7F2A1', ctx: '18 tasks running', logo: NFC, mark: 'nf-core', ver: '3.14.0', loc: 'nf-core/rnaseq', done: '412 / 655', unit: 'tasks', pct: 63, where: 'EMBL SLURM', whereSub: 'htc', started: '10:12', dur: '1 h 12 m' }),
+    R('failed', { pin: 'true', name: 'sarek-tumour-normal-04', sid: 'S4D09C', ctx: 'Out of memory, 1 task', ctxc: '#C92A2A', logo: NFC, mark: 'nf-core', ver: '3.4.0', loc: 'nf-core/sarek', done: '588 / 640', unit: 'tasks', failed: '· 1 failed', pct: 91, fpct: 1, where: 'EMBL SLURM', whereSub: 'bigmem', started: '01:39', dur: '5 h 02 m' }),
+    R('run', { name: 'mosaicatcher-RPE1-p12', sid: 'M12P0E', ctx: '64 jobs running', logo: SMK, mark: 'Snakemake', ver: '2.3.5', loc: 'friendsofstrandseq/mosaicatcher-pipeline', done: '1,180 / 2,880', unit: 'jobs', pct: 41, where: 'EMBL SLURM', whereSub: 'htc', started: '09:48', dur: '48 m' }),
+    R('queued', { name: 'landsat-ndvi-1987', sid: 'L87N3D', ctx: 'Waiting for a SLURM slot', logo: SMK, mark: 'Snakemake', ver: '1.2.0', loc: 'git.embl.de/geo/ndvi-timeseries', done: '0', unit: 'jobs', pct: 0, where: 'EMBL SLURM', whereSub: 'htc', started: '10:31', dur: '—' }),
+    R('ok', { name: 'mcmicro-tonsil-tma', sid: 'T0N51L', ctx: 'completed', logo: NF, mark: 'Nextflow', ver: 'main', loc: 'labsyspharm/mcmicro', done: '96 / 96', unit: 'tasks', pct: 100, where: 'This machine', whereSub: 'local', started: '08:02', dur: '1 h 31 m' }),
+    R('ok', { name: 'synth-qc-report', sid: 'C00000', ctx: 'completed', logo: SMK, mark: 'Snakemake', ver: '1.2.0', loc: 'spectio/synth-qc', scope: 'Rule · qc_report', done: '25 / 25', unit: 'jobs', pct: 100, where: 'This machine', whereSub: 'local', started: '07:55', dur: '11 m' }),
+    R('ok', { name: 'ashleys-qc-plate19', sid: 'A19Q7C', term: true, ctx: 'completed', logo: SMK, mark: 'Snakemake', ver: '2.3.1', loc: 'friendsofstrandseq/ashleys-qc-pipeline', done: '384 / 384', unit: 'jobs', pct: 100, where: 'login1', whereSub: 'no environment', started: '07:40', dur: '22 m' }),
+    R('cancelled', { name: 'fastqc-sampleA', sid: 'M0D1AB', ctx: 'by you, at 2 of 3 tasks', logo: NFC, mark: 'nf-core', ver: '1.0.0', loc: 'nf-core/modules', scope: 'Module · fastqc', cksum: true, done: '2 / 3', unit: 'tasks', pct: 67, where: 'This machine', whereSub: 'local', started: 'yesterday', dur: '4 m' }),
+    R('ok', { name: 'rnaseq-kidney-b6', sid: 'K6B2E9', ctx: 'completed', logo: NFC, mark: 'nf-core', ver: '3.14.0', loc: 'nf-core/rnaseq', done: '655 / 655', unit: 'tasks', pct: 100, where: 'EMBL SLURM', whereSub: 'htc', started: 'yesterday', dur: '3 h 41 m' })
+  ];
+  const phoneRuns = [runs[0], runs[1], runs[2], runs[4]];
+  const pros = [
+    'One pattern with depictio Projects and every Spectio table (AdminTable): pill search, glass panel, grey pill header, star, light tags. Nothing new to learn.',
+    'Smallest build: RunsPage keeps AG Grid, the URL filters, server sort, selection, the Delete sheet and Load more. It is mostly a restyle, and two columns fold into tags.',
+    'Scales to thousands of runs: one query, cursor pages, server sort, and the column and density toggles for people who want the old columns back.'
+  ];
+  const cons = [
+    'A failure is one row among others: it stands out by its red tag and rail, but finding all of them takes the Failed filter (Home H lists them first).',
+    'Wide: 8 data columns need about 1280 px; below that the grid scrolls sideways, as it does today.',
+    'No Resume button on a row: the list does not know whether Resume is allowed. Copy to a new launch and the run page cover it.'
+  ];
+  const sk = [{ a: 80, b: 60 }, { a: 64, b: 75 }, { a: 72, b: 50 }, { a: 58, b: 66 }, { a: 76, b: 58 }];
+  const gaps = [
+    'Stage progress ("2 of 4 stages") is not on list items: Run.summary has stage_mode only. Progress shows tasks; stages wait for GET /runs to carry them.',
+    'Resume allowed / reason (actions.resume) and resumed_as are on GET /runs/{id} only, so no Resume row action.',
+    'The owner (owner_principal_id) is on the run detail only; a "Who" column in central mode needs it on list items.',
+    'Where reads environment.label and environment.slurm.partition; a run started from a terminal has no environment, so it shows head.node.',
+    'GET /runs:summary counts by state, not by target or name: "n of N" is shown only with no name or scope filter (as built).',
+  ];
+  const Y = { mark: '✓', col: '#2B8A3E' }, N = { mark: '•', col: '#D9890B' };
+  const checks = [
+    { ...Y, t: 'Reuses RunsPage (filters, sort, selection, Delete sheet, Load more), Home\'s progress bar, the kit Tag and RowActions.' },
+    { ...Y, t: 'Matches depictio Projects; departures stated under the reference.' },
+    { ...Y, t: 'Glass look, one tag style, icon-only row actions with names.' },
+    { ...Y, t: 'A list is a table. No SectionCard: one panel only, as on depictio Projects.' },
+    { ...Y, t: 'Launch a workflow is in the Runs violet; row actions are icons.' },
+    { ...Y, t: 'Domain-neutral: a Landsat NDVI pipeline and an imaging one sit beside omics.' },
+    { ...Y, t: 'Real marks: nf-core, Nextflow, Snakemake, on white.' },
+    { ...Y, t: 'Less text: the "heads run in tmux" line leaves the head; State is one tag plus one short line.' },
+    { ...Y, t: 'Loading, empty, error, filtered-none, no permission and large data drawn.' },
+    { ...Y, t: 'Native controls; filters are aria-pressed buttons; switch is role="switch"; the sheet is aria-modal; nothing hover-only.' },
+    { ...N, t: 'Compared with the depictio capture and the 2026-11-17 capture; no capture after #161 exists, so Current is redrawn.' }
+  ];
+  return { I, NFC, filters, runs, phoneRuns, pros, cons, sk, gaps, checks };
+}
+}
+</script>
+</body>
+</html>

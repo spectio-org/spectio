@@ -2612,3 +2612,11 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'research/spike-ood-batch-connect-2026-12-15.md' contains a link '../../spikes/ood-batch-connect/rnode.png', but the target '../spikes/ood-batch-connect/rnode.png' is not found among documentation files. WARNING -  Doc file 'research/spike-ood-batch-connect-2026-12-15.md' contain
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+
+### #180 · Runs list (ui-spec §4.3): pick option A or B (lot G7-BOARD-RUNS, 2026-12-15)
+
+- **What:** two comparison boards for the Runs list: `design/ui-canvas/Proposal-Runs-A.dc.html` (one table cut like depictio's Projects page: pill search, state filter with counts, star column, Progress and Where columns, phone cards) and `design/ui-canvas/Proposal-Runs-B.dc.html` (three sections: Needs you, Running and queued, Finished). Both are listed in `Proposal-Index.dc.html`, not marked Chosen.
+- **Options:** (a) A, a restyle of `web/src/runs/RunsPage.tsx`, about half a web lot, no new API; (b) B, about 1½ web lots plus a server lot (a "needs you" filter on `GET /runs`, `stall` on list items, per-section counts).
+- **Side questions:** should Pin become a star? Should the Scope filter (pipelines or single steps) move into the column filters, and into the Filters sheet on the phone? The no-permission wording is [to be validated].
+- **Recommendation:** (a). The canon names depictio's Projects page as the model for lists, #161 asked for a simpler list, and Home H already shows what needs attention.
+- **State:** open (UI board choice, never assumed). The build lot G7-BUILD-RUNS waits on it (`needs: thomas`).

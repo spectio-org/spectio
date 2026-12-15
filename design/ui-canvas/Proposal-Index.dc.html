@@ -85,7 +85,7 @@ main > *{flex-shrink:0}
   </section>
 </main>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
 class Component extends DCLogic {
 renderVals() {
   const chosen = ['Launchpad-B', 'Launch-A', 'Compute-B', 'Home-A', 'Pipeline-C', 'Run-C'];
@@ -106,6 +106,10 @@ renderVals() {
     { name: 'Run detail', note: 'round 1; see C below', color: '#7750D4', tint: '#F1ECFC', icon: 'M7 4.5l12 7.5-12 7.5z', opts: [
       O('A', 'Run', 'overview first', 'Progress bar and tiles, a Gantt per process with a now line, tabs over a live task table, log docked at the bottom. The whole run at a glance; the table gets few rows, and the Gantt needs task times the API lacks.'),
       O('B', 'Run', 'process drill-down', 'Progress ring header, processes as a metro line with segmented bars, the selected process with its running tasks and live log. Best for why is this slow or failing; no time axis.')
+    ]},
+    { name: 'Runs list', note: 'ui-spec §4.3, inbox #161; A recommended, not chosen yet', color: '#7750D4', tint: '#F1ECFC', icon: 'M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01', opts: [
+      O('A', 'Runs', 'one table', 'depictio Projects applied to runs: pill search and tray, state filter with counts, one glass panel, star column, one tag plus one short line per state, Progress and Where columns, icon row actions. A restyle of RunsPage, no new API; a failure is one row among others.'),
+      O('B', 'Runs', 'grouped by what needs you', 'Three collapsible SectionCards (Needs you, Running and queued, Finished), each with its own table; a Needs you row carries one action (Resume…, See the logs). Failures come first; repeats Home H, three queries, and needs a needs-you filter plus stall and resume fields on list items.')
     ]},
     { name: 'Compute', note: 'computes and their profiles', color: '#2F7FA8', tint: '#E8F3F9', icon: 'M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01', opts: [
       O('A', 'Compute', 'list and detail', 'Depictio Administration, Groups, copied: compute list beside its fields, cluster facts and a profiles table with default, edit, delete. Familiar and dense for admins; says nothing about how busy the cluster is.'),
