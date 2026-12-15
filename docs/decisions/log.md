@@ -1680,3 +1680,9 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
 - **Decided.** G7-BOARD-RUNS (board options for ui-spec §4.3, the runs list) is admitted, without its `thomas` need ([inbox #171](../reviews/inbox.md)); G7-BOARD-PERFORMANCE and G7-BOARD-TARGET stay proposed. One lot was done since the last review, so one is admitted. The replay's G1-DRIVER proposal is dropped: the v2 driver landed (`aa469f54`) and its tests pass.
 - **Why.** The runs list is the page the G6 pilots will use first (04–10/01), and G7 has no other lot that can start. Board lots run on Opus, so one at a time keeps G7 near its 5 % floor in week 1.
 - **Where.** [Steering review 2026-12-15](../reviews/steering-2026-12-15.md).
+
+## 2026-12-15 — First autopilot v2 run: drain the week to 95 % before the reset (Thomas)
+
+- **Decided.** The first v2 run starts after #518, on the evening of 2026-12-15, without the supervised night first. It runs until the weekly reset (2026-12-16 14:00) and uses the week up to about 95 % (`--weekly 22` from 73 %). This overrides, for this run only, the `CLAUDE.md` rule that above 90 % of the week no new lot starts. The Refract box stays locked while the T16 overfitting measurement runs.
+- **Why.** Tokens left in the week are lost at the reset. The 5 % kept are for T16's Sonnet references and Thomas's own sessions.
+- **Where.** [Autopilot §16](../playbooks/autopilot.md#16-autopilot-v2-queue-driver-steering-thomas-2026-12-15); the run's log and `docs/reviews/steering-<date>.md`.
