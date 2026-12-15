@@ -1692,3 +1692,9 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
 - **Decided.** Admitted G2-SPIKE-API-TOKEN, G2-SPIKE-GALAXY and G2-SPIKE-OOD (G2 is due 2026-12-22 and needs one spike per ecosystem; the token spike also unblocks G5-SPECTIO-MINIKUBE and the G6 real smoke). Added and admitted CI-QUARANTINE (G1, inbox #172) and T11-CHECK-LAND (G4, inbox #176; it waits on the T11 pause). G5's and G6's successors stay proposed. Five admissions for four lots done: G4 is blocked, which allows one more.
 - **Why.** G2 has the closest deadline and the week-1 rule asks G1 + G2 ≥ 50 %. T11-CHECK's failure is a selector that picks a macOS-incompatible test, not a fault in its work.
 - **Where.** [Steering review 2026-12-15 18:55](../reviews/steering-2026-12-15-1855.md); [inbox #176, #177](../reviews/inbox.md).
+
+## 2026-12-15 — Steering review 3: land the two blocked lots, close G2 (assumed: steering)
+
+- **Decided.** Admitted G2-SPIKE-OOD-LAND (inbox #179 (a)), CI-QUARANTINE-LAND (inbox #178 (a), exit check pinned to `vitest --maxWorkers=3`, the setting the worker used) and G2-CLOSE (spike results into the interop note). The blocked originals stay blocked. G7 board lots wait on #180.
+- **Why.** Both blocked lots finished their work and failed on check mechanics. G2 is due 2026-12-22. The weekly window is at 76 %, so every admitted lot is small (max_usd ≤ 3).
+- **Where.** [Steering review 2026-12-15 20:10](../reviews/steering-2026-12-15-2010.md); [inbox #178, #179](../reviews/inbox.md).

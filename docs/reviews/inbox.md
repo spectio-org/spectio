@@ -2606,12 +2606,14 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'uv run --locked mypy packages && (cd web && npx vitest run) && ! grep -q QUARANTINE .github/workflows/ci.yml' exited 1:    Duration  115.32s (transform 19.21s, setup 17.80s, import 125.46s, tests 720.54s, environment 58.60s)
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **Handled (steering, 2026-12-15 20:10):** option (a), as the landing lot CI-QUARANTINE-LAND on `lot/CI-QUARANTINE` with `vitest --maxWorkers=3`. *Assumed: steering.*
 
 ### #179 · Lot G2-SPIKE-OOD blocked after two failed attempts (autopilot driver, 2026-12-15)
 
 - **What:** the lot failed its shell checks twice: FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'research/spike-ood-batch-connect-2026-12-15.md' contains a link '../../spikes/ood-batch-connect/rnode.png', but the target '../spikes/ood-batch-connect/rnode.png' is not found among documentation files. WARNING -  Doc file 'research/spike-ood-batch-connect-2026-12-15.md' contain
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **Handled (steering, 2026-12-15 20:10):** option (a), as the landing lot G2-SPIKE-OOD-LAND on `lot/G2-SPIKE-OOD`, which fixes the two image links. *Assumed: steering.*
 
 ### #180 · Runs list (ui-spec §4.3): pick option A or B (lot G7-BOARD-RUNS, 2026-12-15)
 
