@@ -1,0 +1,17 @@
+{
+  "pipeline": "nf-core/methylseq",
+  "pin": "4.2.0",
+  "engine": "nextflow",
+  "min_engine": "25.04.0",
+  "processes_or_rules": 39,
+  "software": [
+    "apptainer"
+  ],
+  "overlay": "none",
+  "result": "green",
+  "runs": [
+    "run_01M9VCBAC3HM65M7H7G3KDBMQB"
+  ],
+  "failed_classes": [],
+  "zero_intrusion": "none"
+}

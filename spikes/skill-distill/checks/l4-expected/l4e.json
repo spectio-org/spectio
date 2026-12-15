@@ -1,0 +1,25 @@
+{
+  "pipeline": "snakemake-workflows/dna-seq-varlociraptor",
+  "pin": "v6.11.3",
+  "engine": "snakemake",
+  "min_engine": "9.25.2",
+  "processes_or_rules": 127,
+  "software": [
+    "conda"
+  ],
+  "overlay": "none",
+  "result": "failed",
+  "runs": [
+    "run_01M9V56237GACVDMJ1JJQ6F945",
+    "run_01M9VAG77K5DN8F9M0MN1XM6A2",
+    "run_01M9VF3167A0Y0XHZWNK07GFVV",
+    "run_01M9VM7WF2SAFWCEB7SVYR00W3"
+  ],
+  "failed_classes": [
+    "pipeline",
+    "site",
+    "site",
+    "pipeline"
+  ],
+  "zero_intrusion": "none"
+}

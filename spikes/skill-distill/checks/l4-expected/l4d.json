@@ -1,0 +1,19 @@
+{
+  "pipeline": "nf-core/molkart",
+  "pin": "1.2.0",
+  "engine": "nextflow",
+  "min_engine": "25.04.0",
+  "processes_or_rules": 18,
+  "software": [
+    "apptainer"
+  ],
+  "overlay": "none",
+  "result": "failed",
+  "runs": [
+    "run_01M9VMH1W10Q9XV0SF8AJJXWW5"
+  ],
+  "failed_classes": [
+    "pipeline"
+  ],
+  "zero_intrusion": "none"
+}
