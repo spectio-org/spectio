@@ -1,6 +1,6 @@
 # UI pages: where each ui-spec screen stands (G7, 2026-12-15)
 
-The measure for goal G7: every screen of [`ui-spec.md`](../specs/ui-spec.md) §4 on the canon ([`design/ui-canon.md`](../../design/ui-canon.md)). Facts come from `design/ui-canvas/`, `web/src/` and `git log`. This lot drew no board and wrote no code.
+The measure for goal G7: every screen of [`ui-spec.md`](../specs/ui-spec.md) §4 on the canon (`design/ui-canon.md`). Facts come from `design/ui-canvas/`, `web/src/` and `git log`. This lot drew no board and wrote no code.
 
 How to read the columns.
 - **Board chosen?** `Index 2026-12-01` means the board is marked "Chosen by Thomas, 2026-12-01" in `Proposal-Index.dc.html` (Launchpad-B, Launch-A, Compute-B, Home-A, Pipeline-C, Run-C). Inbox numbers are not recorded for these choices. `not recorded` means a board exists and was built, but no choice is written down. `—` means no proposal board.

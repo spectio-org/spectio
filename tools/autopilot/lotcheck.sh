@@ -10,6 +10,8 @@
 #                or the handoff has a line starting "successors: none —"
 #   question     the last non-empty line of the final result text does not end with "?"
 #   is_error     the stream has a result line and it is not is_error
+#   docs         when the lot changed docs/ or mkdocs*.yml: `mkdocs build --strict -f mkdocs.dev.yml` passes
+#                (autopilot-v2 §9.2; base branch $AUTOPILOT_BRANCH, default autopilot/integration)
 # Environment: AUTOPILOT_READY (command that replaces `python3 tools/autopilot/ready.py`),
 # SPECTIO_BRIEFS (briefs directory, default $MAIN/../briefs).
 set -u
@@ -62,6 +64,18 @@ elif [ -f "$handoff" ] && grep -q '^successors: none —' "$handoff"; then
   :
 else
   f successors "no lot with proposed_by: $id in .autopilot/queue.d/$id.yaml and no 'successors: none —' line in the handoff"
+fi
+
+# 6. docs: a strict build when the lot touched the docs tree
+base=${AUTOPILOT_BRANCH:-autopilot/integration}
+if git -C "$wt" diff --name-only "$base...HEAD" 2>/dev/null | grep -Eq '^(docs/|mkdocs[^/]*\.yml$)'; then
+  site=$(mktemp -d)
+  # Like tools/docs/check.py: a WARNING line fails too (this config can exit 0 with one).
+  out=$(cd "$wt" && NO_MKDOCS_2_WARNING=1 uvx -q --with mkdocs-material mkdocs build --strict -f mkdocs.dev.yml -d "$site" 2>&1); rc=$?
+  if [ $rc -ne 0 ] || printf '%s\n' "$out" | grep -q 'WARNING -'; then
+    f docs "mkdocs build --strict failed: $(printf '%s' "$out" | grep -E 'WARNING -|ERROR -' | head -2 | tr '\n' ' ' | cut -c1-300)"
+  fi
+  rm -rf "$site"
 fi
 
 # 4 and 5. the stream's final result
