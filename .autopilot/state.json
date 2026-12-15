@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T16:10:07Z",
+  "updated_at": "2026-12-15T17:08:40Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -598,6 +598,24 @@
       "attempts": 1,
       "started_at": "2026-12-15T16:09:35Z",
       "finished_at": "2026-12-15T16:10:07Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-INTEROP": {
+      "wave": "W6",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-15T17:08:38Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "CI-MILESTONE": {
+      "wave": "W6",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-15T17:08:40Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
