@@ -126,3 +126,4 @@
 {"at": 1797370228.79933, "usd": 0.3182369, "kind": "lot", "step": "T17-DRIVER-FIX"}
 {"at": 1797370336.6719801, "usd": 0.22269489999999997, "kind": "lot", "step": "G2-PAT-SPEC"}
 {"at": 1797370517.477247, "usd": 0.41111759999999997, "kind": "lot", "step": "G4-CHECKREPORT"}
+{"at": 1797370650.617683, "usd": 0.9272778, "kind": "steer", "step": "steer"}

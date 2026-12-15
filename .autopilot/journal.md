@@ -1035,3 +1035,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-15 22:31 lot T17-DRIVER-FIX (sonnet): done, cost $0.3182369
 - 2026-12-15 22:35 lot G4-CHECKREPORT (sonnet): done, cost $0.41111759999999997
 - 2026-12-15 22:35 lot G2-PAT-SPEC (sonnet): done, cost $0.22269489999999997
+- 2026-12-15 22:37 lot steer (opus): steer (every 4 lots), cost $0.9272778
