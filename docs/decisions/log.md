@@ -1732,3 +1732,11 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
   - API §2 B: `service-info.auth_instructions_url` is served without auth and points to a prose page that names the bearer token and its two scopes.
 - **Why.** The G2 spike launched and polled a run with scoped tokens; revocation was immediate and owner isolation held. `gates:decide` stays out until a gate-decision lot.
 - **Where.** [Spike note](../research/spike-api-end-user-token-2026-12-15.md) §4–§6; lot G2-PAT-SPEC.
+
+## 2026-12-15 — Steering 22:40: three G4 lots admitted, the first runner lot routed to Refract (assumed: steering)
+
+- **Decided.**
+  - Admitted G4-CHECKREPORT-CATALOGS (exit check narrowed to its two test files), T11-WIRE (API test in its own file, no `-k` filter) and T11-CORES (`route: refract-box`, `server-api-slice` skill).
+  - Left proposed: T11-LINT, the three G5 lots, G6-RESTORE-DRILL and the G7 lots.
+- **Why.** Four lots were done in the period, all on the first try. G4 is the largest open gap that no gate blocks: the corpus report exists (18 of 23 ready with no overlay) but the catalogs and the CLI `check` do not. G1's Refract share is still 0 %, and T11-CORES is the first admitted lot whose type has a routed skill.
+- **Where.** [Steering review 2026-12-15 22:40](../reviews/steering-2026-12-15-2240.md).
