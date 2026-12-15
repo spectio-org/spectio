@@ -651,6 +651,8 @@ The Sonnet column is the reference turn count of each lot, and the target is 1.5
 | Progress page from one note | `progress-section` | GLM-5.3 | `checks/a2_checks.sh` (rejected above 700) | 19 |
 | any other lot | none | GLM-5.3 | the lot's own check | unchanged |
 
+**Decision (Thomas, 2026-12-15): (a).** `refract-dispatch` (a global skill) has a new §4b that routes the two skill lot types to the box, with the routing table above, and its Traps entry on compound commands is updated. `refract-agent` is unchanged.
+
 **Limits.** 3 trials per cell. The batch arm was never run with chains actually allowed on the host, so the size of (b)'s gain is not known. The transfer to lots of another shape is still not measured (§7.7).
 
 **Volume.** 24 trials, 10.75M tokens in and 0.28M out through Refract. Opus: about 20 tool calls for the reading; Sonnet: 0.
