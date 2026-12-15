@@ -120,6 +120,26 @@ Defaults for every browser page, whatever the mode:
 - **Profile pictures** (2026-12-01) are visible to every signed-in user, on `GET /users/{id}/avatar`, and to nobody else. An upload is a PNG, JPEG or WebP of at most 1 MiB (never SVG); JPEG metadata is dropped. The OIDC `picture` claim is fetched by the server, never by the browser, only from the provider's `picture_hosts` (`*.googleusercontent.com` for Google, none otherwise), over a connection pinned to the public address it checked; the CSP stays `img-src 'self'`.
 - **Test:** a README containing `<img src=x onerror=…>` does not execute.
 
+### 3.2 Personal access tokens in 0.0.x
+
+*(from the G2 spike, [`spike-api-end-user-token-2026-12-15.md`](../research/spike-api-end-user-token-2026-12-15.md) §4–§6; assumed: steering, 2026-12-15)*
+
+The row "Personal access token" of the table above holds. For 0.0.x it is narrowed as follows; the wider scope list of the row (`gates:decide`…) waits for the lots that need it.
+- **Format.** `spt_` followed by a random 256-bit secret. The prefix is not a security measure: it lets secret scanners and users recognise a leaked token. The server stores an unsalted SHA-256 digest only (the secret is random, so no salt is needed) and shows the secret once, at creation.
+- **Scopes.** Exactly `runs:read` and `runs:launch`. Creation refuses any other scope. `gates:decide` waits for a gate-decision lot.
+- **Rights.** A token never exceeds its owner: its effective permission is the intersection of its scopes and the user's project roles ([`api-and-data-model.md`](api-and-data-model.md) §6).
+- **Lookup and revocation.** The token is looked up on every request, so revocation is immediate (a JWT-style token would need a deny-list).
+- **Failures** ([RFC 6750 §3](https://www.rfc-editor.org/rfc/rfc6750#section-3) **[to be validated: header grammar against the RFC text]**):
+
+| Case | Status | Detail |
+|---|---|---|
+| No, unknown, revoked or expired token | 401 | `WWW-Authenticate: Bearer error="invalid_token"` |
+| Valid token, missing scope | 403 | `error="insufficient_scope", scope="<needed>"`; the granted scopes in the body |
+| Valid token, run outside the owner's projects | 404 | not 403, so run ids do not leak |
+
+- **Last-used.** `last_used_at` and `last_ip` are written at most once a minute per token, so a polling client costs one indexed read per request, not a write.
+- **Launcher and poller** may hold different tokens (`runs:launch` and `runs:read`), for least privilege.
+
 ## 4. Pipeline provisioning (passwordless users from a pipeline or LIMS)
 
 depictio's flow (provisioning key → passwordless user → long-lived token → login link at the end) is kept for the user, with tighter mechanics:

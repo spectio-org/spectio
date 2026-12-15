@@ -43,6 +43,8 @@ sequenceDiagram
 ### B. Standard client through WES
 A portal or another WES client calls `POST /ga4gh/wes/v1/runs` with `workflow_type: NFL` or `SMK` (TRS descriptor types, which WES 1.1 accepts as instance-specific values, WES 1.1.0 OpenAPI `:753`; listed in `service-info.workflow_type_versions`). Spectio maps it to a native run in the caller's default project. Gates, pause and resume are available as WES extensions (`/ga4gh/wes/v1/runs/{id}/x-spectio/...`) and through the native API.
 
+**Authentication of the WES facade** (2026-12-15, [spike](../research/spike-api-end-user-token-2026-12-15.md) §4, finding 6). WES 1.1 requires `service-info.auth_instructions_url` and defines no security scheme. `service-info` is served without authentication, and the URL points to a prose page that says: `Authorization: Bearer <personal access token>`, scopes `runs:read` and `runs:launch` ([`authentication-and-access.md`](authentication-and-access.md) §3.2). The facade uses the same bearer path as the native API.
+
 ### C. Host UI with embedded elements
 The host backend exchanges its service token for a short-lived **embed token** limited to one resource and a few actions, then renders `<spectio-launch-form>`, `<spectio-run-card>` or `<spectio-review>`. The elements talk to the Spectio API directly with that token and emit `postMessage` events (`spectio:run-launched`, `spectio:gate-decided`) to the host page.
 

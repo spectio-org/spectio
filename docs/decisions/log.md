@@ -1724,3 +1724,11 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
   - Rejected G2-SPIKE-GALAXY-CRED: G2 asks one spike per ecosystem and Galaxy has one.
 - **Why.** Three lots were done in the period, so three admissions, plus T11-CHECK-LAND2 for G4, which is blocked without it. Two of the six failed attempts of the day came from the successors line alone.
 - **Where.** [Steering review 2026-12-15 22:25](../reviews/steering-2026-12-15-2225.md); [inbox #176, #186](../reviews/inbox.md).
+
+## 2026-12-15 — Personal access tokens in 0.0.x: `spt_`, two scopes (assumed: steering)
+
+- **Decided.**
+  - Auth §3.2 (new): `spt_` prefix, SHA-256 at rest, scopes exactly `runs:read` and `runs:launch`, 401 / 403 / 404 behaviour, `last_used_at` written at most once a minute per token.
+  - API §2 B: `service-info.auth_instructions_url` is served without auth and points to a prose page that names the bearer token and its two scopes.
+- **Why.** The G2 spike launched and polled a run with scoped tokens; revocation was immediate and owner isolation held. `gates:decide` stays out until a gate-decision lot.
+- **Where.** [Spike note](../research/spike-api-end-user-token-2026-12-15.md) §4–§6; lot G2-PAT-SPEC.
