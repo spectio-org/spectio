@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# `before.sh` (the default one) already set $host and $port. `exec` so the batch job's SIGTERM reaches the server.
+cd "${HOME}"
+BASE_ARG=""
+if [ "<%= context.proxy %>" = "node" ]; then BASE_ARG="--base-path /node/${host}/${port}"; fi
+exec python3 /var/www/ood/apps/sys/spectio/spectio_standin.py --port "${port}" ${BASE_ARG}

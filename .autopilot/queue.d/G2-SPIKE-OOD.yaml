@@ -1,0 +1,4 @@
+lots:
+  - {id: G2-OOD-SPEC, status: proposed, proposed_by: G2-SPIKE-OOD, track: T3, goal: G2, brief: lots/g2-ood-spec.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
+     writes: [docs/specs/schedulers-and-monitoring.md, docs/specs/ui-spec.md, docs/decisions/log.md],
+     exit_check: "grep -q 'rnode' docs/specs/schedulers-and-monitoring.md && uvx --with mkdocs-material mkdocs build --strict"}

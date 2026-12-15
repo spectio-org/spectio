@@ -1,0 +1,6 @@
+---
+name: Spectio (team server)
+description: Link to the shared Spectio server (I5, manifest-only app, no code).
+category: Workflows
+url: http://localhost:9000/
+new_window: true
