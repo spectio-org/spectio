@@ -1005,3 +1005,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-15 17:10 lot G7-PAGES (sonnet): done, cost $0.1769136
 - 2026-12-15 17:12 lot steer (opus): steer (end of run), cost $0.8756188000000003
 - 2026-12-15 18:37 lot G2-INTEROP (opus): done, cost $9.801608
+- 2026-12-15 18:37 lot CI-MILESTONE (sonnet): done, cost $3.4968648000000004

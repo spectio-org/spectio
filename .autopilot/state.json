@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T17:37:05Z",
+  "updated_at": "2026-12-15T17:37:32Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -612,10 +612,10 @@
     },
     "CI-MILESTONE": {
       "wave": "W6",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-15T17:08:40Z",
-      "finished_at": null,
+      "finished_at": "2026-12-15T17:37:32Z",
       "outputs": [],
       "notes": ""
     }
