@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # One distill batch in the box: trial -k K on one run, wait, then the lot's check on every trial and stats.
-# usage: batch.sh <run-dir> <check-script> <instance> [k=3]. Assumes student-net is up (shared; never brought down here).
+# usage: [DISTILL=<distill.py>] batch.sh <run-dir> <check-script> <instance> [k=3]. Assumes student-net is up (shared; never brought down here).
 set -uo pipefail
-SD=$(cd "$(dirname "$0")/.." && pwd); D=$SD/upstream/skills/skill-distill/scripts/distill.py
+SD=$(cd "$(dirname "$0")/.." && pwd); D=${DISTILL:-$SD/upstream/skills/skill-distill/scripts/distill.py}   # DISTILL=checks/distill_noskill.py: the no-skill arm
 RUN=$1 CHK=$2 INST=$3 K=${4:-3}
 docker network inspect student-net >/dev/null 2>&1 || { echo "student-net is down"; exit 2; }
 python3 $D trial -k $K $RUN >/dev/null || exit 2
