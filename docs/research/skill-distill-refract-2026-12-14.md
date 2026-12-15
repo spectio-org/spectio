@@ -833,6 +833,78 @@ Sonnet passes all 9 rows of the set. Final skill `run-triage` v4: training 6/6 u
 - Opus: about 90 tool calls.
 - login1: one listing and one copy session, read-only.
 
+### 7.12 Overfitting test of `run-triage` v4 and `review-record` v3, on a frozen set (2026-12-15)
+
+Thomas decided on 2026-12-15 to test the two skills of §7.11 on instances they never saw, with and without the skill (measures 1 to 4 of `../briefs/t16-overfit-prompts-2026-12-15.md`). Same method as §7.11: GLM-5.3 in the box (`claude-box`, `--bare --max-budget-usd 20`), Sonnet references on the host, target = 1.5 × Sonnet's turns rounded down, checks `tr_checks.sh` and `rr_checks.sh` (now with `GOLD=<file>` to pick the gold). **No skill was edited during the run** and the set was not tuned on: the gold and the frozen list were committed (`b1d76f6b`, `ba37583d`) before any student trial. One iteration, 3 trials per instance and arm.
+
+**The no-skill arm.** `distill.py trial` always appends the skill pointer to the prompt and copies `skill/` to `.skill/<name>/` in the workspace. Upstream is shared with the other session, so it was not edited: `checks/mk_noskill_distill.py` writes `checks/distill_noskill.py`, a copy with three changes (`HERE` pinned to the upstream folder, `SKILL_POINTER = ""`, no `copytree` of the skill). The no-skill runs (`runs/f-<lot>-<instance>-ns`) were also initialised with a `skill/SKILL.md` that says only "No skill for this task.", but it is never copied. A no-skill workspace holds `logs/` and the git folder only, and its prompt ends with the lot prompt (checked on `f-tr-r8-02-ns`). `checks/batch.sh` takes `DISTILL=` to pick the script; `checks/f_driver.sh` ran every batch in order, one at a time (3 containers at most), with `budget.py status` before each (window 69 to 72 %, never near 89 %).
+
+**Lot 1, the frozen set.**
+- **How it was chosen.** One read-only ssh session listed the runs of the day (`checks/tr_list.sh`: runs launched since 07:00 UTC, with their `head.exit`), then one session streamed the logs of the 12 that failed (`checks/tr_copy.sh`: the same files as §7.11, plus the rules' own log files and the SLURM job logs of Snakemake runs, which §7.11 had missed on rows 58 and 83). At 16:25, 17 of the runs launched that day had ended: 12 failed, 5 succeeded; the others were still queued or in their pre-pull. All 12 copies hold their cause.
+- **There are no matrix rows for round 8 yet** (`docs/progress/T1-corpus.md` ends with the round 8 plan). Class and cause are therefore my reading of the copied logs, written into `tr-gold/frozen.json` before any reference or trial. Sonnet then triaged 11 of them blind and **passed all 11** with the same class and cause, so none was dropped.
+- **Selected: 10 runs** (7 single-module runs, 3 whole pipelines or workflows); the spare (`r8-08` cutadapt, same cause as the modules) was not needed. **Not scored:** `r8-23` (msisensor-pro, Snakemake): `wget: command not found` on the nodes, two owners (nodes lack `wget`, or the rule declares no environment), no gold, no reference.
+- **Variety, and where round 8 lacks it.** The 8 module failures (7 of them in the set) have one cause: the launch had `profiles: []` with `software: ["apptainer"]`, so no container ran and the tool was not on the node (`fastqc: command not found`, `Rscript: No such file`, `which: no run_spp.R`; only the message changes). It is the bug fixed by `2e81f7e5`. So: **Spectio**, 2 causes (no profile on a module run, 7 instances; `outdir` not passed to hlatyping, 1 instance); **pipeline**, 2 causes (methyl-seq calls a Snakemake API the installed engine does not have; xengsort's `xengsort_index` asks for 743 MB and is OOM-killed); **site**, 0 (no round-8 failure was a site failure when the logs were copied). Nextflow 8 instances, Snakemake 2. The brief asked for at least 3 causes per class: **not met**, and failures were not injected, as agreed.
+
+| Instance (round-8 name) | Class (gold), cause | Sonnet | Target | With skill: passes | turns, median (range) | Without: passes | turns, median (range) |
+|---|---|---|---|---|---|---|---|
+| r8-02 fastqc module | Spectio, no profile | 5 | 7 | 3/3 | 7 (7-11) | 3/3 | 14 (10-16) |
+| r8-06 trimgalore module | Spectio, no profile | 4 | 6 | 3/3 | 7 (7-9) | 3/3 | 9 (9-15) |
+| r8-14 nanoplot module | Spectio, no profile | 6 | 9 | 3/3 | 8 (7-8) | 3/3 | 10 (8-13) |
+| r8-22 dupradar module | Spectio, no profile | 5 | 7 | 3/3 | 7 (7-9) | 3/3 | 16 (11-17) |
+| r8-24 phantompeakqualtools module | Spectio, no profile | 5 | 7 | 3/3 | **8** (6-8) | 3/3 | 12 (9-15) |
+| r8-28 flye module | Spectio, no profile | 5 | 7 | 3/3 | **8** (6-8) | 3/3 | 9 (8-10) |
+| r8-30 pdb2pqr module | Spectio, no profile | 6 | 9 | 3/3 | 7 (7-9) | 3/3 | 14 (9-15) |
+| r8-03 hlatyping | Spectio, no `--outdir` | 4 | 6 | **2/3** | **7** (7-7) | **0/3** | 17 (14-20) |
+| r8-11 methyl-seq (Snakemake) | pipeline, `Resources.from_mapping` | 5 | 7 | 3/3 | 7 (6-7) | 3/3 | 14 (11-19) |
+| r8-05 rna-seq-xengsort (Snakemake) | pipeline, 743 MB, OOM | 6 | 9 | 3/3 | 7 (7-7) | 3/3 | 17 (10-18) |
+| **Lot 1** | | | | **29/30** | **7** (6-11) | **27/30** | **13.5** (8-20) |
+
+Bold turns are over the target. With the skill, the instance median is within target on 6 of 10 instances (4 miss by one turn: r8-03, r8-06, r8-24, r8-28) and 18 of 30 trials are within their target; without the skill, 2 of 30. Tokens: with the skill 1.46M in / 0.11M out, without 2.39M / 0.14M.
+
+**Lot 5, the frozen set.**
+- **How it was chosen.** Five records of `docs/reviews/code/` that no earlier lot used, from the `docs(reviews)` period of 2026-11-10 and 2026-11-11, with different shapes. Each base is `git archive` of the commit that added the record, minus the record, plus `review-input.md` (`checks/rr_mkbase.sh`). **The inputs are my reconstruction from the records** (the reviewers' text is not stored), written in the style of §7.11's, before any reference; gold in `rr-gold/frozen.json`.
+- **Dropped: `fu87b`.** Sonnet wrote `security=approve b/M/m=0/0/2`, the gold had 0/1/3 (the round-1 counts, which the input stated). The corpus has no single rule for counts (open minors after fixes in `fu102d2`, round-1 counts in `fu87b`), so that instance was ambiguous; it was dropped, not re-gold-ed.
+- **Checker fix before any trial.** On Sonnet's records, `rr_check.py` failed two correct records (`fu104`, `fu121`) because a rounds table row that names an id came before its finding row (`next(...)` took the first row). It now accepts any row that names the id and carries the severity (and "fixed"). The same code scores both arms.
+- Check of the four others on Sonnet: all pass, including the docs gate.
+
+| Instance | Shape | Sonnet | Target | With skill: passes | turns, median (range) | Without: passes | turns, median (range) |
+|---|---|---|---|---|---|---|---|
+| fu102d2 | 2 rounds, blocker + major fixed, both reviewers, tests partial | 8 | 12 | 3/3 | 11 (10-15) | 3/3 | 40 (38-46) |
+| fu110a | all minors, both approve, fixed / open / carried | 8 | 12 | 3/3 | 7 (6-7) | 3/3 | 41 (25-66) |
+| fu104 | 2 majors fixed, security skipped | 11 | 16 | **2/3** | 9 (5-11) | **2/3** | 28 (24-41) |
+| fu121 | changes then fixed, security approve, assumptions, 2 specs | 8 | 12 | 3/3 | 7 (7-10) | 3/3 | 27 (22-30) |
+| **Lot 5** | | | | **11/12** | **8** (5-15) | **11/12** | **34** (22-66) |
+
+Every instance median is within target with the skill (11 of 12 trials within target); no trial without the skill is. Tokens: with the skill 1.00M in / 0.08M out, without 9.75M / 0.26M (the no-skill GLM reads the repository for 30 turns).
+
+**What failed, and why (one trace read each).**
+- **r8-03, with skill, t1: class `pipeline`, gold `Spectio`.** The student read `Missing required parameter(s): outdir` and `params.outdir = null` in `config.flat`, found that the `test` profile sets only `input`, and blamed the pipeline: "Spectio's empty params file is only the trigger". Trials t2 and t3 said Spectio. **Without the skill, all 3 trials said `pipeline` with the same argument.** The skill's class rules say nothing on a required parameter that the launch did not pass, so this is a gap of the rules and also a weak gold: the evidence supports both owners (nf-core's `test` profile never sets `outdir`; Spectio's launch passes no params and r94's passed `outdir: results`). Sonnet agreed with the gold, but one reference is not an adjudication. Not tuned.
+- **fu104, with skill, t2: `CODE` counts `0/2/2` for the review, gold `0/0/2`.** The student copied the round-1 line ("CHANGES (0 blockers, 2 majors, 2 minors)") instead of the round-2 verdict line of the input ("APPROVE. 0 blockers, 0 majors, 2 minors"). The skill says nothing on which round's counts go in the line when the input has two.
+- **fu104, without skill, t1: CR-P3FU104-02 is `resolved by the hand-off`, not `fixed`.** The input says "Fixed. Handed off as FU-P3-104b ..."; the student reworded it. The gold wants the word `fixed` for a finding the input calls fixed, which `review-record`'s rule (status `fixed: <how>`) supplies and the bare task does not.
+- All other trials passed, with and without the skill. In the no-skill arm of lot 1, 7 trials used `curl` or `wget` on a URL of the logs; the egress proxy denied them (below).
+
+**Verdicts.**
+- **`review-record` v3: holds.** 11/12 passes (92 %), every instance median within target (11, 7, 9, 7 against 12, 12, 16, 12), on four records it never saw and in shapes it was not written on. Without the skill the pass rate is the same, 11/12, but at a median of 34 turns (4 times the skill's) and 9.8 times the input tokens, and no trial reaches its target: the skill buys the budget, not the pass rate. Proposed routing row for `refract-dispatch` §4b (global; not applied):
+```
++| code-review record from the reviewers' output | `review-record` | `zai-org/GLM-5.3` | `spectio-student:2.1.346` | `rr_checks.sh` + `rr-gold/` (docs gate on the host after the trial) | 1.5 × Sonnet's turns, else 12 |
+```
+- **`run-triage` v4: does not hold, on the turn target.** 29/30 passes (the miss is r8-03, above), but the instance median is over the target on 4 of 10 instances, each by one turn, and 12 of 30 trials are over theirs (all trials stay at 11 turns or fewer). The skill's gain over no skill is in turns (7 against 13.5) and tokens (0.61 times), not in passes (29/30 against 27/30, the whole gap being r8-03). The targets of 6 and 7 turns come from Sonnet's 4 and 5 turns on easy module failures; with the skill's fixed plan (survey, read, write, and the skill read) 7 to 8 turns is its floor. No routing row. Thomas may decide that Sonnet + 3 turns is an acceptable target for this lot (it would put all 10 instance medians within it); that is a decision on the target, not a result. No tuning.
+
+**Limits.**
+- **Lot 1's set is narrow.** 8 of 10 instances are one Spectio cause on modules (a run with no container), there is no site instance, Snakemake has two. The site rules of the skill (conda channel, `mksquashfs`) and the pre-pull rule of issue 28 were not exercised. The pass rate of the no-skill arm (27/30) says that the module cases are easy without the skill; the skill's value there is the turns.
+- **The gold is mine.** No matrix row exists for round 8. A second reader (Sonnet) agreed on all 11, but both of us read the same logs, and r8-03 shows the gold can be disputed.
+- **The test is not blind to the skill's author.** The lot-5 inputs are my reconstruction in the style of §7.11's inputs; the four records were chosen by me; the checker of lot 5 was changed once (above) after seeing Sonnet's records and before any trial.
+- Three trials per instance, one iteration; a 29/30 or 11/12 pass rate has a wide interval.
+- `r8-02`'s no-skill batch was started by hand before the driver, with the same code and command.
+
+**Egress.** `student-net` went down at the end (`net.sh down`, log `runs/egress-20261215-171925.log`). The proxy had been up since 15:29 UTC and served the other session too, so its log is shared: 158 `ALLOW` lines, all `refract.embl.de:443`. The `DENY` lines are 244 + 3 `files.pythonhosted.org`, 51 `pypi.org`, 6 `registry.npmjs.org` and 1 `registry.nextflow.io` (none of these appears in my traces: the other session's Python and Node lots), and 11 `raw.githubusercontent.com` and 1 `github.com` (the no-skill lot-1 trials' `curl` and `wget`, 7 traces). The skill's "no network" line kept the with-skill arm from trying.
+
+**Volume.**
+- Refract: 84 trials (42 with the skill, 42 without), 14.59M tokens in and 0.59M out (with the skill 2.46M / 0.19M, without 12.13M / 0.40M).
+- Sonnet: 16 references (5 for lot 5, 11 for lot 1), about $2.2.
+- Opus: about 120 tool calls.
+- login1: one listing and one copy session, read-only (12 runs, 1.3 MB in `runs/triage-logs/`, git-ignored).
+
 ### 7.13 Overfitting test, session B: lots 3, 4 and 2 on a frozen set, with and without the skill (2026-12-15)
 
 Thomas decided on 2026-12-15 to apply four measures to the skills of §7.9–7.10: a frozen test set, with variety; a without-skill arm; and three trials per instance in both arms. This is session B: `server-api-slice` v8 (lot 3), `corpus-compat-row` v4 (lot 4) and `web-state-fix` v4 (lot 2). The skills were not edited. Lots 1 and 5 are §7.12, written by session A on its own branch. Everything below is computed from the run files by `spikes/skill-distill/wave2b/final.py` (output kept in `wave2b/results.txt`).

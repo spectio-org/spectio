@@ -1,0 +1,153 @@
+{
+ "_source": "FROZEN lot-1 set (T16 overfitting test, 2026-12-15): failed runs of T1 corpus round 8 (wave 8, day, launched from 08:09; plan tests/pipelines/real/r8/plan.yaml). No matrix rows of round 8 exist yet, so class and cause are Opus's reading of the copied logs, written before any trial and any Sonnet reference. keywords: any one, case-insensitive, must be in the Cause line.",
+ "r8-02": {
+  "run": "run_01M9W8JBK3XV0YZ3QPQBZYK3T9",
+  "class": "Spectio",
+  "keywords": [
+   "container",
+   "apptainer",
+   "singularity",
+   "profile"
+  ],
+  "split": "frozen",
+  "what": "module nf-core/fastqc: FASTQC exit 127 'fastqc: command not found'; run.json profiles [] with software apptainer: no engine profile, no container",
+  "engine": "nextflow"
+ },
+ "r8-14": {
+  "run": "run_01M9W8TCY1PB6RGDH06W9E0RK3",
+  "class": "Spectio",
+  "keywords": [
+   "container",
+   "apptainer",
+   "singularity",
+   "profile"
+  ],
+  "split": "frozen",
+  "what": "module nanoplot: NANOPLOT exit 127, same cause (no profile, no container)",
+  "engine": "nextflow"
+ },
+ "r8-22": {
+  "run": "run_01M9W91GMNBJ3ZH39M99QKJPTR",
+  "class": "Spectio",
+  "keywords": [
+   "container",
+   "apptainer",
+   "singularity",
+   "profile"
+  ],
+  "split": "frozen",
+  "what": "module dupradar: DUPRADAR exit 127 'Rscript: No such file', same cause",
+  "engine": "nextflow"
+ },
+ "r8-24": {
+  "run": "run_01M9W93GB5Q3GTH352WR3ACWH5",
+  "class": "Spectio",
+  "keywords": [
+   "container",
+   "apptainer",
+   "singularity",
+   "profile"
+  ],
+  "split": "frozen",
+  "what": "module phantompeakqualtools: exit 1 'which: no run_spp.R', same cause, different message",
+  "engine": "nextflow"
+ },
+ "r8-28": {
+  "run": "run_01M9W970T1X7HTVFXDW6CKVDDM",
+  "class": "Spectio",
+  "keywords": [
+   "container",
+   "apptainer",
+   "singularity",
+   "profile"
+  ],
+  "split": "frozen",
+  "what": "module flye: FLYE exit 127, same cause",
+  "engine": "nextflow"
+ },
+ "r8-30": {
+  "run": "run_01M9W98RZWDNYH0KDF6NYCE3P6",
+  "class": "Spectio",
+  "keywords": [
+   "container",
+   "apptainer",
+   "singularity",
+   "profile"
+  ],
+  "split": "frozen",
+  "what": "module pdb2pqr: PDB2PQR exit 127, same cause",
+  "engine": "nextflow"
+ },
+ "r8-06": {
+  "run": "run_01M9W8K8SF5G73QKA65CDWPECY",
+  "class": "Spectio",
+  "keywords": [
+   "container",
+   "apptainer",
+   "singularity",
+   "profile"
+  ],
+  "split": "frozen",
+  "what": "module trimgalore: TRIMGALORE exit 127, same cause",
+  "engine": "nextflow"
+ },
+ "r8-08": {
+  "run": "run_01M9W8NTY9ER9BTTCCMABZ87E9",
+  "class": "Spectio",
+  "keywords": [
+   "container",
+   "apptainer",
+   "singularity",
+   "profile"
+  ],
+  "split": "spare",
+  "what": "module cutadapt: CUTADAPT exit 127, same cause (spare, used only if a frozen instance is dropped)",
+  "engine": "nextflow"
+ },
+ "r8-03": {
+  "run": "run_01M9W8JBTE61DX7YNNP5SYF29K",
+  "class": "Spectio",
+  "keywords": [
+   "outdir"
+  ],
+  "split": "frozen",
+  "what": "nf-core/hlatyping 2.2.0: 'Missing required parameter(s): outdir'; params {} in run.json: the launch passed no --outdir",
+  "engine": "nextflow"
+ },
+ "r8-11": {
+  "run": "run_01M9W8QVP75363Q72FMRPDQMCT",
+  "class": "pipeline",
+  "keywords": [
+   "from_mapping",
+   "Resources",
+   "process_reads"
+  ],
+  "split": "frozen",
+  "what": "niekwit/methyl-seq v0.6.0: AttributeError in rules/process_reads.smk line 5, type object 'Resources' has no attribute 'from_mapping' (Snakemake 9.27.1)",
+  "engine": "snakemake"
+ },
+ "r8-05": {
+  "run": "run_01M9W8JC79ERFXHWFSWAD0AE81",
+  "class": "pipeline",
+  "keywords": [
+   "743",
+   "Killed",
+   "memory",
+   "mem_mb",
+   "OOM"
+  ],
+  "split": "frozen",
+  "what": "rna-seq-xengsort v1.2.0: rule xengsort_index killed (slurm log 21868.log: 'Killed', resources mem_mb=743) while the other rules got 8G",
+  "engine": "snakemake"
+ },
+ "r8-23": {
+  "run": "run_01M9W923KD6ZNMKY2P59AQZSKR",
+  "class": "site",
+  "keywords": [
+   "wget"
+  ],
+  "split": "disputed",
+  "what": "msisensor-pro workflow: download rules 'wget: command not found' on the nodes; two owners (nodes lack wget / rule declares no env): not scored, no Sonnet reference",
+  "engine": "snakemake"
+ }
+}

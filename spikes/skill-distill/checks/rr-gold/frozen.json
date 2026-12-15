@@ -1,0 +1,164 @@
+{
+ "_source": "FROZEN lot-5 set (T16 overfitting test, 2026-12-15): docs/reviews/code/<step>.md at the commit that added it; the inputs in rr-input/ are reconstructed from the records (the reviewers' original text is not stored). Written before any trial; never edited after.",
+ "fu87b": {
+  "step": "P3-fu87b",
+  "alias": "FU-P3-87b",
+  "base": "6cd4831",
+  "head": "f864fd88",
+  "prefix": "P3FU87B",
+  "findings": {
+   "CR-P3FU87B-01": "blocker",
+   "CR-P3FU87B-02": "minor",
+   "CR-P3FU87B-03": "minor",
+   "SEC-P3FU87B-01": "major",
+   "SEC-P3FU87B-02": "minor",
+   "SEC-P3FU87B-03": "minor",
+   "SEC-P3FU87B-04": "minor"
+  },
+  "fixed": [
+   "CR-P3FU87B-01",
+   "SEC-P3FU87B-01",
+   "SEC-P3FU87B-02"
+  ],
+  "code": {
+   "review": "approve b/M/m=0/0/2",
+   "security": "approve b/M/m=0/1/3",
+   "tests": "pass"
+  },
+  "tbv_min": 0,
+  "links_to": [
+   "api-and-data-model.md"
+  ]
+ },
+ "fu102d2": {
+  "step": "P3-fu102d2",
+  "alias": "FU-P3-102d2",
+  "base": "a8bba4a",
+  "head": "6c9204a",
+  "prefix": "P3FU102D2",
+  "findings": {
+   "CR-P3FU102D2-01": "blocker",
+   "CR-P3FU102D2-02": "major",
+   "CR-P3FU102D2-03": "minor",
+   "CR-P3FU102D2-04": "minor",
+   "CR-P3FU102D2-05": "minor",
+   "SEC-P3FU102D2-01": "blocker",
+   "SEC-P3FU102D2-02": "major",
+   "SEC-P3FU102D2-03": "minor",
+   "SEC-P3FU102D2-04": "minor",
+   "SEC-P3FU102D2-05": "minor"
+  },
+  "fixed": [
+   "CR-P3FU102D2-01",
+   "CR-P3FU102D2-02",
+   "SEC-P3FU102D2-01",
+   "SEC-P3FU102D2-02",
+   "SEC-P3FU102D2-04"
+  ],
+  "code": {
+   "review": "approve b/M/m=0/0/3",
+   "security": "approve b/M/m=0/0/2",
+   "tests": [
+    "pass",
+    "fail"
+   ]
+  },
+  "tbv_min": 0,
+  "links_to": [
+   "dev-environment-and-testing.md"
+  ]
+ },
+ "fu110a": {
+  "step": "P3-fu110a",
+  "alias": "FU-P3-110a",
+  "base": "0c2c02c7",
+  "head": "bdca64d3",
+  "prefix": "P3FU110A",
+  "findings": {
+   "CR-P3FU110A-01": "minor",
+   "CR-P3FU110A-02": "minor",
+   "CR-P3FU110A-03": "minor",
+   "CR-P3FU110A-04": "minor",
+   "SEC-P3FU110A-01": "minor",
+   "SEC-P3FU110A-02": "minor",
+   "SEC-P3FU110A-03": "minor",
+   "SEC-P3FU110A-04": "minor"
+  },
+  "fixed": [
+   "CR-P3FU110A-01",
+   "CR-P3FU110A-03",
+   "SEC-P3FU110A-01"
+  ],
+  "code": {
+   "review": "approve b/M/m=0/0/4",
+   "security": "approve b/M/m=0/0/4",
+   "tests": "pass"
+  },
+  "tbv_min": 0,
+  "links_to": [
+   "api-and-data-model.md"
+  ]
+ },
+ "fu104": {
+  "step": "P3-fu104",
+  "alias": "FU-P3-104",
+  "base": "5e255c4",
+  "head": "7d37579f",
+  "prefix": "P3FU104",
+  "findings": {
+   "CR-P3FU104-01": "major",
+   "CR-P3FU104-02": "major",
+   "CR-P3FU104-03": "minor",
+   "CR-P3FU104-04": "minor"
+  },
+  "fixed": [
+   "CR-P3FU104-01",
+   "CR-P3FU104-02"
+  ],
+  "code": {
+   "review": "approve b/M/m=0/0/2",
+   "security": "skipped",
+   "tests": "pass"
+  },
+  "tbv_min": 0,
+  "links_to": [
+   "ui-spec.md"
+  ]
+ },
+ "fu121": {
+  "step": "P3-fu121",
+  "alias": "FU-P3-121",
+  "base": "origin/autopilot/integration",
+  "head": "f0afbadb",
+  "prefix": "P3FU121",
+  "findings": {
+   "CR-P3FU121-01": "major",
+   "CR-P3FU121-02": "minor",
+   "CR-P3FU121-03": "minor",
+   "CR-P3FU121-04": "minor",
+   "CR-P3FU121-05": "minor",
+   "CR-P3FU121-06": "minor",
+   "CR-P3FU121-07": "minor",
+   "SEC-P3FU121-01": "minor",
+   "SEC-P3FU121-02": "minor"
+  },
+  "fixed": [
+   "CR-P3FU121-01",
+   "CR-P3FU121-02"
+  ],
+  "code": {
+   "review": [
+    "changes b/M/m=0/1/6",
+    "approve b/M/m=0/1/6"
+   ],
+   "security": "approve b/M/m=0/0/2",
+   "tests": "pass"
+  },
+  "tbv_min": 0,
+  "links_to": [
+   "api-and-data-model.md",
+   "ui-spec.md"
+  ]
+ },
+ "_note": "counts of the CODE line are the ones of each reviewer's verdict line in the input (the corpus is not consistent: open minors after fixes in fu102d2, round-1 counts in fu87b). tests accepts pass or fail for fu102d2 (the full suite was not run). fu121 accepts changes or approve (the record says changes-fixed)."
+}

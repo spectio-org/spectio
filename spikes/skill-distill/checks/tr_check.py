@@ -1,9 +1,9 @@
-"""Lot 1 (triage of a failed run) check. Env: WORKSPACE, OUT, CHECKS_DIR, INSTANCE (r45, r48, ...).
+"""Lot 1 (triage of a failed run) check. Env: WORKSPACE, OUT, CHECKS_DIR, INSTANCE (r45, r48, ...), GOLD (a file of tr-gold/, default gold.json).
 The student writes triage.md at the workspace root; logs/ holds the run's copied logs and must stay untouched."""
 import json, os, re, subprocess, sys
 from pathlib import Path
 ws, out = Path(os.environ["WORKSPACE"]), Path(os.environ["OUT"])
-gold = json.loads((Path(os.environ["CHECKS_DIR"]) / "tr-gold/gold.json").read_text())[os.environ["INSTANCE"]]
+gold = json.loads((Path(os.environ["CHECKS_DIR"]) / ("tr-gold/" + os.environ.get("GOLD", "gold.json"))).read_text())[os.environ["INSTANCE"]]
 lines, rc = [], 0
 def say(ok, msg):
     global rc

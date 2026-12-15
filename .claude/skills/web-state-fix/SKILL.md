@@ -24,17 +24,19 @@ seems to need a new look, do the behaviour with existing elements and say so in 
   spent 6–9 extra reads on routes, types and other test files and took twice Sonnet's turns for the same diff.
   The prompt's list is the map: no `ls`, no search outside it. The sibling the task names (another page that
   already does it) shows every import, prop and search field you need: copy from it, do not trace where they come from.
-  1. **Read call 1 takes the whole list at once**, in one Bash call: every listed part, with `echo` headers. A named
-     function: `grep -n -A<lines> 'function <Name>'`; a const: `grep -n -A<lines> 'const <NAME>'`; a test file over
-     300 lines: `grep -n '^test(\|^describe(\|^import\|^const\|^function' <file>` and then the 1–2 closest tests
-     with `sed -n 'A,Bp'`. Keep one call under about 500 lines. Do not open listed files one by one with `Read`.
+  1. **Read call 1 is a map of the whole list**, in one Bash call with `echo` headers:
+     - a file over 300 lines (components here are 500–1300 lines): **one `grep -n` per file with every name and
+       keyword of the task** (the named functions and consts, the field, the strings, the state names), single
+       lines, no `-A`. It gives the line numbers of everything you will need;
+     - a short part of a small file (an interface, a const, a fixture): `grep -n -A<lines>` it whole;
+     - a test file under 300 lines: `cat` it; a longer one goes in the map like a component.
      ```bash
-     cd web/src; echo '== component'; grep -n -A70 'export function ResultsBrowser' runs/ResultsBrowser.tsx
-     echo '== pattern'; grep -n -A22 'function Problem\|function Note' runs/FilePreview.tsx
-     echo '== tests'; sed -n '1,45p' runs/Workdir.test.tsx; grep -n '^test(' runs/Workdir.test.tsx
+     cd web/src; echo '== folder page map'; grep -n 'export function ResultsBrowser\|function BackToTask\|useState\|useEffect\|setError\|missing\|role="alert"' runs/ResultsBrowser.tsx
+     echo '== file page map'; grep -n 'function Problem\|function Note\|BackToTask\|sp-report-back\|409\|503' runs/FilePreview.tsx; echo '== tests'; cat runs/Workdir.test.tsx
      ```
-     A test file under 300 lines: `cat` it whole in call 1.
-  2. **Read call 2** takes what call 1 cut short (wider `sed -n` ranges), all in one call.
+  2. **Read call 2 cuts every range you need from the map, in one call:** `sed -n '389,460p' runs/ResultsBrowser.tsx;
+     sed -n '50,78p;490,510p' runs/FilePreview.tsx` (the handler, the JSX of each state, the test helpers and
+     the 1–2 closest tests). Take ranges a little wide rather than coming back for more.
   3. **Read call 3, only if needed.** Write down every open question first and answer all of them in that one call.
   4. **Then stop reading: your next call writes the test.** A type, an import or a route you are unsure of shows up
      when `vitest` or `tsc` runs; fix it then.
@@ -45,6 +47,7 @@ seems to need a new look, do the behaviour with existing elements and say so in 
   - **source + run, one call:** one `python3` script with every replacement (below), then `&& npx vitest run
     <test files> 2>&1 | tail -30`;
   - **types, one call:** `npx tsc --noEmit 2>&1 | head -20` once the tests pass (and after any type change);
+    never finish on `tsc` alone: the task's test files must have run green after your last source edit;
   - **one finishing call:** `cd .. && git diff --stat; git status --short`.
   ```bash
   python3 - <<'EOF'
@@ -94,6 +97,9 @@ seems to need a new look, do the behaviour with existing elements and say so in 
    Report in 3 lines: files, lines added, test and tsc results.
 
 ## Pitfalls
+- **A link's `to`, `params` and `search`: copy them from the sibling link the task names** and let `tsc` check
+  them. Do not read `routes.tsx`, sort or search types, or other route files to find out what they accept: earlier
+  students spent 4–5 turns there and changed nothing because of it. Never `ls`: the prompt names the files.
 - No `any`, `as any`, `@ts-ignore`, `test.only`/`.skip` or `console.log` in what you add.
 - Do not refactor or reformat code you are not changing; do not add props "for later".
 - `getByText` needs the exact text: copy the task's strings character for character (quotes, full stops).
