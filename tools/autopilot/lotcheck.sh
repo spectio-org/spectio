@@ -60,7 +60,7 @@ else
 fi
 
 # 4 and 5. the stream's final result
-res=$(jq -c -s 'map(select(.type=="result")) | last // empty' "$stream" 2>/dev/null)
+res=$(sed -E 's/^[^{]*//' "$stream" | jq -cR 'fromjson? // empty' 2>/dev/null | jq -c -s 'map(select(.type=="result")) | last // empty' 2>/dev/null)
 if [ -z "$res" ]; then
   f is_error "no result line in $stream"
 else

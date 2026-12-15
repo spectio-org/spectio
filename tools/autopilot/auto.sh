@@ -77,11 +77,16 @@ vpn_probe() {
   fi
 }
 
+# Stream files can carry terminal noise (a title escape before the first JSON object): keep JSON objects only.
+json_lines() { sed -E 's/^[^{]*//' "$@" | jq -cR 'fromjson? // empty' 2>/dev/null; }
+
 # ---------- claude command lines ----------
 # One place builds the flags; the dry run prints the same line the run executes.
+HEADLESS_NOTE="Headless autopilot tick started by tools/autopilot/run.sh: nobody reads this session. Ask nothing and offer nothing (no context-update offer). Your final line must be the LOT, STEER or VERIFY line your mode defines."
 claude_common() { # claude_common: sets CL_COMMON
   CL_COMMON=(--settings tools/autopilot/claude-settings.json --add-dir "$BRIEFS"
-    --disallowedTools AskUserQuestion --permission-mode auto --permission-prompts none)
+    --disallowedTools AskUserQuestion --permission-mode auto --permission-prompts none
+    --append-system-prompt "$HEADLESS_NOTE")
 }
 
 lot_line() { # lot_line id model usd turns -> the command as text
@@ -95,7 +100,7 @@ stream_state() { # stream_state log -> ok | crash (no result line, or an API-lev
           | if . == null then "crash"
             elif (.is_error == true and ((.api_error_status // null) != null
                   or ((.result // "") | tostring | test("API Error|rate.?limit|overloaded|usage limit|ECONN|network"; "i")))) then "crash"
-            else "ok" end' "$1" 2>/dev/null || echo crash
+            else "ok" end' < <(json_lines "$1") 2>/dev/null || echo crash
 }
 
 run_claude() { # run_claude cwd log kind step -- claude args...  (streams through budget ingest, tee to log)
@@ -130,7 +135,7 @@ a_steer() { # a_steer reason
   ts=$(date -u +%Y%m%dT%H%M%SZ); log="$RUNS/$ts-steer.jsonl"; marker="$RUNS/.steer-marker"; touch "$marker"
   run_claude "$DRV" "$log" steer steer -- -p "/autopilot --steer" --model opus "${CL_COMMON[@]}" \
     --max-budget-usd 8 --max-turns 60 --output-format stream-json --verbose
-  journal steer opus "steer ($1)" "$(jq -rs 'map(select(.type=="result")|.total_cost_usd // 0)|add // 0' "$log" 2>/dev/null || echo 0)"
+  journal steer opus "steer ($1)" "$(json_lines "$log" | jq -rs 'map(select(.type=="result")|.total_cost_usd // 0)|add // 0' 2>/dev/null || echo 0)"
   commit_sweep "autopilot: steer tick ($1)"
   # shellcheck disable=SC2012
   newest=$(ls -t "$DRV"/docs/reviews/steering-*.md 2>/dev/null | head -1)
@@ -214,7 +219,7 @@ finish_lot() { # finish_lot id
   verify=$(lot_field "$id" '.verify // false')
   stream=$(tail -n 1 "$RUNS/$TS-$id.attempts" 2>/dev/null)
   handoff="$BRIEFS/handoffs/handoff-$id.md"
-  cost=$(xargs cat < "$RUNS/$TS-$id.attempts" 2>/dev/null | jq -rs 'map(select(.type=="result")|.total_cost_usd // 0)|add // 0' 2>/dev/null || echo 0)
+  cost=$(xargs cat < "$RUNS/$TS-$id.attempts" 2>/dev/null | json_lines | jq -rs 'map(select(.type=="result")|.total_cost_usd // 0)|add // 0' 2>/dev/null || echo 0)
   : "${cost:=0}"
   if [ -n "$(git -C "$wt" status --porcelain 2>/dev/null)" ]; then
     git -C "$wt" add -A >/dev/null 2>&1
@@ -229,7 +234,7 @@ finish_lot() { # finish_lot id
       claude_common
       run_claude "$wt" "$vlog" verify "$id" -- -p "/autopilot --verify $id" --model sonnet "${CL_COMMON[@]}" \
         --max-budget-usd 2 --max-turns 25 --output-format stream-json --verbose
-      vtext=$(jq -rs 'map(select(.type=="result")) | last | .result // ""' "$vlog" 2>/dev/null)
+      vtext=$(json_lines "$vlog" | jq -rs 'map(select(.type=="result")) | last | .result // ""' 2>/dev/null)
       vlast=$(printf '%s\n' "$vtext" | awk '/VERIFY:/{l=$0} END{print l}')
       case "$vlast" in
         *VERIFY:*deviates*) fails="FAIL verify: deviates: $(printf '%s' "$vtext" | tr '\n' ' ' | cut -c1-300)"; rc=1;;

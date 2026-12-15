@@ -300,7 +300,7 @@ def cmd_ingest(a) -> int:
         sys.stdout.write(line)
         sys.stdout.flush()
         try:
-            ev = json.loads(line)
+            ev = json.loads(line[line.find("{"):])  # a terminal title escape can precede the first object
         except json.JSONDecodeError:
             continue
         typ = ev.get("type")

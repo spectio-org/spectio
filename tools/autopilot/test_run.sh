@@ -141,6 +141,8 @@ check "lotcheck: a handoff of 40 lines passes" test "$LCRC" -eq 0
 mkfix e; rm "$FX/.autopilot/queue.d/A1.yaml"; expect_fail "no successors" successors
 mkfix f; rm "$FX/.autopilot/queue.d/A1.yaml"; printf '# Did A1\nsuccessors: none — nothing follows\n' > "$T/briefs/handoffs/handoff-A1.md"; lc
 check "lotcheck: 'successors: none —' passes" test "$LCRC" -eq 0
+mkfix t; printf '\033]0;claude · lot\007{"type":"system","subtype":"hook_started"}\n{"type":"result","is_error":false,"result":"All done.","total_cost_usd":0.1}\n' > "$FX/stream.jsonl"; lc
+check "lotcheck: a terminal title escape before the first JSON line is ignored" test "$LCRC" -eq 0
 mkfix g; printf '{"type":"result","is_error":false,"result":"Done.\\nShall I go on?\\n","total_cost_usd":0.1}\n' > "$FX/stream.jsonl"; expect_fail "last line ends with ?" question
 mkfix h; printf '{"type":"result","is_error":true,"subtype":"error_max_turns","result":"stopped","total_cost_usd":0.1}\n' > "$FX/stream.jsonl"; expect_fail "is_error" is_error
 mkfix i; : > "$FX/stream.jsonl"; expect_fail "no result line" is_error
