@@ -1001,3 +1001,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
   - the PyPI and GitHub release settings;
   - the login1 checks that need his laptop;
   - the release-please PR.
+- 2026-12-15 17:08 lot G7-PAGES (sonnet): failed, cost $0.5752876; FAIL successors: no lot with proposed_by: G7-PAGES in .autopilot/queue.d/G7-PAGES.yaml and no 'successors: none —' line in the handoff
