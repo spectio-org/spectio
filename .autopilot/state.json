@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T18:30:48Z",
+  "updated_at": "2026-12-15T18:31:00Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -657,10 +657,10 @@
     },
     "G2-SPIKE-API-TOKEN": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-15T17:55:41Z",
-      "finished_at": null,
+      "finished_at": "2026-12-15T18:31:00Z",
       "outputs": [],
       "notes": ""
     }

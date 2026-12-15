@@ -1013,3 +1013,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-15 18:52 lot G6-SMOKE (sonnet): done, cost $0.6413413000000001
 - 2026-12-15 18:55 lot steer (opus): steer (every 4 lots), cost $1.183338
 - 2026-12-15 19:30 lot CI-QUARANTINE (sonnet): failed, cost $8.0295276; FAIL exit_check: 'uv run --locked mypy packages && (cd web && npx vitest run) && ! grep -q QUARANTINE .github/workflows/ci.yml' exited 1:    Duration  115.32s (transform 19.21s, setup 17.80s, import 125.46s, tests 720.54s, environment 58.60s)
+- 2026-12-15 19:31 lot G2-SPIKE-API-TOKEN (sonnet): done, cost $0.45420330000000003
