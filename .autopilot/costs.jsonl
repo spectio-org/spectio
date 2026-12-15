@@ -127,3 +127,5 @@
 {"at": 1797370336.6719801, "usd": 0.22269489999999997, "kind": "lot", "step": "G2-PAT-SPEC"}
 {"at": 1797370517.477247, "usd": 0.41111759999999997, "kind": "lot", "step": "G4-CHECKREPORT"}
 {"at": 1797370650.617683, "usd": 0.9272778, "kind": "steer", "step": "steer"}
+{"at": 1797370696.030095, "usd": 0.2325874, "kind": "lot", "step": "G2-OOD-SPEC"}
+{"at": 1797371797.69079, "usd": 0.4023859, "kind": "lot", "step": "G4-CHECKREPORT-CATALOGS"}
