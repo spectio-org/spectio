@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T21:31:27Z",
+  "updated_at": "2026-12-15T21:31:35Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -778,6 +778,24 @@
       "attempts": 0,
       "started_at": "2026-12-15T21:27:39Z",
       "finished_at": "2026-12-15T21:31:27Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-CHECKREPORT": {
+      "wave": "W6",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:31:33Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-PAT-SPEC": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:31:35Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
