@@ -1025,3 +1025,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-15 20:23 lot CI-QUARANTINE-LAND2 (sonnet): track T17 paused, cost $0; two failed lots in this run
 - 2026-12-15 20:25 lot steer (opus): steer (nothing ready), cost $0.8403104
 - 2026-12-15 22:01 lot T11-CHECK-LAND (sonnet): failed, cost $0.26743310000000003; FAIL successors: no lot with proposed_by: T11-CHECK-LAND in .autopilot/queue.d/T11-CHECK-LAND.yaml and no 'successors: none —' line in the handoff
+- 2026-12-15 22:01 lot G2-SPIKE-OOD-LAND3 (sonnet): done, cost $0.189607
