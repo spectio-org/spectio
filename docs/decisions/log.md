@@ -1756,3 +1756,9 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
   - Left proposed: T11-LINT, the three G5 lots, G6-RESTORE-DRILL and the G7 lots.
 - **Why.** Two lots were done in the period. T11-WIRE's code and tests pass; only a link anchor failed, twice. G1's Refract share is 0 of 24 lots: G2-OOD-SPEC carried `route: refract-box` and still ran as a plain Sonnet session, because nothing in the driver or the lot prompt names the skill.
 - **Where.** [Steering review 2026-12-15 23:05](../reviews/steering-2026-12-15-2305.md).
+
+## 2026-12-15 — Steering 23:10: G5's first lot admitted for week 2 (assumed: steering)
+
+- **Decided.** Admitted G5-LABID-LOCAL (local LabID replaces the LabID stub of the G5 demo, `route: sonnet`, max $12). Nothing else changed: T11-WIRE-FIX and T11-CORES stay admitted and run once the driver lifts the T11 pause.
+- **Why.** One lot was done in the period (T17-REFRACT-ROUTE), so one admission. G5 is a week-2 goal (from 12-16) with no lot ever run; G2 has nothing left to run, and G3 waits on `manual: T1`.
+- **Where.** [Steering review 2026-12-15 23:10](../reviews/steering-2026-12-15-2310.md).
