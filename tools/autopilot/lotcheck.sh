@@ -6,12 +6,15 @@
 # Exit 0 = pass. Each failure prints one line "FAIL <check>: <detail>" and the exit code is 1.
 #   exit_check   the lot's exit_check (from `ready.py --lot ID --json`) exits 0 in the worktree
 #   handoff      $BRIEFS/handoffs/handoff-<lot>.md exists and has 1 to 40 lines
-#   successors   <worktree>/.autopilot/queue.d/<lot>.yaml has a lot with `proposed_by: <lot>`,
-#                or the handoff has a line starting "successors: none —"
+#   successors   <worktree>/.autopilot/queue.d/<lot>.yaml exists (even `lots: []`: the lot decided it has
+#                no successor), or the handoff has a line "successors: none…" (any case, optional leading
+#                "- " and "**", e.g. "**Successors:** none.")
 #   question     the last non-empty line of the final result text does not end with "?"
 #   is_error     the stream has a result line and it is not is_error
 #   docs         when the lot changed docs/ or mkdocs*.yml: `mkdocs build --strict -f mkdocs.dev.yml` passes
 #                (autopilot-v2 §9.2; base branch $AUTOPILOT_BRANCH, default autopilot/integration)
+# A failed exit_check keeps its whole output in LOTCHECK_OUT (default <main checkout>/.autopilot/runs/<ts>-<lot>.check.log);
+# the FAIL line stays one line and ends with "(full output: <path>)".
 # Environment: AUTOPILOT_READY (command that replaces `python3 tools/autopilot/ready.py`),
 # SPECTIO_BRIEFS (briefs directory, default $MAIN/../briefs).
 set -u
@@ -37,10 +40,15 @@ if [ -z "$ec" ]; then
 else
   out=$(cd "$wt" && bash -c "$ec" 2>&1); rc=$?
   # The driver keeps the whole output for the next lot and steer (LOTCHECK_OUT); the FAIL line keeps the tail.
-  [ -n "${LOTCHECK_OUT:-}" ] && printf '%s\n' "$out" > "$LOTCHECK_OUT"
+  logf=${LOTCHECK_OUT:-}
+  if [ -z "$logf" ] && [ $rc -ne 0 ]; then
+    common=$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || common=""
+    logf="$(dirname "${common:-$wt/.git}")/.autopilot/runs/$(date -u +%Y%m%dT%H%M%SZ)-$id.check.log"
+  fi
+  [ -n "$logf" ] && { mkdir -p "$(dirname "$logf")"; printf '%s\n' "$out" > "$logf"; }
   if [ $rc -ne 0 ]; then
     tailtxt=$(printf '%s' "$out" | grep -v '^[[:space:]]*$' | tail -n 3 | tr '\n' ' ' | cut -c1-300)
-    f exit_check "'$ec' exited $rc${tailtxt:+: $tailtxt}"
+    f exit_check "'$ec' exited $rc${tailtxt:+: $tailtxt} (full output: $logf)"
   fi
 fi
 
@@ -55,17 +63,13 @@ fi
 
 # 3. successors
 qfile="$wt/.autopilot/queue.d/$id.yaml"
-# Parsed as YAML: lots write block or flow style ({id: …, proposed_by: …}).
-if [ -f "$qfile" ] && uv run -q --with pyyaml python3 -c '
-import sys, yaml
-d = yaml.safe_load(open(sys.argv[1])) or {}
-sys.exit(0 if any(isinstance(l, dict) and str(l.get("proposed_by")) == sys.argv[2] for l in d.get("lots") or []) else 1)
-' "$qfile" "$id" 2>/dev/null; then
+# An existing queue file is the decision, even with `lots: []`; else a "successors: none" line in the handoff.
+if [ -f "$qfile" ]; then
   :
-elif [ -f "$handoff" ] && grep -Eqi '^[-*[:space:]]*successors:[[:space:]]*none' "$handoff"; then  # any dash or list marker (run 1, inbox #182)
+elif [ -f "$handoff" ] && grep -Eqi '^[-*[:space:]]*successors:\**[[:space:]]*none' "$handoff"; then
   :
 else
-  f successors "no lot with proposed_by: $id in .autopilot/queue.d/$id.yaml and no 'successors: none —' line in the handoff"
+  f successors "no .autopilot/queue.d/$id.yaml and no 'successors: none' line in the handoff"
 fi
 
 # 6. docs: a strict build when the lot touched the docs tree

@@ -234,8 +234,6 @@ finish_lot() { # finish_lot id
   fi
   local checklog="$RUNS/$TS-$id.check.log"
   fails=$(LOTCHECK_OUT="$checklog" "$HERE/lotcheck.sh" "$id" "$wt" "${stream:-/dev/null}" 2>&1); rc=$?
-  [ $rc -ne 0 ] && [ -s "$checklog" ] && fails="$fails
-(full output: ${checklog#"$DRV"/})"
 
   if [ $rc -eq 0 ] && [ "$verify" = true ]; then
     VERIFY_COUNT=$((VERIFY_COUNT + 1))

@@ -377,7 +377,7 @@ Design and its reasons: `docs/research/autopilot-v2-2026-12-15.md` (§3, §9 and
 4. **The driver** (`tools/autopilot/run.sh --auto`, the Mac, under `caffeinate`):
    - each lot runs in its own worktree (`../wt/<lot>`), as a fresh `claude -p "/autopilot --lot <id>"` with the lot's model, `--max-budget-usd` and `--max-turns`, with `AskUserQuestion` disabled and permission prompts answered "no";
    - at most two lots at once, on different tracks with disjoint `writes`;
-   - the shell then checks the `exit_check`, a handoff of 40 lines or fewer, the successors (or `successors: none — <reason>`), and that the last line is not a question (`tools/autopilot/lotcheck.sh`);
+   - the shell then checks the `exit_check`, a handoff of 40 lines or fewer, the successors (a `.autopilot/queue.d/<lot>.yaml` file, even `lots: []`, or a handoff line `successors: none…`, any case, with an optional leading `- ` or `**`), and that the last line is not a question (`tools/autopilot/lotcheck.sh`);
    - a passing lot is squash-merged into the integration branch;
    - a lot that fails twice is `blocked`, with an inbox entry; a track that fails twice is paused for the run;
    - the five-hour window is slept through; `touch .autopilot/STOP` ends the run.
@@ -397,7 +397,7 @@ Design and its reasons: `docs/research/autopilot-v2-2026-12-15.md` (§3, §9 and
    - A lot that continues a branch reuses the worktree that already holds it.
    - "Nothing ready" no longer ends the run: the driver steers, waits 30 min, and steers again every fourth idle tick. It ends after 16 idle ticks (`AUTOPILOT_IDLE_S`, `AUTOPILOT_IDLE_MAX`).
    - A track paused by the driver comes back after 2 h (`AUTOPILOT_PAUSE_MIN`).
-   - lotcheck keeps a failed check's whole output in `.autopilot/runs/*-<lot>.check.log`.
+   - lotcheck keeps a failed check's whole output in the main checkout's `.autopilot/runs/<ts>-<lot>.check.log` and ends its one-line `FAIL exit_check` with the path.
    - The driver also pushes after each `steer` and at the end of a run.
    - `steer` writes focused exit checks (never a whole suite), continues a failed lot on its own branch, and routes a lot whose type has a distilled skill to `refract-box`.
 

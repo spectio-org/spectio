@@ -146,7 +146,14 @@ mkfix t; printf '\033]0;claude · lot\007{"type":"system","subtype":"hook_starte
 check "lotcheck: a terminal title escape before the first JSON line is ignored" test "$LCRC" -eq 0
 mkfix u; printf 'lots:\n  - {id: A1-NEXT, status: proposed, proposed_by: A1, track: T3}\n' > "$FX/.autopilot/queue.d/A1.yaml"; lc
 check "lotcheck: successors in flow-style YAML pass" test "$LCRC" -eq 0
-mkfix v; printf 'lots:\n  - {id: A1-NEXT, proposed_by: A11}\n' > "$FX/.autopilot/queue.d/A1.yaml"; expect_fail "successor proposed by another lot" successors
+mkfix w; printf 'lots: []\n' > "$FX/.autopilot/queue.d/A1.yaml"; lc
+check "lotcheck: an empty queue file passes" test "$LCRC" -eq 0
+mkfix x; rm "$FX/.autopilot/queue.d/A1.yaml"; printf '# Did A1\n- **Successors:** None.\n' > "$T/briefs/handoffs/handoff-A1.md"; lc
+check "lotcheck: '- **Successors:** None.' passes" test "$LCRC" -eq 0
+mkfix y; rm "$FX/.autopilot/queue.d/A1.yaml"; printf '# Did A1\nWe wrote successors: none here\n' > "$T/briefs/handoffs/handoff-A1.md"; expect_fail "successors mid-line" successors
+mkfix z; rm "$FX/out.txt"; rm -rf "$FX/.autopilot/runs"; LCOUT=$(bash "$LOTCHECK" A1 "$FX" "$FX/stream.jsonl" 2>&1); LCP=$(printf '%s' "$LCOUT" | sed -n 's/.*(full output: \(.*\))$/\1/p')
+printf '%s\n' "$LCOUT" > "$FX/lc.out"
+check "lotcheck: FAIL on one line with the check.log path" bash -c "[ \$(wc -l < '$FX/lc.out') -eq 1 ] && [ -f '$LCP' ]"
 mkfix g; printf '{"type":"result","is_error":false,"result":"Done.\\nShall I go on?\\n","total_cost_usd":0.1}\n' > "$FX/stream.jsonl"; expect_fail "last line ends with ?" question
 mkfix h; printf '{"type":"result","is_error":true,"subtype":"error_max_turns","result":"stopped","total_cost_usd":0.1}\n' > "$FX/stream.jsonl"; expect_fail "is_error" is_error
 mkfix i; : > "$FX/stream.jsonl"; expect_fail "no result line" is_error
