@@ -2622,3 +2622,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Side questions:** should Pin become a star? Should the Scope filter (pipelines or single steps) move into the column filters, and into the Filters sheet on the phone? The no-permission wording is [to be validated].
 - **Recommendation:** (a). The canon names depictio's Projects page as the model for lists, #161 asked for a simpler list, and Home H already shows what needs attention.
 - **State:** open (UI board choice, never assumed). The build lot G7-BUILD-RUNS waits on it (`needs: thomas`).
+
+### #181 · Driver: a landing lot cannot reuse a branch that is checked out in another worktree (steer, 2026-12-15)
+
+- **What:** steer 20:10 admitted G2-SPIKE-OOD-LAND and CI-QUARANTINE-LAND with `branch: lot/<original>`. `tools/autopilot/auto.sh` `setup_lot` runs `git worktree add wt/<new id> <branch>`, which git refuses while the original lot's worktree still holds that branch. Both lots were marked failed twice ("worktree add failed") without starting.
+- **Options:** (a) briefs for landing lots never set `branch:`; the lot starts from `autopilot/integration` and runs `git merge --no-ff <original branch>` first (applied); (b) also teach `setup_lot` to reuse the worktree that already holds the branch, in a small T17 lot; (c) remove the stale worktree of a blocked lot when a landing lot is admitted (deletes local state: not done by steer).
+- **Recommendation:** (a) now, (b) when a T17 lot is next admitted.
+- **State:** assumed: steering, (a) applied: G2-SPIKE-OOD-LAND2 and CI-QUARANTINE-LAND2 replace the two rejected lots; T11-CHECK-LAND lost its `branch:` the same way.

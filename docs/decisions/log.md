@@ -1698,3 +1698,9 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
 - **Decided.** Admitted G2-SPIKE-OOD-LAND (inbox #179 (a)), CI-QUARANTINE-LAND (inbox #178 (a), exit check pinned to `vitest --maxWorkers=3`, the setting the worker used) and G2-CLOSE (spike results into the interop note). The blocked originals stay blocked. G7 board lots wait on #180.
 - **Why.** Both blocked lots finished their work and failed on check mechanics. G2 is due 2026-12-22. The weekly window is at 76 %, so every admitted lot is small (max_usd ≤ 3).
 - **Where.** [Steering review 2026-12-15 20:10](../reviews/steering-2026-12-15-2010.md); [inbox #178, #179](../reviews/inbox.md).
+
+## 2026-12-15 — Steering review 4: replace the two landing lots that could not start (assumed: steering)
+
+- **Decided.** Rejected G2-SPIKE-OOD-LAND and CI-QUARANTINE-LAND and admitted G2-SPIKE-OOD-LAND2 and CI-QUARANTINE-LAND2 with the same briefs and exit checks, but no `branch:` field: each starts from `autopilot/integration` and merges the original lot branch first. G2-CLOSE now depends on G2-SPIKE-OOD-LAND2. T11-CHECK-LAND (paused track) lost its `branch:` the same way.
+- **Why.** The driver cannot add a second worktree for a branch that the blocked lot's worktree still holds. The error was this steer's own, so the replacements do not count as new admissions.
+- **Where.** [Steering review 2026-12-15 20:15](../reviews/steering-2026-12-15-2015.md); [inbox #181](../reviews/inbox.md).
