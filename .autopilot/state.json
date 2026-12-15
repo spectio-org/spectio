@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T21:57:08Z",
+  "updated_at": "2026-12-15T22:02:23Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -816,6 +816,15 @@
       "finished_at": "2026-12-15T21:57:08Z",
       "outputs": [],
       "notes": ""
+    },
+    "T11-WIRE": {
+      "wave": "queue",
+      "status": "failed",
+      "attempts": 1,
+      "started_at": "2026-12-15T21:57:15Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'specs/api-and-data-model.md' contains a link 'cli-and-shared-libraries.md#74-json-contract---json-schema-1', but the doc 'specs/cli-and-shared-libraries.md' does not contain an anchor '#74-json-contract---json-schema-1'. |(full output: .autopilot/runs/20261215T215713Z-T11-WIRE.check.log)"
     }
   }
 }

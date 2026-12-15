@@ -1038,3 +1038,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-15 22:37 lot steer (opus): steer (every 4 lots), cost $0.9272778
 - 2026-12-15 22:56 lot G2-OOD-SPEC (sonnet): done, cost $0.2325874
 - 2026-12-15 22:57 lot G4-CHECKREPORT-CATALOGS (sonnet): done, cost $0.4023859
+- 2026-12-15 23:02 lot T11-WIRE (sonnet): failed, cost $0.5916880999999999; FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'specs/api-and-data-model.md' contains a link 'cli-and-shared-libraries.md#74-json-contract---json-schema-1', but the doc 'specs/cli-and-shared-libraries.md' does not contain an anchor '#74-json-contract---json-schema-1'. |(full output: .autopilot/runs/20261215T215713Z-T11-WIRE.check.log)
