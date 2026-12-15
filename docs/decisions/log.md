@@ -1674,3 +1674,9 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
 - **Why.** The roadmap changed too often to drive a loop; fixed goals with a measure do not. CI on every step cost too much time. login1 is a shared production cluster: a span plus shell checks is safer than a daily message.
 - **Where.** [Next wave §1](../playbooks/next-wave.md#1-release-criteria); [autopilot §15](../playbooks/autopilot.md#15-dev-mode-features-first-gates-at-the-milestone-thomas-2026-11-26); `CLAUDE.md` (Cluster, Dev mode); [inbox #168](../reviews/inbox.md).
 
+
+## 2026-12-15 — Steering review: first admission from the queue (assumed: steering)
+
+- **Decided.** G7-BOARD-RUNS (board options for ui-spec §4.3, the runs list) is admitted, without its `thomas` need ([inbox #171](../reviews/inbox.md)); G7-BOARD-PERFORMANCE and G7-BOARD-TARGET stay proposed. One lot was done since the last review, so one is admitted. The replay's G1-DRIVER proposal is dropped: the v2 driver landed (`aa469f54`) and its tests pass.
+- **Why.** The runs list is the page the G6 pilots will use first (04–10/01), and G7 has no other lot that can start. Board lots run on Opus, so one at a time keeps G7 near its 5 % floor in week 1.
+- **Where.** [Steering review 2026-12-15](../reviews/steering-2026-12-15.md).

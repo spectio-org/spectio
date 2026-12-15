@@ -23,6 +23,8 @@ docs/research/data/pipelines.json
 .autopilot/usage.json
 .autopilot/budget.json
 .autopilot/limit-hit.json
+.autopilot/locks/
+.autopilot/STOP
 
 # fonts with an unconfirmed licence (tools/diagrams/FONT-LICENSE.md): set SPECTIO_SKETCH_TTF or place them locally
 docs/fonts/*.ttf

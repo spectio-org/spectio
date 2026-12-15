@@ -2549,3 +2549,24 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - cluster_ok: 2026-12-16 → 2027-01-12 (≤3 runs, ≤2 pre-pulls, /scratch/tweber only)
 - **State:** decided.
 
+### #169 · Assumed: tracks the loop leaves alone while a manual session owns them (T17, 2026-12-15)
+
+- **What:** autopilot v2 skips a track that has a `manual:` line here. Two sessions are running by hand: T1 corpus round 8 on `docs/corpus-r7` (shared checkout) and T16 distillation wave 2 on `spike/skill-distill` (the box).
+- manual: T1
+- manual: T16
+- **Recommendation:** delete a line when its session has merged; the G3 lots (track T1) start then.
+- **State:** assumed (T17), pending Thomas.
+
+
+### #170 · Board choices that were built but never recorded (steering, 2026-12-15)
+
+- **What:** the G7 page list (`docs/plans/ui-pages.md`, lot G7-PAGES) found four boards built into the app with no recorded choice: Home-H, Run-I, LaunchInputs-K and Catalog-L. Only the six choices in `Proposal-Index.dc.html` (2026-12-01) are written down. G7 counts a page as "on the canon" only from a chosen board, so these four pages cannot count yet.
+- **Options:** (a) write one `board chosen:` line per board you accept, so the four pages count; (b) leave them unrecorded and send the pages back to a board lot.
+- **Recommendation:** (a) for the boards you still agree with. A board choice is yours; steering does not assume it.
+- **State:** open (reserved: UI board choice).
+
+### #171 · A board-design lot does not wait for a board choice (steering, 2026-12-15)
+
+- **What:** the three successors of G7-PAGES (G7-BOARD-PERFORMANCE, -TARGET, -RUNS) carried `needs: [thomas]`. In `ready.py` that need means "wait for a `board chosen:` line", which only a UI *build* lot needs (goals G7). A lot that *draws* the comparison board could never start.
+- **Recommendation:** board-design lots carry no `thomas` need; the build lot that follows carries it. Applied to G7-BOARD-RUNS, the one lot admitted. The two others stay proposed with their need until a later review admits them.
+- **State:** assumed: steering.
