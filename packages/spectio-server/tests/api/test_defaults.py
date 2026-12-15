@@ -559,7 +559,8 @@ def test_a_schema_that_is_not_json_schema_is_not_checked() -> None:
     """snakemake-workflows/rna-seq-kallisto-sleuth has `required:` under `properties:`, so a list
     is the schema of a property: invalid JSON Schema that Snakemake's own `validate` accepts. The
     launch goes on with a warning (T1 issue 18); an unresolvable `$ref` stays a refusal."""
-    from spectio_server.api.runs_write import Invalid, _check_params
+    from spectio_server.api.problems import Invalid
+    from spectio_server.api.runs_write import _check_params
 
     class Found:
         schema_source = "pipeline"
@@ -583,7 +584,8 @@ def test_a_default_that_the_pipelines_own_schema_rejects_is_a_warning() -> None:
     """nf-core/sarek 3.10.0 sets `freebayes_filter = 30` in its config and types it `string` in
     its schema (T1 round 6): the launch is refused for a value nobody gave. The same value given
     in the form is still a 422."""
-    from spectio_server.api.runs_write import Invalid, _check_params
+    from spectio_server.api.problems import Invalid
+    from spectio_server.api.runs_write import _check_params
 
     class Found:
         schema_source = "pipeline"

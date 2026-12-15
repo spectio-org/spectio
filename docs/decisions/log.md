@@ -1714,3 +1714,13 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
   - G2-CLOSE now depends on G2-SPIKE-OOD-LAND3.
 - **Why.** Both predecessors did their work and failed only driver checks: an ambiguous steer brief, and vitest under Mac load. Without them, G2 and G1 stay blocked.
 - **Where.** [Steering review 2026-12-15 20:30](../reviews/steering-2026-12-15-2030.md); [inbox #182, #183, #184](../reviews/inbox.md).
+
+## 2026-12-15 — Steering review 6: land T11, fix the driver's check mechanics, admit the G2 spec lots (assumed: steering)
+
+- **Decided.**
+  - Rejected T11-CHECK-LAND and admitted T11-CHECK-LAND2, which merges `lot/T11-CHECK-LAND` and renumbers its inbox entries after the highest number on `autopilot/integration`.
+  - Admitted T17-DRIVER-FIX: full check log on failure (#184 b), reuse of a worktree that holds the branch (#181 b), a tolerant successors check.
+  - Admitted G2-PAT-SPEC (sonnet) and G2-OOD-SPEC (`route: refract-box`, the first Refract lot, inbox #177 a).
+  - Rejected G2-SPIKE-GALAXY-CRED: G2 asks one spike per ecosystem and Galaxy has one.
+- **Why.** Three lots were done in the period, so three admissions, plus T11-CHECK-LAND2 for G4, which is blocked without it. Two of the six failed attempts of the day came from the successors line alone.
+- **Where.** [Steering review 2026-12-15 22:25](../reviews/steering-2026-12-15-2225.md); [inbox #176, #186](../reviews/inbox.md).

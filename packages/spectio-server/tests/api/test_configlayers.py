@@ -6,6 +6,7 @@ file that cannot be used."""
 
 import os
 from pathlib import Path
+from typing import Any
 
 from fastapi.testclient import TestClient
 
@@ -289,7 +290,7 @@ def test_rules_errors(authed_client: TestClient) -> None:
         "validation-failed",
         "body",
     )
-    good = {"rules": []}
+    good: dict[str, Any] = {"rules": []}
     problem(authed_client.put(f"{RULES}/nextflow", json=good), 428, "if-match-required")
     problem(
         authed_client.put(f"{RULES}/nextflow", json=good, headers={"If-Match": '"stale"'}),

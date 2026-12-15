@@ -287,7 +287,10 @@ test("UX-G3a-05: below 1100 px the grid drops Started", async () => {
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
-  expect(within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim())).toEqual(["", "Run", "State", "Workflow", "Origin", "Progress", "Duration"]);
+  // the media query is read in an effect: the grid first renders wide, then drops Started
+  await waitFor(() =>
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim())).toEqual(["", "Run", "State", "Workflow", "Origin", "Progress", "Duration"]),
+  );
 });
 
 test("a cell takes focus from the keyboard: the header, then the first run's name cell", async () => {

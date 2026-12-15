@@ -6,8 +6,6 @@ a Snakemake profile's diagnostics (200), refuse a text over 64 KiB (413) and ans
 import pytest
 from fastapi.testclient import TestClient
 
-from spectio import configlint
-
 from .test_execution_profiles import problem
 
 API = "/api/v1"
@@ -50,7 +48,7 @@ def test_a_text_over_64_kib_is_413(authed_client: TestClient) -> None:
 
 def test_no_nextflow_is_503(authed_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("SPECTIO_NEXTFLOW", raising=False)
-    monkeypatch.setattr(configlint.shutil, "which", lambda _: None)
+    monkeypatch.setattr("spectio.configlint.shutil.which", lambda _: None)
     body = {"engine": "nextflow", "text": "process {\n  queue = 'htc'\n}\n"}
     for route in (LINT, FORMAT):
         problem(authed_client.post(route, json=body), 503, "nextflow-missing")

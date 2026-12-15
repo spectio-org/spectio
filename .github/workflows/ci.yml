@@ -111,13 +111,7 @@ jobs:
         run: |
           . dev/versions.env
           uv sync --locked --python "$PYTHON_VERSION"
-      - run: uv run --locked mypy packages --exclude '(/hatch_build\.py$|/tests/)'  # the source: gating
-      - name: mypy over the tests (quarantined)
-        # QUARANTINE 2026-12-15: 47 strict-mode errors in tests/ (attr-defined on monkeypatched modules, missing
-        # annotations), red since the tests were written; the source above is clean. Remove continue-on-error
-        # once they are fixed (inbox: "mypy strict over tests/").
-        continue-on-error: true
-        run: uv run --locked mypy packages
+      - run: uv run --locked mypy packages  # strict, the source and the tests
       - run: uv run --locked lint-imports
       - name: Import contracts in a fresh environment (SEC-P3T1-06)
         # Each package installed with only what it declares, at the versions and hashes of uv.lock:
@@ -184,22 +178,7 @@ jobs:
         with: {node-version: "${{ steps.pins.outputs.node }}"}
       # npm ci checks each package's integrity hash against package-lock.json; no install script runs.
       - run: npm ci --no-audit --no-fund --ignore-scripts
-      - name: Vitest (all but the quarantined files)
-        env:
-          QUARANTINED: src/phone.test.tsx src/catalog/CatalogPage.test.tsx src/compute/ComputePage.test.tsx src/launch/LaunchCatalog.test.tsx src/launch/LaunchProfile.test.tsx src/launch/config/ConfigLayers.test.tsx src/runs/TaskFiles.test.tsx src/runs/graph/GraphPanel.test.tsx
-        run: |
-          args=(); for f in $QUARANTINED; do args+=(--exclude "$f"); done
-          npm test -- "${args[@]}"
-      - name: Vitest, quarantined files
-        # QUARANTINE 2026-12-15: 15 tests in these 8 files were red on PR #514 (stale after the Launchpad, Compute and
-        # Launch screens changed: nav labels, "Use <entry>" buttons, TaskFiles columns; some also hit the 5 s timeout).
-        # Remove continue-on-error and the exclusion above once they are rewritten (inbox: "web tests of the Launchpad").
-        continue-on-error: true
-        env:
-          QUARANTINED: src/phone.test.tsx src/catalog/CatalogPage.test.tsx src/compute/ComputePage.test.tsx src/launch/LaunchCatalog.test.tsx src/launch/LaunchProfile.test.tsx src/launch/config/ConfigLayers.test.tsx src/runs/TaskFiles.test.tsx src/runs/graph/GraphPanel.test.tsx
-        run: |
-          read -ra files <<< "$QUARANTINED"
-          npx vitest run "${files[@]}"
+      - run: npm test
       - run: npm run build
 
   e2e-local:

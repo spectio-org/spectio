@@ -15,6 +15,7 @@ import time
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from typing import Literal
 
 import pytest
 
@@ -1843,7 +1844,11 @@ def test_nextflow_main_script_refused(tmp_path: Path, bad: str) -> None:
 # --- Config layers (api §5.14) ---------------------------------------------------------------
 
 
-def config_layer(id_: str, text: str, engine: str = "nextflow") -> ConfigLayer:
+def config_layer(
+    id_: Literal["0-spectio", "1-engine", "2-run-settings", "3-this-run"],
+    text: str,
+    engine: str = "nextflow",
+) -> ConfigLayer:
     """A layer as the launch writes it into the snapshot: its text and hash."""
     name = f"{id_}.config" if engine == "nextflow" else f"profiles/{id_}/config.yaml"
     return ConfigLayer(id=id_, file=name, text=text, sha=hashlib.sha256(text.encode()).hexdigest())
@@ -2014,7 +2019,7 @@ def test_nextflow_takes_no_workdir_nor_params_file(home: Path) -> None:
         {"targets": ("results/x",)},
     ):
         with pytest.raises(ValueError, match="Snakemake"):
-            engine_args(make_spec(home / "runs", **kw))  # type: ignore[arg-type]
+            engine_args(make_spec(home / "runs", **kw))
 
 
 # --- A test scenario (api §5.6, 2026-12-08): its workflow profile and its file targets ------

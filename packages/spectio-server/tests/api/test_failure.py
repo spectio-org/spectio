@@ -1068,7 +1068,7 @@ def test_stall_on_the_run_detail(settings: Settings, writer: Writer, fakebin: Fa
         settings.runs_root,
         None,
         lambda r: {j for j, row in acct.rows(r).items() if row is not None},
-        call=set,
+        call=dict,
         interval_s=0,
         clock=clock,
     )

@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T21:00:40Z",
+  "updated_at": "2026-12-15T21:22:03Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -621,12 +621,12 @@
     },
     "T11-CHECK": {
       "wave": "W6",
-      "status": "pending",
+      "status": "blocked",
       "attempts": 2,
       "started_at": "2026-12-15T17:50:09Z",
       "finished_at": null,
       "outputs": [],
-      "notes": "exit_check fixed after run 1 (was -k check, which picked 12 tests already red); its own 9 tests pass"
+      "notes": "FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests -k check && uvx --with mkdocs-material mkdocs build --strict -q' exited 1: 12 failed, 45 passed, 924 deselected in 5.09s"
     },
     "G5-DEMO": {
       "wave": "W6",
@@ -726,6 +726,42 @@
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL exit_check: 'uv run --locked mypy packages && (cd web && npx vitest run --maxWorkers=3) && ! grep -q QUARANTINE .github/workflows/ci.yml' exited 1:    Duration  182.06s (transform 6.45s, setup 9.99s, import 58.25s, tests 426.13s, environment 37.77s)"
+    },
+    "T11-CHECK-LAND": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 2,
+      "started_at": "2026-12-15T21:01:37Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL successors: no lot with proposed_by: T11-CHECK-LAND in .autopilot/queue.d/T11-CHECK-LAND.yaml and no 'successors: none \u2014' line in the handoff"
+    },
+    "G2-SPIKE-OOD-LAND3": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:00:00Z",
+      "finished_at": "2026-12-15T21:01:32Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-CLOSE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:02:19Z",
+      "finished_at": "2026-12-15T21:17:27Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "CI-QUARANTINE-LAND3": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:02:22Z",
+      "finished_at": "2026-12-15T21:22:03Z",
+      "outputs": [],
+      "notes": ""
     }
   }
 }

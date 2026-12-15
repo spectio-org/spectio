@@ -4,6 +4,7 @@ page's Inputs tab and README."""
 import os
 import shutil
 from pathlib import Path
+from typing import Any
 
 from fastapi.testclient import TestClient
 
@@ -13,10 +14,11 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 INSPECT = "/api/v1/workflows:inspect"
 
 
-def inspected(client: TestClient, location: Path) -> dict:
+def inspected(client: TestClient, location: Path) -> dict[str, Any]:
     response = client.get(INSPECT, params={"location": str(location)})
     assert response.status_code == 200, response.text
-    return response.json()
+    body: dict[str, Any] = response.json()
+    return body
 
 
 def test_nfcore_like_samplesheet_and_readme(authed_client: TestClient) -> None:

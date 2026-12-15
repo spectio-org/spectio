@@ -1,6 +1,6 @@
 # Lots added by steering reviews (proposed_by: steer). Lot successors go in queue.d/<id>.yaml.
 lots:
-  - {id: T11-CHECK-LAND, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-check-land.md, route: sonnet, needs: [], max_usd: 4, max_turns: 40,
+  - {id: T11-CHECK-LAND, status: rejected, reason: 'work done on lot/T11-CHECK-LAND (test_check 9 passed, mkdocs ok), failed only the successors line twice; replaced by T11-CHECK-LAND2', proposed_by: steer, track: T11, goal: G4, brief: lots/t11-check-land.md, route: sonnet, needs: [], max_usd: 4, max_turns: 40,
      writes: [docs/specs/cli-and-shared-libraries.md, packages/spectio/src/spectio/check*, packages/spectio/tests/test_check*, docs/reviews/inbox.md],
      exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && uvx --with mkdocs-material mkdocs build --strict -q"}
   - {id: CI-QUARANTINE, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/ci-quarantine.md, route: sonnet, needs: [], max_usd: 8, max_turns: 100,
@@ -27,3 +27,9 @@ lots:
   - {id: CI-QUARANTINE-LAND3, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/ci-quarantine-land3.md, route: sonnet, needs: [], max_usd: 3, max_turns: 50,
      writes: [packages/*/tests/**, packages/*/pyproject.toml, pyproject.toml, web/src/**/*.test.tsx, web/src/*.test.tsx, web/vitest.config.*, .github/workflows/ci.yml, docs/specs/dev-environment-and-testing.md],
      exit_check: "uv run --locked mypy packages && (cd web && npx vitest run --maxWorkers=2) && ! grep -q QUARANTINE .github/workflows/ci.yml && ! grep -rqE 'retry *:' web/vitest.config.*"}
+  - {id: T11-CHECK-LAND2, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-check-land2.md, route: sonnet, needs: [], max_usd: 1, max_turns: 20,
+     writes: [docs/specs/cli-and-shared-libraries.md, packages/spectio/src/spectio/check*, packages/spectio/tests/test_check*, packages/spectio/tests/fixtures/**, .autopilot/queue.d/T11-CHECK.yaml, docs/reviews/inbox.md],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && test -f packages/spectio/src/spectio/check.py && test $(grep -c '^### #186 ' docs/reviews/inbox.md) -eq 1 && test $(grep -c '^### #187 ' docs/reviews/inbox.md) -eq 1 && uvx --with mkdocs-material mkdocs build --strict -q"}
+  - {id: T17-DRIVER-FIX, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/t17-driver-fix.md, route: sonnet, needs: [], max_usd: 4, max_turns: 50,
+     writes: [tools/autopilot/lotcheck.sh, tools/autopilot/auto.sh, tools/autopilot/test_run.sh, docs/playbooks/autopilot.md],
+     exit_check: "bash tools/autopilot/test_run.sh && grep -q 'check.log' tools/autopilot/lotcheck.sh"}
