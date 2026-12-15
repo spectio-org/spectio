@@ -1661,3 +1661,16 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
     - Thomas: compatibility with any pipeline decides adoption.
     - Credits must last each week.
 - **Where.** [Next wave §2, T11 to T16](../playbooks/next-wave.md#t11-any-snakemake-or-nextflow-pipeline-thomas-2026-12-14-369-350-351-457); [roadmap](../roadmap/index.md).
+
+## 2026-12-15 — Four-week goals, five release criteria, cluster span, CI at milestones (Thomas)
+
+- **Decided.**
+    - **Goals for 2026-12-16 → 2027-01-12.** Seven goals, in priority order: G1 autonomy (autopilot v2), G2 interop evaluation, G3 corpus, G4 any pipeline, G5 API + LabID + depictio flow, G6 central UI and access levels, G7 UI redesign. Only Thomas changes them. The autopilot's direction review (`steer`) measures only these goals and splits the budget by gap, with a 5 % floor per goal and G1 + G2 ≥ 50 % in the first week. The goals file is kept with the briefs, outside the repository.
+    - **Five release criteria.** [Next wave §1](../playbooks/next-wave.md#1-release-criteria) adds "any pipeline works" (G4). "UI redesign done" now means every `ui-spec` page on the canon.
+    - **login1.** A dated span `cluster_ok: 2026-12-16 → 2027-01-12` in the inbox replaces the per-day OK for this period. Each lot checks in shell before it starts: login-node load, at most 3 Spectio runs and 2 pre-pulls, `/scratch/tweber` only, never Thomas's own jobs. Heavy batches at night and at weekends.
+    - **CI at milestones only.** Full CI and checks run at milestones, not on every lot. Lots run focused tests; `main` is promoted at milestones. The trigger cut and the red baseline are one lot ([autopilot §15](../playbooks/autopilot.md#15-dev-mode-features-first-gates-at-the-milestone-thomas-2026-11-26) item 10).
+    - **Milestone = a goal reached.** The dev-mode reviews run once at each one; a final review around 2027-01-12.
+    - **Briefs stay private.** The autopilot v2 lots point to briefs in the private folder beside the repository; they are not moved into `docs/` (this drops step 6 of the T17 brief).
+- **Why.** The roadmap changed too often to drive a loop; fixed goals with a measure do not. CI on every step cost too much time. login1 is a shared production cluster: a span plus shell checks is safer than a daily message.
+- **Where.** [Next wave §1](../playbooks/next-wave.md#1-release-criteria); [autopilot §15](../playbooks/autopilot.md#15-dev-mode-features-first-gates-at-the-milestone-thomas-2026-11-26); `CLAUDE.md` (Cluster, Dev mode); [inbox #168](../reviews/inbox.md).
+

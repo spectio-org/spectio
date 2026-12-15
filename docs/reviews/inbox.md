@@ -2542,3 +2542,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Thomas (2026-11-30):** accepted the six defaults; the deployment waits for his cluster access (the `k8s` context does not answer unattended).
 - **Thomas (2026-12-09):** the multi-user mode keeps the name `central` ([decision log 2026-12-09](../decisions/log.md)). The licence of depictio's OIDC code stays to be validated.
 - **State:** decided.
+
+### #168 · Decided: login1 span for the four-week goals (Thomas, 2026-12-15)
+
+- **What:** the span that opens `needs: cluster` lots for autopilot v2 ([decision log 2026-12-15](../decisions/log.md)).
+- cluster_ok: 2026-12-16 → 2027-01-12 (≤3 runs, ≤2 pre-pulls, /scratch/tweber only)
+- **State:** decided.
+
