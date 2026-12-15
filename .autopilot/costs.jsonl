@@ -131,3 +131,4 @@
 {"at": 1797371797.69079, "usd": 0.4023859, "kind": "lot", "step": "G4-CHECKREPORT-CATALOGS"}
 {"at": 1797372125.934342, "usd": 0.5916880999999999, "kind": "lot", "step": "T11-WIRE"}
 {"at": 1797372161.989467, "usd": 0.1470047, "kind": "lot", "step": "T11-WIRE"}
+{"at": 1797372315.1030421, "usd": 1.0644236, "kind": "steer", "step": "steer"}
