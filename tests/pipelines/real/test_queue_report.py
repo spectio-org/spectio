@@ -62,3 +62,19 @@ def test_timeline_svg_has_one_lane_per_run_and_the_load_line() -> None:
     svg = q.timeline_svg(jobs, q.parse_queue(QUEUE), {R1: "fetchngs"})
     assert svg.startswith("<svg") and svg.count('class="lane"') == 2
     assert "fetchngs" in svg and 'class="load"' in svg and 'class="pending"' in svg
+
+
+def test_timeline_draws_each_runs_life_also_one_with_no_job() -> None:
+    """The hours a run spends in its head (the image pre-pull) hold no SLURM job: each run's
+    life, from the server's created to ended, is a line of its own lane, and a run that never
+    reached SLURM still has a lane."""
+    from datetime import datetime
+
+    r3 = "run_01CCCCCCCCCCCCCCCCCCCCCCCC"
+    lives = {
+        R1: (datetime(2026, 12, 14, 21, 50), datetime(2026, 12, 14, 22, 12)),
+        r3: (datetime(2026, 12, 14, 21, 55), None),
+    }
+    svg = q.timeline_svg(q.parse_sacct(SACCT), q.parse_queue(QUEUE), {r3: "taxprofiler"}, lives)
+    assert svg.count('class="lane"') == 3 and svg.count('class="life"') == 2
+    assert "taxprofiler" in svg

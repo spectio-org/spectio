@@ -175,14 +175,24 @@ def parse_queue(text: str) -> list[Sample]:
     return samples
 
 
-def timeline_svg(jobs: list[Job], samples: list[Sample], names: dict[str, str]) -> str:
-    """Runs as lanes (light: jobs pending, dark: jobs running), my pending jobs and the login
-    node's load as lines under them. Plain SVG, no library."""
-    runs = per_run(jobs, names)
+def timeline_svg(
+    jobs: list[Job],
+    samples: list[Sample],
+    names: dict[str, str],
+    lives: dict[str, tuple[datetime, datetime | None]] | None = None,
+) -> str:
+    """Runs as lanes (light: jobs pending, dark: jobs running), each run's life from the server
+    (`lives`, created to ended: the head's pre-pull holds no job) as a thin line, and my pending
+    jobs and the login node's load as lines under them. Plain SVG, no library."""
+    lives = lives or {}
+    first = {j.run_id: j.submit for j in sorted(jobs, key=lambda j: j.submit, reverse=True)}
+    order = sorted(set(first) | set(lives), key=lambda r: lives[r][0] if r in lives else first[r])
+    runs = [{"run_id": r, "pipeline": names.get(r, r[-8:])} for r in order]
     times = [j.submit for j in jobs] + [j.end for j in jobs if j.end] + [s.at for s in samples]
+    times += [t for life in lives.values() for t in life if t is not None]
     t0, t1 = min(times), max(times)
     span = max((t1 - t0).total_seconds(), 1)
-    left, width, lane, gap = 190, 900, 18, 6
+    left, width, lane, gap = 260, 900, 18, 6
     chart_h = 120
     height = 40 + len(runs) * (lane + gap) + chart_h + 50
 
@@ -194,11 +204,17 @@ def timeline_svg(jobs: list[Job], samples: list[Sample], names: dict[str, str]) 
         ' font-family="sans-serif" font-size="11">',
         "<style>.p{fill:#c9d7e8}.r{fill:#2b6cb0}.f{fill:#c0392b}text{fill:#333}</style>",
         f'<text x="{left}" y="16">{t0:%Y-%m-%d %H:%M} to {t1:%H:%M}; light: pending, dark: running,'
-        " red: failed</text>",
+        " red: failed, grey line: the run's life (head and pre-pull)</text>",
     ]
     for i, run in enumerate(runs):
         y = 30 + i * (lane + gap)
-        out.append(f'<g class="lane"><text x="4" y="{y + 13}">{run["pipeline"][:28]}</text>')
+        out.append(f'<g class="lane"><text x="4" y="{y + 13}">{run["pipeline"][:42]}</text>')
+        if run["run_id"] in lives:
+            born, ended = lives[run["run_id"]]
+            out.append(
+                f'<line class="life" x1="{x(born)}" y1="{y + lane / 2}" x2="{x(ended or t1)}"'
+                f' y2="{y + lane / 2}" stroke="#888" stroke-width="1.5"/>'
+            )
         for j in (j for j in jobs if j.run_id == run["run_id"]):
             start = j.start or t1
             out.append(
@@ -255,6 +271,9 @@ def main() -> None:
     ap.add_argument("--sacct", type=Path, required=True)
     ap.add_argument("--queue", type=Path)
     ap.add_argument("--names", type=Path, help="JSON {run_id: pipeline}")
+    ap.add_argument(
+        "--lives", type=Path, help="JSON {run_id: [created, ended or null]}, local time"
+    )
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     names = json.loads(a.names.read_text()) if a.names else {}
@@ -276,7 +295,11 @@ def main() -> None:
             for j in jobs
         ],
     )
-    (a.out / "timeline.svg").write_text(timeline_svg(jobs, samples, names))
+    lives = {
+        r: (datetime.fromisoformat(c), datetime.fromisoformat(e) if e else None)
+        for r, (c, e) in (json.loads(a.lives.read_text()) if a.lives else {}).items()
+    }
+    (a.out / "timeline.svg").write_text(timeline_svg(jobs, samples, names, lives))
     cols = [
         "pipeline",
         "accounts",
