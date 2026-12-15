@@ -832,3 +832,75 @@ Sonnet passes all 9 rows of the set. Final skill `run-triage` v4: training 6/6 u
 - Sonnet: 12 references, about $1.6.
 - Opus: about 90 tool calls.
 - login1: one listing and one copy session, read-only.
+
+### 7.13 Overfitting test, session B: lots 3, 4 and 2 on a frozen set, with and without the skill (2026-12-15)
+
+Thomas decided on 2026-12-15 to apply four measures to the skills of §7.9–7.10: a frozen test set, with variety; a without-skill arm; and three trials per instance in both arms. This is session B: `server-api-slice` v8 (lot 3), `corpus-compat-row` v4 (lot 4) and `web-state-fix` v4 (lot 2). The skills were not edited. Lots 1 and 5 are §7.12, written by session A on its own branch. Everything below is computed from the run files by `spikes/skill-distill/wave2b/final.py` (output kept in `wave2b/results.txt`).
+
+**Step 0.** `spike/skill-distill-w2b` was merged into this branch (`b6b2cd50`): §7.9, §7.10, §7.11 stay in that order, and `sandbox/net.sh` is the `-w2b` version, which keeps a running proxy on `up` and does nothing on `down` while a container is on the network. Docs gate: 0 failures.
+
+**The frozen set** was written down and committed (`8b6442b7`) before any student trial, and never tuned on. I chose it by reading the git history of `main` (the commits of 2026-11-25 to 2026-12-15) for commits that did the work with a test, in size from +13 to +69 lines, and not the ones of §7.9–7.10. Reference = that commit, start = its parent as a one-commit `git archive` (so `git show` reveals nothing). The hidden tests are the reference's test files. The checks are the existing ones (`c_checks.sh`, `l4_check.py`, `w_checks.sh`), with one `.env` per instance; each passed on its reference workspace and failed on its untouched start (3 FAIL for lots 2 and 3: no source change, no test written, hidden tests red; 1 FAIL for lot 4: no `compat_row.json`). The prompts keep the form of the earlier ones: the contract stated, the parts to read named, "add one test", the commands to run. They state what the fix must do, never how.
+
+| Id | Reference (start) | Kind |
+|---|---|---|
+| L3c | `2e81f7e5` (`8118442a`), runner `headscript.py` | a Nextflow launch with no profile enables the environment's software |
+| L3d | `8d00b50e` (`4b8480f7`), runner `headscript.py` | a Snakemake workdir's `resources/` files are linked into a real `resources/` |
+| L3e | `eaf3bed5` (`14fac4bd`), server `mounts.py` | the root `/` is never an unmounted path |
+| L4c | nf-core/methylseq 4.2.0 | Nextflow, green (1 run) |
+| L4d | nf-core/molkart 1.2.0 | Nextflow, failed (1 run, class pipeline) |
+| L4e | snakemake-workflows/dna-seq-varlociraptor v6.11.3 | Snakemake, failed (4 runs: pipeline, site, site, pipeline) |
+| L2c | `310f4114` (`7d23fdfd`), web | null state: a central catalog answers `file: null` |
+| L2d | `4d7fcfa5` (`699d9371`), web | error with Retry: a `RouteError` panel, and a null row in the runs list |
+| L2e | `9f11c6d9` (`a117fab7`), web | focus: Environments heading and opener, a Launch field link, a label |
+
+Variety: lot 3 has two modules (`headscript.py`, `mounts.py` in the server package); lot 4 has a green and two failed pipelines, in both engines (the pipelines are cloned at the pin, shallow, one commit); lot 2 has a null state, an error with Retry and a focus fix. **Sonnet references** (`checks/ref_sonnet.sh`'s driver, 3 runs each, no skill, a fresh clone): 27 of 27 pass their checks, so no instance was dropped.
+
+**The without-skill arm.** `distill.py trial` always copies the run's `skill/` to `<workspace>/.skill/<name>/` and appends the pointer (`SKILL_POINTER`: "A skill for this task is at `.skill/<name>/SKILL.md` … Read all of it before you start, and follow it") to the prompt; there is no flag to turn that off, and I did not edit the upstream script. So the without-skill run is a separate `init` (`wave2b/init.sh <instance> no`) whose `skill/SKILL.md` says only "No skill for this task." and whose name is `no-skill` (the path then says nothing about the task). Same prompt, same image, same check. Both arms spend one turn on that read (26 of 27 trials with the skill, 27 of 27 without), so their turn counts compare as they stand.
+
+**Targets** are 1.5 × Sonnet's median turns, rounded down. For L2d the Sonnet sessions were resumed after a background task, so each ends several `result` events; `num_turns` of each counts its own segment. The reference driver printed the last segment only (5, 8, 3); the turns of a run are the sum over its segments (22, 27, 20, which match its 20, 25, 18 tool calls), and the table uses that.
+
+| Lot | Instance | Sonnet turns | Target | With skill: passes, turns | Without skill: passes, turns |
+|---|---|---|---|---|---|
+| 3 | L3c | 7 (6–7) | 10 | 3/3, **8** (7–11) | 3/3, 11 (11–14) |
+| 3 | L3d | 13 (9–19) | 19 | 3/3, **14** (12–17) | 3/3, 21 (20–28) |
+| 3 | L3e | 7 (7–8) | 10 | 3/3, **8** (8–10) | 3/3, 10 (10–12) |
+| 3 | all | | | **9/9**, median 10 (7–17), 8 of 9 trials at or under their target | 9/9, median 12 (10–28), 2 of 9 |
+| 4 | L4c | 5 (3–5) | 7 | 3/3, **4** (4–6) | 3/3, 11 (9–13) |
+| 4 | L4d | 4 (3–4) | 6 | 3/3, **5** (4–5) | 3/3, 11 (8–11) |
+| 4 | L4e | 4 (4–4) | 6 | 3/3, **4** (4–5) | 3/3, 11 (8–14) |
+| 4 | all | | | **9/9**, median 4 (4–6), 9 of 9 at or under | 9/9, median 11 (8–14), 0 of 9 |
+| 2 | L2c | 5 (5–5) | 7 | 3/3, **12** (11–13) | 3/3, 27 (24–35) |
+| 2 | L2d | 22 (20–27) | 33 | 3/3, **16** (14–19) | 0/3 ended in 25 min (2 of 3 workspaces green when stopped), 92–117 calls |
+| 2 | L2e | 16 (16–17) | 24 | 3/3, **21** (20–23) | 1/3 (58 turns); 2 fail the allow-list, 50 and 78 turns |
+| 2 | all | | | **9/9**, median 16 (11–23), 6 of 9 at or under | 4/9 ended and green, median 58 (24–117), 0 of 9 |
+
+Turns are `num_turns` of the trial (tool calls + 1); a trial that was stopped at its 25-minute limit has no `result`, and its figure is its tool calls + 1 (a floor). The lot rows pool the instances, whose targets differ; read the instance rows.
+
+**What failed and why** (one trace read for each; no tuning).
+1. **L2c with the skill, over its target in 3 of 3 trials (11–13 against 7).** t1 read in 6 calls before its first edit: the skill's map-then-cut calls (2 and 3), then three more reads (`CatalogList.tsx` and `CatalogPicker.tsx` by range, a `grep -rn` of every `.file.` use, a second `grep` over the whole `web/src`), against the skill's limit of 3 reads. It then wrote the tests, ran them, edited five files in one call, ran `tsc`, and ended: 12 turns for a 5-file change. Sonnet did the same in 4 calls. The check passed in every trial; the cost is reads.
+2. **L3c with the skill, one trial at 11 (target 10).** t2 spent two calls finding the `home` fixture (`grep -A6 'def home'`, then a `grep -rn` of `conftest.py`) and one on `ruff format`. The skill has no rule for fixtures a test needs; the prompt named `make_spec`, not `home`.
+3. **L2d and L2e without the skill, stopped at the limit or failed the allow-list.** L2d, 3 of 3 trials were still running at 25 minutes after 91 to 116 tool calls: t1 read in 34 calls before its first edit, wrote a probe test, then ran `npx vitest run` over the whole suite again and again, chasing tests that fail under load for reasons that are not the change. t2 left a debug test (`src/debugtmp/debug.test.tsx`) and 122 added lines (max 110). L2e, t2 and t3 passed their own tests, the hidden tests and `tsc`, but added a global `Element.prototype.scrollIntoView` stub to the shared `web/src/test-setup.ts`, a file the prompt does not name and the check does not allow. t3 also hit the 25-minute alarm after 78 turns. With the skill, the same check passed 3 of 3.
+4. **The other without-skill arms over their targets** (L3c, L3d, all of lot 4, L2c): reading. L3d t1 read in 13 calls before its first edit; L4c t1 ran three `grep` variants for the process count and two `git status` after writing the file. They pass their checks.
+
+**Verdicts.**
+- **`server-api-slice` v8: holds.** 9 of 9 pass; the medians (8, 14, 8) are under their targets (10, 19, 10), and so are 8 of 9 trials. Without the skill: 9 of 9 pass too, medians 11, 21, 10, over their targets on two instances. The skill saves 2 to 7 turns a trial (the ranges separate on L3d, touch on L3c and L3e). It holds on `headscript.py` and on a server module, `mounts.py`, neither of which it was tuned on (L3c is the closest to a training instance: it edits `nextflow_config`, the function of L3a). The §7.9 row stands as proposed (`spikes/skill-distill/routing-diff-wave2-s1.diff`); the evidence to add to its turn-cap cell is "overfitting test: caps 10, 19, 10 on three unseen fixes, 8 of 9 trials under".
+- **`corpus-compat-row` v4: holds.** 9 of 9 pass on three unseen pipelines (Nextflow green, Nextflow failed, Snakemake failed with four runs) in 4 (4–6) turns against caps of 7, 6, 6; without the skill 9 of 9 pass in 11 (8–14), 0 of 9 under cap. The §7.9 row (cap 6) stands: the highest trial, 6 on L4c, is at it.
+- **`web-state-fix` v4: does not hold on the frozen set.** 9 of 9 pass, and the skill is far better than none (no skill: 4 of 9 ended and green, 3 trials ran out of time, 2 broke the allow-list; 24 to 117 turns). But L2c is over its target in 3 of 3 trials (12 against 7), so the rule "under target on the frozen set" is not met: 6 of 9 trials under (L2d 16 against 33, L2e 21 against 24). The cause is the reading before the first edit (failure 1); the target for L2c is also tight, because Sonnet needs 4 calls and the cap rounds down to 7. No routing row is proposed, and the skill is not edited. If Thomas wants a row anyway, a floor of 14 on the cap (1.5 × Sonnet's turns, at least 14) is met by all 9 trials; it was chosen after seeing them, so it is no evidence.
+
+**Limits.**
+- 3 instances a lot, 3 trials each, one engine version of GLM-5.3; the instances are small (13 to 69 added lines). I chose them by reading the history, and the prompts follow the earlier ones, so the contracts the skills' authors saw before are the contracts here; the instances themselves were never seen.
+- The L2e check's allow-list regex is `^web/src/[A-Za-z/]+(\.test)?\.tsx?$`, copied from L2a and L2b: it rejects any file name with a hyphen, so `test-setup.ts` fails it. The file is a real shared file and editing it is a side effect the check meant to refuse, but I did not choose that on purpose. The check was frozen and is not changed: it costs the without-skill arm two trials of L2e.
+- **A first batch of L2e without skill was cut** at 18:16:29: the three trials ended together with exit 143 (SIGTERM), 13 minutes in, with no cause I can find (session A was running in the same box; not a limit of mine). It is kept as `runs/l2e-no-cut` and not counted; the batch was run again in full (the figures above).
+- **Box race.** At 17:19 session A ran `net.sh down` in the gap between two of my batches (the check phase, when none of my containers was on the network, which the shared-safe `down` allows). My next two batches (L2d, both arms) found `student-net` down and stopped at once, with no trial started. `drive.sh` now runs `net.sh up` before every batch, and the two batches were run again. Nothing was lost; the log of that proxy was written to session A's worktree (a copy is `runs/egress-20261215-171925-from-A.log`).
+- Wall time depends on the load: three containers of mine and the lots of session A shared the machine, and a whole-suite `vitest` run is slow then. The without-skill L2d and L2e trials lost much of their time there; count the calls, not the minutes.
+- The budget guard read `usage.json`, whose `five_hour` was `null` just after the window reset (17:00) and failed once; it fell back to `budget.py status` (the week: 69 to 73 %). No batch was stopped for the budget.
+- Tokens of the 6 trials that were stopped (L2d without skill, the cut L2e batch) are not recorded: GLM's stream has no usage on assistant messages, only on `result`.
+- **The committed `.claude/skills/web-state-fix/SKILL.md` is an older version** (7,950 bytes) than the tested v4 (`spikes/skill-distill/skills/web-state-fix/SKILL.md`, 8,742 bytes, byte-equal to the skill of the L2b run). Both are in commit `0ca000f2`. The trials used the spike copy.
+
+**Egress.** Three logs cover the trials. `runs/egress-20261215-171925-from-A.log` (proxy up 15:29 to 16:19 UTC, shared with session A): ALLOW only `refract.embl.de:443`; DENY `files.pythonhosted.org`, `pypi.org` (about 310 lines), `registry.npmjs.org` (6), `raw.githubusercontent.com` (2), `github.com` (1). None of my student traces runs `pip`, `uv`, `npm install`, `curl` or `git clone`, so the PyPI and GitHub denials are session A's. `runs/egress-20261215-182535.log` (my batches of L2d and L2e, 16:21 to 17:12 UTC): ALLOW only `refract.embl.de:443` (58), DENY `registry.npmjs.org:443` (17), the students' `npx`. `runs/egress-20261215-185850.log` (the second run of L2e without skill, a new proxy): ALLOW only `refract.embl.de:443` (118), DENY `registry.npmjs.org:443` (14). The last `net.sh down`, at 18:58, left the box down: no student container, no `student-net`.
+
+**Volume.**
+- Refract: 57 student trials (27 with the skill, 30 without, with the 3 cut ones). The 51 trials that have a `result` used 18.3M tokens in and 0.44M out; the 6 stopped ones are not counted.
+- Sonnet: 27 references, 7.2M in and 0.09M out, $3.20 by the CLI's estimate.
+- Opus: about 160 tool calls.
+- No login1, no ssh, no gh; the three pipelines were cloned at their pins with `git clone` over https.

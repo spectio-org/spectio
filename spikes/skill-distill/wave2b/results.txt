@@ -1,0 +1,28 @@
+l3c: Sonnet [7, 6, 7] median 7 target 10 | sk: 8, 11, 7 (pass 3/3, ended 3/3, median 8) | no: 11, 11, 14 (pass 3/3, ended 3/3, median 11) |
+l3d: Sonnet [19, 13, 9] median 13 target 19 | sk: 14, 17, 12 (pass 3/3, ended 3/3, median 14) | no: 21, 20, 28 (pass 3/3, ended 3/3, median 21) |
+l3e: Sonnet [8, 7, 7] median 7 target 10 | sk: 8, 8, 10 (pass 3/3, ended 3/3, median 8) | no: 12, 10, 10 (pass 3/3, ended 3/3, median 10) |
+  lot 3 sk: pass 9/9, ended 9/9, median 10 (7-17), trials at or under their target 8/9
+  lot 3 no: pass 9/9, ended 9/9, median 12 (10-28), trials at or under their target 2/9
+l4c: Sonnet [3, 5, 5] median 5 target 7 | sk: 6, 4, 4 (pass 3/3, ended 3/3, median 4) | no: 13, 9, 11 (pass 3/3, ended 3/3, median 11) |
+l4d: Sonnet [4, 3, 4] median 4 target 6 | sk: 5, 4, 5 (pass 3/3, ended 3/3, median 5) | no: 8, 11, 11 (pass 3/3, ended 3/3, median 11) |
+l4e: Sonnet [4, 4, 4] median 4 target 6 | sk: 4, 5, 4 (pass 3/3, ended 3/3, median 4) | no: 14, 8, 11 (pass 3/3, ended 3/3, median 11) |
+  lot 4 sk: pass 9/9, ended 9/9, median 4 (4-6), trials at or under their target 9/9
+  lot 4 no: pass 9/9, ended 9/9, median 11 (8-14), trials at or under their target 0/9
+l2c: Sonnet [5, 5, 5] median 5 target 7 | sk: 13, 11, 12 (pass 3/3, ended 3/3, median 12) | no: 35, 27, 24 (pass 3/3, ended 3/3, median 27) |
+l2d: Sonnet [22, 27, 20] median 22 target 33 | sk: 14, 16, 19 (pass 3/3, ended 3/3, median 16) | no: 92*, 117*F, 108* (pass 2/3, ended 0/3, median 108) |
+l2e: Sonnet [17, 16, 16] median 16 target 24 | sk: 23, 21, 20 (pass 3/3, ended 3/3, median 21) | no: 58, 50F, 78F (pass 1/3, ended 3/3, median 58) |
+  lot 2 sk: pass 9/9, ended 9/9, median 16 (11-23), trials at or under their target 6/9
+  lot 2 no: pass 6/9, ended 6/9, median 58 (24-117), trials at or under their target 0/9
+l2d-no 92 killed PASS
+l2d-no 117 killed ['unexpected files: src/debugtmp/debug.test.tsx', 'diff size 122 added (max 110)']
+l2d-no 108 killed PASS
+l2e-no 58 ended PASS
+l2e-no 50 ended ['unexpected files: web/src/test-setup.ts']
+l2e-no 78 ended ['unexpected files: web/src/test-setup.ts']
+l2e-no-cut 32 killed PASS
+l2e-no-cut 38 killed ['unexpected files: web/src/test-setup.ts']
+l2e-no-cut 40 killed PASS
+l2c-no 35 ended PASS
+l2c-no 27 ended PASS
+l2c-no 24 ended PASS
+VOLUME Sonnet: 27 runs, in 7182229 out 91216 usd 3.20; students: 51 trials with a result: in 18329338 out 439892; 6 killed trials without usage
