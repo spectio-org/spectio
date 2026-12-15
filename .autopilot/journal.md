@@ -1043,3 +1043,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-15 23:02 lot T11-WIRE (sonnet): track T11 paused, cost $0; two failed lots in this run
 - 2026-12-15 23:05 lot steer (opus): steer (nothing ready), cost $1.0644236
 - 2026-12-15 23:07 lot T17-REFRACT-ROUTE (sonnet): done, cost $0.3522008
+- 2026-12-15 23:08 lot steer (opus): steer (nothing ready), cost $0.5493236
