@@ -3,6 +3,7 @@
 # Everything runs in a temp git repo, with a stub ready.py (AUTOPILOT_READY) and a stub `claude` on PATH.
 #   bash tools/autopilot/test_run.sh
 set -u
+export AUTOPILOT_IDLE_S=0 AUTOPILOT_IDLE_MAX=1   # an empty queue: one steer, then the end (the run-1 behaviour)
 HERE=$(cd "$(dirname "$0")" && pwd)
 RUN="$HERE/run.sh"; LOTCHECK="$HERE/lotcheck.sh"
 PASSES=0; FAILS=0
@@ -211,6 +212,30 @@ check "override: the given driver worktree was used" test -s "$T/mydrv/out.txt"
 check "override: no default driver worktree" test ! -e "$T/wt/autopilot-driver"
 check "override: push skipped, not an autopilot/ branch" bash -c "! git --git-dir='$T/origin.git' branch --list feat/x-int | grep -q . && grep -q 'push skipped' '$T/out.txt'"
 unset AUTOPILOT_BRANCH AUTOPILOT_DRIVER_WT
+
+# ---------- 9. a lot continues a branch already checked out in another worktree (run 1) ----------
+setup
+git -C "$T/spectio" branch lot/A1 autopilot/integration
+mkdir -p "$T/wt" && git -C "$T/spectio" worktree add -q "$T/wt/OLD-A1" lot/A1
+drive --max-ticks 6 --slots 1
+check "reuse: the lot ran in the worktree that holds its branch" has "$STUB_DIR/claude.calls" "^$T/wt/OLD-A1 -p /autopilot --lot A1"
+check "reuse: no 'worktree add failed'" bash -c "! grep -q 'worktree add failed' '$T/out.txt'"
+check "reuse: merged" bash -c "git -C '$T/spectio' log autopilot/integration --format=%s | grep -q '^lot(A1)'"
+
+# ---------- 10. nothing ready waits and steers again instead of ending (run 1) ----------
+setup
+echo '[]' > "$STUB_DIR/lots.json"
+AUTOPILOT_IDLE_MAX=5 drive --max-ticks 10 --slots 1
+check "idle: waits when nothing is ready" has "$T/out.txt" "nothing ready: waiting"
+check "idle: steers twice over 5 idle ticks" test "$(grep -c '/autopilot --steer' "$STUB_DIR/claude.calls")" -eq 2
+check "idle: ends after IDLE_MAX" has "$T/out.txt" "nothing ready after 6 idle ticks"
+
+# ---------- 11. a failed exit_check keeps its full output ----------
+setup
+echo 'x' > "$STUB_DIR/mode"; printf '[{"id":"A1","track":"T3","model":"sonnet","max_usd":3,"max_turns":12,"exit_check":"seq 1 30; false","branch":"lot/A1"}]\n' > "$STUB_DIR/lots.json"
+drive --max-ticks 1 --slots 1
+check "checklog: full output kept" bash -c "ls '$DRV'/.autopilot/runs/*-A1.check.log >/dev/null && grep -qx 1 '$DRV'/.autopilot/runs/*-A1.check.log"
+check "checklog: path in the failure note" has "$STUB_DIR/marks.log" "full output"
 
 echo
 echo "$PASSES passed, $FAILS failed"

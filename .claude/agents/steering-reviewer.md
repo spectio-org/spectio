@@ -55,6 +55,12 @@ each with its goal, route, needs, exit_check, max_usd and max_turns
 - Write inbox entries with a recommendation, and apply it, marked *assumed: steering*. Log each queue decision in the decision log, marked *assumed: steering*.
 - **Drift rule.** A goal marked drifting in two reviews in a row: write `paused` for its track in the review and an inbox entry. The driver sends a notification when the review contains "drifting" or "stuck".
 
+## Rules for the lots you write (from run 1, 2026-12-15)
+- **Focused exit checks.** A lot's `exit_check` runs only the lot's own test files and checks (`pytest path/to/test_x.py`, `test -f …`, a script with `--dry-run`). It never runs a whole suite (`pytest packages`, `vitest run`, `mypy packages`) or a broad `-k` filter. Full suites run at milestones (autopilot §15 item 10), and a suite that is already red on integration fails every lot that runs it.
+- **Continue on the same branch.** A lot that finishes or fixes a failed lot sets `branch:` to that lot's branch. The driver reuses the worktree that holds it. Do not invent `-LAND2`-style copies.
+- **Read the failure first.** A failed lot's full check output is in `.autopilot/runs/*-<lot>.check.log`.
+- **Route to Refract when a skill exists.** If the lot's type has a distilled skill on the integration branch (`.claude/skills/<type>/SKILL.md`, e.g. `progress-section`, `server-api-slice`, `corpus-compat-row`, `review-record`, `run-triage`, `web-state-fix`) and the routing table of `refract-dispatch` §4b lists it, set `route: refract-box` and name the skill in the brief. G1 asks for ≥ 40 % of lots on Refract.
+
 ## What you may not do
 - Human gates, `GO`, the items reserved for Thomas (`docs/playbooks/triage-policy.md`), or a UI board choice.
 - Global files (`~/.claude`, `~/.local/bin`): a proposed diff in the inbox only.

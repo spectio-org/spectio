@@ -36,8 +36,10 @@ if [ -z "$ec" ]; then
   f exit_check "no exit_check found for lot $id"
 else
   out=$(cd "$wt" && bash -c "$ec" 2>&1); rc=$?
+  # The driver keeps the whole output for the next lot and steer (LOTCHECK_OUT); the FAIL line keeps the tail.
+  [ -n "${LOTCHECK_OUT:-}" ] && printf '%s\n' "$out" > "$LOTCHECK_OUT"
   if [ $rc -ne 0 ]; then
-    tailtxt=$(printf '%s' "$out" | tail -n 1 | cut -c1-200)
+    tailtxt=$(printf '%s' "$out" | grep -v '^[[:space:]]*$' | tail -n 3 | tr '\n' ' ' | cut -c1-300)
     f exit_check "'$ec' exited $rc${tailtxt:+: $tailtxt}"
   fi
 fi
@@ -60,7 +62,7 @@ d = yaml.safe_load(open(sys.argv[1])) or {}
 sys.exit(0 if any(isinstance(l, dict) and str(l.get("proposed_by")) == sys.argv[2] for l in d.get("lots") or []) else 1)
 ' "$qfile" "$id" 2>/dev/null; then
   :
-elif [ -f "$handoff" ] && grep -q '^successors: none —' "$handoff"; then
+elif [ -f "$handoff" ] && grep -Eqi '^[-*[:space:]]*successors:[[:space:]]*none' "$handoff"; then  # any dash or list marker (run 1, inbox #182)
   :
 else
   f successors "no lot with proposed_by: $id in .autopilot/queue.d/$id.yaml and no 'successors: none —' line in the handoff"

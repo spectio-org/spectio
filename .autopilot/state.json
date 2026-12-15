@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T19:23:36Z",
+  "updated_at": "2026-12-15T21:00:40Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -621,12 +621,12 @@
     },
     "T11-CHECK": {
       "wave": "W6",
-      "status": "blocked",
+      "status": "pending",
       "attempts": 2,
       "started_at": "2026-12-15T17:50:09Z",
       "finished_at": null,
       "outputs": [],
-      "notes": "FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests -k check && uvx --with mkdocs-material mkdocs build --strict -q' exited 1: 12 failed, 45 passed, 924 deselected in 5.09s"
+      "notes": "exit_check fixed after run 1 (was -k check, which picked 12 tests already red); its own 9 tests pass"
     },
     "G5-DEMO": {
       "wave": "W6",
