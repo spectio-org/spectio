@@ -33,3 +33,9 @@ lots:
   - {id: T17-DRIVER-FIX, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/t17-driver-fix.md, route: sonnet, needs: [], max_usd: 4, max_turns: 50,
      writes: [tools/autopilot/lotcheck.sh, tools/autopilot/auto.sh, tools/autopilot/test_run.sh, docs/playbooks/autopilot.md],
      exit_check: "bash tools/autopilot/test_run.sh && grep -q 'check.log' tools/autopilot/lotcheck.sh"}
+  - {id: T11-WIRE-FIX, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-wire-fix.md, route: sonnet, needs: [], branch: lot/T11-WIRE, max_usd: 1, max_turns: 20,
+     writes: [docs/specs/api-and-data-model.md, docs/specs/cli-and-shared-libraries.md],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py packages/spectio/tests/test_cli.py && uv run --locked pytest -q packages/spectio-server/tests/api/test_inspect_check.py && ! grep -q '74-json-contract---json' docs/specs/api-and-data-model.md"}
+  - {id: T17-REFRACT-ROUTE, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/t17-refract-route.md, route: sonnet, needs: [], max_usd: 4, max_turns: 50,
+     writes: [tools/autopilot/auto.sh, tools/autopilot/ready.py, tools/autopilot/test_run.sh, .claude/skills/autopilot/SKILL.md, docs/playbooks/autopilot.md],
+     exit_check: "bash tools/autopilot/test_run.sh && grep -q 'refract-box' tools/autopilot/auto.sh && grep -q -- '--route refract-box' .claude/skills/autopilot/SKILL.md"}

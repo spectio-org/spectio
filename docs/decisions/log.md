@@ -1748,3 +1748,11 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
   - I6 has five conditions: base path or relative links, trailing-slash redirect, the head is a scheduler job, own sign-in (never trust `X-Forwarded-User`, never log `Cookie`), site `host_regex`.
 - **Why.** The spike ran both modes on the OOD demo container. The proxy path works; absolute paths and a detached head do not.
 - **Where.** [schedulers §6.2](../specs/schedulers-and-monitoring.md), [ui-spec §1](../specs/ui-spec.md) item 7, [spike](../research/spike-ood-batch-connect-2026-12-15.md).
+
+## 2026-12-15 — Steering 23:05: T11-WIRE landed by a one-link fix, Refract routing made real (assumed: steering)
+
+- **Decided.**
+  - New and admitted: T11-WIRE-FIX (continues on `lot/T11-WIRE`, fixes the one anchor the strict docs build rejects) and T17-REFRACT-ROUTE (a `route: refract-box` lot is told to dispatch through `refract-dispatch`, and the journal records the route actually used).
+  - Left proposed: T11-LINT, the three G5 lots, G6-RESTORE-DRILL and the G7 lots.
+- **Why.** Two lots were done in the period. T11-WIRE's code and tests pass; only a link anchor failed, twice. G1's Refract share is 0 of 24 lots: G2-OOD-SPEC carried `route: refract-box` and still ran as a plain Sonnet session, because nothing in the driver or the lot prompt names the skill.
+- **Where.** [Steering review 2026-12-15 23:05](../reviews/steering-2026-12-15-2305.md).
