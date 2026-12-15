@@ -121,3 +121,4 @@
 {"at": 1797368520.8721979, "usd": 0.1595533, "kind": "lot", "step": "T11-CHECK-LAND"}
 {"at": 1797368649.516343, "usd": 0.4268515, "kind": "lot", "step": "G2-CLOSE"}
 {"at": 1797369431.164788, "usd": 0.19548959999999999, "kind": "lot", "step": "CI-QUARANTINE-LAND3"}
+{"at": 1797369910.821126, "usd": 1.3624246, "kind": "steer", "step": "steer"}
