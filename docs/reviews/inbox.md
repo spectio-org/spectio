@@ -2549,3 +2549,11 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - cluster_ok: 2026-12-16 → 2027-01-12 (≤3 runs, ≤2 pre-pulls, /scratch/tweber only)
 - **State:** decided.
 
+### #169 · Assumed: tracks the loop leaves alone while a manual session owns them (T17, 2026-12-15)
+
+- **What:** autopilot v2 skips a track that has a `manual:` line here. Two sessions are running by hand: T1 corpus round 8 on `docs/corpus-r7` (shared checkout) and T16 distillation wave 2 on `spike/skill-distill` (the box).
+- manual: T1
+- manual: T16
+- **Recommendation:** delete a line when its session has merged; the G3 lots (track T1) start then.
+- **State:** assumed (T17), pending Thomas.
+

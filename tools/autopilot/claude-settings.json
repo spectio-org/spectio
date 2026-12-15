@@ -3,6 +3,8 @@
   "permissions": {
     "allow": [
       "Workflow",
+      "Workflow(p3-lean)",
+      "Workflow(p3-batch)",
       "Bash(git status*)",
       "Bash(git diff*)",
       "Bash(git log*)",
@@ -46,7 +48,10 @@
       {
         "matcher": "rate_limit",
         "hooks": [
-          {"type": "command", "command": "python3 tools/autopilot/budget.py limit-hit --reason rate_limit"}
+          {
+            "type": "command",
+            "command": "python3 tools/autopilot/budget.py limit-hit --reason rate_limit"
+          }
         ]
       }
     ]
