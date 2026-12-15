@@ -1,0 +1,8 @@
+# Lots added by steering reviews (proposed_by: steer). Lot successors go in queue.d/<id>.yaml.
+lots:
+  - {id: T11-CHECK-LAND, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-check-land.md, route: sonnet, needs: [], branch: feat/t11-check, max_usd: 4, max_turns: 40,
+     writes: [docs/specs/cli-and-shared-libraries.md, packages/spectio/src/spectio/check*, packages/spectio/tests/test_check*, docs/reviews/inbox.md],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && uvx --with mkdocs-material mkdocs build --strict -q"}
+  - {id: CI-QUARANTINE, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/ci-quarantine.md, route: sonnet, needs: [], max_usd: 8, max_turns: 100,
+     writes: [packages/*/tests/**, web/src/**/*.test.tsx, web/src/*.test.tsx, .github/workflows/ci.yml, docs/specs/dev-environment-and-testing.md],
+     exit_check: "uv run --locked mypy packages && (cd web && npx vitest run) && ! grep -q QUARANTINE .github/workflows/ci.yml"}

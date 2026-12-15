@@ -2586,3 +2586,17 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests -k check && uvx --with mkdocs-material mkdocs build --strict -q' exited 1: 12 failed, 45 passed, 924 deselected in 5.09s
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+
+### #176 · T11 paused by a false failure; inbox numbers collide with the T11-CHECK branch (steering, 2026-12-15)
+
+- **What:** T11-CHECK's work is done on `feat/t11-check` (`spectio check` prototype, cli §7, `test_check.py` 9 passed). Its exit check failed twice because `pytest -k check` also selects `test_observed.py`, which reads `/proc/self/stat` and fails on macOS, not the lot's code. The driver then paused T11, which also holds G4-CHECKREPORT (it depends on T11-CHECK, a pipeline step whose status steering may not change). The branch also writes inbox #173–#175, while `autopilot/integration` already has a #173 (the driver's block notice).
+- **Options:** (a) remove the pause file `.autopilot/locks/paused-T11` in the main checkout so the admitted T11-CHECK-LAND lands the branch with a narrowed exit check (`test_check.py` only), and narrow T11-CHECK's exit check in `pipeline.yaml` and mark it done so G4-CHECKREPORT can start; (b) leave T11 paused until a manual session.
+- **Recommendation:** (a). Steering added T11-CHECK-LAND (admitted, it renumbers the branch's inbox entries); the pause and the `pipeline.yaml` change are yours.
+- **State:** assumed: steering (the lot is admitted; it waits on the pause).
+
+### #177 · G1's Refract share is 0 of 7 lots while the box is locked (steering, 2026-12-15)
+
+- **What:** G1 asks for ≥ 40 % of lots on Refract over the period. The box is locked while the T16 overfitting measurement runs (decision log, 2026-12-15, first v2 run), so no lot can take `route: refract-box`.
+- **Options:** (a) keep the lock until T16 reports, then route the mechanical lots (CI-QUARANTINE-like test rewrites, G3-CLASSIFY, T11-WIRE) to `refract-box`; (b) unlock now for one lot.
+- **Recommendation:** (a). The share cannot be measured before T16 ends; the next review routes the first mechanical lot to Refract once `manual: T16` is lifted.
+- **State:** assumed: steering.

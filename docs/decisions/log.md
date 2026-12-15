@@ -1686,3 +1686,9 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
 - **Decided.** The first v2 run starts after #518, on the evening of 2026-12-15, without the supervised night first. It runs until the weekly reset (2026-12-16 14:00) and uses the week up to about 95 % (`--weekly 22` from 73 %). This overrides, for this run only, the `CLAUDE.md` rule that above 90 % of the week no new lot starts. The Refract box stays locked while the T16 overfitting measurement runs.
 - **Why.** Tokens left in the week are lost at the reset. The 5 % kept are for T16's Sonnet references and Thomas's own sessions.
 - **Where.** [Autopilot §16](../playbooks/autopilot.md#16-autopilot-v2-queue-driver-steering-thomas-2026-12-15); the run's log and `docs/reviews/steering-<date>.md`.
+
+## 2026-12-15 — Steering review 2: G2 spikes, the quarantine fix and T11's landing admitted (assumed: steering)
+
+- **Decided.** Admitted G2-SPIKE-API-TOKEN, G2-SPIKE-GALAXY and G2-SPIKE-OOD (G2 is due 2026-12-22 and needs one spike per ecosystem; the token spike also unblocks G5-SPECTIO-MINIKUBE and the G6 real smoke). Added and admitted CI-QUARANTINE (G1, inbox #172) and T11-CHECK-LAND (G4, inbox #176; it waits on the T11 pause). G5's and G6's successors stay proposed. Five admissions for four lots done: G4 is blocked, which allows one more.
+- **Why.** G2 has the closest deadline and the week-1 rule asks G1 + G2 ≥ 50 %. T11-CHECK's failure is a selector that picks a macOS-incompatible test, not a fault in its work.
+- **Where.** [Steering review 2026-12-15 18:55](../reviews/steering-2026-12-15-1855.md); [inbox #176, #177](../reviews/inbox.md).
