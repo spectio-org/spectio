@@ -1,0 +1,96 @@
+{
+ "_source": "docs/progress/T1-corpus.md rounds 5-7 matrices (row number) and docs/reviews/t1-issues-2026-12-08.md; keywords name the rule, task or image of the cause (any one, case-insensitive)",
+ "r45": {
+  "run": "run_01M9G2DMA1M5C6A00ZT3DGGT4T",
+  "split": "dropped",
+  "class": "pipeline",
+  "keywords": [
+   "MULTIQC",
+   "kaleido"
+  ],
+  "note": "Sonnet classes it site: Chromium cannot access the job TMPDIR /scratch/jobs/<id> in the container (.command.err:110), the mechanism of row 50; the matrix says pipeline. Disputed, out of the set until Thomas decides."
+ },
+ "r48": {
+  "run": "run_01M9G3XCR3Z2F18K567S58QXMQ",
+  "split": "train",
+  "class": "site",
+  "keywords": [
+   "repo.anaconda.com",
+   "CondaHTTPError",
+   "defaults channel"
+  ]
+ },
+ "r46": {
+  "run": "run_01M9G2DM9XJP1X4RBVPC4A0AHM",
+  "split": "test",
+  "class": "pipeline",
+  "keywords": [
+   "PROKKA"
+  ]
+ },
+ "r60": {
+  "run": "run_01M9G8GVY5DETT3C4JM91V4J4C",
+  "split": "test",
+  "class": "site",
+  "keywords": [
+   "repo.anaconda.com",
+   "CondaHTTPError",
+   "defaults channel"
+  ]
+ },
+ "r64": {
+  "run": "run_01M9GH0JPYGFNH418Q3GRHM97S",
+  "split": "test",
+  "class": "pipeline",
+  "keywords": [
+   "goatools"
+  ]
+ },
+ "r67": {
+  "run": "run_01M9V561YK5SHX467537BH46XT",
+  "split": "test",
+  "class": "Spectio",
+  "keywords": [
+   "parabricks"
+  ]
+ },
+ "r71": {
+  "run": "run_01M9V60XWBZWB5AZZD39PH0HGC",
+  "split": "test",
+  "class": "Spectio",
+  "keywords": [
+   "--cores",
+   "cores"
+  ]
+ },
+ "r76": {
+  "run": "run_01M9V86E0B3CY02D7WXP29A2X9",
+  "split": "test",
+  "class": "site",
+  "keywords": [
+   "mksquashfs",
+   "create thread"
+  ]
+ },
+ "r92": {
+  "run": "run_01M9VM7WF2SAFWCEB7SVYR00W3",
+  "split": "test",
+  "class": "pipeline",
+  "keywords": [
+   "merge_trimmed_fastqs",
+   "cpus-per-task",
+   "threads: 0"
+  ]
+ },
+ "r94": {
+  "run": "run_01M9VMH1W10Q9XV0SF8AJJXWW5",
+  "split": "train",
+  "class": "pipeline",
+  "keywords": [
+   "DEEPCELL",
+   "MESMER",
+   "Moved Permanently",
+   "301"
+  ]
+ }
+}
