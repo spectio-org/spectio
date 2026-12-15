@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T17:52:52Z",
+  "updated_at": "2026-12-15T18:30:48Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -643,6 +643,24 @@
       "attempts": 0,
       "started_at": "2026-12-15T17:50:12Z",
       "finished_at": "2026-12-15T17:52:52Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "CI-QUARANTINE": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-15T17:55:40Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL exit_check: 'uv run --locked mypy packages && (cd web && npx vitest run) && ! grep -q QUARANTINE .github/workflows/ci.yml' exited 1:    Duration  115.32s (transform 19.21s, setup 17.80s, import 125.46s, tests 720.54s, environment 58.60s)"
+    },
+    "G2-SPIKE-API-TOKEN": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-15T17:55:41Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }

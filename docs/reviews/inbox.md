@@ -2600,3 +2600,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) keep the lock until T16 reports, then route the mechanical lots (CI-QUARANTINE-like test rewrites, G3-CLASSIFY, T11-WIRE) to `refract-box`; (b) unlock now for one lot.
 - **Recommendation:** (a). The share cannot be measured before T16 ends; the next review routes the first mechanical lot to Refract once `manual: T16` is lifted.
 - **State:** assumed: steering.
+
+### #178 · Lot CI-QUARANTINE blocked after two failed attempts (autopilot driver, 2026-12-15)
+
+- **What:** the lot failed its shell checks twice: FAIL exit_check: 'uv run --locked mypy packages && (cd web && npx vitest run) && ! grep -q QUARANTINE .github/workflows/ci.yml' exited 1:    Duration  115.32s (transform 19.21s, setup 17.80s, import 125.46s, tests 720.54s, environment 58.60s)
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.

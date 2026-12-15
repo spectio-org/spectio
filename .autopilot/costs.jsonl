@@ -103,3 +103,8 @@
 {"at": 1797357045.3687239, "usd": 0.33633579999999996, "kind": "lot", "step": "T11-CHECK"}
 {"at": 1797357151.972023, "usd": 0.6413413000000001, "kind": "lot", "step": "G6-SMOKE"}
 {"at": 1797357337.301321, "usd": 1.183338, "kind": "steer", "step": "steer"}
+{"at": 1797357524.5949152, "usd": 0.45420330000000003, "kind": "lot", "step": "G2-SPIKE-API-TOKEN"}
+{"at": 1797359318.542326, "usd": 2.0073819, "kind": "lot", "step": "CI-QUARANTINE"}
+{"at": 1797359318.54305, "usd": 2.0073819, "kind": "lot", "step": "CI-QUARANTINE"}
+{"at": 1797359318.543183, "usd": 2.0073819, "kind": "lot", "step": "CI-QUARANTINE"}
+{"at": 1797359318.543377, "usd": 2.0073819, "kind": "lot", "step": "CI-QUARANTINE"}
