@@ -110,9 +110,7 @@ def upgrade() -> None:
         sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("last_used_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.CheckConstraint(
-            "kind IN ('registration', 'runner')", name="ck_runner_credentials_kind"
-        ),
+        sa.CheckConstraint("kind IN ('registration', 'runner')", name="ck_runner_credentials_kind"),
         sa.ForeignKeyConstraint(["runner_id"], ["runners.id"]),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("digest", name="uq_runner_credentials_digest"),
@@ -139,9 +137,7 @@ def upgrade() -> None:
         sa.text("ALTER TABLE sessions ADD COLUMN principal_id VARCHAR REFERENCES principals(id)")
     )
     conn.execute(
-        sa.text(
-            "ALTER TABLE runs ADD COLUMN owner_principal_id VARCHAR REFERENCES principals(id)"
-        )
+        sa.text("ALTER TABLE runs ADD COLUMN owner_principal_id VARCHAR REFERENCES principals(id)")
     )
     conn.execute(
         sa.text(

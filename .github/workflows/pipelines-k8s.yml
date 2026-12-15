@@ -4,10 +4,9 @@ name: pipelines · Kubernetes (kind, Kueue)
 # scenarios (tests/k8s/scenarios.sh): the synthetic Nextflow pipeline with -profile k8s on 25.10.9 and 26.10.4, each
 # head under its own ServiceAccount token; failure objects; Kueue Workloads waiting for quota; the runner's Role.
 # Fixtures go to the k8s-fixtures-* artifacts (committed copies in tests/fixtures/k8s/). Step page: docs/progress/W3/T4.md.
-# Not called by ci.yml yet, so not part of ci-ok: like dev-env.yml it runs on any push that touches its paths.
+# Runs at milestones (milestone.yml calls it), nightly or weekly, and on demand; never on a push or a PR (Thomas, 2026-12-15).
 on:
-  push:                    # any branch, so autopilot branches are checked before their PR
-    paths: ["dev/k8s/**", "dev/versions.env", "tests/k8s/**", "tests/pipelines/synthetic/nextflow/**", ".github/workflows/pipelines-k8s.yml"]
+  workflow_call:           # called by milestone.yml
   schedule:
     - cron: "23 4 * * *"   # nightly (§11)
   workflow_dispatch:

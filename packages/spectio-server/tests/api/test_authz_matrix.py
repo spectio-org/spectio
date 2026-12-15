@@ -450,6 +450,7 @@ ALLOWLIST = {  # {path: reason}: the /api routes with no effective `check_*` dep
     "/api/v1/workflows:revisions": LOT2,
     "/api/v1/me/avatar": "uses the principal directly: the caller's own picture",
     "/api/v1/users/{principal_id}/avatar": "any signed-in user may see it (log 2026-12-01)",
+    "/api/v1/registries/{source}": "public catalog lists, the same for every signed-in user",
 }
 
 

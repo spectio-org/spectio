@@ -3,9 +3,10 @@
 Every request needs the session cookie that the link exchange set, named after the `Host` port
 (`cookie_name`, req. 3; P1 Task 13), or gets a 401 problem with
 no data, whatever its path, before any route runs. Five routes are exempt (P1 Assumption 8):
-the bootstrap page, its script and its stylesheet, which carry no data, the exchange, which checks its ticket,
-and `auth/links`, which checks the server key. The health probes (`health.PATHS`) are exempt
-too: a platform, not a browser, probes them, with no session (admin §3.5). The Host
+the bootstrap page, its script and its stylesheet, which carry no data, the exchange, which
+checks its ticket, and `auth/links`, which checks the server key. The health probes
+(`health.PATHS`) are exempt too: a platform, not a browser, probes them, with no session
+(admin §3.5). The Host
 allow-list (`auth.host`, req. 4), then the cross-site check (`api.browser`), run before this
 one; the write checks of req. 7 (`auth.writes`) run after it, on the exempt writes too.
 
@@ -18,7 +19,6 @@ the runner routes (`/runner/*`), which check the runner credential instead (`run
 
 import re
 from collections.abc import Awaitable, Callable
-
 from urllib.parse import quote
 
 from fastapi import FastAPI, Request, Response

@@ -176,8 +176,8 @@ def detect(
         title = ref.title
     else:
         declared = ((k, _choices(defaults, f"{k}s")) for k in props)
-        key, choices = next(((k, c) for k, c in declared if c), (None, None))
-        genome = None if key is None else {"key": key, "choices": choices}
+        first = next(((k, c) for k, c in declared if c), None)
+        genome = None if first is None else {"key": first[0], "choices": first[1]}
 
     shown = {m["key"] for m in main} | ({genome["key"]} if genome else set())
     groups = dict(_groups(schema))

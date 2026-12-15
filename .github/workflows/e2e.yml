@@ -3,10 +3,9 @@ name: e2e · Playwright skeleton
 # The end-to-end skeleton of docs/specs/dev-environment-and-testing.md §6.1 (tests/e2e): the unit tests of its config,
 # then the smoke test on a desktop and a phone project. Until the product exists it runs against the static stand-in
 # page tests/e2e/static/. Step page: docs/progress/W3/T6.md.
-# Not called by ci.yml, so not part of ci-ok: like scenarios.yml it runs on any push that touches its paths.
+# Runs at milestones (milestone.yml calls it), nightly or weekly, and on demand; never on a push or a PR (Thomas, 2026-12-15).
 on:
-  push:                    # any branch, so autopilot branches are checked before their PR
-    paths: ["tests/e2e/**", "dev/versions.env", "design/ui-canvas/**", ".github/workflows/e2e.yml"]
+  workflow_call:           # called by milestone.yml
   workflow_dispatch:
 
 permissions: {}

@@ -492,8 +492,8 @@ def _submodules(directory: Path, depth: int = 0) -> None:
     except OSError as exc:
         raise NotFetched("location", f"git cannot run on this machine: {exc}") from None
     if out.returncode != 0:
-        found = _SUBMODULE.search(out.stderr)
-        name = "".join(c for c in found[1] if c.isprintable())[:MAX_SUBMODULE_NAME] if found else ""
+        hit = _SUBMODULE.search(out.stderr)
+        name = "".join(c for c in hit[1] if c.isprintable())[:MAX_SUBMODULE_NAME] if hit else ""
         what = f"the submodule {name!r}" if name else "a submodule"
         said = _failure_class(out.returncode, out.stderr)
         raise NotFetched("location", f"not fetched: {what} could not be checked out ({said})")

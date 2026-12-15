@@ -531,7 +531,7 @@ def signed_in(config: dict) -> Api:
 def start(api: Api, args: argparse.Namespace) -> dict:
     body = {"workflow": {"location": args.location, "engine": args.engine}, "profiles": args.profile,
             "params": json.loads(args.params)}
-    run, _ = api.expect(201, "POST", "/api/v1/runs", body)
+    run, _ = api.expect(202, "POST", "/api/v1/runs", body)  # 202 preparing: fetched in the background (api §5.6)
     print(f"run {run['id']} launched; polling", flush=True)
     return run
 
