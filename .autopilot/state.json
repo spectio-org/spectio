@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T21:27:26Z",
+  "updated_at": "2026-12-15T21:27:39Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -760,6 +760,24 @@
       "attempts": 0,
       "started_at": "2026-12-15T21:02:22Z",
       "finished_at": "2026-12-15T21:22:03Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-CHECK-LAND2": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:27:37Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "T17-DRIVER-FIX": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:27:39Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
