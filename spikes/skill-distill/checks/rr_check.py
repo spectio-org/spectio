@@ -1,8 +1,8 @@
-"""Lot 5 (review record) check. Env: WORKSPACE, OUT, CHECKS_DIR, INSTANCE (fu116 | fu51); DOCS_GATE=0 skips the build."""
+"""Lot 5 (review record) check. Env: WORKSPACE, OUT, CHECKS_DIR, INSTANCE (fu116 | fu51 | a frozen id), GOLD (a file of rr-gold/, default gold.json); DOCS_GATE=0 skips the build."""
 import json, os, re, subprocess, sys
 from pathlib import Path
 ws, out = Path(os.environ["WORKSPACE"]), Path(os.environ["OUT"])
-g = json.loads((Path(os.environ["CHECKS_DIR"]) / "rr-gold/gold.json").read_text())[os.environ["INSTANCE"]]
+g = json.loads((Path(os.environ["CHECKS_DIR"]) / ("rr-gold/" + os.environ.get("GOLD", "gold.json"))).read_text())[os.environ["INSTANCE"]]
 rel = f"docs/reviews/code/{g['step']}.md"; lines, rc = [], 0
 def say(ok, msg):
     global rc
@@ -15,9 +15,10 @@ h1 = txt.splitlines()[0] if txt else ""
 say(h1.startswith("# Code review · ") and (g["step"] in h1 or g["alias"] in h1), f"title: {h1[:90]!r}")
 say(g["base"] in txt and g["head"] in txt, f"base {g['base']} and head {g['head']} named")
 for fid, sev in g["findings"].items():
-    row = next((l for l in txt.splitlines() if fid in l and l.lstrip().startswith(("|", "###", "-", "*"))), "")
-    ok = bool(re.search(rf"\b{sev}\b", row, re.I))
-    if fid in g["fixed"]: ok = ok and "fixed" in row.lower()
+    # any row that names the id (a rounds table may name it too): one of them must carry the severity (and "fixed")
+    rows = [l for l in txt.splitlines() if fid in l and l.lstrip().startswith(("|", "###", "-", "*"))]
+    good = [l for l in rows if re.search(rf"\b{sev}\b", l, re.I) and (fid not in g["fixed"] or "fixed" in l.lower())]
+    row = (good or rows or [""])[0]; ok = bool(good)
     say(ok, f"{fid} {sev}{' fixed' if fid in g['fixed'] else ''}: {row.strip()[:70]!r}")
 extra = sorted(set(re.findall(rf"\b(?:CR|SEC)-{g['prefix']}-\d+", txt)) - set(g["findings"]))
 say(not extra, f"no invented finding ids {extra}")
