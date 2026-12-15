@@ -724,7 +724,7 @@ The row is one JSON object per pipeline, `compat_row.json`: pipeline, pin, engin
 - **The L4 targets (4.5 and 6) leave one turn of slack**: the Sonnet references take 3 or 4.
 - **Prompts were revised during the session** (L3b: one image; L4: the keyword rule). The Sonnet references were re-run on each revision and the tables give the final ones.
 - **Egress log gap.** `net.sh up` removes the running proxy and its log. I ran `up` twice in a row before the L3 v7 batch, so the log of the window of L4 v2 and v3 (12 trials) was lost. The three logs that exist (`runs/egress-20261215-1232.log`, `-1236.log`, `-1249.log`) show only `refract.embl.de:443`, plus the four probes of `isolation_test.sh` (DENY `github.com:443`, `api.anthropic.com:443`) in the second.
-- **The box was shared without a check.** A session running lot 5 (tmux `distill-rr-fu116-glm`, three student containers on `student-net`) was started while I used the box, and the proxy is gone after my last `down`. `refract-dispatch` §4b should say to look at `docker ps` and `tmux ls` before `up` and `down` (in the routing diff).
+- **The box was shared without a check, by two sessions.** A session running lot 5 (tmux `distill-rr-fu116-glm`, three student containers on `student-net`) was started at 12:49 while I used the box, and my last `net.sh down` (12:49) removed the proxy it needed. The session of lot 2 then ran `net.sh up` at about 12:50, which replaced the proxy again. None of my trials overlapped that `up`: the last ended at 12:49:09. `refract-dispatch` §4b should say to look at `docker ps` and `tmux ls` before `up` and `down` (in the routing diff).
 
 #### Routing diff for `refract-dispatch` (not applied; waiting for Thomas)
 
