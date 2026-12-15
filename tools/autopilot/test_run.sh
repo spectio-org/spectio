@@ -65,7 +65,9 @@ prompt=$2
 result() { printf '{"type":"system","subtype":"init"}\n{"type":"result","subtype":"success","is_error":false,"result":"%s","total_cost_usd":0.12}\n' "$1"; }
 case "$prompt" in
   "/autopilot --lot "*)
-    id=${prompt##* }
+    id=$(echo "$prompt" | awk '{print $3}')
+    # a refract-box prompt dispatches through refract-agent unless the test says the worker stayed inline
+    case "$prompt" in *"--route refract-box"*) [ -e "$STUB_DIR/inline" ] || printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"refract-agent --profile code --label %s @brief"}}]}}\n' "$id";; esac
     mode=$(cat "$STUB_DIR/mode" 2>/dev/null || echo ok)
     if [ -s "$STUB_DIR/crash_n" ] && [ "$(cat "$STUB_DIR/crash_n")" -gt 0 ]; then echo $(( $(cat "$STUB_DIR/crash_n") - 1 )) > "$STUB_DIR/crash_n"; exit 1; fi
     [ "$mode" = slow ] && { sleep 6; exit 0; }
@@ -243,6 +245,20 @@ echo 'x' > "$STUB_DIR/mode"; printf '[{"id":"A1","track":"T3","model":"sonnet","
 drive --max-ticks 1 --slots 1
 check "checklog: full output kept" bash -c "ls '$DRV'/.autopilot/runs/*-A1.check.log >/dev/null && grep -qx 1 '$DRV'/.autopilot/runs/*-A1.check.log"
 check "checklog: path in the failure note" has "$STUB_DIR/marks.log" "full output"
+
+# ---------- 12. route: refract-box reaches Refract when the VPN is up, and the journal says what happened ----------
+RB='[{"id":"A1","track":"T3","model":"sonnet","route":"refract-box","max_usd":3,"max_turns":12,"exit_check":"test -s out.txt","branch":"lot/A1"}]'
+setup; echo "$RB" > "$STUB_DIR/lots.json"
+drive --max-ticks 3 --slots 1
+check "route up: prompt names --route refract-box" has "$STUB_DIR/claude.calls" "-p /autopilot --lot A1 --route refract-box"
+check "route up: journal says refract" hasF "$DRV/.autopilot/journal.md" "lot A1 (refract): done"
+setup; echo "$RB" > "$STUB_DIR/lots.json"; touch "$STUB_DIR/inline"
+drive --max-ticks 3 --slots 1
+check "route up, no dispatch: journal does not claim refract" hasF "$DRV/.autopilot/journal.md" "lot A1 (refract→sonnet: no dispatch): done"
+setup; echo "$RB" > "$STUB_DIR/lots.json"
+AUTOPILOT_VPN=down drive --max-ticks 3 --slots 1
+check "route down: plain prompt" bash -c "grep -q -- '-p /autopilot --lot A1 --model' '$STUB_DIR/claude.calls' && ! grep -q -- '--route' '$STUB_DIR/claude.calls'"
+check "route down: journal says why" hasF "$DRV/.autopilot/journal.md" "lot A1 (refract→sonnet: vpn down): done"
 
 echo
 echo "$PASSES passed, $FAILS failed"

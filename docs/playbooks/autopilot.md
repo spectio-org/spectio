@@ -400,4 +400,5 @@ Design and its reasons: `docs/research/autopilot-v2-2026-12-15.md` (§3, §9 and
    - lotcheck keeps a failed check's whole output in the main checkout's `.autopilot/runs/<ts>-<lot>.check.log` and ends its one-line `FAIL exit_check` with the path.
    - The driver also pushes after each `steer` and at the end of a run.
    - `steer` writes focused exit checks (never a whole suite), continues a failed lot on its own branch, and routes a lot whose type has a distilled skill to `refract-box`.
+   - A `refract-box` lot runs as `/autopilot --lot <id> --route refract-box` when the VPN probe says up (the lot then dispatches through `refract-dispatch`), else as a plain Sonnet lot. The journal line names the route used: `(sonnet)`, `(refract)` (only when the run log holds a `refract-agent` call) or `(refract→sonnet: vpn down)`.
 

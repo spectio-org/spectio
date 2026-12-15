@@ -6,7 +6,7 @@ argument-hint: "[--lot <id> | --steer [--since YYYY-MM-DD --until YYYY-MM-DD] | 
 
 # Autopilot — one tick
 
-**Modes.** `--lot <id>`, `--steer` and `--verify <id>` are the autopilot v2 modes (§6–§8). In these modes, skip §0–§5. The legacy pipeline tick (§0–§5) is for the W0–W5 steps.
+**Modes.** `--lot <id> [--route refract-box]`, `--steer` and `--verify <id>` are the autopilot v2 modes (§6–§8). In these modes, skip §0–§5. The legacy pipeline tick (§0–§5) is for the W0–W5 steps.
 
 You coordinate. Workers do the steps. Keep your own context small: you read state, dispatch, verify and record. You do not do review or build work inline.
 
@@ -172,7 +172,7 @@ The driver (`tools/autopilot/run.sh --auto`) started this session inside the lot
    - follow karpathy-guidelines;
    - run focused tests only (CI runs at milestones, autopilot §15 item 10);
    - for a feature, check it in the deployed app (minikube, or dev-internal when the brief allows);
-   - use subagents on Sonnet for mechanical parts; with `route: refract-box`, dispatch through the `refract-dispatch` skill.
+   - use subagents on Sonnet for mechanical parts; with `route: refract-box`, dispatch through the `refract-dispatch` skill. When the prompt carries `--route refract-box` (the driver adds it only when the VPN probe says up), dispatch the brief's mechanical part through the `refract-dispatch` skill, as the brief names it: doing it inline is a failure unless the box is unreachable, which the handoff then states. The driver journals `(refract)` only when the run log holds a `refract-agent` call.
    - Docs are the PR-body-sized summary in the handoff, plus a spec line when a contract changed.
 3. **Standing rule** (§4b, triage policy): a decision Thomas would make goes to `docs/reviews/inbox.md` with options and a recommendation. Apply the recommendation at once, marked *assumed*. Reserved items and UI board choices are never decided: the lot parks them (`needs: thomas` in a successor) and goes on.
 4. **Refusals.** If auto mode refuses an action, list it in the handoff. Never widen permissions.

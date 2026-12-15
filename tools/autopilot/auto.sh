@@ -89,10 +89,27 @@ claude_common() { # claude_common: sets CL_COMMON
     --append-system-prompt "$HEADLESS_NOTE")
 }
 
-lot_line() { # lot_line id model usd turns -> the command as text
+# A refract-box lot reaches Refract only when the prompt says so (the skill's --lot mode, item 2) and the VPN is up.
+lot_prompt() { # lot_prompt id route -> the prompt text
+  if [ "$2" = refract-box ] && [ "${AUTOPILOT_VPN:-}" = up ]; then echo "/autopilot --lot $1 --route refract-box"; else echo "/autopilot --lot $1"; fi
+}
+
+lot_line() { # lot_line id model usd turns [route] -> the command as text
   claude_common
-  printf 'claude -p "/autopilot --lot %s" --model %s %s --max-budget-usd %s --max-turns %s --output-format stream-json --verbose' \
-    "$1" "$2" "${CL_COMMON[*]}" "$3" "$4"
+  printf 'claude -p "%s" --model %s %s --max-budget-usd %s --max-turns %s --output-format stream-json --verbose' \
+    "$(lot_prompt "$1" "${5:-}")" "$2" "${CL_COMMON[*]}" "$3" "$4"
+}
+
+dispatched() { # dispatched log... : a refract-agent command was run in the stream
+  json_lines "$@" | jq -es '[.[] | .. | objects | select(.type=="tool_use") | (.input.command // "")] | any(test("refract-agent"))' 2>/dev/null | grep -q true
+}
+
+route_label() { # route_label route model planned-up attempts-file -> (sonnet) | (refract) | (refract→sonnet: why)
+  local route=$1 model=$2 up=$3 att=$4
+  if [ "$route" != refract-box ]; then echo "$model"
+  elif [ "$up" != up ]; then echo "refract→sonnet: vpn down"
+  elif [ -s "$att" ] && dispatched $(cat "$att"); then echo refract
+  else echo "refract→sonnet: no dispatch"; fi
 }
 
 stream_state() { # stream_state log -> ok | crash (no result line, or an API-level error)
@@ -110,13 +127,13 @@ run_claude() { # run_claude cwd log kind step -- claude args...  (streams throug
     | $BUDGET ingest-stream --kind "$kind" --step "$step" | tee "$log" >/dev/null) || true
 }
 
-lot_bg() { # lot_bg id wt model usd turns ts: runs in a background subshell, retries a crash with backoff
-  local id=$1 wt=$2 model=$3 usd=$4 turns=$5 ts=$6 attempt=0 log delay
+lot_bg() { # lot_bg id wt model usd turns ts route: runs in a background subshell, retries a crash with backoff
+  local id=$1 wt=$2 model=$3 usd=$4 turns=$5 ts=$6 route=${7:-} attempt=0 log delay
   claude_common
   while :; do
     log="$RUNS/$ts-$id.jsonl"; [ $attempt -gt 0 ] && log="$RUNS/$ts-$id-r$attempt.jsonl"
     echo "$log" >> "$RUNS/$ts-$id.attempts"
-    run_claude "$wt" "$log" lot "$id" -- -p "/autopilot --lot $id" --model "$model" "${CL_COMMON[@]}" \
+    run_claude "$wt" "$log" lot "$id" -- -p "$(lot_prompt "$id" "$route")" --model "$model" "${CL_COMMON[@]}" \
       --max-budget-usd "$usd" --max-turns "$turns" --output-format stream-json --verbose
     [ "$(stream_state "$log")" = ok ] && break
     delay=$(echo "$BACKOFF" | awk -v n=$((attempt + 1)) '{print $n}')
@@ -153,7 +170,8 @@ wt_for_branch() { # wt_for_branch branch -> path of the worktree that has it che
 }
 
 setup_lot() { # setup_lot id -> 0 when launched in background
-  local id=$1 branch wt track model usd turns
+  local id=$1 branch wt track model usd turns route
+  route=$(lot_field "$id" '.route // ""'); echo "$route ${AUTOPILOT_VPN:-}" > "$TICKDIR/$id.route"
   branch=$(lot_field "$id" '.branch // ("lot/" + .id)'); wt="$WT_ROOT/$id"
   track=$(lot_field "$id" '.track // "?"'); model=$(lot_field "$id" '.model // "sonnet"')
   usd=$(lot_field "$id" '.max_usd // 3'); turns=$(lot_field "$id" '.max_turns // 30')
@@ -173,8 +191,8 @@ setup_lot() { # setup_lot id -> 0 when launched in background
   printf '%s %s %s\n' "$$" "$(hostname)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$lock"
   LOCK_TAKEN="$LOCK_TAKEN $lock"; echo "$lock" > "$TICKDIR/$id.lock"
   mark "$id" running >/dev/null; IN_FLIGHT="$IN_FLIGHT $id"
-  a_log "lot $id ($track, $model): $(lot_line "$id" "$model" "$usd" "$turns" | cut -c1-80)..."
-  lot_bg "$id" "$wt" "$model" "$usd" "$turns" "$TS" 2>>"$RUNS/$TS-$id.err" &
+  a_log "lot $id ($track, $model): $(lot_line "$id" "$model" "$usd" "$turns" "$route" | cut -c1-80)..."
+  lot_bg "$id" "$wt" "$model" "$usd" "$turns" "$TS" "$route" 2>>"$RUNS/$TS-$id.err" &
   PIDS="$PIDS $!"
   return 0
 }
@@ -228,6 +246,9 @@ finish_lot() { # finish_lot id
   handoff="$BRIEFS/handoffs/handoff-$id.md"
   cost=$(xargs cat < "$RUNS/$TS-$id.attempts" 2>/dev/null | json_lines | jq -rs 'map(select(.type=="result")|.total_cost_usd // 0)|add // 0' 2>/dev/null || echo 0)
   : "${cost:=0}"
+  local route vpn
+  read -r route vpn < "$TICKDIR/$id.route" 2>/dev/null
+  model=$(route_label "$route" "$model" "$vpn" "$RUNS/$TS-$id.attempts")
   if [ -n "$(git -C "$wt" status --porcelain 2>/dev/null)" ]; then
     git -C "$wt" add -A >/dev/null 2>&1
     printf 'lot(%s): leftover changes the lot did not commit\n\n%s\n' "$id" "$TRAILERS" | git -C "$wt" commit -q -F - >/dev/null 2>&1 || true
@@ -350,7 +371,7 @@ auto_main() {
       id=$(printf '%s' "$lot" | jq -r .id)
       echo "cd $WT_ROOT/$id && CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000 $(lot_line "$id" \
         "$(printf '%s' "$lot" | jq -r '.model // "sonnet"')" "$(printf '%s' "$lot" | jq -r '.max_usd // 3')" \
-        "$(printf '%s' "$lot" | jq -r '.max_turns // 30')")"
+        "$(printf '%s' "$lot" | jq -r '.max_turns // 30')" "$(printf '%s' "$lot" | jq -r '.route // ""')")"
     done
     return 0
   fi
