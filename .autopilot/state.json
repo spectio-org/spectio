@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T21:35:31Z",
+  "updated_at": "2026-12-15T21:35:48Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -792,10 +792,10 @@
     },
     "G2-PAT-SPEC": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-15T21:31:35Z",
-      "finished_at": null,
+      "finished_at": "2026-12-15T21:35:48Z",
       "outputs": [],
       "notes": ""
     }
