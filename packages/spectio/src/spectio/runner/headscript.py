@@ -860,6 +860,13 @@ def nextflow_config(spec: LaunchSpec) -> str:
         if not APPTAINER_WORDS.fullmatch(spec.apptainer_args):
             raise ValueError("the Apptainer arguments hold a character a shell would read")
         lines.append(f"apptainer.runOptions = {_groovy(spec.apptainer_args)}")
+    # T1 round 8: a launch with no profile (a module run) gets its software from Spectio, as a
+    # Snakemake launch does (inbox #161); with profiles, the profile owns it.
+    if not spec.profiles:
+        if "apptainer" in spec.software:
+            lines.append("apptainer.enabled = true")
+        elif "conda" in spec.software:
+            lines.append("conda.enabled = true")
     if slurm is not None:
         return "\n".join(lines) + "\n"
     caps = []

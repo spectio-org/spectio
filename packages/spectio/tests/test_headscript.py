@@ -292,6 +292,24 @@ def test_nextflow_config_carries_constraint_and_gres(home: Path, bridges: Path) 
             nextflow_config(make_spec(home / "runs", slurm=bad))
 
 
+def test_nextflow_config_deploys_the_software_where_no_profile_does(
+    home: Path, bridges: Path
+) -> None:
+    """T1 round 8: a module run (`nextflow module run`) names no profile, so nothing enabled
+    Apptainer and FASTQC died with exit 127, "fastqc: command not found". Without profiles the
+    environment's software is enabled in Spectio's config; with them the profile owns it, as for
+    Snakemake (inbox #161)."""
+    slurm = SlurmValues(partition="htc")
+    bare = make_spec(home / "runs", slurm=slurm, software=["apptainer"])
+    assert "apptainer.enabled = true\n" in nextflow_config(bare)
+    conda = make_spec(home / "runs", slurm=slurm, software=["conda"])
+    assert "conda.enabled = true\n" in nextflow_config(conda)
+    profiled = make_spec(
+        home / "runs", slurm=slurm, software=["apptainer"], profiles=["test", "apptainer"]
+    )
+    assert "enabled" not in nextflow_config(profiled)
+
+
 def test_nextflow_config_carries_the_environments_apptainer_args(home: Path, bridges: Path) -> None:
     """T1 round 6: nf-core/hic's `hicPlotDistVsCounts` died because SLURM's `TMPDIR`
     (`/scratch/jobs/<id>`) is not in the container; the environment's `-B /scratch` reaches
