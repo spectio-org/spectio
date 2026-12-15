@@ -2557,3 +2557,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** nf-core/rnaseq failed in its pre-pull on `clara-parabricks` (a GPU image the `test` profile never runs). The pre-pull now reports a failed image and goes on; the engine pulls it if a task needs it ([T1 issue 28](t1-issues-2026-12-08.md), api §5.4 note of 2026-12-14).
 - **Options:** (a) as applied: go on, report; (b) back to "a failed pull fails the run".
 - **Recommendation:** (a): the engine's own behaviour, and the failure, if any, then names the task. **Assumed:** (a), built on `docs/corpus-r7` and installed on the login1 server.
+
+### #167 · Four round-7 runs still pre-pulling after the night (T11 corpus round 7, 2026-12-15)
+
+- **What:** at 07:25 on 2026-12-15, after the night's cluster OK, nf-core/viralrecon, scrnaseq, mhcquant and mag (rows 87, 90, 93, 97 of [round 7](../progress/T1-corpus.md)) were still in their heads on login1, pulling images through the two pull slots. None had a SLURM job yet. Every image they pull stays in `/scratch/tweber/.spectio/images` for later rounds.
+- **Options:** (a) let them finish, collect them and add their rows to the PR; (b) cancel them through Spectio's API and resume them in a later round, from the cache.
+- **Recommendation:** (a) until 09:30, then (b) for any run still pre-pulling, so that nothing loads login1 during the day without Thomas's OK. **Assumed:** (a), waited for until 09:30; the PR states the outcome.
