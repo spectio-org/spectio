@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T19:20:20Z",
+  "updated_at": "2026-12-15T19:23:36Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -720,12 +720,12 @@
     },
     "CI-QUARANTINE-LAND2": {
       "wave": "queue",
-      "status": "running",
-      "attempts": 0,
+      "status": "blocked",
+      "attempts": 1,
       "started_at": "2026-12-15T19:12:51Z",
       "finished_at": null,
       "outputs": [],
-      "notes": ""
+      "notes": "FAIL exit_check: 'uv run --locked mypy packages && (cd web && npx vitest run --maxWorkers=3) && ! grep -q QUARANTINE .github/workflows/ci.yml' exited 1:    Duration  182.06s (transform 6.45s, setup 9.99s, import 58.25s, tests 426.13s, environment 37.77s)"
     }
   }
 }
