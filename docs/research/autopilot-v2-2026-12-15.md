@@ -229,3 +229,61 @@ morning   Thomas reads 5 lines and the inbox; his answers revert what they contr
 - **The model per lot (§5).** Distilled lot types go to the Refract box. These cost no Claude quota: the T16 night run spent 10.75M tokens, all on Refract.
 - **`steer` and `verify`.** These are the only overhead. Every 4 lots, plus 1 in 3, both read artifacts only, never transcripts.
 - **Measured, not guessed.** `budget.py ingest-stream` already records each tick. The final `steer` reports points per lot and per track, and the share sent to Refract.
+
+## 10. Decisions (Thomas, 2026-12-15) and what is still missing
+
+### 10.1 Decisions
+
+| Topic | Decision | Effect on the design |
+|---|---|---|
+| Taste and product decisions | **The recommendation is applied, except for UI.** Product and technical choices follow the standing rule: inbox entry, applied at once, reverted if Thomas disagrees. A UI layout or a canon question is drawn as a `ui-designer` board, then the lot waits for Thomas's choice (`needs: thomas`), and the loop goes on with other lots. | `steer` never picks a board option. A UI build lot depends on a "board chosen" line in the inbox. |
+| Where it runs | **The Mac only, with the briefs kept outside the repository** (`../briefs/`, private). | No cloud routine for now. Briefs can keep site details. `where` is dropped from the schema until a cloud queue is wanted. |
+| Infrastructure | **minikube freely; k8s dev-internal: deploying is allowed** (the integration image, non-prod values, then the smoke test). **login1 is a production HPC shared by hundreds of users: use it intelligently.** Restarting the login1 server is not among the autonomous rights. | §10.2 gives the login1 policy. Production stays forbidden by the auto-mode rules. |
+| Pace and reports | **Two lots at once** (disjoint files), `--weekly 30` by default. **A push notification** when `steer` marks a drift or a stalled track, plus `docs/reviews/steering-<date>.md`. **Stop** with `touch .autopilot/STOP`. | The driver runs at most 2 lot slots, resolves the usual docs conflicts with `resolve_docs.py`, and checks for `STOP` before each tick. |
+
+### 10.2 login1: a policy for a shared production cluster (proposed)
+
+The driver's gate `needs: cluster` opens a lot only when all of these hold. Each one is a shell check, not a judgement:
+
+- **The load of the login node.** `uptime` on login1 (load per core) must be below a threshold. The threshold is set from the round 7 samples, which `queue_report.py` already reads **[to be validated]**. While the load is high, the lot waits and the loop does other work.
+- **Our footprint.**
+  - At most 3 Spectio runs, and at most 2 pre-pull slots: the issue 27 fix, already built.
+  - Nothing heavy runs on the login node itself. Today the image pre-pull (`apptainer pull`, `mksquashfs`) runs there, and it took hours in round 7. A successor lot should move the pre-pull into a SLURM job **[a T1 issue to draft]**.
+- **Only our own jobs.** No `scancel` or `scontrol` on any job but ours. `/scratch/tweber` only. Both rules already hold.
+- **Time of day.** Large corpus batches start in the evening and at weekends. During working hours, only small runs (one pipeline, `test` profile).
+- **A dated span still opens it.** A `cluster_ok: <from> → <to>` line in the inbox. It stays as the switch that turns the policy on for a period. Whether "use it intelligently" replaces the per-day OK of `CLAUDE.md` is Thomas's to confirm (inbox). Until he does, the per-day OK holds.
+
+### 10.3 What is still missing (built or decided in T17 and later)
+
+1. **A machine-readable roadmap.** Each release criterion needs a metric and a script. Only the corpus greens are measured today. Still missing: UI pages done out of pages planned, MosaiCatcher's last end-to-end result, dev-internal and OIDC answering.
+2. **Lots generated from the specs.** `steer` needs a written method that turns a `[to be validated]` item, a spec section with no code, or a drafted issue into a lot with an `exit_check`. Without it, the queue empties.
+3. **The "works in the deployed app" check per feature.** A smoke script on minikube or dev-internal.
+4. **Milestone detection.** When a milestone is reached, the reviews of dev mode run once: `code-reviewer`, `security-reviewer`, `code-simplifier`, `doc-reviewer`.
+5. **A reliable usage reading in headless runs.** `budget.py` reads the status line of an interactive session **[to be validated for `claude -p`]**.
+6. **The red CI baseline.** `e2e`, `web`, `product` and `osv-scanner` failed on PR #514. Promotion to `main` needs green checks, so it never happens while this baseline stays red. This calls for a lot of its own.
+7. **The inbox's growth.** Every assumed decision adds an entry. `steer` writes a daily summary, and entries closed for more than 7 days are archived.
+8. **Tests of the driver itself** (`ready.py`, `run.sh`, locks, `STOP`) before the first unattended run.
+
+## 11. Existing infrastructure and patterns to reuse (searched 2026-12-15)
+
+Thomas asked whether a skill or a ready-made setup already does this. None does all of it: local resources, a model per lot, a direction review against a roadmap. But the patterns exist, and most of the driver is already in the repository.
+
+| Source | What it is | What we take | What we leave |
+|---|---|---|---|
+| **Our own autopilot** (`.claude/skills/autopilot`, `tools/autopilot/run.sh`, `ready.py`, `budget.py`, `lean/p3-*.js`, the dashboard) | One headless tick per process, a budget per tick, deterministic readiness, journal, inbox | **The base of v2**: about 80 % of the driver exists | the gaps listed in §7 and §10.3 |
+| **Anthropic, [effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)** | An initializer agent writes the environment, a feature list and a progress file. Each later session reads the progress file and git, advances one feature, and leaves artifacts for the next. | the feature list as the guard against "declared done too early", which is our release-criteria metrics; the progress file plus git as the memory between fresh sessions, which is our handoff and journal | its one-project, one-agent scope |
+| **Anthropic, [harness design for long-running apps](https://www.anthropic.com/engineering/harness-design-long-running-apps)** | A planner, a generator and an evaluator. The evaluator tests the running app against criteria. Context resets with structured handoffs. Models overrate their own work, and a separate, skeptical evaluator was easier to tune than a self-critical generator. | the case for a **separate** `verify` and `steer` that read artifacts and the running app, never the generator's own report; the few-shot calibration of the evaluator, done from our past review records | the sprint construct, which later secondary coverage says was dropped **[to be validated]** |
+| **Ralph loop** ([official plugin](https://claude.com/plugins/ralph-loop); [write-up](https://paddo.dev/blog/ralph-wiggum-autonomous-loops/)) | A Stop hook blocks the exit and feeds the same prompt back until a "completion promise" or a maximum number of iterations | the completion promise as the shell's stop test, and the maximum iterations | the loop itself: **one context**, the same prompt every time, no queue and no model per lot. The "fresh context per iteration" variant of Ralph is what `run.sh` already does. |
+| **Apache [spec-loop](https://magpie.apache.org/docs/tools/spec-loop/readme)** | A spec-driven build loop in the Ralph style: a fresh agent context against a fixed prompt, several headless CLIs, Claude by default | to read before T17: closest to our driver **[to be validated]** | |
+| **Spec-driven frameworks** ([Spec Kit](https://github.com/github/spec-kit), BMAD, OpenSpec; [comparison](https://dev.to/willtorber/spec-kit-vs-bmad-vs-openspec-choosing-an-sdd-framework-in-2026-d3j)) | spec, then plan, then tasks, then implement, with human gates between the steps | their **spec → tasks** template, for gap 2 of §10.3 (lots generated from the specs) | the frameworks themselves: our specs, decision log and review rounds already cover them, and adopting one would duplicate `docs/specs/` |
+| **Vendored superpowers** (`writing-plans`, `subagent-driven-development`, `executing-plans`) | a plan as a task list, then one subagent per task with a review | already used for P3 | |
+| **Claude Code itself** (§2) | `claude -p`, workflows, Stop hooks, `Monitor`, routines | everything in §3 | `/goal` and `/loop` as chaining between lots (one context) |
+
+**Consequence for T17.** T17 does not adopt a framework. It extends our autopilot with:
+
+- **the queue** and the handoff, in the style of the progress file;
+- **`verify` and `steer` as separate evaluators**, calibrated on past review records;
+- **a spec → tasks step** borrowed from Spec Kit's template, for the lots generated from the specs;
+- **Ralph's completion promise** as the shell's stop test.
+
+Read the two Anthropic posts and spec-loop at the start of T17. The details above come in part from secondary coverage **[to be validated]**.
