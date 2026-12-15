@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T19:23:36Z",
+  "updated_at": "2026-12-15T21:01:17Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -726,6 +726,24 @@
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL exit_check: 'uv run --locked mypy packages && (cd web && npx vitest run --maxWorkers=3) && ! grep -q QUARANTINE .github/workflows/ci.yml' exited 1:    Duration  182.06s (transform 6.45s, setup 9.99s, import 58.25s, tests 426.13s, environment 37.77s)"
+    },
+    "T11-CHECK-LAND": {
+      "wave": "queue",
+      "status": "failed",
+      "attempts": 1,
+      "started_at": "2026-12-15T20:59:57Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL successors: no lot with proposed_by: T11-CHECK-LAND in .autopilot/queue.d/T11-CHECK-LAND.yaml and no 'successors: none \u2014' line in the handoff"
+    },
+    "G2-SPIKE-OOD-LAND3": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:00:00Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
     }
   }
 }

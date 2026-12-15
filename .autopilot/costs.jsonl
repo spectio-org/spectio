@@ -116,3 +116,5 @@
 {"at": 1797362087.366061, "usd": 0.21024170000000003, "kind": "lot", "step": "G2-SPIKE-OOD-LAND2"}
 {"at": 1797362405.756047, "usd": 0.236329, "kind": "lot", "step": "CI-QUARANTINE-LAND2"}
 {"at": 1797362735.790168, "usd": 0.8403104, "kind": "steer", "step": "steer"}
+{"at": 1797368437.0082638, "usd": 0.189607, "kind": "lot", "step": "G2-SPIKE-OOD-LAND3"}
+{"at": 1797368460.920923, "usd": 0.26743310000000003, "kind": "lot", "step": "T11-CHECK-LAND"}
