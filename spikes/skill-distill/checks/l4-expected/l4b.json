@@ -1,0 +1,2 @@
+{"pipeline": "snakemake-workflows/rna-seq-star-deseq2", "pin": "v3.1.2", "engine": "snakemake", "min_engine": "8.8.0", "processes_or_rules": 25,
+ "software": ["conda"], "overlay": "none", "result": "green", "runs": ["run_01M9V56235SZJ2ANKQE7TQBD9K"], "failed_classes": [], "zero_intrusion": "none"}
