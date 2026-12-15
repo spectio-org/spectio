@@ -1762,3 +1762,9 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
 - **Decided.** Admitted G5-LABID-LOCAL (local LabID replaces the LabID stub of the G5 demo, `route: sonnet`, max $12). Nothing else changed: T11-WIRE-FIX and T11-CORES stay admitted and run once the driver lifts the T11 pause.
 - **Why.** One lot was done in the period (T17-REFRACT-ROUTE), so one admission. G5 is a week-2 goal (from 12-16) with no lot ever run; G2 has nothing left to run, and G3 waits on `manual: T1`.
 - **Where.** [Steering review 2026-12-15 23:10](../reviews/steering-2026-12-15-2310.md).
+
+## 2026-12-15 — Steering 23:15: full disk stops G5; no admission (assumed: steering)
+
+- **Decided.** No lot admitted. Added G5-LABID-LOCAL-RESUME (`proposed`, `branch: lot/G5-LABID-LOCAL`, disk check first). G5-DEPICTIO-TEMPLATE's exit check now greps for `--depictio-local` first, so it cannot pass on the old stub flow.
+- **Why.** The host disk is full (141 MiB free, inbox #192); G5-LABID-LOCAL was recorded `done` although it was blocked, because `g5-flow.sh` ignores unknown flags (inbox #193).
+- **Where.** [Steering review 2026-12-15 23:15](../reviews/steering-2026-12-15-2315.md).

@@ -2699,3 +2699,15 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'specs/api-and-data-model.md' contains a link 'cli-and-shared-libraries.md#74-json-contract---json-schema-1', but the doc 'specs/cli-and-shared-libraries.md' does not contain an anchor '#74-json-contract---json-schema-1'. |(full output: .autopilot/runs/20261215T220223Z-T11-WIRE.check.log)
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+
+### #192 · The Mac's disk is full: every lot fails until space is freed (steer, 2026-12-15)
+
+- **What:** `df /` shows 141 MiB free (100 %). Lot G5-LABID-LOCAL stopped on ENOSPC after pulling the LabID image (amd64, 4.27 GB) and cloning LabID-Server to `/tmp/g5-labid` (handoff-G5-LABID-LOCAL). Any further lot, Docker build or `uv` cache write will fail the same way.
+- **Options:** (a) Thomas frees space: `docker builder prune` (about 10 GB of build cache, per the handoff), `rm -rf /tmp/g5-labid`, and drop the LabID image if G5 can wait; (b) move Docker's disk image to another volume; (c) leave it as is and run no lots.
+- **Recommendation:** (a). Deleting caches and images is Thomas's call, so steering deletes nothing. **Assumed: steering:** no lot is admitted until `df -g /` shows at least 15 GB free; G5-LABID-LOCAL-RESUME stays `proposed` and checks the disk first.
+
+### #193 · A blocked lot was recorded as done because its exit check ignored an unknown flag (steer, 2026-12-15)
+
+- **What:** G5-LABID-LOCAL's handoff says "blocked", but the journal says `done` (23:13). Its exit check `bash dev/demo/g5-flow.sh --mock --labid-local` passed because `g5-flow.sh` ignores a flag it does not know, so the old stub flow ran (`.autopilot/runs/20261215T220850Z-G5-LABID-LOCAL.check.log`: `RESULT g5-flow pass`). This inflates G1's first-try count and hides G5's real state.
+- **Options:** (a) the driver records a lot as `blocked` when its handoff's first line or its `LOT` line says blocked, whatever the exit check says; (b) every exit check that tests a new flag first greps for it (done by steering for G5-LABID-LOCAL-RESUME and G5-DEPICTIO-TEMPLATE); (c) both.
+- **Recommendation:** (c). **Assumed: steering:** (b) is applied in the queue now; (a) is a driver change, written as a T17 lot once the T17 pause ends.

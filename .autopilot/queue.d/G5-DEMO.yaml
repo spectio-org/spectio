@@ -7,4 +7,4 @@ lots:
      exit_check: "bash dev/demo/g5-minikube.sh | grep -q 'RESULT g5-flow pass'"}
   - {id: G5-DEPICTIO-TEMPLATE, status: proposed, proposed_by: G5-DEMO, track: T2, goal: G5, brief: lots/g5-depictio-template.md, route: sonnet, needs: [], max_usd: 12, max_turns: 120,
      writes: [dev/demo/**],
-     exit_check: "bash dev/demo/g5-flow.sh --mock --depictio-local"}
+     exit_check: "grep -q -- '--depictio-local' dev/demo/g5-flow.sh && bash dev/demo/g5-flow.sh --mock --depictio-local"}
