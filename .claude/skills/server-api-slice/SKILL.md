@@ -1,20 +1,22 @@
 ---
 name: server-api-slice
-description: Method for one small behaviour change in an existing Spectio API route (packages/spectio-server), with a test that proves it, in at most about 60 added lines. Use when a plan task says a route should answer or refuse something it does not yet, and the change fits in one or two existing modules.
+description: Method for one small behaviour change in one existing module of a Spectio package, an API route in packages/spectio-server or a runner module in packages/spectio, with a test that proves it, in at most about 60 added lines. Use when a plan task says a route or the runner should do, answer or refuse something it does not yet, and the change fits in one or two existing modules.
 # Student skill for Refract (T16): copied into the student's workspace by refract-dispatch, kept off Claude's own list.
 disable-model-invocation: true
 ---
 
-# One small behaviour change in a Spectio API route
+# One small behaviour change in an existing Spectio module
 
-The result is a small diff: the route's module (and at most one helper module it already imports), one new test
-in the existing test file for that route, and, only if the task says so, one spec row. Nothing is committed.
+The result is a small diff: the module the task names (and at most one helper module it already imports), one new test
+in the existing test file for that module, and, only if the task says so, one spec row. Nothing is committed.
+The task also names the package (`packages/spectio-server` for a route, `packages/spectio` for the runner) and gives the
+test command: `cd` to that package, as the task says, and run pytest on the test file named there.
 
 ## Budget
 - Aim for 20–50 added lines; stop and simplify above 60. A typical solution is about 55 lines including the test.
-- Files you may change: the route's module, a module it already imports from `spectio_server/api/`, the route's
-  existing test file under `packages/spectio-server/tests/api/`, and the spec row the task names. Never touch
-  `openapi/`, migrations (`store/migrations`), `web/`, `models.py`, other tests or other specs.
+- Files you may change: the module the task names, a module it already imports from the same package, its existing test
+  file (`packages/spectio-server/tests/api/` for a route, `packages/spectio/tests/` for the runner), and the spec row
+  the task names. Never touch `openapi/`, migrations (`store/migrations`), `web/`, `models.py`, other tests or other specs.
 - **Work in batches: 12–16 tool calls in all, at most 5 read calls before your first edit.** A good run is:
   1. **Read call 1 takes the whole list at once**, in one Bash call: every listed part, separated by `echo`
      headers. Use `grep -n -A<lines>` to print a named function or class with its body, `cat` for a test file
@@ -47,6 +49,13 @@ in the existing test file for that route, and, only if the task says so, one spe
   - if it fails: one `-x -vv 2>&1 | tail -40` call, then one fix call that re-runs the file;
   - **ruff + re-test, one call** (step 8), and **one finishing call**: `git diff --stat; git status --short`.
 - Do not read whole large source files (over 300 lines): use `grep -n` and `sed -n 'A,Bp'`.
+- **A test that runs an external program (a stub `apptainer`, a fake engine).** Look in the test file's read for a stub that
+  exists (a script held in a string, written to a `bin` folder and put first on `PATH`): reuse its pattern and its helpers.
+  A stub that fails its first call and then works counts its calls in a file named by an environment variable the test sets
+  (`monkeypatch.setenv`), and tests that call the code with such a stub set any delay variable the task names to `0`.
+  Write the stub and the test in **one** edit of the test file (a helper and the test that uses it go together), with one
+  image only: with two, the stub's first failure hits the first image and the second one is pulled by the same stub, which
+  confuses your assertions. Do not try the stub by hand in `/tmp`: a test that fails is run once with `-x -vv` and fixed.
 - **If the prompt lists files to read, read those and nothing else before your first edit.** Read only the named
   functions and tests in them (`grep -n -A<lines> <name>`, all in read call 1), not whole files. Leave the list only when a
   name you need is not defined in it, and then with one `grep -rn`.
@@ -54,6 +63,8 @@ in the existing test file for that route, and, only if the task says so, one spe
   there so that you do not search for it. You need
   three things only: the handler, the one pattern you will reuse, and the test file's helpers. Stop exploring once
   you have them; your first edit is the test (step 4).
+- **Keep every `# noqa: ...` comment** on a line you rewrite (for example the `# noqa: S603` after a `subprocess.run(`): move
+  it with the call. A new `subprocess.run(` of your own needs the same comment.
 - Line length and layout: never fix by hand. Run `ruff format <your changed .py files>` and
   `ruff check --fix <your changed .py files>` once, after the tests pass (add `--no-cache` to both).
 - Never run a whole test directory (`tests/api` takes over 10 minutes and the session drops): only the test file

@@ -4,7 +4,7 @@ set -uo pipefail
 BOX=$(cd "$(dirname "$0")" && pwd)
 WS="$BOX/../runs/.probe-ws"; rm -rf "$WS"; mkdir -p "$WS"; echo probe > "$WS/file.txt"
 REFRACT_KEY=$(security find-generic-password -a "$USER" -s refract-embl -w) || exit 2; export REFRACT_KEY
-docker run --rm -i --network student-net --read-only --tmpfs /home/student:uid=1000,gid=1000 --tmpfs /tmp \
+docker run --rm -i --network student-net --read-only --tmpfs /home/student:uid=1000,gid=1000 --tmpfs /tmp:exec \
   --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 --memory 4g --cpus 4 \
   -e REFRACT_KEY -e HTTPS_PROXY=http://egress:3128 -e NO_PROXY= \
   -v "$WS:/work" -v "$BOX/student-settings.json:/etc/student-settings.json:ro" -w /work \

@@ -8,7 +8,7 @@ BOX=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
 docker network inspect student-net >/dev/null 2>&1 || { echo "student-net is down: run $BOX/net.sh up" >&2; exit 2; }
 REFRACT_KEY=$(security find-generic-password -a "$USER" -s refract-embl -w) || exit 2
 export REFRACT_KEY
-docker run --rm -i --network student-net --read-only --tmpfs /home/student:uid=1000,gid=1000 --tmpfs /tmp \
+docker run --rm -i --network student-net --read-only --tmpfs /home/student:uid=1000,gid=1000 --tmpfs /tmp:exec \
   --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 --memory 4g --cpus 4 \
   -e REFRACT_KEY -e HTTPS_PROXY=http://egress:3128 -e NO_PROXY= \
   ${ANTHROPIC_SMALL_FAST_MODEL:+-e ANTHROPIC_SMALL_FAST_MODEL="$ANTHROPIC_SMALL_FAST_MODEL"} \
