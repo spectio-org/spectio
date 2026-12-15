@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T18:31:00Z",
+  "updated_at": "2026-12-15T18:31:08Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -661,6 +661,24 @@
       "attempts": 0,
       "started_at": "2026-12-15T17:55:41Z",
       "finished_at": "2026-12-15T18:31:00Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-SPIKE-GALAXY": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-15T18:31:06Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-SPIKE-OOD": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-15T18:31:08Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
