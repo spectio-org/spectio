@@ -408,7 +408,25 @@ What a site can do instead, with no change to Spectio:
 2. **Move the pulls off the login node**: `apptainer.ociAutoPull = true` (Nextflow 24.04+) makes "the Apptainer run command" pull and convert OCI images "instead of Nextflow" ([apptainer scope](https://docs.seqera.io/nextflow/reference/config/apptainer)). With the SLURM executor the tasks, and so the pulls, run on compute nodes. A compute's engine settings layer (api §5.14) can carry the line for every run on that compute. Each task then converts its own image, so a shared `cacheDir` matters more **[to be validated: cache reuse across tasks with `ociAutoPull`]**.
 3. **Pull ahead of time**: a shared `cacheDir` (`NXF_APPTAINER_CACHEDIR`) filled once, for example with `nf-core pipelines download`, so a run finds its images and pulls none.
 
-**Open OnDemand.** At a site with Open OnDemand, a dashboard link or a Passenger app can open Spectio next to the user's files and jobs. Spectio does not depend on it.
+**Open OnDemand.** At a site with Open OnDemand, a dashboard link or a Batch Connect app can open Spectio next to the user's files and jobs. Spectio does not depend on it. The modes and their conditions are in §6.2.
+
+### 6.2 Open OnDemand modes (2026-12-15, G2)
+
+Source: [spike, 2026-12-15](../research/spike-ood-batch-connect-2026-12-15.md) §1, §3–§5. It ran on the OOD 4.2.3 demo container with a stand-in server, not on a real site and not with SLURM **[to be validated on a site]**.
+
+| Mode | What | Verdict |
+|---|---|---|
+| **I5, manifest link** | A two-line `manifest.yml` (`url:`, `new_window: true`) adds a menu item that opens the team's Spectio server. No code. | Go |
+| **I6, Batch Connect `basic` app** | A job runs `spectio serve` on a compute node; the user reaches it through `/rnode/<host>/<port>/` (prefix stripped) or `/node/<host>/<port>/` (prefix kept). | Go, with the five conditions below |
+| **I6b, Passenger app** | Spectio as a Passenger app of the OOD web node. | No-go (interop §4) |
+
+Conditions for I6:
+
+1. **Base path.** Behind `/rnode` every link and request is relative (no `/api/...`, `/events` or `/static/...`); behind `/node` the server takes a base-path setting. The UI requirement is in [ui-spec §1](ui-spec.md) item 7.
+2. **Trailing slash.** `/…/<port>` redirects to `/…/<port>/` (or the page sets `<base href>`), because without it every relative request returns 404.
+3. **The head is a scheduler job.** A run started from a Batch Connect session is a head job of its own (§3.1), not a detached local process: on a SLURM site the job's cgroup kills processes that outlive the session **[to be validated on a SLURM site]**. The session then carries only the web server and the monitoring loops; its end loses the UI until the next session, not the run.
+4. **Own sign-in.** Spectio authenticates itself (`single` mode, or OIDC against the site IdP; [authentication](authentication-and-access.md)). It never trusts `X-Forwarded-User`, because the port is reachable by other users of the node. It never logs the `Cookie` header, which carries the OOD session cookie.
+5. **Site `host_regex`.** The site restricts `host_regex` in `ood_portal.yml` to its compute nodes' domain; the default `[^/]+` proxies to every host.
 
 ## 7. Monitoring beyond the scheduler
 

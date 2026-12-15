@@ -1740,3 +1740,11 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
   - Left proposed: T11-LINT, the three G5 lots, G6-RESTORE-DRILL and the G7 lots.
 - **Why.** Four lots were done in the period, all on the first try. G4 is the largest open gap that no gate blocks: the corpus report exists (18 of 23 ready with no overlay) but the catalogs and the CLI `check` do not. G1's Refract share is still 0 %, and T11-CORES is the first admitted lot whose type has a routed skill.
 - **Where.** [Steering review 2026-12-15 22:40](../reviews/steering-2026-12-15-2240.md).
+
+## 2026-12-15 — Open OnDemand modes written into the specs (G2-OOD-SPEC)
+
+- **Decided.**
+  - I5 (manifest link) and I6 (Batch Connect `basic` app, `/rnode` or `/node`) are supported; I6b (Passenger) is no-go.
+  - I6 has five conditions: base path or relative links, trailing-slash redirect, the head is a scheduler job, own sign-in (never trust `X-Forwarded-User`, never log `Cookie`), site `host_regex`.
+- **Why.** The spike ran both modes on the OOD demo container. The proxy path works; absolute paths and a detached head do not.
+- **Where.** [schedulers §6.2](../specs/schedulers-and-monitoring.md), [ui-spec §1](../specs/ui-spec.md) item 7, [spike](../research/spike-ood-batch-connect-2026-12-15.md).

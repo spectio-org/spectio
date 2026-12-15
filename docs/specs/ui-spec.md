@@ -11,6 +11,7 @@ Scope: web UI of Spectio (formerly drafted as Ductio / Perspectio). Companion do
 4. **Humans, AI agents and systems are first-class actors.** Every decision shows who made it (person, AI agent with model/version, or external system).
 6. **Words.** The Spectio process installed on a compute environment is a **runner** (like a self-hosted CI runner). **Agent** always means an AI agent. A **stage** is a named group of processes or rules; a **gate** is a stop point at the end of a stage.
 5. **Engine-agnostic surface, engine-aware details.** Lists look the same for Nextflow and Snakemake; detail panels expose engine specifics (nf-core schema, Snakemake checkpoints, etc.).
+7. **Base path.** The web app works under a path prefix it does not control (Open OnDemand `/rnode` and `/node`, [schedulers §6.2](schedulers-and-monitoring.md)): relative links and requests only, or a configurable base path; no absolute `/api/...`, `/events` or `/static/...`.
 
 ## 2. Main navigation
 
