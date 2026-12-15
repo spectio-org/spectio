@@ -778,3 +778,57 @@ Every trial passes every check: its own tests, the hidden tests, `tsc`, the lint
 `spikes/skill-distill/routing-diff-wave2-lot2.diff`: a `web-state-fix` row (image per lockfile, `w_checks.sh`, cap 1.5 × Sonnet: 13 and 12), and the `node_modules` link for a web lot's workspace.
 
 **Volume.** 21 student trials through Refract: 6.26M tokens in, 0.30M out. 7 Sonnet reference runs that counted (6 in the table, plus the first L2a run on the old prompt): 1.77M in, about $1.4 by the CLI's estimate. Opus: about 130 tool calls.
+
+### 7.11 Wave 2, session 2: lot 5 (review record) and lot 1 (triage of a failed run) (2026-12-15)
+
+Brief: `../briefs/brief-t16-distill-wave2.md`, method of §7.6–7.8. Lots 3 and 4 ran at the same time in another session, so this one worked on its own branch, `spike/skill-distill-w2b`, in worktree `../wt-skill-distill-w2b`. Students: GLM-5.3 in the Docker box (`claude-box`, `--bare --max-budget-usd 20`). References: headless Sonnet on the host, with the students' prompt, in a fresh workspace (`checks/ref_sonnet.sh`). `--bare` cannot log in with the account's OAuth (`Not logged in`), so the references ran with `--setting-sources project --strict-mcp-config`, as the earlier references ran without `--bare`. The target is 1.5 × Sonnet's turns, rounded down (§7.6).
+
+**Lot 5, review record** (`docs/reviews/code/<step>.md`). Each instance's base is one commit made from `git archive` of the reference commit, minus the record, plus `review-input.md`: the reviewers' raw output, written as `code-reviewer` and `security-reviewer` return it (`checks/rr-input/`). Check: `checks/rr_checks.sh` with `rr-gold/gold.json`. It requires that only the record is added, the title, base and head, and every finding id with its severity (and `fixed` where the worker fixed it), with no invented id. It also requires the `CODE` line's counts, `[to be validated]` kept, relative links and anchors that resolve, links to the specs and records the input names, and the docs gate, `tools/docs/check.py --only build`. The gate runs **on the host** after the trial, because the box has no network for `uvx mkdocs`. The image is unchanged.
+
+| Instance | Role | Sonnet | Target | GLM, skill | Passes | Turns, median (range) | Tokens in / out (sum) |
+|---|---|---|---|---|---|---|---|
+| P3-fu116 (`492240d2`, 5 CR minors, 2 fixed) | training | 8 | 12 | v1 | 3/3 | 13 (8–17) | 509k / 19k |
+| P3-fu116 | training | 8 | 12 | **v3** | **3/3** | **6** (6–11) | 185k / 16k |
+| P3-fu51 (`5c57392f`, 3 CR + 2 SEC, related record, `tests=partial`) | held out | 5 | 7 | v2 | 2/3 | 5 (5–7) | 79k / 8k |
+| P3-fu51 | held out | 5 | 7 | **v3** | **3/3** | **5** (5–6) | 72k / 7k |
+
+- **What the skill fixed.**
+  - v1 → v2: GLM read `review-input.md` twice. The headings loop also missed specs the input names without `.md` (`ui-spec §4.13`), which sent GLM looking for them, and one trial researched the step in the inbox and journal. v2 prints the input in call 1, finds the named specs by their stem, and forbids background research.
+  - v2 → v3: one held-out trial named the owning spec in backticks without a link. The chained check now prints `NOT LINKED` for any spec the input names that the record does not link.
+  - v1 also carried examples from the held-out instance (P3-t26, §12); they were replaced before any held-out trial.
+- **Gold adjusted once, on the references:** P3-fu51's Sonnet reference wrote `tests=fail`, the `pass|fail` grammar of `review-code` step 7, where the original record has `tests=partial`. It also named inbox #114 without linking it. The gold accepts both test values and does not require the inbox link.
+- **Void iteration:** the first v2 run on P3-fu116 lost its egress proxy mid-run (`EAI_AGAIN`): the parallel session took `student-net` down. It is kept as `iters-void-02-egress-down` and not counted.
+
+**Lot 1, triage of a failed run.** The logs come from one read-only ssh session to login1 (Thomas's OK of the day). For 14 runs from rounds 5–7 it copied `head.out`, `head.err`, `head.sh`, `run.json`, the engine logs, the failed Nextflow tasks' `.command.*` files, and `sacct` of the job ids found in the logs. The copy is 340 KB, in `spikes/skill-distill/runs/triage-logs/` (git-ignored). The student gets one run's logs (no repository, no t1-issues) and writes `triage.md`: the class, the cause, one verbatim log line and an issue entry. Check: `checks/tr_checks.sh` with `tr-gold/gold.json` (the class and keywords from the rows of `docs/progress/T1-corpus.md`). It requires the class to equal the gold, the cause to name the gold's rule, task or image, the evidence line to be present verbatim in the logs, and the entry to have Seen and Proposal.
+
+- **Instance set.** Rows 58 and 83 were swapped for spares 60 (site) and 92 (pipeline), because their copied logs do not hold the cause: it was found outside them (the rule's own log, an `XDG_CACHE_HOME` read in the container). Row 45 was dropped (see the questions below).
+
+| Instance (row) | Class | Role | Sonnet | Target | GLM v4 | Turns |
+|---|---|---|---|---|---|---|
+| 94 molkart, DEEPCELL_MESMER model URL answers 301 | pipeline | training | 4 | 6 | **3/3** | 6 (6–6) |
+| 48 dna-seq-gatk, `repo.anaconda.com` unreachable | site | training | 5 | 7 | **3/3** | 6 (6–8) |
+| 46 bacass, PROKKA exit 2 | pipeline | held out | 7 | 10 | 1/1 | 10 |
+| 60 rna-seq-star-deseq2, `defaults` channel | site | held out | 6 | 9 | 1/1 | 6 |
+| 64 kallisto-sleuth, goatools | pipeline | held out | 8 | 12 | 1/1 | 9 |
+| 67 rnaseq, pre-pull of the unused parabricks image | Spectio | held out | 5 | 7 | 1/1 | 6 |
+| 71 ms-proteomics, no `--cores` on SLURM | Spectio | held out | 4 | 6 | 1/1 | 6 |
+| 76 taxprofiler, `mksquashfs` on motus | site (disputed) | held out | 5 | 7 | 0/1 (Spectio) | 7 |
+| 92 varlociraptor, `threads: 0` → `--cpus-per-task 0` | pipeline | held out | 6 | 9 | 1/1 | 6 |
+
+Sonnet passes all 9 rows of the set. Final skill `run-triage` v4: training 6/6 under target, held out 6/7, each under its target. Tokens of the v4 trials: 0.57M in, 34k out.
+
+- **What the skill fixed.**
+  - v1 → v2: GLM listed `logs/` before the survey, and the survey's `cd logs` persisted, so `triage.md` was written into `logs/`. v2 runs the survey in a subshell and anchors the write at the git root.
+  - v2 → v3: on the held-out set, row 67 (pre-pull) was classed site. v3 adds a rule from issue 28. When the pre-pull fails, grep the image in `nextflow.log` and `config.flat`: an image no task of the run uses makes the class **Spectio**, an image a task uses makes it **site**.
+  - v3 → v4: the file list moves into the survey, and the skill says there is no network. One v3 trial tried `curl` on the 301 URL; the egress proxy denied it (5 `DENY` lines in the egress log, all to `deepcell-data.s3…amazonaws.com`).
+- **The disputed rows.**
+  - **Row 76.** v3's rule classes row 76 as Spectio, with a fact the matrix row does not give: `config.flat:103` has `params.run_motus = false`, so the `test` profile never runs motus. Row 76 has the mechanism of row 67 (issue 28: a failed pre-pull of an unused image fails the run), and issue 27's thread failure is only the trigger. The gold keeps the matrix's "site", so whichever way the rule goes, one of 67 and 76 fails.
+  - **Row 45.** Sonnet classes row 45 (chipseq, MULTIQC/Kaleido) as site, against the matrix's pipeline. Its evidence: Chromium cannot reach the job's `TMPDIR` `/scratch/jobs/66842930` inside the container (`.command.err:110`), the mechanism of the hic `TMPDIR` fix of row 50. Row 45 was taken out of the set.
+
+**Limits.** Lot 1's held-out runs had one trial each, not three. Two held-out pairs are close to their training runs (60 and 48 are both `repo.anaconda.com`). The class rules were written from this corpus, one site. Lot 5's input is a reconstruction of the reviewers' output, written from the record, not the reviewers' original text (it is not stored). Both lots stay under 11 turns, so the turn cap matters less than the check.
+
+**Volume.**
+- Refract: 56 trials, 2.86M tokens in and 0.17M out (all iterations, the void one excluded).
+- Sonnet: 12 references, about $1.6.
+- Opus: about 90 tool calls.
+- login1: one listing and one copy session, read-only.

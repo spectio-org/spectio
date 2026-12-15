@@ -15,7 +15,7 @@ for t in sorted((run / "iters" / it).glob("t*")):
     ck = (t / "evidence" / "checks.log")
     passed = None
     if ck.exists():
-        txt = ck.read_text(); passed = "FAIL" not in txt and "PASS" in txt
+        txt = ck.read_text(); passed = not any(l.startswith("FAIL") for l in txt.splitlines()) and "PASS" in txt
     fails = [l[5:60] for l in (ck.read_text().splitlines() if ck.exists() else []) if l.startswith("FAIL")]
     rows.append(dict(trial=t.name, exit=(t / "exit_code").read_text().strip() if (t / "exit_code").exists() else "?",
                      turns=res.get("num_turns"), secs=round((res.get("duration_ms") or 0) / 1000), tin=tin, tout=u.get("output_tokens"),
