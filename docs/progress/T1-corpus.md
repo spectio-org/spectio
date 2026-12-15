@@ -275,3 +275,180 @@ Not reached: ampliseq and sarek (the pre-pull of 42 and 54 images, hours at the 
 - The matrix: `collect_runs.py` against the server on 2026-12-10, 15:50 to 21:10 (CET); causes from `head.out`, the SLURM logs, `sacct` and the pipelines' sources. No run is left running, the tunnel and the monitors are stopped.
 - **Not checked:** the UI; the server was updated by copying two changed files into the venv (`runner/headscript.py`, `api/runs_write.py`) because a wheel needs the web build; the setup of Snakemake in Apptainer (wrapper variables `APPTAINERENV_XDG_CACHE_HOME=/tmp` and `APPTAINERENV_CONDA_DEFAULT_CHANNELS=https://conda.anaconda.org/conda-forge`, and the parser choice of `nextflow.sh`) is a site setting of this server, in `snakemake.sh` and `nextflow.sh`.
 
+## Round 7: catalog and compatibility, many runs at once (2026-12-14 to 15)
+
+!!! info "2026-12-14, 21:51 to 2026-12-15, 06:20 (CET) · server from `autopilot/integration` at `2557d788` (rebuilt at 21:40) plus the fixes of branch `docs/corpus-r7` · `login1`, partition `htc-el10`, up to 6 runs at once on two SLURM accounts (`korbel`, `datasci`) · 34 runs: 16 succeeded, 14 failed, 4 still running at the time of writing (viralrecon, scrnaseq, mhcquant, mag) · five Spectio fixes (issues 25, 27, 28, 29, 30) and one draft (26) · greens per pipeline: Nextflow 7 to **14**, Snakemake 3 to 3 · new green Nextflow pipelines: chipseq, bacass, ampliseq, rnaseq, methylseq, differentialabundance, taxprofiler · rna-seq-star-deseq2 is green again"
+
+Round 7 asked two questions. Which of the catalog's pipelines run, with no change to the pipeline? And does the server hold when several runs start at once? The runs were launched through the HTTP API with `via_spectio.py`, one background process per run, the first six together at 21:51 (the first attempt at 21:50 used the 34-character profile names that [issue 25](../reviews/t1-issues-2026-12-08.md) describes and was refused). At most 6 runs were alive at once (computed from the runs' creation and end times in the server's database). The runs belong to two SLURM accounts: three execution profiles named `ds-*-el10` carry `[computes.X.slurm] account = "datasci"`, Spectio's own field, with no overlay; the other profiles use `korbel`.
+
+Engines and executor: Nextflow 26.10.4 (shown by the UI on each run), Snakemake 9.27.1 and SLURM executor plugin 2.8.0 (from the notes of the night, [issue 26](../reviews/t1-issues-2026-12-08.md) and the failure of row 92). Site settings of the night: `nextflow.sh` sets the v1 syntax parser for chipseq, smrnaseq, hic, funcscan, viralrecon, methylseq and bacass only ([issue 22](../reviews/t1-issues-2026-12-08.md)); it keeps the engine's own `bin` last on `PATH` since 23:47 (row 84).
+
+### Fixes of this round
+
+The first six are Spectio fixes found by the runs or their tests. Each has its test. The last two lines are not Spectio code changes.
+
+| Fix | Cause (the run that showed it) | Test | On the server |
+|---|---|---|---|
+| An invalid entry name in the profiles file states the whole rule: a letter first, then a-z, 0-9 and `-`, at most 32 characters (`416401ee`, [issue 25](../reviews/t1-issues-2026-12-08.md)) | a 34-character profile name made every launch `422`, with a message that hid the length rule | `test_req18_file_invalid_name_states_the_whole_rule` | not recorded; the profiles were renamed `ds-*` instead |
+| The user's runs share two pull slots of the image cache (`8785f75c`, [issue 27](../reviews/t1-issues-2026-12-08.md)) | row 76: three runs pre-pulling at once, `mksquashfs: Failed to create thread` on 3 tries | `test_runs_that_prepull_at_once_share_two_pull_slots` | yes, 23:00, a single file (`runner/prepull.py`) |
+| An image that cannot be pulled is left to the engine, the run goes on (`3fcc3e15`, [issue 28](../reviews/t1-issues-2026-12-08.md); [api §5.4](../specs/api-and-data-model.md) updated) | row 67: the GPU image of rnaseq, which `test` never runs, failed the run after 70 min | `test_prepull_leaves_a_failed_image_to_the_engine_and_goes_on` | yes, the same file |
+| Two runs that want one image pull it once, also from two slots: a lock per image (`cf89fa93`, [issue 27](../reviews/t1-issues-2026-12-08.md)) | the slots test, run 8 times by the doc pass, pulled `tool0` twice in 5 | `test_runs_that_prepull_at_once_share_two_pull_slots` (8 of 8 after the fix) | no: installed with the restart |
+| A submodule is fetched shallow first, whole if the host refuses (`e7d0922f`, [issue 29](../reviews/t1-issues-2026-12-08.md)) | row 81: `nf-core/test-datasets` as a submodule, 300 s timeout | `test_git_submodule_refused_shallow_is_fetched_whole` (and the argv of `test_git_clone_argv`, `test_git_commit_is_fetched`, `test_git_location_fetched_once`) | no: needs a restart with no run active |
+| The pre-pull's `nextflow inspect` writes no report, timeline, trace or DAG into the results (`d1aef7ec`, [issue 30](../reviews/t1-issues-2026-12-08.md)) | row 65: two report sets in `results/pipeline_info/`, the first empty | `test_the_inspect_writes_no_report_into_the_results` | no: needs a restart |
+| Not built: `--cores` beside `--jobs` on a SLURM launch ([issue 26](../reviews/t1-issues-2026-12-08.md), a draft, inbox #165) | row 71 | | |
+| Site fix, not Spectio: `nextflow.sh` keeps the engine's `bin` last on `PATH` | row 84 | | yes, 23:47 |
+
+Tools of the round: `tests/pipelines/real/queue_report.py` (queue waits and the timeline, from `sacct` and the queue samples: `261a7189`, `f04c3fd7`, 6 tests) and the pipelines' spec sheet `tests/pipelines/real/r7/specs.yaml` (`bdc66f45`).
+
+### The matrix (round 7)
+
+Same columns as round 6, plus the SLURM account. Rows are in the order the server created the runs. Duration is `started_at` to `ended_at` of the last attempt and, in this round, starts when the engine starts: the pre-pull is not in it (ampliseq: 3220 s, while the run lived from 21:51 to 00:14). A run that failed in its head has the head's duration. Tasks are the run's `summary`; for Snakemake "13 of 767" means 13 jobs ran of 767 planned. Causes are from `head.out`, the SLURM logs, `sacct` and the pipelines' sources.
+
+| # | Engine | Pipeline (pin), profile, software | Account | Result | Duration | Tasks | Class and cause | Run |
+|---|---|---|---|---|---|---|---|---|
+| 65 | Nextflow | nf-core/fetchngs 1.13.0, `test`, Apptainer | korbel | succeeded | 454 s | 39 | images in the cache; the UI says "3 of 4 stages done" (the Aspera stage has no task under `test`) and lists two report sets, [issue 30](../reviews/t1-issues-2026-12-08.md) | `run_01M9V561WV2RXVKGQVAS9P8FFK` |
+| 66 | Nextflow | nf-core/ampliseq 3.0.0, `test`, Apptainer | datasci | **succeeded** | 3220 s | 130 | first green; the run lived 2 h 23 min, the first job was submitted after about 90 min of pre-pull (`qiime2` alone took over an hour), then 130 tasks in 53 min | `run_01M9V561WZ01A2NE1V5H503ZH4` |
+| 67 | Nextflow | nf-core/rnaseq 3.27.0, `test`, Apptainer | korbel | failed | 4001 s | 0 | **Spectio** (fixed): in the pre-pull `nvcr.io/nvidia/clara/clara-parabricks` (the GPU aligner's image, which `test` does not run) failed three times, and a failed pull failed the run ([issue 28](../reviews/t1-issues-2026-12-08.md)); the duration is the head's, there was no engine start | `run_01M9V561YK5SHX467537BH46XT` |
+| 68 | Snakemake | MathiasEskildsen/ONT-AmpSeq v1.1.2, `.test`, conda | korbel | failed | 2167 s | 47 of 54 | **pipeline**: `fix_tax_blast` has no `pandas` in its conda environment (reported upstream as MathiasEskildsen/ONT-AmpSeq#20, **[to be validated]**), so it imports a foreign `pandas` and fails on a numpy C-extension `ImportError` | `run_01M9V561ZXQJJHX4DCFAPBHTTH` |
+| 69 | Snakemake | snakemake-workflows/rna-seq-star-deseq2 v3.1.2, `.test`, conda | datasci | **succeeded** | 624 s | 51 | environments from the cache of earlier rounds; green again | `run_01M9V56235SZJ2ANKQE7TQBD9K` |
+| 70 | Snakemake | snakemake-workflows/dna-seq-varlociraptor v6.11.3, `.test`, conda in Apptainer | datasci | failed | 4783 s | 13 of 767 | **pipeline** (its container): `get_vep_cache` died with `curl: command not found` inside the pipeline's own `container: miniconda3`; the rule's wrapper environment relies on the host's `curl` | `run_01M9V56237GACVDMJ1JJQ6F945` |
+| 71 | Snakemake | MPUSP/snakemake-ms-proteomics v1.1.1, `.test`, conda | korbel | failed | 27 s | 0 | **Spectio** (draft, not built): no `--cores` on SLURM, so `workflow.cores` is empty and `protein_search.smk:35` cannot compute its threads ([issue 26](../reviews/t1-issues-2026-12-08.md), inbox #165) | `run_01M9V60XWBZWB5AZZD39PH0HGC` |
+| 72 | Nextflow | nf-core/pairgenomealign 3.0.5, `test`, Apptainer | datasci | succeeded | 144 s | 20 |  | `run_01M9V60XY6D8K3G67ST486ENZR` |
+| 73 | Nextflow | nf-core/demo 1.2.0, `test`, conda | korbel | succeeded | 1182 s | 8 | the environments are built per run under `work/conda` (no shared cache, [issue 31](../reviews/t1-issues-2026-12-08.md)); the median queue wait of this run, 132 s, is the largest of the night | `run_01M9V69G04BCBPCFKNNCMFKMXM` |
+| 74 | Nextflow | nf-core/smrnaseq 2.4.1, `test`, Apptainer | datasci | succeeded | 407 s | 244 |  | `run_01M9V6WHPWEC2ZHBSQNS2GNX4B` |
+| 75 | Nextflow | nf-core/hic 3.0.0, `test`, Apptainer | korbel | succeeded | 305 s | 24 |  | `run_01M9V7GYBZ0ZYRT5WVZMS0N54N` |
+| 76 | Nextflow | nf-core/taxprofiler 2.0.1, `test`, Apptainer | datasci | failed | 685 s | 0 | **site**, made worse by our launch: a third run started its pre-pull beside two others; its first new image, `motus:3.1.0`, failed three times with `mksquashfs: Failed to create thread` ([issue 27](../reviews/t1-issues-2026-12-08.md)) | `run_01M9V86E0B3CY02D7WXP29A2X9` |
+| 77 | Nextflow | nf-core/funcscan 4.0.0, `test`, Apptainer | korbel | succeeded | 810 s | 66 |  | `run_01M9V86E0CQ34N9B03GMG0N84C` |
+| 78 | Nextflow | nf-core/epitopeprediction 3.2.0, `test`, Apptainer | datasci | succeeded | 570 s | 17 | the run lived 72 min, 9.5 of them in the engine | `run_01M9V86E0D2H0BYHYQG40BB2EC` |
+| 79 | Nextflow | nf-core/chipseq 2.1.0, `test`, Apptainer | korbel | **succeeded** | 664 s | 215 | first green: the `MULTIQC` / `kaleido` failure of round 5 did not appear; likely the `-B /scratch` of [issue 20](../reviews/t1-issues-2026-12-08.md) (not tried alone, **[to be validated]**) | `run_01M9V8ZMQ3X6MNZ55NJ93G4808` |
+| 80 | Nextflow | nf-core/bacass 2.7.0, `test`, Apptainer | korbel | **succeeded** | 1282 s | 17 | first green: the `PROKKA` exit 2 of rounds 1 and 5 did not appear; likely the same fix (**[to be validated]**) | `run_01M9V9VWNMQ85MGP749Z5A62YG` |
+| 81 | Snakemake | snakemake-workflows/chipseq `1345df8a`, `.test`, conda | datasci | failed at launch |  | 0 | **Spectio** (fixed, not yet on the server): the submodule `nf-core/test-datasets` was cloned whole and timed out at 300 s: `location: not fetched` ([issue 29](../reviews/t1-issues-2026-12-08.md)) | `run_01M9V9WBSCF66CAK5KJ20DT3RT` |
+| 82 | Nextflow | nf-core/rnaseq 3.27.0, `test`, Apptainer | korbel | **succeeded** | 699 s | 234 | first green; 21 images pulled, 29 taken from the cache | `run_01M9VAG77HM19XVTYFT6NBYMAK` |
+| 83 | Snakemake | snakemake-workflows/dna-seq-varlociraptor v6.11.3, `.test`, conda | datasci | failed | 4625 s | 13 of 767 | **site**: `fastqc` exit 127, the conda `perl` needs `libcrypt.so.1`, which the htc-el10 nodes lack (login1 has it); relaunched on htc-el8 ([issue 31](../reviews/t1-issues-2026-12-08.md)) | `run_01M9VAG77K5DN8F9M0MN1XM6A2` |
+| 84 | Nextflow | nf-core/fetchngs 1.13.0, `test`, conda | korbel | failed | 277 s | 10 | **site** (fixed): `nextflow.sh` put the engine's `bin` (Python 3.14) first on `PATH`; `sra_ids_to_runinfo.py` does `import cgi`, removed from Python 3.13 ([PEP 594](https://peps.python.org/pep-0594/)), while the module's environment pins Python 3.9.5 | `run_01M9VBBT7A5KCVCX668VPKXH4Z` |
+| 85 | Nextflow | nf-core/taxprofiler 2.0.1, `test`, Apptainer | korbel | failed | 1283 s | 156 | **site**: after about 4 h of pre-pull and 154 tasks, the `NONPAREIL` job 16924 ended `NODE_FAIL` on `smeb10-3`, a power-saved node that did not resume ([issue 31](../reviews/t1-issues-2026-12-08.md)) | `run_01M9VBBT8W6RBEY8TJECPRAKDT` |
+| 86 | Nextflow | nf-core/fetchngs 1.13.0, `test`, conda | korbel | succeeded | 636 s | 39 | after the wrapper fix of row 84 | `run_01M9VBWW5SAHBHW7BNAFM6ZNMA` |
+| 87 | Nextflow | nf-core/viralrecon 3.0.0, `test`, Apptainer | korbel | **still running at the time of writing** |  |  | pre-pull of the images (more than 6 hours at 06:20) | `run_01M9VC4RS4C2JAQZZN59XFKTCA` |
+| 88 | Nextflow | nf-core/methylseq 4.2.0, `test`, Apptainer | datasci | **succeeded** | 135 s | 36 | first green; the run lived 3 h 35 min, about 3 h 30 min of it in the head (pre-pull) | `run_01M9VCBAC3HM65M7H7G3KDBMQB` |
+| 89 | Nextflow | nf-core/differentialabundance 2.0.0, `test`, Apptainer | korbel | **succeeded** | 354 s | 25 | first green; the run lived 2 h 11 min, 6 min in the engine | `run_01M9VCJQNP03AB80QRWRCRFG1Y` |
+| 90 | Nextflow | nf-core/scrnaseq 4.2.0, `test`, Apptainer | datasci | **still running at the time of writing** |  |  | pre-pull of the images | `run_01M9VDGB2YCC0NX9CBVE50EPP1` |
+| 91 | Snakemake | snakemake-workflows/dna-seq-varlociraptor v6.11.3, `.test`, conda, htc-el8 | korbel | failed |  | 0 | **site** (flake): `snakemake.sh --version` died `OpenBLAS blas_thread_init: pthread_create failed` on a loaded login1, as in round 6 row 59; relaunched | `run_01M9VF3167A0Y0XHZWNK07GFVV` |
+| 92 | Snakemake | snakemake-workflows/dna-seq-varlociraptor v6.11.3, `.test`, conda, htc-el8 | korbel | failed | 160 s | 21 of 767 | **pipeline**, and the executor plugin: `merge_trimmed_fastqs` has `threads: 0` (`trimming.smk:73`), so the plugin (2.8.0) sent `sbatch --cpus-per-task 0` and SLURM refused it; 21 jobs ran before | `run_01M9VM7WF2SAFWCEB7SVYR00W3` |
+| 93 | Nextflow | nf-core/mhcquant 3.3.0, `test`, Apptainer | korbel | **still running at the time of writing** |  |  | waiting for a pull slot | `run_01M9VM7WF3RC9AFP0ZGJ4G64P9` |
+| 94 | Nextflow | nf-core/molkart 1.2.0, `test`, Apptainer | datasci | failed | 172 s | 7 | **pipeline**: `DEEPCELL_MESMER` downloads its model from `deepcell-data.s3-us-west-1.amazonaws.com/saved-models/MultiplexSegmentation-9.tar.gz`, which answers `301 Moved Permanently` | `run_01M9VMH1W10Q9XV0SF8AJJXWW5` |
+| 95 | Nextflow | nf-core/sarek 3.10.0, `test`, Apptainer | datasci | failed | 1334 s | 7 | **pipeline and engine**: `BWAMEM1_INDEX` asks `memory { 7.B * fasta.size() }`, the test fasta is tiny, Nextflow writes `--mem 0M`, SLURM reads 0 as the whole node (ReqMem 369693M), so only big power-saved nodes fit: job 18492 `NODE_FAIL` on `smeb14-3` ([issue 31](../reviews/t1-issues-2026-12-08.md)) | `run_01M9VRS8S4B0SET6XVABDSQE7T` |
+| 96 | Nextflow | nf-core/taxprofiler 2.0.1, `test`, Apptainer, Resume of 85 | korbel | **succeeded** | 168 s | 157 | first green; Spectio's Resume after the node failure: 154 of 157 tasks from the cache, 3 run | `run_01M9VTESCCGG9W1X30C0VFQ2N4` |
+| 97 | Nextflow | nf-core/mag 5.5.0, `test`, Apptainer | korbel | **still running at the time of writing** |  |  | 60 images to pull; it will not finish tonight | `run_01M9VTVMMDZ6FSWY7VYX897CGM` |
+| 98 | Nextflow | nf-core/sarek 3.10.0, `test`, Apptainer, Resume of 95 | datasci | failed | 1338 s | 7 | the same job again: 18864 `NODE_FAIL` on `smem03-3`. An overlay `withName: BWAMEM1_INDEX { memory = 1.GB }` is expected to pass; not built (zero-intrusion list below) | `run_01M9VZ6XXDV79MTM3BXV7HF4CB` |
+
+**Greens.** Nextflow: **14 pipelines** have a green run, against 7 before: demo, fetchngs, pairgenomealign, epitopeprediction, smrnaseq, hic and funcscan as before, and **chipseq, bacass, ampliseq, rnaseq, methylseq, differentialabundance, taxprofiler** new. Of the 26 Nextflow runs of the round, 15 succeeded, 7 failed and 4 are still running (viralrecon, scrnaseq, mhcquant, mag: all in their pre-pull). Snakemake: **3 pipelines** green, unchanged (rna-seq-star-deseq2, star-arriba-fusion-calling, MosaiCatcher); rna-seq-star-deseq2 is green again (row 69). Of the 8 Snakemake runs, 1 succeeded.
+
+Classes of the 14 failed runs: **Spectio** 3 (rows 67 and 81 fixed, row 71 a draft); **site** 5 (rows 76, 83, 84, 85, 91); **pipeline** 4 (rows 68, 70, 92, 94); **pipeline and engine** 2 (rows 95 and 98, the same cause).
+
+Not run: **nf-core/nanoseq 3.1.0** (it has no `apptainer` profile, its test sets `max_*` params, and it would need an overlay; not built, so not tried), rnafusion, rna-seq-kallisto-sleuth (no Spectio fix since round 6), and the other Snakemake corpus entries with a known blocker that is not Spectio's (gatk-variant-calling: the `defaults` channel; single-cell-rna-seq: a 2019 pipeline; cyrcular-calling: a 404).
+
+### Compatibility, per pipeline
+
+One row per pipeline, whatever the number of runs. "Zero-intrusion" lists every place where Spectio asked, or would ask, the pipeline to change: a patched file, an overlay config, a changed parameter that is not a launch value. Spectio's own generated `spectio.config` (executor, Apptainer run options) and its bridge are loaded beside the pipeline's as in every round and are not counted. For every Nextflow row the profiles are `test` plus the software profile (`apptainer` or `conda`), the same as in earlier rounds.
+
+| Pipeline (pin) | Engine | Software | Overlay or params file | Result and class | Zero-intrusion list |
+|---|---|---|---|---|---|
+| nf-core/demo 1.2.0 | Nextflow 26.10.4 | conda | none | **green** (row 73) | none |
+| nf-core/fetchngs 1.13.0 | Nextflow | Apptainer, conda | none | **green** with both (rows 65, 86); conda failed once on a site `PATH` fault (row 84) | none |
+| nf-core/pairgenomealign 3.0.5 | Nextflow | Apptainer | none | **green** (row 72) | none |
+| nf-core/epitopeprediction 3.2.0 | Nextflow | Apptainer | none | **green** (row 78) | none |
+| nf-core/smrnaseq 2.4.1 | Nextflow | Apptainer | none | **green** (row 74) | none in the pipeline; the site wrapper sets `NXF_SYNTAX_PARSER=v1` (an engine variable) |
+| nf-core/hic 3.0.0 | Nextflow | Apptainer | none | **green** (row 75) | none in the pipeline; parser v1 by the wrapper |
+| nf-core/funcscan 4.0.0 | Nextflow | Apptainer | none | **green** (row 77) | none in the pipeline; parser v1 by the wrapper |
+| nf-core/chipseq 2.1.0 | Nextflow | Apptainer | none | **green**, new (row 79) | none in the pipeline; parser v1 by the wrapper |
+| nf-core/bacass 2.7.0 | Nextflow | Apptainer | none | **green**, new (row 80) | none in the pipeline; parser v1 by the wrapper |
+| nf-core/ampliseq 3.0.0 | Nextflow | Apptainer | none | **green**, new (row 66) | none; the strict parser is the default here, the pipeline needs Nextflow 26.04 or later |
+| nf-core/rnaseq 3.27.0 | Nextflow | Apptainer | none | **green**, new, at the second try (rows 67, 82); the first failure was Spectio's (fixed) | none |
+| nf-core/methylseq 4.2.0 | Nextflow | Apptainer | none | **green**, new (row 88) | none in the pipeline; parser v1 by the wrapper |
+| nf-core/differentialabundance 2.0.0 | Nextflow | Apptainer | none | **green**, new (row 89) | none |
+| nf-core/taxprofiler 2.0.1 | Nextflow | Apptainer | none | **green**, new, by a Resume after a node failure (rows 76, 85, 96) | none |
+| nf-core/sarek 3.10.0 | Nextflow | Apptainer | **would need** `withName: BWAMEM1_INDEX { memory = 1.GB }`; not built | failed, pipeline and engine: `--mem 0M` (rows 95, 98) | **one**: the overlay above, if built (it changes a process's memory directive). Today: none |
+| nf-core/molkart 1.2.0 | Nextflow | Apptainer | none | failed, **pipeline**: a model URL answers `301` (row 94) | none asked; the pipeline's own URL would have to change |
+| nf-core/viralrecon 3.0.0 | Nextflow | Apptainer | none | **still running at the time of writing** (row 87) | none so far; parser v1 by the wrapper |
+| nf-core/scrnaseq 4.2.0 | Nextflow | Apptainer | none | **still running at the time of writing** (row 90) | none so far |
+| nf-core/mhcquant 3.3.0 | Nextflow | Apptainer | none | **still running at the time of writing** (row 93) | none so far |
+| nf-core/mag 5.5.0 | Nextflow | Apptainer | none | **still running at the time of writing** (row 97) | none so far |
+| nf-core/nanoseq 3.1.0 | Nextflow | not run | would need an overlay (no `apptainer` profile, `max_*` params; `specs.yaml`); not built | **not run**: the template is old and the strict parser likely rejects it (read from the sources, not tried) | the overlay, if built |
+| snakemake-workflows/rna-seq-star-deseq2 v3.1.2 | Snakemake 9.27.1 | conda | none: the pipeline's own `.test/` and its `config_basic` | **green** (row 69) | none |
+| snakemake-workflows/dna-seq-varlociraptor v6.11.3 | Snakemake | conda, conda in Apptainer | none: its own `.test/config-simple` | failed in four attempts: row 70 pipeline (container lacks `curl`), 83 site (`libcrypt.so.1`), 91 site (flake), 92 pipeline (`threads: 0`) | none asked; the `curl` and `threads: 0` faults are the pipeline's |
+| MathiasEskildsen/ONT-AmpSeq v1.1.2 | Snakemake | conda | none: its own `.test/` | failed, **pipeline**: a missing `pandas` in an environment (row 68) | none asked |
+| MPUSP/snakemake-ms-proteomics v1.1.1 | Snakemake | conda | none | failed, **Spectio** (draft): no `--cores` (row 71) | none: the fix would be a Spectio launch value, `--cores`, not a pipeline change |
+| snakemake-workflows/chipseq `1345df8a` | Snakemake | conda | none | failed at launch, **Spectio** (fixed in code, not on the server) (row 81) | none |
+
+For the Snakemake rows the driver also sends `default_resources.mem_mib = 8192` (its default; a launch field, not a pipeline change) and, for conda in Apptainer, the site wrapper's variables of [issue 23](../reviews/t1-issues-2026-12-08.md).
+
+### Pipeline specs, and what the runs measured
+
+The first columns are from `tests/pipelines/real/r7/specs.yaml`, read on 2026-12-14 from each pipeline's sources at the pinned tag (its header gives the counting method: processes or rules by name in `modules/`, `subworkflows/` or the Snakefile; images are a regex count, "~" means it may be off by a few). The last three columns are measured: tasks of the run in the matrix, the largest `MaxRSS` of any job of the run in `sacct` (MiB), and allocated CPU-hours (`ReqCPUS` times elapsed, all attempts of a run and its Resumes together, from `per_run.csv`). The pipelines that the specs sheet does not cover (chipseq, bacass, smrnaseq, hic, funcscan, epitopeprediction, Snakemake chipseq) have no row. Every test input size is "unknown" in the sheet: no pipeline states it.
+
+| Pipeline (pin) | Data class | Min engine | Images or envs | Processes or rules | Tasks run | Peak memory | CPU-h |
+|---|---|---|---|---|---|---|---|
+| nf-core/fetchngs 1.13.0 | public-data download | 25.10.4 | ~6 | 9 | 39 | 329 | 0.44 |
+| nf-core/ampliseq 3.0.0 | amplicon 16S/ITS/18S | 26.04.0 | ~41 | 127 | 130 | 5341 | 4.51 |
+| nf-core/rnaseq 3.27.0 | bulk RNA-seq | 25.10.4 | ~51 | 78 | 234 | 4556 | 0.76 |
+| nf-core/taxprofiler 2.0.1 | metagenomic profiling | 25.10.4 | ~37 | 61 | 157 (154 from the cache on the Resume) | 2841 | 0.82 |
+| nf-core/methylseq 4.2.0 | bisulfite methylation | 25.04.0 | ~16 | 39 | 36 | 808 | 0.15 |
+| nf-core/differentialabundance 2.0.0 | differential abundance | 25.10.4 | ~20 | 26 | 25 | 1392 | 0.10 |
+| nf-core/sarek 3.10.0 | germline and somatic variants | 25.10.4 | ~54 | 124 | 7 (failed) | 917 | 23.08 (the failed jobs' allocation, **[to be validated]**) |
+| nf-core/demo 1.2.0 | FASTQ QC and trimming | 25.10.4 | ~4 | 4 | 8 | 358 | 0.05 |
+| nf-core/pairgenomealign 3.0.5 | pairwise genome alignment | 26.04.0 | ~6 | 15 | 20 | 777 | 0.04 |
+| nf-core/molkart 1.2.0 | spatial transcriptomics imaging | 25.04.0 | ~7 | 18 | 7 (failed) | | |
+| nf-core/viralrecon 3.0.0 | viral consensus and variants | 25.04.0 | ~39 | 70 | running | | |
+| nf-core/scrnaseq 4.2.0 | single-cell RNA-seq | 25.10.4 | ~20 | 30 | running | | |
+| nf-core/mhcquant 3.3.0 | immunopeptidomics | 25.10.4 | ~16 | 36 | running | | |
+| nf-core/mag 5.5.0 | metagenome assembly and binning | 26.04.0 | ~60 | 94 | running | | |
+| nf-core/nanoseq 3.1.0 | Nanopore DNA and RNA | 22.10.1 | ~39 | 51 | not run | | |
+| snakemake-workflows/rna-seq-star-deseq2 v3.1.2 | bulk RNA-seq | Snakemake 8.8.0 | 5 conda envs, one container | 25 rules | 51 | 4287 | 2.43 |
+| snakemake-workflows/dna-seq-varlociraptor v6.11.3 | DNA-seq variant calling | Snakemake 9.25.2 | 27 conda envs, one container | 119 rules | 21 of 767 (best attempt) | 1316 | 0.16 |
+| MathiasEskildsen/ONT-AmpSeq v1.1.2 | ONT amplicon, OTU clustering | Snakemake 7.18.2 | 9 conda envs | 27 rules | 47 of 54 (failed) | 1234 | 3.31 |
+| MPUSP/snakemake-ms-proteomics v1.1.1 | mass-spectrometry proteomics | none declared (`pixi.toml`: 9.25.1 or later, below 10) | 7 conda envs | 13 rules | 0 | | |
+
+Read from the sheet and worth knowing before the next round: ampliseq, mag and pairgenomealign need Nextflow 26.04 or later; ampliseq reads its reference databases from five hosts at run time; differentialabundance reads its test GTF over FTP from `ftp.ensembl.org`; ms-proteomics downloads FragPipe from GitHub releases at run time; viralrecon's default `kraken2_db` is an `s3://` URL that the test overrides.
+
+### Queue and co-occurrence
+
+![Timeline of the 34 runs of round 7: lanes, jobs pending and running, the load of login1](../assets/t1-r7/timeline.png)
+
+*One lane per run, in launch order, from 2026-12-14 21:49 to 2026-12-15 05:52 (CET). Grey line: the run's life, from its creation to its end, which is the head and the image pre-pull before the first job. Light blue bars: jobs pending in SLURM; dark blue: jobs running; red: jobs that failed (the node failures of taxprofiler and sarek are the long red bars). A line that runs to the right edge is a run still alive at the time of writing. Bottom: my pending jobs (orange) and the one-minute load of `login1` (grey), both sampled every 2 minutes (242 samples). Source: `sacct` for the jobs, the sampler's `queue.log`, the server's database for the lives; drawn by `queue_report.py`. The SVG is `docs/assets/t1-r7/timeline.svg`.*
+
+Queue waits, from `sacct` (Submit to Start; a Resume's jobs count under its parent run). 22 of the 34 runs had jobs under their launch directory; the other 12 failed in their head, were still in it, or are Resumes (their jobs are under the parent).
+
+| Account | Runs | Jobs | Wait median | Wait p90 | Wait max | CPU-h |
+|---|---|---|---|---|---|---|
+| `datasci` | 9 | 531 | 16 s | 30 s | 57 s | 32.5 |
+| `korbel` | 13 | 855 | 19 s | 41 s | 222 s | 11.98 |
+
+**The finding.** SLURM was not the bottleneck: the median wait of a run was 1 to 35 s for 21 of the 22 runs with jobs (demo with conda: 132 s), the longest single wait 222 s (ONT-AmpSeq), and my pending jobs never passed 123 while `login1` ran at a one-minute load of 23 to 123 (median 35). The wall time went to the head: the pre-pull of the images on the login node took about 90 min for ampliseq, 3 h 30 for methylseq and about 4 h for taxprofiler's second run; viralrecon was still pulling after more than 6 hours. Three pre-pulls at once broke `mksquashfs` (row 76, [issue 27](../reviews/t1-issues-2026-12-08.md)); no `mksquashfs` failure is recorded after the two shared slots were installed at 23:00. Two jobs ended `NODE_FAIL` on power-saved nodes that did not resume (rows 85, 95, 98: [issue 31](../reviews/t1-issues-2026-12-08.md)); one of them, sarek's, was a `--mem 0M` that only the big nodes fit. A Resume brought taxprofiler to green in 168 s with 154 tasks from the cache.
+
+### Examples for the UI review
+
+Real runs on the server. The screenshots are in `docs/assets/t1-r7/`:
+
+- ![fetchngs](../assets/t1-r7/run-fetchngs.png) `run-fetchngs.png`, **fetchngs** `run_01M9V561WV2RXVKGQVAS9P8FFK`: a succeeded run that says "3 of 4 stages done", and two report sets in the Results tab ([issue 30](../reviews/t1-issues-2026-12-08.md)).
+- ![ampliseq](../assets/t1-r7/run-ampliseq.png) `run-ampliseq.png`, **ampliseq** `run_01M9V561WZ01A2NE1V5H503ZH4`: 130 tasks; the highest peak memory (5341 MiB) and CPU time (4.5 CPU-hours) of the green runs.
+- ![chipseq](../assets/t1-r7/run-chipseq.png) `run-chipseq.png`, **chipseq** `run_01M9V8ZMQ3X6MNZ55NJ93G4808`: 215 tasks, green for the first time.
+- ![taxprofiler Resume](../assets/t1-r7/run-taxprofiler-resume-of-2.png) `run-taxprofiler-resume-of-2.png`, **taxprofiler, Resume of row 85** `run_01M9VTESCCGG9W1X30C0VFQ2N4`: 157 of 157 tasks, 154 of them "cached", 2 min; the Results tab shows 731 files, 552.6 MiB, 33 reports and a MultiQC report.
+- ![sarek](../assets/t1-r7/run-sarek.png) `run-sarek.png`, **sarek** `run_01M9VRS8S4B0SET6XVABDSQE7T`: a failure card for `BWAMEM1_INDEX`, `NODE_FAIL`, memory asked 361.0 GB, SLURM job 18492; "1 of 8 stages done".
+- ![snakemake-ms-proteomics](../assets/t1-r7/run-snakemake-ms-proteomics.png) `run-snakemake-ms-proteomics.png`, **snakemake-ms-proteomics** `run_01M9V60XWBZWB5AZZD39PH0HGC`: a Snakemake run that failed in 27 s with a `WorkflowError`, before any job ([issue 26](../reviews/t1-issues-2026-12-08.md)).
+
+To open any run later, use the setup of this page's "Workarounds and how this was set up" section: the tunnel to the server's socket (the data directory of the rebuilt server is the same, `/tmp/spectio-25221/`), then sign in with the link the driver mints from the server key (`/tmp/spectio-25221/server.key` on login1, never printed), and open the run from Runs by its ID in the matrix above.
+
+```console
+$ ssh -N -L 127.0.0.1:8091:/tmp/spectio-25221/spectio.sock login1.cluster.embl.de
+$ cd tests/pipelines/real
+$ uv run python collect_runs.py --server http://127.0.0.1:8091 --server-key "$KEY" run_01M9V561WV2RXVKGQVAS9P8FFK=fetchngs
+```
+
+### Evidence (round 7)
+
+- `packages/spectio/tests/test_envfile.py`: 54 passed (`test_req18_file_invalid_name_states_the_whole_rule` among them). `test_prepull.py`: 10 tests; 9 passed and `test_runs_that_prepull_at_once_share_two_pull_slots` failed in 5 of 8 runs on this Mac (see "Not checked"). `test_headscript.py`: 182 passed, 1 skipped, and the 4 failures of the baseline (`test_cancel_during_the_listing`, `test_resume_head_script_nf`, `test_resume_head_script_smk[False]`, `test_resume_head_script_smk[True]`); the new test passes.
+- `packages/spectio-server`, `uv run pytest tests/api/test_launch.py tests/security/test_git_guard.py`: **129 passed** (with Python 3.13.14: the 3.13.5 of the first `.venv` has SQLite 3.49.1, below the 3.51.3 that the store requires, and every server test errored on `UnsafeDatabase`).
+- `tests/pipelines/real`, `python -m pytest test_queue_report.py`: **6 passed**.
+- The matrix: `collect_runs.py` against the server at about 06:20 on 2026-12-15 (the four runs still in their pre-pull are "running"); causes from `head.out`, the SLURM logs, `sacct` and the pipelines' sources, kept in the notes of the night. The queue figures: `sacct -u $USER -S 2026-12-14T21:00 -P …` read at 05:54 and `queue_report.py` (`per_run.csv`, `per_account.csv`, `timeline.svg`); the lives come from the server's SQLite database, read-only. The data files stay in the scratchpad of the session, not in the repository.
+- **Not checked:** the UI against the canon (six screenshots were taken, none reviewed); that the fixes of issues 29 and 30 work on the server (they are unit-tested only, and not installed); that the fix of issue 25 reached the server; viralrecon, scrnaseq, mhcquant and mag (still running, so their rows are not final); whether `-B /scratch` is what turned chipseq and bacass green (it is the likely cause, nothing else changed in the pipelines' runs); the `libcrypt.so.1` cause of row 83 and the `--mem 0M` mechanism of rows 95 and 98 (the upstream side is **[to be validated]**, [issue 31](../reviews/t1-issues-2026-12-08.md)); molkart has no row in `sacct` (22 of 34 runs have), so its queue figures are missing; the CPU-hours of the sarek run (23.08) are an allocation of the failed jobs and were not split by job.
+- **Double pull, fixed:** `test_runs_that_prepull_at_once_share_two_pull_slots` failed in 5 of 8 runs at first: two runs that each held one of the two slots pulled the same image `tool0`. Each image now has its own lock, held from the check that its file is missing to the move of the pulled file (`image_lock` in `runner/prepull.py`). After the fix the test passed in 8 runs of 8.
