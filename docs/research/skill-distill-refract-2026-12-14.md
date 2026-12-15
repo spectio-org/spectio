@@ -599,3 +599,58 @@ v5 adds two things: an example of a `python3` script that makes several replacem
 - The skill examples are close to these lots (the route tables, the three-source layout). Transfer to a lot of another shape has not been measured.
 
 **Volume.** 11 trials: 1.87M tokens in and 0.079M out through Refract. No Sonnet reference this time. Egress log `runs/egress-20261214-2058.log`: only `refract.embl.de:443` (18 connects).
+
+### 7.8 Night run: the v6 skills in the box, and the dispatch path (2026-12-14, 21:26 to 21:52)
+
+**What ran** (`spikes/skill-distill/runs/night/night.sh`, summary in `runs/night/SUMMARY.md`, log in `runs/night/night.log`):
+
+- **Phase 1, Docker box** (`sandbox/claude-box.sh`: `claude -p --dangerously-skip-permissions`, egress only through the proxy). Three trials each, all with the installed v6 skills:
+  - A3 and A3b, with the 450–800 word cap and the 900-word rejection that §7.7 had not re-run;
+  - C2 with `server-api-slice` v6;
+  - A2 (a page from one note) as a non-regression.
+- **Phase 2, `refract-agent` on the host** (the path that `refract-dispatch` uses): C1 and A3, three trials per arm. The two arms differ only in the worker rule about shell commands:
+  - **stock** (`~/.local/bin/refract-agent`): "no `cd`, no loops or `&&` chains, no pipes";
+  - **batch** (copy in `runs/night/refract-agent-batch`, lines 54–56): chain with `;` or `&&`, pipes and heredocs when a skill asks for batched calls.
+
+  The profiles, permission mode and sandbox are the same in both arms.
+
+| Lot | Path | Sonnet | Target | Passes | Turns, median (range) | Tokens in / out (sum) |
+|---|---|---|---|---|---|---|
+| A3 (T5) | box | 9 | 13 | **3/3** | **12** (7–15) | 702k / 21k |
+| A3b (image cache) | box | 16 | 24 | **3/3** | **8** (6–12) | 441k / 18k |
+| C2 | box | 26 | 39 | **3/3** | **23** (18–29) | 1868k / 40k |
+| A2 (one note) | box | 13 | 19 | **3/3** | **8** (7–11) | 365k / 34k |
+| C1 | host, stock | 16 | 24 | 3/3 | 27 (21–31) | 2309k / 44k |
+| C1 | host, batch | 16 | 24 | 3/3 | 22 (15–36) | 2363k / 58k |
+| A3 | host, stock | 9 | 13 | 3/3 | 21 (13–22) | 1513k / 34k |
+| A3 | host, batch | 9 | 13 | 3/3 | 20 (17–21) | 1190k / 35k |
+
+The Sonnet column is the reference turn count of each lot, and the target is 1.5 × Sonnet (§7.6, §7.7).
+
+**What the trials showed.**
+
+1. **The skills hold in the box.** 12 of 12 trials pass every check, and each median is under its target: A3 at 12 against 13, C2 at 23 against 39. A3's 900-word cap holds: no page was rejected. A2 keeps the one-note case working.
+2. **On the host, both arms were refused the skill's batched reads.** The reports say so in their "Open issues":
+   - batch: every trial has one or two denials, for example `grep … | grep -v …; awk …`, a heredoc followed by `&&`, and a `python3` heredoc refused as "brace with quote character — expansion obfuscation";
+   - stock: all three A3 trials were refused the skill's compound `awk` read.
+
+   The refusals come from Claude Code's permission layer under `dontAsk` / `acceptEdits`, not from the rule text. After each one, the worker fell back to one `Read` or `grep` per file. That is the reading pattern §7.7 removed, and it brings the turn counts back up: A3 at 20–21 against 12 in the box.
+3. **The batch rule alone is not enough.** On C1 it gains 5 turns (median 22 against 27, under the target of 24), but its range reaches 36. On A3 it gains 1 turn, and both arms stay above 13. Dispatch needs the batched calls to be let through, not just allowed in the rules.
+4. **The night was clean** (checked on 2026-12-15): no student container, `student-net` down, and the egress log `runs/egress-20261214-2142.log` has 37 lines, all `refract.embl.de:443`. No `distill-*` tmux session was left running. No trial failed, so there was no failed log to read. The host trials cannot run `git` by design, so the skills' final `git diff --stat` was skipped in every phase 2 report.
+
+**Proposal (global files, not edited; waiting for Thomas).**
+
+- **(a), recommended: route the skill lots to the box path.** `refract-dispatch` runs them with `claude-box.sh`: `--dangerously-skip-permissions` inside the container, whose only egress is `refract.embl.de:443` through the proxy. This path is validated tonight. `WORKER_RULES` stays as it is for host lots.
+- **(b): keep the host, and let the batched reads through there.** This needs both the batch wording of lines 54–56 in `WORKER_RULES` and a permission change in the `code` and `ro` profiles, for example `bypassPermissions` behind the existing sandbox. That loosens a global tool, and it was not measured tonight.
+- **Routing table, for a new "Traps" entry in `refract-dispatch`:**
+
+| Lot type | Skill copied into the workspace | Model | Check | Turn cap |
+|---|---|---|---|---|
+| server API slice (route + test + spec row) | `server-api-slice` | GLM-5.3 | `checks/c_checks.sh` (+ hidden tests) | 1.5 × the Sonnet reference, else 40 |
+| Progress page from several sources | `progress-section` | GLM-5.3 | `checks/a3_checks.sh` / `a_check.py` (450–800 words, rejected above 900) | 24 |
+| Progress page from one note | `progress-section` | GLM-5.3 | `checks/a2_checks.sh` (rejected above 700) | 19 |
+| any other lot | none | GLM-5.3 | the lot's own check | unchanged |
+
+**Limits.** 3 trials per cell. The batch arm was never run with chains actually allowed on the host, so the size of (b)'s gain is not known. The transfer to lots of another shape is still not measured (§7.7).
+
+**Volume.** 24 trials, 10.75M tokens in and 0.28M out through Refract. Opus: about 20 tool calls for the reading; Sonnet: 0.
