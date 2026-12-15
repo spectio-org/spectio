@@ -92,7 +92,7 @@ waves:
       - {id: T11-CHECK, kind: lot, track: T11, goal: G4, brief: lots/t11-check.md, route: opus, needs: [], max_usd: 20, max_turns: 150, branch: feat/t11-check,
          writes: [docs/specs/cli-and-shared-libraries.md, packages/spectio/src/spectio/check*, packages/spectio/tests/test_check*],  # exit_check fixed after run 1: `-k check` also picked 12 unrelated tests already red on integration
          exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py"}
-      - {id: G4-CHECKREPORT, kind: lot, track: T11, goal: G4, brief: lots/g4-checkreport.md, route: sonnet, needs: [vpn], depends_on: [T11-CHECK], max_usd: 6, max_turns: 60,
+      - {id: G4-CHECKREPORT, kind: lot, track: T11, goal: G4, brief: lots/g4-checkreport.md, route: sonnet, needs: [vpn], depends_on: [T11-CHECK-LAND2], max_usd: 6, max_turns: 60,
          writes: [tools/corpus/*, docs/progress/check-report.md],
          exit_check: "uv run --locked pytest -q tools/corpus/test_check_report.py"}
       - {id: G3-PREPULL, kind: lot, track: T1, goal: G3, brief: issue-prepull-login-node.md, route: opus, needs: [cluster], max_usd: 15, max_turns: 120,
