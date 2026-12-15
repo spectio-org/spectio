@@ -3,12 +3,14 @@
  "r45": {
   "run": "run_01M9G2DMA1M5C6A00ZT3DGGT4T",
   "split": "dropped",
-  "class": "pipeline",
+  "class": "Spectio",
   "keywords": [
+   "TMPDIR",
+   "/scratch/jobs",
    "MULTIQC",
    "kaleido"
   ],
-  "note": "Sonnet classes it site: Chromium cannot access the job TMPDIR /scratch/jobs/<id> in the container (.command.err:110), the mechanism of row 50; the matrix says pipeline. Disputed, out of the set until Thomas decides."
+  "note": "Thomas, 2026-12-15 (recommendation applied): Spectio, issue 20 (fixed in round 6): Chromium in the MultiQC container cannot reach the job TMPDIR /scratch/jobs/<id>, not bound (.command.err:110), the mechanism of row 50. The matrix says pipeline; Sonnet said site. Kept out of the measured set (no reference agrees with the gold)."
  },
  "r48": {
   "run": "run_01M9G3XCR3Z2F18K567S58QXMQ",
@@ -66,11 +68,12 @@
  "r76": {
   "run": "run_01M9V86E0B3CY02D7WXP29A2X9",
   "split": "test",
-  "class": "site",
+  "class": "Spectio",
   "keywords": [
    "mksquashfs",
    "create thread"
-  ]
+  ],
+  "note": "Thomas, 2026-12-15 (recommendation applied): Spectio, issue 28 (the pre-pull failed the run on motus, an image the test profile never runs: config.flat:103 run_motus = false), triggered by site (issue 27, mksquashfs threads). The T1-corpus matrix still says site."
  },
  "r92": {
   "run": "run_01M9VM7WF2SAFWCEB7SVYR00W3",

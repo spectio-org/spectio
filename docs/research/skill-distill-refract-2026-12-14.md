@@ -976,3 +976,22 @@ Turns are `num_turns` of the trial (tool calls + 1); a trial that was stopped at
 - Sonnet: 27 references, 7.2M in and 0.09M out, $3.20 by the CLI's estimate.
 - Opus: about 160 tool calls.
 - No login1, no ssh, no gh; the three pipelines were cloned at their pins with `git clone` over https.
+
+### 7.14 Closing: routing applied, two gold classes settled, a lease for the shared box (2026-12-15)
+
+**Decisions** (Thomas, 2026-12-15: "follow the recommendations"; applied unattended):
+
+- **Routing.** `refract-dispatch` §4b (a global file) routes six lot types to the box. The new ones are `corpus-compat-row`, `review-record` and `run-triage`, and `server-api-slice` now also covers a runner fix. `run-triage`'s cap is Sonnet's turns + 3, because 1.5 × Sonnet leaves one or two turns on 4–8-turn tasks (§7.12). `web-state-fix` is not routed (§7.13). Its installed copy is now the tested v4.
+- **Gold classes** (`checks/tr-gold/gold.json`):
+  - Row 76 is **Spectio**: issue 28, triggered by site (issue 27). The pre-pull failed the run on motus, which the `test` profile never runs (`config.flat:103`, `run_motus = false`).
+  - Row 45 is **Spectio**: issue 20, fixed in round 6. Chromium in the MultiQC container cannot reach the job's `TMPDIR` `/scratch/jobs/<id>` (`.command.err:110`), the mechanism of row 50.
+  - r8-03 keeps the gold of §7.12.
+  - Re-scored on the existing traces, with no new run: `run-triage` v3 and v4 pass row 76 (4 of 4 trials), while Sonnet misses it, and Sonnet also misses row 45. By the method's rule, both rows stay out of the measured sets: no reference agrees with the gold.
+  - The T1-corpus matrix still says site (row 76) and pipeline (row 45). The corpus track owns that page.
+- **The shared box.** `sandbox/net.sh up <name>` records a lease, and `down <name>` drops it. The box comes down only when no other lease younger than 12 h is left and no container is on the network. This closes the gap between two batches of another session (§7.13). It was tested on a separate network: kept for a remaining lease, down at the last one, and the container check still holds. §4b now passes the lease name.
+- **Inbox.** This branch's T16 entry is renumbered #165 → #185 at the merge with `autopilot/integration`, which keeps #165–167 for `docs/corpus-r7`.
+
+**Left open.**
+- `run-triage` on site failures: round 8 had none.
+- `web-state-fix` v5 and a frozen test of `progress-section`: one session each, with briefs in `../briefs/`.
+- The rate of real dispatched lots over the coming weeks, which is the test that counts.
