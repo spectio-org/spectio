@@ -143,6 +143,9 @@ mkfix f; rm "$FX/.autopilot/queue.d/A1.yaml"; printf '# Did A1\nsuccessors: none
 check "lotcheck: 'successors: none —' passes" test "$LCRC" -eq 0
 mkfix t; printf '\033]0;claude · lot\007{"type":"system","subtype":"hook_started"}\n{"type":"result","is_error":false,"result":"All done.","total_cost_usd":0.1}\n' > "$FX/stream.jsonl"; lc
 check "lotcheck: a terminal title escape before the first JSON line is ignored" test "$LCRC" -eq 0
+mkfix u; printf 'lots:\n  - {id: A1-NEXT, status: proposed, proposed_by: A1, track: T3}\n' > "$FX/.autopilot/queue.d/A1.yaml"; lc
+check "lotcheck: successors in flow-style YAML pass" test "$LCRC" -eq 0
+mkfix v; printf 'lots:\n  - {id: A1-NEXT, proposed_by: A11}\n' > "$FX/.autopilot/queue.d/A1.yaml"; expect_fail "successor proposed by another lot" successors
 mkfix g; printf '{"type":"result","is_error":false,"result":"Done.\\nShall I go on?\\n","total_cost_usd":0.1}\n' > "$FX/stream.jsonl"; expect_fail "last line ends with ?" question
 mkfix h; printf '{"type":"result","is_error":true,"subtype":"error_max_turns","result":"stopped","total_cost_usd":0.1}\n' > "$FX/stream.jsonl"; expect_fail "is_error" is_error
 mkfix i; : > "$FX/stream.jsonl"; expect_fail "no result line" is_error

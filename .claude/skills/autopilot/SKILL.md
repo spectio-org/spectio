@@ -167,7 +167,7 @@ Then end the turn. Stop scheduling further work in this tick when:
 
 The driver (`tools/autopilot/run.sh --auto`) started this session inside the lot's own worktree, on the lot's branch. Nobody is watching. Never ask a question: `AskUserQuestion` is disabled, and a final line that ends with `?` fails the lot.
 
-1. **Load.** Run `python3 tools/autopilot/ready.py --lot <id> --json`, then read `brief_path` and only the files the brief names. With `needs: cluster`, run the login1 checks of the brief first (load, our run count, `/scratch/tweber`). If they fail, write the handoff with `blocked: cluster checks` and stop.
+1. **Load.** Run `uv run -q --with pyyaml python3 tools/autopilot/ready.py --lot <id> --json` (it prints the record even when it reports your own branch lock, which the driver holds for you), then read `brief_path` and only the files the brief names. With `needs: cluster`, run the login1 checks of the brief first (load, our run count, `/scratch/tweber`). If they fail, write the handoff with `blocked: cluster checks` and stop.
 2. **Work.** Do what the brief says, within its `writes`:
    - follow karpathy-guidelines;
    - run focused tests only (CI runs at milestones, autopilot §15 item 10);
@@ -182,7 +182,7 @@ The driver (`tools/autopilot/run.sh --auto`) started this session inside the lot
    - first line: a one-line summary (it becomes the merge commit title);
    - what changed, the exit check and its output tail, and the refusals;
    - the inbox entries written, the successors, and a token line (`tokens: ~N in / ~M out, $X`).
-8. End with one line: `LOT <id>: done | partial | blocked — <reason>`.
+8. End with one line, the very last one of your final message: `LOT <id>: done | partial | blocked — <reason>`. No offer or question after it.
 
 ## 7. Steer mode: `/autopilot --steer [--since D --until D]`
 

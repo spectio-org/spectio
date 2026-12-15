@@ -51,7 +51,12 @@ fi
 
 # 3. successors
 qfile="$wt/.autopilot/queue.d/$id.yaml"
-if [ -f "$qfile" ] && grep -Eq "proposed_by:[[:space:]]*[\"']?${id}[\"']?[[:space:]]*$" "$qfile"; then
+# Parsed as YAML: lots write block or flow style ({id: …, proposed_by: …}).
+if [ -f "$qfile" ] && uv run -q --with pyyaml python3 -c '
+import sys, yaml
+d = yaml.safe_load(open(sys.argv[1])) or {}
+sys.exit(0 if any(isinstance(l, dict) and str(l.get("proposed_by")) == sys.argv[2] for l in d.get("lots") or []) else 1)
+' "$qfile" "$id" 2>/dev/null; then
   :
 elif [ -f "$handoff" ] && grep -q '^successors: none —' "$handoff"; then
   :
