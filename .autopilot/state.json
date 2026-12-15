@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-15T18:53:54Z",
+  "updated_at": "2026-12-15T18:54:10Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -675,12 +675,12 @@
     },
     "G2-SPIKE-OOD": {
       "wave": "queue",
-      "status": "running",
-      "attempts": 0,
+      "status": "blocked",
+      "attempts": 1,
       "started_at": "2026-12-15T18:31:08Z",
       "finished_at": null,
       "outputs": [],
-      "notes": ""
+      "notes": "FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'research/spike-ood-batch-connect-2026-12-15.md' contains a link '../../spikes/ood-batch-connect/rnode.png', but the target '../spikes/ood-batch-connect/rnode.png' is not found among documentation files. WARNING -  Doc file 'research/spike-ood-batch-connect-2026-12-15.md' contain"
     }
   }
 }
