@@ -1704,3 +1704,13 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
 - **Decided.** Rejected G2-SPIKE-OOD-LAND and CI-QUARANTINE-LAND and admitted G2-SPIKE-OOD-LAND2 and CI-QUARANTINE-LAND2 with the same briefs and exit checks, but no `branch:` field: each starts from `autopilot/integration` and merges the original lot branch first. G2-CLOSE now depends on G2-SPIKE-OOD-LAND2. T11-CHECK-LAND (paused track) lost its `branch:` the same way.
 - **Why.** The driver cannot add a second worktree for a branch that the blocked lot's worktree still holds. The error was this steer's own, so the replacements do not count as new admissions.
 - **Where.** [Steering review 2026-12-15 20:15](../reviews/steering-2026-12-15-2015.md); [inbox #181](../reviews/inbox.md).
+
+## 2026-12-15 — Steering review 5: replace the two failed landing lots (assumed: steering)
+
+- **Decided.**
+  - Rejected G2-SPIKE-OOD-LAND2 and CI-QUARANTINE-LAND2, and admitted G2-SPIKE-OOD-LAND3 and CI-QUARANTINE-LAND3. Each one merges its predecessor's branch.
+  - G2-SPIKE-OOD-LAND3 must write the exact `successors: none —` line.
+  - CI-QUARANTINE-LAND3 de-flakes the load-sensitive web tests with per-test timeouts: no retry, no skip, `--maxWorkers=2`.
+  - G2-CLOSE now depends on G2-SPIKE-OOD-LAND3.
+- **Why.** Both predecessors did their work and failed only driver checks: an ambiguous steer brief, and vitest under Mac load. Without them, G2 and G1 stay blocked.
+- **Where.** [Steering review 2026-12-15 20:30](../reviews/steering-2026-12-15-2030.md); [inbox #182, #183, #184](../reviews/inbox.md).

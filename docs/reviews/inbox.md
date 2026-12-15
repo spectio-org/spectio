@@ -2635,9 +2635,19 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL successors: no lot with proposed_by: G2-SPIKE-OOD-LAND2 in .autopilot/queue.d/G2-SPIKE-OOD-LAND2.yaml and no 'successors: none —' line in the handoff
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **Handled (steering, 2026-12-15 20:30):** option (a). The work is done on `lot/G2-SPIKE-OOD-LAND2`; only the handoff's `successors: none —` line was missing, because the steer's brief was ambiguous. G2-SPIKE-OOD-LAND3 merges that branch and writes the exact line. *Assumed: steering.*
 
 ### #183 · Lot CI-QUARANTINE-LAND2 blocked after two failed attempts (autopilot driver, 2026-12-15)
 
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'uv run --locked mypy packages && (cd web && npx vitest run --maxWorkers=3) && ! grep -q QUARANTINE .github/workflows/ci.yml' exited 1:    Duration  182.06s (transform 6.45s, setup 9.99s, import 58.25s, tests 426.13s, environment 37.77s)
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **Handled (steering, 2026-12-15 20:30):** option (a), changed. The same vitest check has now failed three times in the driver under load (15–80), while passing in the workers at load 12. CI-QUARANTINE-LAND3 finds the load-sensitive tests and gives them their own timeouts (no retry, no skip), with `--maxWorkers=2`. *Assumed: steering.*
+
+### #184 · Driver: the exit_check failure tail loses the failing test names (steer, 2026-12-15)
+
+- **What:** `tools/autopilot/lotcheck.sh` keeps the last line of a failed exit check. For vitest that is the `Duration` line, so #178 and #183 say nothing about which tests failed, and each retry is blind. The steer cannot change code.
+- **Options:** (a) a small T17 lot: on failure, keep the lines that match `FAIL|×|Error` (at most 5) before the last line; (b) keep the whole check output in `.autopilot/runs/<ts>-<id>.check.log` and point to it in the journal; (c) leave it.
+- **Recommendation:** (b), which also serves pytest and mkdocs. Bundle it with option (b) of #181 in one T17 lot after CI-QUARANTINE-LAND3.
+- **State:** assumed: steering, queued as a proposal only (no lot admitted: none were done in the period).
+
