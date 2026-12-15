@@ -120,7 +120,8 @@ def render(results: list[dict[str, Any]], today: str) -> str:
             out += [f"## {title}, by reason", "", "| Reason | Count | Pipelines |", "|---|---|---|"]
             for text, who in sorted(reasons.items(), key=lambda kv: (-len(kv[1]), kv[0])):
                 out.append(f"| {_cell(text)} | {len(who)} | {_cell(', '.join(sorted(who)))} |")
-            out.append("")
+            top, who = max(reasons.items(), key=lambda kv: (len(kv[1]), kv[0]))
+            out += ["", f"Most common: {_cell(top)}, {len(who)} of {len(results)} pipelines.", ""]
     out += ["## Per pipeline", "", "| Pipeline | Rev | Source | Engine | Verdict |", "|---|---|---|---|---|"]
     for r in results:
         rep = r["report"]

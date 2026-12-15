@@ -72,6 +72,7 @@ def test_render_counts_reasons_and_share():
     assert "| apptainer.enabled = true (no apptainer profile) | 1 | c |" in md
     assert "| neither a Nextflow nor a Snakemake pipeline | 1 | d |" in md
     assert "not fetched: not found \\| gone" in md
+    assert "Most common: apptainer.enabled = true (no apptainer profile), 1 of 5 pipelines." in md
 
 
 def test_render_with_nothing_checked():
