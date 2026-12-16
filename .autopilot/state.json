@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-16T08:44:41Z",
+  "updated_at": "2026-12-16T11:03:35Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -942,6 +942,15 @@
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests/test_headscript.py packages/spectio/tests/test_check.py && grep -q 'apptainer.enabled' packages/spectio/src/spectio/runner/headscript.py' exited 1: FAILED packages/spectio/tests/test_headscript.py::test_resume_head_script_smk[False] FAILED packages/spectio/tests/test_headscript.py::test_resume_head_script_smk[True] 4 failed, 207 passed, 1 skipped, 3 deselected in 18.75s  (full output: /Users/tweber/Gits/workspaces/spectio-workspa"
+    },
+    "G4-NF-APPTAINER-LAND": {
+      "wave": "queue",
+      "status": "failed",
+      "attempts": 1,
+      "started_at": "2026-12-16T11:01:53Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL is_error: result is an error: success I added the macOS skip guards to the four platform-bound tests, and the exit check now passes on this Mac: 207 passed, 5 skipped, 3 deselected.  - **Tests:** the two resume-script tests (3 cas"
     }
   }
 }
