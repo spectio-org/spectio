@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-16T11:08:57Z",
+  "updated_at": "2026-12-16T11:09:57Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -958,6 +958,15 @@
       "attempts": 0,
       "started_at": "2026-12-16T11:05:58Z",
       "finished_at": "2026-12-16T11:08:57Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-INSPECT-TEST": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-16T11:09:57Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
