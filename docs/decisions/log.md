@@ -1796,3 +1796,7 @@ Two lots were done in the period (G7-BOARD-PERFORMANCE, G7-BOARD-TARGET), so two
 ### 2026-12-16 Steering 09:15: G4-CHECK-CONDA and G7-RENDER-FIX admitted
 
 Two lots were done in the period (G1-MEASURE, G4-BYP-GUIDE), so two admissions. Docker's image store is still broken (#196) and the disk has 10 GB free (#192), so both are Docker-free and download-free. G4-CHECK-CONDA is G4-BYP-GUIDE's successor (conda-deployable pipelines read as `overlay`). G7-RENDER-FIX is new: three board lots could not run `tools/canvas/render.js` from their worktree, and every G7 build lot needs it. *assumed: steering* ([review](../reviews/steering-2026-12-16-0915.md))
+
+### 2026-12-16 Steering 09:17: G4-NF-APPTAINER admitted
+
+Two lots were done in the period (G4-CHECK-CONDA, G7-RENDER-FIX). One admission: G4-NF-APPTAINER, proposed by G4-CHECK-CONDA, Docker-free and download-free, with a focused exit check (`test_headscript.py`, `test_check.py`). It targets the 13 Nextflow `overlay` verdicts left by G4-CHECK-CONDA. Every other proposed lot still waits on Thomas (board picks #180, #194, #195; `manual: T1`, #169) or on the host (10 GB free, #192; Docker image store, #196). *assumed: steering*

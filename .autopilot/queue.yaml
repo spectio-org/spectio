@@ -54,3 +54,6 @@ lots:
   - {id: G7-RENDER-FIX, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-render-fix.md, route: sonnet, needs: [], max_usd: 2, max_turns: 30,
      writes: [tools/canvas/render.js, tools/canvas/package.json, tools/canvas/package-lock.json, tools/canvas/README.md, .gitignore],
      exit_check: "rm -f /tmp/g7-render-fix.png && node tools/canvas/render.js design/ui-canvas/RunDetail.dc.html 1440 1180 /tmp/g7-render-fix.png && test -s /tmp/g7-render-fix.png"}
+  - {id: G4-NF-APPTAINER, status: admitted, proposed_by: G4-CHECK-CONDA, track: T11, goal: G4, brief: lots/g4-nf-apptainer.md, route: sonnet, needs: [], max_usd: 4, max_turns: 50,
+     writes: [packages/spectio/src/spectio/runner/headscript.py, packages/spectio/src/spectio/check.py, packages/spectio/tests/test_headscript.py, packages/spectio/tests/test_check.py, docs/specs/cli-and-shared-libraries.md, docs/progress/check-report.md, docs/usage/bring-your-pipeline.md, docs/reviews/inbox.md],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_headscript.py packages/spectio/tests/test_check.py && grep -q 'apptainer.enabled' packages/spectio/src/spectio/runner/headscript.py"}
