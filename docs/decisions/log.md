@@ -1804,3 +1804,7 @@ Two lots were done in the period (G4-CHECK-CONDA, G7-RENDER-FIX). One admission:
 ### 2026-12-16 Steering 12:00: G4-NF-APPTAINER landed through a continuation lot
 
 G4-NF-APPTAINER did its work (157/179 Nextflow and Snakemake pipelines ready with no overlay) but failed its exit check twice. The 4 failing tests fail on the parent commit too, and only on macOS (`/proc`, bash 3.2). Steering rejects the blocked lot and admits G4-NF-APPTAINER-LAND on the same branch. That lot adds `skipif` guards for those 4 cases, keyed on `/proc` and the bash version, and changes no assertion. This is recommendation (a) of the lot's inbox #199, applied for inbox #198. No lot was done in the period, so this uses the "nothing ready" allowance. *assumed: steering*
+
+### 2026-12-16 Steering 12:05: G4-NF-DSL1 admitted
+
+G4-NF-APPTAINER-LAND merged (94aa7a58): 157/179 ready with no overlay on integration, 10 of them DSL1. One lot was done in the period, so one admission: G4-NF-DSL1 (proposed by G4-NF-APPTAINER), which makes `check` flag DSL1 pipelines so the reported share matches what Nextflow 22.12+ can run. Docker-free, download-free, exit check on `test_check.py` only, which passes on macOS. Cap lowered from $3 to $2 because the weekly window is at 90 %. *assumed: steering*
