@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-16T08:03:51Z",
+  "updated_at": "2026-12-16T08:06:38Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -895,6 +895,24 @@
       "attempts": 0,
       "started_at": "2026-12-16T07:54:46Z",
       "finished_at": "2026-12-16T08:03:51Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G1-MEASURE": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-16T08:06:36Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-BYP-GUIDE": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-16T08:06:38Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }

@@ -151,3 +151,5 @@
 {"at": 1797407658.541425, "usd": 5.1627506, "kind": "lot", "step": "G7-BOARD-PERFORMANCE"}
 {"at": 1797408216.5857642, "usd": 3.1330451999999998, "kind": "lot", "step": "G7-BOARD-TARGET"}
 {"at": 1797408389.607713, "usd": 1.2031318000000004, "kind": "steer", "step": "steer"}
+{"at": 1797408500.880374, "usd": 0.4648374, "kind": "lot", "step": "G1-MEASURE"}
+{"at": 1797408560.1185842, "usd": 0.5720817000000001, "kind": "lot", "step": "G4-BYP-GUIDE"}
