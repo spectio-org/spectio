@@ -1812,3 +1812,7 @@ G4-NF-APPTAINER-LAND merged (94aa7a58): 157/179 ready with no overlay on integra
 ### 2026-12-16 Steering 12:10: G4-INSPECT-TEST admitted
 
 G4-NF-DSL1 merged (46154e55): `check` flags DSL1, so integration reports 147/179 ready with no overlay, 21 overlay, 11 unsupported, with no hand correction. Its handoff found `test_inspect_check.py::test_inspect_carries_the_check_report` red on integration since G4-NF-APPTAINER-LAND (`nf_old` now reads `ready`). One lot was done, so one admission: G4-INSPECT-TEST, test-only, Docker-free, $1, exit check on that one file. It keeps the milestone CI from inheriting a red test. *assumed: steering*
+
+### 2026-12-16 Steering 12:30: nothing admitted, G4-ZERO-INTRUSION-CLOSE proposed
+
+No lot ran since 12:15. The week window is at 90 %, so nothing is admitted until the 14:00 reset (inbox #200, *assumed: steering*). Proposed: G4-ZERO-INTRUSION-CLOSE (Sonnet, docs only), which closes `cli-and-shared-libraries.md` §7.6 for G4. Review: `docs/reviews/steering-2026-12-16-1230.md`.

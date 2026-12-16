@@ -2769,3 +2769,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
 - **Steering (2026-12-16 12:00):** (a) applied, *assumed: steering*. The lot's work is kept on `lot/G4-NF-APPTAINER`; G4-NF-APPTAINER-LAND continues on that branch and guards the 4 macOS-only tests with `skipif` (recommendation (a) of #199 on that branch). Linux CI still runs them.
+
+### #200 · Steer rule "admit up to 6 when nothing is ready" against the 90 % week rule (steering, 2026-12-16)
+
+- **What:** 05058b14 lets steer admit up to 6 light lots when nothing is ready. The repository's `CLAUDE.md` (usage and cost) says: above 90 % of the week, targeted tests only, no new lot, ask first. At 12:30 the window is at 90 % and resets at 14:00.
+- **Options:** (a) `CLAUDE.md` wins, and steer proposes lots without admitting them until the reset; (b) the steer rule wins, and light lots are admitted at any week level; (c) admit only lots under $2 above 90 %.
+- **Recommendation:** (a). The cost rule is yours and is global. The gap lasts until the reset at most.
+- **State:** assumed. *assumed: steering (a)*: G4-ZERO-INTRUSION-CLOSE was left `proposed`.
