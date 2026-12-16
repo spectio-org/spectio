@@ -1808,3 +1808,7 @@ G4-NF-APPTAINER did its work (157/179 Nextflow and Snakemake pipelines ready wit
 ### 2026-12-16 Steering 12:05: G4-NF-DSL1 admitted
 
 G4-NF-APPTAINER-LAND merged (94aa7a58): 157/179 ready with no overlay on integration, 10 of them DSL1. One lot was done in the period, so one admission: G4-NF-DSL1 (proposed by G4-NF-APPTAINER), which makes `check` flag DSL1 pipelines so the reported share matches what Nextflow 22.12+ can run. Docker-free, download-free, exit check on `test_check.py` only, which passes on macOS. Cap lowered from $3 to $2 because the weekly window is at 90 %. *assumed: steering*
+
+### 2026-12-16 Steering 12:10: G4-INSPECT-TEST admitted
+
+G4-NF-DSL1 merged (46154e55): `check` flags DSL1, so integration reports 147/179 ready with no overlay, 21 overlay, 11 unsupported, with no hand correction. Its handoff found `test_inspect_check.py::test_inspect_carries_the_check_report` red on integration since G4-NF-APPTAINER-LAND (`nf_old` now reads `ready`). One lot was done, so one admission: G4-INSPECT-TEST, test-only, Docker-free, $1, exit check on that one file. It keeps the milestone CI from inheriting a red test. *assumed: steering*
