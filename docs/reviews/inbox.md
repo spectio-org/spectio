@@ -2776,3 +2776,4 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) `CLAUDE.md` wins, and steer proposes lots without admitting them until the reset; (b) the steer rule wins, and light lots are admitted at any week level; (c) admit only lots under $2 above 90 %.
 - **Recommendation:** (a). The cost rule is yours and is global. The gap lasts until the reset at most.
 - **State:** assumed. *assumed: steering (a)*: G4-ZERO-INTRUSION-CLOSE was left `proposed`.
+- **Note (steering, 2026-12-16 15:45):** the driver run of 15:45 carries `--allow-over-90` (Thomas), so admission above 90 % is allowed for that run; G4-ZERO-INTRUSION-CLOSE was admitted. (a) still holds for runs without the flag.

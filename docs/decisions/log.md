@@ -1816,3 +1816,7 @@ G4-NF-DSL1 merged (46154e55): `check` flags DSL1, so integration reports 147/179
 ### 2026-12-16 Steering 12:30: nothing admitted, G4-ZERO-INTRUSION-CLOSE proposed
 
 No lot ran since 12:15. The week window is at 90 %, so nothing is admitted until the 14:00 reset (inbox #200, *assumed: steering*). Proposed: G4-ZERO-INTRUSION-CLOSE (Sonnet, docs only), which closes `cli-and-shared-libraries.md` §7.6 for G4. Review: `docs/reviews/steering-2026-12-16-1230.md`.
+
+### 2026-12-16 Steering 15:45: G4-ZERO-INTRUSION-CLOSE admitted
+
+No lot ran since 13:30; nothing was ready. Thomas runs the driver with `--allow-over-90`, so the 90 % week rule does not hold for this run (inbox #200) and the five-hour window has reset. Admitted the one light lot in the queue, G4-ZERO-INTRUSION-CLOSE (Sonnet, docs only, $2). Heavy G5 lots stay parked: 10 GB free on `/`, under the 15 GB floor (#196). *assumed: steering*. Review: `docs/reviews/steering-2026-12-16-1545.md`.

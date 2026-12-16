@@ -60,6 +60,6 @@ lots:
   - {id: G4-NF-APPTAINER-LAND, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-nf-apptainer-land.md, route: sonnet, needs: [], branch: lot/G4-NF-APPTAINER, max_usd: 2, max_turns: 30,
      writes: [packages/spectio/tests/test_headscript.py, docs/reviews/inbox.md, .autopilot/queue.d/G4-NF-APPTAINER.yaml],
      exit_check: "uv run --locked pytest -q -rs packages/spectio/tests/test_headscript.py packages/spectio/tests/test_check.py && grep -q 'apptainer.enabled' packages/spectio/src/spectio/runner/headscript.py && grep -q 'skipif' packages/spectio/tests/test_headscript.py"}
-  - {id: G4-ZERO-INTRUSION-CLOSE, status: proposed, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-zero-intrusion-close.md, route: sonnet, needs: [], max_usd: 2, max_turns: 30,
+  - {id: G4-ZERO-INTRUSION-CLOSE, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-zero-intrusion-close.md, route: sonnet, needs: [], max_usd: 2, max_turns: 30,
      writes: [docs/specs/cli-and-shared-libraries.md, .autopilot/queue.d/G4-ZERO-INTRUSION-CLOSE.yaml],
      exit_check: "awk '/^### 7.6/{f=1;next} f&&/^##/{exit} f' docs/specs/cli-and-shared-libraries.md | grep -E '^\\| [0-9]+ ' | grep -vE '\\*\\*(keep|done|open)' | wc -l | grep -qx ' *0' && python3 tools/docs/check.py"}
