@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-16T07:54:46Z",
+  "updated_at": "2026-12-16T08:03:51Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -891,10 +891,10 @@
     },
     "G7-BOARD-TARGET": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-16T07:54:46Z",
-      "finished_at": null,
+      "finished_at": "2026-12-16T08:03:51Z",
       "outputs": [],
       "notes": ""
     }

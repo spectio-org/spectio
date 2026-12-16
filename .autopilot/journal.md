@@ -1059,3 +1059,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-16 06:11 lot steer (opus): steer (nothing ready), cost $0.42109340000000006
 - 2026-12-16 08:38 lot steer (opus): steer (nothing ready), cost $0.6838043999999999
 - 2026-12-16 08:54 lot G7-BOARD-PERFORMANCE (opus): done, cost $5.1627506
+- 2026-12-16 09:03 lot G7-BOARD-TARGET (opus): done, cost $3.1330451999999998
