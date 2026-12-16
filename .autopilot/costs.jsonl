@@ -157,3 +157,4 @@
 {"at": 1797408770.6315992, "usd": 0.3586261, "kind": "lot", "step": "G7-RENDER-FIX"}
 {"at": 1797408954.527286, "usd": 0.9174142000000002, "kind": "lot", "step": "G4-CHECK-CONDA"}
 {"at": 1797409073.212905, "usd": 0.592587, "kind": "steer", "step": "steer"}
+{"at": 1797410353.696749, "usd": 1.7905921000000002, "kind": "lot", "step": "G4-NF-APPTAINER"}

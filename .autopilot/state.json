@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-16T08:16:16Z",
+  "updated_at": "2026-12-16T08:39:51Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -933,6 +933,15 @@
       "finished_at": "2026-12-16T08:16:16Z",
       "outputs": [],
       "notes": ""
+    },
+    "G4-NF-APPTAINER": {
+      "wave": "queue",
+      "status": "failed",
+      "attempts": 1,
+      "started_at": "2026-12-16T08:17:59Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests/test_headscript.py packages/spectio/tests/test_check.py && grep -q 'apptainer.enabled' packages/spectio/src/spectio/runner/headscript.py' exited 1: FAILED packages/spectio/tests/test_headscript.py::test_resume_head_script_smk[False] FAILED packages/spectio/tests/test_headscript.py::test_resume_head_script_smk[True] 4 failed, 207 passed, 1 skipped, 3 deselected in 18.05s  (full output: /Users/tweber/Gits/workspaces/spectio-workspa"
     }
   }
 }
