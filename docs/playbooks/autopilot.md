@@ -384,6 +384,7 @@ Design and its reasons: `docs/research/autopilot-v2-2026-12-15.md` (§3, §9 and
 5. **Verify.** On one lot in three among those with `verify: true` (an API or a screen changed), `/autopilot --verify <lot>` (Sonnet, read-only) compares the diff with the spec sections the brief cites: `conforms`, `deviates` (the lot fails, with the finding) or `spec-gap` (inbox entry + successor).
 6. **Steer.** Every four lots and at the end of a run, `/autopilot --steer` (Opus, fresh, `.claude/agents/steering-reviewer.md`):
    - it reads artifacts only and measures only the goals;
+   - G1 has a script: `python3 tools/autopilot/goal_g1.py [--since D --until D] [--json]` gives the first-try share, the Refract share, the lots done per 24 h window and the lot cost per model (steer and verify left out) from the journal;
    - it admits, reorders or rejects lots, and writes new ones from the largest gap;
    - it writes `docs/reviews/steering-<date>.md`;
    - a "drifting" or "stuck" verdict sends a notification.
