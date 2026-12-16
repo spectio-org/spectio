@@ -1836,3 +1836,7 @@ G5-LABID-LOCAL-RESUME is done: `g5-flow.sh --mock --labid-local` registers the d
 ### 2026-12-16 Steering 23:40: G5-PAT-SLICE and T2-PROGRESS-G5 admitted
 
 G5-DEPICTIO-TEMPLATE and T16-STUDENT-IMAGES are done. The G5 demo now stubs only Spectio, and the product has no personal-token API, which G5-SPECTIO-MINIKUBE needs. Admitted the new G5-PAT-SLICE (auth §3.2, focused tests); G5-SPECTIO-MINIKUBE now depends on it. Admitted the new T2-PROGRESS-G5 on `refract-box`, the first Refract lot since the student images were rebuilt (G1). Review: `docs/reviews/steering-2026-12-16-2340.md`. *assumed: steering*
+
+### 2026-12-16 Steering 23:48: G5-SPECTIO-MINIKUBE and G5-PAT-SPEC-SYNC admitted
+
+G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SPECTIO-MINIKUBE (the last G5 stub) was admitted, with G5-PAT-SPEC-SYNC (the #202 points into the specs). T2-PROGRESS-G5 ran on the Refract box, but the driver counts only `refract-agent` calls (inbox #203). Review: `docs/reviews/steering-2026-12-16-2348.md`. *assumed: steering*

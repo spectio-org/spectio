@@ -2798,3 +2798,11 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) keep these; (b) widen the token's reach (cancel, results) once a lot needs it; (c) require an Origin of bearer writes.
 - **Recommendation:** (a) now, (b) when a lot needs it; (c) adds nothing, a browser cannot send the header cross-site without a preflight, which is never granted.
 - **State:** assumed: (a). Spec lines come with the successor G5-PAT-SPEC-SYNC.
+
+### #203 · The driver does not count box runs as Refract (steer, 2026-12-16)
+
+- **What:** T2-PROGRESS-G5 ran on the Refract box (GLM-5.3 via `spikes/skill-distill/sandbox/claude-box.sh`), but the journal says `refract→sonnet: no dispatch`. `dispatched()` in `tools/autopilot/auto.sh` only tests for `refract-agent` in the stream's commands.
+- **Effect:** G1's Refract share reads 0 when it is 1; steering keeps marking G1 drifting on a wrong measure.
+- **Options:** (a) widen the test to `test("refract-agent|claude-box\\.sh")`; (b) have the box script write a marker file the driver reads; (c) leave it and count by hand in each review.
+- **Recommendation:** (a), one line. `auto.sh` has uncommitted edits in the driver worktree (`drop_wt`), so steering writes no lot on it; the proposed diff is: `any(test("refract-agent"))` → `any(test("refract-agent|claude-box\\.sh"))`.
+- **State:** assumed. *assumed: steering (c)* until the line lands: reviews count box runs from handoffs and run logs.

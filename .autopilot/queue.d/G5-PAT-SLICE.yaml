@@ -1,4 +1,4 @@
 lots:
-  - {id: G5-PAT-SPEC-SYNC, status: proposed, proposed_by: G5-PAT-SLICE, track: T14, goal: G5, brief: lots/g5-pat-spec-sync.md, route: sonnet, needs: [], max_usd: 2, max_turns: 30,
+  - {id: G5-PAT-SPEC-SYNC, status: admitted, proposed_by: G5-PAT-SLICE, track: T14, goal: G5, brief: lots/g5-pat-spec-sync.md, route: sonnet, needs: [], max_usd: 2, max_turns: 30,
      writes: [docs/specs/authentication-and-access.md, docs/specs/api-and-data-model.md, docs/decisions/log.md],
      exit_check: "grep -q 'expires_in_days' docs/specs/authentication-and-access.md && uvx --with mkdocs-material mkdocs build --strict"}
