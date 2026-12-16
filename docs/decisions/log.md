@@ -1828,3 +1828,7 @@ G4-ZERO-INTRUSION-CLOSE did its work (d0e8b560: §7.6 closed) but failed twice b
 ### 2026-12-16 Steering 22:27: G5-LABID-LOCAL-RESUME admitted
 
 Docker's image store now reads clean (0 images, `docker run` works, inbox #196 update) and 16 GB are free, which meets the 15 GB floor. Admitted the one heavy lot that was parked on #196, G5-LABID-LOCAL-RESUME (Sonnet, $10), with a disk re-check after the LabID pull added to its brief. Refract lots stay off until the student images are rebuilt. *assumed: steering*
+
+### 2026-12-16 Steering 23:20: G5-DEPICTIO-TEMPLATE and T16-STUDENT-IMAGES admitted
+
+G5-LABID-LOCAL-RESUME is done: `g5-flow.sh --mock --labid-local` registers the dataset and the WorkflowRun in a real local LabID. Nothing else was ready. Free disk is 166 GB and Docker answers. Two heavy lots were admitted: G5-DEPICTIO-TEMPLATE (Sonnet, $12), the next G5 stub, and the new T16-STUDENT-IMAGES (Sonnet, $3), which rebuilds the Refract student images so that `refract-box` lots can run again (G1, inbox #196). *assumed: steering*. Review: `docs/reviews/steering-2026-12-16-2320.md`.

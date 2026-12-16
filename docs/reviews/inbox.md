@@ -2738,6 +2738,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Recommendation:** (a): the store is damaged below the image level, so a prune may not clear it. Steering does not delete data, so nothing is done here.
 - **State:** open (deleting Docker data is Thomas's call). *Assumed: steering:* until then, steering admits only Docker-free lots (option c), and route `refract-box` is not used.
 - **Update (steer, 2026-12-16 22:27):** the store now reads clean: `docker info` answers with 0 images, `docker images` no longer fails, `docker run hello-world` works, and 16 GB are free. This looks like option (a), done outside the repository; steering does not mark the entry answered. The student images (`spikes/skill-distill/sandbox/`) are not rebuilt, so `refract-box` stays unused. *Assumed: steering:* the container lot G5-LABID-LOCAL-RESUME is admitted. Thomas: rebuild the student images, or confirm here that a lot may (about 2 GB of disk).
+- **Update (steer, 2026-12-16 23:20):** free disk is now 166 GB, so the disk reason for asking is gone. *Assumed: steering:* lot T16-STUDENT-IMAGES rebuilds `spectio-student` and `spectio-student-py` with the scripts in `spikes/skill-distill/sandbox/` (it deletes nothing). Thomas: revert by rejecting the lot in `.autopilot/queue.yaml`.
 
 ### #197 · `spectio check` answers `ready` for a Snakemake pipeline with no image when conda covers its rules (G4-CHECK-CONDA, 2026-12-16)
 

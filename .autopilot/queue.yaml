@@ -66,3 +66,6 @@ lots:
   - {id: G4-ZERO-INTRUSION-LAND, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-zero-intrusion-land.md, route: sonnet, needs: [], branch: lot/G4-ZERO-INTRUSION-CLOSE, max_usd: 1, max_turns: 15,
      writes: [docs/specs/cli-and-shared-libraries.md, .autopilot/queue.d/G4-ZERO-INTRUSION-CLOSE.yaml],
      exit_check: "awk '/^### 7.6/{f=1;next} f&&/^##/{exit} f' docs/specs/cli-and-shared-libraries.md | grep -E '^\\| [0-9]+ ' | grep -vE '\\*\\*(keep|done|open)' | wc -l | grep -qx ' *0' && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T16-STUDENT-IMAGES, status: admitted, proposed_by: steer, track: T16, goal: G1, brief: lots/t16-student-images.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
+     writes: [spikes/skill-distill/sandbox/**, docs/reviews/inbox.md],
+     exit_check: "docker image inspect spectio-student:2.1.346 spectio-student-py:2.1.346 >/dev/null"}
