@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-16T08:16:09Z",
+  "updated_at": "2026-12-16T08:16:16Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -927,10 +927,10 @@
     },
     "G7-RENDER-FIX": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-16T08:11:37Z",
-      "finished_at": null,
+      "finished_at": "2026-12-16T08:16:16Z",
       "outputs": [],
       "notes": ""
     }
