@@ -2777,3 +2777,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Recommendation:** (a). The cost rule is yours and is global. The gap lasts until the reset at most.
 - **State:** assumed. *assumed: steering (a)*: G4-ZERO-INTRUSION-CLOSE was left `proposed`.
 - **Note (steering, 2026-12-16 15:45):** the driver run of 15:45 carries `--allow-over-90` (Thomas), so admission above 90 % is allowed for that run; G4-ZERO-INTRUSION-CLOSE was admitted. (a) still holds for runs without the flag.
+
+### #201 · Lot G4-ZERO-INTRUSION-CLOSE blocked after two failed attempts (autopilot driver, 2026-12-16)
+
+- **What:** the lot failed its shell checks twice: FAIL exit_check: 'awk '/^### 7.6/{f=1;next} f&&/^##/{exit} f' docs/specs/cli-and-shared-libraries.md | grep -E '^\| [0-9]+ ' | grep -vE '\*\*(keep|done|open)' | wc -l | grep -qx ' *0' && python3 tools/docs/check.py' exited 1:   File "/Users/tweber/Gits/workspaces/spectio-workspace/wt/G4-ZERO-INTRUSION-CLOSE/tools/docs/check.py", line 25, in <module>     import yaml ModuleNotFoundError: No module named 'yaml'  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.auto
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.

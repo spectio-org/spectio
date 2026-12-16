@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-16T14:47:05Z",
+  "updated_at": "2026-12-16T14:48:44Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -972,9 +972,9 @@
     },
     "G4-ZERO-INTRUSION-CLOSE": {
       "wave": "queue",
-      "status": "failed",
-      "attempts": 1,
-      "started_at": "2026-12-16T14:45:04Z",
+      "status": "blocked",
+      "attempts": 2,
+      "started_at": "2026-12-16T14:47:07Z",
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL exit_check: 'awk '/^### 7.6/{f=1;next} f&&/^##/{exit} f' docs/specs/cli-and-shared-libraries.md | grep -E '^\\| [0-9]+ ' | grep -vE '\\*\\*(keep|done|open)' | wc -l | grep -qx ' *0' && python3 tools/docs/check.py' exited 1:   File \"/Users/tweber/Gits/workspaces/spectio-workspace/wt/G4-ZERO-INTRUSION-CLOSE/tools/docs/check.py\", line 25, in <module>     import yaml ModuleNotFoundError: No module named 'yaml'  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.auto"
