@@ -202,7 +202,7 @@ spectio check <repo|path> [--rev TAG|BRANCH|COMMIT] [--software apptainer|singul
 - **Static.** It launches nothing: no engine, no container, no scheduler. It reads files only. The one network access is the `git clone` of a repository location: shallow at a tag or branch, whole for a commit, with no submodule, no terminal prompt and no hooks. A location is written as for the catalog (`spectio.locations`: an absolute path, `owner/repo` or an `https://` or `ssh://` URL; a revision never starts with `-`). A local directory is read in place.
 - **Engine.** `nextflow.config` or `main.nf` makes it Nextflow; `workflow/Snakefile` or `Snakefile` makes it Snakemake; anything else is `unsupported`.
 - **Text patterns, not an engine parse.** The counts follow the two capability-row methods of T16 (`nfcore-capability-row` and `snakemake-capability-row` v3, branch `spike/skill-distill`), so the two can check each other. For Nextflow, comments and string contents are masked before braces are counted, so a `{` in a string or a `//` in a URL does not shift a block.
-- **Inputs of the verdict.** `--software` (default `apptainer`, the corpus default) is the software deployment the launch would use; `--profile` (default `test`) the profile it would add; `--engine-version` the engine the site runs. Without `--engine-version`, a minimum version is reported, not judged.
+- **Inputs of the verdict.** `--software` (default `apptainer`, the corpus default) is the software deployment the launch would use; `--profile` (default `test`) the profile it would add; `--engine-version` the engine the site runs. Without `--engine-version`, a minimum version is reported, not judged; DSL1 is judged against Spectio's engine floor.
 
 ### 7.2 What it reports
 
@@ -218,13 +218,13 @@ One list of capabilities per engine. Each value is computed from the files named
 | entry scripts | `manifest.mainScript` (default `main.nf`), then the other top-level `*.nf` | `workflow/Snakefile` or `Snakefile` |
 | checkpoints | none (a Snakemake notion) | `checkpoint` lines |
 | minimum engine version | `manifest.nextflowVersion` | the first `min_version("…")` |
-| syntax | `v2` when the entry script has a typed top-level `params { … }` block; otherwise "not determined statically" (§7.6, item 4) | none |
+| syntax | `DSL1` when the entry script or `nextflow.config` asks for `dsl = 1`, or has `.into {` or a process output ending in `into` (comments, strings and shell blocks ignored); else `v2` when the entry script has a typed top-level `params { … }` block; otherwise "not determined statically" (§7.6, item 4) | none |
 
 Then three lists, each item `{what, why}`, the reason read from the files:
 
 - **Launch values.** What Spectio sets for the launch with no change to the pipeline: an engine variable, a command-line flag, a line of Spectio's own config. Examples: `--cores N beside --jobs` when a rule reads `workflow.cores` (T1 issue 26); `apptainer.enabled = true` under `--software apptainer` for a Nextflow pipeline with no `apptainer` profile, such as nf-core/nanoseq 3.1.0 (§7.6, item 12).
 - **Overlay.** What Spectio would have to add to the pipeline's configuration for this launch to work: a config file or a profile the pipeline does not have. Example: `docker.enabled = true` under `--software docker` for a pipeline with no `docker` profile. A Snakemake pipeline with no image anywhere needs none under `--software apptainer` when every rule that runs something declares `conda:` or `wrapper:`, in the files read and all they `include:` (no computed or missing include, no `module`): the default environment also deploys conda, and a note says so *(assumed — pending Thomas, [inbox #197](../reviews/inbox.md))*.
-- **Unsupported.** Why no launch can work: no engine found, no entry script, or an engine older than the pipeline asks for.
+- **Unsupported.** Why no launch can work: no engine found, no entry script, an engine older than the pipeline asks for, or a DSL1 pipeline on Nextflow 22.12 or later, which removed DSL1 ([DSL1 migration](https://docs.seqera.io/nextflow/migrations/dsl1)); with an older `--engine-version`, DSL1 is a note.
 
 **Notes** carry what a reader should know and the check cannot decide: modules without a container, a memory directive sized from an input's bytes (`7.B * fasta.size()`, the sarek failure of round 7), a `test` profile that still sets `params.max_*`, a pipeline written for an engine older than the strict parser's default.
 

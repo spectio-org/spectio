@@ -2,15 +2,13 @@
 
 Generated 2026-12-16 by `tools/corpus/check_report.py` ([cli §7](../specs/cli-and-shared-libraries.md#7-spectio-check-a-static-capability-report-t11-2026-12-15)). Text patterns, not an engine parse: a `ready` verdict is a static reading, not a run.
 
-**Ready with no overlay: 88 % (157 of 179).**
-
-**The 13 Nextflow pipelines with no `apptainer` profile were not run.** They read `ready` since 2026-12-16 because Spectio's own config now writes `apptainer.enabled = true` ([cli §7.6](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit), item 12). 10 of them are DSL1 (`into` channels in `main.nf`: cageseq, clipseq, diaproteomics, dualrnaseq, eager, imcyto, kmermaid, mnaseseq, proteogenomicsdb, slamseq), which Nextflow 22.12 and later cannot run ([DSL1 migration](https://docs.seqera.io/nextflow/migrations/dsl1)). `check` does not detect DSL1, so their `ready` is wrong on a current engine: without them the share is 82 % (147 of 179). The other three are bactmap 1.0.0, hicar 1.0.0 and nanoseq 3.1.0. (Added by hand: `check_report.py` does not write this paragraph.)
+**Ready with no overlay: 82 % (147 of 179).**
 
 | Verdict | Pipelines |
 |---|---|
-| ready | 157 |
+| ready | 147 |
 | overlay | 21 |
-| unsupported | 1 |
+| unsupported | 11 |
 
 ## Overlay needed, by reason
 
@@ -24,9 +22,10 @@ Most common: a container image (no rule and no top-level `container:` names an i
 
 | Reason | Count | Pipelines |
 |---|---|---|
+| the pipeline is written in DSL1, which Nextflow 22.12 and later cannot run (https://docs.seqera.io/nextflow/migrations/dsl1) | 10 | nf-core/cageseq, nf-core/clipseq, nf-core/diaproteomics, nf-core/dualrnaseq, nf-core/eager, nf-core/imcyto, nf-core/kmermaid, nf-core/mnaseseq, nf-core/proteogenomicsdb, nf-core/slamseq |
 | neither a Nextflow nor a Snakemake pipeline | 1 | nf-core/sangerseq |
 
-Most common: neither a Nextflow nor a Snakemake pipeline, 1 of 179 pipelines.
+Most common: the pipeline is written in DSL1, which Nextflow 22.12 and later cannot run (https://docs.seqera.io/nextflow/migrations/dsl1), 10 of 179 pipelines.
 
 ## Per pipeline
 
@@ -63,11 +62,11 @@ Most common: neither a Nextflow nor a Snakemake pipeline, 1 of 179 pipelines.
 | nf-core/bacmodel | 1.0.1 | catalog | nextflow | ready |
 | nf-core/bactmap | 1.0.0 | catalog | nextflow | ready |
 | nf-core/bamtofastq | 2.2.1 | catalog | nextflow | ready |
-| nf-core/cageseq | 1.0.2 | catalog | nextflow | ready |
+| nf-core/cageseq | 1.0.2 | catalog | nextflow | unsupported |
 | nf-core/callingcards | 1.0.0 | catalog | nextflow | ready |
 | nf-core/chipseq | 2.1.0 | catalog | nextflow | ready |
 | nf-core/circdna | 1.1.0 | catalog | nextflow | ready |
-| nf-core/clipseq | 1.0.0 | catalog | nextflow | ready |
+| nf-core/clipseq | 1.0.0 | catalog | nextflow | unsupported |
 | nf-core/coproid | 2.0.1 | catalog | nextflow | ready |
 | nf-core/createpanelrefs | 1.1.0 | catalog | nextflow | ready |
 | nf-core/createtaxdb | 3.2.0 | catalog | nextflow | ready |
@@ -78,11 +77,11 @@ Most common: neither a Nextflow nor a Snakemake pipeline, 1 of 179 pipelines.
 | nf-core/demultiplex | 1.8.0 | catalog | nextflow | ready |
 | nf-core/denovotranscript | 1.2.1 | catalog | nextflow | ready |
 | nf-core/detaxizer | 1.4.0 | catalog | nextflow | ready |
-| nf-core/diaproteomics | 1.2.4 | catalog | nextflow | ready |
+| nf-core/diaproteomics | 1.2.4 | catalog | nextflow | unsupported |
 | nf-core/drop | 1.0.0 | catalog | nextflow | ready |
 | nf-core/drugresponseeval | 1.4.0 | catalog | nextflow | ready |
-| nf-core/dualrnaseq | 1.0.0 | catalog | nextflow | ready |
-| nf-core/eager | 2.5.3 | catalog | nextflow | ready |
+| nf-core/dualrnaseq | 1.0.0 | catalog | nextflow | unsupported |
+| nf-core/eager | 2.5.3 | catalog | nextflow | unsupported |
 | nf-core/epitopeprediction | 3.2.0 | catalog | nextflow | ready |
 | nf-core/fastqrepair | 1.1.1 | catalog | nextflow | ready |
 | nf-core/fastquorum | 2.0.0 | catalog | nextflow | ready |
@@ -96,9 +95,9 @@ Most common: neither a Nextflow nor a Snakemake pipeline, 1 of 179 pipelines.
 | nf-core/hic | 3.0.0 | catalog | nextflow | ready |
 | nf-core/hicar | 1.0.0 | catalog | nextflow | ready |
 | nf-core/hlatyping | 2.2.0 | catalog | nextflow | ready |
-| nf-core/imcyto | 1.0.0 | catalog | nextflow | ready |
+| nf-core/imcyto | 1.0.0 | catalog | nextflow | unsupported |
 | nf-core/isoseq | 3.0.1 | catalog | nextflow | ready |
-| nf-core/kmermaid | 0.1.0-alpha | catalog | nextflow | ready |
+| nf-core/kmermaid | 0.1.0-alpha | catalog | nextflow | unsupported |
 | nf-core/longraredisease | 1.0.0 | catalog | nextflow | ready |
 | nf-core/lsmquant | 1.0.3 | catalog | nextflow | ready |
 | nf-core/magmap | 1.3.1 | catalog | nextflow | ready |
@@ -108,7 +107,7 @@ Most common: neither a Nextflow nor a Snakemake pipeline, 1 of 179 pipelines.
 | nf-core/metatdenovo | 2.1.0 | catalog | nextflow | ready |
 | nf-core/methylong | 2.0.0 | catalog | nextflow | ready |
 | nf-core/methylseq | 5.0.0 | catalog | nextflow | ready |
-| nf-core/mnaseseq | 1.0.0 | catalog | nextflow | ready |
+| nf-core/mnaseseq | 1.0.0 | catalog | nextflow | unsupported |
 | nf-core/multiplesequencealign | 1.1.1 | catalog | nextflow | ready |
 | nf-core/nanoseq | 3.1.0 | catalog | nextflow | ready |
 | nf-core/nanostring | 2.1.0 | catalog | nextflow | ready |
@@ -125,7 +124,7 @@ Most common: neither a Nextflow nor a Snakemake pipeline, 1 of 179 pipelines.
 | nf-core/proteinannotator | 1.2.0 | catalog | nextflow | ready |
 | nf-core/proteinfamilies | 2.6.0 | catalog | nextflow | ready |
 | nf-core/proteinfold | 2.0.0 | catalog | nextflow | ready |
-| nf-core/proteogenomicsdb | 1.0.0 | catalog | nextflow | ready |
+| nf-core/proteogenomicsdb | 1.0.0 | catalog | nextflow | unsupported |
 | nf-core/provenancereport | 1.0.1 | catalog | nextflow | ready |
 | nf-core/rangeland | 1.0.0 | catalog | nextflow | ready |
 | nf-core/raredisease | 4.0.0 | catalog | nextflow | ready |
@@ -145,7 +144,7 @@ Most common: neither a Nextflow nor a Snakemake pipeline, 1 of 179 pipelines.
 | nf-core/scnanoseq | 1.3.0 | catalog | nextflow | ready |
 | nf-core/seqinspector | 1.1.2 | catalog | nextflow | ready |
 | nf-core/seqsubmit | 1.0.0 | catalog | nextflow | ready |
-| nf-core/slamseq | 1.0.0 | catalog | nextflow | ready |
+| nf-core/slamseq | 1.0.0 | catalog | nextflow | unsupported |
 | nf-core/smrnaseq | 3.0.0 | catalog | nextflow | ready |
 | nf-core/sopa | 1.0.2 | catalog | nextflow | ready |
 | nf-core/spatialaxe | 1.0.1 | catalog | nextflow | ready |

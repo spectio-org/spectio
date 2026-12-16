@@ -69,7 +69,7 @@ The verdict is advice: it never refuses a launch. The overlay is not applied sil
 
 ## 4. Common reasons and what to do
 
-On 179 public pipelines, 157 were `ready` with no overlay, 21 needed one and 1 was unsupported (`docs/progress/check-report.md` in the repository, 2026-12-16). The counts come from the check, not from runs.
+On 179 public pipelines, 147 were `ready` with no overlay, 21 needed one and 11 were unsupported (`docs/progress/check-report.md` in the repository, 2026-12-16). The counts come from the check, not from runs.
 
 ### `a container image` (Snakemake, 21 pipelines)
 
@@ -87,7 +87,11 @@ A pipeline with no image whose rules all have `conda:` or `wrapper:` is not in t
 
 The pipeline has no `apptainer` profile (13 of the 179, all with a `singularity` one). There is nothing to do: when the [environment](environments.md)'s software list has Apptainer, Spectio writes `apptainer.enabled = true` into its own config file for the launch. It does not write it if you choose a profile that enables a software tool (`singularity`, `docker`, `conda`), a profile the pipeline's `nextflow.config` does not define, or if a config file already decides ([cli §7.6, item 12](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit)).
 
-None of the 13 was run this way. 10 of them are written in DSL1, which Nextflow 22.12 and later cannot run ([DSL1 migration](https://docs.seqera.io/nextflow/migrations/dsl1)); the check does not detect that yet.
+None of the 13 was run this way. 10 of them are written in DSL1 and are `unsupported` for that reason (below); the other three are bactmap 1.0.0, hicar 1.0.0 and nanoseq 3.1.0.
+
+### `the pipeline is written in DSL1` (10 pipelines)
+
+Nextflow 22.12 and later cannot run DSL1 ([DSL1 migration](https://docs.seqera.io/nextflow/migrations/dsl1)). Use a newer release of the pipeline (`--rev`) if it has one in DSL2, or migrate it with that guide.
 
 ### `neither a Nextflow nor a Snakemake pipeline` (1 pipeline)
 

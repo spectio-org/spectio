@@ -201,3 +201,43 @@ def test_conda_does_not_cover_what_it_cannot_reach(tmp_path, added):
     report = check(root)
     assert report["verdict"] == "overlay"
     assert report["overlay"][0]["what"] == "a container image"
+
+
+def test_a_dsl1_pipeline_is_unsupported_from_nextflow_22_12():
+    for engine in (None, "22.12.0", "26.10.4"):  # none: Spectio's floor is 25.4
+        report = check(FIXTURES / "nf_dsl1", engine_version=engine)
+        assert report["verdict"] == "unsupported"
+        (reason,) = report["unsupported"]
+        assert "DSL1" in reason and "docs.seqera.io/nextflow/migrations/dsl1" in reason
+        assert report["capabilities"]["syntax"].startswith("DSL1")
+        assert not any("NXF_SYNTAX_PARSER" in n for n in report["notes"])
+    old = check(FIXTURES / "nf_dsl1", engine_version="22.10.0")
+    assert old["unsupported"] == [] and any("DSL1" in n for n in old["notes"])
+
+
+@pytest.mark.parametrize(
+    "main_nf",
+    [
+        "nextflow.enable.dsl = 1\n",
+        "nextflow.enable.dsl=1\n",
+        "Channel.value(1)\n    .into { a; b }\n",
+        "process p {\n  output:\n  set val(x), file('y') into (ch_a, ch_b)\n}\n",
+        "process p {\n  output:\n  stdout into ch\n}\n",
+    ],
+)
+def test_each_dsl1_mark_is_enough(tmp_path, main_nf):
+    (tmp_path / "main.nf").write_text(main_nf)
+    assert check(tmp_path)["verdict"] == "unsupported"
+
+
+def test_into_in_a_comment_a_string_or_a_shell_block_is_not_dsl1(tmp_path):
+    (tmp_path / "main.nf").write_text(
+        "nextflow.enable.dsl = 2\n"
+        "// file x into ch; .into { a }\n"
+        "/*\n  file y into ch\n  nextflow.enable.dsl = 1\n*/\n"
+        "log.info 'val x into ch .into { a }'\n"
+        "process p {\n  output:\n  path 'into.txt', emit: into\n  script:\n"
+        '  """\n  file into out\n  set -e; echo x.into { }\n  """\n}\n'
+        "workflow { p() }\n"
+    )
+    assert check(tmp_path)["unsupported"] == []

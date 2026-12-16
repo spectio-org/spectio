@@ -34,6 +34,9 @@ FLOOR = {"nextflow": (25, 4), "snakemake": (9, 0)}
 # asks for an older engine was most likely written for v1 (round 7: chipseq, smrnaseq, hic,
 # funcscan, viralrecon, methylseq and bacass needed v1).
 STRICT_DEFAULT = (25, 10)
+# Nextflow 22.12 removed DSL1: an engine from there on cannot run a DSL1 pipeline.
+DSL1_REMOVED = (22, 12)
+DSL1_LINK = "https://docs.seqera.io/nextflow/migrations/dsl1"
 SOFTWARE = ("apptainer", "singularity", "docker", "conda", "none")
 VERSION = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?")
 GIT_TIMEOUT_S = 300
@@ -197,6 +200,15 @@ CONDA = re.compile(r"^\s*conda\s")
 # a test profile it rounds to 0 MB, which SLURM reads as the whole node (round 7, sarek).
 SIZED_MEMORY = re.compile(r"memory\s*[={]?[^\n]*\d+\s*\.\s*B\s*\*[^\n]*\.size\(\)")
 OLD_CAPS = re.compile(r"\bmax_(cpus|memory|time)\s*=")
+# Matched on masked text, so comments, strings and shell blocks do not count. The marks of
+# DSL1: the version asked for, the `into` channel operator, and `into` closing a process
+# output declaration (DSL2 has neither).
+DSL1 = re.compile(
+    r"\bnextflow\.(?:enable|preview)\.dsl\s*=\s*1\b"
+    r"|\.\s*into\s*\{"
+    r"|^[ \t]*(?:tuple|set|file|path|val|env|stdout)\b[^\n]*[ \t)]into(?:[ \t]+[A-Za-z_(]|\()",
+    re.M,
+)
 
 
 def check_nextflow(root: Path, software: str, profile: str | None) -> dict[str, Any]:
@@ -245,7 +257,10 @@ def check_nextflow(root: Path, software: str, profile: str | None) -> dict[str, 
     if not (root / entry).is_file():
         unsupported.append(f"the entry script {entry} is missing")
     asked = _version(min_engine)
-    if block(main_text, mask(main_text), "params") is not None:
+    dsl1 = any(DSL1.search(mask(t)) for t in (main_text, config_text))
+    if dsl1:
+        caps["syntax"] = "DSL1"
+    elif block(main_text, mask(main_text), "params") is not None:
         caps["syntax"] = "v2: a typed top-level params block in the entry script"
     else:
         caps["syntax"] = "not determined statically"
@@ -302,6 +317,7 @@ def check_nextflow(root: Path, software: str, profile: str | None) -> dict[str, 
         "unsupported": unsupported,
         "notes": notes,
         "min_engine": asked,
+        "dsl1": dsl1,
     }
 
 
@@ -560,6 +576,14 @@ def _check(
         found = check_snakemake(root, software)
     asked = found.pop("min_engine")
     have = _version(engine_version)
+    if found.pop("dsl1", False):
+        why = (
+            "the pipeline is written in DSL1, which Nextflow "
+            f"{_dotted(DSL1_REMOVED)} and later cannot run ({DSL1_LINK})"
+        )
+        # With no engine named, Spectio's floor applies, which is past the removal.
+        new = (have or FLOOR["nextflow"]) >= DSL1_REMOVED
+        found["unsupported" if new else "notes"].append(why)
     if engine is not None and asked is not None and have is not None and asked > have:
         found["unsupported"].append(
             f"the pipeline needs {engine} {_dotted(asked)}, the engine is {_dotted(have)}"

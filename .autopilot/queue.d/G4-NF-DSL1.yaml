@@ -1,0 +1,4 @@
+lots:
+  - {id: G4-INSPECT-TEST, status: proposed, proposed_by: G4-NF-DSL1, track: T11, goal: G4, brief: lots/g4-inspect-test.md, route: sonnet, needs: [], max_usd: 1, max_turns: 15,
+     writes: [packages/spectio-server/tests/api/test_inspect_check.py],
+     exit_check: "uv run --locked pytest -q packages/spectio-server/tests/api/test_inspect_check.py"}
