@@ -101,6 +101,7 @@ nav:
   - Installation: installation/index.md
   - Usage:
       - usage/index.md
+      - Bring your pipeline: usage/bring-your-pipeline.md
       - Signing in: usage/sign-in.md
       - Keeping the server running: usage/keep-the-server-running.md
       - Opening from your laptop: usage/open-from-your-laptop.md

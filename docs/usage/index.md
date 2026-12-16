@@ -29,6 +29,7 @@ Runs you start by hand in a terminal show up too, for watching only ([Runs start
 ## Where to start
 
 - [Installation](../installation/index.md): the packages and how to try 0.0.1 from a checkout.
+- [Bring your pipeline](bring-your-pipeline.md): check a Nextflow or Snakemake repository before the first launch.
 - [Signing in](sign-in.md): the link that opens Spectio on your own machine.
 - [Keeping the server running](keep-the-server-running.md): `spectio serve --detach`.
 - [Opening from your laptop](open-from-your-laptop.md): `spectio open` and the SSH tunnel.
