@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-16T11:03:35Z",
+  "updated_at": "2026-12-16T11:03:36Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -945,12 +945,12 @@
     },
     "G4-NF-APPTAINER-LAND": {
       "wave": "queue",
-      "status": "failed",
+      "status": "running",
       "attempts": 1,
-      "started_at": "2026-12-16T11:01:53Z",
+      "started_at": "2026-12-16T11:03:36Z",
       "finished_at": null,
       "outputs": [],
-      "notes": "FAIL is_error: result is an error: success I added the macOS skip guards to the four platform-bound tests, and the exit check now passes on this Mac: 207 passed, 5 skipped, 3 deselected.  - **Tests:** the two resume-script tests (3 cas"
+      "notes": ""
     }
   }
 }
