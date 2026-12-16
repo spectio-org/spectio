@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-16T00:21:23Z",
+  "updated_at": "2026-12-16T00:25:20Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -864,10 +864,10 @@
     },
     "T11-LINT": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-16T00:21:23Z",
-      "finished_at": null,
+      "finished_at": "2026-12-16T00:25:20Z",
       "outputs": [],
       "notes": ""
     }
