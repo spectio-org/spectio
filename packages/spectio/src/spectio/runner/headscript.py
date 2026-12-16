@@ -49,6 +49,10 @@ SLURM_JOBS = 100
 # The cores of local rules on a SLURM launch: else every core of the login node (Snakemake
 # 9.27.1 `cli.py:586`; SEC-PRE-FU86-R1-02).
 LOCAL_CORES = 2
+# `--cores` beside `--jobs` on a SLURM launch without a profile: Snakemake leaves `workflow.cores`
+# empty with `--jobs` alone, and MPUSP/snakemake-ms-proteomics v1.1.1 fails on it (T1 issue 26,
+# cli §7.6 item 7). A SLURM environment has no CPUs-per-job cap of its own, so this is the default.
+SLURM_CORES = 8
 # `snakemake --list-rules` before the run (P1 Task 27): the rules the server groups into stages,
 # with this launch's configuration, in `.spectio/rules.txt`. It never holds the run back: a
 # listing that fails or takes more than LIST_RULES_S leaves no file, and one line on stderr
@@ -373,6 +377,8 @@ def engine_args(spec: LaunchSpec) -> list[str]:
             # A target never meets a stop flag: those belong to stage gates (api §5.10).
             raise ValueError("[engines] extra_args.snakemake holds a stop flag beside a target")
         if spec.slurm is not None:
+            if not profiles and not any(_sets_concurrency(arg) for arg in spec.extra_args):
+                args += ["--cores", str(SLURM_CORES)]
             args += ["--local-cores", str(LOCAL_CORES)]
         else:
             args += _local_caps(spec.local, _run(spec))

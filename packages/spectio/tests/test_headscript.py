@@ -340,7 +340,10 @@ def test_snakemake_concurrency_without_a_profile(
     args = argv(spec)
     flag = args.index(added[0])
     assert args[flag : flag + 2] == added
-    assert not {"--cores", "--jobs"} - {added[0]} & set(args)
+    if slurm is None:
+        assert not {"--cores", "--jobs"} - {added[0]} & set(args)
+    else:  # `--cores 8` beside `--jobs` (T11-CORES), before `--local-cores`
+        assert args[-4:] == ["--cores", "8", "--local-cores", "2"] and "--jobs" in args
     if slurm is not None:  # no profile: Spectio's partition and account apply
         assert args[args.index("--default-resources") + 1] == "slurm_partition='htc'"
     last = [] if slurm is None else ["--local-cores", "2"]  # after extra_args (SEC-P3FU86A-02)
@@ -1417,7 +1420,15 @@ def test_req18_snapshot_snakemake_slurm_values(home: Path, bridges: Path) -> Non
         "runtime=90",
         "mem_mb=4096",
     ]
-    assert args[-2:] == ["--local-cores", "2"]
+    assert args[-4:] == ["--cores", "8", "--local-cores", "2"]
+    assert args.index("--jobs") < args.index("--cores")
+
+
+@pytest.mark.parametrize("given", [["--cores", "16"], ["--jobs", "8"], ["-c32"], ["-j4"]])
+def test_slurm_cores_extra_args_win(home: Path, bridges: Path, given: list[str]) -> None:
+    slurm = SlurmValues(partition="htc", account="lab", time_min=90, mem_mib=4096)
+    args = engine_args(snakemake_spec(home, slurm=slurm, extra_args=given))
+    assert args.count("--cores") == (1 if given == ["--cores", "16"] else 0)  # never Spectio's 8
 
 
 @pytest.mark.parametrize("profiles", [[], ["slurm"]])
