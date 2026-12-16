@@ -50,7 +50,7 @@ each with its goal, route, needs, exit_check, max_usd and max_turns
 
 ## What you may do
 - Admit (`status: admitted`), reorder, merge or reject queued lots, and add lots to `.autopilot/queue.yaml` with `proposed_by: steer`. Write each new lot's brief under `$BRIEFS/lots/`.
-- Admit at most as many lots as were done since the last review, unless a goal is blocked. Never admit a lot with no `exit_check`, and never one whose successor repeats its own goal with the same check (a loop).
+- Admit at most as many lots as were done since the last review, unless a goal is blocked. **When nothing is ready** (the driver called you with "nothing ready"), admit up to 2 lots even if none was done: the cap guards a growing queue, and an idle run is the opposite case (run 2, 2026-12-16: 5 h idle with 7 lots proposed). Before a lot that pulls images, builds containers or boots services, check `df -g /` (≥ 15 GB free) and `docker info` (the daemon answers); otherwise pick a light lot. Never admit a lot with no `exit_check`, and never one whose successor repeats its own goal with the same check (a loop).
 - When the queue is empty, take the goal furthest from done, read its measure, and write one lot whose `exit_check` moves that measure.
 - Write inbox entries with a recommendation, and apply it, marked *assumed: steering*. Log each queue decision in the decision log, marked *assumed: steering*.
 - **Drift rule.** A goal marked drifting in two reviews in a row: write `paused` for its track in the review and an inbox entry. The driver sends a notification when the review contains "drifting" or "stuck".
