@@ -1,0 +1,4 @@
+lots:
+  - {id: G7-BUILD-PERFORMANCE, status: proposed, proposed_by: G7-BOARD-PERFORMANCE, track: T3, goal: G7, brief: lots/g7-build-performance.md, route: opus, needs: [thomas], max_usd: 8, max_turns: 60,
+     writes: [web/src/performance/**, web/src/runs/**, docs/specs/ui-spec.md, design/ui-canvas/Proposal-Index.dc.html],
+     exit_check: "cd web && npx vitest run src/performance src/runs"}
