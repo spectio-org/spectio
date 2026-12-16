@@ -1095,3 +1095,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-16 23:16 lot G5-LABID-LOCAL-RESUME (sonnet): done, cost $1.5695042
 - 2026-12-16 23:18 lot steer (opus): steer (nothing ready), cost $0.9462089999999997
 - 2026-12-16 23:33 lot T16-STUDENT-IMAGES (sonnet): done, cost $0.26058130000000007
+- 2026-12-16 23:34 lot G5-DEPICTIO-TEMPLATE (sonnet): done, cost $2.168692800000001
