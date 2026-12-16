@@ -1074,3 +1074,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-16 12:03 lot G4-NF-APPTAINER-LAND (sonnet): failed, cost $0.3061504; FAIL is_error: result is an error: success I added the macOS skip guards to the four platform-bound tests, and the exit check now passes on this Mac: 207 passed, 5 skipped, 3 deselected.  - **Tests:** the two resume-script tests (3 cas
 - 2026-12-16 12:04 lot G4-NF-APPTAINER-LAND (sonnet): done, cost $0.2068009
 - 2026-12-16 12:05 lot steer (opus): steer (nothing ready), cost $0.5276588000000001
+- 2026-12-16 12:08 lot G4-NF-DSL1 (sonnet): done, cost $0.5909729
