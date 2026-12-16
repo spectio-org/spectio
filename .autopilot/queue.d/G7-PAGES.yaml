@@ -1,8 +1,8 @@
 lots:
-  - {id: G7-BOARD-PERFORMANCE, status: proposed, proposed_by: G7-PAGES, track: T3, goal: G7, brief: lots/g7-board-performance.md, route: opus, needs: [thomas], max_usd: 8, max_turns: 60,
+  - {id: G7-BOARD-PERFORMANCE, status: admitted, proposed_by: G7-PAGES, track: T3, goal: G7, brief: lots/g7-board-performance.md, route: opus, needs: [], max_usd: 8, max_turns: 60,
      writes: [design/ui-canvas/Proposal-Performance-*.dc.html, design/ui-canvas/Proposal-Index.dc.html],
      exit_check: "test -f design/ui-canvas/Proposal-Performance-A.dc.html && test -f design/ui-canvas/Proposal-Performance-B.dc.html"}
-  - {id: G7-BOARD-TARGET, status: proposed, proposed_by: G7-PAGES, track: T3, goal: G7, brief: lots/g7-board-target.md, route: opus, needs: [thomas], max_usd: 6, max_turns: 50,
+  - {id: G7-BOARD-TARGET, status: admitted, proposed_by: G7-PAGES, track: T3, goal: G7, brief: lots/g7-board-target.md, route: opus, needs: [], max_usd: 6, max_turns: 50,
      writes: [design/ui-canvas/Proposal-Target-*.dc.html, design/ui-canvas/Proposal-Index.dc.html],
      exit_check: "test -f design/ui-canvas/Proposal-Target-A.dc.html && test -f design/ui-canvas/Proposal-Target-B.dc.html"}
   - {id: G7-BOARD-RUNS, status: admitted, proposed_by: G7-PAGES, track: T3, goal: G7, brief: lots/g7-board-runs.md, route: opus, needs: [], max_usd: 8, max_turns: 60,

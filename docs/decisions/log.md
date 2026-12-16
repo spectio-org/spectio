@@ -1784,3 +1784,7 @@ Thomas, reviewing the run page on minikube: the graph "doit Ãªtre enabled par dÃ
 ### 2026-12-16 Steering 01:40: no admissions, no new lots
 
 T11-V1-CAUSE closed the T11 v1 thread (cause: runtime). No successor was proposed, and every other gap waits on Thomas (#169, #180, #192) or on the T17 pause. *assumed: steering* ([review](../reviews/steering-2026-12-16-0140.md)).
+
+### 2026-12-16 Steering 08:37: G7-BOARD-PERFORMANCE and G7-BOARD-TARGET admitted
+
+Nothing was ready, so the idle-run rule (ca4b9731) let steering admit up to 2 lots. The only proposed lots that are light and free of a Thomas gate were these two board-design lots. Their `needs: thomas` is dropped, as #171 recommended. The heavy G5 lots stay `proposed`: the disk has 12 GB free, below the 15 GB floor (#192). *assumed: steering* ([review](../reviews/steering-2026-12-16-0837.md)).
