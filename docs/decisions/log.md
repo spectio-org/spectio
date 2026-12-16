@@ -1774,3 +1774,9 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
 - **Decided.** T11-WIRE set to `rejected` (landed by T11-WIRE-FIX, 936c5ade). T11-LINT admitted, with an exit check that needs a `**Verdict:** go|no-go` line and both groups (bacass, rnaseq). The disk floor of inbox #192 now applies only to lots that pull images, build containers or boot LabID; light lots may run with at least 5 GB free.
 - **Why.** Two lots finished in the period, both first try; T11-LINT is the only admissible lot not behind a Thomas gate (`manual: T1`, #180) or the disk (G5). The old check `grep -qi 'go'` matched any word containing "go".
 - **Where.** [Steering review 2026-12-16 01:25](../reviews/steering-2026-12-16-0125.md).
+
+## 2026-12-16 — Steering 01:35: T11-V1-CAUSE admitted (assumed: steering)
+
+- **Decided.** T11-V1-CAUSE (proposed by T11-LINT, G4, `needs: cluster`) admitted. Its brief now states the login1 limits (≤ 3 runs at once, `/scratch/tweber`, no local pulls).
+- **Why.** One lot done in the period (T11-LINT, first try, no-go for `check --lint`), so one admission. The `cluster_ok` span (2026-12-16 → 2027-01-12) covers it, it runs at night, and it is the only lot not behind a Thomas gate (`manual: T1`, #180, disk #192). It decides whether `check` can detect the v1 parser need statically (G4 verdict accuracy, and G3's ≥ 90 % agreement).
+- **Where.** [Steering review 2026-12-16 01:35](../reviews/steering-2026-12-16-0135.md).
