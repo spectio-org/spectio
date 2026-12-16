@@ -223,7 +223,7 @@ One list of capabilities per engine. Each value is computed from the files named
 Then three lists, each item `{what, why}`, the reason read from the files:
 
 - **Launch values.** What Spectio sets for the launch with no change to the pipeline: an engine variable, a command-line flag. Example: `--cores N beside --jobs` when a rule reads `workflow.cores` (T1 issue 26).
-- **Overlay.** What Spectio would have to add to the pipeline's configuration for this launch to work: a config file or a profile the pipeline does not have. Example: `apptainer.enabled = true` for nf-core/nanoseq 3.1.0, which has no `apptainer` profile.
+- **Overlay.** What Spectio would have to add to the pipeline's configuration for this launch to work: a config file or a profile the pipeline does not have. Example: `apptainer.enabled = true` for nf-core/nanoseq 3.1.0, which has no `apptainer` profile. A Snakemake pipeline with no image anywhere needs none under `--software apptainer` when every rule that runs something declares `conda:` or `wrapper:`, in the files read and all they `include:` (no computed or missing include, no `module`): the default environment also deploys conda, and a note says so *(assumed — pending Thomas, [inbox #197](../reviews/inbox.md))*.
 - **Unsupported.** Why no launch can work: no engine found, no entry script, or an engine older than the pipeline asks for.
 
 **Notes** carry what a reader should know and the check cannot decide: modules without a container, a memory directive sized from an input's bytes (`7.B * fasta.size()`, the sarek failure of round 7), a `test` profile that still sets `params.max_*`, a pipeline written for an engine older than the strict parser's default.

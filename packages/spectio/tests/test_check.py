@@ -153,3 +153,32 @@ def test_a_link_out_of_the_pipeline_is_not_read(tmp_path):
     (pipe / "main.nf").write_text("\n")
     (pipe / "nextflow.config").symlink_to(outside)
     assert "leaked_profile" not in json.dumps(check(pipe))
+
+
+def test_conda_on_every_rule_that_runs_needs_no_image_under_the_default_software():
+    report = check(FIXTURES / "smk_conda")
+    assert report["verdict"] == "ready" and report["overlay"] == []
+    assert any("conda" in n and "no image" in n for n in report["notes"])
+    # conda is not what a launch would deploy with under these
+    for software in ("singularity", "docker"):
+        assert check(FIXTURES / "smk_conda", software=software)["verdict"] == "overlay"
+
+
+@pytest.mark.parametrize(
+    "added",
+    [
+        'rule bare:\n    shell: "true"\n',  # runs a command with no environment
+        'rule py:\n    run:\n        shell("true")\n',  # a run block gets no environment
+        "include: config['extra']\n",  # a file that cannot be read statically
+        'module other:\n    snakefile: "https://example.org/Snakefile"\n',  # rules from elsewhere
+        'include: "rules/missing.smk"\n',
+    ],
+)
+def test_conda_does_not_cover_what_it_cannot_reach(tmp_path, added):
+    root = tmp_path / "smk"
+    shutil.copytree(FIXTURES / "smk_conda", root)
+    with (root / "workflow/Snakefile").open("a") as snakefile:
+        snakefile.write("\n\n" + added)
+    report = check(root)
+    assert report["verdict"] == "overlay"
+    assert report["overlay"][0]["what"] == "a container image"

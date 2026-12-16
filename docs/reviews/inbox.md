@@ -2737,3 +2737,12 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) Thomas resets Docker Desktop's data (Troubleshoot → Clean / Purge data), frees disk to ≥ 15 GB, then rebuilds or re-pulls the student images (`spikes/skill-distill/sandbox/`); (b) only `docker system prune` the broken images, keeping the rest; (c) leave it, and route only Docker-free lots until the end of week 1.
 - **Recommendation:** (a): the store is damaged below the image level, so a prune may not clear it. Steering does not delete data, so nothing is done here.
 - **State:** open (deleting Docker data is Thomas's call). *Assumed: steering:* until then, steering admits only Docker-free lots (option c), and route `refract-box` is not used.
+
+### #197 · `spectio check` answers `ready` for a Snakemake pipeline with no image when conda covers its rules (G4-CHECK-CONDA, 2026-12-16)
+
+- **What:** 34 of 179 pipelines read `overlay` for "a container image". Under the default environment (conda and Apptainer, inbox #161), a launch without a profile deploys each rule's `conda:` or `wrapper:` environment, so an image is not needed when those cover every rule that runs something. 13 of the 34 are like that.
+- **Effect:** under `--software apptainer` (the default) these 13 now read `ready` with a note that conda is used: 144 of 179 ready (was 131). `singularity` and `docker` are unchanged. A machine without conda, or an environment that lists Apptainer only, would fail at launch although the check said `ready`.
+- **Options:** (a) `ready` with the note; (b) keep `overlay` and only add the note; (c) a fourth verdict or a launch value that names conda.
+- **Also conservative:** a `run:` or `template_engine:` rule with no environment keeps `overlay` (one pipeline each), although an image would probably not reach them **[to be validated]**.
+- **Recommendation:** (a).
+- **State:** open. *Assumed:* (a), applied in cli §7.2 and `check.py`.

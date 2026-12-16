@@ -69,17 +69,19 @@ The verdict is advice: it never refuses a launch. The overlay is not applied sil
 
 ## 4. Common reasons and what to do
 
-On 179 public pipelines, 131 were `ready` with no overlay, 47 needed one and 1 was unsupported (`docs/progress/check-report.md` in the repository, 2026-12-15). The counts come from the check, not from runs.
+On 179 public pipelines, 144 were `ready` with no overlay, 34 needed one and 1 was unsupported (`docs/progress/check-report.md` in the repository, 2026-12-16). The counts come from the check, not from runs.
 
-### `a container image` (Snakemake, 34 pipelines)
+### `a container image` (Snakemake, 21 pipelines)
 
-No rule and no top-level `container:` names an image, so Apptainer has nothing to start. If the rules declare `conda:` environments, deploy with conda instead:
+No rule and no top-level `container:` names an image, so Apptainer has nothing to start, and at least one rule that runs something declares no `conda:` or `wrapper:` either (or the check could not read every rule). A Snakemake launch without a profile deploys with the [environment](environments.md)'s software list, which by default is conda and Apptainer, as far as the machine has them. The rules without an environment then use whatever software is there when the task runs. To see how many there are:
 
 ```bash
 spectio check /path/to/my-pipeline --software conda
 ```
 
-Read the note about rules with no conda environment: they use whatever software the engine has. A Snakemake launch without a profile deploys with the [environment](environments.md)'s software list, which by default is conda and Apptainer, as far as the machine has them. If your tools are already installed where tasks run, check with `--software none`.
+If those rules only need tools that are already installed where tasks run, the launch can work as it is. Otherwise give them a `conda:` environment or an image.
+
+A pipeline with no image whose rules all have `conda:` or `wrapper:` is not in this group: the check answers `ready` with a note that conda is used. The machine must have conda, and the environment must list it. A launch with a pipeline profile takes its software settings from that profile, not from the environment.
 
 ### `apptainer.enabled = true` (Nextflow, 13 pipelines)
 

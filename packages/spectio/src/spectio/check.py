@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -305,6 +306,70 @@ def _schema(path: Path) -> dict[str, Any] | None:
 PROFILE_FILE = re.compile(r"^config(\.v\d+\+)?\.yaml$")
 
 
+# Python comments and strings: a comment goes, a string's content too. The lines of a long string
+# stay, indented past any rule, so line numbers hold and a rule's body does not end inside one.
+PY_NOISE = re.compile(
+    r"('''|\"\"\")(?:\\.|(?!\1).)*\1|#[^\n]*|'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"", re.S
+)
+RULE = re.compile(r"(\s*)(?:rule|checkpoint)(?:\s+\w+)?\s*:")
+INCLUDE = re.compile(r"\s*include:\s*(['\"])([^'\"{}]+)\1\s*(#.*)?$")
+ACTIONS = {"shell", "script", "notebook", "run", "cwl", "template_engine", "wrapper"}
+
+
+def _rule_keys(lines: list[str]) -> Iterator[set[str]]:
+    """The directive names of each rule and checkpoint in masked `lines`."""
+    for i, line in enumerate(lines):
+        if not (rule := RULE.match(line)):
+            continue
+        body: list[tuple[int, str]] = []
+        for inner in lines[i + 1 :]:
+            if not inner.strip():
+                continue
+            indent = len(inner) - len(inner.lstrip())
+            if indent <= len(rule.group(1)):
+                break
+            body.append((indent, inner.strip()))
+        first = min((indent for indent, _ in body), default=0)
+        yield {
+            key.group(1)
+            for indent, inner in body
+            if indent == first and (key := re.match(r"(\w+)\s*:", inner))
+        }
+
+
+def _conda_covers(files: list[Path]) -> bool:
+    """True when every rule that runs something declares `conda:` or `wrapper:`, and at least one
+    does, in `files` and all they include. What cannot be read statically (a computed or missing
+    include, a `module`) makes it False."""
+    todo = [f.resolve() for f in files]
+    seen: set[Path] = set()
+    covered = False
+    while todo:
+        path = todo.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        text = _read(path)
+        if not text:
+            return False
+        lines = PY_NOISE.sub(
+            lambda m: "" if m[0][0] == "#" else '""' + ("\n" + " " * 999) * m[0].count("\n"), text
+        ).split("\n")
+        for line, raw in zip(lines, text.split("\n"), strict=True):
+            if re.match(r"\s*module\s+\w+\s*:", line):
+                return False
+            if re.match(r"\s*include\s*:", line):
+                if not (included := INCLUDE.match(raw)):
+                    return False
+                todo.append((path.parent / included.group(2)).resolve())
+        for keys in _rule_keys(lines):
+            if keys & {"conda", "wrapper"}:
+                covered = True
+            elif keys & ACTIONS:
+                return False
+    return covered
+
+
 def check_snakemake(root: Path, software: str) -> dict[str, Any]:
     snakefile = next(
         (root / p for p in ("workflow/Snakefile", "Snakefile") if (root / p).is_file()), None
@@ -398,12 +463,20 @@ def check_snakemake(root: Path, software: str) -> dict[str, Any]:
         )
     if software in ("apptainer", "singularity", "docker"):
         if not caps["global_container"] and caps["rule_containers"] == 0:
-            overlay.append(
-                _item(
-                    "a container image",
-                    "no rule and no top-level `container:` names an image",
+            # Spectio's default environment deploys conda beside Apptainer (inbox #161).
+            if software == "apptainer" and _conda_covers(code_files):
+                notes.append(
+                    "no image, but every rule that runs something declares `conda:` or "
+                    "`wrapper:`: a launch without a profile deploys them with conda, which the "
+                    "environment lists by default and the machine must have"
                 )
-            )
+            else:
+                overlay.append(
+                    _item(
+                        "a container image",
+                        "no rule and no top-level `container:` names an image",
+                    )
+                )
     return {
         "capabilities": caps,
         "launch_values": launch,

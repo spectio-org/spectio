@@ -1,23 +1,23 @@
 # `spectio check` over the corpus and the catalogs
 
-Generated 2026-12-15 by `tools/corpus/check_report.py` ([cli §7](../specs/cli-and-shared-libraries.md#7-spectio-check-a-static-capability-report-t11-2026-12-15)). Text patterns, not an engine parse: a `ready` verdict is a static reading, not a run.
+Generated 2026-12-16 by `tools/corpus/check_report.py` ([cli §7](../specs/cli-and-shared-libraries.md#7-spectio-check-a-static-capability-report-t11-2026-12-15)). Text patterns, not an engine parse: a `ready` verdict is a static reading, not a run.
 
-**Ready with no overlay: 73 % (131 of 179).**
+**Ready with no overlay: 80 % (144 of 179).**
 
 | Verdict | Pipelines |
 |---|---|
-| ready | 131 |
-| overlay | 47 |
+| ready | 144 |
+| overlay | 34 |
 | unsupported | 1 |
 
 ## Overlay needed, by reason
 
 | Reason | Count | Pipelines |
 |---|---|---|
-| a container image (no rule and no top-level `container:` names an image) | 34 | GArcho44/snvs-annotation-pipeline, GooglingTheCancerGenome/sv-callers, GooglingTheCancerGenome/sv-gen, GuttmanLab/chipdip-pipeline, LiaOb21/colora, MPUSP/snakemake-ms-proteomics, MPUSP/snakemake-ont-bacterial-variants, MathiasEskildsen/ONT-AmpSeq, SarahSaadain/pastForward, StergachisLab/IsoSeq_smk, TMs-code/phagefactor, daspacio9/pooledpremiumpcrpipeline2, dbespiatykh/RDscan, epigen/atacseq_pipeline, epigen/dea_limma, epigen/dea_seurat, epigen/fetch_ngs, epigen/genome_tracks, epigen/mixscape_seurat, epigen/rnaseq_pipeline, epigen/scrnaseq_processing_seurat, epigen/spilterlize_integrate, franciscozorrilla/metaGEM, moiexpositoalonsolab/grenepipe, ncbench/ncbench-workflow, ncherric/Iliad, nismod/open-gira, snakemake-workflows/cyrcular-calling, snakemake-workflows/dna-seq-benchmark, snakemake-workflows/dna-seq-gatk-variant-calling, snakemake-workflows/single-cell-rna-seq, snakemake-workflows/snakemake-workflow-template, sneuensc/mapache, ylab-hi/ScanNeo2 |
+| a container image (no rule and no top-level `container:` names an image) | 21 | GArcho44/snvs-annotation-pipeline, GuttmanLab/chipdip-pipeline, MPUSP/snakemake-ont-bacterial-variants, MathiasEskildsen/ONT-AmpSeq, SarahSaadain/pastForward, epigen/atacseq_pipeline, epigen/dea_limma, epigen/dea_seurat, epigen/fetch_ngs, epigen/genome_tracks, epigen/mixscape_seurat, epigen/rnaseq_pipeline, epigen/scrnaseq_processing_seurat, epigen/spilterlize_integrate, franciscozorrilla/metaGEM, moiexpositoalonsolab/grenepipe, ncbench/ncbench-workflow, ncherric/Iliad, nismod/open-gira, snakemake-workflows/cyrcular-calling, sneuensc/mapache |
 | apptainer.enabled = true (the pipeline has no 'apptainer' profile ('singularity' is there)) | 13 | nf-core/bactmap, nf-core/cageseq, nf-core/clipseq, nf-core/diaproteomics, nf-core/dualrnaseq, nf-core/eager, nf-core/hicar, nf-core/imcyto, nf-core/kmermaid, nf-core/mnaseseq, nf-core/nanoseq, nf-core/proteogenomicsdb, nf-core/slamseq |
 
-Most common: a container image (no rule and no top-level `container:` names an image), 34 of 179 pipelines.
+Most common: a container image (no rule and no top-level `container:` names an image), 21 of 179 pipelines.
 
 ## Unsupported, by reason
 
@@ -46,14 +46,14 @@ Most common: neither a Nextflow nor a Snakemake pipeline, 1 of 179 pipelines.
 | nf-core/taxprofiler | 2.0.1 | corpus | nextflow | ready |
 | nf-core/mcmicro | 2.0.0 | corpus | nextflow | ready |
 | snakemake-workflows/rna-seq-star-deseq2 | v3.1.2 | corpus | snakemake | ready |
-| snakemake-workflows/dna-seq-gatk-variant-calling | v2.1.1 | corpus | snakemake | overlay |
+| snakemake-workflows/dna-seq-gatk-variant-calling | v2.1.1 | corpus | snakemake | ready |
 | snakemake-workflows/rna-seq-kallisto-sleuth | v4.1.1 | corpus | snakemake | ready |
 | snakemake-workflows/dna-seq-varlociraptor | v6.11.3 | corpus | snakemake | ready |
-| snakemake-workflows/single-cell-rna-seq | v1.1.0 | corpus | snakemake | overlay |
+| snakemake-workflows/single-cell-rna-seq | v1.1.0 | corpus | snakemake | ready |
 | snakemake-workflows/chipseq | 1345df8a53e59772486dcd9a6dde4437a97ae6ed | corpus | snakemake | ready |
 | snakemake-workflows/cyrcular-calling | v2.1.1 | corpus | snakemake | overlay |
 | MathiasEskildsen/ONT-AmpSeq | v1.1.2 | corpus | snakemake | overlay |
-| MPUSP/snakemake-ms-proteomics | v1.1.1 | corpus | snakemake | overlay |
+| MPUSP/snakemake-ms-proteomics | v1.1.1 | corpus | snakemake | ready |
 | nf-core/abotyper | 1.0.0 | catalog | nextflow | ready |
 | nf-core/airrflow | 5.1.2 | catalog | nextflow | ready |
 | nf-core/ampliseq | 3.2.0 | catalog | nextflow | ready |
@@ -157,11 +157,11 @@ Most common: neither a Nextflow nor a Snakemake pipeline, 1 of 179 pipelines.
 | nf-core/viralmetagenome | 1.2.0 | catalog | nextflow | ready |
 | franciscozorrilla/metaGEM | v1.0.5 | catalog | snakemake | overlay |
 | cbg-ethz/V-pipe | v3.0.0.pre1 | catalog | snakemake | ready |
-| snakemake-workflows/snakemake-workflow-template | v1.3.0 | catalog | snakemake | overlay |
+| snakemake-workflows/snakemake-workflow-template | v1.3.0 | catalog | snakemake | ready |
 | moiexpositoalonsolab/grenepipe | v0.15.0 | catalog | snakemake | overlay |
 | epigen/atacseq_pipeline | v2.1.0 | catalog | snakemake | overlay |
 | snakemake-workflows/dna-seq-varlociraptor | v6.13.1 | catalog | snakemake | ready |
-| GooglingTheCancerGenome/sv-callers | v1.2.2 | catalog | snakemake | overlay |
+| GooglingTheCancerGenome/sv-callers | v1.2.2 | catalog | snakemake | ready |
 | epigen/enrichment_analysis | v3.0.1 | catalog | snakemake | ready |
 | epigen/unsupervised_analysis | v4.0.1 | catalog | snakemake | ready |
 | epigen/dea_limma | v2.2.1 | catalog | snakemake | overlay |
@@ -170,7 +170,7 @@ Most common: neither a Nextflow nor a Snakemake pipeline, 1 of 179 pipelines.
 | epigen/spilterlize_integrate | v3.0.7 | catalog | snakemake | overlay |
 | sneuensc/mapache | v0.3.0 | catalog | snakemake | overlay |
 | zavolanlab/zarp | v1.0.0 | catalog | snakemake | ready |
-| LiaOb21/colora | Colora_v1.2.0 | catalog | snakemake | overlay |
+| LiaOb21/colora | Colora_v1.2.0 | catalog | snakemake | ready |
 | nismod/open-gira | v0.4.2 | catalog | snakemake | overlay |
 | zjnolen/PopGLen | v0.4.4 | catalog | snakemake | ready |
 | akcorut/kGWASflow | v1.3.0 | catalog | snakemake | ready |
@@ -179,16 +179,16 @@ Most common: neither a Nextflow nor a Snakemake pipeline, 1 of 179 pipelines.
 | epigen/genome_tracks | v2.0.5 | catalog | snakemake | overlay |
 | ncherric/Iliad | v1.0.0 | catalog | snakemake | overlay |
 | IKIM-Essen/uncovar | v1.1.1 | catalog | snakemake | ready |
-| ylab-hi/ScanNeo2 | v0.8.1 | catalog | snakemake | overlay |
+| ylab-hi/ScanNeo2 | v0.8.1 | catalog | snakemake | ready |
 | tucca-cellag/tucca-rna-seq | v1.0.1 | catalog | snakemake | ready |
 | kircherlab/MPRAsnakeflow | v0.7.2 | catalog | snakemake | ready |
 | DavideBrex/SpikeFlow | v1.3.2 | catalog | snakemake | ready |
 | ncbench/ncbench-workflow | v1.4.0 | catalog | snakemake | overlay |
-| snakemake-workflows/dna-seq-benchmark | v1.17.0 | catalog | snakemake | overlay |
+| snakemake-workflows/dna-seq-benchmark | v1.17.0 | catalog | snakemake | ready |
 | IKIM-Essen/RiboSnake | v0.11.0 | catalog | snakemake | ready |
 | SchlossLab/mikropml-snakemake-workflow | v1.3.0 | catalog | snakemake | ready |
 | epigen/rnaseq_pipeline | v1.2.2 | catalog | snakemake | overlay |
-| StergachisLab/IsoSeq_smk | v0.1.1 | catalog | snakemake | overlay |
+| StergachisLab/IsoSeq_smk | v0.1.1 | catalog | snakemake | ready |
 | epigen/fetch_ngs | v1.0.5 | catalog | snakemake | overlay |
 | TRON-Bioinformatics/oblx | v2.1.0 | catalog | snakemake | ready |
 | fischuu/Snakebite-Holoruminant-MetaG | 0.6.1 | catalog | snakemake | ready |
@@ -201,12 +201,12 @@ Most common: neither a Nextflow nor a Snakemake pipeline, 1 of 179 pipelines.
 | MPUSP/snakemake-ont-bacterial-variants | v1.1.1 | catalog | snakemake | overlay |
 | NCI-CGR/TriosCompass_v2 | 1.1.0 | catalog | snakemake | ready |
 | SarahSaadain/pastForward | v2.2.0 | catalog | snakemake | overlay |
-| TMs-code/phagefactor | v1.3.1 | catalog | snakemake | overlay |
-| daspacio9/pooledpremiumpcrpipeline2 | v4.0.2 | catalog | snakemake | overlay |
-| dbespiatykh/RDscan | v1.0.5 | catalog | snakemake | overlay |
+| TMs-code/phagefactor | v1.3.1 | catalog | snakemake | ready |
+| daspacio9/pooledpremiumpcrpipeline2 | v4.0.2 | catalog | snakemake | ready |
+| dbespiatykh/RDscan | v1.0.5 | catalog | snakemake | ready |
 | khanlab/SPIMprep | spimprep-core-v0.1.0 | catalog | snakemake | ready |
 | niekwit/cut_and_run | v0.7.0 | catalog | snakemake | ready |
 | niekwit/rna-seq-salmon-deseq2 | v0.9.0 | catalog | snakemake | ready |
 | zavolanlab/mirflowz | v0.10.0 | catalog | snakemake | ready |
-| GooglingTheCancerGenome/sv-gen | v1.1.0 | catalog | snakemake | overlay |
+| GooglingTheCancerGenome/sv-gen | v1.1.0 | catalog | snakemake | ready |
 | GuttmanLab/chipdip-pipeline | v3.0.0 | catalog | snakemake | overlay |
