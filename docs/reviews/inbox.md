@@ -2746,3 +2746,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Also conservative:** a `run:` or `template_engine:` rule with no environment keeps `overlay` (one pipeline each), although an image would probably not reach them **[to be validated]**.
 - **Recommendation:** (a).
 - **State:** open. *Assumed:* (a), applied in cli §7.2 and `check.py`.
+
+### #198 · Lot G4-NF-APPTAINER blocked after two failed attempts (autopilot driver, 2026-12-16)
+
+- **What:** the lot failed its shell checks twice: FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests/test_headscript.py packages/spectio/tests/test_check.py && grep -q 'apptainer.enabled' packages/spectio/src/spectio/runner/headscript.py' exited 1: FAILED packages/spectio/tests/test_headscript.py::test_resume_head_script_smk[False] FAILED packages/spectio/tests/test_headscript.py::test_resume_head_script_smk[True] 4 failed, 207 passed, 1 skipped, 3 deselected in 18.75s  (full output: /Users/tweber/Gits/workspaces/spectio-workspa
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
