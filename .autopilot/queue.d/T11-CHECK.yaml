@@ -1,10 +1,10 @@
 lots:
-  - {id: T11-WIRE, status: admitted, proposed_by: T11-CHECK, track: T11, goal: G4, brief: lots/t11-wire.md, route: sonnet, needs: [], max_usd: 10, max_turns: 100,
+  - {id: T11-WIRE, status: rejected, reason: 'landed on integration by T11-WIRE-FIX (936c5ade, same branch); steer 2026-12-16 01:25', proposed_by: T11-CHECK, track: T11, goal: G4, brief: lots/t11-wire.md, route: sonnet, needs: [], max_usd: 10, max_turns: 100,
      writes: [packages/spectio/src/spectio/cli/main.py, packages/spectio/tests/test_cli*, packages/spectio-server/src/spectio_server/api/workflows*, packages/spectio-server/tests/api/test_*inspect*, docs/specs/api-and-data-model.md, docs/specs/cli-and-shared-libraries.md],
      exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py packages/spectio/tests/test_cli.py && uv run --locked pytest -q packages/spectio-server/tests/api/test_inspect_check.py"}
-  - {id: T11-LINT, status: proposed, proposed_by: T11-CHECK, track: T11, goal: G4, brief: lots/t11-lint.md, route: sonnet, needs: [], max_usd: 6, max_turns: 60,
+  - {id: T11-LINT, status: admitted, proposed_by: T11-CHECK, track: T11, goal: G4, brief: lots/t11-lint.md, route: sonnet, needs: [], max_usd: 6, max_turns: 60,
      writes: [spikes/nextflow-lint/**, docs/research/spike-nextflow-lint-*.md],
-     exit_check: "f=$(/bin/ls docs/research/spike-nextflow-lint-20*.md | tail -1) && grep -qi 'go' \"$f\" && grep -qi 'bacass' \"$f\""}
+     exit_check: "f=$(/bin/ls docs/research/spike-nextflow-lint-20*.md | tail -1) && grep -qiE '^\\*\\*verdict:\\*\\* (go|no-go)' \"$f\" && grep -qi 'bacass' \"$f\" && grep -qi 'rnaseq' \"$f\""}
   - {id: T11-CORES, status: admitted, proposed_by: T11-CHECK, track: T11, goal: G4, brief: lots/t11-cores.md, route: refract-box, needs: [], max_usd: 6, max_turns: 60,
      writes: [packages/spectio/src/spectio/runner/headscript.py, packages/spectio/tests/test_headscript.py, docs/specs/api-and-data-model.md],
      exit_check: "uv run --locked pytest -q packages/spectio/tests/test_headscript.py -k cores"}

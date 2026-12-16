@@ -2699,12 +2699,14 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'specs/api-and-data-model.md' contains a link 'cli-and-shared-libraries.md#74-json-contract---json-schema-1', but the doc 'specs/cli-and-shared-libraries.md' does not contain an anchor '#74-json-contract---json-schema-1'. |(full output: .autopilot/runs/20261215T220223Z-T11-WIRE.check.log)
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **Handled (steer, 2026-12-16 01:25):** (a) done. T11-WIRE-FIX fixed the anchor on `lot/T11-WIRE` and landed it (936c5ade); T11-WIRE is set to `rejected` (landed) in the queue.
 
 ### #192 · The Mac's disk is full: every lot fails until space is freed (steer, 2026-12-15)
 
 - **What:** `df /` shows 141 MiB free (100 %). Lot G5-LABID-LOCAL stopped on ENOSPC after pulling the LabID image (amd64, 4.27 GB) and cloning LabID-Server to `/tmp/g5-labid` (handoff-G5-LABID-LOCAL). Any further lot, Docker build or `uv` cache write will fail the same way.
 - **Options:** (a) Thomas frees space: `docker builder prune` (about 10 GB of build cache, per the handoff), `rm -rf /tmp/g5-labid`, and drop the LabID image if G5 can wait; (b) move Docker's disk image to another volume; (c) leave it as is and run no lots.
 - **Recommendation:** (a). Deleting caches and images is Thomas's call, so steering deletes nothing. **Assumed: steering:** no lot is admitted until `df -g /` shows at least 15 GB free; G5-LABID-LOCAL-RESUME stays `proposed` and checks the disk first.
+- **Update (steer, 2026-12-16 01:25):** `df -g /` shows 8 GB free. T11-WIRE-FIX and T11-CORES ran and passed at that level. **Assumed: steering:** the 15 GB floor applies to lots that pull images, build containers or boot LabID (G5); a light lot (no pull, no build, clones under `/tmp` deleted at the end) may run with at least 5 GB free. Freeing space (option a) is still Thomas's call.
 
 ### #193 · A blocked lot was recorded as done because its exit check ignored an unknown flag (steer, 2026-12-15)
 

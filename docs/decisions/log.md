@@ -1768,3 +1768,9 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
 - **Decided.** No lot admitted. Added G5-LABID-LOCAL-RESUME (`proposed`, `branch: lot/G5-LABID-LOCAL`, disk check first). G5-DEPICTIO-TEMPLATE's exit check now greps for `--depictio-local` first, so it cannot pass on the old stub flow.
 - **Why.** The host disk is full (141 MiB free, inbox #192); G5-LABID-LOCAL was recorded `done` although it was blocked, because `g5-flow.sh` ignores unknown flags (inbox #193).
 - **Where.** [Steering review 2026-12-15 23:15](../reviews/steering-2026-12-15-2315.md).
+
+## 2026-12-16 — Steering 01:25: T11-WIRE landed, T11-LINT admitted (assumed: steering)
+
+- **Decided.** T11-WIRE set to `rejected` (landed by T11-WIRE-FIX, 936c5ade). T11-LINT admitted, with an exit check that needs a `**Verdict:** go|no-go` line and both groups (bacass, rnaseq). The disk floor of inbox #192 now applies only to lots that pull images, build containers or boot LabID; light lots may run with at least 5 GB free.
+- **Why.** Two lots finished in the period, both first try; T11-LINT is the only admissible lot not behind a Thomas gate (`manual: T1`, #180) or the disk (G5). The old check `grep -qi 'go'` matched any word containing "go".
+- **Where.** [Steering review 2026-12-16 01:25](../reviews/steering-2026-12-16-0125.md).
