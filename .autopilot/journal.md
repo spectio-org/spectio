@@ -1082,3 +1082,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-16 12:59 lot steer (opus): steer (nothing ready), cost $0.3636756
 - 2026-12-16 13:30 lot steer (opus): steer (nothing ready), cost $0.4040688
 - 2026-12-16 15:44 lot steer (opus): steer (nothing ready), cost $0.6732486
+- 2026-12-16 15:47 lot G4-ZERO-INTRUSION-CLOSE (sonnet): failed, cost $0.34463699999999997; FAIL exit_check: 'awk '/^### 7.6/{f=1;next} f&&/^##/{exit} f' docs/specs/cli-and-shared-libraries.md | grep -E '^\| [0-9]+ ' | grep -vE '\*\*(keep|done|open)' | wc -l | grep -qx ' *0' && python3 tools/docs/check.py' exited 1:   File "/Users/tweber/Gits/workspaces/spectio-workspace/wt/G4-ZERO-INTRUSION-CLOSE/tools/docs/check.py", line 25, in <module>     import yaml ModuleNotFoundError: No module named 'yaml'  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.auto
