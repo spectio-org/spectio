@@ -396,7 +396,7 @@ auto_main() {
   if [ $HAVE_BUDGET = 1 ]; then (cd "$DRV" && $BUDGET start "${BUDGET_ARGS[@]}"); else (cd "$DRV" && $BUDGET off >/dev/null); fi
 
   DONE_SINCE_STEER=0; LOTS_DONE=0; VERIFY_COUNT=0; RUN_FAILS=0; FAILED_TRACKS=""
-  local tick=0 idle=0 reason="max ticks" steer_final=1
+  local tick=0 idle=0 idle_steered=0 reason="max ticks" steer_final=1
   PAUSE_MIN=${AUTOPILOT_PAUSE_MIN:-120}; IDLE_S=${AUTOPILOT_IDLE_S:-1800}; IDLE_MAX=${AUTOPILOT_IDLE_MAX:-16}
   TICKDIR=$(mktemp -d "${TMPDIR:-/tmp}/autopilot-tick.XXXXXX")
   while [ $tick -lt "$MAX_TICKS" ]; do
@@ -429,9 +429,10 @@ auto_main() {
     if [ "${n:-0}" -eq 0 ]; then
       # Nothing ready is not the end (autopilot-v2 §9.1): steer, then wait for pauses to expire, steer again every 4th idle tick.
       idle=$((idle + 1))
-      if [ "$idle" -gt "$IDLE_MAX" ]; then reason="nothing ready after $idle idle ticks"; break; fi
-      if [ $((idle % 4)) -eq 1 ]; then a_steer "nothing ready"
-      else a_log "nothing ready: waiting $((IDLE_S / 60)) min"; sleep "$IDLE_S"; fi
+      # The run never ends on a wait: the last idle tick is always a steer (run 2 ended at 07:41 after a wait).
+      if [ "$idle" -gt "$IDLE_MAX" ] && [ "$idle_steered" = 1 ]; then reason="nothing ready after $idle idle ticks"; break; fi
+      if [ $((idle % 4)) -eq 1 ] || [ "$idle" -ge "$IDLE_MAX" ]; then a_steer "nothing ready"; idle_steered=1
+      else a_log "nothing ready: waiting $((IDLE_S / 60)) min"; sleep "$IDLE_S"; idle_steered=0; fi
       continue
     fi
     idle=0

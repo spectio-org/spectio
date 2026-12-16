@@ -236,8 +236,8 @@ setup
 echo '[]' > "$STUB_DIR/lots.json"
 AUTOPILOT_IDLE_MAX=5 drive --max-ticks 10 --slots 1
 check "idle: waits when nothing is ready" has "$T/out.txt" "nothing ready: waiting"
-check "idle: steers twice over 5 idle ticks" test "$(grep -c '/autopilot --steer' "$STUB_DIR/claude.calls")" -eq 2
-check "idle: ends after IDLE_MAX" has "$T/out.txt" "nothing ready after 6 idle ticks"
+check "idle: steers at ticks 1 and 5, then once more before ending" test "$(grep -c '/autopilot --steer' "$STUB_DIR/claude.calls")" -eq 2
+check "idle: ends after IDLE_MAX, right after a steer" bash -c "grep -q 'nothing ready after 6 idle ticks' '$T/out.txt' && grep -E 'steer tick|nothing ready: waiting' '$T/out.txt' | tail -1 | grep -q 'steer tick'"
 
 # ---------- 11. a failed exit_check keeps its full output ----------
 setup
