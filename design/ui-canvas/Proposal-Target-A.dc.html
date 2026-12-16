@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Single-step runs A (the target as kit tags)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#F6F2FE;--ac-fg:#5B3DB8;--sky:#2F7FA8;--sky-soft:#E3F0F7;--sky-fg:#276A8C;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:1440px;min-height:100vh;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;display:flex;flex-direction:column}
+.pg main{padding:18px 40px 48px;display:flex;flex-direction:column;gap:24px}
+.pg a{color:var(--ac-fg)}
+.pg :is(a,button,input):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.btn{height:32px;padding:0 12px;border-radius:999px;border:none;font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16)}
+.panel{background:#FFFFFF;border-radius:18px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.mono{font-family:var(--mono);font-size:.92em}
+.mut{color:var(--mut)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ico{width:28px;height:28px;border-radius:8px;border:none;background:transparent;color:var(--fg2);display:inline-grid;place-items:center;cursor:pointer;padding:0;flex-shrink:0}
+.h1{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em}
+.lead{margin:4px 0 0;font-size:15px;color:var(--mut);max-width:1140px}
+.strip{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.dt{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.dt th{text-align:left;font-size:12px;font-weight:650;color:var(--fg2);background:#F1F3F5;padding:7px 10px}
+.dt th:first-child{border-radius:999px 0 0 999px}.dt th:last-child{border-radius:0 999px 999px 0}
+.dt td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--fg2)}
+.dt td b{color:var(--fg)}
+.dt td.rec{background:#F4FBF6}
+.sec{display:flex;flex-direction:column;gap:12px}
+.sech{display:flex;align-items:center;gap:12px}
+.sech h2{margin:0;font-size:21px;font-weight:720;letter-spacing:-.015em}
+.sech p{margin:0;font-size:13.5px;color:var(--mut)}
+.num{width:30px;height:30px;border-radius:10px;background:var(--fg);color:#FFFFFF;font-weight:700;display:grid;place-items:center;font-size:14px;flex-shrink:0}
+.refs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.opt{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:22px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair)}
+.opt[data-rec="true"]{box-shadow:0 0 0 2px #2F9E44,0 14px 32px -20px rgba(47,158,68,.45)}
+.ot h3{margin:0;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.ot p{margin:3px 0 0;font-size:13px;color:var(--mut)}
+.frame{background:#F8F9FA;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0;overflow:hidden}
+.fc{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
+.note{margin:0;font-size:12.5px;color:var(--mut)}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13px;color:var(--fg2)}
+.pc ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.pc li{display:grid;grid-template-columns:18px 1fr;gap:6px}
+.pc .h{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px}
+/* the screen parts */
+.screen{background:#FFFFFF;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.sl{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ac-fg);display:flex;align-items:center;gap:8px}
+.sl::after{content:"";flex:1;height:1px;background:var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.rh{display:flex;gap:12px;align-items:flex-start}
+.tile{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex-shrink:0;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.rt{margin:0;font-size:22px;font-weight:750;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rl{margin:3px 0 0;font-size:13px;color:var(--mut)}
+.id{font-family:var(--mono);font-size:12px;color:var(--faint);font-weight:500}
+/* kit Tag (web/src/shell/ui Tag): one style; the scope tones are the spec's colours */
+.tag{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;background:var(--well);color:var(--fg2)}
+.tag.mod{background:var(--ac-soft);color:var(--ac-fg)}
+.tag.step{background:var(--sky-soft);color:var(--sky-fg)}
+.tag.ok{background:#E8F6EF;color:#157A4B}.tag.run{background:#EAF2FE;color:#1D5FC9}.tag.warn{background:#FDF3E2;color:#8F5806}.tag.bad{background:#FCEBEB;color:#B02A2A}
+.cells{display:inline-flex;gap:3px}.cells i{width:6px;height:6px;border-radius:2px;background:currentColor;opacity:.3}.cells i.on{opacity:1}
+.tg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.tg .nm{font-family:var(--mono);font-size:13px;font-weight:650;color:var(--fg)}
+.tg .ck{font-family:var(--mono);font-size:12px;color:var(--mut);display:inline-flex;align-items:center;gap:2px}
+.warnbox{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:12px;background:#FDF3E2;color:#8F5806;font-size:13px;box-shadow:inset 0 0 0 1px #F4DDB3}
+.warnbox b{display:block;color:#6E4404}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--mut)}
+.facts b{color:var(--fg);font-weight:650}
+.card{background:#FFFFFF;border-radius:16px;box-shadow:0 0 0 1px var(--hair),0 10px 24px -22px rgba(33,37,41,.3);padding:11px 14px 13px;display:flex;flex-direction:column;gap:9px}
+.ch{display:flex;align-items:center;gap:10px}
+.chip{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex-shrink:0;background:var(--chip,#F1ECFC)}
+.ch h4{margin:0;font-size:15px;font-weight:700}
+.ch .s{font-size:12.5px;color:var(--mut)}
+.ch .cv{margin-left:auto}
+.lead2{margin:0;font-size:13.5px}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 30px}
+.steps>li{--bc:rgba(33,37,41,.22);--bw:1px;position:relative;display:flex;flex-direction:column;gap:3px;min-width:128px;padding:7px 11px;border-radius:12px;background:#F8F9FA;box-shadow:inset 0 0 0 var(--bw) var(--bc)}
+ol.steps>li+li::before{content:"→";position:absolute;left:-21px;top:50%;transform:translateY(-50%);color:var(--faint)}
+.steps>li[data-t="ok"]{background:#E8F6EF;--bc:#1F9D63}
+.steps>li[data-t="run"]{background:#EAF2FE;--bc:#3B82F6}
+.steps>li[data-t="bad"]{background:#FCEBEB;--bc:#DC3B3B}
+.steps>li[data-tgt="true"]{--bw:2.5px}
+.steps>li[data-tgt="true"]:not([data-t]),.steps>li[data-tgt="true"][data-t=""]{--bc:#495057}
+.steps .n{font-family:var(--mono);font-size:12.5px;font-weight:650}
+.steps .c{font-size:12px;color:var(--fg2)}
+.outl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--mut)}
+.outl ul{display:contents}
+.outl li{list-style:none;height:24px;padding:0 9px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.22);display:inline-flex;align-items:center;font-family:var(--mono);font-size:12px;opacity:.7;background-image:none;border:1px dashed transparent}
+.outl li{box-shadow:none;border:1px dashed rgba(33,37,41,.3)}
+.th{display:grid;gap:10px;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:#F1F3F5;font-size:12px;font-weight:650;color:var(--fg2)}
+.tr{display:grid;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.runs .th,.runs .tr{grid-template-columns:22px 1.9fr .9fr .8fr .9fr .9fr}
+.wr{display:flex;flex-direction:column;min-width:0}
+.wr .p{font-weight:650;display:flex;align-items:center;gap:6px}
+.wr .tail{display:flex;gap:6px;align-items:center;font-size:12.5px}
+.to{font-family:var(--mono);font-weight:650;color:var(--sky-fg)}
+.cc{height:20px;padding:0 7px;border-radius:999px;font-size:11.5px;font-weight:600;background:#FDF3E2;color:#8F5806;display:inline-flex;align-items:center}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;gap:3px;padding:3px;border-radius:999px;background:var(--well)}
+.seg button{height:30px;padding:0 12px;border:none;border-radius:999px;background:transparent;font:inherit;font-size:13px;font-weight:600;color:var(--fg2);cursor:pointer}
+.seg button[aria-pressed="true"]{background:#FFFFFF;color:var(--fg);box-shadow:0 0 0 1px var(--hair)}
+.search{height:34px;flex:1;min-width:200px;border-radius:999px;border:none;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);font:inherit;font-size:13px;padding:0 14px;color:var(--faint);display:flex;align-items:center}
+/* states */
+.states{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.st{padding:11px;display:flex;flex-direction:column;gap:8px}
+.mini{background:#FFFFFF;border-radius:14px;box-shadow:0 0 0 1px var(--hair);padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-height:150px;font-size:12.5px}
+.mini .tg{margin-top:0}
+.sk{height:12px;border-radius:6px;background:linear-gradient(90deg,#F1F3F5,#E9ECEF,#F1F3F5)}
+.land{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.land h4{margin:0;font-size:14px;font-weight:700}
+.land p{margin:0;font-size:12.5px;color:var(--mut)}
+.err{display:flex;gap:8px;padding:8px 10px;border-radius:10px;background:#FCEBEB;color:#B02A2A}
+/* phone */
+.phrow{display:grid;grid-template-columns:410px 410px minmax(0,1fr);gap:24px;align-items:start}
+.phone{width:390px;height:844px;border-radius:40px;background:#FFFFFF;box-shadow:0 0 0 10px #212529,0 30px 60px -20px rgba(33,37,41,.45);overflow:hidden;display:flex;flex-direction:column;margin:10px}
+.pbody{flex:1;min-height:0;padding:10px 14px;display:flex;flex-direction:column;gap:10px;background:#F8F9FA;overflow:hidden}
+.pcard{background:#FFFFFF;border-radius:16px;box-shadow:0 0 0 1px var(--hair),0 8px 20px -16px rgba(33,37,41,.3);padding:11px 13px;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
+.pseg{display:flex}.pseg button{flex:1;height:44px}
+.vsteps{flex-direction:column;gap:22px}
+.vsteps>li{min-width:0}
+ol.vsteps>li+li::before{content:"↓";left:50%;top:-19px;transform:none}
+.gaps{border-radius:18px;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line);padding:14px 18px;display:flex;flex-direction:column;gap:8px}
+.gaps ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--fg2)}
+.check{padding:0!important;list-style:none}
+.check li{display:grid;grid-template-columns:16px 1fr;gap:6px}
+</style>
+</helmet>
+<div class="pg">
+  <dc-import name="ProposalTopbar" section="runs" trail="Runs>#runs" here="Single-step runs, proposal A" hint-size="100%,76px"></dc-import>
+  <main>
+    <header>
+      <h1 class="h1">Single-step runs A: the target as kit tags, the chain kept</h1>
+      <p class="lead">ui-spec §4.15 (0.0.2, issue #161), api §5.10. How a run that targets one Nextflow module or one Snakemake rule shows it: the run header, the Snakemake steps to the target, the Runs list. Launch's One step mode is not redrawn here (it lives in the chosen Launch wizard). Lighter alternative: <a href="Proposal-Target-B.dc.html">Proposal-Target-B</a>.</p>
+    </header>
+
+    <!-- ===== decision strip ===== -->
+    <section class="panel strip" aria-labelledby="ds-h">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <h2 id="ds-h" style="margin: 0; font-size: 17px; font-weight: 700;">Decision for Thomas: how does a single-step run say what it targets?</h2>
+        <span class="pill green">Green cells = recommended (A)</span>
+      </div>
+      <table class="dt">
+        <thead><tr><th style="width: 16%;">Option</th><th>What it is</th><th style="width: 28%;">What changes from the spec and today</th><th style="width: 17%;">Build cost</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="rec"><b>A · Kit tags, chain kept</b><br><a href="Proposal-Target-A.dc.html">this board</a></td>
+            <td class="rec">Under the run's name, a named group of kit Tags in depictio's Template grammar: kind in the scope colour, mono name, version, "local" for a local module, checksum with an icon Copy. The Snakemake chain sits in the Rules SectionCard, as Launch's dry-run preview showed it. Runs list unchanged (plain Scope text, → target).</td>
+            <td class="rec">No spec change. Retires the joined, bordered badge (a second badge style, canon §1). The kit Tag gains one tone for the sky scope colour.</td>
+            <td class="rec">About ⅓ web lot: TargetLine restyled, the chain moved into the card; tests keep their names.</td>
+          </tr>
+          <tr>
+            <td><b>B · The target in the What ran line</b><br><a href="Proposal-Target-B.dc.html">Proposal-Target-B</a></td>
+            <td>No target row: the run line reads like the Runs list ("nf-core/fastqc · module 0.0.0-6d1763b", "synthetic → qc_report"); version, source and checksum move to Facts; no chain: the rules table tags the target row and folds the rules not needed into one row.</td>
+            <td>Spec edit of §4.15 Run header and Snakemake target run; drops the chain Launch draws.</td>
+            <td>About ¼ web lot, mostly deletions.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="margin: 0; font-size: 13.5px;"><b>Recommendation: A.</b> It keeps what Thomas agreed on 2026-11-11 and fixes the one canon miss of the built screen (a joined badge styled locally); the run shows the same chain Launch's preview drew, so the user sees what they asked for. B is cheaper but hides the version and checksum one click lower, where a changed checksum matters most.</p>
+      <p class="note"><b style="color: var(--fg2);">New patterns, and why:</b> none. The one addition is a sky tone on the kit Tag, because §4.15 owns a sky scope colour the kit has no tone for (today it is styled locally in runs.css).</p>
+    </section>
+
+    <!-- ===== references ===== -->
+    <section class="sec" aria-labelledby="ref-h">
+      <div class="sech"><span class="num" aria-hidden="true">0</span><div><h2 id="ref-h">Today in Spectio, and depictio's answer</h2><p>Redrawn from <span class="mono">web/src/runs/target.tsx</span>, <span class="mono">RunHeader.tsx</span>, <span class="mono">RunDetailPage.tsx</span> TargetSteps and <span class="mono">RunsPage.tsx</span>; depictio <span class="mono">docs/images/glass-chrome/projects-light.png</span>. No capture: the flag is off on the deployed server.</p></div></div>
+      <div class="refs">
+        <article class="opt">
+          <div class="ot"><h3>Current <span class="pill grey">built in #161, not boarded</span></h3><p>A joined badge with borders between its parts, the kind in capitals; the chain above the rules table; the Runs list shows Single step as plain text.</p></div>
+          <div class="frame" aria-hidden="true">
+            <div style="display: flex; align-items: center; gap: 8px;"><b style="font-size: 16px;">fastqc-lane3-recheck</b><span class="tag ok">Succeeded</span><span class="id">r-7f3a91c2</span></div>
+            <div style="display: inline-flex; width: fit-content; border: 1px solid #DEE2E6; border-radius: 6px; overflow: hidden; font-size: 12px;">
+              <span style="padding: 3px 9px; background: var(--ac-soft); color: var(--ac); font-weight: 700; letter-spacing: .05em; font-size: 10.5px; display: flex; align-items: center;">MODULE</span>
+              <span class="mono" style="padding: 3px 9px; border-left: 1px solid #E9ECEF;">nf-core/fastqc</span>
+              <span class="mono" style="padding: 3px 9px; border-left: 1px solid #E9ECEF;">0.0.0-6d1763b</span>
+              <span class="mono mut" style="padding: 3px 9px; border-left: 1px solid #E9ECEF;">checksum b64b18ed… <u style="color: var(--ac-fg);">Copy</u></span>
+            </div>
+            <div style="padding: 6px 10px; border-radius: 6px; background: #FDF3E2; color: #8F5806; font-size: 12px;"><b>Same version, different content</b><br>This version's checksum differs from an earlier run of nf-core/fastqc 0.0.0-6d1763b: the registry served other files, so results may not match.</div>
+            <span class="mut" style="font-size: 12px;">nf-core/fastqc · Nextflow · slurm</span>
+            <div style="display: flex; gap: 22px; padding-top: 4px; border-top: 1px solid var(--line); font-size: 11.5px;">
+              <sc-for list="{{curSteps}}" as="s" hint-placeholder-count="3"><span style="padding: 4px 8px; border-radius: 5px; border: {{s.b}}; background: #E8F6EF;"><span class="mono">{{s.n}}</span><br>✓ Succeeded {{s.c}}</span></sc-for>
+            </div>
+            <span style="font-size: 11.5px; color: var(--faint);">align · merge · compare · final_report — dashed boxes, "not needed"</span>
+          </div>
+          <p class="note"><b style="color: var(--fg2);">Canon misses:</b> the joined badge is a second badge style beside the kit Tag (§1); Copy is a text button where row actions are icons (§2); the kind in capitals differs from the sentence-case Tag.</p>
+        </article>
+        <article class="opt">
+          <div class="ot"><h3>depictio reference <span class="pill grey">Projects table, Template cell</span></h3><p>Facts about a row are separate light pills: Type, Visibility with its icon, and the template as the tool logo, a green version pill and the location in mono.</p></div>
+          <div class="frame" aria-hidden="true">
+            <div class="th" style="grid-template-columns: 22px 1.5fr .8fr .8fr 2fr;"><span></span><span>Name</span><span>Type</span><span>Visibility</span><span>Template</span></div>
+            <div class="tr" style="grid-template-columns: 22px 1.5fr .8fr .8fr 2fr; border: none;">
+              <span class="mut">☆</span><span>TREC Advanced Mobile Lab 2024</span><span><span class="pill orange">Advanced</span></span><span><span class="pill green">◍ Public</span></span>
+              <span style="display: flex; align-items: center; gap: 6px;"><img src="{{NFC}}" alt="nf-core" style="width: 22px; height: 22px; object-fit: contain;"><span class="pill green" style="height: 19px; font-family: var(--mono); font-size: 11px;">v2.18.0</span><span class="mono mut" style="white-space: nowrap;">nf-core/ampliseq</span></span>
+            </div>
+          </div>
+          <p class="note"><b style="color: var(--fg2);">A follows:</b> separate light pills in sentence case, the logo then version then location in mono, one pill style. <b style="color: var(--fg2);">A departs:</b> the kind Tag uses the §4.15 scope colours and cells (depictio has no scope), and the checksum is a fact depictio does not have, with an icon Copy as in its row actions.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== option A ===== -->
+    <section class="sec" aria-labelledby="oa-h">
+      <div class="sech"><span class="num" aria-hidden="true" style="background: #2F9E44;">A</span><div><h2 id="oa-h">Option A · kit tags, chain kept (recommended)</h2><p>Left: a registry module run whose checksum changed. Right: a Snakemake run of rule qc_report, running. Below: the Runs list with the Scope filter.</p></div></div>
+      <article class="opt" data-rec="true" aria-label="Option A">
+        <div class="two">
+          <div class="screen">
+            <span class="sl">Run detail · module run · Summary</span>
+            <div class="rh">
+              <span class="tile"><img src="{{NFC}}" alt="nf-core" style="width: 30px; height: 30px; object-fit: contain;"></span>
+              <div style="min-width: 0; flex: 1;">
+                <h3 class="rt">fastqc-lane3-recheck <span class="tag ok">Succeeded</span><span class="id">r-7f3a91c2</span></h3>
+                <div class="tg" role="group" aria-label="Target: module nf-core/fastqc 0.0.0-6d1763b">
+                  <span class="tag mod"><span class="cells" aria-hidden="true"><i class="on"></i></span>Module</span>
+                  <span class="nm">nf-core/fastqc</span>
+                  <span class="tag mono">0.0.0-6d1763b</span>
+                  <span class="ck">checksum b64b18ed…<button type="button" class="ico" aria-label="Copy the module checksum"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.copy}}"/></svg></button></span>
+                </div>
+                <p class="rl">Nextflow 26.04 · slurm · 4 min 12 s</p>
+              </div>
+            </div>
+            <div class="warnbox" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px;"><path d="{{I.warn}}"/></svg><span><b>Same version, different content</b>This version's checksum differs from an earlier run of nf-core/fastqc 0.0.0-6d1763b: the registry served other files, so results may not match.</span></div>
+            <div class="facts"><span><b>Module</b> nf-core/fastqc</span><span><b>Started</b> 16 Dec 09:41</span><span><b>Compute</b> EMBL SLURM, htc</span><span><b>Tasks</b> 1 / 1</span></div>
+            <section class="card" aria-labelledby="a-pr">
+              <div class="ch"><span class="chip"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.list}}"/></svg></span><div><h4 id="a-pr">Processes</h4><span class="s">This run targets one module</span></div><button type="button" class="ico cv" aria-expanded="true" aria-label="Collapse Processes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.up}}"/></svg></button></div>
+              <div class="tr" style="grid-template-columns: 1fr auto auto; border: none; padding: 4px 6px;"><span class="mono" style="font-weight: 650;">FASTQC</span><span class="tag ok">Succeeded</span><span>1 / 1</span></div>
+            </section>
+            <section class="card" aria-labelledby="a-rs">
+              <div class="ch"><span class="chip" style="--chip: #E8F6EF;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#157A4B" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.folder}}"/></svg></span><div><h4 id="a-rs">Results</h4></div></div>
+              <p class="note" style="font-size: 13px;">This module run publishes no results directory: its outputs are in the task's work directory (Tasks tab, then the task's files).</p>
+            </section>
+          </div>
+
+          <div class="screen">
+            <span class="sl">Run detail · rule run · Summary</span>
+            <div class="rh">
+              <span class="tile"><img src="{{SMK}}" alt="Snakemake" style="width: 28px; height: 28px; object-fit: contain;"></span>
+              <div style="min-width: 0; flex: 1;">
+                <h3 class="rt">synthetic-qc-only <span class="tag run">Running</span><span class="id">r-2c8e04d1</span></h3>
+                <div class="tg" role="group" aria-label="Target: rule qc_report">
+                  <span class="tag step"><span class="cells" aria-hidden="true"><i></i><i class="on"></i></span>Rule</span>
+                  <span class="nm">qc_report</span>
+                </div>
+                <p class="rl">synthetic · Snakemake 9.4 · slurm · 6 min</p>
+              </div>
+            </div>
+            <div class="facts"><span><b>Pipeline</b> <span class="mono">/data/pipelines/smk-synthetic</span></span><span><b>Jobs</b> 19 / 25</span></div>
+            <section class="card" aria-labelledby="a-rl">
+              <div class="ch"><span class="chip"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.list}}"/></svg></span><div><h4 id="a-rl">Rules</h4><span class="s">This run targets rule qc_report</span></div><button type="button" class="ico cv" aria-expanded="true" aria-label="Collapse Rules"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.up}}"/></svg></button></div>
+              <ol class="steps" aria-label="Steps to the target">
+                <sc-for list="{{steps}}" as="s" hint-placeholder-count="3"><li data-t="{{s.t}}" data-tgt="{{s.tgt}}"><span class="n">{{s.n}}</span><span class="c">{{s.w}} {{s.c}}{{s.x}}</span></li></sc-for>
+              </ol>
+              <div class="outl"><span>Not needed:</span><ul aria-label="Rules outside the target"><sc-for list="{{outside}}" as="o" hint-placeholder-count="5"><li>{{o}}</li></sc-for></ul></div>
+              <div class="th" style="grid-template-columns: 1.4fr 1fr .8fr;"><span>Rule</span><span>State</span><span>Jobs</span></div>
+              <sc-for list="{{steps}}" as="s" hint-placeholder-count="3"><div class="tr" style="grid-template-columns: 1.4fr 1fr .8fr; padding: 6px 12px;"><span class="mono">{{s.n}}</span><span><span class="tag {{s.t}}">{{s.w}}</span></span><span>{{s.c}}</span></div></sc-for>
+              <p class="note">Outside the target: the rule is not needed to make the target.</p>
+            </section>
+          </div>
+        </div>
+
+        <div class="screen runs">
+          <span class="sl">Runs list · Scope filter on Any scope</span>
+          <div class="bar">
+            <span class="search">Search runs…</span>
+            <div class="seg" role="group" aria-label="State"><button type="button" aria-pressed="true">All 214</button><button type="button" aria-pressed="false">Running 3</button><button type="button" aria-pressed="false">Failed 2</button></div>
+            <div class="seg" role="group" aria-label="Scope"><button type="button" aria-pressed="true">Any scope</button><button type="button" aria-pressed="false">Pipelines</button><button type="button" aria-pressed="false">Single steps</button></div>
+          </div>
+          <div class="th"><span></span><span>What ran</span><span>State</span><span>Scope</span><span>Where</span><span>Started</span></div>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+            <div class="tr">
+              <button type="button" class="ico" aria-label="Star {{r.name}}" style="width: 22px; height: 22px;">☆</button>
+              <span class="wr"><span class="p"><img src="{{r.logo}}" alt="{{r.eng}}" style="width: 18px; height: 18px; object-fit: contain;">{{r.name}}</span><span class="tail"><span class="mono mut">{{r.wf}}</span><sc-if value="{{r.to}}" hint-placeholder-val="{{false}}"><span class="to"><span aria-hidden="true">→ </span><span class="sr">target </span>{{r.to}}</span></sc-if><sc-if value="{{r.cc}}" hint-placeholder-val="{{false}}"><span class="cc">checksum changed</span></sc-if></span></span>
+              <span><span class="tag {{r.st}}">{{r.sw}}</span></span>
+              <span class="mut">{{r.scope}}</span>
+              <span class="mut">{{r.where}}</span>
+              <span class="mut">{{r.when}}</span>
+            </div>
+          </sc-for>
+        </div>
+
+        <div class="pc">
+          <div><div class="h" style="color: #2B8A3E;">Pros</div><ul><sc-for list="{{pros}}" as="p" hint-placeholder-count="3"><li><span style="color: #2B8A3E; font-weight: 700;">+</span><span>{{p}}</span></li></sc-for></ul></div>
+          <div><div class="h" style="color: #C92A2A;">Cons</div><ul><sc-for list="{{cons}}" as="p" hint-placeholder-count="3"><li><span style="color: #C92A2A; font-weight: 700;">−</span><span>{{p}}</span></li></sc-for></ul></div>
+        </div>
+        <p class="note"><b style="color: var(--fg2);">Keyboard and screen readers:</b> the target is a <span class="mono">role="group"</span> named "Target: module nf-core/fastqc 0.0.0-6d1763b"; Copy is a native icon button named "Copy the module checksum"; the warning is <span class="mono">role="status"</span>; the steps are an <span class="mono">ol</span> named "Steps to the target" and a <span class="mono">ul</span> named "Rules outside the target"; Scope is a named group of <span class="mono">button aria-pressed</span>; "→" is hidden and read as "target". Colour never alone: the word and the cells say the scope.</p>
+      </article>
+    </section>
+
+    <!-- ===== states ===== -->
+    <section class="sec" aria-labelledby="st-h">
+      <div class="sech"><span class="num" aria-hidden="true">S</span><div><h2 id="st-h">States of option A (§4.15 wording)</h2><p>The target is shown to anyone who can read the run: no permission state of its own (a run you cannot read is the run page's 403). With the flag off and no target run listed, the Scope column and filter are absent.</p></div></div>
+      <div class="states">
+        <sc-for list="{{tstates}}" as="s" hint-placeholder-count="4">
+          <div class="panel st"><span class="fc">{{s.h}}</span>
+            <div class="mini">
+              <div class="tg" role="group" aria-label="{{s.aria}}"><span class="tag {{s.k}}"><span class="cells" aria-hidden="true"><sc-for list="{{s.cells}}" as="c" hint-placeholder-count="2"><i class="{{c}}"></i></sc-for></span>{{s.kind}}</span><span class="nm">{{s.name}}</span><sc-for list="{{s.parts}}" as="p" hint-placeholder-count="2"><span class="tag {{p.c}}">{{p.t}}</span></sc-for><sc-if value="{{s.ck}}" hint-placeholder-val="{{false}}"><span class="ck">{{s.ck}}</span></sc-if></div>
+              <p class="note">{{s.n}}</p>
+            </div></div>
+        </sc-for>
+        <div class="panel st"><span class="fc">Rules loading</span>
+          <div class="mini" role="status" aria-label="Loading the rules">
+            <div style="display: flex; gap: 26px;"><span class="sk" style="width: 110px; height: 44px;"></span><span class="sk" style="width: 110px; height: 44px;"></span><span class="sk" style="width: 110px; height: 44px;"></span></div>
+            <span class="sk" style="width: 70%;"></span><span class="sk" style="width: 55%;"></span>
+            <span class="note">Loading the rules… (live region)</span>
+          </div></div>
+        <div class="panel st"><span class="fc">No job started yet</span>
+          <div class="mini"><div class="land">
+            <span class="tile" style="width: 40px; height: 40px;"><img src="{{SMK}}" alt="" style="width: 24px; height: 24px;"></span>
+            <h4>This run targets rule qc_report</h4><p>No job started. The steps appear once Snakemake plans the jobs.</p></div></div></div>
+        <div class="panel st"><span class="fc">Rules failed to load</span>
+          <div class="mini">
+            <div class="err" role="alert"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0;"><path d="{{I.warn}}"/></svg><span>The rules could not be loaded: the server did not answer (502).</span></div>
+            <button type="button" class="btn" style="align-self: flex-start;">Retry</button>
+            <p class="note">The target tags in the header stay: they come with the run, not with the rules.</p>
+          </div></div>
+        <div class="panel st"><span class="fc">Runs list · no single-step run</span>
+          <div class="mini"><div class="land">
+            <h4>No run targets one step</h4><p>Runs of one Nextflow module or one Snakemake rule appear here.</p>
+            <div style="display: flex; gap: 6px;"><button type="button" class="btn">Any scope</button><a class="btn" href="#launch" style="text-decoration: none; background: #EC5F87; color: #FFFFFF; box-shadow: none;">Launch one step</a></div></div></div></div>
+      </div>
+      <div class="panel st"><span class="fc">Large: 14 rules to the target; the chain wraps, the target last</span>
+        <p class="note">A 24 px gutter keeps the arrow of a wrapped row inside the card (today it hangs outside).</p>
+        <ol class="steps" aria-label="Steps to the target" style="gap: 8px 30px; padding-left: 24px;">
+          <sc-for list="{{big}}" as="s" hint-placeholder-count="8"><li data-t="{{s.t}}" data-tgt="{{s.tgt}}"><span class="n">{{s.n}}</span><span class="c">{{s.c}}</span></li></sc-for>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ===== phone ===== -->
+    <section class="sec" aria-labelledby="ph-h">
+      <div class="sech"><span class="num" aria-hidden="true" style="background: #2F9E44;">✓</span><div><h2 id="ph-h">Phone, option A (390 × 844)</h2><p>One column. The Runs card carries the Scope tag and the → target line; the chain runs top to bottom; the tags wrap. 44 px targets.</p></div></div>
+      <div class="phrow">
+        <div class="phone" aria-label="Phone: the Runs list">
+          <dc-import name="MobileTopbar" title="Runs" sub="214 runs" hint-size="100%,60px"></dc-import>
+          <div class="pbody">
+            <div class="seg pseg" role="group" aria-label="State"><button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">Running</button><button type="button" aria-pressed="false">Failed</button></div>
+            <div class="seg pseg" role="group" aria-label="Scope"><button type="button" aria-pressed="false">Any scope</button><button type="button" aria-pressed="false">Pipelines</button><button type="button" aria-pressed="true">Single steps</button></div>
+            <sc-for list="{{prows}}" as="r" hint-placeholder-count="3">
+              <a class="pcard" href="#run" style="text-decoration: none; color: inherit;">
+                <span style="display: flex; align-items: center; gap: 8px;"><img src="{{r.logo}}" alt="{{r.eng}}" style="width: 20px; height: 20px; object-fit: contain;"><b style="flex: 1;">{{r.name}}</b><span class="tag {{r.st}}">{{r.sw}}</span></span>
+                <span class="tg" style="margin: 0;"><span class="tag {{r.k}}"><span class="cells" aria-hidden="true"><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="2"><i class="{{c}}"></i></sc-for></span>{{r.kind}}</span><span class="mono mut" style="font-size: 12.5px;">{{r.wf}}</span><sc-if value="{{r.to}}" hint-placeholder-val="{{false}}"><span class="to" style="font-size: 12.5px;"><span aria-hidden="true">→ </span><span class="sr">target </span>{{r.to}}</span></sc-if><sc-if value="{{r.cc}}" hint-placeholder-val="{{false}}"><span class="cc">checksum changed</span></sc-if></span>
+                <span class="mut" style="font-size: 12px;">{{r.where}} · {{r.when}}</span>
+              </a>
+            </sc-for>
+          </div>
+          <dc-import name="MobileTabbar" active="runs" hint-size="100%,72px"></dc-import>
+        </div>
+        <div class="phone" aria-label="Phone: a rule run">
+          <dc-import name="MobileTopbar" title="synthetic-qc-only" sub="Running · 19 / 25 jobs" back="Runs" hint-size="100%,60px"></dc-import>
+          <div class="pbody">
+            <div class="pcard">
+              <div class="tg" role="group" aria-label="Target: rule qc_report" style="margin: 0;"><span class="tag step"><span class="cells" aria-hidden="true"><i></i><i class="on"></i></span>Rule</span><span class="nm">qc_report</span></div>
+              <span class="mut" style="font-size: 12.5px;">synthetic · Snakemake · slurm · r-2c8e04d1</span>
+            </div>
+            <section class="card" aria-labelledby="p-rl">
+              <div class="ch"><span class="chip"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.list}}"/></svg></span><div><h4 id="p-rl">Rules</h4><span class="s">This run targets rule qc_report</span></div></div>
+              <ol class="steps vsteps" aria-label="Steps to the target">
+                <sc-for list="{{steps}}" as="s" hint-placeholder-count="3"><li data-t="{{s.t}}" data-tgt="{{s.tgt}}" style="min-height: 44px;"><span class="n">{{s.n}}</span><span class="c">{{s.w}} {{s.c}}{{s.x}}</span></li></sc-for>
+              </ol>
+              <div class="outl"><span>Not needed:</span><ul aria-label="Rules outside the target"><sc-for list="{{outside}}" as="o" hint-placeholder-count="5"><li>{{o}}</li></sc-for></ul></div>
+            </section>
+          </div>
+          <dc-import name="MobileTabbar" active="runs" hint-size="100%,72px"></dc-import>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 10px;">
+          <div class="gaps">
+            <b style="font-size: 14px;">What api §5.10 and the kit cannot serve yet</b>
+            <ul><sc-for list="{{gaps}}" as="g" hint-placeholder-count="3"><li>{{g}}</li></sc-for></ul>
+          </div>
+          <div class="gaps">
+            <b style="font-size: 14px;">Canon §6 checklist</b>
+            <ul class="check"><sc-for list="{{checks}}" as="c" hint-placeholder-count="8"><li><span style="color: {{c.col}}; font-weight: 700;">{{c.mark}}</span><span>{{c.t}}</span></li></sc-for></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4150}}'>
+class Component extends DCLogic {
+renderVals() {
+  const NFC = '/_blob/b04c0e1634ffbccff3a43d65ce1316d4', NF = '/_blob/636203cdee0bc09b61efe0fa351e239b', SMK = '/_blob/7a35665829f51132cb3bcb9a4c3e638c';
+  const I = {
+    copy: 'M9 9h10v10H9z M5 15V5h10', warn: 'M12 4l9 16H3z M12 10v4 M12 17h.01', list: 'M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01',
+    up: 'M6 15l6-6 6 6', folder: 'M3 6h6l2 2h10v11H3z'
+  };
+  const curSteps = [{ n: 'make_reads', c: '12 / 12', b: '1px solid #1F9D63' }, { n: 'qc_stats', c: '12 / 12', b: '1px solid #1F9D63' }, { n: 'qc_report', c: '1 / 1 · target', b: '2px solid #1F9D63' }];
+  const steps = [
+    { n: 'make_reads', t: 'ok', w: '✓ Succeeded', c: '12 / 12', x: '', tgt: 'false' },
+    { n: 'qc_stats', t: 'run', w: '◔ Running', c: '7 / 12', x: '', tgt: 'false' },
+    { n: 'qc_report', t: '', w: '○ Pending', c: '0 / 1', x: ' · target', tgt: 'true' }
+  ];
+  const outside = ['align', 'align_done', 'merge', 'compare', 'final_report'];
+  const rows = [
+    { name: 'synthetic-qc-only', eng: 'Snakemake', logo: SMK, wf: 'synthetic', to: 'qc_report', cc: false, st: 'run', sw: 'Running', scope: 'Single step', where: 'EMBL SLURM', when: '09:52' },
+    { name: 'fastqc-lane3-recheck', eng: 'nf-core', logo: NFC, wf: 'nf-core/fastqc 0.0.0-6d1763b', to: false, cc: true, st: 'ok', sw: 'Succeeded', scope: 'Single step', where: 'EMBL SLURM', when: '09:41' },
+    { name: 'rnaseq-kidney-b6', eng: 'nf-core', logo: NFC, wf: 'nf-core/rnaseq 3.14.0', to: false, cc: false, st: 'ok', sw: 'Succeeded', scope: 'Pipeline', where: 'EMBL SLURM', when: 'Yesterday' },
+    { name: 'landsat-ndvi-1987', eng: 'Snakemake', logo: SMK, wf: 'ndvi-timeseries', to: 'ndvi_stack + 1', cc: false, st: 'bad', sw: 'Failed', scope: 'Single step', where: 'Local', when: '14 Dec' }
+  ];
+  const ON1 = ['on'], ON2 = ['', 'on'];
+  const prows = [
+    { ...rows[0], k: 'step', kind: 'Rule', cells: ON2 },
+    { ...rows[1], k: 'mod', kind: 'Module', cells: ON1 },
+    { ...rows[3], k: 'step', kind: 'Rule', cells: ON2 }
+  ];
+  const tstates = [
+    { h: 'Registry module, before install', k: 'mod', kind: 'Module', cells: ON1, name: 'nf-core/multiqc', parts: [{ t: '1.25.1', c: 'mono' }], ck: 'checksum: after install', aria: 'Target: module nf-core/multiqc 1.25.1', n: 'Queued run: the checksum is known once the head installs the module.' },
+    { h: 'Local module', k: 'mod', kind: 'Module', cells: ON1, name: 'tile_mosaic', parts: [{ t: '0.3.0', c: 'mono' }, { t: 'local', c: '' }], ck: false, aria: 'Target: module tile_mosaic 0.3.0 local', n: 'No checksum shown (a local hash is never compared). Facts add "Module directory /data/modules/tile_mosaic".' },
+    { h: 'Rule with a flag, more targets', k: 'step', kind: 'Rule', cells: ON2, name: 'ndvi_stack', parts: [{ t: '+ 1 more target', c: '' }, { t: '(--until)', c: 'mono' }], ck: false, aria: 'Target: rule ndvi_stack + 1 more target (--until)', n: 'A run started from a terminal: the flag and the count come from the bridge.' },
+    { h: 'Checksum not valid · unknown kind', k: '', kind: 'notebook', cells: [], name: 'render_maps', parts: [], ck: 'checksum: not valid', aria: 'Target: notebook render_maps', n: 'A kind the screen does not know is written as given, grey; a value that is not 64 hex is neither shown nor copied.' }
+  ];
+  const big = ['fetch_scenes', 'cloud_mask', 'reproject', 'tile_grid', 'mosaic', 'gap_fill', 'ndvi', 'evi', 'qa_flags', 'zonal_stats', 'trend_fit', 'anomaly', 'plot_maps'].map((n, i) => ({ n, t: i < 8 ? 'ok' : (i < 10 ? 'run' : ''), c: i < 8 ? '✓ Succeeded 36 / 36' : (i < 10 ? '◔ Running 20 / 36' : '○ Pending 0 / 36'), tgt: 'false' })).concat([{ n: 'ndvi_stack', t: '', c: '○ Pending 0 / 1 · target', tgt: 'true' }]);
+  const pros = [
+    'Fixes the built screen\'s canon misses (a second badge style, a text Copy, capitals) with the kit Tag and an icon button, in depictio\'s Template grammar.',
+    'Keeps the spec and the agreed mockups (2026-11-11): no spec edit, test names unchanged, one restyle.',
+    'The run shows the same chain Launch\'s dry-run preview drew, so what was asked and what runs read alike.'
+  ];
+  const cons = [
+    'A fourth line under the run name (tags) on a target run; the header grows by about 28 px.',
+    'The kit Tag needs a sky tone, used only by the scope colour.',
+    'The chain repeats the rules table under it (same counts, two places), as the spec asks.'
+  ];
+  const gaps = [
+    'Kit: Tag has no sky tone for the rule or file scope (§4.15 colour); add tone "step" to web/src/shell/ui, not a local style.',
+    'Spec drift, not API: §4.15 says the Runs table holds the Scope badge, but the build shows plain text "Single step" (inbox, Thomas, #161). The spec line should follow.',
+    'API: nothing missing for these screens. The checksum before install stays [to be validated] in api §5.10.'
+  ];
+  const Y = { mark: '✓', col: '#2B8A3E' }, N = { mark: '•', col: '#D9890B' };
+  const checks = [
+    { ...Y, t: 'Reuses TargetLine, TargetTail, ScopeText, SectionCard and the Run header placement.' },
+    { ...Y, t: 'Follows depictio\'s Template cell; departures stated (scope colour, checksum).' },
+    { ...Y, t: 'One Tag style; sky tone added to the kit, not styled locally.' },
+    { ...Y, t: 'Copy is icon-only and named; the Rules card collapses with its IconChip.' },
+    { ...Y, t: 'Neutral: checked on a Landsat NDVI pipeline; module names come from the run.' },
+    { ...Y, t: 'Real logos: nf-core, Snakemake.' },
+    { ...Y, t: 'Loading, empty, error, large drawn; no-permission is the run page\'s.' },
+    { ...Y, t: 'Native buttons, named groups and lists, nothing hover-only; phone drawn.' }
+  ];
+  return { NFC, NF, SMK, I, curSteps, steps, outside, rows, prows, tstates, big, pros, cons, gaps, checks };
+}
+}
+</script>
+</body>
+</html>
