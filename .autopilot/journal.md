@@ -1098,3 +1098,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-16 23:34 lot G5-DEPICTIO-TEMPLATE (sonnet): done, cost $2.168692800000001
 - 2026-12-16 23:36 lot steer (opus): steer (nothing ready), cost $0.9964174
 - 2026-12-16 23:42 lot G5-PAT-SLICE (sonnet): done, cost $0.8443575000000001
+- 2026-12-16 23:46 lot T2-PROGRESS-G5 (refract→sonnet: no dispatch): done, cost $0.5878867
