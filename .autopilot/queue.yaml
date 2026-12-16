@@ -48,3 +48,9 @@ lots:
   - {id: G4-BYP-GUIDE, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-byp-guide.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
      writes: [docs/usage/bring-your-pipeline.md, docs/usage/index.md, mkdocs.yml],
      exit_check: "test -s docs/usage/bring-your-pipeline.md && grep -q 'spectio check' docs/usage/bring-your-pipeline.md && grep -qi 'overlay' docs/usage/bring-your-pipeline.md && grep -q 'usage/bring-your-pipeline.md' mkdocs.yml"}
+  - {id: G4-CHECK-CONDA, status: admitted, proposed_by: G4-BYP-GUIDE, track: T11, goal: G4, brief: lots/g4-check-conda.md, route: sonnet, needs: [], max_usd: 4, max_turns: 50,
+     writes: [packages/spectio/src/spectio/check.py, packages/spectio/tests/test_check.py, packages/spectio/tests/test_check_fixtures/**, docs/specs/cli-and-shared-libraries.md, docs/progress/check-report.md, docs/usage/bring-your-pipeline.md, docs/reviews/inbox.md],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && grep -qi 'conda' docs/specs/cli-and-shared-libraries.md && test -s docs/progress/check-report.md"}
+  - {id: G7-RENDER-FIX, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-render-fix.md, route: sonnet, needs: [], max_usd: 2, max_turns: 30,
+     writes: [tools/canvas/render.js, tools/canvas/package.json, tools/canvas/package-lock.json, tools/canvas/README.md, .gitignore],
+     exit_check: "rm -f /tmp/g7-render-fix.png && node tools/canvas/render.js design/ui-canvas/RunDetail.dc.html 1440 1180 /tmp/g7-render-fix.png && test -s /tmp/g7-render-fix.png"}

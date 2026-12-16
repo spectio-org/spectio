@@ -1792,3 +1792,7 @@ Nothing was ready, so the idle-run rule (ca4b9731) let steering admit up to 2 lo
 ### 2026-12-16 Steering 09:10: G1-MEASURE and G4-BYP-GUIDE written and admitted
 
 Two lots were done in the period (G7-BOARD-PERFORMANCE, G7-BOARD-TARGET), so two admissions. Every proposed lot waits on Thomas (#194, #195, #180, `manual: T1`) or on the host: 11 GB free (#192) and a broken Docker image store (#196). The two new lots need neither: a G1 measure script (G1 had none) and the G4 bring-your-pipeline guide. Both `route: sonnet`, as the Refract box cannot start (#196). *assumed: steering* ([review](../reviews/steering-2026-12-16-0910.md)).
+
+### 2026-12-16 Steering 09:15: G4-CHECK-CONDA and G7-RENDER-FIX admitted
+
+Two lots were done in the period (G1-MEASURE, G4-BYP-GUIDE), so two admissions. Docker's image store is still broken (#196) and the disk has 10 GB free (#192), so both are Docker-free and download-free. G4-CHECK-CONDA is G4-BYP-GUIDE's successor (conda-deployable pipelines read as `overlay`). G7-RENDER-FIX is new: three board lots could not run `tools/canvas/render.js` from their worktree, and every G7 build lot needs it. *assumed: steering* ([review](../reviews/steering-2026-12-16-0915.md))
