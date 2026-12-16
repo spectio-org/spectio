@@ -39,7 +39,7 @@ lots:
   - {id: T17-REFRACT-ROUTE, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/t17-refract-route.md, route: sonnet, needs: [], max_usd: 4, max_turns: 50,
      writes: [tools/autopilot/auto.sh, tools/autopilot/ready.py, tools/autopilot/test_run.sh, .claude/skills/autopilot/SKILL.md, docs/playbooks/autopilot.md],
      exit_check: "bash tools/autopilot/test_run.sh && grep -q 'refract-box' tools/autopilot/auto.sh && grep -q -- '--route refract-box' .claude/skills/autopilot/SKILL.md"}
-  - {id: G5-LABID-LOCAL-RESUME, status: proposed, proposed_by: steer, track: T2, goal: G5, brief: lots/g5-labid-local-resume.md, route: sonnet, needs: [], branch: lot/G5-LABID-LOCAL, max_usd: 10, max_turns: 100,
+  - {id: G5-LABID-LOCAL-RESUME, status: admitted, proposed_by: steer, track: T2, goal: G5, brief: lots/g5-labid-local-resume.md, route: sonnet, needs: [], branch: lot/G5-LABID-LOCAL, max_usd: 10, max_turns: 100,
      writes: [dev/demo/**],
      exit_check: "grep -q -- '--labid-local' dev/demo/g5-flow.sh && ! bash dev/demo/g5-flow.sh --mock --no-such-flag && bash dev/demo/g5-flow.sh --mock --labid-local"}
   - {id: G1-MEASURE, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/g1-measure.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,

@@ -2737,6 +2737,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) Thomas resets Docker Desktop's data (Troubleshoot → Clean / Purge data), frees disk to ≥ 15 GB, then rebuilds or re-pulls the student images (`spikes/skill-distill/sandbox/`); (b) only `docker system prune` the broken images, keeping the rest; (c) leave it, and route only Docker-free lots until the end of week 1.
 - **Recommendation:** (a): the store is damaged below the image level, so a prune may not clear it. Steering does not delete data, so nothing is done here.
 - **State:** open (deleting Docker data is Thomas's call). *Assumed: steering:* until then, steering admits only Docker-free lots (option c), and route `refract-box` is not used.
+- **Update (steer, 2026-12-16 22:27):** the store now reads clean: `docker info` answers with 0 images, `docker images` no longer fails, `docker run hello-world` works, and 16 GB are free. This looks like option (a), done outside the repository; steering does not mark the entry answered. The student images (`spikes/skill-distill/sandbox/`) are not rebuilt, so `refract-box` stays unused. *Assumed: steering:* the container lot G5-LABID-LOCAL-RESUME is admitted. Thomas: rebuild the student images, or confirm here that a lot may (about 2 GB of disk).
 
 ### #197 · `spectio check` answers `ready` for a Snakemake pipeline with no image when conda covers its rules (G4-CHECK-CONDA, 2026-12-16)
 

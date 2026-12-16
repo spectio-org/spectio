@@ -1824,3 +1824,7 @@ No lot ran since 13:30; nothing was ready. Thomas runs the driver with `--allow-
 ### 2026-12-16 Steering 15:55: G4-ZERO-INTRUSION-LAND admitted
 
 G4-ZERO-INTRUSION-CLOSE did its work (d0e8b560: §7.6 closed) but failed twice because its exit check ran `tools/docs/check.py` with a bare `python3` that has no pyyaml. The driver paused T11. The steer re-ran the check on the branch with `uv run --with pyyaml`: it passes. Admitted G4-ZERO-INTRUSION-LAND on the same branch, with the check fixed (Sonnet, $1). *assumed: steering*. Review: `docs/reviews/steering-2026-12-16-1555.md`.
+
+### 2026-12-16 Steering 22:27: G5-LABID-LOCAL-RESUME admitted
+
+Docker's image store now reads clean (0 images, `docker run` works, inbox #196 update) and 16 GB are free, which meets the 15 GB floor. Admitted the one heavy lot that was parked on #196, G5-LABID-LOCAL-RESUME (Sonnet, $10), with a disk re-check after the LabID pull added to its brief. Refract lots stay off until the student images are rebuilt. *assumed: steering*
