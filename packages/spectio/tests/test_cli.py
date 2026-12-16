@@ -55,7 +55,9 @@ def test_check_exit_codes_and_json_on_the_fixtures() -> None:
     runner = CliRunner()
     ready = runner.invoke(app, ["check", str(fixtures / "nf_ready")])
     assert ready.exit_code == 0 and ready.output.rstrip().endswith("verdict: ready")
-    overlay = runner.invoke(app, ["check", str(fixtures / "nf_old"), "--json"])
+    overlay = runner.invoke(
+        app, ["check", str(fixtures / "nf_old"), "--profile", "docker", "--json"]
+    )
     assert overlay.exit_code == 20
     assert json.loads(overlay.output)["verdict"] == "overlay"
     old = runner.invoke(app, ["check", str(fixtures / "nf_v2"), "--engine-version", "25.10.4"])

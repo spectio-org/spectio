@@ -2747,6 +2747,22 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Recommendation:** (a).
 - **State:** open. *Assumed:* (a), applied in cli §7.2 and `check.py`.
 
+### #198 · Spectio writes `apptainer.enabled = true` for a Nextflow launch under Apptainer (G4-NF-APPTAINER, 2026-12-16)
+
+- **What:** 13 pipelines of the corpus have no `apptainer` profile. The head script's own config now writes `apptainer.enabled = true` when the environment's software lists Apptainer and nothing else (pipeline config, chosen profile, config layer, extra file) switches a software tool on. `check` reports it as a launch value.
+- **Effect:** ready with no overlay goes from 144 to 157 of 179. This also changes pipelines that have an `apptainer` profile the user did not choose: their tasks now run in containers, as the environment says. Nothing was run on real pipelines. 10 of the 13 are DSL1, which current Nextflow cannot run, and `check` does not detect it: without them 147 of 179.
+- **Options:** (a) keep it; (b) write it only when the pipeline has no `apptainer` profile; (c) keep `overlay` and let the user add the line.
+- **Recommendation:** (a), and detect DSL1 in `check` next (successor G4-NF-DSL1).
+- **State:** open. *Assumed:* (a), applied in `headscript.py`, `check.py` and cli §7.6 item 12.
+
+### #199 · Exit checks that run all of `test_headscript.py` fail on Thomas's Mac (G4-NF-APPTAINER, 2026-12-16)
+
+- **What:** four tests fail on macOS with and without this lot: `test_resume_head_script_nf`, both `test_resume_head_script_smk` cases (they need `/proc`) and `test_cancel_during_the_listing` (needs bash 4.2; `/bin/bash` is 3.2). Under bash 5.3 (`pixi exec`) only the three `/proc` tests fail.
+- **Effect:** `lotcheck.sh` fails any lot whose exit check runs the whole file, G4-NF-APPTAINER included, whatever its code does.
+- **Options:** (a) `skipif` on these four when `/proc` or bash ≥ 4.2 is missing; Linux CI still runs them; (b) exit checks on macOS deselect them by name; (c) run lot checks on Linux (not possible while #196 is open).
+- **Recommendation:** (a).
+- **State:** assumed. *assumed: steering (a) applied by G4-NF-APPTAINER-LAND* (2026-12-16): `skipif` on these four cases only, no assertion changed; pending Thomas.
+
 ### #198 · Lot G4-NF-APPTAINER blocked after two failed attempts (autopilot driver, 2026-12-16)
 
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests/test_headscript.py packages/spectio/tests/test_check.py && grep -q 'apptainer.enabled' packages/spectio/src/spectio/runner/headscript.py' exited 1: FAILED packages/spectio/tests/test_headscript.py::test_resume_head_script_smk[False] FAILED packages/spectio/tests/test_headscript.py::test_resume_head_script_smk[True] 4 failed, 207 passed, 1 skipped, 3 deselected in 18.75s  (full output: /Users/tweber/Gits/workspaces/spectio-workspa

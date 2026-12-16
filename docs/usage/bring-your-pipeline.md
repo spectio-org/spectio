@@ -42,11 +42,11 @@ packages/spectio/tests/test_check_fixtures/nf_old: nextflow
   min_engine        !>=22.10.1
   plugins           0: 
   syntax            not determined statically
-  overlay: apptainer.enabled = true (the pipeline has no 'apptainer' profile ('singularity' is there))
+  launch value: apptainer.enabled = true (the pipeline has no 'apptainer' profile ('singularity' is there))
   note: written for Nextflow !>=22.10.1, before the strict parser was the default: it may need NXF_SYNTAX_PARSER=v1 (a heuristic: round 7 also needed v1 for pipelines that ask for 25.10.4)
   note: 'test' sets params.max_* (the template before resourceLimits)
   note: BWA_INDEX (modules/nf-core/bwa/index/main.nf) sizes its memory from an input's bytes: on tiny test files it can round to 0 MB, which SLURM reads as a whole node; if so, withName: BWA_INDEX { memory = 1.GB }
-verdict: overlay
+verdict: ready
 ```
 
 Read the last line first, then the `overlay`, `unsupported` and `launch value` lines. A `note` is something to know that the check cannot decide.
@@ -63,13 +63,13 @@ Exit code 1 means the location could not be read or fetched (or the revision was
 
 ## 3. What an overlay is
 
-An overlay is configuration that sits beside your pipeline: a config file or a profile it does not have. Spectio never changes your repository to get one. The check also lists *launch values*, such as `--cores N beside --jobs`, which Spectio sets on the command line. Every place where Spectio sets something around a pipeline is listed in the [zero-intrusion audit](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit).
+An overlay is configuration that sits beside your pipeline: a config file or a profile it does not have. Spectio never changes your repository to get one. The check also lists *launch values*, which Spectio sets itself: on the command line (`--cores N beside --jobs`) or in its own config file (`apptainer.enabled = true`). Every place where Spectio sets something around a pipeline is listed in the [zero-intrusion audit](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit).
 
 The verdict is advice: it never refuses a launch. The overlay is not applied silently either, so you choose what to do with it.
 
 ## 4. Common reasons and what to do
 
-On 179 public pipelines, 144 were `ready` with no overlay, 34 needed one and 1 was unsupported (`docs/progress/check-report.md` in the repository, 2026-12-16). The counts come from the check, not from runs.
+On 179 public pipelines, 157 were `ready` with no overlay, 21 needed one and 1 was unsupported (`docs/progress/check-report.md` in the repository, 2026-12-16). The counts come from the check, not from runs.
 
 ### `a container image` (Snakemake, 21 pipelines)
 
@@ -83,14 +83,11 @@ If those rules only need tools that are already installed where tasks run, the l
 
 A pipeline with no image whose rules all have `conda:` or `wrapper:` is not in this group: the check answers `ready` with a note that conda is used. The machine must have conda, and the environment must list it. A launch with a pipeline profile takes its software settings from that profile, not from the environment.
 
-### `apptainer.enabled = true` (Nextflow, 13 pipelines)
+### `apptainer.enabled = true` (Nextflow, a launch value)
 
-The pipeline has no `apptainer` profile. All 13 have a `singularity` one. Either:
+The pipeline has no `apptainer` profile (13 of the 179, all with a `singularity` one). There is nothing to do: when the [environment](environments.md)'s software list has Apptainer, Spectio writes `apptainer.enabled = true` into its own config file for the launch. It does not write it if you choose a profile that enables a software tool (`singularity`, `docker`, `conda`), a profile the pipeline's `nextflow.config` does not define, or if a config file already decides ([cli §7.6, item 12](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit)).
 
-- use the `singularity` profile, if your machine provides Singularity (`--software singularity`), or
-- write the line `apptainer.enabled = true` in a `.config` file in your home directory and give it at Launch as the [extra config file](run-resources.md). Nextflow reads it through `-c` ([Nextflow configuration](https://www.nextflow.io/docs/latest/config.html), [Apptainer settings](https://www.nextflow.io/docs/latest/container.html#apptainer) **[to be validated]**).
-
-These pipelines were not run with Apptainer this way, so treat the first run as a test.
+None of the 13 was run this way. 10 of them are written in DSL1, which Nextflow 22.12 and later cannot run ([DSL1 migration](https://docs.seqera.io/nextflow/migrations/dsl1)); the check does not detect that yet.
 
 ### `neither a Nextflow nor a Snakemake pipeline` (1 pipeline)
 

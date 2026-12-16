@@ -19,7 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -163,6 +163,34 @@ def _lines_match(path: Path, pattern: re.Pattern[str]) -> bool:
 
 # --- Nextflow ---------------------------------------------------------------------------------
 
+# A software tool switched on in a config. Nextflow 26.10.4 refuses two container engines at once
+# ("Cannot enable more than one container engine").
+SOFTWARE_ON = re.compile(
+    r"\b(?:docker|podman|sarus|shifter|udocker|singularity|apptainer|charliecloud|conda|mamba)"
+    r"\s*(?:\.\s*|\{[^{}]*?\b)enabled\s*=\s*true\b"
+)
+CONFIG_INCLUDE = re.compile(r"includeConfig\s+['\"]([^'\"$]+)['\"]")
+
+
+def _with_includes(root: Path, text: str) -> str:
+    """A config text followed by the files it includes by a literal path, one level deep."""
+    return text + "".join("\n" + _read(root / inc) for inc in CONFIG_INCLUDE.findall(text))
+
+
+def enables_software(root: Path, chosen: Sequence[str]) -> bool:
+    """Whether the pipeline's config switches a software tool on for a launch with the `chosen`
+    profiles: outside its `profiles` block, or in one of them. A profile `nextflow.config` does
+    not define (an institutional one) cannot be read, so it counts as one that does."""
+    text = _read(root / "nextflow.config")
+    body = block(text, mask(text), "profiles") or ""
+    profiles = first_level(body)
+    if any(name in ("conda", "mamba") or name not in profiles for name in chosen):
+        return True
+    outside = text.replace(body, "") if body else text
+    texts = [outside, *(profiles[name] for name in chosen)]
+    return any(SOFTWARE_ON.search(mask(_with_includes(root, t))) for t in texts)
+
+
 CONTAINER = re.compile(r"^\s*container\s")
 CONDA = re.compile(r"^\s*conda\s")
 # A memory directive proportional to an input's size, `7.B * fasta.size()`: on the tiny files of
@@ -234,12 +262,13 @@ def check_nextflow(root: Path, software: str, profile: str | None) -> dict[str, 
             if software == "apptainer" and "singularity" in profiles
             else ""
         )
-        overlay.append(
-            _item(
-                f"{software}.enabled = true",
-                f"the pipeline has no '{software}' profile{hint}",
-            )
+        item = _item(
+            f"{software}.enabled = true", f"the pipeline has no '{software}' profile{hint}"
         )
+        chosen = [profile] if profile in profiles else []
+        # Apptainer only: the one setting Spectio's own config writes (runner/headscript.py)
+        ours = software == "apptainer" and not enables_software(root, chosen)
+        (launch if ours else overlay).append(item)
     if software in ("apptainer", "singularity", "docker") and len(with_container) < len(modules):
         notes.append(
             f"{len(modules) - len(with_container)} of {len(modules)} modules declare no container: "
@@ -254,11 +283,7 @@ def check_nextflow(root: Path, software: str, profile: str | None) -> dict[str, 
         if profile not in profiles:
             notes.append(f"no '{profile}' profile: the launch needs its own params file")
         else:
-            body = profiles[profile] + "".join(
-                _read(root / inc)
-                for inc in re.findall(r"includeConfig\s+['\"]([^'\"$]+)['\"]", profiles[profile])
-            )
-            if OLD_CAPS.search(mask(body)):
+            if OLD_CAPS.search(mask(_with_includes(root, profiles[profile]))):
                 notes.append(f"'{profile}' sets params.max_* (the template before resourceLimits)")
             if profile.startswith("test"):
                 for module in modules:

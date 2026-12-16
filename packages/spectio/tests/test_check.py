@@ -48,16 +48,33 @@ def test_a_current_nf_core_pipeline_is_ready():
     assert report["overlay"] == [] and report["unsupported"] == []
 
 
-def test_an_old_template_without_the_software_profile_needs_an_overlay():
+def test_an_old_template_without_an_apptainer_profile_gets_a_launch_value():
     report = check(FIXTURES / "nf_old", software="apptainer")
-    assert report["verdict"] == "overlay"
-    assert report["overlay"][0]["what"] == "apptainer.enabled = true"
-    assert "'singularity' is there" in report["overlay"][0]["why"]
+    assert report["verdict"] == "ready" and report["overlay"] == []
+    assert report["launch_values"][0]["what"] == "apptainer.enabled = true"
+    assert "'singularity' is there" in report["launch_values"][0]["why"]
     notes = " ".join(report["notes"])
     assert "params.max_*" in notes
     assert "BWA_INDEX" in notes and "memory = 1.GB" in notes  # a note, not an overlay
     assert "NXF_SYNTAX_PARSER=v1" in notes
     assert check(FIXTURES / "nf_old", software="conda")["verdict"] == "ready"
+
+
+@pytest.mark.parametrize(
+    ("config", "verdict"),
+    [
+        ("docker.enabled = true\n", "overlay"),
+        ("docker {\n  enabled = true\n}\n", "overlay"),
+        ("includeConfig 'base.config'\n", "overlay"),  # base.config enables docker
+        ("profiles { test { docker.enabled = true } }\n", "overlay"),
+        ("profiles { docker { docker.enabled = true } }\n// docker.enabled = true\n", "ready"),
+    ],
+)
+def test_apptainer_stays_an_overlay_beside_another_enabled_engine(tmp_path, config, verdict):
+    (tmp_path / "main.nf").write_text("workflow { }\n")
+    (tmp_path / "nextflow.config").write_text(config)
+    (tmp_path / "base.config").write_text("docker.enabled = true\n")
+    assert check(tmp_path)["verdict"] == verdict
 
 
 def test_a_typed_params_block_is_v2_and_an_older_engine_is_unsupported():
@@ -126,6 +143,8 @@ def test_an_unknown_directory_is_unsupported(tmp_path):
 def test_main_clones_a_local_repository_at_a_tag_and_prints_json(tmp_path, capsys):
     repo = tmp_path / "repo"
     shutil.copytree(FIXTURES / "nf_old", repo)
+    with (repo / "nextflow.config").open("a") as config:
+        config.write("docker.enabled = true\n")  # so that it still needs an overlay: exit 20
     git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.org"]
     subprocess.run([*git, "init", "-q"], check=True)
     subprocess.run([*git, "add", "."], check=True)

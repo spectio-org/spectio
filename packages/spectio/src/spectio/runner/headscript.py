@@ -19,6 +19,7 @@ import stat
 import sys
 from pathlib import Path
 
+from spectio.check import SOFTWARE_ON, enables_software, mask
 from spectio.config import NF_SPECTIO_VERSION, slurm_name
 from spectio.environments import (
     APPTAINER_WORDS,
@@ -38,6 +39,7 @@ from spectio.runner.types import SHEET_FILE, ExtraFile, LaunchSpec
 from spectio_sdk.targets import REGISTRY_NAME, RULE, VERSION, RunTarget
 
 ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+APPTAINER_SET = re.compile(r"\bapptainer\s*(?:\.\s*|\{[^{}]*?\b)enabled\s*=")
 # Snakemake 9 refuses to run without --cores (local) or --jobs (remote executors):
 # CR-P3T09-04, verified on 9.27.1 (docs/reviews/code/P3-t09.md). With no workflow profile and
 # no such option in extra_args, the head passes `--cores all` (as rna-seq-kallisto-sleuth's CI
@@ -820,6 +822,18 @@ def _groovy(value: str) -> str:
     return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 
+def _software_enabled(spec: LaunchSpec) -> bool:
+    """Whether something else in this Nextflow launch already switches a software tool on: the
+    pipeline's config, a chosen profile (`enables_software`), a config layer or the run's extra
+    config file — or the last two set `apptainer.enabled` themselves, either way."""
+    texts = [_layer_text(layer) for layer in _layers(spec) if layer.id != "0-spectio"]
+    if spec.config_file is not None and spec.config_file.text is not None:
+        texts.append(spec.config_file.text)
+    return enables_software(spec.location, spec.profiles) or any(
+        SOFTWARE_ON.search(masked) or APPTAINER_SET.search(masked) for masked in map(mask, texts)
+    )
+
+
 def nextflow_config(spec: LaunchSpec) -> str:
     """`.spectio/spectio.config`: the environment's executor and values (api §5.4); never a
     `plugins` block, which would replace the pipeline's plugins (inbox #69). Generic `process`
@@ -853,6 +867,9 @@ def nextflow_config(spec: LaunchSpec) -> str:
         lines.append(f"process.memory = '{_int(mem, *MEM_MIB)} MB'")
     if (time := run.get("time_min", own.time_min)) is not None:
         lines.append(f"process.time = '{_int(time, *TIME_MIN)}m'")
+    # a pipeline with no `apptainer` profile still runs in Apptainer (cli §7.6 item 12)
+    if "apptainer" in spec.software and not _software_enabled(spec):
+        lines.append("apptainer.enabled = true")
     if spec.apptainer_args and "apptainer" in spec.software:  # T1 round 6: the job's TMPDIR
         if not APPTAINER_WORDS.fullmatch(spec.apptainer_args):
             raise ValueError("the Apptainer arguments hold a character a shell would read")
