@@ -1832,3 +1832,7 @@ Docker's image store now reads clean (0 images, `docker run` works, inbox #196 u
 ### 2026-12-16 Steering 23:20: G5-DEPICTIO-TEMPLATE and T16-STUDENT-IMAGES admitted
 
 G5-LABID-LOCAL-RESUME is done: `g5-flow.sh --mock --labid-local` registers the dataset and the WorkflowRun in a real local LabID. Nothing else was ready. Free disk is 166 GB and Docker answers. Two heavy lots were admitted: G5-DEPICTIO-TEMPLATE (Sonnet, $12), the next G5 stub, and the new T16-STUDENT-IMAGES (Sonnet, $3), which rebuilds the Refract student images so that `refract-box` lots can run again (G1, inbox #196). *assumed: steering*. Review: `docs/reviews/steering-2026-12-16-2320.md`.
+
+### 2026-12-16 Steering 23:40: G5-PAT-SLICE and T2-PROGRESS-G5 admitted
+
+G5-DEPICTIO-TEMPLATE and T16-STUDENT-IMAGES are done. The G5 demo now stubs only Spectio, and the product has no personal-token API, which G5-SPECTIO-MINIKUBE needs. Admitted the new G5-PAT-SLICE (auth §3.2, focused tests); G5-SPECTIO-MINIKUBE now depends on it. Admitted the new T2-PROGRESS-G5 on `refract-box`, the first Refract lot since the student images were rebuilt (G1). Review: `docs/reviews/steering-2026-12-16-2340.md`. *assumed: steering*

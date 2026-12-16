@@ -2,7 +2,7 @@ lots:
   - {id: G5-LABID-LOCAL, status: admitted, proposed_by: G5-DEMO, track: T2, goal: G5, brief: lots/g5-labid-local.md, route: sonnet, needs: [], max_usd: 12, max_turns: 120,
      writes: [dev/demo/**],
      exit_check: "bash dev/demo/g5-flow.sh --mock --labid-local"}
-  - {id: G5-SPECTIO-MINIKUBE, status: proposed, proposed_by: G5-DEMO, track: T2, goal: G5, brief: lots/g5-spectio-minikube.md, route: opus, needs: [], depends_on: [G2-SPIKE-API-TOKEN], max_usd: 15, max_turns: 120,
+  - {id: G5-SPECTIO-MINIKUBE, status: proposed, proposed_by: G5-DEMO, track: T2, goal: G5, brief: lots/g5-spectio-minikube.md, route: opus, needs: [], depends_on: [G2-SPIKE-API-TOKEN, G5-PAT-SLICE], max_usd: 15, max_turns: 120,
      writes: [dev/demo/**],
      exit_check: "bash dev/demo/g5-minikube.sh | grep -q 'RESULT g5-flow pass'"}
   - {id: G5-DEPICTIO-TEMPLATE, status: admitted, proposed_by: G5-DEMO, track: T2, goal: G5, brief: lots/g5-depictio-template.md, route: sonnet, needs: [], max_usd: 12, max_turns: 120,

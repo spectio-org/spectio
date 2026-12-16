@@ -69,3 +69,9 @@ lots:
   - {id: T16-STUDENT-IMAGES, status: admitted, proposed_by: steer, track: T16, goal: G1, brief: lots/t16-student-images.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
      writes: [spikes/skill-distill/sandbox/**, docs/reviews/inbox.md],
      exit_check: "docker image inspect spectio-student:2.1.346 spectio-student-py:2.1.346 >/dev/null"}
+  - {id: G5-PAT-SLICE, status: admitted, proposed_by: steer, track: T2, goal: G5, brief: lots/g5-pat-slice.md, route: sonnet, needs: [], max_usd: 5, max_turns: 60,
+     writes: [packages/spectio-server/src/spectio_server/auth/**, packages/spectio-server/src/spectio_server/api/tokens.py, packages/spectio-server/src/spectio_server/app.py, packages/spectio-server/src/spectio_server/migrations/versions/**, packages/spectio-server/tests/api/test_tokens.py, docs/reviews/inbox.md],
+     exit_check: "uv run --locked pytest -q packages/spectio-server/tests/api/test_tokens.py"}
+  - {id: T2-PROGRESS-G5, status: admitted, proposed_by: steer, track: T2, goal: G1, brief: lots/t2-progress-g5.md, route: refract-box, needs: [], max_usd: 1, max_turns: 24,
+     writes: [docs/progress/T2-ecosystem-flow.md, docs/progress/index.md, mkdocs.yml],
+     exit_check: "test -f docs/progress/T2-ecosystem-flow.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
