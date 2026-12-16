@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-16T00:25:20Z",
+  "updated_at": "2026-12-16T00:26:28Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -868,6 +868,15 @@
       "attempts": 0,
       "started_at": "2026-12-16T00:21:23Z",
       "finished_at": "2026-12-16T00:25:20Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-V1-CAUSE": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-16T00:26:28Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
