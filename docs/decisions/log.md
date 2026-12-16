@@ -1780,3 +1780,7 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
 - **Decided.** T11-V1-CAUSE (proposed by T11-LINT, G4, `needs: cluster`) admitted. Its brief now states the login1 limits (≤ 3 runs at once, `/scratch/tweber`, no local pulls).
 - **Why.** One lot done in the period (T11-LINT, first try, no-go for `check --lint`), so one admission. The `cluster_ok` span (2026-12-16 → 2027-01-12) covers it, it runs at night, and it is the only lot not behind a Thomas gate (`manual: T1`, #180, disk #192). It decides whether `check` can detect the v1 parser need statically (G4 verdict accuracy, and G3's ≥ 90 % agreement).
 - **Where.** [Steering review 2026-12-16 01:35](../reviews/steering-2026-12-16-0135.md).
+
+### 2026-12-16 Steering 01:40: no admissions, no new lots
+
+T11-V1-CAUSE closed the T11 v1 thread (cause: runtime). No successor was proposed, and every other gap waits on Thomas (#169, #180, #192) or on the T17 pause. *assumed: steering* ([review](../reviews/steering-2026-12-16-0140.md)).
