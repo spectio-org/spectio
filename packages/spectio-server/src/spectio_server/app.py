@@ -69,6 +69,7 @@ from spectio_server.api import (
     runs_write,
     stream,
     taskfiles,
+    tokens,
     workdir,
     workflows,
 )
@@ -303,6 +304,7 @@ def create_app(
             targets,
             me,
             me_avatar,
+            tokens,
             notifications,
         )
         for module in (*routers, stream):

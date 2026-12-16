@@ -584,6 +584,25 @@ run_shares = Table(
     Column("created_at", UTCDateTime(), nullable=False),
 )
 
+# Personal access tokens (auth spec §3.2, migration `0023_personal_access_tokens`): `sha256` is the
+# digest of the `spt_` secret, which is never stored; `scopes` a space-separated, sorted list.
+PAT_SCOPES = ("runs:launch", "runs:read")
+personal_access_tokens = Table(
+    "personal_access_tokens",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("name", String, nullable=False),
+    Column("user_id", String, ForeignKey("principals.id"), nullable=False),
+    Column("sha256", LargeBinary, nullable=False),
+    Column("scopes", String, nullable=False),
+    Column("created_at", UTCDateTime(), nullable=False),
+    Column("expires_at", UTCDateTime(), nullable=False),
+    Column("revoked_at", UTCDateTime()),
+    Column("last_used_at", UTCDateTime()),
+    Column("last_ip", String),
+    UniqueConstraint("sha256", name="uq_personal_access_tokens_sha256"),
+)
+
 # The catalog of central mode (local mode keeps `catalog.toml`): an entry per owner and name, a
 # null owner marking a shared, published one. Lot 1 creates the table only.
 catalog_entries = Table(

@@ -2786,3 +2786,15 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'awk '/^### 7.6/{f=1;next} f&&/^##/{exit} f' docs/specs/cli-and-shared-libraries.md | grep -E '^\| [0-9]+ ' | grep -vE '\*\*(keep|done|open)' | wc -l | grep -qx ' *0' && python3 tools/docs/check.py' exited 1:   File "/Users/tweber/Gits/workspaces/spectio-workspace/wt/G4-ZERO-INTRUSION-CLOSE/tools/docs/check.py", line 25, in <module>     import yaml ModuleNotFoundError: No module named 'yaml'  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.auto
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+
+### #202 · PAT slice: points §3.2 leaves open (lot G5-PAT-SLICE, 2026-12-17)
+
+- **What:** the first server slice of personal access tokens took five decisions that §3.2 does not state; the spike has no equivalent for the first four.
+  1. A token reaches the runs API only: `GET/HEAD` of `/api/v1/runs…` needs `runs:read`, `POST /api/v1/runs` needs `runs:launch`; every other route, `:cancel` and `/tokens` included, answers 403 `forbidden` whatever the scopes.
+  2. A bearer request carries no Origin (no browser holds a token, no CORS header is sent), so `auth.writes` skips the Origin check for it; a bearer replaces the cookie and never falls back to it.
+  3. `POST /tokens` takes `{name, scopes, expires_in_days}`; `expires_in_days` is 1 to 365, default 90.
+  4. Token creation and revocation write `audit_log` (`token.created`, `token.revoked`); revoking twice is a 204.
+  5. A disabled owner's token answers 401 `invalid_token`.
+- **Options:** (a) keep these; (b) widen the token's reach (cancel, results) once a lot needs it; (c) require an Origin of bearer writes.
+- **Recommendation:** (a) now, (b) when a lot needs it; (c) adds nothing, a browser cannot send the header cross-site without a preflight, which is never granted.
+- **State:** assumed: (a). Spec lines come with the successor G5-PAT-SPEC-SYNC.

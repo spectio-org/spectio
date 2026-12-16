@@ -41,8 +41,10 @@ def refusal(request: Request) -> Response | None:
     # a runner (P4 §3) sends no Origin: no browser holds its bearer credential, so no site can
     # forge its writes; every other rule below still applies to it
     runner = middleware.is_runner_path(request)
+    # nor does a personal access token (`middleware.bearer` sets `state.pat`), for the same reason
+    token = getattr(request.state, "pat", None) is not None
     origin = request.headers.get("origin")
-    if origin is None and not runner:
+    if origin is None and not runner and not token:
         return problem(403, "cross-site", "Origin required", "A write needs an Origin header.")
     if "transfer-encoding" in request.headers:
         return problem(411, "length-required", "Length required", "Send a Content-Length.")

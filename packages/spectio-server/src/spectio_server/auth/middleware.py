@@ -27,7 +27,7 @@ from starlette.concurrency import run_in_threadpool
 
 from spectio_server import authz, health
 from spectio_server.api.problems import problem
-from spectio_server.auth import host
+from spectio_server.auth import host, tokens
 
 COOKIE = "spectio_session"
 EXEMPT = frozenset(
@@ -102,6 +102,53 @@ def refuse(request: Request) -> Response:
     return unauthenticated()
 
 
+def invalid_token() -> Response:
+    reply = problem(
+        401, "invalid-token", "Invalid token", "The token is unknown, revoked or expired."
+    )
+    reply.headers["WWW-Authenticate"] = 'Bearer error="invalid_token"'
+    return reply
+
+
+def insufficient(granted: frozenset[str], scope: str | None) -> Response:
+    """403 for a valid token: `scope` is the missing one (RFC 6750 §3); None when no scope grants
+    the request at all, since a personal access token reaches the runs API only."""
+    if scope is None:
+        return problem(
+            403, "forbidden", "Forbidden", "A personal access token reaches the runs API only."
+        )
+    reply = problem(
+        403,
+        "insufficient-scope",
+        "Insufficient scope",
+        f"This request needs the scope {scope}.",
+        granted=sorted(granted),
+    )
+    reply.headers["WWW-Authenticate"] = f'Bearer error="insufficient_scope", scope="{scope}"'
+    return reply
+
+
+async def bearer(
+    request: Request, secret: str, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """A personal access token (auth §3.2) in place of the cookie. It is the owner's principal
+    narrowed to its scopes, so `authz` applies to it as to the owner. It sets `request.state.pat`:
+    `auth.writes` asks no Origin of it (no browser holds it, and no CORS header is ever sent)."""
+    ip = request.client.host if request.client else None
+    token = await run_in_threadpool(tokens.authenticate, request.app.state, secret, ip)
+    if token is None:
+        return invalid_token()
+    scope = tokens.needed(request.method, request.url.path)
+    if scope is None or scope not in token.scopes:
+        return insufficient(token.scopes, scope)
+    principal = await run_in_threadpool(authz.principal_for, request.app.state, token.user_id)
+    if principal is None:  # the owner is disabled: the token goes with them
+        return invalid_token()
+    request.state.principal = principal
+    request.state.pat = token
+    return await call_next(request)
+
+
 def install(app: FastAPI) -> None:
     @app.middleware("http")
     async def session(
@@ -109,6 +156,9 @@ def install(app: FastAPI) -> None:
     ) -> Response:
         if exempt(request):
             return await call_next(request)
+        scheme, _, credential = request.headers.get("authorization", "").partition(" ")
+        if scheme.lower() == "bearer":  # a bearer replaces the cookie; it never falls back to it
+            return await bearer(request, credential.strip(), call_next)
         secret = request.cookies.get(cookie_name(request.headers.get("host")))
         # off the event loop: the session and its principal are rows of the database (#375, P4 §4)
         if secret is None:
