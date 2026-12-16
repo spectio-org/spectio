@@ -1049,3 +1049,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-16 00:45 lot steer (opus): steer (nothing ready), cost $0.43246559999999995
 - 2026-12-16 01:17 lot T11-WIRE-FIX (sonnet): done, cost $0.22864969999999996
 - 2026-12-16 01:19 lot T11-CORES (sonnet): done, cost $0.3782592
+- 2026-12-16 01:21 lot steer (opus): steer (nothing ready), cost $0.8033996
