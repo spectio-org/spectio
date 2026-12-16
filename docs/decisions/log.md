@@ -1788,3 +1788,7 @@ T11-V1-CAUSE closed the T11 v1 thread (cause: runtime). No successor was propose
 ### 2026-12-16 Steering 08:37: G7-BOARD-PERFORMANCE and G7-BOARD-TARGET admitted
 
 Nothing was ready, so the idle-run rule (ca4b9731) let steering admit up to 2 lots. The only proposed lots that are light and free of a Thomas gate were these two board-design lots. Their `needs: thomas` is dropped, as #171 recommended. The heavy G5 lots stay `proposed`: the disk has 12 GB free, below the 15 GB floor (#192). *assumed: steering* ([review](../reviews/steering-2026-12-16-0837.md)).
+
+### 2026-12-16 Steering 09:10: G1-MEASURE and G4-BYP-GUIDE written and admitted
+
+Two lots were done in the period (G7-BOARD-PERFORMANCE, G7-BOARD-TARGET), so two admissions. Every proposed lot waits on Thomas (#194, #195, #180, `manual: T1`) or on the host: 11 GB free (#192) and a broken Docker image store (#196). The two new lots need neither: a G1 measure script (G1 had none) and the G4 bring-your-pipeline guide. Both `route: sonnet`, as the Refract box cannot start (#196). *assumed: steering* ([review](../reviews/steering-2026-12-16-0910.md)).

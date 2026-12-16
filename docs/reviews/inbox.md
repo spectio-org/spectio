@@ -2729,3 +2729,11 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Side questions:** a sky tone on the kit Tag for the rule/file scope colour (today local in `runs.css`)? §4.15 still says the Runs table shows a Scope badge while the build shows plain text "Single step" (#161): update the spec line to the build? A 24 px left gutter so a wrapped chain's arrow stays inside the card?
 - **Recommendation:** (a). It keeps the design agreed on 2026-11-11 with no spec edit and fixes the built screen's canon misses (a second badge style, a text Copy button, the kind in capitals). B pushes a changed checksum one card lower and drops the chain that Launch's dry-run preview draws.
 - **State:** open (UI board choice, never assumed). The build lot G7-BUILD-TARGET waits on it (`needs: thomas`). Check that #195 is still unique when this merges (#176).
+
+### #196 · Docker's image store returns I/O errors: the Refract box and every container lot are down (steer, 2026-12-16)
+
+- **What:** on 2026-12-16 09:10, `docker images` and `docker image inspect spectio-student:2.1.346` (and `spectio-student-py:2.1.346`) fail with `blob sha256:… input/output error` under `/var/lib/containerd/io.containerd.content.v1.content/blobs`. The daemon answers (`docker info` is fine), but stored blobs cannot be read, most likely damage from the full disk of #192. Free disk is 11 GB (`df -g /`).
+- **Effect:** no `refract-box` lot can run (the six distilled skills need those images), so G1's Refract share stays at 0; the G5 lots (compose stacks) cannot run either.
+- **Options:** (a) Thomas resets Docker Desktop's data (Troubleshoot → Clean / Purge data), frees disk to ≥ 15 GB, then rebuilds or re-pulls the student images (`spikes/skill-distill/sandbox/`); (b) only `docker system prune` the broken images, keeping the rest; (c) leave it, and route only Docker-free lots until the end of week 1.
+- **Recommendation:** (a): the store is damaged below the image level, so a prune may not clear it. Steering does not delete data, so nothing is done here.
+- **State:** open (deleting Docker data is Thomas's call). *Assumed: steering:* until then, steering admits only Docker-free lots (option c), and route `refract-box` is not used.
