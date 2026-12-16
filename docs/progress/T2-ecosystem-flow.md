@@ -1,0 +1,26 @@
+# T2 · The G5 ecosystem-flow demo: LabID → Spectio → depictio
+
+!!! info "2026-12-16 · `autopilot/integration` · demo script runs locally; LabID and depictio real, the Spectio step still a stub"
+
+This is [next-wave T2](../playbooks/next-wave.md): the G5 ecosystem-flow demo, one script walking LabID → Spectio → depictio. `bash dev/demo/g5-flow.sh --mock` runs the flow with one function per step and prints one `PASS` / `FAIL` / `SKIP` line per step, then `RESULT g5-flow pass|fail`; each stub is replaced by its real service in its own lot, and two of the three are done.
+
+## What changed
+
+- **The flow, mock first.** Eight steps: `services` (stub processes on three free ports on 127.0.0.1), `register-data`, `token-scope` (a `runs:read`-only token refused on launch, 403), `launch` (`POST /api/v1/runs` with the end user's token), `poll`, `ro-crate` (a Workflow Run Crate, WRROC 0.5 process profile, a `CreateAction`), `workflowrun` (run and crate registered in LabID) and `send-to-depictio` (#361). The Spectio routes follow [the API spec](../specs/api-and-data-model.md); the personal-token scopes follow `docs/research/interop-2026-12-15.md` §6, which the product does not implement yet. Without `--labid-local` and `--depictio-local` all three services are stubs, and the LabID and depictio routes are placeholders **[to be validated]**.
+- **A real LabID (`--labid-local`, commit `311b7589`, lot work commit `6415740f`; `dev/demo/` only: `README.md`, `g5-flow.sh`, new `labid-local.sh`).** LabID-Server pinned at `d6e70537` in docker compose (postgres, rabbitmq, Django, one Celery worker; amd64 image, 4.3 GB, emulated on arm64, cold boot ≈ 10 min). `register-data` and `workflowrun` both call `POST /api/v2/data_management/datasetcollections/register/` (JWT from `POST /api/v2/token-auth/`); the crate is copied onto the TMP volume under `/tmp/Data/Other/` and sent with `workflowrun.is_imported_rocrate=true`; the run is read back from `GET /api/v2/workflows/workflowruns/`. `labid-local.sh up|down|token|put` creates the demo admin, a workflow (remote repository: the image has no `git`, a local workflow dies on `git init`), one version and study `g5-demo-study` through the Django shell. Flags are parsed in a loop; an unknown flag exits 2.
+- **Real-LabID facts.** `input_dir` must be under `<volume base_path>/Data/Other` or `Data/Assay`; files copied with `docker cp` keep the host uid, so chown to 57439 or `set_file_permissions` fails; each dataset needs `owner`, `owned_by`, `collection`, `studies` (plain UUID strings), plus `data_type` with a workflowrun; statuses are SUCCESS/FAILED, not COMPLETED; `GIT_PYTHON_REFRESH=quiet` is needed for manage.py.
+- **A real depictio and a template (`--depictio-local`, commit `a43410ab`, 9 files in `dev/demo/`; depictio is unpatched).** depictio v1.25.0 in compose (mongo, redis, seaweedfs, api, viewer, worker; ports 15080/18058 on loopback; single-user mode, ~30 s to boot, ~1.5 GB), `G5_DEPICTIO_KEEP=1` leaves it up. The template `depictio/template/spectio/synthetic/1.0.0/` (four data collections and a `links:` block on `sample`; one dashboard) is bind-mounted at `/app/depictio/projects/spectio`, where depictio looks for templates. `depictio/synth-results.py` writes the synthetic pipeline's outputs with the pipeline's own `bin/synth.py` (the mock Spectio runs no engine); the flow empties only a results folder it made itself (`.g5-results` marker).
+- **depictio gotchas.** Its JSON holds raw newlines (parse with `strict=False`); the dashboard URL is `/dashboard/<id>` (`/dashboard-beta/` is 404); local folders work only in single-user mode with a loopback Host.
+
+## Evidence
+
+- `--mock --labid-local`, from a cold start: 8 steps PASS, `RESULT g5-flow pass`, the WorkflowRun listed by `GET /workflows/workflowruns/`, stack stopped afterwards (0 containers); the stub path `--mock` still passes. The crate is not parsed in the HTTP request; the Celery worker showed no ingestion error (checked once, not asserted). No shellcheck run; image kept (4.3 GB), 166 GB disk free.
+- `--mock --depictio-local`, from a cold stack: 8 steps PASS, `PASS send-to-depictio — dashboard http://127.0.0.1:15080/dashboard/6b23112bbec0224b7a5003e0 from template spectio/synthetic/1.0.0, 12 components, data ingested`, `RESULT g5-flow pass`; stack stopped (LabID stays down); an unknown flag exits 2.
+- Checked in the browser (2026-12-16): 12 samples, 4,440 reads, mean Q30 0.904 and mean mapped rate 0.836 in the cards, three Plotly figures and the comparisons table, no console error; picking S07 narrows the `counts_matrix` card too (0.873), so the `links:` block carries the filter across collections.
+- One refusal in the LabID lot: a command with `rm -rf` text was blocked by the safety check; redone with the Edit tool, and `put` no longer uses rm.
+
+## Next
+
+- Replace the last stub (G5-SPECTIO-MINIKUBE): `SPECTIO_URL=… SPECTIO_TOKEN=…` points the Spectio steps at a real server (minikube via port-forward) once the token slice exists.
+- The hand-off sends no Spectio run metadata beyond the project description; the real Spectio outdir and the crate-driven variant belong to the next lots.
+- The template is domain-neutral: it plots only what the synthetic pipeline publishes.
