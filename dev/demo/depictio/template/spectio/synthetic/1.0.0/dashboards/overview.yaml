@@ -1,0 +1,198 @@
+# Spectio synthetic run: the overview dashboard (DashboardDataLite format, as depictio/projects/init/iris/dashboards).
+version: 1
+
+title: "Spectio synthetic run"
+subtitle: "QC, alignment and group comparisons of a run launched from Spectio"
+project_tag: "Spectio synthetic run"
+main_tab_name: "Overview"
+tab_icon: "mdi:flask-outline"
+tab_icon_color: "teal"
+
+filter_sections:
+  - name: "Samples"
+    icon: "mdi:filter-variant"
+    color: "blue"
+    description: "Narrow every tile to some samples"
+
+grid_sections:
+  - name: "Run"
+    icon: "mdi:counter"
+    color: "teal"
+    description: "What the run produced"
+  - name: "Quality"
+    icon: "mdi:chart-bell-curve"
+    color: "violet"
+    description: "Per-sample QC (multiqc/general_stats.tsv)"
+  - name: "Alignment"
+    icon: "mdi:chart-bar"
+    color: "indigo"
+    description: "Mapped reads per sample and per group (quant/)"
+  - name: "Raw Data"
+    icon: "mdi:table"
+    color: "gray"
+    description: "The tables behind the figures"
+    collapsed: true
+
+components:
+  - tag: samples-filter
+    component_type: interactive
+    section: "Samples"
+    workflow_tag: nextflow/synthetic
+    data_collection_tag: general_stats
+    interactive_component_type: MultiSelect
+    column_name: sample
+    column_type: object
+    custom_color: "#DD8452"
+    icon_name: mdi:filter-variant
+    title: "Sample"
+    layout: {x: 0, y: 0, w: 1, h: 3}
+
+  - tag: text-intro
+    component_type: text
+    section: "Run"
+    title: "Synthetic pipeline run"
+    order: 2
+    alignment: left
+    body: "Twelve synthetic samples in three groups (ctrl, treatA, treatB) went through QC, alignment and merging. This dashboard was created from the run's output folder by the `spectio/synthetic/1.0.0` template. The data are synthetic."
+    layout: {x: 0, y: 0, w: 8, h: 1}
+
+  - tag: card-samples
+    component_type: card
+    section: "Run"
+    workflow_tag: nextflow/synthetic
+    data_collection_tag: general_stats
+    aggregation: nunique
+    column_name: sample
+    column_type: object
+    icon_name: mdi:counter
+    icon_color: "#4CAF50"
+    title_color: "#4CAF50"
+    title_font_size: md
+    value_font_size: xl
+    title: "Samples"
+    layout: {x: 0, y: 1, w: 2, h: 2}
+
+  - tag: card-reads
+    component_type: card
+    section: "Run"
+    workflow_tag: nextflow/synthetic
+    data_collection_tag: general_stats
+    aggregation: sum
+    column_name: reads
+    column_type: int64
+    icon_name: mdi:dna
+    icon_color: "#2196F3"
+    title_color: "#2196F3"
+    title_font_size: md
+    value_font_size: xl
+    title: "Reads"
+    layout: {x: 2, y: 1, w: 2, h: 2}
+
+  - tag: card-q30
+    component_type: card
+    section: "Run"
+    workflow_tag: nextflow/synthetic
+    data_collection_tag: general_stats
+    aggregation: average
+    column_name: q30
+    column_type: float64
+    icon_name: mdi:check-decagram
+    icon_color: "#7B1FA2"
+    title_color: "#7B1FA2"
+    title_font_size: md
+    value_font_size: xl
+    title: "Mean Q30"
+    layout: {x: 4, y: 1, w: 2, h: 2}
+
+  - tag: card-mapped-rate
+    component_type: card
+    section: "Run"
+    workflow_tag: nextflow/synthetic
+    data_collection_tag: counts_matrix
+    aggregation: average
+    column_name: mapped_rate
+    column_type: float64
+    icon_name: mdi:target
+    icon_color: "#00897B"
+    title_color: "#00897B"
+    title_font_size: md
+    value_font_size: xl
+    title: "Mean mapped rate"
+    layout: {x: 6, y: 1, w: 2, h: 2}
+
+  - tag: q30-by-sample
+    component_type: figure
+    section: "Quality"
+    workflow_tag: nextflow/synthetic
+    data_collection_tag: general_stats
+    visu_type: bar
+    title: "Q30 per sample"
+    description: "Fraction of bases at Q30 or above, one bar per sample."
+    title_size: h3
+    dict_kwargs:
+      x: sample
+      y: q30
+    layout: {x: 0, y: 0, w: 4, h: 5}
+
+  - tag: gc-vs-q30
+    component_type: figure
+    section: "Quality"
+    workflow_tag: nextflow/synthetic
+    data_collection_tag: general_stats
+    visu_type: scatter
+    title: "GC fraction against Q30"
+    description: "One point per sample."
+    title_size: h3
+    dict_kwargs:
+      x: gc
+      y: q30
+      hover_name: sample
+    layout: {x: 4, y: 0, w: 4, h: 5}
+
+  - tag: mapped-by-sample
+    component_type: figure
+    section: "Alignment"
+    workflow_tag: nextflow/synthetic
+    data_collection_tag: counts_matrix
+    visu_type: bar
+    title: "Mapped rate per sample"
+    description: "Mapped reads over aligned reads (quant/counts_matrix.tsv)."
+    title_size: h3
+    dict_kwargs:
+      x: sample
+      y: mapped_rate
+    layout: {x: 0, y: 0, w: 4, h: 5}
+
+  - tag: comparisons-table
+    component_type: table
+    section: "Alignment"
+    workflow_tag: nextflow/synthetic
+    data_collection_tag: comparisons
+    title: "Treatment groups against ctrl"
+    description: "Mean mapped rate of each treatment group and of ctrl, and their difference."
+    title_size: h3
+    title_align: left
+    page_size: 10
+    layout: {x: 4, y: 0, w: 4, h: 5}
+
+  - tag: samplesheet-table
+    component_type: table
+    section: "Raw Data"
+    workflow_tag: nextflow/synthetic
+    data_collection_tag: samplesheet
+    title: "Samplesheet"
+    title_size: h3
+    title_align: left
+    page_size: 20
+    layout: {x: 0, y: 0, w: 4, h: 5}
+
+  - tag: general-stats-table
+    component_type: table
+    section: "Raw Data"
+    workflow_tag: nextflow/synthetic
+    data_collection_tag: general_stats
+    title: "General stats"
+    title_size: h3
+    title_align: left
+    page_size: 20
+    layout: {x: 4, y: 0, w: 4, h: 5}

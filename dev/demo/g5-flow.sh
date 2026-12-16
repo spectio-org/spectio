@@ -3,6 +3,7 @@
 #
 #   bash dev/demo/g5-flow.sh --mock
 #   bash dev/demo/g5-flow.sh --mock --labid-local
+#   bash dev/demo/g5-flow.sh --mock --depictio-local
 #   SPECTIO_URL=http://127.0.0.1:18080 SPECTIO_TOKEN=... bash dev/demo/g5-flow.sh
 #
 # --mock      LabID, Spectio and depictio are the stubs of dev/demo/stubs.py (first cut, no cluster needed).
@@ -10,20 +11,29 @@
 #             it when it does not answer and stops it again when it booted it. Dataset and WorkflowRun go through
 #             POST /api/v2/data_management/datasetcollections/register, read back from GET /api/v2/workflows/workflowruns/.
 #             Needs docker, and about 4.3 GB for the (amd64) image on the first run.
+# --depictio-local  depictio is a real depictio (dev/demo/depictio-local.sh, docker compose, single-user mode), not the
+#             stub: the flow boots it when it does not answer and stops it again when it booted it (G5_DEPICTIO_KEEP=1 leaves
+#             it up to open the dashboard). The run's output folder (qc/, multiqc/, quant/ of the synthetic pipeline) is
+#             mounted into depictio, and POST /depictio/api/v1/projects/from_run creates a project and a dashboard from the
+#             template dev/demo/depictio/template/spectio/synthetic/1.0.0 (docs: dev/demo/README.md). With --mock the output
+#             folder is written by dev/demo/depictio/synth-results.py (the mock Spectio runs no engine). Needs docker, and
+#             about 1.5 GB of images on the first run.
 # SPECTIO_URL a real Spectio (minikube through `kubectl port-forward`, dev/minikube/README.md) with an end-user
 #             token in SPECTIO_TOKEN; LabID and depictio stay stubbed. Needs the personal-token slice in the
 #             product (docs/research/interop-2026-12-15.md §6), which does not exist yet.
-# Environment: G5_WORKFLOW (the workflow the run launches), G5_TEMPLATE (the depictio template),
+# Environment: G5_WORKFLOW (the workflow the run launches), G5_TEMPLATE (the depictio template, stub only: the real
+#              one is spectio/synthetic/1.0.0), G5_DEPICTIO_RESULTS, G5_DEPICTIO_PORT, G5_DEPICTIO_KEEP (see above),
 #              G5_POLL_MAX (polls before giving up, 30), G5_POLL_S (seconds between polls, 0 with --mock, else 5).
 # Exit 0 when every step passed, 1 otherwise, 2 on a usage error (an unknown flag included).
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-mock=0 labid_local=0
+mock=0 labid_local=0 depictio_local=0
 for arg in "$@"; do
   case $arg in
     --mock) mock=1 ;;
     --labid-local) labid_local=1 ;;
-    *) echo "usage: g5-flow.sh [--mock] [--labid-local]" >&2; exit 2 ;;
+    --depictio-local) depictio_local=1 ;;
+    *) echo "usage: g5-flow.sh [--mock] [--labid-local] [--depictio-local]" >&2; exit 2 ;;
   esac
 done
 [ $mock = 1 ] || { [ -n "${SPECTIO_URL:-}" ] && [ -n "${SPECTIO_TOKEN:-}" ] ||
@@ -34,10 +44,11 @@ poll_max=${G5_POLL_MAX:-30}
 poll_s=${G5_POLL_S:-$([ $mock = 1 ] && echo 0 || echo 5)}
 fail=0
 tmp=$(mktemp -d)
-labid_started=0
+labid_started=0 depictio_started=0
 cleanup() {
   [ -n "${stubs:-}" ] && kill "$stubs" 2>/dev/null && wait "$stubs" 2>/dev/null
   [ $labid_started = 1 ] && bash "$here/labid-local.sh" down >/dev/null 2>&1
+  [ $depictio_started = 1 ] && [ "${G5_DEPICTIO_KEEP:-0}" != 1 ] && bash "$here/depictio-local.sh" down >/dev/null 2>&1
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -54,6 +65,30 @@ http() {
   curl "${args[@]}" || true  # prints 000 when nothing answers
 }
 
+# --- the real depictio (public images, dev/demo/depictio/compose.yml) ---
+# The run's output folder is mounted read-only into depictio, so it is filled before the boot. A folder that is not empty
+# and was not made by this flow is never emptied: it may be someone's data.
+start_depictio_local() {
+  export G5_DEPICTIO_RESULTS=${G5_DEPICTIO_RESULTS:-$here/depictio/.results}
+  export G5_DEPICTIO_PORT=${G5_DEPICTIO_PORT:-15080} G5_DEPICTIO_API_PORT=${G5_DEPICTIO_API_PORT:-18058}
+  DEPICTIO_VIEWER=http://127.0.0.1:$G5_DEPICTIO_PORT
+  DEPICTIO_URL=$DEPICTIO_VIEWER/depictio/api/v1
+  mkdir -p "$G5_DEPICTIO_RESULTS"
+  if [ -n "$(ls -A "$G5_DEPICTIO_RESULTS")" ]; then
+    [ -f "$G5_DEPICTIO_RESULTS/.g5-results" ] ||
+      { failed services "$G5_DEPICTIO_RESULTS is not empty and was not made by this flow: not touched"; return 1; }
+    find "$G5_DEPICTIO_RESULTS" -mindepth 1 -delete
+  fi
+  : >"$G5_DEPICTIO_RESULTS/.g5-results"
+  python3 "$here/depictio/synth-results.py" "$G5_DEPICTIO_RESULTS" ||
+    { failed services "could not write the run's output folder"; return 1; }
+  if ! curl -sf "http://127.0.0.1:$G5_DEPICTIO_API_PORT/health" >/dev/null; then
+    depictio_started=1  # the trap stops it, also when the boot fails half-way
+    bash "$here/depictio-local.sh" up >"$tmp/depictio-up.log" 2>&1 ||
+      { failed services "depictio did not boot (log tail: $(tail -n 2 "$tmp/depictio-up.log" | tr '\n' ' '))"; return 1; }
+  fi
+}
+
 # shellcheck disable=SC2154  # labid, spectio and depictio come from the ports file
 step_start_services() {
   python3 "$here/stubs.py" "$tmp/ports" & stubs=$!
@@ -62,7 +97,7 @@ step_start_services() {
   # shellcheck disable=SC1091
   . "$tmp/ports"  # labid=, spectio=, depictio=
   LABID_URL=http://127.0.0.1:$labid DEPICTIO_URL=http://127.0.0.1:$depictio
-  local labid_what="LabID stub"
+  local labid_what="LabID stub" depictio_what="depictio stub"
   if [ $labid_local = 1 ]; then
     labid_what="LabID (real, docker compose)"
     LABID_URL=http://127.0.0.1:${LABID_PORT:-18000}
@@ -74,11 +109,15 @@ step_start_services() {
     labid_token=$(bash "$here/labid-local.sh" token) && [ -n "$labid_token" ] ||
       { failed services "no LabID token"; return 1; }
   fi
+  if [ $depictio_local = 1 ]; then
+    start_depictio_local || return 1
+    depictio_what="depictio (real, docker compose)"
+  fi
   if [ $mock = 1 ]; then
     SPECTIO_URL=http://127.0.0.1:$spectio SPECTIO_TOKEN=demo-user-token
-    pass services "$labid_what, Spectio and depictio stubs up"
+    pass services "$labid_what, Spectio stub and $depictio_what up"
   else
-    pass services "$labid_what and depictio stubs up, Spectio at $SPECTIO_URL"
+    pass services "$labid_what and $depictio_what up, Spectio at $SPECTIO_URL"
   fi
 }
 
@@ -213,7 +252,37 @@ step_register_workflowrun() {
     failed workflowrun "LabID answered HTTP $code"
 }
 
+# The real hand-off: POST /depictio/api/v1/projects/from_run (depictio: projects_endpoints/routes.py create_project_from_run,
+# body FromRunRequest in from_run.py) names a template and the run's output folder; depictio creates the project, imports the
+# template's dashboard and hands the ingestion to its Celery worker, polled on GET /projects/refresh_manifest/{run_id}.
+# GET /dashboards/get/{id} is the dashboard document the viewer opens at /dashboard/{id}.
+# dget FILE EXPR: a Python expression over the depictio answer FILE (parsed as `d`; the answer may hold raw newlines)
+dget() { python3 -c 'import json,sys; d=json.loads(open(sys.argv[1]).read(), strict=False); print(eval(sys.argv[2]))' "$1" "$2" 2>/dev/null; }
+step_send_to_depictio_local() {
+  local template=spectio/synthetic/1.0.0 code body project run_id id i status
+  body=$(python3 -c 'import json,sys; print(json.dumps({"data_root": "/g5-results", "template_id": sys.argv[1], "project_name": sys.argv[2],
+    "description": sys.argv[3]}))' "$template" "spectio-run-$run-$$" "Spectio run $SPECTIO_URL/api/v1/runs/$run, LabID WorkflowRun $workflowrun")
+  code=$(http POST "$DEPICTIO_URL/projects/from_run" "$body")
+  project=$(dget "$tmp/out" 'd.get("project_id") or ""') run_id=$(dget "$tmp/out" 'd.get("run_id") or ""')
+  id=$(dget "$tmp/out" '(d["dashboards"][0]["dashboard_id"] if d.get("dashboards") and d["dashboards"][0]["success"] else "")')
+  [ "$code" = 200 ] && [ -n "$project" ] && [ -n "$run_id" ] && [ -n "$id" ] ||
+    { failed send-to-depictio "POST /projects/from_run answered HTTP $code: $(head -c 300 "$tmp/out")"; return; }
+  for i in $(seq 60); do  # the ingestion runs on a worker: done when every collection is "ingested"
+    code=$(http GET "$DEPICTIO_URL/projects/refresh_manifest/$run_id")
+    status=$(dget "$tmp/out" '",".join(sorted({r["status"] for r in d["refreshed"]})) if d.get("success") else "running"')
+    [ "$status" = ingested ] && break
+    sleep 2
+  done
+  [ "$status" = ingested ] ||
+    { failed send-to-depictio "the ingestion of project $project ended as '$status' (HTTP $code) after $i polls"; return; }
+  code=$(http GET "$DEPICTIO_URL/dashboards/get/$id")
+  [ "$code" = 200 ] && [ "$(dget "$tmp/out" 'd.get("title")')" = "Spectio synthetic run" ] &&
+    pass send-to-depictio "dashboard $DEPICTIO_VIEWER/dashboard/$id from template $template, $(dget "$tmp/out" 'len(d.get("stored_metadata") or [])') components, data ingested" ||
+    failed send-to-depictio "GET /dashboards/get/$id answered HTTP $code"
+}
+
 step_send_to_depictio() {
+  [ $depictio_local = 1 ] && { step_send_to_depictio_local; return; }
   local code url
   code=$(http POST "$DEPICTIO_URL/api/v1/dashboards/from-template" \
     "{\"template\":\"$template\",\"ro_crate_url\":\"$SPECTIO_URL/api/v1/runs/$run/ro-crate\",\"labid_workflowrun\":\"$workflowrun\"}")
