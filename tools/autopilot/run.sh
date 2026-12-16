@@ -14,7 +14,7 @@
 #
 # Autopilot v2 (lots, worktrees, shell checks, steer ticks): tools/autopilot/run.sh --auto ...  (see auto.sh)
 #   --auto [--weekly N | --five-hour N | --until-exhausted] [--deadline HH:MM] [--max-ticks N] [--slots N]
-#          [--only ID,ID] [--steer-every K] [--dry-run]        env: AUTOPILOT_BRANCH, AUTOPILOT_DRIVER_WT
+#          [--only ID,ID] [--steer-every K] [--allow-over-90] [--dry-run]        env: AUTOPILOT_BRANCH, AUTOPILOT_DRIVER_WT
 set -euo pipefail
 for _a in "$@"; do
   if [ "$_a" = --auto ]; then

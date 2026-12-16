@@ -5,7 +5,8 @@
 #
 # Exit 0 = pass. Each failure prints one line "FAIL <check>: <detail>" and the exit code is 1.
 #   exit_check   the lot's exit_check (from `ready.py --lot ID --json`) exits 0 in the worktree
-#   handoff      $BRIEFS/handoffs/handoff-<lot>.md exists and has 1 to 40 lines
+#   handoff      $BRIEFS/handoffs/handoff-<lot>.md exists, has 1 to 40 lines, and its first line does not
+#                start with "<lot> blocked" (the lot declared itself blocked: G5-LABID-LOCAL, 2026-12-16)
 #   successors   <worktree>/.autopilot/queue.d/<lot>.yaml exists (even `lots: []`: the lot decided it has
 #                no successor), or the handoff has a line "successors: none…" (any case, optional leading
 #                "- " and "**", e.g. "**Successors:** none.")
@@ -59,6 +60,8 @@ if [ ! -f "$handoff" ]; then
 else
   n=$(awk 'END{print NR}' "$handoff")
   if [ "$n" -lt 1 ] || [ "$n" -gt 40 ]; then f handoff "$n lines, expected 1 to 40"; fi
+  first=$(head -n 1 "$handoff")
+  case "$first" in "$id blocked"*) f handoff "the handoff declares the lot blocked: $(printf '%s' "$first" | cut -c1-160)";; esac
 fi
 
 # 3. successors

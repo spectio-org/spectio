@@ -141,6 +141,9 @@ mkfix b; rm "$T/briefs/handoffs/handoff-A1.md"; expect_fail "missing handoff" ha
 mkfix c; seq 1 41 > "$T/briefs/handoffs/handoff-A1.md"; expect_fail "handoff 41 lines" handoff
 mkfix d; seq 1 40 > "$T/briefs/handoffs/handoff-A1.md"; lc
 check "lotcheck: a handoff of 40 lines passes" test "$LCRC" -eq 0
+mkfix bl; printf 'A1 blocked: the host disk is full\nline\n' > "$T/briefs/handoffs/handoff-A1.md"; expect_fail "handoff declares the lot blocked" handoff
+mkfix bm; printf 'A1 unblocked the queue\nline\n' > "$T/briefs/handoffs/handoff-A1.md"; lc
+check "lotcheck: 'A1 unblocked' is not a blocked handoff" test "$LCRC" -eq 0
 mkfix e; rm "$FX/.autopilot/queue.d/A1.yaml"; expect_fail "no successors" successors
 mkfix f; rm "$FX/.autopilot/queue.d/A1.yaml"; printf '# Did A1\nsuccessors: none — nothing follows\n' > "$T/briefs/handoffs/handoff-A1.md"; lc
 check "lotcheck: 'successors: none —' passes" test "$LCRC" -eq 0
@@ -238,6 +241,16 @@ AUTOPILOT_IDLE_MAX=5 drive --max-ticks 10 --slots 1
 check "idle: waits when nothing is ready" has "$T/out.txt" "nothing ready: waiting"
 check "idle: steers at ticks 1 and 5, then once more before ending" test "$(grep -c '/autopilot --steer' "$STUB_DIR/claude.calls")" -eq 2
 check "idle: ends after IDLE_MAX, right after a steer" bash -c "grep -q 'nothing ready after 6 idle ticks' '$T/out.txt' && grep -E 'steer tick|nothing ready: waiting' '$T/out.txt' | tail -1 | grep -q 'steer tick'"
+
+# ---------- 10b. --allow-over-90 reaches the steer prompt (inbox #200) ----------
+setup
+echo '[]' > "$STUB_DIR/lots.json"
+AUTOPILOT_IDLE_MAX=1 drive --max-ticks 2 --slots 1 --allow-over-90
+check "allow-over-90: in the steer prompt" has "$STUB_DIR/claude.calls" "/autopilot --steer --allow-over-90 (Thomas allows admission above 90 % of the week for this run)"
+setup
+echo '[]' > "$STUB_DIR/lots.json"
+AUTOPILOT_IDLE_MAX=1 drive --max-ticks 2 --slots 1
+check "allow-over-90: absent by default" bash -c "grep -q '/autopilot --steer' '$STUB_DIR/claude.calls' && ! grep -q 'allow-over-90' '$STUB_DIR/claude.calls'"
 
 # ---------- 11. a failed exit_check keeps its full output ----------
 setup

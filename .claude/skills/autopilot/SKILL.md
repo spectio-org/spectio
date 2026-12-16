@@ -186,7 +186,7 @@ The driver (`tools/autopilot/run.sh --auto`) started this session inside the lot
 
 ## 7. Steer mode: `/autopilot --steer [--since D --until D]`
 
-Run in the driver's worktree (`autopilot/integration`), on Opus, in a fresh session. Follow `.claude/agents/steering-reviewer.md` **inline**, in this session (not as a subagent): its inputs, output file, rights and limits. Pass `--since` and `--until` through for a replay of a past period. When it is done, print `python3 tools/autopilot/ready.py --auto --dry-run`.
+Run in the driver's worktree (`autopilot/integration`), on Opus, in a fresh session. Follow `.claude/agents/steering-reviewer.md` **inline**, in this session (not as a subagent): its inputs, output file, rights and limits. Pass `--since` and `--until` through for a replay of a past period. Pass `--allow-over-90` through too: Thomas then allows admission above 90 % of the week for this run (the driver adds it when run with `--allow-over-90`). When it is done, print `python3 tools/autopilot/ready.py --auto --dry-run`.
 
 ## 8. Verify mode: `/autopilot --verify <id>`
 

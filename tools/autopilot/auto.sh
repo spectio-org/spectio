@@ -150,7 +150,9 @@ a_steer() { # a_steer reason
   claude_common
   local ts log marker newest
   ts=$(date -u +%Y%m%dT%H%M%SZ); log="$RUNS/$ts-steer.jsonl"; marker="$RUNS/.steer-marker"; touch "$marker"
-  run_claude "$DRV" "$log" steer steer -- -p "/autopilot --steer" --model opus "${CL_COMMON[@]}" \
+  local prompt="/autopilot --steer"
+  [ "${ALLOW_OVER_90:-0}" = 1 ] && prompt="$prompt --allow-over-90 (Thomas allows admission above 90 % of the week for this run)"
+  run_claude "$DRV" "$log" steer steer -- -p "$prompt" --model opus "${CL_COMMON[@]}" \
     --max-budget-usd 8 --max-turns 60 --output-format stream-json --verbose
   journal steer opus "steer ($1)" "$(json_lines "$log" | jq -rs 'map(select(.type=="result")|.total_cost_usd // 0)|add // 0' 2>/dev/null || echo 0)"
   commit_sweep "autopilot: steer tick ($1)"
@@ -323,7 +325,7 @@ auto_main() {
   HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
   set +e
   local BUDGET_ARGS=() HAVE_BUDGET=0 DRY=0
-  MAX_TICKS=${AUTOPILOT_MAX_TICKS:-40}; SLOTS=2; ONLY=""; STEER_EVERY=4
+  MAX_TICKS=${AUTOPILOT_MAX_TICKS:-40}; SLOTS=2; ONLY=""; STEER_EVERY=4; ALLOW_OVER_90=0
   while [ $# -gt 0 ]; do
     case "$1" in
       --auto) shift;;
@@ -331,6 +333,7 @@ auto_main() {
       --slots) SLOTS=$2; shift 2;;
       --only) ONLY=$2; shift 2;;
       --steer-every) STEER_EVERY=$2; shift 2;;
+      --allow-over-90) ALLOW_OVER_90=1; shift;;
       --dry-run) DRY=1; shift;;
       --weekly|--five-hour|--window|--deadline|--now|--pct-per-usd|--margin) BUDGET_ARGS+=("$1" "$2"); HAVE_BUDGET=1; shift 2;;
       --until-exhausted|--no-stop-at-reset) BUDGET_ARGS+=("$1"); HAVE_BUDGET=1; shift;;

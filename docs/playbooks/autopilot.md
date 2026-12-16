@@ -402,4 +402,7 @@ Design and its reasons: `docs/research/autopilot-v2-2026-12-15.md` (§3, §9 and
    - The driver also pushes after each `steer` and at the end of a run.
    - `steer` writes focused exit checks (never a whole suite), continues a failed lot on its own branch, and routes a lot whose type has a distilled skill to `refract-box`.
    - A `refract-box` lot runs as `/autopilot --lot <id> --route refract-box` when the VPN probe says up (the lot then dispatches through `refract-dispatch`), else as a plain Sonnet lot. The journal line names the route used: `(sonnet)`, `(refract)` (only when the run log holds a `refract-agent` call) or `(refract→sonnet: vpn down)`.
+10. **After run 2** (2026-12-16).
+   - lotcheck fails a lot whose handoff first line starts with `<lot> blocked` (G5-LABID-LOCAL was merged as done while it declared itself blocked).
+   - `run.sh --auto --allow-over-90` tells `steer` that Thomas allows admission above 90 % of the week for this run; without it, `steer` follows the CLAUDE.md 90 % rule (it refused every admission from 12:27 to 14:00 on run 2, [inbox #200](../reviews/inbox.md)). The budget loop still stops the run at its limit.
 
