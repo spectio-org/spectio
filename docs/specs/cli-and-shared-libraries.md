@@ -190,7 +190,7 @@ run.wait(until="gate")                          # or "end"
 
 ## 7. `spectio check`: a static capability report (T11, 2026-12-15)
 
-Thomas (2026-12-14, [next wave T11](../playbooks/next-wave.md#t11-any-snakemake-or-nextflow-pipeline-thomas-2026-12-14-369-350-351-457)): any Snakemake or Nextflow pipeline must be usable with no change to its repository. `spectio check` says, before any launch, what a pipeline offers and what Spectio would have to add. The prototype is `packages/spectio/src/spectio/check.py`, run as `python -m spectio.check` until the command joins the `spectio` tree of §2 (panel **Runs and review**, next to `workflow`).
+Thomas (2026-12-14, [next wave T11](../playbooks/next-wave.md#t11-any-snakemake-or-nextflow-pipeline-thomas-2026-12-14-369-350-351-457)): any Snakemake or Nextflow pipeline must be usable with no change to its repository. `spectio check` says, before any launch, what a pipeline offers and what Spectio would have to add. The library is `packages/spectio/src/spectio/check.py`; the command is `spectio check` in the `spectio` tree (`spectio/cli/main.py`; `python -m spectio.check` runs the same code), and `GET /workflows:inspect` carries the report (§7.5).
 
 ### 7.1 The command
 

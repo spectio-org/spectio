@@ -143,3 +143,13 @@ def test_main_exit_codes_and_a_refused_revision(capsys):
     assert capsys.readouterr().out.rstrip().endswith("verdict: ready")
     assert main([str(FIXTURES / "nf_v2"), "--engine-version", "25.10.4"]) == 21
     assert main([str(FIXTURES / "nf_ready"), "--rev=-x"]) == 1  # never an option to git
+
+
+def test_a_link_out_of_the_pipeline_is_not_read(tmp_path):
+    outside = tmp_path / "outside.config"
+    outside.write_text("profiles { leaked_profile { } }\n")
+    pipe = tmp_path / "pipe"
+    pipe.mkdir()
+    (pipe / "main.nf").write_text("\n")
+    (pipe / "nextflow.config").symlink_to(outside)
+    assert "leaked_profile" not in json.dumps(check(pipe))

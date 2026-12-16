@@ -11,6 +11,7 @@ Text patterns, not an engine parse: the counts follow the T16 capability-row met
 """
 
 import argparse
+import contextvars
 import json
 import os
 import re
@@ -140,8 +141,16 @@ def _setting(body: str | None, key: str) -> str | None:
     return match.group(1) if match else None
 
 
+_ROOT: contextvars.ContextVar[Path | None] = contextvars.ContextVar("check_root", default=None)
+
+
 def _read(path: Path) -> str:
+    """The text of a file of the pipeline; "" when it is missing or, as a link, leads out of the
+    directory being checked (the report is shown to the user, so no other file may reach it)."""
     try:
+        root = _ROOT.get()
+        if root is not None and not path.resolve().is_relative_to(root):
+            return ""
         return path.read_text(errors="replace")
     except OSError:
         return ""
@@ -272,8 +281,8 @@ def check_nextflow(root: Path, software: str, profile: str | None) -> dict[str, 
 
 def _schema(path: Path) -> dict[str, Any] | None:
     try:
-        schema = json.loads(path.read_text())
-    except (OSError, ValueError):
+        schema = json.loads(_read(path))
+    except ValueError:
         return None
     groups = schema.get("$defs") or schema.get("definitions") or {}
     params = len(schema.get("properties") or {}) + sum(
@@ -423,7 +432,18 @@ def check(
     profile: str | None = "test",
     engine_version: str | None = None,
 ) -> dict[str, Any]:
-    """The report of the pipeline in `root` (cli §7.2)."""
+    """The report of the pipeline in `root` (cli §7.2). Files whose real path is outside `root`
+    are not read."""
+    token = _ROOT.set(root.resolve())
+    try:
+        return _check(root, software, profile, engine_version)
+    finally:
+        _ROOT.reset(token)
+
+
+def _check(
+    root: Path, software: str, profile: str | None, engine_version: str | None
+) -> dict[str, Any]:
     engine = detect(root)
     report: dict[str, Any] = {"schema": SCHEMA_VERSION, "path": str(root), "engine": engine}
     found: dict[str, Any]
@@ -511,6 +531,29 @@ def text(report: dict[str, Any]) -> str:
     return "\n".join(out)
 
 
+def run(
+    location: str,
+    rev: str | None,
+    software: str,
+    profile: str,
+    engine_version: str | None,
+    as_json: bool,
+) -> int:
+    """`spectio check` (cli §7.1): print the report; the exit code of cli §7.3."""
+    with tempfile.TemporaryDirectory(prefix="spectio-check-") as tmp:
+        try:
+            root = fetch(location, rev, Path(tmp))
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            print(f"spectio check: {location}: not fetched: {exc}", file=sys.stderr)
+            return EXIT_ERROR
+        report = check(
+            root, software=software, profile=profile or None, engine_version=engine_version
+        )
+        report["location"], report["rev"] = location, rev
+    print(json.dumps(report, indent=2) if as_json else text(report))
+    return EXIT[report["verdict"]]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="spectio check", description=__doc__.splitlines()[0])
     parser.add_argument("location", help="a pipeline directory, owner/repo or a Git URL")
@@ -520,21 +563,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--engine-version", help="the engine the site runs, e.g. 26.10.4")
     parser.add_argument("--json", action="store_true", help="the report as one JSON object")
     args = parser.parse_args(argv)
-    with tempfile.TemporaryDirectory(prefix="spectio-check-") as tmp:
-        try:
-            root = fetch(args.location, args.rev, Path(tmp))
-        except (ValueError, OSError, subprocess.SubprocessError) as exc:
-            print(f"spectio check: {args.location}: not fetched: {exc}", file=sys.stderr)
-            return EXIT_ERROR
-        report = check(
-            root,
-            software=args.software,
-            profile=args.profile or None,
-            engine_version=args.engine_version,
-        )
-        report["location"], report["rev"] = args.location, args.rev
-    print(json.dumps(report, indent=2) if args.json else text(report))
-    return EXIT[report["verdict"]]
+    return run(args.location, args.rev, args.software, args.profile, args.engine_version, args.json)
 
 
 if __name__ == "__main__":
