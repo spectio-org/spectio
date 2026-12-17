@@ -1,0 +1,4 @@
+lots:
+  - {id: G6-ME-GROUP-ROLES, status: proposed, proposed_by: G6-SMOKE-TUTOR, track: T9, goal: G6, brief: lots/g6-me-group-roles.md, route: sonnet, needs: [], max_usd: 3, max_turns: 50,
+     writes: [packages/spectio-server/src/spectio_server/api/me.py, packages/spectio-server/src/spectio_server/api/models.py, packages/spectio-server/src/spectio_server/store/schema.py, packages/spectio-server/src/spectio_server/authz.py, packages/spectio-server/tests/, docs/specs/api-and-data-model.md],
+     exit_check: "grep -q 'tutor' packages/spectio-server/src/spectio_server/store/schema.py && grep -qE 'role' <(sed -n '/class MeGroup/,/^class /p' packages/spectio-server/src/spectio_server/api/models.py)"}

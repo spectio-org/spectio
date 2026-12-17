@@ -17,7 +17,7 @@
 #   SMOKE_WORKFLOW      what the smoke runs launch (default: the synthetic pipeline, as dev/demo)
 #   SMOKE_KUBE_CONTEXT  the kubectl context of dev-internal (default: the current one)
 # A T9 role session must already hold the access T9 gives it to A's run (the grant is not designed yet, so
-# these three steps SKIP until the product reports the role).
+# these three steps SKIP until the product reports the role; the tutor's is a group role).
 # Scope: only the namespace below; the only writes are the two smoke runs, cancelled at the end.
 # Exit 0 when nothing failed (SKIP is not a failure), 1 otherwise, 2 on a usage error.
 set -uo pipefail
@@ -71,7 +71,7 @@ steps=(
   "isolation|each user reads their own run, gets 404 on the other's and does not list it; the admin gets 404 too"
   "admin-closed|an ordinary user gets 403 on /admin/users, /admin/groups and /admin/audit"
   "backup|the backup sidecar's volume holds a copy, the newest one under 8 days old"
-  "role-tutor|a tutor reads A's run (200), cannot cancel it (403), is refused /admin (403)"
+  "role-tutor|a group tutor (group role, T9 decision 2026-12-09) reads a group member's run (200), cannot cancel it (403), gets 404 on a run outside the group"
   "role-support|a support person reads A's run and its logs (200), cannot cancel it (403), is refused /admin/users (403)"
   "role-it|an IT admin reads /admin/audit and /admin/users (200), cannot cancel A's run (403)"
 )
@@ -79,7 +79,8 @@ if [ $dry = 1 ]; then
   echo "dev-internal smoke, namespace $NS, workflow $workflow (dry run: nothing is called)"
   n=0
   for s in "${steps[@]}"; do n=$((n + 1)); echo "step $n  ${s%%|*} — ${s#*|}"; done
-  echo "T9 role steps run only when SMOKE_COOKIE_<ROLE> is set and GET /me reports that role; else SKIP (T9 is design only)"
+  echo "role-tutor runs only when SMOKE_COOKIE_TUTOR is set and GET /me reports a group where the session's role is tutor; else SKIP (GET /me lists groups without roles)"
+  echo "role-support and role-it run only when SMOKE_COOKIE_<ROLE> is set and GET /me reports that role; else SKIP (undecided, inbox #205)"
   exit 0
 fi
 
@@ -171,29 +172,47 @@ step_backup() {
   esac
 }
 
-# T9 is design only (docs/research/access-levels-2026-12-09.md, status "to evaluate"): the product has
-# the roles admin and user. A role step therefore needs its session AND a /me that reports the role;
-# the expected answers below are the T9 design's, [assumed] until the spec fixes them.
+# T9 is design only (docs/research/access-levels-2026-12-09.md, docs/research/roles-t9-2026-12-17.md): the
+# product has the instance roles admin and user. The tutor is a GROUP role (decision log, 2026-12-09), so its
+# step looks for a group in GET /me where the session's role is tutor. Support and IT are undecided (inbox
+# #205): their steps keep reading `principal.role` and SKIP until the product reports it. The expected
+# answers below are the T9 design's, [assumed] until the spec fixes them.
 role_session() {  # role_session NAME: 0 when the session exists and /me reports NAME
   local name=$1 var
   var=SMOKE_COOKIE_$(echo "$name" | tr '[:lower:]' '[:upper:]')
   have "$var" || { skip "role-$name" "no $var given"; return 1; }
   [ "$(who "$var" | cut -d' ' -f1)" = "$name" ] ||
-    { skip "role-$name" "GET /me does not report the role '$name' (T9 not built)"; return 1; }
+    { skip "role-$name" "GET /me does not report the role '$name' (T9 not built; inbox #205)"; return 1; }
   return 0
+}
+# tutor_group VAR: the id of a group of /me whose `role` for this session is tutor; empty when none.
+# GET /me today lists groups as {id, name} only (api/models.py MeGroup): no group role, so none is found.
+tutor_group() {
+  api "$1" GET /me; [ "$code" = 200 ] || return 1
+  python3 -c 'import json,sys
+for g in json.load(open(sys.argv[1])).get("principal", {}).get("groups", []):
+    if g.get("role") == "tutor":
+        print(g["id"]); break' "$tmp/out" 2>/dev/null
 }
 expect() {  # expect LABEL VAR METHOD PATH WANTED-CODE
   api "$2" "$3" "$4"
   [ "$code" = "$5" ] || { failed "$1" "$3 $4 answered $code, wanted $5"; roleok=0; }
 }
 step_roles() {
-  local roleok
-  if role_session tutor; then
+  local roleok tgroup
+  # Tutor: a group role. The session's group must hold A's run (shared to it); B's run is outside it.
+  if ! have SMOKE_COOKIE_TUTOR; then
+    skip role-tutor "no SMOKE_COOKIE_TUTOR given"
+  elif tgroup=$(tutor_group SMOKE_COOKIE_TUTOR) && [ -z "$tgroup" ]; then
+    skip role-tutor "GET /me does not report group roles (principal.groups[] has id and name only): no group where the role is tutor"
+  elif [ -n "$tgroup" ]; then
     roleok=1
     expect role-tutor SMOKE_COOKIE_TUTOR GET "/runs/$run_a" 200
     expect role-tutor SMOKE_COOKIE_TUTOR POST "/runs/$run_a:cancel" 403
-    expect role-tutor SMOKE_COOKIE_TUTOR GET /admin/users 403
-    [ $roleok = 1 ] && pass role-tutor "reads, cannot cancel, no /admin"
+    expect role-tutor SMOKE_COOKIE_TUTOR GET "/runs/$run_b" 404
+    [ $roleok = 1 ] && pass role-tutor "group $tgroup: reads a member's run, cannot cancel it, 404 outside the group"
+  else
+    failed role-tutor "GET /me answered $code for the tutor session"
   fi
   if role_session support; then
     roleok=1
