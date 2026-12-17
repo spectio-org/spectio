@@ -1950,3 +1950,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G4-SMK-CONDALESS-AUDIT (new, Sonnet, no code): classify the rules without `conda:`, `wrapper:` or `container:` in the 56 Snakemake pipelines that read `overlay` for an image, and count how many would be ready if `run:` blocks and POSIX-only local rules needed no image. Admitted T11-PROGRESS-CONDALESS after it (Refract box, `progress-section`).
 - **Why.** G4's measure (ready with no overlay, 75 %) has its largest bucket there (56 of 77 not ready), and inbox #197 already flags `run:` rules as probably image-free **[to be validated]**. The audit measures that before any change to `check`. G6, G7 and G3 stay gated on Thomas (#205, five board picks, `manual: T1`). Two lots done, two admitted, light and on disjoint files.
 - **Where.** [Steering review 2026-12-17 15:30](../reviews/steering-2026-12-17-1530.md).
+
+## 2026-12-17 — Steering 15:45: land the condaless audit, then measure Snakefile imports (assumed: steering)
+
+- **Decided.** Rejected G4-SMK-CONDALESS-AUDIT (work done on its branch, failed on max turns) and admitted G4-SMK-CONDALESS-AUDIT-LAND on the same branch. Admitted its successor G4-SMK-TOPLEVEL-IMPORTS (Sonnet, no code) after it; T11-PROGRESS-CONDALESS now follows the LAND.
+- **Why.** The audit found the exemption worth at most 6 of 56 pipelines and recommended none; its §3.1 finding (third-party imports run in the engine's Python, unread by `check`) puts G4's 75 % in question, so it is measured next.
+- **Where.** [Steering review 2026-12-17 15:45](../reviews/steering-2026-12-17-1545.md).
