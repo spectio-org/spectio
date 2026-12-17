@@ -1137,3 +1137,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-17 14:27 lot T11-PROGRESS-G4 (refract): done, cost $0.41856809999999994
 - 2026-12-17 14:31 lot G2-PROGRESS (refract): done, cost $0.43122209999999994
 - 2026-12-17 14:33 lot steer (opus): steer (nothing ready), cost $1.1305554000000002
+- 2026-12-17 14:38 lot G2-INTEROP-FACTCHECK (sonnet): done, cost $0.6131053000000001
