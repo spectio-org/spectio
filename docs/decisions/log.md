@@ -1878,3 +1878,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G6-ME-GROUP-ROLES (the `tutor` group role of the 2026-12-09 decision, reported in `GET /me`; exit check strengthened to focused pytest), G5-PAT-HARDENING (the milestone review's security minors, after the G6 slice since both touch `test_authz_matrix.py`) and T9-PROGRESS-G6 (Refract box, `progress-section`).
 - **Why.** G5 is reached and reviewed; G6's smoke cannot test the tutor until the server knows the role. G1's Refract share is 4/30: Progress lots go to the box, which ran end to end for the first time at 10:47.
 - **Where.** [Steering review 2026-12-17 10:55](../reviews/steering-2026-12-17-1055.md).
+
+## 2026-12-17 — Steering 11:15: land the T9 page with the right nav file, PAT hardening on the T2 page, box egress log (assumed: steering)
+
+- **Decided.** Rejected T9-PROGRESS-G6 (its page is done on its branch; the steer's own exit check grepped `mkdocs.yml`, the public site that excludes `/progress/`, instead of `mkdocs.dev.yml`) and admitted T9-PROGRESS-G6-LAND on the same branch with the corrected check; it waits for the driver's T9 pause to expire. Admitted T2-PROGRESS-G5-4 (PAT hardening bullet on the T2 Progress page, Refract box) and T16-BOX-EGRESS-LOG (`net.sh down` creates `runs/` so the egress proof of every box lot is written). Inbox #206 closed with option (a).
+- **Why.** Both failures of T9-PROGRESS-G6 came from the steer, not the box; the box wrote the page. G1's Refract share is 5/32; box lots need their egress proof to count cleanly.
+- **Where.** [Steering review 2026-12-17 11:15](../reviews/steering-2026-12-17-1115.md).

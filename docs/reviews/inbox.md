@@ -2830,3 +2830,4 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'test -f docs/progress/T9-access-levels.md && grep -q T9-access-levels mkdocs.yml && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261217T100938Z-T9-PROGRESS-G6.check.log)
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **Answer (assumed: steering, 2026-12-17 11:15):** (a). The steer's exit check named `mkdocs.yml`; Progress pages are in `mkdocs.dev.yml`. T9-PROGRESS-G6 rejected, T9-PROGRESS-G6-LAND admitted on `lot/T9-PROGRESS-G6` with the corrected check ([steering 11:15](steering-2026-12-17-1115.md)). Handled.

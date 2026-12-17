@@ -111,6 +111,15 @@ lots:
   - {id: G5-PAT-HARDENING, status: admitted, proposed_by: G5-MILESTONE-REVIEW, track: T2, goal: G5, brief: lots/g5-pat-hardening.md, route: sonnet, needs: [], depends_on: [G6-ME-GROUP-ROLES], max_usd: 4, max_turns: 60,
      writes: [packages/spectio-server/src/spectio_server/auth/**, packages/spectio-server/src/spectio_server/api/tokens.py, packages/spectio-server/src/spectio_server/api/ro_crate.py, packages/spectio-server/tests/api/**],
      exit_check: "uv run --locked pytest -q packages/spectio-server/tests/api/test_tokens.py packages/spectio-server/tests/api/test_ro_crate.py packages/spectio-server/tests/api/test_authz_matrix.py"}
-  - {id: T9-PROGRESS-G6, status: admitted, proposed_by: steer, track: T9, goal: G1, brief: lots/t9-progress-g6.md, route: refract-box, needs: [], depends_on: [G6-ME-GROUP-ROLES], max_usd: 1, max_turns: 24,
+  - {id: T9-PROGRESS-G6, status: rejected, reason: 'page done on lot/T9-PROGRESS-G6 (bcb2c2b1, docs check 0 failures); the steer exit check grepped mkdocs.yml instead of mkdocs.dev.yml; landed by T9-PROGRESS-G6-LAND', proposed_by: steer, track: T9, goal: G1, brief: lots/t9-progress-g6.md, route: refract-box, needs: [], depends_on: [G6-ME-GROUP-ROLES], max_usd: 1, max_turns: 24,
      writes: [docs/progress/T9-access-levels.md, docs/progress/index.md, mkdocs.yml],
      exit_check: "test -f docs/progress/T9-access-levels.md && grep -q T9-access-levels mkdocs.yml && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T9-PROGRESS-G6-LAND, status: admitted, proposed_by: steer, track: T9, goal: G1, brief: lots/t9-progress-g6-land.md, route: sonnet, needs: [], branch: lot/T9-PROGRESS-G6, max_usd: 0.5, max_turns: 12,
+     writes: [docs/progress/T9-access-levels.md, docs/progress/index.md, mkdocs.dev.yml],
+     exit_check: "test -f docs/progress/T9-access-levels.md && grep -q T9-access-levels mkdocs.dev.yml && ! grep -q T9-access-levels mkdocs.yml && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T2-PROGRESS-G5-4, status: admitted, proposed_by: steer, track: T2, goal: G1, brief: lots/t2-progress-g5-4.md, route: refract-box, needs: [], max_usd: 1, max_turns: 24,
+     writes: [docs/progress/T2-ecosystem-flow.md],
+     exit_check: "grep -q '50' docs/progress/T2-ecosystem-flow.md && grep -qi 'trusted' docs/progress/T2-ecosystem-flow.md && grep -q 'token.write' docs/progress/T2-ecosystem-flow.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T16-BOX-EGRESS-LOG, status: admitted, proposed_by: steer, track: T16, goal: G1, brief: lots/t16-box-egress-log.md, route: sonnet, needs: [], max_usd: 0.5, max_turns: 12,
+     writes: [spikes/skill-distill/sandbox/net.sh, spikes/skill-distill/runs/.gitkeep],
+     exit_check: "bash -n spikes/skill-distill/sandbox/net.sh && grep -q 'mkdir -p \"$HERE/../runs\"' spikes/skill-distill/sandbox/net.sh"}
