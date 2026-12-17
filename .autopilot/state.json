@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T09:31:22Z",
+  "updated_at": "2026-12-17T09:33:29Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1093,6 +1093,24 @@
       "attempts": 0,
       "started_at": "2026-12-17T09:28:47Z",
       "finished_at": "2026-12-17T09:31:22Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G1-RUNLOG-COUNT": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:33:27Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-ROLES-NOTE": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:33:29Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
