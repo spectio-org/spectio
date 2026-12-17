@@ -101,7 +101,7 @@ lot_line() { # lot_line id model usd turns [route] -> the command as text
 }
 
 dispatched() { # dispatched log... : a refract-agent command was run in the stream
-  json_lines "$@" | jq -es '[.[] | .. | objects | select(.type=="tool_use") | (.input.command // "")] | any(test("refract-agent"))' 2>/dev/null | grep -q true
+  json_lines "$@" | jq -es '[.[] | .. | objects | select(.type=="tool_use") | (.input.command // "")] | any(test("refract-agent|claude-box\\.sh"))' 2>/dev/null | grep -q true
 }
 
 route_label() { # route_label route model planned-up attempts-file -> (sonnet) | (refract) | (refract→sonnet: why)

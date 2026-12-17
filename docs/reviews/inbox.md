@@ -2805,7 +2805,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Effect:** G1's Refract share reads 0 when it is 1; steering keeps marking G1 drifting on a wrong measure.
 - **Options:** (a) widen the test to `test("refract-agent|claude-box\\.sh")`; (b) have the box script write a marker file the driver reads; (c) leave it and count by hand in each review.
 - **Recommendation:** (a), one line. `auto.sh` has uncommitted edits in the driver worktree (`drop_wt`), so steering writes no lot on it; the proposed diff is: `any(test("refract-agent"))` → `any(test("refract-agent|claude-box\\.sh"))`.
-- **State:** assumed. *assumed: steering (c)* until the line lands: reviews count box runs from handoffs and run logs.
+- **State:** done. Option (a) landed in lot T17-REFRACT-COUNT (2026-12-17): `dispatched()` also matches `claude-box.sh`.
 
 ### #204 · Lot G5-SPECTIO-MINIKUBE blocked after two failed attempts (autopilot driver, 2026-12-17)
 

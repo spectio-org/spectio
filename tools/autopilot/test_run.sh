@@ -67,7 +67,7 @@ case "$prompt" in
   "/autopilot --lot "*)
     id=$(echo "$prompt" | awk '{print $3}')
     # a refract-box prompt dispatches through refract-agent unless the test says the worker stayed inline
-    case "$prompt" in *"--route refract-box"*) [ -e "$STUB_DIR/inline" ] || printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"refract-agent --profile code --label %s @brief"}}]}}\n' "$id";; esac
+    case "$prompt" in *"--route refract-box"*) [ -e "$STUB_DIR/inline" ] || printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"%s --profile code --label %s @brief"}}]}}\n' "$(cat "$STUB_DIR/dispatcher" 2>/dev/null || echo refract-agent)" "$id";; esac
     mode=$(cat "$STUB_DIR/mode" 2>/dev/null || echo ok)
     if [ -s "$STUB_DIR/crash_n" ] && [ "$(cat "$STUB_DIR/crash_n")" -gt 0 ]; then echo $(( $(cat "$STUB_DIR/crash_n") - 1 )) > "$STUB_DIR/crash_n"; exit 1; fi
     [ "$mode" = slow ] && { sleep 6; exit 0; }
@@ -269,6 +269,9 @@ setup; echo "$RB" > "$STUB_DIR/lots.json"
 drive --max-ticks 3 --slots 1
 check "route up: prompt names --route refract-box" has "$STUB_DIR/claude.calls" "-p /autopilot --lot A1 --route refract-box"
 check "route up: journal says refract" hasF "$DRV/.autopilot/journal.md" "lot A1 (refract): done"
+setup; echo "$RB" > "$STUB_DIR/lots.json"; echo spikes/skill-distill/sandbox/claude-box.sh > "$STUB_DIR/dispatcher"
+drive --max-ticks 3 --slots 1
+check "route up, claude-box.sh run: journal says refract" hasF "$DRV/.autopilot/journal.md" "lot A1 (refract): done"
 setup; echo "$RB" > "$STUB_DIR/lots.json"; touch "$STUB_DIR/inline"
 drive --max-ticks 3 --slots 1
 check "route up, no dispatch: journal does not claim refract" hasF "$DRV/.autopilot/journal.md" "lot A1 (refract→sonnet: no dispatch): done"
