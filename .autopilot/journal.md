@@ -1147,3 +1147,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-17 15:02 lot G4-BOARD-CAPABILITIES (opus): failed, cost $1.2131338; FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'reviews/inbox.md' contains a link '../../design/ui-canvas/Proposal-CheckCapabilities.dc.html', but the target '../design/ui-canvas/Proposal-CheckCapabilities.dc.html' is not found among documentation files. 
 - 2026-12-17 15:04 lot T11-PROGRESS-EXITCODES (refract): done, cost $0.23874460000000003
 - 2026-12-17 15:07 lot G7-TABLES-AUDIT (sonnet): done, cost $0.2765604000000001
+- 2026-12-17 15:09 lot steer (opus): steer (nothing ready), cost $0.9198569999999999
