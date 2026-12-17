@@ -23,10 +23,18 @@ a workflow with one version and a study are created by `labid-local.sh up` throu
 no `git`, so the workflow points at a remote repository). Spectio and depictio stay stubs unless `--depictio-local`.
 
 **Without `--labid-local` and `--depictio-local`, all three services are stubs.** The Spectio routes follow `docs/specs/api-and-data-model.md`; the
-personal-token scopes follow `docs/research/interop-2026-12-15.md` §6, which the product does not implement yet. The
-LabID and depictio routes are placeholders **[to be validated]**. `SPECTIO_URL=… SPECTIO_TOKEN=… bash dev/demo/g5-flow.sh`
-points the Spectio steps at a real server (minikube via port-forward) once the token slice exists. Each stub is
-replaced by its real service in its own lot (G5-LABID-LOCAL, G5-SPECTIO-MINIKUBE, G5-DEPICTIO-TEMPLATE).
+personal-token scopes follow `docs/research/interop-2026-12-15.md` §6. The LabID and depictio routes are placeholders
+**[to be validated]**. Each stub is replaced by its real service in its own lot (G5-LABID-LOCAL, G5-SPECTIO-MINIKUBE,
+G5-DEPICTIO-TEMPLATE).
+
+**`g5-minikube.sh`: the real Spectio.** `bash dev/demo/g5-minikube.sh` runs `dev/minikube/up.sh`, copies the synthetic
+pipeline into the pod, port-forwards (`PF_PORT`, 18081), signs in the pod's local user with a single-use link and mints
+two one-day personal access tokens with `POST /api/v1/tokens` (`runs:read` + `runs:launch`, and `runs:read` only). It
+then runs `g5-flow.sh` with `SPECTIO_URL`, `SPECTIO_TOKEN` and `SPECTIO_READ_TOKEN`: `token-scope`, `launch` (the real
+`LaunchIn` body, `202`, the LabID dataset named in the run name: the API has no inputs field) and `poll` hit the real
+API; LabID and depictio stay stubs. The product has no RO-Crate route yet, so `ro-crate` reads `GET /api/v1/runs/{id}`
+and builds the crate client-side (`crate-from-run.py`). On exit the tokens are revoked and minikube is stopped
+(`G5_MINIKUBE_KEEP=1` leaves it running).
 
 **`--depictio-local`: a real depictio and a dashboard template.** `bash dev/demo/g5-flow.sh --mock --depictio-local`
 replaces the depictio stub with depictio v1.25.0 (public images `ghcr.io/depictio/depictio-{api,viewer,worker}`, mongo,

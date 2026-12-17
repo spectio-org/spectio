@@ -1,0 +1,6 @@
+In-session run of lot G5-SPECTIO-MINIKUBE (2026-12-17), not of lot G5-MINIKUBE-LAND; copied from handoff-G5-SPECTIO-MINIKUBE.md. Command: bash dev/demo/g5-minikube.sh
+  PASS token-scope — a runs:read-only token is refused (403)
+  PASS launch — run run_01MA0M22D8GQX6M0QND4Y4QS5B, personal access token (real Spectio)
+  PASS poll — run … succeeded after 5 polls
+  PASS ro-crate — Workflow Run RO-Crate built from GET /runs/… (WRROC 0.5 process profile; no product route yet)
+  RESULT g5-flow pass

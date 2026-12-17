@@ -62,6 +62,7 @@ if [ "${1:-}" = --rebuild ] || [ "$(cat "$build/wheels.sha" 2>/dev/null || true)
   lock=$(shasum -a 256 "$repo/web/package-lock.json" | cut -c1-64)
   if [ ! -d "$repo/web/node_modules" ] || [ "$(cat "$build/npm.sha" 2>/dev/null || true)" != "$lock" ]; then
     npm --prefix "$repo/web" ci --ignore-scripts --no-audit --no-fund >/dev/null
+    mkdir -p "$build"
     echo "$lock" >"$build/npm.sha"
   fi
   (cd "$repo/web" && ./node_modules/.bin/vite build --configLoader runner >/dev/null)
@@ -88,10 +89,11 @@ cp "$repo/dev/snakemake.lock.txt" "$repo/dev/snakemake.lock.arm64.txt" "$build/"
 ls "$build/wheels"/*.whl
 
 # 2. minikube on the docker driver, in its own profile (and kubectl context) so that other clusters stay as they are
-if ! minikube status -p "$profile" >/dev/null 2>&1; then
+# minikube 1.35's `status` exits 0 for a profile whose node container is gone, so the container is checked too
+if ! minikube status -p "$profile" >/dev/null 2>&1 || [ "$(docker inspect -f '{{.State.Running}}' "$profile" 2>/dev/null)" != true ]; then
   log "minikube start (profile $profile, Kubernetes $MINIKUBE_KUBERNETES_VERSION)"
   minikube start -p "$profile" --driver=docker --cpus "${MINIKUBE_CPUS:-4}" --memory "${MINIKUBE_MEMORY:-4096}" \
-    --kubernetes-version="$MINIKUBE_KUBERNETES_VERSION" --wait=all
+    --kubernetes-version="$MINIKUBE_KUBERNETES_VERSION" --wait=apiserver,system_pods
 fi
 
 # 3. the image, built by the Docker daemon inside minikube: no registry, the manifests use imagePullPolicy: Never
