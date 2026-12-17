@@ -1104,3 +1104,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-17 09:23 lot G5-PAT-SPEC-SYNC (sonnet): done, cost $0.3893424999999999
 - 2026-12-17 09:28 lot steer (opus): steer (nothing ready), cost $1.1164894
 - 2026-12-17 09:30 lot G5-MINIKUBE-LAND (sonnet): done, cost $0.2525934
+- 2026-12-17 09:31 lot T17-REFRACT-COUNT (sonnet): done, cost $0.24136900000000003
