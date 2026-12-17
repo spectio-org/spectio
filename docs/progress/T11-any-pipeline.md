@@ -13,6 +13,7 @@ This is [next-wave T11](../playbooks/next-wave.md): any Snakemake or Nextflow pi
 - **Library and server.** `spectio.check.check(root, …)` is the one reader; the server calls it in `GET /workflows:inspect` and keeps the report with a catalog entry, so the catalog shows the verdict before a run (§7.5).
 - **Every exit code tested (2026-12-17).** Lot `G4-CHECK-EXIT-TESTS` added 3 tests in `packages/spectio/tests/test_check.py`, so all five exit codes 0, 1, 2, 20, 21 are tested: exit 2 (unknown option, missing location, invalid `--software` choice), exit 1 (a path that is neither a directory nor owner/repo), exit 21 (a directory with no engine files, verdict `unsupported`); 0 and 20 were already tested. Fix: `check.main()` let argparse raise `SystemExit(2)` instead of returning 2; it now catches it and returns the code (the process exit code was already 2).
 - **Conda-less rule audit (2026-12-17).** Of the 56 Snakemake pipelines that read `overlay` for rules without `conda:` or `wrapper:`, [the note](../research/g4-smk-condaless-rules-2026-12-17.md) counts `Would be ready if R and L rules need no image: 6 of 56` and `Would be ready if only R rules need no image: 3 of 56`; with no third-party import in any rule file the count is 2 of 56 (SarahSaadain/Single_Copy_Gene_Selector, ausswal/PromEvo). The audit recommends no exemption of `run:` or `shell` rules in `_conda_gap` on their own, and writes no inbox entry (threshold of 10 not reached). Nothing changed in code or spec.
+- **Top-level import audit (2026-12-17).** [The note](../research/g4-smk-toplevel-imports-2026-12-17.md) counts, in its own words, `Ready Snakemake pipelines that import a third-party module with no image: 47 of 130`. If those read `overlay`, G4 falls from 75.2 % to 60.1 %; if all 88 that import one do, to 46.9 %; if the engine environment carries `pandas` and `numpy`, only 4 pipelines need an overlay and G4 is 74.0 % (230 of 311). The audit led to the import test of lot G4-SMK-IMPORT-TEST (commit a6c82a91), which gives 74.0 % (230 of 311) ready with no overlay; the choice is [inbox #210](../reviews/inbox.md#210-spectio-check-does-not-read-the-imports-of-a-snakefile-88-of-130-ready-snakemake-pipelines-import-a-third-party-module-lot-g4-smk-toplevel-imports-2026-12-17).
 
 ## Evidence
 
@@ -40,6 +41,7 @@ Unsupported: 10 pipelines written in DSL1, which Nextflow 22.12 and later cannot
 - **Prototype check (2026-12-15).** On the 17 Nextflow pipelines green in round 7, at their pinned tags, `check --software apptainer --engine-version 26.10.4` answers `ready` for all 17.
 - **Exit-code tests (2026-12-17).** `pytest -q packages/spectio/tests/test_check.py` gives 33 passed.
 - **Conda-less rule audit (2026-12-17).** Landed in commit 05b63c98; `grep 'Would be ready if R and L rules need no image: 6 of 56' docs/research/g4-smk-condaless-rules-2026-12-17.md` gives 1 match.
+- **Top-level import audit (2026-12-17).** Landed in commit 848111a5; `grep 'with no image: 47 of 130' docs/research/g4-smk-toplevel-imports-2026-12-17.md` gives 1 match.
 
 ## Next
 
