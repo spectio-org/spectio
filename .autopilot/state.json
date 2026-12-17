@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T19:20:23Z",
+  "updated_at": "2026-12-17T19:22:22Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1489,6 +1489,15 @@
       "attempts": 0,
       "started_at": "2026-12-17T19:13:08Z",
       "finished_at": "2026-12-17T19:20:23Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-ZI-ROW4-LINT-RESULT": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T19:22:22Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }

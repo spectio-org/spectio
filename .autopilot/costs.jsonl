@@ -270,3 +270,4 @@
 {"at": 1797534782.24081, "usd": 0.6727118, "kind": "steer", "step": "steer"}
 {"at": 1797535182.3655412, "usd": 0.7468594000000002, "kind": "lot", "step": "G4-NF-LINT-PROBE"}
 {"at": 1797535335.8422642, "usd": 0.7617814, "kind": "steer", "step": "steer"}
+{"at": 1797535400.502292, "usd": 0.2054391, "kind": "lot", "step": "G4-ZI-ROW4-LINT-RESULT"}
