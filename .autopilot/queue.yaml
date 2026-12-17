@@ -153,3 +153,12 @@ lots:
   - {id: G4-CHECK-EXIT-TESTS, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-check-exit-tests.md, route: sonnet, needs: [], max_usd: 1.5, max_turns: 30,
      writes: [packages/spectio/tests/test_check.py, packages/spectio/tests/fixtures/**, packages/spectio/src/**],
      exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && grep -qE '\\) == 2' packages/spectio/tests/test_check.py"}
+  - {id: G4-BOARD-CAPABILITIES, status: admitted, proposed_by: steer, track: T3, goal: G4, brief: lots/g4-board-capabilities.md, route: opus, needs: [], max_usd: 5, max_turns: 45,
+     writes: [design/ui-canvas/Proposal-CheckCapabilities.dc.html, docs/reviews/inbox.md],
+     exit_check: "test -f design/ui-canvas/Proposal-CheckCapabilities.dc.html && grep -q 'Proposal-CheckCapabilities' docs/reviews/inbox.md"}
+  - {id: G7-TABLES-AUDIT, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-tables-audit.md, route: sonnet, needs: [], max_usd: 1, max_turns: 25,
+     writes: [docs/plans/ui-pages.md],
+     exit_check: "! grep -q 'unknown how many' docs/plans/ui-pages.md && grep -q 'Tables not in AG Grid' docs/plans/ui-pages.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T11-PROGRESS-EXITCODES, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-exitcodes.md, route: refract-box, needs: [], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T11-any-pipeline.md],
+     exit_check: "grep -q 'test_check.py' docs/progress/T11-any-pipeline.md && grep -qE '0, 1, 2, 20' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

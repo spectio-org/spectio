@@ -1920,3 +1920,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G2-MILESTONE-REVIEW (Sonnet, doc-reviewer once on the interop note, the OOD spike note and the T14 Progress page), G7-PROGRESS-FIX (Refract box, `progress-section`: rows from `docs/plans/ui-pages.md`) and G4-CHECK-EXIT-TESTS (Sonnet: tests for exit codes 1 and 2 of `spectio check`, cli §7.3).
 - **Why.** G2 is reached and a milestone gets its review once; the T3 page left 12 rows "unknown" that G7-PAGES already answered; G4 lists tests for the check exit codes as a deliverable. Nothing else was ready; three light lots on disjoint files.
 - **Where.** [Steering review 2026-12-17 14:45](../reviews/steering-2026-12-17-1445.md).
+
+## 2026-12-17 — Steering 15:00: capability-list board, AG Grid audit, T11 exit codes (assumed: steering)
+
+- **Decided.** Admitted G4-BOARD-CAPABILITIES (Opus, ui-designer: comparison board for the `spectio check` capability list, one pick added for Thomas), G7-TABLES-AUDIT (Sonnet: count the tables not yet in AG Grid, ui-spec §4.13) and T11-PROGRESS-EXITCODES (Refract box, `progress-section`).
+- **Why.** G4's UI deliverable has no board; G7's measure has an open fact on §4.13; the T11 Progress page omits the exit-code tests that landed in `b97f7097`. Three lots done, three admitted, all light and on disjoint files.
+- **Where.** [Steering review 2026-12-17 15:00](../reviews/steering-2026-12-17-1500.md).
