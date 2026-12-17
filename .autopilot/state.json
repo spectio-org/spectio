@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T11:41:18Z",
+  "updated_at": "2026-12-17T11:43:03Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1212,6 +1212,15 @@
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G4-SMK-OVERLAY-REASON.md|FAIL successors: no .autopilot/queue.d/G4-SMK-OVERLAY-REASON.yaml and no 'successors: none' line in the handoff"
+    },
+    "G4-SMK-OVERLAY-REASON-LAND": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T11:43:03Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
     }
   }
 }
