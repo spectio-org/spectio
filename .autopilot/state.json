@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T18:57:30Z",
+  "updated_at": "2026-12-17T18:59:23Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1458,10 +1458,10 @@
     },
     "T11-PROGRESS-REFRESH": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-17T18:57:30Z",
-      "finished_at": null,
+      "finished_at": "2026-12-17T18:59:23Z",
       "outputs": [],
       "notes": ""
     }
