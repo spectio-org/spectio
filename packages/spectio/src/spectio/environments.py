@@ -6,7 +6,7 @@ of a closed character set, matched in full, or an integer in bounds, with strict
 `slurm` on a server set up with SLURM.
 
 A run keeps its own snapshot, `{name, label, executor, slurm, local, software,
-apptainer_args, compute, execution_profile, config_layers}` (the last two from #408 and §5.14;
+apptainer_args, env, compute, execution_profile, config_layers}` (the last two from #408 and §5.14;
 `config_layers` only when the launch had config layers), in its manifest and in
 `runs.environment` with a `state`; every per-run decision reads that column, never
 `settings.executor` or an `environments` row (SEC-PRE-FU86-R1-01).
@@ -35,6 +35,12 @@ LOCAL_CAPS = {"cpus": 2, "mem_mib": 8192}  # the built-in `local` on a login nod
 SOFTWARE_TOOLS = ("conda", "apptainer")
 MAX_APPTAINER_ARGS = 500
 APPTAINER_WORDS = re.compile(r"[A-Za-z0-9_./:,=@+% -]*")
+# The compute environment's own variables for the engine (cli §7.6 row 6): Apptainer's
+# `APPTAINERENV_*` pass-through only, never `PATH` or `LD_*`; the head script exports each value
+# shell-quoted, and the key is the only part that reaches the script unquoted.
+ENV_KEY = re.compile(r"APPTAINERENV_[A-Z][A-Z0-9_]*")
+MAX_ENV = 16
+MAX_ENV_VALUE = 1024
 # A node constraint and a generic resource (#401): no space, quote, backslash, `$` or `~`, since
 # Snakemake evaluates its resource values (SEC-PRE-FU86-01); the constraint keeps SLURM's operators.
 CONSTRAINT = re.compile(r"[A-Za-z0-9_.=:,&|!*\[\]()-]{1,200}")
@@ -79,6 +85,25 @@ def _apptainer_args(value: str) -> str:
     return value
 
 
+def env_value(key: str, value: str) -> str:
+    """One `env` entry, checked as the model does and again by the head script."""
+    if not ENV_KEY.fullmatch(key):
+        raise ValueError(f"{key[:40]!r} is not an APPTAINERENV_ variable name (A-Z, 0-9, _)")
+    if len(value) > MAX_ENV_VALUE or any(unicodedata.category(c) in _NOT_TEXT for c in value):
+        raise ValueError(
+            f"the value of {key} is at most {MAX_ENV_VALUE} characters, with no control character"
+        )
+    return value
+
+
+def _env(values: dict[str, str]) -> dict[str, str]:
+    if len(values) > MAX_ENV:
+        raise ValueError(f"env holds at most {MAX_ENV} variables")
+    for key, value in values.items():
+        env_value(key, value)
+    return values
+
+
 def _constraint(value: str) -> str:
     if not CONSTRAINT.fullmatch(value):
         raise ValueError(
@@ -99,6 +124,7 @@ ProfileName = Annotated[str, AfterValidator(_profile)]
 MemMib = Annotated[int, Field(ge=1, le=4_194_304)]
 Software = Annotated[list[Literal["conda", "apptainer"]], AfterValidator(_software)]
 ApptainerArgs = Annotated[str, AfterValidator(_apptainer_args)]
+Env = Annotated[dict[str, str], AfterValidator(_env)]
 Constraint = Annotated[str, AfterValidator(_constraint)]
 Gres = Annotated[str, AfterValidator(_gres)]
 
@@ -190,6 +216,8 @@ class Snapshot(_Strict):
     software: Software = ["conda", "apptainer"]
     software_auto: bool = False
     apptainer_args: ApptainerArgs = ""
+    # `APPTAINERENV_*` variables the head script exports before the engine (cli §7.6 row 6)
+    env: Env = {}
     # the compute and execution profile it was built from (#408); null before, and for a run
     # started from an environment of the old file
     compute: Name | None = None
@@ -213,6 +241,8 @@ class Snapshot(_Strict):
         found = super().model_dump(**kwargs)
         if found.get("config_layers") is None:
             found.pop("config_layers", None)
+        if not found.get("env", True):  # an environment without values reads as before
+            found.pop("env", None)
         if not found.get("software_auto", True):  # a chosen software reads as before
             found.pop("software_auto", None)
         return found
@@ -339,6 +369,7 @@ def launch_fields(env: Snapshot) -> dict[str, Any]:
         "local": env.local if slurm is None else None,
         "software": list(env.software),
         "apptainer_args": env.apptainer_args,
+        "site_env": dict(env.env),
         "config_layers": tuple(env.config_layers or ()),
     }
 

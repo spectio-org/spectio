@@ -30,6 +30,7 @@ from spectio.environments import (
     ConfigLayer,
     LocalValues,
     SlurmValues,
+    env_value,
 )
 from spectio.locations import check_params_file, check_pipeline_path
 from spectio.loginshell import KEEP
@@ -658,6 +659,8 @@ def engine_env(spec: LaunchSpec) -> dict[str, str]:
             if name in SOFTWARE_CACHES:
                 env[SOFTWARE_CACHES[name][1]] = str(spec.software_cache / name)
     env.update(spec.env)
+    for key, value in spec.site_env.items():  # re-checked: the spec may be hand-built
+        env[key] = env_value(key, value)
     for name in env:
         if not ENV_NAME.fullmatch(name):
             raise ValueError(f"{name!r} is not a variable name")

@@ -9,6 +9,7 @@ import tempfile
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import typer
 
@@ -242,9 +243,33 @@ def _software(settings: Settings) -> list[Result]:
             )
         else:
             results.append(("ok", tool, f"{match.group(1)}: the software of {users}"))
+    if paths["conda"] and paths["apptainer"]:
+        results.append(_apptainer_env(every))
     if any(e.software for e in every):
         results.append(_cache_place(software_cache_dir(settings)))
     return results
+
+
+def _apptainer_env(every: list[Any]) -> Result:
+    """T1 issue 23 (cli §7.6 row 6): conda inside an Apptainer container writes under a cache
+    directory that is read-only there, unless `APPTAINERENV_XDG_CACHE_HOME` points it at a writable
+    one. A warning for each environment that deploys with both tools and sets no such value."""
+    name = "APPTAINERENV_XDG_CACHE_HOME"
+    bare = [
+        e.name for e in every if {"conda", "apptainer"} <= set(e.software) and name not in e.env
+    ]
+    if not bare:
+        return (
+            "ok",
+            "apptainer_env",
+            f"{name} is set in every environment that uses conda in Apptainer",
+        )
+    return (
+        "warn",
+        "apptainer_env",
+        f"{name} is not set in {', '.join(bare)}: conda inside Apptainer may fail on a read-only"
+        f' cache (T1 issue 23); fix: env = {{ {name} = "/tmp" }} in the environment',
+    )
 
 
 def _cache_place(cache: Path) -> Result:

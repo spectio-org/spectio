@@ -158,6 +158,7 @@ class LaunchSpec:
     slurm_accounting: bool | None = None
     software: list[str] = field(default_factory=list)
     apptainer_args: str = ""
+    site_env: dict[str, str] = field(default_factory=dict)  # the environment's `env` (cli §7.6)
     main_script: str | None = None
     workdir: str | None = None
     params_file: str | None = None
