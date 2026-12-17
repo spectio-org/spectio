@@ -256,3 +256,4 @@
 {"at": 1797527620.871124, "usd": 0.6697297, "kind": "lot", "step": "G4-SMK-TOPLEVEL-IMPORTS"}
 {"at": 1797527785.114846, "usd": 0.8211100000000002, "kind": "steer", "step": "steer"}
 {"at": 1797532830.3078341, "usd": 0.7624595000000001, "kind": "lot", "step": "G4-SMK-IMPORT-TEST"}
+{"at": 1797532999.472815, "usd": 0.29808060000000003, "kind": "lot", "step": "T11-PROGRESS-IMPORTS"}
