@@ -1944,3 +1944,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G6-SMOKE-TUTOR-SEED (new, Sonnet): an opt-in `SMOKE_SEED_TUTOR=1` in `dev/smoke/dev-internal.sh` makes the tutor session a group tutor through the new admin route and reverts it at the end. Admitted T9-PROGRESS-SMOKE-SEED after it (Refract box, `progress-section`).
 - **Why.** The admin route landed (e11ec8bc), but the smoke's `role-tutor` step still skips unless a tutor is made by hand, so G6's "T9 roles tested" has no run-ready proof. The seed stays inside the decided tutor model and leaves #205 open. Two lots done, two admitted, light and on disjoint files.
 - **Where.** [Steering review 2026-12-17 15:25](../reviews/steering-2026-12-17-1525.md).
+
+## 2026-12-17 — Steering 15:30: audit the Snakemake rules that run without an environment (assumed: steering)
+
+- **Decided.** Admitted G4-SMK-CONDALESS-AUDIT (new, Sonnet, no code): classify the rules without `conda:`, `wrapper:` or `container:` in the 56 Snakemake pipelines that read `overlay` for an image, and count how many would be ready if `run:` blocks and POSIX-only local rules needed no image. Admitted T11-PROGRESS-CONDALESS after it (Refract box, `progress-section`).
+- **Why.** G4's measure (ready with no overlay, 75 %) has its largest bucket there (56 of 77 not ready), and inbox #197 already flags `run:` rules as probably image-free **[to be validated]**. The audit measures that before any change to `check`. G6, G7 and G3 stay gated on Thomas (#205, five board picks, `manual: T1`). Two lots done, two admitted, light and on disjoint files.
+- **Where.** [Steering review 2026-12-17 15:30](../reviews/steering-2026-12-17-1530.md).

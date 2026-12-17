@@ -180,3 +180,9 @@ lots:
   - {id: T9-PROGRESS-SMOKE-SEED, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/t9-progress-smoke-seed.md, route: refract-box, needs: [], depends_on: [G6-SMOKE-TUTOR-SEED], max_usd: 1, max_turns: 20,
      writes: [docs/progress/T9-access-levels.md],
      exit_check: "grep -q 'SMOKE_SEED_TUTOR' docs/progress/T9-access-levels.md && grep -q 'role-tutor-seed' docs/progress/T9-access-levels.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-SMK-CONDALESS-AUDIT, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-smk-condaless-audit.md, route: sonnet, needs: [], max_usd: 2, max_turns: 40,
+     writes: [docs/research/g4-smk-condaless-rules-2026-12-17.md, docs/research/index.md, docs/reviews/inbox.md, .autopilot/queue.d/G4-SMK-CONDALESS-AUDIT.yaml],
+     exit_check: "grep -q 'Would be ready if R and L rules need no image: [0-9]* of 56' docs/research/g4-smk-condaless-rules-2026-12-17.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T11-PROGRESS-CONDALESS, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-condaless.md, route: refract-box, needs: [], depends_on: [G4-SMK-CONDALESS-AUDIT], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T11-any-pipeline.md],
+     exit_check: "grep -q 'g4-smk-condaless-rules-2026-12-17' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
