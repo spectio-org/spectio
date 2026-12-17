@@ -46,12 +46,7 @@ def needed(method: str, path: str) -> str | None:
     if (
         method in ("GET", "HEAD")
         and path.startswith(RUNS)
-        and path[len(RUNS) : len(RUNS) + 1]
-        in (
-            "",
-            "/",
-            ":",
-        )
+        and path[len(RUNS) :][:1] in ("", "/", ":")
     ):
         return READ
     if method == "POST" and path == RUNS:

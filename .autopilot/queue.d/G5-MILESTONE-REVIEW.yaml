@@ -1,0 +1,17 @@
+lots:
+  - id: G5-PAT-HARDENING
+    status: proposed
+    proposed_by: G5-MILESTONE-REVIEW
+    track: T2
+    goal: G5
+    brief: lots/g5-pat-hardening.md
+    route: sonnet
+    needs: []
+    exit_check: "uv run --locked pytest -q packages/spectio-server/tests/api/test_tokens.py packages/spectio-server/tests/api/test_ro_crate.py packages/spectio-server/tests/api/test_authz_matrix.py"
+    max_usd: 4
+    max_turns: 60
+    writes:
+      - packages/spectio-server/src/spectio_server/auth/**
+      - packages/spectio-server/src/spectio_server/api/tokens.py
+      - packages/spectio-server/src/spectio_server/api/ro_crate.py
+      - packages/spectio-server/tests/api/**
