@@ -1896,3 +1896,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G4-SMK-OVERLAY-REASON: `check` names why conda does not cover a Snakemake pipeline with no image (`module`, computed or missing include, a rule with no `conda:`/`wrapper:`), and the report groups the 66 overlays by that cause. Kept T9-PROGRESS-G6-LAND before T11-PROGRESS-G4.
 - **Why.** G4 asks for a verdict with the reason; after the full catalog, 66 of 66 overlays share one undifferentiated reason. The two docs lots share nav files.
 - **Where.** [Steering review 2026-12-17 12:00](../reviews/steering-2026-12-17-1200.md).
+
+## 2026-12-17 — Steering 12:45: land the Snakemake overlay-cause split (assumed: steering)
+
+- **Decided.** Rejected G4-SMK-OVERLAY-REASON as a queue entry (its work is done on its branch) and admitted G4-SMK-OVERLAY-REASON-LAND on the same branch, to write the missing handoff and successors file.
+- **Why.** The lot's exit check passed (3 cause rows: 56 rule, 8 `module`, 2 computed include); the driver failed it only on the missing handoff and `queue.d` file. Re-running the whole lot would waste $2.
+- **Where.** [Steering review 2026-12-17 12:45](../reviews/steering-2026-12-17-1245.md).
