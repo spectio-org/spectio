@@ -20,7 +20,7 @@ How to read the columns.
 | 4.10 | User profile | `Profile`, `LiteProfile`, `MLiteProfile` | not recorded | partly: `web/src/profile/ProfilePage.tsx`; `web/src/shell/account/`; commit `9a45282c` | `ux-reviewer` once |
 | 4.11 | Phone and tablet | `M*` and `MLite*` boards (about 45), `MobileTabbar`, `MobileTopbar` | — | partly: `web/src/phone.test.tsx` only; no phone layout check against the boards is recorded | one Playwright phone pass per built page, after the pages above are reviewed |
 | 4.12 | Performance (0.0.2) | none | — | no: no route and no `web/src` file for it | draw `Proposal-Performance` (Nextflow-report-like part: plotly across a step's jobs, stats per run and across runs, filters) |
-| 4.13 | Tables in AG Grid | none (no board; the spec is the contract) | — | partly: `ag-grid` is in `web/package.json`; shared `web/src/runs/DataGrid.tsx`, `LazyGrid.tsx` | list which tables still use plain HTML tables; unknown how many |
+| 4.13 | Tables in AG Grid | none (no board; the spec is the contract) | — | partly: `ag-grid` is in `web/package.json`; shared `web/src/runs/DataGrid.tsx`, `LazyGrid.tsx` | 2 grids use AG Grid; 16 plain `<table>` elements and 4 Mantine `Table` uses (one of them the shared `AdminTable`, 11 instances) do not: see § Tables not in AG Grid; the conversion waits for the 4.13 milestone or a board |
 | 4.14 | Workflow graph (0.0.2, flag `graph_view`) | `RunGraph`, `MRunGraph`, `Proposal-Run-I` | not recorded | yes: `web/src/runs/graph/` (`GraphPanel`, `Code.tsx`), `3089e6ae` (graph takes the stage, legend in the toolbar) | `ux-reviewer` once, with Run detail |
 | 4.15 | Runs that target one module or one rule (0.0.2) | none | — | partly: `web/src/runs/graph/target.tsx`, `target.test.tsx`; no board | draw `Proposal-Target` |
 
@@ -28,4 +28,41 @@ How to read the columns.
 
 **Order of the next boards (6 or fewer a week, Thomas chooses):** 1. 4.12 Performance, 2. 4.15 Target, 3. 4.3 Runs list, 4. 4.9 Administration, 5. 4.8 Environments (decide the owner first), 6. 4.10 Profile.
 
-Open facts: how many tables are still not in AG Grid (4.13) is unknown; the Run-I, Home-H and LaunchInputs-K choices are not written in `Proposal-Index.dc.html` (its `chosen` list stops at the six of 2026-12-01).
+Open facts: which tables are still not in AG Grid (4.13) is listed in § Tables not in AG Grid (audit of 2026-12-17); the Run-I, Home-H and LaunchInputs-K choices are not written in `Proposal-Index.dc.html` (its `chosen` list stops at the six of 2026-12-01).
+
+## § Tables not in AG Grid
+
+Audit of 2026-12-17 at `eb282b88`: `web/src/**/*.tsx`, tests excluded. Read-only; no code changed.
+
+**In AG Grid (2 grids):** `web/src/runs/RunsPage.tsx:873` (Runs list) and `web/src/runs/FilePreview.tsx:330` (file preview), both through `LazyGrid` (`web/src/runs/LazyGrid.tsx`) over `DataGrid` (`web/src/runs/DataGrid.tsx:61`, the only `AgGridReact`).
+
+**Plain `<table>` (16 elements, 15 files):**
+
+| Page | file:line | Note |
+|---|---|---|
+| Home | `web/src/home/ActivityCard.tsx:73` | screen-reader twin of a chart (`sp-sr`), not a visible table |
+| Launch, Review step | `web/src/launch/wizard/ReviewStep.tsx:96`, `:119` | changes and cache; changed parameters |
+| Launch, sheet editor | `web/src/launch/wizard/SheetEditor.tsx:149` | editable sample sheet rows |
+| Launch, inputs | `web/src/launch/wizard/InputsCards.tsx:647`, `:851` | inputs list; samples the pipeline will find |
+| Catalog | `web/src/catalog/Markdown.tsx:184` | tables inside rendered markdown (not convertible as such) |
+| Catalog, pipeline page | `web/src/catalog/PipelinePage.tsx:501` | |
+| Catalog | `web/src/catalog/SheetColumns.tsx:11` | sample-sheet columns |
+| Catalog | `web/src/catalog/CatalogExtras.tsx:184` | presets |
+| Run detail | `web/src/runs/RunDetailPage.tsx:770` | units |
+| Run detail, by process | `web/src/runs/ByProcess.tsx:324` | unused processes |
+| Run detail, graph | `web/src/runs/graph/GraphPanel.tsx:668` | declarations |
+| Run detail, graph | `web/src/runs/graph/GraphView.tsx:913` | graph as a list (accessible twin) |
+| Run detail, results | `web/src/runs/ResultsBrowser.tsx:239` | |
+| Run detail, process master | `web/src/runs/ProcessMaster.tsx:176` | units in flight |
+| Run detail, sharing | `web/src/runs/RunSharing.tsx:99` | |
+
+**Mantine `Table` (4 uses):**
+
+| Page | file:line | Note |
+|---|---|---|
+| Home | `web/src/home/FinishedTable.tsx:38` | finished recently |
+| Catalog, run settings | `web/src/catalog/RunSettingsTab.tsx:121` | |
+| Compute, rules | `web/src/compute/RulesTab.tsx:198` | |
+| shared | `web/src/shell/table/AdminTable.tsx:280` | the Projects-style table (sort, columns, bulk actions); 11 instances: `catalog/RegistryPanel.tsx:154`, `catalog/PipelinePage.tsx:421`, `:466`, `catalog/CatalogTable.tsx:142`, `admin/RunnersPage.tsx:53`, `admin/UsersPage.tsx:82`, `admin/GroupsPage.tsx:79`, `:182`, `admin/AuditPage.tsx:81`, `compute/ComputeTables.tsx:139`, `:296` |
+
+**Reading.** Most tables a user sees (Admin, Compute, Catalog list) go through `AdminTable`, which is a Mantine table, not AG Grid (the choice follows the depictio Projects look; whether it stays is open). Converting is a decision for the 4.13 milestone or a board: it needs a call on whether `AdminTable` stays and which plain tables become grids.
