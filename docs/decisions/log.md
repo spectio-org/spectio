@@ -1998,3 +1998,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G4-ZI-ROW4-LINT-RESULT (Sonnet: cli §7.6 row 4 gets the measured result, `check --lint` dropped as a source of the parser value, row stays open) and T11-PROGRESS-NF-LINT (Refract: the Progress bullet).
 - **Why.** G4-NF-LINT-PROBE found lint flags 0 of 3 v1-only pipelines, so the spec's proposal no longer holds; the spec owns the topic and still marks it unverified.
 - **Where.** [Steering review 2026-12-17 20:20](../reviews/steering-2026-12-17-2020.md).
+
+## 2026-12-17 — Steering 20:27: fix the stale row 4 bullet in the T11 Progress page; no other lot (assumed: steering)
+
+- **Decided.** Admitted T11-PROGRESS-NEXT-LINT (Refract `progress-section`): the "Next" bullet that says row 4 waits for lint output now says row 4 is open, justified. No other lot written.
+- **Why.** The previous lot was told "no other edit" and left the stale bullet. Beyond it, every remaining G4 item and every other goal waits on Thomas (G3 `manual: T1` #169, G6 #205, G7 and the G4 UI capability list on board picks, the conda-less default on #197), so more lots would cost steers without moving a measure.
+- **Where.** [Steering review 2026-12-17 20:27](../reviews/steering-2026-12-17-2027.md).

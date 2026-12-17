@@ -225,3 +225,6 @@ lots:
   - {id: T11-PROGRESS-NF-LINT, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-nf-lint.md, route: refract-box, needs: [], max_usd: 1, max_turns: 12,
      writes: [docs/progress/T11-any-pipeline.md],
      exit_check: "grep -q 'g4-nf-lint-2026-12-17' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T11-PROGRESS-NEXT-LINT, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-next-lint.md, route: refract-box, needs: [], max_usd: 1, max_turns: 10,
+     writes: [docs/progress/T11-any-pipeline.md],
+     exit_check: "! grep -q 'until its output on the strict-parser pipelines is verified' docs/progress/T11-any-pipeline.md && grep -q 'open, justified' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
