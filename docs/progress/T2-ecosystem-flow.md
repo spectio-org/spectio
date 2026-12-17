@@ -20,11 +20,18 @@ This is [next-wave T2](../playbooks/next-wave.md): the G5 ecosystem-flow demo, o
 - Checked in the browser (2026-12-16): 12 samples, 4,440 reads, mean Q30 0.904, mean mapped rate 0.836, three Plotly figures, no console error; the `links:` block carries the filter across collections.
 - `g5-minikube.sh` passing run (2026-12-17): token-scope 403, launch 202, poll succeeded after 5 polls, `RESULT g5-flow pass`, minikube stopped; tail recorded in `dev/demo/results/g5-minikube-2026-12-17.txt`.
 - The full run `g5-minikube.sh --labid-local --depictio-local` (it passes `"$@"` through): nothing stubbed, 16 polls, real LabID, dashboard, `RESULT g5-flow pass`; result file `dev/demo/results/g5-minikube-2026-12-17-full.txt`, exit check reads it (0 `crate-from-run`). Route: 4 tests passed; also green: test_openapi, test_authz_matrix, test_tokens (36 passed), ruff clean; `mkdocs build --strict` passed for the spec sync.
+- **Cast of the all-real run (`g5-demo-flow`).** A 12 s cast that replays the committed result file of the full run above (8 steps PASS); no cluster boots when it is generated (`python3 tools/media/cast.py tools/media/casts/g5-demo-flow.yaml`).
+
+<div class="asciinema-cast" data-cast="assets/casts/g5-demo-flow.cast"></div>
+
+- **Screenshot of the dashboard (`g5-depictio-dashboard`).** The templated dashboard of a real depictio 1.25.0 at 1440 x 1000, light theme only, taken after `G5_DEPICTIO_KEEP=1 bash dev/demo/g5-flow.sh --mock --depictio-local`. It comes from the `--mock --depictio-local` flow: depictio is real, LabID and Spectio are stubs, and the minikube run's own dashboard was torn down; the data are the same synthetic template. It shows 12 samples, 4,440 reads, Q30 0.904 and mapped rate 0.836.
+
+    [![The templated depictio dashboard of the G5 flow: 12 samples, 4,440 reads, mean Q30 0.904, mean mapped rate 0.836, three Plotly figures](../assets/shots/g5-depictio-dashboard_light.webp)](../assets/shots/g5-depictio-dashboard_light.webp)
 - Findings: the amd64-emulated django boots in ~14 min on this Mac, longer than the first attempt waited; a flaky rabbitmq `.erlang.cookie eacces` was cured by a clean `down -v` and retry. The real crate has no `object`: the run has no inputs field yet. Disk: 138 GB free before, 133 after (minikube image build, depictio data).
 
 ## Next
 
-- The real re-run is done; next are the G5 captures (G5-CAPTURES, proposed).
+- G5 is reached: the all-real run and both captures are recorded above. The milestone review runs as lot G5-MILESTONE-REVIEW.
 - A longer LabID `--wait-timeout` or a retry in `labid-local.sh` only if the boot failure recurs.
 - Add the crate `object` once runs get an inputs field.
 - The template is domain-neutral: it plots only what the synthetic pipeline publishes.
