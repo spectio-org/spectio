@@ -23,4 +23,5 @@ What each step changed and how it was checked: one page per step, by wave (this 
 - [T5 · Spectio deployed on Kubernetes: a test and a production instance](T5-deploy.md): the Git fetch guard, daily backups, two instances running, site SSO requested (running).
 - [T2 · The G5 ecosystem-flow demo: LabID → Spectio → depictio](T2-ecosystem-flow.md): the g5-flow.sh demo script, with a real LabID (--labid-local) and a real depictio with a dashboard template (--depictio-local); the Spectio step still a stub (running).
 - [T9 · Access levels: a group tutor, read only](T9-access-levels.md): the tutor group role built (migration 0024, authz read only, `role` in /me groups); support, IT and the duplicate still open in inbox #205 (running).
+- [T11 · Any pipeline: spectio check over the corpus and the catalogs](T11-any-pipeline.md): the static check of cli §7, run over the corpus and both catalogs; 234 of 311 ready, 66 overlay, 11 unsupported (running).
 - [UILITE · The 0.0.1 lite boards: review, stages and Thomas's design requests](W4/UILITE.md): four screens, stages with their processes, logos and collapsible sections (running).
