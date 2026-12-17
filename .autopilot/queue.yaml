@@ -75,3 +75,12 @@ lots:
   - {id: T2-PROGRESS-G5, status: admitted, proposed_by: steer, track: T2, goal: G1, brief: lots/t2-progress-g5.md, route: refract-box, needs: [], max_usd: 1, max_turns: 24,
      writes: [docs/progress/T2-ecosystem-flow.md, docs/progress/index.md, mkdocs.yml],
      exit_check: "test -f docs/progress/T2-ecosystem-flow.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G5-MINIKUBE-LAND, status: admitted, proposed_by: steer, track: T2, goal: G5, brief: lots/g5-minikube-land.md, route: sonnet, needs: [], branch: lot/G5-SPECTIO-MINIKUBE, max_usd: 2, max_turns: 30,
+     writes: [dev/minikube/up.sh, dev/demo/g5-minikube.sh, dev/demo/results/**, dev/demo/README.md],
+     exit_check: "bash -n dev/minikube/up.sh && bash -n dev/demo/g5-minikube.sh && test -s dev/demo/results/g5-minikube-2026-12-17.txt && bash dev/demo/g5-flow.sh --mock | grep -q 'RESULT g5-flow pass'"}
+  - {id: G5-ROCRATE-ROUTE, status: admitted, proposed_by: steer, track: T2, goal: G5, brief: lots/g5-rocrate-route2.md, route: refract-box, needs: [], depends_on: [G5-MINIKUBE-LAND], max_usd: 4, max_turns: 50,
+     writes: [packages/spectio-server/src/spectio_server/api/**, packages/spectio-server/src/spectio_server/app.py, packages/spectio-server/tests/api/test_ro_crate.py, dev/demo/g5-flow.sh, dev/demo/crate-from-run.py, dev/demo/README.md, docs/specs/api-and-data-model.md],
+     exit_check: "uv run --locked pytest -q packages/spectio-server/tests/api/test_ro_crate.py && test ! -e dev/demo/crate-from-run.py && bash dev/demo/g5-flow.sh --mock | grep -q 'RESULT g5-flow pass'"}
+  - {id: T17-REFRACT-COUNT, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/t17-refract-count.md, route: sonnet, needs: [], max_usd: 1, max_turns: 20,
+     writes: [tools/autopilot/auto.sh, tools/autopilot/test_run.sh, docs/reviews/inbox.md],
+     exit_check: "grep -q 'claude-box' tools/autopilot/auto.sh && bash tools/autopilot/test_run.sh"}

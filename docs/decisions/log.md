@@ -1848,3 +1848,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
   - API §5 endpoint catalogue: the three `/tokens` routes, with their 0.0.x behaviour.
 - **Why.** The first server slice (`/api/v1/tokens`, the `spt_` bearer) took these five points that §3.2 left open; the specs now say what the code does. Option (b), widening the reach, waits for a lot that needs it; option (c), an Origin on bearer writes, adds nothing.
 - **Where.** Lot G5-PAT-SPEC-SYNC; code in `auth/tokens.py`, `api/tokens.py`, `auth/middleware.py`, `auth/writes.py`.
+
+## 2026-12-17 — Steering 09:30: G5 minikube work landed without a cluster check; Refract count fixed (assumed: steering)
+
+- **Decided.** G5-MINIKUBE-LAND admitted on `lot/G5-SPECTIO-MINIKUBE`: `up.sh` fixes, the in-session passing run recorded as a result file, and a check that boots nothing. G5-ROCRATE-ROUTE (the minikube lot's successor) admitted after it, routed to the Refract box with the `server-api-slice` skill, minikube removed from its check. T17-REFRACT-COUNT admitted: the one-line `dispatched()` fix of inbox #203.
+- **Why.** G5-SPECTIO-MINIKUBE passed in its own session but its driver check re-ran `minikube start --wait=all` and timed out (inbox #204); the local-disk rule (Thomas, 2026-12-17) forbids checks that boot clusters. G1's Refract share reads 0/22 by `goal_g1.py` although one lot ran on the box.
+- **Where.** [Steering review 2026-12-17 09:30](../reviews/steering-2026-12-17-0930.md).
