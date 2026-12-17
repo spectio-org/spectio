@@ -50,7 +50,7 @@ def _who(state: Any, principal: authz.Principal) -> dict[str, Any]:
             ()
             if principal.single  # no groups in single mode: nothing is shared either
             else conn.execute(
-                select(groups.c.id, groups.c.name)
+                select(groups.c.id, groups.c.name, group_members.c.role)
                 .join(group_members, group_members.c.group_id == groups.c.id)
                 .where(group_members.c.principal_id == principal.id)
                 .order_by(groups.c.name)
@@ -63,7 +63,7 @@ def _who(state: Any, principal: authz.Principal) -> dict[str, Any]:
         "email": None if row is None else row.email,
         "display_name": None if row is None else row.display_name,
         "role": "admin" if principal.single else None if row is None else str(row.instance_role),
-        "groups": [{"id": m.id, "name": m.name} for m in members],
+        "groups": [{"id": m.id, "name": m.name, "role": m.role} for m in members],
     }
 
 

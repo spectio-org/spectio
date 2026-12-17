@@ -19,7 +19,7 @@ from spectio.config import Settings, config_path
 from spectio_server import authz
 from spectio_server.auth.middleware import cookie_name
 from spectio_server.auth.secrets import SessionStore
-from spectio_server.store.schema import users
+from spectio_server.store.schema import group_members, users
 from spectio_server.store.writer import Writer
 
 from .conftest import client_for
@@ -82,9 +82,26 @@ def test_me_names_the_caller_in_central_mode(central: SimpleNamespace) -> None:
     assert mine["email"] == "alice@spectio.test"
     assert mine["display_name"] == "alice"
     assert mine["role"] == "user"
-    assert mine["groups"] == [{"id": made.json()["id"], "name": "alices-team"}]
+    assert mine["groups"] == [{"id": made.json()["id"], "name": "alices-team", "role": "member"}]
     dave = central.clients["dave"].get(ME).json()["principal"]
     assert dave["id"] == central.ids["dave"] and dave["role"] == "admin"
+
+
+def test_me_reports_the_group_role(central: SimpleNamespace) -> None:
+    """`principal.groups[].role` is the caller's role in each group: the smoke's role-tutor step
+    keys on it (decision 2026-12-09, `tutor` is a group role)."""
+    made = central.clients["dave"].post(
+        "/api/v1/admin/groups", json={"name": "lab", "members": [central.ids["alice"]]}
+    )
+    assert made.status_code == 201, made.text
+    gid = made.json()["id"]
+    central.writer.submit(
+        lambda conn: conn.execute(
+            update(group_members).where(group_members.c.group_id == gid).values(role="tutor")
+        )
+    ).result()
+    groups_ = central.clients["alice"].get(ME).json()["principal"]["groups"]
+    assert groups_ == [{"id": gid, "name": "lab", "role": "tutor"}]
 
 
 def test_me_holds_no_secret_and_no_file_contents(

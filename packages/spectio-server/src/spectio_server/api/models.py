@@ -817,6 +817,8 @@ class MeGroup(BaseModel):
 
     id: str
     name: str
+    # The caller's role in the group (decision 2026-12-09): `tutor` reads the group members' runs.
+    role: Literal["member", "admin", "tutor"] = "member"
 
 
 class Principal(BaseModel):

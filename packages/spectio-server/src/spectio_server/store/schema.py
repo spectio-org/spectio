@@ -495,7 +495,7 @@ sessions = Table(
 # mode ignores all of it: one implicit user owns everything, exactly as before.
 INSTANCE_ROLES = ("admin", "user")
 GROUP_SOURCES = ("admin", "unix")
-GROUP_MEMBER_ROLES = ("member", "admin")
+GROUP_MEMBER_ROLES = ("member", "admin", "tutor")
 RUNNER_CREDENTIAL_KINDS = ("registration", "runner")
 
 # The instance-level half of a user principal; `instance_role` is about the instance, never about

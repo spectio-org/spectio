@@ -17,7 +17,8 @@
 #   SMOKE_WORKFLOW      what the smoke runs launch (default: the synthetic pipeline, as dev/demo)
 #   SMOKE_KUBE_CONTEXT  the kubectl context of dev-internal (default: the current one)
 # A T9 role session must already hold the access T9 gives it to A's run (the grant is not designed yet, so
-# these three steps SKIP until the product reports the role; the tutor's is a group role).
+# the support and IT steps SKIP until the product reports the role; the tutor's is a group role, reported by
+# GET /me as principal.groups[].role).
 # Scope: only the namespace below; the only writes are the two smoke runs, cancelled at the end.
 # Exit 0 when nothing failed (SKIP is not a failure), 1 otherwise, 2 on a usage error.
 set -uo pipefail
@@ -79,7 +80,7 @@ if [ $dry = 1 ]; then
   echo "dev-internal smoke, namespace $NS, workflow $workflow (dry run: nothing is called)"
   n=0
   for s in "${steps[@]}"; do n=$((n + 1)); echo "step $n  ${s%%|*} — ${s#*|}"; done
-  echo "role-tutor runs only when SMOKE_COOKIE_TUTOR is set and GET /me reports a group where the session's role is tutor; else SKIP (GET /me lists groups without roles)"
+  echo "role-tutor runs only when SMOKE_COOKIE_TUTOR is set and GET /me reports a group where the session's role is tutor; else SKIP"
   echo "role-support and role-it run only when SMOKE_COOKIE_<ROLE> is set and GET /me reports that role; else SKIP (undecided, inbox #205)"
   exit 0
 fi
@@ -186,7 +187,7 @@ role_session() {  # role_session NAME: 0 when the session exists and /me reports
   return 0
 }
 # tutor_group VAR: the id of a group of /me whose `role` for this session is tutor; empty when none.
-# GET /me today lists groups as {id, name} only (api/models.py MeGroup): no group role, so none is found.
+# GET /me lists groups as {id, name, role} (api/models.py MeGroup); role is member, admin or tutor.
 tutor_group() {
   api "$1" GET /me; [ "$code" = 200 ] || return 1
   python3 -c 'import json,sys
@@ -204,7 +205,7 @@ step_roles() {
   if ! have SMOKE_COOKIE_TUTOR; then
     skip role-tutor "no SMOKE_COOKIE_TUTOR given"
   elif tgroup=$(tutor_group SMOKE_COOKIE_TUTOR) && [ -z "$tgroup" ]; then
-    skip role-tutor "GET /me does not report group roles (principal.groups[] has id and name only): no group where the role is tutor"
+    skip role-tutor "GET /me reports no group where this session's role is tutor"
   elif [ -n "$tgroup" ]; then
     roleok=1
     expect role-tutor SMOKE_COOKIE_TUTOR GET "/runs/$run_a" 200

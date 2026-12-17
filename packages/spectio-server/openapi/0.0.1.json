@@ -3466,6 +3466,16 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "role": {
+            "default": "member",
+            "enum": [
+              "member",
+              "admin",
+              "tutor"
+            ],
+            "title": "Role",
+            "type": "string"
           }
         },
         "required": [
