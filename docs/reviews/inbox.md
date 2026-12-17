@@ -2831,3 +2831,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
 - **Answer (assumed: steering, 2026-12-17 11:15):** (a). The steer's exit check named `mkdocs.yml`; Progress pages are in `mkdocs.dev.yml`. T9-PROGRESS-G6 rejected, T9-PROGRESS-G6-LAND admitted on `lot/T9-PROGRESS-G6` with the corrected check ([steering 11:15](steering-2026-12-17-1115.md)). Handled.
+
+### #207 · Lot G4-SMK-OVERLAY-REASON blocked after two failed attempts (autopilot driver, 2026-12-17)
+
+- **What:** the lot failed its shell checks twice: FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G4-SMK-OVERLAY-REASON.md|FAIL successors: no .autopilot/queue.d/G4-SMK-OVERLAY-REASON.yaml and no 'successors: none' line in the handoff
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
