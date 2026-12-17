@@ -123,3 +123,9 @@ lots:
   - {id: T16-BOX-EGRESS-LOG, status: admitted, proposed_by: steer, track: T16, goal: G1, brief: lots/t16-box-egress-log.md, route: sonnet, needs: [], max_usd: 0.5, max_turns: 12,
      writes: [spikes/skill-distill/sandbox/net.sh, spikes/skill-distill/runs/.gitkeep],
      exit_check: "bash -n spikes/skill-distill/sandbox/net.sh && grep -q 'mkdir -p \"$HERE/../runs\"' spikes/skill-distill/sandbox/net.sh"}
+  - {id: G4-SMK-CATALOG-ALL, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-smk-catalog-all.md, route: sonnet, needs: [], max_usd: 2, max_turns: 30,
+     writes: [tools/corpus/catalog_lists.py, tools/corpus/test_catalog_lists.py, docs/progress/check-report.md],
+     exit_check: "uv run -q --with pytest pytest -q tools/corpus/test_catalog_lists.py && test $(grep -cE '^\\| [^|]+ \\| [^|]+ \\| catalog \\| snakemake \\|' docs/progress/check-report.md) -ge 150"}
+  - {id: T11-PROGRESS-G4, status: admitted, proposed_by: steer, track: T11, goal: G1, brief: lots/t11-progress-g4.md, route: refract-box, needs: [], depends_on: [T9-PROGRESS-G6-LAND, G4-SMK-CATALOG-ALL], max_usd: 1, max_turns: 24,
+     writes: [docs/progress/T11-any-pipeline.md, docs/progress/index.md, mkdocs.dev.yml],
+     exit_check: "test -f docs/progress/T11-any-pipeline.md && grep -q T11-any-pipeline mkdocs.dev.yml && ! grep -q T11-any-pipeline mkdocs.yml && grep -q 'check-report.md' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

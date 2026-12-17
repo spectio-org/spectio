@@ -1884,3 +1884,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Rejected T9-PROGRESS-G6 (its page is done on its branch; the steer's own exit check grepped `mkdocs.yml`, the public site that excludes `/progress/`, instead of `mkdocs.dev.yml`) and admitted T9-PROGRESS-G6-LAND on the same branch with the corrected check; it waits for the driver's T9 pause to expire. Admitted T2-PROGRESS-G5-4 (PAT hardening bullet on the T2 Progress page, Refract box) and T16-BOX-EGRESS-LOG (`net.sh down` creates `runs/` so the egress proof of every box lot is written). Inbox #206 closed with option (a).
 - **Why.** Both failures of T9-PROGRESS-G6 came from the steer, not the box; the box wrote the page. G1's Refract share is 5/32; box lots need their egress proof to count cleanly.
 - **Where.** [Steering review 2026-12-17 11:15](../reviews/steering-2026-12-17-1115.md).
+
+## 2026-12-17 — Steering 11:20: the whole Snakemake catalog in the check report, a T11 Progress page on the box (assumed: steering)
+
+- **Decided.** Admitted G4-SMK-CATALOG-ALL (the check report covers every standardized, released workflow of the Snakemake catalog, 193, instead of the top 60) and T11-PROGRESS-G4 (G4's Progress page, Refract box, after T9-PROGRESS-G6-LAND and the catalog lot).
+- **Why.** G4 asks for the full catalogs; G1's Refract share is 7/38 by run log. The journal's "no dispatch" labels on four box lots come from a driver process that predates T17-REFRACT-COUNT; `goal_g1.py` is the measure.
+- **Where.** [Steering review 2026-12-17 11:20](../reviews/steering-2026-12-17-1120.md).
