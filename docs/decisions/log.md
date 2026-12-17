@@ -1986,3 +1986,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted T11-PROGRESS-APPTAINER-ENV (Refract `progress-section`), the successor proposed by G4-ZI-APPTAINER-ENV.
 - **Why.** Row 6 of cli §7.6 is done; the T11 page must say so. Only row 4 stays open, and it waits for real `nextflow lint` output.
 - **Where.** [Steering review 2026-12-17 20:10](../reviews/steering-2026-12-17-2010.md).
+
+## 2026-12-17 — Steering 20:15: probe `nextflow lint` on the Refract box for zero-intrusion row 4 (assumed: steering)
+
+- **Decided.** Admitted G4-NF-LINT-PROBE (Refract): `nextflow lint` on bacass, funcscan and hic, default parser and v1, written up as a research note. No code or spec change in the lot.
+- **Why.** Row 4 of cli §7.6 is the last open zero-intrusion row, and its `check --lint` proposal is unverified. Nothing else is ready; the probe runs remotely, so it costs no local disk.
+- **Where.** [Steering review 2026-12-17 20:15](../reviews/steering-2026-12-17-2015.md).
