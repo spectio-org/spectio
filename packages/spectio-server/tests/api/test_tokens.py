@@ -12,9 +12,14 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
+from spectio_server.api.tokens import MAX_ACTIVE
+from spectio_server.auth import tokens
+from spectio_server.auth.central import Central
+from spectio_server.store.schema import audit_log
 from spectio_server.store.schema import personal_access_tokens as pats
 
 from .conftest import RUNS, SYNTHETIC, behind, launch
@@ -197,3 +202,104 @@ def test_a_disabled_owner_loses_the_token(central: SimpleNamespace) -> None:
         )
     ).result()
     assert bearer(c["alice"], secret).get(RUNS).status_code == 401
+
+
+# What a `runs:read` token reaches: the GETs under `/api/v1/runs`. A new route there is readable
+# by every read token at once (`auth.tokens.needed` is a prefix rule), so adding one must show up
+# here, reviewed, not silently (G5 milestone review, finding 1).
+READ_TOKEN_ROUTES = {
+    ("GET", "/api/v1/runs"),
+    ("GET", "/api/v1/runs:summary"),
+    ("GET", "/api/v1/runs/{run_id}:launch-template"),
+    ("GET", "/api/v1/runs/{run_id}"),
+    ("GET", "/api/v1/runs/{run_id}/config-file"),
+    ("GET", "/api/v1/runs/{run_id}/graph"),
+    ("GET", "/api/v1/runs/{run_id}/history"),
+    ("GET", "/api/v1/runs/{run_id}/logs"),
+    ("GET", "/api/v1/runs/{run_id}/processes"),
+    ("GET", "/api/v1/runs/{run_id}/processes/{name}/outputs"),
+    ("GET", "/api/v1/runs/{run_id}/processes/{name}/outputs:head"),
+    ("GET", "/api/v1/runs/{run_id}/provenance"),
+    ("GET", "/api/v1/runs/{run_id}/results"),
+    ("GET", "/api/v1/runs/{run_id}/results/raw/{path:path}"),
+    ("GET", "/api/v1/runs/{run_id}/results/stat/{path:path}"),
+    ("GET", "/api/v1/runs/{run_id}/results/text/{path:path}"),
+    ("GET", "/api/v1/runs/{run_id}/ro-crate"),
+    ("GET", "/api/v1/runs/{run_id}/shares"),
+    ("GET", "/api/v1/runs/{run_id}/stages"),
+    ("GET", "/api/v1/runs/{run_id}/tasks"),
+}
+
+
+def test_the_routes_a_read_token_reaches_are_pinned(authed_client: TestClient) -> None:
+    """Every (method, path template) of the app that `runs:read` grants, against a reviewed list
+    (only routes under `/api/v1/runs` can be in it; `HEAD` is the same set as `GET`)."""
+    reached = {
+        (method, ctx.path)
+        for ctx in iter_route_contexts(authed_client.app.routes)  # type: ignore[attr-defined]
+        if isinstance(ctx.original_route, APIRoute) and ctx.path and ctx.methods
+        for method in ctx.methods
+        if tokens.needed(method, ctx.path) == tokens.READ and method != "HEAD"
+    }
+    assert reached == READ_TOKEN_ROUTES, (
+        f"new: {sorted(reached - READ_TOKEN_ROUTES)}; gone: {sorted(READ_TOKEN_ROUTES - reached)}"
+    )
+
+
+def test_a_user_holds_at_most_fifty_live_tokens(authed_client: TestClient) -> None:
+    for _ in range(MAX_ACTIVE):
+        first = mint(authed_client, "runs:read")
+    refused = authed_client.post(TOKENS, json={"name": "t", "scopes": ["runs:read"]})
+    assert (refused.status_code, refused.json()["type"]) == (422, "/problems/validation-failed")
+    assert len(rows(authed_client)) == MAX_ACTIVE
+    authed_client.delete(f"{TOKENS}/{first['id']}")  # a revoked token frees its place
+    mint(authed_client, "runs:read")
+    with authed_client.app.state.writer.engine.begin() as conn:  # type: ignore[attr-defined]
+        conn.execute(update(pats).values(expires_at=datetime.now(UTC) - timedelta(days=1)))
+    mint(authed_client, "runs:read")  # so does an expired one
+
+
+def audited(client: TestClient) -> list[Any]:
+    with client.app.state.writer.engine.connect() as conn:  # type: ignore[attr-defined]
+        return list(
+            conn.execute(select(audit_log).where(audit_log.c.action == "token.write")).fetchall()
+        )
+
+
+def test_a_write_by_token_is_audited_with_the_token(authed_client: TestClient) -> None:
+    made = mint(authed_client, "runs:read", "runs:launch")
+    client = bearer(authed_client, made["token"])
+    assert client.get(RUNS).status_code == 200
+    assert audited(authed_client) == []  # a read is not audited
+    assert client.post(RUNS, json=LAUNCH).status_code == 202
+    (row,) = audited(authed_client)
+    assert (row.object_type, row.object_id) == ("token", made["id"])
+    assert row.diff == {"method": "POST", "path": RUNS, "status": 202}
+    assert made["token"] not in str(tuple(row))
+
+
+def test_last_ip_follows_the_forwarded_address_only_behind_a_trusted_proxy(
+    authed_client: TestClient,
+) -> None:
+    """The peer of a TestClient is `testclient`; `last_ip` is the peer unless it is a trusted
+    proxy, then the nearest forwarded address that is not one itself."""
+    app = authed_client.app
+    forwarded = {"X-Forwarded-For": "203.0.113.9, 10.0.0.7"}
+
+    def last_ip(central: Any) -> str | None:
+        app.state.central = central  # type: ignore[attr-defined]
+        secret = mint(authed_client, "runs:read")["token"]
+        assert bearer(authed_client, secret).get(RUNS, headers=forwarded).status_code == 200
+        return max(rows(authed_client), key=lambda r: r.created_at).last_ip
+
+    class Trusting(Central):
+        def trusts(self, address: str | None) -> bool:
+            return address in ("testclient", "10.0.0.7")
+
+    class Alone(Central):
+        def trusts(self, address: str | None) -> bool:
+            return False
+
+    assert last_ip(None) == "testclient"
+    assert last_ip(Alone()) == "testclient"  # the header of an untrusted peer is ignored
+    assert last_ip(Trusting()) == "203.0.113.9"

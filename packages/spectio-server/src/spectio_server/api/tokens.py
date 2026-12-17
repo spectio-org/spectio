@@ -3,7 +3,8 @@ shows its `spt_` secret once; `GET /tokens` lists the user's own, metadata only;
 /tokens/{id}` revokes one (idempotent). All three need a browser session: a token never mints,
 lists or revokes tokens (`auth.tokens.needed` grants it no such route).
 
-Scopes are exactly `runs:read` and `runs:launch`; a token lasts 1 to 365 days, 90 by default.
+Scopes are exactly `runs:read` and `runs:launch`; a token lasts 1 to 365 days, 90 by default; a
+user holds at most 50 live ones (422 past it).
 Another user's token answers 404, as an invisible run does.
 """
 
@@ -14,7 +15,7 @@ from typing import Any
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import Connection, insert, select, update
+from sqlalchemy import Connection, func, insert, select, update
 
 from spectio_server import audit
 from spectio_server.api.problems import Invalid, not_found
@@ -26,6 +27,7 @@ from spectio_server.store.writer import Writer
 
 router = APIRouter(tags=["tokens"])
 DEFAULT_DAYS, MAX_DAYS = 90, 365
+MAX_ACTIVE = 50  # live (unrevoked, unexpired) tokens per user
 
 
 class NewToken(BaseModel):
@@ -97,6 +99,13 @@ def create_token(request: Request, body: NewToken) -> JSONResponse:
     writer: Writer = request.app.state.writer
 
     def change(conn: Connection) -> None:
+        live = conn.execute(
+            select(func.count()).where(
+                pats.c.user_id == owner, pats.c.revoked_at.is_(None), pats.c.expires_at > now
+            )
+        ).scalar_one()
+        if live >= MAX_ACTIVE:
+            raise Invalid("token", f"at most {MAX_ACTIVE} live tokens: revoke one first")
         conn.execute(insert(pats).values(**values))
         audit.record(
             conn,

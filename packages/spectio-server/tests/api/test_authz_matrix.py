@@ -112,6 +112,7 @@ def test_the_read_matrix(central: SimpleNamespace, alice_run: str) -> None:
         f"{RUNS}/{alice_run}/graph",
         f"{RUNS}/{alice_run}/provenance",
         f"{RUNS}/{alice_run}/results",
+        f"{RUNS}/{alice_run}/ro-crate",
         f"{RUNS}/{alice_run}/processes",
         f"{RUNS}/{alice_run}/stages",
         f"{RUNS}/{alice_run}/tasks",

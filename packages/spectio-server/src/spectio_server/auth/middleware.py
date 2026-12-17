@@ -23,9 +23,10 @@ from urllib.parse import quote
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import RedirectResponse
+from sqlalchemy import Connection
 from starlette.concurrency import run_in_threadpool
 
-from spectio_server import authz, health
+from spectio_server import audit, authz, health
 from spectio_server.api.problems import problem
 from spectio_server.auth import host, tokens
 
@@ -134,7 +135,7 @@ async def bearer(
     """A personal access token (auth §3.2) in place of the cookie. It is the owner's principal
     narrowed to its scopes, so `authz` applies to it as to the owner. It sets `request.state.pat`:
     `auth.writes` asks no Origin of it (no browser holds it, and no CORS header is ever sent)."""
-    ip = request.client.host if request.client else None
+    ip = client_ip(request)
     token = await run_in_threadpool(tokens.authenticate, request.app.state, secret, ip)
     if token is None:
         return invalid_token()
@@ -146,7 +147,42 @@ async def bearer(
         return invalid_token()
     request.state.principal = principal
     request.state.pat = token
-    return await call_next(request)
+    reply = await call_next(request)
+    if request.method not in ("GET", "HEAD") and reply.status_code < 400:
+        await run_in_threadpool(note_write, request, token, reply.status_code, ip)
+    return reply
+
+
+def client_ip(request: Request) -> str | None:
+    """The caller's address: the peer, or, when the peer is a trusted proxy (`central`'s
+    `trusted_proxies`), the nearest `X-Forwarded-For` address that is not itself a trusted proxy.
+    The header is never read from any other peer, which could write whatever it likes in it."""
+    peer = request.client.host if request.client else None
+    central = getattr(request.app.state, "central", None)
+    if central is None or not central.trusts(peer):
+        return peer
+    for hop in reversed(request.headers.get("x-forwarded-for", "").split(",")):
+        hop = hop.strip()
+        if hop and not central.trusts(hop):
+            return hop
+    return peer
+
+
+def note_write(request: Request, token: tokens.Token, status: int, ip: str | None) -> None:
+    """One audit row for a write a personal access token made, naming the token (its ID, never
+    its secret) next to the owner, so a launch by token is told from one by browser session."""
+
+    def change(conn: Connection) -> None:
+        audit.record(
+            conn,
+            token.user_id,
+            "token.write",
+            ("token", token.id),
+            {"method": request.method, "path": request.url.path, "status": status},
+            ip=ip,
+        )
+
+    request.app.state.writer.submit(change).result()
 
 
 def install(app: FastAPI) -> None:

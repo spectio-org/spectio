@@ -82,7 +82,7 @@ def test_a_succeeded_run(authed_client: TestClient, results: Path) -> None:
         "lab/nextflow",
         "1.2.0",
     )
-    assert action["result"] == [{"@id": str(results)}]
+    assert action["result"] == [{"@id": "launch/results/"}]  # relative: no server path leaks
 
 
 def test_a_failed_run(authed_client: TestClient, results: Path) -> None:
@@ -103,3 +103,29 @@ def test_a_read_token_reads(authed_client: TestClient, results: Path) -> None:
     """A bearer with the `runs:read` scope reads the crate, as the runs routes it may."""
     reader = bearer(authed_client, mint(authed_client, "runs:read")["token"])
     assert by_id(graph(reader, RUN), "./")["@type"] == "Dataset"
+
+
+def test_no_credential_nor_server_path_leaves_in_the_crate(
+    authed_client: TestClient, writer: Writer, settings: Settings
+) -> None:
+    """URL userinfo of the workflow location is dropped, and a results directory outside the
+    run's own directory is named by its last component only."""
+    run = "run_01K8T2F1XTVRES0000000000Q3"
+    add_run(
+        writer,
+        settings,
+        run,
+        "git run",
+        "succeeded",
+        location="https://bot:s3cret-token@git.example.org/lab/pipe.git",
+        results_dir="/srv/elsewhere/out",
+    )
+    found = authed_client.get(f"{API}/runs/{run}/ro-crate")
+    assert found.status_code == 200
+    assert "s3cret-token" not in found.text and "bot:" not in found.text
+    assert "/srv/elsewhere" not in found.text
+    nodes = found.json()["@graph"]
+    action = by_id(nodes, f"#run-{run}")
+    assert action["instrument"] == {"@id": "https://git.example.org/lab/pipe.git"}
+    assert by_id(nodes, "https://git.example.org/lab/pipe.git")["@type"] == "SoftwareApplication"
+    assert action["result"] == [{"@id": "out/"}]
