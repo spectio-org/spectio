@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T10:16:44Z",
+  "updated_at": "2026-12-17T10:16:52Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1188,10 +1188,10 @@
     },
     "T16-BOX-EGRESS-LOG": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-17T10:13:57Z",
-      "finished_at": null,
+      "finished_at": "2026-12-17T10:16:52Z",
       "outputs": [],
       "notes": ""
     }

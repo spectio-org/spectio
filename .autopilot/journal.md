@@ -1125,3 +1125,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-17 11:11 lot T9-PROGRESS-G6 (refract→sonnet: no dispatch): track T9 paused, cost $0; two failed lots in this run
 - 2026-12-17 11:13 lot steer (opus): steer (nothing ready), cost $1.1078607999999999
 - 2026-12-17 11:16 lot T2-PROGRESS-G5-4 (refract→sonnet: no dispatch): done, cost $0.4140925000000001
+- 2026-12-17 11:16 lot T16-BOX-EGRESS-LOG (sonnet): done, cost $0.1808361
