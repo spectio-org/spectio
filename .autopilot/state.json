@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T09:33:29Z",
+  "updated_at": "2026-12-17T09:35:47Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1098,10 +1098,10 @@
     },
     "G1-RUNLOG-COUNT": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-17T09:33:27Z",
-      "finished_at": null,
+      "finished_at": "2026-12-17T09:35:47Z",
       "outputs": [],
       "notes": ""
     },
