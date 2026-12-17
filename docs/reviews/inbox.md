@@ -2852,3 +2852,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'reviews/inbox.md' contains a link '../../design/ui-canvas/Proposal-CheckCapabilities.dc.html', but the target '../design/ui-canvas/Proposal-CheckCapabilities.dc.html' is not found among documentation files. 
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+
+### #209 · Lot G4-SMK-CONDALESS-AUDIT blocked after two failed attempts (autopilot driver, 2026-12-17)
+
+- **What:** the lot failed its shell checks twice: FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G4-SMK-CONDALESS-AUDIT.md|FAIL is_error: result is an error: error_max_turns  
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.

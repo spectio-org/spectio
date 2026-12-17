@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T14:30:43Z",
+  "updated_at": "2026-12-17T14:43:12Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1374,6 +1374,15 @@
       "finished_at": "2026-12-17T14:30:43Z",
       "outputs": [],
       "notes": ""
+    },
+    "G4-SMK-CONDALESS-AUDIT": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-17T14:33:31Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G4-SMK-CONDALESS-AUDIT.md|FAIL is_error: result is an error: error_max_turns  "
     }
   }
 }
