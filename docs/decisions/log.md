@@ -1962,3 +1962,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G4-SMK-IMPORT-TEST (proposed by G4-SMK-TOPLEVEL-IMPORTS, Sonnet), with its exit check tightened to run `test_check.py` and require the "Ready with no overlay" count to move off 234 of 311. Admitted T11-PROGRESS-IMPORTS (Refract, `progress-section`).
 - **Why.** The audit found 88 of 130 ready Snakemake pipelines import a third-party module at the top of a rule file (47 with no image); G4's 75 % overstates readiness until `check` reads those imports (inbox #210, assumed (a)). The Progress lot goes to Refract for G1's share.
 - **Where.** [Steering review 2026-12-17 18:15](../reviews/steering-2026-12-17-1815.md).
+
+## 2026-12-17 — Steering 19:45: imports in `run:` blocks, and a source for the engine environment (assumed: steering)
+
+- **Decided.** Admitted G4-SMK-RUN-IMPORTS (Sonnet) and T11-PROGRESS-RUN-IMPORTS (Refract, `progress-section`, after it).
+- **Why.** The import test (G4 74.0 %, 230 of 311) still skips `run:` blocks and handlers, which Snakemake runs in its own process, and its pandas and numpy rule was **[to be validated]**; `dev/snakemake.lock.txt` pins both, so a guard test can source it. The Progress lot goes to Refract for G1's share.
+- **Where.** [Steering review 2026-12-17 19:45](../reviews/steering-2026-12-17-1945.md).

@@ -198,3 +198,9 @@ lots:
   - {id: T11-PROGRESS-IMPORTS, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-imports.md, route: refract-box, needs: [], max_usd: 1, max_turns: 20,
      writes: [docs/progress/T11-any-pipeline.md],
      exit_check: "grep -q 'g4-smk-toplevel-imports-2026-12-17' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-SMK-RUN-IMPORTS, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-smk-run-imports.md, route: sonnet, needs: [], max_usd: 3, max_turns: 60,
+     writes: [packages/spectio/src/spectio/check.py, packages/spectio/tests/test_check.py, docs/specs/cli-and-shared-libraries.md, docs/progress/check-report.md, docs/research/g4-smk-run-imports-*.md, docs/research/index.md, .autopilot/queue.d/G4-SMK-RUN-IMPORTS.yaml],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && grep -q 'run: blocks that import a third-party module outside the engine environment: [0-9]* of [0-9]*' docs/research/g4-smk-run-imports-2026-12-17.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T11-PROGRESS-RUN-IMPORTS, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-run-imports.md, route: refract-box, needs: [], depends_on: [G4-SMK-RUN-IMPORTS], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T11-any-pipeline.md],
+     exit_check: "grep -q 'g4-smk-run-imports-2026-12-17' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
