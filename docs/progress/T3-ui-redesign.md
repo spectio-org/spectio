@@ -14,24 +14,26 @@ This is [next-wave T3](../playbooks/next-wave.md): the UI redesign of every scre
 
 ## Evidence
 
-One row per §4.x page of ui-spec §4; a page with no board yet is "unknown", not guessed.
+Source: [UI pages](../plans/ui-pages.md) (G7-PAGES, 2026-12-15): 5 of 15 pages built from a board (4.2, 4.4, 4.6, 4.7, 4.14), 0 of 15 reviewed against the canon.
+
+One row per §4.x page of ui-spec §4; "yes" means built from a chosen board — nobody has run `ux-reviewer` against these pages yet. Inbox numbers are not recorded for the "Index 2026-12-01" choices.
 
 | ui-spec §4 page | Board | Chosen | Built |
 | --- | --- | --- | --- |
-| 4.1 Landing page (public site) | unknown | unknown | unknown |
-| 4.2 Overview | unknown | unknown | unknown |
+| 4.1 Landing page (public site) | `Landing.dc.html` (marketing draft); spec says `docs/index.md` owns the real page | — (spec: board is a draft for a later release) | no — no web page; `web/src/about/AboutPage.tsx` is the About page, not the landing |
+| 4.2 Overview | Proposal-Home-A/B/H | Home-A: Index 2026-12-01; Home-H (the one built): not recorded | yes — `2510eb6a` (Home H), `web/src/home/HomePage.tsx` |
 | 4.3 Runs — table and rows | Proposal-Runs-A/B | open (#180) | no — `G7-BUILD-RUNS` waits on Thomas |
-| 4.4 Run detail | unknown | unknown | unknown |
-| 4.5 Review | unknown | unknown | unknown |
-| 4.6 Launch and relaunch | unknown | unknown | unknown |
-| 4.7 Workflows catalog and workflow detail | unknown | unknown | unknown |
-| 4.8 Environments | unknown | unknown | unknown |
-| 4.9 Administration (formerly Settings) | unknown | unknown | unknown |
-| 4.10 User profile | unknown | unknown | unknown |
-| 4.11 Phone and tablet | unknown | unknown | unknown |
+| 4.4 Run detail | Proposal-Run-A/B/C/G/I | Run-C: Index 2026-12-01; Run-I (graph and resources): not recorded | yes — `web/src/runs/RunDetailPage.tsx`, `7332ecd3` (board Run I), `3089e6ae`, `2ab0498c` (Params-I), `11d70a61` (Results-H) |
+| 4.5 Review | `Review*` boards (Review, ReviewQueue, ReviewTrio, ReviewCells and 25 more); no Proposal board | — | no — no `web/src/review` directory, no route in `web/src/routes.tsx` |
+| 4.6 Launch and relaunch | Proposal-Launch-A/B, Proposal-LaunchInputs-J/K | Launch-A: Index 2026-12-01; LaunchInputs-K: not recorded | yes — `web/src/launch/`, `b05421d5` (Inputs step), `a08e2a85` (Parameters cards, 3-pane picker), `8fbb5ceb` (Browse, samplesheet as a table) |
+| 4.7 Workflows catalog and workflow detail | Proposal-Launchpad-A/B, Proposal-Pipeline-A/B/C/H, Proposal-Catalog-L | Launchpad-B and Pipeline-C: Index 2026-12-01; Pipeline-H, Catalog-L: not recorded | yes — `web/src/catalog/`, `4fe84578` (add from nf-core or the Snakemake catalog), `c8a440b0` (Inputs tab, Overview) |
+| 4.8 Environments | Proposal-Compute-A/B, Proposal-ConfigLayers, Proposal-ConfigSimple, Proposal-Profiles | Compute-B: Index 2026-12-01 | partly — `web/src/compute/` (`1409f15d`, `4818ff5e`), "Compute", a different shape from the `Env*` boards; `/environments` route exists (`web/src/routes.tsx:315`) |
+| 4.9 Administration (formerly Settings) | `Admin*` boards (AdminBackups, AdminGroups, AdminHealth, AdminLogs and more); no Proposal board | not recorded | partly — `web/src/admin/` (Users, Groups, Audit, Runners), `83698548`; no Backups, Branding, Health, Logs, Maintenance, Plugins, Restore or Tasks pages |
+| 4.10 User profile | `Profile`, `LiteProfile`, `MLiteProfile` | not recorded | partly — `web/src/profile/ProfilePage.tsx`, `web/src/shell/account/`, commit `9a45282c` |
+| 4.11 Phone and tablet | `M*` and `MLite*` boards (about 45), `MobileTabbar`, `MobileTopbar` | — | partly — `web/src/phone.test.tsx` only; no phone layout check against the boards is recorded |
 | 4.12 Performance (0.0.2) | Proposal-Performance-A/B | open (#194) | no — `G7-BUILD-PERFORMANCE` waits on Thomas |
-| 4.13 Tables in AG Grid | unknown | unknown | unknown |
-| 4.14 Workflow graph (0.0.2, flag `graph_view`) | unknown | unknown | unknown |
+| 4.13 Tables in AG Grid | none (no board; the spec is the contract) | — | partly — `ag-grid` is in `web/package.json`; shared `web/src/runs/DataGrid.tsx`, `LazyGrid.tsx` |
+| 4.14 Workflow graph (0.0.2, flag `graph_view`) | `RunGraph`, `MRunGraph`, Proposal-Run-I | not recorded | yes — `web/src/runs/graph/` (`GraphPanel`, `Code.tsx`), `3089e6ae` (graph takes the stage, legend in the toolbar) |
 | 4.15 Runs that target one module or one rule (0.0.2) | Proposal-Target-A/B | open (#195) | no — `G7-BUILD-TARGET` waits on Thomas |
 
 - **Runs (#180).** A is a restyle of `web/src/runs/RunsPage.tsx` cut like depictio's Projects page, about half a web lot, no new API; B is three sections (Needs you, Running and queued, Finished), about 1½ web lots plus a server lot. Recommendation (a): the canon names depictio's Projects page as the model for lists.
@@ -42,4 +44,17 @@ One row per §4.x page of ui-spec §4; a page with no board yet is "unknown", no
 
 - Thomas picks an option for #180 (Runs), #194 (Performance) and #195 (Target); all three are open, A recommended in each.
 - The build lots `G7-BUILD-RUNS`, `G7-BUILD-PERFORMANCE` and `G7-BUILD-TARGET` start once their pick lands; the build follows the chosen panel exactly and `ux-reviewer` checks it once against `design/ui-canon.md`.
-- Every other §4.x page (4.1, 4.2, 4.4–4.11, 4.13, 4.14) is "unknown" here: the sources of this page do not say whether a board, a pick or a build exists. Other `Proposal-*` boards exist in `design/ui-canvas`, but their state is not read for this page; a later pass fills the rows.
+- Next step per page, from [UI pages](../plans/ui-pages.md):
+    - 4.1 — none for the app; the docs landing is owned by documentation-system §2.
+    - 4.2 — record Home-H as chosen; `ux-reviewer` once.
+    - 4.4 — record Run-I as chosen; `ux-reviewer` once.
+    - 4.5 — later version (gates are out of 0.0.1); no board work now.
+    - 4.6 — `ux-reviewer` once.
+    - 4.7 — `ux-reviewer` once.
+    - 4.8 — decide whether the `Env*` boards or Compute-B own §4.8 (spec change, not a board).
+    - 4.9 — draw one Proposal-Admin board (sections People, Activity, Instance).
+    - 4.10 — `ux-reviewer` once.
+    - 4.11 — one Playwright phone pass per built page, after the pages above are reviewed.
+    - 4.13 — list which tables still use plain HTML tables; how many is unknown.
+    - 4.14 — `ux-reviewer` once, with Run detail.
+- Order of the next boards (6 or fewer a week, Thomas chooses): 4.12 Performance, 4.15 Target, 4.3 Runs list, 4.9 Administration, 4.8 Environments (decide the owner first), 4.10 Profile.
