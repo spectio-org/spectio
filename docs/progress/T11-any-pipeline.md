@@ -22,17 +22,18 @@ Covered: the corpus, the 110 released, not archived nf-core pipelines and all 19
 
 | Verdict | Pipelines |
 |---|---|
-| ready | 234 |
-| overlay | 66 |
+| ready | 222 |
+| overlay | 78 |
 | unsupported | 11 |
 
-**75 % (234 of 311) are `ready` with no overlay.** Text patterns, not an engine parse: a `ready` verdict is a static reading, not a run; the counts come from the check, not from runs.
+**71 % (222 of 311) are `ready` with no overlay.** Text patterns, not an engine parse: a `ready` verdict is a static reading, not a run; the counts come from the check, not from runs.
 
 Overlay needed, by reason:
 
 | Reason | Count |
 |---|---|
 | a rule that runs without `conda:` or `wrapper:` | 56 |
+| a Python module for the engine | 18 |
 | a `module` | 8 |
 | a computed include | 2 |
 
