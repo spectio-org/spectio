@@ -168,3 +168,9 @@ lots:
   - {id: T3-PROGRESS-TABLES, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/t3-progress-tables-board.md, route: refract-box, needs: [], max_usd: 1, max_turns: 20,
      writes: [docs/progress/T3-ui-redesign.md],
      exit_check: "! grep -q 'how many is unknown' docs/progress/T3-ui-redesign.md && grep -q '16 plain' docs/progress/T3-ui-redesign.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G6-GROUP-MEMBER-ROLE-ROUTE, status: admitted, proposed_by: G6-ME-GROUP-ROLES, track: T9, goal: G6, brief: lots/g6-group-member-role-route.md, route: refract-box, needs: [], max_usd: 3, max_turns: 40,
+     writes: [packages/spectio-server/src/spectio_server/api/admin_groups.py, packages/spectio-server/src/spectio_server/api/models.py, packages/spectio-server/openapi/0.0.1.json, packages/spectio-server/tests/api/test_admin_groups.py, docs/specs/api-and-data-model.md],
+     exit_check: "uv run --locked pytest -q packages/spectio-server/tests/api/test_admin_groups.py packages/spectio-server/tests/api/test_me.py packages/spectio-server/tests/api/test_authz_matrix.py packages/spectio-server/tests/api/test_openapi.py"}
+  - {id: T9-PROGRESS-ROLE-ROUTE, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/t9-progress-role-route.md, route: refract-box, needs: [], depends_on: [G6-GROUP-MEMBER-ROLE-ROUTE], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T9-access-levels.md],
+     exit_check: "! grep -q 'No admin route sets a member' docs/progress/T9-access-levels.md && grep -q 'test_admin_groups.py' docs/progress/T9-access-levels.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

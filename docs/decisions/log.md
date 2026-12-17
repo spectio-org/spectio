@@ -1932,3 +1932,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Rejected G4-BOARD-CAPABILITIES as landed-by-successor and admitted G4-BOARD-CAPABILITIES-LAND (Sonnet, same branch: replace the out-of-docs link in inbox #208 with a code path). Admitted T3-PROGRESS-TABLES (Refract box, `progress-section`). No new board drawn: five board picks are already open this week (#180, #194, #195, #197, #208), under Thomas's six.
 - **Why.** The board lot passed its exit check and failed only the driver's `mkdocs build --strict` gate; the T3 Progress page still says the 4.13 table count is unknown after G7-TABLES-AUDIT counted it. Two lots done, two admitted, both light and on disjoint files.
 - **Where.** [Steering review 2026-12-17 15:10](../reviews/steering-2026-12-17-1510.md).
+
+## 2026-12-17 — Steering 15:15: an admin route makes a tutor, on the Refract box (assumed: steering)
+
+- **Decided.** Admitted G6-GROUP-MEMBER-ROLE-ROUTE (successor of G6-ME-GROUP-ROLES, left `proposed` since 11:00): an instance admin sets a group member's role (`member|admin|tutor`), routed to the Refract box with `server-api-slice`. Admitted T9-PROGRESS-ROLE-ROUTE after it (box, `progress-section`). Both lots of the last period are landed, with no successors.
+- **Why.** G6's tutor role is decided (2026-12-09) and built, but no route creates a tutor, so the smoke's tutor step still skips. The route stays inside the decided model and does not prejudge #205 (support, IT). Both lots go to the box for G1's Refract share (24 %, target 40 %). Two lots done, two admitted.
+- **Where.** [Steering review 2026-12-17 15:15](../reviews/steering-2026-12-17-1515.md).
