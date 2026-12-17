@@ -239,6 +239,14 @@ inbox_blocked() { # inbox_blocked id notes
   } >> "$inbox"
 }
 
+drop_wt() { # drop_wt wt: remove a finished lot's clean worktree to save disk; its branch stays (Thomas, 2026-12-16)
+  local wt=$1
+  [ "${AUTOPILOT_KEEP_WT:-0}" = 1 ] && return 0
+  case "$wt" in "$WT_ROOT"/*) :;; *) return 0;; esac
+  [ "$wt" = "$DRV" ] && return 0
+  [ -z "$(git -C "$wt" status --porcelain 2>/dev/null)" ] && g worktree remove "$wt" >/dev/null 2>&1 || true
+}
+
 finish_lot() { # finish_lot id
   local id=$1 branch wt model track verify stream handoff fails rc cost note attempts
   branch=$(lot_field "$id" '.branch // ("lot/" + .id)'); wt=$(cat "$TICKDIR/$id.wt" 2>/dev/null || echo "$WT_ROOT/$id")
@@ -281,6 +289,7 @@ finish_lot() { # finish_lot id
     push_integration
     DONE_SINCE_STEER=$((DONE_SINCE_STEER + 1)); LOTS_DONE=$((LOTS_DONE + 1))
     a_log "lot $id: done (\$$cost)"
+    drop_wt "$wt"
   else
     [ $rc -eq 0 ] && fails="FAIL merge: $MERGE_MSG"
     note=$(printf '%s' "$fails" | tr '\n' '|' | cut -c1-500)
@@ -292,6 +301,7 @@ finish_lot() { # finish_lot id
     if [ "$attempts" -ge 2 ] 2>/dev/null; then
       mark "$id" blocked "$note" >/dev/null
       inbox_blocked "$id" "$note"
+      drop_wt "$wt"
     fi
     FAILED_TRACKS="$FAILED_TRACKS $track"
     local nfail=0 t

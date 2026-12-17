@@ -405,4 +405,7 @@ Design and its reasons: `docs/research/autopilot-v2-2026-12-15.md` (§3, §9 and
 10. **After run 2** (2026-12-16).
    - lotcheck fails a lot whose handoff first line starts with `<lot> blocked` (G5-LABID-LOCAL was merged as done while it declared itself blocked).
    - `run.sh --auto --allow-over-90` tells `steer` that Thomas allows admission above 90 % of the week for this run; without it, `steer` follows the CLAUDE.md 90 % rule (it refused every admission from 12:27 to 14:00 on run 2, [inbox #200](../reviews/inbox.md)). The budget loop still stops the run at its limit.
+   - The driver removes a lot's clean worktree once it is merged or blocked (its branch stays; `AUTOPILOT_KEEP_WT=1` keeps it): run 2 left 16 worktrees, about 6 GB.
+   - lotcheck stops an `exit_check` after `AUTOPILOT_CHECK_TIMEOUT` seconds (default 1800): on 2026-12-17 a check that re-ran `minikube start` hung for 8.5 h and froze the run.
+   - Local disk as little as possible (Thomas, 2026-12-17): pipelines, images and engine caches go to remote hosts; a lot that must run locally cleans up and reports its disk use; an `exit_check` never boots a cluster (autopilot skill §6 item 4b, `steering-reviewer.md`).
 

@@ -4,7 +4,8 @@
 #   tools/autopilot/lotcheck.sh <lot-id> <worktree> <stream.jsonl>
 #
 # Exit 0 = pass. Each failure prints one line "FAIL <check>: <detail>" and the exit code is 1.
-#   exit_check   the lot's exit_check (from `ready.py --lot ID --json`) exits 0 in the worktree
+#   exit_check   the lot's exit_check (from `ready.py --lot ID --json`) exits 0 in the worktree within
+#                AUTOPILOT_CHECK_TIMEOUT seconds (default 1800)
 #   handoff      $BRIEFS/handoffs/handoff-<lot>.md exists, has 1 to 40 lines, and its first line does not
 #                start with "<lot> blocked" (the lot declared itself blocked: G5-LABID-LOCAL, 2026-12-16)
 #   successors   <worktree>/.autopilot/queue.d/<lot>.yaml exists (even `lots: []`: the lot decided it has
@@ -39,7 +40,10 @@ ec=$(printf '%s' "$lot_json" | jq -r '.lot.exit_check // empty' 2>/dev/null)
 if [ -z "$ec" ]; then
   f exit_check "no exit_check found for lot $id"
 else
-  out=$(cd "$wt" && bash -c "$ec" 2>&1); rc=$?
+  # A check that hangs (minikube start on a dead Docker, 2026-12-17: 8.5 h) must not freeze the run.
+  out=$(cd "$wt" && timeout -k 30 "${AUTOPILOT_CHECK_TIMEOUT:-1800}" bash -c "$ec" 2>&1); rc=$?
+  [ $rc -eq 124 ] && out="$out
+timed out after ${AUTOPILOT_CHECK_TIMEOUT:-1800}s"
   # The driver keeps the whole output for the next lot and steer (LOTCHECK_OUT); the FAIL line keeps the tail.
   logf=${LOTCHECK_OUT:-}
   if [ -z "$logf" ] && [ $rc -ne 0 ]; then

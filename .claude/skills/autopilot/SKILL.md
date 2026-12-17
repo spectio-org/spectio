@@ -176,6 +176,11 @@ The driver (`tools/autopilot/run.sh --auto`) started this session inside the lot
    - Docs are the PR-body-sized summary in the handoff, plus a spec line when a contract changed.
 3. **Standing rule** (§4b, triage policy): a decision Thomas would make goes to `docs/reviews/inbox.md` with options and a recommendation. Apply the recommendation at once, marked *assumed*. Reserved items and UI board choices are never decided: the lot parks them (`needs: thomas` in a successor) and goes on.
 4. **Refusals.** If auto mode refuses an action, list it in the handoff. Never widen permissions.
+4b. **Local disk, as little as possible** (Thomas, 2026-12-17). The Mac is not a pipeline host:
+   - run pipelines remotely (the k8s dev namespace, the Refract box, login1 only with a `cluster_ok` line); locally, only stub or tiny test data;
+   - no new container image, minikube or kind cluster, or engine cache (Nextflow work dirs, conda, Apptainer, pip) unless the brief needs it; put any cache under one `$TMPDIR/<lot>` folder and delete it before the handoff;
+   - stop what you started (`minikube stop`, port-forwards) and give the disk used in the handoff (`df -g /` before and after);
+   - an `exit_check` never boots a cluster or pulls images: it checks a result the lot wrote (a log line, a file).
 5. **Commit** on the lot's branch with a Conventional Commits message. Do not push or merge: the driver squash-merges after its own checks. Never touch `.autopilot/state.json` or `pipeline.yaml`.
 6. **Successors.** Write `.autopilot/queue.d/<id>.yaml`: `lots:` with 0–3 entries, each with `status: proposed` and `proposed_by: <id>`, plus `track`, `goal`, `brief` (write the brief under `$BRIEFS/lots/`), `route`, `needs`, `exit_check`, `max_usd`, `max_turns` and `writes`. A successor must move a goal's measure, not repeat this lot's check. Zero successors: write the handoff line `successors: none — <reason>` (at the start of a line). Commit this file too.
 7. **Handoff.** Write `$BRIEFS/handoffs/handoff-<id>.md`, 40 lines or fewer:

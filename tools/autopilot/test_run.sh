@@ -159,6 +159,9 @@ mkfix y; rm "$FX/.autopilot/queue.d/A1.yaml"; printf '# Did A1\nWe wrote success
 mkfix z; rm "$FX/out.txt"; rm -rf "$FX/.autopilot/runs"; LCOUT=$(bash "$LOTCHECK" A1 "$FX" "$FX/stream.jsonl" 2>&1); LCP=$(printf '%s' "$LCOUT" | sed -n 's/.*(full output: \(.*\))$/\1/p')
 printf '%s\n' "$LCOUT" > "$FX/lc.out"
 check "lotcheck: FAIL on one line with the check.log path" bash -c "[ \$(wc -l < '$FX/lc.out') -eq 1 ] && [ -f '$LCP' ]"
+mkfix to; cp "$STUB_DIR/lots.json" "$T/lots.keep"; printf '[{"id":"A1","track":"T3","exit_check":"sleep 20"}]\n' > "$STUB_DIR/lots.json"
+LCOUT=$(AUTOPILOT_CHECK_TIMEOUT=1 bash "$LOTCHECK" A1 "$FX" "$FX/stream.jsonl" 2>&1); LCRC=$?; mv "$T/lots.keep" "$STUB_DIR/lots.json"
+check "lotcheck: a hanging exit_check times out" bash -c "[ $LCRC -ne 0 ] && printf '%s' \"\$1\" | grep -q 'FAIL exit_check:.*timed out after 1s'" _ "$LCOUT"
 mkfix g; printf '{"type":"result","is_error":false,"result":"Done.\\nShall I go on?\\n","total_cost_usd":0.1}\n' > "$FX/stream.jsonl"; expect_fail "last line ends with ?" question
 mkfix h; printf '{"type":"result","is_error":true,"subtype":"error_max_turns","result":"stopped","total_cost_usd":0.1}\n' > "$FX/stream.jsonl"; expect_fail "is_error" is_error
 mkfix i; : > "$FX/stream.jsonl"; expect_fail "no result line" is_error
@@ -180,6 +183,7 @@ check "e2e: run log kept" bash -c "ls '$DRV'/.autopilot/runs/*-A1.jsonl"
 check "e2e: steer tick when nothing was ready" has "$STUB_DIR/claude.calls" "/autopilot --steer"
 check "e2e: lot ran in its worktree with --add-dir" has "$STUB_DIR/claude.calls" "^$T/wt/A1 -p /autopilot --lot A1 .*--add-dir $T/briefs"
 check "e2e: lock removed" bash -c "! ls '$T/locks'/branch-* 2>/dev/null"
+check "e2e: worktree removed after merge, branch kept" bash -c "[ ! -e '$T/wt/A1' ] && git -C '$T/spectio' rev-parse -q --verify refs/heads/lot/A1"
 check "e2e: no paused file" bash -c "! ls '$T/locks'/paused-* 2>/dev/null"
 
 # ---------- 5. a failing lot: failed, then blocked with an inbox entry, track paused, lock removed ----------
