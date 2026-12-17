@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T14:09:43Z",
+  "updated_at": "2026-12-17T14:10:36Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1323,10 +1323,10 @@
     },
     "G4-BOARD-CAPABILITIES-LAND": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-17T14:09:43Z",
-      "finished_at": null,
+      "finished_at": "2026-12-17T14:10:36Z",
       "outputs": [],
       "notes": ""
     }

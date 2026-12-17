@@ -1148,3 +1148,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-17 15:04 lot T11-PROGRESS-EXITCODES (refract): done, cost $0.23874460000000003
 - 2026-12-17 15:07 lot G7-TABLES-AUDIT (sonnet): done, cost $0.2765604000000001
 - 2026-12-17 15:09 lot steer (opus): steer (nothing ready), cost $0.9198569999999999
+- 2026-12-17 15:10 lot G4-BOARD-CAPABILITIES-LAND (sonnet): done, cost $0.19870270000000004
