@@ -213,3 +213,6 @@ lots:
   - {id: G4-ZI-APPTAINER-ENV, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-zi-apptainer-env.md, route: sonnet, needs: [], max_usd: 4, max_turns: 50,
      writes: [packages/spectio/src/spectio/environments.py, packages/spectio/src/spectio/runner/headscript.py, packages/spectio/src/spectio/cli/doctor.py, packages/spectio/tests/test_environment_env.py, docs/specs/cli-and-shared-libraries.md, docs/specs/api-and-data-model.md, .autopilot/queue.d/G4-ZI-APPTAINER-ENV.yaml],
      exit_check: "uv run --locked pytest -q packages/spectio/tests/test_environment_env.py && awk '/^### 7.6/{f=1;next} f&&/^##/{exit} f' docs/specs/cli-and-shared-libraries.md | grep -E '^\\| 6 ' | grep -q '\\*\\*done' && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T11-PROGRESS-APPTAINER-ENV, status: admitted, proposed_by: G4-ZI-APPTAINER-ENV, track: T11, goal: G4, brief: lots/t11-progress-apptainer-env.md, route: refract-box, needs: [], max_usd: 1, max_turns: 12,
+     writes: [docs/progress/T11-any-pipeline.md],
+     exit_check: "grep -q APPTAINERENV docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

@@ -1980,3 +1980,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G4-ZI-APPTAINER-ENV (Sonnet). It adds an `env` field for `APPTAINERENV_*` values on the compute environment, a head-script export and a `doctor` warning, and closes row 6 of cli §7.6. Rejected G4-ZERO-INTRUSION-CLOSE as superseded by its LAND lot.
 - **Why.** The guide and the T11 page now match the check report. What G4 still asks for is the closed zero-intrusion list, and row 6 needs no cluster. Row 4 waits for real `nextflow lint` output.
 - **Where.** [Steering review 2026-12-17 20:05](../reviews/steering-2026-12-17-2005.md).
+
+## 2026-12-17 — Steering 20:10: T11 Progress bullet for Apptainer env values (assumed: steering)
+
+- **Decided.** Admitted T11-PROGRESS-APPTAINER-ENV (Refract `progress-section`), the successor proposed by G4-ZI-APPTAINER-ENV.
+- **Why.** Row 6 of cli §7.6 is done; the T11 page must say so. Only row 4 stays open, and it waits for real `nextflow lint` output.
+- **Where.** [Steering review 2026-12-17 20:10](../reviews/steering-2026-12-17-2010.md).
