@@ -2869,3 +2869,11 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
   - (c) keep, do nothing.
 - **Recommendation:** (a): the 75 % is otherwise an upper bound, and the fix is one regex over files already read. **Assumed:** (a) as the direction only because this lot changes no code; a build lot is not queued until Thomas or the steer admits it.
 - **Built (lot G4-SMK-IMPORT-TEST, 2026-12-17), assumed (a):** the import test is in `check.py` ([note](../research/g4-smk-import-test-2026-12-17.md)); G4 is 74.0 % (230 of 311). *Open (needs Thomas's confirmation in a session or commit).*
+
+### #211 · 56 Snakemake pipelines need an image only because a rule runs with no environment: keep `overlay`? (steering 2026-12-17 19:55, from the G4-SMK-RUN-IMPORTS handoff)
+
+- **Covers:** goal G4; [condaless audit](../research/g4-smk-condaless-rules-2026-12-17.md); [check report](../progress/check-report.md).
+- **What:** the largest overlay row (56 of 78) is "a rule that runs without `conda:` or `wrapper:`" and no image is named. The audit finds only 2 to 6 of the 56 would be ready if rules that need nothing beyond Snakemake were exempt; the rest call real tools (469 rules).
+- **Options:** (a) keep `overlay`: the verdict stays honest, the guide tells the user to add a `container:` image; (b) a launch default image for rules with no environment (a product decision, and the image would have to carry the tools); (c) exempt rules that call only shell built-ins (gains 2 to 6).
+- **Recommendation:** (a). G4 asks that the ready share is *measured*, not that it reaches a number; (b) hides a real gap behind a default.
+- **State:** open. *Assumed: steering* (a); no lot queued on it. The guide refresh (lot G4-GUIDE-REFRESH) documents the user's fix.

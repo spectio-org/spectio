@@ -1968,3 +1968,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G4-SMK-RUN-IMPORTS (Sonnet) and T11-PROGRESS-RUN-IMPORTS (Refract, `progress-section`, after it).
 - **Why.** The import test (G4 74.0 %, 230 of 311) still skips `run:` blocks and handlers, which Snakemake runs in its own process, and its pandas and numpy rule was **[to be validated]**; `dev/snakemake.lock.txt` pins both, so a guard test can source it. The Progress lot goes to Refract for G1's share.
 - **Where.** [Steering review 2026-12-17 19:45](../reviews/steering-2026-12-17-1945.md).
+
+## 2026-12-17 — Steering 19:55: the guide and the T11 page catch up with the check report (assumed: steering)
+
+- **Decided.** Admitted G4-GUIDE-REFRESH (Sonnet) and T11-PROGRESS-REFRESH (Refract, `progress-section`). No new reader rule for `check`: the remaining 56-pipeline image row stays `overlay` (inbox #211, assumed (a)).
+- **Why.** After the run-imports lot (G4 71.4 %, 222 of 311), the bring-your-pipeline guide, a G4 deliverable, still counts 21 image pipelines and has no entry for the 18 "Python module for the engine" ones, and the T11 page still reads 75 % (234 of 311). G4 asks for a measured share and a guide, not a target share.
+- **Where.** [Steering review 2026-12-17 19:55](../reviews/steering-2026-12-17-1955.md).
