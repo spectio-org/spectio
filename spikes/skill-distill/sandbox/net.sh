@@ -30,7 +30,10 @@ case "${1:-up}" in
     if [ -n "$l" ]; then echo "$NET left up: other leases ($(echo $l))"; exit 0; fi
     u=$(users)
     if [ -n "$u" ]; then echo "$NET left up: $(echo "$u" | wc -l | tr -d ' ') container(s) still on it ($(echo $u))"; exit 0; fi
-    docker logs "$EG" > "$HERE/../runs/egress-$(date +%Y%m%d-%H%M%S).log" 2>&1 || true
+    mkdir -p "$HERE/../runs"   # runs/ is gitignored, so a fresh worktree has none
+    log="$HERE/../runs/egress-$(date +%Y%m%d-%H%M%S).log"
+    docker logs "$EG" > "$log" 2>&1 || true
+    echo "egress log: $log"
     docker rm -f "$EG" >/dev/null 2>&1 || true
     docker network rm "$NET" >/dev/null 2>&1 || true
     echo "$NET down" ;;
