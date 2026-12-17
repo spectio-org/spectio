@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T08:28:28Z",
+  "updated_at": "2026-12-17T08:30:41Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1053,10 +1053,10 @@
     },
     "G5-MINIKUBE-LAND": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-17T08:28:25Z",
-      "finished_at": null,
+      "finished_at": "2026-12-17T08:30:41Z",
       "outputs": [],
       "notes": ""
     },
