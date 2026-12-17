@@ -1161,3 +1161,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-17 15:43 lot G4-SMK-CONDALESS-AUDIT (sonnet): track T11 paused, cost $0; two failed lots in this run
 - 2026-12-17 15:45 lot steer (opus): steer (nothing ready), cost $0.9568152
 - 2026-12-17 17:16 lot steer (opus): steer (nothing ready), cost $0.5492754
+- 2026-12-17 17:47 lot G4-SMK-CONDALESS-AUDIT-LAND (sonnet): done, cost $0.1902292

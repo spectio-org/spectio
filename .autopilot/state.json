@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T16:46:14Z",
+  "updated_at": "2026-12-17T16:47:56Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1386,10 +1386,10 @@
     },
     "G4-SMK-CONDALESS-AUDIT-LAND": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-17T16:46:14Z",
-      "finished_at": null,
+      "finished_at": "2026-12-17T16:47:56Z",
       "outputs": [],
       "notes": ""
     }
