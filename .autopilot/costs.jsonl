@@ -233,3 +233,4 @@
 {"at": 1797515064.8301399, "usd": 0.301533, "kind": "lot", "step": "G7-PROGRESS-FIX"}
 {"at": 1797515574.1389482, "usd": 0.9575388000000001, "kind": "lot", "step": "G2-MILESTONE-REVIEW"}
 {"at": 1797515749.049271, "usd": 0.26051579999999996, "kind": "lot", "step": "G4-CHECK-EXIT-TESTS"}
+{"at": 1797515922.57351, "usd": 1.0205462, "kind": "steer", "step": "steer"}
