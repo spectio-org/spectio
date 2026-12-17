@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T09:59:30Z",
+  "updated_at": "2026-12-17T09:59:40Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1156,6 +1156,24 @@
       "attempts": 0,
       "started_at": "2026-12-17T09:54:36Z",
       "finished_at": "2026-12-17T09:59:30Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-PAT-HARDENING": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:59:38Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "T9-PROGRESS-G6": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:59:40Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
