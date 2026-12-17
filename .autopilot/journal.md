@@ -1154,3 +1154,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-17 15:20 lot G6-GROUP-MEMBER-ROLE-ROUTE (refract→sonnet: no dispatch): done, cost $0.6409598
 - 2026-12-17 15:22 lot T9-PROGRESS-ROLE-ROUTE (refract→sonnet: no dispatch): done, cost $0.2637369
 - 2026-12-17 15:26 lot steer (opus): steer (nothing ready), cost $1.4232438
+- 2026-12-17 15:27 lot G6-SMOKE-TUTOR-SEED (sonnet): done, cost $0.2940617
