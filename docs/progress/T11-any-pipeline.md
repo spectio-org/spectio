@@ -53,4 +53,4 @@ Unsupported: 10 pipelines written in DSL1, which Nextflow 22.12 and later cannot
 - The off-catalog rows, pipelines that no catalog lists yet, wait on G3.
 - The UI capability list, one row per engine in the catalog's Launch form, waits on a board.
 - The image-less Snakemake overlay rule (a pipeline whose every running rule declares `conda:` or `wrapper:` is `ready` with a note) is assumed, pending Thomas (inbox #197).
-- `check --lint` on the site's `nextflow lint` (audit item 4) stays open until its output on the strict-parser pipelines is verified.
+- Zero-intrusion item 4 (`NXF_SYNTAX_PARSER`) stays open, justified in [cli §7.6](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit): neither the manifest heuristic nor `nextflow lint` finds the v1-only pipelines, so the value is set per catalog entry or per launch.
