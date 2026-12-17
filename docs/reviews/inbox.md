@@ -2813,3 +2813,14 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
 - **Update (steer, 2026-12-17 09:30):** (a) applied as a new lot on the same branch: G5-MINIKUBE-LAND checks the scripts, the mock flow and a recorded result file, never a cluster boot. *assumed: steering*
+
+### #205 · T9 roles: pick an option (steer lot G6-ROLES-NOTE, 2026-12-17)
+
+- **Covers:** goal G6; [roles-t9-2026-12-17.md](../research/roles-t9-2026-12-17.md) (options, role × action matrix); [access-levels-2026-12-09.md](../research/access-levels-2026-12-09.md); [decision log 2026-12-09](../decisions/log.md#2026-12-09-t9-access-levels-a-group-tutor-first-simple-thomas).
+- **Context:** the tutor is decided (a group role, read only). Support, what IT sees, and a tutor duplicating a run are open, and `dev/smoke/dev-internal.sh` expects `/me` to report `tutor`, `support` and `it` as the instance role, which the decision contradicts. A build lot needs a model first.
+- **Options:**
+  - Support: (1) a tutor in several groups; (2) a group that holds the tutor role over other groups; (3) a third instance role `support`.
+  - IT: (I1) metadata list only; (I2) I1 plus break-glass with a reason, an hour and an owner notice; (I3) an admin reads everything.
+  - Duplicate as the tutor's own run: (a) from the launch template only, after the tutor read ships; (b) not now.
+- **Recommendation:** support (2) when a core facility joins in this wave, else (1); IT I1 now, I2 later; duplicate (a) as its own lot; the smoke script reads group roles from `/me`.
+- **State:** open, **not applied** (a model of access is Thomas's call). No spec or code changed; a build lot waits for the answer.
