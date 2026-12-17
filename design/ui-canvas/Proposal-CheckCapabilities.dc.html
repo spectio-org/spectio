@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Check capabilities (where the check report shows)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base (depictio glass, Spectio violet) — shared by every Proposal-* board ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg main a{color:var(--ac-fg)}
+.pg :is(a,button,input,select,summary,label):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.head{display:flex;align-items:center;gap:16px}
+.hicon{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.title{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em;line-height:1.15}
+.desc{margin:3px 0 0;font-size:15.5px;color:var(--mut)}
+.btn{height:38px;padding:0 16px;border-radius:999px;border:none;font:inherit;font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;text-decoration:none;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16)}
+.pg a.btn{color:var(--fg)}
+.btn:hover{background:#F8F9FA}
+.pg .btn.pri{height:46px;padding:0 22px;font-size:15.5px;background:var(--ac);color:#FFFFFF;box-shadow:0 8px 20px -8px rgba(119,80,212,.75),inset 0 1px 0 rgba(255,255,255,.2)}
+.pg .btn.pri:hover{background:#6840C4}
+.pg .btn.soft{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.22)}
+.pg .btn.soft:hover{background:#E4DCF8}
+.btn.sm{height:32px;padding:0 13px;font-size:13.5px}
+.panel{background:#FFFFFF;border-radius:20px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.field{height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);background:#FFFFFF;display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--faint);font-size:15px}
+.field input,.field select{border:none;outline:none;background:transparent;font:inherit;color:var(--fg);flex:1;min-width:0;appearance:none}
+.tray{display:flex;gap:2px;padding:4px;border-radius:15px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 10px 24px -18px rgba(33,37,41,.2)}
+.key{width:38px;height:38px;border-radius:11px;border:none;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;padding:0}
+.key:hover{background:var(--well)}
+.key[aria-pressed="true"]{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.violet{background:var(--ac-soft);color:var(--ac-fg);box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.pill.red{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.ticks{display:inline-flex;gap:3px;align-items:flex-end}
+.ticks i{width:6px;height:16px;border-radius:2px;display:block}
+.logo{width:46px;height:46px;border-radius:13px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 4px 10px -6px rgba(33,37,41,.25);display:grid;place-items:center;flex-shrink:0}
+.logo img{width:30px;height:30px;object-fit:contain}
+.mono{font-family:var(--mono);font-size:.92em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- board ---- */
+.tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--well);width:max-content}
+.tab{height:38px;padding:0 16px;border-radius:11px;border:none;background:transparent;font:inherit;font-size:14.5px;font-weight:600;color:var(--fg2);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.tab[aria-selected="true"]{background:#FFFFFF;color:var(--fg);box-shadow:0 0 0 1px var(--hair),0 2px 6px -3px rgba(33,37,41,.25)}
+.tab img{width:18px;height:18px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;flex:1 1 auto;min-height:0}
+.tbl{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:14px}
+/* ---- board: Check capabilities ---- */
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--ok:#1F9D63;--bad:#DC3B3B;--warn:#D9890B;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:1440px;min-height:1180px;background:#F6F7F9;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.4;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.strip{padding:12px 16px;display:grid;grid-template-columns:1.2fr 1fr 1fr .9fr;gap:16px}
+.strip h1{margin:0 0 4px;font-size:19px;font-weight:750;letter-spacing:-.01em}
+.strip h2{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.strip p{margin:0;font-size:12.5px;color:var(--fg2)}
+.reco{background:var(--ac-soft);border-radius:14px;padding:10px 12px;box-shadow:inset 0 0 0 1px rgba(119,80,212,.25)}
+.row1{display:grid;grid-template-columns:230px minmax(0,1.1fr) minmax(0,1fr);gap:12px}
+.col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.lab{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);display:flex;align-items:center;gap:6px}
+.lab .pill{text-transform:none;letter-spacing:0}
+.shot{padding:12px;display:flex;flex-direction:column;gap:8px;font-size:12px}
+.sk{height:8px;border-radius:4px;background:#E9ECEF}
+.sc{border-radius:14px;box-shadow:0 0 0 1px var(--hair);background:#FFF}
+.sch{display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;border:none;background:transparent;font:inherit;font-size:13.5px;font-weight:650;color:var(--fg);cursor:pointer;text-align:left}
+.chip{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex-shrink:0}
+.scb{padding:0 12px 10px;display:flex;flex-direction:column;gap:8px}
+.kv{display:grid;grid-template-columns:118px minmax(0,1fr);gap:3px 10px;font-size:12.5px}
+.kv dt{color:var(--mut)} .kv dd{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lst{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.it{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;font-size:12.5px;padding:6px 8px;border-radius:10px;background:var(--well)}
+.it b{font-weight:650;font-family:var(--mono);font-size:12px}
+.it span{color:var(--mut);display:block}
+.it.ov{background:#FFF4E6} .it.un{background:#FFF5F5} .it.lv{background:#EBFBEE}
+.lh{font-size:12px;font-weight:700;color:var(--fg2);display:flex;align-items:center;gap:6px;margin-top:2px}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px}
+.pc ul{margin:0;padding-left:16px} .pc h3{margin:0 0 2px;font-size:12px}
+.pros h3{color:#2B8A3E} .cons h3{color:#C92A2A}
+.etabs{display:flex;gap:3px;padding:3px;border-radius:11px;background:var(--well);width:max-content}
+.etabs .tab{height:30px;padding:0 10px;font-size:12.5px;border-radius:9px}
+.etabs .tab img{width:15px;height:15px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}
+.states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.st{padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.st h3{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.phone{width:300px;border-radius:34px;background:#FFF;box-shadow:0 0 0 8px #1F2329,0 0 0 9px #444,0 20px 40px -20px rgba(0,0,0,.4);overflow:hidden;display:flex;flex-direction:column;height:380px}
+.ph-top{height:52px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--line);font-weight:650}
+.ph-body{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.ph-tab{height:58px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);font-size:10.5px;color:var(--mut)}
+.ph-tab button{border:none;background:transparent;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px}
+.ph-tab button[aria-current="page"]{color:var(--ac-fg);font-weight:700}
+.bl{border-radius:12px;padding:8px 10px;font-size:12.5px;display:flex;flex-direction:column;gap:5px}
+</style>
+</helmet>
+<div class="pg">
+
+<!-- ===== Decision strip ===== -->
+<section class="panel strip" aria-labelledby="q">
+  <div><h1 id="q">Where does the <span class="mono">spectio check</span> report show?</h1>
+    <p>One capability list per engine and three lists ({what, why}): what Spectio sets at launch, what needs an overlay, why it cannot run. No global tier or score. Data: <span class="mono">GET /workflows:inspect</span>, stored with the catalog entry (cli §7.5).</p></div>
+  <div><h2>A · Catalog workflow detail (ui-spec §4.7)</h2><p>A collapsible SectionCard "Can it run here?" on the entry page: capabilities left, the three lists right. Launch only links to it. <b>Cost:</b> ~1 lot (one card, data already stored).</p></div>
+  <div><h2>B · Launch form, step 1 (ui-spec §4.6)</h2><p>The lists join the "Before Launch" list once a pipeline is picked; capabilities behind "See the detail". <b>Cost:</b> ~1.5 lots (wizard state, re-check on revision change).</p></div>
+  <div class="reco"><h2 style="color: var(--ac-fg);">Recommendation: A</h2><p>The report belongs to a pipeline version, not to a launch: read it once in the catalog. B's blockers can later feed Before Launch with no new layout.</p></div>
+</section>
+
+<!-- ===== Row 1: current, depictio, A, B ===== -->
+<div class="row1">
+  <div class="col">
+    <div class="lab">Current · catalog entry</div>
+    <div class="panel shot" aria-label="Current catalog entry page, schematic">
+      <div style="display: flex; align-items: center; gap: 8px;"><img src="{{nfc}}" alt="" width="22" height="22"><b style="font-size: 14px;">nf-core/rnaseq</b><span class="pill green">3.28.0</span></div>
+      <div class="sk" style="width: 80%;"></div><div class="sk" style="width: 60%;"></div>
+      <div class="sc"><div class="sch"><span class="chip" style="background: #EFEAFB;">▤</span>Parameters · 124</div></div>
+      <div class="sc"><div class="sch"><span class="chip" style="background: #E7F5FF;">◷</span>Versions · 6</div></div>
+      <div class="sc"><div class="sch"><span class="chip" style="background: #FDF1E3;">▶</span>Recent runs · 12</div></div>
+      <p class="note" style="margin: 0;">Nothing says whether it runs here: the check report is stored but not shown (T11 "Next").</p>
+    </div>
+    <div class="lab" style="margin-top: 6px;">depictio reference</div>
+    <div class="panel shot" aria-label="depictio project detail, schematic">
+      <b style="font-size: 13px;">Project · data collections</b>
+      <div class="sc" style="padding: 8px;"><div style="display: flex; gap: 6px; flex-wrap: wrap;"><span class="pill green">valid</span><span class="pill orange">2 warnings</span></div><div class="sk" style="width: 70%; margin-top: 8px;"></div></div>
+      <p class="note" style="margin: 0;">depictio shows a collection's validation as light tags and a per-row list in a glass panel (<span class="mono">docs/images/glass-chrome/projects-light.png</span>). A follows it; the {what, why} rows are Spectio's own.</p>
+    </div>
+  </div>
+
+  <!-- Option A -->
+  <div class="col">
+    <div class="lab">Option A · catalog detail <span class="pill violet">recommended</span></div>
+    <section class="panel" style="padding: 12px; display: flex; flex-direction: column; gap: 10px;" aria-labelledby="a-h">
+      <div style="display: flex; align-items: center; gap: 8px;"><img src="{{nfc}}" alt="" width="22" height="22"><b style="font-size: 15px;">nf-core/rnaseq</b><span class="pill green">3.28.0</span><span style="flex: 1;"></span>
+        <div class="etabs" role="tablist" aria-label="Pipeline shown"><button type="button" role="tab" class="tab" aria-selected="true"><img src="{{nf}}" alt="">rnaseq</button><button type="button" role="tab" class="tab" aria-selected="false"><img src="{{smk}}" alt="">rna-seq-star-deseq2</button></div></div>
+      <div class="sc">
+        <button type="button" class="sch" aria-expanded="true" id="a-h"><span class="chip" style="background: #EBFBEE;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2B8A3E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span>Can it run here?<span style="flex: 1;"></span><span class="pill green">1 set at launch</span><span class="pill grey">0 overlay</span><span class="pill grey">0 blockers</span></button>
+        <div class="scb" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div><div class="lh"><img src="{{nf}}" alt="" width="14" height="14">Nextflow capabilities</div>
+            <dl class="kv"><dt>Parameter schema</dt><dd>nextflow_schema.json</dd><dt>Profiles</dt><dd>14 · test, test_full, singularity…</dd><dt>Config file</dt><dd>params file, schema-checked</dd><dt>Containers</dt><dd>82 of 85 modules</dd><dt>Conda</dt><dd>85 of 85 modules</dd><dt>Modules</dt><dd>71 nf-core · 14 local</dd><dt>Syntax</dt><dd>v2: typed params block</dd><dt>Min. engine</dt><dd class="mono">25.04.0</dd><dt>Plugins</dt><dd>nf-schema@2.4.2</dd></dl></div>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <div class="lh">Spectio sets at launch</div>
+            <ul class="lst"><li class="it lv"><span aria-hidden="true">✓</span><div><b>apptainer.enabled = true</b><span>the pipeline has no 'apptainer' profile ('singularity' is there)</span></div></li></ul>
+            <div class="lh">Needs an overlay</div><p class="note" style="margin: 0;">None.</p>
+            <div class="lh">Cannot run here</div><p class="note" style="margin: 0;">None.</p>
+            <details><summary class="lh" style="cursor: pointer;">Notes · 1</summary><p class="note" style="margin: 4px 0 0;">3 of 85 modules declare no container: they run in the task's default environment.</p></details>
+          </div>
+        </div>
+      </div>
+      <div class="pc"><div class="pros"><h3>Pros</h3><ul><li>One place per version; read before any launch</li><li>Same SectionCard as Parameters and Versions</li><li>Room for the full capability list</li></ul></div>
+        <div class="cons"><h3>Cons</h3><ul><li>A launcher may not open the catalog first</li><li>Launch needs a link back to it</li><li>Stale if the environment changes after the check</li></ul></div></div>
+    </section>
+  </div>
+
+  <!-- Option B -->
+  <div class="col">
+    <div class="lab">Option B · Launch form, step 1</div>
+    <section class="panel" style="padding: 12px; display: flex; flex-direction: column; gap: 10px;" aria-labelledby="b-h">
+      <div style="display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--mut);"><span class="pill violet">1 Pipeline</span>—<span class="pill grey">2 Inputs</span>—<span class="pill grey">3 Parameters</span>—<span class="pill grey">4 Where</span>—<span class="pill grey">5 Review</span></div>
+      <div style="display: flex; align-items: center; gap: 8px;"><img src="{{smk}}" alt="" width="22" height="22"><b id="b-h" style="font-size: 15px;">snakemake-workflows/rna-seq-star-deseq2</b><span class="pill green">v2.1.2</span></div>
+      <div class="bl" style="background: #FFF4E6; box-shadow: inset 0 0 0 1px #FFD8A8;" role="note">
+        <div class="lh" style="color: #8A4B08;">Before Launch · 1 warning</div>
+        <ul class="lst"><li class="it ov" style="background: #FFFFFF;"><span aria-hidden="true">!</span><div><b>a container image</b><span>no rule and no top-level `container:` names an image, and conda does not cover it: rule get_genome</span></div></li></ul>
+        <button type="button" class="btn sm soft" style="align-self: flex-start;">Add an overlay</button>
+      </div>
+      <div class="bl" style="background: #EBFBEE; box-shadow: inset 0 0 0 1px #B2F2BB;">
+        <div class="lh" style="color: #2B8A3E;">Spectio will set · 2</div>
+        <ul class="lst"><li class="it" style="background: #FFF;"><span aria-hidden="true">✓</span><div><b>--cores N beside --jobs</b><span>a rule reads workflow.cores, which Snakemake leaves empty on SLURM</span></div></li>
+        <li class="it" style="background: #FFF;"><span aria-hidden="true">✓</span><div><b>--directory .test</b><span>the test runs from its test directory, paths relative to it</span></div></li></ul>
+      </div>
+      <button type="button" class="btn sm" style="align-self: flex-start;">See the detail · Snakemake capabilities</button>
+      <div class="pc"><div class="pros"><h3>Pros</h3><ul><li>Seen exactly when it matters</li><li>Reuses the Before Launch list (canon §2)</li><li>Warnings next to the fix (overlay)</li></ul></div>
+        <div class="cons"><h3>Cons</h3><ul><li>Full capabilities hidden in a wizard step</li><li>Re-check when the revision changes</li><li>Nothing shown when browsing the catalog</li></ul></div></div>
+    </section>
+  </div>
+</div>
+
+<!-- ===== Row 2: states of A, phone of A ===== -->
+<div class="row2">
+  <section aria-labelledby="st-h" style="display: flex; flex-direction: column; gap: 8px;">
+    <div class="lab" id="st-h">Option A · states of "Can it run here?"</div>
+    <div class="states">
+      <div class="panel st" aria-busy="true"><h3>Loading</h3><div class="sk" style="width: 70%;"></div><div class="sk" style="width: 90%;"></div><div class="sk" style="width: 50%;"></div><span class="sr">Loading the check report</span></div>
+      <div class="panel st"><h3>No report yet</h3><p style="margin: 0;">This version was not checked.</p><button type="button" class="btn sm soft" style="align-self: flex-start;">Check this version</button><p class="note" style="margin: 0;">Same as <span class="mono">spectio check &lt;location&gt; --rev 2.1.2</span></p></div>
+      <div class="panel st"><h3>Ready</h3><div style="display: flex; gap: 5px; flex-wrap: wrap;"><span class="pill green">1 set at launch</span><span class="pill grey">0 overlay</span><span class="pill grey">0 blockers</span></div><p class="note" style="margin: 0;">Header tags count each list; no single grade.</p></div>
+      <div class="panel st"><h3>Overlay</h3><ul class="lst"><li class="it ov"><span aria-hidden="true">!</span><div><b>a container image</b><span>no rule names an image; conda does not cover rule get_genome</span></div></li></ul><button type="button" class="btn sm soft" style="align-self: flex-start;">Add an overlay</button></div>
+      <div class="panel st"><h3>Unsupported</h3><ul class="lst"><li class="it un"><span aria-hidden="true">✕</span><div><b>engine version</b><span>the pipeline needs nextflow 26.04.0, the engine is 25.10.4</span></div></li></ul><p class="note" style="margin: 0;">Launch is disabled with this reason, not only a colour.</p></div>
+      <div class="panel st" role="alert"><h3>Error</h3><p style="margin: 0;">Could not read the pipeline: <span class="mono">git clone</span> timed out after 120 s.</p><button type="button" class="btn sm" style="align-self: flex-start;">Try again</button></div>
+    </div>
+    <p class="note" style="margin: 0;">Large data: a list over 8 items shows 8 and "Show 14 more". No permission: the card hides the overlay button for a viewer. Non-omics check: an image-processing Snakemake pipeline reads the same, since every label comes from the report.</p>
+  </section>
+  <section aria-label="Option A on a phone" style="display: flex; flex-direction: column; gap: 8px; align-items: center;">
+    <div class="lab" style="align-self: flex-start;">Option A · phone</div>
+    <div class="phone">
+      <div class="ph-top"><img src="{{smk}}" alt="" width="20" height="20">rna-seq-star-deseq2</div>
+      <div class="ph-body">
+        <div class="sc"><button type="button" class="sch" aria-expanded="true"><span class="chip" style="background: #FFF4E6;">!</span>Can it run here?</button>
+          <div class="scb"><div style="display: flex; gap: 4px; flex-wrap: wrap;"><span class="pill green">2 set</span><span class="pill orange">1 overlay</span><span class="pill grey">0 blockers</span></div>
+            <ul class="lst"><li class="it ov"><span aria-hidden="true">!</span><div><b>a container image</b><span>conda does not cover rule get_genome</span></div></li></ul>
+            <button type="button" class="btn soft" style="height: 44px;">Add an overlay</button></div></div>
+        <div class="sc"><button type="button" class="sch" aria-expanded="false" style="min-height: 44px;"><span class="chip" style="background: #EFEAFB;">▤</span>Snakemake capabilities</button></div>
+        <div class="sc"><button type="button" class="sch" aria-expanded="false" style="min-height: 44px;"><span class="chip" style="background: #EBFBEE;">✓</span>Spectio sets at launch · 2</button></div>
+      </div>
+      <nav class="ph-tab" aria-label="Main"><button type="button">Home</button><button type="button" aria-current="page">Launchpad</button><button type="button">Runs</button><button type="button">More</button></nav>
+    </div>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+renderVals() {
+  return { nf: '/_blob/636203cdee0bc09b61efe0fa351e239b', nfc: '/_blob/b04c0e1634ffbccff3a43d65ce1316d4', smk: '/_blob/7a35665829f51132cb3bcb9a4c3e638c' };
+}
+}
+</script>
+</body>
+</html>

@@ -2838,6 +2838,15 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
 
+### #208 · Check capability list (ui-spec §4.7 / §4.6, G4): pick option A or B (lot G4-BOARD-CAPABILITIES, 2026-12-17)
+
+- **Covers:** goal G4 ("the `check` verdict in the UI as a capability list, no global tier"); board `design/ui-canvas/Proposal-CheckCapabilities.dc.html`; data from `GET /workflows:inspect` (cli §7.5), shapes from `packages/spectio/src/spectio/check.py`.
+- **Options:**
+  - (A) catalog workflow detail (ui-spec §4.7): a collapsible SectionCard "Can it run here?" with the engine's capability list and the three lists (set at launch, needs an overlay, cannot run here), each `{what, why}`; Launch links to it. ~1 build lot.
+  - (B) Launch form, step 1 (ui-spec §4.6): the lists join the "Before Launch" list once a pipeline is picked; capabilities behind "See the detail". ~1.5 build lots.
+- **Recommendation:** A. The report belongs to a pipeline version, not to a launch; B's blockers can later feed Before Launch with no new layout. States and phone are drawn for A.
+- **State:** open, **not assumed** (a UI board choice is Thomas's). Answer with a `board chosen: A|B` line; build lot G4-BUILD-CAPABILITIES waits on it.
+
 ### #208 · Lot G4-BOARD-CAPABILITIES blocked after two failed attempts (autopilot driver, 2026-12-17)
 
 - **What:** the lot failed its shell checks twice: FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'reviews/inbox.md' contains a link '../../design/ui-canvas/Proposal-CheckCapabilities.dc.html', but the target '../design/ui-canvas/Proposal-CheckCapabilities.dc.html' is not found among documentation files. 
