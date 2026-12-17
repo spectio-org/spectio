@@ -219,3 +219,9 @@ lots:
   - {id: G4-NF-LINT-PROBE, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-nf-lint-probe.md, route: refract-box, needs: [], max_usd: 2, max_turns: 40,
      writes: [docs/research/g4-nf-lint-*.md, docs/research/index.md, .autopilot/queue.d/G4-NF-LINT-PROBE.yaml],
      exit_check: "f=$(/bin/ls docs/research/g4-nf-lint-20*.md | tail -1) && grep -qE 'nextflow lint flags the v1-only pipelines: [0-3] of 3' \"$f\" && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-ZI-ROW4-LINT-RESULT, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-zi-row4-lint-result.md, route: sonnet, needs: [], max_usd: 1.5, max_turns: 25,
+     writes: [docs/specs/cli-and-shared-libraries.md, .autopilot/queue.d/G4-ZI-ROW4-LINT-RESULT.yaml],
+     exit_check: "awk '/^### 7.6/{f=1;next} f&&/^##/{exit} f' docs/specs/cli-and-shared-libraries.md | grep -E '^\\| 4 ' | grep -q 'g4-nf-lint-2026-12-17' && ! grep -q 'to be validated: its output on these pipelines' docs/specs/cli-and-shared-libraries.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T11-PROGRESS-NF-LINT, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-nf-lint.md, route: refract-box, needs: [], max_usd: 1, max_turns: 12,
+     writes: [docs/progress/T11-any-pipeline.md],
+     exit_check: "grep -q 'g4-nf-lint-2026-12-17' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

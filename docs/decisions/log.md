@@ -1992,3 +1992,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G4-NF-LINT-PROBE (Refract): `nextflow lint` on bacass, funcscan and hic, default parser and v1, written up as a research note. No code or spec change in the lot.
 - **Why.** Row 4 of cli §7.6 is the last open zero-intrusion row, and its `check --lint` proposal is unverified. Nothing else is ready; the probe runs remotely, so it costs no local disk.
 - **Where.** [Steering review 2026-12-17 20:15](../reviews/steering-2026-12-17-2015.md).
+
+## 2026-12-17 — Steering 20:20: record the `nextflow lint` result in zero-intrusion row 4 (assumed: steering)
+
+- **Decided.** Admitted G4-ZI-ROW4-LINT-RESULT (Sonnet: cli §7.6 row 4 gets the measured result, `check --lint` dropped as a source of the parser value, row stays open) and T11-PROGRESS-NF-LINT (Refract: the Progress bullet).
+- **Why.** G4-NF-LINT-PROBE found lint flags 0 of 3 v1-only pipelines, so the spec's proposal no longer holds; the spec owns the topic and still marks it unverified.
+- **Where.** [Steering review 2026-12-17 20:20](../reviews/steering-2026-12-17-2020.md).
