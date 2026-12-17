@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T10:11:07Z",
+  "updated_at": "2026-12-17T10:13:57Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1176,6 +1176,24 @@
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL exit_check: 'test -f docs/progress/T9-access-levels.md && grep -q T9-access-levels mkdocs.yml && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261217T100938Z-T9-PROGRESS-G6.check.log)"
+    },
+    "T2-PROGRESS-G5-4": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T10:13:54Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "T16-BOX-EGRESS-LOG": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T10:13:57Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
     }
   }
 }
