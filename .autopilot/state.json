@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T13:31:24Z",
+  "updated_at": "2026-12-17T13:33:58Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1246,6 +1246,24 @@
       "attempts": 0,
       "started_at": "2026-12-17T13:27:13Z",
       "finished_at": "2026-12-17T13:31:24Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-INTEROP-FACTCHECK": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T13:33:56Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-PROGRESS": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T13:33:58Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
