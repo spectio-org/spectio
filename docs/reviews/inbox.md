@@ -2824,3 +2824,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
   - Duplicate as the tutor's own run: (a) from the launch template only, after the tutor read ships; (b) not now.
 - **Recommendation:** support (2) when a core facility joins in this wave, else (1); IT I1 now, I2 later; duplicate (a) as its own lot; the smoke script reads group roles from `/me`.
 - **State:** open, **not applied** (a model of access is Thomas's call). No spec or code changed; a build lot waits for the answer.
+
+### #206 · Lot T9-PROGRESS-G6 blocked after two failed attempts (autopilot driver, 2026-12-17)
+
+- **What:** the lot failed its shell checks twice: FAIL exit_check: 'test -f docs/progress/T9-access-levels.md && grep -q T9-access-levels mkdocs.yml && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261217T100938Z-T9-PROGRESS-G6.check.log)
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
