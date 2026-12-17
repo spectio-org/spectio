@@ -2858,3 +2858,13 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G4-SMK-CONDALESS-AUDIT.md|FAIL is_error: result is an error: error_max_turns  
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+
+### #210 · `spectio check` does not read the imports of a Snakefile: 88 of 130 ready Snakemake pipelines import a third-party module (lot G4-SMK-TOPLEVEL-IMPORTS, 2026-12-17)
+
+- **Covers:** goal G4; [audit](../research/g4-smk-toplevel-imports-2026-12-17.md); follows #197 (assumed (a): conda-covered pipelines count as ready).
+- **What:** the engine parses the Snakefile in its own Python, which a rule's `conda:` does not provide. 47 of 130 ready Snakemake pipelines import a third-party module with no image, 88 of 130 image or not (86 import `pandas`, 10 `numpy`). Counted as overlay, G4 falls from 75.2 % to 60.1 % (47) or 46.9 % (88). If the engine environment carries `pandas` and `numpy`, 84 of the 88 are covered (G4 74.0 %).
+- **Options:**
+  - (a) add an import test to `check.py` (reads the top-level imports of the files `_conda_gap` already walks) and report the modules as "the engine environment needs: …"; `pandas` and `numpy` come with the engine environment, the rest read `overlay`;
+  - (b) document the limit in cli §7 and the check report, change no code;
+  - (c) keep, do nothing.
+- **Recommendation:** (a): the 75 % is otherwise an upper bound, and the fix is one regex over files already read. **Assumed:** (a) as the direction only because this lot changes no code; a build lot is not queued until Thomas or the steer admits it.
