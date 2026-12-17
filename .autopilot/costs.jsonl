@@ -192,3 +192,5 @@
 {"at": 1797461358.134061, "usd": 0.3893424999999999, "kind": "lot", "step": "G5-PAT-SPEC-SYNC"}
 {"at": 1797464926.6899042, "usd": 2.6067408000000007, "kind": "lot", "step": "G5-SPECTIO-MINIKUBE"}
 {"at": 1797496099.8874161, "usd": 1.1164894, "kind": "steer", "step": "steer"}
+{"at": 1797496137.082494, "usd": 0.2525934, "kind": "lot", "step": "G5-MINIKUBE-LAND"}
+{"at": 1797496239.622838, "usd": 0.24136900000000003, "kind": "lot", "step": "T17-REFRACT-COUNT"}

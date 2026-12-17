@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T08:23:53Z",
+  "updated_at": "2026-12-17T08:28:28Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1048,6 +1048,24 @@
       "attempts": 0,
       "started_at": "2026-12-16T22:48:15Z",
       "finished_at": "2026-12-17T08:23:53Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-MINIKUBE-LAND": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T08:28:25Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "T17-REFRACT-COUNT": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T08:28:28Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
