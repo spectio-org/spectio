@@ -1181,3 +1181,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-17 20:20 lot G4-NF-LINT-PROBE (refract): done, cost $0.7468594000000002
 - 2026-12-17 20:22 lot steer (opus): steer (nothing ready), cost $0.7617814
 - 2026-12-17 20:24 lot G4-ZI-ROW4-LINT-RESULT (sonnet): done, cost $0.2054391
+- 2026-12-17 20:26 lot T11-PROGRESS-NF-LINT (refract): done, cost $0.1981541
