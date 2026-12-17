@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T14:27:45Z",
+  "updated_at": "2026-12-17T14:30:43Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1368,10 +1368,10 @@
     },
     "T9-PROGRESS-SMOKE-SEED": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-17T14:27:45Z",
-      "finished_at": null,
+      "finished_at": "2026-12-17T14:30:43Z",
       "outputs": [],
       "notes": ""
     }
