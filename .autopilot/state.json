@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T19:01:43Z",
+  "updated_at": "2026-12-17T19:07:56Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1467,10 +1467,10 @@
     },
     "G4-ZI-APPTAINER-ENV": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-17T19:01:43Z",
-      "finished_at": null,
+      "finished_at": "2026-12-17T19:07:56Z",
       "outputs": [],
       "notes": ""
     }
