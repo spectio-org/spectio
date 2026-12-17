@@ -49,6 +49,7 @@ nav:
           - progress/index.md
           - "T1: the corpus on login1": progress/T1-corpus.md
           - "T11: any pipeline, spectio check": progress/T11-any-pipeline.md
+          - "T14: interop evaluation": progress/T14-interop.md
           - "T9: access levels, a group tutor": progress/T9-access-levels.md
           - "T2: the G5 ecosystem-flow demo": progress/T2-ecosystem-flow.md
       - Specifications:
