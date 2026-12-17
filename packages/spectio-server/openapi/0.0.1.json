@@ -73,6 +73,11 @@
             "type": "string"
           },
           "role": {
+            "enum": [
+              "member",
+              "admin",
+              "tutor"
+            ],
             "title": "Role",
             "type": "string"
           }
@@ -3543,6 +3548,24 @@
           "expires_at"
         ],
         "title": "MeSession",
+        "type": "object"
+      },
+      "MemberIn": {
+        "additionalProperties": false,
+        "description": "`PUT .../members/{principal_id}`: the member's role, `member` when no body is sent.",
+        "properties": {
+          "role": {
+            "default": "member",
+            "enum": [
+              "member",
+              "admin",
+              "tutor"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "title": "MemberIn",
         "type": "object"
       },
       "NewToken": {
@@ -9263,6 +9286,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/MemberIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
