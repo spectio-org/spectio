@@ -1902,3 +1902,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Rejected G4-SMK-OVERLAY-REASON as a queue entry (its work is done on its branch) and admitted G4-SMK-OVERLAY-REASON-LAND on the same branch, to write the missing handoff and successors file.
 - **Why.** The lot's exit check passed (3 cause rows: 56 rule, 8 `module`, 2 computed include); the driver failed it only on the missing handoff and `queue.d` file. Re-running the whole lot would waste $2.
 - **Where.** [Steering review 2026-12-17 12:45](../reviews/steering-2026-12-17-1245.md).
+
+## 2026-12-17 — Steering 12:50: unblock the T11 Progress page, add the G2 Progress page (assumed: steering)
+
+- **Decided.** T11-PROGRESS-G4 no longer depends on T9-PROGRESS-G6-LAND; G2-PROGRESS (Refract box, Progress page for the interop evaluation) admitted after it.
+- **Why.** The driver keeps a track's pause file until the run ends, so the T9 land cannot run in this run; the dependency only ordered edits to the same index and nav files. Both lots raise the Refract share (G1: 18 % against 40 %).
+- **Where.** [Steering review 2026-12-17 12:50](../reviews/steering-2026-12-17-1250.md).
