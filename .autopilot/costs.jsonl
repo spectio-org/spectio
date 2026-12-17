@@ -230,3 +230,5 @@
 {"at": 1797514633.030428, "usd": 0.4976963000000001, "kind": "lot", "step": "G7-PROGRESS"}
 {"at": 1797514638.431247, "usd": 0.6131053000000001, "kind": "lot", "step": "G2-INTEROP-FACTCHECK"}
 {"at": 1797514942.767458, "usd": 0.9818652000000001, "kind": "steer", "step": "steer"}
+{"at": 1797515064.8301399, "usd": 0.301533, "kind": "lot", "step": "G7-PROGRESS-FIX"}
+{"at": 1797515574.1389482, "usd": 0.9575388000000001, "kind": "lot", "step": "G2-MILESTONE-REVIEW"}
