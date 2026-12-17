@@ -69,11 +69,11 @@ The verdict is advice: it never refuses a launch. The overlay is not applied sil
 
 ## 4. Common reasons and what to do
 
-On 179 public pipelines, 147 were `ready` with no overlay, 21 needed one and 11 were unsupported (`docs/progress/check-report.md` in the repository, 2026-12-16). The counts come from the check, not from runs.
+On 311 public pipelines and catalog entries, 222 were `ready` with no overlay, 78 needed one and 11 were unsupported (`docs/progress/check-report.md` in the repository, 2026-12-17). A pipeline can have more than one reason, so the counts below add up to more than 78. The counts come from the check, not from runs.
 
-### `a container image` (Snakemake, 21 pipelines)
+### `a container image` (Snakemake, 66 pipelines)
 
-No rule and no top-level `container:` names an image, so Apptainer has nothing to start, and at least one rule that runs something declares no `conda:` or `wrapper:` either (or the check could not read every rule). A Snakemake launch without a profile deploys with the [environment](environments.md)'s software list, which by default is conda and Apptainer, as far as the machine has them. The rules without an environment then use whatever software is there when the task runs. To see how many there are:
+In the report this reason has three causes: a rule that runs without `conda:` or `wrapper:` (56 pipelines), a `module` (8) and a computed `include:` (2). No rule and no top-level `container:` names an image, so Apptainer has nothing to start, and at least one rule that runs something declares no `conda:` or `wrapper:` either (or the check could not read every rule). A Snakemake launch without a profile deploys with the [environment](environments.md)'s software list, which by default is conda and Apptainer, as far as the machine has them. The rules without an environment then use whatever software is there when the task runs. To see how many there are:
 
 ```bash
 spectio check /path/to/my-pipeline --software conda
@@ -82,6 +82,12 @@ spectio check /path/to/my-pipeline --software conda
 If those rules only need tools that are already installed where tasks run, the launch can work as it is. Otherwise give them a `conda:` environment or an image.
 
 A pipeline with no image whose rules all have `conda:` or `wrapper:` is not in this group: the check answers `ready` with a note that conda is used. The machine must have conda, and the environment must list it. A launch with a pipeline profile takes its software settings from that profile, not from the environment.
+
+### `a Python module for the engine` (Snakemake, 18 pipelines)
+
+A rule file imports a third-party Python module at the top level, or inside a `run:` body or an `onstart:`, `onsuccess:` or `onerror:` handler. Snakemake runs those in its own process, so a rule's `conda:` or image does not supply the module. `pandas` and `numpy` come with the engine environment and raise no overlay ([cli §7.2](../specs/cli-and-shared-libraries.md#72-what-it-reports)); the check lists any other module by name.
+
+Give the pipeline a top-level `container:` image that carries the module, or ask for an overlay that adds it to the engine environment.
 
 ### `apptainer.enabled = true` (Nextflow, a launch value)
 
