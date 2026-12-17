@@ -196,3 +196,4 @@
 {"at": 1797496239.622838, "usd": 0.24136900000000003, "kind": "lot", "step": "T17-REFRACT-COUNT"}
 {"at": 1797497088.5295181, "usd": 0.5737285000000001, "kind": "lot", "step": "G5-ROCRATE-ROUTE"}
 {"at": 1797497287.7066822, "usd": 1.2898642, "kind": "steer", "step": "steer"}
+{"at": 1797499710.836427, "usd": 0.42958160000000006, "kind": "lot", "step": "G5-DEMO-REAL-RERUN"}
