@@ -1113,3 +1113,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-17 10:35 lot G1-RUNLOG-COUNT (sonnet): done, cost $0.32905550000000006
 - 2026-12-17 10:36 lot G6-ROLES-NOTE (sonnet): done, cost $0.5540307999999998
 - 2026-12-17 10:41 lot G5-CAPTURES (sonnet): done, cost $0.4194624
+- 2026-12-17 10:43 lot steer (opus): steer (nothing ready), cost $0.9616680000000001
