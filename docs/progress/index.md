@@ -25,4 +25,5 @@ What each step changed and how it was checked: one page per step, by wave (this 
 - [T9 · Access levels: a group tutor, read only](T9-access-levels.md): the tutor group role built (migration 0024, authz read only, `role` in /me groups); support, IT and the duplicate still open in inbox #205 (running).
 - [T11 · Any pipeline: spectio check over the corpus and the catalogs](T11-any-pipeline.md): the static check of cli §7, run over the corpus and both catalogs; 234 of 311 ready, 66 overlay, 11 unsupported (running).
 - [T14 · Interop evaluation: Galaxy, Open OnDemand, the end-user API, the depictio AI](T14-interop.md): the G2 compatibility matrix (I1–I9) with a go / no-go per integration and three throwaway spikes on stand-ins; nothing integrated (done).
+- [T3 · UI redesign: every ui-spec page on the canon](T3-ui-redesign.md): comparison boards A/B drawn for Runs, Performance and Target, A recommended; all three picks open, nothing built (running).
 - [UILITE · The 0.0.1 lite boards: review, stages and Thomas's design requests](W4/UILITE.md): four screens, stages with their processes, logos and collapsible sections (running).
