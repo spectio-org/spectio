@@ -69,4 +69,4 @@ echo "ok   personal access tokens minted for the pod's local user (runs:read+run
 
 SPECTIO_URL=$origin SPECTIO_TOKEN=$launch_token SPECTIO_READ_TOKEN=$read_token \
   G5_WORKFLOW=/tmp/g5/tests/pipelines/synthetic/nextflow G5_ENGINE=nextflow G5_PROFILES="test local" \
-  G5_POLL_MAX=${G5_POLL_MAX:-120} bash "$repo/dev/demo/g5-flow.sh"
+  G5_POLL_MAX=${G5_POLL_MAX:-120} bash "$repo/dev/demo/g5-flow.sh" "$@"

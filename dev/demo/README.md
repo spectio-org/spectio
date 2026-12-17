@@ -27,7 +27,7 @@ personal-token scopes follow `docs/research/interop-2026-12-15.md` §6. The LabI
 **[to be validated]**. Each stub is replaced by its real service in its own lot (G5-LABID-LOCAL, G5-SPECTIO-MINIKUBE,
 G5-DEPICTIO-TEMPLATE).
 
-**`g5-minikube.sh`: the real Spectio.** `bash dev/demo/g5-minikube.sh` runs `dev/minikube/up.sh`, copies the synthetic
+**`g5-minikube.sh`: the real Spectio.** `bash dev/demo/g5-minikube.sh [--labid-local] [--depictio-local]` (its arguments go to `g5-flow.sh`, so all three services can be real) runs `dev/minikube/up.sh`, copies the synthetic
 pipeline into the pod, port-forwards (`PF_PORT`, 18081), signs in the pod's local user with a single-use link and mints
 two one-day personal access tokens with `POST /api/v1/tokens` (`runs:read` + `runs:launch`, and `runs:read` only). It
 then runs `g5-flow.sh` with `SPECTIO_URL`, `SPECTIO_TOKEN` and `SPECTIO_READ_TOKEN`: `token-scope`, `launch` (the real

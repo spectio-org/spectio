@@ -1,0 +1,4 @@
+lots:
+  - {id: G5-CAPTURES, status: proposed, proposed_by: G5-DEMO-REAL-RERUN, track: T2, goal: G5, brief: lots/g5-captures.md, route: sonnet, needs: [], max_usd: 4, max_turns: 50,
+     writes: [docs/assets/**, docs/assets/media.yaml, dev/demo/README.md],
+     exit_check: "python3 tools/docs/check.py && grep -q g5 docs/assets/media.yaml"}
