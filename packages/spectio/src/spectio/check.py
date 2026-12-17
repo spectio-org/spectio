@@ -383,6 +383,57 @@ def _rule_keys(lines: list[str]) -> Iterator[tuple[str, set[str]]]:
         )
 
 
+def _py_lines(text: str) -> list[str]:
+    """The lines of a Snakefile with comments and the inside of strings masked (`PY_NOISE`)."""
+    return PY_NOISE.sub(
+        lambda m: "" if m[0][0] == "#" else '""' + ("\n" + " " * 999) * m[0].count("\n"), text
+    ).split("\n")
+
+
+# Python modules the engine can import with no overlay: Spectio's engine environment carries them
+# (cli §7.2). Snakemake 9.27.1's own direct requirements (PyPI metadata, as import names) and the
+# standard library are always there.
+ENGINE_ENV_MODULES = frozenset({"pandas", "numpy"})
+SNAKEMAKE_REQUIRES = frozenset(
+    "conda_inject configargparse connection_pool docutils dpath git humanfriendly immutables "
+    "jinja2 jsonschema nbformat packaging platformdirs psutil pulp yaml referencing requests "
+    "smart_open sqlmodel tabulate tenacity throttler wrapt yte snakemake".split()
+)
+TOP_IMPORT = re.compile(r"(?:import\s+(?P<plain>[^\n]+)|from\s+(?P<from>[\w.]+)\s+import\b)")
+
+
+def _top_level_imports(root: Path, files: list[Path]) -> set[str]:
+    """The third-party Python modules imported at column 0 of `files` and the files they
+    `include:` by a literal path. Snakemake runs those files in its own process, so a rule's
+    `conda:` or an image does not supply them. Standard library, Snakemake's own requirements,
+    relative imports and names of the pipeline's own `.py` files and folders do not count."""
+    own = {p.stem for p in root.rglob("*.py")} | {p.name for p in root.rglob("*") if p.is_dir()}
+    found: set[str] = set()
+    todo = [f.resolve() for f in files]
+    seen: set[Path] = set()
+    while todo:
+        path = todo.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        text = _read(path)
+        for line, raw in zip(_py_lines(text), text.split("\n"), strict=True):
+            if included := INCLUDE.match(raw):
+                todo.append((path.parent / included.group(2)).resolve())
+            elif imported := TOP_IMPORT.match(line):
+                names = (
+                    [imported["from"]]
+                    if imported["from"]
+                    else [n.split(" as ")[0].strip() for n in imported["plain"].split(",")]
+                )
+                found.update(n.split(".")[0] for n in names if n and not n.startswith("."))
+    return {
+        m
+        for m in found
+        if m not in sys.stdlib_module_names | SNAKEMAKE_REQUIRES | own | {"__future__"}
+    }
+
+
 def _conda_gap(files: list[Path]) -> tuple[str, str] | None:
     """Why conda does not cover `files` and all they include, as `(class, detail)`, or None when
     it does: every rule that runs something declares `conda:` or `wrapper:`, and at least one
@@ -398,9 +449,7 @@ def _conda_gap(files: list[Path]) -> tuple[str, str] | None:
         text = _read(path)
         if not text:
             return "an include that cannot be read", path.name
-        lines = PY_NOISE.sub(
-            lambda m: "" if m[0][0] == "#" else '""' + ("\n" + " " * 999) * m[0].count("\n"), text
-        ).split("\n")
+        lines = _py_lines(text)
         for line, raw in zip(lines, text.split("\n"), strict=True):
             if module := re.match(r"\s*module\s+(\w+)\s*:", line):
                 return "a `module`", module.group(1)
@@ -480,10 +529,27 @@ def check_snakemake(root: Path, software: str) -> dict[str, Any]:
         "min_engine": min_version,
         "smk_files": len(code_files),
     }
+    modules = sorted(_top_level_imports(root, code_files))
+    caps["engine_modules"] = modules
     launch: list[dict[str, str]] = []
     overlay: list[dict[str, str]] = []
     unsupported: list[str] = []
     notes: list[str] = []
+    if supplied := [m for m in modules if m in ENGINE_ENV_MODULES]:
+        notes.append(
+            f"the engine environment needs: {', '.join(supplied)} (a rule file imports "
+            "them at the top level; Snakemake runs that file itself, so `conda:` does not "
+            "supply them)"
+        )
+    if missing := [m for m in modules if m not in ENGINE_ENV_MODULES]:
+        overlay.append(
+            _item(
+                "a Python module for the engine",
+                "a rule file imports it at the top level, and neither `conda:` nor an image "
+                "supplies the engine's own Python",
+                ", ".join(missing),
+            )
+        )
     if snakefile is None:
         unsupported.append("no workflow/Snakefile or Snakefile")
     if any("workflow.cores" in line for line in lines):

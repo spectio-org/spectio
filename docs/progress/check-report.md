@@ -2,14 +2,12 @@
 
 Generated 2026-12-17 by `tools/corpus/check_report.py` ([cli §7](../specs/cli-and-shared-libraries.md#7-spectio-check-a-static-capability-report-t11-2026-12-15)). Text patterns, not an engine parse: a `ready` verdict is a static reading, not a run.
 
-**Ready with no overlay: 75 % (234 of 311).**
-
-Covered: the corpus, 110 nf-core pipelines (released, not archived) and all 193 standardized, released Snakemake catalog workflows (`catalog_lists.py snakemake --top 0`, was the 60 most starred); 311 distinct after merging. Not checked: none, every clone succeeded.
+**Ready with no overlay: 74 % (230 of 311).**
 
 | Verdict | Pipelines |
 |---|---|
-| ready | 234 |
-| overlay | 66 |
+| ready | 230 |
+| overlay | 70 |
 | unsupported | 11 |
 
 ## Overlay needed, by reason
@@ -17,6 +15,7 @@ Covered: the corpus, 110 nf-core pipelines (released, not archived) and all 193 
 | Reason | Count | Pipelines |
 |---|---|---|
 | a container image (no rule and no top-level `container:` names an image, and conda does not cover it: a rule that runs without `conda:` or `wrapper:`) | 56 | 3d-omics/hg_genotype, BesenbacherLab/bbq_pipeline, CVUA-RRW/FooDMe, FeelLiao/rna-seq-std, GArcho44/snvs-annotation-pipeline, GuttmanLab/chipdip-pipeline, MPUSP/snakemake-ont-bacterial-variants, MathiasEskildsen/ONT-AmpSeq, Ovewh/ACP-haugvaldstad-et-al-2025, Ovewh/Climaso, SarahSaadain/Single_Copy_Gene_Selector, SarahSaadain/pastForward, andyngh/noHiC-Snakemake, ausswal/PromEvo, baerlachlan/smk-rnaseq-counts, baerlachlan/smk-rnaseq-gatk-variants, bheimbu/annoSnake, bulldo-gs/museum-image-register, cecivale/snakemake-phylo-beast2, davelunt/NemaTree, dlaehnemann/create-quant-seq-testing-dataset, emmaewade/pangenome-workflow, epigen/atacseq_pipeline, epigen/dea_limma, epigen/dea_seurat, epigen/fetch_ngs, epigen/genome_tracks, epigen/mixscape_seurat, epigen/rnaseq_pipeline, epigen/scrnaseq_processing_seurat, epigen/spilterlize_integrate, franciscozorrilla/metaGEM, gynecoloji/snakemake_debug, johnne/map_metaT, magwenelab/WeavePop, merfre/Adaptive_Sequencing_Analysis_Workflow, merfre/Hull_Microbiome_Cluster_Workflow, merfre/MMCAW, moiexpositoalonsolab/grenepipe, monagrland/MB_Pipeline, ncherric/Iliad, nikostr/read-mapping, nismod/open-gira, orthanq/orthanq-hla-quantification, richardstoeckl/QCforSeqCode, richardstoeckl/basecallNanopore, richardstoeckl/prokanota, rnsherpa/TLand-predict, simonmoulds/uk-decadal-flood-prediction, siplab-gt/control-of-latent-dynamics, snakemake-workflows/cyrcular-calling, snakemake-workflows/dna-seq-short-read-circle-map, sneuensc/mapache, varlociraptor/varlociraptor-methylation-evaluation, vembrane/vembrane-benchmark, westerdijk-wm/snakemake-mlsa-ani |
+| a Python module for the engine (a rule file imports it at the top level, and neither `conda:` nor an image supplies the engine's own Python) | 8 | NCI-CGR/TriosCompass_v2, SarahSaadain/Single_Copy_Gene_Selector, SarahSaadain/pastForward, TRON-Bioinformatics/neorasp, khanlab/SPIMprep, moiexpositoalonsolab/grenepipe, nismod/open-gira, rabiafidan/pure-faf |
 | a container image (no rule and no top-level `container:` names an image, and conda does not cover it: a `module`) | 8 | b-brankovics/smkwf-STRAf-typing, ncbench/ncbench-workflow, snakemake-workflows/dna-seq-mtb, tdayris/fair_bowtie2_mapping, tdayris/fair_fastqc_multiqc, tdayris/fair_gatk_mutect2, tdayris/fair_macs2_calling, tdayris/fair_rnaseq_salmon_quant |
 | a container image (no rule and no top-level `container:` names an image, and conda does not cover it: a computed include) | 2 | Crollo95/survhive-workflow, modelblocks-org/module_demand_electricity |
 
@@ -203,12 +202,12 @@ Most common: the pipeline is written in DSL1, which Nextflow 22.12 and later can
 | odcambc/dumpling | v0.9.0 | catalog | snakemake | ready |
 | GArcho44/snvs-annotation-pipeline | v0.0.3 | catalog | snakemake | overlay |
 | MPUSP/snakemake-ont-bacterial-variants | v1.1.1 | catalog | snakemake | overlay |
-| NCI-CGR/TriosCompass_v2 | 1.1.0 | catalog | snakemake | ready |
+| NCI-CGR/TriosCompass_v2 | 1.1.0 | catalog | snakemake | overlay |
 | SarahSaadain/pastForward | v2.2.0 | catalog | snakemake | overlay |
 | TMs-code/phagefactor | v1.3.1 | catalog | snakemake | ready |
 | daspacio9/pooledpremiumpcrpipeline2 | v4.0.2 | catalog | snakemake | ready |
 | dbespiatykh/RDscan | v1.0.5 | catalog | snakemake | ready |
-| khanlab/SPIMprep | spimprep-core-v0.1.0 | catalog | snakemake | ready |
+| khanlab/SPIMprep | spimprep-core-v0.1.0 | catalog | snakemake | overlay |
 | niekwit/cut_and_run | v0.7.0 | catalog | snakemake | ready |
 | niekwit/rna-seq-salmon-deseq2 | v0.9.0 | catalog | snakemake | ready |
 | zavolanlab/mirflowz | v0.10.0 | catalog | snakemake | ready |
@@ -241,7 +240,7 @@ Most common: the pipeline is written in DSL1, which Nextflow 22.12 and later can
 | Crollo95/survhive-workflow | v1.0.0 | catalog | snakemake | overlay |
 | FilippoGas/GeneProgramsProfiler | v1.1.0 | catalog | snakemake | ready |
 | MPUSP/snakemake-assembly-postprocessing | v1.5.0 | catalog | snakemake | ready |
-| TRON-Bioinformatics/neorasp | v0.6.0 | catalog | snakemake | ready |
+| TRON-Bioinformatics/neorasp | v0.6.0 | catalog | snakemake | overlay |
 | andyngh/noHiC-Snakemake | v1.1.1 | catalog | snakemake | overlay |
 | gynecoloji/snakemake_ATACseq_spikein | v1.4.6 | catalog | snakemake | ready |
 | modelblocks-org/module_powerplants | v0.1.2 | catalog | snakemake | ready |
@@ -322,7 +321,7 @@ Most common: the pipeline is written in DSL1, which Nextflow 22.12 and later can
 | orthanq/orthanq-hla-quantification | v1.1.2 | catalog | snakemake | overlay |
 | plycrsk/rna-seq-star-deseq2 | v1.2.1 | catalog | snakemake | ready |
 | r1cheu/gnnotator | v0.1.0 | catalog | snakemake | ready |
-| rabiafidan/pure-faf | deepsomatic | catalog | snakemake | ready |
+| rabiafidan/pure-faf | deepsomatic | catalog | snakemake | overlay |
 | richardstoeckl/prokanota | 1.2.0 | catalog | snakemake | overlay |
 | rnsherpa/TLand-predict | 1.0.0 | catalog | snakemake | overlay |
 | scholl-lab/sm-calling | v1.5.3 | catalog | snakemake | ready |

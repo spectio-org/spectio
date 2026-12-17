@@ -289,3 +289,72 @@ def test_into_in_a_comment_a_string_or_a_shell_block_is_not_dsl1(tmp_path):
         "workflow { p() }\n"
     )
     assert check(tmp_path)["unsupported"] == []
+
+
+# --- Python imports at the top of a rule file (cli §7.2): the engine parses them, not `conda:` ---
+
+
+def _smk_with(tmp_path, snakefile, files=None):
+    (tmp_path / "workflow/rules").mkdir(parents=True)
+    (tmp_path / "workflow/Snakefile").write_text(snakefile)
+    for name, text in (files or {}).items():
+        (tmp_path / "workflow" / name).write_text(text)
+    return tmp_path
+
+
+def test_pandas_and_numpy_are_an_engine_environment_need_not_an_overlay(tmp_path):
+    root = _smk_with(
+        tmp_path,
+        "import os\nimport pandas as pd\nfrom snakemake.utils import validate\n"
+        "include: 'rules/a.smk'\n",
+        {"rules/a.smk": "import numpy as np, sys\nrule a:\n    conda: 'e.yaml'\n    shell: 'x'\n"},
+    )
+    report = check(root)
+    assert report["verdict"] == "ready" and report["overlay"] == []
+    assert report["capabilities"]["engine_modules"] == ["numpy", "pandas"]
+    assert any("engine environment" in n and "numpy, pandas" in n for n in report["notes"])
+
+
+def test_another_third_party_module_is_an_overlay_for_the_engine(tmp_path):
+    root = _smk_with(
+        tmp_path,
+        "import pandas\nfrom cyvcf2 import VCF\nimport peppy.project\n"
+        "rule a:\n    conda: 'e.yaml'\n    shell: 'true'\n",
+    )
+    report = check(root)
+    assert report["verdict"] == "overlay"
+    (item,) = report["overlay"]
+    assert item["what"] == "a Python module for the engine"
+    assert item["detail"] == "cyvcf2, peppy"  # not pandas, and the top package only
+    assert report["capabilities"]["engine_modules"] == ["cyvcf2", "pandas", "peppy"]
+    assert check(root, software="docker")["verdict"] == "overlay"  # whatever the software
+
+
+def test_only_what_the_engine_does_not_have_counts(tmp_path):
+    (tmp_path / "lib").mkdir()
+    (tmp_path / "lib/__init__.py").write_text("")
+    (tmp_path / "helpers.py").write_text("")
+    root = _smk_with(
+        tmp_path,
+        "import os, json\nimport yaml\nimport jinja2\nimport snakemake\nfrom . import x\n"
+        "import helpers\nfrom lib import y\nfrom __future__ import annotations\n"
+        "# import pandas\nDOC = '''\nimport numpy\n'''\n"
+        "if True:\n    import scipy\n"  # indented: a rule-body or branch import is not read
+        "def f():\n    import numpy\n"
+        "rule a:\n    conda: 'e.yaml'\n    shell: 'true'\n",
+    )
+    report = check(root)
+    assert report["verdict"] == "ready" and report["overlay"] == []
+    assert report["capabilities"]["engine_modules"] == []
+    assert not any("engine environment" in n for n in report["notes"])
+
+
+def test_an_import_in_an_included_file_outside_rules_counts(tmp_path):
+    root = _smk_with(
+        tmp_path,
+        "include: 'common/c.smk'\nrule a:\n    conda: 'e.yaml'\n    shell: 'true'\n",
+    )
+    (root / "workflow/common").mkdir()
+    (root / "workflow/common/c.smk").write_text("import magic\n")
+    (item,) = check(root)["overlay"]
+    assert item["what"] == "a Python module for the engine" and item["detail"] == "magic"

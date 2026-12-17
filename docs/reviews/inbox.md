@@ -2868,3 +2868,4 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
   - (b) document the limit in cli §7 and the check report, change no code;
   - (c) keep, do nothing.
 - **Recommendation:** (a): the 75 % is otherwise an upper bound, and the fix is one regex over files already read. **Assumed:** (a) as the direction only because this lot changes no code; a build lot is not queued until Thomas or the steer admits it.
+- **Built (lot G4-SMK-IMPORT-TEST, 2026-12-17), assumed (a):** the import test is in `check.py` ([note](../research/g4-smk-import-test-2026-12-17.md)); G4 is 74.0 % (230 of 311). *Open (needs Thomas's confirmation in a session or commit).*
