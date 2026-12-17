@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T09:28:33Z",
+  "updated_at": "2026-12-17T09:28:47Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1084,6 +1084,15 @@
       "attempts": 0,
       "started_at": "2026-12-17T08:48:15Z",
       "finished_at": "2026-12-17T09:28:33Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T2-PROGRESS-G5-2": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:28:47Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
