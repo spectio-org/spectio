@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T09:36:34Z",
+  "updated_at": "2026-12-17T09:36:40Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1111,6 +1111,15 @@
       "attempts": 0,
       "started_at": "2026-12-17T09:33:29Z",
       "finished_at": "2026-12-17T09:36:34Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-CAPTURES": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:36:40Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
