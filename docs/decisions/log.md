@@ -1840,3 +1840,11 @@ G5-DEPICTIO-TEMPLATE and T16-STUDENT-IMAGES are done. The G5 demo now stubs only
 ### 2026-12-16 Steering 23:48: G5-SPECTIO-MINIKUBE and G5-PAT-SPEC-SYNC admitted
 
 G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SPECTIO-MINIKUBE (the last G5 stub) was admitted, with G5-PAT-SPEC-SYNC (the #202 points into the specs). T2-PROGRESS-G5 ran on the Refract box, but the driver counts only `refract-agent` calls (inbox #203). Review: `docs/reviews/steering-2026-12-16-2348.md`. *assumed: steering*
+
+## 2026-12-17 — PAT slice decisions written into the specs (assumed: inbox #202)
+
+- **Decided.**
+  - Auth §3.2: a token reaches the runs API only (`GET`/`HEAD` need `runs:read`, `POST /runs` needs `runs:launch`; anything else is 403 `forbidden`, `/tokens` included); a bearer never falls back to the cookie and carries no Origin, so the Origin check skips it; `POST /tokens` takes `{name, scopes, expires_in_days}` with 1 to 365 days, default 90; `token.created` and `token.revoked` are audited, and revoking twice is a 204; a disabled owner's token is a 401.
+  - API §5 endpoint catalogue: the three `/tokens` routes, with their 0.0.x behaviour.
+- **Why.** The first server slice (`/api/v1/tokens`, the `spt_` bearer) took these five points that §3.2 left open; the specs now say what the code does. Option (b), widening the reach, waits for a lot that needs it; option (c), an Origin on bearer writes, adds nothing.
+- **Where.** Lot G5-PAT-SPEC-SYNC; code in `auth/tokens.py`, `api/tokens.py`, `auth/middleware.py`, `auth/writes.py`.

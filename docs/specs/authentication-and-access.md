@@ -128,6 +128,16 @@ The row "Personal access token" of the table above holds. For 0.0.x it is narrow
 - **Format.** `spt_` followed by a random 256-bit secret. The prefix is not a security measure: it lets secret scanners and users recognise a leaked token. The server stores an unsalted SHA-256 digest only (the secret is random, so no salt is needed) and shows the secret once, at creation.
 - **Scopes.** Exactly `runs:read` and `runs:launch`. Creation refuses any other scope. `gates:decide` waits for a gate-decision lot.
 - **Rights.** A token never exceeds its owner: its effective permission is the intersection of its scopes and the user's project roles ([`api-and-data-model.md`](api-and-data-model.md) §6).
+- **Reach (2026-12-17, assumed: inbox #202).** A token reaches the runs API only: `GET` and `HEAD` of `/api/v1/runs…` need `runs:read`, `POST /api/v1/runs` needs `runs:launch`. Every other route answers 403 `forbidden` whatever the scopes: `:cancel`, results and `/tokens` included, so a token never mints, lists or revokes tokens. This is the 403 `forbidden` of the table below, not `insufficient_scope`: no scope would grant the request. Widening the reach (cancel, results) waits for a lot that needs it.
+- **Bearer and cookie.** A bearer replaces the session cookie and never falls back to it: a bad token is a 401, not a cookie check.
+- **No Origin on a bearer write.** A bearer request carries no `Origin` (no browser holds a token and the server sends no CORS header), so the Origin check of §3.1 is skipped for it; every other write rule (size, media type, `Content-Length`) still applies. A browser cannot send the header cross-site without a preflight, which is never granted, so requiring an Origin of a bearer write would add nothing.
+- **Creation.** `POST /tokens` (browser session only) takes `{name, scopes, expires_in_days}`:
+  - `name` is 1 to 100 characters, not blank;
+  - `scopes` is a non-empty list of the two scopes above (any other value is a 422);
+  - `expires_in_days` is an integer from 1 to 365, default 90;
+  - the 201 body carries the metadata and the secret as `token`, with `Cache-Control: no-store`; a list or a later read never shows the secret again.
+- **Revocation.** `DELETE /tokens/{id}` answers 204, and 204 again when the token is already revoked; another user's token answers 404, as an invisible run does. A token goes with its owner: a disabled owner's token answers 401 `invalid_token`.
+- **Audit.** Creation writes `token.created` (name and scopes) and the first revocation writes `token.revoked` to the audit log, for the signed-in owner; the secret is never logged. A repeated revocation writes nothing.
 - **Lookup and revocation.** The token is looked up on every request, so revocation is immediate (a JWT-style token would need a deny-list).
 - **Failures** ([RFC 6750 §3](https://www.rfc-editor.org/rfc/rfc6750#section-3) **[to be validated: header grammar against the RFC text]**):
 
@@ -135,6 +145,7 @@ The row "Personal access token" of the table above holds. For 0.0.x it is narrow
 |---|---|---|
 | No, unknown, revoked or expired token | 401 | `WWW-Authenticate: Bearer error="invalid_token"` |
 | Valid token, missing scope | 403 | `error="insufficient_scope", scope="<needed>"`; the granted scopes in the body |
+| Valid token, route outside the runs API | 403 | `forbidden`, no `WWW-Authenticate` (see Reach) |
 | Valid token, run outside the owner's projects | 404 | not 403, so run ids do not leak |
 
 - **Last-used.** `last_used_at` and `last_ip` are written at most once a minute per token, so a polling client costs one indexed read per request, not a write.
