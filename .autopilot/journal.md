@@ -1176,3 +1176,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-17 20:01 lot steer (opus): steer (nothing ready), cost $0.8914342000000001
 - 2026-12-17 20:07 lot G4-ZI-APPTAINER-ENV (sonnet): done, cost $1.0406095999999998
 - 2026-12-17 20:08 lot steer (opus): steer (nothing ready), cost $0.5209900000000001
+- 2026-12-17 20:10 lot T11-PROGRESS-APPTAINER-ENV (refract): done, cost $0.21300119999999997
