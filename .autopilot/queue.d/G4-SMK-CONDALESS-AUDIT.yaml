@@ -1,0 +1,4 @@
+lots:
+  - {id: G4-SMK-TOPLEVEL-IMPORTS, status: proposed, proposed_by: G4-SMK-CONDALESS-AUDIT, track: T11, goal: G4, brief: lots/g4-smk-toplevel-imports.md, route: sonnet, needs: [], max_usd: 2, max_turns: 40,
+     writes: [docs/research/g4-smk-toplevel-imports-*.md, docs/reviews/inbox.md, .autopilot/queue.d/G4-SMK-TOPLEVEL-IMPORTS.yaml],
+     exit_check: "f=$(/bin/ls docs/research/g4-smk-toplevel-imports-20*.md | tail -1) && grep -q 'import a third-party module with no image: [0-9]* of [0-9]*' \"$f\" && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
