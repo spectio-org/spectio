@@ -71,3 +71,31 @@ def test_cli_prints_json_and_table(tmp_path, capsys):
     assert out["windows"]["list"][0]["done"] == 3
     assert goal_g1.main(args) == 0
     assert "first try" in capsys.readouterr().out
+
+
+def _log(path, command, kind="tool_use"):
+    content = [{"type": kind, "input": {"command": command}}]
+    event = {"type": "assistant", "message": {"content": content}}
+    path.write_text("noise\n" + json.dumps(event) + "\n", encoding="utf-8")
+
+
+def test_refract_share_counts_a_dispatch_in_the_run_log_not_a_listing(tmp_path):
+    # T1-A ran claude-box.sh (a retry log folds into its base); T3-C only listed it.
+    _log(tmp_path / "20261216T010000Z-T1-A-LAND2-r1.jsonl", "tools/autopilot/claude-box.sh run x")
+    _log(tmp_path / "20261216T030000Z-T3-C.jsonl", "ls tools/autopilot/claude-box.sh")
+    _log(tmp_path / "20261216T040000Z-T4-D.jsonl", "echo hi")
+    (tmp_path / "20261216T050000Z-T3-C.jsonl").write_text(
+        json.dumps({"type": "user", "content": "claude-box.sh refract-agent"}) + "\n"
+    )
+    share = goal_g1.measure(JOURNAL, SINCE, UNTIL, tmp_path)["refract_share"]
+    assert share == {"refract": 2, "total": 4, "share": 0.5}  # T2-B by label, T1-A by log
+
+
+def test_cli_runs_defaults_next_to_the_journal(tmp_path, capsys):
+    (tmp_path / "journal.md").write_text(JOURNAL, encoding="utf-8")
+    (tmp_path / "runs").mkdir()
+    _log(tmp_path / "runs" / "20261216T030000Z-T3-C.jsonl", "refract-agent run")
+    journal = str(tmp_path / "journal.md")
+    args = ["--journal", journal, "--since", "2026-12-16", "--until", "2026-12-17", "--json"]
+    assert goal_g1.main(args) == 0
+    assert json.loads(capsys.readouterr().out)["refract_share"]["refract"] == 2

@@ -20,6 +20,42 @@ LINE = re.compile(
     r".*?, cost \$([\d.]+(?:e-?\d+)?)"
 )
 RETRY = re.compile(r"(-(LAND|FIX)\d*)+$")
+RUN_LOG = re.compile(r"^\d{8}T\d{6}Z-(.+?)(?:-r\d+)?\.jsonl$")
+# Same names as dispatched() in auto.sh, but only where the command runs them: first word of a
+# command (after ; & | ( or bash/sh, env assignments allowed), so `ls .../claude-box.sh` is no hit.
+DISPATCH = re.compile(
+    r"(?:^|[;&|(]|\b(?:ba)?sh)\s*(?:\w+=\S*\s+)*(?:\S*/)?(?:claude-box\.sh|refract-agent)\b"
+)
+
+
+def _commands(node):
+    """Every tool_use command in a decoded stream-json line."""
+    if isinstance(node, dict):
+        if node.get("type") == "tool_use":
+            yield str((node.get("input") or {}).get("command") or "")
+        for v in node.values():
+            yield from _commands(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _commands(v)
+
+
+def dispatched_lots(runs: pathlib.Path | None) -> set[str]:
+    """Base ids of the lots whose run log ran claude-box.sh or refract-agent (tool_use only)."""
+    found: set[str] = set()
+    for log in sorted(runs.glob("*.jsonl")) if runs and runs.is_dir() else []:
+        m = RUN_LOG.match(log.name)
+        if not m or RETRY.sub("", m[1]) in found:
+            continue
+        for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                event = json.loads(line[line.find("{") :])
+            except ValueError:
+                continue
+            if any(DISPATCH.search(c) for c in _commands(event)):
+                found.add(RETRY.sub("", m[1]))
+                break
+    return found
 
 
 def records(text: str) -> list[tuple[datetime, str, str, str, float]]:
@@ -37,8 +73,10 @@ def ratio(key: str, part: int, total: int) -> dict:
     return {key: part, "total": total, "share": round(part / total, 3) if total else None}
 
 
-def measure(text: str, since: datetime, until: datetime) -> dict:
-    """The G1 measures over since <= time < until."""
+def measure(
+    text: str, since: datetime, until: datetime, runs: pathlib.Path | None = None
+) -> dict:
+    """The G1 measures over since <= time < until. A lot is refract by its label or its run log."""
     every = records(text)
     first: dict[str, str] = {}
     for _, lot, _, result, _ in every:  # over the whole journal: an old failure still counts
@@ -64,7 +102,9 @@ def measure(text: str, since: datetime, until: datetime) -> dict:
         "until": until.strftime(FMT),
         "first_try": ratio("done", sum(first[lot] == "done" for lot in lots), len(lots)),
         "refract_share": ratio(
-            "refract", len({r[1] for r in inside if r[2] == "refract"}), len(lots)
+            "refract",
+            len({r[1] for r in inside if r[2] == "refract"} | (dispatched_lots(runs) & lots)),
+            len(lots),
         ),
         "windows": {
             "list": windows,
@@ -97,12 +137,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--since", default="2026-12-16", help="YYYY-MM-DD[ HH:MM]")
     ap.add_argument("--until", help="YYYY-MM-DD (that day included) or 'YYYY-MM-DD HH:MM'; now")
     ap.add_argument("--journal", type=pathlib.Path, default=JOURNAL)
+    ap.add_argument("--runs", type=pathlib.Path, help="run logs dir; default: runs/ by the journal")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     until = datetime.fromisoformat(a.until) if a.until else datetime.now()
     if a.until and len(a.until) == 10:
         until += timedelta(days=1)
-    report = measure(a.journal.read_text(encoding="utf-8"), datetime.fromisoformat(a.since), until)
+    runs = a.runs or a.journal.parent / "runs"
+    report = measure(
+        a.journal.read_text(encoding="utf-8"), datetime.fromisoformat(a.since), until, runs
+    )
     print(json.dumps(report) if a.json else table(report))
     return 0
 
