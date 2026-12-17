@@ -1,0 +1,380 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="980" viewBox="0 0 1600 980">
+  <rect width="1600" height="980" fill="#1f2129"/>
+  <text x="50.0" y="58.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="27" fill="#e3e3e3" text-anchor="start" font-weight="normal">T14 interop: go or no-go, per integration</text>
+  <text x="50.0" y="86.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="15.5" fill="#9aa0ac" text-anchor="start" font-weight="normal">three lanes, nine recommendations, none of them changes the product yet</text>
+  <path d="M29.5,113.5 C541.8,114.8 1057.3,115.8 1570.5,114.3" fill="none" stroke="#585e6b" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="9 7"/>
+  <path d="M29.2,113.4 C542.5,114.7 1056.3,115.1 1570.8,113.7" fill="none" stroke="#585e6b" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="9 7"/>
+  <path d="M30.1,404.3 C542.4,405.2 1057.2,402.6 1569.3,404.3" fill="none" stroke="#585e6b" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="9 7"/>
+  <path d="M31.0,403.8 C541.8,403.3 1055.0,402.8 1571.0,403.9" fill="none" stroke="#585e6b" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="9 7"/>
+  <path d="M30.2,674.3 C543.8,675.5 1057.4,672.4 1569.4,673.2" fill="none" stroke="#585e6b" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="9 7"/>
+  <path d="M29.4,674.6 C544.8,674.1 1055.4,673.8 1570.0,673.2" fill="none" stroke="#585e6b" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="9 7"/>
+  <rect x="60.0" y="140.0" width="230.0" height="120.0" rx="6" fill="#24272f"/>
+  <path d="M60.4,139.4 C137.7,138.7 212.6,138.5 290.0,139.3" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M60.0,139.9 C136.6,140.6 213.4,139.9 290.2,139.4" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M289.3,139.4 C289.9,179.2 291.2,221.4 290.3,260.1" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M289.8,140.1 C288.5,180.7 291.4,219.8 290.7,259.6" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M289.6,259.8 C212.7,259.0 137.1,259.9 59.3,259.7" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M289.8,259.6 C214.9,260.3 136.0,261.4 59.3,259.4" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M59.6,260.2 C59.0,219.1 61.2,179.2 60.7,139.7" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M60.7,260.4 C60.8,219.6 60.2,180.3 60.0,140.5" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M60.2,167.9 C136.5,167.8 214.1,168.1 290.3,168.1" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <circle cx="76.0" cy="154.0" r="4.5" fill="#ff8787"/>
+  <circle cx="91.0" cy="154.0" r="4.5" fill="#ffd43b"/>
+  <circle cx="106.0" cy="154.0" r="4.5" fill="#69db7c"/>
+  <path d="M82.0,184.0 L114.0,184.0 L126.0,196.0 L126.0,240.0 L82.0,240.0 Z" fill="#24303d" stroke="none"/>
+  <path d="M81.8,183.7 C92.3,184.7 103.3,183.7 113.8,184.2" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M113.9,184.2 C117.4,187.6 121.9,192.1 125.8,195.9" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M126.2,195.7 C125.9,210.1 125.6,224.8 126.1,239.8" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M126.1,240.0 C111.6,240.3 96.4,240.7 81.6,239.9" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M81.6,240.1 C81.6,221.3 82.7,203.2 82.3,184.0" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M114.3,184.3 C113.4,188.6 113.9,192.8 114.3,195.7" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M114.1,195.6 C118.5,195.7 121.4,195.8 126.0,196.2" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M86.9,203.7 C98.0,203.6 108.8,204.0 120.1,203.4" fill="none" stroke="#585e6b" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M87.2,213.3 C98.4,212.9 109.4,213.5 120.0,213.1" fill="none" stroke="#585e6b" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M148.0,184.0 L180.0,184.0 L192.0,196.0 L192.0,240.0 L148.0,240.0 Z" fill="#24272f" stroke="none"/>
+  <path d="M148.4,184.2 C158.4,184.7 168.6,183.4 180.2,184.4" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M179.7,184.0 C184.0,188.5 187.9,192.6 192.1,196.2" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M191.8,195.6 C191.9,211.0 192.7,225.2 192.3,240.0" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M191.8,239.8 C177.2,240.0 162.1,239.6 148.3,239.8" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M148.1,240.1 C147.3,221.9 148.1,201.9 148.1,184.2" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M180.2,183.7 C179.9,187.6 180.4,192.2 179.9,196.2" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M179.9,196.0 C183.8,196.2 188.0,196.4 192.3,195.8" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M152.9,203.8 C163.7,203.7 174.7,203.9 186.0,203.5" fill="none" stroke="#585e6b" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M152.9,213.3 C164.0,213.3 175.0,213.2 185.9,213.2" fill="none" stroke="#585e6b" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M214.0,184.0 L246.0,184.0 L258.0,196.0 L258.0,240.0 L214.0,240.0 Z" fill="#24272f" stroke="none"/>
+  <path d="M214.1,184.3 C223.9,184.0 234.6,183.4 245.8,183.9" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M246.3,184.0 C250.0,188.2 253.8,191.8 257.9,196.3" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M258.3,195.7 C258.8,210.6 257.2,225.0 257.8,240.2" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M258.1,239.7 C242.7,240.6 228.2,239.8 214.2,240.0" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M214.3,239.8 C214.4,221.8 213.3,203.2 214.1,183.8" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M245.7,184.3 C246.1,188.4 245.8,192.1 246.1,196.3" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M245.8,196.3 C249.3,196.4 253.3,196.1 257.7,196.0" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M219.2,203.5 C230.0,203.5 240.7,203.7 252.2,203.5" fill="none" stroke="#585e6b" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M219.1,212.9 C229.8,213.1 241.4,213.3 252.0,212.9" fill="none" stroke="#585e6b" stroke-width="1.2" stroke-linecap="round"/>
+  <text x="175.0" y="300.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="19" fill="#e3e3e3" text-anchor="middle" font-weight="normal">1 · Galaxy</text>
+  <text x="370.0" y="164.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="start" font-weight="bold">I1</text>
+  <text x="370.0" y="190.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="14.5" fill="#e3e3e3" text-anchor="start" font-weight="normal">a Galaxy tool launches a run</text>
+  
+  <g transform="rotate(-5 446.0 234.0)">
+  <rect x="380.0" y="212.0" width="132.0" height="44.0" rx="6" fill="#23342a"/>
+  <path d="M380.0,212.5 C422.6,211.6 467.2,210.7 512.7,212.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M379.7,212.5 C423.8,211.0 469.5,211.8 512.1,212.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M512.1,212.3 C512.6,228.1 510.9,242.8 511.7,255.6" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M511.6,212.2 C511.3,225.6 513.5,240.1 511.5,255.5" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M512.3,255.7 C467.2,255.1 422.4,256.8 380.6,256.1" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M512.5,255.2 C467.1,257.5 423.1,257.0 380.6,255.9" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M379.3,256.6 C380.0,242.8 379.8,225.8 379.9,212.3" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M380.0,256.7 C380.5,242.9 381.4,228.1 379.7,211.4" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <rect x="385.0" y="217.0" width="122.0" height="34.0" rx="4" fill="#23342a"/>
+  <path d="M384.9,216.7 C426.1,215.5 467.8,216.4 506.7,217.1" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M385.7,216.9 C426.6,215.4 465.8,216.2 506.9,217.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M507.3,216.7 C506.6,228.0 506.7,238.8 507.0,251.1" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M507.7,217.7 C507.9,229.1 506.9,241.1 507.3,250.9" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M506.8,250.8 C465.9,252.2 425.6,251.8 384.2,251.4" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M507.7,251.3 C465.7,251.0 426.4,252.1 384.6,251.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M385.2,251.6 C383.6,239.4 386.4,229.4 384.5,216.3" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M385.0,250.5 C384.3,241.0 383.5,227.8 385.6,216.4" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="446.0" y="241.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="middle" font-weight="bold">GO</text>
+  </g>
+  <path d="M380.0,281.0 L389.0,297.2 L371.0,297.2 Z" fill="#363020" stroke="none"/>
+  <path d="M379.9,281.3 C382.3,287.2 385.2,291.4 388.9,297.3" fill="none" stroke="#ffa94d" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M389.0,296.8 C383.5,297.4 377.5,296.4 371.3,296.8" fill="none" stroke="#ffa94d" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M371.1,296.9 C373.4,291.7 377.2,285.6 379.9,280.6" fill="none" stroke="#ffa94d" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="380.0" y="295.4" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="10.799999999999999" fill="#ffa94d" text-anchor="middle" font-weight="bold">!</text>
+  <text x="398.0" y="296.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13.5" fill="#9aa0ac" text-anchor="start" font-weight="normal">the token never travels</text>
+  <text x="398.0" y="316.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13.5" fill="#9aa0ac" text-anchor="start" font-weight="normal">as a plain tool parameter</text>
+  <text x="660.0" y="164.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="start" font-weight="bold">I2</text>
+  <text x="660.0" y="190.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="14.5" fill="#e3e3e3" text-anchor="start" font-weight="normal">Spectio publishes into a history</text>
+  
+  <g transform="rotate(-1 736.0 234.0)">
+  <rect x="670.0" y="212.0" width="132.0" height="44.0" rx="6" fill="#23342a"/>
+  <path d="M669.6,212.7 C714.7,213.1 758.9,211.4 802.5,212.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M670.0,212.5 C713.7,213.2 758.6,212.9 802.0,211.6" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M801.5,212.5 C801.9,225.2 802.6,240.8 802.0,255.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M801.2,211.8 C803.4,228.1 801.8,241.5 802.8,256.0" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M801.3,256.4 C759.6,254.5 712.5,254.6 670.8,256.4" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M801.8,255.4 C758.3,255.6 713.6,254.8 670.5,256.1" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M670.3,256.2 C669.6,242.5 669.4,227.9 670.2,212.2" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M669.6,256.7 C671.3,242.9 670.2,228.1 670.6,212.2" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <rect x="675.0" y="217.0" width="122.0" height="34.0" rx="4" fill="#23342a"/>
+  <path d="M675.7,216.3 C714.4,218.2 755.9,216.5 797.2,216.6" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M674.9,217.4 C716.8,216.1 755.1,217.0 796.6,216.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M797.5,217.3 C796.3,228.5 795.8,239.9 796.6,251.0" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M797.2,217.7 C795.7,228.2 797.8,238.1 796.6,250.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M797.0,250.5 C756.9,249.9 714.9,251.4 674.5,251.0" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M796.6,250.9 C757.5,250.0 716.3,251.1 675.5,250.4" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M674.5,250.8 C675.2,239.6 673.8,228.1 674.2,217.1" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M675.5,250.8 C676.0,240.9 676.4,227.5 675.3,217.0" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="736.0" y="241.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="middle" font-weight="bold">GO</text>
+  </g>
+  <text x="660.0" y="296.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13.5" fill="#9aa0ac" text-anchor="start" font-weight="normal">as an output sink plugin</text>
+  <text x="950.0" y="164.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="start" font-weight="bold">I3</text>
+  <text x="950.0" y="190.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="14.5" fill="#e3e3e3" text-anchor="start" font-weight="normal">Galaxy as a compute backend</text>
+  
+  <g transform="rotate(3 1026.0 234.0)">
+  <rect x="960.0" y="212.0" width="132.0" height="44.0" rx="6" fill="#38262b"/>
+  <path d="M960.5,211.5 C1004.8,211.7 1049.5,211.9 1092.4,211.5" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M959.6,212.7 C1003.7,211.6 1048.5,212.2 1091.3,212.0" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1091.2,212.4 C1090.8,225.4 1091.1,242.8 1092.1,256.5" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1091.4,211.6 C1093.1,225.5 1093.4,240.2 1092.3,256.1" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1092.7,256.1 C1048.6,255.1 1003.9,255.4 960.3,255.9" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1091.5,256.0 C1046.8,254.7 1003.1,256.8 959.7,255.4" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M959.9,255.7 C959.6,241.3 961.3,227.6 959.6,211.8" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M959.8,256.1 C960.1,242.8 958.6,225.7 959.3,211.2" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <rect x="965.0" y="217.0" width="122.0" height="34.0" rx="4" fill="#38262b"/>
+  <path d="M964.9,217.8 C1005.8,215.5 1047.4,217.5 1087.0,217.7" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M965.3,216.4 C1004.8,215.6 1046.1,217.1 1087.3,216.7" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1086.3,216.3 C1088.4,229.3 1087.9,238.2 1086.9,250.3" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1086.6,216.4 C1085.9,226.9 1088.6,239.6 1086.6,250.4" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1087.2,251.6 C1047.3,252.4 1006.7,249.6 964.8,251.4" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1086.4,251.8 C1044.8,251.1 1006.4,250.8 965.5,250.7" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M965.2,250.9 C965.7,238.6 965.4,229.0 965.5,216.9" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M964.3,251.7 C963.6,238.6 963.9,229.2 965.1,216.3" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="1026.0" y="241.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="middle" font-weight="bold">NO-GO</text>
+  </g>
+  <text x="950.0" y="296.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13.5" fill="#9aa0ac" text-anchor="start" font-weight="normal">Spectio keeps its own runners</text>
+  <text x="1240.0" y="164.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="start" font-weight="bold">I4</text>
+  <text x="1240.0" y="190.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="14.5" fill="#e3e3e3" text-anchor="start" font-weight="normal">RO-Crate exchange</text>
+  
+  <g transform="rotate(-5 1316.0 234.0)">
+  <rect x="1250.0" y="212.0" width="132.0" height="44.0" rx="6" fill="#23342a"/>
+  <path d="M1249.6,211.4 C1295.4,213.6 1337.1,212.2 1381.3,212.6" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1250.7,211.5 C1293.1,211.1 1337.0,211.3 1381.5,211.3" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1381.6,211.9 C1382.7,225.4 1383.0,242.7 1382.5,256.0" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1382.5,211.3 C1381.4,228.0 1383.6,240.5 1382.5,255.8" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1382.0,256.4 C1339.6,254.5 1293.1,255.7 1249.4,255.3" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1381.5,255.7 C1337.2,254.7 1295.4,256.0 1249.6,255.9" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1250.7,256.4 C1249.4,241.7 1249.1,227.3 1249.3,212.0" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1249.4,255.2 C1251.0,240.0 1251.4,225.4 1250.6,211.2" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <rect x="1255.0" y="217.0" width="122.0" height="34.0" rx="4" fill="#23342a"/>
+  <path d="M1255.2,216.2 C1295.6,217.3 1336.3,218.6 1376.8,216.5" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1254.9,217.1 C1296.9,216.1 1336.9,216.8 1376.6,217.2" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1377.5,216.7 C1377.3,229.3 1378.0,238.4 1377.8,251.1" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1376.8,217.1 C1376.0,228.4 1377.1,239.7 1377.1,251.5" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1376.3,251.6 C1335.8,250.9 1294.1,251.8 1255.0,251.1" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1377.1,250.7 C1336.0,251.2 1294.4,249.9 1255.0,251.0" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1254.7,250.5 C1256.5,240.1 1253.5,228.9 1254.8,217.6" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1254.4,251.3 C1255.9,239.5 1256.2,228.4 1255.6,217.3" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="1316.0" y="241.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="middle" font-weight="bold">GO</text>
+  </g>
+  <text x="1390.0" y="239.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#9aa0ac" text-anchor="start" font-weight="normal">read only, from Galaxy</text>
+  
+  <g transform="rotate(-1 1316.0 296.0)">
+  <rect x="1250.0" y="274.0" width="132.0" height="44.0" rx="6" fill="#38262b"/>
+  <path d="M1249.3,274.7 C1293.3,273.9 1336.8,273.2 1382.4,274.0" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1250.0,274.1 C1294.6,274.6 1337.9,273.2 1381.8,273.6" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1382.4,274.8 C1382.3,289.1 1381.1,302.1 1382.4,318.5" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1382.8,273.4 C1382.7,288.3 1382.3,303.2 1382.8,317.4" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1382.4,318.2 C1337.4,318.2 1295.4,319.2 1250.4,317.7" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1382.4,318.8 C1336.5,318.3 1293.1,317.9 1249.4,318.7" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1249.8,318.6 C1249.1,303.4 1251.0,289.2 1249.5,274.5" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1249.4,317.8 C1251.6,304.4 1248.8,288.3 1249.8,273.5" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <rect x="1255.0" y="279.0" width="122.0" height="34.0" rx="4" fill="#38262b"/>
+  <path d="M1254.4,278.4 C1295.5,280.1 1336.9,278.4 1377.5,278.6" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1255.0,278.9 C1295.8,278.0 1337.0,277.7 1377.0,278.5" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1376.6,278.7 C1377.6,291.8 1376.1,300.3 1377.6,312.3" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1377.3,278.8 C1375.5,290.4 1376.9,300.7 1377.7,312.5" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1377.6,313.4 C1336.4,311.8 1294.4,314.5 1255.0,313.3" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1376.8,313.0 C1335.5,312.0 1294.8,312.3 1254.6,312.8" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1254.4,313.2 C1256.0,302.6 1254.2,290.5 1255.2,278.5" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1254.4,313.4 C1256.1,302.0 1256.5,289.6 1255.4,278.6" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="1316.0" y="303.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="middle" font-weight="bold">NO-GO</text>
+  </g>
+  <text x="1390.0" y="301.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#9aa0ac" text-anchor="start" font-weight="normal">toward Galaxy</text>
+  <text x="1240.0" y="358.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13.5" fill="#9aa0ac" text-anchor="start" font-weight="normal">read through the shared</text>
+  <text x="1240.0" y="378.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13.5" fill="#9aa0ac" text-anchor="start" font-weight="normal"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11.9">GalaxyRunCrateSniffer</tspan></text>
+  <path d="M29.5,403.7 C543.1,402.7 1056.5,405.9 1570.7,405.0" fill="none" stroke="#585e6b" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="9 7"/>
+  <path d="M30.8,404.8 C543.4,404.2 1056.7,404.8 1570.1,403.9" fill="none" stroke="#585e6b" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="9 7"/>
+  <rect x="60.0" y="430.0" width="230.0" height="120.0" rx="6" fill="#24272f"/>
+  <path d="M60.4,430.5 C137.8,430.6 214.9,428.7 289.8,429.2" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M60.6,429.3 C136.1,431.5 214.2,429.5 290.4,430.1" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M289.9,429.9 C291.6,469.3 289.5,509.5 289.5,549.9" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M289.9,430.7 C288.6,470.4 291.1,509.4 290.5,550.3" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M290.6,549.8 C213.6,551.5 136.6,550.4 59.9,550.3" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M290.4,550.4 C214.0,550.6 136.4,549.3 60.0,549.6" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M60.4,549.9 C58.6,510.1 61.3,471.2 60.6,430.6" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M60.0,549.6 C59.4,510.1 59.6,469.0 60.7,430.8" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M59.9,458.3 C136.3,457.5 212.8,458.7 290.4,457.9" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <circle cx="76.0" cy="444.0" r="4.5" fill="#ff8787"/>
+  <circle cx="91.0" cy="444.0" r="4.5" fill="#ffd43b"/>
+  <circle cx="106.0" cy="444.0" r="4.5" fill="#69db7c"/>
+  <text x="126.0" y="449.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#9aa0ac" text-anchor="start" font-weight="normal">portal</text>
+  <rect x="104.0" y="500.7" width="28.6" height="14.6" rx="7.3" fill="none" stroke="#e3e3e3" stroke-width="2.2" transform="rotate(-35 118.3 508.0)"/>
+  <rect x="127.4" y="500.7" width="28.6" height="14.6" rx="7.3" fill="none" stroke="#e3e3e3" stroke-width="2.2" transform="rotate(-35 141.7 508.0)"/>
+  <path d="M190.0,476.0 L238.0,476.0 L250.0,488.0 L250.0,532.0 L190.0,532.0 Z" fill="#24303d" stroke="none"/>
+  <path d="M189.8,475.8 C206.5,475.4 221.3,476.3 238.0,476.2" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M238.0,475.6 C241.9,480.1 246.4,483.3 249.8,487.7" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M249.7,487.6 C249.5,503.3 249.2,517.3 250.3,532.0" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M249.6,531.8 C230.6,532.2 210.1,532.4 190.1,532.4" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M190.2,531.6 C189.5,513.2 190.3,494.8 189.8,476.1" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M237.6,475.8 C238.4,480.3 238.5,484.5 237.7,487.7" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M238.0,488.4 C242.4,487.8 246.6,487.2 249.9,488.1" fill="none" stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M195.1,495.6 C211.6,495.8 227.5,495.6 244.0,495.8" fill="none" stroke="#585e6b" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M195.1,505.3 C211.1,505.3 227.6,505.2 244.1,505.1" fill="none" stroke="#585e6b" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M194.8,514.4 C211.4,514.8 227.9,515.0 244.2,514.7" fill="none" stroke="#585e6b" stroke-width="1.2" stroke-linecap="round"/>
+  <text x="175.0" y="590.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="19" fill="#e3e3e3" text-anchor="middle" font-weight="normal">2 · Open OnDemand</text>
+  <text x="370.0" y="454.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="start" font-weight="bold">I5</text>
+  <text x="370.0" y="480.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="14.5" fill="#e3e3e3" text-anchor="start" font-weight="normal">a link to Spectio from the portal</text>
+  
+  <g transform="rotate(-5 446.0 524.0)">
+  <rect x="380.0" y="502.0" width="132.0" height="44.0" rx="6" fill="#23342a"/>
+  <path d="M379.4,502.4 C422.7,501.4 466.8,501.4 511.4,501.9" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M379.6,501.5 C422.6,501.7 467.2,502.1 511.8,502.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M511.7,502.4 C513.6,515.6 512.8,529.9 512.4,546.3" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M512.2,501.8 C512.0,516.5 510.6,531.8 511.4,545.6" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M512.4,545.8 C469.0,544.7 424.3,546.9 380.3,545.5" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M512.3,545.3 C467.3,546.4 422.8,546.0 379.3,546.5" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M380.1,546.1 C380.9,532.8 378.8,517.8 379.5,501.8" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M379.3,546.5 C379.0,529.8 380.6,515.4 380.5,501.4" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <rect x="385.0" y="507.0" width="122.0" height="34.0" rx="4" fill="#23342a"/>
+  <path d="M384.7,506.7 C425.5,505.9 465.8,506.9 506.9,507.3" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M384.6,506.4 C424.7,505.9 466.2,506.3 507.5,507.5" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M506.3,507.8 C505.8,518.8 506.8,528.3 506.4,541.0" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M506.8,506.4 C507.6,519.1 507.7,528.3 507.4,541.5" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M506.5,540.7 C465.5,541.3 424.9,540.6 384.4,540.2" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M506.9,540.5 C466.0,542.0 426.1,541.5 384.6,540.4" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M385.4,540.6 C385.3,528.6 385.5,516.8 384.5,506.9" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M385.1,541.4 C384.1,530.6 385.5,518.2 385.2,506.9" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="446.0" y="531.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="middle" font-weight="bold">GO</text>
+  </g>
+  <text x="370.0" y="586.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13.5" fill="#9aa0ac" text-anchor="start" font-weight="normal">no code needed</text>
+  <text x="660.0" y="454.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="start" font-weight="bold">I6</text>
+  <text x="660.0" y="480.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="14.5" fill="#e3e3e3" text-anchor="start" font-weight="normal">serves a personal Spectio</text>
+  
+  <g transform="rotate(-1 736.0 524.0)">
+  <rect x="670.0" y="502.0" width="132.0" height="44.0" rx="6" fill="#23342a"/>
+  <path d="M670.4,502.7 C714.2,501.8 758.4,503.0 801.2,501.3" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M669.9,501.9 C712.8,503.4 757.6,502.0 802.3,502.2" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M801.9,501.7 C801.1,516.6 803.1,531.2 801.9,545.8" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M801.2,502.5 C801.0,517.0 800.6,530.5 801.9,545.8" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M801.6,545.8 C759.2,546.8 713.2,546.4 669.4,546.0" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M802.3,546.7 C758.4,545.2 713.6,545.2 670.6,546.4" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M670.8,546.3 C671.0,531.0 669.4,517.9 669.6,501.3" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M669.6,545.4 C670.4,530.0 671.1,515.6 670.4,501.5" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <rect x="675.0" y="507.0" width="122.0" height="34.0" rx="4" fill="#23342a"/>
+  <path d="M675.7,506.9 C714.6,506.5 755.1,505.6 796.6,506.5" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M675.1,506.8 C716.4,505.5 756.4,506.8 797.7,506.3" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M796.6,507.0 C797.8,517.2 795.6,528.4 796.6,540.5" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M797.4,507.3 C795.8,519.3 798.3,529.0 797.6,541.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M796.3,540.7 C756.6,540.2 715.4,541.1 674.4,541.4" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M797.3,540.8 C755.5,539.9 715.0,541.4 674.8,540.3" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M675.1,541.5 C674.9,530.1 675.2,518.8 675.6,507.0" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M674.7,540.8 C676.1,528.6 674.0,519.6 674.4,507.1" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="736.0" y="531.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="middle" font-weight="bold">GO</text>
+  </g>
+  <path d="M670.0,571.0 L679.0,587.2 L661.0,587.2 Z" fill="#363020" stroke="none"/>
+  <path d="M669.9,570.8 C673.4,575.7 675.7,581.1 679.1,587.3" fill="none" stroke="#ffa94d" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M678.7,587.4 C672.9,587.2 667.8,587.5 661.0,587.5" fill="none" stroke="#ffa94d" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M661.3,587.5 C663.4,581.8 667.8,576.9 670.3,571.1" fill="none" stroke="#ffa94d" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="670.0" y="585.4" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="10.799999999999999" fill="#ffa94d" text-anchor="middle" font-weight="bold">!</text>
+  <text x="688.0" y="586.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13.5" fill="#9aa0ac" text-anchor="start" font-weight="normal">four conditions to meet</text>
+  <text x="950.0" y="454.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="start" font-weight="bold">I6b</text>
+  <text x="950.0" y="480.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="14.5" fill="#e3e3e3" text-anchor="start" font-weight="normal">a Passenger app</text>
+  
+  <g transform="rotate(3 1026.0 524.0)">
+  <rect x="960.0" y="502.0" width="132.0" height="44.0" rx="6" fill="#38262b"/>
+  <path d="M959.4,502.7 C1002.6,502.8 1048.0,500.7 1091.2,501.6" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M960.2,501.9 C1005.0,503.5 1047.2,503.5 1092.0,501.9" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1091.8,501.5 C1092.2,515.5 1093.0,531.0 1091.5,546.1" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1092.1,502.6 C1093.3,515.6 1092.8,532.5 1092.6,546.2" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1091.9,545.6 C1048.9,545.8 1002.8,545.8 959.5,545.9" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1091.7,545.9 C1049.5,547.6 1002.9,547.1 960.6,546.3" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M960.4,545.3 C961.2,530.1 959.9,515.8 959.9,502.3" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M960.1,545.5 C960.5,531.6 961.6,515.6 959.6,502.2" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <rect x="965.0" y="507.0" width="122.0" height="34.0" rx="4" fill="#38262b"/>
+  <path d="M965.1,507.2 C1006.0,506.8 1045.0,506.9 1087.2,506.6" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M964.4,507.8 C1005.9,507.5 1045.7,508.1 1087.7,507.8" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1087.1,507.4 C1085.4,518.0 1085.7,530.4 1087.4,540.2" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1087.7,507.1 C1088.1,519.8 1087.4,528.9 1087.6,541.2" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1086.4,540.6 C1047.9,541.1 1004.9,539.5 964.7,541.7" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1086.9,540.2 C1045.2,540.3 1005.9,540.9 964.4,540.7" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M965.7,541.5 C966.2,530.1 965.9,517.2 964.9,507.7" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M965.3,540.5 C964.9,529.1 965.7,517.2 965.7,507.2" fill="none" stroke="#ff8787" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="1026.0" y="531.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="middle" font-weight="bold">NO-GO</text>
+  </g>
+  <text x="950.0" y="586.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13.5" fill="#9aa0ac" text-anchor="start" font-weight="normal">ASGI under Passenger</text>
+  <text x="950.0" y="606.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13.5" fill="#9aa0ac" text-anchor="start" font-weight="normal">is undocumented</text>
+  <text x="1240.0" y="454.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="start" font-weight="bold">I6c</text>
+  <text x="1240.0" y="480.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="14.5" fill="#e3e3e3" text-anchor="start" font-weight="normal">a UX reference for the G7 boards</text>
+  
+  <g transform="rotate(-5 1316.0 524.0)">
+  <rect x="1250.0" y="502.0" width="132.0" height="44.0" rx="6" fill="#23342a"/>
+  <path d="M1249.6,502.4 C1295.2,503.2 1338.5,502.3 1382.5,501.9" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1250.6,501.2 C1292.5,501.3 1338.3,502.5 1382.2,501.6" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1382.3,502.6 C1381.3,517.4 1381.8,531.2 1382.7,545.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1381.9,501.7 C1381.9,515.5 1381.3,531.6 1382.2,546.6" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1382.2,545.5 C1337.4,545.7 1294.2,547.4 1249.9,545.6" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1381.5,545.5 C1337.6,546.2 1293.7,545.4 1250.0,545.4" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1250.1,545.7 C1249.1,532.5 1249.0,517.8 1249.8,501.4" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1250.1,545.8 C1250.9,530.6 1250.0,517.7 1250.3,502.6" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <rect x="1255.0" y="507.0" width="122.0" height="34.0" rx="4" fill="#23342a"/>
+  <path d="M1255.5,507.1 C1295.7,506.8 1336.6,505.9 1376.5,506.4" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1255.8,506.3 C1296.6,508.4 1336.0,505.4 1377.8,507.0" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1377.6,507.8 C1378.2,517.4 1377.1,529.8 1376.4,541.4" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1377.0,506.8 C1375.7,519.6 1378.5,529.5 1377.1,540.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1376.4,540.3 C1335.7,539.8 1296.4,539.5 1255.1,540.3" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1377.5,541.5 C1335.2,541.3 1296.6,541.9 1255.6,541.1" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1255.0,541.3 C1255.4,528.6 1253.5,519.4 1255.4,506.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M1254.4,540.4 C1255.8,528.6 1256.5,519.2 1255.2,506.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="1316.0" y="531.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="middle" font-weight="bold">GO</text>
+  </g>
+  <text x="1240.0" y="586.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13.5" fill="#9aa0ac" text-anchor="start" font-weight="normal">an input to design, not code</text>
+  <path d="M29.1,674.8 C544.5,674.7 1058.4,672.8 1570.2,673.5" fill="none" stroke="#585e6b" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="9 7"/>
+  <path d="M29.6,674.1 C542.5,672.5 1057.1,673.6 1570.3,673.9" fill="none" stroke="#585e6b" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="9 7"/>
+  <rect x="60.0" y="700.0" width="230.0" height="100.0" rx="5" fill="#121318"/>
+  <path d="M60.3,699.3 C136.2,701.2 213.7,700.8 290.6,699.6" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M60.2,699.5 C136.8,700.5 214.9,700.8 289.7,700.2" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M290.3,700.7 C290.4,734.5 291.1,768.1 290.5,799.8" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M289.5,700.1 C290.3,733.8 290.7,766.9 289.7,799.5" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M290.3,799.4 C214.3,799.6 138.1,801.2 59.5,799.2" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M290.5,800.5 C214.8,800.5 136.1,800.3 60.3,800.4" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M59.5,800.1 C58.7,765.3 58.8,733.3 60.4,699.5" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M60.4,799.3 C59.8,767.8 58.8,733.0 59.9,699.3" fill="none" stroke="#e3e3e3" stroke-width="1.7" stroke-linecap="round"/>
+  <circle cx="75.0" cy="714.0" r="4.5" fill="#ff8787"/>
+  <circle cx="89.0" cy="714.0" r="4.5" fill="#ffd43b"/>
+  <circle cx="103.0" cy="714.0" r="4.5" fill="#69db7c"/>
+  <text x="74.0" y="744.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" fill="#e3e3e3" xml:space="preserve">$ token spt_...</text>
+  <text x="74.0" y="765.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" fill="#e3e3e3" xml:space="preserve">runs:launch</text>
+  <text x="74.0" y="786.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" fill="#e3e3e3" xml:space="preserve">runs:read</text>
+  <path d="M255.3,823.8 V817.5 a6.7,6.7 0 0 1 13.4,0 V823.8" fill="none" stroke="#e3e3e3" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="251.5" y="823.8" width="21.0" height="15.4" rx="2.5" fill="#23342a" stroke="#e3e3e3" stroke-width="1.5"/>
+  <circle cx="262.0" cy="831.5" r="1.6" fill="#e3e3e3"/>
+  <text x="175.0" y="860.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="19" fill="#e3e3e3" text-anchor="middle" font-weight="normal">3 · end-user token</text>
+  <text x="370.0" y="724.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="start" font-weight="bold">I7</text>
+  <text x="370.0" y="750.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="14.5" fill="#e3e3e3" text-anchor="start" font-weight="normal">an API for end users</text>
+  
+  <g transform="rotate(-5 446.0 794.0)">
+  <rect x="380.0" y="772.0" width="132.0" height="44.0" rx="6" fill="#23342a"/>
+  <path d="M380.1,772.4 C424.2,770.6 467.9,770.5 511.6,771.6" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M379.8,772.7 C424.0,771.7 467.0,770.8 511.7,771.9" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M511.5,771.5 C510.9,787.1 512.8,802.7 511.6,815.3" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M511.7,771.5 C512.6,786.6 513.5,800.2 511.9,815.3" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M511.6,815.3 C467.6,815.9 422.5,815.6 379.7,815.6" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M511.2,816.0 C469.2,816.2 425.4,815.1 380.1,815.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M379.3,816.3 C378.9,799.8 380.5,787.5 380.6,771.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M379.3,815.8 C381.5,802.7 381.1,785.8 379.4,772.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <rect x="385.0" y="777.0" width="122.0" height="34.0" rx="4" fill="#23342a"/>
+  <path d="M385.5,777.4 C425.8,776.7 466.2,775.5 506.3,776.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M384.9,777.7 C426.8,778.4 467.6,777.6 506.8,776.9" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M507.5,776.7 C505.7,789.5 506.7,800.9 507.1,811.1" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M506.7,776.5 C505.9,788.2 506.4,800.7 507.7,811.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M506.7,811.6 C467.4,810.0 424.9,809.6 385.4,810.7" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M507.7,811.4 C467.5,812.3 424.3,809.6 385.7,810.5" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M384.3,810.5 C386.0,800.6 385.1,789.0 385.1,777.6" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M385.5,811.5 C383.9,798.6 385.8,787.8 384.6,776.9" fill="none" stroke="#69db7c" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="446.0" y="801.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#e3e3e3" text-anchor="middle" font-weight="bold">GO</text>
+  </g>
+  <text x="370.0" y="856.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13.5" fill="#9aa0ac" text-anchor="start" font-weight="normal">backed by S3</text>
+  <text x="370.0" y="876.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13.5" fill="#9aa0ac" text-anchor="start" font-weight="normal">S1 ran on this token</text>
+  <text x="670.0" y="772.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="15" fill="#e3e3e3" text-anchor="start" font-weight="normal">two scopes, <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13.2">runs:launch</tspan> and <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13.2">runs:read</tspan></text>
+  <text x="670.0" y="800.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="15" fill="#e3e3e3" text-anchor="start" font-weight="normal">an opaque <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13.2">spt_</tspan> token, hashed at rest</text>
+  <text x="670.0" y="828.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="15" fill="#e3e3e3" text-anchor="start" font-weight="normal">revoked by lookup, polling confirmed first</text>
+  <text x="50.0" y="934.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13.5" fill="#9aa0ac" text-anchor="start" font-weight="normal">GO and NO-GO are recommendations, pending Thomas; a no-go can be reopened when its reason no longer holds</text>
+  <path d="M60.0,951.0 L69.0,967.2 L51.0,967.2 Z" fill="#363020" stroke="none"/>
+  <path d="M59.6,951.2 C62.3,955.9 65.6,962.1 68.7,967.5" fill="none" stroke="#ffa94d" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M69.1,967.5 C63.1,967.8 57.8,967.7 50.9,967.1" fill="none" stroke="#ffa94d" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M50.9,966.8 C54.0,962.3 56.7,956.5 60.1,950.7" fill="none" stroke="#ffa94d" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="60.0" y="965.4" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="10.799999999999999" fill="#ffa94d" text-anchor="middle" font-weight="bold">!</text>
+  <text x="78.0" y="965.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="13.5" fill="#9aa0ac" text-anchor="start" font-weight="normal">a condition comes with the go</text>
+  <text x="1550.0" y="966.0" font-family="Excalifont, ui-sans-serif, system-ui, sans-serif" font-size="12.5" fill="#9aa0ac" text-anchor="end" font-weight="normal">source: docs/progress/T14-interop.md, final verdicts (note 10.2)</text>
+</svg>

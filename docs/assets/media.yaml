@@ -729,6 +729,14 @@ media:
       - docs/assets/diagrams/p3-t27-stages-freeze_dark.svg
       - docs/assets/diagrams/p3-t27-stages-freeze_light.png
       - docs/assets/diagrams/p3-t27-stages-freeze_dark.png
+  - id: t14-interop-verdicts
+    kind: diagram
+    generator: python3 tools/diagrams/t14_interop_verdicts.py
+    outputs:
+      - docs/assets/diagrams/t14-interop-verdicts_light.svg
+      - docs/assets/diagrams/t14-interop-verdicts_dark.svg
+      - docs/assets/diagrams/t14-interop-verdicts_light.png
+      - docs/assets/diagrams/t14-interop-verdicts_dark.png
   - id: p3-t28-job-files
     kind: diagram
     generator: python3 tools/diagrams/p3_t28_job_files.py

@@ -82,7 +82,7 @@ That is the local launcher of [schedulers §3.1.1](../specs/schedulers-and-monit
 | 4 | Sign-in stays Spectio's own (`single` mode, or OIDC against the site IdP). Do not trust `X-Forwarded-User`. Never log `Cookie`. | Authentication spec |
 | 5 | Site side: restrict `host_regex` to the compute nodes' domain. The default allows every host. | A short admin note |
 
-- Schedulers spec §6 (line 411) says "a dashboard link or a Passenger app". [Interop §4](interop-2026-12-15.md) puts Passenger at no-go (I6b). That line should say "a dashboard link or a Batch Connect app", with the conditions above. Not edited here (spikes do not edit specs).
+- Schedulers spec §6 said "a dashboard link or a Passenger app". [Interop §4](interop-2026-12-15.md) puts Passenger at no-go (I6b). The spec now says "a Batch Connect app", with the conditions above (applied by G2-OOD-SPEC, [schedulers §6.2](../specs/schedulers-and-monitoring.md)). This spike did not edit it (spikes do not edit specs).
 - This spike did not test: a real SLURM adapter, `node_uri` with the default `host_regex`, WebSocket, TLS, a PUN restart during a session.
 
 ## 6. Reproduce

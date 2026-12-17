@@ -2,7 +2,10 @@
 
 !!! info "2026-12-17 · `lot/G2-PROGRESS` · go / no-go per integration done, three spikes run, nothing integrated"
 
-This is [next-wave T14](../playbooks/next-wave.md): the G2 interop evaluation, scoped by the [interop note](../research/interop-2026-12-15.md) as a sourced compatibility matrix, a go / no-go per integration and one throwaway spike per ecosystem. Research only: nothing integrated into the product, Sherlock assessed from public docs only. The three spikes have their own notes: [Galaxy both ways](../research/spike-galaxy-both-ways-2026-12-15.md), [Open OnDemand Batch Connect](../research/spike-ood-batch-connect-2026-12-15.md) and [the end-user token](../research/spike-api-end-user-token-2026-12-15.md). All three used stand-ins: nothing was tested on a real site.
+![Go or no-go per integration. Lane 1, Galaxy: I1 go with a condition (the token never travels as a plain tool parameter), I2 go, I3 no-go, I4 go read only from Galaxy and no-go toward Galaxy. Lane 2, Open OnDemand: I5 go, I6 go with four conditions, I6b no-go, I6c go. Lane 3, end-user token: I7 go, two scopes, hashed at rest](../assets/diagrams/t14-interop-verdicts_light.png#only-light)
+![Go or no-go per integration. Lane 1, Galaxy: I1 go with a condition (the token never travels as a plain tool parameter), I2 go, I3 no-go, I4 go read only from Galaxy and no-go toward Galaxy. Lane 2, Open OnDemand: I5 go, I6 go with four conditions, I6b no-go, I6c go. Lane 3, end-user token: I7 go, two scopes, hashed at rest](../assets/diagrams/t14-interop-verdicts_dark.png#only-dark)
+
+This is [next-wave T14](../playbooks/next-wave.md): the G2 interop evaluation, scoped by the [interop note](../research/interop-2026-12-15.md) as a sourced compatibility matrix, a go / no-go per integration and one throwaway spike per ecosystem. Research only: nothing integrated into the product, Sherlock assessed from public docs only. The three spikes have their own notes: [Galaxy both ways](../research/spike-galaxy-both-ways-2026-12-15.md), [Open OnDemand Batch Connect](../research/spike-ood-batch-connect-2026-12-15.md) and [the end-user token](../research/spike-api-end-user-token-2026-12-15.md). All three used stand-ins: nothing was tested on a real site, and two points can only be settled at one (see Next).
 
 ## What changed
 
@@ -34,10 +37,15 @@ Final verdict per integration (note §10.2):
 - **S2, Open OnDemand.** The proxy path works end to end behind `/rnode/<host>/<port>/`. The four conditions: relative links only, or absolute `/api/...`, `/events` and `/static/...` return 404; a trailing-slash redirect; the run head as its own scheduler job — a detached head survived the server locally, but on SLURM stays in the job's cgroup **[to be validated on a SLURM site]**; Spectio keeps its own sign-in and does not trust `X-Forwarded-User`, and the port is reachable by other users. Not tested: a real SLURM adapter, WebSocket, TLS.
 - **S3, end-user token.** About 200 lines of standard-library Python: a token with `runs:launch` and `runs:read`, stored as a hash, shown once and revocable, launches a corpus pipeline and is polled to the end (7 polls, nothing inbound).
 
-Also **[to be validated]**: I1's safe route (Galaxy `<credentials>` with a vault) read from source only; I2 untested with files over a few MB, collections or URL pulls; no base-path setting in `web/`.
+Also **[to be validated]**: I1's safe route (Galaxy `<credentials>` with a vault) read from source only; I2 untested with files over a few MB, collections or URL pulls. The missing base-path setting in `web/` is confirmed at `836b8232` ([note §11](../research/interop-2026-12-15.md#11-verification-2026-12-17)).
 
 ## Next
 
-- Land the Open OnDemand spike (S2).
-- Close G2: the spec lines are still to be applied by G2-OOD-SPEC and G2-PAT-SPEC (the token spec proposals sit in the S3 note §6).
-- Open items that stay open **[to be validated]**: Galaxy job egress at a real site; whether any Galaxy release from 26.0 imports an RO-Crate as an invocation; ASGI under OOD Passenger; whether Sherlock offers Snakemake; how Galaxy's WES `service-info` fills `auth_instructions_url`; the CFSAN/FDA Nextflow-in-Galaxy article, read from search results only.
+- The spec lines are applied: Open OnDemand modes in [schedulers §6.2](../specs/schedulers-and-monitoring.md) (G2-OOD-SPEC), personal tokens in [auth §3.2](../specs/authentication-and-access.md) (G2-PAT-SPEC).
+- The fact-check of 2026-12-17 ([note §11](../research/interop-2026-12-15.md#11-verification-2026-12-17)) answered the rest: Galaxy has no RO-Crate import (up to 26.2); ASGI under Passenger stays undocumented (upstream issue open); Sherlock lists no Snakemake module; Galaxy's `auth_instructions_url` is the placeholder `"TODO"`; the CFSAN/FDA article was read in full.
+- Still open **[to be validated]**, because only a real site can settle them: Galaxy job egress to a Spectio server; what a SLURM site does with a detached run head at job end (the cgroup point).
+
+## Figures and media
+
+- `t14-interop-verdicts` (sketch pair above; script `tools/diagrams/t14_interop_verdicts.py`): the nine verdicts of note §10.2 in three lanes.
+- Spike screenshots of the Open OnDemand proxy are in `docs/assets/media/spike-ood/` and are shown in the [spike note](../research/spike-ood-batch-connect-2026-12-15.md).
