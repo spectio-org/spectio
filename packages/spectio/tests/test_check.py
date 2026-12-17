@@ -184,23 +184,52 @@ def test_conda_on_every_rule_that_runs_needs_no_image_under_the_default_software
 
 
 @pytest.mark.parametrize(
-    "added",
+    ("added", "cause", "detail"),
     [
-        'rule bare:\n    shell: "true"\n',  # runs a command with no environment
-        'rule py:\n    run:\n        shell("true")\n',  # a run block gets no environment
-        "include: config['extra']\n",  # a file that cannot be read statically
-        'module other:\n    snakefile: "https://example.org/Snakefile"\n',  # rules from elsewhere
-        'include: "rules/missing.smk"\n',
+        (
+            'rule bare:\n    shell: "true"\n',
+            "a rule that runs without `conda:` or `wrapper:`",
+            "bare in ",
+        ),
+        (
+            'rule py:\n    run:\n        shell("true")\n',
+            "a rule that runs without `conda:` or `wrapper:`",
+            "py in ",
+        ),
+        ("include: config['extra']\n", "a computed include", "Snakefile: include: config"),
+        (
+            'module other:\n    snakefile: "https://example.org/Snakefile"\n',
+            "a `module`",
+            "other",
+        ),
+        ('include: "rules/missing.smk"\n', "an include that cannot be read", "missing.smk"),
     ],
 )
-def test_conda_does_not_cover_what_it_cannot_reach(tmp_path, added):
+def test_conda_does_not_cover_what_it_cannot_reach(tmp_path, added, cause, detail):
     root = tmp_path / "smk"
     shutil.copytree(FIXTURES / "smk_conda", root)
     with (root / "workflow/Snakefile").open("a") as snakefile:
         snakefile.write("\n\n" + added)
     report = check(root)
     assert report["verdict"] == "overlay"
-    assert report["overlay"][0]["what"] == "a container image"
+    (item,) = report["overlay"]
+    assert item["what"] == "a container image"
+    # the class groups the report; the rule or file is in the detail
+    assert item["why"].endswith(f"and conda does not cover it: {cause}"), item
+    assert detail in item["detail"] and cause not in item["detail"]
+
+
+def test_no_rule_declaring_conda_is_its_own_cause(tmp_path):
+    (tmp_path / "Snakefile").write_text("rule all:\n    input: 'x'\n")
+    (item,) = check(tmp_path)["overlay"]
+    assert item["why"].endswith("conda does not cover it: no rule declares `conda:` or `wrapper:`")
+    assert "detail" not in item
+
+
+def test_other_software_keeps_the_plain_reason(tmp_path):
+    shutil.copytree(FIXTURES / "smk_conda", tmp_path / "smk")
+    (item,) = check(tmp_path / "smk", software="singularity")["overlay"]
+    assert item["why"] == "no rule and no top-level `container:` names an image"
 
 
 def test_a_dsl1_pipeline_is_unsupported_from_nextflow_22_12():

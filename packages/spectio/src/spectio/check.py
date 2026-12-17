@@ -51,8 +51,10 @@ def _dotted(version: tuple[int, ...]) -> str:
     return ".".join(map(str, version))
 
 
-def _item(what: str, why: str) -> dict[str, str]:
-    return {"what": what, "why": why}
+def _item(what: str, why: str, detail: str = "") -> dict[str, str]:
+    """An overlay or launch item. `why` is a class (the report groups by it); `detail` names the
+    rule or file behind it."""
+    return {"what": what, "why": why} | ({"detail": detail} if detail else {})
 
 
 # --- Groovy text: comments out, string interiors masked, so braces can be counted -------------
@@ -352,13 +354,13 @@ PROFILE_FILE = re.compile(r"^config(\.v\d+\+)?\.yaml$")
 PY_NOISE = re.compile(
     r"('''|\"\"\")(?:\\.|(?!\1).)*\1|#[^\n]*|'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"", re.S
 )
-RULE = re.compile(r"(\s*)(?:rule|checkpoint)(?:\s+\w+)?\s*:")
+RULE = re.compile(r"(\s*)(?:rule|checkpoint)(?:\s+(\w+))?\s*:")
 INCLUDE = re.compile(r"\s*include:\s*(['\"])([^'\"{}]+)\1\s*(#.*)?$")
 ACTIONS = {"shell", "script", "notebook", "run", "cwl", "template_engine", "wrapper"}
 
 
-def _rule_keys(lines: list[str]) -> Iterator[set[str]]:
-    """The directive names of each rule and checkpoint in masked `lines`."""
+def _rule_keys(lines: list[str]) -> Iterator[tuple[str, set[str]]]:
+    """The name and directive names of each rule and checkpoint in masked `lines`."""
     for i, line in enumerate(lines):
         if not (rule := RULE.match(line)):
             continue
@@ -371,17 +373,20 @@ def _rule_keys(lines: list[str]) -> Iterator[set[str]]:
                 break
             body.append((indent, inner.strip()))
         first = min((indent for indent, _ in body), default=0)
-        yield {
-            key.group(1)
-            for indent, inner in body
-            if indent == first and (key := re.match(r"(\w+)\s*:", inner))
-        }
+        yield (
+            rule.group(2) or "<unnamed>",
+            {
+                key.group(1)
+                for indent, inner in body
+                if indent == first and (key := re.match(r"(\w+)\s*:", inner))
+            },
+        )
 
 
-def _conda_covers(files: list[Path]) -> bool:
-    """True when every rule that runs something declares `conda:` or `wrapper:`, and at least one
-    does, in `files` and all they include. What cannot be read statically (a computed or missing
-    include, a `module`) makes it False."""
+def _conda_gap(files: list[Path]) -> tuple[str, str] | None:
+    """Why conda does not cover `files` and all they include, as `(class, detail)`, or None when
+    it does: every rule that runs something declares `conda:` or `wrapper:`, and at least one
+    does. What cannot be read statically (a computed or unreadable include, a `module`) is a gap."""
     todo = [f.resolve() for f in files]
     seen: set[Path] = set()
     covered = False
@@ -392,23 +397,23 @@ def _conda_covers(files: list[Path]) -> bool:
         seen.add(path)
         text = _read(path)
         if not text:
-            return False
+            return "an include that cannot be read", path.name
         lines = PY_NOISE.sub(
             lambda m: "" if m[0][0] == "#" else '""' + ("\n" + " " * 999) * m[0].count("\n"), text
         ).split("\n")
         for line, raw in zip(lines, text.split("\n"), strict=True):
-            if re.match(r"\s*module\s+\w+\s*:", line):
-                return False
+            if module := re.match(r"\s*module\s+(\w+)\s*:", line):
+                return "a `module`", module.group(1)
             if re.match(r"\s*include\s*:", line):
                 if not (included := INCLUDE.match(raw)):
-                    return False
+                    return "a computed include", f"{path.name}: {raw.strip()}"
                 todo.append((path.parent / included.group(2)).resolve())
-        for keys in _rule_keys(lines):
+        for name, keys in _rule_keys(lines):
             if keys & {"conda", "wrapper"}:
                 covered = True
             elif keys & ACTIONS:
-                return False
-    return covered
+                return "a rule that runs without `conda:` or `wrapper:`", f"{name} in {path.name}"
+    return None if covered else ("no rule declares `conda:` or `wrapper:`", "")
 
 
 def check_snakemake(root: Path, software: str) -> dict[str, Any]:
@@ -505,19 +510,18 @@ def check_snakemake(root: Path, software: str) -> dict[str, Any]:
     if software in ("apptainer", "singularity", "docker"):
         if not caps["global_container"] and caps["rule_containers"] == 0:
             # Spectio's default environment deploys conda beside Apptainer (inbox #161).
-            if software == "apptainer" and _conda_covers(code_files):
+            gap = _conda_gap(code_files) if software == "apptainer" else ("", "")
+            if gap is None:
                 notes.append(
                     "no image, but every rule that runs something declares `conda:` or "
                     "`wrapper:`: a launch without a profile deploys them with conda, which the "
                     "environment lists by default and the machine must have"
                 )
             else:
-                overlay.append(
-                    _item(
-                        "a container image",
-                        "no rule and no top-level `container:` names an image",
-                    )
-                )
+                why = "no rule and no top-level `container:` names an image"
+                if gap[0]:
+                    why += f", and conda does not cover it: {gap[0]}"
+                overlay.append(_item("a container image", why, gap[1]))
     return {
         "capabilities": caps,
         "launch_values": launch,
@@ -646,7 +650,10 @@ def text(report: dict[str, Any]) -> str:
             )
         out.append(f"  {key:<17} {value}")
     for title, key in (("launch value", "launch_values"), ("overlay", "overlay")):
-        out += [f"  {title}: {i['what']} ({i['why']})" for i in report[key]]
+        out += [
+            f"  {title}: {i['what']} ({i['why']}{': ' + i['detail'] if i.get('detail') else ''})"
+            for i in report[key]
+        ]
     out += [f"  unsupported: {u}" for u in report["unsupported"]]
     out += [f"  note: {n}" for n in report["notes"]]
     out.append(f"verdict: {report['verdict']}")
