@@ -1130,3 +1130,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-17 11:58 lot G4-SMK-CATALOG-ALL (sonnet): done, cost $0.32734890000000005
 - 2026-12-17 12:00 lot steer (opus): steer (nothing ready), cost $0.8623262
 - 2026-12-17 12:41 lot G4-SMK-OVERLAY-REASON (sonnet): failed, cost $0.5316065; FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G4-SMK-OVERLAY-REASON.md|FAIL successors: no .autopilot/queue.d/G4-SMK-OVERLAY-REASON.yaml and no 'successors: none' line in the handoff
+- 2026-12-17 12:42 lot steer (opus): steer (nothing ready), cost $0.8057704000000002
