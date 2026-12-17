@@ -1974,3 +1974,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G4-GUIDE-REFRESH (Sonnet) and T11-PROGRESS-REFRESH (Refract, `progress-section`). No new reader rule for `check`: the remaining 56-pipeline image row stays `overlay` (inbox #211, assumed (a)).
 - **Why.** After the run-imports lot (G4 71.4 %, 222 of 311), the bring-your-pipeline guide, a G4 deliverable, still counts 21 image pipelines and has no entry for the 18 "Python module for the engine" ones, and the T11 page still reads 75 % (234 of 311). G4 asks for a measured share and a guide, not a target share.
 - **Where.** [Steering review 2026-12-17 19:55](../reviews/steering-2026-12-17-1955.md).
+
+## 2026-12-17 — Steering 20:05: zero-intrusion row 6 (Apptainer env values) gets a lot (assumed: steering)
+
+- **Decided.** Admitted G4-ZI-APPTAINER-ENV (Sonnet). It adds an `env` field for `APPTAINERENV_*` values on the compute environment, a head-script export and a `doctor` warning, and closes row 6 of cli §7.6. Rejected G4-ZERO-INTRUSION-CLOSE as superseded by its LAND lot.
+- **Why.** The guide and the T11 page now match the check report. What G4 still asks for is the closed zero-intrusion list, and row 6 needs no cluster. Row 4 waits for real `nextflow lint` output.
+- **Where.** [Steering review 2026-12-17 20:05](../reviews/steering-2026-12-17-2005.md).
