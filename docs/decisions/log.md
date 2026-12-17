@@ -1908,3 +1908,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** T11-PROGRESS-G4 no longer depends on T9-PROGRESS-G6-LAND; G2-PROGRESS (Refract box, Progress page for the interop evaluation) admitted after it.
 - **Why.** The driver keeps a track's pause file until the run ends, so the T9 land cannot run in this run; the dependency only ordered edits to the same index and nav files. Both lots raise the Refract share (G1: 18 % against 40 %).
 - **Where.** [Steering review 2026-12-17 12:50](../reviews/steering-2026-12-17-1250.md).
+
+## 2026-12-17 — Steering 14:35: verify the interop note, Progress page for the UI redesign (assumed: steering)
+
+- **Decided.** G2-INTEROP-FACTCHECK (Sonnet) admitted: check the 15 **[to be validated]** lines of the interop note against primary sources, add §11. G7-PROGRESS (Refract box, `progress-section`) admitted: the Progress page for T3 / G7.
+- **Why.** G2 asks for a sourced matrix by 12-22 and is the only ungated goal with open work; G7-PROGRESS raises the Refract share (G1: 21 % against 40 %). Both are light, on disjoint files.
+- **Where.** [Steering review 2026-12-17 14:35](../reviews/steering-2026-12-17-1435.md).

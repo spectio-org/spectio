@@ -138,3 +138,9 @@ lots:
   - {id: G2-PROGRESS, status: admitted, proposed_by: steer, track: T14, goal: G1, brief: lots/g2-progress.md, route: refract-box, needs: [], depends_on: [T11-PROGRESS-G4], max_usd: 1, max_turns: 24,
      writes: [docs/progress/T14-interop.md, docs/progress/index.md, mkdocs.dev.yml],
      exit_check: "test -f docs/progress/T14-interop.md && grep -q T14-interop mkdocs.dev.yml && ! grep -q T14-interop mkdocs.yml && grep -q 'interop-2026-12-15.md' docs/progress/T14-interop.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G2-INTEROP-FACTCHECK, status: admitted, proposed_by: steer, track: T14, goal: G2, brief: lots/g2-interop-factcheck.md, route: sonnet, needs: [], max_usd: 2, max_turns: 40,
+     writes: [docs/research/interop-2026-12-15.md],
+     exit_check: "test $(grep -c 'to be validated' docs/research/interop-2026-12-15.md) -le 8 && grep -q '^## 11. Verification' docs/research/interop-2026-12-15.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G7-PROGRESS, status: admitted, proposed_by: steer, track: T3, goal: G1, brief: lots/g7-progress.md, route: refract-box, needs: [], max_usd: 1, max_turns: 24,
+     writes: [docs/progress/T3-ui-redesign.md, docs/progress/index.md, mkdocs.dev.yml],
+     exit_check: "test -f docs/progress/T3-ui-redesign.md && grep -q T3-ui-redesign mkdocs.dev.yml && ! grep -q T3-ui-redesign mkdocs.yml && grep -q 'ui-canon.md' docs/progress/T3-ui-redesign.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
