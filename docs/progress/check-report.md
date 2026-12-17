@@ -1,22 +1,24 @@
 # `spectio check` over the corpus and the catalogs
 
-Generated 2026-12-16 by `tools/corpus/check_report.py` ([cli §7](../specs/cli-and-shared-libraries.md#7-spectio-check-a-static-capability-report-t11-2026-12-15)). Text patterns, not an engine parse: a `ready` verdict is a static reading, not a run.
+Generated 2026-12-17 by `tools/corpus/check_report.py` ([cli §7](../specs/cli-and-shared-libraries.md#7-spectio-check-a-static-capability-report-t11-2026-12-15)). Text patterns, not an engine parse: a `ready` verdict is a static reading, not a run.
 
-**Ready with no overlay: 82 % (147 of 179).**
+**Ready with no overlay: 75 % (234 of 311).**
+
+Covered: the corpus, 110 nf-core pipelines (released, not archived) and all 193 standardized, released Snakemake catalog workflows (`catalog_lists.py snakemake --top 0`, was the 60 most starred); 311 distinct after merging. Not checked: none, every clone succeeded.
 
 | Verdict | Pipelines |
 |---|---|
-| ready | 147 |
-| overlay | 21 |
+| ready | 234 |
+| overlay | 66 |
 | unsupported | 11 |
 
 ## Overlay needed, by reason
 
 | Reason | Count | Pipelines |
 |---|---|---|
-| a container image (no rule and no top-level `container:` names an image) | 21 | GArcho44/snvs-annotation-pipeline, GuttmanLab/chipdip-pipeline, MPUSP/snakemake-ont-bacterial-variants, MathiasEskildsen/ONT-AmpSeq, SarahSaadain/pastForward, epigen/atacseq_pipeline, epigen/dea_limma, epigen/dea_seurat, epigen/fetch_ngs, epigen/genome_tracks, epigen/mixscape_seurat, epigen/rnaseq_pipeline, epigen/scrnaseq_processing_seurat, epigen/spilterlize_integrate, franciscozorrilla/metaGEM, moiexpositoalonsolab/grenepipe, ncbench/ncbench-workflow, ncherric/Iliad, nismod/open-gira, snakemake-workflows/cyrcular-calling, sneuensc/mapache |
+| a container image (no rule and no top-level `container:` names an image) | 66 | 3d-omics/hg_genotype, BesenbacherLab/bbq_pipeline, CVUA-RRW/FooDMe, Crollo95/survhive-workflow, FeelLiao/rna-seq-std, GArcho44/snvs-annotation-pipeline, GuttmanLab/chipdip-pipeline, MPUSP/snakemake-ont-bacterial-variants, MathiasEskildsen/ONT-AmpSeq, Ovewh/ACP-haugvaldstad-et-al-2025, Ovewh/Climaso, SarahSaadain/Single_Copy_Gene_Selector, SarahSaadain/pastForward, andyngh/noHiC-Snakemake, ausswal/PromEvo, b-brankovics/smkwf-STRAf-typing, baerlachlan/smk-rnaseq-counts, baerlachlan/smk-rnaseq-gatk-variants, bheimbu/annoSnake, bulldo-gs/museum-image-register, cecivale/snakemake-phylo-beast2, davelunt/NemaTree, dlaehnemann/create-quant-seq-testing-dataset, emmaewade/pangenome-workflow, epigen/atacseq_pipeline, epigen/dea_limma, epigen/dea_seurat, epigen/fetch_ngs, epigen/genome_tracks, epigen/mixscape_seurat, epigen/rnaseq_pipeline, epigen/scrnaseq_processing_seurat, epigen/spilterlize_integrate, franciscozorrilla/metaGEM, gynecoloji/snakemake_debug, johnne/map_metaT, magwenelab/WeavePop, merfre/Adaptive_Sequencing_Analysis_Workflow, merfre/Hull_Microbiome_Cluster_Workflow, merfre/MMCAW, modelblocks-org/module_demand_electricity, moiexpositoalonsolab/grenepipe, monagrland/MB_Pipeline, ncbench/ncbench-workflow, ncherric/Iliad, nikostr/read-mapping, nismod/open-gira, orthanq/orthanq-hla-quantification, richardstoeckl/QCforSeqCode, richardstoeckl/basecallNanopore, richardstoeckl/prokanota, rnsherpa/TLand-predict, simonmoulds/uk-decadal-flood-prediction, siplab-gt/control-of-latent-dynamics, snakemake-workflows/cyrcular-calling, snakemake-workflows/dna-seq-mtb, snakemake-workflows/dna-seq-short-read-circle-map, sneuensc/mapache, tdayris/fair_bowtie2_mapping, tdayris/fair_fastqc_multiqc, tdayris/fair_gatk_mutect2, tdayris/fair_macs2_calling, tdayris/fair_rnaseq_salmon_quant, varlociraptor/varlociraptor-methylation-evaluation, vembrane/vembrane-benchmark, westerdijk-wm/snakemake-mlsa-ani |
 
-Most common: a container image (no rule and no top-level `container:` names an image), 21 of 179 pipelines.
+Most common: a container image (no rule and no top-level `container:` names an image), 66 of 311 pipelines.
 
 ## Unsupported, by reason
 
@@ -25,7 +27,7 @@ Most common: a container image (no rule and no top-level `container:` names an i
 | the pipeline is written in DSL1, which Nextflow 22.12 and later cannot run (https://docs.seqera.io/nextflow/migrations/dsl1) | 10 | nf-core/cageseq, nf-core/clipseq, nf-core/diaproteomics, nf-core/dualrnaseq, nf-core/eager, nf-core/imcyto, nf-core/kmermaid, nf-core/mnaseseq, nf-core/proteogenomicsdb, nf-core/slamseq |
 | neither a Nextflow nor a Snakemake pipeline | 1 | nf-core/sangerseq |
 
-Most common: the pipeline is written in DSL1, which Nextflow 22.12 and later cannot run (https://docs.seqera.io/nextflow/migrations/dsl1), 10 of 179 pipelines.
+Most common: the pipeline is written in DSL1, which Nextflow 22.12 and later cannot run (https://docs.seqera.io/nextflow/migrations/dsl1), 10 of 311 pipelines.
 
 ## Per pipeline
 
@@ -210,3 +212,135 @@ Most common: the pipeline is written in DSL1, which Nextflow 22.12 and later can
 | zavolanlab/mirflowz | v0.10.0 | catalog | snakemake | ready |
 | GooglingTheCancerGenome/sv-gen | v1.1.0 | catalog | snakemake | ready |
 | GuttmanLab/chipdip-pipeline | v3.0.0 | catalog | snakemake | overlay |
+| IHGGM-Aachen/CNVand | 0.4 | catalog | snakemake | ready |
+| MPUSP/snakemake-bacterial-riboseq | v1.6.0 | catalog | snakemake | ready |
+| MPUSP/snakemake-ont-basecalling | v1.6.0 | catalog | snakemake | ready |
+| cbib/SpaceBlocks | v0.5.1 | catalog | snakemake | ready |
+| magwenelab/WeavePop | v1.0.0 | catalog | snakemake | overlay |
+| modelblocks-org/module_geo_boundaries | v1.0.2 | catalog | snakemake | ready |
+| niekwit/damid-seq | v0.7.0 | catalog | snakemake | ready |
+| niekwit/rna-seq-star-tetranscripts | v0.9.0 | catalog | snakemake | ready |
+| snakemake-workflows/rna-longseq-de-isoform | v2.6.0 | catalog | snakemake | ready |
+| CVUA-RRW/FooDMe | 1.7.2 | catalog | snakemake | overlay |
+| bheimbu/annoSnake | v2.0.2 | catalog | snakemake | overlay |
+| friendsofstrandseq/ashleys-qc-pipeline | 2.2.5 | catalog | snakemake | ready |
+| niekwit/smallRNA-seq | v0.7.0 | catalog | snakemake | ready |
+| snakemake-workflows/dna-seq-mtb | v1.15.0 | catalog | snakemake | overlay |
+| tahiri-lab/aPhyloGeo-pipeline | v1.0 | catalog | snakemake | ready |
+| FeelLiao/rna-seq-std | v2.0.1 | catalog | snakemake | overlay |
+| MPUSP/snakemake-bacterial-rnaseq-processing | v2.1.0 | catalog | snakemake | ready |
+| ausswal/PromEvo | v0.1.7 | catalog | snakemake | overlay |
+| modelblocks-org/module_area_potentials | v2.0.0 | catalog | snakemake | ready |
+| niekwit/atac-seq | v0.4.0 | catalog | snakemake | ready |
+| niekwit/methyl-seq | v0.6.0 | catalog | snakemake | ready |
+| niekwit/rna-seq-star-deseq2 | v0.7.0 | catalog | snakemake | ready |
+| richardstoeckl/QCforSeqCode | v1.1.0 | catalog | snakemake | overlay |
+| ChaissonLab/SegDupAnnotation2 | v1.3.3 | catalog | snakemake | ready |
+| Crollo95/survhive-workflow | v1.0.0 | catalog | snakemake | overlay |
+| FilippoGas/GeneProgramsProfiler | v1.1.0 | catalog | snakemake | ready |
+| MPUSP/snakemake-assembly-postprocessing | v1.5.0 | catalog | snakemake | ready |
+| TRON-Bioinformatics/neorasp | v0.6.0 | catalog | snakemake | ready |
+| andyngh/noHiC-Snakemake | v1.1.1 | catalog | snakemake | overlay |
+| gynecoloji/snakemake_ATACseq_spikein | v1.4.6 | catalog | snakemake | ready |
+| modelblocks-org/module_powerplants | v0.1.2 | catalog | snakemake | ready |
+| niekwit/chip-seq | v0.5.0 | catalog | snakemake | ready |
+| richardstoeckl/basecallNanopore | v2.0.0 | catalog | snakemake | overlay |
+| siplab-gt/control-of-latent-dynamics | biorxiv-v1 | catalog | snakemake | overlay |
+| snakemake-workflows/microsatellite-instability-detection-with-msisensor-pro | v1.1.3 | catalog | snakemake | ready |
+| snakemake-workflows/species-quantification | v1.0.0 | catalog | snakemake | ready |
+| 3d-omics/hg_genotype | v1.4.0 | catalog | snakemake | overlay |
+| IMS-Bio2Core-Facility/GTExSnake | v1.2.0 | catalog | snakemake | ready |
+| IMS-Bio2Core-Facility/polya_liftover | v2.0.1 | catalog | snakemake | ready |
+| IMS-Bio2Core-Facility/single_snake_sequencing | v0.1.2 | catalog | snakemake | ready |
+| KasperSkytte/snakemake_savont | v2.1.1 | catalog | snakemake | ready |
+| LiaOb21/FSP_assembly_benchmarking | v_3.0.0 | catalog | snakemake | ready |
+| MPUSP/snakemake-simple-mapping | v1.8.3 | catalog | snakemake | ready |
+| TLenfers/multispecies_mitochondrial_variant_analysis | v1.0.1 | catalog | snakemake | ready |
+| baerlachlan/smk-rnaseq-counts | v1.3.9 | catalog | snakemake | overlay |
+| fcaretti/SNPs_from_RNA | v1.0.0 | catalog | snakemake | ready |
+| gynecoloji/snakemake_ATACseq | v1.2.2 | catalog | snakemake | ready |
+| gynecoloji/snakemake_ChIPseq | v0.2.0 | catalog | snakemake | ready |
+| gynecoloji/snakemake_CutandRunseq | v0.2.1 | catalog | snakemake | ready |
+| gynecoloji/snakemake_RNAseq | v1.6.1 | catalog | snakemake | ready |
+| gynecoloji/snakemake_debug | v0.2.3 | catalog | snakemake | overlay |
+| loganylchen/NanoRNAMod | v0.1.7 | catalog | snakemake | ready |
+| mariaelf97/amplicon_sequencing_simulator | v1.1.0 | catalog | snakemake | ready |
+| merfre/Adaptive_Sequencing_Analysis_Workflow | v.1.1.0 | catalog | snakemake | overlay |
+| monagrland/MB_Pipeline | v3.0.4 | catalog | snakemake | overlay |
+| nikostr/dna-seq-deepvariant-glnexus-variant-calling | v0.3.1 | catalog | snakemake | ready |
+| schlesnerlab/multiconDEnrich | v0.2.0 | catalog | snakemake | ready |
+| solida-core/dima | v2.0.2 | catalog | snakemake | ready |
+| tdayris/fair_gatk_mutect2 | 1.5.4 | catalog | snakemake | overlay |
+| varlociraptor/varlociraptor-methylation-evaluation | v1.0.3 | catalog | snakemake | overlay |
+| vembrane/vembrane-benchmark | v1.1.0 | catalog | snakemake | overlay |
+| westerdijk-wm/snakemake-mlsa-ani | v1.0.0 | catalog | snakemake | overlay |
+| xin-huang/selscape | v1.0.0 | catalog | snakemake | ready |
+| BesenbacherLab/bbq_pipeline | v1.0.0 | catalog | snakemake | overlay |
+| Bioinflows-Bioversity-CIAT/tm-shift_designer | v0.2.0 | catalog | snakemake | ready |
+| DSiB-G2/G2-CovPipeline | v1.0 | catalog | snakemake | ready |
+| KasperSkytte/snakemake_usearch | v1.2.1 | catalog | snakemake | ready |
+| Ovewh/ACP-haugvaldstad-et-al-2025 | haugvaldstad-et-al-final-release | catalog | snakemake | overlay |
+| Ovewh/Climaso | piClim-2xdust-v1.1.0 | catalog | snakemake | overlay |
+| SarahSaadain/Single_Copy_Gene_Selector | v1.2.0 | catalog | snakemake | overlay |
+| SiYangming/isoseq.smk | v1.0.0 | catalog | snakemake | ready |
+| SiYangming/nanoseq.smk | v1.0.0 | catalog | snakemake | ready |
+| SiYangming/riboseq.smk | v1.0.0 | catalog | snakemake | ready |
+| b-brankovics/smkwf-STRAf-typing | v1.0.0 | catalog | snakemake | overlay |
+| baerlachlan/smk-rnaseq-gatk-variants | v1.0.3 | catalog | snakemake | overlay |
+| bulldo-gs/museum-image-register | 2026-12-02-specimen-review | catalog | snakemake | overlay |
+| cecivale/snakemake-phylo-beast2 | v0.1 | catalog | snakemake | overlay |
+| cmc-aau/nanopore_16Samp | v2.0.7 | catalog | snakemake | ready |
+| crs4/fair-crcc-get-data | v1.0.0 | catalog | snakemake | ready |
+| davelunt/NemaTree | v1.0 | catalog | snakemake | overlay |
+| dbespiatykh/TBvar | v1.1.5 | catalog | snakemake | ready |
+| deleopemipo001-yachty/snakemake-rnaseq-de | v1.0.0 | catalog | snakemake | ready |
+| dlaehnemann/create-ecdna-testing-data | v1.0.0 | catalog | snakemake | ready |
+| dlaehnemann/create-quant-seq-testing-dataset | v1.0.0 | catalog | snakemake | overlay |
+| dlaehnemann/rna-seq-conservative-fold-change-without-replicates | v1.5.1 | catalog | snakemake | ready |
+| emmaewade/pangenome-workflow | v1.0.3 | catalog | snakemake | overlay |
+| gynecoloji/snakemake_scstseq | v0.3.0 | catalog | snakemake | ready |
+| hzi-bifo/snakemake-workflow-univec-removal | v1.0.0 | catalog | snakemake | ready |
+| isaacvock/PROseq_etal | v1.0.0 | catalog | snakemake | ready |
+| johnne/map_metaT | v0.1 | catalog | snakemake | overlay |
+| loucerac/bps-workflow | v0.1.2 | catalog | snakemake | ready |
+| lparsons/pf15-smallrna-rseto | v1.0.0 | catalog | snakemake | ready |
+| markschl/uvsnake | v0.1.1 | catalog | snakemake | ready |
+| massiddamt/rna_vc_docker | v1.0.3 | catalog | snakemake | ready |
+| merfre/Hull_Microbiome_Cluster_Workflow | v1.2 | catalog | snakemake | overlay |
+| merfre/MMCAW | v1.1.0 | catalog | snakemake | overlay |
+| modelblocks-org/module_co2stop_cdr | v0.1.5 | catalog | snakemake | ready |
+| modelblocks-org/module_demand_electricity | v0.2.0 | catalog | snakemake | overlay |
+| modelblocks-org/module_euro_building_heat | v0.1.0 | catalog | snakemake | ready |
+| modelblocks-org/module_euro_gas_grid | v0.2.0 | catalog | snakemake | ready |
+| modelblocks-org/module_hydropower | v0.3.0 | catalog | snakemake | ready |
+| niekwit/eCLIP | v0.2.0 | catalog | snakemake | ready |
+| niekwit/gps-orfeome | 0.6.3 | catalog | snakemake | ready |
+| niekwit/rna-seq-star-rmats | v0.1.0 | catalog | snakemake | ready |
+| nikostr/read-mapping | v0.6 | catalog | snakemake | overlay |
+| orthanq/orthanq-hla-quantification | v1.1.2 | catalog | snakemake | overlay |
+| plycrsk/rna-seq-star-deseq2 | v1.2.1 | catalog | snakemake | ready |
+| r1cheu/gnnotator | v0.1.0 | catalog | snakemake | ready |
+| rabiafidan/pure-faf | deepsomatic | catalog | snakemake | ready |
+| richardstoeckl/prokanota | 1.2.0 | catalog | snakemake | overlay |
+| rnsherpa/TLand-predict | 1.0.0 | catalog | snakemake | overlay |
+| scholl-lab/sm-calling | v1.5.3 | catalog | snakemake | ready |
+| seankmartin/atn-sub-lfp-workflow | 23.02.01 | catalog | snakemake | ready |
+| shahcompbio/bambu-smk | v0.0.3-beta | catalog | snakemake | ready |
+| shahcompbio/proteomegenerator-smk | v0.0.1-beta | catalog | snakemake | ready |
+| shahcompbio/transdecoder-smk | v0.0.2-beta | catalog | snakemake | ready |
+| simonmoulds/uk-decadal-flood-prediction | v1.0.0 | catalog | snakemake | overlay |
+| snakemake-workflows/calculate-codon-usage | v1.0.0 | catalog | snakemake | ready |
+| snakemake-workflows/cellranger-count | v1.0.1 | catalog | snakemake | ready |
+| snakemake-workflows/cellranger-multi | v2.1.0 | catalog | snakemake | ready |
+| snakemake-workflows/dna-seq-short-read-circle-map | v1.3.0 | catalog | snakemake | overlay |
+| snakemake-workflows/effect-size-estimation | v1.2.1 | catalog | snakemake | ready |
+| snakemake-workflows/rna-seq-xengsort | v1.2.0 | catalog | snakemake | ready |
+| snakemake-workflows/star-arriba-fusion-calling | v1.0.2 | catalog | snakemake | ready |
+| solida-core/musta | v1.2.2 | catalog | snakemake | ready |
+| tdayris/fair_bowtie2_mapping | 4.4.1 | catalog | snakemake | overlay |
+| tdayris/fair_fastqc_multiqc | 2.5.1 | catalog | snakemake | overlay |
+| tdayris/fair_genome_indexer | 3.10.0 | catalog | snakemake | ready |
+| tdayris/fair_macs2_calling | 3.2.2 | catalog | snakemake | overlay |
+| tdayris/fair_rnaseq_salmon_quant | 1.3.1 | catalog | snakemake | overlay |
+| thomasbtf/sars-cov-2-wbe | v0.1.0 | catalog | snakemake | ready |
+| zifornd/arrays | 1.0.0 | catalog | snakemake | ready |

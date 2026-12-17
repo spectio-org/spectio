@@ -21,6 +21,7 @@ def test_snakemake_standardized_released_by_stars():
     data = json.loads((FIX / "snakemake_catalog.json").read_text())
     assert cl.snakemake_lines(data) == ["a/popular@v2.0", "b/less@v1.0"]
     assert cl.snakemake_lines(data, top=1) == ["a/popular@v2.0"]
+    assert cl.snakemake_lines(data, top=0) == ["a/popular@v2.0", "b/less@v1.0"]
 
 
 def test_output_is_read_by_check_report(tmp_path, monkeypatch):
