@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T14:02:36Z",
+  "updated_at": "2026-12-17T14:04:22Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1305,10 +1305,10 @@
     },
     "T11-PROGRESS-EXITCODES": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-17T13:58:52Z",
-      "finished_at": null,
+      "finished_at": "2026-12-17T14:04:22Z",
       "outputs": [],
       "notes": ""
     }
