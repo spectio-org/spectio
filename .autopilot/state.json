@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T13:55:51Z",
+  "updated_at": "2026-12-17T14:02:36Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1291,6 +1291,24 @@
       "attempts": 0,
       "started_at": "2026-12-17T13:55:03Z",
       "finished_at": "2026-12-17T13:55:51Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-BOARD-CAPABILITIES": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-17T13:58:50Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'reviews/inbox.md' contains a link '../../design/ui-canvas/Proposal-CheckCapabilities.dc.html', but the target '../design/ui-canvas/Proposal-CheckCapabilities.dc.html' is not found among documentation files. "
+    },
+    "T11-PROGRESS-EXITCODES": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T13:58:52Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
