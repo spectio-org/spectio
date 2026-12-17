@@ -1,0 +1,13 @@
+# Replay of the recorded all-real G5 run (Spectio on minikube, LabID-Server and depictio on docker compose).
+# No cluster boots here: the cast prints the committed result file of lot G5-DEMO-REAL-RERUN.
+title: "G5 demo flow: register data, launch, RO-Crate, WorkflowRun, depictio dashboard"
+cols: 110
+rows: 18
+idle_time_limit: 1.5
+typing_delay: 0.02
+line_delay: 0.25
+workdir: tmp
+steps:
+  - comment: "recorded run of: bash dev/demo/g5-minikube.sh --labid-local --depictio-local (all real, nothing stubbed)"
+  - run: "cut -c1-108 {repo}/dev/demo/results/g5-minikube-2026-12-17-full.txt"
+  - pause: 3

@@ -64,3 +64,5 @@ dashboard; `depictio-local.sh up|down|logs` does the same by hand). depictio is 
 - **Open.** The hand-off sends no Spectio run metadata beyond the project description; the real Spectio outdir and the
   crate-driven variant belong to the next lots. The template is domain-neutral: it plots only what the synthetic pipeline
   publishes.
+
+**Captures (lot G5-CAPTURES).** `docs/assets/casts/g5-demo-flow.cast` replays the recorded all-real run (`dev/demo/results/g5-minikube-2026-12-17-full.txt`; `tools/media/casts/g5-demo-flow.yaml`). `docs/assets/shots/g5-depictio-dashboard_light.webp` is the templated depictio dashboard, taken from a real depictio kept up with `G5_DEPICTIO_KEEP=1` (the stub LabID and Spectio of `--mock` feed it). Both are listed in `docs/assets/media.yaml`.
