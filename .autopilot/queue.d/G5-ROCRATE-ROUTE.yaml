@@ -1,0 +1,4 @@
+lots:
+  - {id: G5-DEMO-REAL-RERUN, status: proposed, proposed_by: G5-ROCRATE-ROUTE, track: T2, goal: G5, brief: lots/g5-demo-real-rerun.md, route: sonnet, needs: [], max_usd: 5, max_turns: 60,
+     writes: [dev/demo/results/g5-minikube-*.txt, dev/demo/README.md],
+     exit_check: "f=$(/bin/ls dev/demo/results/g5-minikube-20*.txt | tail -1) && grep -q 'PASS ro-crate' \"$f\" && grep -q 'RESULT g5-flow pass' \"$f\" && ! grep -q 'crate-from-run' \"$f\""}

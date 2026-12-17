@@ -22,7 +22,7 @@
 #             personal access token (`spt_`, runs:read + runs:launch) in SPECTIO_TOKEN, and optionally a runs:read-only
 #             one in SPECTIO_READ_TOKEN for the token-scope step; LabID and depictio stay stubbed. G5_WORKFLOW is then a
 #             path inside the server pod, launched with G5_ENGINE (nextflow) and the profiles of G5_PROFILES ("test local").
-#             The product has no RO-Crate route yet: the crate is built from GET /runs/{id} by dev/demo/crate-from-run.py.
+#             The ro-crate step reads the product's own GET /runs/{id}/ro-crate.
 # Environment: G5_WORKFLOW (the workflow the run launches), G5_TEMPLATE (the depictio template, stub only: the real
 #              one is spectio/synthetic/1.0.0), G5_DEPICTIO_RESULTS, G5_DEPICTIO_PORT, G5_DEPICTIO_KEEP (see above),
 #              G5_POLL_MAX (polls before giving up, 30), G5_POLL_S (seconds between polls, 0 with --mock, else 5).
@@ -238,17 +238,7 @@ assert any(e["@type"] == "CreateAction" for e in g)
 EOF
 }
 
-step_crate_real() {  # the run detail through the real API, the crate built from it here (no product route yet)
-  local code
-  code=$(http GET "$SPECTIO_URL/api/v1/runs/$run" '' "$SPECTIO_TOKEN")
-  [ "$code" = 200 ] && python3 "$here/crate-from-run.py" "$tmp/out" "labid://$dataset/reads_1.fq.gz" \
-    "labid://$dataset/reads_2.fq.gz" >"$tmp/crate.json" && check_crate &&
-    pass ro-crate "Workflow Run RO-Crate built from GET /runs/$run (WRROC 0.5 process profile; no product route yet)" ||
-    failed ro-crate "GET /runs/$run answered HTTP $code, or the crate built from it is not a Workflow Run Crate"
-}
-
 step_crate() {
-  [ $mock = 1 ] || { step_crate_real; return; }
   local code
   code=$(http GET "$SPECTIO_URL/api/v1/runs/$run/ro-crate" '' "$SPECTIO_TOKEN")
   cp "$tmp/out" "$tmp/crate.json"

@@ -62,6 +62,7 @@ from spectio_server.api import (
     registries,
     relaunch,
     results,
+    ro_crate,
     run_history,
     run_shares,
     runs_manage,
@@ -287,6 +288,7 @@ def create_app(
             taskfiles,
             results,
             provenance,
+            ro_crate,
             workdir,
             computes,
             configlayers,  # api §5.14: the engine settings, run settings and admin rules

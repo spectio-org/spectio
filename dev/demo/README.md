@@ -32,8 +32,7 @@ pipeline into the pod, port-forwards (`PF_PORT`, 18081), signs in the pod's loca
 two one-day personal access tokens with `POST /api/v1/tokens` (`runs:read` + `runs:launch`, and `runs:read` only). It
 then runs `g5-flow.sh` with `SPECTIO_URL`, `SPECTIO_TOKEN` and `SPECTIO_READ_TOKEN`: `token-scope`, `launch` (the real
 `LaunchIn` body, `202`, the LabID dataset named in the run name: the API has no inputs field) and `poll` hit the real
-API; LabID and depictio stay stubs. The product has no RO-Crate route yet, so `ro-crate` reads `GET /api/v1/runs/{id}`
-and builds the crate client-side (`crate-from-run.py`). On exit the tokens are revoked and minikube is stopped
+API; LabID and depictio stay stubs. `ro-crate` reads the product's own `GET /api/v1/runs/{id}/ro-crate`. On exit the tokens are revoked and minikube is stopped
 (`G5_MINIKUBE_KEEP=1` leaves it running).
 
 **`--depictio-local`: a real depictio and a dashboard template.** `bash dev/demo/g5-flow.sh --mock --depictio-local`
