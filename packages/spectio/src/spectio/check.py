@@ -691,7 +691,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--profile", default="test", help="the launch profile ('' for none)")
     parser.add_argument("--engine-version", help="the engine the site runs, e.g. 26.10.4")
     parser.add_argument("--json", action="store_true", help="the report as one JSON object")
-    args = parser.parse_args(argv)
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exit_:  # a usage error is exit 2 (cli §7.3), returned like the others
+        return exit_.code if isinstance(exit_.code, int) else 2
     return run(args.location, args.rev, args.software, args.profile, args.engine_version, args.json)
 
 

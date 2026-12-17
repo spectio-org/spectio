@@ -164,6 +164,25 @@ def test_main_exit_codes_and_a_refused_revision(capsys):
     assert main([str(FIXTURES / "nf_ready"), "--rev=-x"]) == 1  # never an option to git
 
 
+def test_main_returns_2_on_a_usage_error(capsys):
+    assert main(["--no-such-option", str(FIXTURES / "nf_ready")]) == 2  # unknown option
+    assert main([]) == 2  # missing location
+    assert main([str(FIXTURES / "nf_ready"), "--software", "podman"]) == 2  # not a choice
+    assert "usage:" in capsys.readouterr().err
+
+
+def test_main_returns_1_on_a_location_that_does_not_exist(tmp_path, capsys):
+    missing = tmp_path / "no" / "such" / "pipeline"  # not a directory, not owner/repo
+    assert main([str(missing)]) == 1
+    assert "not fetched" in capsys.readouterr().err
+
+
+def test_main_returns_21_on_a_directory_that_is_no_engine_pipeline(tmp_path, capsys):
+    (tmp_path / "README.md").write_text("not a pipeline\n")
+    assert main([str(tmp_path)]) == EXIT["unsupported"] == 21
+    assert capsys.readouterr().out.rstrip().endswith("verdict: unsupported")
+
+
 def test_a_link_out_of_the_pipeline_is_not_read(tmp_path):
     outside = tmp_path / "outside.config"
     outside.write_text("profiles { leaked_profile { } }\n")
