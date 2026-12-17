@@ -90,3 +90,9 @@ lots:
   - {id: T2-PROGRESS-G5-2, status: admitted, proposed_by: steer, track: T2, goal: G1, brief: lots/t2-progress-g5-2.md, route: refract-box, needs: [], max_usd: 1, max_turns: 24,
      writes: [docs/progress/T2-ecosystem-flow.md],
      exit_check: "grep -q 'ro-crate' docs/progress/T2-ecosystem-flow.md && grep -q 'minikube' docs/progress/T2-ecosystem-flow.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G1-RUNLOG-COUNT, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/g1-runlog-count.md, route: sonnet, needs: [], max_usd: 1, max_turns: 20,
+     writes: [tools/autopilot/goal_g1.py, tools/autopilot/test_goal_g1.py, tools/autopilot/fixtures/**],
+     exit_check: "uv run -q --no-project --with pytest pytest -q tools/autopilot/test_goal_g1.py && grep -q 'claude-box' tools/autopilot/goal_g1.py"}
+  - {id: G6-ROLES-NOTE, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/g6-roles-note.md, route: sonnet, needs: [], max_usd: 1.5, max_turns: 30,
+     writes: [docs/research/roles-t9-2026-12-17.md, docs/reviews/inbox.md],
+     exit_check: "test -s docs/research/roles-t9-2026-12-17.md && grep -q 'roles-t9-2026-12-17' docs/reviews/inbox.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

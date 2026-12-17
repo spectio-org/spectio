@@ -1860,3 +1860,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** G5-DEMO-REAL-RERUN admitted, reshaped so that `g5-minikube.sh` passes its flags on and one run uses real Spectio, LabID and depictio, with a check that reads the result file. T2-PROGRESS-G5-2 admitted on the Refract box (skill `progress-section`).
 - **Why.** The three 09:30 lots passed first try; the G5 flow now has a product RO-Crate route, and the remaining G5 gap is one run with every service real. G1's Refract share still reads 0 because the running driver predates the `dispatched()` fix.
 - **Where.** [Steering review 2026-12-17 09:50](../reviews/steering-2026-12-17-0950.md).
+
+## 2026-12-17 — Steering 10:35: G5 captures, G1 counted from run logs, T9 roles options (assumed: steering)
+
+- **Decided.** Admitted G5-CAPTURES (proposed by G5-DEMO-REAL-RERUN; its check now runs `check.py` with pyyaml). Added G1-RUNLOG-COUNT (`goal_g1.py` counts a box dispatch from the lot's run log, not only from the journal label) and G6-ROLES-NOTE (an options note for the T9 roles; the choice stays with Thomas).
+- **Why.** G5's real flow passed (10:28); the two captures are what is left of its proof. Two box runs read as 0 in G1 because the running driver predates the `dispatched()` fix. G6's roles have no spec at all, and a build cannot start before Thomas picks a model.
+- **Where.** [Steering review 2026-12-17 10:35](../reviews/steering-2026-12-17-1035.md).
