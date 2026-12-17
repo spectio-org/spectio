@@ -96,3 +96,12 @@ lots:
   - {id: G6-ROLES-NOTE, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/g6-roles-note.md, route: sonnet, needs: [], max_usd: 1.5, max_turns: 30,
      writes: [docs/research/roles-t9-2026-12-17.md, docs/reviews/inbox.md],
      exit_check: "test -s docs/research/roles-t9-2026-12-17.md && grep -q 'roles-t9-2026-12-17' docs/reviews/inbox.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T2-PROGRESS-G5-3, status: admitted, proposed_by: steer, track: T2, goal: G1, brief: lots/t2-progress-g5-3.md, route: refract-box, needs: [], max_usd: 1, max_turns: 24,
+     writes: [docs/progress/T2-ecosystem-flow.md],
+     exit_check: "grep -q 'g5-depictio-dashboard' docs/progress/T2-ecosystem-flow.md && grep -q 'g5-demo-flow' docs/progress/T2-ecosystem-flow.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G5-MILESTONE-REVIEW, status: admitted, proposed_by: steer, track: T2, goal: G5, brief: lots/g5-milestone-review.md, route: sonnet, needs: [], max_usd: 6, max_turns: 80,
+     writes: [docs/reviews/milestone-g5-2026-12-17.md, packages/spectio-server/src/spectio_server/auth/**, packages/spectio-server/src/spectio_server/api/**, packages/spectio-server/tests/api/**, dev/demo/**, dev/minikube/up.sh, docs/reviews/inbox.md],
+     exit_check: "test -s docs/reviews/milestone-g5-2026-12-17.md && grep -qiE 'security-reviewer.*(approve|changes|block)' docs/reviews/milestone-g5-2026-12-17.md && uv run --locked pytest -q packages/spectio-server/tests/api/test_tokens.py packages/spectio-server/tests/api/test_ro_crate.py"}
+  - {id: G6-SMOKE-TUTOR, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/g6-smoke-tutor.md, route: sonnet, needs: [], max_usd: 1.5, max_turns: 30,
+     writes: [dev/smoke/dev-internal.sh],
+     exit_check: "bash -n dev/smoke/dev-internal.sh && bash dev/smoke/dev-internal.sh --dry-run 2>&1 | grep -qi 'tutor.*group'"}

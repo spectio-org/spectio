@@ -1866,3 +1866,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G5-CAPTURES (proposed by G5-DEMO-REAL-RERUN; its check now runs `check.py` with pyyaml). Added G1-RUNLOG-COUNT (`goal_g1.py` counts a box dispatch from the lot's run log, not only from the journal label) and G6-ROLES-NOTE (an options note for the T9 roles; the choice stays with Thomas).
 - **Why.** G5's real flow passed (10:28); the two captures are what is left of its proof. Two box runs read as 0 in G1 because the running driver predates the `dispatched()` fix. G6's roles have no spec at all, and a build cannot start before Thomas picks a model.
 - **Where.** [Steering review 2026-12-17 10:35](../reviews/steering-2026-12-17-1035.md).
+
+## 2026-12-17 — Steering 10:45: G5 reached, its milestone review; captures in the Progress page; smoke tutor step on group roles (assumed: steering)
+
+- **Decided.** Added G5-MILESTONE-REVIEW (the once-per-milestone `review-code` pass over the G5 lots' code: PAT tokens, RO-Crate route, demo scripts), T2-PROGRESS-G5-3 (the two captures embedded in the T2 Progress page, on the Refract box) and G6-SMOKE-TUTOR (the smoke's tutor step keys on the group role decided on 2026-12-09; support and IT wait for inbox #205).
+- **Why.** G5's proof is complete (all-real run plus 2 captures), so its milestone reviews are due. G1's Refract share reads 3/27 (11 %), well under 40 %; every Progress lot goes to the box. G6's smoke cannot test the tutor because it reads an instance role the decision ruled out.
+- **Where.** [Steering review 2026-12-17 10:45](../reviews/steering-2026-12-17-1045.md).
