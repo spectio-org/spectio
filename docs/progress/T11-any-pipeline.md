@@ -46,6 +46,7 @@ Unsupported: 10 pipelines written in DSL1, which Nextflow 22.12 and later cannot
 - **Conda-less rule audit (2026-12-17).** Landed in commit 05b63c98; `grep 'Would be ready if R and L rules need no image: 6 of 56' docs/research/g4-smk-condaless-rules-2026-12-17.md` gives 1 match.
 - **Top-level import audit (2026-12-17).** Landed in commit 848111a5; `grep 'with no image: 47 of 130' docs/research/g4-smk-toplevel-imports-2026-12-17.md` gives 1 match.
 - **Imports in `run:` blocks (2026-12-17).** Landed in commit d5c67ae4; `grep 'outside the engine environment: 11 of 77' docs/research/g4-smk-run-imports-2026-12-17.md` gives 1 match.
+- **Zero-intrusion row 4 probe (2026-12-17).** `nextflow lint` 25.10.4 flags 0 of 3 v1-only pipelines (bacass, funcscan, hic) and flags the chipseq control (79 errors), the same with `NXF_SYNTAX_PARSER=v1`; lint cannot set the parser value, so row 4 stays open. See [the probe note](../research/g4-nf-lint-2026-12-17.md).
 
 ## Next
 
