@@ -105,3 +105,12 @@ lots:
   - {id: G6-SMOKE-TUTOR, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/g6-smoke-tutor.md, route: sonnet, needs: [], max_usd: 1.5, max_turns: 30,
      writes: [dev/smoke/dev-internal.sh],
      exit_check: "bash -n dev/smoke/dev-internal.sh && bash dev/smoke/dev-internal.sh --dry-run 2>&1 | grep -qi 'tutor.*group'"}
+  - {id: G6-ME-GROUP-ROLES, status: admitted, proposed_by: G6-SMOKE-TUTOR, track: T9, goal: G6, brief: lots/g6-me-group-roles.md, route: sonnet, needs: [], max_usd: 3, max_turns: 50,
+     writes: [packages/spectio-server/src/spectio_server/api/me.py, packages/spectio-server/src/spectio_server/api/models.py, packages/spectio-server/src/spectio_server/store/schema.py, packages/spectio-server/src/spectio_server/migrations/versions/**, packages/spectio-server/src/spectio_server/authz.py, packages/spectio-server/tests/api/test_me.py, packages/spectio-server/tests/api/test_authz_matrix.py, dev/smoke/dev-internal.sh, docs/specs/api-and-data-model.md],
+     exit_check: "grep -q 'tutor' packages/spectio-server/src/spectio_server/store/schema.py && uv run --locked pytest -q packages/spectio-server/tests/api/test_me.py packages/spectio-server/tests/api/test_authz_matrix.py"}
+  - {id: G5-PAT-HARDENING, status: admitted, proposed_by: G5-MILESTONE-REVIEW, track: T2, goal: G5, brief: lots/g5-pat-hardening.md, route: sonnet, needs: [], depends_on: [G6-ME-GROUP-ROLES], max_usd: 4, max_turns: 60,
+     writes: [packages/spectio-server/src/spectio_server/auth/**, packages/spectio-server/src/spectio_server/api/tokens.py, packages/spectio-server/src/spectio_server/api/ro_crate.py, packages/spectio-server/tests/api/**],
+     exit_check: "uv run --locked pytest -q packages/spectio-server/tests/api/test_tokens.py packages/spectio-server/tests/api/test_ro_crate.py packages/spectio-server/tests/api/test_authz_matrix.py"}
+  - {id: T9-PROGRESS-G6, status: admitted, proposed_by: steer, track: T9, goal: G1, brief: lots/t9-progress-g6.md, route: refract-box, needs: [], depends_on: [G6-ME-GROUP-ROLES], max_usd: 1, max_turns: 24,
+     writes: [docs/progress/T9-access-levels.md, docs/progress/index.md, mkdocs.yml],
+     exit_check: "test -f docs/progress/T9-access-levels.md && grep -q T9-access-levels mkdocs.yml && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

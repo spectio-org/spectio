@@ -1872,3 +1872,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Added G5-MILESTONE-REVIEW (the once-per-milestone `review-code` pass over the G5 lots' code: PAT tokens, RO-Crate route, demo scripts), T2-PROGRESS-G5-3 (the two captures embedded in the T2 Progress page, on the Refract box) and G6-SMOKE-TUTOR (the smoke's tutor step keys on the group role decided on 2026-12-09; support and IT wait for inbox #205).
 - **Why.** G5's proof is complete (all-real run plus 2 captures), so its milestone reviews are due. G1's Refract share reads 3/27 (11 %), well under 40 %; every Progress lot goes to the box. G6's smoke cannot test the tutor because it reads an instance role the decision ruled out.
 - **Where.** [Steering review 2026-12-17 10:45](../reviews/steering-2026-12-17-1045.md).
+
+## 2026-12-17 — Steering 10:55: tutor group role on the server, PAT hardening after it, T9 Progress page on the box (assumed: steering)
+
+- **Decided.** Admitted G6-ME-GROUP-ROLES (the `tutor` group role of the 2026-12-09 decision, reported in `GET /me`; exit check strengthened to focused pytest), G5-PAT-HARDENING (the milestone review's security minors, after the G6 slice since both touch `test_authz_matrix.py`) and T9-PROGRESS-G6 (Refract box, `progress-section`).
+- **Why.** G5 is reached and reviewed; G6's smoke cannot test the tutor until the server knows the role. G1's Refract share is 4/30: Progress lots go to the box, which ran end to end for the first time at 10:47.
+- **Where.** [Steering review 2026-12-17 10:55](../reviews/steering-2026-12-17-1055.md).
