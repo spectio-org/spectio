@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T09:52:06Z",
+  "updated_at": "2026-12-17T09:54:36Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1147,6 +1147,15 @@
       "attempts": 0,
       "started_at": "2026-12-17T09:47:31Z",
       "finished_at": "2026-12-17T09:52:06Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-ME-GROUP-ROLES": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:54:36Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
