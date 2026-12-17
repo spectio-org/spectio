@@ -192,3 +192,9 @@ lots:
   - {id: G4-SMK-TOPLEVEL-IMPORTS, status: admitted, proposed_by: G4-SMK-CONDALESS-AUDIT, track: T11, goal: G4, brief: lots/g4-smk-toplevel-imports.md, route: sonnet, needs: [], depends_on: [G4-SMK-CONDALESS-AUDIT-LAND], max_usd: 3, max_turns: 60,
      writes: [docs/research/g4-smk-toplevel-imports-*.md, docs/reviews/inbox.md, .autopilot/queue.d/G4-SMK-TOPLEVEL-IMPORTS.yaml],
      exit_check: "f=$(/bin/ls docs/research/g4-smk-toplevel-imports-20*.md | tail -1) && grep -q 'import a third-party module with no image: [0-9]* of [0-9]*' \"$f\" && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-SMK-IMPORT-TEST, status: admitted, proposed_by: G4-SMK-TOPLEVEL-IMPORTS, track: T11, goal: G4, brief: lots/g4-smk-import-test.md, route: sonnet, needs: [], max_usd: 3, max_turns: 60,
+     writes: [packages/spectio/src/spectio/check.py, packages/spectio/tests/**, docs/progress/check-report.md, docs/specs/cli-and-shared-libraries.md, docs/research/g4-smk-import-test-*.md, .autopilot/queue.d/G4-SMK-IMPORT-TEST.yaml],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && grep -q 'Ready with no overlay' docs/progress/check-report.md && ! grep -q '(234 of 311)' docs/progress/check-report.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T11-PROGRESS-IMPORTS, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-imports.md, route: refract-box, needs: [], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T11-any-pipeline.md],
+     exit_check: "grep -q 'g4-smk-toplevel-imports-2026-12-17' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
