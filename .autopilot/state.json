@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-16T22:46:42Z",
+  "updated_at": "2026-12-17T08:23:38Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1030,6 +1030,24 @@
       "attempts": 0,
       "started_at": "2026-12-16T22:43:02Z",
       "finished_at": "2026-12-16T22:46:42Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-SPECTIO-MINIKUBE": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-16T22:48:13Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL exit_check: 'bash dev/demo/g5-minikube.sh | grep -q 'RESULT g5-flow pass'' exited 1: g5-minikube.sh: up.sh failed:   - Using image registry.k8s.io/ingress-nginx/controller:v1.11.3   - Using image registry.k8s.io/ingress-nginx/kube-webhook-certgen:v1.4.4 * Verifying ingress addon... * Enabled addons: storage-provisioner, default-storageclass, ingress /Users/tweber/Gits/workspaces/spe (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261216T22"
+    },
+    "G5-PAT-SPEC-SYNC": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-16T22:48:15Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }

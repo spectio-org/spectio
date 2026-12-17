@@ -2806,3 +2806,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) widen the test to `test("refract-agent|claude-box\\.sh")`; (b) have the box script write a marker file the driver reads; (c) leave it and count by hand in each review.
 - **Recommendation:** (a), one line. `auto.sh` has uncommitted edits in the driver worktree (`drop_wt`), so steering writes no lot on it; the proposed diff is: `any(test("refract-agent"))` → `any(test("refract-agent|claude-box\\.sh"))`.
 - **State:** assumed. *assumed: steering (c)* until the line lands: reviews count box runs from handoffs and run logs.
+
+### #204 · Lot G5-SPECTIO-MINIKUBE blocked after two failed attempts (autopilot driver, 2026-12-17)
+
+- **What:** the lot failed its shell checks twice: FAIL exit_check: 'bash dev/demo/g5-minikube.sh | grep -q 'RESULT g5-flow pass'' exited 1: g5-minikube.sh: up.sh failed:   - Using image registry.k8s.io/ingress-nginx/controller:v1.11.3   - Using image registry.k8s.io/ingress-nginx/kube-webhook-certgen:v1.4.4 * Verifying ingress addon... * Enabled addons: storage-provisioner, default-storageclass, ingress /Users/tweber/Gits/workspaces/spe (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261216T22
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.

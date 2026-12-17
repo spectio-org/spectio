@@ -189,3 +189,5 @@
 {"at": 1797461024.563809, "usd": 0.24797639999999999, "kind": "lot", "step": "T2-PROGRESS-G5"}
 {"at": 1797461161.985875, "usd": 0.3399103, "kind": "lot", "step": "T2-PROGRESS-G5"}
 {"at": 1797461287.630795, "usd": 0.7574939999999999, "kind": "steer", "step": "steer"}
+{"at": 1797461358.134061, "usd": 0.3893424999999999, "kind": "lot", "step": "G5-PAT-SPEC-SYNC"}
+{"at": 1797464926.6899042, "usd": 2.6067408000000007, "kind": "lot", "step": "G5-SPECTIO-MINIKUBE"}
