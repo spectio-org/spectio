@@ -144,3 +144,12 @@ lots:
   - {id: G7-PROGRESS, status: admitted, proposed_by: steer, track: T3, goal: G1, brief: lots/g7-progress.md, route: refract-box, needs: [], max_usd: 1, max_turns: 24,
      writes: [docs/progress/T3-ui-redesign.md, docs/progress/index.md, mkdocs.dev.yml],
      exit_check: "test -f docs/progress/T3-ui-redesign.md && grep -q T3-ui-redesign mkdocs.dev.yml && ! grep -q T3-ui-redesign mkdocs.yml && grep -q 'ui-canon.md' docs/progress/T3-ui-redesign.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G7-PROGRESS-FIX, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-progress-fix.md, route: refract-box, needs: [], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T3-ui-redesign.md],
+     exit_check: "! grep -q '| unknown | unknown' docs/progress/T3-ui-redesign.md && grep -q 'plans/ui-pages.md' docs/progress/T3-ui-redesign.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G2-MILESTONE-REVIEW, status: admitted, proposed_by: steer, track: T14, goal: G2, brief: lots/g2-milestone-review.md, route: sonnet, needs: [], max_usd: 2, max_turns: 35,
+     writes: [docs/reviews/milestone-g2-2026-12-17.md, docs/research/interop-2026-12-15.md, docs/research/spike-ood-batch-connect-2026-12-15.md, docs/progress/T14-interop.md, docs/reviews/inbox.md],
+     exit_check: "test -s docs/reviews/milestone-g2-2026-12-17.md && grep -qiE 'doc-reviewer.*(approve|changes|block)' docs/reviews/milestone-g2-2026-12-17.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-CHECK-EXIT-TESTS, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-check-exit-tests.md, route: sonnet, needs: [], max_usd: 1.5, max_turns: 30,
+     writes: [packages/spectio/tests/test_check.py, packages/spectio/tests/fixtures/**, packages/spectio/src/**],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && grep -qE '\\) == 2' packages/spectio/tests/test_check.py"}

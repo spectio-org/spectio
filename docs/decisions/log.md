@@ -1914,3 +1914,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** G2-INTEROP-FACTCHECK (Sonnet) admitted: check the 15 **[to be validated]** lines of the interop note against primary sources, add §11. G7-PROGRESS (Refract box, `progress-section`) admitted: the Progress page for T3 / G7.
 - **Why.** G2 asks for a sourced matrix by 12-22 and is the only ungated goal with open work; G7-PROGRESS raises the Refract share (G1: 21 % against 40 %). Both are light, on disjoint files.
 - **Where.** [Steering review 2026-12-17 14:35](../reviews/steering-2026-12-17-1435.md).
+
+## 2026-12-17 — Steering 14:45: G2 milestone review, T3 Progress table, check exit-code tests (assumed: steering)
+
+- **Decided.** Admitted G2-MILESTONE-REVIEW (Sonnet, doc-reviewer once on the interop note, the OOD spike note and the T14 Progress page), G7-PROGRESS-FIX (Refract box, `progress-section`: rows from `docs/plans/ui-pages.md`) and G4-CHECK-EXIT-TESTS (Sonnet: tests for exit codes 1 and 2 of `spectio check`, cli §7.3).
+- **Why.** G2 is reached and a milestone gets its review once; the T3 page left 12 rows "unknown" that G7-PAGES already answered; G4 lists tests for the check exit codes as a deliverable. Nothing else was ready; three light lots on disjoint files.
+- **Where.** [Steering review 2026-12-17 14:45](../reviews/steering-2026-12-17-1445.md).
