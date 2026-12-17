@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T14:04:22Z",
+  "updated_at": "2026-12-17T14:04:32Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1309,6 +1309,15 @@
       "attempts": 0,
       "started_at": "2026-12-17T13:58:52Z",
       "finished_at": "2026-12-17T14:04:22Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-TABLES-AUDIT": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T14:04:32Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
