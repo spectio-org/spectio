@@ -1926,3 +1926,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G4-BOARD-CAPABILITIES (Opus, ui-designer: comparison board for the `spectio check` capability list, one pick added for Thomas), G7-TABLES-AUDIT (Sonnet: count the tables not yet in AG Grid, ui-spec §4.13) and T11-PROGRESS-EXITCODES (Refract box, `progress-section`).
 - **Why.** G4's UI deliverable has no board; G7's measure has an open fact on §4.13; the T11 Progress page omits the exit-code tests that landed in `b97f7097`. Three lots done, three admitted, all light and on disjoint files.
 - **Where.** [Steering review 2026-12-17 15:00](../reviews/steering-2026-12-17-1500.md).
+
+## 2026-12-17 — Steering 15:10: land the capability board, T3 page gets the table counts (assumed: steering)
+
+- **Decided.** Rejected G4-BOARD-CAPABILITIES as landed-by-successor and admitted G4-BOARD-CAPABILITIES-LAND (Sonnet, same branch: replace the out-of-docs link in inbox #208 with a code path). Admitted T3-PROGRESS-TABLES (Refract box, `progress-section`). No new board drawn: five board picks are already open this week (#180, #194, #195, #197, #208), under Thomas's six.
+- **Why.** The board lot passed its exit check and failed only the driver's `mkdocs build --strict` gate; the T3 Progress page still says the 4.13 table count is unknown after G7-TABLES-AUDIT counted it. Two lots done, two admitted, both light and on disjoint files.
+- **Where.** [Steering review 2026-12-17 15:10](../reviews/steering-2026-12-17-1510.md).
