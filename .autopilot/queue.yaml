@@ -84,3 +84,9 @@ lots:
   - {id: T17-REFRACT-COUNT, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/t17-refract-count.md, route: sonnet, needs: [], max_usd: 1, max_turns: 20,
      writes: [tools/autopilot/auto.sh, tools/autopilot/test_run.sh, docs/reviews/inbox.md],
      exit_check: "grep -q 'claude-box' tools/autopilot/auto.sh && bash tools/autopilot/test_run.sh"}
+  - {id: G5-DEMO-REAL-RERUN, status: admitted, proposed_by: G5-ROCRATE-ROUTE, track: T2, goal: G5, brief: lots/g5-demo-real-rerun.md, route: sonnet, needs: [], max_usd: 6, max_turns: 80,
+     writes: [dev/demo/g5-minikube.sh, dev/demo/results/**, dev/demo/README.md],
+     exit_check: "f=$(/bin/ls dev/demo/results/g5-minikube-20*-full.txt | tail -1) && grep -q 'PASS ro-crate' \"$f\" && grep -q 'RESULT g5-flow pass' \"$f\" && ! grep -q 'crate-from-run' \"$f\""}
+  - {id: T2-PROGRESS-G5-2, status: admitted, proposed_by: steer, track: T2, goal: G1, brief: lots/t2-progress-g5-2.md, route: refract-box, needs: [], max_usd: 1, max_turns: 24,
+     writes: [docs/progress/T2-ecosystem-flow.md],
+     exit_check: "grep -q 'ro-crate' docs/progress/T2-ecosystem-flow.md && grep -q 'minikube' docs/progress/T2-ecosystem-flow.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

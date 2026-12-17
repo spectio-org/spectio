@@ -1854,3 +1854,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** G5-MINIKUBE-LAND admitted on `lot/G5-SPECTIO-MINIKUBE`: `up.sh` fixes, the in-session passing run recorded as a result file, and a check that boots nothing. G5-ROCRATE-ROUTE (the minikube lot's successor) admitted after it, routed to the Refract box with the `server-api-slice` skill, minikube removed from its check. T17-REFRACT-COUNT admitted: the one-line `dispatched()` fix of inbox #203.
 - **Why.** G5-SPECTIO-MINIKUBE passed in its own session but its driver check re-ran `minikube start --wait=all` and timed out (inbox #204); the local-disk rule (Thomas, 2026-12-17) forbids checks that boot clusters. G1's Refract share reads 0/22 by `goal_g1.py` although one lot ran on the box.
 - **Where.** [Steering review 2026-12-17 09:30](../reviews/steering-2026-12-17-0930.md).
+
+## 2026-12-17 — Steering 09:50: the full real G5 run admitted; a Progress lot on the Refract box (assumed: steering)
+
+- **Decided.** G5-DEMO-REAL-RERUN admitted, reshaped so that `g5-minikube.sh` passes its flags on and one run uses real Spectio, LabID and depictio, with a check that reads the result file. T2-PROGRESS-G5-2 admitted on the Refract box (skill `progress-section`).
+- **Why.** The three 09:30 lots passed first try; the G5 flow now has a product RO-Crate route, and the remaining G5 gap is one run with every service real. G1's Refract share still reads 0 because the running driver predates the `dispatched()` fix.
+- **Where.** [Steering review 2026-12-17 09:50](../reviews/steering-2026-12-17-0950.md).
