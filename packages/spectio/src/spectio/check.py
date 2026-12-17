@@ -390,9 +390,10 @@ def _py_lines(text: str) -> list[str]:
     ).split("\n")
 
 
-# Python modules the engine can import with no overlay: Spectio's engine environment carries them
-# (cli §7.2). Snakemake 9.27.1's own direct requirements (PyPI metadata, as import names) and the
-# standard library are always there.
+# Python modules the engine can import with no overlay: the engine environment carries them, as
+# requirements of snakemake-executor-plugin-slurm, pinned in dev/snakemake.lock*.txt (cli §7.2).
+# Snakemake 9.27.1's own direct requirements (PyPI metadata, as import names) and the standard
+# library are always there.
 ENGINE_ENV_MODULES = frozenset({"pandas", "numpy"})
 SNAKEMAKE_REQUIRES = frozenset(
     "conda_inject configargparse connection_pool docutils dpath git humanfriendly immutables "
@@ -400,12 +401,15 @@ SNAKEMAKE_REQUIRES = frozenset(
     "smart_open sqlmodel tabulate tenacity throttler wrapt yte snakemake".split()
 )
 TOP_IMPORT = re.compile(r"(?:import\s+(?P<plain>[^\n]+)|from\s+(?P<from>[\w.]+)\s+import\b)")
+# A body Snakemake runs as Python in its own process: a rule's `run:` and the workflow handlers.
+PY_BODY = re.compile(r"\s*(?:run|onstart|onsuccess|onerror)\s*:\s*$")
 
 
 def _top_level_imports(root: Path, files: list[Path]) -> set[str]:
     """The third-party Python modules imported at column 0 of `files` and the files they
-    `include:` by a literal path. Snakemake runs those files in its own process, so a rule's
-    `conda:` or an image does not supply them. Standard library, Snakemake's own requirements,
+    `include:` by a literal path, and in their `run:` blocks and `onstart:` / `onsuccess:` /
+    `onerror:` handlers. Snakemake runs those in its own process, so a rule's `conda:` or an
+    image does not supply them. Standard library, Snakemake's own requirements,
     relative imports and names of the pipeline's own `.py` files and folders do not count."""
     own = {p.stem for p in root.rglob("*.py")} | {p.name for p in root.rglob("*") if p.is_dir()}
     found: set[str] = set()
@@ -417,10 +421,18 @@ def _top_level_imports(root: Path, files: list[Path]) -> set[str]:
             continue
         seen.add(path)
         text = _read(path)
+        body: int | None = None  # indent of the `run:` or handler line whose body we are in
         for line, raw in zip(_py_lines(text), text.split("\n"), strict=True):
-            if included := INCLUDE.match(raw):
+            if not line.strip():
+                continue
+            indent = len(line) - len(line.lstrip())
+            if body is not None and indent <= body:
+                body = None
+            if body is None and PY_BODY.match(line):
+                body = indent
+            elif included := INCLUDE.match(raw):
                 todo.append((path.parent / included.group(2)).resolve())
-            elif imported := TOP_IMPORT.match(line):
+            elif imported := TOP_IMPORT.match(line if body is None else line.lstrip()):
                 names = (
                     [imported["from"]]
                     if imported["from"]

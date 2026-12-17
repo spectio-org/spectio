@@ -358,3 +358,58 @@ def test_an_import_in_an_included_file_outside_rules_counts(tmp_path):
     (root / "workflow/common/c.smk").write_text("import magic\n")
     (item,) = check(root)["overlay"]
     assert item["what"] == "a Python module for the engine" and item["detail"] == "magic"
+
+
+# --- Imports in `run:` blocks and handlers: Snakemake runs them in its own process too ---------
+
+
+def test_a_third_party_import_in_a_run_block_is_an_overlay_for_the_engine(tmp_path):
+    root = _smk_with(
+        tmp_path,
+        "rule a:\n    conda: 'e.yaml'\n    run:\n        import scipy.stats\n        x = 1\n",
+    )
+    (item,) = check(root)["overlay"]
+    assert item["what"] == "a Python module for the engine" and item["detail"] == "scipy"
+
+
+def test_an_engine_environment_import_in_a_run_block_stays_ready(tmp_path):
+    root = _smk_with(
+        tmp_path,
+        "rule a:\n    conda: 'e.yaml'\n    run:\n        import pandas as pd\n"
+        "        from os import path\n    shell: 'true'\n",
+    )
+    report = check(root)
+    assert report["verdict"] == "ready" and report["overlay"] == []
+    assert report["capabilities"]["engine_modules"] == ["pandas"]
+
+
+def test_a_handler_import_counts_but_a_rule_body_and_a_later_block_do_not(tmp_path):
+    root = _smk_with(
+        tmp_path,
+        "onsuccess:\n    import requests_cache\n"
+        "onerror:\n    from slack_sdk import WebClient\n"
+        "rule a:\n    conda: 'e.yaml'\n    run:\n        pass\n"
+        "    params:\n        x = 1\n"
+        "def f():\n    import numpy\n",  # outside any run:/handler block: not read
+    )
+    report = check(root)
+    assert report["capabilities"]["engine_modules"] == ["requests_cache", "slack_sdk"]
+
+
+def test_a_commented_or_quoted_import_in_a_run_block_is_not_read(tmp_path):
+    root = _smk_with(
+        tmp_path,
+        "rule a:\n    conda: 'e.yaml'\n    run:\n        # import scipy\n"
+        "        s = '''\n        import scipy\n        '''\n        shell('true')\n",
+    )
+    assert check(root)["capabilities"]["engine_modules"] == []
+
+
+def test_every_engine_environment_module_is_pinned_in_both_engine_locks():
+    from spectio.check import ENGINE_ENV_MODULES
+
+    dev = Path(__file__).resolve().parents[3] / "dev"
+    for lock in ("snakemake.lock.txt", "snakemake.lock.arm64.txt"):
+        text = (dev / lock).read_text()
+        for module in ENGINE_ENV_MODULES:
+            assert f"\n{module}==" in text, f"{module} is not pinned in dev/{lock}"
