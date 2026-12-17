@@ -16,10 +16,15 @@
 #   SMOKE_COOKIE_TUTOR, SMOKE_COOKIE_SUPPORT, SMOKE_COOKIE_IT   optional, one per T9 role
 #   SMOKE_WORKFLOW      what the smoke runs launch (default: the synthetic pipeline, as dev/demo)
 #   SMOKE_KUBE_CONTEXT  the kubectl context of dev-internal (default: the current one)
+#   SMOKE_SEED_TUTOR=1  opt-in, with SMOKE_COOKIE_TUTOR: the admin session makes the tutor session a tutor of a
+#                       group that holds A (step role-tutor-seed), and puts it back at the end
 # A T9 role session must already hold the access T9 gives it to A's run (the grant is not designed yet, so
 # the support and IT steps SKIP until the product reports the role; the tutor's is a group role, reported by
 # GET /me as principal.groups[].role).
-# Scope: only the namespace below; the only writes are the two smoke runs, cancelled at the end.
+# Scope: only the namespace below; the only writes are the two smoke runs, cancelled at the end, and, with
+# SMOKE_SEED_TUTOR=1, one group membership (PUT /admin/groups/{gid}/members/{pid}, role tutor) in a group that
+# holds A, plus that group when the seed creates it (POST /admin/groups). The end of the run puts the tutor's
+# earlier role back, or DELETEs the membership and the group the seed made.
 # Exit 0 when nothing failed (SKIP is not a failure), 1 otherwise, 2 on a usage error.
 set -uo pipefail
 
@@ -34,6 +39,7 @@ workflow=${SMOKE_WORKFLOW:-tests/pipelines/synthetic/nextflow}
 fail=0
 tmp=$(mktemp -d)
 runs=()  # "cookie-variable run-id", cancelled by the exit trap
+ida=; seed_group=; seed_tutor=; seed_prev=; seed_made=0  # the tutor seed, undone by the exit trap
 trap cleanup EXIT
 
 pass() { echo "PASS $1 — $2"; }
@@ -61,9 +67,22 @@ cleanup() {
     read -r var id <<<"$pair"
     api "$var" POST "/runs/$id:cancel" >/dev/null 2>&1 || true
   done
+  seed_revert
   rm -rf "$tmp"
 }
 have() { [ -n "${!1:-}" ]; }
+# seed_revert: undo step role-tutor-seed: the earlier role back, or the membership (and the group) removed
+seed_revert() {
+  [ -n "$seed_group" ] || return 0
+  if [ "$seed_made" = 1 ]; then
+    api SMOKE_COOKIE_ADMIN DELETE "/admin/groups/$seed_group" >/dev/null 2>&1 || true
+  elif [ -n "$seed_prev" ]; then
+    api SMOKE_COOKIE_ADMIN PUT "/admin/groups/$seed_group/members/$seed_tutor" "{\"role\":\"$seed_prev\"}" >/dev/null 2>&1 || true
+  else
+    api SMOKE_COOKIE_ADMIN DELETE "/admin/groups/$seed_group/members/$seed_tutor" >/dev/null 2>&1 || true
+  fi
+  seed_group=
+}
 
 steps=(
   "preflight|namespace is $NS, kubectl answers, deploy/spectio is ready"
@@ -72,6 +91,7 @@ steps=(
   "isolation|each user reads their own run, gets 404 on the other's and does not list it; the admin gets 404 too"
   "admin-closed|an ordinary user gets 403 on /admin/users, /admin/groups and /admin/audit"
   "backup|the backup sidecar's volume holds a copy, the newest one under 8 days old"
+  "role-tutor-seed|only with SMOKE_SEED_TUTOR=1: the admin makes the tutor session a tutor of a group that holds A (PUT /admin/groups/{gid}/members/{pid}), undone at the end"
   "role-tutor|a group tutor (group role, T9 decision 2026-12-09) reads a group member's run (200), cannot cancel it (403), gets 404 on a run outside the group"
   "role-support|a support person reads A's run and its logs (200), cannot cancel it (403), is refused /admin/users (403)"
   "role-it|an IT admin reads /admin/audit and /admin/users (200), cannot cancel A's run (403)"
@@ -80,6 +100,7 @@ if [ $dry = 1 ]; then
   echo "dev-internal smoke, namespace $NS, workflow $workflow (dry run: nothing is called)"
   n=0
   for s in "${steps[@]}"; do n=$((n + 1)); echo "step $n  ${s%%|*} — ${s#*|}"; done
+  echo "role-tutor-seed runs only when SMOKE_SEED_TUTOR=1 and SMOKE_COOKIE_TUTOR is set; it finds or creates a group that holds A, makes the tutor session its tutor, and reverts at the end; else SKIP"
   echo "role-tutor runs only when SMOKE_COOKIE_TUTOR is set and GET /me reports a group where the session's role is tutor; else SKIP"
   echo "role-support and role-it run only when SMOKE_COOKIE_<ROLE> is set and GET /me reports that role; else SKIP (undecided, inbox #205)"
   exit 0
@@ -101,7 +122,7 @@ step_preflight() {
 who() { api "$1" GET /me; [ "$code" = 200 ] || return 1; echo "$(field principal.role) $(field principal.id)"; }
 
 step_identities() {
-  local ra rb ida idb radm
+  local ra rb idb radm
   read -r radm _ < <(who SMOKE_COOKIE_ADMIN) || radm=
   read -r ra ida < <(who SMOKE_COOKIE_A) || ra=
   read -r rb idb < <(who SMOKE_COOKIE_B) || rb=
@@ -199,9 +220,44 @@ expect() {  # expect LABEL VAR METHOD PATH WANTED-CODE
   api "$2" "$3" "$4"
   [ "$code" = "$5" ] || { failed "$1" "$3 $4 answered $code, wanted $5"; roleok=0; }
 }
+# group_find: sets $seed_group to the id of an admin group that holds A, and $seed_prev to the tutor's
+# role in it (empty when not a member); reads GET /admin/groups ({items: [{id, members: [{principal_id, role}]}]})
+group_find() {
+  api SMOKE_COOKIE_ADMIN GET /admin/groups; [ "$code" = 200 ] || return 1
+  # shellcheck disable=SC2016  # the script is for python
+  read -r seed_group seed_prev < <(python3 -c 'import json,sys
+for g in json.load(open(sys.argv[1])).get("items", []):
+    roles = {m["principal_id"]: m["role"] for m in g.get("members", [])}
+    if sys.argv[2] in roles:
+        print(g["id"], roles.get(sys.argv[3], "")); break' "$tmp/out" "$ida" "$seed_tutor" 2>/dev/null) || true
+  return 0
+}
+step_tutor_seed() {
+  local tid
+  if [ "${SMOKE_SEED_TUTOR:-}" != 1 ]; then return 0; fi
+  have SMOKE_COOKIE_TUTOR || { skip role-tutor-seed "no SMOKE_COOKIE_TUTOR given"; return 0; }
+  seed_tutor=$(who SMOKE_COOKIE_TUTOR | cut -d' ' -f2)
+  [ -n "$seed_tutor" ] || { failed role-tutor-seed "GET /me answered $code for the tutor session"; return 1; }
+  [ "$seed_tutor" != "$ida" ] || { failed role-tutor-seed "the tutor session is A's"; return 1; }
+  group_find || { failed role-tutor-seed "GET /admin/groups answered $code"; return 1; }
+  if [ -z "$seed_group" ]; then
+    api SMOKE_COOKIE_ADMIN POST /admin/groups "{\"name\":\"smoke-tutor-seed\",\"members\":[\"$ida\"]}"
+    if [ "$code" != 201 ]; then failed role-tutor-seed "POST /admin/groups answered $code"; return 1; fi
+    seed_group=$(field id); seed_made=1; seed_prev=
+  fi
+  api SMOKE_COOKIE_ADMIN PUT "/admin/groups/$seed_group/members/$seed_tutor" '{"role":"tutor"}'
+  tid=$(field role)
+  if [ "$code" = 200 ] && [ "$tid" = tutor ]; then
+    pass role-tutor-seed "tutor session is a tutor of group $seed_group (was: ${seed_prev:-not a member}$([ "$seed_made" = 1 ] && echo "; group made by the seed"))"
+  else
+    failed role-tutor-seed "PUT /admin/groups/$seed_group/members/$seed_tutor answered $code, role '$tid'"
+    return 1
+  fi
+}
 step_roles() {
   local roleok tgroup
   # Tutor: a group role. The session's group must hold A's run (shared to it); B's run is outside it.
+  step_tutor_seed
   if ! have SMOKE_COOKIE_TUTOR; then
     skip role-tutor "no SMOKE_COOKIE_TUTOR given"
   elif tgroup=$(tutor_group SMOKE_COOKIE_TUTOR) && [ -z "$tgroup" ]; then
