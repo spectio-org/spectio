@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T09:41:05Z",
+  "updated_at": "2026-12-17T09:43:37Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1120,6 +1120,24 @@
       "attempts": 0,
       "started_at": "2026-12-17T09:36:40Z",
       "finished_at": "2026-12-17T09:41:05Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T2-PROGRESS-G5-3": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:43:35Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-SMOKE-TUTOR": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:43:37Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
