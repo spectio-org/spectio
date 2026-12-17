@@ -174,3 +174,9 @@ lots:
   - {id: T9-PROGRESS-ROLE-ROUTE, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/t9-progress-role-route.md, route: refract-box, needs: [], depends_on: [G6-GROUP-MEMBER-ROLE-ROUTE], max_usd: 1, max_turns: 20,
      writes: [docs/progress/T9-access-levels.md],
      exit_check: "! grep -q 'No admin route sets a member' docs/progress/T9-access-levels.md && grep -q 'test_admin_groups.py' docs/progress/T9-access-levels.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G6-SMOKE-TUTOR-SEED, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/g6-smoke-tutor-seed.md, route: sonnet, needs: [], max_usd: 1.5, max_turns: 30,
+     writes: [dev/smoke/dev-internal.sh],
+     exit_check: "bash -n dev/smoke/dev-internal.sh && bash dev/smoke/dev-internal.sh --dry-run | grep -q 'role-tutor-seed' && bash dev/smoke/dev-internal.sh --dry-run | grep -q 'SMOKE_SEED_TUTOR'"}
+  - {id: T9-PROGRESS-SMOKE-SEED, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/t9-progress-smoke-seed.md, route: refract-box, needs: [], depends_on: [G6-SMOKE-TUTOR-SEED], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T9-access-levels.md],
+     exit_check: "grep -q 'SMOKE_SEED_TUTOR' docs/progress/T9-access-levels.md && grep -q 'role-tutor-seed' docs/progress/T9-access-levels.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

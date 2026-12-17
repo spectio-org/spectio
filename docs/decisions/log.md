@@ -1938,3 +1938,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G6-GROUP-MEMBER-ROLE-ROUTE (successor of G6-ME-GROUP-ROLES, left `proposed` since 11:00): an instance admin sets a group member's role (`member|admin|tutor`), routed to the Refract box with `server-api-slice`. Admitted T9-PROGRESS-ROLE-ROUTE after it (box, `progress-section`). Both lots of the last period are landed, with no successors.
 - **Why.** G6's tutor role is decided (2026-12-09) and built, but no route creates a tutor, so the smoke's tutor step still skips. The route stays inside the decided model and does not prejudge #205 (support, IT). Both lots go to the box for G1's Refract share (24 %, target 40 %). Two lots done, two admitted.
 - **Where.** [Steering review 2026-12-17 15:15](../reviews/steering-2026-12-17-1515.md).
+
+## 2026-12-17 — Steering 15:25: the smoke seeds its own tutor (assumed: steering)
+
+- **Decided.** Admitted G6-SMOKE-TUTOR-SEED (new, Sonnet): an opt-in `SMOKE_SEED_TUTOR=1` in `dev/smoke/dev-internal.sh` makes the tutor session a group tutor through the new admin route and reverts it at the end. Admitted T9-PROGRESS-SMOKE-SEED after it (Refract box, `progress-section`).
+- **Why.** The admin route landed (e11ec8bc), but the smoke's `role-tutor` step still skips unless a tutor is made by hand, so G6's "T9 roles tested" has no run-ready proof. The seed stays inside the decided tutor model and leaves #205 open. Two lots done, two admitted, light and on disjoint files.
+- **Where.** [Steering review 2026-12-17 15:25](../reviews/steering-2026-12-17-1525.md).
