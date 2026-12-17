@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T16:50:30Z",
+  "updated_at": "2026-12-17T17:14:25Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1404,10 +1404,10 @@
     },
     "G4-SMK-TOPLEVEL-IMPORTS": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-17T16:50:30Z",
-      "finished_at": null,
+      "finished_at": "2026-12-17T17:14:25Z",
       "outputs": [],
       "notes": ""
     }
