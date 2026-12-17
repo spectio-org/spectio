@@ -11,6 +11,7 @@ This is [next-wave T3](../playbooks/next-wave.md): the UI redesign of every scre
 - **Nothing picked, nothing built.** All three picks are open — a UI board choice is never assumed — and the build lots `G7-BUILD-RUNS`, `G7-BUILD-PERFORMANCE` and `G7-BUILD-TARGET` wait on Thomas (`needs: thomas`).
 - **Proposal, no code.** The 2026-12-01 proposal is itself a document, not a build: the chrome is already depictio's (commit b4ec4b65, #447), what falls short is structure and content, and five moves carry most of the value; most of them need no server work (phases 0 to 2), while description, versions, success rate, presets, collections and permissions need new server objects.
 - **#197 is outside T3.** It is a `spectio check` verdict (conda covering a pipeline's rules), not a UI pick, and is not in the table.
+- **Tables audit, 2026-12-17.** The audit at `eb282b88` counted 2 AG Grid grids, 16 plain `<table>` elements in 15 files, and 4 Mantine `Table` uses; it was read-only, no code changed. The list is in [UI pages](../plans/ui-pages.md), section "Tables not in AG Grid".
 
 ## Evidence
 
@@ -32,7 +33,7 @@ One row per §4.x page of ui-spec §4; "yes" means built from a chosen board —
 | 4.10 User profile | `Profile`, `LiteProfile`, `MLiteProfile` | not recorded | partly — `web/src/profile/ProfilePage.tsx`, `web/src/shell/account/`, commit `9a45282c` |
 | 4.11 Phone and tablet | `M*` and `MLite*` boards (about 45), `MobileTabbar`, `MobileTopbar` | — | partly — `web/src/phone.test.tsx` only; no phone layout check against the boards is recorded |
 | 4.12 Performance (0.0.2) | Proposal-Performance-A/B | open (#194) | no — `G7-BUILD-PERFORMANCE` waits on Thomas |
-| 4.13 Tables in AG Grid | none (no board; the spec is the contract) | — | partly — `ag-grid` is in `web/package.json`; shared `web/src/runs/DataGrid.tsx`, `LazyGrid.tsx` |
+| 4.13 Tables in AG Grid | none (no board; the spec is the contract) | — | partly — 2 grids use AG Grid (`web/src/runs/DataGrid.tsx`, `LazyGrid.tsx`); 16 plain `<table>` elements and 4 Mantine `Table` uses do not (see [UI pages](../plans/ui-pages.md), "Tables not in AG Grid"); the conversion waits for the 4.13 milestone or a board |
 | 4.14 Workflow graph (0.0.2, flag `graph_view`) | `RunGraph`, `MRunGraph`, Proposal-Run-I | not recorded | yes — `web/src/runs/graph/` (`GraphPanel`, `Code.tsx`), `3089e6ae` (graph takes the stage, legend in the toolbar) |
 | 4.15 Runs that target one module or one rule (0.0.2) | Proposal-Target-A/B | open (#195) | no — `G7-BUILD-TARGET` waits on Thomas |
 
@@ -55,6 +56,6 @@ One row per §4.x page of ui-spec §4; "yes" means built from a chosen board —
     - 4.9 — draw one Proposal-Admin board (sections People, Activity, Instance).
     - 4.10 — `ux-reviewer` once.
     - 4.11 — one Playwright phone pass per built page, after the pages above are reviewed.
-    - 4.13 — list which tables still use plain HTML tables; how many is unknown.
+    - 4.13 — 2 grids use AG Grid; 16 plain `<table>` elements and 4 Mantine `Table` uses do not (the list is in [UI pages](../plans/ui-pages.md), section "Tables not in AG Grid"); the conversion waits for the 4.13 milestone or a board.
     - 4.14 — `ux-reviewer` once, with Run detail.
 - Order of the next boards (6 or fewer a week, Thomas chooses): 4.12 Performance, 4.15 Target, 4.3 Runs list, 4.9 Administration, 4.8 Environments (decide the owner first), 4.10 Profile.
