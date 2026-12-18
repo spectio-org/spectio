@@ -292,3 +292,5 @@
 {"at": 1797632541.876141, "usd": 1.3264388000000003, "kind": "lot", "step": "T1-PULL-JOB-TUNE"}
 {"at": 1797635745.903692, "usd": 1.3743040000000002, "kind": "lot", "step": "T1-PULL-JOB-TUNE"}
 {"at": 1797636236.5062652, "usd": 2.4245316, "kind": "lot", "step": "G7-BOARD-REVIEW"}
+{"at": 1797636368.454828, "usd": 0.4094566999999999, "kind": "lot", "step": "G7-GRID-RESULTS-FIX"}
+{"at": 1797636527.861258, "usd": 0.8188266, "kind": "lot", "step": "T1-START-EARLY"}
