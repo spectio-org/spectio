@@ -195,13 +195,15 @@ Hold B3 until Thomas decides whether Spectio should serve WebDAV or S3 (question
 
 ## 7. Questions for Thomas
 
-1. **Who is the first Galaxy user?** A lab with its own Galaxy admin (we can ask for the vault, headers and egress), or a public server such as a national instance (we cannot)? Example: on a public server only B1 and D2a work without admin help, and A does not.
-2. **Which direction first: "Galaxy users start Spectio runs" (A) or "Spectio users continue in Galaxy" (D2a)?** A needs the admin; D2a needs only a link and allow-lists. Example: a Spectio-first lab that wants IWC tools after nf-core QC wants D2a.
-3. **May Spectio serve a read-only results endpoint over WebDAV or S3?** It would give B3 with stock Galaxy templates, and also opens results to rclone and file managers. It is a new surface to secure. Alternative: submit a `spectio` file source plugin upstream to Galaxy.
-4. **Should an `spt_` token read results?** Today the spec says no (auth §3.2). A and B2 need it. Options: widen `runs:read`, or add a `results:read` scope that a Galaxy tool can hold alone.
-5. **Long runs in a Galaxy job:** is "Launch" and "Collect" as two tools acceptable, or must one tool do both (single step in a Galaxy workflow)?
+*Answers of 2026-12-18 are marked. Hostnames of the institute's Galaxy stay out of the repository.*
+
+1. **Who is the first Galaxy user?** *Answered: the institute's own Galaxy, run by a lab-side admin.* So the vault, header allow-list and egress can be asked for. Public servers stay out of scope for now.
+2. **Which direction first?** *Reframed by Thomas: "how much can we benefit from Galaxy's features, even packaging a Snakemake or Nextflow run inside Galaxy and using its ecosystem (monitoring etc.)?"* Answered in §9; the one remaining choice is in its verdict.
+3. **Should Galaxy read Spectio results directly (B3, a remote drive in the upload dialog)?** *Answered: later, decide after the spikes.* A WebDAV or S3 facade stays an open option.
+4. **How does a token download results?** *Answered: a new scope `results:read`; existing tokens unchanged.* A and B2 therefore need a spec change in auth §3.2 (Reach) and a token page that offers the scope.
+5. **Long runs in a Galaxy job:** are "Launch" and "Collect" as two tools acceptable, or must one tool do both (a single step in a Galaxy workflow)?
 6. **Do you want Galaxy keys stored in Spectio (B1, B2, D2b)?** Or only secret-free flows (D2a, E refs) until a vault design for Spectio connections exists (T8)?
-7. **Do you have a Galaxy server in mind for the spikes** besides the local `26.1.2` Docker image, so that job egress can finally be tested?
+7. **Does the lab Galaxy run jobs as the real user or as a service account?** Example: if every Galaxy job reaches SLURM under one service account, a Spectio token pasted in Galaxy is the only link to the person, and cluster accounting is per Galaxy, not per user (§9, G-b).
 
 ## 8. Still unverified
 
@@ -213,3 +215,56 @@ Hold B3 until Thomas decides whether Spectio should serve WebDAV or S3 (question
 - Whether any out-of-tree file source loader exists in Galaxy `dev` after `v26.1.2` (X5, read at the tag only).
 - How widely IWC workflows use `sample_sheet` inputs.
 - Whether Galaxy sends any outbound event at invocation end (none found; X9).
+- From §9: live stdout in the job page, and with remote destinations; what the EGAPx `galaxy` executor does; whether FastOMA-style runs leave processes inside the job (inferred from the generated config); whether a running job can add datasets or messages (none found).
+
+## 9. What Galaxy gives a run, and how far a whole pipeline can live in it (added 2026-12-18)
+
+*Thomas's question: how much of Galaxy's ecosystem can we use, even by packaging a Snakemake or Nextflow run inside Galaxy? Sources as in the header, plus the repositories and pages linked in the tables. Read on 2026-12-18.*
+
+### 9.1 What Galaxy gives any job or invocation for free
+
+| Feature | What the user or admin gets | Limit for an external pipeline | Source |
+|---|---|---|---|
+| Job states, job info page | State, command line, parameters, destination, stdout and stderr, "rerun" with the same inputs | One job. Rerun repeats the whole tool, there is no resume of an engine's work directory **[to be validated]** | `G:lib/galaxy/webapps/galaxy/api/jobs.py:479, 543, 619-634, 671` |
+| Live output | `GET /api/jobs/{id}/console_output` reads stdout while the job is `running` | Off unless the destination sets `live_tool_output_reporting`. It reads the job working directory on the Galaxy server's filesystem, so a remote destination may not work **[to be validated]** | `G:lib/galaxy/managers/jobs.py:389-412` |
+| Job metrics | Runtime, cores; plugins `cgroup` (`memory.peak`, `cpu.stat`), `meminfo`, `env` | Collected by the job script, shown after the job ends. Users see them only if `expose_potentially_sensitive_job_metrics` is on; otherwise admins. They describe the whole job, not each process | `G:doc/source/admin/job_metrics.rst:100-140`; `G:doc/source/admin/galaxy_options.rst:4789` |
+| Histories, sharing, tags | Outputs live in a shared, searchable history; export as an archive or RO-Crate | Only what the tool declares as output | §2 X10 |
+| Quotas | Disk quotas per user (`enable_quotas`, default off). Deferred URL datasets do not count | Spectio's work and results directories are outside Galaxy's quota | `G:doc/source/admin/galaxy_options.rst:4720`; `GD:doc/source/releases/22.05_announce_user.rst:40-44` |
+| Notifications | In-app notice when a workflow ends (`send_notification`), or when something is shared (`enable_notification_system`) | No e-mail or webhook found | `G:lib/galaxy/schema/workflows.py:162-173`; `G:doc/source/admin/galaxy_options.rst:6160` |
+| Invocation page and report | Per-step state of a Galaxy workflow, a Markdown report, cancel | Steps are Galaxy tool jobs. An external engine is one step | `G:lib/galaxy/webapps/galaxy/api/workflows.py:1499, 1545, 1581` |
+| Destinations and routing | `slurm` and `drmaa`, `cli`, `pulsar`, `kubernetes`; jobs can run as the real cluster user; TPV routes by tool and user | They place Galaxy jobs. A pipeline that submits its own SLURM jobs bypasses them | `G:lib/galaxy/jobs/runners/slurm.py:46`, `cli.py:33`; [jobs docs](https://docs.galaxyproject.org/en/latest/admin/jobs.html); `GD:doc/source/admin/user_defined_tools.md:78-100` (TPV); `G:doc/source/admin/galaxy_options.rst:5239` (real user) |
+| Containers | Bioconda and BioContainers images, mulled containers, Docker or Singularity per destination | Resolved per tool requirement, not per nf-core process | `GD:doc/source/admin/container_resolvers.rst:1-25` |
+| MCP server | An AI client searches tools, runs workflows, monitors jobs | Off by default; sees Galaxy objects only | §1 |
+
+### 9.2 Whole pipelines inside Galaxy today: real examples
+
+| Example | Engine runs where | What Galaxy shows | Containers and software | Limits |
+|---|---|---|---|---|
+| **FastOMA**, a Nextflow pipeline as one IUC tool ([tools-iuc `tools/fastoma/fastoma.xml`](https://github.com/galaxyproject/tools-iuc/blob/97621157bc93d4c8b6a9c86c27557b67f8737ca9/tools/fastoma/fastoma.xml), lines 12-45) | `nextflow run dessimozlab/FastOMA -r v… -c galaxy.conf` in the job. The generated config caps `process.resourceLimits` to `GALAXY_SLOTS`, `GALAXY_MEMORY_MB` and 72 h; no executor is set, so processes run **inside the one job's allocation** (inferred, the pipeline's own config was not read) | One opaque job; outputs and a collection (`discover_datasets`) at the end | Tool software from a Conda requirement. The pipeline is fetched from GitHub at run time (`-r … -latest`), so the node needs internet | Slot and memory ceiling set for the whole run; 72 h cap |
+| **Verkko** (assembler built on Snakemake), IUC tool ([`verkko.xml`](https://github.com/galaxyproject/tools-iuc/blob/fcfc76140b19eed7893324b8b081982bab932e59/tools/verkko/verkko.xml), lines 61-65, 179-180) | `--local-cpus ${GALAXY_SLOTS}`, `--local-memory`: Snakemake runs locally in the job | One opaque job | Conda | A tool that uses Snakemake inside, not a user's Snakemake pipeline. No other Snakemake-in-Galaxy example found |
+| **NCBI EGAPx** (Nextflow), tool pair `prepare_input` and `execute` ([richard-burhans/galaxytools `tools/ncbi_egapx`](https://github.com/richard-burhans/galaxytools/blob/3c7102ecedc2/tools/ncbi_egapx/ncbi_egapx_execute.xml), lines 14-30, 54-55) | `egapx.py … --executor galaxy` in a prepared environment (`/galaxy/env.bash`). What the `galaxy` executor does was not read **[to be validated]** | One job, but per-process statistics come back as `nextflow_stats` collections **after** the run | Custom environment image | Two tools: prepare, then run. The same split as "Launch" and "Collect" |
+| **nf-core ports** (bamtofastq 2.2.1 and others) | Not an engine run: each process becomes a Galaxy tool, the pipeline a Galaxy workflow | Per-step states in the invocation page | Tool Shed wrappers, versions pinned to wrappers, not to nf-core module versions | Agent-assisted and per pipeline; no Snakemake path. [Foundry issue #803](https://github.com/galaxyproject/foundry/issues/803); [BioHackathon 2026 project 31](https://github.com/elixir-europe/biohackathon-projects-2026/blob/main/31.md) (planned: porting skill via CWL, on-the-fly user-defined tools, release sync) |
+
+- A Galaxy developer's view, quoted in a forum thread: "You can run anything that can be run as a command line as a Galaxy tool. It will be bad and can't take advantage of scheduling steps individually and tracking the progress, but it'll work." Another answer: wrapping a whole pipeline "has many, many problems and is rarely the right solution", because one job needs the largest memory and CPU of any step for the whole duration ([Galaxy Help, 2024-08](https://help.galaxyproject.org/t/nf-core-pipeline-integration-to-local-galaxy/13225)). Opinions, not specifications.
+
+### 9.3 Options for Spectio
+
+| Option | Galaxy sees | Spectio's role | Effort | What Thomas gains over Spectio's own monitoring |
+|---|---|---|---|---|
+| **G-a** wrap the pipeline as a tool that runs the engine in the Galaxy job (the FastOMA pattern) | One job; engine on one node, sized for the whole run | None | S per pipeline, then upkeep of one XML each | Nothing: it loses stages, gates, resume and per-process detail, and does not scale to a catalogue |
+| **G-b** the Spectio tool of scenario A | One job, a run URL, progress lines | Runs and follows the pipeline on the cluster | M (A) | Galaxy keeps what it does well (history, sharing, rerun of the launch, report, notifications); per-process detail stays in Spectio by link-out |
+| **G-c** convert pipelines to native Galaxy tools and workflows | Per-step jobs in the invocation page | None | L per pipeline, agent-assisted, drifts from upstream | Galaxy-native monitoring, but Spectio's gates and Snakemake support are lost. A Galaxy community effort, not ours |
+| **G-d** Spectio reports progress into the Galaxy job (variant of G-b) | As G-b, plus live lines | Same, plus a poll loop that prints per-process counts | S on top of A | Per-process counts inside Galaxy, in plain text only |
+| **G-e** one Galaxy workflow step per Spectio stage | Per-stage steps in the invocation page | Stage-aware tools wait on one shared run | L | Per-stage state and outputs in Galaxy's native view; needs a Galaxy workflow per pipeline |
+
+What G-d can and cannot do (read in code):
+- **Can:** print one line per poll to the tool's stdout. With `live_tool_output_reporting` on the destination, it is readable while the job runs (`managers/jobs.py:395-412`). Whether Galaxy's job page shows it live is **[to be validated]**.
+- **Cannot:** set Galaxy job messages while running (they come from the exit code or output regexes at the end, `G:lib/galaxy/tool_util/output_checker.py:38-55`); change job metrics; or add datasets to a running job. I found no API for any of this **[to be validated]**.
+
+### 9.4 Verdict
+
+- **Worth reusing:** histories and sharing, deferred-input quotas, `send_notification`, the invocation report, RO-Crate export, the Bioconda and BioContainers images for Galaxy's own tools, the MCP server. They cost Spectio nothing once scenario A or D2a exists.
+- **Duplicates Spectio, do not copy:** per-process monitoring, job metrics (whole-job, after the end), rerun without resume, resource routing, gates and QC.
+- **Do not package the engine inside a Galaxy job (G-a)** as a product path. It is the right way to run a pipeline for a Galaxy admin who does not want Spectio; it is the wrong way for us.
+- **Choice for Thomas:** G-b with G-d's progress lines first; G-e only if a lab wants the per-stage view inside Galaxy.
+- **One spike (extend N1 of §6).** Run the A tool on the lab Galaxy (or the local 26.1.2) with `live_tool_output_reporting: true` and per-process lines every 30 s, plus a G-a control (a `nextflow run` of the same corpus pipeline inside the job, FastOMA style). Done when: (1) the lines are readable through `/api/jobs/{id}/console_output` while the job is running, and in the job page if it shows them; (2) a user, not only an admin, can see the job metrics; (3) both runs report time and peak memory, so the G-a ceiling is measured; (4) the engine's own SLURM sub-jobs, if any, are noted from the lab's cluster setup.
