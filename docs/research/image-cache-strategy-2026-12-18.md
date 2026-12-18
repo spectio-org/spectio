@@ -46,3 +46,32 @@ Question (Thomas, 2026-12-18): can the image pre-pull run on a compute node, pul
 - The site's scratch purge policy and whether the image cache should live there (a purge removes images, which are then pulled again: safe, only slower). Site facts stay outside this repository.
 - Whether the pull job's queue wait is shorter than a login-node pull on a typical day; one timed run settles it.
 - Whether the shared file system supports atomic rename, which decides if `ociAutoPull` could ever be a safe option for some sites.
+
+## Evaluation (to discuss, nothing decided)
+
+Thomas, 2026-12-18: « à discuter et évaluer ». Scores 1 (poor) to 3 (good). Evidence: rows 66, 85, 87, 88, 90, 93, 97 of the [T1 corpus page](../progress/T1-corpus.md) (pre-pulls of 3 to 7 h; mag cancelled after 3 h 40 with 0 of 60 images) and the sources above.
+
+| Criterion | A. Today (head pre-pull) | B. `ociAutoPull` | C. Pull job | D. Pull job + early start | E. Admin library |
+|---|---|---|---|---|---|
+| Login node unloaded | 1 | 3 | 3 | 2 (missing image falls back to the head) | 3 |
+| Time to green, image-heavy run | 1 (hours) | 2 (parallel, but each task converts) | 2 (sequential, on a free node) | 3 | 3 |
+| Visible progress ("n of m") | 1 (none today) | 1 | 3 | 3 | n/a |
+| Local disk left behind | 2 (SIF + blobs) | 1 (layers per task in the cache) | 3 (SIF only) | 3 | 3 |
+| Correctness risk | 3 (built, tested) | 1 (parallel conversions; atomic rename unknown) | 3 | 2 (needs a wait or lock) | 3 |
+| Works the same for Snakemake | 2 (it pulls in its main process) | 1 (Nextflow only) | 3 (same job, `--apptainer-prefix`) | 2 | 3 |
+| Build cost | 0 | S (one config line) | M | L | outside Spectio (IT) |
+| Depends on others | no | no | no | no | IT: service account, storage, `mksquashfs procs` |
+
+**Reading.**
+- **C is the best ratio.** It fixes the invisible wait and the login-node load, leaves only SIF images on disk, and covers both engines. Its one cost is the queue wait of one extra SLURM job, which round 7 measured in seconds for ordinary jobs (`T1 corpus`, "The finding").
+- **D is C plus speed**, at the cost of the head pulling an image itself when the job is late, which reopens the login-node path. Worth it only if C's sequential pull stays the longest phase of a run. Measure C first.
+- **B is cheap but blind.** One config line, no progress, and a correctness risk that depends on the site's file system. Keep it as an option a site may set in its compute settings, not a default.
+- **E is the long-term answer** for a shared cluster (one copy per site), but it needs IT. It does not compete with C: the per-user cache still holds what the library lacks.
+- **Disk hygiene is independent** of the choice: layers on the job's `$TMPDIR`, age-and-size cleanup of the caches, opt-in `cleanup = true`. It fits A today with no new job.
+
+**Proposed order, if Thomas agrees:** (1) disk hygiene on today's pre-pull and the "n of m" progress (small, no new job); (2) C, measured on 3 image-heavy pipelines (mag, viralrecon, scrnaseq) against today's times; (3) decide D from that measure; (4) E when IT answers.
+
+**Questions for Thomas.**
+1. Is one extra SLURM job per run acceptable (it shows in `squeue` under the user's name and account)?
+2. Should the image cache stay on `/scratch` despite a purge (images re-pulled after a purge), or go to a group or project storage?
+3. A cache size cap per user: which order of size (for example 50 GB, 200 GB)?

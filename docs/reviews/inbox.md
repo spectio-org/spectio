@@ -2885,3 +2885,12 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the steers at 20:31, 22:01, 23:32 and 01:03 found the same five gated or blocked lots, no new commit, handoff, branch or inbox answer. Each idle steer costs about $0.45 and admits nothing.
 - **Options:** (a) the driver skips the steer, and stops the run, when nothing changed since the last review (no new commit on `autopilot/integration` other than steer ticks, no inbox change, no new handoff); (b) back off: double the delay after each idle steer; (c) keep as is.
 - **Recommendation:** (a): a gated queue only reopens on a Thomas answer, which starts a new run anyway. It is a driver code change (`tools/autopilot/run.sh`), which the steer may not make, so nothing is applied. **State:** decided (a) by Thomas, 2026-12-18 ("implémente correctifs"); applied in `tools/autopilot/auto.sh` (`state_fp`), autopilot.md §16 item 10.
+
+### #213 · Image pre-pull off the login node, caches cleaned as we go: to discuss (Thomas 2026-12-18)
+
+- **What:** the image pre-pull is the longest phase of an image-heavy Nextflow run (3 to 7 h in round 7, mag cancelled at 0 of 60 images) and runs on the login node. Thomas asked for a pull on a compute node, as needed, with caches on temporary storage and cleaned up.
+- **Options:** evaluated in [image cache strategy](../research/image-cache-strategy-2026-12-18.md#evaluation-to-discuss-nothing-decided): A today, B `ociAutoPull`, C a pull job per run on a compute node, D C with early start, E an admin library.
+- **Recommendation:** disk hygiene and "n of m" progress first, then C measured on mag, viralrecon and scrnaseq; D only if the measure asks for it; E when IT answers.
+- **Questions:** one extra SLURM job per run acceptable? image cache on `/scratch` despite its purge? cache size cap per user?
+- **State:** à discuter (Thomas, 2026-12-18): nothing started.
+
