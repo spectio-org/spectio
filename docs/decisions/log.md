@@ -2022,3 +2022,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G7-GRID-RESULTS-FIX (Refract, `web-state-fix`, $1.5) on `lot/G7-GRID-RESULTS` and G7-GRID-TASKS-LAND (Sonnet, $0.8) on `lot/G7-GRID-TASKS`. Web exit checks written by steer now restore the `web/node_modules` link before they run vitest.
 - **Why.** The Tasks grid passed in its lot, but the driver's check failed after the lot removed the link while cleaning up. The results grid has one failing focus test (`ResultsBrowser.test.tsx:165`).
 - **Where.** [Steering review 2026-12-18 21:30](../reviews/steering-2026-12-18-2130.md).
+
+## 2026-12-18 — Steering 22:00: admit the pull job's tune and start-early lots (assumed: steering)
+
+- **Decided.** Admitted T1-PULL-JOB-TUNE (now Sonnet, $8, login1) and T1-START-EARLY (Sonnet, $5, a design note), both proposed by T1-PULL-JOB. Their briefs now point to inbox #217.
+- **Why.** The pull job landed (G3's precondition), and its cap is the next G3 gap. T3 stays paused for this run, so without these lots the run would be idle.
+- **Where.** [Steering review 2026-12-18 22:00](../reviews/steering-2026-12-18-2200.md).

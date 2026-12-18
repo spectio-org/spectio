@@ -1,7 +1,7 @@
 lots:
-  - {id: T1-PULL-JOB-TUNE, status: proposed, proposed_by: T1-PULL-JOB, track: T11, goal: G3, brief: lots/t1-pull-job-tune.md, route: opus, needs: [cluster], max_usd: 12, max_turns: 140,
+  - {id: T1-PULL-JOB-TUNE, status: admitted, proposed_by: T1-PULL-JOB, track: T11, goal: G3, brief: lots/t1-pull-job-tune.md, route: sonnet, needs: [cluster], max_usd: 8, max_turns: 140,
      writes: [packages/spectio/src/spectio/runner/prepull.py, packages/spectio/src/spectio/runner/headscript.py, packages/spectio/tests/test_prepull.py, packages/spectio/tests/test_headscript.py, docs/specs/api-and-data-model.md, docs/research/pull-job-2026-12-18.md],
      exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_prepull.py -q && grep -q 'tuned' docs/research/pull-job-2026-12-18.md"}
-  - {id: T1-START-EARLY, status: proposed, proposed_by: T1-PULL-JOB, track: T11, goal: G3, brief: lots/t1-start-early.md, route: sonnet, needs: [], max_usd: 5, max_turns: 60,
+  - {id: T1-START-EARLY, status: admitted, proposed_by: T1-PULL-JOB, track: T11, goal: G3, brief: lots/t1-start-early.md, route: sonnet, needs: [], max_usd: 5, max_turns: 60,
      writes: ["docs/research/**", docs/reviews/inbox.md],
      exit_check: "ls docs/research/start-early-*.md"}
