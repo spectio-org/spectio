@@ -1206,3 +1206,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-19 00:29 lot G7-GRID-RESULTS-FIX (refract→sonnet: no dispatch): done, cost $0.4094566999999999
 - 2026-12-19 00:29 lot T1-START-EARLY (sonnet): done, cost $0.8188266
 - 2026-12-19 00:31 lot steer (opus): steer (every 4 lots), cost $1.2554332
+- 2026-12-19 00:37 lot G7-GRID-TASKS-LAND (sonnet): done, cost $0.1696434
