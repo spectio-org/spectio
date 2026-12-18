@@ -62,6 +62,73 @@ def goal_names() -> dict:
     return names
 
 
+def plain(md: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"\[([^\]]*)\]\([^)]*\)|[`*]", lambda m: m.group(1) or "", md)).strip()
+
+
+def goals_simple() -> dict:
+    """The goals in plain words, with the last steering review's measure and verdict, and the period."""
+    files = sorted(briefs().glob("goals-*.md"))
+    if not files:
+        return {"period": None, "goals": []}
+    f = files[-1]
+    per = re.search(r"goals-(\d{4}-\d{2}-\d{2})-to-(\d{4}-\d{2}-\d{2})", f.name)
+    steer = {}
+    reviews = sorted(Path("docs/reviews").glob("steering-*.md"))
+    if reviews:
+        for m in re.finditer(r"^\| (G\d+)[^|]*\| ([^|]*)\| [^|]*\| ([^|]*)\|", reviews[-1].read_text(), re.M):
+            steer[m.group(1)] = {"measure": plain(m.group(2)), "verdict": plain(m.group(3)).lower()}
+    goals = []
+    try:  # one plain sentence per goal, hand-written beside the goals file
+        simple = yaml.safe_load((briefs() / "goals-plain.yaml").read_text()) or {}
+    except (OSError, yaml.YAMLError):
+        simple = {}
+    for m in re.finditer(r"^\| (G\d+) \| ([^|]+)\| ([^|]+)\|[^|]*\|[^|]*\| ([^|]*)\|", f.read_text(), re.M):
+        gid, name, done, gate = m.groups()
+        due = re.search(r"by (\d{4}-\d{2}-\d{2})", name + done)
+        first = simple.get(gid) or next((x for x in re.split(r"(?<=[.!?])\s", plain(done)) if len(x) > 30), plain(done))
+        goals.append({"id": gid, "name": re.sub(r"\s*\(.*?\)", "", plain(name)).strip(), "what": first[:170],
+                      "due": due.group(1) if due else (per.group(2) if per else ""),
+                      "gate": plain(gate) if plain(gate) not in ("—", "-", "") else "",
+                      **steer.get(gid, {"measure": "", "verdict": ""})})
+    return {"period": [per.group(1), per.group(2)] if per else None, "goals": goals, "review": reviews[-1].stem if reviews else ""}
+
+
+def next_up() -> list:
+    """Lots still to run: not done, blocked, skipped or rejected; with the brief's title and whether Thomas is needed."""
+    meta, out = {}, []
+    state = json.load(open(".autopilot/state.json"))["steps"]
+    pipe = yaml.safe_load(open("docs/playbooks/pipeline.yaml"))
+    for w in pipe.get("waves", []):
+        for st in w.get("steps", []):
+            if st.get("kind") == "lot":
+                meta[st["id"]] = st
+    for fq in [".autopilot/queue.yaml", *sorted(glob.glob(".autopilot/queue.d/*.yaml"))]:
+        try:
+            for lot in (yaml.safe_load(open(fq)) or {}).get("lots") or []:
+                if isinstance(lot, dict) and lot.get("id"):
+                    meta.setdefault(lot["id"], lot)
+        except (OSError, yaml.YAMLError):
+            continue
+    manual = set(re.findall(r"manual:\s*(T\d+)", Path("docs/reviews/inbox.md").read_text(), re.M)) if Path("docs/reviews/inbox.md").exists() else set()
+    for lid, lot in meta.items():
+        if lot.get("status") == "rejected" or state.get(lid, {}).get("status") in ("done", "blocked", "skipped"):
+            continue
+        title = ""
+        b = briefs() / str(lot.get("brief", ""))
+        if lot.get("brief") and b.is_file():
+            title = b.read_text().splitlines()[0] if b.stat().st_size else ""
+            title = re.sub(r"^#+\s*", "", title)
+            title = re.sub(r"^(Lot\s+)?[\w.-]+:\s*", "", title)
+            title = re.sub(r"\s*\([^)]*\)\s*$", "", plain(title))
+        needs = lot.get("needs") or []
+        out.append({"id": lid, "goal": lot.get("goal") or "?", "what": (title[:1].upper() + title[1:])[:140] or lid,
+                    "you": "thomas" in needs or lot.get("track") in manual,
+                    "why": "a board pick" if "thomas" in needs and str(lot.get("goal")) == "G7" else
+                           "your go" if "thomas" in needs else "your OK (manual track)" if lot.get("track") in manual else ""})
+    return out
+
+
 def summary(lid: str) -> str:
     """The handoff's first line in plain words: no lot id, no commit-type prefix, no markdown."""
     f = briefs() / "handoffs" / f"handoff-{lid}.md"
@@ -184,7 +251,7 @@ def corpus() -> dict:
             continue  # a note row, not a pipeline
         rows.append({"round": rnd or "round 1", "engine": engine.split()[0], "pipeline": clean[:90],
                      "name": name.rstrip(","), "version": version, "extra": extra[:60],
-                     "result": result, "raw": tidy(res)[:40], "cls": tidy(re.sub(r"[`*]", "", cls))[:140]})
+                     "result": result, "raw": tidy(res)[:40], "cls": re.sub(r"/(?:Users|home)/[^/\s]+", "~", re.sub(r"[`*]", "", cls))[:1500]})
     return {"ref": ref, "rows": rows}
 
 
@@ -231,7 +298,8 @@ def main() -> int:
         os.chdir(root)
     data = {"generated": datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M"),
             "head": git("rev-parse", "--short", "HEAD"), "lots": lots(), "corpus": corpus(), "check": check_verdicts(), "goals": goal_names(),
-            "tracks": track_names(), "logos": logos()}
+            "tracks": track_names(), "logos": logos(),
+            "plan": goals_simple(), "next": next_up()}
     if a.json:
         print(json.dumps(data, ensure_ascii=False, indent=1))
         return 0

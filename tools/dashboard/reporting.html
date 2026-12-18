@@ -18,7 +18,7 @@
   --bad:#DC3B3B;--bad-fg:#B02A2A;--bad-bg:#FCEBEB;
   --warn:#D9890B;--warn-fg:#8F5806;--warn-bg:#FDF3E2;
   --pause:#8B5CF6;--pause-fg:#6344B2;--pause-bg:#F1ECFE;
-  --gray-bg:#EEEFF5;
+  --gray-bg:#EEEFF5;--info-bg:#EAF2FE;--info-fg:#1D5FC9;
   --s-overview:#5A4FCF;--s-runs:#7750D4;--s-workflows:#A54666;--s-review:#D9890B;
   --r-sm:8px;--r-md:12px;--r-lg:18px;
 }
@@ -28,7 +28,7 @@
   --text:#ECEDF5;--text2:#C4C7D4;--muted:#9A9EB0;--faint:#8E92A8;--focus:#A580F8;
   --ok:#34B27A;--ok-fg:#7FD3AA;--ok-bg:#14302A;--bad:#EE5A5A;--bad-fg:#F59A9A;--bad-bg:#3A1A1F;
   --warn:#E9A23B;--warn-fg:#F5C779;--warn-bg:#33270F;--pause:#A580F8;--pause-fg:#C8B2FB;--pause-bg:#261E45;
-  --gray-bg:#22253A;--s-overview:#7E76DA;--s-runs:#A580F8;--s-workflows:#F4A5BC;--s-review:#E9A23B;
+  --gray-bg:#22253A;--info-bg:#1A2747;--info-fg:#9CC2FB;--s-overview:#7E76DA;--s-runs:#A580F8;--s-workflows:#F4A5BC;--s-review:#E9A23B;
 }
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){
   --page:#171A2E;--raised:#1D2036;--well:rgba(236,237,245,.08);--hair:rgba(236,237,245,.12);
@@ -36,7 +36,7 @@
   --text:#ECEDF5;--text2:#C4C7D4;--muted:#9A9EB0;--faint:#8E92A8;--focus:#A580F8;
   --ok:#34B27A;--ok-fg:#7FD3AA;--ok-bg:#14302A;--bad:#EE5A5A;--bad-fg:#F59A9A;--bad-bg:#3A1A1F;
   --warn:#E9A23B;--warn-fg:#F5C779;--warn-bg:#33270F;--pause:#A580F8;--pause-fg:#C8B2FB;--pause-bg:#261E45;
-  --gray-bg:#22253A;--s-overview:#7E76DA;--s-runs:#A580F8;--s-workflows:#F4A5BC;--s-review:#E9A23B;
+  --gray-bg:#22253A;--info-bg:#1A2747;--info-fg:#9CC2FB;--s-overview:#7E76DA;--s-runs:#A580F8;--s-workflows:#F4A5BC;--s-review:#E9A23B;
 }}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--page);color:var(--text);font:15px/1.5 var(--font);overflow-x:clip}
@@ -97,8 +97,23 @@ details.sc:not([open]) .fold{transform:rotate(-90deg)}
 .tag{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:var(--r-sm);font-size:12px;font-weight:500;white-space:nowrap;background:var(--well);color:var(--text2)}
 .tag svg.i{width:14px;height:14px}
 .tag.ok{background:var(--ok-bg);color:var(--ok-fg)}.tag.bad{background:var(--bad-bg);color:var(--bad-fg)}
+.tag.info{background:var(--info-bg);color:var(--info-fg)}
 .tag.warn{background:var(--warn-bg);color:var(--warn-fg)}.tag.pause{background:var(--pause-bg);color:var(--pause-fg)}
 
+.gw{color:var(--text2);margin-top:2px}
+.h3{font-size:14px;font-weight:600;color:var(--muted);margin:22px 0 4px}
+/* roadmap line */
+.tl{position:relative;height:74px;margin:8px 10px 0}
+.tl-line{position:absolute;left:0;right:0;top:30px;height:6px;border-radius:999px;background:var(--well)}
+.tl-line i{display:block;height:100%;border-radius:999px;background:var(--s-runs)}
+.tl-now{position:absolute;top:0;transform:translateX(-50%);font-size:12px;color:var(--s-runs);white-space:nowrap}
+.tl-now::after{content:"";position:absolute;left:50%;top:18px;width:2px;height:22px;margin-left:-1px;background:var(--s-runs)}
+.tl-due{position:absolute;top:24px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;cursor:help;outline:none}
+.tl-due i{width:16px;height:16px;border-radius:50%;background:var(--raised);border:3px solid var(--s-overview)}
+.tl-due.past i{background:var(--s-overview)}
+.tl-due small{font-size:12px;color:var(--muted);white-space:nowrap}
+.tl-due:focus-visible i{outline:2px solid var(--focus);outline-offset:2px}
+.tl-a{position:absolute;left:0;top:48px;font-size:12px;color:var(--faint)}
 /* list rows */
 ul.list{list-style:none;margin:0;padding:0}
 ul.list li{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-top:1px solid var(--hair)}
@@ -118,7 +133,9 @@ tbody tr:hover td{background:var(--well)}
 .pname{display:flex;align-items:center;gap:10px;font-weight:500}
 .pname img{width:22px;height:22px;object-fit:contain;background:#fff;border-radius:5px;padding:1px}
 .mono{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
-.why{color:var(--muted);font-size:13px;max-width:44ch}
+.why{color:var(--muted);font-size:13px;max-width:52ch}
+.more{font:inherit;font-size:12px;font-weight:600;color:var(--s-runs);background:none;border:0;padding:4px 0;cursor:pointer;min-height:28px}
+.more:hover{text-decoration:underline}.more:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
 .seg{display:inline-flex;background:var(--well);border-radius:var(--r-md);padding:3px;gap:2px}
 .seg button{font:inherit;font-size:13px;font-weight:500;border:0;background:none;color:var(--muted);padding:6px 12px;border-radius:9px;cursor:pointer;min-height:32px}
 .seg button[aria-pressed=true]{background:var(--raised);color:var(--text);box-shadow:0 0 0 1px var(--hair),0 4px 12px -6px rgba(15,16,32,.18)}
@@ -137,8 +154,13 @@ footer{color:var(--faint);font-size:12px;padding:22px 0 40px}
   <div class="tiles" id="tiles"></div>
 
   <details class="sc" open>
-    <summary><span class="chip ov" data-i="flag"></span><span class="sc-t"><h2>Progress per goal</h2><p>Tasks done for each four-week goal</p></span><span class="fold" data-i="chevronDown"></span></summary>
-    <div class="body"><div class="legend"><span><i class="f-ok"></i>Done</span><span><i class="f-bad"></i>Failed, then retried</span></div><div id="goals"></div></div>
+    <summary><span class="chip ov" data-i="flag"></span><span class="sc-t"><h2>Goals</h2><p id="goalsDesc">The four-week goals</p></span><span class="fold" data-i="chevronDown"></span></summary>
+    <div class="body"><ul class="list" id="goals"></ul></div>
+  </details>
+
+  <details class="sc" open>
+    <summary><span class="chip runs" data-i="clock"></span><span class="sc-t"><h2>Roadmap</h2><p id="roadDesc">Where we are in the period, and what comes next</p></span><span class="fold" data-i="chevronDown"></span></summary>
+    <div class="body"><div class="tl" id="timeline"></div><h3 class="h3">Next up</h3><ul class="list" id="next"></ul></div>
   </details>
 
   <details class="sc" open>
@@ -178,7 +200,7 @@ const when = s => { const [d, t] = s.split(" "); return new Date(d + "T" + t).to
 // Spectio's light line icons (web/src/icons.tsx)
 const P = {check: "M5 12l5 5 9-10", cross: "M6 6l12 12 M18 6L6 18", pause: "M8 5v14 M16 5v14", flag: "M5 21V4 M5 4h11l-2 4 2 4H5",
   list: "M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01", layers: "M12 3l9 5-9 5-9-5z M3 13l9 5 9-5",
-  chevronDown: "M6 9l6 6 6-6", play: "M7 5l12 7-12 7z", chart: "M4 20h16 M7 16v-5 M12 16V7 M17 16v-8"};
+  chevronDown: "M6 9l6 6 6-6", clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2", alert: "M12 4l9 16H3z M12 10v4 M12 17h.01", play: "M7 5l12 7-12 7z", chart: "M4 20h16 M7 16v-5 M12 16V7 M17 16v-8"};
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 document.querySelectorAll("[data-i]").forEach(e => e.innerHTML = ic(e.dataset.i));
 const tag = (tone, icon, text) => `<span class="tag ${tone}">${icon ? ic(icon) : ""}${esc(text)}</span>`;
@@ -208,14 +230,29 @@ $("tiles").innerHTML = [
   ["wf", "play", `${nfG + smG} of ${nfT + smT}`, "Real pipelines green"],
 ].map(([c, i, b, s]) => `<div class="tile"><span class="chip ${c}">${ic(i)}</span><div><b>${esc(b)}</b><small>${esc(s)}</small></div></div>`).join("");
 
-const G = group(A, a => a.goal), gmax = Math.max(1, ...Object.values(G).map(x => x.length));
-$("goals").innerHTML = Object.keys(G).sort().map(g => {
-  const xs = G[g], ok = xs.filter(a => a.result === "done").length, ko = xs.length - ok;
-  return `<div class="row"><span class="lab">${esc(goal(g))}</span><div class="bar">` +
-    (ok ? `<i class="f-ok" style="width:${100 * ok / gmax}%" data-tip="${ok} done"></i>` : "") +
-    (ko ? `<i class="f-bad" style="width:${100 * ko / gmax}%" data-tip="${ko} failed, then retried"></i>` : "") +
-    `</div><span class="val">${ok} done${ko ? ` · ${ko} failed` : ""}</span></div>`;
-}).join("");
+// goals, in plain words, with the steering review's measure and verdict
+const day = d => new Date(d + "T12:00").toLocaleDateString(undefined, {day: "numeric", month: "short"});
+const verdict = v => v.includes("reached") ? tag("ok", "check", "Reached") : v.startsWith("on course") ? tag("info", "", "On course")
+  : v.startsWith("drifting") ? tag("warn", "alert", "Drifting") : v.startsWith("stuck") ? tag("bad", "cross", "Stuck") : tag("", "", v ? v[0].toUpperCase() + v.slice(1) : "Not measured");
+const PL = D.plan || {goals: []}, byGoal = group(done, a => a.goal);
+if (PL.period) $("goalsDesc").textContent = `${day(PL.period[0])} to ${day(PL.period[1])} · status from the last steering review`;
+$("goals").innerHTML = PL.goals.map(g => `<li><div class="t"><b>${esc(g.name)}</b><div class="gw">${named(g.what)}</div>` +
+  `<small>Now: ${named(g.measure || "not measured yet")} · due ${esc(day(g.due))} · ${(byGoal[g.id] || []).length} tasks done</small></div>${verdict(g.verdict)}</li>`).join("");
+
+// roadmap: the period as a line, today and the due dates on it; then the next tasks
+if (PL.period) {
+  const t0 = +new Date(PL.period[0] + "T00:00"), t1 = +new Date(PL.period[1] + "T23:59"), pos = t => Math.max(0, Math.min(100, 100 * (t - t0) / (t1 - t0)));
+  const dues = Object.values(group(PL.goals, g => g.due)).map(gs => ({t: +new Date(gs[0].due + "T12:00"), d: gs[0].due, names: gs.map(g => g.name)}));
+  const now = Date.now();
+  $("timeline").innerHTML = `<div class="tl-line"><i style="width:${pos(now)}%"></i></div>` +
+    `<span class="tl-now" style="left:${pos(now)}%"><b>Today</b></span>` +
+    dues.map(x => `<span class="tl-due${x.t < now ? " past" : ""}" style="left:${pos(x.t)}%" tabindex="0" data-tip="${esc(day(x.d))}: ${esc(x.names.join(", "))}"><i></i><small>${esc(day(x.d))}</small></span>`).join("") +
+    `<span class="tl-end tl-a">${esc(day(PL.period[0]))}</span>`;
+  $("roadDesc").textContent = `Day ${Math.max(1, Math.ceil((now - t0) / 864e5))} of ${Math.round((t1 - t0) / 864e5)} · hover a date for its goals`;
+}
+const NX = D.next || [];
+$("next").innerHTML = NX.length ? NX.sort((a, b) => b.you - a.you).map(n => `<li><div class="t">${named(n.what)}<small>${esc(goal(n.goal))}</small></div>` +
+  (n.you ? tag("warn", "", "Needs " + n.why) : tag("", "", "Queued")) + `</li>`).join("") : `<li><div class="t">Nothing queued.</div></li>`;
 
 $("latest").innerHTML = A.slice(-10).reverse().map(a => `<li><div class="t">${named(a.what || "Untitled task")}<small>${esc(goal(a.goal))} · ${esc(when(a.at))}</small></div>` +
   (a.result === "done" ? tag("ok", "check", "Done") : tag("bad", "cross", "Failed")) + `</li>`).join("");
@@ -235,6 +272,9 @@ if (chT) $("check").innerHTML = `<div class="row"><span class="lab"><abbr tabind
   `<i class="f-ok" style="width:${100 * ch.ready / chT}%" data-tip="${ch.ready} ready as is"></i><i class="f-warn" style="width:${100 * ch.overlay / chT}%" data-tip="${ch.overlay} need an overlay"></i><i class="f-bad" style="width:${100 * ch.unsupported / chT}%" data-tip="${ch.unsupported} unsupported"></i>` +
   `</div><span class="val">${pct(ch.ready, chT)} % of ${chT} ready</span></div>`;
 
+// the cause: one line, and the whole text one click away (a button, so keyboard and touch work too)
+const why = (r, i) => { const full = r.cls.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1"); const s = short(r.cls);
+  return s === full ? esc(full) : `<span class="w-s">${esc(s)}</span><span class="w-f" hidden>${esc(full)}</span> <button type="button" class="more" aria-expanded="false" aria-label="Show the full reason for ${esc(r.name)}">Show full reason</button>`; };
 const short = t => { t = t.replace(/\s*\[[^\]]*\]\([^)]*\)|\[|\]/g, ""); return t.length > 80 ? t.slice(0, 78).replace(/\s+\S*$/, "") + " …" : t; };
 let F = "All";
 const draw = () => {
@@ -243,9 +283,15 @@ const draw = () => {
     .sort((a, b) => (a.result === "succeeded") - (b.result === "succeeded") || a.name.localeCompare(b.name));
   const res = r => r.result === "succeeded" ? tag("ok", "check", "Green") : r.result === "failed" ? tag("bad", "cross", "Failed") : tag("", "", r.result[0].toUpperCase() + r.result.slice(1));
   $("pipes").innerHTML = `<thead><tr><th>Pipeline</th><th>Version</th><th>Latest run</th><th class="c-round">Round</th><th>Why, when not green</th></tr></thead><tbody>` +
-    xs.map(r => `<tr><td><span class="pname">${logo(r.engine)}${esc(r.name)}</span></td><td class="mono">${esc(r.version || "–")}</td><td>${res(r)}</td>` +
-      `<td class="c-round mono">${esc(r.round.replace("round ", "R"))}</td><td class="c-why why"${r.result === "succeeded" ? "" : ` data-tip="${esc(r.cls)}"`}>${r.result === "succeeded" ? "" : esc(short(r.cls))}</td></tr>`).join("") + "</tbody>";
+    xs.map((r, i) => `<tr><td><span class="pname">${logo(r.engine)}${esc(r.name)}</span></td><td class="mono">${esc(r.version || "–")}</td><td>${res(r)}</td>` +
+      `<td class="c-round mono">${esc(r.round.replace("round ", "R"))}</td><td class="c-why why">${r.result === "succeeded" ? "" : why(r, i)}</td></tr>`).join("") + "</tbody>";
 };
+$("pipes").addEventListener("click", e => {
+  const b = e.target.closest("button.more"); if (!b) return;
+  const td = b.closest("td"), open = b.getAttribute("aria-expanded") !== "true";
+  td.querySelector(".w-s").hidden = open; td.querySelector(".w-f").hidden = !open;
+  b.setAttribute("aria-expanded", open); b.textContent = open ? "Show less" : "Show full reason";
+});
 $("filter").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { F = b.textContent; draw(); } });
 draw();
 
