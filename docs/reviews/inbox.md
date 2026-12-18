@@ -2894,3 +2894,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Questions:** one extra SLURM job per run acceptable? image cache on `/scratch` despite its purge? cache size cap per user?
 - **State:** decided (Thomas, 2026-12-18): (1) yes, one pull job per run on a compute node (option C); (2) the image cache stays on `/scratch`, a purge only means images are pulled again; (3) a cap of 200 GB per user for images and conda environments together, least recently used removed first, plus removal after 30 days unused; (4) deleting intermediate files after a successful run is an opt-in box at launch, unchecked by default. Not yet built; the build lot is not queued.
 
+
+### #214 · Lot T1-PULL-JOB blocked after two failed attempts (autopilot driver, 2026-12-18)
+
+- **What:** the lot failed its shell checks twice: FAIL handoff: 43 lines, expected 1 to 40
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.

@@ -1191,3 +1191,5 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-18 02:04 lot steer (opus): steer (nothing ready), cost $0.5699139999999999
 - 2026-12-18 14:57 lot T1-IMAGES-HYGIENE (sonnet): done, cost $0.9088398999999998
 - 2026-12-18 19:38 lot T1-PULL-JOB (opus): failed, cost $6.16917; FAIL handoff: 43 lines, expected 1 to 40
+- 2026-12-18 19:40 lot T1-PULL-JOB (opus): failed, cost $0.35354; FAIL handoff: 43 lines, expected 1 to 40
+- 2026-12-18 19:40 lot T1-PULL-JOB (opus): track T11 paused, cost $0; two failed lots in this run

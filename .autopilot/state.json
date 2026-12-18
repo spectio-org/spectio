@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-18T18:38:55Z",
+  "updated_at": "2026-12-18T18:40:16Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1530,9 +1530,9 @@
     },
     "T1-PULL-JOB": {
       "wave": "queue",
-      "status": "failed",
-      "attempts": 1,
-      "started_at": "2026-12-18T13:57:54Z",
+      "status": "blocked",
+      "attempts": 2,
+      "started_at": "2026-12-18T18:38:56Z",
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL handoff: 43 lines, expected 1 to 40"
