@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Review A (evidence first, sticky decision bar)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--rv:#D9890B;--rv-soft:#FDF6EA;--rv-fg:#8F5806;--rv-btn:#A15F05;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:1440px;min-height:100vh;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;display:flex;flex-direction:column}
+.pg main{padding:18px 40px 48px;display:flex;flex-direction:column;gap:24px}
+.pg a{color:var(--rv-fg)}
+.pg :is(a,button,input):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(217,137,11,.4)}
+.btn{height:32px;padding:0 12px;border-radius:999px;border:none;font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);text-decoration:none}
+.btn.pri{background:var(--rv-btn);color:#FFFFFF;box-shadow:none}
+.btn.sec{background:var(--rv-soft);color:var(--rv-fg);box-shadow:inset 0 0 0 1px #F1D9AE}
+.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.panel{background:#FFFFFF;border-radius:18px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.mono{font-family:var(--mono);font-size:.92em}
+.mut{color:var(--mut)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ico{width:32px;height:32px;border-radius:999px;border:none;background:transparent;color:var(--fg2);display:inline-grid;place-items:center;cursor:pointer;padding:0;flex-shrink:0;box-shadow:inset 0 0 0 1px rgba(33,37,41,.12)}
+.h1{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em}
+.lead{margin:4px 0 0;font-size:15px;color:var(--mut);max-width:1180px}
+.strip{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.dt{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.dt th{text-align:left;font-size:12px;font-weight:650;color:var(--fg2);background:#F1F3F5;padding:7px 10px}
+.dt th:first-child{border-radius:999px 0 0 999px}.dt th:last-child{border-radius:0 999px 999px 0}
+.dt td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--fg2)}
+.dt td b{color:var(--fg)}
+.dt td.rec{background:#F4FBF6}
+.sec{display:flex;flex-direction:column;gap:12px}
+.sech{display:flex;align-items:center;gap:12px}
+.sech h2{margin:0;font-size:21px;font-weight:720;letter-spacing:-.015em}
+.sech p{margin:0;font-size:13.5px;color:var(--mut)}
+.num{width:30px;height:30px;border-radius:10px;background:var(--fg);color:#FFFFFF;font-weight:700;display:grid;place-items:center;font-size:14px;flex-shrink:0}
+.refs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.opt{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:22px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair)}
+.opt[data-rec="true"]{box-shadow:0 0 0 2px #2F9E44,0 14px 32px -20px rgba(47,158,68,.45)}
+.ot h3{margin:0;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.ot p{margin:3px 0 0;font-size:13px;color:var(--mut)}
+.frame{background:#F8F9FA;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0;overflow:hidden}
+.fc{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
+.note{margin:0;font-size:12.5px;color:var(--mut)}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13px;color:var(--fg2)}
+.pc ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.pc li{display:grid;grid-template-columns:18px 1fr;gap:6px}
+.pc .h{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px}
+/* the screen */
+.screen{background:#F8F9FA;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:16px 18px 0;display:flex;flex-direction:column;gap:12px;min-width:0;overflow:hidden}
+.sl{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--rv-fg);display:flex;align-items:center;gap:8px}
+.sl::after{content:"";flex:1;height:1px;background:var(--line)}
+.nav{display:flex;align-items:center;gap:8px;font-size:13px}
+.rh{display:flex;gap:12px;align-items:flex-start}
+.tile{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex-shrink:0;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.rt{margin:0;font-size:22px;font-weight:750;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rl{margin:3px 0 0;font-size:13px;color:var(--mut)}
+.id{font-family:var(--mono);font-size:12px;color:var(--faint);font-weight:500}
+.tag{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;background:var(--well);color:var(--fg2)}
+.tag.ok{background:#E8F6EF;color:#157A4B}.tag.run{background:#EAF2FE;color:#1D5FC9}.tag.warn{background:#FDF3E2;color:#8F5806}.tag.bad{background:#FCEBEB;color:#B02A2A}
+.tag.sm{height:20px;font-size:11.5px;padding:0 7px}
+.cb{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--fg2)}
+.cbar{display:flex;height:8px;border-radius:999px;overflow:hidden;gap:2px;flex-shrink:0}
+.cbar i{display:block;height:100%}
+.cbar .p{background:#2F9E44}.cbar .w{background:#E8A23A}.cbar .f{background:#D9483B}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.tabs button{height:38px;padding:0 14px;border:none;background:transparent;font:inherit;font-size:13.5px;font-weight:600;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;display:inline-flex;align-items:center;gap:6px}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--rv)}
+.tabs .ct{height:18px;padding:0 6px;border-radius:999px;background:#FDF3E2;color:#8F5806;font-size:11px;display:inline-grid;place-items:center}
+.card{background:#FFFFFF;border-radius:16px;box-shadow:0 0 0 1px var(--hair),0 10px 24px -22px rgba(33,37,41,.3);padding:11px 14px 13px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.ch{display:flex;align-items:center;gap:10px}
+.chip{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex-shrink:0;background:var(--chip,#FDF6EA)}
+.ch h4{margin:0;font-size:15px;font-weight:700}
+.ch .s{font-size:12.5px;color:var(--mut)}
+.ch .cv{margin-left:auto}
+.th{display:grid;gap:10px;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:#F1F3F5;font-size:12px;font-weight:650;color:var(--fg2)}
+.tr{display:grid;gap:10px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--line);font-size:13px;min-width:0}
+.tr:last-child{border-bottom:none}
+.seg{display:inline-flex;gap:3px;padding:3px;border-radius:999px;background:var(--well)}
+.seg button{height:28px;padding:0 11px;border:none;border-radius:999px;background:transparent;font:inherit;font-size:12.5px;font-weight:600;color:var(--fg2);cursor:pointer}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:#FFFFFF;color:var(--fg);box-shadow:0 0 0 1px var(--hair)}
+.seg button.x[aria-pressed="true"]{color:#B02A2A}.seg button.r[aria-pressed="true"]{color:#1D5FC9}
+.hist{position:relative;height:150px;display:flex;align-items:flex-end;gap:4px;padding:0 4px;border-bottom:1px solid rgba(33,37,41,.25)}
+.hist i{flex:1;border-radius:4px 4px 0 0;background:#9CC9A9;display:block}
+.hist i.o{background:#E79A92}
+.thr{position:absolute;top:-4px;bottom:0;border-left:2px dashed #B02A2A}
+.thr span{position:absolute;top:-2px;left:6px;font-size:11.5px;font-weight:650;color:#B02A2A;white-space:nowrap;background:#FFFFFF;padding:0 4px;border-radius:6px}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);font-family:var(--mono);padding:0 4px}
+.sug{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#F6F2FE;box-shadow:inset 0 0 0 1px #E3D9FA;font-size:13px}
+.dbar{position:sticky;bottom:0;margin:0 -18px;padding:10px 18px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);box-shadow:0 -1px 0 var(--hair),0 -10px 24px -18px rgba(33,37,41,.3);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.chg{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 10px;border-radius:999px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.14);font-size:12.5px;font-weight:600}
+.chg .ico{width:22px;height:22px;box-shadow:none}
+.flow{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--fg2);flex:1;min-width:0;flex-wrap:wrap}
+.flow span{padding:3px 8px;border-radius:8px;background:#EAF2FE;color:#1D5FC9;font-family:var(--mono);font-size:11.5px;white-space:nowrap}
+.flow span.c{background:#F1F3F5;color:var(--mut)}
+.flow b{color:var(--faint);font-weight:500}
+/* states */
+.states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.st{padding:11px;display:flex;flex-direction:column;gap:8px}
+.mini{background:#FFFFFF;border-radius:14px;box-shadow:0 0 0 1px var(--hair);padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-height:170px;font-size:12.5px}
+.sk{height:12px;border-radius:6px;background:linear-gradient(90deg,#F1F3F5,#E9ECEF,#F1F3F5)}
+.land{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.land h4{margin:0;font-size:14px;font-weight:700}
+.land p{margin:0;font-size:12.5px;color:var(--mut)}
+.err{display:flex;gap:8px;padding:8px 10px;border-radius:10px;background:#FCEBEB;color:#B02A2A}
+.inf{display:flex;gap:8px;padding:8px 10px;border-radius:10px;background:#FDF3E2;color:#6E4404}
+/* phone */
+.phrow{display:grid;grid-template-columns:410px 410px minmax(0,1fr);gap:24px;align-items:start}
+.phone{width:390px;height:844px;border-radius:40px;background:#FFFFFF;box-shadow:0 0 0 10px #212529,0 30px 60px -20px rgba(33,37,41,.45);overflow:hidden;display:flex;flex-direction:column;margin:10px;position:relative}
+.pbody{flex:1;min-height:0;padding:10px 14px;display:flex;flex-direction:column;gap:10px;background:#F8F9FA;overflow:hidden}
+.pcard{background:#FFFFFF;border-radius:16px;box-shadow:0 0 0 1px var(--hair),0 8px 20px -16px rgba(33,37,41,.3);padding:11px 13px;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere;text-decoration:none;color:inherit;min-height:44px}
+.pseg{display:flex}.pseg button{flex:1;height:44px}
+.pbar{padding:10px 14px;background:#FFFFFF;box-shadow:0 -1px 0 var(--hair);display:flex;gap:8px;align-items:center}
+.pbar .btn{height:44px;flex:1;justify-content:center}
+.pbar .ico{width:44px;height:44px}
+.gaps{border-radius:18px;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line);padding:14px 18px;display:flex;flex-direction:column;gap:8px}
+.gaps ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--fg2)}
+.check{padding:0!important;list-style:none}
+.check li{display:grid;grid-template-columns:16px 1fr;gap:6px}
+.qt .th,.qt .tr{grid-template-columns:22px 2fr 1.6fr 1.1fr .9fr .8fr 70px}
+</style>
+</helmet>
+<div class="pg">
+  <dc-import name="ProposalTopbar" section="runs" trail="Review>#review" here="Review, proposal A" hint-size="100%,76px"></dc-import>
+  <main>
+    <header>
+      <h1 class="h1">Review A: evidence first, one sticky decision bar</h1>
+      <p class="lead">ui-spec §4.5, api §5 Gates. A gate opens on what it declared (checks, evidence view), the decision follows the evidence in a bar that never scrolls away. The queue stays a depictio Projects table. Alternative: <a href="Proposal-Review-B.dc.html">Proposal-Review-B</a> (queue and detail side by side).</p>
+    </header>
+
+    <!-- ===== decision strip ===== -->
+    <section class="panel strip" aria-labelledby="ds-h">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <h2 id="ds-h" style="margin: 0; font-size: 17px; font-weight: 700;">Decision for Thomas: how does a reviewer go from the queue to a decision?</h2>
+        <span class="pill green">Recommended: A</span>
+      </div>
+      <table class="dt">
+        <thead><tr><th style="width: 18%;">Option</th><th>What it is</th><th style="width: 27%;">What changes from the spec</th><th style="width: 18%;">Build cost</th></tr></thead>
+        <tbody>
+          <tr><td><b>A · Evidence first, sticky bar</b><br><a href="Proposal-Review-A.dc.html">this board</a></td><td class="rec">Queue page = one Projects-style table. Gate page = full width: compact header, checks bar, tabs; Summary shows the evidence view and the declared checks first; every change lands in one sticky bar with the rerun flow and the one primary action.</td><td>None: §4.5 as written (queue page, "3 of 12" with previous / next, sticky bar).</td><td>2 web lots (queue, gate Summary + Items); no gate call in <span class="mono">api.ts</span> yet.</td></tr>
+          <tr><td><b>B · Queue and detail side by side</b><br><a href="Proposal-Review-B.dc.html">Proposal-Review-B</a></td><td>One page: the queue as a narrow list on the left, the selected gate on the right; the decision buttons sit in the gate header; J / K move the selection.</td><td><b>Spec edit</b> of §4.5 Queue (a list, not a table: suggestion and who-can-decide columns fold into the row) and Detail (no back to queue).</td><td>About 2½ web lots: split-pane routing, two scroll areas, list keyboard model.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ===== references ===== -->
+    <section class="sec" aria-labelledby="ref-h">
+      <div class="sech"><span class="num" aria-hidden="true">0</span><div><h2 id="ref-h">Today in Spectio, and depictio's answer</h2><p>Nothing is built: no <span class="mono">web/src/review</span>, no route (ui-pages row 4.5). Current = the earlier mockups <span class="mono">ReviewQueue.dc.html</span> and <span class="mono">Review.dc.html</span>. depictio: <span class="mono">docs/images/glass-chrome/viewer-overview-light.png</span> and <span class="mono">projects-light.png</span>.</p></div></div>
+      <div class="refs">
+        <article class="opt">
+          <div class="ot"><h3>Current <span class="pill grey">mockups only, pre-canon</span></h3><p>A queue table, then a gate page with a stage stepper, six tabs and a sticky bar; Outfit headings and plate-specific wording.</p></div>
+          <div class="frame" aria-hidden="true">
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 12px;"><span class="mut">← Queue · 3 of 12</span><b style="font-size: 16px; margin-left: 6px;">Segmentation QC</b><span class="tag warn sm">Awaiting review</span></div>
+            <div style="display: flex; gap: 14px; font-size: 12px; border-bottom: 1px solid var(--line); padding-bottom: 4px;"><b>Summary</b><span class="mut">Items</span><span class="mut">Samplesheet</span><span class="mut">Parameters</span><span class="mut">Files</span><span class="mut">History</span></div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <div style="height: 92px; border-radius: 8px; background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); padding: 6px; font-size: 11px;" class="mut">Gate checks · Run health</div>
+              <div style="height: 92px; border-radius: 8px; background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); padding: 6px; font-size: 11px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px;"><sc-for list="{{wells}}" as="w" hint-placeholder-count="36"><i style="display: block; height: 10px; border-radius: 3px; background: {{w}};"></i></sc-for></div>
+            </div>
+            <div style="height: 30px; border-radius: 8px; background: #212529; color: #FFFFFF; font-size: 11px; display: flex; align-items: center; padding: 0 10px; gap: 8px;">3 changes · reruns stage 3 for 3 wells <span style="margin-left: auto; background: #FFFFFF; color: #212529; border-radius: 6px; padding: 2px 8px;">Apply and continue</span></div>
+          </div>
+          <p class="note"><b style="color: var(--fg2);">Canon misses:</b> a dark bar and Outfit type outside depictio's glass theme (§1); "wells" in generic labels (§3); evidence and checks are two equal boxes, so the reason to decide is not first (§2 result first).</p>
+        </article>
+        <article class="opt">
+          <div class="ot"><h3>depictio reference <span class="pill grey">Viewer overview + Projects table</span></h3><p>Page title and lead, then glass cards: a prose card beside a facts card (icon, label, value rows); a stepper with connectors; a floating action pill at the bottom. Lists are the Projects table.</p></div>
+          <div class="frame" aria-hidden="true">
+            <b style="font-size: 15px;">Plankton along three Mediterranean coasts</b>
+            <div style="display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px;">
+              <div style="border-radius: 10px; background: #FFFFFF; box-shadow: 0 0 0 1px var(--hair); padding: 8px; font-size: 11.5px;"><b>About the study</b><div class="sk" style="margin-top: 6px; width: 90%;"></div><div class="sk" style="margin-top: 4px; width: 75%;"></div></div>
+              <div style="border-radius: 10px; background: #FFFFFF; box-shadow: 0 0 0 1px var(--hair); padding: 8px; font-size: 11.5px; display: grid; grid-template-columns: 50px 1fr; gap: 3px;"><b style="grid-column: 1 / 3;">The campaign</b><span class="mut">Where</span><span>Athens · Barcelona · Naples</span><span class="mut">When</span><span>March – July 2024</span><span class="mut">What</span><span>85 size fractions</span></div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0; padding: 4px 8px;"><sc-for list="{{dsteps}}" as="d" hint-placeholder-count="5"><span style="width: 18px; height: 18px; border-radius: 50%; background: #2F9E44; flex-shrink: 0;"></span><span style="flex: 1; height: 2px; background: #9CC9A9; display: {{d}};"></span></sc-for></div>
+            <div style="align-self: center; display: flex; gap: 14px; padding: 6px 14px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 0 0 1px var(--hair), 0 8px 18px -10px rgba(33,37,41,.4); font-size: 11.5px;"><span>Search</span><span>Scatter</span><span>Edit</span></div>
+          </div>
+          <p class="note"><b style="color: var(--fg2);">A follows:</b> the Projects table for the queue; title, lead, then glass cards; the facts-card rows for the gate facts; one floating bar for the actions, kept on screen. <b style="color: var(--fg2);">A departs:</b> depictio has no approve / reject step: the checks bar, the rerun flow and the primary decision are Spectio's own, in the Review amber.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== option A ===== -->
+    <section class="sec" aria-labelledby="oa-h">
+      <div class="sech"><span class="num" aria-hidden="true" style="background: #2F9E44;">A</span><div><h2 id="oa-h">Option A · evidence first, sticky decision bar (recommended)</h2><p>Top: the queue page. Below: a gate opened from it, Summary tab, with two items already changed. Non-omics example: a Landsat time-series pipeline; every check name and threshold is what the gate declares in <span class="mono">spectio.yml</span>.</p></div></div>
+      <article class="opt" data-rec="true" aria-label="Option A">
+
+        <div class="screen" style="padding-bottom: 14px;">
+          <span class="sl">Review queue</span>
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <div class="seg" role="group" aria-label="Scope"><sc-for list="{{scopes}}" as="s" hint-placeholder-count="4"><button type="button" aria-pressed="{{s.on}}">{{s.t}} <span class="mut">{{s.n}}</span></button></sc-for></div>
+            <span class="search" style="height: 34px; flex: 1; min-width: 220px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(33,37,41,.16); font-size: 13px; padding: 0 14px; color: var(--faint); display: flex; align-items: center; background: #FFFFFF;"><label for="qa-s" class="sr">Search gates</label><input id="qa-s" type="search" placeholder="Search gate, run, workflow" style="border: none; outline: none; font: inherit; background: transparent; width: 100%;"></span>
+            <button type="button" class="btn">Group: workflow</button><button type="button" class="btn">Sort: waiting longest</button>
+          </div>
+          <div class="card qt" style="padding: 8px;">
+            <div class="th"><span><input type="checkbox" aria-label="Select all gates"></span><span>Gate · run</span><span>Checks</span><span>Suggestion</span><span>Can decide</span><span>Waiting</span><span class="sr">Open</span></div>
+            <sc-for list="{{queue}}" as="q" hint-placeholder-count="4">
+              <div class="tr" style="background: {{q.bg}};">
+                <span><input type="checkbox" aria-label="Select {{q.gate}} on {{q.run}}"></span>
+                <span style="display: flex; align-items: center; gap: 8px; min-width: 0;"><img src="{{q.logo}}" alt="{{q.eng}}" style="width: 22px; height: 22px; object-fit: contain;"><span style="min-width: 0;"><b>{{q.gate}}</b><br><span class="mono mut" style="font-size: 12px;">{{q.run}} · {{q.id}}</span></span></span>
+                <span class="cb"><span class="cbar" style="width: 70px;"><i class="p" style="flex: {{q.p}};"></i><i class="w" style="flex: {{q.w}};"></i><i class="f" style="flex: {{q.f}};"></i></span><span style="font-size: 12px;">{{q.words}}</span></span>
+                <span style="font-size: 12.5px;">{{q.sug}}</span>
+                <span style="font-size: 12.5px;">{{q.who}}</span>
+                <span style="font-size: 12.5px; color: {{q.wc}}; font-weight: 600;">{{q.wait}}</span>
+                <span><a class="btn" href="#gate" aria-label="Open {{q.gate}} on {{q.run}}" style="height: 28px;">Open</a></span>
+              </div>
+            </sc-for>
+          </div>
+          <p class="note">Bulk bar when rows are selected: <b>Approve 2 (all checks pass)</b> · Assign · Snooze. Footer: "Auto-approve: 2 rules from the gates' decide policy". Keyboard J / K, Enter, A.</p>
+        </div>
+
+        <div class="screen" id="gate">
+          <span class="sl">Gate · Summary</span>
+          <div class="nav"><a class="btn" href="#queue" style="height: 30px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{I.left}}"/></svg>Queue</a><span class="mut">3 of 12</span><button type="button" class="ico" aria-label="Previous gate (K)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{I.up}}"/></svg></button><button type="button" class="ico" aria-label="Next gate (J)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{I.down}}"/></svg></button></div>
+          <div class="rh">
+            <span class="tile"><img src="{{SMK}}" alt="Snakemake" style="width: 28px; height: 28px; object-fit: contain;"></span>
+            <div style="min-width: 0; flex: 1;">
+              <h3 class="rt">Scene quality <span class="tag warn">Awaiting review</span><span class="id">g-41c7e2</span></h3>
+              <p class="rl"><span class="mono" style="color: var(--fg);">landsat-ndvi-1987</span> · ndvi-timeseries · after stage <span class="mono">cloud_mask</span> (2 of 5) · Snakemake 9.4 · slurm</p>
+            </div>
+            <dl style="margin: 0; display: grid; grid-template-columns: auto auto; gap: 3px 12px; font-size: 12.5px; flex-shrink: 0;">
+              <dt class="mut">Waiting</dt><dd style="margin: 0; color: #8F5806; font-weight: 650;">2 h 14 min</dd>
+              <dt class="mut">Can decide</dt><dd style="margin: 0;">You · Remote sensing group</dd>
+            </dl>
+          </div>
+          <div class="cb"><span class="cbar" style="width: 180px;"><i class="p" style="flex: 6;"></i><i class="w" style="flex: 1;"></i><i class="f" style="flex: 1;"></i></span><b style="color: var(--fg);">6 / 8 pass · 1 warning · 1 failing</b><span class="mut">· 36 scenes, 3 flagged</span></div>
+          <div class="tabs" role="tablist" aria-label="Gate sections"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><button type="button" role="tab" aria-selected="{{t.on}}">{{t.t}}<sc-if value="{{t.n}}" hint-placeholder-val="{{false}}"><span class="ct">{{t.n}}</span></sc-if></button></sc-for></div>
+
+          <div style="display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 14px; align-items: start;">
+            <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
+              <section class="card" aria-labelledby="a-ev">
+                <div class="ch"><span class="chip"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#A15F05" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.chart}}"/></svg></span><div><h4 id="a-ev">Evidence</h4><span class="s">cloud_cover_pct per scene · the view the gate declares</span></div>
+                  <div class="seg cv" role="tablist" aria-label="Evidence view"><button type="button" role="tab" aria-selected="true">Distribution</button><button type="button" role="tab" aria-selected="false">Table</button><button type="button" role="tab" aria-selected="false">Report</button></div>
+                  <button type="button" class="ico" aria-expanded="true" aria-label="Collapse Evidence"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{I.up}}"/></svg></button></div>
+                <div style="padding: 18px 6px 0;">
+                  <div class="hist" role="img" aria-label="Histogram of cloud_cover_pct for 36 scenes: 34 under the maximum of 30, 2 above it">
+                    <sc-for list="{{bins}}" as="b" hint-placeholder-count="10"><i class="{{b.c}}" style="height: {{b.h}}%;"></i></sc-for>
+                    <span class="thr" style="left: 30%;"><span>max 30 · declared</span></span>
+                  </div>
+                  <div class="axis"><span>0</span><span>25</span><span>50</span><span>75</span><span>100 %</span></div>
+                </div>
+                <p class="note">Bars in red are above the gate's threshold. Selecting a bar filters the Items tab.</p>
+              </section>
+              <section class="card" aria-labelledby="a-it">
+                <div class="ch"><span class="chip" style="--chip: #FCEBEB;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#B02A2A" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.flag}}"/></svg></span><div><h4 id="a-it">Flagged items · 3</h4><span class="s">Decide here or in Items; the rest are kept</span></div><button type="button" class="ico cv" aria-expanded="true" aria-label="Collapse Flagged items"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{I.up}}"/></svg></button></div>
+                <div class="th" style="grid-template-columns: 1.5fr 1.3fr .8fr 1.5fr;"><span>Item</span><span>Check</span><span>Value</span><span>Decision</span></div>
+                <sc-for list="{{flagged}}" as="f" hint-placeholder-count="3">
+                  <div class="tr" style="grid-template-columns: 1.5fr 1.3fr .8fr 1.5fr;">
+                    <span class="mono" style="font-size: 12px; overflow-wrap: anywhere;">{{f.item}}</span>
+                    <span class="mono" style="font-size: 12px;">{{f.check}}</span>
+                    <span><span class="tag sm {{f.v}}">{{f.val}}</span></span>
+                    <span class="seg" role="group" aria-label="Decision for {{f.item}}"><button type="button" aria-pressed="{{f.k}}">Keep</button><button type="button" class="r" aria-pressed="{{f.r}}">Redo</button><button type="button" class="x" aria-pressed="{{f.x}}">Exclude</button></span>
+                  </div>
+                </sc-for>
+              </section>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
+              <section class="card" aria-labelledby="a-ck">
+                <div class="ch"><span class="chip"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#A15F05" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.check}}"/></svg></span><div><h4 id="a-ck">Gate checks</h4><span class="s">From spectio.yml · run health is built in</span></div><button type="button" class="ico cv" aria-expanded="true" aria-label="Collapse Gate checks"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{I.up}}"/></svg></button></div>
+                <div class="th" style="grid-template-columns: 1.6fr .9fr .9fr 1fr;"><span>Check</span><span>Threshold</span><span>Worst</span><span>Verdict</span></div>
+                <sc-for list="{{checks}}" as="c" hint-placeholder-count="5">
+                  <div class="tr" style="grid-template-columns: 1.6fr .9fr .9fr 1fr;"><span class="mono" style="font-size: 12px;">{{c.k}}</span><span class="mono mut" style="font-size: 12px;">{{c.t}}</span><span class="mono" style="font-size: 12px;">{{c.w}}</span><span><span class="tag sm {{c.v}}">{{c.vt}}</span></span></div>
+                </sc-for>
+                <button type="button" class="btn" style="align-self: flex-start;">All 8 checks</button>
+              </section>
+              <section class="card" aria-labelledby="a-sg">
+                <div class="ch"><span class="chip" style="--chip: #F6F2FE;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.spark}}"/></svg></span><div><h4 id="a-sg">Suggestion</h4><span class="s">qc-agent (service account) · 09:41</span></div></div>
+                <div class="sug"><span><b>Exclude 2, redo 1.</b> Two scenes are cloud-covered on every band; LT05_193027_19870716 fails only georeference and a redo with the next ground-control set usually passes.</span></div>
+                <button type="button" class="btn sec" style="align-self: flex-start;">Apply suggestion</button>
+              </section>
+            </div>
+          </div>
+
+          <div class="dbar" role="region" aria-label="Pending changes and decision">
+            <span class="fc" style="color: var(--fg2);">2 changes</span>
+            <span class="chg">Exclude LT05_…0614<button type="button" class="ico" aria-label="Undo exclude LT05_193027_19870614"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="{{I.x}}"/></svg></button></span>
+            <span class="chg">Redo LT05_…0716<button type="button" class="ico" aria-label="Undo redo LT05_193027_19870716"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="{{I.x}}"/></svg></button></span>
+            <span class="flow" aria-label="What reruns: cloud_mask for 1 scene, then ndvi, zonal_stats and trend_fit; 34 scenes come from cache"><span>cloud_mask ×1</span><b>→</b><span>ndvi ×1</span><b>→</b><span>zonal_stats ×1</span><b>→</b><span>trend_fit ×35</span><span class="c">34 cached</span></span>
+            <button type="button" class="btn">Discard changes</button>
+            <button type="button" class="ico" aria-label="More: go back to an earlier stage, stop the run here, reassign" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="{{I.more}}"/></svg></button>
+            <button type="button" class="btn pri" style="height: 36px; padding: 0 16px;">Apply and continue</button>
+          </div>
+        </div>
+
+        <div class="pc">
+          <div><div class="h" style="color: #2B8A3E;">Pros</div><ul><sc-for list="{{pros}}" as="p" hint-placeholder-count="3"><li><span style="color: #2B8A3E; font-weight: 700;">+</span><span>{{p}}</span></li></sc-for></ul></div>
+          <div><div class="h" style="color: #C92A2A;">Cons</div><ul><sc-for list="{{cons}}" as="p" hint-placeholder-count="3"><li><span style="color: #C92A2A; font-weight: 700;">−</span><span>{{p}}</span></li></sc-for></ul></div>
+        </div>
+        <p class="note"><b style="color: var(--fg2);">Keyboard:</b> tabs are <span class="mono">role="tab"</span> buttons; item decisions are named button groups ("Decision for LT05_…"); each change chip has a named Undo; More opens a menu; J / K and previous / next are buttons with their key in the name. Nothing is hover-only: the threshold is written on the chart, not in a tooltip.</p>
+      </article>
+    </section>
+
+    <!-- ===== states ===== -->
+    <section class="sec" aria-labelledby="st-h">
+      <div class="sech"><span class="num" aria-hidden="true">S</span><div><h2 id="st-h">States of option A</h2><p>Queue and gate; the 412 and partial bulk results are the ones §4.11 draws on the phone.</p></div></div>
+      <div class="states">
+        <div class="panel st"><span class="fc">Gate loading</span>
+          <div class="mini" role="status" aria-label="Loading the gate">
+            <span class="sk" style="width: 45%; height: 18px;"></span><span class="sk" style="width: 70%;"></span>
+            <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px;"><span class="sk" style="height: 70px;"></span><span class="sk" style="height: 70px;"></span></div>
+            <span class="note">Loading the gate… The decision bar is drawn disabled until the gate's ETag is known.</span>
+          </div></div>
+        <div class="panel st"><span class="fc">Queue empty (first use and all done)</span>
+          <div class="mini"><div class="land">
+            <span class="tile" style="width: 40px; height: 40px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A15F05" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.flag}}"/></svg></span>
+            <h4>Nothing waits for you</h4><p>A gate appears here when a run reaches a stage that a pipeline declares as a gate.</p>
+            <div style="display: flex; gap: 6px;"><button type="button" class="btn">Any scope</button><a class="btn" href="#docs">How gates work</a></div></div></div></div>
+        <div class="panel st"><span class="fc">Gate failed to load</span>
+          <div class="mini">
+            <div class="err" role="alert"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0;"><path d="{{I.warn}}"/></svg><span>The gate could not be loaded: the server did not answer (502).</span></div>
+            <button type="button" class="btn" style="align-self: flex-start;">Retry</button>
+            <p class="note">Your pending changes are kept in the draft change set on the server and come back on Retry.</p>
+          </div></div>
+        <div class="panel st"><span class="fc">No permission to decide</span>
+          <div class="mini">
+            <div class="inf" role="note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0;"><path d="{{I.lock}}"/></svg><span><b>You can read this gate, not decide it.</b> Remote sensing group decides (decide policy of the gate).</span></div>
+            <div style="display: flex; gap: 6px; align-items: center; padding: 8px; border-radius: 10px; background: #F8F9FA;"><button type="button" class="btn pri" aria-disabled="true">Approve and continue</button><span class="note">Disabled, the reason is written above</span></div>
+            <p class="note">Item toggles are read-only; Suggest a change stays open (a proposal, not a decision).</p>
+          </div></div>
+        <div class="panel st"><span class="fc">Someone decided first (412)</span>
+          <div class="mini">
+            <div class="err" role="alert"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0;"><path d="{{I.warn}}"/></svg><span><b>Anna Ruiz approved this gate at 11:02.</b> Your 2 changes were not applied.</span></div>
+            <div style="display: flex; gap: 6px;"><button type="button" class="btn">Reload the gate</button><button type="button" class="btn">Copy my changes</button></div>
+            <p class="note">Bulk: "3 approved, 1 already decided by Anna Ruiz" per gate, never one global error.</p>
+          </div></div>
+        <div class="panel st"><span class="fc">Large: 48,210 items, server without change sets</span>
+          <div class="mini">
+            <div class="cb"><span class="cbar" style="width: 120px;"><i class="p" style="flex: 47;"></i><i class="w" style="flex: 2;"></i><i class="f" style="flex: 1;"></i></span><span>48,210 items · 1,104 below a threshold</span></div>
+            <p class="note">Above 500 items the evidence opens on Distribution and Items is a paged table sorted worst first (<span class="mono">?sort=worst</span>); the plain bar below appears on a server without change sets (item toggles hidden).</p>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap; padding: 8px; border-radius: 10px; background: #F8F9FA;"><button type="button" class="btn pri">Approve and continue</button><button type="button" class="btn">Stop run</button><button type="button" class="btn">Relaunch with changes…</button></div>
+          </div></div>
+      </div>
+    </section>
+
+    <!-- ===== phone ===== -->
+    <section class="sec" aria-labelledby="ph-h">
+      <div class="sech"><span class="num" aria-hidden="true" style="background: #2F9E44;">✓</span><div><h2 id="ph-h">Phone, option A (390 × 844)</h2><p>One column. Queue rows become cards; the gate keeps the checks bar first, then evidence, flagged items and the decision bar above the tab bar. 44 px targets.</p></div></div>
+      <div class="phrow">
+        <div class="phone" aria-label="Phone: the review queue">
+          <dc-import name="MobileTopbar" title="Review" sub="12 open · 4 assigned to me" hint-size="100%,60px"></dc-import>
+          <div class="pbody">
+            <div class="seg pseg" role="group" aria-label="Scope"><button type="button" aria-pressed="true">Mine 4</button><button type="button" aria-pressed="false">Groups 9</button><button type="button" aria-pressed="false">Agents 2</button></div>
+            <sc-for list="{{pqueue}}" as="q" hint-placeholder-count="4">
+              <a class="pcard" href="#pgate">
+                <span style="display: flex; align-items: center; gap: 8px;"><img src="{{q.logo}}" alt="{{q.eng}}" style="width: 20px; height: 20px; object-fit: contain;"><b style="flex: 1;">{{q.gate}}</b><span style="font-size: 12px; color: {{q.wc}}; font-weight: 650;">{{q.wait}}</span></span>
+                <span class="mono mut" style="font-size: 12px;">{{q.run}}</span>
+                <span class="cb"><span class="cbar" style="width: 60px;"><i class="p" style="flex: {{q.p}};"></i><i class="w" style="flex: {{q.w}};"></i><i class="f" style="flex: {{q.f}};"></i></span><span style="font-size: 12px;">{{q.words}}</span></span>
+              </a>
+            </sc-for>
+          </div>
+          <dc-import name="MobileTabbar" active="review" hint-size="100%,72px"></dc-import>
+        </div>
+        <div class="phone" aria-label="Phone: a gate">
+          <dc-import name="MobileTopbar" title="Scene quality" sub="landsat-ndvi-1987 · 3 of 12" back="Review" hint-size="100%,60px"></dc-import>
+          <div class="pbody">
+            <div class="pcard"><span class="cb"><span class="cbar" style="width: 80px;"><i class="p" style="flex: 6;"></i><i class="w" style="flex: 1;"></i><i class="f" style="flex: 1;"></i></span><b style="color: var(--fg); font-size: 12.5px;">6 / 8 pass · 1 warning · 1 failing</b></span><span class="mut" style="font-size: 12px;">Waiting 2 h 14 min · you can decide</span></div>
+            <section class="card" aria-labelledby="p-ev">
+              <div class="ch"><span class="chip"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#A15F05" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.chart}}"/></svg></span><div><h4 id="p-ev">Evidence</h4><span class="s">cloud_cover_pct · max 30</span></div></div>
+              <div style="padding-top: 16px;"><div class="hist" style="height: 90px;" role="img" aria-label="Histogram: 34 scenes under 30, 2 above"><sc-for list="{{bins}}" as="b" hint-placeholder-count="10"><i class="{{b.c}}" style="height: {{b.h}}%;"></i></sc-for><span class="thr" style="left: 30%;"><span>max 30</span></span></div></div>
+            </section>
+            <section class="card" aria-labelledby="p-it">
+              <div class="ch"><div><h4 id="p-it">Flagged items · 3</h4></div></div>
+              <sc-for list="{{flagged}}" as="f" hint-placeholder-count="3">
+                <div style="display: flex; flex-direction: column; gap: 5px; padding: 6px 0; border-top: 1px solid var(--line);"><span style="display: flex; justify-content: space-between; gap: 6px;"><span class="mono" style="font-size: 11.5px;">{{f.item}}</span><span class="tag sm {{f.v}}">{{f.val}}</span></span>
+                <span class="seg pseg" role="group" aria-label="Decision for {{f.item}}"><button type="button" aria-pressed="{{f.k}}">Keep</button><button type="button" class="r" aria-pressed="{{f.r}}">Redo</button><button type="button" class="x" aria-pressed="{{f.x}}">Exclude</button></span></div>
+              </sc-for>
+            </section>
+          </div>
+          <div class="pbar" role="region" aria-label="Decision"><button type="button" class="ico" aria-label="2 changes: open the list" aria-haspopup="dialog"><b style="font-size: 13px;">2</b></button><button type="button" class="btn pri">Apply and continue</button><button type="button" class="ico" aria-label="More decisions" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="{{I.more}}"/></svg></button></div>
+          <dc-import name="MobileTabbar" active="review" hint-size="100%,72px"></dc-import>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 10px;">
+          <div class="gaps">
+            <b style="font-size: 14px;">What the API (api §5 Gates) cannot serve yet</b>
+            <ul><sc-for list="{{gaps}}" as="g" hint-placeholder-count="5"><li>{{g}}</li></sc-for></ul>
+          </div>
+          <div class="gaps">
+            <b style="font-size: 14px;">Canon §6 checklist</b>
+            <ul class="check"><sc-for list="{{chk}}" as="c" hint-placeholder-count="10"><li><span style="color: {{c.col}}; font-weight: 700;">{{c.mark}}</span><span>{{c.t}}</span></li></sc-for></ul>
+          </div>
+          <p class="note">The changes sheet (the "2" button) is <span class="mono">aria-modal</span> and returns focus to its opener.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4300}}'>
+class Component extends DCLogic {
+renderVals() {
+  const NFC = '/_blob/b04c0e1634ffbccff3a43d65ce1316d4', NF = '/_blob/636203cdee0bc09b61efe0fa351e239b', SMK = '/_blob/7a35665829f51132cb3bcb9a4c3e638c';
+  const I = {
+    left: 'M15 6l-6 6 6 6', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', x: 'M6 6l12 12 M18 6L6 18', more: 'M5 12h.01 M12 12h.01 M19 12h.01',
+    chart: 'M4 20h16 M7 16v-5 M12 16V6 M17 16v-8', flag: 'M5 21V4 M5 4h12l-2.5 4 2.5 4H5', check: 'M5 12l4 4 10-10',
+    spark: 'M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z', warn: 'M12 4l9 16H3z M12 10v4 M12 17h.01', lock: 'M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3'
+  };
+  const wells = Array.from({ length: 36 }, (_, i) => [5, 17, 30].includes(i) ? '#E79A92' : (i === 22 ? '#E8A23A' : '#9CC9A9'));
+  const dsteps = ['block', 'block', 'block', 'block', 'none'];
+  const scopes = [{ t: 'Assigned to me', n: '4', on: 'true' }, { t: 'My groups', n: '9', on: 'false' }, { t: 'Agents may decide', n: '2', on: 'false' }, { t: 'Waiting for a signal', n: '1', on: 'false' }];
+  const queue = [
+    { gate: 'Segmentation QC', run: 'plate07-cellpaint', id: 'g-8a02f1', logo: NF, eng: 'Nextflow', p: 5, w: 2, f: 1, words: '5 / 8 pass · 2 warnings · 1 failing', sug: 'Agent: exclude 3 items', who: 'Imaging facility', wait: '5 h 40 min', wc: '#8F5806', bg: 'transparent' },
+    { gate: 'Alignment QC', run: 'rnaseq-kidney-b6', id: 'g-33d9c0', logo: NFC, eng: 'nf-core', p: 7, w: 0, f: 0, words: '7 / 7 pass', sug: 'Robot: approve', who: 'You', wait: '3 h 02 min', wc: '#8F5806', bg: 'transparent' },
+    { gate: 'Scene quality', run: 'landsat-ndvi-1987', id: 'g-41c7e2', logo: SMK, eng: 'Snakemake', p: 6, w: 1, f: 1, words: '6 / 8 pass · 1 warning · 1 failing', sug: 'Agent: exclude 2, redo 1', who: 'You · Remote sensing', wait: '2 h 14 min', wc: '#8F5806', bg: '#FDF6EA' },
+    { gate: 'Model fit check', run: 'flood-risk-ensemble-v3', id: 'g-07be55', logo: SMK, eng: 'Snakemake', p: 4, w: 0, f: 0, words: '4 / 4 pass', sug: '—', who: 'Hydrology group', wait: '38 min', wc: '#495057', bg: 'transparent' }
+  ];
+  const pqueue = queue.slice(0, 4);
+  const tabs = [{ t: 'Summary', n: false, on: 'true' }, { t: 'Items', n: '3', on: 'false' }, { t: 'Samplesheet', n: false, on: 'false' }, { t: 'Parameters', n: false, on: 'false' }, { t: 'Files', n: false, on: 'false' }, { t: 'History', n: false, on: 'false' }];
+  const hs = [48, 84, 72, 0, 0, 0, 0, 0, 6, 6];
+  const bins = hs.map((h, i) => ({ h: Math.max(h, 1), c: i >= 3 ? 'o' : '' }));
+  const flagged = [
+    { item: 'LT05_193027_19870614', check: 'cloud_cover_pct', val: '81', v: 'bad', k: 'false', r: 'false', x: 'true' },
+    { item: 'LT05_193027_19870716', check: 'georef_rmse_px', val: '0.92', v: 'bad', k: 'false', r: 'true', x: 'false' },
+    { item: 'LT05_193027_19870902', check: 'valid_pixels_pct', val: '78', v: 'warn', k: 'true', r: 'false', x: 'false' }
+  ];
+  const checks = [
+    { k: 'cloud_cover_pct', t: '≤ 30', w: '96', v: 'bad', vt: '✕ 2 failing' },
+    { k: 'georef_rmse_px', t: '≤ 0.5', w: '0.92', v: 'bad', vt: '✕ 1 failing' },
+    { k: 'valid_pixels_pct', t: '≥ 80', w: '78', v: 'warn', vt: '! 1 warning' },
+    { k: 'scene_count', t: '≥ 30', w: '36', v: 'ok', vt: '✓ Pass' },
+    { k: 'Run health (built in)', t: '—', w: '0 retries', v: 'ok', vt: '✓ Pass' }
+  ];
+  const pros = [
+    'Follows §4.5 as written (queue page, "3 of 12" with previous / next, tabs, sticky bar): no spec edit, and the build order is the spec order.',
+    'The evidence view gets the full width: a plate map, a report reader or a 48,000-item distribution stays readable, and it is the reason a gate is opened.',
+    'One place to decide: every change lands in the bar with what reruns and from cache, and the single primary action follows from it (Approve / Apply and continue).'
+  ];
+  const cons = [
+    'Two pages: the rest of the queue is out of sight while you decide; J / K and Next help, but there is no side-by-side triage.',
+    'The sticky bar takes about 60 px of height on a laptop, on every tab.',
+    'The Summary tab is busy for a gate with many failing checks: Gate checks shows 5 rows, the rest behind "All 8 checks".'
+  ];
+  const gaps = [
+    'GET /gates and /gates/{id}: no waiting time (opened_at) and no "who can decide" from the decide policy; both columns need a field.',
+    'Suggestion: only POST /gates/{id}/proposals is listed; the page needs to read the latest proposal (GET, or a field on the gate).',
+    'Which evidence view a gate declares (distribution, grid, report, table) is not in the gate shape; the view is guessed from item count and kind until it is.',
+    'The rerun flow ("cloud_mask ×1 → … , 34 from cache") needs a change-set preview (a dry run on the draft); not listed.',
+    'Web: api.ts has no gate call at all; the queue badge reads /gates:summary?state=open.'
+  ];
+  const Y = { mark: '✓', col: '#2B8A3E' }, N = { mark: '•', col: '#D9890B' };
+  const chk = [
+    { ...Y, t: 'Reuses run-page header, kit Tag, SectionCard + IconChip, RowActions, MobileTopbar / Tabbar, §3.3 check words.' },
+    { ...Y, t: 'Queue = depictio Projects table; gate = title, glass cards, floating action bar. Departures stated.' },
+    { ...Y, t: 'Glass look, one Tag style; buttons in the Review amber (darkened to 5:1 for white text).' },
+    { ...Y, t: 'Lists are tables; sections are collapsible SectionCards with IconChips.' },
+    { ...Y, t: 'Non-omics example (Landsat); every metric name and threshold is the gate\'s own.' },
+    { ...Y, t: 'Real logos: Snakemake, Nextflow, nf-core.' },
+    { ...Y, t: 'Loading, empty, error, no permission, 412, large data drawn.' },
+    { ...Y, t: 'Native buttons, role="tab", named groups; nothing hover-only; phone drawn.' },
+    { ...N, t: 'ProposalTopbar has no Review section: drawn under Runs (shared component not edited in this lot).' },
+    { ...N, t: 'No deployed capture: nothing is built; "Current" redraws the earlier mockups.' }
+  ];
+  return { NFC, NF, SMK, I, wells, dsteps, scopes, queue, pqueue, tabs, bins, flagged, checks, pros, cons, gaps, chk };
+}
+}
+</script>
+</body>
+</html>

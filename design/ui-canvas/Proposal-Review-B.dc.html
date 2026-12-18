@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Review B (queue and detail side by side)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--rv:#D9890B;--rv-soft:#FDF6EA;--rv-fg:#8F5806;--rv-btn:#A15F05;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:1440px;min-height:100vh;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;display:flex;flex-direction:column}
+.pg main{padding:18px 40px 48px;display:flex;flex-direction:column;gap:24px}
+.pg a{color:var(--rv-fg)}
+.pg :is(a,button,input):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(217,137,11,.4)}
+.btn{height:32px;padding:0 12px;border-radius:999px;border:none;font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);text-decoration:none}
+.btn.pri{background:var(--rv-btn);color:#FFFFFF;box-shadow:none}
+.btn.sec{background:var(--rv-soft);color:var(--rv-fg);box-shadow:inset 0 0 0 1px #F1D9AE}
+.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.panel{background:#FFFFFF;border-radius:18px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.mono{font-family:var(--mono);font-size:.92em}
+.mut{color:var(--mut)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ico{width:32px;height:32px;border-radius:999px;border:none;background:transparent;color:var(--fg2);display:inline-grid;place-items:center;cursor:pointer;padding:0;flex-shrink:0;box-shadow:inset 0 0 0 1px rgba(33,37,41,.12)}
+.h1{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em}
+.lead{margin:4px 0 0;font-size:15px;color:var(--mut);max-width:1180px}
+.strip{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.dt{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.dt th{text-align:left;font-size:12px;font-weight:650;color:var(--fg2);background:#F1F3F5;padding:7px 10px}
+.dt th:first-child{border-radius:999px 0 0 999px}.dt th:last-child{border-radius:0 999px 999px 0}
+.dt td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--fg2)}
+.dt td b{color:var(--fg)}
+.dt td.rec{background:#F4FBF6}
+.sec{display:flex;flex-direction:column;gap:12px}
+.sech{display:flex;align-items:center;gap:12px}
+.sech h2{margin:0;font-size:21px;font-weight:720;letter-spacing:-.015em}
+.sech p{margin:0;font-size:13.5px;color:var(--mut)}
+.num{width:30px;height:30px;border-radius:10px;background:var(--fg);color:#FFFFFF;font-weight:700;display:grid;place-items:center;font-size:14px;flex-shrink:0}
+.refs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.opt{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:22px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair)}
+.opt[data-rec="true"]{box-shadow:0 0 0 2px #2F9E44,0 14px 32px -20px rgba(47,158,68,.45)}
+.ot h3{margin:0;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.ot p{margin:3px 0 0;font-size:13px;color:var(--mut)}
+.frame{background:#F8F9FA;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0;overflow:hidden}
+.fc{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
+.note{margin:0;font-size:12.5px;color:var(--mut)}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13px;color:var(--fg2)}
+.pc ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.pc li{display:grid;grid-template-columns:18px 1fr;gap:6px}
+.pc .h{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px}
+/* the screen */
+.screen{background:#F8F9FA;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:16px 18px 0;display:flex;flex-direction:column;gap:12px;min-width:0;overflow:hidden}
+.sl{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--rv-fg);display:flex;align-items:center;gap:8px}
+.sl::after{content:"";flex:1;height:1px;background:var(--line)}
+.nav{display:flex;align-items:center;gap:8px;font-size:13px}
+.rh{display:flex;gap:12px;align-items:flex-start}
+.tile{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex-shrink:0;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.rt{margin:0;font-size:22px;font-weight:750;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rl{margin:3px 0 0;font-size:13px;color:var(--mut)}
+.id{font-family:var(--mono);font-size:12px;color:var(--faint);font-weight:500}
+.tag{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;background:var(--well);color:var(--fg2)}
+.tag.ok{background:#E8F6EF;color:#157A4B}.tag.run{background:#EAF2FE;color:#1D5FC9}.tag.warn{background:#FDF3E2;color:#8F5806}.tag.bad{background:#FCEBEB;color:#B02A2A}
+.tag.sm{height:20px;font-size:11.5px;padding:0 7px}
+.cb{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--fg2)}
+.cbar{display:flex;height:8px;border-radius:999px;overflow:hidden;gap:2px;flex-shrink:0}
+.cbar i{display:block;height:100%}
+.cbar .p{background:#2F9E44}.cbar .w{background:#E8A23A}.cbar .f{background:#D9483B}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.tabs button{height:38px;padding:0 14px;border:none;background:transparent;font:inherit;font-size:13.5px;font-weight:600;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;display:inline-flex;align-items:center;gap:6px}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--rv)}
+.tabs .ct{height:18px;padding:0 6px;border-radius:999px;background:#FDF3E2;color:#8F5806;font-size:11px;display:inline-grid;place-items:center}
+.card{background:#FFFFFF;border-radius:16px;box-shadow:0 0 0 1px var(--hair),0 10px 24px -22px rgba(33,37,41,.3);padding:11px 14px 13px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.ch{display:flex;align-items:center;gap:10px}
+.chip{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex-shrink:0;background:var(--chip,#FDF6EA)}
+.ch h4{margin:0;font-size:15px;font-weight:700}
+.ch .s{font-size:12.5px;color:var(--mut)}
+.ch .cv{margin-left:auto}
+.th{display:grid;gap:10px;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:#F1F3F5;font-size:12px;font-weight:650;color:var(--fg2)}
+.tr{display:grid;gap:10px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--line);font-size:13px;min-width:0}
+.tr:last-child{border-bottom:none}
+.seg{display:inline-flex;gap:3px;padding:3px;border-radius:999px;background:var(--well)}
+.seg button{height:28px;padding:0 11px;border:none;border-radius:999px;background:transparent;font:inherit;font-size:12.5px;font-weight:600;color:var(--fg2);cursor:pointer}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:#FFFFFF;color:var(--fg);box-shadow:0 0 0 1px var(--hair)}
+.seg button.x[aria-pressed="true"]{color:#B02A2A}.seg button.r[aria-pressed="true"]{color:#1D5FC9}
+.hist{position:relative;height:150px;display:flex;align-items:flex-end;gap:4px;padding:0 4px;border-bottom:1px solid rgba(33,37,41,.25)}
+.hist i{flex:1;border-radius:4px 4px 0 0;background:#9CC9A9;display:block}
+.hist i.o{background:#E79A92}
+.thr{position:absolute;top:-4px;bottom:0;border-left:2px dashed #B02A2A}
+.thr span{position:absolute;top:-2px;left:6px;font-size:11.5px;font-weight:650;color:#B02A2A;white-space:nowrap;background:#FFFFFF;padding:0 4px;border-radius:6px}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);font-family:var(--mono);padding:0 4px}
+.sug{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#F6F2FE;box-shadow:inset 0 0 0 1px #E3D9FA;font-size:13px}
+.dbar{position:sticky;bottom:0;margin:0 -18px;padding:10px 18px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);box-shadow:0 -1px 0 var(--hair),0 -10px 24px -18px rgba(33,37,41,.3);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.chg{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 10px;border-radius:999px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.14);font-size:12.5px;font-weight:600}
+.chg .ico{width:22px;height:22px;box-shadow:none}
+.flow{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--fg2);flex:1;min-width:0;flex-wrap:wrap}
+.flow span{padding:3px 8px;border-radius:8px;background:#EAF2FE;color:#1D5FC9;font-family:var(--mono);font-size:11.5px;white-space:nowrap}
+.flow span.c{background:#F1F3F5;color:var(--mut)}
+.flow b{color:var(--faint);font-weight:500}
+/* states */
+.states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.st{padding:11px;display:flex;flex-direction:column;gap:8px}
+.mini{background:#FFFFFF;border-radius:14px;box-shadow:0 0 0 1px var(--hair);padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-height:170px;font-size:12.5px}
+.sk{height:12px;border-radius:6px;background:linear-gradient(90deg,#F1F3F5,#E9ECEF,#F1F3F5)}
+.land{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.land h4{margin:0;font-size:14px;font-weight:700}
+.land p{margin:0;font-size:12.5px;color:var(--mut)}
+.err{display:flex;gap:8px;padding:8px 10px;border-radius:10px;background:#FCEBEB;color:#B02A2A}
+.inf{display:flex;gap:8px;padding:8px 10px;border-radius:10px;background:#FDF3E2;color:#6E4404}
+/* phone */
+.phrow{display:grid;grid-template-columns:410px 410px minmax(0,1fr);gap:24px;align-items:start}
+.phone{width:390px;height:844px;border-radius:40px;background:#FFFFFF;box-shadow:0 0 0 10px #212529,0 30px 60px -20px rgba(33,37,41,.45);overflow:hidden;display:flex;flex-direction:column;margin:10px;position:relative}
+.pbody{flex:1;min-height:0;padding:10px 14px;display:flex;flex-direction:column;gap:10px;background:#F8F9FA;overflow:hidden}
+.pcard{background:#FFFFFF;border-radius:16px;box-shadow:0 0 0 1px var(--hair),0 8px 20px -16px rgba(33,37,41,.3);padding:11px 13px;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere;text-decoration:none;color:inherit;min-height:44px}
+.pseg{display:flex}.pseg button{flex:1;height:44px}
+.pbar{padding:10px 14px;background:#FFFFFF;box-shadow:0 -1px 0 var(--hair);display:flex;gap:8px;align-items:center}
+.pbar .btn{height:44px;flex:1;justify-content:center}
+.pbar .ico{width:44px;height:44px}
+.gaps{border-radius:18px;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line);padding:14px 18px;display:flex;flex-direction:column;gap:8px}
+.gaps ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--fg2)}
+.check{padding:0!important;list-style:none}
+.check li{display:grid;grid-template-columns:16px 1fr;gap:6px}
+.qt .th,.qt .tr{grid-template-columns:22px 2fr 1.6fr 1.1fr .9fr .8fr 70px}
+.split{display:grid;grid-template-columns:372px minmax(0,1fr);gap:0;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line);background:#FFFFFF;min-height:860px}
+.qpane{background:#F8F9FA;border-right:1px solid var(--line);padding:14px 12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.qrow{display:grid;grid-template-columns:20px 1fr;gap:8px;padding:10px;border-radius:14px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair);align-items:start}
+.qrow[aria-current="true"]{box-shadow:0 0 0 2px var(--rv);background:#FFFDF8}
+.qrow .lnk{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-width:0}
+.qrow .lnk:focus-visible{box-shadow:0 0 0 3px rgba(217,137,11,.4);border-radius:8px}
+.dpane{padding:14px 18px 0;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grp{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);display:flex;align-items:center;gap:6px;margin-top:4px}
+</style>
+</helmet>
+<div class="pg">
+  <dc-import name="ProposalTopbar" section="runs" trail="Review>#review" here="Review, proposal B" hint-size="100%,76px"></dc-import>
+  <main>
+    <header>
+      <h1 class="h1">Review B: queue and detail side by side</h1>
+      <p class="lead">ui-spec §4.5, api §5 Gates. Same gate and data as <a href="Proposal-Review-A.dc.html">Proposal-Review-A</a>; only the page frame differs. The references (the earlier mockups, depictio's viewer and Projects table), the states and the phone are on board A.</p>
+    </header>
+
+    <section class="panel strip" aria-labelledby="ds-h">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <h2 id="ds-h" style="margin: 0; font-size: 17px; font-weight: 700;">Decision for Thomas: how does a reviewer go from the queue to a decision?</h2>
+        <span class="pill green">Recommended: A</span>
+      </div>
+      <table class="dt">
+        <thead><tr><th style="width: 18%;">Option</th><th>What it is</th><th style="width: 27%;">What changes from the spec</th><th style="width: 18%;">Build cost</th></tr></thead>
+        <tbody>
+          <tr><td><b>A · Evidence first, sticky bar</b><br><a href="Proposal-Review-A.dc.html">Proposal-Review-A</a></td><td class="rec">Queue page = one Projects-style table. Gate page = full width: compact header, checks bar, tabs; Summary shows the evidence view and the declared checks first; every change lands in one sticky bar with the rerun flow and the one primary action.</td><td>None: §4.5 as written.</td><td>2 web lots (queue, gate Summary + Items).</td></tr>
+          <tr><td><b>B · Queue and detail side by side</b><br><a href="Proposal-Review-B.dc.html">this board</a></td><td>One page: the queue as a narrow list on the left, the selected gate on the right; the decision buttons and the pending changes sit in the gate header; J / K move the selection.</td><td><b>Spec edit</b> of §4.5 Queue (a list, not a table: suggestion and who-can-decide fold into the row) and Detail (no back to queue, no sticky bar).</td><td>About 2½ web lots: split-pane routing, two scroll areas, list keyboard model.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="sec" aria-labelledby="ob-h">
+      <div class="sech"><span class="num" aria-hidden="true">B</span><div><h2 id="ob-h">Option B · queue and detail side by side</h2><p>The queue grouped by workflow on the left, Scene quality selected; the gate on the right, Summary tab, the same two changes pending.</p></div></div>
+      <article class="opt" aria-label="Option B">
+        <div class="split">
+          <nav class="qpane" aria-label="Review queue">
+            <div class="seg" role="group" aria-label="Scope" style="flex-wrap: wrap; border-radius: 14px;"><sc-for list="{{scopes}}" as="s" hint-placeholder-count="4"><button type="button" aria-pressed="{{s.on}}">{{s.t}} <span class="mut">{{s.n}}</span></button></sc-for></div>
+            <span style="height: 34px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(33,37,41,.16); padding: 0 14px; display: flex; align-items: center; background: #FFFFFF;"><label for="qb-s" class="sr">Search gates</label><input id="qb-s" type="search" placeholder="Search gate, run, workflow" style="border: none; outline: none; font: inherit; font-size: 13px; background: transparent; width: 100%;"></span>
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 12.5px;"><input type="checkbox" id="qb-all" aria-label="Select all gates"><label for="qb-all" class="mut">12 open · sorted by waiting time</label><button type="button" class="btn" style="margin-left: auto; height: 28px;">Approve selected</button></div>
+            <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+              <div class="grp"><img src="{{g.logo}}" alt="{{g.eng}}" style="width: 14px; height: 14px; object-fit: contain;">{{g.name}}</div>
+              <sc-for list="{{g.rows}}" as="q" hint-placeholder-count="2">
+                <div class="qrow" aria-current="{{q.cur}}">
+                  <input type="checkbox" aria-label="Select {{q.gate}} on {{q.run}}" style="margin-top: 3px;">
+                  <button type="button" class="lnk" aria-label="Open {{q.gate}} on {{q.run}}, {{q.words}}, waiting {{q.wait}}">
+                    <span style="display: flex; align-items: center; gap: 6px;"><b style="flex: 1; font-size: 13.5px;">{{q.gate}}</b><span style="font-size: 12px; color: {{q.wc}}; font-weight: 650;">{{q.wait}}</span></span>
+                    <span class="mono mut" style="font-size: 11.5px;">{{q.run}}</span>
+                    <span class="cb" style="font-size: 12px;"><span class="cbar" style="width: 54px;"><i class="p" style="flex: {{q.p}};"></i><i class="w" style="flex: {{q.w}};"></i><i class="f" style="flex: {{q.f}};"></i></span>{{q.words}}</span>
+                    <span class="mut" style="font-size: 12px;">{{q.sug}} · {{q.who}}</span>
+                  </button>
+                </div>
+              </sc-for>
+            </sc-for>
+            <p class="note" style="margin-top: auto;">Auto-approve: 2 rules from the gates' decide policy. J / K move, Enter opens, A approves.</p>
+          </nav>
+
+          <section class="dpane" aria-labelledby="b-gt">
+            <div class="rh">
+              <span class="tile"><img src="{{SMK}}" alt="Snakemake" style="width: 28px; height: 28px; object-fit: contain;"></span>
+              <div style="min-width: 0; flex: 1;">
+                <h3 class="rt" id="b-gt">Scene quality <span class="tag warn">Awaiting review</span><span class="id">g-41c7e2</span></h3>
+                <p class="rl"><span class="mono" style="color: var(--fg);">landsat-ndvi-1987</span> · after <span class="mono">cloud_mask</span> (2 of 5) · Snakemake 9.4 · waiting <b style="color: #8F5806;">2 h 14 min</b> · you can decide</p>
+              </div>
+              <div style="display: flex; gap: 6px; align-items: center; flex-shrink: 0;">
+                <button type="button" class="ico" aria-label="More: go back to an earlier stage, stop the run here, reassign" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="{{I.more}}"/></svg></button>
+                <button type="button" class="btn pri" style="height: 36px; padding: 0 16px;">Apply and continue</button>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 12px; background: #F8F9FA;">
+              <span class="cb"><span class="cbar" style="width: 120px;"><i class="p" style="flex: 6;"></i><i class="w" style="flex: 1;"></i><i class="f" style="flex: 1;"></i></span><b style="color: var(--fg);">6 / 8 pass · 1 warning · 1 failing</b></span>
+              <span class="mut" style="font-size: 12.5px; margin-left: 8px;">Pending:</span>
+              <span class="chg">Exclude LT05_…0614<button type="button" class="ico" aria-label="Undo exclude LT05_193027_19870614"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="{{I.x}}"/></svg></button></span>
+              <span class="chg">Redo LT05_…0716<button type="button" class="ico" aria-label="Undo redo LT05_193027_19870716"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="{{I.x}}"/></svg></button></span>
+              <button type="button" class="btn" style="height: 28px;">Discard</button>
+              <span class="mut" style="font-size: 12px;">reruns 1 scene to trend_fit, 34 cached</span>
+            </div>
+            <div class="tabs" role="tablist" aria-label="Gate sections"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><button type="button" role="tab" aria-selected="{{t.on}}">{{t.t}}<sc-if value="{{t.n}}" hint-placeholder-val="{{false}}"><span class="ct">{{t.n}}</span></sc-if></button></sc-for></div>
+            <section class="card" aria-labelledby="b-ev">
+              <div class="ch"><span class="chip"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#A15F05" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.chart}}"/></svg></span><div><h4 id="b-ev">Evidence</h4><span class="s">cloud_cover_pct per scene · declared by the gate</span></div>
+                <div class="seg cv" role="tablist" aria-label="Evidence view"><button type="button" role="tab" aria-selected="true">Distribution</button><button type="button" role="tab" aria-selected="false">Table</button><button type="button" role="tab" aria-selected="false">Report</button></div></div>
+              <div style="padding: 18px 6px 0;">
+                <div class="hist" style="height: 120px;" role="img" aria-label="Histogram of cloud_cover_pct for 36 scenes: 34 under the maximum of 30, 2 above it"><sc-for list="{{bins}}" as="b" hint-placeholder-count="10"><i class="{{b.c}}" style="height: {{b.h}}%;"></i></sc-for><span class="thr" style="left: 30%;"><span>max 30 · declared</span></span></div>
+                <div class="axis"><span>0</span><span>25</span><span>50</span><span>75</span><span>100 %</span></div>
+              </div>
+            </section>
+            <div style="display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; align-items: start;">
+              <section class="card" aria-labelledby="b-ck">
+                <div class="ch"><span class="chip"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#A15F05" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.check}}"/></svg></span><div><h4 id="b-ck">Gate checks</h4><span class="s">From spectio.yml</span></div></div>
+                <sc-for list="{{checks}}" as="c" hint-placeholder-count="4"><div class="tr" style="grid-template-columns: 1.5fr .7fr 1fr;"><span class="mono" style="font-size: 12px;">{{c.k}}</span><span class="mono mut" style="font-size: 12px;">{{c.t}}</span><span><span class="tag sm {{c.v}}">{{c.vt}}</span></span></div></sc-for>
+              </section>
+              <section class="card" aria-labelledby="b-it">
+                <div class="ch"><span class="chip" style="--chip: #FCEBEB;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#B02A2A" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.flag}}"/></svg></span><div><h4 id="b-it">Flagged items · 3</h4><span class="s">Agent suggests: exclude 2, redo 1 · <a href="#apply">Apply</a></span></div></div>
+                <sc-for list="{{flagged}}" as="f" hint-placeholder-count="3">
+                  <div style="display: flex; flex-direction: column; gap: 4px; padding: 6px 0; border-top: 1px solid var(--line);"><span style="display: flex; justify-content: space-between; gap: 6px;"><span class="mono" style="font-size: 11.5px;">{{f.item}}</span><span class="tag sm {{f.v}}">{{f.check}} {{f.val}}</span></span>
+                  <span class="seg" role="group" aria-label="Decision for {{f.item}}" style="align-self: flex-start;"><button type="button" aria-pressed="{{f.k}}">Keep</button><button type="button" class="r" aria-pressed="{{f.r}}">Redo</button><button type="button" class="x" aria-pressed="{{f.x}}">Exclude</button></span></div>
+                </sc-for>
+              </section>
+            </div>
+          </section>
+        </div>
+
+        <div class="pc">
+          <div><div class="h" style="color: #2B8A3E;">Pros</div><ul><sc-for list="{{pros}}" as="p" hint-placeholder-count="3"><li><span style="color: #2B8A3E; font-weight: 700;">+</span><span>{{p}}</span></li></sc-for></ul></div>
+          <div><div class="h" style="color: #C92A2A;">Cons</div><ul><sc-for list="{{cons}}" as="p" hint-placeholder-count="3"><li><span style="color: #C92A2A; font-weight: 700;">−</span><span>{{p}}</span></li></sc-for></ul></div>
+        </div>
+        <p class="note"><b style="color: var(--fg2);">depictio reference:</b> B follows the viewer's frame (<span class="mono">viewer-overview-light.png</span>): a left rail list beside the content, glass cards, title and facts on top. <b style="color: var(--fg2);">B departs:</b> depictio's rail lists tabs of one dashboard, B's lists data (gates), so the queue is a list, not depictio's Projects table (canon §2 "tables by default"); the decision sits in the header, not in a floating bar. <b style="color: var(--fg2);">Keyboard:</b> each queue row is a native button whose name says gate, run, checks and waiting time; the selected row is <span class="mono">aria-current</span>; tabs are <span class="mono">role="tab"</span>; focus stays in the queue on J / K and moves to the gate on Enter. Phone: the pane collapses to A's queue then gate (board A).</p>
+      </article>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+  const NFC = '/_blob/b04c0e1634ffbccff3a43d65ce1316d4', NF = '/_blob/636203cdee0bc09b61efe0fa351e239b', SMK = '/_blob/7a35665829f51132cb3bcb9a4c3e638c';
+  const I = { x: 'M6 6l12 12 M18 6L6 18', more: 'M5 12h.01 M12 12h.01 M19 12h.01', chart: 'M4 20h16 M7 16v-5 M12 16V6 M17 16v-8', flag: 'M5 21V4 M5 4h12l-2.5 4 2.5 4H5', check: 'M5 12l4 4 10-10' };
+  const scopes = [{ t: 'Mine', n: '4', on: 'true' }, { t: 'My groups', n: '9', on: 'false' }, { t: 'Agents', n: '2', on: 'false' }, { t: 'Signal', n: '1', on: 'false' }];
+  const groups = [
+    { name: 'cellpaint-segmentation', logo: NF, eng: 'Nextflow', rows: [
+      { gate: 'Segmentation QC', run: 'plate07-cellpaint', p: 5, w: 2, f: 1, words: '5 / 8 pass · 2 warnings · 1 failing', sug: 'Agent: exclude 3', who: 'Imaging facility', wait: '5 h 40 min', wc: '#8F5806', cur: 'false', sel: false }
+    ]},
+    { name: 'nf-core/rnaseq', logo: NFC, eng: 'nf-core', rows: [
+      { gate: 'Alignment QC', run: 'rnaseq-kidney-b6', p: 7, w: 0, f: 0, words: '7 / 7 pass', sug: 'Robot: approve', who: 'You', wait: '3 h 02 min', wc: '#8F5806', cur: 'false', sel: true }
+    ]},
+    { name: 'ndvi-timeseries', logo: SMK, eng: 'Snakemake', rows: [
+      { gate: 'Scene quality', run: 'landsat-ndvi-1987', p: 6, w: 1, f: 1, words: '6 / 8 pass · 1 warning · 1 failing', sug: 'Agent: exclude 2, redo 1', who: 'You', wait: '2 h 14 min', wc: '#8F5806', cur: 'true', sel: false },
+      { gate: 'Scene quality', run: 'landsat-ndvi-1991', p: 8, w: 0, f: 0, words: '8 / 8 pass', sug: '—', who: 'Remote sensing', wait: '1 h 05 min', wc: '#8F5806', cur: 'false', sel: false }
+    ]},
+    { name: 'flood-risk', logo: SMK, eng: 'Snakemake', rows: [
+      { gate: 'Model fit check', run: 'flood-risk-ensemble-v3', p: 4, w: 0, f: 0, words: '4 / 4 pass', sug: '—', who: 'Hydrology group', wait: '38 min', wc: '#495057', cur: 'false', sel: false }
+    ]}
+  ];
+  const tabs = [{ t: 'Summary', n: false, on: 'true' }, { t: 'Items', n: '3', on: 'false' }, { t: 'Samplesheet', n: false, on: 'false' }, { t: 'Parameters', n: false, on: 'false' }, { t: 'Files', n: false, on: 'false' }, { t: 'History', n: false, on: 'false' }];
+  const hs = [48, 84, 72, 0, 0, 0, 0, 0, 6, 6];
+  const bins = hs.map((h, i) => ({ h: Math.max(h, 1), c: i >= 3 ? 'o' : '' }));
+  const flagged = [
+    { item: 'LT05_193027_19870614', check: 'cloud_cover_pct', val: '81', v: 'bad', k: 'false', r: 'false', x: 'true' },
+    { item: 'LT05_193027_19870716', check: 'georef_rmse_px', val: '0.92', v: 'bad', k: 'false', r: 'true', x: 'false' },
+    { item: 'LT05_193027_19870902', check: 'valid_pixels_pct', val: '78', v: 'warn', k: 'true', r: 'false', x: 'false' }
+  ];
+  const checks = [
+    { k: 'cloud_cover_pct', t: '≤ 30', v: 'bad', vt: '✕ 2 failing' },
+    { k: 'georef_rmse_px', t: '≤ 0.5', v: 'bad', vt: '✕ 1 failing' },
+    { k: 'valid_pixels_pct', t: '≥ 80', v: 'warn', vt: '! 1 warning' },
+    { k: 'Run health', t: '—', v: 'ok', vt: '✓ Pass' }
+  ];
+  const pros = [
+    'Fastest triage of many gates: the next gate is one J or one click away, and the queue (what else waits, for how long) never leaves the screen.',
+    'Bulk selection sits beside the gate you are reading, so "approve the ones that all pass" is checked against the evidence in place.',
+    'No sticky bar: the decision and pending changes live in the gate header, so the evidence gets the full height.'
+  ];
+  const cons = [
+    'The evidence gets 1,000 px instead of 1,330: a 96-well plate map or a report reader is cramped, and the checks and items cards go narrow.',
+    'Spec edit and a canon departure: the queue becomes a list, not a table (no sortable Suggestion and Can decide columns), and there is no "3 of 12" page to link to.',
+    'Two scroll areas and a moving selection: harder keyboard and screen-reader model, and the phone needs a different layout from the desktop.'
+  ];
+  return { NFC, NF, SMK, I, scopes, groups, tabs, bins, flagged, checks, pros, cons };
+}
+}
+</script>
+</body>
+</html>

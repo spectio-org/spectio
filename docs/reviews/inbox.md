@@ -2922,3 +2922,13 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Recommendation:** (a), then D as its own lot. A short job queues fast and never holds a run hostage; the engine's own pull is the pre-existing slow path, not a new failure. Memory stays at 4 GB with `-mem 1G` for mksquashfs (built).
 - **State:** assumed (autopilot, 2026-12-18): nothing changed in this lot (the build is (c)); the successor lots T1-PULL-JOB-TUNE (a) and T1-START-EARLY (D) are queued, pending Thomas.
 - **State, update (T1-PULL-JOB-TUNE, 2026-12-18):** (a) is built (a timed-out or pending-cancelled job hands over to the engine) and, since node-local `/tmp` and 4 CPUs bring viralrecon's 39 images to 35 min, the cap stays at 4 h. Option D is no longer urgent; T1-START-EARLY stays queued for Thomas to drop or keep.
+
+### #218 · Review page (ui-spec §4.5): pick a layout (lot G7-BOARD-REVIEW, 2026-12-19)
+
+- **What:** two comparison boards for the gate Review page, `design/ui-canvas/Proposal-Review-A.dc.html` and `design/ui-canvas/Proposal-Review-B.dc.html`, listed in `Proposal-Index.dc.html`. Example data is domain-neutral; every check name and threshold is labelled as declared by the gate.
+- **Options:**
+  - (A) Evidence first: the queue is a depictio Projects-style table; a gate opens full width on its declared evidence and checks, with every pending change in one sticky decision bar. Evidence stays readable; the rest of the queue is out of sight while deciding.
+  - (B) Queue and detail side by side: a narrow grouped queue beside the selected gate, J / K to move. Fastest through many gates, but the evidence is about 330 px narrower, the queue is a list rather than a table, and §4.5 needs an edit.
+- **Recommendation:** A. It is §4.5 as written, no spec edit; states (six) and phone are drawn for A.
+- **API gaps either way:** gate waiting time and who can decide, the latest suggestion, which evidence view a gate declares, a preview of what reruns after pending changes; `web/src/api.ts` has no gate calls yet.
+- **State:** open, **not assumed** (a UI board choice is Thomas's). Answer with a `board chosen: A|B` line; a Review build lot waits on it.
