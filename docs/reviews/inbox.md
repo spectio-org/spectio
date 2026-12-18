@@ -2892,5 +2892,5 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** evaluated in [image cache strategy](../research/image-cache-strategy-2026-12-18.md#evaluation-to-discuss-nothing-decided): A today, B `ociAutoPull`, C a pull job per run on a compute node, D C with early start, E an admin library.
 - **Recommendation:** disk hygiene and "n of m" progress first, then C measured on mag, viralrecon and scrnaseq; D only if the measure asks for it; E when IT answers.
 - **Questions:** one extra SLURM job per run acceptable? image cache on `/scratch` despite its purge? cache size cap per user?
-- **State:** à discuter (Thomas, 2026-12-18): nothing started.
+- **State:** decided (Thomas, 2026-12-18): (1) yes, one pull job per run on a compute node (option C); (2) the image cache stays on `/scratch`, a purge only means images are pulled again; (3) a cap of 200 GB per user for images and conda environments together, least recently used removed first, plus removal after 30 days unused; (4) deleting intermediate files after a successful run is an opt-in box at launch, unchecked by default. Not yet built; the build lot is not queued.
 
