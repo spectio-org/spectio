@@ -240,3 +240,9 @@ lots:
   - {id: G7-BOARD-REVIEW, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-board-review.md, route: opus, needs: [], max_usd: 6, max_turns: 50,
      writes: [design/ui-canvas/Proposal-Review-*.dc.html, design/ui-canvas/Proposal-Index.dc.html, docs/reviews/inbox.md],
      exit_check: "test -f design/ui-canvas/Proposal-Review-A.dc.html && test -f design/ui-canvas/Proposal-Review-B.dc.html && grep -q 'Proposal-Review' docs/reviews/inbox.md"}
+  - {id: G7-GRID-RESULTS-FIX, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-grid-results-fix.md, route: refract-box, needs: [], branch: lot/G7-GRID-RESULTS, max_usd: 1.5, max_turns: 30,
+     writes: [web/src/runs/ResultsBrowser.tsx, web/src/runs/ResultsBrowser.test.tsx],
+     exit_check: "(test -e web/node_modules || ln -s ../../../spectio/web/node_modules web/node_modules) && ! grep -q '<table' web/src/runs/ResultsBrowser.tsx && (cd web && npx vitest run src/runs/ResultsBrowser.test.tsx)"}
+  - {id: G7-GRID-TASKS-LAND, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-grid-tasks-land.md, route: sonnet, needs: [], branch: lot/G7-GRID-TASKS, max_usd: 0.8, max_turns: 15,
+     writes: [web/src/runs/ProcessMaster.tsx, web/src/runs/ProcessMaster.test.tsx],
+     exit_check: "(test -e web/node_modules || ln -s ../../../spectio/web/node_modules web/node_modules) && ! grep -q '<table' web/src/runs/ProcessMaster.tsx && (cd web && npx vitest run src/runs/ProcessMaster.test.tsx)"}

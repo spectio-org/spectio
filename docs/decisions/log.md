@@ -2016,3 +2016,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G7-GRID-RESULTS and G7-GRID-TASKS (Sonnet, $2 each): the results explorer and the Tasks table move to the shared AG Grid, as ui-spec §4.13 already plans (FU-P3-101b). Admitted G7-BOARD-REVIEW (Opus, $6): comparison boards for §4.5 Review, parked for Thomas's pick.
 - **Why.** Nothing was ready: T11 is paused for this run after two T1-PULL-JOB failures, and T1-PULL-JOB-LAND waits behind it. G7 is the goal furthest from done (5/15 built). The two grid lots need no board, because the spec is the contract. Review is the largest page with no Proposal board. The nothing-ready rule allows these: two light lots and one heavy one, with disjoint files and no image pull.
 - **Where.** [Steering review 2026-12-18 21:15](../reviews/steering-2026-12-18-2115.md).
+
+## 2026-12-18 — Steering 21:30: continue the two failed G7 grid lots on their branches (assumed: steering)
+
+- **Decided.** Admitted G7-GRID-RESULTS-FIX (Refract, `web-state-fix`, $1.5) on `lot/G7-GRID-RESULTS` and G7-GRID-TASKS-LAND (Sonnet, $0.8) on `lot/G7-GRID-TASKS`. Web exit checks written by steer now restore the `web/node_modules` link before they run vitest.
+- **Why.** The Tasks grid passed in its lot, but the driver's check failed after the lot removed the link while cleaning up. The results grid has one failing focus test (`ResultsBrowser.test.tsx:165`).
+- **Where.** [Steering review 2026-12-18 21:30](../reviews/steering-2026-12-18-2130.md).
