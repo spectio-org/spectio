@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-18T23:16:14Z",
+  "updated_at": "2026-12-18T23:16:21Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1570,6 +1570,15 @@
       "attempts": 0,
       "started_at": "2026-12-18T21:02:21Z",
       "finished_at": "2026-12-18T23:16:14Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-BOARD-REVIEW": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-18T23:16:21Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
