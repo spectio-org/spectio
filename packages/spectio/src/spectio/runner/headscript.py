@@ -713,6 +713,31 @@ def _prepull(spec: LaunchSpec) -> bool:
     )
 
 
+# The pull job of a SLURM launch (inbox #213, option C): one CPU, 4 GB, the environment's time
+# limit capped at 4 h; never the environment's constraint or gres (a GPU for a pull).
+PULL_JOB_MIN = 240
+
+
+def _pull_job(spec: LaunchSpec) -> str:
+    """The `--job` arguments of the pre-pull of a SLURM launch, which then runs as one job on a
+    compute node (`prepull.pull_job`), its output in `.spectio/pull.out`: the run's account and
+    partition, checked again here; empty on any other environment, the pull then on the head."""
+    slurm = spec.slurm
+    if slurm is None:
+        return ""
+    time_min = min(_int(slurm.time_min or PULL_JOB_MIN, *TIME_MIN), PULL_JOB_MIN)
+    options = ["--cpus-per-task=1", "--mem=4G", f"--time={time_min}"]
+    options += [
+        f"--{key}={slurm_name(value)}"
+        for key, value in (("account", slurm.account), ("partition", slurm.partition))
+        if value
+    ]
+    out = str(_spectio(spec) / "pull.out")
+    return " " + " ".join(
+        map(shlex.quote, ["--job", out, f"spectio-pull-{spec.run_id}", *options, "--"])
+    )
+
+
 def render_head_script(spec: LaunchSpec) -> str:
     # Both go into a comment line of head.sh (CR-P3T09-10, SEC-P3T09-07).
     if not RUN_ID.fullmatch(spec.run_id):
@@ -777,7 +802,7 @@ def render_head_script(spec: LaunchSpec) -> str:
             # and the engine pulls the images as before. A failed pull stops the run instead.
             inner += f"{inspect} > {inspect_json} 2>> {inspect_err}\n"
             inner += (
-                f"{shlex.quote(sys.executable)} -m spectio.runner.prepull"
+                f"{shlex.quote(sys.executable)} -m spectio.runner.prepull{_pull_job(spec)}"
                 f" {inspect_json} {shlex.quote(str(spec.image_cache))} {config_flat} || exit $?\n"
             )
     if spec.engine == "snakemake":  # in front of the login profile's own (CR-P3T09-05)

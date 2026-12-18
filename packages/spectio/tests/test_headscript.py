@@ -516,6 +516,34 @@ def test_the_inspect_keeps_its_events_apart_and_the_registry_is_read(
     assert "/.spectio/inspect.json" in prepull and "/.spectio/config.flat" in prepull
 
 
+def test_a_slurm_launch_pulls_its_images_in_one_job(home: Path, bridges: Path) -> None:
+    """On a SLURM environment the pre-pull is one job on a compute node (inbox #213, option C):
+    named after the run, 1 CPU, 4 GB, the environment's account and partition, its time limit
+    capped at 4 h, never its gres; elsewhere the pull stays on the head."""
+    cache = home / "scratch" / "me" / ".spectio" / "images"
+    engine = shlex.quote(str(stub_engine(home / "bin")))
+    slurm = SlurmValues(partition="htc", account="lab", time_min=1440, gres="gpu:1")
+    spec = make_spec(
+        home / "runs", engine_cmd=engine, image_cache=cache, software=["apptainer"], slurm=slurm
+    )
+    line = next(x for x in render_head_script(spec).splitlines() if "runner.prepull" in x)
+    words = shlex.split(line)
+    job = words[words.index("--job") : words.index("--")]
+    assert job[1].endswith("/.spectio/pull.out") and job[2] == f"spectio-pull-{spec.run_id}"
+    assert job[3:] == [
+        "--cpus-per-task=1",
+        "--mem=4G",
+        "--time=240",
+        "--account=lab",
+        "--partition=htc",
+    ]
+    assert words[words.index("--") + 1].endswith("/.spectio/inspect.json")
+    short = replace(spec, slurm=SlurmValues(time_min=30))
+    assert " --time=30 --" in render_head_script(short)
+    local = replace(spec, slurm=None)
+    assert "--job" not in render_head_script(local)
+
+
 def test_head_prepulls_only_a_nextflow_launch_with_apptainer_and_a_cache(
     home: Path, bridges: Path
 ) -> None:

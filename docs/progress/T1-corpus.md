@@ -275,3 +275,15 @@ Not reached: ampliseq and sarek (the pre-pull of 42 and 54 images, hours at the 
 - The matrix: `collect_runs.py` against the server on 2026-12-10, 15:50 to 21:10 (CET); causes from `head.out`, the SLURM logs, `sacct` and the pipelines' sources. No run is left running, the tunnel and the monitors are stopped.
 - **Not checked:** the UI; the server was updated by copying two changed files into the venv (`runner/headscript.py`, `api/runs_write.py`) because a wheel needs the web build; the setup of Snakemake in Apptainer (wrapper variables `APPTAINERENV_XDG_CACHE_HOME=/tmp` and `APPTAINERENV_CONDA_DEFAULT_CHANNELS=https://conda.anaconda.org/conda-forge`, and the parser choice of `nextflow.sh`) is a site setting of this server, in `snakemake.sh` and `nextflow.sh`.
 
+
+## Image pull as a SLURM job (2026-12-18)
+
+On a SLURM environment the image pre-pull now runs as one job on a compute node (api §5.4, *Built 2026-12-18, pull job*). It was measured on login1 with the inputs of round 7 and an empty image cache. Details are in [the pull job note](../research/pull-job-2026-12-18.md).
+
+| Pipeline | Images | Pull job | Head on login1 (round 7) |
+|---|---|---|---|
+| scrnaseq | 16 | 16/16 in 70 min | ~7 h 10 min (11 pulled) |
+| viralrecon | 39 | 32/39 in 4 h, then the 4-h cap | ~7 h 40 min (31 pulled) |
+| mag | 60 | 11/60 in 2 h 06 min, then out of memory (fixed) | cancelled after 5 |
+
+The pull is faster per image on a compute node, but image-heavy pipelines still need more than 4 h, so the cap and what a timed-out job does are open ([inbox #214](../reviews/inbox.md)).

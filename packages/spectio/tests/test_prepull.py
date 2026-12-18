@@ -25,7 +25,9 @@ printf 'fake image of %s' "$url" > "$name"
 [ -n "$MARK" ] && printf '%s %s' "$APPTAINER_CACHEDIR" "$APPTAINER_MKSQUASHFS_PROCS" > "$MARK"
 [ -n "$MARK" ] && printf '%s' "$APPTAINER_TMPDIR" > "$MARK.tmp"
 # what the real one leaves behind: blobs and build files, where it was told to put them
-mkdir -p "$APPTAINER_CACHEDIR/blobs" "$APPTAINER_TMPDIR" && touch "$APPTAINER_CACHEDIR/blobs/layer"
+# the real one makes its blob cache but not its build directory (login1, 2026-12-18)
+[ -d "$APPTAINER_TMPDIR" ] || { echo "stat $APPTAINER_TMPDIR: no such file" >&2; exit 1; }
+mkdir -p "$APPTAINER_CACHEDIR/blobs" && touch "$APPTAINER_CACHEDIR/blobs/layer"
 [ "$url" = "$PULL_FAILS" ] && { echo "cannot pull $url" >&2; exit 1; }
 exit 0
 """
@@ -364,3 +366,116 @@ def test_prepull_tries_a_failed_pull_again(tmp_path: Path, monkeypatch: pytest.M
     assert done.returncode == 0, done.stderr
     assert "trying again" in done.stderr and "image pulled" in done.stdout
     assert (cache / simple_name(FASTQC)).exists()
+
+
+SBATCH = """#!/bin/bash
+# sbatch --wait ... --output=<file> --wrap=<command>: runs the command here, its output in the file
+for a; do case $a in --output=*) out=${a#--output=};; --wrap=*) cmd=${a#--wrap=};; esac; done
+printf '%s\\n' "$@" > "$SBATCH_ARGS"
+printf '%s' "$APPTAINER_MKSQUASHFS_ARGS" > "$SBATCH_ARGS.mksquashfs"
+echo "Submitted batch job 42"
+[ -n "$SBATCH_SLEEP" ] && sleep "$SBATCH_SLEEP"
+bash -c "$cmd" > "$out" 2>&1
+"""
+SCANCEL = """#!/bin/bash
+printf '%s\\n' "$@" > "$SCANCEL_ARGS"
+"""
+
+
+def fake_slurm(bin_dir: Path) -> None:
+    for name, body in (("sbatch", SBATCH), ("scancel", SCANCEL)):
+        path = bin_dir / name
+        path.write_text(body)
+        path.chmod(0o755)
+
+
+def job_argv(launch: Path, inspect: Path, cache: Path) -> list[str]:
+    options = ["--cpus-per-task=1", "--mem=4G", "--time=240", "--account=lab"]
+    job = ["--job", str(launch / "pull.out"), "spectio-pull-r1", *options, "--"]
+    return [sys.executable, "-m", "spectio.runner.prepull", *job, str(inspect), str(cache)]
+
+
+@pytest.fixture
+def slurm_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A fake apptainer, sbatch and scancel first on PATH, the relay without waiting."""
+    bin_dir = tmp_path / "bin"
+    fake_apptainer(bin_dir)
+    fake_slurm(bin_dir)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("SPECTIO_PREPULL_RELAY_S", "0.05")
+    monkeypatch.setenv("SPECTIO_PREPULL_RETRY_S", "0")
+    monkeypatch.setenv("SBATCH_ARGS", str(tmp_path / "sbatch.args"))
+    monkeypatch.setenv("SCANCEL_ARGS", str(tmp_path / "scancel.args"))
+    return tmp_path
+
+
+def test_a_pull_job_pulls_on_a_node_and_the_head_relays_its_lines(slurm_env: Path) -> None:
+    """With `--job`, the pull is one `sbatch --wait` job named after the run, with the options
+    the head gave, the pre-pull itself as its command; the head prints the job's n-of-m lines
+    and ends with its exit code (inbox #213, option C)."""
+    inspect = write_inspect(slurm_env / "inspect.json", [FASTQC, SALMON])
+    cache = slurm_env / "cache"
+    cache.mkdir()
+    done = subprocess.run(
+        job_argv(slurm_env, inspect, cache), capture_output=True, text=True, timeout=60
+    )
+    assert done.returncode == 0, done.stderr
+    assert f"spectio: image 1 of 2: {FASTQC}" in done.stdout
+    assert f"spectio: image pulled: {SALMON}" in done.stdout
+    assert (cache / simple_name(SALMON)).exists()
+    args = (slurm_env / "sbatch.args").read_text().splitlines()
+    assert args[:3] == ["--wait", "--job-name=spectio-pull-r1", f"--output={slurm_env}/pull.out"]
+    assert {"--cpus-per-task=1", "--mem=4G", "--time=240", "--account=lab"} <= set(args)
+    assert args[-1].startswith("--wrap=") and "-m spectio.runner.prepull" in args[-1]
+    # mksquashfs's caches held within the job's memory, unless the user set its arguments
+    assert (slurm_env / "sbatch.args.mksquashfs").read_text() == "-mem 1G"
+
+
+def test_a_failed_pull_job_fails_with_its_last_lines(
+    slurm_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A pull that fails in the job fails the head with the job's exit code, its lines relayed
+    (the run's failure quotes the end of head.out, as for a pull on the head)."""
+    monkeypatch.setenv("PULL_FAILS", MULTIQC)
+    inspect = write_inspect(slurm_env / "inspect.json", [MULTIQC])
+    cache = slurm_env / "cache"
+    cache.mkdir()
+    done = subprocess.run(
+        job_argv(slurm_env, inspect, cache), capture_output=True, text=True, timeout=60
+    )
+    assert done.returncode == 1
+    assert f"spectio: image pull failed: {MULTIQC}" in done.stdout  # the job's stderr, relayed
+    assert "spectio: image pull job failed (exit 1)" in done.stderr
+
+
+def test_with_no_sbatch_the_pull_stays_on_the_head(
+    slurm_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (slurm_env / "bin" / "sbatch").unlink()
+    inspect = write_inspect(slurm_env / "inspect.json", [FASTQC])
+    cache = slurm_env / "cache"
+    cache.mkdir()
+    done = subprocess.run(
+        job_argv(slurm_env, inspect, cache), capture_output=True, text=True, timeout=60
+    )
+    assert done.returncode == 0, done.stderr
+    assert "no sbatch on PATH" in done.stdout and (cache / simple_name(FASTQC)).exists()
+    assert not (slurm_env / "sbatch.args").exists()
+
+
+def test_a_cancel_of_the_head_cancels_the_pull_job(
+    slurm_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """SIGTERM, the head's Cancel, cancels the job by its name and this user only, exit 143."""
+    monkeypatch.setenv("SBATCH_SLEEP", "30")
+    inspect = write_inspect(slurm_env / "inspect.json", [FASTQC])
+    head = subprocess.Popen(
+        job_argv(slurm_env, inspect, slurm_env), stdout=subprocess.PIPE, text=True
+    )
+    deadline = time.time() + 20
+    while not (slurm_env / "sbatch.args").exists() and time.time() < deadline:
+        time.sleep(0.05)
+    head.terminate()
+    assert head.wait(timeout=20) == 143
+    cancel = (slurm_env / "scancel.args").read_text().splitlines()
+    assert cancel[0] == "--name=spectio-pull-r1" and cancel[1].startswith("--user=")

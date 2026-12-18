@@ -12,12 +12,19 @@ apptainer or singularity on PATH, pulls nothing: the engine then pulls as before
 Hygiene (inbox #213): each pull's blob cache and build files live in a temporary directory, gone
 after the pull (only the image stays); each image the head uses gets a touch file, the last use
 `spectio doctor --clean-caches` goes by (`clean_caches`).
+
+Pull job (inbox #213, option C): on a SLURM environment the head runs this module with `--job`,
+which submits the same pull as one job on a compute node (`sbatch --wait`) and relays the
+job's output, line by line, while it runs; a cancel of the head cancels the job.
 """
 
 import contextlib
+import getpass
 import json
 import os
+import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -103,6 +110,9 @@ def pull_env(work: Path) -> dict[str, str]:
     if not (env.get("APPTAINER_CACHEDIR") or env.get("SINGULARITY_CACHEDIR")):
         env["APPTAINER_CACHEDIR"] = str(work / "blobs")
     if not (env.get("APPTAINER_TMPDIR") or env.get("SINGULARITY_TMPDIR")):
+        # Apptainer does not make it: "failed to create build parent dir: stat …/build: no such
+        # file or directory" (login1, 2026-12-18)
+        (work / "build").mkdir(exist_ok=True)
         env["APPTAINER_TMPDIR"] = str(work / "build")
     return env
 
@@ -226,10 +236,83 @@ def clean_caches(
     return removed
 
 
+RELAY_S = "2"  # how often the head reads the pull job's output
+MKSQUASHFS_JOB_ARGS = "-mem 1G"  # Apptainer's own `mksquashfs mem` example, apptainer.conf
+
+
+def _relay(out: Path, at: int, final: bool) -> int:
+    """Print what the job wrote to `out` past byte `at`, whole lines only until `final`; the
+    new offset."""
+    try:
+        with out.open("rb") as f:
+            f.seek(at)
+            data = f.read()
+    except OSError:  # not written yet
+        return at
+    if not final:
+        data = data[: data.rfind(b"\n") + 1]
+    sys.stdout.write(data.decode(errors="replace"))
+    sys.stdout.flush()
+    return at + len(data)
+
+
+def pull_job(sbatch: str, name: str, out: Path, options: Sequence[str], args: Sequence[str]) -> int:
+    """Run `python -m spectio.runner.prepull <args>` as one SLURM job (`sbatch --wait`, named
+    `name`, its output in `out`) and relay its lines while it runs; sbatch's exit code, the
+    job's own (https://slurm.schedmd.com/sbatch.html, `--wait`). SIGTERM or SIGINT, a Cancel
+    of the head, cancels the job by name (only this user's jobs) and exits 143."""
+    with contextlib.suppress(OSError):
+        out.unlink()  # a Resume's or an earlier launch's
+    wrapped = shlex.join([sys.executable, "-m", "spectio.runner.prepull", *args])
+    command = [sbatch, "--wait", f"--job-name={name}", f"--output={out}", *options]
+    # mksquashfs takes 25% of the node's memory for its caches (`-mem-percent`, squashfs-tools
+    # 4.7.5 `-help-all`), not of the job's: under `--mem=4G` it was killed (exit 137) on a large
+    # image (login1, 2026-12-18). sbatch passes the head's environment on (`--export` ALL).
+    env = dict(os.environ)
+    env.setdefault("APPTAINER_MKSQUASHFS_ARGS", MKSQUASHFS_JOB_ARGS)
+    job = subprocess.Popen([*command, f"--wrap={wrapped}"], env=env)  # noqa: S603 - a list
+
+    def cancel(signum: int, _frame: object) -> None:
+        scancel = shutil.which("scancel") or "scancel"
+        subprocess.run(  # noqa: S603 - an argument list
+            [scancel, f"--name={name}", f"--user={getpass.getuser()}"], check=False
+        )
+        job.terminate()
+        raise SystemExit(143)
+
+    signal.signal(signal.SIGTERM, cancel)
+    signal.signal(signal.SIGINT, cancel)
+    poll = float(os.environ.get("SPECTIO_PREPULL_RELAY_S", RELAY_S))
+    at = 0
+    while job.poll() is None:
+        at = _relay(out, at, final=False)
+        time.sleep(poll)
+    time.sleep(poll)  # the job's last lines, written on the node, reach a shared file late
+    _relay(out, at, final=True)
+    if job.returncode != 0:
+        print(
+            f"spectio: image pull job failed (exit {job.returncode}), its output: {out}",
+            file=sys.stderr,
+            flush=True,
+        )
+    return job.returncode
+
+
 def main(argv: list[str]) -> int:
     """`<inspect.json> <cache_dir> [<config.flat>]`: pull the images the inspection named, with
     the registry of the config in front of one that has none; 0 also when nothing could be
-    pulled (the engine then pulls as before), 1 at the first failure."""
+    pulled (the engine then pulls as before), 1 at the first failure.
+
+    `--job <out> <name> <sbatch option>... -- <the arguments above>`: the same as one SLURM job
+    (`pull_job`); with no `sbatch` on PATH, on the head as before."""
+    if len(argv) > 1 and argv[1] == "--job":
+        sep = argv.index("--")
+        out, name, *options = argv[2:sep]
+        sbatch = shutil.which("sbatch")
+        if sbatch is None:
+            print("spectio: no sbatch on PATH: images pulled on the head", flush=True)
+            return main([argv[0], *argv[sep + 1 :]])
+        return pull_job(sbatch, name, Path(out), options, argv[sep + 1 :])
     try:
         doc = json.loads(Path(argv[1]).read_text())
     except (OSError, ValueError) as e:

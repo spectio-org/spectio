@@ -71,6 +71,8 @@ Thomas, 2026-12-18: « à discuter et évaluer ». Scores 1 (poor) to 3 (good). 
 
 **Proposed order, if Thomas agrees:** (1) disk hygiene on today's pre-pull and the "n of m" progress (small, no new job); (2) C, measured on 3 image-heavy pipelines (mag, viralrecon, scrnaseq) against today's times; (3) decide D from that measure; (4) E when IT answers.
 
+**Measured 2026-12-18** ([pull job note](pull-job-2026-12-18.md)): (1) and (2) are built. With C, scrnaseq pulled its 16 images in 70 min (about 7 h on login1 in round 7); viralrecon pulled 32 of 39 in 4 h and hit the cap; mag 11 of 60 in 2 h before `mksquashfs` ran out of memory (fixed). So (3): D is worth a lot of its own, after the cap and timeout handling of [inbox #217](../reviews/inbox.md).
+
 **Questions for Thomas.**
 1. Is one extra SLURM job per run acceptable (it shows in `squeue` under the user's name and account)?
 2. Should the image cache stay on `/scratch` despite a purge (images re-pulled after a purge), or go to a group or project storage?

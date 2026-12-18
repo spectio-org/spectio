@@ -2901,6 +2901,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
 - **Steering (2026-12-18 19:45):** (a) applied: the work passed its tests; only the handoff was 3 lines too long. New lot T1-PULL-JOB-LAND on `lot/T1-PULL-JOB` trims the handoff and renumbers the lot's own clashing #214. *assumed: steering*
+- **Answer (steering, 2026-12-18):** (a) applied: landed by T1-PULL-JOB-LAND. *assumed: steering*
 
 ### #215 · Lot G7-GRID-RESULTS blocked after two failed attempts (autopilot driver, 2026-12-18)
 
@@ -2913,3 +2914,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL exit_check: '! grep -q '<table' web/src/runs/ProcessMaster.tsx && (cd web && npx vitest run src/runs/ProcessMaster.test.tsx)' exited 1:     at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17) {   code: 'ERR_MODULE_NOT_FOUND' }  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261218T202157Z-G7-GRID-TASKS.check.log)
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+
+### #217 · Image pull job: its 4-h cap, a timed-out job, and option D (2026-12-18)
+
+- **What:** the pull job (inbox #213 option C, api §5.4) was measured on login1 ([pull job note](../research/pull-job-2026-12-18.md)). scrnaseq's 16 images took 70 min, but viralrecon pulled 32 of 39 in 4 h and hit the cap, and mag needs 60 images at 4–8 min each. A timed-out job fails the run; a Retry goes on from the cache.
+- **Options:** (a) keep the 4-h cap, and a timed-out job hands over to the engine (the run goes on, the engine pulls the rest itself) instead of failing; (b) raise the cap to the environment's own time limit (often 24 h), the run still fails if the job runs out of time; (c) keep things as built, Retry is the answer; then, separately, (d) option D: start the engine while the job pulls.
+- **Recommendation:** (a), then D as its own lot. A short job queues fast and never holds a run hostage; the engine's own pull is the pre-existing slow path, not a new failure. Memory stays at 4 GB with `-mem 1G` for mksquashfs (built).
+- **State:** assumed (autopilot, 2026-12-18): nothing changed in this lot (the build is (c)); the successor lots T1-PULL-JOB-TUNE (a) and T1-START-EARLY (D) are queued, pending Thomas.
