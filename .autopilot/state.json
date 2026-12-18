@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-18T23:24:19Z",
+  "updated_at": "2026-12-18T23:29:03Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1584,10 +1584,10 @@
     },
     "G7-GRID-RESULTS-FIX": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-18T23:24:18Z",
-      "finished_at": null,
+      "finished_at": "2026-12-18T23:29:03Z",
       "outputs": [],
       "notes": ""
     },
