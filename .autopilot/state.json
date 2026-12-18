@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-17T19:30:29Z",
+  "updated_at": "2026-12-18T13:52:18Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1516,6 +1516,15 @@
       "attempts": 0,
       "started_at": "2026-12-17T19:28:46Z",
       "finished_at": "2026-12-17T19:30:29Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T1-IMAGES-HYGIENE": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-18T13:52:18Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
