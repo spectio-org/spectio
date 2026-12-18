@@ -2028,3 +2028,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted T1-PULL-JOB-TUNE (now Sonnet, $8, login1) and T1-START-EARLY (Sonnet, $5, a design note), both proposed by T1-PULL-JOB. Their briefs now point to inbox #217.
 - **Why.** The pull job landed (G3's precondition), and its cap is the next G3 gap. T3 stays paused for this run, so without these lots the run would be idle.
 - **Where.** [Steering review 2026-12-18 22:00](../reviews/steering-2026-12-18-2200.md).
+
+## 2026-12-19 — Steering 00:30: land corpus round 7, measure mag (assumed: steering)
+
+- **Decided.** New lot G3-R7-LAND: merge integration into `docs/corpus-r7` (PR #514) and land it. Admitted T1-PULL-JOB-MAG. Rejected T1-PREPARE-STATE and T1-WORK-CLEANUP. G7-BUILD-REVIEW waits for inbox #218.
+- **Why.** Round 7's greens and runner fixes are not on integration, and G3 (20 of 60 greens) is the largest gap. mag is the corpus row blocked by its image count. The two rejected lots move no goal measure.
+- **Where.** [Steering review 2026-12-19 00:30](../reviews/steering-2026-12-19-0030.md).

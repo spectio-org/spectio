@@ -246,3 +246,6 @@ lots:
   - {id: G7-GRID-TASKS-LAND, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-grid-tasks-land.md, route: sonnet, needs: [], branch: lot/G7-GRID-TASKS, max_usd: 0.8, max_turns: 15,
      writes: [web/src/runs/ProcessMaster.tsx, web/src/runs/ProcessMaster.test.tsx],
      exit_check: "(test -e web/node_modules || ln -s ../../../spectio/web/node_modules web/node_modules) && ! grep -q '<table' web/src/runs/ProcessMaster.tsx && (cd web && npx vitest run src/runs/ProcessMaster.test.tsx)"}
+  - {id: G3-R7-LAND, status: admitted, proposed_by: steer, track: T11, goal: G3, brief: lots/g3-r7-land.md, route: sonnet, needs: [], branch: docs/corpus-r7, max_usd: 4, max_turns: 60,
+     writes: [docs/progress/T1-corpus.md, docs/reviews/inbox.md, docs/specs/api-and-data-model.md, docs/assets/media.yaml, packages/spectio/src/spectio/runner/**, packages/spectio/tests/**, packages/spectio-server/src/spectio_server/api/workflows.py, packages/spectio-server/tests/api/test_launch.py, docs/reviews/t1-issues-2026-12-08.md],
+     exit_check: "grep -q 'Round 7' docs/progress/T1-corpus.md && grep -q 'Image pull as a SLURM job' docs/progress/T1-corpus.md && uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_prepull.py packages/spectio/tests/test_headscript.py -q"}
