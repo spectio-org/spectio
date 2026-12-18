@@ -1,6 +1,7 @@
 // The results explorer (ui-spec §4.4.1, Explorer; FU-P3-85d; boards LiteResults, MLiteResults):
 // one card with the counts and the filter, Kind badges, a file opening its preview, the Download
 // icon button, sort with aria-sort, the view in the URL, the way back to a row, the phone rows.
+// The desktop table is the shared AG Grid (ui-spec §4.13, G7): `role="grid"` named by the folder.
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -39,10 +40,13 @@ function results(listing: unknown = FASTQC, over: Record<string, unknown> = {}) 
 
 /** A link's search as an object. */
 const query = (a: HTMLElement) => Object.fromEntries(new URL(a.getAttribute("href")!, "http://x").searchParams);
-const table = () => screen.findByRole("table", { name: "fastqc" });
+const table = () => screen.findByRole("grid", { name: "fastqc" });
 /** The explorer card's polite region (the path bar's Copy path has its own). */
 const live = () => within(screen.getByRole("region", { name: "Results" })).getByRole("status");
-const rowNames = (t: HTMLElement) => within(t).getAllByRole("rowheader").map((th) => th.textContent);
+/** The grid's body cells of one column (`col-id`), in row order; the header row's cells are left out. */
+const cells = (t: HTMLElement, col: string) => Array.from(t.querySelectorAll(`[role="gridcell"][col-id="${col}"]`)).filter((c) => !c.closest(".ag-header"));
+const rowNames = (t: HTMLElement) => cells(t, "name").map((c) => c.textContent);
+const header = (t: HTMLElement, name: string) => within(t).getByRole("columnheader", { name });
 
 test("one card: the counts, Kind badges, a file opening its preview, the Download icon button", async () => {
   results();
@@ -54,7 +58,7 @@ test("one card: the counts, Kind badges, a file opening its preview, the Downloa
   expect(within(head).getByText("1 folder, 4 files")).toHaveClass("sp-cardhead-meta");
   expect(within(head).getByRole("button", { name: "Results" })).toHaveAttribute("aria-expanded", "true");
   const t = await table();
-  const kinds = within(t).getAllByRole("row").slice(1).map((r) => r.querySelector("[data-kind]")?.textContent);
+  const kinds = cells(t, "kind").map((c) => c.querySelector("[data-kind]")?.textContent);
   expect(kinds).toEqual(["Folder", "Link outside", "File", "HTML report", "Text"]);
   for (const badge of t.querySelectorAll("[data-kind]")) expect(badge.querySelector("svg")).not.toBeNull(); // never colour alone
   const file = within(t).getByRole("link", { name: "versions.yml" });
@@ -74,22 +78,27 @@ test("one card: the counts, Kind badges, a file opening its preview, the Downloa
   expect(within(t).getByText("612 KiB")).toBeInTheDocument();
 });
 
-test("sort: header buttons with aria-sort, folders first, a second press reverses, &sort= with a history replace", async () => {
+test("sort: grid headers with aria-sort, folders first, a second press reverses, &sort= with a history replace", async () => {
   results();
   const router = app(`/runs/${ID}/results?path=fastqc`);
   const t = await table();
-  const header = (name: string) => within(t).getByRole("button", { name }).closest("th")!;
-  expect(header("Name")).toHaveAttribute("aria-sort", "ascending");
-  expect(header("Size")).not.toHaveAttribute("aria-sort");
+  const sorted = (name: string) => header(t, name);
+  // jsdom: AG Grid sorts on Enter in a focused header, as the runs list's test does
+  const press = async (name: string) => {
+    act(() => sorted(name).focus());
+    await userEvent.keyboard("{Enter}");
+  };
+  expect(sorted("Name")).toHaveAttribute("aria-sort", "ascending");
+  expect(sorted("Size")).toHaveAttribute("aria-sort", "none");
   expect(rowNames(t)).toEqual(["zips", "latest not followed", "README", "S01_fastqc.html", "versions.yml"]);
   const before = router.history.length;
-  await userEvent.click(within(t).getByRole("button", { name: "Size" }));
+  await press("Size");
   await waitFor(() => expect(router.state.location.search).toMatchObject({ path: "fastqc", sort: "size" }));
-  expect(header("Size")).toHaveAttribute("aria-sort", "ascending");
-  expect(header("Name")).not.toHaveAttribute("aria-sort");
+  await waitFor(() => expect(sorted("Size")).toHaveAttribute("aria-sort", "ascending"));
+  expect(sorted("Name")).toHaveAttribute("aria-sort", "none");
   expect(rowNames(t)).toEqual(["zips", "versions.yml", "README", "S01_fastqc.html", "latest not followed"]);
-  await userEvent.click(within(t).getByRole("button", { name: "Size" }));
-  await waitFor(() => expect(header("Size")).toHaveAttribute("aria-sort", "descending"));
+  await press("Size");
+  await waitFor(() => expect(sorted("Size")).toHaveAttribute("aria-sort", "descending"));
   expect(router.state.location.search).toMatchObject({ sort: "-size" });
   expect(rowNames(t)).toEqual(["zips", "S01_fastqc.html", "README", "versions.yml", "latest not followed"]);
   expect(router.history.length).toBe(before);
@@ -139,7 +148,7 @@ test("no match: the line names the filter, Clear empties it and the URL", async 
   const field = screen.getByRole("searchbox", { name: "Filter this folder" });
   expect(field).toHaveValue("S03");
   expect(screen.getByText("No entry in this folder matches 'S03'")).toBeInTheDocument();
-  expect(screen.queryByRole("table", { name: "fastqc" })).toBeNull();
+  expect(screen.queryByRole("grid", { name: "fastqc" })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Clear" }));
   expect(field).toHaveValue("");
   expect(field).toHaveFocus();
@@ -147,16 +156,19 @@ test("no match: the line names the filter, Clear empties it and the URL", async 
   await waitFor(() => expect(router.state.location.search).not.toHaveProperty("q"));
 });
 
-test("back from a preview with &focus=: the row is scrolled into view and its link takes focus", async () => {
+test("back from a preview with &focus=: the row is scrolled into view and its Name cell takes focus", async () => {
   const scrolled = vi.fn();
   Element.prototype.scrollIntoView = scrolled;
   results();
   app(`/runs/${ID}/results?path=fastqc&sort=-size&focus=README`);
   const t = await table();
-  const link = within(t).getByRole("link", { name: "README" });
-  await waitFor(() => expect(link).toHaveFocus());
+  await waitFor(() => expect(document.activeElement).toHaveAttribute("role", "gridcell"));
+  expect(document.activeElement).toHaveTextContent("README");
   expect(scrolled).toHaveBeenCalled();
-  expect(scrolled.mock.contexts[0]).toBe(link.closest("tr"));
+  expect(scrolled.mock.contexts[0]).toBe(document.activeElement!.closest('[role="row"]'));
+  // Enter on the cell follows the link
+  await userEvent.keyboard("{Enter}");
+  expect(t.contains(document.activeElement)).toBe(false);
 });
 
 test("more than 1,000 entries: the line says sort and filter see only those, with the path to open on the cluster", async () => {
@@ -179,6 +191,7 @@ test("phone: one link per row, 'Kind · size · modified' under the name, a Sort
   expect(within(list).queryByRole("link", { name: /^Download/ })).toBeNull();
   expect(within(list).getByText("latest")).toBeInTheDocument();
   expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.queryByRole("grid")).toBeNull();
   // a Mantine Select, not a native <select> (ui-spec §12.6, §12.9)
   await userEvent.click(screen.getByRole("textbox", { name: "Sort by" }));
   await userEvent.click(await screen.findByRole("option", { name: "Modified, newest first" }));
@@ -238,4 +251,27 @@ test("an unreachable directory is the shared ErrorPanel with Retry", async () =>
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveClass("sp-errorpanel");
   expect(within(alert).getByRole("button", { name: "Retry" })).toBeInTheDocument();
+});
+
+test("G7: no <table>; the grid is named by the folder, its columns are Name, Kind, Size, Modified and Actions, and the size sits right", async () => {
+  results();
+  app(`/runs/${ID}/results?path=fastqc`);
+  const t = await table();
+  expect(t.closest(".sp-explorer-table")?.querySelector("table")).toBeNull();
+  expect(within(t).getAllByRole("columnheader").map((h) => h.querySelector(".ag-header-cell-text")?.textContent)).toEqual(["Name", "Kind", "Size", "Modified", "Actions"]);
+  // Kind and Actions do not sort; Name, Size and Modified do
+  expect(header(t, "Kind")).not.toHaveAttribute("aria-sort", "ascending");
+  expect(header(t, "Size")).toHaveClass("ag-right-aligned-header");
+  expect(cells(t, "size").map((c) => c.textContent)).toEqual(["—", "—", "2 KiB", "612 KiB", "84 B"]);
+});
+
+test("G7: Enter on a focused header sorts from the keyboard, and the filter keeps working on the grid's rows", async () => {
+  results();
+  const router = app(`/runs/${ID}/results?path=fastqc`);
+  const t = await table();
+  act(() => header(t, "Modified").focus());
+  await userEvent.keyboard("{Enter}");
+  await waitFor(() => expect(router.state.location.search).toMatchObject({ sort: "mtime" }));
+  await userEvent.type(screen.getByRole("searchbox", { name: "Filter this folder" }), "read");
+  await waitFor(() => expect(rowNames(t)).toEqual(["README"]));
 });

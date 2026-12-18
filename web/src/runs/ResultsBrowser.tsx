@@ -1,5 +1,6 @@
 import { ActionIcon, Button, Select } from "@mantine/core";
 import { Link, useNavigate } from "@tanstack/react-router";
+import type { CellKeyDownEvent, ColDef, FirstDataRenderedEvent, SortChangedEvent } from "ag-grid-community";
 import { type ReactNode, type Ref, useEffect, useMemo, useRef, useState } from "react";
 import { type ApiError, type ResultEntry, type Results, type RunDetail, type WorkRoot, getRun, listResults, resultUrl } from "../api";
 import { type IconName, Icon } from "../icons";
@@ -11,6 +12,7 @@ import { PageHead } from "../shell/PageHead";
 import { EmptyState, ErrorPanel, SkeletonRows } from "../shell/States";
 import { Toolbar, ToolbarSearch } from "../shell/Toolbar";
 import { CopyButton } from "./CopyMenu";
+import { LazyGrid } from "./LazyGrid";
 import { type EntryKind, OFFLINE, OFFLINE_WHY, type Sort, SORTS, TYPE_FILTERS, type TypeFilter, counts, entryKind, filterEntries, filterType, hasDotPart, join, sortEntries, taskSearch } from "./explorer";
 import { kindWord, size } from "./preview";
 import { isPlainText, isResultPath } from "./ReportViewer";
@@ -88,11 +90,21 @@ export function KindBadge({ kind, work = false }: { kind: EntryKind; work?: bool
   );
 }
 
-const COLUMNS: { key: "name" | "size" | "mtime"; label: string; num?: boolean }[] = [
-  { key: "name", label: "Name" },
-  { key: "size", label: "Size", num: true },
-  { key: "mtime", label: "Modified" },
-];
+/** The grid keeps the order `sortEntries` gives (folders first): no column sorts on its own, a click
+ * on a header only says which sort the URL takes (`comparator` 0), as on the runs list. */
+const keep = () => 0;
+const ROW_HEIGHT = 44;
+/** Enter on a name cell follows its link (or opens the folder), Enter on the Actions cell downloads:
+ * AG Grid keeps Tab and Enter for its cells, so those links are not tab stops (ui-spec §4.13). */
+const CELL_TARGETS: Record<string, string> = { name: ".sp-explorer-link", actions: "a[download]" };
+const onCellKey = (e: CellKeyDownEvent<ResultEntry>) => {
+  const key = e.event as KeyboardEvent | null | undefined;
+  const cell = key?.target as HTMLElement | undefined;
+  const target = CELL_TARGETS[e.colDef.colId ?? ""];
+  if (!key || key.key !== "Enter" || cell?.getAttribute("role") !== "gridcell" || !target) return;
+  key.preventDefault();
+  cell.querySelector<HTMLElement>(target)?.click();
+};
 const SORT_WORDS: Record<Sort, string> = {
   name: "Name, A to Z",
   "-name": "Name, Z to A",
@@ -173,7 +185,9 @@ export function Listing({ id, folder, results, work, sort, q, focus, onSort, onQ
   const [said, setSaid] = useState("");
   const [open, setOpen] = useState(true);
   const bar = useRef<HTMLDivElement>(null);
-  const focused = useRef<HTMLAnchorElement>(null);
+  const focusTaken = useRef(false);
+  // the page clears `focus` from the URL once the filter is written, which can come before the grid's first paint
+  const wanted = useRef(focus);
 
   const entries = results.entries;
   const shown = useMemo(() => sortEntries(filterType(filterEntries(entries, typed), type), sort), [entries, typed, type, sort]);
@@ -185,11 +199,15 @@ export function Listing({ id, folder, results, work, sort, q, focus, onSort, onQ
     }, LIVE_DELAY);
     return () => clearTimeout(timer);
   }, [typed, type]);
-  // back from a file's page: its row in view, its link focused
-  useEffect(() => {
-    focused.current?.closest("tr, li")?.scrollIntoView?.({ block: "center" });
-    focused.current?.focus();
-  }, []);
+  // back from a file's page: its row in view and focused. The phone's list focuses the link once it
+  // is drawn; the grid focuses the row's Name cell, the grid's own focus (Enter follows the link),
+  // once its rows are there: it redraws its cells, which would drop the focus of a link.
+  const takeFocus = (el: HTMLAnchorElement | null) => {
+    if (!el || focusTaken.current) return;
+    focusTaken.current = true;
+    el.closest('[role="row"], li')?.scrollIntoView?.({ block: "center" });
+    el.focus();
+  };
 
   if (!results.exists && work) {
     return (
@@ -205,7 +223,16 @@ export function Listing({ id, folder, results, work, sort, q, focus, onSort, onQ
   }
   const label = folder.split("/").pop() || (work ? "work directory" : "results");
   const view = { sort: sort === "name" ? undefined : sort, q: typed || undefined };
-  const focusRef = (entry: ResultEntry) => (entry.name === focus ? focused : undefined);
+  const focusRef = (entry: ResultEntry) => (entry.name === focus ? takeFocus : undefined);
+  const focusRow = (e: FirstDataRenderedEvent<ResultEntry>) => {
+    const index = shown.findIndex((entry) => entry.name === wanted.current);
+    if (index < 0) return;
+    // after the grid's own first paint of the cells
+    setTimeout(() => {
+      e.api.setFocusedCell(index, "name");
+      document.activeElement?.closest('[role="row"]')?.scrollIntoView?.({ block: "center" });
+    });
+  };
   const facts = (entry: ResultEntry) => [kindWord(entryKind(entry), !!work), entry.type === "file" && entry.size !== null ? size(entry.size) : null, ago(entry.mtime)].filter(Boolean).join(" · ");
   const byType = (key: TypeFilter) => filterType(entries, key).length;
   const clear = () => {
@@ -213,11 +240,69 @@ export function Listing({ id, folder, results, work, sort, q, focus, onSort, onQ
     setType("all");
     bar.current?.querySelector("input")?.focus();
   };
-  const link = (entry: ResultEntry, children: ReactNode) => (
-    <EntryLink id={id} folder={folder} entry={entry} view={view} work={work} focusRef={focusRef(entry)} onFolder={onFolder}>
+  const link = (entry: ResultEntry, children: ReactNode, ref?: Ref<HTMLAnchorElement>) => (
+    <EntryLink id={id} folder={folder} entry={entry} view={view} work={work} focusRef={ref} onFolder={onFolder}>
       {children}
     </EntryLink>
   );
+
+  const sorted = (key: "name" | "size" | "mtime"): ColDef<ResultEntry> => ({
+    sortable: true,
+    unSortIcon: true,
+    comparator: keep,
+    sortingOrder: ["asc", "desc"],
+    sort: sort === key ? "asc" : sort === `-${key}` ? "desc" : null,
+  });
+  const columns: ColDef<ResultEntry>[] = [
+    {
+      colId: "name",
+      headerName: "Name",
+      flex: 3,
+      minWidth: 200,
+      ...sorted("name"),
+      cellRenderer: ({ data: entry }: { data: ResultEntry | undefined }) =>
+        entry && (
+          <span className="sp-result-name">
+            <Icon name={KIND_ICONS[entryKind(entry)]} />
+            {entry.type === "link_outside" ? (
+              <span>
+                {entry.name} <span className="sp-muted">not followed</span>
+              </span>
+            ) : (
+              link(entry, entry.name)
+            )}
+          </span>
+        ),
+    },
+    { colId: "kind", headerName: "Kind", flex: 1, minWidth: 150, cellRenderer: ({ data: entry }: { data: ResultEntry | undefined }) => entry && <KindBadge kind={entryKind(entry)} work={!!work} /> },
+    {
+      colId: "size",
+      headerName: "Size",
+      type: "rightAligned",
+      flex: 0,
+      width: 110,
+      ...sorted("size"),
+      valueGetter: ({ data: entry }) => (entry && entry.type === "file" && entry.size !== null ? size(entry.size) : "—"),
+    },
+    { colId: "mtime", headerName: "Modified", flex: 1, minWidth: 130, ...sorted("mtime"), cellRenderer: ({ data: entry }: { data: ResultEntry | undefined }) => entry && <Ago iso={entry.mtime} /> },
+    {
+      colId: "actions",
+      headerName: "Actions",
+      flex: 0,
+      width: 100,
+      cellRenderer: ({ data: entry }: { data: ResultEntry | undefined }) =>
+        entry?.type === "file" && (
+          <ActionIcon component="a" variant="default" size="md" href={resultUrl(id, join(folder, entry.name), { download: true }, work)} download aria-label={`Download ${entry.name}`}>
+            <Icon name="download" />
+          </ActionIcon>
+        ),
+    },
+  ];
+  const onGridSort = (e: SortChangedEvent<ResultEntry>) => {
+    if (e.source !== "uiColumnSorted") return;
+    const col = e.columns?.find((c) => c.getSort());
+    if (col) onSort(`${col.getSort() === "desc" ? "-" : ""}${col.getColId()}` as Sort);
+  };
 
   const rows = phone ? (
     <ul className="sp-explorer-rows" aria-label={label}>
@@ -231,65 +316,25 @@ export function Listing({ id, folder, results, work, sort, q, focus, onSort, onQ
             <span className="sp-muted">{entry.type === "link_outside" ? `${facts(entry)} · not followed` : facts(entry)}</span>
           </>
         );
-        return <li key={entry.name}>{entry.type === "link_outside" ? <div className="sp-explorer-row">{first}</div> : link(entry, first)}</li>;
+        return <li key={entry.name}>{entry.type === "link_outside" ? <div className="sp-explorer-row">{first}</div> : link(entry, first, focusRef(entry))}</li>;
       })}
     </ul>
   ) : (
-    <div className="sp-table-wrap sp-explorer-table">
-      <table className="sp-table" aria-label={label}>
-        <thead>
-          <tr>
-            {COLUMNS.map((c, i) => {
-              const on = sort.replace("-", "") === c.key;
-              const down = on && sort.startsWith("-");
-              const th = (
-                <th key={c.key} scope="col" className={c.num ? "sp-num" : undefined} aria-sort={on ? (down ? "descending" : "ascending") : undefined}>
-                  <button type="button" className="sp-sort" data-on={on || undefined} onClick={() => onSort((on && !down ? `-${c.key}` : c.key) as Sort)}>
-                    {c.label}
-                    <Icon name={on ? (down ? "sortDown" : "sortUp") : "sortBoth"} />
-                  </button>
-                </th>
-              );
-              return i === 1 ? [<th key="kind" scope="col">Kind</th>, th] : th;
-            })}
-            <th scope="col" className="sp-explorer-act">
-              <span className="sp-sr">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {shown.map((entry) => (
-            <tr key={entry.name}>
-              <th scope="row">
-                <span className="sp-result-name">
-                  <Icon name={KIND_ICONS[entryKind(entry)]} />
-                  {entry.type === "link_outside" ? (
-                    <span>
-                      {entry.name} <span className="sp-muted">not followed</span>
-                    </span>
-                  ) : (
-                    link(entry, entry.name)
-                  )}
-                </span>
-              </th>
-              <td>
-                <KindBadge kind={entryKind(entry)} work={!!work} />
-              </td>
-              <td className="sp-num">{entry.type === "file" && entry.size !== null ? size(entry.size) : "—"}</td>
-              <td>
-                <Ago iso={entry.mtime} />
-              </td>
-              <td className="sp-explorer-act">
-                {entry.type === "file" && (
-                  <ActionIcon component="a" variant="default" size="md" href={resultUrl(id, join(folder, entry.name), { download: true }, work)} download aria-label={`Download ${entry.name}`}>
-                    <Icon name="download" />
-                  </ActionIcon>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="sp-explorer-table">
+      <LazyGrid<ResultEntry>
+        loadingLine="Loading the files…"
+        label={label}
+        rowData={shown}
+        columnDefs={columns}
+        getRowId={({ data }) => data.name}
+        rowHeight={ROW_HEIGHT}
+        headerHeight={40}
+        defaultColDef={{ sortable: false, suppressHeaderMenuButton: true }}
+        domLayout="autoHeight"
+        onCellKeyDown={onCellKey}
+        onSortChanged={onGridSort}
+        onFirstDataRendered={focusRow}
+      />
     </div>
   );
 
