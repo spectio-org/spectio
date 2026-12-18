@@ -4,120 +4,86 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spectio reporting</title>
-<meta name="claude:search" content="A reporting dashboard for a software project's automated work: batches of tasks done, failed and blocked per day, goal and route, and test pipeline runs succeeded or failed per round and engine. Stacked bar rows, key figures and filterable tables on a deep green header. Also called a run report or a status board.">
+<meta name="claude:search" content="A short status report for a software project's automated work: tasks done, failed and blocked, progress per goal, the latest work in plain sentences, and how many real test pipelines run green. Large figures with icons on a deep green header, simple bars and lists. Also called a run report or a status board.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#121614);--ink:light-dark(#14201c,#e8efe9);--mute:light-dark(#5b6b65,#9db0a8);--rule:light-dark(#dfe6e2,#2a3430);--band:#00463c;--lime:#e6f5c8;--ok:#0aac23;--bad:#dc3c3d;--warn:#fbb315;--gray:light-dark(#a3aeaa,#5d6964);--track:light-dark(#eef2f0,#1d2422)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111513);--ink:light-dark(#111a17,#eef4f0);--mute:light-dark(#4a5954,#b3c4bd);--rule:light-dark(#dde5e1,#2c3632);--band:#00463c;--lime:#e6f5c8;--ok:#0a8f1f;--bad:#d0342f;--warn:#e0a000;--gray:light-dark(#9aa6a1,#66736e);--track:light-dark(#edf1ef,#202826)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.08;margin:0}
-h1{font-size:clamp(28px,4.4vw,46px);font-weight:700;max-width:22ch}
-h2{font-size:22px;font-weight:700;margin:0 0 4px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-header{background:var(--band);color:#fff;padding:34px 0 26px}
-header p{color:var(--lime);margin:10px 0 0;max-width:70ch}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px;margin-top:26px;border-top:2px solid var(--lime)}
-.kpi{padding:12px 10px 4px 0}
-.kpi b{display:block;font:700 34px/1.05 "Inter Tight",sans-serif}
-.kpi span{font-size:14px;color:var(--lime)}
-section{padding:30px 0;border-bottom:1px solid var(--rule)}
-.lead{color:var(--mute);margin:0 0 16px;font-size:15px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:28px 40px}
-.row{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;align-items:center;gap:10px;font-size:14px;padding:3px 0}
-.row .lab{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .val{text-align:right;font-variant-numeric:tabular-nums}
-.bar{display:flex;gap:2px;height:16px;background:var(--track);border-radius:4px;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:700;max-width:20ch}
+h2{font-size:24px;font-weight:700;margin:0 0 14px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
+header{background:var(--band);color:#fff;padding:36px 0 30px}
+header p{color:var(--lime);margin:12px 0 0;font-size:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:-22px}
+.tile{background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:16px 18px;display:grid;grid-template-columns:44px 1fr;gap:4px 14px;align-items:center}
+.tile svg{grid-row:span 2;width:44px;height:44px}
+.tile b{font:700 34px/1 "Inter Tight",sans-serif}
+.tile span{color:var(--mute);font-size:15px}
+section{padding:34px 0 8px}
+.row{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) 150px;align-items:center;gap:14px;padding:6px 0}
+.row .lab{font-weight:500}
+.row .val{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px}
+.bar{display:flex;gap:2px;height:20px;background:var(--track);border-radius:5px;overflow:hidden}
 .bar i{display:block;height:100%}
-.bar i:last-child{border-radius:0 4px 4px 0}
 .ok{background:var(--ok)}.bad{background:var(--bad)}.warn{background:var(--warn)}.gray{background:var(--gray)}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin:0 0 10px}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--rule);vertical-align:top}
-th{font-weight:600;color:var(--mute);font-size:13px}
-td.n{font-variant-numeric:tabular-nums;text-align:right}
-.chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:500;white-space:nowrap}
-.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
-.c-ok{color:var(--ok)}.c-bad{color:var(--bad)}.c-gray{color:var(--mute)}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
-.tabs button{font:inherit;font-size:14px;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
-.tabs button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
-.tabs button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mute);margin:-6px 0 10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li{display:grid;grid-template-columns:26px 1fr;gap:12px;padding:11px 0;border-top:1px solid var(--rule)}
+ul.list li svg{width:22px;height:22px;margin-top:2px}
+ul.list small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+details{margin:18px 0 0}
+summary{cursor:pointer;color:var(--mute);font-weight:500;min-height:44px;display:flex;align-items:center}
+summary:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
 .scroll{overflow-x:auto}
-.note{color:var(--mute);font-size:13px}
-#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;opacity:0;transition:opacity .1s;max-width:280px;z-index:9}
-footer{padding:22px 0 40px;color:var(--mute);font-size:13px}
-@media(prefers-reduced-motion:reduce){#tip{transition:none}}
-@media(max-width:600px){.row{grid-template-columns:78px minmax(0,1fr) 70px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+footer{padding:30px 0 44px;color:var(--mute);font-size:14px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 80px}.row .bar{grid-column:1/-1;grid-row:2}table{font-size:14px}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header><div class="wrap">
   <h1 id="title">Spectio reporting</h1>
-  <p id="sub">Autopilot lots and corpus runs.</p>
-  <div class="kpis" id="kpis"></div>
+  <p id="sub"></p>
 </div></header>
 
 <main class="wrap">
-<section>
-  <h2>Lots per day</h2>
-  <p class="lead">Each attempt the driver checked: done (merged) or failed (shell checks). Steer reviews are counted apart.</p>
-  <div class="legend"><span><i class="ok"></i>done</span><span><i class="bad"></i>failed attempt</span></div>
-  <div id="days"></div>
-</section>
+  <div class="tiles" id="tiles"></div>
 
-<section class="grid">
-  <div>
-    <h2>By goal</h2>
-    <p class="lead">Attempts and spend per four-week goal.</p>
-    <div class="legend"><span><i class="ok"></i>done</span><span><i class="bad"></i>failed attempt</span></div>
+  <section>
+    <h2>Progress per goal</h2>
+    <div class="legend"><span><i class="ok"></i>done</span><span><i class="bad"></i>failed, then retried</span></div>
     <div id="goals"></div>
-  </div>
-  <div>
-    <h2>By route</h2>
-    <p class="lead">Where done lots ran. Goal G1 asks for at least 40 % on Refract.</p>
-    <div id="routes"></div>
-  </div>
-</section>
+  </section>
 
-<section>
-  <h2>Blocked lots</h2>
-  <p class="lead">Lots that failed twice, or were replaced by a <code>-LAND</code> lot. A Thomas decision or a new lot moves them.</p>
-  <div class="scroll"><table class="stack" id="blocked"></table></div>
-</section>
+  <section>
+    <h2>Latest work</h2>
+    <ul class="list" id="latest"></ul>
+  </section>
 
-<section>
-  <h2>Recent attempts</h2>
-  <div class="tabs" id="lotTabs" role="group" aria-label="Filter attempts"></div>
-  <div class="scroll"><table class="stack" id="recent"></table></div>
-</section>
+  <section>
+    <h2>Blocked</h2>
+    <ul class="list" id="blocked"></ul>
+  </section>
 
-<section>
-  <h2>Corpus runs per round</h2>
-  <p class="lead" id="corpusLead">Real Nextflow and Snakemake runs, from the T1 corpus matrices.</p>
-  <div class="legend"><span><i class="ok"></i>succeeded</span><span><i class="bad"></i>failed</span><span><i class="gray"></i>cancelled</span></div>
-  <div id="rounds"></div>
-</section>
-
-<section>
-  <h2>Pipelines, latest result</h2>
-  <p class="lead">One row per pipeline: the result of its newest run in the matrices.</p>
-  <div class="tabs" id="engTabs" role="group" aria-label="Filter pipelines"></div>
-  <div class="scroll"><table class="stack" id="pipes"></table></div>
-</section>
-
-<section>
-  <h2>Any pipeline: <code>spectio check</code> verdicts</h2>
-  <p class="lead">Goal G4: the corpus plus the nf-core and Snakemake catalogs, read statically.</p>
-  <div class="legend"><span><i class="ok"></i>ready</span><span><i class="warn"></i>overlay needed</span><span><i class="bad"></i>unsupported</span></div>
-  <div id="check"></div>
-</section>
+  <section>
+    <h2>Real pipeline runs</h2>
+    <div class="legend"><span><i class="ok"></i>green on its latest run</span><span><i class="bad"></i>not green yet</span></div>
+    <div id="engines"></div>
+    <div id="check"></div>
+    <details>
+      <summary>All pipelines and their latest result</summary>
+      <div class="scroll"><table id="pipes"></table></div>
+    </details>
+  </section>
 </main>
 <footer class="wrap" id="foot"></footer>
-<div id="tip" role="tooltip"></div>
 
 <script>
 {
@@ -125,116 +91,67 @@ const D = /*DATA*/null;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = id => document.getElementById(id);
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
-const usd = x => "$" + x.toFixed(x >= 100 ? 0 : 2);
-const A = D.lots.attempts;
-
-// bars: segs = [{n, cls, label}], scale = max total for widths
-const bar = (segs, scale) => `<div class="bar">${segs.filter(s => s.n).map(s =>
-  `<i class="${s.cls}" style="width:${100 * s.n / scale}%" data-tip="${esc(s.label)}"></i>`).join("")}</div>`;
-const row = (lab, segs, scale, val) => `<div class="row"><span class="lab" title="${esc(lab)}">${esc(lab)}</span>${bar(segs, scale)}<span class="val">${esc(val)}</span></div>`;
 const group = (xs, key) => xs.reduce((m, x) => ((m[key(x)] ||= []).push(x), m), {});
+const goal = g => D.goals[g] || g;
+const day = s => { const [d, t] = s.split(" "); return new Date(d + "T" + t).toLocaleString(undefined, {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}); };
 
-// headline figures
-const done = A.filter(a => a.result === "done"), failed = A.filter(a => a.result === "failed");
-const ft = D.lots.first_try, refr = done.filter(a => a.route === "refract").length;
-const spend = A.reduce((s, a) => s + a.usd, 0) + D.lots.steers.usd;
-const latest = Object.values(group(D.corpus.rows, r => r.engine + "|" + r.pipeline.split(/[ ,]/)[0])).map(rs => rs[rs.length - 1]);
-const green = e => latest.filter(r => r.engine === e && r.result === "succeeded").length;
-const tot = e => latest.filter(r => r.engine === e).length;
-const ch = D.check, chT = (ch.ready || 0) + (ch.overlay || 0) + (ch.unsupported || 0);
-$("title").textContent = `${done.length} lots done, ${pct(ft.done, ft.lots)} % on the first try`;
-$("sub").textContent = `Corpus: ${green("Nextflow")} of ${tot("Nextflow")} Nextflow and ${green("Snakemake")} of ${tot("Snakemake")} Snakemake pipelines green on their latest run. ${D.lots.blocked.length} lots blocked now.`;
-$("kpis").innerHTML = [
-  [done.length, "lots done"], [failed.length, "failed attempts"], [D.lots.blocked.length, "blocked now"],
-  [pct(refr, done.length) + " %", "done on Refract"], [usd(spend), `spend (${usd(D.lots.steers.usd)} steers)`],
-  [chT ? pct(ch.ready, chT) + " %" : "–", "check: ready, no overlay"],
-].map(([b, s]) => `<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
-
-// lots per day
-const days = group(A, a => a.day), dmax = Math.max(1, ...Object.values(days).map(x => x.length));
-$("days").innerHTML = Object.keys(days).sort().map(d => {
-  const xs = days[d], ok = xs.filter(a => a.result === "done").length, ko = xs.length - ok;
-  return row(d.slice(5), [{n: ok, cls: "ok", label: `${d}: ${ok} done`}, {n: ko, cls: "bad", label: `${d}: ${ko} failed`}], dmax,
-    `${ok} / ${ko} · ${usd(xs.reduce((s, a) => s + a.usd, 0))}`);
-}).join("");
-
-// by goal
-const goals = group(A, a => a.goal), gmax = Math.max(1, ...Object.values(goals).map(x => x.length));
-$("goals").innerHTML = Object.keys(goals).sort().map(g => {
-  const xs = goals[g], ok = xs.filter(a => a.result === "done").length;
-  return row(g, [{n: ok, cls: "ok", label: `${g}: ${ok} done`}, {n: xs.length - ok, cls: "bad", label: `${g}: ${xs.length - ok} failed`}], gmax,
-    `${ok} · ${usd(xs.reduce((s, a) => s + a.usd, 0))}`);
-}).join("");
-
-// by route (one series: no legend)
-const routes = group(done, a => a.route), rmax = Math.max(1, ...Object.values(routes).map(x => x.length));
-$("routes").innerHTML = ["refract", "sonnet", "opus", "other"].filter(r => routes[r]).map(r =>
-  row(r, [{n: routes[r].length, cls: r === "refract" ? "ok" : "gray", label: `${r}: ${routes[r].length} done`}], rmax,
-    `${routes[r].length} · ${pct(routes[r].length, done.length)} %`)).join("");
-
-// blocked
-$("blocked").innerHTML = D.lots.blocked.length
-  ? "<thead><tr><th>Lot</th><th>Goal</th><th>Last note</th></tr></thead><tbody>" +
-    D.lots.blocked.map(b => `<tr><td>${esc(b.id)}</td><td>${esc(b.goal)}</td><td class="note">${esc(b.note || "–")}</td></tr>`).join("") + "</tbody>"
-  : "<tbody><tr><td>No blocked lot.</td></tr></tbody>";
-
-// tabs helper
-const tabs = (el, opts, draw) => {
-  let cur = opts[0];
-  const paint = () => { $(el).innerHTML = opts.map(o => `<button type="button" aria-pressed="${o === cur}" data-o="${esc(o)}">${esc(o)}</button>`).join(""); draw(cur); };
-  $(el).addEventListener("click", e => { const b = e.target.closest("button"); if (b) { cur = b.dataset.o; paint(); } });
-  paint();
+// icons: a circle with a check, a cross, a pause, or a play mark; always next to a word
+const ICON = {
+  ok: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--ok)"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  bad: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--bad)"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  wait: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--warn)"/><path d="M9.5 7.5v9M14.5 7.5v9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+  run: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--band)"/><path d="M10 7.5l6 4.5-6 4.5z" fill="#fff"/></svg>`,
 };
-const chip = r => r === "done" || r === "succeeded" ? `<span class="chip c-ok">${r}</span>`
-  : r === "failed" ? `<span class="chip c-bad">${r}</span>` : `<span class="chip c-gray">${esc(r)}</span>`;
 
-tabs("lotTabs", ["all", "done", "failed"], f => {
-  const xs = A.filter(a => f === "all" || a.result === f).slice(-40).reverse();
-  $("recent").innerHTML = "<thead><tr><th>When</th><th>Lot</th><th>Goal</th><th>Route</th><th>Result</th><th>Cost</th><th>Note</th></tr></thead><tbody>" +
-    xs.map(a => `<tr><td>${esc(a.at.slice(5))}</td><td>${esc(a.id)}</td><td>${esc(a.goal)}</td><td>${esc(a.label)}</td><td>${chip(a.result)}</td><td class="n">${usd(a.usd)}</td><td class="note">${esc(a.note)}</td></tr>`).join("") + "</tbody>";
-});
+const B = D.lots.blocked.filter(b => !b.replaced), replaced = D.lots.blocked.length - B.length;
+const A = D.lots.attempts, done = A.filter(a => a.result === "done"), failed = A.filter(a => a.result === "failed");
+const latestRun = Object.values(group(D.corpus.rows, r => r.engine + "|" + r.pipeline.split(/[ ,]/)[0])).map(rs => rs[rs.length - 1]);
+const eng = e => { const xs = latestRun.filter(r => r.engine === e); return [xs.filter(r => r.result === "succeeded").length, xs.length]; };
+const [nfG, nfT] = eng("Nextflow"), [smG, smT] = eng("Snakemake");
+const first = A.length ? day(A[0].at) : "", last = A.length ? day(A[A.length - 1].at) : "";
 
-// corpus per round x engine
-const rk = r => r.round + " · " + r.engine, R = group(D.corpus.rows, rk);
-const keys = Object.keys(R).sort((a, b) => parseInt(a.split(" ")[1]) - parseInt(b.split(" ")[1]) || a.localeCompare(b));
-const cmax = Math.max(1, ...keys.map(k => R[k].length));
-$("corpusLead").textContent += ` Source: ${D.corpus.ref || "none"}.`;
-$("rounds").innerHTML = keys.map(k => {
-  const xs = R[k], c = t => xs.filter(r => r.result === t).length;
-  return row(k.replace("round ", "R"), [
-    {n: c("succeeded"), cls: "ok", label: `${k}: ${c("succeeded")} succeeded`},
-    {n: c("failed"), cls: "bad", label: `${k}: ${c("failed")} failed`},
-    {n: c("cancelled") + c("other"), cls: "gray", label: `${k}: ${c("cancelled") + c("other")} cancelled or other`}], cmax,
-    `${c("succeeded")} / ${xs.length}`);
+$("title").textContent = `${done.length} tasks done, ${B.length} blocked`;
+$("sub").textContent = `Autopilot work from ${first} to ${last}. ${pct(D.lots.first_try.done, D.lots.first_try.lots)} % passed their checks on the first try.`;
+
+$("tiles").innerHTML = [
+  ["ok", done.length, "tasks done"],
+  ["bad", failed.length, "failed attempts (retried)"],
+  ["wait", B.length, "blocked"],
+  ["run", `${nfG + smG} / ${nfT + smT}`, "real pipelines green"],
+].map(([i, b, s]) => `<div class="tile">${ICON[i]}<b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+
+// goals, by name
+const G = group(A, a => a.goal), gmax = Math.max(1, ...Object.values(G).map(x => x.length));
+$("goals").innerHTML = Object.keys(G).sort().map(g => {
+  const xs = G[g], ok = xs.filter(a => a.result === "done").length, ko = xs.length - ok;
+  return `<div class="row"><span class="lab">${esc(goal(g))}</span><div class="bar">` +
+    (ok ? `<i class="ok" style="width:${100 * ok / gmax}%" title="${ok} done"></i>` : "") +
+    (ko ? `<i class="bad" style="width:${100 * ko / gmax}%" title="${ko} failed"></i>` : "") +
+    `</div><span class="val">${ok} done${ko ? `, ${ko} failed` : ""}</span></div>`;
 }).join("");
 
-tabs("engTabs", ["all", "Nextflow", "Snakemake", "failing"], f => {
-  const xs = latest.filter(r => f === "all" || r.engine === f || (f === "failing" && r.result !== "succeeded"))
-    .sort((a, b) => (a.result === "succeeded") - (b.result === "succeeded") || a.pipeline.localeCompare(b.pipeline));
-  $("pipes").innerHTML = "<thead><tr><th>Pipeline</th><th>Engine</th><th>Latest</th><th>Round</th><th>Class and cause</th></tr></thead><tbody>" +
-    xs.map(r => `<tr><td>${esc(r.pipeline)}</td><td>${esc(r.engine)}</td><td>${chip(r.result)}</td><td>${esc(r.round)}</td><td class="note">${esc(r.cls)}</td></tr>`).join("") + "</tbody>";
-});
+const item = (icon, text, meta) => `<li>${ICON[icon]}<div>${esc(text)}<small>${esc(meta)}</small></div></li>`;
+$("latest").innerHTML = A.slice(-10).reverse().map(a => item(a.result === "done" ? "ok" : "bad",
+  a.what || a.id, `${a.result === "done" ? "Done" : "Failed, will be retried"} · ${goal(a.goal)} · ${day(a.at)}`)).join("");
+$("blocked").innerHTML = (B.length
+  ? B.map(b => item("wait", b.what || b.id, `${goal(b.goal)} · waiting for a decision or a new task`)).join("")
+  : item("ok", "Nothing is blocked.", "")) +
+  (replaced ? `<li style="display:block;color:var(--mute);font-size:15px">${replaced} more failed tasks were redone by a follow-up task and need nothing.</li>` : "");
 
-// check verdicts: one 100 % bar with labels
-$("check").innerHTML = chT ? row("verdicts", [
-  {n: ch.ready, cls: "ok", label: `ready: ${ch.ready}`}, {n: ch.overlay, cls: "warn", label: `overlay needed: ${ch.overlay}`},
-  {n: ch.unsupported, cls: "bad", label: `unsupported: ${ch.unsupported}`}], chT, `${chT} pipelines`) +
-  `<p class="note">ready ${ch.ready} (${pct(ch.ready, chT)} %) · overlay needed ${ch.overlay} · unsupported ${ch.unsupported}</p>`
-  : `<p class="note">No verdict counts found.</p>`;
+const eRow = (name, g, t) => `<div class="row"><span class="lab">${name}</span><div class="bar">` +
+  `<i class="ok" style="width:${pct(g, t)}%" title="${g} green"></i><i class="bad" style="width:${100 - pct(g, t)}%" title="${t - g} not green"></i>` +
+  `</div><span class="val">${g} of ${t} green</span></div>`;
+$("engines").innerHTML = eRow("Nextflow", nfG, nfT) + eRow("Snakemake", smG, smT);
+const ch = D.check, chT = (ch.ready || 0) + (ch.overlay || 0) + (ch.unsupported || 0);
+if (chT) $("check").innerHTML = `<div class="row"><span class="lab">Static check, ${chT} pipelines</span><div class="bar">` +
+  `<i class="ok" style="width:${100 * ch.ready / chT}%" title="ready"></i><i class="warn" style="width:${100 * ch.overlay / chT}%" title="needs an overlay"></i><i class="bad" style="width:${100 * ch.unsupported / chT}%" title="unsupported"></i>` +
+  `</div><span class="val">${pct(ch.ready, chT)} % ready</span></div><p class="legend" style="margin:4px 0 0"><span><i class="ok"></i>ready as is: ${ch.ready}</span><span><i class="warn"></i>needs an overlay: ${ch.overlay}</span><span><i class="bad"></i>unsupported: ${ch.unsupported}</span></p>`;
 
-$("foot").textContent = `Generated ${D.generated} from autopilot/integration at ${D.head}, by tools/dashboard/reporting.py. ` +
-  `${A.length} attempts and ${D.lots.steers.n} steer reviews in the journal; ${D.corpus.rows.length} corpus rows.`;
+$("pipes").innerHTML = "<thead><tr><th>Pipeline</th><th>Engine</th><th>Latest</th><th>Why, when not green</th></tr></thead><tbody>" +
+  latestRun.sort((a, b) => (a.result === "succeeded") - (b.result === "succeeded") || a.pipeline.localeCompare(b.pipeline))
+    .map(r => `<tr><td>${esc(r.pipeline)}</td><td>${esc(r.engine)}</td><td>${r.result === "succeeded" ? "green" : esc(r.result)}</td><td>${r.result === "succeeded" ? "" : esc(r.cls)}</td></tr>`).join("") + "</tbody>";
 
-// tooltip on every bar segment
-const tip = $("tip");
-document.addEventListener("mouseover", e => { const t = e.target.closest("[data-tip]"); if (!t) return; tip.textContent = t.dataset.tip; tip.style.opacity = 1; });
-document.addEventListener("mousemove", e => { tip.style.left = Math.min(innerWidth - 290, e.clientX + 12) + "px"; tip.style.top = e.clientY + 14 + "px"; });
-document.addEventListener("mouseout", e => { if (e.target.closest("[data-tip]")) tip.style.opacity = 0; });
-
-addEventListener("claude:export", e => {
-  e.detail.setRows("#recent", A.map(a => ({When: a.at, Lot: a.id, Goal: a.goal, Route: a.label, Result: a.result, Cost: a.usd, Note: a.note})));
-  e.detail.setRows("#pipes", latest.map(r => ({Pipeline: r.pipeline, Engine: r.engine, Latest: r.result, Round: r.round, Class: r.cls})));
-});
+$("foot").textContent = `Updated ${D.generated} (commit ${D.head}).`;
 }
 </script>
 </body>

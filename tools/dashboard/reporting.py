@@ -45,6 +45,36 @@ def route_of(label: str) -> str:
     return label if label in ("opus", "sonnet", "refract") else "other"
 
 
+def briefs() -> Path:
+    if os.environ.get("SPECTIO_BRIEFS"):
+        return Path(os.environ["SPECTIO_BRIEFS"])
+    common = git("rev-parse", "--path-format=absolute", "--git-common-dir")
+    return Path(common).parent.parent / "briefs"
+
+
+def goal_names() -> dict:
+    """G1 -> "Autonomy", from the newest goals file's table (private briefs folder)."""
+    files = sorted(briefs().glob("goals-*.md"))
+    names = {}
+    if files:
+        for m in re.finditer(r"^\| (G\d+) \| ([^|]+)\|", files[-1].read_text(), re.M):
+            names[m.group(1)] = re.sub(r"\s*\(.*?\)|\*", "", m.group(2)).strip()
+    return names
+
+
+def summary(lid: str) -> str:
+    """The handoff's first line in plain words: no lot id, no commit-type prefix, no markdown."""
+    f = briefs() / "handoffs" / f"handoff-{lid}.md"
+    try:
+        line = next((l for l in f.read_text().splitlines() if l.strip()), "")
+    except OSError:
+        return ""
+    line = re.sub(r"^#+\s*", "", line)
+    line = re.sub(r"^(?:[\w./-]+(?:\([^)]*\))?!?:\s+)+", "", line)
+    line = re.sub(r"[`*]", "", line).strip()
+    return tidy(line[:1].upper() + line[1:])[:150]
+
+
 def lot_meta() -> dict:
     meta: dict = {}
     pipe = yaml.safe_load(open("docs/playbooks/pipeline.yaml"))
@@ -81,11 +111,16 @@ def lots() -> dict:
         g = meta.get(lid, {})
         attempts.append({"day": day, "at": f"{day} {hm}", "id": lid, "route": route_of(label), "label": label,
                          "result": what, "usd": round(usd, 3), "goal": g.get("goal") or "?",
-                         "track": g.get("track") or "?", "note": tidy(note)})
+                         "track": g.get("track") or "?", "note": tidy(note), "what": summary(lid)})
     state = json.load(open(".autopilot/state.json"))["steps"]
     status = {k: v.get("status") for k, v in state.items() if v.get("wave") in ("queue", "W6")}
-    blocked = [{"id": k, "goal": meta.get(k, {}).get("goal") or "?", "note": tidy(state[k].get("notes", ""))}
+    blocked = [{"id": k, "goal": meta.get(k, {}).get("goal") or "?", "note": tidy(state[k].get("notes", "")), "what": summary(k)}
                for k, s in status.items() if s == "blocked"]
+    # a blocked lot whose follow-up (same id + "-…", e.g. -LAND) is done blocks nothing any more
+    done_ids = [k for k, v in status.items() if v == "done"]
+    for b in blocked:
+        base = re.sub(r"(-LAND\d*)+$", "", b["id"])
+        b["replaced"] = any(d.startswith(b["id"] + "-") or re.sub(r"(-LAND\d*)+$", "", d) == base for d in done_ids)
     first: dict = {}
     for a in attempts:
         first.setdefault(a["id"], a["result"])
@@ -161,7 +196,7 @@ def main() -> int:
     if root:
         os.chdir(root)
     data = {"generated": datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M"),
-            "head": git("rev-parse", "--short", "HEAD"), "lots": lots(), "corpus": corpus(), "check": check_verdicts()}
+            "head": git("rev-parse", "--short", "HEAD"), "lots": lots(), "corpus": corpus(), "check": check_verdicts(), "goals": goal_names()}
     if a.json:
         print(json.dumps(data, ensure_ascii=False, indent=1))
         return 0
