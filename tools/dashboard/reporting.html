@@ -101,6 +101,8 @@ details.sc:not([open]) .fold{transform:rotate(-90deg)}
 .tag.warn{background:var(--warn-bg);color:var(--warn-fg)}.tag.pause{background:var(--pause-bg);color:var(--pause-fg)}
 
 .gw{color:var(--text2);margin-top:2px}
+.id{font-family:var(--mono);font-size:11.5px;color:var(--faint);background:var(--well);border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+small .id{margin-left:0}
 .h3{font-size:14px;font-weight:600;color:var(--muted);margin:22px 0 4px}
 /* roadmap line */
 .tl{position:relative;height:74px;margin:8px 10px 0}
@@ -195,6 +197,8 @@ const $ = id => document.getElementById(id);
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 const group = (xs, key) => xs.reduce((m, x) => ((m[key(x)] ||= []).push(x), m), {});
 const goal = g => D.goals[g] || "Other";
+const gid = g => D.goals[g] ? `<span class="id">${esc(g)}</span>` : "";
+const lid = l => `<span class="id">${esc(l)}</span>`;
 const when = s => { const [d, t] = s.split(" "); return new Date(d + "T" + t).toLocaleString(undefined, {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}); };
 
 // Spectio's light line icons (web/src/icons.tsx)
@@ -236,29 +240,29 @@ const verdict = v => v.includes("reached") ? tag("ok", "check", "Reached") : v.s
   : v.startsWith("drifting") ? tag("warn", "alert", "Drifting") : v.startsWith("stuck") ? tag("bad", "cross", "Stuck") : tag("", "", v ? v[0].toUpperCase() + v.slice(1) : "Not measured");
 const PL = D.plan || {goals: []}, byGoal = group(done, a => a.goal);
 if (PL.period) $("goalsDesc").textContent = `${day(PL.period[0])} to ${day(PL.period[1])} · status from the last steering review`;
-$("goals").innerHTML = PL.goals.map(g => `<li><div class="t"><b>${esc(g.name)}</b><div class="gw">${named(g.what)}</div>` +
+$("goals").innerHTML = PL.goals.map(g => `<li><div class="t"><b>${esc(g.name)}</b>${gid(g.id)}<div class="gw">${named(g.what)}</div>` +
   `<small>Now: ${named(g.measure || "not measured yet")} · due ${esc(day(g.due))} · ${(byGoal[g.id] || []).length} tasks done</small></div>${verdict(g.verdict)}</li>`).join("");
 
 // roadmap: the period as a line, today and the due dates on it; then the next tasks
 if (PL.period) {
   const t0 = +new Date(PL.period[0] + "T00:00"), t1 = +new Date(PL.period[1] + "T23:59"), pos = t => Math.max(0, Math.min(100, 100 * (t - t0) / (t1 - t0)));
-  const dues = Object.values(group(PL.goals, g => g.due)).map(gs => ({t: +new Date(gs[0].due + "T12:00"), d: gs[0].due, names: gs.map(g => g.name)}));
+  const dues = Object.values(group(PL.goals, g => g.due)).map(gs => ({t: +new Date(gs[0].due + "T12:00"), d: gs[0].due, names: gs.map(g => g.name), ids: gs.map(g => g.id)}));
   const now = Date.now();
   $("timeline").innerHTML = `<div class="tl-line"><i style="width:${pos(now)}%"></i></div>` +
     `<span class="tl-now" style="left:${pos(now)}%"><b>Today</b></span>` +
-    dues.map(x => `<span class="tl-due${x.t < now ? " past" : ""}" style="left:${pos(x.t)}%" tabindex="0" data-tip="${esc(day(x.d))}: ${esc(x.names.join(", "))}"><i></i><small>${esc(day(x.d))}</small></span>`).join("") +
+    dues.map(x => `<span class="tl-due${x.t < now ? " past" : ""}" style="left:${pos(x.t)}%" tabindex="0" data-tip="${esc(day(x.d))}: ${esc(x.ids.map((id, k) => id + " " + x.names[k]).join(", "))}"><i></i><small>${esc(day(x.d))}</small></span>`).join("") +
     `<span class="tl-end tl-a">${esc(day(PL.period[0]))}</span>`;
   $("roadDesc").textContent = `Day ${Math.max(1, Math.ceil((now - t0) / 864e5))} of ${Math.round((t1 - t0) / 864e5)} · hover a date for its goals`;
 }
 const NX = D.next || [];
-$("next").innerHTML = NX.length ? NX.sort((a, b) => b.you - a.you).map(n => `<li><div class="t">${named(n.what)}<small>${esc(goal(n.goal))}</small></div>` +
+$("next").innerHTML = NX.length ? NX.sort((a, b) => b.you - a.you).map(n => `<li><div class="t">${named(n.what)}<small>${esc(goal(n.goal))}${gid(n.goal)} · ${lid(n.id)}</small></div>` +
   (n.you ? tag("warn", "", "Needs " + n.why) : tag("", "", "Queued")) + `</li>`).join("") : `<li><div class="t">Nothing queued.</div></li>`;
 
-$("latest").innerHTML = A.slice(-10).reverse().map(a => `<li><div class="t">${named(a.what || "Untitled task")}<small>${esc(goal(a.goal))} · ${esc(when(a.at))}</small></div>` +
+$("latest").innerHTML = A.slice(-10).reverse().map(a => `<li><div class="t">${named(a.what || "Untitled task")}<small>${esc(goal(a.goal))}${gid(a.goal)} · ${lid(a.id)} · ${esc(when(a.at))}</small></div>` +
   (a.result === "done" ? tag("ok", "check", "Done") : tag("bad", "cross", "Failed")) + `</li>`).join("");
 
 $("blocked").innerHTML = B.length
-  ? B.map(b => `<li><div class="t">${named(b.what || "Untitled task")}<small>${esc(goal(b.goal))}</small></div>${tag("pause", "pause", "Blocked")}</li>`).join("")
+  ? B.map(b => `<li><div class="t">${named(b.what || "Untitled task")}<small>${esc(goal(b.goal))}${gid(b.goal)} · ${lid(b.id)}</small></div>${tag("pause", "pause", "Blocked")}</li>`).join("")
   : `<li><div class="t">Nothing is blocked.</div>${tag("ok", "check", "Clear")}</li>`;
 if (redone) $("blockedDesc").textContent = `Waiting for a decision or a new task · ${redone} more were redone by a follow-up task`;
 
