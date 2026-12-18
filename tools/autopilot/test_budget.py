@@ -61,6 +61,16 @@ class Budget(unittest.TestCase):
         self.assertEqual(d["consumed"], 7.0)  # 3 before + 4 after the reset
         self.assertEqual(d["action"], "go")
 
+    def test_reading_with_a_past_reset_is_ignored(self):
+        self.run_b("start", "--weekly", "30", "--now", "15")
+        self.t += 600; self.usage(week=91, five=20, week_reset=T0 - 24 * H)  # stale week data (2026-12-17)
+        code, d = self.check("review")
+        self.assertEqual(d["pct"], 15.0)  # the --now baseline, not 0
+        self.assertNotEqual(d["source"], "live")
+        self.t += 600; self.usage(week=17, five=22)  # a fresh reading counts again
+        code, d = self.check("review")
+        self.assertEqual((d["source"], d["pct"], d["consumed"]), ("live", 17.0, 2.0))
+
     def test_five_hour_window_full_means_wait_not_stop(self):
         self.usage(week=30, five=99)
         self.run_b("start", "--weekly", "30")

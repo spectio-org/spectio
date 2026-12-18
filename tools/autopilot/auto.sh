@@ -163,6 +163,17 @@ a_steer() { # a_steer reason
     osascript -e "display notification \"A track is drifting or stuck: see $(basename "$newest")\" with title \"Spectio autopilot\"" >/dev/null 2>&1 || true
   fi
   DONE_SINCE_STEER=0
+  STEER_FP=$(state_fp)
+}
+
+state_fp() { # what a new steer could act on: the last non-steer commit, the inbox, the newest handoff (inbox #212)
+  {
+    g log -1 --format=%H --invert-grep --grep='steer tick' --grep='^docs(steering)' "$BR"
+    cksum < "$DRV/docs/reviews/inbox.md" 2>/dev/null
+    cksum < "$MAIN/docs/reviews/inbox.md" 2>/dev/null
+    # shellcheck disable=SC2012
+    ls -t "$BRIEFS/handoffs" 2>/dev/null | head -1
+  } | tr '\n' ' '
 }
 
 # ---------- one lot: set up, then finish ----------
@@ -444,7 +455,13 @@ auto_main() {
       idle=$((idle + 1))
       # The run never ends on a wait: the last idle tick is always a steer (run 2 ended at 07:41 after a wait).
       if [ "$idle" -gt "$IDLE_MAX" ] && [ "$idle_steered" = 1 ]; then reason="nothing ready after $idle idle ticks"; break; fi
-      if [ $((idle % 4)) -eq 1 ] || [ "$idle" -ge "$IDLE_MAX" ]; then a_steer "nothing ready"; idle_steered=1
+      if [ $((idle % 4)) -eq 1 ] || [ "$idle" -ge "$IDLE_MAX" ]; then
+        # Inbox #212 (a): a steer that would see exactly what the last one saw admits nothing; end the run instead.
+        # A track paused by the driver reopens on its own, so the run waits for it.
+        if [ -n "${STEER_FP:-}" ] && [ "$(state_fp)" = "$STEER_FP" ] && ! ls "$LOCKS"/paused-* >/dev/null 2>&1; then
+          reason="nothing changed since the last steer (no commit, inbox answer or handoff)"; steer_final=0; break
+        fi
+        a_steer "nothing ready"; idle_steered=1
       else a_log "nothing ready: waiting $((IDLE_S / 60)) min"; sleep "$IDLE_S"; idle_steered=0; fi
       continue
     fi

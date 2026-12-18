@@ -2806,6 +2806,8 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) widen the test to `test("refract-agent|claude-box\\.sh")`; (b) have the box script write a marker file the driver reads; (c) leave it and count by hand in each review.
 - **Recommendation:** (a), one line. `auto.sh` has uncommitted edits in the driver worktree (`drop_wt`), so steering writes no lot on it; the proposed diff is: `any(test("refract-agent"))` → `any(test("refract-agent|claude-box\\.sh"))`.
 - **State:** done. Option (a) landed in lot T17-REFRACT-COUNT (2026-12-17): `dispatched()` also matches `claude-box.sh`.
+- **State:** applied by lot T17-REFRACT-COUNT (2597c488): `dispatched()` counts `claude-box.sh` runs; journal lines before it keep their old label.
+
 
 ### #204 · Lot G5-SPECTIO-MINIKUBE blocked after two failed attempts (autopilot driver, 2026-12-17)
 
@@ -2882,4 +2884,4 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 
 - **What:** the steers at 20:31, 22:01, 23:32 and 01:03 found the same five gated or blocked lots, no new commit, handoff, branch or inbox answer. Each idle steer costs about $0.45 and admits nothing.
 - **Options:** (a) the driver skips the steer, and stops the run, when nothing changed since the last review (no new commit on `autopilot/integration` other than steer ticks, no inbox change, no new handoff); (b) back off: double the delay after each idle steer; (c) keep as is.
-- **Recommendation:** (a): a gated queue only reopens on a Thomas answer, which starts a new run anyway. It is a driver code change (`tools/autopilot/run.sh`), which the steer may not make, so nothing is applied. **State:** open.
+- **Recommendation:** (a): a gated queue only reopens on a Thomas answer, which starts a new run anyway. It is a driver code change (`tools/autopilot/run.sh`), which the steer may not make, so nothing is applied. **State:** decided (a) by Thomas, 2026-12-18 ("implémente correctifs"); applied in `tools/autopilot/auto.sh` (`state_fp`), autopilot.md §16 item 10.

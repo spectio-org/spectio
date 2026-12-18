@@ -408,4 +408,6 @@ Design and its reasons: `docs/research/autopilot-v2-2026-12-15.md` (§3, §9 and
    - The driver removes a lot's clean worktree once it is merged or blocked (its branch stays; `AUTOPILOT_KEEP_WT=1` keeps it): run 2 left 16 worktrees, about 6 GB.
    - lotcheck stops an `exit_check` after `AUTOPILOT_CHECK_TIMEOUT` seconds (default 1800): on 2026-12-17 a check that re-ran `minikube start` hung for 8.5 h and froze the run.
    - Local disk as little as possible (Thomas, 2026-12-17): pipelines, images and engine caches go to remote hosts; a lot that must run locally cleans up and reports its disk use; an `exit_check` never boots a cluster (autopilot skill §6 item 4b, `steering-reviewer.md`).
+   - `budget.py` ignores a usage reading whose reset time is past (stale statusline data) instead of reading it as 0 %: on 2026-12-17 one zeroed the week (driver 11 %, account 42 %). A real reset arrives as a fresh reading with a later reset time.
+   - When nothing is ready and nothing changed since the last steer (no commit other than steer ticks, no inbox change, no new handoff) and no track is paused by the driver, the run ends instead of calling another steer ([inbox #212](../reviews/inbox.md), option a). A Thomas answer starts the next run.
 

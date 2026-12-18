@@ -49,6 +49,8 @@ case " $* " in
   *" --lot "*)
     jq -c --arg id "$2" '.[] | select(.id==$id) | {lot: ., ready: true}' "$D/lots.json" | grep . || exit 2; exit 0;;
   *" --auto "*)
+    # with steer_touches, every tick sees a new handoff: something changed since the last steer
+    if [ -e "$D/steer_touches" ]; then k=$(( $(cat "$D/tick_n" 2>/dev/null || echo 0) + 1 )); echo $k > "$D/tick_n"; echo x > "$SPECTIO_BRIEFS/handoffs/handoff-S$k.md"; fi
     n=2; while [ $# -gt 0 ]; do case "$1" in --slots) n=$2; shift 2;; *) shift;; esac; done
     skip=$(awk '$2=="done"||$2=="blocked"{print $1}' "$D/marks.log" 2>/dev/null | jq -R . | jq -sc .)
     fl=$(awk '$2=="failed"{c[$1]++} END{for(i in c) if(c[i]>=2) print i}' "$D/marks.log" 2>/dev/null | jq -R . | jq -sc .)
@@ -240,11 +242,18 @@ check "reuse: merged" bash -c "git -C '$T/spectio' log autopilot/integration --f
 
 # ---------- 10. nothing ready waits and steers again instead of ending (run 1) ----------
 setup
-echo '[]' > "$STUB_DIR/lots.json"
+echo '[]' > "$STUB_DIR/lots.json"; touch "$STUB_DIR/steer_touches"
 AUTOPILOT_IDLE_MAX=5 drive --max-ticks 10 --slots 1
 check "idle: waits when nothing is ready" has "$T/out.txt" "nothing ready: waiting"
 check "idle: steers at ticks 1 and 5, then once more before ending" test "$(grep -c '/autopilot --steer' "$STUB_DIR/claude.calls")" -eq 2
 check "idle: ends after IDLE_MAX, right after a steer" bash -c "grep -q 'nothing ready after 6 idle ticks' '$T/out.txt' && grep -E 'steer tick|nothing ready: waiting' '$T/out.txt' | tail -1 | grep -q 'steer tick'"
+
+# ---------- 10c. nothing changed since the last steer: the run ends instead of steering again (inbox #212) ----------
+setup
+echo '[]' > "$STUB_DIR/lots.json"
+AUTOPILOT_IDLE_MAX=5 drive --max-ticks 10 --slots 1
+check "unchanged: one steer only" test "$(grep -c '/autopilot --steer' "$STUB_DIR/claude.calls")" -eq 1
+check "unchanged: ends with the reason" has "$T/out.txt" "nothing changed since the last steer"
 
 # ---------- 10b. --allow-over-90 reaches the steer prompt (inbox #200) ----------
 setup
