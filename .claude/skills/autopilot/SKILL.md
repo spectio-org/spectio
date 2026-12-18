@@ -191,7 +191,7 @@ The driver (`tools/autopilot/run.sh --auto`) started this session inside the lot
 
 ## 7. Steer mode: `/autopilot --steer [--since D --until D]`
 
-Run in the driver's worktree (`autopilot/integration`), on Opus, in a fresh session. Follow `.claude/agents/steering-reviewer.md` **inline**, in this session (not as a subagent): its inputs, output file, rights and limits. Pass `--since` and `--until` through for a replay of a past period. Pass `--allow-over-90` through too: Thomas then allows admission above 90 % of the week for this run (the driver adds it when run with `--allow-over-90`). When it is done, print `python3 tools/autopilot/ready.py --auto --dry-run`.
+Run in the driver's worktree (`autopilot/integration`), on Opus, in a fresh session. Follow `.claude/agents/steering-reviewer.md` **inline**, in this session (not as a subagent): its inputs, output file, rights and limits. Pass `--since` and `--until` through for a replay of a past period. Pass `--allow-over-90` through too: Thomas then allows admission above 90 % of the week for this run (the driver adds it when run with `--allow-over-90`). Then refresh the reporting page: run `uv run -q --with pyyaml python3 tools/dashboard/reporting.py` (it writes `.autopilot/runs/reporting/index.html`), read the slug in `$BRIEFS/reporting-artifact.txt`, call `get_artifact` for its version and republish that file with `publish_files` (`as: index.html`, `slug`, `base_version`). If the artifacts tools are missing or refused, skip it and say so in one line; never create a new artifact. When it is done, print `python3 tools/autopilot/ready.py --auto --dry-run`.
 
 ## 8. Verify mode: `/autopilot --verify <id>`
 

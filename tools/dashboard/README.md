@@ -38,6 +38,7 @@ The autopilot fills in this line after that publish: the UTC time, and an `id@at
 | `gen.py` | Reads `pipeline.yaml`, `.autopilot/state.json`, `docs/reviews/inbox.md` (each entry's state is the italic marker that ends its last answer), the review rounds and git. Whether a step is ready comes from `tools/autopilot/ready.py`, which owns the rule. |
 | `build.py` | Fills `template.html` with that data and the usage snapshots. |
 | `extras.json` | The only hand-written content: the titles of the steps that `docs/playbooks/next-phase.md` has no `### <id> · <title>` heading for (W0, triage, apply, GO). Everything else is read from the repository: round names from each review file's first heading, the MVP view from its page. |
+| `reporting.py`, `reporting.html` | The reporting page (lots and corpus runs), separate from this board: `python3 tools/dashboard/reporting.py [--out DIR] [--json]`. Each steer republishes it (`docs/playbooks/autopilot.md` §16 item 11). |
 | `usage.py` | Counts the tokens and agents of the current session from its transcripts; `test_usage.py` tests that it picks that session only. |
 | `check_xss.js` | Builds the page with a hostile Markdown file and checks in Chromium, with and without the CSP: no payload runs; nothing is requested from another site; the Markdown cannot write an answer, even for the owner, nor paint outside its box; and no script, handler, form control, style, id, stray comment, unsafe link or remote media is left. |
 

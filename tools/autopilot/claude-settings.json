@@ -26,7 +26,10 @@
       "Bash(uvx --with mkdocs-material mkdocs build*)",
       "Bash(npx -y @mermaid-js/mermaid-cli@11*)",
       "Bash(grep*)",
-      "Bash(ls*)"
+      "Bash(ls*)",
+      "Bash(uv run -q --with pyyaml python3 tools/dashboard/reporting.py*)",
+      "mcp__claude-artifacts__get_artifact",
+      "mcp__claude-artifacts__publish_files"
     ],
     "deny": [
       "Read(./.env)",
