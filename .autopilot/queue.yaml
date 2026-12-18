@@ -228,3 +228,6 @@ lots:
   - {id: T11-PROGRESS-NEXT-LINT, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-next-lint.md, route: refract-box, needs: [], max_usd: 1, max_turns: 10,
      writes: [docs/progress/T11-any-pipeline.md],
      exit_check: "! grep -q 'until its output on the strict-parser pipelines is verified' docs/progress/T11-any-pipeline.md && grep -q 'open, justified' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T1-PULL-JOB-LAND, status: admitted, proposed_by: steer, track: T11, goal: G3, brief: lots/t1-pull-job-land.md, route: sonnet, needs: [], branch: lot/T1-PULL-JOB, max_usd: 2, max_turns: 30,
+     writes: [docs/reviews/inbox.md, docs/research/pull-job-2026-12-18.md, docs/specs/api-and-data-model.md, .autopilot/queue.d/T1-PULL-JOB.yaml],
+     exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_prepull.py packages/spectio/tests/test_headscript.py -q && ! grep -q '^<<<<<<<' docs/reviews/inbox.md && test $(grep -c '^### #214 ' docs/reviews/inbox.md) -eq 1 && grep -q 'Image pull job: its 4-h cap' docs/reviews/inbox.md"}

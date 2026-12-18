@@ -2900,3 +2900,4 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL handoff: 43 lines, expected 1 to 40
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **Steering (2026-12-18 19:45):** (a) applied: the work passed its tests; only the handoff was 3 lines too long. New lot T1-PULL-JOB-LAND on `lot/T1-PULL-JOB` trims the handoff and renumbers the lot's own clashing #214. *assumed: steering*

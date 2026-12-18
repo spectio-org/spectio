@@ -2004,3 +2004,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted T11-PROGRESS-NEXT-LINT (Refract `progress-section`): the "Next" bullet that says row 4 waits for lint output now says row 4 is open, justified. No other lot written.
 - **Why.** The previous lot was told "no other edit" and left the stale bullet. Beyond it, every remaining G4 item and every other goal waits on Thomas (G3 `manual: T1` #169, G6 #205, G7 and the G4 UI capability list on board picks, the conda-less default on #197), so more lots would cost steers without moving a measure.
 - **Where.** [Steering review 2026-12-17 20:27](../reviews/steering-2026-12-17-2027.md).
+
+## 2026-12-18 — Steering 19:45: land T1-PULL-JOB instead of redoing it (assumed: steering)
+
+- **Decided.** Admitted T1-PULL-JOB-LAND (Sonnet, $2) on branch `lot/T1-PULL-JOB`: merge integration, renumber the lot's own inbox #214 (it clashes with the driver's #214), write a handoff of 30 lines or fewer. Inbox #214 option (a) applied. TUNE and START-EARLY stay proposed until the landing merges their `queue.d` file.
+- **Why.** The lot's two failures were the 40-line handoff cap only (`.autopilot/runs/20261218T183856Z-T1-PULL-JOB.check.log`: 206 passed). Its measure (scrnaseq preparation 7 h → 70 min on login1) is the first G3 precondition result, and it sits unmerged.
+- **Where.** [Steering review 2026-12-18 19:45](../reviews/steering-2026-12-18-1945.md).
