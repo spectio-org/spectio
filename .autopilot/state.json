@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-18T20:26:42Z",
+  "updated_at": "2026-12-18T20:58:44Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1554,6 +1554,15 @@
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL exit_check: '! grep -q '<table' web/src/runs/ProcessMaster.tsx && (cd web && npx vitest run src/runs/ProcessMaster.test.tsx)' exited 1:     at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17) {   code: 'ERR_MODULE_NOT_FOUND' }  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261218T202157Z-G7-GRID-TASKS.check.log)"
+    },
+    "T1-PULL-JOB-LAND": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-18T20:58:44Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
     }
   }
 }
