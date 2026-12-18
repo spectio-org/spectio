@@ -713,9 +713,11 @@ def _prepull(spec: LaunchSpec) -> bool:
     )
 
 
-# The pull job of a SLURM launch (inbox #213, option C): one CPU, 4 GB, the environment's time
-# limit capped at 4 h; never the environment's constraint or gres (a GPU for a pull).
+# The pull job of a SLURM launch (inbox #213, option C): four CPUs (12 images in 7 min against
+# 10 min with one, login1, 2026-12-18), 4 GB, the environment's time limit capped at 4 h; never
+# the environment's constraint or gres (a GPU for a pull).
 PULL_JOB_MIN = 240
+PULL_JOB_CPUS = 4
 
 
 def _pull_job(spec: LaunchSpec) -> str:
@@ -726,7 +728,7 @@ def _pull_job(spec: LaunchSpec) -> str:
     if slurm is None:
         return ""
     time_min = min(_int(slurm.time_min or PULL_JOB_MIN, *TIME_MIN), PULL_JOB_MIN)
-    options = ["--cpus-per-task=1", "--mem=4G", f"--time={time_min}"]
+    options = [f"--cpus-per-task={PULL_JOB_CPUS}", "--mem=4G", f"--time={time_min}"]
     options += [
         f"--{key}={slurm_name(value)}"
         for key, value in (("account", slurm.account), ("partition", slurm.partition))

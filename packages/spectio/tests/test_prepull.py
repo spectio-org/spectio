@@ -373,9 +373,17 @@ SBATCH = """#!/bin/bash
 for a; do case $a in --output=*) out=${a#--output=};; --wrap=*) cmd=${a#--wrap=};; esac; done
 printf '%s\\n' "$@" > "$SBATCH_ARGS"
 printf '%s' "$APPTAINER_MKSQUASHFS_ARGS" > "$SBATCH_ARGS.mksquashfs"
-echo "Submitted batch job 42"
+echo 42
 [ -n "$SBATCH_SLEEP" ] && sleep "$SBATCH_SLEEP"
 bash -c "$cmd" > "$out" 2>&1
+rc=$?
+[ -n "$SBATCH_RC" ] && exit "$SBATCH_RC"
+exit $rc
+"""
+SACCT = """#!/bin/bash
+# sacct -j <id> -X -n -P -o State: the state the test sets (default COMPLETED)
+printf '%s\\n' "$@" > "$SACCT_ARGS"
+echo "${SACCT_STATE:-COMPLETED}"
 """
 SCANCEL = """#!/bin/bash
 printf '%s\\n' "$@" > "$SCANCEL_ARGS"
@@ -383,7 +391,7 @@ printf '%s\\n' "$@" > "$SCANCEL_ARGS"
 
 
 def fake_slurm(bin_dir: Path) -> None:
-    for name, body in (("sbatch", SBATCH), ("scancel", SCANCEL)):
+    for name, body in (("sbatch", SBATCH), ("scancel", SCANCEL), ("sacct", SACCT)):
         path = bin_dir / name
         path.write_text(body)
         path.chmod(0o755)
@@ -406,6 +414,7 @@ def slurm_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("SPECTIO_PREPULL_RETRY_S", "0")
     monkeypatch.setenv("SBATCH_ARGS", str(tmp_path / "sbatch.args"))
     monkeypatch.setenv("SCANCEL_ARGS", str(tmp_path / "scancel.args"))
+    monkeypatch.setenv("SACCT_ARGS", str(tmp_path / "sacct.args"))
     return tmp_path
 
 
@@ -424,7 +433,12 @@ def test_a_pull_job_pulls_on_a_node_and_the_head_relays_its_lines(slurm_env: Pat
     assert f"spectio: image pulled: {SALMON}" in done.stdout
     assert (cache / simple_name(SALMON)).exists()
     args = (slurm_env / "sbatch.args").read_text().splitlines()
-    assert args[:3] == ["--wait", "--job-name=spectio-pull-r1", f"--output={slurm_env}/pull.out"]
+    assert args[:4] == [
+        "--wait",
+        "--parsable",
+        "--job-name=spectio-pull-r1",
+        f"--output={slurm_env}/pull.out",
+    ]
     assert {"--cpus-per-task=1", "--mem=4G", "--time=240", "--account=lab"} <= set(args)
     assert args[-1].startswith("--wrap=") and "-m spectio.runner.prepull" in args[-1]
     # mksquashfs's caches held within the job's memory, unless the user set its arguments
@@ -479,3 +493,106 @@ def test_a_cancel_of_the_head_cancels_the_pull_job(
     assert head.wait(timeout=20) == 143
     cancel = (slurm_env / "scancel.args").read_text().splitlines()
     assert cancel[0] == "--name=spectio-pull-r1" and cancel[1].startswith("--user=")
+
+
+def run_job(slurm_env: Path, images: list[str]) -> subprocess.CompletedProcess[str]:
+    inspect = write_inspect(slurm_env / "inspect.json", images)
+    cache = slurm_env / "cache"
+    cache.mkdir(exist_ok=True)
+    return subprocess.run(
+        job_argv(slurm_env, inspect, cache), capture_output=True, text=True, timeout=60
+    )
+
+
+def test_the_job_state_is_read_from_the_id_sbatch_printed(slurm_env: Path) -> None:
+    done = run_job(slurm_env, [FASTQC])
+    assert done.returncode == 0, done.stderr
+    args = (slurm_env / "sacct.args").read_text().splitlines()
+    assert args[:2] == ["-j", "42"] and "State" in args
+    assert "ran out of time" not in done.stdout  # a completed job says nothing more
+    assert "42" not in done.stdout  # the ID is read, not shown on the head's output
+
+
+def test_a_job_that_times_out_hands_the_rest_to_the_engine(
+    slurm_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """TIMEOUT (sbatch --wait exits non-zero) does not fail the run: the line says how far the
+    job got and the head goes on, the engine pulling the rest."""
+    monkeypatch.setenv("SACCT_STATE", "TIMEOUT")
+    monkeypatch.setenv("SBATCH_RC", "1")
+    done = run_job(slurm_env, [FASTQC, SALMON])
+    assert done.returncode == 0, done.stderr
+    line = "spectio: image pull job ran out of time at 2 of 2: the engine pulls the rest"
+    assert line in done.stdout
+    assert "pull job failed" not in done.stderr
+
+
+def test_a_job_cancelled_while_pending_hands_over_too(
+    slurm_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`sbatch --wait` exited 0 for a job cancelled while pending (login1, job 281626): the
+    state, not the exit code, tells; nothing was pulled, the engine pulls everything."""
+    monkeypatch.setenv("SACCT_STATE", "CANCELLED")
+    monkeypatch.setenv("PULL_FAILS", FASTQC)  # the fake job pulled nothing
+    monkeypatch.setenv("SBATCH_RC", "0")
+    done = run_job(slurm_env, [FASTQC])
+    assert done.returncode == 0, done.stderr
+    assert "was cancelled at 0 of 1: the engine pulls the rest" in done.stdout
+
+
+def test_a_failed_pull_still_fails_the_run_whatever_sacct_says_of_the_rest(
+    slurm_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SACCT_STATE", "FAILED")
+    monkeypatch.setenv("PULL_FAILS", MULTIQC)
+    done = run_job(slurm_env, [MULTIQC])
+    assert done.returncode == 1
+    assert "spectio: image pull job failed (exit 1)" in done.stderr
+
+
+def test_with_no_sacct_the_exit_code_decides(slurm_env: Path) -> None:
+    (slurm_env / "bin" / "sacct").unlink()
+    done = run_job(slurm_env, [FASTQC])
+    assert done.returncode == 0, done.stderr
+
+
+def test_the_job_works_in_a_directory_of_the_nodes_own_disk_removed_after(
+    slurm_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The job's command runs with `$TMPDIR` a fresh `spectio-pull.*` directory under the node's
+    `/tmp` (here a directory of the test's), gone when the job ends; the blobs and build files
+    of each pull are made under it."""
+    node = slurm_env / "node"
+    node.mkdir()
+    monkeypatch.setenv("SPECTIO_PULL_NODE_TMP", str(node))
+    monkeypatch.setenv("MARK", str(slurm_env / "mark"))
+    done = run_job(slurm_env, [FASTQC])
+    assert done.returncode == 0, done.stderr
+    assert (slurm_env / "mark.tmp").read_text().startswith(f"{node}/spectio-pull.")
+    assert list(node.iterdir()) == []
+
+
+def test_a_node_without_a_writable_tmp_keeps_the_jobs_own_tmpdir(
+    slurm_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SPECTIO_PULL_NODE_TMP", str(slurm_env / "no-such-dir"))
+    done = run_job(slurm_env, [FASTQC])
+    assert done.returncode == 0, done.stderr
+    assert (slurm_env / "cache" / simple_name(FASTQC)).exists()
+
+
+def test_the_relay_leaves_out_apptainers_xattr_warnings_but_keeps_them_in_the_jobs_output(
+    slurm_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Apptainer warns once per file it unpacks (64 000 lines for 39 images, login1): the head's
+    copy of the job's output does not carry them, `pull.out` does."""
+    warn = 'warn xattr{run/utmp} ignoring ENOTSUP on setxattr "user.rootlesscontainers"'
+    (slurm_env / "bin" / "apptainer").write_text(
+        (slurm_env / "bin" / "apptainer")
+        .read_text()
+        .replace("exit 0\n", f"echo '{warn}' >&2\nexit 0\n")
+    )
+    done = run_job(slurm_env, [FASTQC])
+    assert done.returncode == 0, done.stderr
+    assert "rootlesscontainers" not in done.stdout and "image pulled" in done.stdout
+    assert "rootlesscontainers" in (slurm_env / "pull.out").read_text()

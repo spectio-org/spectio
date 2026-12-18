@@ -22,6 +22,7 @@ import contextlib
 import getpass
 import json
 import os
+import re
 import shlex
 import shutil
 import signal
@@ -238,6 +239,27 @@ def clean_caches(
 
 RELAY_S = "2"  # how often the head reads the pull job's output
 MKSQUASHFS_JOB_ARGS = "-mem 1G"  # Apptainer's own `mksquashfs mem` example, apptainer.conf
+NODE_TMP = "/tmp"  # noqa: S108 - a compute node's own disk; SPECTIO_PULL_NODE_TMP="" turns it off
+
+
+def _in_node_tmp(command: str, node_tmp: str) -> str:
+    """`command` (shell text) run with `$TMPDIR` a fresh directory under `node_tmp`, removed when
+    the job ends, killed by its time limit included (SLURM's SIGTERM). A node whose `node_tmp`
+    cannot be written to keeps the job's own `$TMPDIR`. The default `$TMPDIR` of the job is
+    on the shared `/scratch` there (login1, 2026-12-18), where layers and squashfs files are
+    written over the network."""
+    if not node_tmp:
+        return command
+    made = f"d=$(mktemp -d {shlex.quote(node_tmp.rstrip('/'))}/spectio-pull.XXXXXX 2>/dev/null)"
+    return (
+        f"{made} || exec {command}; trap 'rm -rf \"$d\"' EXIT; trap 'exit 143' TERM INT; "
+        f'TMPDIR="$d" {command}; exit $?'
+    )
+
+
+# One warning per file of an image, 64 000 lines (10 MB) for 39 images on login1's nodes, from
+# Apptainer's unpacking where the file system has no user xattrs; the job's own output keeps them.
+NOISE = 'setxattr "user.rootlesscontainers"'
 
 
 def _relay(out: Path, at: int, final: bool) -> int:
@@ -251,9 +273,53 @@ def _relay(out: Path, at: int, final: bool) -> int:
         return at
     if not final:
         data = data[: data.rfind(b"\n") + 1]
-    sys.stdout.write(data.decode(errors="replace"))
+    kept = (
+        line
+        for line in data.decode(errors="replace").splitlines(keepends=True)
+        if NOISE not in line
+    )
+    sys.stdout.write("".join(kept))
     sys.stdout.flush()
     return at + len(data)
+
+
+def _job_state(ident: Path) -> str:
+    """The final state of the job whose ID `sbatch --parsable` wrote to `ident`, from `sacct`
+    (`-X`: the job, not its steps), without a "by <uid>" after CANCELLED; "" when it cannot be
+    told (no sacct, no accounting, no ID): the exit code then decides alone."""
+    sacct = shutil.which("sacct")
+    try:
+        job_id = ident.read_text().strip().split(";")[0]
+        if not (sacct and job_id):
+            return ""
+        done = subprocess.run(  # noqa: S603 - an argument list, an ID sbatch printed
+            [sacct, "-j", job_id, "-X", "-n", "-P", "-o", "State"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    words = done.stdout.split() if done.returncode == 0 else []
+    return words[0] if words else ""
+
+
+def _progress(out: Path) -> str:
+    """ "n of m": the images done (pulled or cached) of the total, from the job's output."""
+    try:
+        lines = out.read_text(errors="replace").splitlines()
+    except OSError:
+        return "? of ?"
+    total = 0
+    done = sum(
+        1 for ln in lines if ln.startswith(("spectio: image pulled:", "spectio: image cached:"))
+    )
+    for line in lines:
+        match = re.match(r"spectio: image \d+ of (\d+): ", line)
+        if match:
+            total = int(match.group(1))
+    return f"{done} of {total}"
 
 
 def pull_job(sbatch: str, name: str, out: Path, options: Sequence[str], args: Sequence[str]) -> int:
@@ -263,14 +329,21 @@ def pull_job(sbatch: str, name: str, out: Path, options: Sequence[str], args: Se
     of the head, cancels the job by name (only this user's jobs) and exits 143."""
     with contextlib.suppress(OSError):
         out.unlink()  # a Resume's or an earlier launch's
-    wrapped = shlex.join([sys.executable, "-m", "spectio.runner.prepull", *args])
-    command = [sbatch, "--wait", f"--job-name={name}", f"--output={out}", *options]
+    wrapped = _in_node_tmp(
+        shlex.join([sys.executable, "-m", "spectio.runner.prepull", *args]),
+        os.environ.get("SPECTIO_PULL_NODE_TMP", NODE_TMP),
+    )
+    ident = out.with_name(out.name + ".jobid")  # `--parsable` prints the job ID once, on submit
+    command = [sbatch, "--wait", "--parsable", f"--job-name={name}", f"--output={out}", *options]
     # mksquashfs takes 25% of the node's memory for its caches (`-mem-percent`, squashfs-tools
     # 4.7.5 `-help-all`), not of the job's: under `--mem=4G` it was killed (exit 137) on a large
     # image (login1, 2026-12-18). sbatch passes the head's environment on (`--export` ALL).
     env = dict(os.environ)
     env.setdefault("APPTAINER_MKSQUASHFS_ARGS", MKSQUASHFS_JOB_ARGS)
-    job = subprocess.Popen([*command, f"--wrap={wrapped}"], env=env)  # noqa: S603 - a list
+    with ident.open("wb") as ident_file:
+        job = subprocess.Popen(  # noqa: S603 - a list
+            [*command, f"--wrap={wrapped}"], env=env, stdout=ident_file
+        )
 
     def cancel(signum: int, _frame: object) -> None:
         scancel = shutil.which("scancel") or "scancel"
@@ -289,6 +362,18 @@ def pull_job(sbatch: str, name: str, out: Path, options: Sequence[str], args: Se
         time.sleep(poll)
     time.sleep(poll)  # the job's last lines, written on the node, reach a shared file late
     _relay(out, at, final=True)
+    state = _job_state(ident)
+    if state == "TIMEOUT" or (state == "CANCELLED" and job.returncode == 0):
+        # A job past its time limit, or cancelled while pending (`sbatch --wait` then exited 0,
+        # job 281626 on login1), has pulled part of the images; they are in the cache and the
+        # engine pulls the rest itself, as it did before the pre-pull. A pull that failed is
+        # FAILED, not this, and still fails the run.
+        why = "ran out of time" if state == "TIMEOUT" else "was cancelled"
+        print(
+            f"spectio: image pull job {why} at {_progress(out)}: the engine pulls the rest",
+            flush=True,
+        )
+        return 0
     if job.returncode != 0:
         print(
             f"spectio: image pull job failed (exit {job.returncode}), its output: {out}",
