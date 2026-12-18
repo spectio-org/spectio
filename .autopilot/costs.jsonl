@@ -295,3 +295,5 @@
 {"at": 1797636368.454828, "usd": 0.4094566999999999, "kind": "lot", "step": "G7-GRID-RESULTS-FIX"}
 {"at": 1797636527.861258, "usd": 0.8188266, "kind": "lot", "step": "T1-START-EARLY"}
 {"at": 1797636709.132546, "usd": 1.2554332, "kind": "steer", "step": "steer"}
+{"at": 1797636748.945046, "usd": 0.1696434, "kind": "lot", "step": "G7-GRID-TASKS-LAND"}
+{"at": 1797637046.2628648, "usd": 0.7910262000000001, "kind": "lot", "step": "G3-R7-LAND"}

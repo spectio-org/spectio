@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-18T23:29:21Z",
+  "updated_at": "2026-12-18T23:31:55Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1597,6 +1597,24 @@
       "attempts": 0,
       "started_at": "2026-12-18T23:24:19Z",
       "finished_at": "2026-12-18T23:29:21Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-GRID-TASKS-LAND": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-18T23:31:55Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R7-LAND": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-18T23:31:55Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
