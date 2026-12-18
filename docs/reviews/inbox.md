@@ -2939,3 +2939,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (1) defer: keep the pull job as built (viralrecon 35 min cold, one pull per cache), build D when a 60-image pipeline's wait is the longest phase of real runs; (2) build (a′), a lander on the head that moves the job's staged images into the cache under Nextflow's own lock, with a start gate after the first 3 images (size M; cold-cache wait to about 3 min); (3) build (a) only after a two-node lock test shows the site shares locks (S, site-dependent); (b) warm-only and (c) per-stage jobs are rejected (a failed move, and queue waits).
 - **Recommendation:** (1). The note keeps (a′) ready. Before (2), run the 20-line Python-versus-JVM lock test (no cluster).
 - **State:** assumed (autopilot, 2026-12-19): nothing built; D stays parked, pending Thomas (inbox #217's successor).
+
+### #220 · Lot G3-R7-LAND blocked after two failed attempts (autopilot driver, 2026-12-19)
+
+- **What:** the lot failed its shell checks twice: FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G3-R7-LAND.md|FAIL successors: no .autopilot/queue.d/G3-R7-LAND.yaml and no 'successors: none' line in the handoff
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
