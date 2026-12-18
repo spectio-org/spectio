@@ -1199,3 +1199,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-18 21:26 lot G7-GRID-TASKS (sonnet): failed, cost $0.7021196000000001; FAIL exit_check: '! grep -q '<table' web/src/runs/ProcessMaster.tsx && (cd web && npx vitest run src/runs/ProcessMaster.test.tsx)' exited 1:     at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17) {   code: 'ERR_MODULE_NOT_FOUND' }  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261218T202157Z-G7-GRID-TASKS.check.log)
 - 2026-12-18 21:26 lot G7-GRID-TASKS (sonnet): track T3 paused, cost $0; two failed lots in this run
 - 2026-12-18 21:28 lot steer (opus): steer (nothing ready), cost $0.9247722
+- 2026-12-18 22:00 lot T1-PULL-JOB-LAND (sonnet): done, cost $0.28925170000000006

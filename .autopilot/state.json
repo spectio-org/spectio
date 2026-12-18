@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-18T20:58:44Z",
+  "updated_at": "2026-12-18T21:00:44Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1557,10 +1557,10 @@
     },
     "T1-PULL-JOB-LAND": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-18T20:58:44Z",
-      "finished_at": null,
+      "finished_at": "2026-12-18T21:00:44Z",
       "outputs": [],
       "notes": ""
     }
