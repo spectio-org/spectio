@@ -2932,3 +2932,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Recommendation:** A. It is §4.5 as written, no spec edit; states (six) and phone are drawn for A.
 - **API gaps either way:** gate waiting time and who can decide, the latest suggestion, which evidence view a gate declares, a preview of what reruns after pending changes; `web/src/api.ts` has no gate calls yet.
 - **State:** open, **not assumed** (a UI board choice is Thomas's). Answer with a `board chosen: A|B` line; a Review build lot waits on it.
+
+### #219 · Engine starting while the image pull job runs (option D): design done, build or not? (lot T1-START-EARLY, 2026-12-19)
+
+- **What:** the design note [start-early](../research/start-early-2026-12-19.md). A Nextflow task pulls a missing image itself under an advisory lock on `.<image>.lock` (`SingularityCache.groovy:234-243`) and then `Files.move`s it onto the target (`:273`); a pull job that lands the same image first can make that move throw. A job-held lock (option a) only helps where the cache file system shares advisory locks between nodes; the BeeGFS client's default is node-local. Nextflow only: Snakemake pulls before scheduling.
+- **Options:** (1) defer: keep the pull job as built (viralrecon 35 min cold, one pull per cache), build D when a 60-image pipeline's wait is the longest phase of real runs; (2) build (a′), a lander on the head that moves the job's staged images into the cache under Nextflow's own lock, with a start gate after the first 3 images (size M; cold-cache wait to about 3 min); (3) build (a) only after a two-node lock test shows the site shares locks (S, site-dependent); (b) warm-only and (c) per-stage jobs are rejected (a failed move, and queue waits).
+- **Recommendation:** (1). The note keeps (a′) ready. Before (2), run the 20-line Python-versus-JVM lock test (no cluster).
+- **State:** assumed (autopilot, 2026-12-19): nothing built; D stays parked, pending Thomas (inbox #217's successor).
