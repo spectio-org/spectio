@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-18T23:29:03Z",
+  "updated_at": "2026-12-18T23:29:21Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1593,10 +1593,10 @@
     },
     "T1-START-EARLY": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-18T23:24:19Z",
-      "finished_at": null,
+      "finished_at": "2026-12-18T23:29:21Z",
       "outputs": [],
       "notes": ""
     }
