@@ -1195,3 +1195,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-18 19:40 lot T1-PULL-JOB (opus): track T11 paused, cost $0; two failed lots in this run
 - 2026-12-18 19:42 lot steer (opus): steer (nothing ready), cost $0.9598141999999998
 - 2026-12-18 21:15 lot steer (opus): steer (nothing ready), cost $1.1196864
+- 2026-12-18 21:21 lot G7-GRID-RESULTS (sonnet): failed, cost $0.8991551999999999; FAIL exit_check: '! grep -q '<table' web/src/runs/ResultsBrowser.tsx && (cd web && npx vitest run src/runs/ResultsBrowser.test.tsx)' exited 1:       Tests  1 failed | 15 passed (16)    Start at  21:21:41    Duration  14.21s (transform 1.08s, setup 154ms, import 1.75s, tests 11.78s, environment 381ms)  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261218T201601Z-G7-GRID-RESULTS.check.log)|FAIL handoff: missing /Users/tweber/Gits/workspaces/spe

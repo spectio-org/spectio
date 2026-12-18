@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-18T18:40:16Z",
+  "updated_at": "2026-12-18T20:21:55Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1536,6 +1536,15 @@
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL handoff: 43 lines, expected 1 to 40"
+    },
+    "G7-GRID-RESULTS": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-18T20:16:03Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL exit_check: '! grep -q '<table' web/src/runs/ResultsBrowser.tsx && (cd web && npx vitest run src/runs/ResultsBrowser.test.tsx)' exited 1:       Tests  1 failed | 15 passed (16)    Start at  21:21:41    Duration  14.21s (transform 1.08s, setup 154ms, import 1.75s, tests 11.78s, environment 381ms)  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261218T201601Z-G7-GRID-RESULTS.check.log)|FAIL handoff: missing /Users/tweber/Gits/workspaces/spe"
     }
   }
 }
