@@ -2877,3 +2877,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) keep `overlay`: the verdict stays honest, the guide tells the user to add a `container:` image; (b) a launch default image for rules with no environment (a product decision, and the image would have to carry the tools); (c) exempt rules that call only shell built-ins (gains 2 to 6).
 - **Recommendation:** (a). G4 asks that the ready share is *measured*, not that it reaches a number; (b) hides a real gap behind a default.
 - **State:** open. *Assumed: steering* (a); no lot queued on it. The guide refresh (lot G4-GUIDE-REFRESH) documents the user's fix.
+
+### #212 · The driver keeps calling an Opus steer every ~90 min while nothing can move (steering 2026-12-18 01:03)
+
+- **What:** the steers at 20:31, 22:01, 23:32 and 01:03 found the same five gated or blocked lots, no new commit, handoff, branch or inbox answer. Each idle steer costs about $0.45 and admits nothing.
+- **Options:** (a) the driver skips the steer, and stops the run, when nothing changed since the last review (no new commit on `autopilot/integration` other than steer ticks, no inbox change, no new handoff); (b) back off: double the delay after each idle steer; (c) keep as is.
+- **Recommendation:** (a): a gated queue only reopens on a Thomas answer, which starts a new run anyway. It is a driver code change (`tools/autopilot/run.sh`), which the steer may not make, so nothing is applied. **State:** open.
