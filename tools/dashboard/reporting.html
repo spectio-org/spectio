@@ -43,6 +43,11 @@ body{margin:0;background:var(--page);color:var(--text);font:15px/1.5 var(--font)
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 abbr{text-decoration:underline dotted var(--faint);text-underline-offset:3px;cursor:help}
+abbr:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:3px}
+.bar i[data-tip],.why[data-tip]{cursor:help}
+#tip{position:fixed;z-index:10;max-width:320px;padding:7px 10px;border-radius:var(--r-sm);background:var(--text);color:var(--raised);font-size:13px;line-height:1.4;box-shadow:var(--shadow);pointer-events:none;opacity:0;transition:opacity .12s}
+#tip.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#tip{transition:none}}
 
 /* top bar */
 .top{display:flex;align-items:center;gap:12px;padding:22px 0 6px}
@@ -157,6 +162,7 @@ footer{color:var(--faint);font-size:12px;padding:22px 0 40px}
     </div>
   </details>
   <footer id="foot"></footer>
+  <div id="tip" role="tooltip"></div>
 </div>
 
 <script>
@@ -180,7 +186,7 @@ const tag = (tone, icon, text) => `<span class="tag ${tone}">${icon ? ic(icon) :
 // ids that slip into sentences (T11, G4) get their name as a tooltip
 const named = s => esc(s).replace(/\b([TG])(\d{1,2})\b/g, (m, k, n) => {
   const name = k === "G" ? D.goals["G" + n] : D.tracks["T" + n];
-  return name ? `<abbr title="${esc((k === "G" ? "Goal: " : "Track: ") + name)}">${m}</abbr>` : m;
+  return name ? `<abbr tabindex="0" data-tip="${esc((k === "G" ? "Goal: " : "Track: ") + name)}">${m}</abbr>` : m;
 });
 
 $("mark").src = D.logos.spectio || "";
@@ -206,8 +212,8 @@ const G = group(A, a => a.goal), gmax = Math.max(1, ...Object.values(G).map(x =>
 $("goals").innerHTML = Object.keys(G).sort().map(g => {
   const xs = G[g], ok = xs.filter(a => a.result === "done").length, ko = xs.length - ok;
   return `<div class="row"><span class="lab">${esc(goal(g))}</span><div class="bar">` +
-    (ok ? `<i class="f-ok" style="width:${100 * ok / gmax}%" title="${ok} done"></i>` : "") +
-    (ko ? `<i class="f-bad" style="width:${100 * ko / gmax}%" title="${ko} failed, then retried"></i>` : "") +
+    (ok ? `<i class="f-ok" style="width:${100 * ok / gmax}%" data-tip="${ok} done"></i>` : "") +
+    (ko ? `<i class="f-bad" style="width:${100 * ko / gmax}%" data-tip="${ko} failed, then retried"></i>` : "") +
     `</div><span class="val">${ok} done${ko ? ` · ${ko} failed` : ""}</span></div>`;
 }).join("");
 
@@ -221,12 +227,12 @@ if (redone) $("blockedDesc").textContent = `Waiting for a decision or a new task
 
 const logo = e => D.logos[e] ? `<img src="${D.logos[e]}" alt="">` : "";
 const eRow = (e, g, t) => `<div class="row"><span class="lab">${logo(e)}${e}</span><div class="bar">` +
-  `<i class="f-ok" style="width:${pct(g, t)}%" title="${g} green"></i><i class="f-bad" style="width:${100 - pct(g, t)}%" title="${t - g} not green"></i>` +
+  `<i class="f-ok" style="width:${pct(g, t)}%" data-tip="${g} green"></i><i class="f-bad" style="width:${100 - pct(g, t)}%" data-tip="${t - g} not green"></i>` +
   `</div><span class="val">${g} of ${t} green</span></div>`;
 $("engines").innerHTML = eRow("Nextflow", nfG, nfT) + eRow("Snakemake", smG, smT);
 const ch = D.check, chT = (ch.ready || 0) + (ch.overlay || 0) + (ch.unsupported || 0);
-if (chT) $("check").innerHTML = `<div class="row"><span class="lab"><abbr title="spectio check reads a pipeline without running it and says whether it runs as is, needs an overlay that Spectio writes, or is unsupported">Read without running</abbr></span><div class="bar">` +
-  `<i class="f-ok" style="width:${100 * ch.ready / chT}%" title="${ch.ready} ready as is"></i><i class="f-warn" style="width:${100 * ch.overlay / chT}%" title="${ch.overlay} need an overlay"></i><i class="f-bad" style="width:${100 * ch.unsupported / chT}%" title="${ch.unsupported} unsupported"></i>` +
+if (chT) $("check").innerHTML = `<div class="row"><span class="lab"><abbr tabindex="0" data-tip="spectio check reads a pipeline without running it and says whether it runs as is, needs an overlay that Spectio writes, or is unsupported">Read without running</abbr></span><div class="bar">` +
+  `<i class="f-ok" style="width:${100 * ch.ready / chT}%" data-tip="${ch.ready} ready as is"></i><i class="f-warn" style="width:${100 * ch.overlay / chT}%" data-tip="${ch.overlay} need an overlay"></i><i class="f-bad" style="width:${100 * ch.unsupported / chT}%" data-tip="${ch.unsupported} unsupported"></i>` +
   `</div><span class="val">${pct(ch.ready, chT)} % of ${chT} ready</span></div>`;
 
 const short = t => { t = t.replace(/\s*\[[^\]]*\]\([^)]*\)|\[|\]/g, ""); return t.length > 80 ? t.slice(0, 78).replace(/\s+\S*$/, "") + " …" : t; };
@@ -238,10 +244,27 @@ const draw = () => {
   const res = r => r.result === "succeeded" ? tag("ok", "check", "Green") : r.result === "failed" ? tag("bad", "cross", "Failed") : tag("", "", r.result[0].toUpperCase() + r.result.slice(1));
   $("pipes").innerHTML = `<thead><tr><th>Pipeline</th><th>Version</th><th>Latest run</th><th class="c-round">Round</th><th>Why, when not green</th></tr></thead><tbody>` +
     xs.map(r => `<tr><td><span class="pname">${logo(r.engine)}${esc(r.name)}</span></td><td class="mono">${esc(r.version || "–")}</td><td>${res(r)}</td>` +
-      `<td class="c-round mono">${esc(r.round.replace("round ", "R"))}</td><td class="c-why why"${r.result === "succeeded" ? "" : ` title="${esc(r.cls)}"`}>${r.result === "succeeded" ? "" : esc(short(r.cls))}</td></tr>`).join("") + "</tbody>";
+      `<td class="c-round mono">${esc(r.round.replace("round ", "R"))}</td><td class="c-why why"${r.result === "succeeded" ? "" : ` data-tip="${esc(r.cls)}"`}>${r.result === "succeeded" ? "" : esc(short(r.cls))}</td></tr>`).join("") + "</tbody>";
 };
 $("filter").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { F = b.textContent; draw(); } });
 draw();
+
+// tooltips drawn by the page: hover, keyboard focus and tap (a native title= does not show in the artifact frame)
+const tip = $("tip");
+const show = (el, x, y) => {
+  tip.textContent = el.dataset.tip; tip.classList.add("on");
+  const r = tip.getBoundingClientRect();
+  if (x == null) { const b = el.getBoundingClientRect(); x = b.left; y = b.bottom; }
+  tip.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, x + 10)) + "px";
+  tip.style.top = (y + 14 + r.height > innerHeight ? y - r.height - 10 : y + 14) + "px";
+};
+const hide = () => tip.classList.remove("on");
+document.addEventListener("pointermove", e => { const t = e.target.closest("[data-tip]"); if (t && e.pointerType === "mouse") show(t, e.clientX, e.clientY); else if (e.pointerType === "mouse") hide(); });
+document.addEventListener("click", e => { const t = e.target.closest("[data-tip]"); if (t) { show(t); e.stopPropagation(); } else hide(); });
+document.addEventListener("focusin", e => { const t = e.target.closest("[data-tip]"); if (t) show(t); });
+document.addEventListener("focusout", hide);
+addEventListener("scroll", hide, {passive: true});
+document.addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
 
 $("foot").textContent = `Built by tools/dashboard/reporting.py from the autopilot journal and the corpus pages · commit ${D.head}`;
 }
