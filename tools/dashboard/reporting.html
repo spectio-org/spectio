@@ -4,86 +4,160 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spectio reporting</title>
-<meta name="claude:search" content="A short status report for a software project's automated work: tasks done, failed and blocked, progress per goal, the latest work in plain sentences, and how many real test pipelines run green. Large figures with icons on a deep green header, simple bars and lists. Also called a run report or a status board.">
+<meta name="claude:search" content="A status report for a software project's automated work, in the project's own app style: tasks done, failed and blocked, progress per goal, the latest work in plain sentences, and real test pipelines green per engine. White paper cards on a light grey page, line icons, small coloured tags and a table with engine logos. Also called a run report or a status board.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#111513);--ink:light-dark(#111a17,#eef4f0);--mute:light-dark(#4a5954,#b3c4bd);--rule:light-dark(#dde5e1,#2c3632);--band:#00463c;--lime:#e6f5c8;--ok:#0a8f1f;--bad:#d0342f;--warn:#e0a000;--gray:light-dark(#9aa6a1,#66736e);--track:light-dark(#edf1ef,#202826)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Spectio tokens (design/tokens/spectio-tokens.css, web/src/shell/theme.ts), the subset this page uses */
+:root{
+  --font:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+  --page:#F7F7FB;--raised:#FFFFFF;--well:rgba(15,16,32,.06);--hair:rgba(15,16,32,.11);
+  --shadow:0 0 0 1px rgba(15,16,32,.11),0 1px 2px rgba(15,16,32,.05),0 10px 28px -18px rgba(15,16,32,.18);
+  --text:#0F1020;--text2:#33364A;--muted:#4D5065;--faint:#6E7287;--focus:#7750D4;
+  --ok:#1F9D63;--ok-fg:#157A4B;--ok-bg:#E8F6EF;
+  --bad:#DC3B3B;--bad-fg:#B02A2A;--bad-bg:#FCEBEB;
+  --warn:#D9890B;--warn-fg:#8F5806;--warn-bg:#FDF3E2;
+  --pause:#8B5CF6;--pause-fg:#6344B2;--pause-bg:#F1ECFE;
+  --gray-bg:#EEEFF5;
+  --s-overview:#5A4FCF;--s-runs:#7750D4;--s-workflows:#A54666;--s-review:#D9890B;
+  --r-sm:8px;--r-md:12px;--r-lg:18px;
+}
+:root[data-theme=dark]{
+  --page:#171A2E;--raised:#1D2036;--well:rgba(236,237,245,.08);--hair:rgba(236,237,245,.12);
+  --shadow:0 0 0 1px rgba(236,237,245,.12),0 10px 28px -18px rgba(0,0,0,.6);
+  --text:#ECEDF5;--text2:#C4C7D4;--muted:#9A9EB0;--faint:#8E92A8;--focus:#A580F8;
+  --ok:#34B27A;--ok-fg:#7FD3AA;--ok-bg:#14302A;--bad:#EE5A5A;--bad-fg:#F59A9A;--bad-bg:#3A1A1F;
+  --warn:#E9A23B;--warn-fg:#F5C779;--warn-bg:#33270F;--pause:#A580F8;--pause-fg:#C8B2FB;--pause-bg:#261E45;
+  --gray-bg:#22253A;--s-overview:#7E76DA;--s-runs:#A580F8;--s-workflows:#F4A5BC;--s-review:#E9A23B;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --page:#171A2E;--raised:#1D2036;--well:rgba(236,237,245,.08);--hair:rgba(236,237,245,.12);
+  --shadow:0 0 0 1px rgba(236,237,245,.12),0 10px 28px -18px rgba(0,0,0,.6);
+  --text:#ECEDF5;--text2:#C4C7D4;--muted:#9A9EB0;--faint:#8E92A8;--focus:#A580F8;
+  --ok:#34B27A;--ok-fg:#7FD3AA;--ok-bg:#14302A;--bad:#EE5A5A;--bad-fg:#F59A9A;--bad-bg:#3A1A1F;
+  --warn:#E9A23B;--warn-fg:#F5C779;--warn-bg:#33270F;--pause:#A580F8;--pause-fg:#C8B2FB;--pause-bg:#261E45;
+  --gray-bg:#22253A;--s-overview:#7E76DA;--s-runs:#A580F8;--s-workflows:#F4A5BC;--s-review:#E9A23B;
+}}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
-h1{font-size:clamp(30px,4.6vw,48px);font-weight:700;max-width:20ch}
-h2{font-size:24px;font-weight:700;margin:0 0 14px}
-.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
-header{background:var(--band);color:#fff;padding:36px 0 30px}
-header p{color:var(--lime);margin:12px 0 0;font-size:18px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:-22px}
-.tile{background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:16px 18px;display:grid;grid-template-columns:44px 1fr;gap:4px 14px;align-items:center}
-.tile svg{grid-row:span 2;width:44px;height:44px}
-.tile b{font:700 34px/1 "Inter Tight",sans-serif}
-.tile span{color:var(--mute);font-size:15px}
-section{padding:34px 0 8px}
-.row{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) 150px;align-items:center;gap:14px;padding:6px 0}
-.row .lab{font-weight:500}
-.row .val{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px}
-.bar{display:flex;gap:2px;height:20px;background:var(--track);border-radius:5px;overflow:hidden}
+body{margin:0;background:var(--page);color:var(--text);font:15px/1.5 var(--font);overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+abbr{text-decoration:underline dotted var(--faint);text-underline-offset:3px;cursor:help}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:12px;padding:22px 0 6px}
+.top img{width:34px;height:34px}
+.top h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em}
+.top span{margin-left:auto;color:var(--faint);font-size:13px}
+.lead{font-size:28px;font-weight:700;line-height:1.2;margin:18px 0 4px;letter-spacing:-.015em}
+.sub{color:var(--muted);margin:0 0 20px}
+
+/* stat tiles: paper with an IconChip */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.tile{background:var(--raised);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:16px;display:flex;align-items:center;gap:14px}
+.tile b{display:block;font-size:28px;font-weight:700;line-height:1.1}
+.tile small{color:var(--muted);font-size:13px}
+.chip{width:40px;height:40px;border-radius:var(--r-md);display:grid;place-items:center;flex:none}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.bad{background:var(--bad-bg);color:var(--bad)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.pause{background:var(--pause-bg);color:var(--pause)}
+.chip.ov{background:color-mix(in srgb,var(--s-overview) 14%,transparent);color:var(--s-overview)}
+.chip.runs{background:color-mix(in srgb,var(--s-runs) 14%,transparent);color:var(--s-runs)}
+.chip.wf{background:color-mix(in srgb,var(--s-workflows) 14%,transparent);color:var(--s-workflows)}
+
+/* SectionCard: collapsible paper with IconChip, title, description, chevron */
+details.sc{background:var(--raised);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:16px;margin-top:16px}
+details.sc>summary{list-style:none;display:flex;align-items:center;gap:12px;cursor:pointer;min-height:40px;border-radius:var(--r-md)}
+details.sc>summary::-webkit-details-marker{display:none}
+details.sc>summary:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.sc-t{flex:1}
+.sc-t h2{margin:0;font-size:16px;font-weight:600}
+.sc-t p{margin:0;color:var(--muted);font-size:13px}
+.fold{color:var(--faint);transition:transform .2s}
+details.sc:not([open]) .fold{transform:rotate(-90deg)}
+.body{margin-top:14px}
+@media(prefers-reduced-motion:reduce){.fold{transition:none}}
+
+/* bars */
+.row{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) 140px;align-items:center;gap:14px;padding:7px 0}
+.row .lab{font-weight:500;display:flex;align-items:center;gap:8px}
+.row .lab img{width:20px;height:20px;object-fit:contain;background:#fff;border-radius:4px}
+.row .val{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;font-size:14px}
+.bar{display:flex;gap:2px;height:10px;background:var(--well);border-radius:999px;overflow:hidden}
 .bar i{display:block;height:100%}
-.ok{background:var(--ok)}.bad{background:var(--bad)}.warn{background:var(--warn)}.gray{background:var(--gray)}
-.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mute);margin:-6px 0 10px}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.f-ok{background:var(--ok)}.f-bad{background:var(--bad)}.f-warn{background:var(--warn)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted);margin:0 0 6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+
+/* Tag: light tint, sentence case */
+.tag{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:var(--r-sm);font-size:12px;font-weight:500;white-space:nowrap;background:var(--well);color:var(--text2)}
+.tag svg.i{width:14px;height:14px}
+.tag.ok{background:var(--ok-bg);color:var(--ok-fg)}.tag.bad{background:var(--bad-bg);color:var(--bad-fg)}
+.tag.warn{background:var(--warn-bg);color:var(--warn-fg)}.tag.pause{background:var(--pause-bg);color:var(--pause-fg)}
+
+/* list rows */
 ul.list{list-style:none;margin:0;padding:0}
-ul.list li{display:grid;grid-template-columns:26px 1fr;gap:12px;padding:11px 0;border-top:1px solid var(--rule)}
-ul.list li svg{width:22px;height:22px;margin-top:2px}
-ul.list small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
-details{margin:18px 0 0}
-summary{cursor:pointer;color:var(--mute);font-weight:500;min-height:44px;display:flex;align-items:center}
-summary:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
-th{font-weight:600;color:var(--mute);font-size:14px}
-.scroll{overflow-x:auto}
-footer{padding:30px 0 44px;color:var(--mute);font-size:14px}
-@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 80px}.row .bar{grid-column:1/-1;grid-row:2}table{font-size:14px}}
+ul.list li{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-top:1px solid var(--hair)}
+ul.list li:first-child{border-top:0}
+ul.list .t{flex:1}
+ul.list small{display:block;color:var(--faint);font-size:12px;margin-top:2px}
+
+/* AdminTable: paper frame, grey pill header */
+.tbl{overflow-x:auto;margin-top:14px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+thead th{background:var(--well);color:var(--muted);font-size:13px;font-weight:600;text-align:left;padding:9px 12px;white-space:nowrap}
+thead th:first-child{border-radius:999px 0 0 999px;padding-left:16px}
+thead th:last-child{border-radius:0 999px 999px 0}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--hair);vertical-align:middle}
+tbody td:first-child{padding-left:16px}
+tbody tr:hover td{background:var(--well)}
+.pname{display:flex;align-items:center;gap:10px;font-weight:500}
+.pname img{width:22px;height:22px;object-fit:contain;background:#fff;border-radius:5px;padding:1px}
+.mono{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.why{color:var(--muted);font-size:13px;max-width:44ch}
+.seg{display:inline-flex;background:var(--well);border-radius:var(--r-md);padding:3px;gap:2px}
+.seg button{font:inherit;font-size:13px;font-weight:500;border:0;background:none;color:var(--muted);padding:6px 12px;border-radius:9px;cursor:pointer;min-height:32px}
+.seg button[aria-pressed=true]{background:var(--raised);color:var(--text);box-shadow:0 0 0 1px var(--hair),0 4px 12px -6px rgba(15,16,32,.18)}
+.seg button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+footer{color:var(--faint);font-size:12px;padding:22px 0 40px}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr) auto}.row .bar{grid-column:1/-1;grid-row:2}.lead{font-size:23px}
+  thead{display:none}tbody tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--hair)}
+  tbody td{border:0;padding:0 4px}.c-round{display:none}.c-why{grid-column:1/-1}}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <h1 id="title">Spectio reporting</h1>
-  <p id="sub"></p>
-</div></header>
-
-<main class="wrap">
+<div class="wrap">
+  <div class="top"><img id="mark" alt=""><h1>Spectio reporting</h1><span id="upd"></span></div>
+  <p class="lead" id="lead"></p>
+  <p class="sub" id="sub"></p>
   <div class="tiles" id="tiles"></div>
 
-  <section>
-    <h2>Progress per goal</h2>
-    <div class="legend"><span><i class="ok"></i>done</span><span><i class="bad"></i>failed, then retried</span></div>
-    <div id="goals"></div>
-  </section>
+  <details class="sc" open>
+    <summary><span class="chip ov" data-i="flag"></span><span class="sc-t"><h2>Progress per goal</h2><p>Tasks done for each four-week goal</p></span><span class="fold" data-i="chevronDown"></span></summary>
+    <div class="body"><div class="legend"><span><i class="f-ok"></i>Done</span><span><i class="f-bad"></i>Failed, then retried</span></div><div id="goals"></div></div>
+  </details>
 
-  <section>
-    <h2>Latest work</h2>
-    <ul class="list" id="latest"></ul>
-  </section>
+  <details class="sc" open>
+    <summary><span class="chip runs" data-i="list"></span><span class="sc-t"><h2>Latest work</h2><p>The last ten tasks, newest first</p></span><span class="fold" data-i="chevronDown"></span></summary>
+    <div class="body"><ul class="list" id="latest"></ul></div>
+  </details>
 
-  <section>
-    <h2>Blocked</h2>
-    <ul class="list" id="blocked"></ul>
-  </section>
+  <details class="sc" open>
+    <summary><span class="chip pause" data-i="pause"></span><span class="sc-t"><h2>Blocked</h2><p id="blockedDesc">Waiting for a decision or a new task</p></span><span class="fold" data-i="chevronDown"></span></summary>
+    <div class="body"><ul class="list" id="blocked"></ul></div>
+  </details>
 
-  <section>
-    <h2>Real pipeline runs</h2>
-    <div class="legend"><span><i class="ok"></i>green on its latest run</span><span><i class="bad"></i>not green yet</span></div>
-    <div id="engines"></div>
-    <div id="check"></div>
-    <details>
-      <summary>All pipelines and their latest result</summary>
-      <div class="scroll"><table id="pipes"></table></div>
-    </details>
-  </section>
-</main>
-<footer class="wrap" id="foot"></footer>
+  <details class="sc" open>
+    <summary><span class="chip wf" data-i="layers"></span><span class="sc-t"><h2>Real pipeline runs</h2><p>Test pipelines run for real, by engine</p></span><span class="fold" data-i="chevronDown"></span></summary>
+    <div class="body">
+      <div class="legend"><span><i class="f-ok"></i>Green on its latest run</span><span><i class="f-bad"></i>Not green yet</span></div>
+      <div id="engines"></div>
+      <div id="check"></div>
+      <div style="margin-top:18px"><div class="seg" id="filter" role="group" aria-label="Show pipelines"></div></div>
+      <div class="tbl"><table id="pipes"></table></div>
+    </div>
+  </details>
+  <footer id="foot"></footer>
+</div>
 
 <script>
 {
@@ -92,66 +166,84 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const $ = id => document.getElementById(id);
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 const group = (xs, key) => xs.reduce((m, x) => ((m[key(x)] ||= []).push(x), m), {});
-const goal = g => D.goals[g] || g;
-const day = s => { const [d, t] = s.split(" "); return new Date(d + "T" + t).toLocaleString(undefined, {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}); };
+const goal = g => D.goals[g] || "Other";
+const when = s => { const [d, t] = s.split(" "); return new Date(d + "T" + t).toLocaleString(undefined, {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}); };
 
-// icons: a circle with a check, a cross, a pause, or a play mark; always next to a word
-const ICON = {
-  ok: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--ok)"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  bad: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--bad)"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`,
-  wait: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--warn)"/><path d="M9.5 7.5v9M14.5 7.5v9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`,
-  run: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--band)"/><path d="M10 7.5l6 4.5-6 4.5z" fill="#fff"/></svg>`,
-};
+// Spectio's light line icons (web/src/icons.tsx)
+const P = {check: "M5 12l5 5 9-10", cross: "M6 6l12 12 M18 6L6 18", pause: "M8 5v14 M16 5v14", flag: "M5 21V4 M5 4h11l-2 4 2 4H5",
+  list: "M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01", layers: "M12 3l9 5-9 5-9-5z M3 13l9 5 9-5",
+  chevronDown: "M6 9l6 6 6-6", play: "M7 5l12 7-12 7z", chart: "M4 20h16 M7 16v-5 M12 16V7 M17 16v-8"};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+document.querySelectorAll("[data-i]").forEach(e => e.innerHTML = ic(e.dataset.i));
+const tag = (tone, icon, text) => `<span class="tag ${tone}">${icon ? ic(icon) : ""}${esc(text)}</span>`;
 
-const B = D.lots.blocked.filter(b => !b.replaced), replaced = D.lots.blocked.length - B.length;
+// ids that slip into sentences (T11, G4) get their name as a tooltip
+const named = s => esc(s).replace(/\b([TG])(\d{1,2})\b/g, (m, k, n) => {
+  const name = k === "G" ? D.goals["G" + n] : D.tracks["T" + n];
+  return name ? `<abbr title="${esc((k === "G" ? "Goal: " : "Track: ") + name)}">${m}</abbr>` : m;
+});
+
+$("mark").src = D.logos.spectio || "";
+$("upd").textContent = "Updated " + when(D.generated);
+
 const A = D.lots.attempts, done = A.filter(a => a.result === "done"), failed = A.filter(a => a.result === "failed");
-const latestRun = Object.values(group(D.corpus.rows, r => r.engine + "|" + r.pipeline.split(/[ ,]/)[0])).map(rs => rs[rs.length - 1]);
-const eng = e => { const xs = latestRun.filter(r => r.engine === e); return [xs.filter(r => r.result === "succeeded").length, xs.length]; };
+const B = D.lots.blocked.filter(b => !b.replaced), redone = D.lots.blocked.length - B.length;
+const latest = Object.values(group(D.corpus.rows, r => r.name)).map(rs => rs[rs.length - 1]);
+const eng = e => { const xs = latest.filter(r => r.engine === e); return [xs.filter(r => r.result === "succeeded").length, xs.length]; };
 const [nfG, nfT] = eng("Nextflow"), [smG, smT] = eng("Snakemake");
-const first = A.length ? day(A[0].at) : "", last = A.length ? day(A[A.length - 1].at) : "";
 
-$("title").textContent = `${done.length} tasks done, ${B.length} blocked`;
-$("sub").textContent = `Autopilot work from ${first} to ${last}. ${pct(D.lots.first_try.done, D.lots.first_try.lots)} % passed their checks on the first try.`;
+$("lead").textContent = `${done.length} tasks done, ${B.length} blocked`;
+$("sub").textContent = A.length ? `Autopilot work from ${when(A[0].at)} to ${when(A[A.length - 1].at)} · ${pct(D.lots.first_try.done, D.lots.first_try.lots)} % passed their checks on the first try` : "";
 
 $("tiles").innerHTML = [
-  ["ok", done.length, "tasks done"],
-  ["bad", failed.length, "failed attempts (retried)"],
-  ["wait", B.length, "blocked"],
-  ["run", `${nfG + smG} / ${nfT + smT}`, "real pipelines green"],
-].map(([i, b, s]) => `<div class="tile">${ICON[i]}<b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+  ["ok", "check", done.length, "Tasks done"],
+  ["bad", "cross", failed.length, "Failed attempts, retried"],
+  ["pause", "pause", B.length, "Blocked"],
+  ["wf", "play", `${nfG + smG} of ${nfT + smT}`, "Real pipelines green"],
+].map(([c, i, b, s]) => `<div class="tile"><span class="chip ${c}">${ic(i)}</span><div><b>${esc(b)}</b><small>${esc(s)}</small></div></div>`).join("");
 
-// goals, by name
 const G = group(A, a => a.goal), gmax = Math.max(1, ...Object.values(G).map(x => x.length));
 $("goals").innerHTML = Object.keys(G).sort().map(g => {
   const xs = G[g], ok = xs.filter(a => a.result === "done").length, ko = xs.length - ok;
   return `<div class="row"><span class="lab">${esc(goal(g))}</span><div class="bar">` +
-    (ok ? `<i class="ok" style="width:${100 * ok / gmax}%" title="${ok} done"></i>` : "") +
-    (ko ? `<i class="bad" style="width:${100 * ko / gmax}%" title="${ko} failed"></i>` : "") +
-    `</div><span class="val">${ok} done${ko ? `, ${ko} failed` : ""}</span></div>`;
+    (ok ? `<i class="f-ok" style="width:${100 * ok / gmax}%" title="${ok} done"></i>` : "") +
+    (ko ? `<i class="f-bad" style="width:${100 * ko / gmax}%" title="${ko} failed, then retried"></i>` : "") +
+    `</div><span class="val">${ok} done${ko ? ` · ${ko} failed` : ""}</span></div>`;
 }).join("");
 
-const item = (icon, text, meta) => `<li>${ICON[icon]}<div>${esc(text)}<small>${esc(meta)}</small></div></li>`;
-$("latest").innerHTML = A.slice(-10).reverse().map(a => item(a.result === "done" ? "ok" : "bad",
-  a.what || a.id, `${a.result === "done" ? "Done" : "Failed, will be retried"} · ${goal(a.goal)} · ${day(a.at)}`)).join("");
-$("blocked").innerHTML = (B.length
-  ? B.map(b => item("wait", b.what || b.id, `${goal(b.goal)} · waiting for a decision or a new task`)).join("")
-  : item("ok", "Nothing is blocked.", "")) +
-  (replaced ? `<li style="display:block;color:var(--mute);font-size:15px">${replaced} more failed tasks were redone by a follow-up task and need nothing.</li>` : "");
+$("latest").innerHTML = A.slice(-10).reverse().map(a => `<li><div class="t">${named(a.what || "Untitled task")}<small>${esc(goal(a.goal))} · ${esc(when(a.at))}</small></div>` +
+  (a.result === "done" ? tag("ok", "check", "Done") : tag("bad", "cross", "Failed")) + `</li>`).join("");
 
-const eRow = (name, g, t) => `<div class="row"><span class="lab">${name}</span><div class="bar">` +
-  `<i class="ok" style="width:${pct(g, t)}%" title="${g} green"></i><i class="bad" style="width:${100 - pct(g, t)}%" title="${t - g} not green"></i>` +
+$("blocked").innerHTML = B.length
+  ? B.map(b => `<li><div class="t">${named(b.what || "Untitled task")}<small>${esc(goal(b.goal))}</small></div>${tag("pause", "pause", "Blocked")}</li>`).join("")
+  : `<li><div class="t">Nothing is blocked.</div>${tag("ok", "check", "Clear")}</li>`;
+if (redone) $("blockedDesc").textContent = `Waiting for a decision or a new task · ${redone} more were redone by a follow-up task`;
+
+const logo = e => D.logos[e] ? `<img src="${D.logos[e]}" alt="">` : "";
+const eRow = (e, g, t) => `<div class="row"><span class="lab">${logo(e)}${e}</span><div class="bar">` +
+  `<i class="f-ok" style="width:${pct(g, t)}%" title="${g} green"></i><i class="f-bad" style="width:${100 - pct(g, t)}%" title="${t - g} not green"></i>` +
   `</div><span class="val">${g} of ${t} green</span></div>`;
 $("engines").innerHTML = eRow("Nextflow", nfG, nfT) + eRow("Snakemake", smG, smT);
 const ch = D.check, chT = (ch.ready || 0) + (ch.overlay || 0) + (ch.unsupported || 0);
-if (chT) $("check").innerHTML = `<div class="row"><span class="lab">Static check, ${chT} pipelines</span><div class="bar">` +
-  `<i class="ok" style="width:${100 * ch.ready / chT}%" title="ready"></i><i class="warn" style="width:${100 * ch.overlay / chT}%" title="needs an overlay"></i><i class="bad" style="width:${100 * ch.unsupported / chT}%" title="unsupported"></i>` +
-  `</div><span class="val">${pct(ch.ready, chT)} % ready</span></div><p class="legend" style="margin:4px 0 0"><span><i class="ok"></i>ready as is: ${ch.ready}</span><span><i class="warn"></i>needs an overlay: ${ch.overlay}</span><span><i class="bad"></i>unsupported: ${ch.unsupported}</span></p>`;
+if (chT) $("check").innerHTML = `<div class="row"><span class="lab"><abbr title="spectio check reads a pipeline without running it and says whether it runs as is, needs an overlay that Spectio writes, or is unsupported">Read without running</abbr></span><div class="bar">` +
+  `<i class="f-ok" style="width:${100 * ch.ready / chT}%" title="${ch.ready} ready as is"></i><i class="f-warn" style="width:${100 * ch.overlay / chT}%" title="${ch.overlay} need an overlay"></i><i class="f-bad" style="width:${100 * ch.unsupported / chT}%" title="${ch.unsupported} unsupported"></i>` +
+  `</div><span class="val">${pct(ch.ready, chT)} % of ${chT} ready</span></div>`;
 
-$("pipes").innerHTML = "<thead><tr><th>Pipeline</th><th>Engine</th><th>Latest</th><th>Why, when not green</th></tr></thead><tbody>" +
-  latestRun.sort((a, b) => (a.result === "succeeded") - (b.result === "succeeded") || a.pipeline.localeCompare(b.pipeline))
-    .map(r => `<tr><td>${esc(r.pipeline)}</td><td>${esc(r.engine)}</td><td>${r.result === "succeeded" ? "green" : esc(r.result)}</td><td>${r.result === "succeeded" ? "" : esc(r.cls)}</td></tr>`).join("") + "</tbody>";
+const short = t => { t = t.replace(/\s*\[[^\]]*\]\([^)]*\)|\[|\]/g, ""); return t.length > 80 ? t.slice(0, 78).replace(/\s+\S*$/, "") + " …" : t; };
+let F = "All";
+const draw = () => {
+  $("filter").innerHTML = ["All", "Not green", "Nextflow", "Snakemake"].map(o => `<button type="button" aria-pressed="${o === F}">${o}</button>`).join("");
+  const xs = latest.filter(r => F === "All" || r.engine === F || (F === "Not green" && r.result !== "succeeded"))
+    .sort((a, b) => (a.result === "succeeded") - (b.result === "succeeded") || a.name.localeCompare(b.name));
+  const res = r => r.result === "succeeded" ? tag("ok", "check", "Green") : r.result === "failed" ? tag("bad", "cross", "Failed") : tag("", "", r.result[0].toUpperCase() + r.result.slice(1));
+  $("pipes").innerHTML = `<thead><tr><th>Pipeline</th><th>Version</th><th>Latest run</th><th class="c-round">Round</th><th>Why, when not green</th></tr></thead><tbody>` +
+    xs.map(r => `<tr><td><span class="pname">${logo(r.engine)}${esc(r.name)}</span></td><td class="mono">${esc(r.version || "–")}</td><td>${res(r)}</td>` +
+      `<td class="c-round mono">${esc(r.round.replace("round ", "R"))}</td><td class="c-why why"${r.result === "succeeded" ? "" : ` title="${esc(r.cls)}"`}>${r.result === "succeeded" ? "" : esc(short(r.cls))}</td></tr>`).join("") + "</tbody>";
+};
+$("filter").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { F = b.textContent; draw(); } });
+draw();
 
-$("foot").textContent = `Updated ${D.generated} (commit ${D.head}).`;
+$("foot").textContent = `Built by tools/dashboard/reporting.py from the autopilot journal and the corpus pages · commit ${D.head}`;
 }
 </script>
 </body>

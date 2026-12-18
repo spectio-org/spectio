@@ -166,16 +166,50 @@ def corpus() -> dict:
             continue
         col = dict(zip(header, cells))
         pipe = next((v for k, v in col.items() if k.startswith("pipeline")), "")
-        engine = col.get("engine") or ("Snakemake" if re.search(r"snakemake|snakemake-workflows|mosaicatcher", pipe, re.I)
-                                       or "Snakemake" in heading else "Nextflow")
+        # the name decides first (nf-core/* is Nextflow), then the table's column, then the section heading
+        engine = ("Nextflow" if re.match(r"`?nf-core/", pipe) else
+                  "Snakemake" if re.search(r"snakemake-workflows|mosaicatcher", pipe, re.I) else
+                  col.get("engine") or ("Snakemake" if "Snakemake" in heading else "Nextflow"))
         res = re.sub(r"[`*]", "", col.get("result", "")).strip().lower()
         result = "succeeded" if res.startswith(("succeeded", "completed", "green", "pass")) else \
                  "failed" if res.startswith(("failed", "error", "red", "refused")) else \
                  "cancelled" if res.startswith("cancel") else "other"
         cls = next((v for k, v in col.items() if "class" in k), "")
-        rows.append({"round": rnd or "round 1", "engine": engine.split()[0], "pipeline": tidy(re.sub(r"`", "", pipe))[:90],
+        clean = tidy(re.sub(r"`", "", pipe))
+        nm = re.match(r"(\S+)(?:\s+v?(\d[\w.+-]*))?,?\s*(.*)", clean)
+        name, version, extra = (nm.group(1), nm.group(2) or "", nm.group(3)) if nm else (clean, "", "")
+        if re.match(r"the same\b", clean, re.I) and rows:
+            name, version, engine = rows[-1]["name"], rows[-1]["version"], rows[-1]["engine"]  # a rerun of the row above
+        elif not re.search(r"[-/_]", name) or len(name) < 4:
+            continue  # a note row, not a pipeline
+        rows.append({"round": rnd or "round 1", "engine": engine.split()[0], "pipeline": clean[:90],
+                     "name": name.rstrip(","), "version": version, "extra": extra[:60],
                      "result": result, "raw": tidy(res)[:40], "cls": tidy(re.sub(r"[`*]", "", cls))[:140]})
     return {"ref": ref, "rows": rows}
+
+
+def track_names() -> dict:
+    """T11 -> "Any pipeline", from the Progress page names docs/progress/T<n>-<name>.md."""
+    out = {}
+    for f in Path("docs/progress").glob("T*-*.md"):
+        m = re.match(r"(T\d+)-(.+)", f.stem)
+        if m:
+            name = m.group(2).replace("-", " ")
+            out[m.group(1)] = name[:1].upper() + name[1:]
+    return out
+
+
+def logos() -> dict:
+    """Engine marks and the Spectio mark, embedded so the page needs no request."""
+    import base64
+    d = Path("web/src/assets")
+    out = {}
+    for k, f in (("Nextflow", "logos/logo-nextflow.png"), ("Snakemake", "logos/logo-snakemake.png"), ("spectio", "favicon.svg")):
+        p = d / f
+        if p.exists():
+            mime = "image/svg+xml" if f.endswith(".svg") else "image/png"
+            out[k] = f"data:{mime};base64," + base64.b64encode(p.read_bytes()).decode()
+    return out
 
 
 def check_verdicts() -> dict:
@@ -196,7 +230,8 @@ def main() -> int:
     if root:
         os.chdir(root)
     data = {"generated": datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M"),
-            "head": git("rev-parse", "--short", "HEAD"), "lots": lots(), "corpus": corpus(), "check": check_verdicts(), "goals": goal_names()}
+            "head": git("rev-parse", "--short", "HEAD"), "lots": lots(), "corpus": corpus(), "check": check_verdicts(), "goals": goal_names(),
+            "tracks": track_names(), "logos": logos()}
     if a.json:
         print(json.dumps(data, ensure_ascii=False, indent=1))
         return 0
