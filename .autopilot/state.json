@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-18T20:21:55Z",
+  "updated_at": "2026-12-18T20:26:42Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1545,6 +1545,15 @@
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL exit_check: '! grep -q '<table' web/src/runs/ResultsBrowser.tsx && (cd web && npx vitest run src/runs/ResultsBrowser.test.tsx)' exited 1:       Tests  1 failed | 15 passed (16)    Start at  21:21:41    Duration  14.21s (transform 1.08s, setup 154ms, import 1.75s, tests 11.78s, environment 381ms)  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261218T201601Z-G7-GRID-RESULTS.check.log)|FAIL handoff: missing /Users/tweber/Gits/workspaces/spe"
+    },
+    "G7-GRID-TASKS": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-18T20:21:59Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL exit_check: '! grep -q '<table' web/src/runs/ProcessMaster.tsx && (cd web && npx vitest run src/runs/ProcessMaster.test.tsx)' exited 1:     at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17) {   code: 'ERR_MODULE_NOT_FOUND' }  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261218T202157Z-G7-GRID-TASKS.check.log)"
     }
   }
 }
