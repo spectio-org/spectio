@@ -7,6 +7,8 @@ from typing import Annotated
 
 import typer
 
+from spectio.check import SOFTWARE
+from spectio.check import run as run_check
 from spectio.cli.admin import run_admin
 from spectio.cli.doctor import run_doctor
 from spectio.cli.init import run_init
@@ -71,14 +73,42 @@ def init(
 
 
 @app.command()
-def doctor() -> None:
+def check(
+    location: Annotated[str, typer.Argument(help="A pipeline directory, owner/repo or a Git URL")],
+    rev: Annotated[str | None, Opt(help="A tag, a branch or a commit")] = None,
+    software: Annotated[str, Opt(help=f"One of {', '.join(SOFTWARE)}")] = "apptainer",
+    profile: Annotated[str, Opt(help="The launch profile ('' for none)")] = "test",
+    engine_version: Annotated[
+        str | None, Opt(help="The engine the site runs, e.g. 26.10.4")
+    ] = None,
+    as_json: Annotated[bool, Opt("--json", help="The report as one JSON object")] = False,
+) -> None:
+    """What a pipeline offers and what Spectio adds; exit 0, 20 (overlay) or 21 (unsupported)."""
+    if software not in SOFTWARE:
+        raise typer.BadParameter(
+            f"{software!r} is not one of {', '.join(SOFTWARE)}", param_hint="--software"
+        )
+    raise typer.Exit(run_check(location, rev, software, profile, engine_version, as_json))
+
+
+@app.command()
+def doctor(
+    clean_caches: Annotated[
+        bool,
+        Opt(
+            "--clean-caches",
+            help="First remove images and conda environments unused for 30 days, then the"
+            " least recently used until the caches are under cache_cap_gb",
+        ),
+    ] = False,
+) -> None:
     """Check this machine for Spectio: one ok, warn or fail line per check."""
     try:
         settings = Settings()
     except ValueError as exc:  # a bad spectio.toml or SPECTIO_* value
         typer.echo(f"fail config {exc}")
         raise typer.Exit(1) from exc
-    raise typer.Exit(run_doctor(settings))
+    raise typer.Exit(run_doctor(settings, clean_caches=clean_caches))
 
 
 @app.command()

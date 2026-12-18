@@ -107,12 +107,15 @@ test("UX-PAR-10: the run's processes, tasks and parameters are cards and rows, n
 
   await userEvent.click(screen.getByRole("tab", { name: "Tasks" }));
   const tasks = await screen.findByRole("list", { name: "Tasks" });
-  expect(within(tasks).getByRole("listitem")).toHaveTextContent("ALIGN (S01)");
+  const task = within(tasks).getByRole("listitem");
+  expect(task).toHaveTextContent("NFCORE:RNASEQ:ALIGN"); // the process name, then its tag S01 as a separate field
+  expect(task).toHaveTextContent("S01");
+  expect(task).toHaveTextContent("Running");
   expect(screen.queryByRole("table")).toBeNull();
 
   await userEvent.click(screen.getByRole("tab", { name: "Parameters" }));
   const panel = screen.getByRole("tabpanel");
   expect(within(panel).getByRole("term")).toHaveTextContent("outdir");
-  expect(within(panel).getByRole("definition")).toHaveTextContent("results");
+  expect(within(panel).getAllByRole("definition")[0]).toHaveTextContent("results"); // the value; a second, empty definition holds the row's actions
   expect(screen.queryByRole("table")).toBeNull();
 });

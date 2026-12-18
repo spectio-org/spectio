@@ -8,6 +8,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { VERSION, app, fetched, json, run, serve, stubStream, viewport, pathField } from "../testing";
 
+// Each test walks the wizard step by step (userEvent, 2 to 3 s alone); with the suite running in parallel they pass 5 s without being wrong.
+vi.setConfig({ testTimeout: 20_000 });
+
 beforeEach(stubStream);
 afterEach(() => vi.unstubAllGlobals());
 
@@ -67,10 +70,10 @@ const go = async (step: string) => {
 };
 const gallery = () => screen.findByRole("group", { name: "Pipelines in your Launchpad" });
 /** The Use icon of a row of the table, by its entry's label. */
-const card = async (label: string) => within(await gallery()).getByRole("button", { name: `Use ${label}` });
+const card = async (label: string) => within(await gallery()).findByRole("button", { name: `Use ${label}` }); // the group shows at once, its rows once the Launchpad is read
 /** The row of an entry, by its label. */
 const rowOf = async (label: string) => (await card(label)).closest("tr")!;
-const uses = async () => within(await gallery()).getAllByRole("button", { name: /^Use / }).map((b) => b.getAttribute("aria-label"));
+const uses = async () => (await within(await gallery()).findAllByRole("button", { name: /^Use / })).map((b) => b.getAttribute("aria-label"));
 const pick = async (label: string) => userEvent.click(await card(label));
 const loadButton = () => screen.getByRole("button", { name: "Load" });
 const section = () => screen.getByRole("region", { name: "Pipeline" });
@@ -97,7 +100,7 @@ test("choosing an entry fills the form and inspects it at once with its params f
   expect(section()).toHaveTextContent("profile test");
   expect(section()).toHaveTextContent("conf/test.yaml");
   expect(await screen.findByText("Loaded")).toBeInTheDocument(); // the choice inspects at once
-  expect(inspects(mock)).toEqual(["/api/v1/workflows:inspect?location=nf-core/rnaseq&revision=3.27.0&params_file=conf/test.yaml"]);
+  expect(inspects(mock)).toEqual(["/api/v1/workflows:inspect?location=nf-core/rnaseq&revision=3.27.0&params_file=conf/test.yaml&catalog=rnaseq-test"]); // the entry's name goes with it
   // the engine stays the entry's, though the files allow both
   expect(screen.getByRole("button", { name: "Nextflow" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByText("3 values of conf/test.yaml fill the form and read changed. 2 values of conf/test.yaml have no field in this form, and are not sent: foo, bar")).toBeInTheDocument();
@@ -274,7 +277,7 @@ test("every pipeline of the catalog is a row, whatever its number; a search narr
 
 test("the table is sortable and its row picks the entry as the Use icon does; focus goes on", async () => {
   const { mock } = launchWith(list([LIVER, RNASEQ, entry("strand-qc", { label: "Strand QC", engine: "snakemake", location: "/g/strand", revision: null })]));
-  const table = within(await gallery()).getByRole("table", { name: "Launchpad" });
+  const table = await within(await gallery()).findByRole("table", { name: "Launchpad" });
   const names = () => within(table).getAllByRole("rowheader").map((h) => h.querySelector(".sp-lp-name-text > span")?.textContent);
   expect(names()).toEqual(["Liver QC", "rnaseq-test", "Strand QC"]);
   await userEvent.click(within(table).getByRole("button", { name: /Pipeline/ }));

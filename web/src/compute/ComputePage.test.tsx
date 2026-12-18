@@ -67,7 +67,8 @@ test("Compute is in the main navigation, after Launchpad, and Profiles is not; t
   const router = app("/environments");
   const nav = await screen.findByRole("navigation", { name: "Main" });
   await waitFor(() => expect(router.state.location.pathname).toBe("/compute"));
-  expect(within(nav).getAllByRole("link").map((a) => a.textContent).slice(-3, -1)).toEqual(["Launchpad", "Compute"]);
+  const labels = within(nav).getAllByRole("link").map((a) => a.textContent);
+  expect(labels.slice(labels.indexOf("Launchpad"), labels.indexOf("Launchpad") + 2)).toEqual(["Launchpad", "Compute"]);
   expect(within(nav).queryByRole("link", { name: "Profiles" })).toBeNull();
   expect(within(nav).getByRole("link", { name: "Compute" })).toHaveAttribute("aria-current", "page");
 });

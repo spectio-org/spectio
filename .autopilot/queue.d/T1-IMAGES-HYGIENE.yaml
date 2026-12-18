@@ -1,0 +1,7 @@
+lots:
+  - {id: T1-PREPARE-STATE, status: rejected, reason: 'steer 2026-12-19: moves no goal measure (G3 counts greens); re-propose after G3', proposed_by: T1-IMAGES-HYGIENE, track: T11, goal: G3, brief: lots/t1-prepare-state.md, route: sonnet, needs: [], max_usd: 8, max_turns: 80,
+     writes: [packages/spectio/src/spectio/runner/loop.py, packages/spectio/src/spectio/runner/types.py, packages/spectio-server/src/spectio_server/projector/ingest.py, packages/spectio/tests/test_runner_prepare.py, docs/specs/api-and-data-model.md],
+     exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_runner_prepare.py -q"}
+  - {id: T1-WORK-CLEANUP, status: rejected, reason: 'steer 2026-12-19: moves no goal measure (G3 counts greens); re-propose after G3', proposed_by: T1-IMAGES-HYGIENE, track: T11, goal: G3, brief: lots/t1-work-cleanup.md, route: sonnet, needs: [], max_usd: 8, max_turns: 80,
+     writes: [packages/spectio/src/spectio/runner/headscript.py, packages/spectio/src/spectio/runner/types.py, packages/spectio/tests/test_work_cleanup.py, docs/specs/api-and-data-model.md],
+     exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_work_cleanup.py -q"}

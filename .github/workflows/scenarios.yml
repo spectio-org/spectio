@@ -4,10 +4,9 @@ name: scenarios · isolation (sind, kind)
 # of its pure parts, then tests/scenarios/parallel.sh, which brings up two slurm-mini scenarios (sind realms spx-1
 # and spx-2), one k8s-mini scenario (kind cluster spx-3) and one local scenario at the same time, checks that they do
 # not collide, takes them down and checks that nothing is left. Step page: docs/progress/W3/T5.md.
-# Not called by ci.yml, so not part of ci-ok: like pipelines-slurm.yml it runs on any push that touches its paths.
+# Runs at milestones (milestone.yml calls it), nightly or weekly, and on demand; never on a push or a PR (Thomas, 2026-12-15).
 on:
-  push:                    # any branch, so autopilot branches are checked before their PR
-    paths: ["dev/scenario.py", "dev/slurm/**", "dev/k8s/**", "dev/lib.sh", "dev/bootstrap.sh", "dev/versions.env", "tests/scenarios/**", ".github/workflows/scenarios.yml"]
+  workflow_call:           # called by milestone.yml
   schedule:
     - cron: "53 4 * * *"   # nightly (§11)
   workflow_dispatch:

@@ -1,0 +1,4 @@
+lots:
+  - {id: T11-V1-CAUSE, status: admitted, proposed_by: T11-LINT, track: T11, goal: G4, brief: lots/t11-v1-cause.md, route: sonnet, needs: [cluster], max_usd: 6, max_turns: 60,
+     writes: [docs/research/spike-v1-cause-*.md],
+     exit_check: "f=$(/bin/ls docs/research/spike-v1-cause-20*.md | tail -1) && grep -qiE '^\\*\\*cause:\\*\\* (static|runtime)' \"$f\""}

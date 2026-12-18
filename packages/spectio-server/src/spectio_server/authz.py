@@ -41,25 +41,33 @@ class Principal:
     single: bool = False
     role: str = "user"
     groups: frozenset[str] = field(default_factory=frozenset)
+    tutor_of: frozenset[str] = field(default_factory=frozenset)  # the groups where it is `tutor`
 
 
 @dataclass(frozen=True)
 class Run:
-    """A run as `can` needs it: its owner and the groups it is shared with."""
+    """A run as `can` needs it: its owner, the groups it is shared with and the groups its owner
+    belongs to (what a tutor of that group reads)."""
 
     id: str
     owner: str | None
     shared: frozenset[str]
+    owner_groups: frozenset[str] = frozenset()
 
 
 def can(principal: Principal, action: str, resource: Run) -> bool:
-    """The one policy function (plan §4): `read` is the owner and any member of a group the run
-    is shared with; `write` is the owner alone; anything else is denied. Deny by default, and
+    """The one policy function (plan §4): `read` is the owner, any member of a group the run
+    is shared with and a tutor of a group its owner belongs to (decision 2026-12-09); `write` is
+    the owner alone, so a tutor cancels nothing; anything else is denied. Deny by default, and
     no `role` exception: an admin is an instance admin, not a reader of private runs."""
     if principal.single:
         return True
     if action == "read":
-        return resource.owner == principal.id or bool(principal.groups & resource.shared)
+        return (
+            resource.owner == principal.id
+            or bool(principal.groups & resource.shared)
+            or bool(principal.tutor_of & resource.owner_groups)
+        )
     if action == "write":
         return resource.owner == principal.id
     return False
@@ -74,6 +82,11 @@ def visible_runs(principal: Principal) -> ColumnElement[bool] | None:
         runs.c.owner_principal_id == principal.id,
         runs.c.id.in_(
             select(run_shares.c.run_id).where(run_shares.c.group_id.in_(principal.groups))
+        ),
+        runs.c.owner_principal_id.in_(
+            select(group_members.c.principal_id).where(
+                group_members.c.group_id.in_(principal.tutor_of)
+            )
         ),
     )
 
@@ -146,12 +159,28 @@ def principal_for(state: Any, principal_id: str | None) -> Principal | None:
         ).first()
         if row is None or row.disabled_at is not None:
             return None
-        groups = frozenset(
-            conn.execute(
-                select(group_members.c.group_id).where(group_members.c.principal_id == principal_id)
-            ).scalars()
+        memberships = conn.execute(
+            select(group_members.c.group_id, group_members.c.role).where(
+                group_members.c.principal_id == principal_id
+            )
+        ).all()
+        return Principal(
+            id=principal_id,
+            role=str(row.instance_role),
+            groups=frozenset(m.group_id for m in memberships),
+            tutor_of=frozenset(m.group_id for m in memberships if m.role == "tutor"),
         )
-        return Principal(id=principal_id, role=str(row.instance_role), groups=groups)
+
+
+def owner_groups(conn: Connection, owner: str | None) -> frozenset[str]:
+    """The groups a run's owner belongs to, whatever their role there."""
+    if owner is None:
+        return frozenset()
+    return frozenset(
+        conn.execute(
+            select(group_members.c.group_id).where(group_members.c.principal_id == owner)
+        ).scalars()
+    )
 
 
 def _run_resource(conn: Connection, run_id: str) -> Run | None:
@@ -164,7 +193,12 @@ def _run_resource(conn: Connection, run_id: str) -> Run | None:
     shared = frozenset(
         conn.execute(select(run_shares.c.group_id).where(run_shares.c.run_id == run_id)).scalars()
     )
-    return Run(id=run_id, owner=row.owner_principal_id, shared=shared)
+    return Run(
+        id=run_id,
+        owner=row.owner_principal_id,
+        shared=shared,
+        owner_groups=owner_groups(conn, row.owner_principal_id),
+    )
 
 
 def check_run(request: Request) -> None:

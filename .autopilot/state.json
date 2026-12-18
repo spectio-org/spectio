@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-11-23T23:51:36Z",
+  "updated_at": "2026-12-18T23:29:21Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -338,7 +338,7 @@
         "docs/reviews/code/T1.md",
         "weber8thomas/spectio#21 (squash 4cb00c1)"
       ],
-      "notes": "rnaseq/sarek gate stop-and-resume not run: deferred to the nightly corpus, inbox #47 (assumed). Gate-target rule vs checking-scenarios §12.3: inbox #48. Open: CR-07, CR-08, SEC-T1-01/02/03/06/07 (06 before T3). CI: Snakemake engine fault lost-retry-at-checkpoint-update hit twice in a row in oom_fatal on 712c3bc; one re-run green.",
+      "notes": "rnaseq/sarek gate stop-and-resume not run: deferred to the nightly corpus, inbox #47 (assumed). Gate-target rule vs checking-scenarios \u00a712.3: inbox #48. Open: CR-07, CR-08, SEC-T1-01/02/03/06/07 (06 before T3). CI: Snakemake engine fault lost-retry-at-checkpoint-update hit twice in a row in oom_fatal on 712c3bc; one re-run green.",
       "base": "cc00b25fb782251b4f2ba4326a5d64395df61181"
     },
     "T2": {
@@ -382,7 +382,7 @@
         "docs/specs/dev-environment-and-testing.md",
         "tools/diagrams/t3_sind_slurm.py"
       ],
-      "notes": "CI-driven (inbox #51 (b), assumed — pending Thomas); from spike t3-ci (run 40670286528); PR weber8thomas/spectio#35 squash e2c7d41; CODE review=approve 1/2/12, security=approve 0/0/7, rounds=2; doc review approve 13/14; pipelines-slurm green on 646a6eb; follow-ups PR weber8thomas/spectio#39 squash 7242408 (positive control for slurmrestd, test_fixture.py in ci-ok, redacted errors; review round 3 approve 0/0/4 + 0/0/4)",
+      "notes": "CI-driven (inbox #51 (b), assumed \u2014 pending Thomas); from spike t3-ci (run 40670286528); PR weber8thomas/spectio#35 squash e2c7d41; CODE review=approve 1/2/12, security=approve 0/0/7, rounds=2; doc review approve 13/14; pipelines-slurm green on 646a6eb; follow-ups PR weber8thomas/spectio#39 squash 7242408 (positive control for slurmrestd, test_fixture.py in ci-ok, redacted errors; review round 3 approve 0/0/4 + 0/0/4)",
       "base": "89fb4f38c6fa0b8837f53bd81a86ec7a778043a0"
     },
     "T4": {
@@ -402,7 +402,7 @@
         "docs/reviews/code/T4.md",
         "docs/research/spike-t4-ci-2026-10-28.md"
       ],
-      "notes": "CI-driven (inbox #51 (b), assumed — pending Thomas); PR #33 squash db7eb7f; pipelines-k8s green on 007683c (run 40674240654); review 3 rounds approve; doc 14/14; 10 spec differences + SEC-T4-03/05 for TRIAGE3",
+      "notes": "CI-driven (inbox #51 (b), assumed \u2014 pending Thomas); PR #33 squash db7eb7f; pipelines-k8s green on 007683c (run 40674240654); review 3 rounds approve; doc 14/14; 10 spec differences + SEC-T4-03/05 for TRIAGE3",
       "base": "504bc62ecdda2ba01316b10e9b5a1b35c214dabf"
     },
     "T5": {
@@ -436,7 +436,7 @@
         "docs/progress/W3/T6.md",
         "docs/reviews/code/T6.md"
       ],
-      "notes": "worker in a separate cloud session (session_01MF8RxLya2qysy5qS11CEqD), branch autopilot/T6; narrowed to a minimal skeleton by Thomas's MVP decision of 2026-10-28 (no side-by-side report against the boards); PR weber8thomas/spectio#45 squash e956025, every check green on 84b5331; code review approve after 3 rounds (0/1/6 fixed), security approve (0/0/5, SEC-T6-05 → inbox #63), simplifier no change, doc review approve 13/14; deferred: side-by-side board report, tier-4 journeys"
+      "notes": "worker in a separate cloud session (session_01MF8RxLya2qysy5qS11CEqD), branch autopilot/T6; narrowed to a minimal skeleton by Thomas's MVP decision of 2026-10-28 (no side-by-side report against the boards); PR weber8thomas/spectio#45 squash e956025, every check green on 84b5331; code review approve after 3 rounds (0/1/6 fixed), security approve (0/0/5, SEC-T6-05 \u2192 inbox #63), simplifier no change, doc review approve 13/14; deferred: side-by-side board report, tier-4 journeys"
     },
     "TRIAGE3": {
       "wave": "W3",
@@ -486,7 +486,7 @@
         "tools/diagrams/r10_synthesis.py",
         "docs/reviews/inbox.md (#62)"
       ],
-      "notes": "synthesis by one general-purpose agent (450 findings, 123 open, 12 touch the narrowed 0.0.1, 7 decided); GO for P1, code after P1 under C1–C4; decisions D0–D4 for Thomas (#52, #61, #34, #55, #62); doc review changes 10/14 then approve 13/14; committed directly on integration (docs only)",
+      "notes": "synthesis by one general-purpose agent (450 findings, 123 open, 12 touch the narrowed 0.0.1, 7 decided); GO for P1, code after P1 under C1\u2013C4; decisions D0\u2013D4 for Thomas (#52, #61, #34, #55, #62); doc review changes 10/14 then approve 13/14; committed directly on integration (docs only)",
       "base": "b217a1efc4eb822c828de351516cace3df0cd3fa"
     },
     "P1": {
@@ -500,7 +500,7 @@
         "docs/progress/W4/P1.md",
         "tools/diagrams/p1_skeleton.py"
       ],
-      "notes": "one general-purpose agent with writing-plans; 5 milestones, 23 tasks, 20 assumptions pending Thomas; all 13 R10 §3a rows and the seven §15.3 requirements mapped to tasks; doc review approve 11/14 with 4 required changes applied (four session-free routes, D3 storage test, api §5 owner on tasks 12 and 17, T6 dependency); next: GO (human gate)"
+      "notes": "one general-purpose agent with writing-plans; 5 milestones, 23 tasks, 20 assumptions pending Thomas; all 13 R10 \u00a73a rows and the seven \u00a715.3 requirements mapped to tasks; doc review approve 11/14 with 4 required changes applied (four session-free routes, D3 storage test, api \u00a75 owner on tasks 12 and 17, T6 dependency); next: GO (human gate)"
     },
     "GO": {
       "wave": "W4",
@@ -535,7 +535,7 @@
       "started_at": "2026-10-29T22:50:00Z",
       "finished_at": null,
       "outputs": [],
-      "notes": "P3 runs across ticks, one P1 task per branch autopilot/P3-<task> (P2 §0). Done: Task 1 (PR #73, squash 622caa0), Task 2 (PR #75, squash 7d90633), Task 3 (PR #77, squash 51d6348), Task 4 (PR #79, squash 6dc5cce), Task 5 (PR #81, squash ce415cd), Task 6 (PR #83, squash b7586f8), G1 (PR #85, squash 531112f), Task 8 (PR #86, squash ba1a9db), G3a (PR #88, squash bb19bf3), G2 (PR #89, squash 82c724b), Task 9 (PR #91, squash ebbf7fa), Task 11 (PR #93, squash 8447a23), Task 17 (PR #95, squash 25e4d6a), Task 18 (PR #97, squash c6d9bd0), Task 19 (PR #99, squash 54afe0d), G4 (PR #101, squash 8bceb2c), Task 20 (PR #103, squash b98e39d): 0.0.1 testable locally (tests/e2e/serve-local.sh). UI parity A (PR #105, squash 5d5ec8d), UI parity B (PR #107, squash 640f543), UI parity C (PR #109, squash 5af7d47), UI parity D (PR #112, squash 37d3244), P1 Task 27 stages (PR #114, squash c8c6678), P1 Task 28 job files (PR #116, squash 9a23b34), P1 Task 29 failure summary and resources (PR #118, squash 99a9015), P1 Task 32 screens part one (PR #120, squash 786b303). Next (inbox #80, local-only): Task 17 (+G5 API, +UX-G2-04 inspect returns the files found, +UX-G2-14), 18, 19 (+G5 UI; UX-G2-07/-08/-17, UX-G3a tablet rail), G4 (+UX-G3a-05/-06), Task 20; Task 7 after Task 20. Deferred from Task 9 (P3-M2 findings): Tasks 10, 17, 21, 30, a dev-env CI job under umask 002, FU-P3-14; to Task 17: SEC-P3T09-R5-05, CR-P3T09-R5-03; to G3b: UX-G3a-07; to /apply-findings: UX-G1-09, UX-G2-04/-05/-06/-14 and the entry-file list, UX-G3a-14, the §4.11 tablet rail and the tile tint rule. 2026-11-04: P1 Task 30 launched (inbox #98, assumed order 30, 31, 32 part two, 12-16), base 0cf04af. P1 Task 30 Resume and copy to a new launch (PR #123, squash b69d25d). Paused after it by Thomas (2026-11-04): Task 31 not launched. 2026-11-04: resumed by Thomas (\"Continue\"); P1 Task 31 launched, base f9e4b96. Task 31 merged (PR #125, squash d982cc9); its CI line for report.spec.ts split into PR #126, which waits for Thomas (inbox #101). Next: Task 32 part two. Task 32 part two merged (PR #128, squash 5f2725d; third fix round assumed, inbox #103). Paused by Thomas after it (2026-11-04 ~18:13 UTC). Next when resumed: §15.3 Task 12 (reserve inbox #105, FU-P3-38). Batch mode adopted (Thomas, 2026-11-04, PR #130, autopilot.md §11): next when resumed, batch P3-B01 = §15.3 Tasks 12-16, each p3-task with security: 'always', then p3-batch and one promotion.",
+      "notes": "P3 runs across ticks, one P1 task per branch autopilot/P3-<task> (P2 \u00a70). Done: Task 1 (PR #73, squash 622caa0), Task 2 (PR #75, squash 7d90633), Task 3 (PR #77, squash 51d6348), Task 4 (PR #79, squash 6dc5cce), Task 5 (PR #81, squash ce415cd), Task 6 (PR #83, squash b7586f8), G1 (PR #85, squash 531112f), Task 8 (PR #86, squash ba1a9db), G3a (PR #88, squash bb19bf3), G2 (PR #89, squash 82c724b), Task 9 (PR #91, squash ebbf7fa), Task 11 (PR #93, squash 8447a23), Task 17 (PR #95, squash 25e4d6a), Task 18 (PR #97, squash c6d9bd0), Task 19 (PR #99, squash 54afe0d), G4 (PR #101, squash 8bceb2c), Task 20 (PR #103, squash b98e39d): 0.0.1 testable locally (tests/e2e/serve-local.sh). UI parity A (PR #105, squash 5d5ec8d), UI parity B (PR #107, squash 640f543), UI parity C (PR #109, squash 5af7d47), UI parity D (PR #112, squash 37d3244), P1 Task 27 stages (PR #114, squash c8c6678), P1 Task 28 job files (PR #116, squash 9a23b34), P1 Task 29 failure summary and resources (PR #118, squash 99a9015), P1 Task 32 screens part one (PR #120, squash 786b303). Next (inbox #80, local-only): Task 17 (+G5 API, +UX-G2-04 inspect returns the files found, +UX-G2-14), 18, 19 (+G5 UI; UX-G2-07/-08/-17, UX-G3a tablet rail), G4 (+UX-G3a-05/-06), Task 20; Task 7 after Task 20. Deferred from Task 9 (P3-M2 findings): Tasks 10, 17, 21, 30, a dev-env CI job under umask 002, FU-P3-14; to Task 17: SEC-P3T09-R5-05, CR-P3T09-R5-03; to G3b: UX-G3a-07; to /apply-findings: UX-G1-09, UX-G2-04/-05/-06/-14 and the entry-file list, UX-G3a-14, the \u00a74.11 tablet rail and the tile tint rule. 2026-11-04: P1 Task 30 launched (inbox #98, assumed order 30, 31, 32 part two, 12-16), base 0cf04af. P1 Task 30 Resume and copy to a new launch (PR #123, squash b69d25d). Paused after it by Thomas (2026-11-04): Task 31 not launched. 2026-11-04: resumed by Thomas (\"Continue\"); P1 Task 31 launched, base f9e4b96. Task 31 merged (PR #125, squash d982cc9); its CI line for report.spec.ts split into PR #126, which waits for Thomas (inbox #101). Next: Task 32 part two. Task 32 part two merged (PR #128, squash 5f2725d; third fix round assumed, inbox #103). Paused by Thomas after it (2026-11-04 ~18:13 UTC). Next when resumed: \u00a715.3 Task 12 (reserve inbox #105, FU-P3-38). Batch mode adopted (Thomas, 2026-11-04, PR #130, autopilot.md \u00a711): next when resumed, batch P3-B01 = \u00a715.3 Tasks 12-16, each p3-task with security: 'always', then p3-batch and one promotion.",
       "base": "b7586f84883ab8be944b885128e3ecb476dc400a"
     },
     "R11": {
@@ -591,6 +591,1014 @@
       ],
       "notes": "minimal version on Thomas's request (tick 9); deferred parts in inbox #50; Virgil licence conflict inbox #49",
       "base": "99826d2a7df2e278df36dd1d0c804683596a7e63"
+    },
+    "G7-PAGES": {
+      "wave": "W6",
+      "status": "done",
+      "attempts": 1,
+      "started_at": "2026-12-15T16:09:35Z",
+      "finished_at": "2026-12-15T16:10:07Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-INTEROP": {
+      "wave": "W6",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T17:08:38Z",
+      "finished_at": "2026-12-15T17:37:05Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "CI-MILESTONE": {
+      "wave": "W6",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T17:08:40Z",
+      "finished_at": "2026-12-15T17:37:32Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-CHECK": {
+      "wave": "W6",
+      "status": "skipped",
+      "attempts": 2,
+      "started_at": "2026-12-15T17:50:09Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "replaced by T11-CHECK-LAND2, which lands its work (its own 9 tests pass); run-1 exit_check was wrong"
+    },
+    "G5-DEMO": {
+      "wave": "W6",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T17:37:45Z",
+      "finished_at": "2026-12-15T17:50:04Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-SMOKE": {
+      "wave": "W6",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T17:50:12Z",
+      "finished_at": "2026-12-15T17:52:52Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "CI-QUARANTINE": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-15T17:55:40Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL exit_check: 'uv run --locked mypy packages && (cd web && npx vitest run) && ! grep -q QUARANTINE .github/workflows/ci.yml' exited 1:    Duration  115.32s (transform 19.21s, setup 17.80s, import 125.46s, tests 720.54s, environment 58.60s)"
+    },
+    "G2-SPIKE-API-TOKEN": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T17:55:41Z",
+      "finished_at": "2026-12-15T18:31:00Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-SPIKE-GALAXY": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T18:31:06Z",
+      "finished_at": "2026-12-15T18:53:54Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-SPIKE-OOD": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-15T18:31:08Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'research/spike-ood-batch-connect-2026-12-15.md' contains a link '../../spikes/ood-batch-connect/rnode.png', but the target '../spikes/ood-batch-connect/rnode.png' is not found among documentation files. WARNING -  Doc file 'research/spike-ood-batch-connect-2026-12-15.md' contain"
+    },
+    "G7-BOARD-RUNS": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T18:54:12Z",
+      "finished_at": "2026-12-15T19:08:33Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-SPIKE-OOD-LAND": {
+      "wave": "queue",
+      "status": "failed",
+      "attempts": 2,
+      "started_at": null,
+      "finished_at": null,
+      "outputs": [],
+      "notes": "worktree add failed"
+    },
+    "CI-QUARANTINE-LAND": {
+      "wave": "queue",
+      "status": "failed",
+      "attempts": 2,
+      "started_at": null,
+      "finished_at": null,
+      "outputs": [],
+      "notes": "worktree add failed"
+    },
+    "G2-SPIKE-OOD-LAND2": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-15T19:12:49Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL successors: no lot with proposed_by: G2-SPIKE-OOD-LAND2 in .autopilot/queue.d/G2-SPIKE-OOD-LAND2.yaml and no 'successors: none \u2014' line in the handoff"
+    },
+    "CI-QUARANTINE-LAND2": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-15T19:12:51Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL exit_check: 'uv run --locked mypy packages && (cd web && npx vitest run --maxWorkers=3) && ! grep -q QUARANTINE .github/workflows/ci.yml' exited 1:    Duration  182.06s (transform 6.45s, setup 9.99s, import 58.25s, tests 426.13s, environment 37.77s)"
+    },
+    "T11-CHECK-LAND": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 2,
+      "started_at": "2026-12-15T21:01:37Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL successors: no lot with proposed_by: T11-CHECK-LAND in .autopilot/queue.d/T11-CHECK-LAND.yaml and no 'successors: none \u2014' line in the handoff"
+    },
+    "G2-SPIKE-OOD-LAND3": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:00:00Z",
+      "finished_at": "2026-12-15T21:01:32Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-CLOSE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:02:19Z",
+      "finished_at": "2026-12-15T21:17:27Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "CI-QUARANTINE-LAND3": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:02:22Z",
+      "finished_at": "2026-12-15T21:22:03Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-CHECK-LAND2": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:27:37Z",
+      "finished_at": "2026-12-15T21:30:45Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T17-DRIVER-FIX": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:27:39Z",
+      "finished_at": "2026-12-15T21:31:27Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-CHECKREPORT": {
+      "wave": "W6",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:31:33Z",
+      "finished_at": "2026-12-15T21:35:31Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-PAT-SPEC": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:31:35Z",
+      "finished_at": "2026-12-15T21:35:48Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-OOD-SPEC": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:37:36Z",
+      "finished_at": "2026-12-15T21:56:52Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-CHECKREPORT-CATALOGS": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T21:37:39Z",
+      "finished_at": "2026-12-15T21:57:08Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-WIRE": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 2,
+      "started_at": "2026-12-15T22:02:24Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'specs/api-and-data-model.md' contains a link 'cli-and-shared-libraries.md#74-json-contract---json-schema-1', but the doc 'specs/cli-and-shared-libraries.md' does not contain an anchor '#74-json-contract---json-schema-1'. |(full output: .autopilot/runs/20261215T220223Z-T11-WIRE.check.log)"
+    },
+    "T17-REFRACT-ROUTE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T22:05:22Z",
+      "finished_at": "2026-12-15T22:07:47Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-LABID-LOCAL": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-15T22:08:52Z",
+      "finished_at": "2026-12-15T22:13:45Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-WIRE-FIX": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T00:16:02Z",
+      "finished_at": "2026-12-16T00:17:29Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-CORES": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T00:17:36Z",
+      "finished_at": "2026-12-16T00:19:33Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-LINT": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T00:21:23Z",
+      "finished_at": "2026-12-16T00:25:20Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-V1-CAUSE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T00:26:28Z",
+      "finished_at": "2026-12-16T00:38:25Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-BOARD-PERFORMANCE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T07:38:17Z",
+      "finished_at": "2026-12-16T07:54:39Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-BOARD-TARGET": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T07:54:46Z",
+      "finished_at": "2026-12-16T08:03:51Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G1-MEASURE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T08:06:36Z",
+      "finished_at": "2026-12-16T08:09:34Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-BYP-GUIDE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T08:06:38Z",
+      "finished_at": "2026-12-16T08:09:50Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-CHECK-CONDA": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T08:11:35Z",
+      "finished_at": "2026-12-16T08:16:09Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-RENDER-FIX": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T08:11:37Z",
+      "finished_at": "2026-12-16T08:16:16Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-NF-APPTAINER": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 2,
+      "started_at": "2026-12-16T08:39:52Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests/test_headscript.py packages/spectio/tests/test_check.py && grep -q 'apptainer.enabled' packages/spectio/src/spectio/runner/headscript.py' exited 1: FAILED packages/spectio/tests/test_headscript.py::test_resume_head_script_smk[False] FAILED packages/spectio/tests/test_headscript.py::test_resume_head_script_smk[True] 4 failed, 207 passed, 1 skipped, 3 deselected in 18.75s  (full output: /Users/tweber/Gits/workspaces/spectio-workspa"
+    },
+    "G4-NF-APPTAINER-LAND": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 1,
+      "started_at": "2026-12-16T11:03:36Z",
+      "finished_at": "2026-12-16T11:04:54Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-NF-DSL1": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T11:05:58Z",
+      "finished_at": "2026-12-16T11:08:57Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-INSPECT-TEST": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T11:09:57Z",
+      "finished_at": "2026-12-16T11:10:29Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-ZERO-INTRUSION-CLOSE": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 2,
+      "started_at": "2026-12-16T14:47:07Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL exit_check: 'awk '/^### 7.6/{f=1;next} f&&/^##/{exit} f' docs/specs/cli-and-shared-libraries.md | grep -E '^\\| [0-9]+ ' | grep -vE '\\*\\*(keep|done|open)' | wc -l | grep -qx ' *0' && python3 tools/docs/check.py' exited 1:   File \"/Users/tweber/Gits/workspaces/spectio-workspace/wt/G4-ZERO-INTRUSION-CLOSE/tools/docs/check.py\", line 25, in <module>     import yaml ModuleNotFoundError: No module named 'yaml'  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.auto"
+    },
+    "G4-ZERO-INTRUSION-LAND": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T16:52:16Z",
+      "finished_at": "2026-12-16T16:54:02Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-LABID-LOCAL-RESUME": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T21:28:09Z",
+      "finished_at": "2026-12-16T22:16:40Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T16-STUDENT-IMAGES": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T22:18:55Z",
+      "finished_at": "2026-12-16T22:33:09Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-DEPICTIO-TEMPLATE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T22:18:57Z",
+      "finished_at": "2026-12-16T22:34:21Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-PAT-SLICE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T22:36:59Z",
+      "finished_at": "2026-12-16T22:42:57Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T2-PROGRESS-G5": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T22:43:02Z",
+      "finished_at": "2026-12-16T22:46:42Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-SPECTIO-MINIKUBE": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-16T22:48:13Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL exit_check: 'bash dev/demo/g5-minikube.sh | grep -q 'RESULT g5-flow pass'' exited 1: g5-minikube.sh: up.sh failed:   - Using image registry.k8s.io/ingress-nginx/controller:v1.11.3   - Using image registry.k8s.io/ingress-nginx/kube-webhook-certgen:v1.4.4 * Verifying ingress addon... * Enabled addons: storage-provisioner, default-storageclass, ingress /Users/tweber/Gits/workspaces/spe (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261216T22"
+    },
+    "G5-PAT-SPEC-SYNC": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-16T22:48:15Z",
+      "finished_at": "2026-12-17T08:23:53Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-MINIKUBE-LAND": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T08:28:25Z",
+      "finished_at": "2026-12-17T08:30:41Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T17-REFRACT-COUNT": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T08:28:28Z",
+      "finished_at": "2026-12-17T08:31:50Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-ROCRATE-ROUTE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T08:31:56Z",
+      "finished_at": "2026-12-17T08:45:08Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-DEMO-REAL-RERUN": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T08:48:15Z",
+      "finished_at": "2026-12-17T09:28:33Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T2-PROGRESS-G5-2": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:28:47Z",
+      "finished_at": "2026-12-17T09:31:22Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G1-RUNLOG-COUNT": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:33:27Z",
+      "finished_at": "2026-12-17T09:35:47Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-ROLES-NOTE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:33:29Z",
+      "finished_at": "2026-12-17T09:36:34Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-CAPTURES": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:36:40Z",
+      "finished_at": "2026-12-17T09:41:05Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T2-PROGRESS-G5-3": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:43:35Z",
+      "finished_at": "2026-12-17T09:47:18Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-SMOKE-TUTOR": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:43:37Z",
+      "finished_at": "2026-12-17T09:47:24Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-MILESTONE-REVIEW": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:47:31Z",
+      "finished_at": "2026-12-17T09:52:06Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-ME-GROUP-ROLES": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:54:36Z",
+      "finished_at": "2026-12-17T09:59:30Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-PAT-HARDENING": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T09:59:38Z",
+      "finished_at": "2026-12-17T10:09:19Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T9-PROGRESS-G6": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 2,
+      "started_at": "2026-12-17T10:09:39Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL exit_check: 'test -f docs/progress/T9-access-levels.md && grep -q T9-access-levels mkdocs.yml && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261217T100938Z-T9-PROGRESS-G6.check.log)"
+    },
+    "T2-PROGRESS-G5-4": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T10:13:54Z",
+      "finished_at": "2026-12-17T10:16:44Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T16-BOX-EGRESS-LOG": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T10:13:57Z",
+      "finished_at": "2026-12-17T10:16:52Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-SMK-CATALOG-ALL": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T10:20:32Z",
+      "finished_at": "2026-12-17T10:58:08Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-SMK-OVERLAY-REASON": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-17T11:00:32Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G4-SMK-OVERLAY-REASON.md|FAIL successors: no .autopilot/queue.d/G4-SMK-OVERLAY-REASON.yaml and no 'successors: none' line in the handoff"
+    },
+    "G4-SMK-OVERLAY-REASON-LAND": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T11:43:03Z",
+      "finished_at": "2026-12-17T11:43:42Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T9-PROGRESS-G6-LAND": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T13:22:04Z",
+      "finished_at": "2026-12-17T13:23:57Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-PROGRESS-G4": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T13:24:05Z",
+      "finished_at": "2026-12-17T13:27:05Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-PROGRESS": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T13:27:13Z",
+      "finished_at": "2026-12-17T13:31:24Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-INTEROP-FACTCHECK": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T13:33:56Z",
+      "finished_at": "2026-12-17T13:38:24Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-PROGRESS": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T13:33:58Z",
+      "finished_at": "2026-12-17T13:39:19Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-PROGRESS-FIX": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T13:42:29Z",
+      "finished_at": "2026-12-17T13:53:57Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G2-MILESTONE-REVIEW": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T13:42:31Z",
+      "finished_at": "2026-12-17T13:54:54Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-CHECK-EXIT-TESTS": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T13:55:03Z",
+      "finished_at": "2026-12-17T13:55:51Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-BOARD-CAPABILITIES": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-17T13:58:50Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'reviews/inbox.md' contains a link '../../design/ui-canvas/Proposal-CheckCapabilities.dc.html', but the target '../design/ui-canvas/Proposal-CheckCapabilities.dc.html' is not found among documentation files. "
+    },
+    "T11-PROGRESS-EXITCODES": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T13:58:52Z",
+      "finished_at": "2026-12-17T14:04:22Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-TABLES-AUDIT": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T14:04:32Z",
+      "finished_at": "2026-12-17T14:07:38Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-BOARD-CAPABILITIES-LAND": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T14:09:43Z",
+      "finished_at": "2026-12-17T14:10:36Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T3-PROGRESS-TABLES": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T14:10:44Z",
+      "finished_at": "2026-12-17T14:13:18Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-GROUP-MEMBER-ROLE-ROUTE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T14:15:59Z",
+      "finished_at": "2026-12-17T14:20:18Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T9-PROGRESS-ROLE-ROUTE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T14:20:26Z",
+      "finished_at": "2026-12-17T14:22:47Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-SMOKE-TUTOR-SEED": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T14:26:27Z",
+      "finished_at": "2026-12-17T14:27:35Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T9-PROGRESS-SMOKE-SEED": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T14:27:45Z",
+      "finished_at": "2026-12-17T14:30:43Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-SMK-CONDALESS-AUDIT": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-17T14:33:31Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G4-SMK-CONDALESS-AUDIT.md|FAIL is_error: result is an error: error_max_turns  "
+    },
+    "G4-SMK-CONDALESS-AUDIT-LAND": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T16:46:14Z",
+      "finished_at": "2026-12-17T16:47:56Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-PROGRESS-CONDALESS": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T16:48:03Z",
+      "finished_at": "2026-12-17T16:50:23Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-SMK-TOPLEVEL-IMPORTS": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T16:50:30Z",
+      "finished_at": "2026-12-17T17:14:25Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-SMK-IMPORT-TEST": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T18:22:02Z",
+      "finished_at": "2026-12-17T18:41:12Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-PROGRESS-IMPORTS": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T18:41:19Z",
+      "finished_at": "2026-12-17T18:44:01Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-SMK-RUN-IMPORTS": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T18:46:40Z",
+      "finished_at": "2026-12-17T18:50:58Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-PROGRESS-RUN-IMPORTS": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T18:51:07Z",
+      "finished_at": "2026-12-17T18:53:12Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-GUIDE-REFRESH": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T18:55:27Z",
+      "finished_at": "2026-12-17T18:57:24Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-PROGRESS-REFRESH": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T18:57:30Z",
+      "finished_at": "2026-12-17T18:59:23Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-ZI-APPTAINER-ENV": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T19:01:43Z",
+      "finished_at": "2026-12-17T19:07:56Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-PROGRESS-APPTAINER-ENV": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T19:08:58Z",
+      "finished_at": "2026-12-17T19:10:54Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-NF-LINT-PROBE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T19:13:08Z",
+      "finished_at": "2026-12-17T19:20:23Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-ZI-ROW4-LINT-RESULT": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T19:22:22Z",
+      "finished_at": "2026-12-17T19:24:02Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-PROGRESS-NF-LINT": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T19:24:08Z",
+      "finished_at": "2026-12-17T19:26:22Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T11-PROGRESS-NEXT-LINT": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-17T19:28:46Z",
+      "finished_at": "2026-12-17T19:30:29Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T1-IMAGES-HYGIENE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-18T13:52:18Z",
+      "finished_at": "2026-12-18T13:57:47Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T1-PULL-JOB": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 2,
+      "started_at": "2026-12-18T18:38:56Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL handoff: 43 lines, expected 1 to 40"
+    },
+    "G7-GRID-RESULTS": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-18T20:16:03Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL exit_check: '! grep -q '<table' web/src/runs/ResultsBrowser.tsx && (cd web && npx vitest run src/runs/ResultsBrowser.test.tsx)' exited 1:       Tests  1 failed | 15 passed (16)    Start at  21:21:41    Duration  14.21s (transform 1.08s, setup 154ms, import 1.75s, tests 11.78s, environment 381ms)  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261218T201601Z-G7-GRID-RESULTS.check.log)|FAIL handoff: missing /Users/tweber/Gits/workspaces/spe"
+    },
+    "G7-GRID-TASKS": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-18T20:21:59Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL exit_check: '! grep -q '<table' web/src/runs/ProcessMaster.tsx && (cd web && npx vitest run src/runs/ProcessMaster.test.tsx)' exited 1:     at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17) {   code: 'ERR_MODULE_NOT_FOUND' }  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261218T202157Z-G7-GRID-TASKS.check.log)"
+    },
+    "T1-PULL-JOB-LAND": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-18T20:58:44Z",
+      "finished_at": "2026-12-18T21:00:44Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T1-PULL-JOB-TUNE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-18T21:02:21Z",
+      "finished_at": "2026-12-18T23:16:14Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-BOARD-REVIEW": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-18T23:16:21Z",
+      "finished_at": "2026-12-18T23:24:11Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-GRID-RESULTS-FIX": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-18T23:24:18Z",
+      "finished_at": "2026-12-18T23:29:03Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "T1-START-EARLY": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-18T23:24:19Z",
+      "finished_at": "2026-12-18T23:29:21Z",
+      "outputs": [],
+      "notes": ""
     }
   }
 }

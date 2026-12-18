@@ -1,0 +1,15 @@
+lots:
+  - id: G7-BUILD-REVIEW
+    status: proposed
+    proposed_by: G7-BOARD-REVIEW
+    track: T3
+    goal: G7
+    brief: lots/g7-build-review.md
+    route: opus
+    needs: [thomas]
+    exit_check: "test -d web/src/review || grep -rq 'gates' web/src/api.ts"
+    max_usd: 10
+    max_turns: 80
+    writes:
+      - web/src/**
+      - docs/specs/ui-spec.md

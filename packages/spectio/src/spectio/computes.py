@@ -24,6 +24,7 @@ from spectio.config import Settings, SlurmName
 from spectio.environments import (
     ApptainerArgs,
     Constraint,
+    Env,
     Gres,
     Label,
     LocalValues,
@@ -71,6 +72,7 @@ class Compute(_Strict):
     local: LocalValues | None = None
     software: Software = ["conda", "apptainer"]
     apptainer_args: ApptainerArgs = ""
+    env: Env = {}  # `APPTAINERENV_*` values of the site (cli §7.6 row 6)
     engine_versions: EngineVersions | None = None  # next-wave T4
 
     @model_validator(mode="after")
@@ -163,6 +165,7 @@ def resolve(compute: Compute, profile: ExecutionProfile) -> Snapshot:
         # nobody chose it: the runner keeps those of its tools it finds (minikube, 2026-12-07)
         software_auto=not chose(profile) and not chose(compute),
         apptainer_args=compute.apptainer_args,
+        env=compute.env,
         compute=compute.name,
         execution_profile=profile.name,
     )
@@ -188,6 +191,7 @@ def split(env: envs.Environment) -> tuple[Compute, ExecutionProfile]:
         local=env.local,
         **software,
         apptainer_args=env.apptainer_args,
+        env=env.env,
     )
     resources = Resources(
         partition=values.partition,

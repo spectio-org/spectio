@@ -1,0 +1,4 @@
+lots:
+  - {id: G6-RESTORE-DRILL, status: proposed, proposed_by: G6-SMOKE, track: T5, goal: G6, brief: lots/g6-restore-drill.md, route: sonnet, needs: [k8s, vpn, thomas], max_usd: 6, max_turns: 60,
+     writes: [dev/smoke/**],
+     exit_check: "bash dev/smoke/dev-internal-restore.sh --dry-run"}

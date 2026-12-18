@@ -175,6 +175,7 @@ _ENV: dict[str, tuple[str, ...]] = {
     "SPECTIO_RUNS_ROOT": ("runs_root",),
     "SPECTIO_SOFTWARE_CACHE": ("software_cache",),
     "SPECTIO_IMAGE_CACHE": ("image_cache",),
+    "SPECTIO_CACHE_CAP_GB": ("cache_cap_gb",),
     "SPECTIO_PORT": ("port",),
     "SPECTIO_EXECUTOR": ("executor",),
     "SPECTIO_SERVER_HOST": ("server", "host"),
@@ -236,6 +237,9 @@ class Settings(BaseSettings):
     software_cache: AbsPath | None = None
     # the per-user Apptainer image cache, Nextflow's and Snakemake's; unset: `image_cache_dir()`
     image_cache: AbsPath | None = None
+    # `spectio doctor --clean-caches` keeps images and conda environments under this many GB
+    # (inbox #213)
+    cache_cap_gb: float = Field(200, gt=0)
     port: int = Field(DEFAULT_PORT, ge=1024, le=65535)
     executor: Literal["slurm", "local"] = "slurm"  # local: P1 Assumption 23
     host: str | None = None  # the login node spectio init ran on (the host pin)

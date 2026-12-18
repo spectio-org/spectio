@@ -1,0 +1,5 @@
+<toolbox monitor="false">
+    <section id="spectio" name="Spectio">
+        <tool file="/spike/tools/spectio_run.xml"/>
+    </section>
+</toolbox>

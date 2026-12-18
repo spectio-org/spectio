@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectio reporting</title>
+<meta name="claude:search" content="A status report for a software project's automated work, in the project's own app style: tasks done, failed and blocked, progress per goal, the latest work in plain sentences, and real test pipelines green per engine. White paper cards on a light grey page, line icons, small coloured tags and a table with engine logos. Also called a run report or a status board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Spectio tokens (design/tokens/spectio-tokens.css, web/src/shell/theme.ts), the subset this page uses */
+:root{
+  --font:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+  --page:#F7F7FB;--raised:#FFFFFF;--well:rgba(15,16,32,.06);--hair:rgba(15,16,32,.11);
+  --shadow:0 0 0 1px rgba(15,16,32,.11),0 1px 2px rgba(15,16,32,.05),0 10px 28px -18px rgba(15,16,32,.18);
+  --text:#0F1020;--text2:#33364A;--muted:#4D5065;--faint:#6E7287;--focus:#7750D4;
+  --ok:#1F9D63;--ok-fg:#157A4B;--ok-bg:#E8F6EF;
+  --bad:#DC3B3B;--bad-fg:#B02A2A;--bad-bg:#FCEBEB;
+  --warn:#D9890B;--warn-fg:#8F5806;--warn-bg:#FDF3E2;
+  --pause:#8B5CF6;--pause-fg:#6344B2;--pause-bg:#F1ECFE;
+  --gray-bg:#EEEFF5;--info-bg:#EAF2FE;--info-fg:#1D5FC9;
+  --s-overview:#5A4FCF;--s-runs:#7750D4;--s-workflows:#A54666;--s-review:#D9890B;
+  --r-sm:8px;--r-md:12px;--r-lg:18px;
+}
+:root[data-theme=dark]{
+  --page:#171A2E;--raised:#1D2036;--well:rgba(236,237,245,.08);--hair:rgba(236,237,245,.12);
+  --shadow:0 0 0 1px rgba(236,237,245,.12),0 10px 28px -18px rgba(0,0,0,.6);
+  --text:#ECEDF5;--text2:#C4C7D4;--muted:#9A9EB0;--faint:#8E92A8;--focus:#A580F8;
+  --ok:#34B27A;--ok-fg:#7FD3AA;--ok-bg:#14302A;--bad:#EE5A5A;--bad-fg:#F59A9A;--bad-bg:#3A1A1F;
+  --warn:#E9A23B;--warn-fg:#F5C779;--warn-bg:#33270F;--pause:#A580F8;--pause-fg:#C8B2FB;--pause-bg:#261E45;
+  --gray-bg:#22253A;--info-bg:#1A2747;--info-fg:#9CC2FB;--s-overview:#7E76DA;--s-runs:#A580F8;--s-workflows:#F4A5BC;--s-review:#E9A23B;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --page:#171A2E;--raised:#1D2036;--well:rgba(236,237,245,.08);--hair:rgba(236,237,245,.12);
+  --shadow:0 0 0 1px rgba(236,237,245,.12),0 10px 28px -18px rgba(0,0,0,.6);
+  --text:#ECEDF5;--text2:#C4C7D4;--muted:#9A9EB0;--faint:#8E92A8;--focus:#A580F8;
+  --ok:#34B27A;--ok-fg:#7FD3AA;--ok-bg:#14302A;--bad:#EE5A5A;--bad-fg:#F59A9A;--bad-bg:#3A1A1F;
+  --warn:#E9A23B;--warn-fg:#F5C779;--warn-bg:#33270F;--pause:#A580F8;--pause-fg:#C8B2FB;--pause-bg:#261E45;
+  --gray-bg:#22253A;--info-bg:#1A2747;--info-fg:#9CC2FB;--s-overview:#7E76DA;--s-runs:#A580F8;--s-workflows:#F4A5BC;--s-review:#E9A23B;
+}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--text);font:15px/1.5 var(--font);overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+abbr{text-decoration:underline dotted var(--faint);text-underline-offset:3px;cursor:help}
+abbr:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:3px}
+.bar i[data-tip],.why[data-tip]{cursor:help}
+#tip{position:fixed;z-index:10;max-width:320px;padding:7px 10px;border-radius:var(--r-sm);background:var(--text);color:var(--raised);font-size:13px;line-height:1.4;box-shadow:var(--shadow);pointer-events:none;opacity:0;transition:opacity .12s}
+#tip.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#tip{transition:none}}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:12px;padding:22px 0 6px}
+.top img{width:34px;height:34px}
+.top h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em}
+.top span{margin-left:auto;color:var(--faint);font-size:13px}
+.lead{font-size:28px;font-weight:700;line-height:1.2;margin:18px 0 4px;letter-spacing:-.015em}
+.sub{color:var(--muted);margin:0 0 20px}
+
+/* stat tiles: paper with an IconChip */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.tile{background:var(--raised);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:16px;display:flex;align-items:center;gap:14px}
+.tile b{display:block;font-size:28px;font-weight:700;line-height:1.1}
+.tile small{color:var(--muted);font-size:13px}
+.chip{width:40px;height:40px;border-radius:var(--r-md);display:grid;place-items:center;flex:none}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.bad{background:var(--bad-bg);color:var(--bad)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.pause{background:var(--pause-bg);color:var(--pause)}
+.chip.ov{background:color-mix(in srgb,var(--s-overview) 14%,transparent);color:var(--s-overview)}
+.chip.runs{background:color-mix(in srgb,var(--s-runs) 14%,transparent);color:var(--s-runs)}
+.chip.wf{background:color-mix(in srgb,var(--s-workflows) 14%,transparent);color:var(--s-workflows)}
+
+/* SectionCard: collapsible paper with IconChip, title, description, chevron */
+details.sc{background:var(--raised);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:16px;margin-top:16px}
+details.sc>summary{list-style:none;display:flex;align-items:center;gap:12px;cursor:pointer;min-height:40px;border-radius:var(--r-md)}
+details.sc>summary::-webkit-details-marker{display:none}
+details.sc>summary:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.sc-t{flex:1}
+.sc-t h2{margin:0;font-size:16px;font-weight:600}
+.sc-t p{margin:0;color:var(--muted);font-size:13px}
+.fold{color:var(--faint);transition:transform .2s}
+details.sc:not([open]) .fold{transform:rotate(-90deg)}
+.body{margin-top:14px}
+@media(prefers-reduced-motion:reduce){.fold{transition:none}}
+
+/* bars */
+.row{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) 140px;align-items:center;gap:14px;padding:7px 0}
+.row .lab{font-weight:500;display:flex;align-items:center;gap:8px}
+.row .lab img{width:20px;height:20px;object-fit:contain;background:#fff;border-radius:4px}
+.row .val{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;font-size:14px}
+.bar{display:flex;gap:2px;height:10px;background:var(--well);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%}
+.f-ok{background:var(--ok)}.f-bad{background:var(--bad)}.f-warn{background:var(--warn)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted);margin:0 0 6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+
+/* Tag: light tint, sentence case */
+.tag{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:var(--r-sm);font-size:12px;font-weight:500;white-space:nowrap;background:var(--well);color:var(--text2)}
+.tag svg.i{width:14px;height:14px}
+.tag.ok{background:var(--ok-bg);color:var(--ok-fg)}.tag.bad{background:var(--bad-bg);color:var(--bad-fg)}
+.tag.info{background:var(--info-bg);color:var(--info-fg)}
+.tag.warn{background:var(--warn-bg);color:var(--warn-fg)}.tag.pause{background:var(--pause-bg);color:var(--pause-fg)}
+
+.gw{color:var(--text2);margin-top:2px}
+.id{font-family:var(--mono);font-size:11.5px;color:var(--faint);background:var(--well);border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+small .id{margin-left:0}
+.concl{margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--well)}
+.concl summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--text2)}
+.concl p{margin:8px 0 4px;color:var(--text2)}
+.concl ul{margin:6px 0 8px;padding-left:0;list-style:none;display:grid;gap:6px}
+.list .concl li{display:flex;gap:8px;align-items:baseline;padding:0;border:0;line-height:1.45}
+.concl li span{flex:1}
+.ck{flex:none;display:inline-block;min-width:74px;font-size:11.5px;font-weight:600;border-radius:6px;padding:1px 6px;margin-right:6px;text-align:center;background:var(--gray-bg);color:var(--text2)}
+.ck.go,.ck.done{background:var(--ok-bg);color:var(--ok-fg)}
+.ck.nogo{background:var(--bad-bg);color:var(--bad-fg)}
+.ck.open,.ck.gaps,.ck.later{background:var(--warn-bg);color:var(--warn-fg)}
+.ck.next,.ck.builtforit{background:var(--info-bg);color:var(--info-fg)}
+.h3{font-size:14px;font-weight:600;color:var(--muted);margin:22px 0 4px}
+/* roadmap line */
+.tl{position:relative;height:74px;margin:8px 10px 0}
+.tl-line{position:absolute;left:0;right:0;top:30px;height:6px;border-radius:999px;background:var(--well)}
+.tl-line i{display:block;height:100%;border-radius:999px;background:var(--s-runs)}
+.tl-now{position:absolute;top:0;transform:translateX(-50%);font-size:12px;color:var(--s-runs);white-space:nowrap}
+.tl-now::after{content:"";position:absolute;left:50%;top:18px;width:2px;height:22px;margin-left:-1px;background:var(--s-runs)}
+.tl-due{position:absolute;top:24px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;cursor:help;outline:none}
+.tl-due i{width:16px;height:16px;border-radius:50%;background:var(--raised);border:3px solid var(--s-overview)}
+.tl-due.past i{background:var(--s-overview)}
+.tl-due small{font-size:12px;color:var(--muted);white-space:nowrap}
+.tl-due:focus-visible i{outline:2px solid var(--focus);outline-offset:2px}
+.tl-a{position:absolute;left:0;top:48px;font-size:12px;color:var(--faint)}
+/* list rows */
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-top:1px solid var(--hair)}
+ul.list li:first-child{border-top:0}
+ul.list .t{flex:1}
+ul.list small{display:block;color:var(--faint);font-size:12px;margin-top:2px}
+
+/* AdminTable: paper frame, grey pill header */
+.tbl{overflow-x:auto;margin-top:14px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+thead th{background:var(--well);color:var(--muted);font-size:13px;font-weight:600;text-align:left;padding:9px 12px;white-space:nowrap}
+thead th:first-child{border-radius:999px 0 0 999px;padding-left:16px}
+thead th:last-child{border-radius:0 999px 999px 0}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--hair);vertical-align:middle}
+tbody td:first-child{padding-left:16px}
+tbody tr:hover td{background:var(--well)}
+.pname{display:flex;align-items:center;gap:10px;font-weight:500}
+.pname img{width:22px;height:22px;object-fit:contain;background:#fff;border-radius:5px;padding:1px}
+.mono{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.why{color:var(--muted);font-size:13px;max-width:52ch}
+.more{font:inherit;font-size:12px;font-weight:600;color:var(--s-runs);background:none;border:0;padding:4px 0;cursor:pointer;min-height:28px}
+.more:hover{text-decoration:underline}.more:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+.seg{display:inline-flex;background:var(--well);border-radius:var(--r-md);padding:3px;gap:2px}
+.seg button{font:inherit;font-size:13px;font-weight:500;border:0;background:none;color:var(--muted);padding:6px 12px;border-radius:9px;cursor:pointer;min-height:32px}
+.seg button[aria-pressed=true]{background:var(--raised);color:var(--text);box-shadow:0 0 0 1px var(--hair),0 4px 12px -6px rgba(15,16,32,.18)}
+.seg button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+footer{color:var(--faint);font-size:12px;padding:22px 0 40px}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr) auto}.row .bar{grid-column:1/-1;grid-row:2}.lead{font-size:23px}
+  thead{display:none}tbody tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--hair)}
+  tbody td{border:0;padding:0 4px}.c-round{display:none}.c-why{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img id="mark" alt=""><h1>Spectio reporting</h1><span id="upd"></span></div>
+  <p class="lead" id="lead"></p>
+  <p class="sub" id="sub"></p>
+  <div class="tiles" id="tiles"></div>
+
+  <details class="sc" open>
+    <summary><span class="chip ov" data-i="flag"></span><span class="sc-t"><h2>Goals</h2><p id="goalsDesc">The four-week goals</p></span><span class="fold" data-i="chevronDown"></span></summary>
+    <div class="body"><ul class="list" id="goals"></ul></div>
+  </details>
+
+  <details class="sc" open>
+    <summary><span class="chip runs" data-i="clock"></span><span class="sc-t"><h2>Roadmap</h2><p id="roadDesc">Where we are in the period, and what comes next</p></span><span class="fold" data-i="chevronDown"></span></summary>
+    <div class="body"><div class="tl" id="timeline"></div><h3 class="h3">Next up</h3><ul class="list" id="next"></ul></div>
+  </details>
+
+  <details class="sc" open>
+    <summary><span class="chip runs" data-i="list"></span><span class="sc-t"><h2>Latest work</h2><p>The last ten tasks, newest first</p></span><span class="fold" data-i="chevronDown"></span></summary>
+    <div class="body"><ul class="list" id="latest"></ul></div>
+  </details>
+
+  <details class="sc" open>
+    <summary><span class="chip pause" data-i="pause"></span><span class="sc-t"><h2>Blocked</h2><p id="blockedDesc">Waiting for a decision or a new task</p></span><span class="fold" data-i="chevronDown"></span></summary>
+    <div class="body"><ul class="list" id="blocked"></ul></div>
+  </details>
+
+  <details class="sc" open>
+    <summary><span class="chip wf" data-i="layers"></span><span class="sc-t"><h2>Real pipeline runs</h2><p>Test pipelines run for real, by engine</p></span><span class="fold" data-i="chevronDown"></span></summary>
+    <div class="body">
+      <div class="legend"><span><i class="f-ok"></i>Green on its latest run</span><span><i class="f-bad"></i>Not green yet</span></div>
+      <div id="engines"></div>
+      <div id="check"></div>
+      <div style="margin-top:18px"><div class="seg" id="filter" role="group" aria-label="Show pipelines"></div></div>
+      <div class="tbl"><table id="pipes"></table></div>
+    </div>
+  </details>
+  <footer id="foot"></footer>
+  <div id="tip" role="tooltip"></div>
+</div>
+
+<script>
+{
+const D = /*DATA*/null;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+const group = (xs, key) => xs.reduce((m, x) => ((m[key(x)] ||= []).push(x), m), {});
+const goal = g => D.goals[g] || "Other";
+const gid = g => D.goals[g] ? `<span class="id">${esc(g)}</span>` : "";
+const lid = l => `<span class="id">${esc(l)}</span>`;
+const when = s => { const [d, t] = s.split(" "); return new Date(d + "T" + t).toLocaleString(undefined, {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}); };
+
+// Spectio's light line icons (web/src/icons.tsx)
+const P = {check: "M5 12l5 5 9-10", cross: "M6 6l12 12 M18 6L6 18", pause: "M8 5v14 M16 5v14", flag: "M5 21V4 M5 4h11l-2 4 2 4H5",
+  list: "M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01", layers: "M12 3l9 5-9 5-9-5z M3 13l9 5 9-5",
+  chevronDown: "M6 9l6 6 6-6", clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2", alert: "M12 4l9 16H3z M12 10v4 M12 17h.01", play: "M7 5l12 7-12 7z", chart: "M4 20h16 M7 16v-5 M12 16V7 M17 16v-8"};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+document.querySelectorAll("[data-i]").forEach(e => e.innerHTML = ic(e.dataset.i));
+const tag = (tone, icon, text) => `<span class="tag ${tone}">${icon ? ic(icon) : ""}${esc(text)}</span>`;
+
+// ids that slip into sentences (T11, G4) get their name as a tooltip
+const named = s => esc(s).replace(/\b([TG])(\d{1,2})\b/g, (m, k, n) => {
+  const name = k === "G" ? D.goals["G" + n] : D.tracks["T" + n];
+  return name ? `<abbr tabindex="0" data-tip="${esc((k === "G" ? "Goal: " : "Track: ") + name)}">${m}</abbr>` : m;
+});
+
+$("mark").src = D.logos.spectio || "";
+$("upd").textContent = "Updated " + when(D.generated);
+
+const A = D.lots.attempts, done = A.filter(a => a.result === "done"), failed = A.filter(a => a.result === "failed");
+const B = D.lots.blocked.filter(b => !b.replaced), redone = D.lots.blocked.length - B.length;
+const latest = Object.values(group(D.corpus.rows, r => r.name)).map(rs => rs[rs.length - 1]);
+const eng = e => { const xs = latest.filter(r => r.engine === e); return [xs.filter(r => r.result === "succeeded").length, xs.length]; };
+const [nfG, nfT] = eng("Nextflow"), [smG, smT] = eng("Snakemake");
+
+$("lead").textContent = `${done.length} tasks done, ${B.length} blocked`;
+$("sub").textContent = A.length ? `Autopilot work from ${when(A[0].at)} to ${when(A[A.length - 1].at)} · ${pct(D.lots.first_try.done, D.lots.first_try.lots)} % passed their checks on the first try` : "";
+
+$("tiles").innerHTML = [
+  ["ok", "check", done.length, "Tasks done"],
+  ["bad", "cross", failed.length, "Failed attempts, retried"],
+  ["pause", "pause", B.length, "Blocked"],
+  ["wf", "play", `${nfG + smG} of ${nfT + smT}`, "Real pipelines green"],
+].map(([c, i, b, s]) => `<div class="tile"><span class="chip ${c}">${ic(i)}</span><div><b>${esc(b)}</b><small>${esc(s)}</small></div></div>`).join("");
+
+// goals, in plain words, with the steering review's measure and verdict
+const day = d => new Date(d + "T12:00").toLocaleDateString(undefined, {day: "numeric", month: "short"});
+const verdict = v => v.includes("reached") ? tag("ok", "check", "Reached") : v.startsWith("on course") ? tag("info", "", "On course")
+  : v.startsWith("drifting") ? tag("warn", "alert", "Drifting") : v.startsWith("stuck") ? tag("bad", "cross", "Stuck") : tag("", "", v ? v[0].toUpperCase() + v.slice(1) : "Not measured");
+const PL = D.plan || {goals: []}, byGoal = group(done, a => a.goal);
+if (PL.period) $("goalsDesc").textContent = `${day(PL.period[0])} to ${day(PL.period[1])} · status from the last steering review`;
+$("goals").innerHTML = PL.goals.map(g => `<li><div class="t"><b>${esc(g.name)}</b>${gid(g.id)}<div class="gw">${named(g.what)}</div>` +
+  `<small>Now: ${named(g.measure || "not measured yet")} · due ${esc(day(g.due))} · ${(byGoal[g.id] || []).length} task${(byGoal[g.id] || []).length === 1 ? "" : "s"} done</small>` +
+  (g.concl ? `<details class="concl"${g.verdict.includes("reached") ? " open" : ""}><summary>What we concluded</summary><p>${named(g.concl.verdict || "")}</p><ul>` +
+    g.concl.points.map(x => { const m = x.match(/^([A-Z][\w -]{1,14}) · (.*)$/); return `<li>${m ? `<b class="ck ${m[1].toLowerCase().replace(/[^a-z]/g, "")}">${esc(m[1])}</b><span>${named(m[2][0].toUpperCase() + m[2].slice(1))}</span>` : named(x)}</li>`; }).join("") +
+    `</ul><small>Source: <span class="id">${esc(g.concl.source)}</span></small></details>` : "") +
+  `</div>${verdict(g.verdict)}</li>`).join("");
+
+// roadmap: the period as a line, today and the due dates on it; then the next tasks
+if (PL.period) {
+  const t0 = +new Date(PL.period[0] + "T00:00"), t1 = +new Date(PL.period[1] + "T23:59"), pos = t => Math.max(0, Math.min(100, 100 * (t - t0) / (t1 - t0)));
+  const dues = Object.values(group(PL.goals, g => g.due)).map(gs => ({t: +new Date(gs[0].due + "T12:00"), d: gs[0].due, names: gs.map(g => g.name), ids: gs.map(g => g.id)}));
+  const now = Date.now();
+  $("timeline").innerHTML = `<div class="tl-line"><i style="width:${pos(now)}%"></i></div>` +
+    `<span class="tl-now" style="left:${pos(now)}%"><b>Today</b></span>` +
+    dues.map(x => `<span class="tl-due${x.t < now ? " past" : ""}" style="left:${pos(x.t)}%" tabindex="0" data-tip="${esc(day(x.d))}: ${esc(x.ids.map((id, k) => id + " " + x.names[k]).join(", "))}"><i></i><small>${esc(day(x.d))}</small></span>`).join("") +
+    `<span class="tl-end tl-a">${esc(day(PL.period[0]))}</span>`;
+  $("roadDesc").textContent = `Day ${Math.max(1, Math.ceil((now - t0) / 864e5))} of ${Math.round((t1 - t0) / 864e5)} · hover a date for its goals`;
+}
+const NX = D.next || [];
+$("next").innerHTML = NX.length ? NX.sort((a, b) => b.you - a.you).map(n => `<li><div class="t">${named(n.what)}<small>${esc(goal(n.goal))}${gid(n.goal)} · ${lid(n.id)}</small></div>` +
+  (n.you ? tag("warn", "", "Needs " + n.why) : tag("", "", "Queued")) + `</li>`).join("") : `<li><div class="t">Nothing queued.</div></li>`;
+
+$("latest").innerHTML = A.slice(-10).reverse().map(a => `<li><div class="t">${named(a.what || "Untitled task")}<small>${esc(goal(a.goal))}${gid(a.goal)} · ${lid(a.id)} · ${esc(when(a.at))}</small></div>` +
+  (a.result === "done" ? tag("ok", "check", "Done") : tag("bad", "cross", "Failed")) + `</li>`).join("");
+
+$("blocked").innerHTML = B.length
+  ? B.map(b => `<li><div class="t">${named(b.what || "Untitled task")}<small>${esc(goal(b.goal))}${gid(b.goal)} · ${lid(b.id)}</small></div>${tag("pause", "pause", "Blocked")}</li>`).join("")
+  : `<li><div class="t">Nothing is blocked.</div>${tag("ok", "check", "Clear")}</li>`;
+if (redone) $("blockedDesc").textContent = `Waiting for a decision or a new task · ${redone} more were redone by a follow-up task`;
+
+const logo = e => D.logos[e] ? `<img src="${D.logos[e]}" alt="">` : "";
+const eRow = (e, g, t) => `<div class="row"><span class="lab">${logo(e)}${e}</span><div class="bar">` +
+  `<i class="f-ok" style="width:${pct(g, t)}%" data-tip="${g} green"></i><i class="f-bad" style="width:${100 - pct(g, t)}%" data-tip="${t - g} not green"></i>` +
+  `</div><span class="val">${g} of ${t} green</span></div>`;
+$("engines").innerHTML = eRow("Nextflow", nfG, nfT) + eRow("Snakemake", smG, smT);
+const ch = D.check, chT = (ch.ready || 0) + (ch.overlay || 0) + (ch.unsupported || 0);
+if (chT) $("check").innerHTML = `<div class="row"><span class="lab"><abbr tabindex="0" data-tip="spectio check reads a pipeline without running it and says whether it runs as is, needs an overlay that Spectio writes, or is unsupported">Read without running</abbr></span><div class="bar">` +
+  `<i class="f-ok" style="width:${100 * ch.ready / chT}%" data-tip="${ch.ready} ready as is"></i><i class="f-warn" style="width:${100 * ch.overlay / chT}%" data-tip="${ch.overlay} need an overlay"></i><i class="f-bad" style="width:${100 * ch.unsupported / chT}%" data-tip="${ch.unsupported} unsupported"></i>` +
+  `</div><span class="val">${pct(ch.ready, chT)} % of ${chT} ready</span></div>`;
+
+// the cause: one line, and the whole text one click away (a button, so keyboard and touch work too)
+const why = (r, i) => { const full = r.cls.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1"); const s = short(r.cls);
+  return s === full ? esc(full) : `<span class="w-s">${esc(s)}</span><span class="w-f" hidden>${esc(full)}</span> <button type="button" class="more" aria-expanded="false" aria-label="Show the full reason for ${esc(r.name)}">Show full reason</button>`; };
+const short = t => { t = t.replace(/\s*\[[^\]]*\]\([^)]*\)|\[|\]/g, ""); return t.length > 80 ? t.slice(0, 78).replace(/\s+\S*$/, "") + " …" : t; };
+let F = "All";
+const draw = () => {
+  $("filter").innerHTML = ["All", "Not green", "Nextflow", "Snakemake"].map(o => `<button type="button" aria-pressed="${o === F}">${o}</button>`).join("");
+  const xs = latest.filter(r => F === "All" || r.engine === F || (F === "Not green" && r.result !== "succeeded"))
+    .sort((a, b) => (a.result === "succeeded") - (b.result === "succeeded") || a.name.localeCompare(b.name));
+  const res = r => r.result === "succeeded" ? tag("ok", "check", "Green") : r.result === "failed" ? tag("bad", "cross", "Failed") : tag("", "", r.result[0].toUpperCase() + r.result.slice(1));
+  $("pipes").innerHTML = `<thead><tr><th>Pipeline</th><th>Version</th><th>Latest run</th><th class="c-round">Round</th><th>Why, when not green</th></tr></thead><tbody>` +
+    xs.map((r, i) => `<tr><td><span class="pname">${logo(r.engine)}${esc(r.name)}</span></td><td class="mono">${esc(r.version || "–")}</td><td>${res(r)}</td>` +
+      `<td class="c-round mono">${esc(r.round.replace("round ", "R"))}</td><td class="c-why why">${r.result === "succeeded" ? "" : why(r, i)}</td></tr>`).join("") + "</tbody>";
+};
+$("pipes").addEventListener("click", e => {
+  const b = e.target.closest("button.more"); if (!b) return;
+  const td = b.closest("td"), open = b.getAttribute("aria-expanded") !== "true";
+  td.querySelector(".w-s").hidden = open; td.querySelector(".w-f").hidden = !open;
+  b.setAttribute("aria-expanded", open); b.textContent = open ? "Show less" : "Show full reason";
+});
+$("filter").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { F = b.textContent; draw(); } });
+draw();
+
+// tooltips drawn by the page: hover, keyboard focus and tap (a native title= does not show in the artifact frame)
+const tip = $("tip");
+const show = (el, x, y) => {
+  tip.textContent = el.dataset.tip; tip.classList.add("on");
+  const r = tip.getBoundingClientRect();
+  if (x == null) { const b = el.getBoundingClientRect(); x = b.left; y = b.bottom; }
+  tip.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, x + 10)) + "px";
+  tip.style.top = (y + 14 + r.height > innerHeight ? y - r.height - 10 : y + 14) + "px";
+};
+const hide = () => tip.classList.remove("on");
+document.addEventListener("pointermove", e => { const t = e.target.closest("[data-tip]"); if (t && e.pointerType === "mouse") show(t, e.clientX, e.clientY); else if (e.pointerType === "mouse") hide(); });
+document.addEventListener("click", e => { const t = e.target.closest("[data-tip]"); if (t) { show(t); e.stopPropagation(); } else hide(); });
+document.addEventListener("focusin", e => { const t = e.target.closest("[data-tip]"); if (t) show(t); });
+document.addEventListener("focusout", hide);
+addEventListener("scroll", hide, {passive: true});
+document.addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
+
+$("foot").textContent = `Built by tools/dashboard/reporting.py from the autopilot journal and the corpus pages · commit ${D.head}`;
+}
+</script>
+</body>
+</html>

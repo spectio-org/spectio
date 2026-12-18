@@ -1,10 +1,12 @@
 ---
 name: autopilot
 description: Spectio's orchestrator. Runs the next ready steps of docs/playbooks/pipeline.yaml (review rounds, triage, applying findings, spikes, builds, plans) in parallel where possible, verifies each step's exit check, triages findings with docs/playbooks/triage-policy.md, commits to the integration branch and updates .autopilot/state.json. One invocation is one tick; drive it with /goal or /loop to run the whole pipeline unattended. Use when Thomas says "continue", "autopilot", "run the pipeline", or when a /goal or /loop prompt names it.
-argument-hint: "[--until <step-or-wave>] [--only <step,...>] [--dry-run] [--max-parallel N] [--budget 30%w | 40%5h | until-exhausted [--deadline HH:MM]] [--now <used %>]"
+argument-hint: "[--lot <id> | --steer [--since YYYY-MM-DD --until YYYY-MM-DD] | --verify <id>] [--until <step-or-wave>] [--only <step,...>] [--dry-run] [--max-parallel N] [--budget 30%w | 40%5h | until-exhausted [--deadline HH:MM]] [--now <used %>]"
 ---
 
 # Autopilot — one tick
+
+**Modes.** `--lot <id> [--route refract-box]`, `--steer` and `--verify <id>` are the autopilot v2 modes (§6–§8). In these modes, skip §0–§5. The legacy pipeline tick (§0–§5) is for the W0–W5 steps.
 
 You coordinate. Workers do the steps. Keep your own context small: you read state, dispatch, verify and record. You do not do review or build work inline.
 
@@ -128,11 +130,10 @@ Snapshot this session's token usage: `python3 tools/dashboard/usage.py .autopilo
 
 Follow `docs/playbooks/autopilot.md` §10:
 - never ask Thomas in the session; write the question to the inbox and apply the recommendation (`triage-policy.md`), except for the reserved items, which stay `waiting_human`;
-- run P3 tasks in batches (`docs/playbooks/autopilot.md` §11, with §14 where they differ: feature-sized tasks, up to 4 in flight on disjoint modules, the lean workflows `tools/autopilot/lean/p3-lean.js` and `p3-batch.js`, journal, state and cost committed once per batch, promotion to `main` once at the end of the run or at a milestone end, no pause at a wave boundary):
-  - each task as `Workflow({scriptPath: 'tools/autopilot/lean/p3-lean.js', args})` (args: `step`, `task`, `base`, `title`, `extra`, `session`, and `security: 'always'` for the dev-env §15.3 tasks); then push, open the PR with the `no-figure` label, squash-merge it when CI is green, and record its cost with `--kind build-task`. No promotion per task;
-  - after 3 to 5 merged tasks, or when a milestone ends, `Workflow({scriptPath: 'tools/autopilot/lean/p3-batch.js', args})` (args: `batch`, `steps`, `base`, `head`, `title`, `session`, `font`, `milestone`); then push, open its PR, merge it, record its cost with `--kind docs`; pass `milestone: true` when the batch closes a milestone (figure and `doc-reviewer`);
+- run P3 tasks in batches (`docs/playbooks/autopilot.md` §11, with §14 where they differ: feature-sized tasks, up to 4 in flight on disjoint modules, the lean workflows `.claude/workflows/p3-lean.js` and `p3-batch.js`, journal, state and cost committed once per batch, promotion to `main` once at the end of the run or at a milestone end, no pause at a wave boundary):
+  - each task as `Workflow({scriptPath: '.claude/workflows/p3-lean.js', args})` (args: `step`, `task`, `base`, `title`, `extra`, `session`, and `security: 'always'` for the dev-env §15.3 tasks); then push, open the PR with the `no-figure` label, squash-merge it when CI is green, and record its cost with `--kind build-task`. No promotion per task;
+  - after 3 to 5 merged tasks, or when a milestone ends, `Workflow({scriptPath: '.claude/workflows/p3-batch.js', args})` (args: `batch`, `steps`, `base`, `head`, `title`, `session`, `font`, `milestone`); then push, open its PR, merge it, record its cost with `--kind docs`; pass `milestone: true` when the batch closes a milestone (figure and `doc-reviewer`);
 - write little in the session: one line per merge, blockers, and §5's status lines at the end;
-- keep the run going with `send_later` check-ins (CI on an open PR, the next tick) until the budget check answers `stop`, nothing is ready or a human gate is reached.
 
 ## 5. Report (always, last)
 
@@ -161,3 +162,38 @@ Then end the turn. Stop scheduling further work in this tick when:
 - merge to `main` before every check passed, force-push, or delete branches or data;
 - edit `docs/playbooks/pipeline.yaml` statuses (state lives in `.autopilot/state.json`);
 - skip a failing check by weakening it.
+
+## 6. Lot mode: `/autopilot --lot <id>` (v2, one lot per fresh session)
+
+The driver (`tools/autopilot/run.sh --auto`) started this session inside the lot's own worktree, on the lot's branch. Nobody is watching. Never ask a question: `AskUserQuestion` is disabled, and a final line that ends with `?` fails the lot.
+
+1. **Load.** Run `uv run -q --with pyyaml python3 tools/autopilot/ready.py --lot <id> --json` (it prints the record even when it reports your own branch lock, which the driver holds for you), then read `brief_path` and only the files the brief names. With `needs: cluster`, run the login1 checks of the brief first (load, our run count, `/scratch/tweber`). If they fail, write the handoff with `blocked: cluster checks` and stop.
+2. **Work.** Do what the brief says, within its `writes`:
+   - follow karpathy-guidelines;
+   - run focused tests only (CI runs at milestones, autopilot §15 item 10);
+   - for a feature, check it in the deployed app (minikube, or dev-internal when the brief allows);
+   - use subagents on Sonnet for mechanical parts; with `route: refract-box`, dispatch through the `refract-dispatch` skill. When the prompt carries `--route refract-box` (the driver adds it only when the VPN probe says up), dispatch the brief's mechanical part through the `refract-dispatch` skill, as the brief names it: doing it inline is a failure unless the box is unreachable, which the handoff then states. The driver journals `(refract)` only when the run log holds a `refract-agent` call.
+   - Docs are the PR-body-sized summary in the handoff, plus a spec line when a contract changed.
+3. **Standing rule** (§4b, triage policy): a decision Thomas would make goes to `docs/reviews/inbox.md` with options and a recommendation. Apply the recommendation at once, marked *assumed*. Reserved items and UI board choices are never decided: the lot parks them (`needs: thomas` in a successor) and goes on.
+4. **Refusals.** If auto mode refuses an action, list it in the handoff. Never widen permissions.
+4b. **Local disk, as little as possible** (Thomas, 2026-12-17). The Mac is not a pipeline host:
+   - run pipelines remotely (the k8s dev namespace, the Refract box, login1 only with a `cluster_ok` line); locally, only stub or tiny test data;
+   - no new container image, minikube or kind cluster, or engine cache (Nextflow work dirs, conda, Apptainer, pip) unless the brief needs it; put any cache under one `$TMPDIR/<lot>` folder and delete it before the handoff;
+   - stop what you started (`minikube stop`, port-forwards) and give the disk used in the handoff (`df -g /` before and after);
+   - an `exit_check` never boots a cluster or pulls images: it checks a result the lot wrote (a log line, a file).
+5. **Commit** on the lot's branch with a Conventional Commits message. Do not push or merge: the driver squash-merges after its own checks. Never touch `.autopilot/state.json` or `pipeline.yaml`.
+6. **Successors.** Write `.autopilot/queue.d/<id>.yaml`: `lots:` with 0–3 entries, each with `status: proposed` and `proposed_by: <id>`, plus `track`, `goal`, `brief` (write the brief under `$BRIEFS/lots/`), `route`, `needs`, `exit_check`, `max_usd`, `max_turns` and `writes`. A successor must move a goal's measure, not repeat this lot's check. Zero successors: write the handoff line `successors: none — <reason>` (at the start of a line). Commit this file too.
+7. **Handoff.** Write `$BRIEFS/handoffs/handoff-<id>.md`, 40 lines or fewer:
+   - first line: a one-line summary (it becomes the merge commit title);
+   - what changed, the exit check and its output tail, and the refusals;
+   - the inbox entries written, the successors, and a token line (`tokens: ~N in / ~M out, $X`).
+8. End with one line, the very last one of your final message: `LOT <id>: done | partial | blocked — <reason>`. No offer or question after it.
+
+## 7. Steer mode: `/autopilot --steer [--since D --until D]`
+
+Run in the driver's worktree (`autopilot/integration`), on Opus, in a fresh session. Follow `.claude/agents/steering-reviewer.md` **inline**, in this session (not as a subagent): its inputs, output file, rights and limits. Pass `--since` and `--until` through for a replay of a past period. Pass `--allow-over-90` through too: Thomas then allows admission above 90 % of the week for this run (the driver adds it when run with `--allow-over-90`). Then refresh the reporting page: run `uv run -q --with pyyaml python3 tools/dashboard/reporting.py` (it writes `.autopilot/runs/reporting/index.html`), read the slug in `$BRIEFS/reporting-artifact.txt`, call `get_artifact` for its version and republish that file with `publish_files` (`as: index.html`, `slug`, `base_version`). If the artifacts tools are missing or refused, skip it and say so in one line; never create a new artifact. When it is done, print `python3 tools/autopilot/ready.py --auto --dry-run`. When a goal is newly reached, add its conclusions to `$BRIEFS/goals-conclusions.yaml` first (a `source` progress page, a one-line `verdict`, 4 to 7 `points` each starting with `Go · `, `No-go · `, `Done · `, `Gaps · `, `Open · ` or `Next · `, in plain words).
+
+## 8. Verify mode: `/autopilot --verify <id>`
+
+Run in the lot's worktree, on Sonnet. Follow `.claude/agents/verify.md` inline. The last line must be the `VERIFY:` line.
+

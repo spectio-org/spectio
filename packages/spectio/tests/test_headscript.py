@@ -15,6 +15,7 @@ import time
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from typing import Literal
 
 import pytest
 
@@ -43,6 +44,18 @@ from spectio_sdk.targets import RunTarget
 
 RUN_ID = "run_01K8T9HEAD0000000000000T09"
 BASH = shutil.which("bash") or "/bin/bash"
+BASH_VERSION = tuple(
+    int(part)
+    for part in subprocess.run(
+        [BASH, "-c", 'echo "${BASH_VERSINFO[0]} ${BASH_VERSINFO[1]}"'],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+)
+needs_proc = pytest.mark.skipif(
+    not Path("/proc").is_dir(), reason="the resume head script needs /proc (Linux)"
+)
 STUB = """#!/bin/bash
 case "$1" in
   -version) echo "      version 26.10.4 build 5960"; exit 0;;
@@ -357,7 +370,10 @@ def test_snakemake_concurrency_without_a_profile(
     args = argv(spec)
     flag = args.index(added[0])
     assert args[flag : flag + 2] == added
-    assert not {"--cores", "--jobs"} - {added[0]} & set(args)
+    if slurm is None:
+        assert not {"--cores", "--jobs"} - {added[0]} & set(args)
+    else:  # `--cores 8` beside `--jobs` (T11-CORES), before `--local-cores`
+        assert args[-4:] == ["--cores", "8", "--local-cores", "2"] and "--jobs" in args
     if slurm is not None:  # no profile: Spectio's partition and account apply
         assert args[args.index("--default-resources") + 1] == "slurm_partition='htc'"
     last = [] if slurm is None else ["--local-cores", "2"]  # after extra_args (SEC-P3FU86A-02)
@@ -516,6 +532,34 @@ def test_the_inspect_keeps_its_events_apart_and_the_registry_is_read(
     assert "/.spectio/config.flat" in flat.split(" > ")[1]
     prepull = next(line for line in lines if "spectio.runner.prepull" in line)
     assert "/.spectio/inspect.json" in prepull and "/.spectio/config.flat" in prepull
+
+
+def test_a_slurm_launch_pulls_its_images_in_one_job(home: Path, bridges: Path) -> None:
+    """On a SLURM environment the pre-pull is one job on a compute node (inbox #213, option C):
+    named after the run, 4 CPUs, 4 GB, the environment's account and partition, its time limit
+    capped at 4 h, never its gres; elsewhere the pull stays on the head."""
+    cache = home / "scratch" / "me" / ".spectio" / "images"
+    engine = shlex.quote(str(stub_engine(home / "bin")))
+    slurm = SlurmValues(partition="htc", account="lab", time_min=1440, gres="gpu:1")
+    spec = make_spec(
+        home / "runs", engine_cmd=engine, image_cache=cache, software=["apptainer"], slurm=slurm
+    )
+    line = next(x for x in render_head_script(spec).splitlines() if "runner.prepull" in x)
+    words = shlex.split(line)
+    job = words[words.index("--job") : words.index("--")]
+    assert job[1].endswith("/.spectio/pull.out") and job[2] == f"spectio-pull-{spec.run_id}"
+    assert job[3:] == [
+        "--cpus-per-task=4",
+        "--mem=4G",
+        "--time=240",
+        "--account=lab",
+        "--partition=htc",
+    ]
+    assert words[words.index("--") + 1].endswith("/.spectio/inspect.json")
+    short = replace(spec, slurm=SlurmValues(time_min=30))
+    assert " --time=30 --" in render_head_script(short)
+    local = replace(spec, slurm=None)
+    assert "--job" not in render_head_script(local)
 
 
 def test_head_prepulls_only_a_nextflow_launch_with_apptainer_and_a_cache(
@@ -1233,6 +1277,7 @@ def test_snakemake_head_writes_rules_txt(home: Path, bridges: Path, fails: bool)
         assert stat.S_IMODE(rules.stat().st_mode) == 0o600
 
 
+@pytest.mark.skipif(BASH_VERSION < (4, 2), reason="cancel during the listing needs bash >= 4.2")
 def test_cancel_during_the_listing(home: Path, bridges: Path) -> None:
     """CR-P3T27-01: a Cancel while `--list-rules` runs (the runner writes `.spectio/cancel`,
     then signals the group) stops the listing and the engine never starts; head.exit is 143."""
@@ -1294,6 +1339,7 @@ def resume_spec(home: Path, engine: str = "nextflow", **kw: object) -> LaunchSpe
     return replace(spec, resume_of=resume)
 
 
+@needs_proc
 def test_resume_head_script_nf(home: Path, bridges: Path) -> None:
     """The child's head runs in the parent's launch directory, with `-resume <session id>` and
     the parent's work directory; its spool and engine log stay in its own `.spectio/`; the
@@ -1317,6 +1363,7 @@ def test_resume_head_script_nf(home: Path, bridges: Path) -> None:
     assert env["NXF_LOG_FILE"] == str(own / "nextflow.log")
 
 
+@needs_proc
 @pytest.mark.parametrize("unlock", [False, True])
 def test_resume_head_script_smk(home: Path, bridges: Path, unlock: bool) -> None:
     """`--unlock` runs first only when the runner proved the parent's head gone, then the run
@@ -1434,7 +1481,15 @@ def test_req18_snapshot_snakemake_slurm_values(home: Path, bridges: Path) -> Non
         "runtime=90",
         "mem_mb=4096",
     ]
-    assert args[-2:] == ["--local-cores", "2"]
+    assert args[-4:] == ["--cores", "8", "--local-cores", "2"]
+    assert args.index("--jobs") < args.index("--cores")
+
+
+@pytest.mark.parametrize("given", [["--cores", "16"], ["--jobs", "8"], ["-c32"], ["-j4"]])
+def test_slurm_cores_extra_args_win(home: Path, bridges: Path, given: list[str]) -> None:
+    slurm = SlurmValues(partition="htc", account="lab", time_min=90, mem_mib=4096)
+    args = engine_args(snakemake_spec(home, slurm=slurm, extra_args=given))
+    assert args.count("--cores") == (1 if given == ["--cores", "16"] else 0)  # never Spectio's 8
 
 
 @pytest.mark.parametrize("profiles", [[], ["slurm"]])
@@ -1861,7 +1916,11 @@ def test_nextflow_main_script_refused(tmp_path: Path, bad: str) -> None:
 # --- Config layers (api §5.14) ---------------------------------------------------------------
 
 
-def config_layer(id_: str, text: str, engine: str = "nextflow") -> ConfigLayer:
+def config_layer(
+    id_: Literal["0-spectio", "1-engine", "2-run-settings", "3-this-run"],
+    text: str,
+    engine: str = "nextflow",
+) -> ConfigLayer:
     """A layer as the launch writes it into the snapshot: its text and hash."""
     name = f"{id_}.config" if engine == "nextflow" else f"profiles/{id_}/config.yaml"
     return ConfigLayer(id=id_, file=name, text=text, sha=hashlib.sha256(text.encode()).hexdigest())
@@ -2032,7 +2091,7 @@ def test_nextflow_takes_no_workdir_nor_params_file(home: Path) -> None:
         {"targets": ("results/x",)},
     ):
         with pytest.raises(ValueError, match="Snakemake"):
-            engine_args(make_spec(home / "runs", **kw))  # type: ignore[arg-type]
+            engine_args(make_spec(home / "runs", **kw))
 
 
 # --- A test scenario (api §5.6, 2026-12-08): its workflow profile and its file targets ------
@@ -2244,3 +2303,32 @@ def test_the_inspect_writes_no_report_into_the_results(home: Path, bridges: Path
         assert f"{name}.enabled = false" in text[write - 300 : text.index("inspect -format json")]
     engine_line = next(line for line in lines if "-work-dir" in line)
     assert "inspect.config" not in engine_line
+
+
+def test_nextflow_config_enables_apptainer_unless_something_else_does(
+    home: Path, bridges: Path
+) -> None:
+    """cli §7.6 item 12: a pipeline with no `apptainer` profile gets `apptainer.enabled` from
+    Spectio's config; a second engine would stop Nextflow, so nothing is added beside one."""
+    location = home / "nf"
+    location.mkdir()
+    (location / "nextflow.config").write_text(
+        "profiles {\n  test { params.x = 1 }\n  singularity { singularity.enabled = true }\n}\n"
+    )
+
+    def enabled(**kw: object) -> bool:
+        kw.setdefault("software", ["apptainer"])
+        spec = make_spec(home / "runs", location=location, **kw)
+        return "apptainer.enabled = true\n" in nextflow_config(spec)
+
+    assert enabled() and enabled(profiles=["test"])
+    assert not enabled(software=["conda"])
+    assert not enabled(profiles=["test", "singularity"])
+    assert not enabled(profiles=["conda"])
+    assert not enabled(profiles=["embl_hd"])  # not the pipeline's: cannot be read
+    for text in ("singularity.enabled = true\n", "apptainer.enabled = false\n"):
+        sha = hashlib.sha256(text.encode()).hexdigest()
+        layer = ConfigLayer(id="1-engine", file="1-engine.config", text=text, sha=sha)
+        assert not enabled(config_layers=[layer])
+    (location / "nextflow.config").write_text("docker.enabled = true\n")
+    assert not enabled()

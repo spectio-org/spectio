@@ -3,6 +3,8 @@
   "permissions": {
     "allow": [
       "Workflow",
+      "Workflow(p3-lean)",
+      "Workflow(p3-batch)",
       "Bash(git status*)",
       "Bash(git diff*)",
       "Bash(git log*)",
@@ -24,7 +26,10 @@
       "Bash(uvx --with mkdocs-material mkdocs build*)",
       "Bash(npx -y @mermaid-js/mermaid-cli@11*)",
       "Bash(grep*)",
-      "Bash(ls*)"
+      "Bash(ls*)",
+      "Bash(uv run -q --with pyyaml python3 tools/dashboard/reporting.py*)",
+      "mcp__claude-artifacts__get_artifact",
+      "mcp__claude-artifacts__publish_files"
     ],
     "deny": [
       "Read(./.env)",
@@ -46,7 +51,10 @@
       {
         "matcher": "rate_limit",
         "hooks": [
-          {"type": "command", "command": "python3 tools/autopilot/budget.py limit-hit --reason rate_limit"}
+          {
+            "type": "command",
+            "command": "python3 tools/autopilot/budget.py limit-hit --reason rate_limit"
+          }
         ]
       }
     ]

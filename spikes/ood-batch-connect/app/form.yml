@@ -1,0 +1,11 @@
+cluster: localhost
+attributes:
+  proxy:
+    widget: select
+    label: Proxy mode
+    options:
+      - ["rnode (prefix stripped, relative links)", "rnode"]
+      - ["node (prefix kept, app knows its base path)", "node"]
+form:
+  - proxy
+  - bc_num_hours

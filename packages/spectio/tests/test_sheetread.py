@@ -4,6 +4,7 @@ roots, at most 256 KB, its path cells checked for existence within the roots
 
 import os
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -141,7 +142,7 @@ def test_the_channel_answers_a_sheet(tmp_path: Path, monkeypatch: pytest.MonkeyP
         ("sheet", "s\tn\nA\t1\n", [{"s": "A", "n": "1"}]),  # no extension: tabs win
     ],
 )
-def test_sheets_parse_like_nf_schema(name: str, text: str, rows: list) -> None:
+def test_sheets_parse_like_nf_schema(name: str, text: str, rows: list[Any]) -> None:
     assert sheets.parse(name, text) == rows
 
 

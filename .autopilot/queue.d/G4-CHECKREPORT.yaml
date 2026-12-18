@@ -1,0 +1,4 @@
+lots:
+  - {id: G4-CHECKREPORT-CATALOGS, status: admitted, proposed_by: G4-CHECKREPORT, track: T11, goal: G4, brief: lots/g4-checkreport-catalogs.md, route: sonnet, needs: [], max_usd: 6, max_turns: 60,
+     writes: [tools/corpus/check_report.py, tools/corpus/catalog_lists.py, tools/corpus/test_check_report.py, tools/corpus/test_catalog_lists.py, tools/corpus/fixtures/**, docs/progress/check-report.md],
+     exit_check: "uv run --locked pytest -q tools/corpus/test_check_report.py tools/corpus/test_catalog_lists.py && grep -Eq 'of [0-9]{3,}\\)' docs/progress/check-report.md"}

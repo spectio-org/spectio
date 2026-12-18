@@ -495,7 +495,7 @@ sessions = Table(
 # mode ignores all of it: one implicit user owns everything, exactly as before.
 INSTANCE_ROLES = ("admin", "user")
 GROUP_SOURCES = ("admin", "unix")
-GROUP_MEMBER_ROLES = ("member", "admin")
+GROUP_MEMBER_ROLES = ("member", "admin", "tutor")
 RUNNER_CREDENTIAL_KINDS = ("registration", "runner")
 
 # The instance-level half of a user principal; `instance_role` is about the instance, never about
@@ -582,6 +582,25 @@ run_shares = Table(
     Column("group_id", String, ForeignKey("groups.id"), primary_key=True),
     Column("shared_by", String, ForeignKey("principals.id")),
     Column("created_at", UTCDateTime(), nullable=False),
+)
+
+# Personal access tokens (auth spec §3.2, migration `0023_personal_access_tokens`): `sha256` is the
+# digest of the `spt_` secret, which is never stored; `scopes` a space-separated, sorted list.
+PAT_SCOPES = ("runs:launch", "runs:read")
+personal_access_tokens = Table(
+    "personal_access_tokens",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("name", String, nullable=False),
+    Column("user_id", String, ForeignKey("principals.id"), nullable=False),
+    Column("sha256", LargeBinary, nullable=False),
+    Column("scopes", String, nullable=False),
+    Column("created_at", UTCDateTime(), nullable=False),
+    Column("expires_at", UTCDateTime(), nullable=False),
+    Column("revoked_at", UTCDateTime()),
+    Column("last_used_at", UTCDateTime()),
+    Column("last_ip", String),
+    UniqueConstraint("sha256", name="uq_personal_access_tokens_sha256"),
 )
 
 # The catalog of central mode (local mode keeps `catalog.toml`): an entry per owner and name, a

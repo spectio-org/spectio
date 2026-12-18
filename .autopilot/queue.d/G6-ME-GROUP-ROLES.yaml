@@ -1,0 +1,4 @@
+lots:
+  - {id: G6-GROUP-MEMBER-ROLE-ROUTE, status: proposed, proposed_by: G6-ME-GROUP-ROLES, track: T9, goal: G6, brief: lots/g6-group-member-role-route.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
+     writes: [packages/spectio-server/src/spectio_server/api/admin_groups.py, packages/spectio-server/src/spectio_server/api/models.py, packages/spectio-server/openapi/0.0.1.json, packages/spectio-server/tests/api/test_admin_groups.py, docs/specs/api-and-data-model.md],
+     exit_check: "uv run --locked pytest -q packages/spectio-server/tests/api/test_admin_groups.py packages/spectio-server/tests/api/test_me.py"}

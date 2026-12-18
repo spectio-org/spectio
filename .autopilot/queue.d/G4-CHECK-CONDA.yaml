@@ -1,0 +1,4 @@
+lots:
+  - {id: G4-NF-APPTAINER, status: proposed, proposed_by: G4-CHECK-CONDA, track: T11, goal: G4, brief: lots/g4-nf-apptainer.md, route: sonnet, needs: [], max_usd: 4, max_turns: 50,
+     writes: [packages/spectio/src/spectio/runner/headscript.py, packages/spectio/src/spectio/check.py, packages/spectio/tests/test_headscript.py, packages/spectio/tests/test_check.py, docs/specs/cli-and-shared-libraries.md, docs/progress/check-report.md, docs/usage/bring-your-pipeline.md, docs/reviews/inbox.md],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_headscript.py packages/spectio/tests/test_check.py && grep -q 'apptainer.enabled' packages/spectio/src/spectio/runner/headscript.py"}

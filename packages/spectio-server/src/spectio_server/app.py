@@ -62,6 +62,7 @@ from spectio_server.api import (
     registries,
     relaunch,
     results,
+    ro_crate,
     run_history,
     run_shares,
     runs_manage,
@@ -69,6 +70,7 @@ from spectio_server.api import (
     runs_write,
     stream,
     taskfiles,
+    tokens,
     workdir,
     workflows,
 )
@@ -286,6 +288,7 @@ def create_app(
             taskfiles,
             results,
             provenance,
+            ro_crate,
             workdir,
             computes,
             configlayers,  # api §5.14: the engine settings, run settings and admin rules
@@ -303,6 +306,7 @@ def create_app(
             targets,
             me,
             me_avatar,
+            tokens,
             notifications,
         )
         for module in (*routers, stream):

@@ -1,6 +1,33 @@
 // Local approximation of the design-canvas runtime: sc-for / sc-if / {{expr}} / dc-import.
-const { chromium } = require('playwright');
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), os = require('os'), path = require('path');
+// Playwright: on NODE_PATH, or where dev/bootstrap.sh installs it (dev/lib.sh), which every worktree shares.
+const spectioHome = process.env.SPECTIO_HOME || path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local/share'), 'spectio');
+const { chromium } = (() => {
+  for (const p of ['playwright', path.join(spectioHome, 'npm/node_modules/playwright')]) {
+    try { return require(p); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; }
+  }
+  console.error('render.js: playwright not found; see tools/canvas/README.md');
+  process.exit(2);
+})();
+// Newest headless shell already downloaded, for when this Playwright's own revision is not.
+function cachedShell() {
+  const root = process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(os.homedir(), process.platform === 'darwin' ? 'Library/Caches' : '.cache', 'ms-playwright');
+  const rev = d => +d.split('-')[1];
+  const dirs = fs.existsSync(root) ? fs.readdirSync(root).filter(d => d.startsWith('chromium_headless_shell-')).sort((a, b) => rev(b) - rev(a)) : [];
+  for (const d of dirs) for (const sub of fs.readdirSync(path.join(root, d))) for (const bin of ['chrome-headless-shell', 'headless_shell']) {
+    const f = path.join(root, d, sub, bin);
+    if (fs.existsSync(f)) return f;
+  }
+}
+async function launch() {
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
+  if (executablePath) return chromium.launch({ executablePath });
+  try { return await chromium.launch(); } catch (e) {
+    const shell = e.message.includes("Executable doesn't exist") && cachedShell();
+    if (!shell) throw e;
+    return chromium.launch({ executablePath: shell });
+  }
+}
 const [,, file, W, H, out, ...extra] = process.argv;
 const dir = path.dirname(file);
 const blobs = { // asset urls → local files
@@ -49,7 +76,7 @@ const blobsJson = path.join(imgDir, 'blobs.json');
 if (fs.existsSync(blobsJson)) for (const [f, id] of Object.entries(JSON.parse(fs.readFileSync(blobsJson, 'utf8'))))
   if (blobMap['images/' + f]) blobMap['/_blob/' + id] = blobMap['images/' + f];
 (async () => {
-  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: +W, height: +H } });
+  const b = await launch(); const p = await b.newPage({ viewport: { width: +W, height: +H } });
   await p.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body></html>');
   const err = await p.evaluate(({ comps, mainName, blobMap }) => {
     const usedHelmet = new Set();

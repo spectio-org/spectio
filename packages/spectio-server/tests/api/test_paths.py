@@ -4,6 +4,7 @@ server's own runner, within its roots; the rules themselves are tested in
 
 import os
 from pathlib import Path
+from typing import Any
 
 from fastapi.testclient import TestClient
 
@@ -116,7 +117,12 @@ def test_a_tree_stops_at_5000(authed_client: TestClient) -> None:
     assert len(body["entries"]) == 5000 and body["truncated"] is True
 
 
-def _sheet(client: TestClient, path: Path | str, schema: dict | None = SHEET_SCHEMA, **more):
+def _sheet(
+    client: TestClient,
+    path: Path | str,
+    schema: dict[str, Any] | None = SHEET_SCHEMA,
+    **more: Any,
+) -> Any:
     return client.post(f"{API}:sheet", json={"path": str(path), "schema": schema, **more})
 
 
@@ -165,7 +171,7 @@ def test_a_sheet_route_refuses_what_is_not_a_readable_sheet(
     (home / "link.csv").symlink_to(tmp_path / "secret.csv")
     (home / "notes.txt").write_text("a\n")
     (home / "big.csv").write_text("a\n" + "1\n" * 140_000)
-    cases = [
+    cases: list[tuple[Path | str, int, str]] = [
         (f"{home}/../{tmp_path.name}/secret.csv", 403, "path-outside"),
         (home / "link.csv", 403, "path-outside"),
         (home / "notes.txt", 422, "not-a-sheet"),

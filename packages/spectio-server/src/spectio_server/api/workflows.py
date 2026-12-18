@@ -42,6 +42,7 @@ from urllib.parse import quote
 import yaml
 from fastapi import APIRouter, Request
 
+from spectio import check as pipeline_check
 from spectio import envfile, locations
 from spectio.config import Settings
 from spectio.environments import PROFILE
@@ -488,8 +489,8 @@ def _submodules(directory: Path, depth: int = 0) -> None:
     except OSError as exc:
         raise NotFetched("location", f"git cannot run on this machine: {exc}") from None
     if out.returncode != 0:
-        found = _SUBMODULE.search(out.stderr)
-        name = "".join(c for c in found[1] if c.isprintable())[:MAX_SUBMODULE_NAME] if found else ""
+        hit = _SUBMODULE.search(out.stderr)
+        name = "".join(c for c in hit[1] if c.isprintable())[:MAX_SUBMODULE_NAME] if hit else ""
         what = f"the submodule {name!r}" if name else "a submodule"
         said = _failure_class(out.returncode, out.stderr)
         raise NotFetched("location", f"not fetched: {what} could not be checked out ({said})")
@@ -970,6 +971,17 @@ def _optional(read: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
         return None
 
 
+def check_of(root: Path, engine_version: str | None) -> dict[str, Any] | None:
+    """Inspect's `check` (cli §7.5): the report of `spectio check` on the checkout, without
+    `path`; advice only, so a directory it cannot read leaves it out, never a refusal."""
+    try:
+        report = pipeline_check.check(root, engine_version=engine_version)
+    except (OSError, ValueError, UnicodeDecodeError, RecursionError):
+        return None
+    report.pop("path", None)
+    return report
+
+
 def readme_of(root: Path) -> str | None:
     """The pipeline's README at its root, as text, when it is at most MAX_README bytes."""
     for name in README_NAMES:
@@ -1373,6 +1385,8 @@ def inspect(
         "inputs": detect_inputs(found.schema, found.engine, defaults, sheets, descriptor),
         "tests": scenarios_of(resolved.directory) if smk else [],
         "software": software_of(resolved.directory) if smk else None,
+        # cli §7.5: the static capability report; advice, never a refusal
+        "check": check_of(resolved.directory, versions.get(found.engine) if found.engine else None),
     }
 
 

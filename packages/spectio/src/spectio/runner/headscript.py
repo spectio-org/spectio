@@ -19,6 +19,7 @@ import stat
 import sys
 from pathlib import Path
 
+from spectio.check import SOFTWARE_ON, enables_software, mask
 from spectio.config import NF_SPECTIO_VERSION, slurm_name
 from spectio.environments import (
     APPTAINER_WORDS,
@@ -29,6 +30,7 @@ from spectio.environments import (
     ConfigLayer,
     LocalValues,
     SlurmValues,
+    env_value,
 )
 from spectio.locations import check_params_file, check_pipeline_path
 from spectio.loginshell import KEEP
@@ -38,6 +40,7 @@ from spectio.runner.types import SHEET_FILE, ExtraFile, LaunchSpec
 from spectio_sdk.targets import REGISTRY_NAME, RULE, VERSION, RunTarget
 
 ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+APPTAINER_SET = re.compile(r"\bapptainer\s*(?:\.\s*|\{[^{}]*?\b)enabled\s*=")
 # Snakemake 9 refuses to run without --cores (local) or --jobs (remote executors):
 # CR-P3T09-04, verified on 9.27.1 (docs/reviews/code/P3-t09.md). With no workflow profile and
 # no such option in extra_args, the head passes `--cores all` (as rna-seq-kallisto-sleuth's CI
@@ -49,6 +52,10 @@ SLURM_JOBS = 100
 # The cores of local rules on a SLURM launch: else every core of the login node (Snakemake
 # 9.27.1 `cli.py:586`; SEC-PRE-FU86-R1-02).
 LOCAL_CORES = 2
+# `--cores` beside `--jobs` on a SLURM launch without a profile: Snakemake leaves `workflow.cores`
+# empty with `--jobs` alone, and MPUSP/snakemake-ms-proteomics v1.1.1 fails on it (T1 issue 26,
+# cli §7.6 item 7). A SLURM environment has no CPUs-per-job cap of its own, so this is the default.
+SLURM_CORES = 8
 # `snakemake --list-rules` before the run (P1 Task 27): the rules the server groups into stages,
 # with this launch's configuration, in `.spectio/rules.txt`. It never holds the run back: a
 # listing that fails or takes more than LIST_RULES_S leaves no file, and one line on stderr
@@ -373,6 +380,8 @@ def engine_args(spec: LaunchSpec) -> list[str]:
             # A target never meets a stop flag: those belong to stage gates (api §5.10).
             raise ValueError("[engines] extra_args.snakemake holds a stop flag beside a target")
         if spec.slurm is not None:
+            if not profiles and not any(_sets_concurrency(arg) for arg in spec.extra_args):
+                args += ["--cores", str(SLURM_CORES)]
             args += ["--local-cores", str(LOCAL_CORES)]
         else:
             args += _local_caps(spec.local, _run(spec))
@@ -650,6 +659,8 @@ def engine_env(spec: LaunchSpec) -> dict[str, str]:
             if name in SOFTWARE_CACHES:
                 env[SOFTWARE_CACHES[name][1]] = str(spec.software_cache / name)
     env.update(spec.env)
+    for key, value in spec.site_env.items():  # re-checked: the spec may be hand-built
+        env[key] = env_value(key, value)
     for name in env:
         if not ENV_NAME.fullmatch(name):
             raise ValueError(f"{name!r} is not a variable name")
@@ -699,6 +710,33 @@ def _prepull(spec: LaunchSpec) -> bool:
             "apptainer" in spec.software
             or any(name in ("apptainer", "singularity") for name in spec.profiles)
         )
+    )
+
+
+# The pull job of a SLURM launch (inbox #213, option C): four CPUs (12 images in 7 min against
+# 10 min with one, login1, 2026-12-18), 4 GB, the environment's time limit capped at 4 h; never
+# the environment's constraint or gres (a GPU for a pull).
+PULL_JOB_MIN = 240
+PULL_JOB_CPUS = 4
+
+
+def _pull_job(spec: LaunchSpec) -> str:
+    """The `--job` arguments of the pre-pull of a SLURM launch, which then runs as one job on a
+    compute node (`prepull.pull_job`), its output in `.spectio/pull.out`: the run's account and
+    partition, checked again here; empty on any other environment, the pull then on the head."""
+    slurm = spec.slurm
+    if slurm is None:
+        return ""
+    time_min = min(_int(slurm.time_min or PULL_JOB_MIN, *TIME_MIN), PULL_JOB_MIN)
+    options = [f"--cpus-per-task={PULL_JOB_CPUS}", "--mem=4G", f"--time={time_min}"]
+    options += [
+        f"--{key}={slurm_name(value)}"
+        for key, value in (("account", slurm.account), ("partition", slurm.partition))
+        if value
+    ]
+    out = str(_spectio(spec) / "pull.out")
+    return " " + " ".join(
+        map(shlex.quote, ["--job", out, f"spectio-pull-{spec.run_id}", *options, "--"])
     )
 
 
@@ -775,7 +813,7 @@ def render_head_script(spec: LaunchSpec) -> str:
             )
             inner += f"{inspect} > {inspect_json} 2>> {inspect_err}\n"
             inner += (
-                f"{shlex.quote(sys.executable)} -m spectio.runner.prepull"
+                f"{shlex.quote(sys.executable)} -m spectio.runner.prepull{_pull_job(spec)}"
                 f" {inspect_json} {shlex.quote(str(spec.image_cache))} {config_flat} || exit $?\n"
             )
     if spec.engine == "snakemake":  # in front of the login profile's own (CR-P3T09-05)
@@ -823,6 +861,18 @@ def _groovy(value: str) -> str:
     return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 
+def _software_enabled(spec: LaunchSpec) -> bool:
+    """Whether something else in this Nextflow launch already switches a software tool on: the
+    pipeline's config, a chosen profile (`enables_software`), a config layer or the run's extra
+    config file — or the last two set `apptainer.enabled` themselves, either way."""
+    texts = [_layer_text(layer) for layer in _layers(spec) if layer.id != "0-spectio"]
+    if spec.config_file is not None and spec.config_file.text is not None:
+        texts.append(spec.config_file.text)
+    return enables_software(spec.location, spec.profiles) or any(
+        SOFTWARE_ON.search(masked) or APPTAINER_SET.search(masked) for masked in map(mask, texts)
+    )
+
+
 def nextflow_config(spec: LaunchSpec) -> str:
     """`.spectio/spectio.config`: the environment's executor and values (api §5.4); never a
     `plugins` block, which would replace the pipeline's plugins (inbox #69). Generic `process`
@@ -856,17 +906,18 @@ def nextflow_config(spec: LaunchSpec) -> str:
         lines.append(f"process.memory = '{_int(mem, *MEM_MIB)} MB'")
     if (time := run.get("time_min", own.time_min)) is not None:
         lines.append(f"process.time = '{_int(time, *TIME_MIN)}m'")
+    # a pipeline with no `apptainer` profile still runs in Apptainer (cli §7.6 item 12)
+    if "apptainer" in spec.software and not _software_enabled(spec):
+        lines.append("apptainer.enabled = true")
     if spec.apptainer_args and "apptainer" in spec.software:  # T1 round 6: the job's TMPDIR
         if not APPTAINER_WORDS.fullmatch(spec.apptainer_args):
             raise ValueError("the Apptainer arguments hold a character a shell would read")
         lines.append(f"apptainer.runOptions = {_groovy(spec.apptainer_args)}")
-    # T1 round 8: a launch with no profile (a module run) gets its software from Spectio, as a
-    # Snakemake launch does (inbox #161); with profiles, the profile owns it.
-    if not spec.profiles:
-        if "apptainer" in spec.software:
-            lines.append("apptainer.enabled = true")
-        elif "conda" in spec.software:
-            lines.append("conda.enabled = true")
+    # T1 round 8: a launch with no profile (a module run) gets conda from Spectio too, as a
+    # Snakemake launch does (inbox #161); with profiles, the profile owns it. Apptainer is the
+    # rule above (`_software_enabled`).
+    if not spec.profiles and "apptainer" not in spec.software and "conda" in spec.software:
+        lines.append("conda.enabled = true")
     if slurm is not None:
         return "\n".join(lines) + "\n"
     caps = []

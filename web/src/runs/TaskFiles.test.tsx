@@ -274,7 +274,7 @@ test("on the phone the files are a native select labelled File", async () => {
   expect(within(select).getByRole("option", { name: ".command.trace · missing" })).toBeInTheDocument();
 });
 
-test("resources columns show 'near limit' as text, after the state; unknown values read —", async () => {
+test("one Resources cell per task: its words for a screen reader, a limit reached as text after the state; unknown values read —", async () => {
   const fresh = { ...TASK, id: "tsk_20", tag: "S20", name: "SUBREAD_FEATURECOUNTS (S20)", state: "pending", attempt_n: null, resources: { ...RESOURCES, realtime_s: null, cpu_percent: null, peak_rss_bytes: null } };
   serve({
     [`${URL_}/processes`]: { items: [{ process: PROCESS, stage_id: null, counts: { failed: 1, pending: 1 }, retries: 1 }] },
@@ -285,12 +285,22 @@ test("resources columns show 'near limit' as text, after the state; unknown valu
   app(`/runs/${ID}?tab=tasks`);
   const table = await screen.findByRole("table", { name: "Tasks" });
   const heads = within(table).getAllByRole("columnheader").map((h) => h.textContent);
-  expect(heads).toEqual(["Process", "Tag", "State", "Attempt", "Duration", "CPUs asked", "CPU %", "Memory asked", "Peak memory", "Time limit", "CPU eff.", "Mem eff.", "Files"]);
+  expect(heads).toEqual(["Process", "Tag", "State", "Attempt", "Resources", "Files"]); // memory, CPU and time are one cell, no longer six columns
   const [, failedRow, pendingRow] = within(table).getAllByRole("row");
-  expect(within(failedRow).getAllByRole("cell").map((c) => c.textContent).slice(2)).toEqual([
-    "Failed", "2", "6 min", "6", "412 %", "8.0 GB", "8.0 GB near limit", "8 h", "—", "—", "Files",
-  ]);
-  expect(within(pendingRow).getAllByRole("cell").map((c) => c.textContent).slice(3, 10)).toEqual(["—", "—", "6", "—", "8.0 GB", "—", "8 h"]);
+  const cells = (row: HTMLElement) => within(row).getAllByRole("cell").map((c) => c.textContent);
+  const failed = cells(failedRow);
+  expect(failed[1]).toBe("S19");
+  expect(failed[2]).toBe("Failedmemory limit"); // peak = asked: the limit reached is a word after the state
+  expect(failed[3]).toBe("2");
+  expect(failed[4]).toContain("Memory: peak 8.0 GB of 8.0 GB asked, 100 %, at the limit.");
+  expect(failed[4]).toContain("CPU: 69 % used of 6 CPUs.");
+  expect(failed[4]).toContain("Duration: 6 min of a 8 h limit");
+  expect(failed[5]).toBe("Files");
+  const pending = cells(pendingRow);
+  expect(pending[2]).toBe("Pending"); // no problem word
+  expect(pending[3]).toBe("—"); // no attempt yet
+  expect(pending[4]).toContain("No metric was recorded for this task.");
+  expect(pending[4]?.replace("No metric was recorded for this task.", "")).toBe("———"); // the three bars read —
   expect(within(pendingRow).getByRole("button", { name: "Files of SUBREAD_FEATURECOUNTS (S20)" })).toBeInTheDocument();
 });
 

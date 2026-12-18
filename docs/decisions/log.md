@@ -1661,3 +1661,376 @@ Thomas, reviewing the run page on minikube: the graph "doit être enabled par d�
     - Thomas: compatibility with any pipeline decides adoption.
     - Credits must last each week.
 - **Where.** [Next wave §2, T11 to T16](../playbooks/next-wave.md#t11-any-snakemake-or-nextflow-pipeline-thomas-2026-12-14-369-350-351-457); [roadmap](../roadmap/index.md).
+
+## 2026-12-15 — Four-week goals, five release criteria, cluster span, CI at milestones (Thomas)
+
+- **Decided.**
+    - **Goals for 2026-12-16 → 2027-01-12.** Seven goals, in priority order: G1 autonomy (autopilot v2), G2 interop evaluation, G3 corpus, G4 any pipeline, G5 API + LabID + depictio flow, G6 central UI and access levels, G7 UI redesign. Only Thomas changes them. The autopilot's direction review (`steer`) measures only these goals and splits the budget by gap, with a 5 % floor per goal and G1 + G2 ≥ 50 % in the first week. The goals file is kept with the briefs, outside the repository.
+    - **Five release criteria.** [Next wave §1](../playbooks/next-wave.md#1-release-criteria) adds "any pipeline works" (G4). "UI redesign done" now means every `ui-spec` page on the canon.
+    - **login1.** A dated span `cluster_ok: 2026-12-16 → 2027-01-12` in the inbox replaces the per-day OK for this period. Each lot checks in shell before it starts: login-node load, at most 3 Spectio runs and 2 pre-pulls, `/scratch/tweber` only, never Thomas's own jobs. Heavy batches at night and at weekends.
+    - **CI at milestones only.** Full CI and checks run at milestones, not on every lot. Lots run focused tests; `main` is promoted at milestones. The trigger cut and the red baseline are one lot ([autopilot §15](../playbooks/autopilot.md#15-dev-mode-features-first-gates-at-the-milestone-thomas-2026-11-26) item 10).
+    - **Milestone = a goal reached.** The dev-mode reviews run once at each one; a final review around 2027-01-12.
+    - **Briefs stay private.** The autopilot v2 lots point to briefs in the private folder beside the repository; they are not moved into `docs/` (this drops step 6 of the T17 brief).
+- **Why.** The roadmap changed too often to drive a loop; fixed goals with a measure do not. CI on every step cost too much time. login1 is a shared production cluster: a span plus shell checks is safer than a daily message.
+- **Where.** [Next wave §1](../playbooks/next-wave.md#1-release-criteria); [autopilot §15](../playbooks/autopilot.md#15-dev-mode-features-first-gates-at-the-milestone-thomas-2026-11-26); `CLAUDE.md` (Cluster, Dev mode); [inbox #168](../reviews/inbox.md).
+
+
+## 2026-12-15 — Steering review: first admission from the queue (assumed: steering)
+
+- **Decided.** G7-BOARD-RUNS (board options for ui-spec §4.3, the runs list) is admitted, without its `thomas` need ([inbox #171](../reviews/inbox.md)); G7-BOARD-PERFORMANCE and G7-BOARD-TARGET stay proposed. One lot was done since the last review, so one is admitted. The replay's G1-DRIVER proposal is dropped: the v2 driver landed (`aa469f54`) and its tests pass.
+- **Why.** The runs list is the page the G6 pilots will use first (04–10/01), and G7 has no other lot that can start. Board lots run on Opus, so one at a time keeps G7 near its 5 % floor in week 1.
+- **Where.** [Steering review 2026-12-15](../reviews/steering-2026-12-15.md).
+
+## 2026-12-15 — First autopilot v2 run: drain the week to 95 % before the reset (Thomas)
+
+- **Decided.** The first v2 run starts after #518, on the evening of 2026-12-15, without the supervised night first. It runs until the weekly reset (2026-12-16 14:00) and uses the week up to about 95 % (`--weekly 22` from 73 %). This overrides, for this run only, the `CLAUDE.md` rule that above 90 % of the week no new lot starts. The Refract box stays locked while the T16 overfitting measurement runs.
+- **Why.** Tokens left in the week are lost at the reset. The 5 % kept are for T16's Sonnet references and Thomas's own sessions.
+- **Where.** [Autopilot §16](../playbooks/autopilot.md#16-autopilot-v2-queue-driver-steering-thomas-2026-12-15); the run's log and `docs/reviews/steering-<date>.md`.
+
+## 2026-12-15 — Steering review 2: G2 spikes, the quarantine fix and T11's landing admitted (assumed: steering)
+
+- **Decided.** Admitted G2-SPIKE-API-TOKEN, G2-SPIKE-GALAXY and G2-SPIKE-OOD (G2 is due 2026-12-22 and needs one spike per ecosystem; the token spike also unblocks G5-SPECTIO-MINIKUBE and the G6 real smoke). Added and admitted CI-QUARANTINE (G1, inbox #172) and T11-CHECK-LAND (G4, inbox #176; it waits on the T11 pause). G5's and G6's successors stay proposed. Five admissions for four lots done: G4 is blocked, which allows one more.
+- **Why.** G2 has the closest deadline and the week-1 rule asks G1 + G2 ≥ 50 %. T11-CHECK's failure is a selector that picks a macOS-incompatible test, not a fault in its work.
+- **Where.** [Steering review 2026-12-15 18:55](../reviews/steering-2026-12-15-1855.md); [inbox #176, #177](../reviews/inbox.md).
+
+## 2026-12-15 — Steering review 3: land the two blocked lots, close G2 (assumed: steering)
+
+- **Decided.** Admitted G2-SPIKE-OOD-LAND (inbox #179 (a)), CI-QUARANTINE-LAND (inbox #178 (a), exit check pinned to `vitest --maxWorkers=3`, the setting the worker used) and G2-CLOSE (spike results into the interop note). The blocked originals stay blocked. G7 board lots wait on #180.
+- **Why.** Both blocked lots finished their work and failed on check mechanics. G2 is due 2026-12-22. The weekly window is at 76 %, so every admitted lot is small (max_usd ≤ 3).
+- **Where.** [Steering review 2026-12-15 20:10](../reviews/steering-2026-12-15-2010.md); [inbox #178, #179](../reviews/inbox.md).
+
+## 2026-12-15 — Steering review 4: replace the two landing lots that could not start (assumed: steering)
+
+- **Decided.** Rejected G2-SPIKE-OOD-LAND and CI-QUARANTINE-LAND and admitted G2-SPIKE-OOD-LAND2 and CI-QUARANTINE-LAND2 with the same briefs and exit checks, but no `branch:` field: each starts from `autopilot/integration` and merges the original lot branch first. G2-CLOSE now depends on G2-SPIKE-OOD-LAND2. T11-CHECK-LAND (paused track) lost its `branch:` the same way.
+- **Why.** The driver cannot add a second worktree for a branch that the blocked lot's worktree still holds. The error was this steer's own, so the replacements do not count as new admissions.
+- **Where.** [Steering review 2026-12-15 20:15](../reviews/steering-2026-12-15-2015.md); [inbox #181](../reviews/inbox.md).
+
+## 2026-12-15 — Steering review 5: replace the two failed landing lots (assumed: steering)
+
+- **Decided.**
+  - Rejected G2-SPIKE-OOD-LAND2 and CI-QUARANTINE-LAND2, and admitted G2-SPIKE-OOD-LAND3 and CI-QUARANTINE-LAND3. Each one merges its predecessor's branch.
+  - G2-SPIKE-OOD-LAND3 must write the exact `successors: none —` line.
+  - CI-QUARANTINE-LAND3 de-flakes the load-sensitive web tests with per-test timeouts: no retry, no skip, `--maxWorkers=2`.
+  - G2-CLOSE now depends on G2-SPIKE-OOD-LAND3.
+- **Why.** Both predecessors did their work and failed only driver checks: an ambiguous steer brief, and vitest under Mac load. Without them, G2 and G1 stay blocked.
+- **Where.** [Steering review 2026-12-15 20:30](../reviews/steering-2026-12-15-2030.md); [inbox #182, #183, #184](../reviews/inbox.md).
+
+## 2026-12-15 — Steering review 6: land T11, fix the driver's check mechanics, admit the G2 spec lots (assumed: steering)
+
+- **Decided.**
+  - Rejected T11-CHECK-LAND and admitted T11-CHECK-LAND2, which merges `lot/T11-CHECK-LAND` and renumbers its inbox entries after the highest number on `autopilot/integration`.
+  - Admitted T17-DRIVER-FIX: full check log on failure (#184 b), reuse of a worktree that holds the branch (#181 b), a tolerant successors check.
+  - Admitted G2-PAT-SPEC (sonnet) and G2-OOD-SPEC (`route: refract-box`, the first Refract lot, inbox #177 a).
+  - Rejected G2-SPIKE-GALAXY-CRED: G2 asks one spike per ecosystem and Galaxy has one.
+- **Why.** Three lots were done in the period, so three admissions, plus T11-CHECK-LAND2 for G4, which is blocked without it. Two of the six failed attempts of the day came from the successors line alone.
+- **Where.** [Steering review 2026-12-15 22:25](../reviews/steering-2026-12-15-2225.md); [inbox #176, #186](../reviews/inbox.md).
+
+## 2026-12-15 — Personal access tokens in 0.0.x: `spt_`, two scopes (assumed: steering)
+
+- **Decided.**
+  - Auth §3.2 (new): `spt_` prefix, SHA-256 at rest, scopes exactly `runs:read` and `runs:launch`, 401 / 403 / 404 behaviour, `last_used_at` written at most once a minute per token.
+  - API §2 B: `service-info.auth_instructions_url` is served without auth and points to a prose page that names the bearer token and its two scopes.
+- **Why.** The G2 spike launched and polled a run with scoped tokens; revocation was immediate and owner isolation held. `gates:decide` stays out until a gate-decision lot.
+- **Where.** [Spike note](../research/spike-api-end-user-token-2026-12-15.md) §4–§6; lot G2-PAT-SPEC.
+
+## 2026-12-15 — Steering 22:40: three G4 lots admitted, the first runner lot routed to Refract (assumed: steering)
+
+- **Decided.**
+  - Admitted G4-CHECKREPORT-CATALOGS (exit check narrowed to its two test files), T11-WIRE (API test in its own file, no `-k` filter) and T11-CORES (`route: refract-box`, `server-api-slice` skill).
+  - Left proposed: T11-LINT, the three G5 lots, G6-RESTORE-DRILL and the G7 lots.
+- **Why.** Four lots were done in the period, all on the first try. G4 is the largest open gap that no gate blocks: the corpus report exists (18 of 23 ready with no overlay) but the catalogs and the CLI `check` do not. G1's Refract share is still 0 %, and T11-CORES is the first admitted lot whose type has a routed skill.
+- **Where.** [Steering review 2026-12-15 22:40](../reviews/steering-2026-12-15-2240.md).
+
+## 2026-12-15 — Open OnDemand modes written into the specs (G2-OOD-SPEC)
+
+- **Decided.**
+  - I5 (manifest link) and I6 (Batch Connect `basic` app, `/rnode` or `/node`) are supported; I6b (Passenger) is no-go.
+  - I6 has five conditions: base path or relative links, trailing-slash redirect, the head is a scheduler job, own sign-in (never trust `X-Forwarded-User`, never log `Cookie`), site `host_regex`.
+- **Why.** The spike ran both modes on the OOD demo container. The proxy path works; absolute paths and a detached head do not.
+- **Where.** [schedulers §6.2](../specs/schedulers-and-monitoring.md), [ui-spec §1](../specs/ui-spec.md) item 7, [spike](../research/spike-ood-batch-connect-2026-12-15.md).
+
+## 2026-12-15 — Steering 23:05: T11-WIRE landed by a one-link fix, Refract routing made real (assumed: steering)
+
+- **Decided.**
+  - New and admitted: T11-WIRE-FIX (continues on `lot/T11-WIRE`, fixes the one anchor the strict docs build rejects) and T17-REFRACT-ROUTE (a `route: refract-box` lot is told to dispatch through `refract-dispatch`, and the journal records the route actually used).
+  - Left proposed: T11-LINT, the three G5 lots, G6-RESTORE-DRILL and the G7 lots.
+- **Why.** Two lots were done in the period. T11-WIRE's code and tests pass; only a link anchor failed, twice. G1's Refract share is 0 of 24 lots: G2-OOD-SPEC carried `route: refract-box` and still ran as a plain Sonnet session, because nothing in the driver or the lot prompt names the skill.
+- **Where.** [Steering review 2026-12-15 23:05](../reviews/steering-2026-12-15-2305.md).
+
+## 2026-12-15 — Steering 23:10: G5's first lot admitted for week 2 (assumed: steering)
+
+- **Decided.** Admitted G5-LABID-LOCAL (local LabID replaces the LabID stub of the G5 demo, `route: sonnet`, max $12). Nothing else changed: T11-WIRE-FIX and T11-CORES stay admitted and run once the driver lifts the T11 pause.
+- **Why.** One lot was done in the period (T17-REFRACT-ROUTE), so one admission. G5 is a week-2 goal (from 12-16) with no lot ever run; G2 has nothing left to run, and G3 waits on `manual: T1`.
+- **Where.** [Steering review 2026-12-15 23:10](../reviews/steering-2026-12-15-2310.md).
+
+## 2026-12-15 — Steering 23:15: full disk stops G5; no admission (assumed: steering)
+
+- **Decided.** No lot admitted. Added G5-LABID-LOCAL-RESUME (`proposed`, `branch: lot/G5-LABID-LOCAL`, disk check first). G5-DEPICTIO-TEMPLATE's exit check now greps for `--depictio-local` first, so it cannot pass on the old stub flow.
+- **Why.** The host disk is full (141 MiB free, inbox #192); G5-LABID-LOCAL was recorded `done` although it was blocked, because `g5-flow.sh` ignores unknown flags (inbox #193).
+- **Where.** [Steering review 2026-12-15 23:15](../reviews/steering-2026-12-15-2315.md).
+
+## 2026-12-16 — Steering 01:25: T11-WIRE landed, T11-LINT admitted (assumed: steering)
+
+- **Decided.** T11-WIRE set to `rejected` (landed by T11-WIRE-FIX, 936c5ade). T11-LINT admitted, with an exit check that needs a `**Verdict:** go|no-go` line and both groups (bacass, rnaseq). The disk floor of inbox #192 now applies only to lots that pull images, build containers or boot LabID; light lots may run with at least 5 GB free.
+- **Why.** Two lots finished in the period, both first try; T11-LINT is the only admissible lot not behind a Thomas gate (`manual: T1`, #180) or the disk (G5). The old check `grep -qi 'go'` matched any word containing "go".
+- **Where.** [Steering review 2026-12-16 01:25](../reviews/steering-2026-12-16-0125.md).
+
+## 2026-12-16 — Steering 01:35: T11-V1-CAUSE admitted (assumed: steering)
+
+- **Decided.** T11-V1-CAUSE (proposed by T11-LINT, G4, `needs: cluster`) admitted. Its brief now states the login1 limits (≤ 3 runs at once, `/scratch/tweber`, no local pulls).
+- **Why.** One lot done in the period (T11-LINT, first try, no-go for `check --lint`), so one admission. The `cluster_ok` span (2026-12-16 → 2027-01-12) covers it, it runs at night, and it is the only lot not behind a Thomas gate (`manual: T1`, #180, disk #192). It decides whether `check` can detect the v1 parser need statically (G4 verdict accuracy, and G3's ≥ 90 % agreement).
+- **Where.** [Steering review 2026-12-16 01:35](../reviews/steering-2026-12-16-0135.md).
+
+### 2026-12-16 Steering 01:40: no admissions, no new lots
+
+T11-V1-CAUSE closed the T11 v1 thread (cause: runtime). No successor was proposed, and every other gap waits on Thomas (#169, #180, #192) or on the T17 pause. *assumed: steering* ([review](../reviews/steering-2026-12-16-0140.md)).
+
+### 2026-12-16 Steering 08:37: G7-BOARD-PERFORMANCE and G7-BOARD-TARGET admitted
+
+Nothing was ready, so the idle-run rule (ca4b9731) let steering admit up to 2 lots. The only proposed lots that are light and free of a Thomas gate were these two board-design lots. Their `needs: thomas` is dropped, as #171 recommended. The heavy G5 lots stay `proposed`: the disk has 12 GB free, below the 15 GB floor (#192). *assumed: steering* ([review](../reviews/steering-2026-12-16-0837.md)).
+
+### 2026-12-16 Steering 09:10: G1-MEASURE and G4-BYP-GUIDE written and admitted
+
+Two lots were done in the period (G7-BOARD-PERFORMANCE, G7-BOARD-TARGET), so two admissions. Every proposed lot waits on Thomas (#194, #195, #180, `manual: T1`) or on the host: 11 GB free (#192) and a broken Docker image store (#196). The two new lots need neither: a G1 measure script (G1 had none) and the G4 bring-your-pipeline guide. Both `route: sonnet`, as the Refract box cannot start (#196). *assumed: steering* ([review](../reviews/steering-2026-12-16-0910.md)).
+
+### 2026-12-16 Steering 09:15: G4-CHECK-CONDA and G7-RENDER-FIX admitted
+
+Two lots were done in the period (G1-MEASURE, G4-BYP-GUIDE), so two admissions. Docker's image store is still broken (#196) and the disk has 10 GB free (#192), so both are Docker-free and download-free. G4-CHECK-CONDA is G4-BYP-GUIDE's successor (conda-deployable pipelines read as `overlay`). G7-RENDER-FIX is new: three board lots could not run `tools/canvas/render.js` from their worktree, and every G7 build lot needs it. *assumed: steering* ([review](../reviews/steering-2026-12-16-0915.md))
+
+### 2026-12-16 Steering 09:17: G4-NF-APPTAINER admitted
+
+Two lots were done in the period (G4-CHECK-CONDA, G7-RENDER-FIX). One admission: G4-NF-APPTAINER, proposed by G4-CHECK-CONDA, Docker-free and download-free, with a focused exit check (`test_headscript.py`, `test_check.py`). It targets the 13 Nextflow `overlay` verdicts left by G4-CHECK-CONDA. Every other proposed lot still waits on Thomas (board picks #180, #194, #195; `manual: T1`, #169) or on the host (10 GB free, #192; Docker image store, #196). *assumed: steering*
+
+### 2026-12-16 Steering 12:00: G4-NF-APPTAINER landed through a continuation lot
+
+G4-NF-APPTAINER did its work (157/179 Nextflow and Snakemake pipelines ready with no overlay) but failed its exit check twice. The 4 failing tests fail on the parent commit too, and only on macOS (`/proc`, bash 3.2). Steering rejects the blocked lot and admits G4-NF-APPTAINER-LAND on the same branch. That lot adds `skipif` guards for those 4 cases, keyed on `/proc` and the bash version, and changes no assertion. This is recommendation (a) of the lot's inbox #199, applied for inbox #198. No lot was done in the period, so this uses the "nothing ready" allowance. *assumed: steering*
+
+### 2026-12-16 Steering 12:05: G4-NF-DSL1 admitted
+
+G4-NF-APPTAINER-LAND merged (94aa7a58): 157/179 ready with no overlay on integration, 10 of them DSL1. One lot was done in the period, so one admission: G4-NF-DSL1 (proposed by G4-NF-APPTAINER), which makes `check` flag DSL1 pipelines so the reported share matches what Nextflow 22.12+ can run. Docker-free, download-free, exit check on `test_check.py` only, which passes on macOS. Cap lowered from $3 to $2 because the weekly window is at 90 %. *assumed: steering*
+
+### 2026-12-16 Steering 12:10: G4-INSPECT-TEST admitted
+
+G4-NF-DSL1 merged (46154e55): `check` flags DSL1, so integration reports 147/179 ready with no overlay, 21 overlay, 11 unsupported, with no hand correction. Its handoff found `test_inspect_check.py::test_inspect_carries_the_check_report` red on integration since G4-NF-APPTAINER-LAND (`nf_old` now reads `ready`). One lot was done, so one admission: G4-INSPECT-TEST, test-only, Docker-free, $1, exit check on that one file. It keeps the milestone CI from inheriting a red test. *assumed: steering*
+
+### 2026-12-16 Steering 12:30: nothing admitted, G4-ZERO-INTRUSION-CLOSE proposed
+
+No lot ran since 12:15. The week window is at 90 %, so nothing is admitted until the 14:00 reset (inbox #200, *assumed: steering*). Proposed: G4-ZERO-INTRUSION-CLOSE (Sonnet, docs only), which closes `cli-and-shared-libraries.md` §7.6 for G4. Review: `docs/reviews/steering-2026-12-16-1230.md`.
+
+### 2026-12-16 Steering 15:45: G4-ZERO-INTRUSION-CLOSE admitted
+
+No lot ran since 13:30; nothing was ready. Thomas runs the driver with `--allow-over-90`, so the 90 % week rule does not hold for this run (inbox #200) and the five-hour window has reset. Admitted the one light lot in the queue, G4-ZERO-INTRUSION-CLOSE (Sonnet, docs only, $2). Heavy G5 lots stay parked: 10 GB free on `/`, under the 15 GB floor (#196). *assumed: steering*. Review: `docs/reviews/steering-2026-12-16-1545.md`.
+
+### 2026-12-16 Steering 15:55: G4-ZERO-INTRUSION-LAND admitted
+
+G4-ZERO-INTRUSION-CLOSE did its work (d0e8b560: §7.6 closed) but failed twice because its exit check ran `tools/docs/check.py` with a bare `python3` that has no pyyaml. The driver paused T11. The steer re-ran the check on the branch with `uv run --with pyyaml`: it passes. Admitted G4-ZERO-INTRUSION-LAND on the same branch, with the check fixed (Sonnet, $1). *assumed: steering*. Review: `docs/reviews/steering-2026-12-16-1555.md`.
+
+### 2026-12-16 Steering 22:27: G5-LABID-LOCAL-RESUME admitted
+
+Docker's image store now reads clean (0 images, `docker run` works, inbox #196 update) and 16 GB are free, which meets the 15 GB floor. Admitted the one heavy lot that was parked on #196, G5-LABID-LOCAL-RESUME (Sonnet, $10), with a disk re-check after the LabID pull added to its brief. Refract lots stay off until the student images are rebuilt. *assumed: steering*
+
+### 2026-12-16 Steering 23:20: G5-DEPICTIO-TEMPLATE and T16-STUDENT-IMAGES admitted
+
+G5-LABID-LOCAL-RESUME is done: `g5-flow.sh --mock --labid-local` registers the dataset and the WorkflowRun in a real local LabID. Nothing else was ready. Free disk is 166 GB and Docker answers. Two heavy lots were admitted: G5-DEPICTIO-TEMPLATE (Sonnet, $12), the next G5 stub, and the new T16-STUDENT-IMAGES (Sonnet, $3), which rebuilds the Refract student images so that `refract-box` lots can run again (G1, inbox #196). *assumed: steering*. Review: `docs/reviews/steering-2026-12-16-2320.md`.
+
+### 2026-12-16 Steering 23:40: G5-PAT-SLICE and T2-PROGRESS-G5 admitted
+
+G5-DEPICTIO-TEMPLATE and T16-STUDENT-IMAGES are done. The G5 demo now stubs only Spectio, and the product has no personal-token API, which G5-SPECTIO-MINIKUBE needs. Admitted the new G5-PAT-SLICE (auth §3.2, focused tests); G5-SPECTIO-MINIKUBE now depends on it. Admitted the new T2-PROGRESS-G5 on `refract-box`, the first Refract lot since the student images were rebuilt (G1). Review: `docs/reviews/steering-2026-12-16-2340.md`. *assumed: steering*
+
+### 2026-12-16 Steering 23:48: G5-SPECTIO-MINIKUBE and G5-PAT-SPEC-SYNC admitted
+
+G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SPECTIO-MINIKUBE (the last G5 stub) was admitted, with G5-PAT-SPEC-SYNC (the #202 points into the specs). T2-PROGRESS-G5 ran on the Refract box, but the driver counts only `refract-agent` calls (inbox #203). Review: `docs/reviews/steering-2026-12-16-2348.md`. *assumed: steering*
+
+## 2026-12-17 — PAT slice decisions written into the specs (assumed: inbox #202)
+
+- **Decided.**
+  - Auth §3.2: a token reaches the runs API only (`GET`/`HEAD` need `runs:read`, `POST /runs` needs `runs:launch`; anything else is 403 `forbidden`, `/tokens` included); a bearer never falls back to the cookie and carries no Origin, so the Origin check skips it; `POST /tokens` takes `{name, scopes, expires_in_days}` with 1 to 365 days, default 90; `token.created` and `token.revoked` are audited, and revoking twice is a 204; a disabled owner's token is a 401.
+  - API §5 endpoint catalogue: the three `/tokens` routes, with their 0.0.x behaviour.
+- **Why.** The first server slice (`/api/v1/tokens`, the `spt_` bearer) took these five points that §3.2 left open; the specs now say what the code does. Option (b), widening the reach, waits for a lot that needs it; option (c), an Origin on bearer writes, adds nothing.
+- **Where.** Lot G5-PAT-SPEC-SYNC; code in `auth/tokens.py`, `api/tokens.py`, `auth/middleware.py`, `auth/writes.py`.
+
+## 2026-12-17 — Steering 09:30: G5 minikube work landed without a cluster check; Refract count fixed (assumed: steering)
+
+- **Decided.** G5-MINIKUBE-LAND admitted on `lot/G5-SPECTIO-MINIKUBE`: `up.sh` fixes, the in-session passing run recorded as a result file, and a check that boots nothing. G5-ROCRATE-ROUTE (the minikube lot's successor) admitted after it, routed to the Refract box with the `server-api-slice` skill, minikube removed from its check. T17-REFRACT-COUNT admitted: the one-line `dispatched()` fix of inbox #203.
+- **Why.** G5-SPECTIO-MINIKUBE passed in its own session but its driver check re-ran `minikube start --wait=all` and timed out (inbox #204); the local-disk rule (Thomas, 2026-12-17) forbids checks that boot clusters. G1's Refract share reads 0/22 by `goal_g1.py` although one lot ran on the box.
+- **Where.** [Steering review 2026-12-17 09:30](../reviews/steering-2026-12-17-0930.md).
+
+## 2026-12-17 — Steering 09:50: the full real G5 run admitted; a Progress lot on the Refract box (assumed: steering)
+
+- **Decided.** G5-DEMO-REAL-RERUN admitted, reshaped so that `g5-minikube.sh` passes its flags on and one run uses real Spectio, LabID and depictio, with a check that reads the result file. T2-PROGRESS-G5-2 admitted on the Refract box (skill `progress-section`).
+- **Why.** The three 09:30 lots passed first try; the G5 flow now has a product RO-Crate route, and the remaining G5 gap is one run with every service real. G1's Refract share still reads 0 because the running driver predates the `dispatched()` fix.
+- **Where.** [Steering review 2026-12-17 09:50](../reviews/steering-2026-12-17-0950.md).
+
+## 2026-12-17 — Steering 10:35: G5 captures, G1 counted from run logs, T9 roles options (assumed: steering)
+
+- **Decided.** Admitted G5-CAPTURES (proposed by G5-DEMO-REAL-RERUN; its check now runs `check.py` with pyyaml). Added G1-RUNLOG-COUNT (`goal_g1.py` counts a box dispatch from the lot's run log, not only from the journal label) and G6-ROLES-NOTE (an options note for the T9 roles; the choice stays with Thomas).
+- **Why.** G5's real flow passed (10:28); the two captures are what is left of its proof. Two box runs read as 0 in G1 because the running driver predates the `dispatched()` fix. G6's roles have no spec at all, and a build cannot start before Thomas picks a model.
+- **Where.** [Steering review 2026-12-17 10:35](../reviews/steering-2026-12-17-1035.md).
+
+## 2026-12-17 — Steering 10:45: G5 reached, its milestone review; captures in the Progress page; smoke tutor step on group roles (assumed: steering)
+
+- **Decided.** Added G5-MILESTONE-REVIEW (the once-per-milestone `review-code` pass over the G5 lots' code: PAT tokens, RO-Crate route, demo scripts), T2-PROGRESS-G5-3 (the two captures embedded in the T2 Progress page, on the Refract box) and G6-SMOKE-TUTOR (the smoke's tutor step keys on the group role decided on 2026-12-09; support and IT wait for inbox #205).
+- **Why.** G5's proof is complete (all-real run plus 2 captures), so its milestone reviews are due. G1's Refract share reads 3/27 (11 %), well under 40 %; every Progress lot goes to the box. G6's smoke cannot test the tutor because it reads an instance role the decision ruled out.
+- **Where.** [Steering review 2026-12-17 10:45](../reviews/steering-2026-12-17-1045.md).
+
+## 2026-12-17 — Steering 10:55: tutor group role on the server, PAT hardening after it, T9 Progress page on the box (assumed: steering)
+
+- **Decided.** Admitted G6-ME-GROUP-ROLES (the `tutor` group role of the 2026-12-09 decision, reported in `GET /me`; exit check strengthened to focused pytest), G5-PAT-HARDENING (the milestone review's security minors, after the G6 slice since both touch `test_authz_matrix.py`) and T9-PROGRESS-G6 (Refract box, `progress-section`).
+- **Why.** G5 is reached and reviewed; G6's smoke cannot test the tutor until the server knows the role. G1's Refract share is 4/30: Progress lots go to the box, which ran end to end for the first time at 10:47.
+- **Where.** [Steering review 2026-12-17 10:55](../reviews/steering-2026-12-17-1055.md).
+
+## 2026-12-17 — Steering 11:15: land the T9 page with the right nav file, PAT hardening on the T2 page, box egress log (assumed: steering)
+
+- **Decided.** Rejected T9-PROGRESS-G6 (its page is done on its branch; the steer's own exit check grepped `mkdocs.yml`, the public site that excludes `/progress/`, instead of `mkdocs.dev.yml`) and admitted T9-PROGRESS-G6-LAND on the same branch with the corrected check; it waits for the driver's T9 pause to expire. Admitted T2-PROGRESS-G5-4 (PAT hardening bullet on the T2 Progress page, Refract box) and T16-BOX-EGRESS-LOG (`net.sh down` creates `runs/` so the egress proof of every box lot is written). Inbox #206 closed with option (a).
+- **Why.** Both failures of T9-PROGRESS-G6 came from the steer, not the box; the box wrote the page. G1's Refract share is 5/32; box lots need their egress proof to count cleanly.
+- **Where.** [Steering review 2026-12-17 11:15](../reviews/steering-2026-12-17-1115.md).
+
+## 2026-12-17 — Steering 11:20: the whole Snakemake catalog in the check report, a T11 Progress page on the box (assumed: steering)
+
+- **Decided.** Admitted G4-SMK-CATALOG-ALL (the check report covers every standardized, released workflow of the Snakemake catalog, 193, instead of the top 60) and T11-PROGRESS-G4 (G4's Progress page, Refract box, after T9-PROGRESS-G6-LAND and the catalog lot).
+- **Why.** G4 asks for the full catalogs; G1's Refract share is 7/38 by run log. The journal's "no dispatch" labels on four box lots come from a driver process that predates T17-REFRACT-COUNT; `goal_g1.py` is the measure.
+- **Where.** [Steering review 2026-12-17 11:20](../reviews/steering-2026-12-17-1120.md).
+
+## 2026-12-17 — Steering 12:00: name the cause of each Snakemake overlay in the check report (assumed: steering)
+
+- **Decided.** Admitted G4-SMK-OVERLAY-REASON: `check` names why conda does not cover a Snakemake pipeline with no image (`module`, computed or missing include, a rule with no `conda:`/`wrapper:`), and the report groups the 66 overlays by that cause. Kept T9-PROGRESS-G6-LAND before T11-PROGRESS-G4.
+- **Why.** G4 asks for a verdict with the reason; after the full catalog, 66 of 66 overlays share one undifferentiated reason. The two docs lots share nav files.
+- **Where.** [Steering review 2026-12-17 12:00](../reviews/steering-2026-12-17-1200.md).
+
+## 2026-12-17 — Steering 12:45: land the Snakemake overlay-cause split (assumed: steering)
+
+- **Decided.** Rejected G4-SMK-OVERLAY-REASON as a queue entry (its work is done on its branch) and admitted G4-SMK-OVERLAY-REASON-LAND on the same branch, to write the missing handoff and successors file.
+- **Why.** The lot's exit check passed (3 cause rows: 56 rule, 8 `module`, 2 computed include); the driver failed it only on the missing handoff and `queue.d` file. Re-running the whole lot would waste $2.
+- **Where.** [Steering review 2026-12-17 12:45](../reviews/steering-2026-12-17-1245.md).
+
+## 2026-12-17 — Steering 12:50: unblock the T11 Progress page, add the G2 Progress page (assumed: steering)
+
+- **Decided.** T11-PROGRESS-G4 no longer depends on T9-PROGRESS-G6-LAND; G2-PROGRESS (Refract box, Progress page for the interop evaluation) admitted after it.
+- **Why.** The driver keeps a track's pause file until the run ends, so the T9 land cannot run in this run; the dependency only ordered edits to the same index and nav files. Both lots raise the Refract share (G1: 18 % against 40 %).
+- **Where.** [Steering review 2026-12-17 12:50](../reviews/steering-2026-12-17-1250.md).
+
+## 2026-12-17 — Steering 14:35: verify the interop note, Progress page for the UI redesign (assumed: steering)
+
+- **Decided.** G2-INTEROP-FACTCHECK (Sonnet) admitted: check the 15 **[to be validated]** lines of the interop note against primary sources, add §11. G7-PROGRESS (Refract box, `progress-section`) admitted: the Progress page for T3 / G7.
+- **Why.** G2 asks for a sourced matrix by 12-22 and is the only ungated goal with open work; G7-PROGRESS raises the Refract share (G1: 21 % against 40 %). Both are light, on disjoint files.
+- **Where.** [Steering review 2026-12-17 14:35](../reviews/steering-2026-12-17-1435.md).
+
+## 2026-12-17 — Steering 14:45: G2 milestone review, T3 Progress table, check exit-code tests (assumed: steering)
+
+- **Decided.** Admitted G2-MILESTONE-REVIEW (Sonnet, doc-reviewer once on the interop note, the OOD spike note and the T14 Progress page), G7-PROGRESS-FIX (Refract box, `progress-section`: rows from `docs/plans/ui-pages.md`) and G4-CHECK-EXIT-TESTS (Sonnet: tests for exit codes 1 and 2 of `spectio check`, cli §7.3).
+- **Why.** G2 is reached and a milestone gets its review once; the T3 page left 12 rows "unknown" that G7-PAGES already answered; G4 lists tests for the check exit codes as a deliverable. Nothing else was ready; three light lots on disjoint files.
+- **Where.** [Steering review 2026-12-17 14:45](../reviews/steering-2026-12-17-1445.md).
+
+## 2026-12-17 — Steering 15:00: capability-list board, AG Grid audit, T11 exit codes (assumed: steering)
+
+- **Decided.** Admitted G4-BOARD-CAPABILITIES (Opus, ui-designer: comparison board for the `spectio check` capability list, one pick added for Thomas), G7-TABLES-AUDIT (Sonnet: count the tables not yet in AG Grid, ui-spec §4.13) and T11-PROGRESS-EXITCODES (Refract box, `progress-section`).
+- **Why.** G4's UI deliverable has no board; G7's measure has an open fact on §4.13; the T11 Progress page omits the exit-code tests that landed in `b97f7097`. Three lots done, three admitted, all light and on disjoint files.
+- **Where.** [Steering review 2026-12-17 15:00](../reviews/steering-2026-12-17-1500.md).
+
+## 2026-12-17 — Steering 15:10: land the capability board, T3 page gets the table counts (assumed: steering)
+
+- **Decided.** Rejected G4-BOARD-CAPABILITIES as landed-by-successor and admitted G4-BOARD-CAPABILITIES-LAND (Sonnet, same branch: replace the out-of-docs link in inbox #208 with a code path). Admitted T3-PROGRESS-TABLES (Refract box, `progress-section`). No new board drawn: five board picks are already open this week (#180, #194, #195, #197, #208), under Thomas's six.
+- **Why.** The board lot passed its exit check and failed only the driver's `mkdocs build --strict` gate; the T3 Progress page still says the 4.13 table count is unknown after G7-TABLES-AUDIT counted it. Two lots done, two admitted, both light and on disjoint files.
+- **Where.** [Steering review 2026-12-17 15:10](../reviews/steering-2026-12-17-1510.md).
+
+## 2026-12-17 — Steering 15:15: an admin route makes a tutor, on the Refract box (assumed: steering)
+
+- **Decided.** Admitted G6-GROUP-MEMBER-ROLE-ROUTE (successor of G6-ME-GROUP-ROLES, left `proposed` since 11:00): an instance admin sets a group member's role (`member|admin|tutor`), routed to the Refract box with `server-api-slice`. Admitted T9-PROGRESS-ROLE-ROUTE after it (box, `progress-section`). Both lots of the last period are landed, with no successors.
+- **Why.** G6's tutor role is decided (2026-12-09) and built, but no route creates a tutor, so the smoke's tutor step still skips. The route stays inside the decided model and does not prejudge #205 (support, IT). Both lots go to the box for G1's Refract share (24 %, target 40 %). Two lots done, two admitted.
+- **Where.** [Steering review 2026-12-17 15:15](../reviews/steering-2026-12-17-1515.md).
+
+## 2026-12-17 — Steering 15:25: the smoke seeds its own tutor (assumed: steering)
+
+- **Decided.** Admitted G6-SMOKE-TUTOR-SEED (new, Sonnet): an opt-in `SMOKE_SEED_TUTOR=1` in `dev/smoke/dev-internal.sh` makes the tutor session a group tutor through the new admin route and reverts it at the end. Admitted T9-PROGRESS-SMOKE-SEED after it (Refract box, `progress-section`).
+- **Why.** The admin route landed (e11ec8bc), but the smoke's `role-tutor` step still skips unless a tutor is made by hand, so G6's "T9 roles tested" has no run-ready proof. The seed stays inside the decided tutor model and leaves #205 open. Two lots done, two admitted, light and on disjoint files.
+- **Where.** [Steering review 2026-12-17 15:25](../reviews/steering-2026-12-17-1525.md).
+
+## 2026-12-17 — Steering 15:30: audit the Snakemake rules that run without an environment (assumed: steering)
+
+- **Decided.** Admitted G4-SMK-CONDALESS-AUDIT (new, Sonnet, no code): classify the rules without `conda:`, `wrapper:` or `container:` in the 56 Snakemake pipelines that read `overlay` for an image, and count how many would be ready if `run:` blocks and POSIX-only local rules needed no image. Admitted T11-PROGRESS-CONDALESS after it (Refract box, `progress-section`).
+- **Why.** G4's measure (ready with no overlay, 75 %) has its largest bucket there (56 of 77 not ready), and inbox #197 already flags `run:` rules as probably image-free **[to be validated]**. The audit measures that before any change to `check`. G6, G7 and G3 stay gated on Thomas (#205, five board picks, `manual: T1`). Two lots done, two admitted, light and on disjoint files.
+- **Where.** [Steering review 2026-12-17 15:30](../reviews/steering-2026-12-17-1530.md).
+
+## 2026-12-17 — Steering 15:45: land the condaless audit, then measure Snakefile imports (assumed: steering)
+
+- **Decided.** Rejected G4-SMK-CONDALESS-AUDIT (work done on its branch, failed on max turns) and admitted G4-SMK-CONDALESS-AUDIT-LAND on the same branch. Admitted its successor G4-SMK-TOPLEVEL-IMPORTS (Sonnet, no code) after it; T11-PROGRESS-CONDALESS now follows the LAND.
+- **Why.** The audit found the exemption worth at most 6 of 56 pipelines and recommended none; its §3.1 finding (third-party imports run in the engine's Python, unread by `check`) puts G4's 75 % in question, so it is measured next.
+- **Where.** [Steering review 2026-12-17 15:45](../reviews/steering-2026-12-17-1545.md).
+
+## 2026-12-17 — Steering 18:15: import test in `check`, imports audit on the T11 page (assumed: steering)
+
+- **Decided.** Admitted G4-SMK-IMPORT-TEST (proposed by G4-SMK-TOPLEVEL-IMPORTS, Sonnet), with its exit check tightened to run `test_check.py` and require the "Ready with no overlay" count to move off 234 of 311. Admitted T11-PROGRESS-IMPORTS (Refract, `progress-section`).
+- **Why.** The audit found 88 of 130 ready Snakemake pipelines import a third-party module at the top of a rule file (47 with no image); G4's 75 % overstates readiness until `check` reads those imports (inbox #210, assumed (a)). The Progress lot goes to Refract for G1's share.
+- **Where.** [Steering review 2026-12-17 18:15](../reviews/steering-2026-12-17-1815.md).
+
+## 2026-12-17 — Steering 19:45: imports in `run:` blocks, and a source for the engine environment (assumed: steering)
+
+- **Decided.** Admitted G4-SMK-RUN-IMPORTS (Sonnet) and T11-PROGRESS-RUN-IMPORTS (Refract, `progress-section`, after it).
+- **Why.** The import test (G4 74.0 %, 230 of 311) still skips `run:` blocks and handlers, which Snakemake runs in its own process, and its pandas and numpy rule was **[to be validated]**; `dev/snakemake.lock.txt` pins both, so a guard test can source it. The Progress lot goes to Refract for G1's share.
+- **Where.** [Steering review 2026-12-17 19:45](../reviews/steering-2026-12-17-1945.md).
+
+## 2026-12-17 — Steering 19:55: the guide and the T11 page catch up with the check report (assumed: steering)
+
+- **Decided.** Admitted G4-GUIDE-REFRESH (Sonnet) and T11-PROGRESS-REFRESH (Refract, `progress-section`). No new reader rule for `check`: the remaining 56-pipeline image row stays `overlay` (inbox #211, assumed (a)).
+- **Why.** After the run-imports lot (G4 71.4 %, 222 of 311), the bring-your-pipeline guide, a G4 deliverable, still counts 21 image pipelines and has no entry for the 18 "Python module for the engine" ones, and the T11 page still reads 75 % (234 of 311). G4 asks for a measured share and a guide, not a target share.
+- **Where.** [Steering review 2026-12-17 19:55](../reviews/steering-2026-12-17-1955.md).
+
+## 2026-12-17 — Steering 20:05: zero-intrusion row 6 (Apptainer env values) gets a lot (assumed: steering)
+
+- **Decided.** Admitted G4-ZI-APPTAINER-ENV (Sonnet). It adds an `env` field for `APPTAINERENV_*` values on the compute environment, a head-script export and a `doctor` warning, and closes row 6 of cli §7.6. Rejected G4-ZERO-INTRUSION-CLOSE as superseded by its LAND lot.
+- **Why.** The guide and the T11 page now match the check report. What G4 still asks for is the closed zero-intrusion list, and row 6 needs no cluster. Row 4 waits for real `nextflow lint` output.
+- **Where.** [Steering review 2026-12-17 20:05](../reviews/steering-2026-12-17-2005.md).
+
+## 2026-12-17 — Steering 20:10: T11 Progress bullet for Apptainer env values (assumed: steering)
+
+- **Decided.** Admitted T11-PROGRESS-APPTAINER-ENV (Refract `progress-section`), the successor proposed by G4-ZI-APPTAINER-ENV.
+- **Why.** Row 6 of cli §7.6 is done; the T11 page must say so. Only row 4 stays open, and it waits for real `nextflow lint` output.
+- **Where.** [Steering review 2026-12-17 20:10](../reviews/steering-2026-12-17-2010.md).
+
+## 2026-12-17 — Steering 20:15: probe `nextflow lint` on the Refract box for zero-intrusion row 4 (assumed: steering)
+
+- **Decided.** Admitted G4-NF-LINT-PROBE (Refract): `nextflow lint` on bacass, funcscan and hic, default parser and v1, written up as a research note. No code or spec change in the lot.
+- **Why.** Row 4 of cli §7.6 is the last open zero-intrusion row, and its `check --lint` proposal is unverified. Nothing else is ready; the probe runs remotely, so it costs no local disk.
+- **Where.** [Steering review 2026-12-17 20:15](../reviews/steering-2026-12-17-2015.md).
+
+## 2026-12-17 — Steering 20:20: record the `nextflow lint` result in zero-intrusion row 4 (assumed: steering)
+
+- **Decided.** Admitted G4-ZI-ROW4-LINT-RESULT (Sonnet: cli §7.6 row 4 gets the measured result, `check --lint` dropped as a source of the parser value, row stays open) and T11-PROGRESS-NF-LINT (Refract: the Progress bullet).
+- **Why.** G4-NF-LINT-PROBE found lint flags 0 of 3 v1-only pipelines, so the spec's proposal no longer holds; the spec owns the topic and still marks it unverified.
+- **Where.** [Steering review 2026-12-17 20:20](../reviews/steering-2026-12-17-2020.md).
+
+## 2026-12-17 — Steering 20:27: fix the stale row 4 bullet in the T11 Progress page; no other lot (assumed: steering)
+
+- **Decided.** Admitted T11-PROGRESS-NEXT-LINT (Refract `progress-section`): the "Next" bullet that says row 4 waits for lint output now says row 4 is open, justified. No other lot written.
+- **Why.** The previous lot was told "no other edit" and left the stale bullet. Beyond it, every remaining G4 item and every other goal waits on Thomas (G3 `manual: T1` #169, G6 #205, G7 and the G4 UI capability list on board picks, the conda-less default on #197), so more lots would cost steers without moving a measure.
+- **Where.** [Steering review 2026-12-17 20:27](../reviews/steering-2026-12-17-2027.md).
+
+## 2026-12-18 — Steering 19:45: land T1-PULL-JOB instead of redoing it (assumed: steering)
+
+- **Decided.** Admitted T1-PULL-JOB-LAND (Sonnet, $2) on branch `lot/T1-PULL-JOB`: merge integration, renumber the lot's own inbox #214 (it clashes with the driver's #214), write a handoff of 30 lines or fewer. Inbox #214 option (a) applied. TUNE and START-EARLY stay proposed until the landing merges their `queue.d` file.
+- **Why.** The lot's two failures were the 40-line handoff cap only (`.autopilot/runs/20261218T183856Z-T1-PULL-JOB.check.log`: 206 passed). Its measure (scrnaseq preparation 7 h → 70 min on login1) is the first G3 precondition result, and it sits unmerged.
+- **Where.** [Steering review 2026-12-18 19:45](../reviews/steering-2026-12-18-1945.md).
+
+## 2026-12-18 — Steering 21:15: three G7 lots while track T11 is paused (assumed: steering)
+
+- **Decided.** Admitted G7-GRID-RESULTS and G7-GRID-TASKS (Sonnet, $2 each): the results explorer and the Tasks table move to the shared AG Grid, as ui-spec §4.13 already plans (FU-P3-101b). Admitted G7-BOARD-REVIEW (Opus, $6): comparison boards for §4.5 Review, parked for Thomas's pick.
+- **Why.** Nothing was ready: T11 is paused for this run after two T1-PULL-JOB failures, and T1-PULL-JOB-LAND waits behind it. G7 is the goal furthest from done (5/15 built). The two grid lots need no board, because the spec is the contract. Review is the largest page with no Proposal board. The nothing-ready rule allows these: two light lots and one heavy one, with disjoint files and no image pull.
+- **Where.** [Steering review 2026-12-18 21:15](../reviews/steering-2026-12-18-2115.md).
+
+## 2026-12-18 — Steering 21:30: continue the two failed G7 grid lots on their branches (assumed: steering)
+
+- **Decided.** Admitted G7-GRID-RESULTS-FIX (Refract, `web-state-fix`, $1.5) on `lot/G7-GRID-RESULTS` and G7-GRID-TASKS-LAND (Sonnet, $0.8) on `lot/G7-GRID-TASKS`. Web exit checks written by steer now restore the `web/node_modules` link before they run vitest.
+- **Why.** The Tasks grid passed in its lot, but the driver's check failed after the lot removed the link while cleaning up. The results grid has one failing focus test (`ResultsBrowser.test.tsx:165`).
+- **Where.** [Steering review 2026-12-18 21:30](../reviews/steering-2026-12-18-2130.md).
+
+## 2026-12-18 — Steering 22:00: admit the pull job's tune and start-early lots (assumed: steering)
+
+- **Decided.** Admitted T1-PULL-JOB-TUNE (now Sonnet, $8, login1) and T1-START-EARLY (Sonnet, $5, a design note), both proposed by T1-PULL-JOB. Their briefs now point to inbox #217.
+- **Why.** The pull job landed (G3's precondition), and its cap is the next G3 gap. T3 stays paused for this run, so without these lots the run would be idle.
+- **Where.** [Steering review 2026-12-18 22:00](../reviews/steering-2026-12-18-2200.md).
+
+## 2026-12-19 — Steering 00:30: land corpus round 7, measure mag (assumed: steering)
+
+- **Decided.** New lot G3-R7-LAND: merge integration into `docs/corpus-r7` (PR #514) and land it. Admitted T1-PULL-JOB-MAG. Rejected T1-PREPARE-STATE and T1-WORK-CLEANUP. G7-BUILD-REVIEW waits for inbox #218.
+- **Why.** Round 7's greens and runner fixes are not on integration, and G3 (20 of 60 greens) is the largest gap. mag is the corpus row blocked by its image count. The two rejected lots move no goal measure.
+- **Where.** [Steering review 2026-12-19 00:30](../reviews/steering-2026-12-19-0030.md).

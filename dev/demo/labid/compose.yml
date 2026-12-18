@@ -1,0 +1,41 @@
+# A trimmed LabID for the G5 demo: postgres, rabbitmq, the Django server and one Celery worker, no UI, no nginx,
+# no Collabora. It is the stack of LabID-Server/docker-compose/docker-compose-stale.yml minus what the API does not
+# need (LabID-Server @ the commit in labid-local.sh). Started by ../labid-local.sh, not by hand.
+name: g5-labid
+services:
+  rabbitmq:
+    image: rabbitmq:3
+    healthcheck: {test: rabbitmq-diagnostics -q ping, interval: 10s, timeout: 10s, retries: 10}
+  postgres:
+    build: ${LABID_SRC}/docker-compose/database
+    environment: {POSTGRES_HOST_AUTH_METHOD: trust}
+    healthcheck: {test: [CMD, pg_isready, -U, postgres, -d, labid], interval: 5s, timeout: 3s, retries: 20}
+  own-volumes:
+    image: alpine:3
+    command: [chown, -R, "57439:57439", /app]
+    volumes: [volumes-volume:/app/labid/storage/volumes/, attachments-volume:/app/labid/storage/attachments]
+  django:
+    image: ${LABID_IMAGE}
+    platform: linux/amd64
+    command: [./docker-compose/wait-for-it.sh, "postgres:5432", -t, "360", --, /bin/bash, /app/DockerStart.sh]
+    env_file:
+      - ${LABID_SRC}/docker-compose/shared.env
+    environment: {PYTHONPATH: /app/labid, NUMBER_OF_TRAINEES: "."}
+    depends_on:
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      own-volumes: {condition: service_completed_successfully}
+    ports: ["127.0.0.1:${LABID_PORT:-18000}:8000"]
+    volumes: [django-volume:/app, volumes-volume:/app/labid/storage/volumes/, attachments-volume:/app/labid/storage/attachments]
+    healthcheck: {test: [CMD, curl, -f, "http://localhost:8000/api/v2/version/"], interval: 15s, timeout: 5s, retries: 60}
+  celery-worker:
+    image: ${LABID_IMAGE}
+    platform: linux/amd64
+    working_dir: /app/labid
+    command: [celery, --app=labid, worker, -Q, "celery,archive,ingestion", --loglevel=INFO]
+    env_file:
+      - ${LABID_SRC}/docker-compose/shared.env
+    environment: {PYTHONPATH: /app/labid}
+    depends_on: {django: {condition: service_healthy}}
+    volumes: [django-volume:/app, volumes-volume:/app/labid/storage/volumes/, attachments-volume:/app/labid/storage/attachments]
+volumes: {django-volume: {}, volumes-volume: {}, attachments-volume: {}}

@@ -1,0 +1,118 @@
+# Spectio synthetic scenario pipeline: the demo dashboard of the G5 flow (LabID -> Spectio -> depictio).
+# Reads the files `tests/pipelines/synthetic/{nextflow,snakemake}` publish to --outdir (see dev/demo/depictio/README.md):
+#   multiqc/general_stats.tsv, quant/counts_matrix.tsv, quant/comparisons/*_vs_ctrl.tsv, input/samplesheet.csv
+# Use with:
+#   POST /projects/from_run {"data_root": "<outdir>", "template_id": "spectio/synthetic/1.0.0"}
+#   depictio ingest <outdir> --template spectio/synthetic/1.0.0
+# Format of this file: depictio's own templates (depictio/projects/generic/manifest-tables/1/template.yaml).
+template:
+  template_id: "spectio/synthetic/1.0.0"
+  description: "Quality control, alignment rates and group comparisons of a Spectio synthetic-pipeline run"
+  version: "1.0.0"
+  variables:
+    - name: "DATA_ROOT"
+      description: "The run's --outdir (qc/, multiqc/, quant/, input/)"
+      required: true
+  dashboards:
+    - "dashboards/overview.yaml"
+
+name: "Spectio synthetic run"
+project_type: "basic"
+is_public: false
+workflows:
+  - name: "synthetic"
+    engine:
+      name: "nextflow"
+    data_location:
+      structure: "flat"
+      locations:
+        - "{DATA_ROOT}"
+    data_collections:
+      - data_collection_tag: "samplesheet"
+        description: "The run's samplesheet: group and replicate of each sample (join key: sample)"
+        config:
+          type: "Table"
+          metatype: "Metadata"
+          scan:
+            mode: "single"
+            scan_parameters:
+              filename: "{DATA_ROOT}/input/samplesheet.csv"
+          dc_specific_properties:
+            format: "CSV"
+            columns_description:
+              "sample": "Sample identifier"
+              "group": "Experimental group (ctrl, treatA, treatB)"
+              "replicate": "Replicate number within the group"
+              "n_reads": "Reads requested for the sample"
+
+      - data_collection_tag: "general_stats"
+        description: "Per-sample QC metrics (QC_REPORT, multiqc/general_stats.tsv)"
+        config:
+          type: "Table"
+          scan:
+            mode: "single"
+            scan_parameters:
+              filename: "{DATA_ROOT}/multiqc/general_stats.tsv"
+          dc_specific_properties:
+            format: "TSV"
+            polars_kwargs:
+              separator: "\t"
+            columns_description:
+              "sample": "Sample identifier"
+              "reads": "Reads in the sample"
+              "gc": "GC fraction"
+              "dup_rate": "Duplicate fraction"
+              "q30": "Fraction of bases at Q30 or above"
+
+      - data_collection_tag: "counts_matrix"
+        description: "Per-sample alignment counts (MERGE, quant/counts_matrix.tsv)"
+        config:
+          type: "Table"
+          scan:
+            mode: "single"
+            scan_parameters:
+              filename: "{DATA_ROOT}/quant/counts_matrix.tsv"
+          dc_specific_properties:
+            format: "TSV"
+            polars_kwargs:
+              separator: "\t"
+            columns_description:
+              "sample": "Sample identifier"
+              "total": "Reads aligned against"
+              "mapped": "Reads mapped"
+              "mapped_rate": "mapped / total"
+
+      - data_collection_tag: "comparisons"
+        description: "Mean mapped rate of each treatment group against ctrl (COMPARE, quant/comparisons/)"
+        config:
+          type: "Table"
+          scan:
+            mode: "recursive"
+            scan_parameters:
+              regex_config:
+                pattern: "quant/comparisons/.*_vs_ctrl\\.tsv$"
+          dc_specific_properties:
+            format: "TSV"
+            polars_kwargs:
+              separator: "\t"
+            columns_description:
+              "group_a": "Samples of the treatment group"
+              "group_b": "Samples of ctrl"
+              "mean_a": "Mean mapped rate of the treatment group"
+              "mean_b": "Mean mapped rate of ctrl"
+              "delta": "mean_a - mean_b"
+
+# The sample picked in the dashboard's filter narrows the other collections too (resolver "direct": same value, named column).
+links:
+  - source_dc_tag: "general_stats"
+    source_column: "sample"
+    target_dc_tag: "counts_matrix"
+    target_type: "table"
+    link_config: {resolver: "direct", target_field: "sample"}
+    description: "A sample picked on the QC tables narrows the alignment counts"
+  - source_dc_tag: "general_stats"
+    source_column: "sample"
+    target_dc_tag: "samplesheet"
+    target_type: "table"
+    link_config: {resolver: "direct", target_field: "sample"}
+    description: "A sample picked on the QC tables narrows the samplesheet"

@@ -1,0 +1,251 @@
+# Lots added by steering reviews (proposed_by: steer). Lot successors go in queue.d/<id>.yaml.
+lots:
+  - {id: T11-CHECK-LAND, status: rejected, reason: 'work done on lot/T11-CHECK-LAND (test_check 9 passed, mkdocs ok), failed only the successors line twice; replaced by T11-CHECK-LAND2', proposed_by: steer, track: T11, goal: G4, brief: lots/t11-check-land.md, route: sonnet, needs: [], max_usd: 4, max_turns: 40,
+     writes: [docs/specs/cli-and-shared-libraries.md, packages/spectio/src/spectio/check*, packages/spectio/tests/test_check*, docs/reviews/inbox.md],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && uvx --with mkdocs-material mkdocs build --strict -q"}
+  - {id: CI-QUARANTINE, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/ci-quarantine.md, route: sonnet, needs: [], max_usd: 8, max_turns: 100,
+     writes: [packages/*/tests/**, web/src/**/*.test.tsx, web/src/*.test.tsx, .github/workflows/ci.yml, docs/specs/dev-environment-and-testing.md],
+     exit_check: "uv run --locked mypy packages && (cd web && npx vitest run) && ! grep -q QUARANTINE .github/workflows/ci.yml"}
+  - {id: G2-SPIKE-OOD-LAND, status: rejected, reason: 'branch lot/G2-SPIKE-OOD is checked out in wt/G2-SPIKE-OOD, worktree add failed twice; replaced by G2-SPIKE-OOD-LAND2', proposed_by: steer, track: T3, goal: G2, brief: lots/g2-spike-ood-land.md, route: sonnet, needs: [], branch: lot/G2-SPIKE-OOD, max_usd: 2, max_turns: 25,
+     writes: [docs/research/spike-ood-batch-connect-*.md, docs/assets/media/spike-ood/**, spikes/ood-batch-connect/**],
+     exit_check: "f=$(/bin/ls docs/research/spike-ood-batch-connect-20*.md | tail -1) && grep -qi 'rnode' \"$f\" && grep -qi 'go' \"$f\" && uvx --with mkdocs-material mkdocs build --strict -q"}
+  - {id: CI-QUARANTINE-LAND, status: rejected, reason: 'branch lot/CI-QUARANTINE is checked out in wt/CI-QUARANTINE, worktree add failed twice; replaced by CI-QUARANTINE-LAND2', proposed_by: steer, track: T17, goal: G1, brief: lots/ci-quarantine-land.md, route: sonnet, needs: [], branch: lot/CI-QUARANTINE, max_usd: 3, max_turns: 40,
+     writes: [packages/*/tests/**, web/src/**/*.test.tsx, web/src/*.test.tsx, .github/workflows/ci.yml, docs/specs/dev-environment-and-testing.md],
+     exit_check: "uv run --locked mypy packages && (cd web && npx vitest run --maxWorkers=3) && ! grep -q QUARANTINE .github/workflows/ci.yml"}
+  - {id: G2-CLOSE, status: admitted, proposed_by: steer, track: T14, goal: G2, brief: lots/g2-close.md, route: sonnet, needs: [], depends_on: [G2-SPIKE-OOD-LAND3], max_usd: 3, max_turns: 40,
+     writes: [docs/research/interop-2026-12-15.md, docs/reviews/inbox.md],
+     exit_check: "grep -qi 'spike results' docs/research/interop-2026-12-15.md && grep -q 'spike-ood-batch-connect' docs/research/interop-2026-12-15.md && grep -q 'spike-galaxy-both-ways' docs/research/interop-2026-12-15.md && grep -q 'spike-api-end-user-token' docs/research/interop-2026-12-15.md && uvx --with mkdocs-material mkdocs build --strict -q"}
+  - {id: G2-SPIKE-OOD-LAND2, status: rejected, reason: 'work done on lot/G2-SPIKE-OOD-LAND2, failed only the successors line (brief ambiguous); replaced by G2-SPIKE-OOD-LAND3', proposed_by: steer, track: T3, goal: G2, brief: lots/g2-spike-ood-land.md, route: sonnet, needs: [], max_usd: 2, max_turns: 25,
+     writes: [docs/research/spike-ood-batch-connect-*.md, docs/assets/media/spike-ood/**, spikes/ood-batch-connect/**, .autopilot/queue.d/G2-SPIKE-OOD.yaml],
+     exit_check: "f=$(/bin/ls docs/research/spike-ood-batch-connect-20*.md | tail -1) && grep -qi 'rnode' \"$f\" && grep -qi 'go' \"$f\" && uvx --with mkdocs-material mkdocs build --strict -q"}
+  - {id: CI-QUARANTINE-LAND2, status: rejected, reason: 'merged on lot/CI-QUARANTINE-LAND2, vitest failed under load ~17 in the driver check; replaced by CI-QUARANTINE-LAND3 (de-flake)', proposed_by: steer, track: T17, goal: G1, brief: lots/ci-quarantine-land.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
+     writes: [packages/*/tests/**, packages/*/pyproject.toml, pyproject.toml, web/src/**/*.test.tsx, web/src/*.test.tsx, .github/workflows/ci.yml, docs/specs/dev-environment-and-testing.md],
+     exit_check: "uv run --locked mypy packages && (cd web && npx vitest run --maxWorkers=3) && ! grep -q QUARANTINE .github/workflows/ci.yml"}
+  - {id: G2-SPIKE-OOD-LAND3, status: admitted, proposed_by: steer, track: T3, goal: G2, brief: lots/g2-spike-ood-land3.md, route: sonnet, needs: [], max_usd: 1, max_turns: 15,
+     writes: [docs/research/spike-ood-batch-connect-*.md, docs/assets/media/spike-ood/**, spikes/ood-batch-connect/**, .autopilot/queue.d/G2-SPIKE-OOD.yaml],
+     exit_check: "f=$(/bin/ls docs/research/spike-ood-batch-connect-20*.md | tail -1) && grep -q 'assets/media/spike-ood/rnode.png' \"$f\" && test -s docs/assets/media/spike-ood/rnode.png && uvx --with mkdocs-material mkdocs build --strict -q"}
+  - {id: CI-QUARANTINE-LAND3, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/ci-quarantine-land3.md, route: sonnet, needs: [], max_usd: 3, max_turns: 50,
+     writes: [packages/*/tests/**, packages/*/pyproject.toml, pyproject.toml, web/src/**/*.test.tsx, web/src/*.test.tsx, web/vitest.config.*, .github/workflows/ci.yml, docs/specs/dev-environment-and-testing.md],
+     exit_check: "uv run --locked mypy packages && (cd web && npx vitest run --maxWorkers=2) && ! grep -q QUARANTINE .github/workflows/ci.yml && ! grep -rqE 'retry *:' web/vitest.config.*"}
+  - {id: T11-CHECK-LAND2, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-check-land2.md, route: sonnet, needs: [], max_usd: 1, max_turns: 20,
+     writes: [docs/specs/cli-and-shared-libraries.md, packages/spectio/src/spectio/check*, packages/spectio/tests/test_check*, packages/spectio/tests/fixtures/**, .autopilot/queue.d/T11-CHECK.yaml, docs/reviews/inbox.md],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && test -f packages/spectio/src/spectio/check.py && test $(grep -c '^### #186 ' docs/reviews/inbox.md) -eq 1 && test $(grep -c '^### #187 ' docs/reviews/inbox.md) -eq 1 && uvx --with mkdocs-material mkdocs build --strict -q"}
+  - {id: T17-DRIVER-FIX, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/t17-driver-fix.md, route: sonnet, needs: [], max_usd: 4, max_turns: 50,
+     writes: [tools/autopilot/lotcheck.sh, tools/autopilot/auto.sh, tools/autopilot/test_run.sh, docs/playbooks/autopilot.md],
+     exit_check: "bash tools/autopilot/test_run.sh && grep -q 'check.log' tools/autopilot/lotcheck.sh"}
+  - {id: T11-WIRE-FIX, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-wire-fix.md, route: sonnet, needs: [], branch: lot/T11-WIRE, max_usd: 1, max_turns: 20,
+     writes: [docs/specs/api-and-data-model.md, docs/specs/cli-and-shared-libraries.md],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py packages/spectio/tests/test_cli.py && uv run --locked pytest -q packages/spectio-server/tests/api/test_inspect_check.py && ! grep -q '74-json-contract---json' docs/specs/api-and-data-model.md"}
+  - {id: T17-REFRACT-ROUTE, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/t17-refract-route.md, route: sonnet, needs: [], max_usd: 4, max_turns: 50,
+     writes: [tools/autopilot/auto.sh, tools/autopilot/ready.py, tools/autopilot/test_run.sh, .claude/skills/autopilot/SKILL.md, docs/playbooks/autopilot.md],
+     exit_check: "bash tools/autopilot/test_run.sh && grep -q 'refract-box' tools/autopilot/auto.sh && grep -q -- '--route refract-box' .claude/skills/autopilot/SKILL.md"}
+  - {id: G5-LABID-LOCAL-RESUME, status: admitted, proposed_by: steer, track: T2, goal: G5, brief: lots/g5-labid-local-resume.md, route: sonnet, needs: [], branch: lot/G5-LABID-LOCAL, max_usd: 10, max_turns: 100,
+     writes: [dev/demo/**],
+     exit_check: "grep -q -- '--labid-local' dev/demo/g5-flow.sh && ! bash dev/demo/g5-flow.sh --mock --no-such-flag && bash dev/demo/g5-flow.sh --mock --labid-local"}
+  - {id: G1-MEASURE, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/g1-measure.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
+     writes: [tools/autopilot/goal_g1.py, tools/autopilot/test_goal_g1.py, docs/playbooks/autopilot.md, docs/progress/T17-autopilot-v2.md],
+     exit_check: "uv run -q --with pytest pytest -q tools/autopilot/test_goal_g1.py && python3 tools/autopilot/goal_g1.py --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert {\"first_try\",\"refract_share\",\"windows\",\"cost_usd\"} <= d.keys()'"}
+  - {id: G4-BYP-GUIDE, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-byp-guide.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
+     writes: [docs/usage/bring-your-pipeline.md, docs/usage/index.md, mkdocs.yml],
+     exit_check: "test -s docs/usage/bring-your-pipeline.md && grep -q 'spectio check' docs/usage/bring-your-pipeline.md && grep -qi 'overlay' docs/usage/bring-your-pipeline.md && grep -q 'usage/bring-your-pipeline.md' mkdocs.yml"}
+  - {id: G4-CHECK-CONDA, status: admitted, proposed_by: G4-BYP-GUIDE, track: T11, goal: G4, brief: lots/g4-check-conda.md, route: sonnet, needs: [], max_usd: 4, max_turns: 50,
+     writes: [packages/spectio/src/spectio/check.py, packages/spectio/tests/test_check.py, packages/spectio/tests/test_check_fixtures/**, docs/specs/cli-and-shared-libraries.md, docs/progress/check-report.md, docs/usage/bring-your-pipeline.md, docs/reviews/inbox.md],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && grep -qi 'conda' docs/specs/cli-and-shared-libraries.md && test -s docs/progress/check-report.md"}
+  - {id: G7-RENDER-FIX, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-render-fix.md, route: sonnet, needs: [], max_usd: 2, max_turns: 30,
+     writes: [tools/canvas/render.js, tools/canvas/package.json, tools/canvas/package-lock.json, tools/canvas/README.md, .gitignore],
+     exit_check: "rm -f /tmp/g7-render-fix.png && node tools/canvas/render.js design/ui-canvas/RunDetail.dc.html 1440 1180 /tmp/g7-render-fix.png && test -s /tmp/g7-render-fix.png"}
+  - {id: G4-NF-APPTAINER, status: rejected, reason: 'work done on lot/G4-NF-APPTAINER; exit check failed twice on 4 macOS-only pre-existing test failures (inbox #199); landed by G4-NF-APPTAINER-LAND', proposed_by: G4-CHECK-CONDA, track: T11, goal: G4, brief: lots/g4-nf-apptainer.md, route: sonnet, needs: [], max_usd: 4, max_turns: 50,
+     writes: [packages/spectio/src/spectio/runner/headscript.py, packages/spectio/src/spectio/check.py, packages/spectio/tests/test_headscript.py, packages/spectio/tests/test_check.py, docs/specs/cli-and-shared-libraries.md, docs/progress/check-report.md, docs/usage/bring-your-pipeline.md, docs/reviews/inbox.md],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_headscript.py packages/spectio/tests/test_check.py && grep -q 'apptainer.enabled' packages/spectio/src/spectio/runner/headscript.py"}
+  - {id: G4-NF-APPTAINER-LAND, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-nf-apptainer-land.md, route: sonnet, needs: [], branch: lot/G4-NF-APPTAINER, max_usd: 2, max_turns: 30,
+     writes: [packages/spectio/tests/test_headscript.py, docs/reviews/inbox.md, .autopilot/queue.d/G4-NF-APPTAINER.yaml],
+     exit_check: "uv run --locked pytest -q -rs packages/spectio/tests/test_headscript.py packages/spectio/tests/test_check.py && grep -q 'apptainer.enabled' packages/spectio/src/spectio/runner/headscript.py && grep -q 'skipif' packages/spectio/tests/test_headscript.py"}
+  - {id: G4-ZERO-INTRUSION-CLOSE, status: rejected, reason: 'superseded: G4-ZERO-INTRUSION-LAND finished it on the same branch; its exit check passes on integration (steer 2026-12-17 20:05)', proposed_by: steer, track: T11, goal: G4, brief: lots/g4-zero-intrusion-close.md, route: sonnet, needs: [], max_usd: 2, max_turns: 30,
+     writes: [docs/specs/cli-and-shared-libraries.md, .autopilot/queue.d/G4-ZERO-INTRUSION-CLOSE.yaml],
+     exit_check: "awk '/^### 7.6/{f=1;next} f&&/^##/{exit} f' docs/specs/cli-and-shared-libraries.md | grep -E '^\\| [0-9]+ ' | grep -vE '\\*\\*(keep|done|open)' | wc -l | grep -qx ' *0' && python3 tools/docs/check.py"}
+  - {id: G4-ZERO-INTRUSION-LAND, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-zero-intrusion-land.md, route: sonnet, needs: [], branch: lot/G4-ZERO-INTRUSION-CLOSE, max_usd: 1, max_turns: 15,
+     writes: [docs/specs/cli-and-shared-libraries.md, .autopilot/queue.d/G4-ZERO-INTRUSION-CLOSE.yaml],
+     exit_check: "awk '/^### 7.6/{f=1;next} f&&/^##/{exit} f' docs/specs/cli-and-shared-libraries.md | grep -E '^\\| [0-9]+ ' | grep -vE '\\*\\*(keep|done|open)' | wc -l | grep -qx ' *0' && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T16-STUDENT-IMAGES, status: admitted, proposed_by: steer, track: T16, goal: G1, brief: lots/t16-student-images.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
+     writes: [spikes/skill-distill/sandbox/**, docs/reviews/inbox.md],
+     exit_check: "docker image inspect spectio-student:2.1.346 spectio-student-py:2.1.346 >/dev/null"}
+  - {id: G5-PAT-SLICE, status: admitted, proposed_by: steer, track: T2, goal: G5, brief: lots/g5-pat-slice.md, route: sonnet, needs: [], max_usd: 5, max_turns: 60,
+     writes: [packages/spectio-server/src/spectio_server/auth/**, packages/spectio-server/src/spectio_server/api/tokens.py, packages/spectio-server/src/spectio_server/app.py, packages/spectio-server/src/spectio_server/migrations/versions/**, packages/spectio-server/tests/api/test_tokens.py, docs/reviews/inbox.md],
+     exit_check: "uv run --locked pytest -q packages/spectio-server/tests/api/test_tokens.py"}
+  - {id: T2-PROGRESS-G5, status: admitted, proposed_by: steer, track: T2, goal: G1, brief: lots/t2-progress-g5.md, route: refract-box, needs: [], max_usd: 1, max_turns: 24,
+     writes: [docs/progress/T2-ecosystem-flow.md, docs/progress/index.md, mkdocs.yml],
+     exit_check: "test -f docs/progress/T2-ecosystem-flow.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G5-MINIKUBE-LAND, status: admitted, proposed_by: steer, track: T2, goal: G5, brief: lots/g5-minikube-land.md, route: sonnet, needs: [], branch: lot/G5-SPECTIO-MINIKUBE, max_usd: 2, max_turns: 30,
+     writes: [dev/minikube/up.sh, dev/demo/g5-minikube.sh, dev/demo/results/**, dev/demo/README.md],
+     exit_check: "bash -n dev/minikube/up.sh && bash -n dev/demo/g5-minikube.sh && test -s dev/demo/results/g5-minikube-2026-12-17.txt && bash dev/demo/g5-flow.sh --mock | grep -q 'RESULT g5-flow pass'"}
+  - {id: G5-ROCRATE-ROUTE, status: admitted, proposed_by: steer, track: T2, goal: G5, brief: lots/g5-rocrate-route2.md, route: refract-box, needs: [], depends_on: [G5-MINIKUBE-LAND], max_usd: 4, max_turns: 50,
+     writes: [packages/spectio-server/src/spectio_server/api/**, packages/spectio-server/src/spectio_server/app.py, packages/spectio-server/tests/api/test_ro_crate.py, dev/demo/g5-flow.sh, dev/demo/crate-from-run.py, dev/demo/README.md, docs/specs/api-and-data-model.md],
+     exit_check: "uv run --locked pytest -q packages/spectio-server/tests/api/test_ro_crate.py && test ! -e dev/demo/crate-from-run.py && bash dev/demo/g5-flow.sh --mock | grep -q 'RESULT g5-flow pass'"}
+  - {id: T17-REFRACT-COUNT, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/t17-refract-count.md, route: sonnet, needs: [], max_usd: 1, max_turns: 20,
+     writes: [tools/autopilot/auto.sh, tools/autopilot/test_run.sh, docs/reviews/inbox.md],
+     exit_check: "grep -q 'claude-box' tools/autopilot/auto.sh && bash tools/autopilot/test_run.sh"}
+  - {id: G5-DEMO-REAL-RERUN, status: admitted, proposed_by: G5-ROCRATE-ROUTE, track: T2, goal: G5, brief: lots/g5-demo-real-rerun.md, route: sonnet, needs: [], max_usd: 6, max_turns: 80,
+     writes: [dev/demo/g5-minikube.sh, dev/demo/results/**, dev/demo/README.md],
+     exit_check: "f=$(/bin/ls dev/demo/results/g5-minikube-20*-full.txt | tail -1) && grep -q 'PASS ro-crate' \"$f\" && grep -q 'RESULT g5-flow pass' \"$f\" && ! grep -q 'crate-from-run' \"$f\""}
+  - {id: T2-PROGRESS-G5-2, status: admitted, proposed_by: steer, track: T2, goal: G1, brief: lots/t2-progress-g5-2.md, route: refract-box, needs: [], max_usd: 1, max_turns: 24,
+     writes: [docs/progress/T2-ecosystem-flow.md],
+     exit_check: "grep -q 'ro-crate' docs/progress/T2-ecosystem-flow.md && grep -q 'minikube' docs/progress/T2-ecosystem-flow.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G1-RUNLOG-COUNT, status: admitted, proposed_by: steer, track: T17, goal: G1, brief: lots/g1-runlog-count.md, route: sonnet, needs: [], max_usd: 1, max_turns: 20,
+     writes: [tools/autopilot/goal_g1.py, tools/autopilot/test_goal_g1.py, tools/autopilot/fixtures/**],
+     exit_check: "uv run -q --no-project --with pytest pytest -q tools/autopilot/test_goal_g1.py && grep -q 'claude-box' tools/autopilot/goal_g1.py"}
+  - {id: G6-ROLES-NOTE, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/g6-roles-note.md, route: sonnet, needs: [], max_usd: 1.5, max_turns: 30,
+     writes: [docs/research/roles-t9-2026-12-17.md, docs/reviews/inbox.md],
+     exit_check: "test -s docs/research/roles-t9-2026-12-17.md && grep -q 'roles-t9-2026-12-17' docs/reviews/inbox.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T2-PROGRESS-G5-3, status: admitted, proposed_by: steer, track: T2, goal: G1, brief: lots/t2-progress-g5-3.md, route: refract-box, needs: [], max_usd: 1, max_turns: 24,
+     writes: [docs/progress/T2-ecosystem-flow.md],
+     exit_check: "grep -q 'g5-depictio-dashboard' docs/progress/T2-ecosystem-flow.md && grep -q 'g5-demo-flow' docs/progress/T2-ecosystem-flow.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G5-MILESTONE-REVIEW, status: admitted, proposed_by: steer, track: T2, goal: G5, brief: lots/g5-milestone-review.md, route: sonnet, needs: [], max_usd: 6, max_turns: 80,
+     writes: [docs/reviews/milestone-g5-2026-12-17.md, packages/spectio-server/src/spectio_server/auth/**, packages/spectio-server/src/spectio_server/api/**, packages/spectio-server/tests/api/**, dev/demo/**, dev/minikube/up.sh, docs/reviews/inbox.md],
+     exit_check: "test -s docs/reviews/milestone-g5-2026-12-17.md && grep -qiE 'security-reviewer.*(approve|changes|block)' docs/reviews/milestone-g5-2026-12-17.md && uv run --locked pytest -q packages/spectio-server/tests/api/test_tokens.py packages/spectio-server/tests/api/test_ro_crate.py"}
+  - {id: G6-SMOKE-TUTOR, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/g6-smoke-tutor.md, route: sonnet, needs: [], max_usd: 1.5, max_turns: 30,
+     writes: [dev/smoke/dev-internal.sh],
+     exit_check: "bash -n dev/smoke/dev-internal.sh && bash dev/smoke/dev-internal.sh --dry-run 2>&1 | grep -qi 'tutor.*group'"}
+  - {id: G6-ME-GROUP-ROLES, status: admitted, proposed_by: G6-SMOKE-TUTOR, track: T9, goal: G6, brief: lots/g6-me-group-roles.md, route: sonnet, needs: [], max_usd: 3, max_turns: 50,
+     writes: [packages/spectio-server/src/spectio_server/api/me.py, packages/spectio-server/src/spectio_server/api/models.py, packages/spectio-server/src/spectio_server/store/schema.py, packages/spectio-server/src/spectio_server/migrations/versions/**, packages/spectio-server/src/spectio_server/authz.py, packages/spectio-server/tests/api/test_me.py, packages/spectio-server/tests/api/test_authz_matrix.py, dev/smoke/dev-internal.sh, docs/specs/api-and-data-model.md],
+     exit_check: "grep -q 'tutor' packages/spectio-server/src/spectio_server/store/schema.py && uv run --locked pytest -q packages/spectio-server/tests/api/test_me.py packages/spectio-server/tests/api/test_authz_matrix.py"}
+  - {id: G5-PAT-HARDENING, status: admitted, proposed_by: G5-MILESTONE-REVIEW, track: T2, goal: G5, brief: lots/g5-pat-hardening.md, route: sonnet, needs: [], depends_on: [G6-ME-GROUP-ROLES], max_usd: 4, max_turns: 60,
+     writes: [packages/spectio-server/src/spectio_server/auth/**, packages/spectio-server/src/spectio_server/api/tokens.py, packages/spectio-server/src/spectio_server/api/ro_crate.py, packages/spectio-server/tests/api/**],
+     exit_check: "uv run --locked pytest -q packages/spectio-server/tests/api/test_tokens.py packages/spectio-server/tests/api/test_ro_crate.py packages/spectio-server/tests/api/test_authz_matrix.py"}
+  - {id: T9-PROGRESS-G6, status: rejected, reason: 'page done on lot/T9-PROGRESS-G6 (bcb2c2b1, docs check 0 failures); the steer exit check grepped mkdocs.yml instead of mkdocs.dev.yml; landed by T9-PROGRESS-G6-LAND', proposed_by: steer, track: T9, goal: G1, brief: lots/t9-progress-g6.md, route: refract-box, needs: [], depends_on: [G6-ME-GROUP-ROLES], max_usd: 1, max_turns: 24,
+     writes: [docs/progress/T9-access-levels.md, docs/progress/index.md, mkdocs.yml],
+     exit_check: "test -f docs/progress/T9-access-levels.md && grep -q T9-access-levels mkdocs.yml && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T9-PROGRESS-G6-LAND, status: admitted, proposed_by: steer, track: T9, goal: G1, brief: lots/t9-progress-g6-land.md, route: sonnet, needs: [], branch: lot/T9-PROGRESS-G6, max_usd: 0.5, max_turns: 12,
+     writes: [docs/progress/T9-access-levels.md, docs/progress/index.md, mkdocs.dev.yml],
+     exit_check: "test -f docs/progress/T9-access-levels.md && grep -q T9-access-levels mkdocs.dev.yml && ! grep -q T9-access-levels mkdocs.yml && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T2-PROGRESS-G5-4, status: admitted, proposed_by: steer, track: T2, goal: G1, brief: lots/t2-progress-g5-4.md, route: refract-box, needs: [], max_usd: 1, max_turns: 24,
+     writes: [docs/progress/T2-ecosystem-flow.md],
+     exit_check: "grep -q '50' docs/progress/T2-ecosystem-flow.md && grep -qi 'trusted' docs/progress/T2-ecosystem-flow.md && grep -q 'token.write' docs/progress/T2-ecosystem-flow.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T16-BOX-EGRESS-LOG, status: admitted, proposed_by: steer, track: T16, goal: G1, brief: lots/t16-box-egress-log.md, route: sonnet, needs: [], max_usd: 0.5, max_turns: 12,
+     writes: [spikes/skill-distill/sandbox/net.sh, spikes/skill-distill/runs/.gitkeep],
+     exit_check: "bash -n spikes/skill-distill/sandbox/net.sh && grep -q 'mkdir -p \"$HERE/../runs\"' spikes/skill-distill/sandbox/net.sh"}
+  - {id: G4-SMK-CATALOG-ALL, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-smk-catalog-all.md, route: sonnet, needs: [], max_usd: 2, max_turns: 30,
+     writes: [tools/corpus/catalog_lists.py, tools/corpus/test_catalog_lists.py, docs/progress/check-report.md],
+     exit_check: "uv run -q --with pytest pytest -q tools/corpus/test_catalog_lists.py && test $(grep -cE '^\\| [^|]+ \\| [^|]+ \\| catalog \\| snakemake \\|' docs/progress/check-report.md) -ge 150"}
+  - {id: T11-PROGRESS-G4, status: admitted, proposed_by: steer, track: T11, goal: G1, brief: lots/t11-progress-g4.md, route: refract-box, needs: [], depends_on: [G4-SMK-CATALOG-ALL], max_usd: 1, max_turns: 24,
+     writes: [docs/progress/T11-any-pipeline.md, docs/progress/index.md, mkdocs.dev.yml],
+     exit_check: "test -f docs/progress/T11-any-pipeline.md && grep -q T11-any-pipeline mkdocs.dev.yml && ! grep -q T11-any-pipeline mkdocs.yml && grep -q 'check-report.md' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-SMK-OVERLAY-REASON, status: rejected, reason: 'work done on lot/G4-SMK-OVERLAY-REASON (9e8a5e81, check passed 30+8, 3 cause rows); failed only on missing handoff and successors; landed by G4-SMK-OVERLAY-REASON-LAND', proposed_by: steer, track: T11, goal: G4, brief: lots/g4-smk-overlay-reason.md, route: sonnet, needs: [], max_usd: 2, max_turns: 30,
+     writes: [packages/spectio/src/spectio/check.py, packages/spectio/tests/test_check.py, packages/spectio/tests/test_check_fixtures/**, docs/progress/check-report.md, docs/specs/cli-and-shared-libraries.md],
+     exit_check: "uv run -q --locked pytest -q packages/spectio/tests/test_check.py && uv run -q --with pytest pytest -q tools/corpus/test_check_report.py && test $(sed -n '/Overlay needed, by reason/,/^Most common/p' docs/progress/check-report.md | grep -cE '^\\| [^|]+ \\| [0-9]+ \\|') -ge 2"}
+  - {id: G4-SMK-OVERLAY-REASON-LAND, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-smk-overlay-reason-land.md, route: sonnet, needs: [], branch: lot/G4-SMK-OVERLAY-REASON, max_usd: 0.5, max_turns: 12,
+     writes: [docs/progress/check-report.md],
+     exit_check: "uv run -q --locked pytest -q packages/spectio/tests/test_check.py && uv run -q --with pytest pytest -q tools/corpus/test_check_report.py && test $(sed -n '/Overlay needed, by reason/,/^Most common/p' docs/progress/check-report.md | grep -cE '^\\| [^|]+ \\| [0-9]+ \\|') -ge 2"}
+  - {id: G2-PROGRESS, status: admitted, proposed_by: steer, track: T14, goal: G1, brief: lots/g2-progress.md, route: refract-box, needs: [], depends_on: [T11-PROGRESS-G4], max_usd: 1, max_turns: 24,
+     writes: [docs/progress/T14-interop.md, docs/progress/index.md, mkdocs.dev.yml],
+     exit_check: "test -f docs/progress/T14-interop.md && grep -q T14-interop mkdocs.dev.yml && ! grep -q T14-interop mkdocs.yml && grep -q 'interop-2026-12-15.md' docs/progress/T14-interop.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G2-INTEROP-FACTCHECK, status: admitted, proposed_by: steer, track: T14, goal: G2, brief: lots/g2-interop-factcheck.md, route: sonnet, needs: [], max_usd: 2, max_turns: 40,
+     writes: [docs/research/interop-2026-12-15.md],
+     exit_check: "test $(grep -c 'to be validated' docs/research/interop-2026-12-15.md) -le 8 && grep -q '^## 11. Verification' docs/research/interop-2026-12-15.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G7-PROGRESS, status: admitted, proposed_by: steer, track: T3, goal: G1, brief: lots/g7-progress.md, route: refract-box, needs: [], max_usd: 1, max_turns: 24,
+     writes: [docs/progress/T3-ui-redesign.md, docs/progress/index.md, mkdocs.dev.yml],
+     exit_check: "test -f docs/progress/T3-ui-redesign.md && grep -q T3-ui-redesign mkdocs.dev.yml && ! grep -q T3-ui-redesign mkdocs.yml && grep -q 'ui-canon.md' docs/progress/T3-ui-redesign.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G7-PROGRESS-FIX, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-progress-fix.md, route: refract-box, needs: [], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T3-ui-redesign.md],
+     exit_check: "! grep -q '| unknown | unknown' docs/progress/T3-ui-redesign.md && grep -q 'plans/ui-pages.md' docs/progress/T3-ui-redesign.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G2-MILESTONE-REVIEW, status: admitted, proposed_by: steer, track: T14, goal: G2, brief: lots/g2-milestone-review.md, route: sonnet, needs: [], max_usd: 2, max_turns: 35,
+     writes: [docs/reviews/milestone-g2-2026-12-17.md, docs/research/interop-2026-12-15.md, docs/research/spike-ood-batch-connect-2026-12-15.md, docs/progress/T14-interop.md, docs/reviews/inbox.md],
+     exit_check: "test -s docs/reviews/milestone-g2-2026-12-17.md && grep -qiE 'doc-reviewer.*(approve|changes|block)' docs/reviews/milestone-g2-2026-12-17.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-CHECK-EXIT-TESTS, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-check-exit-tests.md, route: sonnet, needs: [], max_usd: 1.5, max_turns: 30,
+     writes: [packages/spectio/tests/test_check.py, packages/spectio/tests/fixtures/**, packages/spectio/src/**],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && grep -qE '\\) == 2' packages/spectio/tests/test_check.py"}
+  - {id: G4-BOARD-CAPABILITIES, status: rejected, reason: 'board and inbox #208 done on lot/G4-BOARD-CAPABILITIES (exit check passed); failed only on the mkdocs strict link in inbox #208; landed by G4-BOARD-CAPABILITIES-LAND', proposed_by: steer, track: T3, goal: G4, brief: lots/g4-board-capabilities.md, route: opus, needs: [], max_usd: 5, max_turns: 45,
+     writes: [design/ui-canvas/Proposal-CheckCapabilities.dc.html, docs/reviews/inbox.md],
+     exit_check: "test -f design/ui-canvas/Proposal-CheckCapabilities.dc.html && grep -q 'Proposal-CheckCapabilities' docs/reviews/inbox.md"}
+  - {id: G7-TABLES-AUDIT, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-tables-audit.md, route: sonnet, needs: [], max_usd: 1, max_turns: 25,
+     writes: [docs/plans/ui-pages.md],
+     exit_check: "! grep -q 'unknown how many' docs/plans/ui-pages.md && grep -q 'Tables not in AG Grid' docs/plans/ui-pages.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T11-PROGRESS-EXITCODES, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-exitcodes.md, route: refract-box, needs: [], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T11-any-pipeline.md],
+     exit_check: "grep -q 'test_check.py' docs/progress/T11-any-pipeline.md && grep -qE '0, 1, 2, 20' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-BOARD-CAPABILITIES-LAND, status: admitted, proposed_by: steer, track: T3, goal: G4, brief: lots/g4-board-capabilities-land.md, route: sonnet, needs: [], branch: lot/G4-BOARD-CAPABILITIES, max_usd: 0.5, max_turns: 12,
+     writes: [docs/reviews/inbox.md],
+     exit_check: "test -f design/ui-canvas/Proposal-CheckCapabilities.dc.html && grep -q 'Proposal-CheckCapabilities' docs/reviews/inbox.md && ! grep -q '](../../design/ui-canvas/Proposal-CheckCapabilities' docs/reviews/inbox.md"}
+  - {id: T3-PROGRESS-TABLES, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/t3-progress-tables-board.md, route: refract-box, needs: [], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T3-ui-redesign.md],
+     exit_check: "! grep -q 'how many is unknown' docs/progress/T3-ui-redesign.md && grep -q '16 plain' docs/progress/T3-ui-redesign.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G6-GROUP-MEMBER-ROLE-ROUTE, status: admitted, proposed_by: G6-ME-GROUP-ROLES, track: T9, goal: G6, brief: lots/g6-group-member-role-route.md, route: refract-box, needs: [], max_usd: 3, max_turns: 40,
+     writes: [packages/spectio-server/src/spectio_server/api/admin_groups.py, packages/spectio-server/src/spectio_server/api/models.py, packages/spectio-server/openapi/0.0.1.json, packages/spectio-server/tests/api/test_admin_groups.py, docs/specs/api-and-data-model.md],
+     exit_check: "uv run --locked pytest -q packages/spectio-server/tests/api/test_admin_groups.py packages/spectio-server/tests/api/test_me.py packages/spectio-server/tests/api/test_authz_matrix.py packages/spectio-server/tests/api/test_openapi.py"}
+  - {id: T9-PROGRESS-ROLE-ROUTE, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/t9-progress-role-route.md, route: refract-box, needs: [], depends_on: [G6-GROUP-MEMBER-ROLE-ROUTE], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T9-access-levels.md],
+     exit_check: "! grep -q 'No admin route sets a member' docs/progress/T9-access-levels.md && grep -q 'test_admin_groups.py' docs/progress/T9-access-levels.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G6-SMOKE-TUTOR-SEED, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/g6-smoke-tutor-seed.md, route: sonnet, needs: [], max_usd: 1.5, max_turns: 30,
+     writes: [dev/smoke/dev-internal.sh],
+     exit_check: "bash -n dev/smoke/dev-internal.sh && bash dev/smoke/dev-internal.sh --dry-run | grep -q 'role-tutor-seed' && bash dev/smoke/dev-internal.sh --dry-run | grep -q 'SMOKE_SEED_TUTOR'"}
+  - {id: T9-PROGRESS-SMOKE-SEED, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/t9-progress-smoke-seed.md, route: refract-box, needs: [], depends_on: [G6-SMOKE-TUTOR-SEED], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T9-access-levels.md],
+     exit_check: "grep -q 'SMOKE_SEED_TUTOR' docs/progress/T9-access-levels.md && grep -q 'role-tutor-seed' docs/progress/T9-access-levels.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-SMK-CONDALESS-AUDIT, status: rejected, reason: 'work done on lot/G4-SMK-CONDALESS-AUDIT (d06f669e, count line and docs gate pass); failed only on max_turns before the handoff; landed by G4-SMK-CONDALESS-AUDIT-LAND', proposed_by: steer, track: T11, goal: G4, brief: lots/g4-smk-condaless-audit.md, route: sonnet, needs: [], max_usd: 2, max_turns: 40,
+     writes: [docs/research/g4-smk-condaless-rules-2026-12-17.md, docs/research/index.md, docs/reviews/inbox.md, .autopilot/queue.d/G4-SMK-CONDALESS-AUDIT.yaml],
+     exit_check: "grep -q 'Would be ready if R and L rules need no image: [0-9]* of 56' docs/research/g4-smk-condaless-rules-2026-12-17.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T11-PROGRESS-CONDALESS, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-condaless.md, route: refract-box, needs: [], depends_on: [G4-SMK-CONDALESS-AUDIT-LAND], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T11-any-pipeline.md],
+     exit_check: "grep -q 'g4-smk-condaless-rules-2026-12-17' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-SMK-CONDALESS-AUDIT-LAND, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-smk-condaless-audit-land.md, route: sonnet, needs: [], branch: lot/G4-SMK-CONDALESS-AUDIT, max_usd: 0.5, max_turns: 12,
+     writes: [docs/research/g4-smk-condaless-rules-2026-12-17.md, .autopilot/queue.d/G4-SMK-CONDALESS-AUDIT-LAND.yaml],
+     exit_check: "grep -q 'Would be ready if R and L rules need no image: [0-9]* of 56' docs/research/g4-smk-condaless-rules-2026-12-17.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-SMK-TOPLEVEL-IMPORTS, status: admitted, proposed_by: G4-SMK-CONDALESS-AUDIT, track: T11, goal: G4, brief: lots/g4-smk-toplevel-imports.md, route: sonnet, needs: [], depends_on: [G4-SMK-CONDALESS-AUDIT-LAND], max_usd: 3, max_turns: 60,
+     writes: [docs/research/g4-smk-toplevel-imports-*.md, docs/reviews/inbox.md, .autopilot/queue.d/G4-SMK-TOPLEVEL-IMPORTS.yaml],
+     exit_check: "f=$(/bin/ls docs/research/g4-smk-toplevel-imports-20*.md | tail -1) && grep -q 'import a third-party module with no image: [0-9]* of [0-9]*' \"$f\" && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-SMK-IMPORT-TEST, status: admitted, proposed_by: G4-SMK-TOPLEVEL-IMPORTS, track: T11, goal: G4, brief: lots/g4-smk-import-test.md, route: sonnet, needs: [], max_usd: 3, max_turns: 60,
+     writes: [packages/spectio/src/spectio/check.py, packages/spectio/tests/**, docs/progress/check-report.md, docs/specs/cli-and-shared-libraries.md, docs/research/g4-smk-import-test-*.md, .autopilot/queue.d/G4-SMK-IMPORT-TEST.yaml],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && grep -q 'Ready with no overlay' docs/progress/check-report.md && ! grep -q '(234 of 311)' docs/progress/check-report.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T11-PROGRESS-IMPORTS, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-imports.md, route: refract-box, needs: [], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T11-any-pipeline.md],
+     exit_check: "grep -q 'g4-smk-toplevel-imports-2026-12-17' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-SMK-RUN-IMPORTS, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-smk-run-imports.md, route: sonnet, needs: [], max_usd: 3, max_turns: 60,
+     writes: [packages/spectio/src/spectio/check.py, packages/spectio/tests/test_check.py, docs/specs/cli-and-shared-libraries.md, docs/progress/check-report.md, docs/research/g4-smk-run-imports-*.md, docs/research/index.md, .autopilot/queue.d/G4-SMK-RUN-IMPORTS.yaml],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && grep -q 'run: blocks that import a third-party module outside the engine environment: [0-9]* of [0-9]*' docs/research/g4-smk-run-imports-2026-12-17.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T11-PROGRESS-RUN-IMPORTS, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-run-imports.md, route: refract-box, needs: [], depends_on: [G4-SMK-RUN-IMPORTS], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T11-any-pipeline.md],
+     exit_check: "grep -q 'g4-smk-run-imports-2026-12-17' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-GUIDE-REFRESH, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-guide-refresh.md, route: sonnet, needs: [], max_usd: 1.5, max_turns: 30,
+     writes: [docs/usage/bring-your-pipeline.md],
+     exit_check: "grep -q 'a Python module for the engine' docs/usage/bring-your-pipeline.md && ! grep -q 'Snakemake, 21 pipelines' docs/usage/bring-your-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T11-PROGRESS-REFRESH, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-refresh.md, route: refract-box, needs: [], max_usd: 1, max_turns: 20,
+     writes: [docs/progress/T11-any-pipeline.md],
+     exit_check: "! grep -q '234 of 311' docs/progress/T11-any-pipeline.md && grep -q '222 of 311' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-ZI-APPTAINER-ENV, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-zi-apptainer-env.md, route: sonnet, needs: [], max_usd: 4, max_turns: 50,
+     writes: [packages/spectio/src/spectio/environments.py, packages/spectio/src/spectio/runner/headscript.py, packages/spectio/src/spectio/cli/doctor.py, packages/spectio/tests/test_environment_env.py, docs/specs/cli-and-shared-libraries.md, docs/specs/api-and-data-model.md, .autopilot/queue.d/G4-ZI-APPTAINER-ENV.yaml],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_environment_env.py && awk '/^### 7.6/{f=1;next} f&&/^##/{exit} f' docs/specs/cli-and-shared-libraries.md | grep -E '^\\| 6 ' | grep -q '\\*\\*done' && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T11-PROGRESS-APPTAINER-ENV, status: admitted, proposed_by: G4-ZI-APPTAINER-ENV, track: T11, goal: G4, brief: lots/t11-progress-apptainer-env.md, route: refract-box, needs: [], max_usd: 1, max_turns: 12,
+     writes: [docs/progress/T11-any-pipeline.md],
+     exit_check: "grep -q APPTAINERENV docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-NF-LINT-PROBE, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-nf-lint-probe.md, route: refract-box, needs: [], max_usd: 2, max_turns: 40,
+     writes: [docs/research/g4-nf-lint-*.md, docs/research/index.md, .autopilot/queue.d/G4-NF-LINT-PROBE.yaml],
+     exit_check: "f=$(/bin/ls docs/research/g4-nf-lint-20*.md | tail -1) && grep -qE 'nextflow lint flags the v1-only pipelines: [0-3] of 3' \"$f\" && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G4-ZI-ROW4-LINT-RESULT, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-zi-row4-lint-result.md, route: sonnet, needs: [], max_usd: 1.5, max_turns: 25,
+     writes: [docs/specs/cli-and-shared-libraries.md, .autopilot/queue.d/G4-ZI-ROW4-LINT-RESULT.yaml],
+     exit_check: "awk '/^### 7.6/{f=1;next} f&&/^##/{exit} f' docs/specs/cli-and-shared-libraries.md | grep -E '^\\| 4 ' | grep -q 'g4-nf-lint-2026-12-17' && ! grep -q 'to be validated: its output on these pipelines' docs/specs/cli-and-shared-libraries.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T11-PROGRESS-NF-LINT, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-nf-lint.md, route: refract-box, needs: [], max_usd: 1, max_turns: 12,
+     writes: [docs/progress/T11-any-pipeline.md],
+     exit_check: "grep -q 'g4-nf-lint-2026-12-17' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T11-PROGRESS-NEXT-LINT, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/t11-progress-next-lint.md, route: refract-box, needs: [], max_usd: 1, max_turns: 10,
+     writes: [docs/progress/T11-any-pipeline.md],
+     exit_check: "! grep -q 'until its output on the strict-parser pipelines is verified' docs/progress/T11-any-pipeline.md && grep -q 'open, justified' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: T1-PULL-JOB-LAND, status: admitted, proposed_by: steer, track: T11, goal: G3, brief: lots/t1-pull-job-land.md, route: sonnet, needs: [], branch: lot/T1-PULL-JOB, max_usd: 2, max_turns: 30,
+     writes: [docs/reviews/inbox.md, docs/research/pull-job-2026-12-18.md, docs/specs/api-and-data-model.md, .autopilot/queue.d/T1-PULL-JOB.yaml],
+     exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_prepull.py packages/spectio/tests/test_headscript.py -q && ! grep -q '^<<<<<<<' docs/reviews/inbox.md && test $(grep -c '^### #214 ' docs/reviews/inbox.md) -eq 1 && grep -q 'Image pull job: its 4-h cap' docs/reviews/inbox.md"}
+  - {id: G7-GRID-RESULTS, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-grid-results.md, route: sonnet, needs: [], max_usd: 2, max_turns: 35,
+     writes: [web/src/runs/ResultsBrowser.tsx, web/src/runs/ResultsBrowser.test.tsx],
+     exit_check: "! grep -q '<table' web/src/runs/ResultsBrowser.tsx && (cd web && npx vitest run src/runs/ResultsBrowser.test.tsx)"}
+  - {id: G7-GRID-TASKS, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-grid-tasks.md, route: sonnet, needs: [], max_usd: 2, max_turns: 35,
+     writes: [web/src/runs/ProcessMaster.tsx, web/src/runs/ProcessMaster.test.tsx],
+     exit_check: "! grep -q '<table' web/src/runs/ProcessMaster.tsx && (cd web && npx vitest run src/runs/ProcessMaster.test.tsx)"}
+  - {id: G7-BOARD-REVIEW, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-board-review.md, route: opus, needs: [], max_usd: 6, max_turns: 50,
+     writes: [design/ui-canvas/Proposal-Review-*.dc.html, design/ui-canvas/Proposal-Index.dc.html, docs/reviews/inbox.md],
+     exit_check: "test -f design/ui-canvas/Proposal-Review-A.dc.html && test -f design/ui-canvas/Proposal-Review-B.dc.html && grep -q 'Proposal-Review' docs/reviews/inbox.md"}
+  - {id: G7-GRID-RESULTS-FIX, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-grid-results-fix.md, route: refract-box, needs: [], branch: lot/G7-GRID-RESULTS, max_usd: 1.5, max_turns: 30,
+     writes: [web/src/runs/ResultsBrowser.tsx, web/src/runs/ResultsBrowser.test.tsx],
+     exit_check: "(test -e web/node_modules || ln -s ../../../spectio/web/node_modules web/node_modules) && ! grep -q '<table' web/src/runs/ResultsBrowser.tsx && (cd web && npx vitest run src/runs/ResultsBrowser.test.tsx)"}
+  - {id: G7-GRID-TASKS-LAND, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-grid-tasks-land.md, route: sonnet, needs: [], branch: lot/G7-GRID-TASKS, max_usd: 0.8, max_turns: 15,
+     writes: [web/src/runs/ProcessMaster.tsx, web/src/runs/ProcessMaster.test.tsx],
+     exit_check: "(test -e web/node_modules || ln -s ../../../spectio/web/node_modules web/node_modules) && ! grep -q '<table' web/src/runs/ProcessMaster.tsx && (cd web && npx vitest run src/runs/ProcessMaster.test.tsx)"}
+  - {id: G3-R7-LAND, status: admitted, proposed_by: steer, track: T11, goal: G3, brief: lots/g3-r7-land.md, route: sonnet, needs: [], branch: docs/corpus-r7, max_usd: 4, max_turns: 60,
+     writes: [docs/progress/T1-corpus.md, docs/reviews/inbox.md, docs/specs/api-and-data-model.md, docs/assets/media.yaml, packages/spectio/src/spectio/runner/**, packages/spectio/tests/**, packages/spectio-server/src/spectio_server/api/workflows.py, packages/spectio-server/tests/api/test_launch.py, docs/reviews/t1-issues-2026-12-08.md],
+     exit_check: "grep -q 'Round 7' docs/progress/T1-corpus.md && grep -q 'Image pull as a SLURM job' docs/progress/T1-corpus.md && uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_prepull.py packages/spectio/tests/test_headscript.py -q"}

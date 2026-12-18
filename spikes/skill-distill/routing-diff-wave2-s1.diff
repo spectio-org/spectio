@@ -1,0 +1,35 @@
+--- a/refract-dispatch/SKILL.md
++++ b/refract-dispatch/SKILL.md
+@@ -78,5 +78,5 @@
+ ## 4b. Skill lots: the Docker box, not refract-agent
+ 
+-Two Spectio lot types have a distilled skill (T16, note §7.7–7.8 of
++Three Spectio lot types have a distilled skill (T16, note §7.7–7.8 of
+ `docs/research/skill-distill-refract-2026-12-14.md`). Each skill reads in batches: chained
+ `awk`/`grep`/heredoc calls. On the host, Claude Code's permission layer refuses these whatever the
+@@ -86,7 +86,8 @@
+ | Lot type | Skill (copied to `<ws>/.skill/<name>/SKILL.md`) | Model | Image | Check (in `spikes/skill-distill/checks/`) | Turn cap |
+ |---|---|---|---|---|---|
+-| server API slice: route + test + spec row | `server-api-slice` | `zai-org/GLM-5.3` | `spectio-student-py:2.1.346` | `c_checks.sh` + the lot's hidden tests | 1.5 × Sonnet's turns, else 40 |
++| small change + test in one module: a route of `spectio-server` or the runner of `spectio` (+ spec row) | `server-api-slice` | `zai-org/GLM-5.3` | `spectio-student-py:2.1.346` | `c_checks.sh` + the lot's hidden tests | 1.5 × Sonnet's turns (wave 2: 16 and 15), else 40 |
+ | Progress page from several sources | `progress-section` | `zai-org/GLM-5.3` | `spectio-student:2.1.346` | `a3_checks.sh` (450–800 words, rejected above 900) | 24 |
+ | Progress page from one note | `progress-section` | `zai-org/GLM-5.3` | `spectio-student:2.1.346` | `a2_checks.sh` (rejected above 700 words) | 19 |
++| corpus compatibility row from a pipeline's sources and a `collect_runs --json` fixture | `corpus-compat-row` | `zai-org/GLM-5.3` | `spectio-student:2.1.346` | `l4_checks.sh` (`l4_check.py` against the expected row) | 6 |
+ | anything else | none | GLM-5.3 | (refract-agent, §4) | the brief's `Done when` | none |
+ 
+@@ -94,5 +95,8 @@
+ `../wt-skill-distill/spikes/skill-distill/sandbox/`, with the skills in its `.claude/skills/`.
+ 1. `sandbox/net.sh up`: the internal `student-net` plus the egress proxy, which allows only `refract.embl.de:443`.
+-   Never while another session owns the box (T16 night runs, `distill-*` tmux).
++   Never while another session owns the box (T16 night runs, `distill-*` tmux). Before `up` and before `down`, run
++   `docker ps` and `tmux ls`: a student container or a `distill-*` session that is not yours means the box is in use.
++   `up` removes the running proxy and its log, and `down` removes the proxy of every session (2026-12-15: one session's
++   `up` and `down` cut the proxy of another session's trials).
+ 2. Workspace = the lot's worktree. `mkdir -p <ws>/.skill/<name>`, copy the skill's `SKILL.md` there, and end the brief with:
+    "A skill for this task is at `.skill/<name>/SKILL.md` in this folder. Read all of it before you start, and follow it."
+@@ -101,4 +105,5 @@
+    Up to 3 at once (each container has 4 CPUs and 4 GB). Trace: `<dir>/session.jsonl`.
+    There is no PyPI inside: the `-py` image already has the dependencies, so tests run with `pytest -q -p no:cacheprovider`.
++   `/tmp` in the box is `tmpfs ... :exec` since 2026-12-15: a test that writes a stub program there (pytest's `tmp_path`) needs it.
+ 4. Run the check myself, then count the turns in the trace. Over the cap = a slip to read in the trace, not a pass.
+ 5. `sandbox/net.sh down`. It writes `runs/egress-<time>.log`: check that it has only `refract.embl.de:443`.

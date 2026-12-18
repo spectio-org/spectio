@@ -150,7 +150,12 @@ class Stream:
                             select(run_shares.c.group_id).where(run_shares.c.run_id == run_id)
                         ).scalars()
                     )
-                    resource = Run(id=run_id, owner=owner, shared=shared)
+                    resource = Run(
+                        id=run_id,
+                        owner=owner,
+                        shared=shared,
+                        owner_groups=authz.owner_groups(conn, owner),
+                    )
                 found.append((resource, f"event: spectio.run.delta\ndata: {json.dumps(data)}\n\n"))
         return found
 

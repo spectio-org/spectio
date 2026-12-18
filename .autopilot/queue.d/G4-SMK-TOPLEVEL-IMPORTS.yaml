@@ -1,0 +1,4 @@
+lots:
+  - {id: G4-SMK-IMPORT-TEST, status: proposed, proposed_by: G4-SMK-TOPLEVEL-IMPORTS, track: T11, goal: G4, brief: lots/g4-smk-import-test.md, route: sonnet, needs: [], max_usd: 3, max_turns: 60,
+     writes: [packages/spectio/src/spectio/check.py, packages/spectio/tests/**, docs/progress/check-report.md, docs/specs/cli-and-shared-libraries.md, docs/research/g4-smk-import-test-*.md],
+     exit_check: "grep -q 'Ready with no overlay' docs/progress/check-report.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

@@ -1,0 +1,12 @@
+Lot G5-DEMO-REAL-RERUN (2026-12-17), command: bash dev/demo/g5-minikube.sh --labid-local --depictio-local. Real: Spectio (minikube, server image from this branch, GET /runs/{id}/ro-crate), LabID-Server (docker compose, pinned d6e70537), depictio 1.25.0 (docker compose). Nothing stubbed.
+ok   Spectio up in minikube (profile spectio)
+ok   personal access tokens minted for the pod's local user (runs:read+runs:launch, runs:read)
+PASS services — LabID (real, docker compose) and depictio (real, docker compose) up, Spectio at http://127.0.0.1:18081
+PASS register-data — LabID dataset a3f7070d-138c-4bcf-b249-684413041fdd (real LabID)
+PASS token-scope — a runs:read-only token is refused (403)
+PASS launch — run run_01MA1N4F8WYCB3EY70HDFRD1HC, personal access token (real Spectio)
+PASS poll — run run_01MA1N4F8WYCB3EY70HDFRD1HC succeeded after 16 polls
+PASS ro-crate — Workflow Run RO-Crate (WRROC 0.5 process profile, one CreateAction)
+PASS workflowrun — LabID WorkflowRun df4c0c1a-4e59-4636-ae36-6df759da244c, listed by GET /workflows/workflowruns/
+PASS send-to-depictio — dashboard http://127.0.0.1:15080/dashboard/6b23aaee1c8b324be4f4ca1b from template spectio/synthetic/1.0.0, 12 components, data ingested
+RESULT g5-flow pass

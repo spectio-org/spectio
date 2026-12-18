@@ -109,8 +109,11 @@ def live_reading(window: str) -> dict | None:
     if now() - usage.get("at", 0) > FRESH_S:
         return None
     resets = w.get("resets_at")
-    if resets and resets < now():  # the window has reset since the reading: it is ~0 now
-        return {"pct": 0.0, "resets_at": None, "source": "live"}
+    if resets and resets < now():
+        # A reset time in the past means stale data (a statusline that still shows the last week), not 0 %:
+        # on 2026-12-17 such a reading zeroed the week (driver 11 %, account 42 %). A real reset shows up as a
+        # fresh reading with a later resets_at.
+        return None
     return {"pct": float(w["used_percentage"]), "resets_at": resets, "source": "live",
             "cost_usd": usage.get("cost_usd"), "session_id": usage.get("session_id")}
 
@@ -300,7 +303,7 @@ def cmd_ingest(a) -> int:
         sys.stdout.write(line)
         sys.stdout.flush()
         try:
-            ev = json.loads(line)
+            ev = json.loads(line[line.find("{"):])  # a terminal title escape can precede the first object
         except json.JSONDecodeError:
             continue
         typ = ev.get("type")

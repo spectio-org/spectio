@@ -112,6 +112,7 @@ def test_the_read_matrix(central: SimpleNamespace, alice_run: str) -> None:
         f"{RUNS}/{alice_run}/graph",
         f"{RUNS}/{alice_run}/provenance",
         f"{RUNS}/{alice_run}/results",
+        f"{RUNS}/{alice_run}/ro-crate",
         f"{RUNS}/{alice_run}/processes",
         f"{RUNS}/{alice_run}/stages",
         f"{RUNS}/{alice_run}/tasks",
@@ -449,7 +450,10 @@ ALLOWLIST = {  # {path: reason}: the /api routes with no effective `check_*` dep
     "/api/v1/features": LOT2,
     "/api/v1/workflows:revisions": LOT2,
     "/api/v1/me/avatar": "uses the principal directly: the caller's own picture",
+    "/api/v1/tokens": "the principal's own tokens only: a session, never a token (auth §3.2)",
+    "/api/v1/tokens/{token_id}": "the principal's own token only: another user's answers 404",
     "/api/v1/users/{principal_id}/avatar": "any signed-in user may see it (log 2026-12-01)",
+    "/api/v1/registries/{source}": "public catalog lists, the same for every signed-in user",
 }
 
 
@@ -459,7 +463,12 @@ def test_every_api_route_has_a_check_or_an_allowlisted_reason(central: SimpleNam
     `check_run` counts only on a path that names a run or a task: it is a no-op on any other."""
     bare = {}
     for ctx in iter_route_contexts(central.app.routes):
-        if not isinstance(ctx.original_route, APIRoute) or not ctx.path.startswith("/api/"):
+        if (
+            not isinstance(ctx.original_route, APIRoute)
+            or ctx.path is None
+            or ctx.methods is None
+            or not ctx.path.startswith("/api/")
+        ):
             continue
         run_scoped = "{run_id}" in ctx.path or "{task_id}" in ctx.path
         checked = any(
@@ -496,3 +505,87 @@ def test_the_sign_in_page_opens_after_the_providers_redirects(central: SimpleNam
     cross = {"Sec-Fetch-Site": "cross-site", "Referer": "https://dex.example/"}
     assert anon.get("/auth/link", headers=cross).status_code == 200
     assert anon.get("/api/v1/runs", headers=cross).status_code == 403
+
+
+def _group_with(central: SimpleNamespace, roles: dict[str, str], gid: str = "grp_lab") -> str:
+    """A group holding the named personas with the given roles (`member`, `tutor`)."""
+    now = datetime.now(UTC)
+
+    def write(conn: Any) -> None:
+        conn.execute(
+            insert(groups).values(
+                id=gid, name=gid, source="admin", created_at=now, created_by=central.ids["dave"]
+            )
+        )
+        for name, role in roles.items():
+            conn.execute(
+                insert(group_members).values(
+                    group_id=gid, principal_id=central.ids[name], role=role
+                )
+            )
+
+    central.writer.submit(write).result()
+    return gid
+
+
+def test_a_tutor_reads_the_runs_of_the_groups_members_and_cancels_nothing(
+    central: SimpleNamespace, alice_run: str
+) -> None:
+    """Decision 2026-12-09: `tutor` is a group role that reads every run of the group's members
+    (200), writes none (403: visible, not theirs), and reads nothing outside the group (404)."""
+    c = central.clients
+    # alice is a member of the lab, bob its tutor, carol outside it
+    _group_with(central, {"alice": "member", "bob": "tutor"})
+    for path in (f"{RUNS}/{alice_run}", f"{RUNS}/{alice_run}/logs", f"{RUNS}/{alice_run}/tasks"):
+        not_behind(c["bob"].get(path), alice_run)
+        behind(c["carol"].get(path), alice_run)
+    for method, path, kwargs in (
+        ("post", f"{RUNS}/{alice_run}:cancel", {}),
+        ("patch", f"{RUNS}/{alice_run}", {"json": {"pinned": True}}),
+        ("post", f"{RUNS}/{alice_run}:relaunch", {"json": {"mode": "resume"}}),
+    ):
+        refused = c["bob"].request(method, path, **kwargs)
+        assert (refused.status_code, refused.json()["type"]) == (403, "/problems/forbidden"), path
+    assert alice_run in [r["id"] for r in c["bob"].get(RUNS).json()["items"]]
+    assert alice_run not in [r["id"] for r in c["carol"].get(RUNS).json()["items"]]
+
+
+def test_a_tutor_of_one_group_reads_nothing_of_another(
+    central: SimpleNamespace, alice_run: str
+) -> None:
+    """The tutor of G is not the tutor of H: alice sits in H only, so bob reads nothing of hers;
+    and a plain member of her group reads nothing either."""
+    c = central.clients
+    _group_with(central, {"bob": "tutor"}, gid="grp_g")
+    _group_with(central, {"alice": "member", "carol": "member"}, gid="grp_h")
+    behind(c["bob"].get(f"{RUNS}/{alice_run}"), alice_run)
+    behind(c["carol"].get(f"{RUNS}/{alice_run}"), alice_run)  # a member is no tutor
+    assert alice_run not in [r["id"] for r in c["bob"].get(RUNS).json()["items"]]
+
+
+def test_removing_the_tutor_row_ends_the_reach(central: SimpleNamespace, alice_run: str) -> None:
+    """The principal is rebuilt per request: a demoted tutor learns nothing of the run (404)."""
+    c = central.clients
+    gid = _group_with(central, {"alice": "member", "bob": "tutor"})
+    not_behind(c["bob"].get(f"{RUNS}/{alice_run}"), alice_run)
+    central.writer.submit(
+        lambda conn: conn.execute(
+            update(group_members)
+            .where(
+                group_members.c.group_id == gid, group_members.c.principal_id == central.ids["bob"]
+            )
+            .values(role="member")
+        )
+    ).result()
+    behind(c["bob"].get(f"{RUNS}/{alice_run}"), alice_run)
+
+
+def test_can_and_visible_runs_know_the_tutor() -> None:
+    run = authz.Run(
+        id="run_x", owner="usr_a", shared=frozenset(), owner_groups=frozenset({"grp_g"})
+    )
+    tutor = authz.Principal(id="usr_t", groups=frozenset({"grp_g"}), tutor_of=frozenset({"grp_g"}))
+    assert authz.can(tutor, "read", run)
+    assert not authz.can(tutor, "write", run)
+    elsewhere = authz.Principal(id="usr_t", tutor_of=frozenset({"grp_h"}))
+    assert not authz.can(elsewhere, "read", run)

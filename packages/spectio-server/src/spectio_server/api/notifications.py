@@ -119,7 +119,8 @@ def notifications(
     response.headers["Cache-Control"] = "no-store"
     who, visible = _me(request)
     with read(request) as conn:
-        return _answer(conn, who, visible, after)
+        answer: dict[str, Any] = _answer(conn, who, visible, after)
+        return answer
 
 
 def _mark(conn: Connection, up_to: AwareDatetime, who_id: str, visible: Any) -> dict[str, Any]:
@@ -128,7 +129,8 @@ def _mark(conn: Connection, up_to: AwareDatetime, who_id: str, visible: Any) -> 
         conn.execute(
             update(principals).where(principals.c.id == who_id).values(notifications_read_at=up_to)
         )
-    return _answer(conn, who_id, visible)
+    answer: dict[str, Any] = _answer(conn, who_id, visible)
+    return answer
 
 
 @router.post("/me/notifications:mark-read", response_model=models.Notifications)

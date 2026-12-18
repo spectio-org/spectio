@@ -1,0 +1,64 @@
+name: milestone
+
+# CI at milestones (Thomas, 2026-12-15; docs/playbooks/autopilot.md §15 item 10; docs/specs/dev-environment-and-testing.md §11).
+# A PR runs only the cheap checks: docs-gate and pr-body (docs.yml), frontmatter (claude-config.yml), lint and security
+# (ci.yml). Everything heavy runs here, once per milestone: push a tag `milestone-<name>` on the commit that reaches
+# the goal, or start the workflow by hand. The nightly and weekly schedules of the called workflows stay.
+# Not required for merging; read its result before promoting `main`.
+on:
+  push:
+    tags: ["milestone-*"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: milestone-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    # lint, security, unit, product (types, import contracts, tests, wheels), web, e2e-local, synthetic scenarios, corpus.
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  e2e:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/e2e.yml
+
+  dev-env:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/dev-env.yml
+
+  slurm:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/pipelines-slurm.yml
+
+  k8s:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/pipelines-k8s.yml
+
+  scenarios:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/scenarios.yml
+
+  milestone-ok:
+    if: always()
+    needs: [ci, e2e, dev-env, slurm, k8s, scenarios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          case " $RESULTS " in
+            *" failure "*|*" cancelled "*) echo "::error::a milestone job failed or was cancelled"; exit 1 ;;
+          esac

@@ -471,3 +471,17 @@ $ uv run python collect_runs.py --server http://127.0.0.1:8091 --server-key "$KE
 - The matrix: `collect_runs.py` against the server at about 06:20 on 2026-12-15, refreshed at 08:05 (`collect.md`, `collect.json`, `states.txt`: the four runs of the first pass that were still in their pre-pull have ended: viralrecon, scrnaseq and mhcquant succeeded, mag was cancelled by us at 07:50); causes from `head.out`, the SLURM logs, `sacct` and the pipelines' sources, kept in the notes of the night. The queue figures: `sacct -u $USER -S 2026-12-14T21:00 -P …` read again at 08:05 and `queue_report.py` (`per_run.csv`, `per_account.csv`, `timeline.svg`); the lives come from the server's SQLite database, read-only. The data files stay in the scratchpad of the session, not in the repository.
 - **Not checked:** the UI against the canon (seven screenshots were taken; the viralrecon one was looked at once, none was reviewed against the canon); that the fixes of issues 29 and 30 work on the server (they are unit-tested only, and not installed); that the fix of issue 25 reached the server; mag, which has no result (cancelled in its pre-pull); whether `-B /scratch` is what turned chipseq and bacass green (it is the likely cause, nothing else changed in the pipelines' runs); the `libcrypt.so.1` cause of row 83 and the `--mem 0M` mechanism of rows 95 and 98 (the upstream side is **[to be validated]**, [issue 31](../reviews/t1-issues-2026-12-08.md)); the CPU-hours of the sarek run (23.08) are an allocation of the failed jobs and were not split by job.
 - **Double pull, fixed:** `test_runs_that_prepull_at_once_share_two_pull_slots` failed in 5 of 8 runs at first: two runs that each held one of the two slots pulled the same image `tool0`. Each image now has its own lock, held from the check that its file is missing to the move of the pulled file (`image_lock` in `runner/prepull.py`). After the fix the test passed in 8 runs of 8.
+
+*Merged into `autopilot/integration` 2026-12-19 (G3-R7-LAND): the round-7 fixes now stand beside the pull job below. Where the two overlap, an image that cannot be pulled is left to the engine in both paths (inbox #166); a pull job that exits non-zero still fails the run.*
+
+## Image pull as a SLURM job (2026-12-18)
+
+On a SLURM environment the image pre-pull now runs as one job on a compute node (api §5.4, *Built 2026-12-18, pull job*). It was measured on login1 with the inputs of round 7 and an empty image cache. Details are in [the pull job note](../research/pull-job-2026-12-18.md).
+
+| Pipeline | Images | Pull job | Head on login1 (round 7) |
+|---|---|---|---|
+| scrnaseq | 16 | 16/16 in 70 min | ~7 h 10 min (11 pulled) |
+| viralrecon | 39 | 32/39 in 4 h, then the 4-h cap | ~7 h 40 min (31 pulled) |
+| mag | 60 | 11/60 in 2 h 06 min, then out of memory (fixed) | cancelled after 5 |
+
+The pull is faster per image on a compute node, but image-heavy pipelines still need more than 4 h, so the cap and what a timed-out job does are open ([inbox #214](../reviews/inbox.md)).

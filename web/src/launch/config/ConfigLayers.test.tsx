@@ -8,6 +8,9 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { configPreview, configRules, formatText, lintText } from "../../demo/config";
 import { VERSION, app, json, pathField, serve, stubStream } from "../../testing";
 
+// Each test walks the wizard step by step (userEvent, 2 to 3 s alone); with the suite running in parallel they pass 5 s without being wrong.
+vi.setConfig({ testTimeout: 20_000 });
+
 beforeEach(() => {
   stubStream();
   window.localStorage.clear();

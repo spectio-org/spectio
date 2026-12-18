@@ -1,0 +1,7 @@
+# Every rule that runs something has a conda environment or a wrapper; no image anywhere.
+include: "../rules/align.smk"  # outside workflow/rules: read because it is included
+
+
+rule all:
+    input:
+        "report.txt",

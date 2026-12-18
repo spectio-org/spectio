@@ -11,7 +11,19 @@
 #   before each tick  budget.py check --kinds <kinds of the ready batch>  -> go (N steps fit) | wait | stop
 #   each tick         claude -p "/autopilot --max-parallel N" piped through budget.py ingest-stream
 #   stop when         budget used, deadline, plan limit hit, nothing ready, or two ticks without progress
+#
+# Autopilot v2 (lots, worktrees, shell checks, steer ticks): tools/autopilot/run.sh --auto ...  (see auto.sh)
+#   --auto [--weekly N | --five-hour N | --until-exhausted] [--deadline HH:MM] [--max-ticks N] [--slots N]
+#          [--only ID,ID] [--steer-every K] [--allow-over-90] [--dry-run]        env: AUTOPILOT_BRANCH, AUTOPILOT_DRIVER_WT
 set -euo pipefail
+for _a in "$@"; do
+  if [ "$_a" = --auto ]; then
+    ORIG_ARGS=("$@")
+    # shellcheck source=auto.sh
+    . "$(dirname "$0")/auto.sh"
+    auto_main "$@"; exit $?
+  fi
+done
 cd "$(git rev-parse --show-toplevel)"
 
 UNTIL=""; TICK_USD="${AUTOPILOT_TICK_USD:-25}"; MAX_TICKS="${AUTOPILOT_MAX_TICKS:-40}"
@@ -23,7 +35,7 @@ while [ $# -gt 0 ]; do
     --max-ticks) MAX_TICKS="$2"; shift 2;;
     --weekly|--five-hour|--window|--deadline|--now|--pct-per-usd|--margin) BUDGET_ARGS+=("$1" "$2"); HAVE_BUDGET=1; shift 2;;
     --until-exhausted|--no-stop-at-reset) BUDGET_ARGS+=("$1"); HAVE_BUDGET=1; shift;;
-    -h|--help) sed -n 2,15p "$0"; exit 0;;
+    -h|--help) sed -n 2,19p "$0"; exit 0;;
     *) echo "unknown option $1" >&2; exit 2;;
   esac
 done

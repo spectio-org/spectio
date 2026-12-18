@@ -1001,3 +1001,208 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
   - the PyPI and GitHub release settings;
   - the login1 checks that need his laptop;
   - the release-please PR.
+- 2026-12-15 17:08 lot G7-PAGES (sonnet): failed, cost $0.5752876; FAIL successors: no lot with proposed_by: G7-PAGES in .autopilot/queue.d/G7-PAGES.yaml and no 'successors: none —' line in the handoff
+- 2026-12-15 17:10 lot G7-PAGES (sonnet): done, cost $0.1769136
+- 2026-12-15 17:12 lot steer (opus): steer (end of run), cost $0.8756188000000003
+- 2026-12-15 18:37 lot G2-INTEROP (opus): done, cost $9.801608
+- 2026-12-15 18:37 lot CI-MILESTONE (sonnet): done, cost $3.4968648000000004
+- 2026-12-15 18:50 lot T11-CHECK (opus): failed, cost $4.0370175999999995; FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests -k check && uvx --with mkdocs-material mkdocs build --strict -q' exited 1: 12 failed, 45 passed, 924 deselected in 5.32s
+- 2026-12-15 18:50 lot G5-DEMO (opus): done, cost $1.1153069999999998
+- 2026-12-15 18:52 lot T11-CHECK (opus): failed, cost $0.33633579999999996; FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests -k check && uvx --with mkdocs-material mkdocs build --strict -q' exited 1: 12 failed, 45 passed, 924 deselected in 5.09s
+- 2026-12-15 18:52 lot T11-CHECK (opus): track T11 paused, cost $0; two failed lots in this run
+- 2026-12-15 18:52 lot G6-SMOKE (sonnet): done, cost $0.6413413000000001
+- 2026-12-15 18:55 lot steer (opus): steer (every 4 lots), cost $1.183338
+- 2026-12-15 19:30 lot CI-QUARANTINE (sonnet): failed, cost $8.0295276; FAIL exit_check: 'uv run --locked mypy packages && (cd web && npx vitest run) && ! grep -q QUARANTINE .github/workflows/ci.yml' exited 1:    Duration  115.32s (transform 19.21s, setup 17.80s, import 125.46s, tests 720.54s, environment 58.60s)
+- 2026-12-15 19:31 lot G2-SPIKE-API-TOKEN (sonnet): done, cost $0.45420330000000003
+- 2026-12-15 19:53 lot G2-SPIKE-GALAXY (sonnet): done, cost $1.3768006
+- 2026-12-15 19:54 lot G2-SPIKE-OOD (sonnet): failed, cost $1.2040561; FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'research/spike-ood-batch-connect-2026-12-15.md' contains a link '../../spikes/ood-batch-connect/rnode.png', but the target '../spikes/ood-batch-connect/rnode.png' is not found among documentation files. WARNING -  Doc file 'research/spike-ood-batch-connect-2026-12-15.md' contain
+- 2026-12-15 20:08 lot G7-BOARD-RUNS (opus): done, cost $4.647515999999999
+- 2026-12-15 20:11 lot steer (opus): steer (nothing ready), cost $1.1708762000000001
+- 2026-12-15 20:12 lot steer (opus): steer (nothing ready), cost $0.8019066000000002
+- 2026-12-15 20:20 lot G2-SPIKE-OOD-LAND2 (sonnet): failed, cost $0.21024170000000003; FAIL successors: no lot with proposed_by: G2-SPIKE-OOD-LAND2 in .autopilot/queue.d/G2-SPIKE-OOD-LAND2.yaml and no 'successors: none —' line in the handoff
+- 2026-12-15 20:20 lot G2-SPIKE-OOD-LAND2 (sonnet): track T3 paused, cost $0; two failed lots in this run
+- 2026-12-15 20:23 lot CI-QUARANTINE-LAND2 (sonnet): failed, cost $0.236329; FAIL exit_check: 'uv run --locked mypy packages && (cd web && npx vitest run --maxWorkers=3) && ! grep -q QUARANTINE .github/workflows/ci.yml' exited 1:    Duration  182.06s (transform 6.45s, setup 9.99s, import 58.25s, tests 426.13s, environment 37.77s)
+- 2026-12-15 20:23 lot CI-QUARANTINE-LAND2 (sonnet): track T17 paused, cost $0; two failed lots in this run
+- 2026-12-15 20:25 lot steer (opus): steer (nothing ready), cost $0.8403104
+- 2026-12-15 22:01 lot T11-CHECK-LAND (sonnet): failed, cost $0.26743310000000003; FAIL successors: no lot with proposed_by: T11-CHECK-LAND in .autopilot/queue.d/T11-CHECK-LAND.yaml and no 'successors: none —' line in the handoff
+- 2026-12-15 22:01 lot G2-SPIKE-OOD-LAND3 (sonnet): done, cost $0.189607
+- 2026-12-15 22:02 lot T11-CHECK-LAND (sonnet): failed, cost $0.1595533; FAIL successors: no lot with proposed_by: T11-CHECK-LAND in .autopilot/queue.d/T11-CHECK-LAND.yaml and no 'successors: none —' line in the handoff
+- 2026-12-15 22:02 lot T11-CHECK-LAND (sonnet): track T11 paused, cost $0; two failed lots in this run
+- 2026-12-15 22:17 lot G2-CLOSE (sonnet): done, cost $0.4268515
+- 2026-12-15 22:22 lot CI-QUARANTINE-LAND3 (sonnet): done, cost $0.19548959999999999
+- 2026-12-15 22:25 lot steer (opus): steer (nothing ready), cost $1.3624246
+- 2026-12-15 22:30 lot T11-CHECK-LAND2 (sonnet): done, cost $0.23145290000000002
+- 2026-12-15 22:31 lot T17-DRIVER-FIX (sonnet): done, cost $0.3182369
+- 2026-12-15 22:35 lot G4-CHECKREPORT (sonnet): done, cost $0.41111759999999997
+- 2026-12-15 22:35 lot G2-PAT-SPEC (sonnet): done, cost $0.22269489999999997
+- 2026-12-15 22:37 lot steer (opus): steer (every 4 lots), cost $0.9272778
+- 2026-12-15 22:56 lot G2-OOD-SPEC (sonnet): done, cost $0.2325874
+- 2026-12-15 22:57 lot G4-CHECKREPORT-CATALOGS (sonnet): done, cost $0.4023859
+- 2026-12-15 23:02 lot T11-WIRE (sonnet): failed, cost $0.5916880999999999; FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'specs/api-and-data-model.md' contains a link 'cli-and-shared-libraries.md#74-json-contract---json-schema-1', but the doc 'specs/cli-and-shared-libraries.md' does not contain an anchor '#74-json-contract---json-schema-1'. |(full output: .autopilot/runs/20261215T215713Z-T11-WIRE.check.log)
+- 2026-12-15 23:02 lot T11-WIRE (sonnet): failed, cost $0.1470047; FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'specs/api-and-data-model.md' contains a link 'cli-and-shared-libraries.md#74-json-contract---json-schema-1', but the doc 'specs/cli-and-shared-libraries.md' does not contain an anchor '#74-json-contract---json-schema-1'. |(full output: .autopilot/runs/20261215T220223Z-T11-WIRE.check.log)
+- 2026-12-15 23:02 lot T11-WIRE (sonnet): track T11 paused, cost $0; two failed lots in this run
+- 2026-12-15 23:05 lot steer (opus): steer (nothing ready), cost $1.0644236
+- 2026-12-15 23:07 lot T17-REFRACT-ROUTE (sonnet): done, cost $0.3522008
+- 2026-12-15 23:08 lot steer (opus): steer (nothing ready), cost $0.5493236
+- 2026-12-15 23:13 lot G5-LABID-LOCAL (sonnet): done, cost $0.7091921999999999
+- 2026-12-15 23:15 lot steer (opus): steer (nothing ready), cost $0.7036688
+- 2026-12-16 00:45 lot steer (opus): steer (nothing ready), cost $0.43246559999999995
+- 2026-12-16 01:17 lot T11-WIRE-FIX (sonnet): done, cost $0.22864969999999996
+- 2026-12-16 01:19 lot T11-CORES (sonnet): done, cost $0.3782592
+- 2026-12-16 01:21 lot steer (opus): steer (nothing ready), cost $0.8033996
+- 2026-12-16 01:25 lot T11-LINT (sonnet): done, cost $0.3272829
+- 2026-12-16 01:26 lot steer (opus): steer (nothing ready), cost $0.5306982
+- 2026-12-16 01:38 lot T11-V1-CAUSE (sonnet): done, cost $0.46881619999999996
+- 2026-12-16 01:39 lot steer (opus): steer (nothing ready), cost $0.49847540000000007
+- 2026-12-16 03:10 lot steer (opus): steer (nothing ready), cost $0.44176240000000006
+- 2026-12-16 04:40 lot steer (opus): steer (nothing ready), cost $0.4004864
+- 2026-12-16 06:11 lot steer (opus): steer (nothing ready), cost $0.42109340000000006
+- 2026-12-16 08:38 lot steer (opus): steer (nothing ready), cost $0.6838043999999999
+- 2026-12-16 08:54 lot G7-BOARD-PERFORMANCE (opus): done, cost $5.1627506
+- 2026-12-16 09:03 lot G7-BOARD-TARGET (opus): done, cost $3.1330451999999998
+- 2026-12-16 09:06 lot steer (opus): steer (nothing ready), cost $1.2031318000000004
+- 2026-12-16 09:09 lot G1-MEASURE (sonnet): done, cost $0.4648374
+- 2026-12-16 09:09 lot G4-BYP-GUIDE (sonnet): done, cost $0.5720817000000001
+- 2026-12-16 09:11 lot steer (opus): steer (nothing ready), cost $0.8894843999999998
+- 2026-12-16 09:16 lot G4-CHECK-CONDA (sonnet): done, cost $0.9174142000000002
+- 2026-12-16 09:16 lot G7-RENDER-FIX (sonnet): done, cost $0.3586261
+- 2026-12-16 09:17 lot steer (opus): steer (nothing ready), cost $0.592587
+- 2026-12-16 09:39 lot G4-NF-APPTAINER (sonnet): failed, cost $1.7905921000000002; FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests/test_headscript.py packages/spectio/tests/test_check.py && grep -q 'apptainer.enabled' packages/spectio/src/spectio/runner/headscript.py' exited 1: FAILED packages/spectio/tests/test_headscript.py::test_resume_head_script_smk[False] FAILED packages/spectio/tests/test_headscript.py::test_resume_head_script_smk[True] 4 failed, 207 passed, 1 skipped, 3 deselected in 18.05s  (full output: /Users/tweber/Gits/workspaces/spectio-workspa
+- 2026-12-16 09:44 lot G4-NF-APPTAINER (sonnet): failed, cost $0.5538892; FAIL exit_check: 'uv run --locked pytest -q packages/spectio/tests/test_headscript.py packages/spectio/tests/test_check.py && grep -q 'apptainer.enabled' packages/spectio/src/spectio/runner/headscript.py' exited 1: FAILED packages/spectio/tests/test_headscript.py::test_resume_head_script_smk[False] FAILED packages/spectio/tests/test_headscript.py::test_resume_head_script_smk[True] 4 failed, 207 passed, 1 skipped, 3 deselected in 18.75s  (full output: /Users/tweber/Gits/workspaces/spectio-workspa
+- 2026-12-16 09:44 lot G4-NF-APPTAINER (sonnet): track T11 paused, cost $0; two failed lots in this run
+- 2026-12-16 12:01 lot steer (opus): steer (nothing ready), cost $0.6889219999999999
+- 2026-12-16 12:03 lot G4-NF-APPTAINER-LAND (sonnet): failed, cost $0.3061504; FAIL is_error: result is an error: success I added the macOS skip guards to the four platform-bound tests, and the exit check now passes on this Mac: 207 passed, 5 skipped, 3 deselected.  - **Tests:** the two resume-script tests (3 cas
+- 2026-12-16 12:04 lot G4-NF-APPTAINER-LAND (sonnet): done, cost $0.2068009
+- 2026-12-16 12:05 lot steer (opus): steer (nothing ready), cost $0.5276588000000001
+- 2026-12-16 12:08 lot G4-NF-DSL1 (sonnet): done, cost $0.5909729
+- 2026-12-16 12:09 lot steer (opus): steer (nothing ready), cost $0.5937790000000001
+- 2026-12-16 12:10 lot G4-INSPECT-TEST (sonnet): done, cost $0.16584910000000003
+- 2026-12-16 12:11 lot steer (opus): steer (nothing ready), cost $0.4377234
+- 2026-12-16 12:29 lot steer (opus): steer (nothing ready), cost $0.8204828000000001
+- 2026-12-16 12:59 lot steer (opus): steer (nothing ready), cost $0.3636756
+- 2026-12-16 13:30 lot steer (opus): steer (nothing ready), cost $0.4040688
+- 2026-12-16 15:44 lot steer (opus): steer (nothing ready), cost $0.6732486
+- 2026-12-16 15:47 lot G4-ZERO-INTRUSION-CLOSE (sonnet): failed, cost $0.34463699999999997; FAIL exit_check: 'awk '/^### 7.6/{f=1;next} f&&/^##/{exit} f' docs/specs/cli-and-shared-libraries.md | grep -E '^\| [0-9]+ ' | grep -vE '\*\*(keep|done|open)' | wc -l | grep -qx ' *0' && python3 tools/docs/check.py' exited 1:   File "/Users/tweber/Gits/workspaces/spectio-workspace/wt/G4-ZERO-INTRUSION-CLOSE/tools/docs/check.py", line 25, in <module>     import yaml ModuleNotFoundError: No module named 'yaml'  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.auto
+- 2026-12-16 15:48 lot G4-ZERO-INTRUSION-CLOSE (sonnet): failed, cost $0.16314769999999998; FAIL exit_check: 'awk '/^### 7.6/{f=1;next} f&&/^##/{exit} f' docs/specs/cli-and-shared-libraries.md | grep -E '^\| [0-9]+ ' | grep -vE '\*\*(keep|done|open)' | wc -l | grep -qx ' *0' && python3 tools/docs/check.py' exited 1:   File "/Users/tweber/Gits/workspaces/spectio-workspace/wt/G4-ZERO-INTRUSION-CLOSE/tools/docs/check.py", line 25, in <module>     import yaml ModuleNotFoundError: No module named 'yaml'  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.auto
+- 2026-12-16 15:48 lot G4-ZERO-INTRUSION-CLOSE (sonnet): track T11 paused, cost $0; two failed lots in this run
+- 2026-12-16 15:51 lot steer (opus): steer (nothing ready), cost $0.7139239999999999
+- 2026-12-16 17:22 lot steer (opus): steer (nothing ready), cost $0.5494936
+- 2026-12-16 17:54 lot G4-ZERO-INTRUSION-LAND (sonnet): done, cost $0.19290770000000002
+- 2026-12-16 17:55 lot steer (opus): steer (nothing ready), cost $0.6471326000000001
+- 2026-12-16 19:25 lot steer (opus): steer (nothing ready), cost $0.4854298
+- 2026-12-16 20:56 lot steer (opus): steer (nothing ready), cost $0.5734288000000001
+- 2026-12-16 22:28 lot steer (opus): steer (nothing ready), cost $0.5911024
+- 2026-12-16 23:16 lot G5-LABID-LOCAL-RESUME (sonnet): done, cost $1.5695042
+- 2026-12-16 23:18 lot steer (opus): steer (nothing ready), cost $0.9462089999999997
+- 2026-12-16 23:33 lot T16-STUDENT-IMAGES (sonnet): done, cost $0.26058130000000007
+- 2026-12-16 23:34 lot G5-DEPICTIO-TEMPLATE (sonnet): done, cost $2.168692800000001
+- 2026-12-16 23:36 lot steer (opus): steer (nothing ready), cost $0.9964174
+- 2026-12-16 23:42 lot G5-PAT-SLICE (sonnet): done, cost $0.8443575000000001
+- 2026-12-16 23:46 lot T2-PROGRESS-G5 (refract→sonnet: no dispatch): done, cost $0.5878867
+- 2026-12-16 23:48 lot steer (opus): steer (nothing ready), cost $0.7574939999999999
+- 2026-12-17 09:23 lot G5-SPECTIO-MINIKUBE (opus): failed, cost $2.6067408000000007; FAIL exit_check: 'bash dev/demo/g5-minikube.sh | grep -q 'RESULT g5-flow pass'' exited 1: g5-minikube.sh: up.sh failed:   - Using image registry.k8s.io/ingress-nginx/controller:v1.11.3   - Using image registry.k8s.io/ingress-nginx/kube-webhook-certgen:v1.4.4 * Verifying ingress addon... * Enabled addons: storage-provisioner, default-storageclass, ingress /Users/tweber/Gits/workspaces/spe (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261216T22
+- 2026-12-17 09:23 lot G5-PAT-SPEC-SYNC (sonnet): done, cost $0.3893424999999999
+- 2026-12-17 09:28 lot steer (opus): steer (nothing ready), cost $1.1164894
+- 2026-12-17 09:30 lot G5-MINIKUBE-LAND (sonnet): done, cost $0.2525934
+- 2026-12-17 09:31 lot T17-REFRACT-COUNT (sonnet): done, cost $0.24136900000000003
+- 2026-12-17 09:45 lot G5-ROCRATE-ROUTE (refract→sonnet: no dispatch): done, cost $0.5737285000000001
+- 2026-12-17 09:48 lot steer (opus): steer (nothing ready), cost $1.2898642
+- 2026-12-17 10:28 lot G5-DEMO-REAL-RERUN (sonnet): done, cost $0.42958160000000006
+- 2026-12-17 10:31 lot T2-PROGRESS-G5-2 (refract→sonnet: no dispatch): done, cost $0.635937
+- 2026-12-17 10:33 lot steer (opus): steer (nothing ready), cost $0.9588924000000003
+- 2026-12-17 10:35 lot G1-RUNLOG-COUNT (sonnet): done, cost $0.32905550000000006
+- 2026-12-17 10:36 lot G6-ROLES-NOTE (sonnet): done, cost $0.5540307999999998
+- 2026-12-17 10:41 lot G5-CAPTURES (sonnet): done, cost $0.4194624
+- 2026-12-17 10:43 lot steer (opus): steer (nothing ready), cost $0.9616680000000001
+- 2026-12-17 10:47 lot T2-PROGRESS-G5-3 (refract): done, cost $0.4250567
+- 2026-12-17 10:47 lot G6-SMOKE-TUTOR (sonnet): done, cost $0.3311217
+- 2026-12-17 10:52 lot G5-MILESTONE-REVIEW (sonnet): done, cost $1.72867
+- 2026-12-17 10:54 lot steer (opus): steer (nothing ready), cost $0.8510009999999999
+- 2026-12-17 10:59 lot G6-ME-GROUP-ROLES (sonnet): done, cost $0.6536902999999997
+- 2026-12-17 11:09 lot G5-PAT-HARDENING (sonnet): done, cost $0.7393909999999999
+- 2026-12-17 11:09 lot T9-PROGRESS-G6 (refract): failed, cost $0.44989840000000003; FAIL exit_check: 'test -f docs/progress/T9-access-levels.md && grep -q T9-access-levels mkdocs.yml && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261217T095936Z-T9-PROGRESS-G6.check.log)
+- 2026-12-17 11:11 lot T9-PROGRESS-G6 (refract→sonnet: no dispatch): failed, cost $0.19128910000000005; FAIL exit_check: 'test -f docs/progress/T9-access-levels.md && grep -q T9-access-levels mkdocs.yml && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261217T100938Z-T9-PROGRESS-G6.check.log)
+- 2026-12-17 11:11 lot T9-PROGRESS-G6 (refract→sonnet: no dispatch): track T9 paused, cost $0; two failed lots in this run
+- 2026-12-17 11:13 lot steer (opus): steer (nothing ready), cost $1.1078607999999999
+- 2026-12-17 11:16 lot T2-PROGRESS-G5-4 (refract→sonnet: no dispatch): done, cost $0.4140925000000001
+- 2026-12-17 11:16 lot T16-BOX-EGRESS-LOG (sonnet): done, cost $0.1808361
+- 2026-12-17 11:20 lot steer (opus): steer (nothing ready), cost $1.5792426000000002
+- 2026-12-17 11:58 lot G4-SMK-CATALOG-ALL (sonnet): done, cost $0.32734890000000005
+- 2026-12-17 12:00 lot steer (opus): steer (nothing ready), cost $0.8623262
+- 2026-12-17 12:41 lot G4-SMK-OVERLAY-REASON (sonnet): failed, cost $0.5316065; FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G4-SMK-OVERLAY-REASON.md|FAIL successors: no .autopilot/queue.d/G4-SMK-OVERLAY-REASON.yaml and no 'successors: none' line in the handoff
+- 2026-12-17 12:42 lot steer (opus): steer (nothing ready), cost $0.8057704000000002
+- 2026-12-17 12:43 lot G4-SMK-OVERLAY-REASON-LAND (sonnet): done, cost $0.17482309999999998
+- 2026-12-17 12:45 lot steer (opus): steer (nothing ready), cost $0.8852272000000001
+- 2026-12-17 14:23 lot T9-PROGRESS-G6-LAND (sonnet): done, cost $0.17516209999999996
+- 2026-12-17 14:27 lot T11-PROGRESS-G4 (refract): done, cost $0.41856809999999994
+- 2026-12-17 14:31 lot G2-PROGRESS (refract): done, cost $0.43122209999999994
+- 2026-12-17 14:33 lot steer (opus): steer (nothing ready), cost $1.1305554000000002
+- 2026-12-17 14:38 lot G2-INTEROP-FACTCHECK (sonnet): done, cost $0.6131053000000001
+- 2026-12-17 14:39 lot G7-PROGRESS (refract): done, cost $0.4976963000000001
+- 2026-12-17 14:42 lot steer (opus): steer (nothing ready), cost $0.9818652000000001
+- 2026-12-17 14:53 lot G7-PROGRESS-FIX (refract): done, cost $0.301533
+- 2026-12-17 14:54 lot G2-MILESTONE-REVIEW (sonnet): done, cost $0.9575388000000001
+- 2026-12-17 14:55 lot G4-CHECK-EXIT-TESTS (sonnet): done, cost $0.26051579999999996
+- 2026-12-17 14:58 lot steer (opus): steer (nothing ready), cost $1.0205462
+- 2026-12-17 15:02 lot G4-BOARD-CAPABILITIES (opus): failed, cost $1.2131338; FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'reviews/inbox.md' contains a link '../../design/ui-canvas/Proposal-CheckCapabilities.dc.html', but the target '../design/ui-canvas/Proposal-CheckCapabilities.dc.html' is not found among documentation files. 
+- 2026-12-17 15:04 lot T11-PROGRESS-EXITCODES (refract): done, cost $0.23874460000000003
+- 2026-12-17 15:07 lot G7-TABLES-AUDIT (sonnet): done, cost $0.2765604000000001
+- 2026-12-17 15:09 lot steer (opus): steer (nothing ready), cost $0.9198569999999999
+- 2026-12-17 15:10 lot G4-BOARD-CAPABILITIES-LAND (sonnet): done, cost $0.19870270000000004
+- 2026-12-17 15:13 lot T3-PROGRESS-TABLES (refract): done, cost $0.29590710000000003
+- 2026-12-17 15:15 lot steer (opus): steer (nothing ready), cost $1.0256298
+- 2026-12-17 15:20 lot G6-GROUP-MEMBER-ROLE-ROUTE (refract→sonnet: no dispatch): done, cost $0.6409598
+- 2026-12-17 15:22 lot T9-PROGRESS-ROLE-ROUTE (refract→sonnet: no dispatch): done, cost $0.2637369
+- 2026-12-17 15:26 lot steer (opus): steer (nothing ready), cost $1.4232438
+- 2026-12-17 15:27 lot G6-SMOKE-TUTOR-SEED (sonnet): done, cost $0.2940617
+- 2026-12-17 15:30 lot T9-PROGRESS-SMOKE-SEED (refract): done, cost $0.32907759999999997
+- 2026-12-17 15:33 lot steer (opus): steer (nothing ready), cost $1.0047551999999997
+- 2026-12-17 15:43 lot G4-SMK-CONDALESS-AUDIT (sonnet): failed, cost $0.8961098999999999; FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G4-SMK-CONDALESS-AUDIT.md|FAIL is_error: result is an error: error_max_turns  
+- 2026-12-17 15:43 lot G4-SMK-CONDALESS-AUDIT (sonnet): track T11 paused, cost $0; two failed lots in this run
+- 2026-12-17 15:45 lot steer (opus): steer (nothing ready), cost $0.9568152
+- 2026-12-17 17:16 lot steer (opus): steer (nothing ready), cost $0.5492754
+- 2026-12-17 17:47 lot G4-SMK-CONDALESS-AUDIT-LAND (sonnet): done, cost $0.1902292
+- 2026-12-17 17:50 lot T11-PROGRESS-CONDALESS (refract): done, cost $0.24546500000000002
+- 2026-12-17 18:14 lot G4-SMK-TOPLEVEL-IMPORTS (sonnet): done, cost $0.6697297
+- 2026-12-17 18:16 lot steer (opus): steer (nothing ready), cost $0.8211100000000002
+- 2026-12-17 19:41 lot G4-SMK-IMPORT-TEST (sonnet): done, cost $0.7624595000000001
+- 2026-12-17 19:44 lot T11-PROGRESS-IMPORTS (refract): done, cost $0.29808060000000003
+- 2026-12-17 19:46 lot steer (opus): steer (nothing ready), cost $1.0598348000000002
+- 2026-12-17 19:50 lot G4-SMK-RUN-IMPORTS (sonnet): done, cost $0.6990023999999998
+- 2026-12-17 19:53 lot T11-PROGRESS-RUN-IMPORTS (refract): done, cost $0.2521384
+- 2026-12-17 19:55 lot steer (opus): steer (nothing ready), cost $0.8412449999999999
+- 2026-12-17 19:57 lot G4-GUIDE-REFRESH (sonnet): done, cost $0.23031840000000003
+- 2026-12-17 19:59 lot T11-PROGRESS-REFRESH (refract): done, cost $0.2391077
+- 2026-12-17 20:01 lot steer (opus): steer (nothing ready), cost $0.8914342000000001
+- 2026-12-17 20:07 lot G4-ZI-APPTAINER-ENV (sonnet): done, cost $1.0406095999999998
+- 2026-12-17 20:08 lot steer (opus): steer (nothing ready), cost $0.5209900000000001
+- 2026-12-17 20:10 lot T11-PROGRESS-APPTAINER-ENV (refract): done, cost $0.21300119999999997
+- 2026-12-17 20:13 lot steer (opus): steer (nothing ready), cost $0.6727118
+- 2026-12-17 20:20 lot G4-NF-LINT-PROBE (refract): done, cost $0.7468594000000002
+- 2026-12-17 20:22 lot steer (opus): steer (nothing ready), cost $0.7617814
+- 2026-12-17 20:24 lot G4-ZI-ROW4-LINT-RESULT (sonnet): done, cost $0.2054391
+- 2026-12-17 20:26 lot T11-PROGRESS-NF-LINT (refract): done, cost $0.1981541
+- 2026-12-17 20:28 lot steer (opus): steer (nothing ready), cost $0.9454868
+- 2026-12-17 20:30 lot T11-PROGRESS-NEXT-LINT (refract): done, cost $0.2103653
+- 2026-12-17 20:31 lot steer (opus): steer (nothing ready), cost $0.437071
+- 2026-12-17 22:01 lot steer (opus): steer (nothing ready), cost $0.4519806
+- 2026-12-17 23:32 lot steer (opus): steer (nothing ready), cost $0.44686640000000005
+- 2026-12-18 01:03 lot steer (opus): steer (nothing ready), cost $0.49073059999999996
+- 2026-12-18 02:04 lot steer (opus): steer (nothing ready), cost $0.5699139999999999
+- 2026-12-18 14:57 lot T1-IMAGES-HYGIENE (sonnet): done, cost $0.9088398999999998
+- 2026-12-18 19:38 lot T1-PULL-JOB (opus): failed, cost $6.16917; FAIL handoff: 43 lines, expected 1 to 40
+- 2026-12-18 19:40 lot T1-PULL-JOB (opus): failed, cost $0.35354; FAIL handoff: 43 lines, expected 1 to 40
+- 2026-12-18 19:40 lot T1-PULL-JOB (opus): track T11 paused, cost $0; two failed lots in this run
+- 2026-12-18 19:42 lot steer (opus): steer (nothing ready), cost $0.9598141999999998
+- 2026-12-18 21:15 lot steer (opus): steer (nothing ready), cost $1.1196864
+- 2026-12-18 21:21 lot G7-GRID-RESULTS (sonnet): failed, cost $0.8991551999999999; FAIL exit_check: '! grep -q '<table' web/src/runs/ResultsBrowser.tsx && (cd web && npx vitest run src/runs/ResultsBrowser.test.tsx)' exited 1:       Tests  1 failed | 15 passed (16)    Start at  21:21:41    Duration  14.21s (transform 1.08s, setup 154ms, import 1.75s, tests 11.78s, environment 381ms)  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261218T201601Z-G7-GRID-RESULTS.check.log)|FAIL handoff: missing /Users/tweber/Gits/workspaces/spe
+- 2026-12-18 21:26 lot G7-GRID-TASKS (sonnet): failed, cost $0.7021196000000001; FAIL exit_check: '! grep -q '<table' web/src/runs/ProcessMaster.tsx && (cd web && npx vitest run src/runs/ProcessMaster.test.tsx)' exited 1:     at ModuleJobSync.link (node:internal/modules/esm/module_job:626:17) {   code: 'ERR_MODULE_NOT_FOUND' }  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261218T202157Z-G7-GRID-TASKS.check.log)
+- 2026-12-18 21:26 lot G7-GRID-TASKS (sonnet): track T3 paused, cost $0; two failed lots in this run
+- 2026-12-18 21:28 lot steer (opus): steer (nothing ready), cost $0.9247722
+- 2026-12-18 22:00 lot T1-PULL-JOB-LAND (sonnet): done, cost $0.28925170000000006
+- 2026-12-18 22:02 lot steer (opus): steer (nothing ready), cost $0.7673018
+- 2026-12-19 00:16 lot T1-PULL-JOB-TUNE (sonnet): done, cost $2.7007428000000004
+- 2026-12-19 00:24 lot G7-BOARD-REVIEW (opus): done, cost $2.4245316
+- 2026-12-19 00:29 lot G7-GRID-RESULTS-FIX (refract→sonnet: no dispatch): done, cost $0.4094566999999999
+- 2026-12-19 00:29 lot T1-START-EARLY (sonnet): done, cost $0.8188266
+- 2026-12-19 00:31 lot steer (opus): steer (every 4 lots), cost $1.2554332

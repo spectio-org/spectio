@@ -1,0 +1,15 @@
+lots:
+  - id: G4-BUILD-CAPABILITIES
+    status: proposed
+    proposed_by: G4-BOARD-CAPABILITIES
+    track: T3
+    goal: G4
+    brief: lots/g4-build-capabilities.md
+    route: opus
+    needs: [thomas]
+    exit_check: "grep -rq 'Can it run here' web/src"
+    max_usd: 8
+    max_turns: 60
+    writes:
+      - web/src/
+      - docs/specs/ui-spec.md

@@ -444,7 +444,8 @@ class RunShareList(BaseModel):
 
 class AdminGroupMember(BaseModel):
     principal_id: str
-    role: str
+    # GROUP_MEMBER_ROLES (store/schema.py): set through the admin `PUT` members route.
+    role: Literal["member", "admin", "tutor"]
 
 
 class AdminGroup(BaseModel):
@@ -817,6 +818,8 @@ class MeGroup(BaseModel):
 
     id: str
     name: str
+    # The caller's role in the group (decision 2026-12-09): `tutor` reads the group members' runs.
+    role: Literal["member", "admin", "tutor"] = "member"
 
 
 class Principal(BaseModel):

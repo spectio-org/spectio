@@ -94,6 +94,7 @@ def add_run(
     *,
     engine: str = "nextflow",
     created_at: datetime | None = None,
+    location: str | None = None,
     **values: Any,
 ) -> str:
     """A run and its launch 1, as `POST /runs` writes them, then `values` set on the run.
@@ -101,7 +102,9 @@ def add_run(
     manifest = RunManifest(
         run_id=run_id,
         name=name,
-        workflow=Workflow.model_validate({"location": f"/pipelines/{engine}", "engine": engine}),
+        workflow=Workflow.model_validate(
+            {"location": location or f"/pipelines/{engine}", "engine": engine}
+        ),
         params={"reads": 4},
         profiles=[],
         created_at=created_at or datetime.now(UTC),

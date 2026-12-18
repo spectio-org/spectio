@@ -1,0 +1,7 @@
+--- a/refract-dispatch/SKILL.md
++++ b/refract-dispatch/SKILL.md
+@@ §4b table, after the server-api-slice row (applies on top of routing-diff-wave2-s1.diff)
++| small web fix of a state or behaviour + vitest test (error with Retry, a link target, a card or option shown only when the data says so; no layout or design) | `web-state-fix` | `zai-org/GLM-5.3` | `spectio-student-web:<sha8 of web/package-lock.json>` (`sandbox/build-web.sh <ref>`, one per lockfile) | `w_checks.sh` + the lot's hidden tests (vitest, `tsc --noEmit`, a grep for `any`/`ts-ignore`/`.only`) | 1.5 × Sonnet's turns (wave 2: 13 and 12), else 15 |
+@@ §4b "How to run it", step 2
++   A web lot's workspace also needs `ln -s /opt/web/node_modules web/node_modules && echo web/node_modules >> .git/info/exclude`
++   (distill `--setup`): the dependencies live in the image, and the symlink is not matched by `node_modules/`.

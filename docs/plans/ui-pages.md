@@ -1,0 +1,68 @@
+# UI pages: where each ui-spec screen stands (G7, 2026-12-15)
+
+The measure for goal G7: every screen of [`ui-spec.md`](../specs/ui-spec.md) §4 on the canon (`design/ui-canon.md`). Facts come from `design/ui-canvas/`, `web/src/` and `git log`. This lot drew no board and wrote no code.
+
+How to read the columns.
+- **Board chosen?** `Index 2026-12-01` means the board is marked "Chosen by Thomas, 2026-12-01" in `Proposal-Index.dc.html` (Launchpad-B, Launch-A, Compute-B, Home-A, Pipeline-C, Run-C). Inbox numbers are not recorded for these choices. `not recorded` means a board exists and was built, but no choice is written down. `—` means no proposal board.
+- **Built on canon?** `yes` = a web page was built from a proposal board, commit given. `partly` = a web page exists but no board choice or canon check is recorded for it. `no` = no web page. Nobody has run `ux-reviewer` against these pages yet, so `yes` means "built from the chosen board", not "reviewed".
+
+| id | Page | Board(s) in design/ui-canvas | Board chosen? (inbox # or —) | Built on canon? (yes / partly / no, with the commit or file) | Next step |
+|---|---|---|---|---|---|
+| 4.1 | Landing page (public site) | `Landing.dc.html` (marketing draft); spec says `docs/index.md` owns the real page | — (spec: board is a draft for a later release) | no: no web page; `web/src/about/AboutPage.tsx` is the About page, not the landing | none for the app; the docs landing is owned by documentation-system §2 |
+| 4.2 | Overview (Home) | `Overview`, `MOverview`, `Proposal-Home-A`, `-B`, `-H`, `LiteHome`, `MLiteHome` | Home-A: Index 2026-12-01; Home-H (the one built): not recorded | yes: `2510eb6a` (Home H), `web/src/home/HomePage.tsx` | record Home-H as chosen; `ux-reviewer` once |
+| 4.3 | Runs — table and rows | `RunsTable`, `RunsRows`, `RunsCompare`, `MRuns`, `LiteRuns`, `MLiteRuns` | not recorded (no Proposal board) | partly: `web/src/runs/RunsPage.tsx`, `7341314f` (simpler runs list, inbox #161) | draw a Proposal-Runs board against the canon; Thomas picks |
+| 4.4 | Run detail | `RunDetail`, `RunFailed`, `RunObserved`, `RunOutputs`, `RunScheduler`, `RunLiveChecks`, `Proposal-Run-A`, `-B`, `-C`, `-G`, `-I`, `LiteRunDetail` and the `LiteRun*` set, `MRunDetail` | Run-C: Index 2026-12-01; Run-I (graph and resources): not recorded | yes: `web/src/runs/RunDetailPage.tsx`, `7332ecd3` board Run I then `3089e6ae`, `2ab0498c` (Params-I), `11d70a61` (Results-H) | record Run-I as chosen; `ux-reviewer` once |
+| 4.5 | Review | `Review`, `ReviewQueue`, `ReviewTrio`, `ReviewCells`, 25 more `Review*` boards, `MReview`, `MReviewCells`, `MReviewQueue` | — | no: no `web/src/review` directory, no route in `web/src/routes.tsx` | later version (gates are out of 0.0.1); no board work now |
+| 4.6 | Launch and relaunch | `Launch`, `LaunchBatch`, `LaunchChain`, `LaunchMap`, `LaunchReview`, `LaunchSamplesheet`, `LaunchSnakemake`, `LaunchGitNoSchema`, `RelaunchDialog`, `Proposal-Launch-A`, `-B`, `Proposal-LaunchInputs-J`, `-K`, `LiteLaunch`, `MLaunch` | Launch-A: Index 2026-12-01; LaunchInputs-K: not recorded | yes: `web/src/launch/`, `b05421d5` (Inputs step), `a08e2a85` (Parameters cards, 3-pane picker), `8fbb5ceb` (Browse, samplesheet as a table) | `ux-reviewer` once |
+| 4.7 | Workflows catalog and workflow detail | `Workflows`, `WorkflowsCatalog`, `WorkflowDiscovered`, `WorkflowImport`, `WorkflowOverlay`, `WorkflowVersions`, `WorkflowSnakemake`, `Proposal-Launchpad-A`, `-B`, `Proposal-Pipeline-A`, `-B`, `-C`, `-H`, `Proposal-Catalog-L`, `LiteCatalog` | Launchpad-B and Pipeline-C: Index 2026-12-01; Pipeline-H, Catalog-L: not recorded | yes: `web/src/catalog/`, `4fe84578` (add from nf-core or the Snakemake catalog), `c8a440b0` (Inputs tab, Overview) | `ux-reviewer` once |
+| 4.8 | Environments | `Environments`, `EnvAccess`, `EnvCapacity`, `EnvConnect`, `EnvKubernetes`, `EnvLocal`, `EnvSoftware`, `EnvStorage`, `Proposal-Compute-A`, `-B`, `Proposal-ConfigLayers`, `Proposal-ConfigSimple`, `Proposal-Profiles`, `LiteEnvironments`, `MEnvironments` | Compute-B: Index 2026-12-01 | partly: `web/src/compute/` (`1409f15d`, `4818ff5e`) is "Compute", a different shape from the `Env*` boards; the `/environments` route exists (`web/src/routes.tsx:315`) | decide whether `Env*` boards or Compute-B own §4.8 (spec change, not a board) |
+| 4.9 | Administration | `AdminBackups`, `AdminBranding`, `AdminGroups`, `AdminHealth`, `AdminLogs`, `AdminMaintenance`, `AdminPlugins`, `AdminRestore`, `AdminTasks`, `AdminNav`, `MAdmin`, `SettingsUsers`, `SettingsServiceAccounts`, `Projects`, `ProjectDetail` | not recorded | partly: `web/src/admin/` (Users, Groups, Audit, Runners), `83698548`; no Backups, Branding, Health, Logs, Maintenance, Plugins, Restore or Tasks pages | draw one Proposal-Admin board (sections People, Activity, Instance) |
+| 4.10 | User profile | `Profile`, `LiteProfile`, `MLiteProfile` | not recorded | partly: `web/src/profile/ProfilePage.tsx`; `web/src/shell/account/`; commit `9a45282c` | `ux-reviewer` once |
+| 4.11 | Phone and tablet | `M*` and `MLite*` boards (about 45), `MobileTabbar`, `MobileTopbar` | — | partly: `web/src/phone.test.tsx` only; no phone layout check against the boards is recorded | one Playwright phone pass per built page, after the pages above are reviewed |
+| 4.12 | Performance (0.0.2) | none | — | no: no route and no `web/src` file for it | draw `Proposal-Performance` (Nextflow-report-like part: plotly across a step's jobs, stats per run and across runs, filters) |
+| 4.13 | Tables in AG Grid | none (no board; the spec is the contract) | — | partly: `ag-grid` is in `web/package.json`; shared `web/src/runs/DataGrid.tsx`, `LazyGrid.tsx` | 2 grids use AG Grid; 16 plain `<table>` elements and 4 Mantine `Table` uses (one of them the shared `AdminTable`, 11 instances) do not: see § Tables not in AG Grid; the conversion waits for the 4.13 milestone or a board |
+| 4.14 | Workflow graph (0.0.2, flag `graph_view`) | `RunGraph`, `MRunGraph`, `Proposal-Run-I` | not recorded | yes: `web/src/runs/graph/` (`GraphPanel`, `Code.tsx`), `3089e6ae` (graph takes the stage, legend in the toolbar) | `ux-reviewer` once, with Run detail |
+| 4.15 | Runs that target one module or one rule (0.0.2) | none | — | partly: `web/src/runs/graph/target.tsx`, `target.test.tsx`; no board | draw `Proposal-Target` |
+
+**Pages on canon: 5 / 15** (4.2, 4.4, 4.6, 4.7, 4.14 are built from a board). 0 / 15 are reviewed against the canon.
+
+**Order of the next boards (6 or fewer a week, Thomas chooses):** 1. 4.12 Performance, 2. 4.15 Target, 3. 4.3 Runs list, 4. 4.9 Administration, 5. 4.8 Environments (decide the owner first), 6. 4.10 Profile.
+
+Open facts: which tables are still not in AG Grid (4.13) is listed in § Tables not in AG Grid (audit of 2026-12-17); the Run-I, Home-H and LaunchInputs-K choices are not written in `Proposal-Index.dc.html` (its `chosen` list stops at the six of 2026-12-01).
+
+## § Tables not in AG Grid
+
+Audit of 2026-12-17 at `eb282b88`: `web/src/**/*.tsx`, tests excluded. Read-only; no code changed.
+
+**In AG Grid (2 grids):** `web/src/runs/RunsPage.tsx:873` (Runs list) and `web/src/runs/FilePreview.tsx:330` (file preview), both through `LazyGrid` (`web/src/runs/LazyGrid.tsx`) over `DataGrid` (`web/src/runs/DataGrid.tsx:61`, the only `AgGridReact`).
+
+**Plain `<table>` (16 elements, 15 files):**
+
+| Page | file:line | Note |
+|---|---|---|
+| Home | `web/src/home/ActivityCard.tsx:73` | screen-reader twin of a chart (`sp-sr`), not a visible table |
+| Launch, Review step | `web/src/launch/wizard/ReviewStep.tsx:96`, `:119` | changes and cache; changed parameters |
+| Launch, sheet editor | `web/src/launch/wizard/SheetEditor.tsx:149` | editable sample sheet rows |
+| Launch, inputs | `web/src/launch/wizard/InputsCards.tsx:647`, `:851` | inputs list; samples the pipeline will find |
+| Catalog | `web/src/catalog/Markdown.tsx:184` | tables inside rendered markdown (not convertible as such) |
+| Catalog, pipeline page | `web/src/catalog/PipelinePage.tsx:501` | |
+| Catalog | `web/src/catalog/SheetColumns.tsx:11` | sample-sheet columns |
+| Catalog | `web/src/catalog/CatalogExtras.tsx:184` | presets |
+| Run detail | `web/src/runs/RunDetailPage.tsx:770` | units |
+| Run detail, by process | `web/src/runs/ByProcess.tsx:324` | unused processes |
+| Run detail, graph | `web/src/runs/graph/GraphPanel.tsx:668` | declarations |
+| Run detail, graph | `web/src/runs/graph/GraphView.tsx:913` | graph as a list (accessible twin) |
+| Run detail, results | `web/src/runs/ResultsBrowser.tsx:239` | |
+| Run detail, process master | `web/src/runs/ProcessMaster.tsx:176` | units in flight |
+| Run detail, sharing | `web/src/runs/RunSharing.tsx:99` | |
+
+**Mantine `Table` (4 uses):**
+
+| Page | file:line | Note |
+|---|---|---|
+| Home | `web/src/home/FinishedTable.tsx:38` | finished recently |
+| Catalog, run settings | `web/src/catalog/RunSettingsTab.tsx:121` | |
+| Compute, rules | `web/src/compute/RulesTab.tsx:198` | |
+| shared | `web/src/shell/table/AdminTable.tsx:280` | the Projects-style table (sort, columns, bulk actions); 11 instances: `catalog/RegistryPanel.tsx:154`, `catalog/PipelinePage.tsx:421`, `:466`, `catalog/CatalogTable.tsx:142`, `admin/RunnersPage.tsx:53`, `admin/UsersPage.tsx:82`, `admin/GroupsPage.tsx:79`, `:182`, `admin/AuditPage.tsx:81`, `compute/ComputeTables.tsx:139`, `:296` |
+
+**Reading.** Most tables a user sees (Admin, Compute, Catalog list) go through `AdminTable`, which is a Mantine table, not AG Grid (the choice follows the depictio Projects look; whether it stays is open). Converting is a decision for the 4.13 milestone or a board: it needs a call on whether `AdminTable` stays and which plain tables become grids.

@@ -1,0 +1,4 @@
+lots:
+  - {id: G5-ROCRATE-ROUTE, status: proposed, proposed_by: G5-SPECTIO-MINIKUBE, track: T2, goal: G5, brief: lots/g5-rocrate-route.md, route: opus, needs: [], max_usd: 8, max_turns: 80,
+     writes: [packages/spectio-server/**, dev/demo/**, dev/minikube/up.sh, docs/specs/api-and-data-model.md],
+     exit_check: "uv run --locked pytest -q packages/spectio-server/tests/api/test_ro_crate.py && bash dev/demo/g5-minikube.sh | grep -q 'PASS ro-crate — Workflow Run RO-Crate (WRROC'"}

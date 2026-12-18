@@ -1,0 +1,26 @@
+[
+ {
+  "full_name": "a/popular",
+  "standardized": true,
+  "latest_release": "v2.0",
+  "stargazers_count": 50
+ },
+ {
+  "full_name": "b/less",
+  "standardized": true,
+  "latest_release": "v1.0",
+  "stargazers_count": 5
+ },
+ {
+  "full_name": "c/no-release",
+  "standardized": true,
+  "latest_release": null,
+  "stargazers_count": 99
+ },
+ {
+  "full_name": "d/unstandardized",
+  "standardized": false,
+  "latest_release": "v1",
+  "stargazers_count": 80
+ }
+]

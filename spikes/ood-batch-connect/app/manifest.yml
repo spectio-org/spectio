@@ -1,0 +1,7 @@
+---
+name: Spectio (personal)
+category: Interactive Apps
+subcategory: Workflows
+role: batch_connect
+description: |
+  Runs `spectio serve` (here a stand-in) for one user on the session's host (I6).

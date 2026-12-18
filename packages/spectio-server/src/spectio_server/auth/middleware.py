@@ -3,9 +3,10 @@
 Every request needs the session cookie that the link exchange set, named after the `Host` port
 (`cookie_name`, req. 3; P1 Task 13), or gets a 401 problem with
 no data, whatever its path, before any route runs. Five routes are exempt (P1 Assumption 8):
-the bootstrap page, its script and its stylesheet, which carry no data, the exchange, which checks its ticket,
-and `auth/links`, which checks the server key. The health probes (`health.PATHS`) are exempt
-too: a platform, not a browser, probes them, with no session (admin §3.5). The Host
+the bootstrap page, its script and its stylesheet, which carry no data, the exchange, which
+checks its ticket, and `auth/links`, which checks the server key. The health probes
+(`health.PATHS`) are exempt too: a platform, not a browser, probes them, with no session
+(admin §3.5). The Host
 allow-list (`auth.host`, req. 4), then the cross-site check (`api.browser`), run before this
 one; the write checks of req. 7 (`auth.writes`) run after it, on the exempt writes too.
 
@@ -18,16 +19,16 @@ the runner routes (`/runner/*`), which check the runner credential instead (`run
 
 import re
 from collections.abc import Awaitable, Callable
-
 from urllib.parse import quote
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import RedirectResponse
+from sqlalchemy import Connection
 from starlette.concurrency import run_in_threadpool
 
-from spectio_server import authz, health
+from spectio_server import audit, authz, health
 from spectio_server.api.problems import problem
-from spectio_server.auth import host
+from spectio_server.auth import host, tokens
 
 COOKIE = "spectio_session"
 EXEMPT = frozenset(
@@ -102,6 +103,88 @@ def refuse(request: Request) -> Response:
     return unauthenticated()
 
 
+def invalid_token() -> Response:
+    reply = problem(
+        401, "invalid-token", "Invalid token", "The token is unknown, revoked or expired."
+    )
+    reply.headers["WWW-Authenticate"] = 'Bearer error="invalid_token"'
+    return reply
+
+
+def insufficient(granted: frozenset[str], scope: str | None) -> Response:
+    """403 for a valid token: `scope` is the missing one (RFC 6750 §3); None when no scope grants
+    the request at all, since a personal access token reaches the runs API only."""
+    if scope is None:
+        return problem(
+            403, "forbidden", "Forbidden", "A personal access token reaches the runs API only."
+        )
+    reply = problem(
+        403,
+        "insufficient-scope",
+        "Insufficient scope",
+        f"This request needs the scope {scope}.",
+        granted=sorted(granted),
+    )
+    reply.headers["WWW-Authenticate"] = f'Bearer error="insufficient_scope", scope="{scope}"'
+    return reply
+
+
+async def bearer(
+    request: Request, secret: str, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """A personal access token (auth §3.2) in place of the cookie. It is the owner's principal
+    narrowed to its scopes, so `authz` applies to it as to the owner. It sets `request.state.pat`:
+    `auth.writes` asks no Origin of it (no browser holds it, and no CORS header is ever sent)."""
+    ip = client_ip(request)
+    token = await run_in_threadpool(tokens.authenticate, request.app.state, secret, ip)
+    if token is None:
+        return invalid_token()
+    scope = tokens.needed(request.method, request.url.path)
+    if scope is None or scope not in token.scopes:
+        return insufficient(token.scopes, scope)
+    principal = await run_in_threadpool(authz.principal_for, request.app.state, token.user_id)
+    if principal is None:  # the owner is disabled: the token goes with them
+        return invalid_token()
+    request.state.principal = principal
+    request.state.pat = token
+    reply = await call_next(request)
+    if request.method not in ("GET", "HEAD") and reply.status_code < 400:
+        await run_in_threadpool(note_write, request, token, reply.status_code, ip)
+    return reply
+
+
+def client_ip(request: Request) -> str | None:
+    """The caller's address: the peer, or, when the peer is a trusted proxy (`central`'s
+    `trusted_proxies`), the nearest `X-Forwarded-For` address that is not itself a trusted proxy.
+    The header is never read from any other peer, which could write whatever it likes in it."""
+    peer = request.client.host if request.client else None
+    central = getattr(request.app.state, "central", None)
+    if central is None or not central.trusts(peer):
+        return peer
+    for hop in reversed(request.headers.get("x-forwarded-for", "").split(",")):
+        hop = hop.strip()
+        if hop and not central.trusts(hop):
+            return hop
+    return peer
+
+
+def note_write(request: Request, token: tokens.Token, status: int, ip: str | None) -> None:
+    """One audit row for a write a personal access token made, naming the token (its ID, never
+    its secret) next to the owner, so a launch by token is told from one by browser session."""
+
+    def change(conn: Connection) -> None:
+        audit.record(
+            conn,
+            token.user_id,
+            "token.write",
+            ("token", token.id),
+            {"method": request.method, "path": request.url.path, "status": status},
+            ip=ip,
+        )
+
+    request.app.state.writer.submit(change).result()
+
+
 def install(app: FastAPI) -> None:
     @app.middleware("http")
     async def session(
@@ -109,6 +192,9 @@ def install(app: FastAPI) -> None:
     ) -> Response:
         if exempt(request):
             return await call_next(request)
+        scheme, _, credential = request.headers.get("authorization", "").partition(" ")
+        if scheme.lower() == "bearer":  # a bearer replaces the cookie; it never falls back to it
+            return await bearer(request, credential.strip(), call_next)
         secret = request.cookies.get(cookie_name(request.headers.get("host")))
         # off the event loop: the session and its principal are rows of the database (#375, P4 §4)
         if secret is None:

@@ -10,11 +10,11 @@ user is the admin, as everywhere, and the routes answer on the same tables.
 
 import logging
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import Connection, Row, delete, insert, select
+from sqlalchemy import Connection, Row, delete, insert, select, update
 
 from spectio.environments import Name
 from spectio_server import audit, authz
@@ -28,6 +28,17 @@ router = APIRouter(dependencies=[Depends(authz.check_admin)])  # P4 §4: one che
 log = logging.getLogger(__name__)
 
 MAX_MEMBERS = 500
+
+
+Role = Literal["member", "admin", "tutor"]  # GROUP_MEMBER_ROLES (store/schema.py)
+
+
+class MemberIn(BaseModel):
+    """`PUT .../members/{principal_id}`: the member's role, `member` when no body is sent."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    role: Role = "member"
 
 
 class GroupIn(BaseModel):
@@ -173,7 +184,9 @@ def delete_group(request: Request, group_id: str) -> Response:
 @router.put(
     "/admin/groups/{group_id}/members/{principal_id}", response_model=models.AdminGroupMember
 )
-def add_member(request: Request, group_id: str, principal_id: str) -> dict[str, Any]:
+def add_member(
+    request: Request, group_id: str, principal_id: str, body: MemberIn | None = None
+) -> dict[str, Any]:
     writer: Writer = request.app.state.writer
     principal = request.state.principal
 
@@ -187,9 +200,10 @@ def add_member(request: Request, group_id: str, principal_id: str) -> dict[str, 
             )
         ).first()
         if found is None:  # the one writer: no race between the check and the insert
+            role = body.role if body is not None else "member"  # no body behaves as today
             conn.execute(
                 insert(group_members).values(
-                    group_id=group_id, principal_id=principal_id, role="member"
+                    group_id=group_id, principal_id=principal_id, role=role
                 )
             )
             audit.record(
@@ -197,10 +211,34 @@ def add_member(request: Request, group_id: str, principal_id: str) -> dict[str, 
                 principal.id,
                 "group.member_added",
                 ("group", group_id),
-                {"member": principal_id},
+                {"member": principal_id, "role": role},
             )
-            log.info("user %s added to group %s", principal_id, group_id)
-            return {"principal_id": principal_id, "role": "member"}
+            log.info("user %s added to group %s as %s", principal_id, group_id, role)
+            return {"principal_id": principal_id, "role": role}
+        if body is not None and body.role != found.role:  # changed, audited; else no write
+            conn.execute(
+                update(group_members)
+                .where(
+                    group_members.c.group_id == group_id,
+                    group_members.c.principal_id == principal_id,
+                )
+                .values(role=body.role)
+            )
+            audit.record(
+                conn,
+                principal.id,
+                "group.member_role_changed",
+                ("group", group_id),
+                {"member": principal_id, "from": found.role, "to": body.role},
+            )
+            log.info(
+                "user %s in group %s: role %s -> %s",
+                principal_id,
+                group_id,
+                found.role,
+                body.role,
+            )
+            return {"principal_id": principal_id, "role": body.role}
         return {"principal_id": principal_id, "role": found.role}
 
     return writer.submit(change).result()

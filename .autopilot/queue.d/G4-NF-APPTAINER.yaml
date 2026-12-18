@@ -1,0 +1,4 @@
+lots:
+  - {id: G4-NF-DSL1, status: admitted, proposed_by: G4-NF-APPTAINER, track: T11, goal: G4, brief: lots/g4-nf-dsl1.md, route: sonnet, needs: [], max_usd: 2, max_turns: 40,
+     writes: [packages/spectio/src/spectio/check.py, packages/spectio/tests/test_check.py, packages/spectio/tests/test_check_fixtures, docs/specs/cli-and-shared-libraries.md, docs/progress/check-report.md, docs/usage/bring-your-pipeline.md, docs/reviews/inbox.md],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py && grep -q 'DSL1' packages/spectio/src/spectio/check.py"}

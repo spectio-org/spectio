@@ -14,7 +14,7 @@ from spectio import configlayers as cl
 from spectio import envfile
 
 TEXT = 'process {\n  memory = "2.GB"\n  queue = "htc" \\ not\\an\\escape\n}'
-KINDS = {
+KINDS: dict[str, envfile.Kind[Any]] = {
     "engine-settings": cl.ENGINE_SETTINGS,
     "run-settings": cl.RUN_SETTINGS,
     "rules": cl.RULES,
@@ -99,7 +99,7 @@ def variant(name: str, **fields: Any) -> dict[str, Any]:
 
 
 def test_run_settings_refusals() -> None:
-    for bad in (
+    bad_settings: tuple[dict[str, Any], ...] = (
         {"variants": []},
         {
             "variants": [
@@ -116,13 +116,16 @@ def test_run_settings_refusals() -> None:
         {"variants": [variant("a", default=True), variant("b", default=True)]},  # two defaults
         {"variants": [{"name": "Big", "text": "", "default": True}]},  # not a name
         {"variants": [{"name": "a", "text": "", "default": True, "extra": 1}]},
-    ):
+    )
+    for bad in bad_settings:
         with pytest.raises(ValidationError):
             cl.RunSettings.model_validate(bad)
 
 
 def test_run_settings_names_the_pair() -> None:
-    good = cl.RunSettings(name="rna.mylab-gpu", variants=[variant("a", default=True)])
+    good = cl.RunSettings.model_validate(
+        {"name": "rna.mylab-gpu", "variants": [variant("a", default=True)]}
+    )
     assert good.variants[0].text == "a = 1"
     assert cl.unpair(good.name or "") == ("rna", "mylab-gpu")
     for bad in ("rna", "rna.", ".mylab", "RNA.mylab", "rna..mylab"):

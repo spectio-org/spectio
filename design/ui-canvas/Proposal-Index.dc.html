@@ -85,7 +85,7 @@ main > *{flex-shrink:0}
   </section>
 </main>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
 class Component extends DCLogic {
 renderVals() {
   const chosen = ['Launchpad-B', 'Launch-A', 'Compute-B', 'Home-A', 'Pipeline-C', 'Run-C'];
@@ -106,6 +106,22 @@ renderVals() {
     { name: 'Run detail', note: 'round 1; see C below', color: '#7750D4', tint: '#F1ECFC', icon: 'M7 4.5l12 7.5-12 7.5z', opts: [
       O('A', 'Run', 'overview first', 'Progress bar and tiles, a Gantt per process with a now line, tabs over a live task table, log docked at the bottom. The whole run at a glance; the table gets few rows, and the Gantt needs task times the API lacks.'),
       O('B', 'Run', 'process drill-down', 'Progress ring header, processes as a metro line with segmented bars, the selected process with its running tasks and live log. Best for why is this slow or failing; no time axis.')
+    ]},
+    { name: 'Runs list', note: 'ui-spec §4.3, inbox #161; A recommended, not chosen yet', color: '#7750D4', tint: '#F1ECFC', icon: 'M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01', opts: [
+      O('A', 'Runs', 'one table', 'depictio Projects applied to runs: pill search and tray, state filter with counts, one glass panel, star column, one tag plus one short line per state, Progress and Where columns, icon row actions. A restyle of RunsPage, no new API; a failure is one row among others.'),
+      O('B', 'Runs', 'grouped by what needs you', 'Three collapsible SectionCards (Needs you, Running and queued, Finished), each with its own table; a Needs you row carries one action (Resume…, See the logs). Failures come first; repeats Home H, three queries, and needs a needs-you filter plus stall and resume fields on list items.')
+    ]},
+    { name: 'Performance', note: 'ui-spec §4.12; A recommended, not chosen yet', color: '#12808A', tint: '#E3F4F5', icon: 'M4 20h16 M7 16v-5 M12 16V6 M17 16v-8', opts: [
+      O('A', 'Performance', 'one card stack', 'The run tab and the page share one stack: one control bar (metric tabs, Used | % of request, Count), waste lines, full-width chart cards with Chart | Table, then the AG Grid table. The page adds a wrapping filter row like the Runs list. Follows the spec; states and phone drawn.'),
+      O('B', 'Performance', 'depictio dashboard tiles', 'Each chart is a depictio tile with its own metric tabs and Controls rail; waste lines sit in the rail; the page filters move to a right Filters panel; trend and partition share a row. Closest to depictio, but narrower charts, a spec edit and per-tile metrics against the single metric in the URL.')
+    ]},
+    { name: 'Single-step runs', note: 'ui-spec §4.15; A recommended, not chosen yet', color: '#2F7FA8', tint: '#E3F0F7', icon: 'M5 12h4 M15 12h4 M9 8h6v8H9z', opts: [
+      O('A', 'Target', 'kit tags, chain kept', 'Under the run name, a named group of kit Tags in depictio\'s Template grammar (kind in the scope colour, name, version, checksum with an icon Copy); the Snakemake chain to the target sits in the Rules card, as Launch\'s preview drew it. No spec edit; the kit Tag gains a sky tone. States and phone drawn.'),
+      O('B', 'Target', 'the target in the What ran line', 'No target row: the run line reads like the Runs list, version, source and checksum move to Facts, the rules table tags the target and folds the rules not needed into one row; no chain. Cheapest, but a spec edit and the checksum sits one card lower.')
+    ]},
+    { name: 'Review', note: 'ui-spec §4.5; A recommended, not chosen yet', color: '#D9890B', tint: '#FDF6EA', icon: 'M5 21V4 M5 4h12l-2.5 4 2.5 4H5', opts: [
+      O('A', 'Review', 'evidence first, sticky decision bar', 'The queue is one depictio Projects table; a gate opens full width on its declared evidence view and checks, with flagged items below, and every change lands in one sticky bar with the rerun flow and the one primary action. §4.5 as written; states and phone drawn.'),
+      O('B', 'Review', 'queue and detail side by side', 'The queue as a narrow grouped list beside the selected gate; decisions and pending changes in the gate header; J / K move the selection. Fastest triage of many gates, but narrower evidence, a list instead of a table and a spec edit.')
     ]},
     { name: 'Compute', note: 'computes and their profiles', color: '#2F7FA8', tint: '#E8F3F9', icon: 'M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01', opts: [
       O('A', 'Compute', 'list and detail', 'Depictio Administration, Groups, copied: compute list beside its fields, cluster facts and a profiles table with default, edit, delete. Familiar and dense for admins; says nothing about how busy the cluster is.'),

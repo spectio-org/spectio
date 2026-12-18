@@ -187,7 +187,7 @@ test("Launch shows a Workflow map of the loaded pipeline, folded until opened", 
     "/api/v1/workflows:inspect": inspected,
     "/api/v1/workflows:graph": { ...DOC, producer: "bioflow-insight", estimate: true, nodes: DOC.nodes.map(({ status, counts, metrics, first_start, last_end, ...n }) => n) },
   });
-  app("/launch?location=/data/demo");
+  app("/launch/parameters?location=/data/demo"); // the map sits on the Parameters step of the wizard
   const open = await screen.findByRole("button", { name: /Workflow map/ });
   expect(open).toHaveAttribute("aria-expanded", "false");
   await userEvent.click(open);
@@ -229,8 +229,9 @@ test("Launch has no Workflow map without the flag", async () => {
     "/api/v1/features": { features: [] },
     "/api/v1/workflows:inspect": { location: "/data/demo", revision: null, engine: "nextflow", engine_files: ["main.nf"], main_scripts: ["main.nf"], name: "demo", version: null, engine_version: null, engine_versions: {}, schema: null, schema_source: "none", profiles: [], params_file: null },
   });
-  app("/launch?location=/data/demo");
+  app("/launch/parameters?location=/data/demo"); // the step where the map would be
   expect((await screen.findAllByRole("button", { name: /Parameters/ })).length).toBeGreaterThan(0);
+  await screen.findByRole("group", { name: "Parameters" }); // the step is open and loaded
   expect(screen.queryByRole("button", { name: /Workflow map/ })).toBeNull();
 });
 

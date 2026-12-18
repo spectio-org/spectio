@@ -187,3 +187,108 @@ run.wait(until="gate")                          # or "end"
   - a wheel size and contents check;
   - the local → Compose hand-over test;
   - a test that every `/admin/*` operation of the OpenAPI document maps to a CLI command ([`admin-and-operations.md`](admin-and-operations.md) §0, item 2) *(assumed — pending Thomas, inbox #28)*.
+
+## 7. `spectio check`: a static capability report (T11, 2026-12-15)
+
+Thomas (2026-12-14, [next wave T11](../playbooks/next-wave.md#t11-any-snakemake-or-nextflow-pipeline-thomas-2026-12-14-369-350-351-457)): any Snakemake or Nextflow pipeline must be usable with no change to its repository. `spectio check` says, before any launch, what a pipeline offers and what Spectio would have to add. The library is `packages/spectio/src/spectio/check.py`; the command is `spectio check` in the `spectio` tree (`spectio/cli/main.py`; `python -m spectio.check` runs the same code), and `GET /workflows:inspect` carries the report (§7.5).
+
+### 7.1 The command
+
+```bash
+spectio check <repo|path> [--rev TAG|BRANCH|COMMIT] [--software apptainer|singularity|docker|conda|none]
+              [--profile test] [--engine-version 26.10.4] [--json]
+```
+
+- **Static.** It launches nothing: no engine, no container, no scheduler. It reads files only. The one network access is the `git clone` of a repository location: shallow at a tag or branch, whole for a commit, with no submodule, no terminal prompt and no hooks. A location is written as for the catalog (`spectio.locations`: an absolute path, `owner/repo` or an `https://` or `ssh://` URL; a revision never starts with `-`). A local directory is read in place.
+- **Engine.** `nextflow.config` or `main.nf` makes it Nextflow; `workflow/Snakefile` or `Snakefile` makes it Snakemake; anything else is `unsupported`.
+- **Text patterns, not an engine parse.** The counts follow the two capability-row methods of T16 (`nfcore-capability-row` and `snakemake-capability-row` v3, branch `spike/skill-distill`), so the two can check each other. For Nextflow, comments and string contents are masked before braces are counted, so a `{` in a string or a `//` in a URL does not shift a block.
+- **Inputs of the verdict.** `--software` (default `apptainer`, the corpus default) is the software deployment the launch would use; `--profile` (default `test`) the profile it would add; `--engine-version` the engine the site runs. Without `--engine-version`, a minimum version is reported, not judged; DSL1 is judged against Spectio's engine floor.
+
+### 7.2 What it reports
+
+One list of capabilities per engine. Each value is computed from the files named here.
+
+| Capability | Nextflow (source) | Snakemake (source) |
+|---|---|---|
+| parameter schema | `nextflow_schema.json`: dialect, groups (`$defs`, else `definitions`), parameters, required | `workflow/schemas/*`, and whether a code line calls `validate(` |
+| profiles | the first-level names of the `profiles` block of `nextflow.config`; `test*` listed apart | folders `profiles/` or `snakemake_profiles/` holding `config.yaml` or `config.v<N>+.yaml` |
+| configfile | the params file (`-params-file`), checked against the schema | the `configfile:` value (a literal, or a name assigned in the Snakefile); the `.test/` or `.tests/` `config.yaml` files |
+| containers and conda | modules (`modules/**/main.nf`) with a `container` line, with a `conda` line | `workflow/envs/*.y(a)ml`, `conda:` directives, rule `container:` lines, a top-level `container:` or `containerized:` |
+| modules or wrappers | `main.nf` files under `modules/nf-core`, `modules/local`, `subworkflows/nf-core`, `subworkflows/local`; the `plugins` block | `wrapper:` directives; rules; `.smk` files |
+| entry scripts | `manifest.mainScript` (default `main.nf`), then the other top-level `*.nf` | `workflow/Snakefile` or `Snakefile` |
+| checkpoints | none (a Snakemake notion) | `checkpoint` lines |
+| minimum engine version | `manifest.nextflowVersion` | the first `min_version("…")` |
+| syntax | `DSL1` when the entry script or `nextflow.config` asks for `dsl = 1`, or has `.into {` or a process output ending in `into` (comments, strings and shell blocks ignored); else `v2` when the entry script has a typed top-level `params { … }` block; otherwise "not determined statically" (§7.6, item 4) | none |
+
+Then three lists, each item `{what, why}`, the reason read from the files:
+
+- **Launch values.** What Spectio sets for the launch with no change to the pipeline: an engine variable, a command-line flag, a line of Spectio's own config. Examples: `--cores N beside --jobs` when a rule reads `workflow.cores` (T1 issue 26); `apptainer.enabled = true` under `--software apptainer` for a Nextflow pipeline with no `apptainer` profile, such as nf-core/nanoseq 3.1.0 (§7.6, item 12).
+- **Overlay.** What Spectio would have to add to the pipeline's configuration for this launch to work: a config file or a profile the pipeline does not have. Example: `docker.enabled = true` under `--software docker` for a pipeline with no `docker` profile. A Snakemake pipeline with no image anywhere needs none under `--software apptainer` when every rule that runs something declares `conda:` or `wrapper:`, in the files read and all they `include:` (no computed or missing include, no `module`): the default environment also deploys conda, and a note says so *(assumed — pending Thomas, [inbox #197](../reviews/inbox.md))*. When it does not, the overlay item names the first cause as its class (a `module`, a computed include, an include that cannot be read, a rule that runs without `conda:` or `wrapper:`, no rule declaring `conda:`) and puts the rule or file in `detail`, so the check report groups by class.
+
+  A Snakemake pipeline also lists, in `capabilities.engine_modules`, the third-party Python modules imported at column 0 of the files read (the `Snakefile`, `workflow/rules/**/*.smk` and the files they `include:` by a literal path) and, indented, in their `run:` blocks and `onstart:` / `onsuccess:` / `onerror:` handlers. Snakemake runs those files and bodies in its own process, so a rule's `conda:` or an image does not supply them ([audit of 2026-12-17](../research/g4-smk-toplevel-imports-2026-12-17.md)). Dropped: the standard library, Snakemake 9.27.1's own direct requirements, relative imports, and the names of `.py` files and folders in the pipeline's tree; any other indented import (in a function or a branch) is not read. `pandas` and `numpy` are supplied by the engine environment: a note says "the engine environment needs: …", with no overlay. Any other module is an overlay item "a Python module for the engine", its names in `detail`, whatever `--software` says *(assumed — pending Thomas, [inbox #210](../reviews/inbox.md), option (a))*. The engine environment of the dev image carries `pandas` and `numpy`: `dev/snakemake.lock.txt` pins `numpy==2.5.4` (line 727) and `pandas==3.1.0` (line 809), and `dev/snakemake.lock.arm64.txt` the same names at the same lines (`numpy==2.5.5`, `pandas==3.1.1`); both are `snakemake-executor-plugin-slurm` 2.8.0 requirements ("via" comments at lines 794–796 and 868, `dev/snakemake.lock.txt`), and `dev/minikube/up.sh:88` copies the locks into the image (`dev/minikube/Dockerfile:41–48` installs the one for the architecture). A test keeps every name of `ENGINE_ENV_MODULES` pinned in both locks. Whether the Snakemake environment on a real SLURM site carries them is **[to be validated]** for SLURM: Spectio does not yet build that environment, and a site that installs the executor plugin gets both as its dependencies.
+- **Unsupported.** Why no launch can work: no engine found, no entry script, an engine older than the pipeline asks for, or a DSL1 pipeline on Nextflow 22.12 or later, which removed DSL1 ([DSL1 migration](https://docs.seqera.io/nextflow/migrations/dsl1)); with an older `--engine-version`, DSL1 is a note.
+
+**Notes** carry what a reader should know and the check cannot decide: modules without a container, a memory directive sized from an input's bytes (`7.B * fasta.size()`, the sarek failure of round 7), a `test` profile that still sets `params.max_*`, a pipeline written for an engine older than the strict parser's default.
+
+### 7.3 Verdict and exit codes
+
+| Verdict | When | Exit code |
+|---|---|---|
+| `ready` | no overlay and nothing unsupported; launch values may be listed | 0 |
+| `overlay` | at least one overlay item, nothing unsupported | 20 |
+| `unsupported` | at least one unsupported reason | 21 |
+| (no report) | the location could not be read or fetched | 1 |
+| (no report) | usage error | 2 |
+
+20 and 21 sit outside the codes of §2, so a script tells a verdict from a failure. *(assumed — pending Thomas, [inbox #188](../reviews/inbox.md))*
+
+### 7.4 JSON contract (`--json`, schema 1)
+
+```json
+{
+  "schema": 1,
+  "location": "nf-core/nanoseq", "rev": "3.1.0", "path": "/tmp/spectio-check-…/pipeline",
+  "engine": "nextflow",
+  "capabilities": {"profiles": ["conda", "docker", "singularity", "test", "…"], "min_engine": "!>=22.10.1", "…": "…"},
+  "launch_values": [{"what": "apptainer.enabled = true", "why": "the pipeline has no 'apptainer' profile ('singularity' is there)"}],
+  "overlay": [],
+  "unsupported": [],
+  "notes": ["'test' sets params.max_* (the template before resourceLimits)", "…"],
+  "verdict": "ready"
+}
+```
+
+- The top-level keys are fixed for schema 1. The keys of `capabilities` differ per engine (§7.2); a new one may be added without a new schema number, a key is never renamed or removed without one.
+- `path` is the directory read: a temporary clone for a repository, removed when the command ends.
+
+### 7.5 The CLI and the API
+
+The library function `spectio.check.check(root, software=, profile=, engine_version=)` is the one reader. The server calls it on the checkout it already makes:
+
+- in `GET /workflows:inspect` ([api §5](api-and-data-model.md#5-endpoint-catalogue-api-v1)), adding a `check` field with the same object as `--json`, without `location`, `rev` and `path`;
+- when a pipeline is added to the catalog ([api §5.6](api-and-data-model.md#56-pipeline-catalog-001)), keeping the report with the entry, so the catalog shows the verdict and the Launch form lists the launch values and the overlay before a run.
+
+The verdict is advice: it never refuses a launch or a catalog entry. `--engine-version` is the version the server already reads for `engine_versions`. *(assumed — pending Thomas, [inbox #189](../reviews/inbox.md))*
+
+### 7.6 The zero-intrusion audit
+
+Every place where Spectio asked, or would ask, a pipeline to change, or set something around it, up to T1 round 7 (2026-12-15). Sources: the round 7 compatibility table (`docs/progress/T1-corpus.md`, branch `docs/corpus-r7`), the generated config (`runner/headscript.py` `nextflow_config`), the head script's Snakemake arguments, the bridges ([architecture §13](architecture-plugins-and-packaging.md)), the site wrappers `nextflow.sh` and `snakemake.sh` of login1, and the T1 issues ([t1-issues](../reviews/t1-issues-2026-12-08.md); issues 25 to 31 are on branch `docs/corpus-r7`).
+
+| # | Place | What it sets | Decision | Why, or how |
+|---|---|---|---|---|
+| 1 | `.spectio/spectio.config`, loaded with `-c` | executor, `queue`, `clusterOptions` (`--account`, `--constraint`, `--gres`), generic `process.cpus`, `memory`, `time`, `apptainer.runOptions`, the local executor's caps | **keep** | The environment's values, not the pipeline's. Generic `process` settings only, so the pipeline's `withName` and `withLabel` selectors still win (Nextflow's selector priority, [config docs](https://www.nextflow.io/docs/latest/config.html) **[to be validated: the section]**); never a `plugins` block, which would replace the pipeline's (inbox #69). |
+| 2 | the nf-spectio plugin through `NXF_PLUGINS_DEFAULT` | the event bridge | **keep** | An engine setting, not a file of the pipeline ([architecture §13.8](architecture-plugins-and-packaging.md#138-runs-started-from-a-terminal)). |
+| 3 | `--logger spectio` and `PYTHONPATH` for Snakemake | the event bridge | **keep** | The same, for Snakemake. |
+| 4 | `nextflow.sh` sets `NXF_SYNTAX_PARSER=v1` for a hard-coded list of pipelines (T1 issue 22) | the parser | **open** (2026-12-16) | `check` reports `syntax`: `v2` when a typed `params` block is there (ampliseq 3.0.0, pairgenomealign 3.0.5); otherwise a note when the manifest asks for an engine older than 25.10, taken as the release where the strict parser became the default **[to be validated]**. The heuristic finds chipseq, smrnaseq, viralrecon and methylseq but misses bacass, funcscan and hic, which ask for 25.10.4 and still needed v1, so it cannot set the value alone. Measured 2026-12-17 ([g4-nf-lint-2026-12-17](../research/g4-nf-lint-2026-12-17.md)): Nextflow 25.10.4 `nextflow lint` flags 0 of the 3 v1-only pipelines (bacass 2.7.0, funcscan 4.0.0, hic 3.0.0) and flags the control chipseq 2.1.0 (79 errors), with the same output with and without `NXF_SYNTAX_PARSER=v1`; so `check --lint` cannot set the value. The run takes `NXF_SYNTAX_PARSER` per catalog entry or per launch, never per site. The wrapper's list then goes ([inbox #190](../reviews/inbox.md)). Built: `check` reports `syntax` (`check.py:262-270`) and the launch value exists, `[engines] nxf_syntax_parser` and `workflow.nxf_syntax_parser` set `NXF_SYNTAX_PARSER` (`config.py:123`, `runner/headscript.py:641-646`, `runner/types.py:152`; `a42ae381`). Open, justified: no source sets the value automatically (manifest heuristic misses three, lint flags none of them), and the wrapper's list is login1's, outside this repository; no successor. |
+| 5 | `nextflow.sh` keeps the engine's `bin` last on `PATH` (round 7, row 84) | `PATH` | **keep (site)** | A site fix: the engine's Python 3.14 shadowed the module's own. Nothing in the pipeline. A `doctor` check is the follow-up. |
+| 6 | `snakemake.sh` exports `APPTAINERENV_XDG_CACHE_HOME=/tmp` and `APPTAINERENV_CONDA_DEFAULT_CHANNELS` (T1 issue 23) | conda inside Apptainer | **done** (2026-12-17) | They belong to the compute environment of an Apptainer site, not to a wrapper. Nothing in the pipeline. Built: the optional `env` mapping of an environment and of a compute (`environments.py` `ENV_KEY`, keys `APPTAINERENV_[A-Z][A-Z0-9_]*` only, values at most 1024 characters with no control character, at most 16), recorded in the run's snapshot, exported by the head script shell-quoted before the engine (`runner/headscript.py` `engine_env`, checked again there), and `spectio doctor`'s `apptainer_env` line (`cli/doctor.py`): a `warn` for each environment that deploys with conda and Apptainer and sets no `APPTAINERENV_XDG_CACHE_HOME`, with the one-line fix. A site sets the values in `environments.toml` or `computes.toml`; the wrapper's exports are then no longer needed. |
+| 7 | no `--cores` on a Snakemake SLURM launch (T1 issue 26) | `workflow.cores` | **done** (2026-12-16) | `check` lists `--cores N beside --jobs` when a rule reads `workflow.cores` (ms-proteomics, `protein_search.smk:35`). The head passes `--cores` on SLURM as the issue proposes. A launch value, not a pipeline change. Built: `check.py:484-489` (`27473efa`, 2026-12-15); `runner/headscript.py:383` passes `--cores SLURM_CORES` on a SLURM launch without a profile or concurrency flag (`9695062e`, 2026-12-16). |
+| 8 | `[engines] extra_args = {snakemake = ["--directory", ".test"]}` for the corpus (T1 issue 1) | the working directory | **done** (2026-12-16) | Server-wide, and the results land in the shared checkout. `check` lists the `.test` or `.tests` configs and the launch value `--directory .test`; a per-launch working directory (a path inside the pipeline, `.test` allowed as a leading name, already in `spectio.locations`) replaces the setting. Built: `check.py:462-495` lists the `.test` configs and `--directory .test`; the corpus driver sends `workflow.workdir` and `params_file` per launch (`tests/pipelines/real/via_spectio.py:166-167`, `4b8480f7`, 2026-12-08), and `corpus.yaml` holds no `extra_args`. The server's own setting is site configuration, outside this repository **[to be validated: login1's `spectio.toml`]**. |
+| 9 | the driver reads the `.test` config and sends its values as `params` (T1 issue 1) | `.spectio/params.json` as the configfile | **done** (2026-12-16) | With item 8, the pipeline's own `.test/config/config.yaml` is the params file, so files next to it (`samples.csv` of rna-longseq-de-isoform) resolve. Built with item 8: `via_spectio.py:166` sends `params: {}` and `params_file`, never the `.test` values as `params` (`4b8480f7`). |
+| 10 | `default_resources.mem_mib = 8192` on Snakemake launches | a launch field | **keep** | A launch value of the run (api §5.7), not a pipeline change. |
+| 11 | `withName: BWAMEM1_INDEX { memory = 1.GB }` for nf-core/sarek 3.10.0 (rows 95, 98; not built) | an overlay config | **done** (2026-12-16) | The sized-memory rule also matches BWA_INDEX in hic 3.0.0 and methylseq 4.2.0, which ran green: statically, `check` cannot tell whether the `test` profile reaches the process, so it is a note with the overlay to try, not an `overlay` verdict. Built: `check.py:300-312` (`27473efa`, 2026-12-15), a note when a `test` profile is chosen and a module sizes its memory from an input's bytes. |
+| 12 | no `apptainer` profile (nf-core/nanoseq 3.1.0 and 12 others, none run) | `apptainer.enabled = true` in `.spectio/spectio.config` | **done** (2026-12-16; decision *assumed — pending Thomas, [inbox #198](../reviews/inbox.md)*) | Written when the environment's `software` lists `apptainer` ([`apptainer.enabled`](https://docs.seqera.io/nextflow/reference/config/apptainer), default `false`). Not written when the pipeline's config outside `profiles`, a chosen profile, a config layer or the extra config file already switches a software tool on (Nextflow 26.10.4 stops with "Cannot enable more than one container engine"), when a layer or the extra file sets `apptainer.enabled` either way, or when a chosen profile is not in the pipeline's `nextflow.config` or is named `conda` or `mamba`. `check` reports it as a launch value, and keeps `overlay` when the pipeline's own config enables another tool. A static reading: no pipeline was run this way. Built: `check.py:277-290` and `runner/headscript.py:42` (`b7014ab7`). |
+| 13 | `-B /scratch` in the environment's Apptainer arguments (T1 issue 20) | `apptainer.runOptions` | **keep** | An environment value, written in item 1. |
+| 14 | the pre-pull's `nextflow inspect` (T1 issue 30, fixed) | reports under the results | **keep** | Spectio's own command; since the fix it writes nothing into the run's results. |
+
+**Prototype check (2026-12-15).** On shallow clones of the 17 Nextflow pipelines green in round 7, at their pinned tags (demo 1.2.0, fetchngs 1.13.0, pairgenomealign 3.0.5, epitopeprediction 3.2.0, smrnaseq 2.4.1, hic 3.0.0, funcscan 4.0.0, chipseq 2.1.0, bacass 2.7.0, ampliseq 3.0.0, rnaseq 3.27.0, methylseq 4.2.0, differentialabundance 2.0.0, taxprofiler 2.0.1, viralrecon 3.0.0, scrnaseq 4.2.0, mhcquant 3.3.0), `check --software apptainer --engine-version 26.10.4` answers `ready` for all 17, as the table's "Overlay: none"; demo and fetchngs answer `ready` with `--software conda` too. nanoseq 3.1.0 answered `overlay`, as the table then said (`ready` with a launch value since 2026-12-16, item 12). sarek 3.10.0 answers `ready` with the BWA_INDEX note (item 11). With `--engine-version 25.10.4`, ampliseq and pairgenomealign answer `unsupported` (they need 26.04).

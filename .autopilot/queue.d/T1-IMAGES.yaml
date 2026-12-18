@@ -1,0 +1,7 @@
+lots:
+  - {id: T1-IMAGES-HYGIENE, status: admitted, proposed_by: inbox-213, track: T11, goal: G3, brief: lots/t1-images-hygiene.md, route: sonnet, needs: [], max_usd: 8, max_turns: 90,
+     writes: [packages/spectio/src/spectio/runner/prepull.py, packages/spectio/src/spectio/cli/doctor.py, packages/spectio/src/spectio/config.py, packages/spectio/tests/test_prepull.py, docs/specs/api-and-data-model.md],
+     exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_prepull.py -q"}
+  - {id: T1-PULL-JOB, status: admitted, proposed_by: inbox-213, track: T11, goal: G3, brief: lots/t1-pull-job.md, route: opus, needs: [cluster], depends_on: [T1-IMAGES-HYGIENE], max_usd: 15, max_turns: 140,
+     writes: [packages/spectio/src/spectio/runner/**, packages/spectio/tests/test_prepull.py, packages/spectio/tests/test_headscript.py, docs/specs/api-and-data-model.md, docs/research/**, docs/progress/T1-corpus.md],
+     exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_prepull.py packages/spectio/tests/test_headscript.py -q && ls docs/research/pull-job-*.md"}

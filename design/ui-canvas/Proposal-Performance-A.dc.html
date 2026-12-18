@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spectio proposal — Performance A (one card stack, spec order)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* ---- proposal base, as in Proposal-Runs-A ---- */
+body{margin:0}
+main > *{flex-shrink:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{--fg:#212529;--fg2:#495057;--mut:#5F6670;--faint:#8A9199;--hair:rgba(33,37,41,.11);--line:rgba(33,37,41,.08);--well:rgba(33,37,41,.05);--ac:#7750D4;--ac-soft:#EFEAFB;--ac-fg:#5B3DB8;--pf:#12808A;--pf-soft:#E3F4F5;--pf-fg:#0B6870;--mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,monospace;
+  width:1440px;min-height:100vh;background:#FFFFFF;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;display:flex;flex-direction:column}
+.pg main{padding:18px 40px 48px;display:flex;flex-direction:column;gap:24px}
+.pg a{color:var(--ac-fg)}
+.pg :is(a,button,input,select,label):focus-visible{outline:none;box-shadow:0 0 0 3px rgba(119,80,212,.35)}
+.btn{height:36px;padding:0 14px;border-radius:999px;border:none;font:inherit;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap;text-decoration:none;background:#FFFFFF;color:var(--fg);box-shadow:inset 0 0 0 1px rgba(33,37,41,.16)}
+.btn.sm{height:30px;padding:0 11px;font-size:12.5px}
+.pg .btn.pri{background:var(--ac);color:#FFFFFF;box-shadow:0 8px 20px -10px rgba(119,80,212,.75)}
+.pg .btn.pf{background:var(--pf);color:#FFFFFF;box-shadow:0 8px 20px -10px rgba(18,128,138,.7)}
+.panel{background:#FFFFFF;border-radius:18px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 14px 32px -20px rgba(33,37,41,.2)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.green{background:#EBFBEE;color:#2B8A3E;box-shadow:inset 0 0 0 1px #B2F2BB}
+.pill.blue{background:#E7F5FF;color:#1971C2;box-shadow:inset 0 0 0 1px #A5D8FF}
+.pill.grey{background:#F1F3F5;color:#495057;box-shadow:inset 0 0 0 1px #DEE2E6}
+.pill.orange{background:#FFF4E6;color:#C2410C;box-shadow:inset 0 0 0 1px #FFD8A8}
+.pill.teal{background:var(--pf-soft);color:var(--pf-fg);box-shadow:inset 0 0 0 1px rgba(18,128,138,.25)}
+.pill.red{background:#FFF5F5;color:#C92A2A;box-shadow:inset 0 0 0 1px #FFC9C9}
+.mono{font-family:var(--mono);font-size:.9em}
+.mut{color:var(--mut)}
+.ico{width:30px;height:30px;border-radius:9px;border:none;background:transparent;color:var(--fg2);display:inline-grid;place-items:center;cursor:pointer;padding:0;flex-shrink:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.num-s{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* ---- board chrome ---- */
+.h1{margin:0;font-size:30px;font-weight:750;letter-spacing:-.022em}
+.lead{margin:4px 0 0;font-size:15px;color:var(--mut);max-width:1120px}
+.strip{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.dt{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.dt th{text-align:left;font-size:12px;font-weight:650;color:var(--fg2);background:#F1F3F5;padding:7px 10px}
+.dt th:first-child{border-radius:999px 0 0 999px}.dt th:last-child{border-radius:0 999px 999px 0}
+.dt td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--fg2)}
+.dt td b{color:var(--fg)}
+.dt td.rec{background:#F4FBF6}
+.sec{display:flex;flex-direction:column;gap:12px}
+.sech{display:flex;align-items:center;gap:12px}
+.sech h2{margin:0;font-size:21px;font-weight:720;letter-spacing:-.015em}
+.sech p{margin:0;font-size:13.5px;color:var(--mut)}
+.num{width:30px;height:30px;border-radius:10px;background:var(--fg);color:#FFFFFF;font-weight:700;display:grid;place-items:center;font-size:14px;flex-shrink:0}
+.refs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.opt{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:22px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair)}
+.opt[data-rec="true"]{box-shadow:0 0 0 2px #2F9E44,0 14px 32px -20px rgba(47,158,68,.45)}
+.ot h3{margin:0;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.ot p{margin:3px 0 0;font-size:13px;color:var(--mut)}
+.frame{background:#F8F9FA;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0;overflow:hidden}
+.fc{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
+.note{margin:0;font-size:12px;color:var(--mut)}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13px;color:var(--fg2)}
+.pc ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.pc li{display:grid;grid-template-columns:18px 1fr;gap:6px}
+.pc .h{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px}
+/* ---- the screen ---- */
+.screen{background:#FFFFFF;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:18px 22px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.sl{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--pf-fg);display:flex;align-items:center;gap:8px}
+.sl::after{content:"";flex:1;height:1px;background:var(--line)}
+.phead{display:flex;align-items:center;gap:14px}
+.hicon{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px var(--hair),0 6px 16px -10px rgba(33,37,41,.35)}
+.ptitle{margin:0;font-size:27px;font-weight:750;letter-spacing:-.022em;line-height:1.15}
+.psub{margin:2px 0 0;font-size:14px;color:var(--mut);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.psub i{font-style:normal;color:#CED4DA}
+.rtabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.rtabs button{height:40px;padding:0 13px;border:none;background:transparent;font:inherit;font-size:14px;font-weight:600;color:var(--mut);display:inline-flex;align-items:center;gap:7px;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
+.rtabs button[aria-selected="true"]{color:var(--ac-fg);border-bottom-color:var(--ac)}
+.rtabs .c{font-weight:500;color:var(--faint);font-size:12.5px}
+/* controls */
+.ctl{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 10px;border-radius:16px;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line)}
+.mt{display:flex;gap:3px;padding:3px;border-radius:999px;background:#FFFFFF;box-shadow:0 0 0 1px var(--hair)}
+.mt button{height:34px;padding:0 13px;border:none;border-radius:999px;background:transparent;font:inherit;font-size:13.5px;font-weight:600;color:var(--fg2);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.mt button[aria-selected="true"]{background:var(--tc-soft,var(--ac-soft));color:var(--tc-fg,var(--ac-fg));box-shadow:inset 0 0 0 1px var(--tc-line,rgba(119,80,212,.3))}
+.rg{border:none;margin:0;padding:0;display:flex;align-items:center;gap:4px;min-width:0}
+.rg legend{float:left;font-size:12px;font-weight:650;color:var(--mut);margin-right:6px;padding:0}
+.rg label{height:32px;padding:0 10px 0 8px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--fg2);background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.13);cursor:pointer;white-space:nowrap}
+.rg input{margin:0;width:14px;height:14px;accent-color:var(--tc,var(--ac))}
+.rg label:has(input:checked){box-shadow:inset 0 0 0 1.5px var(--tc,var(--ac));color:var(--fg)}
+.rg label:has(input:disabled){opacity:.5}
+.vsep{width:1px;height:26px;background:var(--hair)}
+.upd{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mut)}
+/* waste lines */
+.waste{display:flex;flex-direction:column;gap:6px}
+.wl{display:flex;align-items:center;gap:10px;padding:7px 8px 7px 12px;border-radius:12px;background:#FFF9EF;box-shadow:inset 0 0 0 1px #FFE3B3;font-size:13.5px;color:#7A4A0A}
+.wl b{color:#5C3507}
+.wl .btn{margin-left:auto}
+/* section card */
+.card{background:#FFFFFF;border-radius:18px;box-shadow:0 0 0 1px var(--hair),0 1px 2px rgba(33,37,41,.05),0 12px 28px -22px rgba(33,37,41,.25);padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px}
+.ch{display:flex;align-items:center;gap:11px}
+.chip{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex-shrink:0;background:var(--chip-bg,#F1ECFC);box-shadow:inset 0 0 0 1px rgba(33,37,41,.06)}
+.ch h4{margin:0;font-size:15.5px;font-weight:700}
+.ch .s{font-size:12.5px;color:var(--mut)}
+.ct{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--well);margin-left:auto}
+.ct button{height:30px;padding:0 11px;border:none;border-radius:8px;background:transparent;font:inherit;font-size:12.5px;font-weight:600;color:var(--fg2);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.ct button[aria-selected="true"]{background:#FFFFFF;color:var(--fg);box-shadow:0 0 0 1px var(--hair),0 2px 5px -3px rgba(33,37,41,.3)}
+figure{margin:0;display:flex;flex-direction:column;gap:6px}
+figcaption{font-size:12.5px;color:var(--fg2);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+figcaption .src{color:var(--mut)}
+/* box plot, HTML stand-in for plotly */
+.bp{display:flex;flex-direction:column}
+.bpr{display:grid;grid-template-columns:200px minmax(0,1fr) 168px;align-items:center;height:27px;gap:10px}
+.bpr:nth-child(even) .bpa{background:rgba(33,37,41,.018)}
+.bpn{font-family:var(--mono);font-size:12px;color:var(--fg);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bpa{position:relative;height:27px;background-image:linear-gradient(90deg,rgba(33,37,41,.07) 1px,transparent 1px);background-size:calc(100%/var(--div,8)) 100%}
+.wh{position:absolute;top:13px;height:1px;background:var(--bc)}
+.wh::before,.wh::after{content:"";position:absolute;top:-5px;width:1px;height:11px;background:var(--bc)}
+.wh::before{left:0}.wh::after{right:0}
+.bx{position:absolute;top:6px;height:15px;border-radius:3px;background:var(--bf);box-shadow:inset 0 0 0 1.3px var(--bc);min-width:3px}
+.md{position:absolute;top:4px;width:2px;height:19px;background:var(--bc);border-radius:1px}
+.mn{position:absolute;top:10px;width:7px;height:7px;transform:translateX(-3.5px) rotate(45deg);background:#FFFFFF;box-shadow:0 0 0 1.4px var(--bc)}
+.rq{position:absolute;top:1px;height:25px;border-left:1.5px dashed #C92A2A}
+.pt{position:absolute;width:4px;height:4px;border-radius:2px;background:var(--bc);opacity:.45}
+.bpv{font-size:12px;color:var(--fg2);white-space:nowrap}
+.bpv b{color:var(--fg)}
+.ax{display:grid;grid-template-columns:200px minmax(0,1fr) 168px;gap:10px;font-size:11px;color:var(--faint)}
+.axt{position:relative;height:16px}
+.axt span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.axt span:last-child{transform:translateX(-100%)}
+.leg{display:flex;gap:14px;align-items:center;font-size:12px;color:var(--mut);flex-wrap:wrap}
+.leg i{display:inline-block;vertical-align:middle;margin-right:5px}
+/* trend */
+.tr{position:relative;height:210px;margin:6px 190px 0 52px;background-image:linear-gradient(0deg,rgba(33,37,41,.08) 1px,transparent 1px);background-size:100% 25%;border-bottom:1px solid rgba(33,37,41,.2)}
+.trl{position:absolute;inset:0;background:var(--lc)}
+.trm{position:absolute;width:9px;height:9px;transform:translate(-50%,-50%);background:#FFFFFF;box-shadow:0 0 0 2px var(--lc)}
+.tre{position:absolute;left:calc(100% + 10px);transform:translateY(-50%);font-family:var(--mono);font-size:11.5px;font-weight:600;color:var(--lc);white-space:nowrap}
+.tyt{position:absolute;left:-52px;width:44px;white-space:nowrap;text-align:right;font-size:11px;color:var(--faint);transform:translateY(-50%)}
+.txt{position:absolute;top:calc(100% + 4px);font-size:11px;color:var(--faint);transform:translateX(-50%);white-space:nowrap}
+/* partition bars */
+.pb2{display:flex;gap:40px;align-items:flex-end;height:190px;padding:0 20px 0 50px;position:relative;background-image:linear-gradient(0deg,rgba(33,37,41,.08) 1px,transparent 1px);background-size:100% 25%;border-bottom:1px solid rgba(33,37,41,.2)}
+.pbg{display:flex;gap:6px;align-items:flex-end;height:100%}
+.bar{width:54px;border-radius:6px 6px 0 0;position:relative;display:flex;justify-content:center}
+.bar span{position:absolute;top:-20px;font-size:12px;font-weight:650;color:var(--fg);white-space:nowrap}
+.bar em{position:absolute;bottom:6px;font-style:normal;font-size:10.5px;font-weight:650;color:#FFFFFF;white-space:nowrap}
+.pbl{display:flex;gap:40px;padding:6px 20px 0 50px;font-size:12px;font-family:var(--mono);color:var(--fg2)}
+.pbl span{width:114px;text-align:center}
+/* AG Grid stand-in */
+.grid{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;table-layout:fixed}
+.grid th{text-align:left;font-size:12px;font-weight:600;color:var(--fg2);background:#F1F3F5;padding:0 8px;height:36px;white-space:nowrap;overflow:hidden}
+.grid th:first-child{border-radius:999px 0 0 999px;padding-left:12px}.grid th:last-child{border-radius:0 999px 999px 0}
+.grid th button{border:none;background:transparent;font:inherit;color:inherit;padding:0;display:inline-flex;gap:3px;align-items:center;cursor:pointer}
+.grid td{padding:0 8px;height:40px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg2);font-variant-numeric:tabular-nums}
+.grid td:first-child{padding-left:12px}
+.grid tr:last-child td{border-bottom:none}
+.lnk{border:none;background:transparent;font:inherit;padding:0;color:var(--ac-fg);font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(91,61,184,.3);text-underline-offset:2px}
+.pname{font-family:var(--mono);font-size:12.5px;color:var(--fg);font-weight:600;text-decoration:none}
+.lo{color:#C2410C}.hi{color:#1971C2}
+.tfoot{display:flex;align-items:center;gap:10px;padding:8px 2px 0;font-size:12.5px;color:var(--mut)}
+/* filters */
+.fl{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end}
+.ff{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:650;color:var(--fg2)}
+.ff select{height:36px;border-radius:10px;border:none;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);font:inherit;font-size:13.5px;font-weight:500;padding:0 30px 0 11px;background:#FFFFFF;color:var(--fg)}
+.dr{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--well)}
+.dr label{height:30px;padding:0 10px;border-radius:8px;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--fg2);cursor:pointer;white-space:nowrap}
+.dr input{margin:0;accent-color:var(--pf)}
+.dr label:has(input:checked){background:#FFFFFF;color:var(--pf-fg);box-shadow:0 0 0 1px rgba(18,128,138,.35)}
+.live{font-size:13px;color:var(--fg2);display:flex;align-items:center;gap:10px}
+/* states */
+.states{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.st{padding:11px;display:flex;flex-direction:column;gap:8px}
+.mini{background:#FFFFFF;border-radius:14px;box-shadow:0 0 0 1px var(--hair);padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-height:196px;font-size:12.5px}
+.sk{height:11px;border-radius:6px;background:linear-gradient(90deg,#F1F3F5,#E9ECEF,#F1F3F5)}
+.land{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;padding:4px}
+.land h4{margin:0;font-size:14.5px;font-weight:700}
+.land p{margin:0;font-size:12.5px;color:var(--mut);max-width:290px}
+.msg{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;border-radius:12px;font-size:12.5px}
+.msg.err{background:#FFF5F5;box-shadow:inset 0 0 0 1px #FFC9C9;color:#8A1C1C}
+.msg.warn{background:#FFF9EF;box-shadow:inset 0 0 0 1px #FFE3B3;color:#7A4A0A}
+.msg.info{background:#F1F7FD;box-shadow:inset 0 0 0 1px #CFE3F6;color:#1C4F7A}
+/* phone */
+.phones{display:grid;grid-template-columns:410px 410px 410px;gap:24px;align-items:start}
+.phone{width:390px;height:844px;border-radius:40px;background:#FFFFFF;box-shadow:0 0 0 10px #212529,0 30px 60px -20px rgba(33,37,41,.45);overflow:hidden;position:relative;display:flex;flex-direction:column;margin:10px}
+.pbody{flex:1;min-height:0;padding:10px 14px;display:flex;flex-direction:column;gap:10px;background:#F8F9FA;overflow:hidden}
+.ptabs{display:flex;gap:6px;overflow:hidden}
+.ptabs button{height:44px;padding:0 14px;border:none;border-radius:999px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.14);font:inherit;font-size:14px;font-weight:600;color:var(--fg2);flex-shrink:0}
+.ptabs button[aria-selected="true"]{background:var(--tc-soft);color:var(--tc-fg);box-shadow:inset 0 0 0 1px var(--tc-line)}
+.seg{display:flex;gap:3px;padding:3px;border-radius:999px;background:var(--well);border:none;margin:0}
+.seg label{flex:1;height:44px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:600;color:var(--fg2)}
+.seg input{margin:0;accent-color:var(--tc,var(--ac))}
+.seg label:has(input:checked){background:#FFFFFF;color:var(--fg);box-shadow:0 0 0 1px var(--hair)}
+.pcard{background:#FFFFFF;border-radius:16px;box-shadow:0 0 0 1px var(--hair),0 8px 20px -16px rgba(33,37,41,.3);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.rb{position:relative;height:16px;border-radius:8px;background:#F1F3F5}
+.rb .r{position:absolute;top:5px;height:6px;border-radius:3px;background:var(--rl)}
+.rb .q{position:absolute;top:2px;height:12px;border-radius:4px;background:var(--rq)}
+.rb .m{position:absolute;top:0;width:3px;height:16px;border-radius:2px;background:var(--fg)}
+.rb .t{position:absolute;top:-2px;height:20px;border-left:1.5px dashed #C92A2A}
+.scrim{position:absolute;inset:0;background:rgba(33,37,41,.38)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:26px 26px 0 0;padding:10px 16px 22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 -20px 40px -20px rgba(33,37,41,.4)}
+.grab{width:40px;height:5px;border-radius:3px;background:#CED4DA;align-self:center}
+.lab{font-size:13px;font-weight:650;color:var(--fg2)}
+.psel{height:46px;border-radius:12px;border:none;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);font:inherit;font-size:15px;padding:0 12px;background:#FFF;color:var(--fg);width:100%}
+.tog{height:44px;padding:0 14px;border:none;border-radius:999px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(33,37,41,.16);font:inherit;font-size:14px;font-weight:600;color:var(--fg2);font-family:var(--mono)}
+.tog[aria-pressed="true"]{background:var(--pf-soft);color:var(--pf-fg);box-shadow:inset 0 0 0 1.5px var(--pf)}
+.gaps{border-radius:18px;background:#F8F9FA;box-shadow:inset 0 0 0 1px var(--line);padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.gaps ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--fg2)}
+.check{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--fg2)}
+.check li{display:grid;grid-template-columns:18px 1fr;gap:6px}
+</style>
+</helmet>
+<div class="pg">
+  <dc-import name="ProposalTopbar" section="runs" trail="Runs>#runs" here="Performance, proposal A" hint-size="100%,76px"></dc-import>
+  <main>
+
+    <header>
+      <h1 class="h1">Performance A: one card stack, in the spec's order</h1>
+      <p class="lead">ui-spec §4.12 (0.0.2), api §5.5. Read from <span class="mono">web/src/runs/ByProcess.tsx</span> (today's By process view, which this tab replaces), the chosen Run C tab strip, the Runs A filter tray, and depictio's plotly tile and Filters panel. The run's Performance tab and the Performance page are the same stack: controls, waste lines, chart cards with Chart | Table, the table. The other option: <a href="Proposal-Performance-B.dc.html">Proposal-Performance-B</a>, depictio's dashboard tiles.</p>
+    </header>
+
+    <!-- ===== decision strip ===== -->
+    <section class="panel strip" aria-labelledby="ds-h">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <h2 id="ds-h" style="margin: 0; font-size: 17px; font-weight: 700;">Decision for Thomas: how are the charts, their controls and the filters laid out?</h2>
+        <span class="pill green">Green ring = recommended</span>
+      </div>
+      <table class="dt">
+        <thead><tr><th style="width: 15%;">Option</th><th>What it is</th><th style="width: 30%;">What changes from the spec and today</th><th style="width: 16%;">Build cost</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="rec"><b>A · One card stack</b><br><a href="Proposal-Performance-A.dc.html">this board</a></td>
+            <td class="rec">One control bar (metric tabs, Resident | Virtual, Used | % of request, Count) drives every card below it. Waste lines, then full-width collapsible chart cards with Chart | Table, then the AG Grid table. The page puts its filters in one wrapping row above, like the Runs list tray.</td>
+            <td class="rec">Nothing from the spec. The Tasks tab loses By process (its order radio moves to this table). The run tab and the page share one component set.</td>
+            <td class="rec">About 2 web lots (tab, page, plotly chunk, phone) on top of the 4 server routes. One chart card component, three traces.</td>
+          </tr>
+          <tr>
+            <td><b>B · depictio dashboard tiles</b><br><a href="Proposal-Performance-B.dc.html">Proposal-Performance-B</a></td>
+            <td>Each chart is a depictio tile: title and job count, underline metric tabs, a Controls rail inside the tile. The page's filters move into depictio's right Filters panel; trend and partition share a row.</td>
+            <td>Spec edit: filters become a side panel, controls live per tile. Waste lines move into the Controls rail.</td>
+            <td>About 2½ web lots: the Filters panel and per-tile control state are new to Spectio.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="margin: 0; font-size: 13.5px;"><b>Recommendation: A.</b> One metric is in the URL for the whole view (§4.12), so one control bar above all cards says the truth; per-tile controls (B) suggest each chart could differ. A gives the box plot the full width that long Nextflow names need, follows the spec without an edit, and reuses the Runs list tray and Run C tabs.</p>
+      <p class="note"><b style="color: var(--fg2);">New patterns, and why:</b> the chart card (IconChip, title, figcaption, Chart | Table) is new because no Spectio screen has a chart yet; it borrows depictio's plotly tile head. The Performance section colour (teal, proposed <span class="mono">--sp-section-performance</span>) and the <span class="mono">chart-column</span> icon are new by §4.12. Sidebar: <span class="pill teal" style="height: 20px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{I.chart}}"/></svg>Performance</span> after Runs.</p>
+    </section>
+
+    <!-- ===== current and depictio ===== -->
+    <section class="sec" aria-labelledby="ref-h">
+      <div class="sech"><span class="num" aria-hidden="true">0</span><div><h2 id="ref-h">Today in Spectio, and depictio's answer</h2><p>Redrawn from <span class="mono">web/src/runs/ByProcess.tsx</span> (board Proposal-Run-I, built 2026-12-07) and depictio <span class="mono">docs/images/glass-chrome/plotly-tiles-light.png</span>, <span class="mono">viewer-filters-panel-light.png</span>. No Performance screen is deployed.</p></div></div>
+      <div class="refs">
+        <article class="opt">
+          <div class="ot"><h3>Current <span class="pill grey">Tasks tab, By process</span></h3><p>One row per process: its tasks by state as a bar, then lowest, median and highest of duration, peak memory and CPU against the limit, values in words. Reads at most 5 pages of 200 tasks; no chart, no across-runs view.</p></div>
+          <div class="frame" aria-hidden="true">
+            <div style="display: flex; gap: 6px; font-size: 11px;"><span class="pill grey" style="height: 18px; font-size: 10px;">Tasks 409</span><span style="padding: 2px 8px; border-radius: 8px; background: #FFF; box-shadow: 0 0 0 1px var(--hair);"><b>By process</b> · Tasks</span><span style="margin-left: auto; color: var(--mut);">Order: ◉ Pipeline order ○ A to Z</span></div>
+            <div style="display: grid; grid-template-columns: 1.3fr 1fr 1.3fr 1.3fr 1.3fr; gap: 8px; height: 24px; align-items: center; padding: 0 10px; border-radius: 999px; background: #F1F3F5; font-size: 10px; font-weight: 600; color: var(--fg2);"><span>Process</span><span>Tasks</span><span>Duration</span><span>Peak memory</span><span>CPU used</span></div>
+            <sc-for list="{{cur}}" as="c" hint-placeholder-count="4">
+              <div style="display: grid; grid-template-columns: 1.3fr 1fr 1.3fr 1.3fr 1.3fr; gap: 8px; align-items: center; padding: 4px 10px; font-size: 10.5px; border-bottom: 1px solid var(--line);">
+                <span class="mono" style="font-weight: 600;">{{c.n}}</span>
+                <span style="display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: #E9ECEF;"><i style="width: 100%; background: #40C057;"></i></span>
+                <span><span style="display: block; position: relative; height: 6px; border-radius: 3px; background: #E9ECEF;"><i style="position: absolute; left: {{c.d0}}%; width: {{c.d1}}%; height: 6px; border-radius: 3px; background: #A5B4FC;"></i></span><span class="mut" style="font-size: 9.5px;">{{c.dt}}</span></span>
+                <span><span style="display: block; position: relative; height: 6px; border-radius: 3px; background: #E9ECEF;"><i style="position: absolute; left: {{c.m0}}%; width: {{c.m1}}%; height: 6px; border-radius: 3px; background: #A5B4FC;"></i></span><span class="mut" style="font-size: 9.5px;">{{c.mt}}</span></span>
+                <span><span style="display: block; position: relative; height: 6px; border-radius: 3px; background: #E9ECEF;"><i style="position: absolute; left: {{c.c0}}%; width: {{c.c1}}%; height: 6px; border-radius: 3px; background: #A5B4FC;"></i></span><span class="mut" style="font-size: 9.5px;">{{c.ct}}</span></span>
+              </div>
+            </sc-for>
+          </div>
+          <p class="note"><b style="color: var(--fg2);">Kept by both options:</b> pipeline order with an A to Z choice, the request drawn against the spread, the row name as a button that opens the tasks, the phone card per process. <b style="color: var(--fg2);">Retired:</b> By process on the Tasks tab, LiteRunEfficiency.</p>
+        </article>
+        <article class="opt">
+          <div class="ot"><h3>depictio reference <span class="pill grey">glass, plotly tile + Filters</span></h3><p>A tile with title and row count, underline tabs per metric, the plot, and a Controls column on its right (Group by, Top-N, a switch, More options). Filters live in a right panel of collapsible groups with an eraser to reset.</p></div>
+          <div class="frame" aria-hidden="true" style="flex-direction: row; gap: 10px;">
+            <div style="flex: 1; background: #FFF; border-radius: 12px; box-shadow: 0 0 0 1px var(--hair); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+              <b style="font-size: 12px;">Rarefaction curves (multi-metric)</b><span style="font-size: 9.5px; color: var(--faint); margin-top: -5px;">212,500 rows</span>
+              <div style="display: flex; gap: 14px; font-size: 10.5px; border-bottom: 1px solid var(--line);"><span style="border-bottom: 2px solid #212529; padding-bottom: 3px;">shannon</span><span class="mut">observed_features</span><span class="mut">faith_pd</span></div>
+              <div style="display: flex; gap: 10px; min-height: 104px;">
+                <div style="flex: 1; position: relative; background-image: linear-gradient(0deg, rgba(33,37,41,.07) 1px, transparent 1px); background-size: 100% 25%;">
+                  <sc-for list="{{dlines}}" as="l" hint-placeholder-count="3"><div style="position: absolute; inset: 0; background: {{l.c}}; clip-path: {{l.poly}};"></div></sc-for>
+                </div>
+                <div style="width: 92px; border-left: 1px solid var(--line); padding-left: 8px; font-size: 9.5px; display: flex; flex-direction: column; gap: 5px;"><span class="fc" style="font-size: 8.5px;">Controls</span><span>Group by</span><span style="background: #F1F3F5; border-radius: 6px; padding: 2px 5px;">locality ✕</span><span>Top-N 60</span><span>Error bars <span style="color: #2F9E44;">●</span></span></div>
+              </div>
+            </div>
+            <div style="width: 130px; background: #FFF; border-radius: 12px; box-shadow: 0 0 0 1px var(--hair); padding: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 10px;">
+              <b style="font-size: 11.5px;">Filters</b>
+              <span style="border-radius: 999px; box-shadow: inset 0 0 0 1px #DEE2E6; padding: 2px 7px; color: var(--faint);">Search filters…</span>
+              <span style="border-radius: 10px; box-shadow: inset 3px 0 0 #3B5BDB, 0 0 0 1px var(--hair); padding: 5px 7px;"><b>Sample filters</b><br><span class="mut">Sample ID ▾</span><br><span class="mut">Locality ▾</span></span>
+              <span style="border-radius: 10px; box-shadow: inset 3px 0 0 #845EF7, 0 0 0 1px var(--hair); padding: 5px 7px;"><b>Campaign design</b></span>
+              <span style="border-radius: 10px; box-shadow: inset 3px 0 0 #15AABF, 0 0 0 1px var(--hair); padding: 5px 7px;"><b>Environment</b></span>
+            </div>
+          </div>
+          <p class="note"><b style="color: var(--fg2);">A follows:</b> the tile head (title, count under it), tabs for the metric, the glass card, the toolbar hidden (no mode bar), a reset. <b style="color: var(--fg2);">A departs:</b> one control bar for all cards instead of a rail per tile (one metric per view, §4.12), filters in a wrapping row instead of a side panel (as the Runs list), and Chart | Table on every card (depictio has no table twin).</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== option A, run tab ===== -->
+    <section class="sec" aria-labelledby="oa-h">
+      <div class="sech"><span class="num" aria-hidden="true" style="background: #2F9E44;">A</span><div><h2 id="oa-h">Option A · One card stack <span class="pill green" style="vertical-align: middle;">Recommended</span></h2><p>At real size, 1440 px window without the sidebar. Top: the run's Performance tab on a finished nf-core/rnaseq run. Below: the Performance page.</p></div></div>
+      <article class="opt" data-rec="true" aria-label="Option A, one card stack">
+        <div class="screen">
+          <span class="sl">Run detail · Performance tab · ?tab=performance&amp;metric=memory</span>
+          <div class="phead">
+            <img src="{{NFC}}" alt="nf-core" style="width: 40px; height: 40px; object-fit: contain;">
+            <div style="flex: 1; min-width: 0;">
+              <h3 class="ptitle" style="font-size: 24px;">rnaseq-kidney-b6 <span class="pill green" style="vertical-align: middle;">Succeeded</span></h3>
+              <p class="psub"><span class="pill green" style="height: 19px; font-size: 11px; font-family: var(--mono);">3.14.0</span><span class="mono">nf-core/rnaseq</span><i>·</i><span>EMBL SLURM, htc</span><i>·</i><span>3 h 41</span></p>
+            </div>
+          </div>
+          <div class="rtabs" role="tablist" aria-label="Run">
+            <button type="button" role="tab" aria-selected="false">Summary</button>
+            <button type="button" role="tab" aria-selected="false">Tasks <span class="c">409</span></button>
+            <button type="button" role="tab" aria-selected="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.chart}}"/></svg>Performance</button>
+            <button type="button" role="tab" aria-selected="false">Results</button>
+            <button type="button" role="tab" aria-selected="false">Parameters</button>
+            <button type="button" role="tab" aria-selected="false">Logs</button>
+            <button type="button" role="tab" aria-selected="false">Graph</button>
+            <button type="button" role="tab" aria-selected="false">History</button>
+          </div>
+
+          <div class="ctl" style="--tc: var(--ac);">
+            <div class="mt" role="tablist" aria-label="Metric">
+              <sc-for list="{{metrics}}" as="m" hint-placeholder-count="5"><button type="button" role="tab" aria-selected="{{m.on}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{m.i}}"/></svg>{{m.l}}</button></sc-for>
+            </div>
+            <fieldset class="rg"><legend>Memory</legend><label><input type="radio" name="ra-mem" checked>Resident</label><label><input type="radio" name="ra-mem">Virtual</label></fieldset>
+            <span class="vsep" aria-hidden="true"></span>
+            <fieldset class="rg"><legend>Show</legend><label><input type="radio" name="ra-scale" checked>Used</label><label><input type="radio" name="ra-scale">% of request</label></fieldset>
+            <span class="vsep" aria-hidden="true"></span>
+            <fieldset class="rg"><legend>Count</legend><label><input type="radio" name="ra-att" checked>Last attempt</label><label><input type="radio" name="ra-att">Every attempt</label></fieldset>
+            <span class="upd">409 of 409 tasks measured · Nextflow trace</span>
+          </div>
+
+          <div class="waste" aria-label="Waste">
+            <sc-for list="{{waste}}" as="w" hint-placeholder-count="3">
+              <div class="wl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{I.alert}}"/></svg><span><b>{{w.n}} tasks of <span class="mono">{{w.p}}</span></b> used under 25 % of their {{w.what}} <span style="opacity: .8;">· median {{w.med}}</span></span><a class="btn sm" href="#tasks" aria-label="Show tasks of {{w.p}} sorted by {{w.what}} efficiency">Show tasks</a></div>
+            </sc-for>
+            <button type="button" class="lnk" style="align-self: flex-start; font-size: 13px; margin-left: 12px;">Show 2 more waste lines</button>
+          </div>
+
+          <section class="card" aria-labelledby="ca1">
+            <div class="ch">
+              <span class="chip" style="--chip-bg: #F1ECFC;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7750D4" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.box}}"/></svg></span>
+              <div><h4 id="ca1">Peak memory per process</h4><span class="s">10 processes · 409 tasks · pipeline order</span></div>
+              <div class="ct" role="tablist" aria-label="Peak memory per process: view"><button type="button" role="tab" aria-selected="true">Chart</button><button type="button" role="tab" aria-selected="false">Table</button></div>
+              <button type="button" class="ico" aria-expanded="true" aria-label="Collapse Peak memory per process"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+            </div>
+            <figure>
+              <div class="bp" aria-hidden="true">
+                <sc-for list="{{runBoxes}}" as="b" hint-placeholder-count="10">
+                  <div class="bpr" style="--bc: #7750D4; --bf: rgba(119,80,212,.16);">
+                    <span class="bpn">{{b.n}}</span>
+                    <div class="bpa">
+                      <span class="wh" style="left: {{b.x0}}%; width: {{b.xw}}%;"></span>
+                      <span class="bx" style="left: {{b.q1}}%; width: {{b.qw}}%;"></span>
+                      <sc-for list="{{b.pts}}" as="p" hint-placeholder-count="6"><span class="pt" style="left: {{p.x}}%; top: {{p.y}}px;"></span></sc-for>
+                      <span class="md" style="left: {{b.md}}%;"></span>
+                      <span class="mn" style="left: {{b.mn}}%;"></span>
+                      <span class="rq" style="left: {{b.rq}}%;"></span>
+                    </div>
+                    <span class="bpv"><b>{{b.med}}</b> · mean {{b.mean}}</span>
+                  </div>
+                </sc-for>
+                <div class="ax"><span></span><div class="axt"><sc-for list="{{axGB}}" as="t" hint-placeholder-count="7"><span style="left: {{t.x}}%;">{{t.l}}</span></sc-for></div><span style="padding-left: 10px;">median · mean</span></div>
+              </div>
+              <figcaption>
+                <span>Peak memory per process, 10 processes; highest median: <b>STAR_ALIGN, 31.2 GB</b>.</span>
+                <span class="src">Source: Nextflow trace · task points shown (at most 200 per process)</span>
+                <span class="leg" style="margin-left: auto;"><span><i style="width: 18px; height: 10px; border-radius: 2px; background: rgba(119,80,212,.16); box-shadow: inset 0 0 0 1.3px #7750D4;"></i>Q1 to Q3, median line</span><span><i style="width: 7px; height: 7px; transform: rotate(45deg); box-shadow: 0 0 0 1.4px #7750D4;"></i>mean</span><span><i style="width: 0; height: 12px; border-left: 1.5px dashed #C92A2A;"></i>request</span></span>
+              </figcaption>
+            </figure>
+          </section>
+
+          <section class="card" aria-labelledby="ca2">
+            <div class="ch">
+              <span class="chip" style="--chip-bg: #F1F3F5;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#495057" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.table}}"/></svg></span>
+              <div><h4 id="ca2">Processes</h4><span class="s">AG Grid · sorts on the columns the API sorts</span></div>
+              <fieldset class="rg" style="margin-left: auto;"><legend>Order</legend><label><input type="radio" name="ra-ord" checked>Pipeline order</label><label><input type="radio" name="ra-ord">A to Z</label></fieldset>
+              <button type="button" class="btn sm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{I.download}}"/></svg>Download CSV</button>
+            </div>
+            <table class="grid" aria-label="Processes of rnaseq-kidney-b6">
+              <colgroup><col style="width: 19%;"><col style="width: 6%;"><col style="width: 6%;"><col style="width: 13%;"><col style="width: 12%;"><col style="width: 7%;"><col style="width: 7%;"><col style="width: 11%;"><col style="width: 15%;"><col style="width: 44px;"></colgroup>
+              <thead><tr><th>Process</th><th>Tasks</th><th>Source</th><th>Requested</th><th>Peak mem. med · max</th><th>Mem. eff.</th><th>CPU eff.</th><th>Run time med · max</th><th>Lowest · highest</th><th><span class="sr">Actions</span></th></tr></thead>
+              <tbody>
+                <sc-for list="{{runRows}}" as="r" hint-placeholder-count="6">
+                  <tr>
+                    <td><button type="button" class="lnk pname" aria-label="{{r.n}}, {{r.t}} tasks">{{r.n}}</button></td>
+                    <td>{{r.t}} / {{r.t}}</td>
+                    <td>trace</td>
+                    <td>{{r.req}}</td>
+                    <td><b style="color: var(--fg);">{{r.med}}</b> · {{r.max}}</td>
+                    <td style="color: {{r.mec}};">{{r.me}}</td>
+                    <td>{{r.ce}}</td>
+                    <td>{{r.rt}}</td>
+                    <td><button type="button" class="lnk lo mono" aria-label="Lowest task of {{r.n}}: {{r.lo}}">{{r.lo}}</button> · <button type="button" class="lnk hi mono" aria-label="Highest task of {{r.n}}: {{r.hi}}">{{r.hi}}</button></td>
+                    <td><a class="ico" href="#tasks" aria-label="Show tasks of {{r.n}} sorted by memory efficiency"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.list}}"/></svg></a></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+            <div class="tfoot"><span>6 of 10 processes shown here · scrolls sideways to CPU %, time eff., wait, read and written</span></div>
+          </section>
+        </div>
+
+        <!-- ===== option A, page ===== -->
+        <div class="screen" style="--ac: #12808A; --ac-soft: #E3F4F5; --ac-fg: #0B6870;">
+          <span class="sl">Performance page · /performance?range=30d&amp;pipeline=nf-core/rnaseq&amp;metric=memory</span>
+          <div class="phead">
+            <span class="hicon" style="background: #E3F4F5;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#12808A" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="{{I.chart}}"/></svg></span>
+            <div style="flex: 1; min-width: 0;">
+              <h3 class="ptitle">Performance</h3>
+              <p class="psub">Jobs across runs. A job is one attempt of a task or rule.</p>
+            </div>
+            <button type="button" class="btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.link}}"/></svg>Copy link</button>
+          </div>
+          <div class="panel" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;" role="search" aria-label="Filter jobs">
+            <div class="fl">
+              <fieldset class="ff" style="border: none; margin: 0; padding: 0;"><legend style="padding: 0 0 4px;">Ended</legend>
+                <div class="dr"><label><input type="radio" name="fa-r">24 h</label><label><input type="radio" name="fa-r">7 days</label><label><input type="radio" name="fa-r" checked>30 days</label><label><input type="radio" name="fa-r">90 days</label><label><input type="radio" name="fa-r">Custom</label></div>
+              </fieldset>
+              <label class="ff">Pipeline<select><option>nf-core/rnaseq</option></select></label>
+              <label class="ff">Version<select><option>Any version</option></select></label>
+              <label class="ff">Process<select><option>Any process</option></select></label>
+              <label class="ff">Partition<select><option>htc, bigmem</option></select></label>
+              <label class="ff">Environment<select><option>Any</option></select></label>
+              <label class="ff">Engine<select><option>Any</option></select></label>
+              <label class="ff">Job state<select><option>Succeeded</option></select></label>
+              <label class="ff">Run state<select><option>Any</option></select></label>
+              <label class="ff">User<select><option>Me</option></select></label>
+            </div>
+            <div class="live" role="status"><b style="color: var(--fg);">3,412 jobs in 41 runs</b><span class="mut">16 Nov to 16 Dec, Europe/Berlin</span><button type="button" class="btn sm" style="margin-left: auto;">Reset filters</button></div>
+          </div>
+
+          <div class="ctl" style="--tc: #12808A; --tc-soft: #E3F4F5; --tc-fg: #0B6870; --tc-line: rgba(18,128,138,.35);">
+            <div class="mt" role="tablist" aria-label="Metric">
+              <sc-for list="{{metrics}}" as="m" hint-placeholder-count="5"><button type="button" role="tab" aria-selected="{{m.on}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{m.i}}"/></svg>{{m.l}}</button></sc-for>
+            </div>
+            <fieldset class="rg"><legend>Memory</legend><label><input type="radio" name="pa-mem" checked>Resident</label><label><input type="radio" name="pa-mem">Virtual</label></fieldset>
+            <span class="vsep" aria-hidden="true"></span>
+            <fieldset class="rg"><legend>Show</legend><label><input type="radio" name="pa-scale" checked>Used</label><label><input type="radio" name="pa-scale">% of request</label></fieldset>
+            <span class="vsep" aria-hidden="true"></span>
+            <fieldset class="rg"><legend>Count</legend><label><input type="radio" name="pa-att" checked>Last attempt</label><label><input type="radio" name="pa-att">Every attempt</label></fieldset>
+          </div>
+
+          <section class="card" aria-labelledby="cp1">
+            <div class="ch">
+              <span class="chip" style="--chip-bg: #E3F4F5;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#12808A" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.box}}"/></svg></span>
+              <div><h4 id="cp1">Peak memory per process, over runs</h4><span class="s">8 processes · 3,412 jobs · click a box to filter the table</span></div>
+              <div class="ct" role="tablist" aria-label="Peak memory per process over runs: view"><button type="button" role="tab" aria-selected="true">Chart</button><button type="button" role="tab" aria-selected="false">Table</button></div>
+              <button type="button" class="ico" aria-expanded="true" aria-label="Collapse Peak memory per process over runs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+            </div>
+            <figure>
+              <div class="bp" aria-hidden="true">
+                <sc-for list="{{pageBoxes}}" as="b" hint-placeholder-count="8">
+                  <div class="bpr" style="--bc: #12808A; --bf: rgba(18,128,138,.15); --div: 4;">
+                    <span class="bpn">{{b.n}}</span>
+                    <div class="bpa"><span class="wh" style="left: {{b.x0}}%; width: {{b.xw}}%;"></span><span class="bx" style="left: {{b.q1}}%; width: {{b.qw}}%;"></span><span class="md" style="left: {{b.md}}%;"></span><span class="mn" style="left: {{b.mn}}%;"></span></div>
+                    <span class="bpv"><b>{{b.med}}</b> · {{b.jobs}} jobs</span>
+                  </div>
+                </sc-for>
+                <div class="ax"><span></span><div class="axt"><sc-for list="{{axGB2}}" as="t" hint-placeholder-count="5"><span style="left: {{t.x}}%;">{{t.l}}</span></sc-for></div><span style="padding-left: 10px;">median · jobs</span></div>
+              </div>
+              <figcaption><span>Peak memory per process over 41 runs, 8 processes; highest median: <b>STAR_ALIGN, 33.6 GB</b>. No request line: requests differ between runs.</span><span class="src">Sources: Nextflow trace 3,288, SLURM accounting 124</span></figcaption>
+            </figure>
+          </section>
+
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <section class="card" aria-labelledby="cp2">
+              <div class="ch">
+                <span class="chip" style="--chip-bg: #E3F4F5;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#12808A" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.trend}}"/></svg></span>
+                <div><h4 id="cp2">Trend over time</h4><span class="s">median per day · 4 of 8 processes</span></div>
+                <button type="button" class="btn sm" style="margin-left: auto;">Show more</button>
+                <div class="ct" role="tablist" aria-label="Trend over time: view" style="margin-left: 0;"><button type="button" role="tab" aria-selected="true">Chart</button><button type="button" role="tab" aria-selected="false">Table</button></div>
+                <button type="button" class="ico" aria-expanded="true" aria-label="Collapse Trend over time"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+              </div>
+              <figure>
+                <div class="tr" aria-hidden="true">
+                  <sc-for list="{{yt}}" as="t" hint-placeholder-count="5"><span class="tyt" style="top: {{t.y}}%;">{{t.l}}</span></sc-for>
+                  <sc-for list="{{xt}}" as="t" hint-placeholder-count="6"><span class="txt" style="left: {{t.x}}%;">{{t.l}}</span></sc-for>
+                  <sc-for list="{{trend}}" as="s" hint-placeholder-count="4">
+                    <div class="trl" style="--lc: {{s.c}}; clip-path: {{s.poly}};"></div>
+                    <sc-for list="{{s.pts}}" as="p" hint-placeholder-count="12"><span class="trm" style="--lc: {{s.c}}; left: {{p.x}}%; top: {{p.y}}%; border-radius: {{s.r}}; transform: translate(-50%,-50%) rotate({{s.rot}}deg);"></span></sc-for>
+                    <span class="tre" style="--lc: {{s.c}}; top: {{s.ey}}%;">{{s.n}}</span>
+                  </sc-for>
+                </div>
+                <figcaption style="margin-top: 22px;"><span>Median peak memory per day, 4 processes, 16 Nov to 16 Dec; highest: <b>STAR_ALIGN, 38.4 GB on 11 Dec</b>.</span><span class="src">Lines labelled at their end, distinct markers.</span></figcaption>
+              </figure>
+            </section>
+            <section class="card" aria-labelledby="cp3">
+              <div class="ch">
+                <span class="chip" style="--chip-bg: #E3F4F5;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#12808A" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.chart}}"/></svg></span>
+                <div><h4 id="cp3">Efficiency by partition</h4><span class="s">median CPU and memory efficiency · % of request</span></div>
+                <div class="ct" role="tablist" aria-label="Efficiency by partition: view"><button type="button" role="tab" aria-selected="true">Chart</button><button type="button" role="tab" aria-selected="false">Table</button></div>
+                <button type="button" class="ico" aria-expanded="true" aria-label="Collapse Efficiency by partition"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+              </div>
+              <figure>
+                <div style="display: flex; gap: 30px; align-items: flex-end;">
+                  <div style="flex: 0 0 auto;" aria-hidden="true">
+                    <div class="pb2"><sc-for list="{{parts}}" as="p" hint-placeholder-count="3"><div class="pbg"><div class="bar" style="height: {{p.cpu}}%; background: #12808A;"><span>{{p.cpu}} %</span><em>{{p.n}}</em></div><div class="bar" style="height: {{p.mem}}%; background: repeating-linear-gradient(45deg,#7FC4C9 0 6px,#5FB2B8 6px 12px);"><span>{{p.mem}} %</span><em>{{p.n}}</em></div></div></sc-for></div>
+                    <div class="pbl"><sc-for list="{{parts}}" as="p" hint-placeholder-count="3"><span>{{p.name}}</span></sc-for></div>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; color: var(--fg2); padding-bottom: 20px;">
+                    <span class="leg"><span><i style="width: 14px; height: 12px; border-radius: 3px; background: #12808A;"></i>CPU efficiency</span><span><i style="width: 14px; height: 12px; border-radius: 3px; background: repeating-linear-gradient(45deg,#7FC4C9 0 4px,#5FB2B8 4px 8px);"></i>Memory efficiency (hatched)</span></span>
+                    <span>Each bar names its job count; the partition is named under its pair and in the table.</span>
+                  </div>
+                </div>
+                <figcaption><span>Median CPU and memory efficiency per partition, 3 partitions; lowest: <b>bigmem memory, 22 %</b>.</span></figcaption>
+              </figure>
+            </section>
+          </div>
+
+          <section class="card" aria-labelledby="cp4">
+            <div class="ch">
+              <span class="chip" style="--chip-bg: #F1F3F5;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#495057" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.table}}"/></svg></span>
+              <div><h4 id="cp4">Jobs</h4><span class="s">200 a page · latest ended first</span></div>
+              <button type="button" class="btn sm" style="margin-left: auto;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{I.download}}"/></svg>Download CSV</button>
+            </div>
+            <table class="grid" aria-label="Jobs across runs">
+              <colgroup><col style="width: 9%;"><col style="width: 12%;"><col style="width: 15%;"><col style="width: 6%;"><col style="width: 6%;"><col style="width: 8%;"><col style="width: 10.5%;"><col style="width: 12.5%;"><col style="width: 6%;"><col style="width: 7.5%;"><col style="width: 6.5%;"></colgroup>
+              <thead><tr><th aria-sort="descending"><button type="button">Ended at ↓</button></th><th>Run</th><th>Process</th><th>Tag</th><th>Partition</th><th>State</th><th>Source</th><th>Requested</th><th><button type="button">CPU eff.</button></th><th><button type="button">Peak mem.</button></th><th><button type="button">Run time</button></th></tr></thead>
+              <tbody>
+                <sc-for list="{{jobs}}" as="j" hint-placeholder-count="5">
+                  <tr><td>{{j.at}}</td><td><a href="#run" style="font-weight: 600;">{{j.run}}</a></td><td class="mono" style="color: var(--fg);">{{j.p}}</td><td class="mono">{{j.tag}}</td><td class="mono">{{j.part}}</td><td><span class="pill {{j.sc}}" style="height: 20px; font-size: 11px;">{{j.st}}</span></td><td>{{j.src}}</td><td>{{j.req}}</td><td>{{j.ce}}</td><td>{{j.mem}}</td><td>{{j.rt}}</td></tr>
+                </sc-for>
+              </tbody>
+            </table>
+            <div class="tfoot"><span>5 of 3,412 jobs · scrolls sideways to CPU %, memory eff. and wait</span><span style="flex: 1;"></span><button type="button" class="btn sm">Next 200</button></div>
+          </section>
+        </div>
+
+        <div class="pc">
+          <div><div class="h" style="color: #2B8A3E;">Pros</div><ul><sc-for list="{{pros}}" as="p" hint-placeholder-count="3"><li><span style="color: #2B8A3E; font-weight: 700;">+</span><span>{{p}}</span></li></sc-for></ul></div>
+          <div><div class="h" style="color: #C92A2A;">Cons</div><ul><sc-for list="{{cons}}" as="p" hint-placeholder-count="3"><li><span style="color: #C92A2A; font-weight: 700;">−</span><span>{{p}}</span></li></sc-for></ul></div>
+        </div>
+        <p class="note"><b style="color: var(--fg2);">Keyboard and hover:</b> metric tabs and Chart | Table are <span class="mono">button role="tab"</span> in a tablist with arrow keys; every other control is a native radio group or select with a visible label; a changed control keeps the focus. Plots are <span class="mono">aria-hidden</span>: the figcaption and the Table carry the numbers; lowest and highest task are buttons that open the task's files drawer. A filter change announces "3,412 jobs in 41 runs" in the live region.</p>
+      </article>
+    </section>
+
+    <!-- ===== states ===== -->
+    <section class="sec" aria-labelledby="st-h">
+      <div class="sech"><span class="num" aria-hidden="true">S</span><div><h2 id="st-h">States of option A (§4.12 wording)</h2><p>The head, the filters and the control bar stay; only the cards change. Run-tab states are violet, page states teal.</p></div></div>
+      <div class="states">
+        <div class="panel st"><span class="fc">Loading</span>
+          <div class="mini" role="status" aria-label="Loading performance">
+            <div class="sk" style="height: 30px; border-radius: 999px;"></div>
+            <sc-for list="{{sk}}" as="s" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: 90px 1fr; gap: 10px; align-items: center;"><span class="sk"></span><span class="sk" style="margin-left: {{s.a}}%; width: {{s.b}}%; height: 13px;"></span></div></sc-for>
+            <span class="note">Loading performance… (live region)</span>
+          </div></div>
+        <div class="panel st"><span class="fc">First run, no measure yet</span>
+          <div class="mini"><div class="land">
+            <span class="hicon" style="width: 44px; height: 44px; border-radius: 13px; background: #E3F4F5;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#12808A" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="{{I.chart}}"/></svg></span>
+            <h4>Performance appears once a run has finished jobs.</h4>
+            <a class="btn sm pf" href="Proposal-Launch-A.dc.html">Launch a workflow</a>
+          </div></div></div>
+        <div class="panel st"><span class="fc">Empty with filters</span>
+          <div class="mini">
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;"><span class="pill teal">Last 7 days</span><span class="pill teal">gpu</span><span class="pill teal">Failed</span></div>
+            <div class="land">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8A9199" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="{{I.search}}"/></svg>
+              <h4 style="font-size: 13.5px;">No finished jobs match these filters between 9 Dec and 16 Dec.</h4>
+              <button type="button" class="btn sm">Reset filters</button>
+            </div></div></div>
+        <div class="panel st"><span class="fc">Range too wide · 422, busy · 429</span>
+          <div class="mini">
+            <div class="msg warn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0;"><path d="{{I.alert}}"/></svg><div style="display: flex; flex-direction: column; gap: 7px;"><span>Too many jobs in this range: narrow the dates or pick a pipeline.</span><span style="display: flex; gap: 6px;"><button type="button" class="btn sm">Last 7 days</button><button type="button" class="btn sm">Pick a pipeline</button></span></div></div>
+            <div class="msg info"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0;"><path d="{{I.clock}}"/></svg><span>Another performance query is running; trying again in 4 s.</span></div>
+          </div></div>
+        <div class="panel st"><span class="fc">Error</span>
+          <div class="mini">
+            <div class="msg err" role="alert"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0;"><path d="{{I.alert}}"/></svg><div style="display: flex; flex-direction: column; gap: 7px;"><span><b>Performance could not be read:</b> the server did not answer (502).</span><span><button type="button" class="btn sm"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{I.reload}}"/></svg>Retry</button></span></div></div>
+            <div class="msg err" style="background: #FFFFFF;"><span>Pipeline <select disabled style="font: inherit; font-size: 12px;"><option>—</option></select> The filter options could not load. <button type="button" class="lnk">Retry</button></span></div>
+            <span class="note">The facets error stays inline in the filter row; the rest of the page still answers.</span>
+          </div></div>
+        <div class="panel st"><span class="fc">Charts could not load</span>
+          <div class="mini">
+            <div class="ch"><b style="font-size: 13px;">Peak memory per process</b><div class="ct" role="tablist" aria-label="View" style="margin-left: auto;"><button type="button" role="tab" aria-selected="false" aria-disabled="true" style="opacity: .5;">Chart</button><button type="button" role="tab" aria-selected="true">Table</button></div></div>
+            <div class="msg warn"><span>Charts could not load. The tables below carry the same numbers. <button type="button" class="lnk">Retry</button></span></div>
+            <table class="grid" style="font-size: 11.5px;"><colgroup><col style="width: 46%;"><col style="width: 14%;"><col style="width: 20%;"><col style="width: 20%;"></colgroup><thead><tr><th>Process</th><th>n</th><th>Med. GB</th><th>Max</th></tr></thead><tbody><tr><td class="mono">STAR_ALIGN</td><td>48</td><td><b>31.2</b></td><td>38.9</td></tr><tr><td class="mono">SALMON_QUANT</td><td>48</td><td><b>4.1</b></td><td>6.0</td></tr></tbody></table>
+          </div></div>
+        <div class="panel st"><span class="fc">Pending accounting · mixed sources</span>
+          <div class="mini" style="--ac: #7750D4;">
+            <div class="msg info"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0;"><path d="{{I.clock}}"/></svg><span>38 jobs are waiting for SLURM accounting at the run's end; the numbers may change.</span></div>
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;"><span class="mono" style="font-weight: 600;">bwa_mem</span><span class="pill orange" style="height: 20px; font-size: 11px;">mixed sources</span><span class="mut">212 of 250 measured</span></div>
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;"><span class="mono" style="font-weight: 600;">call_variants</span><span class="pill grey" style="height: 20px; font-size: 11px;">points sampled</span><span class="mut">every 4th of 1,840 jobs</span></div>
+            <span class="note">Snakemake run on SLURM: benchmark and accounting rows in one rule.</span>
+          </div></div>
+        <div class="panel st"><span class="fc">No measures</span>
+          <div class="mini">
+            <div class="land" style="gap: 6px;">
+              <h4 style="font-size: 13.5px;">This run has no measured jobs.</h4>
+              <p>These jobs have no measures: add a <span class="mono">benchmark:</span> to the rule, or run on SLURM.</p>
+            </div>
+            <div class="msg info" style="font-size: 12px;"><span>SLURM accounting is off on this server: add a <span class="mono">benchmark:</span> to the rule to measure it.</span></div>
+          </div></div>
+        <div class="panel st"><span class="fc">Resumed run · from a terminal</span>
+          <div class="mini">
+            <div class="msg info"><span>212 tasks were cached; their measures are in run <a href="#run">rnaseq-kidney-b5</a>.</span></div>
+            <div class="msg info"><span>Started from a terminal: Spectio has only the engine's own measures.</span></div>
+            <span class="note">Both sit above the waste lines; the cards follow as usual.</span>
+          </div></div>
+        <div class="panel st"><span class="fc">Large data</span>
+          <div class="mini">
+            <div class="msg info"><span>Showing the 500 largest groups.</span></div>
+            <div class="msg info"><span>Showing the first 200 processes in pipeline order.</span></div>
+            <div style="display: flex; align-items: center; gap: 8px;"><span class="mut">30 of 64 boxes</span><button type="button" class="btn sm">Show all 64</button></div>
+            <span class="note">Box plots stop at 30 boxes; points stop at 200 per process ("points sampled").</span>
+          </div></div>
+        <div class="panel st"><span class="fc">No permission</span>
+          <div class="mini"><div class="land">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5F6670" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{I.lock}}"/></svg>
+            <h4 style="font-size: 13.5px;">Performance across runs needs a signed-in account.</h4>
+            <p>A shared link shows this run's Performance tab only (403 on the page). A server before 0.0.2 has no Performance item.</p>
+          </div></div></div>
+        <div class="panel st"><span class="fc">A chart card in Table view</span>
+          <div class="mini">
+            <div class="ch"><b style="font-size: 13px;">Trend over time</b><div class="ct" role="tablist" aria-label="Trend over time: view" style="margin-left: auto;"><button type="button" role="tab" aria-selected="false">Chart</button><button type="button" role="tab" aria-selected="true">Table</button></div></div>
+            <table class="grid" style="font-size: 11.5px;"><colgroup><col style="width: 21%;"><col style="width: 41%;"><col style="width: 12%;"><col style="width: 26%;"></colgroup><thead><tr><th>Day</th><th>Process</th><th>n</th><th>Median</th></tr></thead><tbody><tr><td>15 Dec</td><td class="mono">STAR_ALIGN</td><td>48</td><td>38.0 GB</td></tr><tr><td>11 Dec</td><td class="mono">STAR_ALIGN</td><td>48</td><td>38.4 GB</td></tr><tr><td>9 Dec</td><td class="mono">STAR_ALIGN</td><td>96</td><td>37.6 GB</td></tr></tbody></table>
+          </div></div>
+      </div>
+    </section>
+
+    <!-- ===== phone ===== -->
+    <section class="sec" aria-labelledby="ph-h">
+      <div class="sech"><span class="num" aria-hidden="true" style="background: #2F9E44;">✓</span><div><h2 id="ph-h">Phone, option A (390 × 844)</h2><p>No plotly on the phone: one card per process with an HTML range bar on one shared scale; the trend as a list for one process; filters in a bottom sheet with Apply. Performance sits in the More sheet. 44 px targets.</p></div></div>
+      <div class="phones">
+        <div class="phone" aria-label="Phone: the run's Performance tab">
+          <dc-import name="MobileTopbar" title="rnaseq-kidney-b6" sub="Performance · 409 tasks measured" back="Runs" hint-size="100%,60px"></dc-import>
+          <div class="pbody" style="--tc: #7750D4; --tc-soft: #EFEAFB; --tc-fg: #5B3DB8; --tc-line: rgba(119,80,212,.3);">
+            <div class="ptabs" role="tablist" aria-label="Metric"><sc-for list="{{metrics}}" as="m" hint-placeholder-count="5"><button type="button" role="tab" aria-selected="{{m.on}}">{{m.l}}</button></sc-for></div>
+            <fieldset class="seg"><legend class="sr">Show</legend><label><input type="radio" name="ph-s" checked>Used</label><label><input type="radio" name="ph-s">% of request</label></fieldset>
+            <div class="wl" style="font-size: 13px; padding: 6px 6px 6px 10px;"><span><b>48 tasks of <span class="mono">FASTQC</span></b> used under 25 % of their memory</span><a class="btn sm" href="#tasks" style="height: 44px;" aria-label="Show tasks of FASTQC sorted by memory efficiency">Show</a></div>
+            <sc-for list="{{phoneBoxes}}" as="b" hint-placeholder-count="4">
+              <article class="pcard" aria-label="{{b.n}}">
+                <div style="display: flex; align-items: baseline; gap: 8px;"><span class="mono" style="font-weight: 700; font-size: 13.5px;">{{b.n}}</span><span class="mut" style="font-size: 12px;">48 tasks</span><b style="margin-left: auto; font-size: 17px;">{{b.med}}</b></div>
+                <sc-if value="{{b.first}}" hint-placeholder-val="{{false}}"><div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--faint);"><span>0 GB</span><span>80 GB</span></div></sc-if>
+                <div class="rb" style="--rl: #D0BFFF; --rq: #9775FA;" aria-hidden="true"><span class="r" style="left: {{b.x0}}%; width: {{b.xw}}%;"></span><span class="q" style="left: {{b.q1}}%; width: {{b.qw}}%;"></span><span class="m" style="left: {{b.md}}%;"></span><span class="t" style="left: {{b.rq}}%;"></span></div>
+                <span style="font-size: 12px; color: var(--fg2);">median {{b.med}} · Q1–Q3 {{b.qq}} · min–max {{b.mm}} · request {{b.req}}</span>
+              </article>
+            </sc-for>
+          </div>
+          <dc-import name="MobileTabbar" active="runs" hint-size="100%,72px"></dc-import>
+        </div>
+
+        <div class="phone" aria-label="Phone: the Performance page">
+          <dc-import name="MobileTopbar" title="Performance" sub="3,412 jobs in 41 runs · 30 days" hint-size="100%,60px"></dc-import>
+          <div class="pbody" style="--tc: #12808A; --tc-soft: #E3F4F5; --tc-fg: #0B6870; --tc-line: rgba(18,128,138,.35);">
+            <div style="display: flex; gap: 8px;"><button type="button" class="btn" style="height: 44px; flex: 1;" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="{{I.filter}}"/></svg>Filters · 3</button><button type="button" class="btn" style="height: 44px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="{{I.link}}"/></svg>Copy link</button></div>
+            <div class="ptabs" role="tablist" aria-label="Metric"><sc-for list="{{metrics}}" as="m" hint-placeholder-count="5"><button type="button" role="tab" aria-selected="{{m.on}}">{{m.l}}</button></sc-for></div>
+            <div class="pcard">
+              <b style="font-size: 14.5px;">Trend, median per day</b>
+              <label class="lab" style="display: flex; flex-direction: column; gap: 5px;">Process<select class="psel"><option>STAR_ALIGN</option></select></label>
+              <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px;">
+                <sc-for list="{{plist}}" as="d" hint-placeholder-count="7"><li style="display: grid; grid-template-columns: 56px 1fr 62px; gap: 8px; align-items: center; font-size: 13px;"><span class="mut">{{d.d}}</span><span style="height: 8px; border-radius: 4px; background: #F1F3F5; position: relative;"><i style="position: absolute; left: 0; top: 0; bottom: 0; width: {{d.w}}%; border-radius: 4px; background: #5FB2B8;"></i></span><b style="text-align: right;">{{d.v}}</b></li></sc-for>
+              </ul>
+            </div>
+            <div class="pcard">
+              <div style="display: flex; align-items: baseline; gap: 8px;"><span class="mono" style="font-weight: 700; font-size: 13.5px;">PICARD_MARKDUPLICATES</span><b style="margin-left: auto; font-size: 17px;">12.6 GB</b></div>
+              <div class="rb" style="--rl: #B7E0E3; --rq: #12808A;" aria-hidden="true"><span class="r" style="left: 18%; width: 52%;"></span><span class="q" style="left: 26%; width: 14%;"></span><span class="m" style="left: 31%;"></span></div>
+              <span style="font-size: 12px; color: var(--fg2);">median 12.6 GB · Q1–Q3 10.8–14.4 · min–max 7.3–28.1 · 431 jobs</span>
+            </div>
+            <div class="pcard">
+              <b style="font-size: 14.5px;">Efficiency by partition</b>
+              <sc-for list="{{parts}}" as="p" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: 64px 1fr; gap: 4px 8px; align-items: center; font-size: 12.5px;"><span class="mono" style="font-weight: 600;">{{p.name}}</span><span style="display: flex; flex-direction: column; gap: 3px;"><span style="display: flex; align-items: center; gap: 6px;"><i style="height: 7px; width: {{p.cpu}}%; border-radius: 4px; background: #12808A;"></i>CPU {{p.cpu}} %</span><span style="display: flex; align-items: center; gap: 6px;"><i style="height: 7px; width: {{p.mem}}%; border-radius: 4px; background: #7FC4C9;"></i>memory {{p.mem}} % · {{p.n}} jobs</span></span></div></sc-for>
+            </div>
+          </div>
+          <dc-import name="MobileTabbar" active="more" hint-size="100%,72px"></dc-import>
+        </div>
+
+        <div class="phone" aria-label="Phone: the Filters sheet">
+          <dc-import name="MobileTopbar" title="Performance" sub="3,412 jobs in 41 runs · 30 days" hint-size="100%,60px"></dc-import>
+          <div class="pbody" aria-hidden="true"><div class="pcard" style="height: 180px;"></div><div class="pcard" style="height: 160px;"></div></div>
+          <dc-import name="MobileTabbar" active="more" hint-size="100%,72px"></dc-import>
+          <div class="scrim" aria-hidden="true"></div>
+          <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" style="--tc: #12808A;">
+            <span class="grab" aria-hidden="true"></span>
+            <div style="display: flex; align-items: center;"><h4 id="sh-t" style="margin: 0; font-size: 18px; font-weight: 700; flex: 1;">Filters</h4><button type="button" class="ico" style="width: 44px; height: 44px;" aria-label="Close the filters"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{I.cross}}"/></svg></button></div>
+            <label class="lab" style="display: flex; flex-direction: column; gap: 5px;">Ended<select class="psel"><option>Last 30 days</option><option>Last 24 hours</option><option>Last 7 days</option><option>Last 90 days</option><option>Custom…</option></select></label>
+            <label class="lab" style="display: flex; flex-direction: column; gap: 5px;">Pipeline<select class="psel"><option>nf-core/rnaseq</option></select></label>
+            <span class="lab" id="sh-pa">Partition</span>
+            <div role="group" aria-labelledby="sh-pa" style="display: flex; gap: 8px; flex-wrap: wrap;"><button type="button" class="tog" aria-pressed="true">htc</button><button type="button" class="tog" aria-pressed="true">bigmem</button><button type="button" class="tog" aria-pressed="false">gpu</button></div>
+            <span class="lab" id="sh-js">Job state</span><fieldset class="seg" aria-labelledby="sh-js"><legend class="sr">Job state</legend><label><input type="radio" name="sh-js" checked>Succeeded</label><label><input type="radio" name="sh-js">Failed</label><label><input type="radio" name="sh-js">All</label></fieldset>
+            <button type="button" class="lnk" style="align-self: flex-start; font-size: 14px; min-height: 44px;">More filters: version, process, environment, engine, run state</button>
+            <div style="display: flex; gap: 10px;"><button type="button" class="btn" style="height: 48px; flex: 1;">Reset</button><button type="button" class="btn pf" style="height: 48px; flex: 2;">Apply · 3,412 jobs</button></div>
+          </section>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px;">
+        <div class="gaps">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 700;">What api §5.5 cannot serve yet</h3>
+          <ul><sc-for list="{{gaps}}" as="g" hint-placeholder-count="6"><li>{{g}}</li></sc-for></ul>
+        </div>
+        <div class="gaps" style="background: #FFFFFF;">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 700;">Canon §6 checklist</h3>
+          <ul class="check"><sc-for list="{{checks}}" as="c" hint-placeholder-count="11"><li><span style="color: {{c.col}}; font-weight: 700;">{{c.mark}}</span><span>{{c.t}}</span></li></sc-for></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":5200}}'>
+class Component extends DCLogic {
+renderVals() {
+  const NFC = '/_blob/b04c0e1634ffbccff3a43d65ce1316d4';
+  const I = {
+    check: 'M5 12l5 5 9-10', cross: 'M6 6l12 12 M18 6L6 18', play: 'M7 5l12 7-12 7z', chart: 'M4 20h16 M7 16v-5 M12 16V6 M17 16v-8',
+    cpu: 'M7 7h10v10H7z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4', mem: 'M4 8h16v8H4z M8 8v8 M12 8v8 M16 8v8',
+    clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2', wait: 'M7 3h10 M7 21h10 M8 3c0 5 8 5 8 9s-8 4-8 9 M16 3c0 5-8 5-8 9', io: 'M7 4v14 M4 15l3 3 3-3 M17 20V6 M14 9l3-3 3 3',
+    box: 'M4 12h3 M17 12h3 M7 8h10v8H7z M12 8v8', trend: 'M4 18l5-6 4 3 7-9', table: 'M4 5h16v14H4z M4 10h16 M10 10v9',
+    list: 'M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4', filter: 'M4 5h16l-6 7v6l-4 2v-8z',
+    alert: 'M12 4l9 16H3z M12 10v4 M12 17h.01', lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4', reload: 'M20 11a8 8 0 1 0-2.3 5.7 M20 4v7h-7',
+    link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', download: 'M12 4v11 M7 10l5 5 5-5 M5 20h14'
+  };
+  const metrics = [['CPU', I.cpu], ['Memory', I.mem], ['Time', I.clock], ['Wait', I.wait], ['I/O', I.io]].map(([l, i]) => ({ l, i, on: l === 'Memory' ? 'true' : 'false' }));
+  const gb = v => (v < 1 ? v.toFixed(2) : v.toFixed(1)) + ' GB';
+  // [name, tasks, req GB, min, q1, med, q3, max, mean, cpu eff, run time, lowest, highest, req text]
+  const P = [
+    ['CAT_FASTQ', 24, 6, .04, .05, .06, .07, .11, .06, '41 %', '1 min · 3 min', 'KO_REP2', 'WT_REP4', '1 CPU · 6 GB · 4 h'],
+    ['FASTQC', 48, 36, .33, .38, .41, .45, .52, .42, '88 %', '4 min · 9 min', 'WT_REP1', 'KO_REP6', '6 CPU · 36 GB · 8 h'],
+    ['TRIMGALORE', 48, 72, 1.2, 1.7, 1.9, 2.2, 2.9, 2.0, '62 %', '12 min · 21 min', 'KO_REP1', 'WT_REP3', '12 CPU · 72 GB · 16 h'],
+    ['STAR_ALIGN', 48, 72, 27.4, 29.8, 31.2, 32.6, 38.9, 31.5, '90 %', '0 h 58 · 1 h 31', 'KO_REP4', 'WT_REP2', '12 CPU · 72 GB · 16 h'],
+    ['SAMTOOLS_SORT', 48, 36, 1.9, 2.4, 2.8, 3.1, 5.6, 2.9, '73 %', '6 min · 14 min', 'WT_REP5', 'KO_REP2', '6 CPU · 36 GB · 8 h'],
+    ['SALMON_QUANT', 48, 36, 3.2, 3.8, 4.1, 4.5, 6.0, 4.2, '84 %', '9 min · 17 min', 'KO_REP3', 'WT_REP6', '6 CPU · 36 GB · 8 h'],
+    ['PICARD_MARKDUPLICATES', 48, 36, 8.7, 10.9, 12.4, 14.1, 19.8, 12.7, '97 %', '21 min · 44 min', 'WT_REP4', 'KO_REP5', '6 CPU · 36 GB · 8 h'],
+    ['STRINGTIE', 48, 36, .6, .8, .9, 1.1, 1.6, .95, '35 %', '7 min · 12 min', 'KO_REP6', 'WT_REP1', '6 CPU · 36 GB · 8 h'],
+    ['QUALIMAP_RNASEQ', 48, 36, 6.1, 8.4, 9.6, 10.8, 14.2, 9.7, '48 %', '18 min · 33 min', 'WT_REP2', 'KO_REP1', '6 CPU · 36 GB · 8 h'],
+    ['MULTIQC', 1, 6, 3.4, 3.4, 3.4, 3.4, 3.4, 3.4, '22 %', '3 min · 3 min', '—', '—', '1 CPU · 6 GB · 4 h']
+  ];
+  const X = 80, x = v => +(v / X * 100).toFixed(2);
+  const seed = [.18, .62, .35, .81, .07, .49, .93, .27];
+  const runBoxes = P.map(p => ({ n: p[0], x0: x(p[3]), xw: Math.max(x(p[7]) - x(p[3]), .2), q1: x(p[4]), qw: Math.max(x(p[6]) - x(p[4]), .4), md: x(p[5]), mn: x(p[8]), rq: x(p[2]) - .1, med: gb(p[5]), mean: gb(p[8]),
+    pts: p[1] > 1 ? seed.map((s, i) => ({ x: x(p[3] + (p[7] - p[3]) * (i % 2 ? Math.sqrt(s) * .5 + .25 : s)), y: 3 + (i * 7) % 20 })) : [] }));
+  const axGB = [0, 10, 20, 30, 40, 50, 60, 70, 80].map(v => ({ x: x(v), l: v + ' GB' }));
+  const runRows = [P[1], P[3], P[4], P[6], P[7], P[8]].map(p => { const me = Math.round(p[5] / p[2] * 100); return { n: p[0], t: p[1], req: p[13], med: gb(p[5]), max: gb(p[7]), me: me + ' %', mec: me < 25 ? '#C2410C' : '#495057', ce: p[9], rt: p[10], lo: p[11], hi: p[12] }; });
+  const waste = [
+    { n: 48, p: 'FASTQC', what: 'memory', med: '0.41 GB of 36 GB' },
+    { n: 48, p: 'STRINGTIE', what: 'memory', med: '0.90 GB of 36 GB' },
+    { n: 24, p: 'CAT_FASTQ', what: 'memory', med: '0.06 GB of 6 GB' }
+  ];
+  // across runs, 40 GB scale
+  const X2 = 40, x2 = v => +(v / X2 * 100).toFixed(2);
+  const PB = [['FASTQC', .31, .37, .42, .48, .9, .44, 431], ['TRIMGALORE', 1.0, 1.6, 1.9, 2.3, 3.8, 2.0, 431], ['STAR_ALIGN', 24.8, 30.1, 33.6, 37.9, 39.6, 33.9, 436], ['SAMTOOLS_SORT', 1.6, 2.3, 2.8, 3.3, 7.9, 2.9, 431], ['SALMON_QUANT', 2.9, 3.7, 4.1, 4.6, 7.2, 4.2, 431], ['PICARD_MARKDUPLICATES', 7.3, 10.8, 12.6, 14.4, 28.1, 12.9, 431], ['STRINGTIE', .5, .8, .9, 1.2, 2.4, 1.0, 421], ['QUALIMAP_RNASEQ', 5.2, 8.1, 9.6, 11.0, 17.5, 9.7, 400]];
+  const pageBoxes = PB.map(p => ({ n: p[0], x0: x2(p[1]), xw: x2(p[5]) - x2(p[1]), q1: x2(p[2]), qw: Math.max(x2(p[4]) - x2(p[2]), .5), md: x2(p[3]), mn: x2(p[6]), med: gb(p[3]), jobs: p[7] }));
+  const axGB2 = [0, 10, 20, 30, 40].map(v => ({ x: x2(v), l: v + ' GB' }));
+  // trend, HTML lines through clip-path
+  const days = [1, 3, 5, 8, 10, 12, 15, 17, 19, 23, 25, 29], Y = 40;
+  const S = [
+    ['STAR_ALIGN', '#12808A', [29.9, 30.4, 30.1, 31.0, 30.6, 30.8, 31.2, 37.8, 38.1, 37.6, 38.4, 38.0], '50%', 0],
+    ['PICARD_MARKDUPLICATES', '#7750D4', [11.8, 12.1, 12.6, 12.0, 12.4, 12.9, 12.2, 12.5, 12.8, 12.3, 12.6, 12.4], '1px', 0],
+    ['QUALIMAP_RNASEQ', '#C2410C', [9.1, 9.4, 9.3, 9.8, 9.5, 9.6, 9.7, 9.4, 9.9, 9.6, 9.5, 9.8], '1px', 45],
+    ['SALMON_QUANT', '#1971C2', [4.0, 4.1, 3.9, 4.2, 4.1, 4.0, 4.3, 4.1, 4.2, 4.0, 4.1, 4.2], '50% 50% 0 0', 0]
+  ];
+  const line = (pts, t) => 'polygon(' + pts.map(p => `${p.x}% ${p.y - t}%`).concat(pts.slice().reverse().map(p => `${p.x}% ${p.y + t}%`)).join(',') + ')';
+  const trend = S.map(([n, c, v, r, rot]) => { const pts = v.map((y, i) => ({ x: +(days[i] / 30 * 100).toFixed(2), y: +(100 - y / Y * 100).toFixed(2) })); return { n, c, r, rot, pts, poly: line(pts, .6), ey: pts[pts.length - 1].y + (n === 'QUALIMAP_RNASEQ' ? 4 : n === 'PICARD_MARKDUPLICATES' ? -3 : 0) }; });
+  const yt = [0, 10, 20, 30, 40].map(v => ({ y: 100 - v / Y * 100, l: v + ' GB' }));
+  const xt = [['16 Nov', 0], ['21 Nov', 5], ['26 Nov', 10], ['1 Dec', 15], ['6 Dec', 20], ['11 Dec', 25], ['16 Dec', 30]].map(([l, d]) => ({ l, x: +(d / 30 * 100).toFixed(2) }));
+  const dl = (a, b) => { const pts = Array.from({ length: 9 }, (_, i) => ({ x: i * 12.5, y: 90 - a * (1 - Math.exp(-i * 1.4)) - b })); return line(pts, 1.2); };
+  const dlines = [{ c: '#F59F00', poly: dl(70, 5) }, { c: '#2F9E44', poly: dl(58, 2) }, { c: '#1C4F9C', poly: dl(40, 0) }];
+  const parts = [{ name: 'htc', cpu: 71, mem: 38, n: '2,904' }, { name: 'bigmem', cpu: 64, mem: 22, n: '428' }, { name: 'gpu', cpu: 33, mem: 41, n: '80' }];
+  const jobs = [
+    { at: '15 Dec 14:02', run: 'rnaseq-kidney-b6', p: 'STAR_ALIGN', tag: 'WT_REP2', part: 'htc', st: 'Succeeded', sc: 'green', src: 'Nextflow trace', req: '12 CPU · 72 GB · 16 h', ce: '90 %', mem: '38.9 GB', rt: '1 h 31' },
+    { at: '15 Dec 13:58', run: 'rnaseq-kidney-b6', p: 'PICARD_MARKDUPLICATES', tag: 'KO_REP5', part: 'htc', st: 'Succeeded', sc: 'green', src: 'Nextflow trace', req: '6 CPU · 36 GB · 8 h', ce: '97 %', mem: '19.8 GB', rt: '0 h 44' },
+    { at: '15 Dec 13:41', run: 'rnaseq-kidney-b6', p: 'QUALIMAP_RNASEQ', tag: 'WT_REP2', part: 'htc', st: 'Succeeded', sc: 'green', src: 'Nextflow trace', req: '6 CPU · 36 GB · 8 h', ce: '48 %', mem: '14.2 GB', rt: '0 h 33' },
+    { at: '11 Dec 22:17', run: 'rnaseq-liver-batch7', p: 'STAR_ALIGN', tag: 'LIV_14', part: 'bigmem', st: 'Succeeded', sc: 'green', src: 'SLURM accounting', req: '12 CPU · 72 GB · 16 h', ce: '86 %', mem: '38.4 GB', rt: '1 h 02' },
+    { at: '11 Dec 21:50', run: 'rnaseq-liver-batch7', p: 'SALMON_QUANT', tag: 'LIV_09', part: 'bigmem', st: 'Succeeded', sc: 'green', src: 'SLURM accounting', req: '6 CPU · 36 GB · 8 h', ce: '81 %', mem: '4.4 GB', rt: '0 h 16' }
+  ];
+  const cur = [
+    { n: 'FASTQC', d0: 10, d1: 12, dt: '4 min · 9 min', m0: 1, m1: 2, mt: '0.41 GB of 36 GB', c0: 60, c1: 20, ct: '88 %' },
+    { n: 'STAR_ALIGN', d0: 40, d1: 30, dt: '0 h 58 · 1 h 31', m0: 38, m1: 16, mt: '31.2 GB of 72 GB', c0: 70, c1: 20, ct: '90 %' },
+    { n: 'PICARD_MARK…', d0: 20, d1: 25, dt: '21 min · 44 min', m0: 24, m1: 31, mt: '12.4 GB of 36 GB', c0: 80, c1: 15, ct: '97 %' },
+    { n: 'QUALIMAP_RNA…', d0: 18, d1: 20, dt: '18 min · 33 min', m0: 17, m1: 23, mt: '9.6 GB of 36 GB', c0: 30, c1: 25, ct: '48 %' }
+  ];
+  const phoneBoxes = [P[3], P[6], P[8], P[1]].map((p, i) => ({ n: p[0], first: i === 0, med: gb(p[5]), x0: x(p[3]), xw: Math.max(x(p[7]) - x(p[3]), 1), q1: x(p[4]), qw: Math.max(x(p[6]) - x(p[4]), 1), md: x(p[5]), rq: x(p[2]) - .5, qq: p[4] + '–' + p[6], mm: p[3] + '–' + p[7], req: p[2] + ' GB' }));
+  const plist = [['15 Dec', 38.0], ['11 Dec', 38.4], ['9 Dec', 37.6], ['5 Dec', 38.1], ['3 Dec', 37.8], ['1 Dec', 31.2], ['28 Nov', 30.8]].map(([d, v]) => ({ d, v: v.toFixed(1) + ' GB', w: v / 40 * 100 }));
+  const sk = [{ a: 30, b: 30 }, { a: 5, b: 20 }, { a: 55, b: 35 }, { a: 10, b: 15 }, { a: 40, b: 25 }];
+  const pros = [
+    'Says the truth about the URL: one metric and one scale drive every card, so the run tab, the page and a shared link read the same way.',
+    'Widest charts: the box plot gets the full width, so long Nextflow names (PICARD_MARKDUPLICATES) read whole and 30 boxes fit.',
+    'No spec change and one component set: the run tab is the page without filters; the filter row is the Runs list tray grammar.'
+  ];
+  const cons = [
+    'A long page on the across-runs view: three chart cards and a table; collapsing cards is the only way to shorten it.',
+    'The filter row wraps to two lines with 10 filters on 1280 px; on a laptop the first chart starts lower.',
+    'Departs from depictio\'s tile with its own Controls rail; a depictio user looks for the controls inside the chart first.'
+  ];
+  const gaps = [
+    'Summary groups carry no pipeline_order: with one pipeline chosen the page cannot put boxes in pipeline order (it uses most jobs first).',
+    'Summary min_task and max_task carry task_id and tag but no run_id: across runs the lowest and highest job cannot open the job\'s files drawer.',
+    'Summary groups carry no sources: the page cannot say "mixed sources" per process; only the run route has sources.',
+    'GET /runs/{id}/tasks has no sort=mem_eff | cpu_eff: "Show tasks" sorted by the metric needs it.',
+    'Facets give values without counts: the selects cannot show "htc (2,904)".',
+    'Tokens and icons: --sp-section-performance and the chart-column icon do not exist yet (teal proposed); ProposalSidebar has no Performance item.'
+  ];
+  const Y1 = { mark: '✓', col: '#2B8A3E' }, N1 = { mark: '•', col: '#D9890B' };
+  const checks = [
+    { ...Y1, t: 'Reuses the Run C tab strip, the ByProcess order radio and row button, the Runs A filter tray, AG Grid, the kit Tag; the chart card is new and justified.' },
+    { ...Y1, t: 'Matches depictio\'s plotly tile head (title, count, metric tabs, no mode bar); departures stated under the reference.' },
+    { ...Y1, t: 'Glass look; one tag style; waste lines use the warning colour, not a new component.' },
+    { ...Y1, t: 'Tables are AG Grid; every chart card is collapsible with an IconChip.' },
+    { ...Y1, t: 'Run tab in Runs violet, page in the proposed Performance teal; row actions are icons with names.' },
+    { ...N1, t: 'Data is from one named pipeline (nf-core/rnaseq) on purpose; the states use Snakemake rules (bwa_mem, call_variants) and the words "tasks" or "jobs" by engine.' },
+    { ...Y1, t: 'Real nf-core logo on the run head; no generic icon where a tool is named.' },
+    { ...Y1, t: 'Result first: the median and the waste lines lead; the caption names the largest value.' },
+    { ...Y1, t: 'Loading, first use, empty with Reset, 422, 429, error, charts failed, pending, no measures, resume, large data, no permission drawn.' },
+    { ...Y1, t: 'Tabs are button role="tab"; radios and selects native; the sheet is aria-modal; nothing hover-only.' },
+    { ...N1, t: 'No deployed Performance screen to capture; Current is today\'s By process view, redrawn.' }
+  ];
+  return { I, NFC, metrics, runBoxes, axGB, runRows, waste, pageBoxes, axGB2, trend, yt, xt, dlines, parts, jobs, cur, phoneBoxes, plist, sk, pros, cons, gaps, checks };
+}
+}
+</script>
+</body>
+</html>

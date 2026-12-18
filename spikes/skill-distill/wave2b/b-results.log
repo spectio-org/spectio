@@ -1,0 +1,49 @@
+16:34 budget before l4c-sk: 5h 55 %, week 70 % (budget=284.0/30pt 7d (live, window 70%))
+16:34 SUMMARY l4c-sk iter 01: 3/3 pass, median turns 4, median 7 s, median tokens in 9074 out 1261
+16:34 budget before l4c-no: 5h 55 %, week 70 % (budget=284.0/30pt 7d (live, window 70%))
+16:34 SUMMARY l4c-no iter 01: 3/3 pass, median turns 11, median 9 s, median tokens in 22809 out 1525
+16:35 budget before l4d-sk: 5h 55 %, week 70 % (budget=284.0/30pt 7d (live, window 70%))
+16:35 SUMMARY l4d-sk iter 01: 3/3 pass, median turns 5, median 7 s, median tokens in 12809 out 1286
+16:35 budget before l4d-no: 5h 56 %, week 70 % (budget=285.0/30pt 7d (live, window 70%))
+16:35 SUMMARY l4d-no iter 01: 3/3 pass, median turns 11, median 11 s, median tokens in 23282 out 1867
+16:36 budget before l4e-sk: 5h 44 %, week 69 % (budget=285.0/30pt 7d (live, window 69%))
+16:36 SUMMARY l4e-sk iter 01: 3/3 pass, median turns 4, median 8 s, median tokens in 9273 out 1270
+16:36 budget before l4e-no: 5h 44 %, week 69 % (budget=285.0/30pt 7d (live, window 69%))
+16:36 SUMMARY l4e-no iter 01: 3/3 pass, median turns 11, median 16 s, median tokens in 34351 out 2500
+16:36 DONE l4c l4d l4e
+16:37 budget before l3c-sk: 5h 44 %, week 69 % (budget=285.0/30pt 7d (live, window 69%))
+16:37 SUMMARY l3c-sk iter 01: 3/3 pass, median turns 8, median 58 s, median tokens in 42472 out 1646
+16:40 budget before l3c-no: 5h 58 %, week 70 % (budget=286.0/30pt 7d (live, window 70%))
+16:40 SUMMARY l3c-no iter 01: 3/3 pass, median turns 11, median 49 s, median tokens in 154809 out 2550
+16:43 DONE l3c
+16:43 budget before l3d-sk: 5h 60 %, week 70 % (budget=288.0/30pt 7d (live, window 70%))
+16:43 SUMMARY l3d-sk iter 01: 3/3 pass, median turns 14, median 275 s, median tokens in 141367 out 4379
+16:51 budget before l3d-no: 5h 62 %, week 70 % (budget=289.0/30pt 7d (live, window 70%))
+16:51 SUMMARY l3d-no iter 01: 3/3 pass, median turns 21, median 265 s, median tokens in 186561 out 8706
+16:58 budget before l3e-sk: 5h 65 %, week 71 % (budget=290.0/30pt 7d (live, window 71%))
+16:58 SUMMARY l3e-sk iter 01: 3/3 pass, median turns 8, median 38 s, median tokens in 54285 out 2108
+17:00 budget before l3e-no: 5h 66 %, week 71 % (budget=292.0/30pt 7d (live, window 71%))
+17:00 SUMMARY l3e-no iter 01: 3/3 pass, median turns 10, median 32 s, median tokens in 61718 out 2380
+17:01 DONE l3d l3e
+17:02 budget before l2c-sk: 5h 69 %, week 71 % (budget=292.0/30pt 7d (live, window 71%))
+17:02 SUMMARY l2c-sk iter 01: 3/3 pass, median turns 12, median 208 s, median tokens in 125756 out 4358
+17:11 budget before l2c-no: 5h 73 %, week 71 % (budget=294.0/30pt 7d (live, window 71%))
+17:11 SUMMARY l2c-no iter 01: 3/3 pass, median turns 27, median 165 s, median tokens in 413673 out 6800
+17:20 budget before l2d-sk: 5h 0 %, week 0 % (budget=295.0/30pt 7d (live, window 72%))
+17:20 student-net is down
+17:20 budget before l2d-no: 5h 0 %, week 0 % (budget=295.0/30pt 7d (live, window 72%))
+17:20 student-net is down
+17:20 DONE l2c l2d
+17:21 budget before l2d-sk: 5h 0 %, week 72 % (budget=298.0/30pt 7d (live, window 72%))
+17:21 SUMMARY l2d-sk iter 01: 3/3 pass, median turns 16, median 249 s, median tokens in 470323 out 34036
+17:27 budget before l2d-no: 5h 0 %, week 69 % (budget=298.0/30pt 7d (live, window 69%))
+17:27 SUMMARY l2d-no iter 01: 2/3 pass, median turns 0, median 0 s, median tokens in 0 out 0
+17:54 budget before l2e-sk: 5h 0 %, week 69 % (budget=298.0/30pt 7d (live, window 69%))
+17:54 SUMMARY l2e-sk iter 01: 3/3 pass, median turns 21, median 354 s, median tokens in 671113 out 34406
+18:03 budget before l2e-no: 5h 6 %, week 73 % (budget=302.0/30pt 7d (live, window 73%))
+18:03 SUMMARY l2e-no iter 01: 2/3 pass, median turns 0, median 0 s, median tokens in 0 out 0
+18:20 DONE l2d l2e
+18:30 l2e-no: the three trials were stopped together at 18:16:29 (exit 143, 13 min in), not by their 25-min limit; kept as runs/l2e-no-cut, batch run again
+18:26 budget before l2e-no: 5h 11 %, week 73 % (budget=302.0/30pt 7d (live, window 73%))
+18:26 SUMMARY l2e-no iter 01: 1/3 pass, median turns 58, median 1242 s, median tokens in 3432148 out 40377
+18:53 DONE l2e

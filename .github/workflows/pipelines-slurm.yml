@@ -7,11 +7,9 @@ name: pipelines · SLURM (sind)
 # its wheel on the slurm-mini submitter launches and monitors both engines, each head in its tmux session, cancels a
 # run of each, and adopts a Nextflow head after a server restart. Fixtures go to the slurm-fixtures-* artifacts (committed
 # copies in tests/fixtures/slurm/slurm-<version>/). Step page: docs/progress/W3/T3.md.
-# Not called by ci.yml, so not part of ci-ok: like dev-env.yml it runs on any push that touches its paths.
+# Runs at milestones (milestone.yml calls it), nightly or weekly, and on demand; never on a push or a PR (Thomas, 2026-12-15).
 on:
-  push:                    # any branch, so autopilot branches are checked before their PR
-    paths: ["dev/slurm/**", "dev/versions.env", "dev/lib.sh", "dev/bootstrap.sh", "tests/slurm/**", "tests/pipelines/synthetic/**",
-            "tests/scenarios/happy-slurm-mini.yaml", "packages/**", "engine-bridges/**", "web/**", ".github/workflows/pipelines-slurm.yml"]
+  workflow_call:           # called by milestone.yml
   schedule:
     - cron: "41 4 * * *"   # nightly (§11)
   workflow_dispatch:

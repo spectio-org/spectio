@@ -1,0 +1,4 @@
+lots:
+  - {id: T1-PULL-JOB-MAG, status: admitted, proposed_by: T1-PULL-JOB-TUNE, track: T11, goal: G3, brief: lots/t1-pull-job-mag.md, route: sonnet, needs: [cluster], max_usd: 4, max_turns: 60,
+     writes: ["docs/research/pull-job-2026-12-18.md"],
+     exit_check: "grep -q 'mag' docs/research/pull-job-2026-12-18.md && grep -q 'Tuned: mag' docs/research/pull-job-2026-12-18.md"}
