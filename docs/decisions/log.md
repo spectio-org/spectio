@@ -2010,3 +2010,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted T1-PULL-JOB-LAND (Sonnet, $2) on branch `lot/T1-PULL-JOB`: merge integration, renumber the lot's own inbox #214 (it clashes with the driver's #214), write a handoff of 30 lines or fewer. Inbox #214 option (a) applied. TUNE and START-EARLY stay proposed until the landing merges their `queue.d` file.
 - **Why.** The lot's two failures were the 40-line handoff cap only (`.autopilot/runs/20261218T183856Z-T1-PULL-JOB.check.log`: 206 passed). Its measure (scrnaseq preparation 7 h → 70 min on login1) is the first G3 precondition result, and it sits unmerged.
 - **Where.** [Steering review 2026-12-18 19:45](../reviews/steering-2026-12-18-1945.md).
+
+## 2026-12-18 — Steering 21:15: three G7 lots while track T11 is paused (assumed: steering)
+
+- **Decided.** Admitted G7-GRID-RESULTS and G7-GRID-TASKS (Sonnet, $2 each): the results explorer and the Tasks table move to the shared AG Grid, as ui-spec §4.13 already plans (FU-P3-101b). Admitted G7-BOARD-REVIEW (Opus, $6): comparison boards for §4.5 Review, parked for Thomas's pick.
+- **Why.** Nothing was ready: T11 is paused for this run after two T1-PULL-JOB failures, and T1-PULL-JOB-LAND waits behind it. G7 is the goal furthest from done (5/15 built). The two grid lots need no board, because the spec is the contract. Review is the largest page with no Proposal board. The nothing-ready rule allows these: two light lots and one heavy one, with disjoint files and no image pull.
+- **Where.** [Steering review 2026-12-18 21:15](../reviews/steering-2026-12-18-2115.md).
