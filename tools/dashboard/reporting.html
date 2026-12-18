@@ -103,6 +103,17 @@ details.sc:not([open]) .fold{transform:rotate(-90deg)}
 .gw{color:var(--text2);margin-top:2px}
 .id{font-family:var(--mono);font-size:11.5px;color:var(--faint);background:var(--well);border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
 small .id{margin-left:0}
+.concl{margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--well)}
+.concl summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--text2)}
+.concl p{margin:8px 0 4px;color:var(--text2)}
+.concl ul{margin:6px 0 8px;padding-left:0;list-style:none;display:grid;gap:6px}
+.list .concl li{display:flex;gap:8px;align-items:baseline;padding:0;border:0;line-height:1.45}
+.concl li span{flex:1}
+.ck{flex:none;display:inline-block;min-width:74px;font-size:11.5px;font-weight:600;border-radius:6px;padding:1px 6px;margin-right:6px;text-align:center;background:var(--gray-bg);color:var(--text2)}
+.ck.go,.ck.done{background:var(--ok-bg);color:var(--ok-fg)}
+.ck.nogo{background:var(--bad-bg);color:var(--bad-fg)}
+.ck.open,.ck.gaps,.ck.later{background:var(--warn-bg);color:var(--warn-fg)}
+.ck.next,.ck.builtforit{background:var(--info-bg);color:var(--info-fg)}
 .h3{font-size:14px;font-weight:600;color:var(--muted);margin:22px 0 4px}
 /* roadmap line */
 .tl{position:relative;height:74px;margin:8px 10px 0}
@@ -241,7 +252,11 @@ const verdict = v => v.includes("reached") ? tag("ok", "check", "Reached") : v.s
 const PL = D.plan || {goals: []}, byGoal = group(done, a => a.goal);
 if (PL.period) $("goalsDesc").textContent = `${day(PL.period[0])} to ${day(PL.period[1])} · status from the last steering review`;
 $("goals").innerHTML = PL.goals.map(g => `<li><div class="t"><b>${esc(g.name)}</b>${gid(g.id)}<div class="gw">${named(g.what)}</div>` +
-  `<small>Now: ${named(g.measure || "not measured yet")} · due ${esc(day(g.due))} · ${(byGoal[g.id] || []).length} tasks done</small></div>${verdict(g.verdict)}</li>`).join("");
+  `<small>Now: ${named(g.measure || "not measured yet")} · due ${esc(day(g.due))} · ${(byGoal[g.id] || []).length} task${(byGoal[g.id] || []).length === 1 ? "" : "s"} done</small>` +
+  (g.concl ? `<details class="concl"${g.verdict.includes("reached") ? " open" : ""}><summary>What we concluded</summary><p>${named(g.concl.verdict || "")}</p><ul>` +
+    g.concl.points.map(x => { const m = x.match(/^([A-Z][\w -]{1,14}) · (.*)$/); return `<li>${m ? `<b class="ck ${m[1].toLowerCase().replace(/[^a-z]/g, "")}">${esc(m[1])}</b><span>${named(m[2][0].toUpperCase() + m[2].slice(1))}</span>` : named(x)}</li>`; }).join("") +
+    `</ul><small>Source: <span class="id">${esc(g.concl.source)}</span></small></details>` : "") +
+  `</div>${verdict(g.verdict)}</li>`).join("");
 
 // roadmap: the period as a line, today and the due dates on it; then the next tasks
 if (PL.period) {

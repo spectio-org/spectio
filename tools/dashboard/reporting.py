@@ -83,6 +83,10 @@ def goals_simple() -> dict:
         simple = yaml.safe_load((briefs() / "goals-plain.yaml").read_text()) or {}
     except (OSError, yaml.YAMLError):
         simple = {}
+    try:
+        concl = yaml.safe_load((briefs() / "goals-conclusions.yaml").read_text()) or {}
+    except (OSError, yaml.YAMLError):
+        concl = {}
     for m in re.finditer(r"^\| (G\d+) \| ([^|]+)\| ([^|]+)\|[^|]*\|[^|]*\| ([^|]*)\|", f.read_text(), re.M):
         gid, name, done, gate = m.groups()
         due = re.search(r"by (\d{4}-\d{2}-\d{2})", name + done)
@@ -90,6 +94,7 @@ def goals_simple() -> dict:
         goals.append({"id": gid, "name": re.sub(r"\s*\(.*?\)", "", plain(name)).strip(), "what": first[:170],
                       "due": due.group(1) if due else (per.group(2) if per else ""),
                       "gate": plain(gate) if plain(gate) not in ("—", "-", "") else "",
+                      "concl": concl.get(gid) or None,
                       **steer.get(gid, {"measure": "", "verdict": ""})})
     return {"period": [per.group(1), per.group(2)] if per else None, "goals": goals, "review": reviews[-1].stem if reviews else ""}
 
