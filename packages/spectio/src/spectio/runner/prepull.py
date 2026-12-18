@@ -8,6 +8,10 @@ memory holds. Each image lands under the name Nextflow itself computes
 (SingularityCache.simpleName), so the engine, which skips an image whose file is in its cache,
 starts with every one of them there. A JSON file that cannot be read or parsed, or no
 apptainer or singularity on PATH, pulls nothing: the engine then pulls as before.
+
+Hygiene (inbox #213): each pull's blob cache and build files live in a temporary directory, gone
+after the pull (only the image stays); each image the head uses gets a touch file, the last use
+`spectio doctor --clean-caches` goes by (`clean_caches`).
 """
 
 import contextlib
@@ -16,7 +20,9 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
+from collections.abc import Sequence
 from pathlib import Path
 
 # apptainer first, as Nextflow's own names go (NXF_APPTAINER_CACHEDIR): whichever is on PATH.
@@ -78,58 +84,146 @@ PULL_TRIES = 3
 PULL_RETRY_S = "30"
 
 
-def pull_env(cache: Path) -> dict[str, str]:
+USED = ".used"  # <cache>/.used/<entry>: a touch file per entry, its mtime the last use
+
+
+def pull_env(work: Path) -> dict[str, str]:
     """The environment of a pull: mksquashfs limited to eight threads unless the site sets its own.
     The engine's wrapper sets Apptainer's blob cache (`APPTAINER_CACHEDIR`) but the head runs
     this module without the wrapper: with none set the blobs would fill `~/.apptainer`, a home
-    quota (T1 round 5, `disk quota exceeded`). Unset, they go into a private `.blobs` directory
-    of the image cache."""
+    quota (T1 round 5, `disk quota exceeded`). Unset, they go into `work`, the pull's temporary
+    directory, which also takes the build files (`APPTAINER_TMPDIR`, unless set; its default is
+    /tmp, often small: https://apptainer.org/docs/user/main/build_env.html). A value the user
+    set wins."""
     env = dict(os.environ)
     # mksquashfs starts one thread per CPU by default: "Failed to create thread" on a busy login
     # node (T1 round 5: 2 of 3 pulls failed that way; with 1 or 2 threads one passed, but 2 took
     # over 10 minutes for one image under load 60).
     env.setdefault("APPTAINER_MKSQUASHFS_PROCS", MKSQUASHFS_PROCS)
     if not (env.get("APPTAINER_CACHEDIR") or env.get("SINGULARITY_CACHEDIR")):
-        blobs = cache / ".blobs"
-        blobs.mkdir(mode=0o700, exist_ok=True)
-        env["APPTAINER_CACHEDIR"] = str(blobs)
+        env["APPTAINER_CACHEDIR"] = str(work / "blobs")
+    if not (env.get("APPTAINER_TMPDIR") or env.get("SINGULARITY_TMPDIR")):
+        env["APPTAINER_TMPDIR"] = str(work / "build")
     return env
 
 
-def pull(binary: str, container: str, cache: Path) -> bool:
+def touch_used(cache: Path, name: str) -> None:
+    """Record a use of the cache entry `name` now; a failure to write it is no failure to pull."""
+    with contextlib.suppress(OSError):
+        marks = cache / USED
+        marks.mkdir(mode=0o700, exist_ok=True)
+        (marks / name).touch()
+
+
+def pull(binary: str, container: str, cache: Path, position: str) -> bool:
     """Pull one image into the cache, one at a time: True once it is there. Nextflow pulls
     every URL with `pull --name <file> <url>` and then moves the file; a string with no scheme
     is a Docker image, pulled as `docker://<string>`. A failed pull leaves no half-pulled file
-    and is tried three times, 30 s apart."""
+    and is tried three times, 30 s apart. Its blobs and build files are in a directory of their
+    own, under `$TMPDIR` (else under the cache), removed whatever the outcome. `position` is
+    "n of m ", for the line printed before the image."""
     target = cache / simple_name(container)
-    if target.exists():  # Nextflow skips an image whose file is in the cache
+    cached = target.exists()  # Nextflow skips an image whose file is in the cache
+    print(f"spectio: image {position}{container}", flush=True)
+    if cached:
+        touch_used(cache, target.name)
         print(f"spectio: image cached: {container}", flush=True)
         return True
     tmp = cache / f".{target.name}.{os.getpid()}.tmp"
     url = container if "://" in container else f"docker://{container}"
-    for attempt in range(1, PULL_TRIES + 1):
-        done = subprocess.run(  # noqa: S603 - an argument list, no shell of ours
-            [binary, "pull", "--name", str(tmp), url], check=False, env=pull_env(cache)
-        )
-        with contextlib.suppress(OSError):
-            if done.returncode != 0:
-                tmp.unlink()
-        if done.returncode == 0:
-            break
-        # mksquashfs's "Failed to create thread" comes and goes with the login node's load
-        if attempt < PULL_TRIES:
-            print(
-                f"spectio: image pull failed, trying again: {container}",
-                file=sys.stderr,
-                flush=True,
+    work = Path(tempfile.mkdtemp(prefix=".pull-", dir=os.environ.get("TMPDIR") or cache))
+    try:
+        for attempt in range(1, PULL_TRIES + 1):
+            done = subprocess.run(  # noqa: S603 - an argument list, no shell of ours
+                [binary, "pull", "--name", str(tmp), url], check=False, env=pull_env(work)
             )
-            time.sleep(float(os.environ.get("SPECTIO_PREPULL_RETRY_S", PULL_RETRY_S)))
-    else:
-        print(f"spectio: image pull failed: {container}", file=sys.stderr, flush=True)
-        return False
+            with contextlib.suppress(OSError):
+                if done.returncode != 0:
+                    tmp.unlink()
+            if done.returncode == 0:
+                break
+            # mksquashfs's "Failed to create thread" comes and goes with the login node's load
+            if attempt < PULL_TRIES:
+                print(
+                    f"spectio: image pull failed, trying again: {container}",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                time.sleep(float(os.environ.get("SPECTIO_PREPULL_RETRY_S", PULL_RETRY_S)))
+        else:
+            print(f"spectio: image pull failed: {container}", file=sys.stderr, flush=True)
+            return False
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
     os.replace(tmp, target)
+    touch_used(cache, target.name)
     print(f"spectio: image pulled: {container}", flush=True)
     return True
+
+
+def _size(path: Path) -> int:
+    """Bytes under `path` (a file's own), links not followed."""
+    if path.is_symlink() or not path.is_dir():
+        return path.lstat().st_size
+    return sum((Path(root) / f).lstat().st_size for root, _, files in os.walk(path) for f in files)
+
+
+def cache_units(cache: Path, grouped: bool = False) -> list[tuple[str, list[Path], int, float]]:
+    """The entries of a cache as `(name, paths, bytes, last use)`, the hidden ones (`.used`, a
+    pull's `.pull-*` directory) left out. The last use is the touch file's mtime, else the
+    entry's own (never a file's atime, which noatime mounts leave alone). `grouped`: the files
+    that share the name up to the first `.` are one entry (a conda prefix keeps `<hash>` beside
+    `<hash>.yaml`)."""
+    found: dict[str, list[Path]] = {}
+    for path in sorted(cache.iterdir()) if cache.is_dir() else []:
+        if not path.name.startswith("."):
+            found.setdefault(path.name.split(".")[0] if grouped else path.name, []).append(path)
+    units = []
+    for name, paths in found.items():
+        marks = [cache / USED / p.name for p in paths]
+        stamps = [m.stat().st_mtime for m in marks if m.exists()]
+        stamps = stamps or [p.lstat().st_mtime for p in paths]
+        units.append((name, paths, sum(_size(p) for p in paths), max(stamps)))
+    return units
+
+
+def cache_size(caches: Sequence[tuple[Path, bool]]) -> tuple[int, int]:
+    """`(entries, bytes)` over `(directory, grouped)` caches."""
+    units = [u for cache, grouped in caches for u in cache_units(cache, grouped)]
+    return len(units), sum(u[2] for u in units)
+
+
+def clean_caches(
+    caches: Sequence[tuple[Path, bool]],
+    cap_bytes: int,
+    max_age_days: float = 30,
+    now: float | None = None,
+) -> list[tuple[str, int]]:
+    """Free the user's caches (inbox #213): every entry unused for `max_age_days` goes, then the
+    least recently used ones until the whole is at or under `cap_bytes`. Returns `(name, bytes)`
+    of each removed entry, in the order removed. `caches` are `(directory, grouped)` pairs, an
+    image cache and a conda prefix pooled, so one cap holds for both."""
+    now = time.time() if now is None else now
+    for cache, _ in caches:  # the blob directory an earlier version kept in the image cache
+        shutil.rmtree(cache / ".blobs", ignore_errors=True)
+    units = [u for cache, grouped in caches for u in cache_units(cache, grouped)]
+    units.sort(key=lambda u: u[3])  # oldest use first
+    total = sum(u[2] for u in units)
+    removed: list[tuple[str, int]] = []
+    for name, paths, size, used in units:
+        if now - used <= max_age_days * 86400 and total <= cap_bytes:
+            break  # sorted: everything after is newer and the cap holds
+        for path in paths:
+            if path.is_dir() and not path.is_symlink():
+                shutil.rmtree(path, ignore_errors=True)
+            else:
+                with contextlib.suppress(OSError):
+                    path.unlink()
+            with contextlib.suppress(OSError):
+                (path.parent / USED / path.name).unlink()
+        total -= size
+        removed.append((name, size))
+    return removed
 
 
 def main(argv: list[str]) -> int:
@@ -147,8 +241,9 @@ def main(argv: list[str]) -> int:
         return 0
     cache = Path(argv[2])
     named = registry(Path(argv[3])) if len(argv) > 3 else None
-    for container in containers(doc):
-        if not pull(binary, qualified(container, named), cache):
+    images = [qualified(container, named) for container in containers(doc)]
+    for n, image in enumerate(images, 1):
+        if not pull(binary, image, cache, f"{n} of {len(images)}: "):
             return 1
     return 0
 

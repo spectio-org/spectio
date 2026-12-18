@@ -14,7 +14,14 @@ from typing import Any
 import typer
 
 from spectio import catalog, envfile
-from spectio.config import MIN_UV, NF_SPECTIO_VERSION, Settings, config_path, software_cache_dir
+from spectio.config import (
+    MIN_UV,
+    NF_SPECTIO_VERSION,
+    Settings,
+    config_path,
+    image_cache_dir,
+    software_cache_dir,
+)
 from spectio.environments import builtins
 from spectio.loginshell import run_login, which
 from spectio.runner.engines import (
@@ -24,6 +31,7 @@ from spectio.runner.engines import (
     nf_plugin_copy,
 )
 from spectio.runner.headscript import status_command
+from spectio.runner.prepull import cache_size, clean_caches
 from spectio.runner.rundir import private_dir, read_small, runs_disk
 from spectio.runner.sacct import site_accounting
 from spectio.runner.squeue import STALL_FILE
@@ -429,6 +437,45 @@ def _slurm_plugin(cmd: str) -> Result:
     return "ok", check, found[0]
 
 
+def _caches(settings: Settings) -> list[tuple[Path, bool]]:
+    """What `--clean-caches` frees and doctor sizes: the image cache and Snakemake's conda
+    prefix (a prefix keeps files beside each environment, so they are grouped by name)."""
+    return [(image_cache_dir(settings), False), (software_cache_dir(settings) / "conda", True)]
+
+
+def _gb(size: int) -> str:
+    return f"{size / 1e9:.1f} GB"
+
+
+def _cache_sizes(settings: Settings) -> Result:
+    """The size of the image and conda caches against `cache_cap_gb` (inbox #213): a warning
+    over the cap, which `spectio doctor --clean-caches` brings back under."""
+    try:
+        entries, size = cache_size(_caches(settings))
+    except OSError as exc:
+        return "warn", "cache_size", f"not read: {exc}"
+    detail = f"{_gb(size)} in {entries} entries (images in {image_cache_dir(settings)}, conda)"
+    if size > settings.cache_cap_gb * 1e9:
+        return (
+            "warn",
+            "cache_size",
+            f"{detail}, over the cap of {settings.cache_cap_gb:g} GB: run spectio doctor"
+            " --clean-caches",
+        )
+    return "ok", "cache_size", f"{detail}; cap {settings.cache_cap_gb:g} GB"
+
+
+def clean(settings: Settings) -> Result:
+    """`--clean-caches`: entries unused for 30 days go, then the least recently used until the
+    caches are under `cache_cap_gb`; the last use is Spectio's own touch file, not atime."""
+    try:
+        removed = clean_caches(_caches(settings), int(settings.cache_cap_gb * 1e9))
+    except OSError as exc:
+        return "warn", "cache_clean", f"stopped: {exc}"
+    freed = _gb(sum(size for _, size in removed))
+    return "ok", "cache_clean", f"{len(removed)} entries removed, {freed} freed"
+
+
 def checks(
     settings: Settings, env: Mapping[str, str], mountinfo: Path | None = None
 ) -> list[Result]:
@@ -454,6 +501,7 @@ def checks(
     status, detail = runs_disk(settings.runs_root)  # a `warn` at most (FU-P3-74)
     results.append((status, "runs_disk", detail))
     results.append(_stalled(settings.runs_root))
+    results.append(_cache_sizes(settings))
     here = socket.gethostname()
     if settings.host == here:
         results.append(("ok", "host", here))
@@ -480,9 +528,13 @@ def checks(
 
 
 def run_doctor(
-    settings: Settings, env: Mapping[str, str] | None = None, mountinfo: Path | None = None
+    settings: Settings,
+    env: Mapping[str, str] | None = None,
+    mountinfo: Path | None = None,
+    clean_caches: bool = False,
 ) -> int:
-    results = checks(settings, os.environ if env is None else env, mountinfo)
+    results = [clean(settings)] if clean_caches else []
+    results += checks(settings, os.environ if env is None else env, mountinfo)
     for status, check, detail in results:
         typer.echo(f"{status} {check} {detail}")
     return 1 if any(status == "fail" for status, _, _ in results) else 0

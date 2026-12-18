@@ -92,14 +92,23 @@ def check(
 
 
 @app.command()
-def doctor() -> None:
+def doctor(
+    clean_caches: Annotated[
+        bool,
+        Opt(
+            "--clean-caches",
+            help="First remove images and conda environments unused for 30 days, then the"
+            " least recently used until the caches are under cache_cap_gb",
+        ),
+    ] = False,
+) -> None:
     """Check this machine for Spectio: one ok, warn or fail line per check."""
     try:
         settings = Settings()
     except ValueError as exc:  # a bad spectio.toml or SPECTIO_* value
         typer.echo(f"fail config {exc}")
         raise typer.Exit(1) from exc
-    raise typer.Exit(run_doctor(settings))
+    raise typer.Exit(run_doctor(settings, clean_caches=clean_caches))
 
 
 @app.command()
