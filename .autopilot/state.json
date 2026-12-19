@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-19T00:36:50Z",
+  "updated_at": "2026-12-19T08:44:33Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1633,6 +1633,15 @@
       "attempts": 0,
       "started_at": "2026-12-19T00:34:29Z",
       "finished_at": "2026-12-19T00:36:50Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-PREPULL": {
+      "wave": "W6",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-19T08:44:33Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
