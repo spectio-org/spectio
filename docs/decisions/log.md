@@ -2046,3 +2046,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** No lot admitted and no new lot. G3-R8-RUN stays `proposed` (track T1 `manual`, #221), G7-BUILD-REVIEW stays `proposed` (#218).
 - **Why.** Round 7 has landed (G3-R7-FINISH). Every goal not yet reached waits on an answer from Thomas, and lots written only to raise the Refract share would move no goal.
 - **Where.** [Steering review 2026-12-19 01:40](../reviews/steering-2026-12-19-0140.md).
+
+## 2026-12-19 — Steering 09:45: T1 reopened, G3-PREPULL cut to verify-only (assumed: steering)
+
+- **Decided.** #221 (a) applied on `docs/corpus-r7` too (`a98ad7d4`), because `ready.py` reads the main checkout's inbox. G3-PREPULL's brief is cut to verify-only, since the T1-PULL-JOB lots did its work. #222 asks Thomas to mark it `skipped`. Nothing new admitted.
+- **Why.** With `manual: T1` still in the main checkout's copy, G3-R8-RUN stayed gated after Thomas lifted the hold. Without the cut, an Opus lot of up to $15 would have redone the pull job.
+- **Where.** [Steering review 2026-12-19 09:45](../reviews/steering-2026-12-19-0945.md).

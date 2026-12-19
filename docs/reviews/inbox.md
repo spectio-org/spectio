@@ -2973,3 +2973,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) lift `manual: T1` (delete the line under #169) and admit G3-R8-RUN; (b) keep T1 manual and finish round 8 by hand; (c) keep T1 manual but let the loop run round 8 under track T11.
 - **Recommendation:** (a): the hand session has been idle for four days, and every other G3 measure waits on round 8's numbers.
 - **State:** decided (Thomas, 2026-12-19): (a). `manual: T1` deleted under #169, G3-R8-RUN admitted. Same day: at most 5 runs and 3 pre-pulls at a time (the `cluster_ok` line), and the pull job's time cap raised to 8 h.
+
+### #222 · G3-PREPULL is superseded by the T1-PULL-JOB lots; mark it skipped? (steering, 2026-12-19)
+
+- **What:** lifting `manual: T1` (#221) also opened the two pipeline lots of track T1, G3-PREPULL and G3-CLASSIFY. The batch takes one lot per track, pipeline lots first, so G3-PREPULL (Opus, up to $15) runs before G3-R8-RUN. Its work is done already: T1-PULL-JOB-LAND, -TUNE and -MAG moved the pre-pull into a SLURM job (`docs/research/pull-job-2026-12-18.md`). Steering may not edit `pipeline.yaml` or `state.json`. Also, `ready.py` reads the main checkout's inbox too: that checkout is on `docs/corpus-r7`, whose copy still held `- manual: T1`, so G3-R8-RUN stayed gated after Thomas's answer. Steering applied #221 (a) on that branch too (`a98ad7d4`, one deleted line).
+- **Options:** (a) mark G3-PREPULL `skipped` in `state.json` (Thomas or the driver); (b) let it run with its brief cut to "verify and hand off" (a short Opus run, no code); (c) delete it from `pipeline.yaml`.
+- **Recommendation:** (a). Until then (b) applies: the brief now says "verify only, no code, no login1".
+- **State:** assumed (b) (steering), pending Thomas for (a).
