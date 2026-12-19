@@ -2945,3 +2945,11 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G3-R7-LAND.md|FAIL successors: no .autopilot/queue.d/G3-R7-LAND.yaml and no 'successors: none' line in the handoff
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **Answer (steering, 2026-12-19 01:30):** (a) applied a different way: the merge `6d318574` on `docs/corpus-r7` is complete (no conflict markers) and its check passed (217 passed), so only the handoff and successors file were missing. New lot G3-R7-FINISH continues on the same branch, re-merges integration, writes them, and lets the driver land round 7. *assumed: steering*
+
+### #221 · Lift `manual: T1` so the loop can run corpus round 8? (steering, 2026-12-19)
+
+- **What:** #169 parks track T1 while a hand-run session owns corpus round 8 on `docs/corpus-r7` (shared checkout). That branch's last hand commit is `8118442a` (2026-12-15 08:15), and the loop has since merged integration into it (G3-R7-LAND). G3 is the goal furthest from done, and round 8 has a plan (`tests/pipelines/real/r8/plan.yaml`, 70 entries) but no results section. Steering queued G3-R8-RUN (`lots/g3-r8-run.md`, login1 within `cluster_ok`, Sonnet, $5, exit check greps `Round 8 greens: NF <n>, SMK <m>`) as `proposed`, behind G3-R7-FINISH.
+- **Options:** (a) lift `manual: T1` (delete the line under #169) and admit G3-R8-RUN; (b) keep T1 manual and finish round 8 by hand; (c) keep T1 manual but let the loop run round 8 under track T11.
+- **Recommendation:** (a): the hand session has been idle for four days, and every other G3 measure waits on round 8's numbers.
+- **State:** open, **not assumed**: lifting a `manual:` hold takes over a session Thomas runs by hand. G3-R8-RUN stays `proposed`.
