@@ -1232,3 +1232,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-19 20:09 lot steer (opus): steer (nothing ready), cost $1.4729274000000003
 - 2026-12-19 20:12 lot G3-R8-LAND (sonnet): failed, cost $0.3804021000000001; FAIL merge: merge conflict in tests/pipelines/real/history.jsonl
 - 2026-12-19 20:31 lot G3-PULLJOB-MEM (refract): done, cost $0.29208389999999995
+- 2026-12-19 20:31 lot G3-R9-PLAN (sonnet): done, cost $1.5973913
