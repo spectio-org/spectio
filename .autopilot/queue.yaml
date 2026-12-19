@@ -270,3 +270,6 @@ lots:
   - {id: G3-CHECK-THREADS, status: admitted, proposed_by: steer, track: T11, goal: G3, brief: lots/g3-check-threads.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
      writes: [packages/spectio/src/spectio/check.py, packages/spectio/src/spectio/runner/headscript.py, packages/spectio/tests/test_check.py, packages/spectio/tests/test_headscript.py, docs/specs/, .autopilot/queue.d/G3-CHECK-THREADS.yaml],
      exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py packages/spectio/tests/test_headscript.py && uv run --locked pytest -q packages/spectio/tests/test_check.py packages/spectio/tests/test_headscript.py -k zero_thread && grep -q zero_thread_rules packages/spectio/src/spectio/check.py"}
+  - {id: G4-CHECKREPORT-REFRESH, status: admitted, proposed_by: steer, track: T11, goal: G4, brief: lots/g4-checkreport-refresh.md, route: sonnet, needs: [], max_usd: 2, max_turns: 30,
+     writes: [docs/progress/check-report.md, tools/corpus/check_report.py, tools/corpus/test_check_report.py, .autopilot/queue.d/G4-CHECKREPORT-REFRESH.yaml],
+     exit_check: "! grep -q 'Generated 2026-12-17' docs/progress/check-report.md && grep -Eq 'Ready with no overlay: [0-9]+ % \\([0-9]+ of [0-9]+\\)' docs/progress/check-report.md && uv run -q --no-project --with pytest --with pyyaml pytest -q tools/corpus/test_check_report.py"}

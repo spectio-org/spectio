@@ -2070,3 +2070,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** G3-AGREEMENT is done (check agrees with the run in 18/25, 72 %). One new lot is admitted: G3-CHECK-THREADS. `spectio check` reports a Snakemake rule with `threads: 0` as `overlay`, and the SLURM launch passes `--set-threads <rule>=1` for it (inbox #224, option a).
 - **Why.** It is the only disagreement that a launch-time check can see and Spectio can fix without the network; the two Spectio faults are already fixed and wait for round 8, which waits for the VPN.
 - **Where.** [Steering review 2026-12-19 14:15](../reviews/steering-2026-12-19-1415.md), [inbox #224](../reviews/inbox.md).
+
+## 2026-12-19 — Steering 14:20: refresh the check report, lot G4-CHECKREPORT-REFRESH (assumed: steering)
+
+- **Decided.** G3-CHECK-THREADS is done. One light lot is admitted: G4-CHECKREPORT-REFRESH regenerates `docs/progress/check-report.md` with today's `spectio check`.
+- **Why.** The G4 figure (71 %) dates from 2026-12-17 and `check` changed since. The lot needs GitHub only; round 8 (G3) and the Refract box (G1) wait for the EMBL VPN.
+- **Where.** [Steering review 2026-12-19 14:20](../reviews/steering-2026-12-19-1420.md).
