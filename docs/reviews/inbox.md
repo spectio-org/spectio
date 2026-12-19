@@ -2567,7 +2567,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 ### #168 · Decided: login1 span for the four-week goals (Thomas, 2026-12-15)
 
 - **What:** the span that opens `needs: cluster` lots for autopilot v2 ([decision log 2026-12-15](../decisions/log.md)).
-- cluster_ok: 2026-12-16 → 2027-01-12 (≤3 runs, ≤2 pre-pulls, /scratch/tweber only)
+- cluster_ok: 2026-12-16 → 2027-01-12 (≤5 runs, ≤3 pre-pulls since 2026-12-19, Thomas; was ≤3 and ≤2; /scratch/tweber only)
 - **State:** decided.
 
 ### #169 · Assumed: tracks the loop leaves alone while a manual session owns them (T17, 2026-12-15)
