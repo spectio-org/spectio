@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-18T23:38:32Z",
+  "updated_at": "2026-12-19T00:31:01Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1620,10 +1620,10 @@
     },
     "T1-PULL-JOB-MAG": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-18T23:38:32Z",
-      "finished_at": null,
+      "finished_at": "2026-12-19T00:31:01Z",
       "outputs": [],
       "notes": ""
     }
