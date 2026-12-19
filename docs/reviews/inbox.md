@@ -2573,7 +2573,6 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 ### #169 · Assumed: tracks the loop leaves alone while a manual session owns them (T17, 2026-12-15)
 
 - **What:** autopilot v2 skips a track that has a `manual:` line here. Two sessions are running by hand: T1 corpus round 8 on `docs/corpus-r7` (shared checkout) and T16 distillation wave 2 on `spike/skill-distill` (the box).
-- manual: T1
 - **Recommendation:** delete a line when its session has merged; the G3 lots (track T1) start then.
 - **State:** assumed (T17), pending Thomas.
 - **Update (Thomas, 2026-12-15):** `manual: T16` lifted: T16 is merged (PR #515, closing §7.14 of the [note](../research/skill-distill-refract-2026-12-14.md)), and `.autopilot/locks/box` is removed. Six lot types have a skill routed to the box (`refract-dispatch` §4b); each session takes its own lease (`net.sh up|down <name>`). Inbox #177 (a) applies: the next review routes the mechanical lots to `refract-box`.
