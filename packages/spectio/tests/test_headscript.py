@@ -551,7 +551,7 @@ def test_a_slurm_launch_pulls_its_images_in_one_job(home: Path, bridges: Path) -
     assert job[3:] == [
         "--cpus-per-task=4",
         "--mem=4G",
-        "--time=240",
+        "--time=480",
         "--account=lab",
         "--partition=htc",
     ]

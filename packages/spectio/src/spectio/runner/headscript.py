@@ -714,9 +714,10 @@ def _prepull(spec: LaunchSpec) -> bool:
 
 
 # The pull job of a SLURM launch (inbox #213, option C): four CPUs (12 images in 7 min against
-# 10 min with one, login1, 2026-12-18), 4 GB, the environment's time limit capped at 4 h; never
+# 10 min with one, login1, 2026-12-18), 4 GB, the environment's time limit capped at 8 h (Thomas,
+# 2026-12-19: 4 h stopped viralrecon at 32 of 39 images; 60 images take 6-8 h); never
 # the environment's constraint or gres (a GPU for a pull).
-PULL_JOB_MIN = 240
+PULL_JOB_MIN = 480
 PULL_JOB_CPUS = 4
 
 

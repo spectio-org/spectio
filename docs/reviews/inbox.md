@@ -2567,13 +2567,12 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 ### #168 · Decided: login1 span for the four-week goals (Thomas, 2026-12-15)
 
 - **What:** the span that opens `needs: cluster` lots for autopilot v2 ([decision log 2026-12-15](../decisions/log.md)).
-- cluster_ok: 2026-12-16 → 2027-01-12 (≤3 runs, ≤2 pre-pulls, /scratch/tweber only)
+- cluster_ok: 2026-12-16 → 2027-01-12 (≤5 runs, ≤3 pre-pulls since 2026-12-19, Thomas; was ≤3 and ≤2; /scratch/tweber only)
 - **State:** decided.
 
 ### #169 · Assumed: tracks the loop leaves alone while a manual session owns them (T17, 2026-12-15)
 
 - **What:** autopilot v2 skips a track that has a `manual:` line here. Two sessions are running by hand: T1 corpus round 8 on `docs/corpus-r7` (shared checkout) and T16 distillation wave 2 on `spike/skill-distill` (the box).
-- manual: T1
 - **Recommendation:** delete a line when its session has merged; the G3 lots (track T1) start then.
 - **State:** assumed (T17), pending Thomas.
 - **Update (Thomas, 2026-12-15):** `manual: T16` lifted: T16 is merged (PR #515, closing §7.14 of the [note](../research/skill-distill-refract-2026-12-14.md)), and `.autopilot/locks/box` is removed. Six lot types have a skill routed to the box (`refract-dispatch` §4b); each session takes its own lease (`net.sh up|down <name>`). Inbox #177 (a) applies: the next review routes the mechanical lots to `refract-box`.
@@ -2973,4 +2972,4 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** #169 parks track T1 while a hand-run session owns corpus round 8 on `docs/corpus-r7` (shared checkout). That branch's last hand commit is `8118442a` (2026-12-15 08:15), and the loop has since merged integration into it (G3-R7-LAND). G3 is the goal furthest from done, and round 8 has a plan (`tests/pipelines/real/r8/plan.yaml`, 70 entries) but no results section. Steering queued G3-R8-RUN (`lots/g3-r8-run.md`, login1 within `cluster_ok`, Sonnet, $5, exit check greps `Round 8 greens: NF <n>, SMK <m>`) as `proposed`, behind G3-R7-FINISH.
 - **Options:** (a) lift `manual: T1` (delete the line under #169) and admit G3-R8-RUN; (b) keep T1 manual and finish round 8 by hand; (c) keep T1 manual but let the loop run round 8 under track T11.
 - **Recommendation:** (a): the hand session has been idle for four days, and every other G3 measure waits on round 8's numbers.
-- **State:** open, **not assumed**: lifting a `manual:` hold takes over a session Thomas runs by hand. G3-R8-RUN stays `proposed`.
+- **State:** decided (Thomas, 2026-12-19): (a). `manual: T1` deleted under #169, G3-R8-RUN admitted. Same day: at most 5 runs and 3 pre-pulls at a time (the `cluster_ok` line), and the pull job's time cap raised to 8 h.

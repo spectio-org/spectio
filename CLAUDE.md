@@ -58,7 +58,7 @@ These rules hold in every session, without being repeated. The hook and the sett
   - Re-read at most 1 or 2 screenshots per lot.
   - Never poll: wait for notifications. One until-loop in the background with a timeout is fine when a stop must be confirmed.
   - Keep command output short (`tail`, `grep`).
-- **Cluster (login1)** (Thomas, 2026-12-15). Open only inside a dated `cluster_ok: <from> → <to>` span in `docs/reviews/inbox.md` (now 2026-12-16 → 2027-01-12); outside a span, Thomas's OK on the day. Before each lot, shell checks: login-node load below the threshold, at most 3 Spectio runs and 2 pre-pulls, `/scratch/tweber` only. Heavy batches at night and at weekends. Never touch his own jobs.
+- **Cluster (login1)** (Thomas, 2026-12-15). Open only inside a dated `cluster_ok: <from> → <to>` span in `docs/reviews/inbox.md` (now 2026-12-16 → 2027-01-12); outside a span, Thomas's OK on the day. Before each lot, shell checks: login-node load below the threshold, at most 5 Spectio runs and 3 pre-pulls (Thomas, 2026-12-19; was 3 and 2), `/scratch/tweber` only. Heavy batches at night and at weekends. Never touch his own jobs.
 - **Decisions.** Ask with `AskUserQuestion`, giving concrete examples. When Thomas says « à discuter », write the options up and start nothing.
 
 ## Agents in `.claude/agents/`
