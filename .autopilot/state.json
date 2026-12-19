@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-19T19:06:05Z",
+  "updated_at": "2026-12-19T19:09:23Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1716,6 +1716,15 @@
       "finished_at": null,
       "outputs": [],
       "notes": "duplicate of G3-R8-RUN (same branch), reset 2026-12-19"
+    },
+    "G3-R8-LAND": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-19T19:09:23Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
     }
   }
 }
