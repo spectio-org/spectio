@@ -264,3 +264,6 @@ lots:
   - {id: G3-R8-RETRY, status: admitted, proposed_by: steer, track: T1, goal: G3, brief: lots/g3-r8-retry.md, route: sonnet, needs: [cluster], branch: lot/G3-R8-RUN, max_usd: 5, max_turns: 80,
      writes: [docs/progress/T1-corpus.md, tests/pipelines/real/r8/**, tests/pipelines/real/history.jsonl, docs/assets/t1-r8/**, docs/assets/media.yaml, docs/reviews/inbox.md, .autopilot/queue.d/G3-R8-RETRY.yaml],
      exit_check: "grep -q '### Round 8 results' docs/progress/T1-corpus.md && grep -Eq 'Round 8 greens: NF [0-9]+, SMK [0-9]+' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G3-AGREEMENT, status: admitted, proposed_by: steer, track: T11, goal: G3, brief: lots/g3-agreement.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
+     writes: [tests/pipelines/real/agreement.py, tests/pipelines/real/test_agreement.py, docs/progress/T1-corpus.md, .autopilot/queue.d/G3-AGREEMENT.yaml],
+     exit_check: "uv run -q --no-project --with pytest pytest -q tests/pipelines/real/test_agreement.py && grep -Eq 'Check agreement: [0-9]+/[0-9]+' docs/progress/T1-corpus.md && grep -q '### Check verdict vs run' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

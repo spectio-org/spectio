@@ -2058,3 +2058,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** #223 answered (a): G3-R8-RUN failed twice only because login1 did not resolve (EMBL VPN down). Its retry G3-R8-RETRY continues on `lot/G3-R8-RUN`, with the 5-run / 3-pull limits and the classifier wired in; the driver's `vpn` gate holds it until the network is up. Two G3 lots that need no cluster are admitted: G3-HISTORY (green rate over time from rounds 5 to 7, a docs section) and G3-REGRESS-ALERT (a regression notifies and queues a priority lot). #222 is closed: G3-PREPULL ran verify-only and is done.
 - **Why.** G3 is the goal furthest from done and the only one with work that does not wait on Thomas; its tracking measures (history, regression alert) can move while login1 is out of reach.
 - **Where.** [Steering review 2026-12-19 14:00](../reviews/steering-2026-12-19-1400.md).
+
+## 2026-12-19 — Steering 14:10: one G3 lot for the check-vs-run measure (assumed: steering)
+
+- **Decided.** G3-HISTORY and G3-REGRESS-ALERT are done. One new lot is admitted: G3-AGREEMENT, a script and a docs section that measure how often the `spectio check` verdict agrees with the real run result (rounds 6 and 7). G3-R8-RETRY stays held by the `vpn` gate; its brief already pipes `classify.py --append` into `regressions.py`. Nothing else is admitted: the other open goals wait on Thomas (#218, #205, board choices) or on the VPN (Refract box, login1).
+- **Why.** G3's "check agrees with run ≥ 90 %" criterion has no measure yet, and it can be written from files on the integration branch without the network.
+- **Where.** [Steering review 2026-12-19 14:10](../reviews/steering-2026-12-19-1410.md).
