@@ -280,6 +280,35 @@ def launch_module(
     return module
 
 
+# Nextflow 26.10.4's `module run` binds each input of a legacy process from `-params-file`
+# (`ProcessEntryHandler.getValueForInputV1`, modules/nextflow/src/main/groovy/nextflow/script/
+# ProcessEntryHandler.groovy, nextflow-io/nextflow master, read 2026-12-19): an ABSENT path input
+# is "not provided" and becomes the empty list; a present one goes through
+# `parseFileInput(value.toString())`, which splits on commas. So `[]` becomes the file "[]", and a
+# JSON list ["a","b"] the files "[a" and "b]". An empty value is no stand-in for an absent one.
+# The same for a typed (V2) input is **[to be validated]**.
+FILE_INPUTS = frozenset({"file", "directory"})
+
+
+def module_params(module: Module, params: dict[str, Any]) -> dict[str, Any]:
+    """The `params.json` of a module run (§5.10): the API's `[]` or null for a path input is the
+    input left out, and a list of paths is one comma-separated string. Others stay as given."""
+    kinds = {i["name"]: i["type"] for i in module.inputs}
+    found: dict[str, Any] = {}
+    for name, value in params.items():
+        if kinds.get(name) in FILE_INPUTS:
+            if value is None or value == []:
+                continue
+            if isinstance(value, list):
+                if not all(isinstance(v, str) for v in value):
+                    raise Invalid(f"params.{name}", "a list of paths: each one a string")
+                if any("," in v for v in value):  # the engine splits on commas
+                    raise Invalid(f"params.{name}", "a path in a list has no ',' in it")
+                value = ",".join(value)
+        found[name] = value
+    return found
+
+
 # --- Snakemake rules --------------------------------------------------------------------------
 
 _JOB_LINE = re.compile(r"^(\S+)\s+(\d+)\s*$")

@@ -161,6 +161,36 @@ def test_module_launch_needs_every_declared_input(on: TestClient) -> None:
         assert empty.status_code == 201, empty.text
 
 
+def launched_params(writer: Writer) -> dict[str, Any]:
+    (cmd,) = table(writer, runner_commands)
+    return LaunchPayload.model_validate(cmd.payload).params
+
+
+def test_module_empty_optional_input(on: TestClient, writer: Writer) -> None:
+    """The API's [] (or null) for a path input is the input left out of the params file:
+    Nextflow's `module run` reads an absent path input as the empty list, and `[]` as the file
+    named "[]" (ProcessEntryHandler.getValueForInputV1)."""
+    for given in ([], None):
+        response = module_launch(on, version=VERSION, params={"meta": {"id": "s1"}, "reads": given})
+        assert response.status_code == 201, response.text
+    first, second = table(writer, runner_commands)
+    for cmd in (first, second):
+        assert LaunchPayload.model_validate(cmd.payload).params == {"meta": {"id": "s1"}}
+
+
+def test_module_list_input(on: TestClient, writer: Writer) -> None:
+    """A list of paths is one comma-separated string, which `parseFileInput` splits into files;
+    a JSON list would reach it as "[a, b]". A map input is left as it is."""
+    reads = ["/data/s1_1.fq.gz", "/data/s1_2.fq.gz"]
+    response = module_launch(on, version=VERSION, params={"meta": {"id": "s1"}, "reads": reads})
+    assert response.status_code == 201, response.text
+    assert launched_params(writer) == {"meta": {"id": "s1"}, "reads": ",".join(reads)}
+    comma = module_launch(on, version=VERSION, params={"meta": {}, "reads": ["/a,b", "/c"]})
+    assert fields(comma) == ["params.reads"]
+    mixed = module_launch(on, version=VERSION, params={"meta": {}, "reads": ["/a", 1]})
+    assert fields(mixed) == ["params.reads"]
+
+
 def test_engine_failure_is_a_502(settings: Settings, writer: Writer) -> None:
     settings.features = FeatureOpts(single_target=True)
     client = client_for(settings, writer)

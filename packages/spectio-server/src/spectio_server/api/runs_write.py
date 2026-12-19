@@ -118,7 +118,13 @@ from spectio_server.store.schema import (
     workflows,
 )
 from spectio_server.store.writer import Writer
-from spectio_server.targets import TargetIn, launch_module, launch_rule, require_flag
+from spectio_server.targets import (
+    TargetIn,
+    launch_module,
+    launch_rule,
+    module_params,
+    require_flag,
+)
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -883,6 +889,7 @@ def _launch_module(
     module = launch_module(
         state.settings, state.target_engine, state.files, body.workflow.location, given, body.params
     )
+    body.params = module_params(module, body.params)  # what the engine's params file takes
     t = module.target
     found = Found([], "nextflow", t.name, t.version, [], None, "none")
     chosen = _choose(request, body)
