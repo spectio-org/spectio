@@ -2052,3 +2052,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** #221 (a) applied on `docs/corpus-r7` too (`a98ad7d4`), because `ready.py` reads the main checkout's inbox. G3-PREPULL's brief is cut to verify-only, since the T1-PULL-JOB lots did its work. #222 asks Thomas to mark it `skipped`. Nothing new admitted.
 - **Why.** With `manual: T1` still in the main checkout's copy, G3-R8-RUN stayed gated after Thomas lifted the hold. Without the cut, an Opus lot of up to $15 would have redone the pull job.
 - **Where.** [Steering review 2026-12-19 09:45](../reviews/steering-2026-12-19-0945.md).
+
+## 2026-12-19 — Steering 14:00: round 8 waits on the network, G3 tracking lots admitted (assumed: steering)
+
+- **Decided.** #223 answered (a): G3-R8-RUN failed twice only because login1 did not resolve (EMBL VPN down). Its retry G3-R8-RETRY continues on `lot/G3-R8-RUN`, with the 5-run / 3-pull limits and the classifier wired in; the driver's `vpn` gate holds it until the network is up. Two G3 lots that need no cluster are admitted: G3-HISTORY (green rate over time from rounds 5 to 7, a docs section) and G3-REGRESS-ALERT (a regression notifies and queues a priority lot). #222 is closed: G3-PREPULL ran verify-only and is done.
+- **Why.** G3 is the goal furthest from done and the only one with work that does not wait on Thomas; its tracking measures (history, regression alert) can move while login1 is out of reach.
+- **Where.** [Steering review 2026-12-19 14:00](../reviews/steering-2026-12-19-1400.md).
