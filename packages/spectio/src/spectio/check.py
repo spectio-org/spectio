@@ -359,8 +359,8 @@ INCLUDE = re.compile(r"\s*include:\s*(['\"])([^'\"{}]+)\1\s*(#.*)?$")
 ACTIONS = {"shell", "script", "notebook", "run", "cwl", "template_engine", "wrapper"}
 
 
-def _rule_keys(lines: list[str]) -> Iterator[tuple[str, set[str]]]:
-    """The name and directive names of each rule and checkpoint in masked `lines`."""
+def _rule_bodies(lines: list[str]) -> Iterator[tuple[str, list[tuple[int, str]]]]:
+    """The name and body (indent, stripped line) of each rule and checkpoint in masked `lines`."""
     for i, line in enumerate(lines):
         if not (rule := RULE.match(line)):
             continue
@@ -372,15 +372,46 @@ def _rule_keys(lines: list[str]) -> Iterator[tuple[str, set[str]]]:
             if indent <= len(rule.group(1)):
                 break
             body.append((indent, inner.strip()))
+        yield rule.group(2) or "<unnamed>", body
+
+
+def _rule_keys(lines: list[str]) -> Iterator[tuple[str, set[str]]]:
+    """The name and directive names of each rule and checkpoint in masked `lines`."""
+    for name, body in _rule_bodies(lines):
         first = min((indent for indent, _ in body), default=0)
         yield (
-            rule.group(2) or "<unnamed>",
+            name,
             {
                 key.group(1)
                 for indent, inner in body
                 if indent == first and (key := re.match(r"(\w+)\s*:", inner))
             },
         )
+
+
+def _snakemake_files(root: Path) -> list[Path]:
+    snakefile = next(
+        (root / p for p in ("workflow/Snakefile", "Snakefile") if (root / p).is_file()), None
+    )
+    files = [snakefile] if snakefile else []
+    if (root / "workflow/rules").is_dir():
+        files += sorted((root / "workflow/rules").rglob("*.smk"))
+    return files
+
+
+ZERO_THREADS = re.compile(r"threads\s*:\s*0\s*$")
+
+
+def zero_thread_rules(root: Path) -> list[str]:
+    """The Snakemake rules whose `threads:` is the literal 0 (sorted, once each): SLURM refuses
+    `--cpus-per-task 0`, so the launch sets them to 1 with `--set-threads` (inbox #224)."""
+    found: set[str] = set()
+    for path in _snakemake_files(root):
+        for name, body in _rule_bodies(_py_lines(_read(path))):
+            first = min((indent for indent, _ in body), default=0)
+            if any(i == first and ZERO_THREADS.match(line) for i, line in body):
+                found.add(name)
+    return sorted(found - {"<unnamed>"})
 
 
 def _py_lines(text: str) -> list[str]:
@@ -481,9 +512,7 @@ def check_snakemake(root: Path, software: str) -> dict[str, Any]:
     snakefile = next(
         (root / p for p in ("workflow/Snakefile", "Snakefile") if (root / p).is_file()), None
     )
-    code_files = [snakefile] if snakefile else []
-    if (root / "workflow/rules").is_dir():
-        code_files += sorted((root / "workflow/rules").rglob("*.smk"))
+    code_files = _snakemake_files(root)
     lines = [
         line
         for f in code_files
@@ -572,6 +601,14 @@ def check_snakemake(root: Path, software: str) -> dict[str, Any]:
                 "without --cores (T1 issue 26)",
             )
         )
+    zero_threads = zero_thread_rules(root)
+    overlay += [
+        _item(
+            "a rule with `threads: 0`",
+            f"rule {name} declares threads: 0; Spectio sets it to 1 on SLURM",
+        )
+        for name in zero_threads
+    ]
     if caps["test_configs"]:
         launch.append(
             _item(
@@ -606,6 +643,7 @@ def check_snakemake(root: Path, software: str) -> dict[str, Any]:
         "overlay": overlay,
         "unsupported": unsupported,
         "notes": notes,
+        "zero_thread_rules": zero_threads,
         "min_engine": _version(min_version),
     }
 

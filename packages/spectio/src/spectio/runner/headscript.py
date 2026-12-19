@@ -19,7 +19,7 @@ import stat
 import sys
 from pathlib import Path
 
-from spectio.check import SOFTWARE_ON, enables_software, mask
+from spectio.check import SOFTWARE_ON, enables_software, mask, zero_thread_rules
 from spectio.config import NF_SPECTIO_VERSION, slurm_name
 from spectio.environments import (
     APPTAINER_WORDS,
@@ -380,6 +380,16 @@ def engine_args(spec: LaunchSpec) -> list[str]:
             # A target never meets a stop flag: those belong to stage gates (api §5.10).
             raise ValueError("[engines] extra_args.snakemake holds a stop flag beside a target")
         if spec.slurm is not None:
+            # `--cpus-per-task 0` is refused by sbatch: a rule that declares `threads: 0` runs
+            # with 1 (inbox #224). Before `--cores`, which ends the flag's list of values; a rule
+            # the user's own `--set-threads` names keeps their value.
+            zero = [
+                f"{rule}=1"
+                for rule in zero_thread_rules(spec.location)
+                if not any(arg.startswith(f"{rule}=") for arg in spec.extra_args)
+            ]
+            if zero:
+                args += ["--set-threads", *zero]
             if not profiles and not any(_sets_concurrency(arg) for arg in spec.extra_args):
                 args += ["--cores", str(SLURM_CORES)]
             args += ["--local-cores", str(LOCAL_CORES)]

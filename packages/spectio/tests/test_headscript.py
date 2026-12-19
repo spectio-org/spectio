@@ -384,6 +384,24 @@ def test_snakemake_concurrency_without_a_profile(
         assert added[0] not in args[: end - len(given)]
 
 
+def test_snakemake_slurm_zero_thread_rules_run_with_one(home: Path, bridges: Path) -> None:
+    """Inbox #224: sbatch refuses `--cpus-per-task 0`, so a rule that declares `threads: 0` gets
+    `--set-threads <rule>=1` on SLURM, before `--cores`; the user's own value for it stands."""
+    spec = snakemake_spec(home, slurm=SlurmValues(partition="htc"))
+    (spec.location / "workflow" / "Snakefile").write_text(
+        "rule a:\n    threads: 0\n    shell: 'true'\nrule b:\n    threads: 2\n"
+        "rule c:\n    threads: 0\n"
+    )
+    args = engine_args(spec)
+    at = args.index("--set-threads")
+    assert args[at : at + 4] == ["--set-threads", "a=1", "c=1", "--cores"]
+    given = engine_args(replace(spec, extra_args=["--set-threads", "a=4"]))
+    assert given.count("--set-threads") == 2 and "a=1" not in given and "c=1" in given
+    assert "--set-threads" not in engine_args(replace(spec, slurm=None))
+    (spec.location / "workflow" / "Snakefile").write_text("rule a:\n    threads: 1\n")
+    assert "--set-threads" not in engine_args(spec)
+
+
 def test_snakemake_slurm_local_cores_last(home: Path, bridges: Path) -> None:
     """SEC-P3FU86A-02: `--local-cores 2` comes after `extra_args`, with a workflow profile too,
     so an earlier `--local-cores` in `extra_args` never lifts it (api §5.4)."""

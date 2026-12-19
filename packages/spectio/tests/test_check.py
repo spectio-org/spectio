@@ -118,6 +118,20 @@ def smk(tmp_path):
     return root
 
 
+def test_zero_thread_rules_make_an_overlay_and_are_listed(smk):
+    assert check(smk, software="conda")["zero_thread_rules"] == []
+    (smk / "workflow/rules/z.smk").write_text(
+        "rule z:\n    threads: 0\n    shell: 'true'\n"
+        "rule ok:\n    threads: 4  # threads: 0 in a comment\n    shell: 'threads: 0'\n"
+        "rule tens:\n    threads: 10\n"
+    )
+    report = check(smk, software="conda")
+    assert report["zero_thread_rules"] == ["z"] and report["verdict"] == "overlay"
+    assert [(i["what"], i["why"]) for i in report["overlay"]] == [
+        ("a rule with `threads: 0`", "rule z declares threads: 0; Spectio sets it to 1 on SLURM")
+    ]
+
+
 def test_a_snakemake_pipeline_lists_its_capabilities(smk):
     report = check(smk, software="conda")
     caps = report["capabilities"]
