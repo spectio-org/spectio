@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-19T18:27:54Z",
+  "updated_at": "2026-12-19T18:28:27Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1707,6 +1707,15 @@
       "finished_at": "2026-12-19T13:30:54Z",
       "outputs": [],
       "notes": ""
+    },
+    "G3-R8-RETRY": {
+      "wave": "queue",
+      "status": "skipped",
+      "attempts": 0,
+      "started_at": null,
+      "finished_at": null,
+      "outputs": [],
+      "notes": "duplicate of G3-R8-RUN (same branch), reset 2026-12-19"
     }
   }
 }
