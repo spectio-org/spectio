@@ -3015,3 +3015,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
   - Spares if a row is dropped: Snakemake maxplanck-ie/snakepipes@v3.5.0, sunbeam-labs/sunbeam@v5.2.2; Nextflow sanger-tol/genomenote@3.0.0, nf-cmgg/structural@0.3.0, sanger-tol/genomeassembly@1.2.1 (tags exist and the tree has a tests directory or a test profile; no entry written).
 - **Options:** (a) run as planned; (b) drop or swap named rows (the run lot takes the spares); (c) run only the catalog rows and keep the off-catalog list for later.
 - **Recommendation:** (a). **Assumed:** (a), the run lot G3-R9-RUN may go once this entry is in the inbox, as the lot brief says. *assumed: steering*
+
+### #228 · Set `nxf_syntax_parser = "v1"` on the corpus server? (lot G3-R9-RUN, 2026-12-19)
+
+- **What:** Nextflow 26.10 refuses the `nextflow.config` of older pipelines (`def check_max(obj, type)`): round 9 rows 24 (mikrokondo) and 28 (nf-gwas) stopped at the first config read. The run message names the setting `[engines] nxf_syntax_parser = "v1"` (`NXF_SYNTAX_PARSER`, [strict syntax](https://docs.seqera.io/nextflow/strict-syntax)). It is a site setting of the corpus server on login1, not a code change.
+- **Options:** (a) set it on the corpus server only, then re-run the two rows; (b) leave the default and count such pipelines as "pipeline" failures; (c) set it per launch (needs a runner change).
+- **Recommendation:** (a). **Assumed:** (a) is not applied by this lot (no server change on login1 beyond the run); the next corpus round sets it. *assumed: recommendation, pending Thomas*

@@ -1,0 +1,7 @@
+lots:
+  - {id: G3-SMK-LAUNCH, status: proposed, proposed_by: G3-R9-RUN, track: T1, goal: G3, brief: lots/g3-smk-launch-contract.md, route: sonnet, needs: [], max_usd: 5, max_turns: 80,
+     writes: ["packages/spectio/src/spectio/locations.py", "packages/spectio/tests/**", "packages/spectio-server/tests/api/test_launch.py", "docs/specs/api-and-data-model.md"],
+     exit_check: "grep -q 'main_script' docs/specs/api-and-data-model.md && (cd packages/spectio && uv run -q pytest tests -k 'main_script or params_file or locations' -x -q)"}
+  - {id: G3-SMK-LISTRULES, status: proposed, proposed_by: G3-R9-RUN, track: T1, goal: G3, brief: lots/g3-smk-list-rules.md, route: sonnet, needs: [], max_usd: 4, max_turns: 60,
+     writes: ["packages/spectio/src/spectio/runner/headscript.py", "packages/spectio/tests/test_headscript.py", "docs/specs/api-and-data-model.md"],
+     exit_check: "(cd packages/spectio && uv run -q pytest tests/test_headscript.py -k 'list_rules' -x -q)"}

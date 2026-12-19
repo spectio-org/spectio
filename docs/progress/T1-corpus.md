@@ -539,6 +539,76 @@ How this is counted: distinct pipelines and modules (a Snakemake rule target cou
 
 **Not checked:** the UI (no screenshot was taken or reviewed), the cause of rows 5, 18, 28, 33 (after memory), 45, 56 and 61 beyond the first error line, and whether the 4-GB pull job would pass with 6 GB (no run was made; no runner code was changed in this lot). The Nextflow rows used the Spectio server's installed wheel of 09:52, not a fresh build.
 
+### Round 9 results
+
+!!! info "2026-12-19 · Spectio as installed in the server of round 8 (09:52) · `login1`, partition `htc-el10`, account `datasci` · at most 5 runs at a time"
+    44 entries of `tests/pipelines/real/r9/plan.yaml`: 34 Snakemake (24 whole workflows, 10 rule targets) and 10 Nextflow pipelines; 20 of them are off-catalog (10 per engine, [inbox #227](../reviews/inbox.md), run as planned, assumed (a)). One pass through the HTTP API with `tests/pipelines/real/r9/drive_plan.py` (5 workers, `--default-mem-mib 8192`), from 19:41 to 23:28 UTC, no row left running. Raw result lines: `tests/pipelines/real/r9/results/results.jsonl`.
+
+| n | engine | kind | pipeline or target | off-catalog | result | min | class | cause |
+|---|---|---|---|---|---|---|---|---|
+| 1 | snakemake | pipeline | snakemake-workflows/species-quantification | no | failed | 3 | env | `kraken2_build` job FAILED, reason unknown (database build, not isolated) |
+| 2 | snakemake | pipeline | sudmantlab/loco-pipe | yes | failed | 0 | Spectio | launch refused: `no Snakefile or workflow/Snakefile in this pipeline`, although the body names `main_script` |
+| 3 | snakemake | rule | MPUSP/snakemake-crispr-guides (bowtie_index) | no | **succeeded** | 5 |  |  |
+| 4 | nextflow | pipeline | PGScatalog/pgsc_calc | yes | failed | 6 | pipeline | `MATCH_VARIANTS` exits 1 on the test data (not isolated) |
+| 5 | snakemake | pipeline | snakemake-workflows/dna-seq-mtb | no | failed | 40 | pipeline | rules `fastqc` and `process_revel_scores` fail (not isolated) |
+| 6 | snakemake | pipeline | TurakhiaLab/ROADIES | yes | failed | 1 | pipeline | `IndexError` in `workflow/Snakefile` line 14: the plan calls the Snakefile directly, upstream wraps it in `run_roadies.py` (to be validated row by row) |
+| 7 | snakemake | rule | niekwit/rna-seq-salmon-deseq2 (salmon_decoy) | no | failed | 1 | pipeline | workflow needs a newer Snakemake API than the engine: `Resources.from_mapping` missing (same as round 8 row 11) |
+| 8 | nextflow | pipeline | genomic-medicine-sweden/nallo | yes | failed | 35 | Spectio | image pull job OOM-killed (`oom_kill`), the run fails with it (same as round 8 finding 1) |
+| 9 | snakemake | pipeline | zavolanlab/zarp | no | failed | 0 | Spectio | launch refused: `main_script` may not leave the workdir (`../workflow/Snakefile`) |
+| 10 | snakemake | pipeline | majssssa/ParaChrSNP | yes | failed | 0 | Spectio | launch refused: `no Snakefile or workflow/Snakefile in this pipeline`, although the body names `main_script` |
+| 11 | snakemake | rule | dbespiatykh/RDscan (samtools_genome_index) | no | failed | 126 | env | `download_genome` hit the 120-minute SLURM limit (TIMEOUT) |
+| 12 | nextflow | pipeline | sanger-tol/readmapping | yes | failed | 79 | env | tasks exit 137 (memory), retried, then `GAWK_MODIFY_YAML_BARCODE` failed (not isolated) |
+| 13 | snakemake | pipeline | zavolanlab/mirflowz | no | failed | 0 | Spectio | launch refused: `main_script` may not leave the workdir (`../workflow/Snakefile`) |
+| 14 | snakemake | pipeline | ImagoXV/NanoASV | yes | failed | 0 | Spectio | launch refused: `no Snakefile or workflow/Snakefile in this pipeline`, although the body names `main_script` |
+| 15 | snakemake | rule | zavolanlab/mirflowz (generate_segemehl_index_genome) | no | failed | 0 | Spectio | launch refused: `main_script` may not leave the workdir (`../workflow/Snakefile`) |
+| 16 | nextflow | pipeline | sanger-tol/treeval | yes | failed | 20 | data | `No such file or directory: busco/subset`: the input YAML of the plan points to files that are not in the repository |
+| 17 | snakemake | pipeline | MPUSP/snakemake-crispr-guides | no | **succeeded** | 43 |  |  |
+| 18 | snakemake | pipeline | gbouras13/hybracter | yes | failed | 0 | Spectio | launch refused: `no Snakefile or workflow/Snakefile in this pipeline`, although the body names `main_script` |
+| 19 | snakemake | rule | niekwit/rna-seq-star-tetranscripts (star_index) | no | failed | 1 | pipeline | workflow needs a newer Snakemake API than the engine: `Resources.from_mapping` missing (same as round 8 row 11) |
+| 20 | nextflow | pipeline | Plant-Food-Research-Open/assemblyqc | yes | failed | 55 | Spectio | image pull job OOM-killed (`oom_kill`), the run fails with it (same as round 8 finding 1) |
+| 21 | snakemake | pipeline | niekwit/rna-seq-salmon-deseq2 | no | failed | 1 | pipeline | workflow needs a newer Snakemake API than the engine: `Resources.from_mapping` missing (same as round 8 row 11) |
+| 22 | snakemake | pipeline | shandley/hecatomb | yes | failed | 4 | Spectio | launch refused: `no Snakefile or workflow/Snakefile in this pipeline`, although the body names `main_script` |
+| 23 | snakemake | rule | niekwit/smallRNA-seq (download_mirna_fasta) | no | **succeeded** | 7 |  |  |
+| 24 | nextflow | pipeline | phac-nml/mikrokondo | yes | failed | 4 | env | Nextflow 26.10 strict parser refuses the pipeline's `nextflow.config` (`def check_max`); needs `nxf_syntax_parser = "v1"` in spectio.toml, which the run's own message names |
+| 25 | snakemake | pipeline | dbespiatykh/RDscan | no | failed | 2 | env | no route to the conda channel from the compute node (`Network is unreachable`) |
+| 26 | snakemake | pipeline | metagenlab/MeSS | yes | failed | 0 | Spectio | launch refused: `no Snakefile or workflow/Snakefile in this pipeline`, although the body names `main_script` |
+| 27 | snakemake | rule | IKIM-Essen/RiboSnake (import_ref_genome) | no | **succeeded** | 66 |  |  |
+| 28 | nextflow | pipeline | genepi/nf-gwas | yes | failed | 4 | env | Nextflow 26.10 strict parser refuses the pipeline's `nextflow.config` (`def check_max`); needs `nxf_syntax_parser = "v1"` in spectio.toml, which the run's own message names |
+| 29 | snakemake | pipeline | niekwit/smallRNA-seq | no | failed | 30 | pipeline | rule `te_small` job FAILED (not isolated) |
+| 30 | snakemake | pipeline | kdm9/Acanthophis | yes | failed | 0 | Spectio | launch refused: `no Snakefile or workflow/Snakefile in this pipeline`, although the body names `main_script` |
+| 31 | snakemake | rule | zavolanlab/zarp (prepare_multiqc_config) | no | failed | 0 | Spectio | launch refused: `main_script` may not leave the workdir (`../workflow/Snakefile`) |
+| 32 | nextflow | pipeline | CDCgov/Mira-nf | yes | **succeeded** | 10 |  |  |
+| 33 | snakemake | pipeline | IKIM-Essen/RiboSnake | no | failed | 1 | data | `MissingInputException`: the test data `data/2022-03-17/*.fastq.gz` is not in the repository at the tag |
+| 34 | snakemake | pipeline | The-Bevilacqua-Lab/variantfoldrna | yes | failed | 0 | Spectio | launch refused: `no Snakefile or workflow/Snakefile in this pipeline`, although the body names `main_script` |
+| 35 | snakemake | rule | magwenelab/WeavePop (agat_config) | no | failed | 1 | Spectio | `snakemake --list-rules failed` before any job started (cause not isolated) |
+| 36 | nextflow | pipeline | ebi-pf-team/interproscan6 | yes | failed | 123 | data | `--datadir` is required by the selected applications; the plan gave none (the `interpro/interpro-n:1.0` image was also refused by Docker Hub) |
+| 37 | snakemake | pipeline | friendsofstrandseq/mosaicatcher-pipeline | no | failed | 0 | Spectio | launch refused: `params_file` `.tests/config/simple_config.yaml` (a dot directory) is not accepted |
+| 38 | snakemake | pipeline | vanheeringen-lab/seq2science | yes | failed | 0 | Spectio | launch refused: `no Snakefile or workflow/Snakefile in this pipeline`, although the body names `main_script` |
+| 39 | snakemake | rule | friendsofstrandseq/mosaicatcher-pipeline (dl_example_data) | no | failed | 0 | Spectio | launch refused: `params_file` `.tests/config/simple_config.yaml` (a dot directory) is not accepted |
+| 40 | nextflow | pipeline | nextflow-io/rnaseq-nf | yes | **succeeded** | 7 |  |  |
+| 41 | snakemake | pipeline | magwenelab/WeavePop | no | failed | 1 | Spectio | `snakemake --list-rules failed` before any job started (cause not isolated) |
+| 42 | snakemake | pipeline | niekwit/rna-seq-star-tetranscripts | no | failed | 1 | pipeline | workflow needs a newer Snakemake API than the engine: `Resources.from_mapping` missing (same as round 8 row 11) |
+| 43 | snakemake | pipeline | bheimbu/annoSnake | no | failed | 2 | env | no route to the conda channel from the compute node (`Network is unreachable`) |
+| 44 | snakemake | pipeline | snakemake-workflows/effect-size-estimation | no | failed | 1 | pipeline | `LookupError` in `plotting.smk`: config key `color_scheme` missing from the test config |
+
+**Result.** 6 of 44 rows succeeded (2 Nextflow pipelines, 4 Snakemake rows); 38 failed. By class: **Spectio** 19, **pipeline** 9, **env** 7, **data** 3, **container** 0. Of the 20 off-catalog rows, 2 are green (Mira-nf and rnaseq-nf, both Nextflow); no off-catalog Snakemake row succeeded.
+
+Round 9 greens: NF 48, SMK 9
+
+How this is counted (as for round 8): distinct pipelines and modules green in round 7, 8 or 9, a Snakemake rule target counting once for its workflow. New in round 9: Nextflow CDCgov/Mira-nf and nextflow-io/rnaseq-nf (both off-catalog); Snakemake MPUSP/snakemake-crispr-guides (rows 3 and 17, counted once), niekwit/smallRNA-seq and IKIM-Essen/RiboSnake (rule targets). None of the five was in an earlier round.
+
+**What the round shows.**
+
+1. **15 of 34 Snakemake rows never started (Spectio, rows 2, 9, 10, 13, 14, 15, 18, 22, 26, 30, 31, 34, 37, 38, 39).** The launch refuses the entry points and configs that upstream CI uses: no `Snakefile` or `workflow/Snakefile` although `main_script` is given (9 rows), `main_script` with `..` relative to the workdir (4), a `params_file` in `.tests/` (2). This is the largest class and the reason the off-catalog Snakemake count did not move; lot `G3-SMK-LAUNCH` is queued.
+2. **A failing `snakemake --list-rules` stops the run (Spectio, rows 35 and 41, the same pin twice).** The cause of the listing failure was not isolated; the run shows no Snakemake error line. Lot `G3-SMK-LISTRULES`.
+3. **The pull job is still OOM-killed (Spectio, rows 8 nallo and 20 assemblyqc: 3 `oom_kill` events each).** It is round 8's finding 1; the fix is the queued `G3-PULLJOB-MEM` and was not in the installed wheel. No new lot.
+4. **Nextflow strict syntax (env, rows 24 mikrokondo and 28 nf-gwas).** `nextflow.config` with `def check_max(...)` is refused by the 26.10 parser; the run message names the setting `[engines] nxf_syntax_parser = "v1"`, which is not set on this server; [inbox #228](../reviews/inbox.md).
+5. **Snakemake API (pipeline, rows 7, 19, 21, 42):** `Resources.from_mapping` is missing in the engine's Snakemake, as in round 8 row 11: three niekwit workflows need a newer Snakemake than the server's.
+6. **Test data and plan (data, rows 16, 33, 36).** treeval needs input files that the repository does not hold at the tag, RiboSnake's `data/2022-03-17/*.fastq.gz` are absent, interproscan6 needs `--datadir`. The plan's invocation for the off-catalog rows was [to be validated] row by row, as its header said; these three need a hand-written input.
+7. **Site (env, rows 1, 11, 12, 25, 43).** No route to the conda channels from the compute node (25, 43), the 120-minute limit on a genome download (11), memory kills at exit 137 (12) and an unexplained `kraken2_build` failure (1).
+
+**Not checked:** the UI (nothing opened); the causes of rows 1, 4, 5, 12, 29, 35 and 41 beyond the first error line ("not isolated"); whether the launch-contract fix suffices for the 15 rows (they stopped at the launch, so what comes after is unknown). Round 9 is the third line of `tests/pipelines/real/history.jsonl` (green rate 0.136 = 6 of 44). Nothing was pulled or run on the Mac.
+
 ### Examples for the UI review
 
 Real runs on the server. The screenshots are in `docs/assets/t1-r7/`:
