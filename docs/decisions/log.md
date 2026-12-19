@@ -2040,3 +2040,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** New lot G3-R7-FINISH (admitted) finishes the blocked G3-R7-LAND on `docs/corpus-r7`. New lot G3-R8-RUN is kept `proposed` until Thomas answers inbox #221 (lift `manual: T1`).
 - **Why.** The round 7 merge is done and tested. Only the handoff and successors file are missing, so the driver did not land it. Round 8 is G3's next measure, but track T1 is held by a hand-run session (#169), and steering does not take that over.
 - **Where.** [Steering review 2026-12-19 01:30](../reviews/steering-2026-12-19-0130.md).
+
+## 2026-12-19 — Steering 01:40: nothing admitted, G3 stuck on inbox #221 (assumed: steering)
+
+- **Decided.** No lot admitted and no new lot. G3-R8-RUN stays `proposed` (track T1 `manual`, #221), G7-BUILD-REVIEW stays `proposed` (#218).
+- **Why.** Round 7 has landed (G3-R7-FINISH). Every goal not yet reached waits on an answer from Thomas, and lots written only to raise the Refract share would move no goal.
+- **Where.** [Steering review 2026-12-19 01:40](../reviews/steering-2026-12-19-0140.md).
