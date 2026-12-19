@@ -20,7 +20,7 @@
 #   1. The target grammar of api-and-data-model.md section 5.10 (`^[a-z0-9][a-z0-9_-]{0,63}/[a-z0-9][a-z0-9_.-]{0,127}$`) has no `/` in the name part, but the registry names most nf-core modules with a sub-path
 #      (nf-core/samtools/sort, nf-core/yak/count): in 1561 registry search hits, 1263 have that form and would be refused with 422. All 27 modules below are flat names (298 of 1561). Whether the grammar should allow them is for Thomas.
 #   2. Other namespaces exist in the registry (seqera-services/mosdepth, cellgeni/multiqc): none used, the default allow-list is nf-core only.
-#   3. Modules with optional inputs (upstream tests pass `[]`) are given only their required params here; how `module run` treats an unset optional input is [to be validated] (the spike ran only fastqc, whose inputs are all required).
+#   3. Modules with optional inputs (upstream tests pass `[]`) are given only their required params here; `module run` refuses an unset optional input with HTTP 422 ("give [] to leave an optional one empty"): checked in round 8 (rows 18, 20, 26, 38, 48, 60), which now pass `[]` for them.
 #   4. A module's image under Apptainer is the https blob URL of community-cr-prod.seqera.io (ternary on workflow.containerEngine) or a quay.io biocontainers image; either way 1 image.
 #   5. The registry hands out only the current version of a module; all pins are 0.0.0-<sha>, republished when nf-core/modules changes, so a later `view` can differ (fastqc is 0.0.0-a4d49a8 today, the spike had 0.0.0-6d1763b).
 
@@ -349,7 +349,7 @@ plan:
     software: apptainer
     images: 1
     images_total: 1
-    params: {"meta": {"id": "test", "single_end": true}, "bam": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/bam/test.paired_end.sorted.bam", "bai": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/bam/test.paired_end.sorted.bam.bai"}
+    params: {"meta": {"id": "test", "single_end": true}, "bam": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/bam/test.paired_end.sorted.bam", "bai": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/bam/test.paired_end.sorted.bam.bai", "bed": [], "meta2": {"id": "ref"}, "fasta": [], "quantize_labels": []}
     rerun: false
     source: "https://registry.nextflow.io/modules/nf-core/mosdepth@0.0.0-2632114"
     source_pin: "https://github.com/nf-core/modules/tree/2632114/modules/nf-core/mosdepth"
@@ -385,7 +385,7 @@ plan:
     software: apptainer
     images: 1
     images_total: 1
-    params: {"meta": {"id": "test"}, "variant_file": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/vcf/test.vcf"}
+    params: {"meta": {"id": "test"}, "variant_file": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/vcf/test.vcf", "bed": [], "diff_variant_file": []}
     rerun: false
     source: "https://registry.nextflow.io/modules/nf-core/vcftools@0.0.0-c87ca93"
     source_pin: "https://github.com/nf-core/modules/tree/c87ca93/modules/nf-core/vcftools"
@@ -492,7 +492,7 @@ plan:
     software: apptainer
     images: "cached"
     images_total: 1
-    params: {"meta": {"id": "test", "single_end": true}, "reads1": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz"}
+    params: {"meta": {"id": "test", "single_end": true}, "reads1": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz", "reads2": []}
     rerun: false
     source: "https://registry.nextflow.io/modules/nf-core/megahit@0.0.0-6d1763b"
     source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/megahit"
@@ -710,7 +710,7 @@ plan:
     software: apptainer
     images: 1
     images_total: 1
-    params: {"meta": {"id": "test", "single_end": false}, "treatment_bam": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/bam/test.paired_end.name.sorted.bam"}
+    params: {"meta": {"id": "test", "single_end": false}, "treatment_bam": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/bam/test.paired_end.name.sorted.bam", "control_bam": [], "blacklist_bed": []}
     rerun: false
     source: "https://registry.nextflow.io/modules/nf-core/genrich@0.0.0-6d1763b"
     source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/genrich"
@@ -892,7 +892,7 @@ plan:
     software: apptainer
     images: 1
     images_total: 1
-    params: {"meta": {"id": "test"}, "image": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/imaging/segmentation/nuclear_image.tif", "model_name": "2D_versatile_fluo"}
+    params: {"meta": {"id": "test"}, "image": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/imaging/segmentation/nuclear_image.tif", "model_name": "2D_versatile_fluo", "model_path": []}
     rerun: false
     source: "https://registry.nextflow.io/modules/nf-core/stardist@0.0.0-6d1763b"
     source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/stardist"
@@ -1110,7 +1110,7 @@ plan:
     software: apptainer
     images: 1
     images_total: 1
-    params: {"meta": {"id": "test"}, "bam": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam", "meta2": {"id": "sarscov2"}, "fasta": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta", "save_pos_counts": false, "save_ins_counts": false}
+    params: {"meta": {"id": "test"}, "bam": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam", "meta2": {"id": "sarscov2"}, "fasta": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta", "save_pos_counts": false, "save_ins_counts": false, "primer_bed": []}
     rerun: false
     source: "https://registry.nextflow.io/modules/nf-core/viralconsensus@0.0.0-6d1763b"
     source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/viralconsensus"

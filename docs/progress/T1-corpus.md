@@ -443,6 +443,102 @@ Each item is a **proposal, not a decision**. The evidence is a row of the matrix
 
 Round 8's plan is `tests/pipelines/real/r8/plan.yaml`: 70 entries, alternating whole pipelines and single-target runs, launched from 08:09 on 2026-12-15. For it the module-name grammar was widened for names with a sub-path such as `nf-core/samtools/sort` (commit `b9cb42b2`, test `test_registry_names_with_a_sub_path_are_valid` in `packages/spectio-sdk/tests/test_targets.py`).
 
+### Round 8 results
+
+!!! info "2026-12-19 · Spectio from `autopilot/integration` (the round 7 fixes and the tuned SLURM pull job), built into the server of 09:52 · `login1`, partition `htc-el10`, account `datasci` · at most 5 runs at a time"
+    70 entries of `tests/pipelines/real/r8/plan.yaml`: 35 whole pipelines and 35 single targets (27 Nextflow modules, 8 Snakemake rule targets). They were run in two passes through the HTTP API with `tests/pipelines/real/r8/drive_plan.py` (one worker thread per live run, pulls through the pull job): the first pass at 09:10 to 15:02 covered 63 rows, this lot ran the rows left over and the ones refused or wrongly set, and re-ran three Snakemake rows with a larger default memory. The raw result lines are in `tests/pipelines/real/r8/results/*.jsonl` (the last line for a row wins; `results_table.py` merges them).
+
+| n | engine | kind | pipeline or target | result | min | class | cause |
+|---|---|---|---|---|---|---|---|
+| 1 | nextflow | pipeline | nf-core/fetchngs | **succeeded** | 19 |  |  |
+| 2 | nextflow | module | nf-core/fastqc | **succeeded** | 5 |  |  |
+| 3 | nextflow | pipeline | nf-core/hlatyping | **succeeded** | 18 |  |  |
+| 4 | snakemake | rule | snakemake-workflows/rna-seq-star-deseq2 (star_index) | failed | 128 | env | `star_index` hit the 120-minute SLURM limit of the environment |
+| 5 | snakemake | pipeline | snakemake-workflows/rna-seq-xengsort | failed | 3 | pipeline | first try: `fastp` killed at the 1 GB default (harness gave no memory); with 8 GB `fastp` passes, then `xengsort_index` fails (empty log, not isolated) |
+| 6 | nextflow | module | nf-core/trimgalore | **succeeded** | 5 |  |  |
+| 7 | nextflow | pipeline | nf-core/pairgenomealign | **succeeded** | 15 |  |  |
+| 8 | nextflow | module | nf-core/cutadapt | **succeeded** | 5 |  |  |
+| 9 | nextflow | pipeline | nf-core/sopa | **succeeded** | 28 |  |  |
+| 10 | snakemake | rule | snakemake-workflows/dna-seq-short-read-circle-map (bwa_index) | **succeeded** | 5 |  |  |
+| 11 | snakemake | pipeline | niekwit/methyl-seq | failed | 1 | pipeline | `Resources.from_mapping` missing: the workflow needs a newer Snakemake API than the engine |
+| 12 | nextflow | module | nf-core/untar | **succeeded** | 1 |  |  |
+| 13 | nextflow | pipeline | nf-core/hic | **succeeded** | 25 |  |  |
+| 14 | nextflow | module | nf-core/nanoplot | **succeeded** | 4 |  |  |
+| 15 | nextflow | pipeline | nf-core/metaboigniter | **succeeded** | 19 |  |  |
+| 16 | snakemake | rule | snakemake-workflows/calculate-codon-usage (concatenate_ribosomal_gene_tables) | **succeeded** | 1 |  |  |
+| 17 | snakemake | pipeline | epigen/unsupervised_analysis | failed | 47 | pipeline | `TypeError: unsupported operand type(s) for /` in the rule's script (Python older than 3.10 in its conda env) |
+| 18 | nextflow | module | nf-core/mosdepth | failed | 3 | Spectio | `quantize_labels` and `fasta` given `[]`: `MOSDEPTH` segfaults (exit 139) on the empty optional inputs; same class as rows 38 and 48, not isolated |
+| 19 | nextflow | pipeline | nf-core/epitopeprediction | **succeeded** | 14 |  |  |
+| 20 | nextflow | module | nf-core/vcftools | **succeeded** | 2 |  |  |
+| 21 | nextflow | pipeline | nf-core/pixelator | failed | 18 | Spectio | pull job OOM-killed at `--mem=4G` (`MaxRSS` 4.38 GB), run failed with it |
+| 22 | nextflow | module | nf-core/dupradar | failed | 2 | data | `dupRadar` finds no features in the test GTF |
+| 23 | snakemake | pipeline | snakemake-workflows/microsatellite-instability-detection-with-msisensor-pro | failed | 5 | env | `wget: command not found` in the rule's job |
+| 24 | nextflow | module | nf-core/phantompeakqualtools | **succeeded** | 2 |  |  |
+| 25 | nextflow | pipeline | nf-core/differentialabundance | **succeeded** | 22 |  |  |
+| 26 | nextflow | module | nf-core/megahit | **succeeded** | 1 |  |  |
+| 27 | nextflow | pipeline | sanger-tol/insdcdownload | failed | 6 | env | `NCBI_DOWNLOAD` exits 4: NCBI not reachable from the node |
+| 28 | nextflow | module | nf-core/flye | failed | 2 | container | image file in the shared cache could not be opened (`could not open image`), not isolated |
+| 29 | nextflow | pipeline | nf-core/ribomsqc | **succeeded** | 17 |  |  |
+| 30 | nextflow | module | nf-core/pdb2pqr | **succeeded** | 2 |  |  |
+| 31 | nextflow | pipeline | nf-core/atacseq | **succeeded** | 38 |  |  |
+| 32 | nextflow | module | nf-core/chopper | **succeeded** | 2 |  |  |
+| 33 | snakemake | pipeline | zjnolen/PopGLen | failed | 3 | env | first try `fastp` killed at 1 GB; with 8 GB the conda env of `bam_clipoverlap` lacks `bam` (`command not found`) |
+| 34 | snakemake | rule | boulardlab/3t-seq (star_genome_preparation) | failed | 0 | data | the pinned tag cannot be checked out (`Clone succeeded, but checkout failed`) |
+| 35 | nextflow | pipeline | Ebi-Metagenomics/miassembler | failed | 21 | data | the test profile gives no input: `--samplesheet` or the accession pair is required; the plan gave none |
+| 36 | nextflow | module | nf-core/cramino | **succeeded** | 5 |  |  |
+| 37 | nextflow | pipeline | nf-core/airrflow | failed | 29 | Spectio | pull job OOM-killed at `--mem=4G`, run failed with it |
+| 38 | nextflow | module | nf-core/genrich | failed | 1 | Spectio | optional `control_bam` and `blacklist_bed` given `[]` arrive as the string `[]`: `Genrich -c [] -E []` |
+| 39 | snakemake | pipeline | niekwit/cut_and_run | failed | 2 | env | `conda env create` could not fetch repodata (connection broken from the node) |
+| 40 | nextflow | module | nf-core/comet | **succeeded** | 2 |  |  |
+| 41 | nextflow | pipeline | genomic-medicine-sweden/tomte | failed | 37 | Spectio | pull job OOM-killed at `--mem=4G`, run failed with it |
+| 42 | snakemake | rule | MPUSP/snakemake-bacterial-rnaseq-processing (star_index) | failed | 1 | pipeline | `config/samplesheet/samples_neb_umi.tsv` does not exist at the pinned tag |
+| 43 | nextflow | pipeline | nf-core/scnanoseq | **succeeded** | 54 |  |  |
+| 44 | nextflow | module | nf-core/thermorawfileparser | **succeeded** | 3 |  |  |
+| 45 | snakemake | pipeline | DavideBrex/SpikeFlow | failed | 3 | env | `conda env create` failed for `qc.yaml` (not isolated) |
+| 46 | nextflow | module | nf-core/spotiflow | failed | 3 | container | the pretrained model needs a writable home inside the image; the run's home is read-only |
+| 47 | nextflow | pipeline | nf-core/multiplesequencealign | failed | 56 | Spectio | pull job OOM-killed at `--mem=4G`, run failed with it |
+| 48 | nextflow | module | nf-core/stardist | failed | 3 | Spectio | optional `model_path` given `[]` arrives as the string `[]`: `Could not find model with name or alias '[]'` |
+| 49 | nextflow | pipeline | nf-core/methylong | failed | 42 | Spectio | pull job OOM-killed at `--mem=4G`, run failed with it |
+| 50 | snakemake | rule | tucca-cellag/tucca-rna-seq (salmon_index) | failed | 0 | pipeline | config schema: required keys missing from the test config (`wald`, `harmonizome`, ...) |
+| 51 | snakemake | pipeline | snakemake-workflows/rna-longseq-de-isoform | failed | 1 | data | `no valid samples found` in the run directory: the test data path is not found |
+| 52 | nextflow | module | nf-core/scdblfinder | failed | 122 | env | `SCDBLFINDER` ended with exit 140 (SLURM time limit) |
+| 53 | nextflow | pipeline | nf-core/isoseq | **succeeded** | 15 |  |  |
+| 54 | nextflow | module | nf-core/doubletdetection | **succeeded** | 5 |  |  |
+| 55 | snakemake | pipeline | PathoGenOmics-Lab/VIPERA | failed | 1 | pipeline | `KeyError: 'OUTPUT_NAME'` in `core.smk`: a config key the test config lacks |
+| 56 | snakemake | rule | MPUSP/snakemake-ont-bacterial-variants (multiqc) | failed | 3 | pipeline | `multiqc` fails in `quality_control.smk` (not isolated) |
+| 57 | nextflow | pipeline | sanger-tol/variantcalling | **succeeded** | 12 |  |  |
+| 58 | nextflow | module | nf-core/mlst | **succeeded** | 2 |  |  |
+| 59 | nextflow | pipeline | nf-core/detaxizer | **succeeded** | 17 |  |  |
+| 60 | nextflow | module | nf-core/viralconsensus | **succeeded** | 2 |  |  |
+| 61 | snakemake | pipeline | niekwit/atac-seq | failed | 10 | env | `conda env create` failed for `r.yaml` (not isolated) |
+| 62 | nextflow | module | nf-core/optitype | **succeeded** | 2 |  |  |
+| 63 | nextflow | pipeline | nf-core/lsmquant | failed | 58 | Spectio | pull job OOM-killed at `--mem=4G`, run failed with it |
+| 64 | snakemake | rule | MPUSP/snakemake-bacterial-riboseq (create_star_index) | **succeeded** | 8 |  |  |
+| 65 | snakemake | pipeline | epigen/scrnaseq_processing_seurat | failed | 1 | pipeline | `mem_mb` of a rule is the string `'32000'`: Snakemake wants an int |
+| 66 | nextflow | module | nf-core/seq2hla | failed | 1 | Spectio | a list of files for a module (`reads`) reaches Nextflow as the string `[https://...`: `Illegal character in scheme name` |
+| 67 | nextflow | pipeline | phac-nml/gasclustering | **succeeded** | 13 |  |  |
+| 68 | nextflow | module | nf-core/anarcii | **succeeded** | 4 |  |  |
+| 69 | snakemake | pipeline | snakemake-workflows/dna-seq-benchmark | running at the end of the lot |  |  | still in the queue; see below |
+| 70 | nextflow | module | nf-core/tmalign | **succeeded** | 1 |  |  |
+
+**Result.** 37 of 69 finished rows succeeded (row 69 was still running when the lot stopped, see below). The 32 failures by class: **Spectio** 10, **env** 8, **pipeline** 8, **data** 4, **container** 2. "env" is the site or the compute node (a missing tool, a time limit, no route to a server); "pipeline" is the workflow or its test config at the pinned tag; "data" is a wrong pin or missing input in the plan; "container" is an image or its home directory. Classes were read from `head.out`, the SLURM job logs and `sacct`; "not isolated" marks the ones whose first cause was not found.
+
+Round 8 greens: NF 46, SMK 6
+
+How this is counted: distinct pipelines and modules (a Snakemake rule target counts once for its workflow) that have a green run in round 7 or round 8. Nextflow: the 17 pipelines of round 7, plus 29 new ones in round 8 (34 green Nextflow rows, 5 of them reruns of round 7 pipelines: fetchngs, pairgenomealign, hic, epitopeprediction, differentialabundance). Snakemake: the 3 of round 7 (rna-seq-star-deseq2, star-arriba-fusion-calling, MosaiCatcher) plus 3 new: dna-seq-short-read-circle-map, calculate-codon-usage and snakemake-bacterial-riboseq (rule targets). rna-seq-star-deseq2 `star_index` failed in round 8 (the 120-minute limit) and does not change the count.
+
+**What the round shows.**
+
+1. **The pull job is OOM-killed at `--mem=4G` on image-heavy pipelines (Spectio, 6 rows: 21, 37, 41, 47, 49, 63).** Its `MaxRSS` reached 4.38 GB for pixelator, and the run failed with the job ([inbox #166](../reviews/inbox.md): a job that exits non-zero fails the run). The pull-job measures ([pull job note](../research/pull-job-2026-12-18.md)) showed a `MaxRSS` of 4.2 to 4.3 GB under the same limit without a kill on mag, so there is no margin. This is the largest single class of the round.
+2. **Empty and list module inputs are marshalled as strings (Spectio, 4 rows: 18, 38, 48, 66).** An optional `path` input given `[]` (the way the API asks for an empty one) reaches the script as the string `[]`: `Genrich -c [] -E []` (row 38), `stardist-predict2d` "Could not find model with name or alias '[]'" (row 48), a segfault in `MOSDEPTH` (row 18). A list of files (`reads` for `seq2hla`, row 66) arrives as `[https://...` and the URL is refused. Megahit, viralconsensus and vcftools passed with `[]`; whether their scripts ignore it or it is passed correctly was not checked.
+3. **Optional module inputs must be given.** Finding 3 of the plan ("how `module run` treats an unset optional input is to be validated") is now answered: the launch is refused with HTTP 422 `the module needs input X; give [] to leave an optional one empty` (rows 18, 20, 26, 38, 48, 60 at the first try); the plan now gives `[]`, and a tuple's `meta` must be a map, not `[]` (mosdepth's `meta2`).
+4. **Snakemake's default of 1 GB a job kills `fastp`** when a rule declares no memory (rows 5 and 33 at the first try). The launch API takes `default_resources.mem_mib`; `drive_plan.py` now has `--default-mem-mib`. With 8192 MiB `fastp` passes in both rows and the runs go on to fail elsewhere, so no Spectio change is proposed.
+5. **Site limits.** Four rows were stopped by the node: no route to NCBI (row 27), no route to a conda channel (row 39), a 120-minute limit (rows 4 and 52).
+
+**Row 69 (dna-seq-benchmark)** was still running when the lot stopped: its jobs were in the SLURM queue (it downloads GIAB truth sets). It is not counted as green: on 2026-12-19, 20:30, its head process was still alive on login1 with its SLURM jobs pending, and no result file holds it. Round 8 is the second line of `tests/pipelines/real/history.jsonl` (green rate 0.529 = 37 of 70, row 69 counted as not green); `classify.py` finds no green-to-red regression against the earlier line. A run that is still going finishes on its own; its state can be read with `collect_runs.py` (run `run_01MA7SCJAWM5DG0J17XRBK69FA`).
+
+**Not checked:** the UI (no screenshot was taken or reviewed), the cause of rows 5, 18, 28, 33 (after memory), 45, 56 and 61 beyond the first error line, and whether the 4-GB pull job would pass with 6 GB (no run was made; no runner code was changed in this lot). The Nextflow rows used the Spectio server's installed wheel of 09:52, not a fresh build.
+
 ### Examples for the UI review
 
 Real runs on the server. The screenshots are in `docs/assets/t1-r7/`:

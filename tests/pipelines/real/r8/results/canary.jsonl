@@ -1,0 +1,3 @@
+{"n": 2, "kind": "module", "engine": "nextflow", "location": "nf-core/fastqc", "version": "0.0.0-a4d49a8", "run_id": "run_01MA6RE26GE5K5S38PMGEARM5E", "state": "succeeded", "failure": null, "seconds": 308}
+{"n": 1, "kind": "pipeline", "engine": "nextflow", "location": "nf-core/fetchngs", "version": "1.13.0", "run_id": "run_01MA6RAS1MHWRRYMS1YZQCJEZT", "state": "succeeded", "failure": null, "seconds": 1142}
+{"n": 4, "kind": "rule", "engine": "snakemake", "location": "snakemake-workflows/rna-seq-star-deseq2", "version": "v3.1.2", "run_id": "run_01MA6RCKKAA15CY2GTDM612F8C", "state": "failed", "failure": "WorkflowError:\nAt least one job did not complete successfully.", "seconds": 7699}

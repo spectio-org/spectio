@@ -1,0 +1,4 @@
+{"n": 18, "kind": "module", "engine": "nextflow", "location": "nf-core/mosdepth", "version": "0.0.0-2632114", "run_id": "run_01MA7SPY4KFX41TAM8VKVAWBKQ", "state": "failed", "failure": "Parameter '--meta2' expects a Map but received: [] [ArrayList]", "seconds": 52}
+{"n": 20, "kind": "module", "engine": "nextflow", "location": "nf-core/vcftools", "version": "0.0.0-c87ca93", "run_id": "run_01MA7SQMX67JY8K8DKPW4AJR6A", "state": "succeeded", "failure": null, "seconds": 95}
+{"n": 38, "kind": "module", "engine": "nextflow", "location": "nf-core/genrich", "version": "0.0.0-6d1763b", "run_id": "run_01MA7SRTGG2ZHVCW8F7P9D91SF", "state": "failed", "failure": "Task GENRICH (test) failed with exit code 1.", "seconds": 73}
+{"n": 48, "kind": "module", "engine": "nextflow", "location": "nf-core/stardist", "version": "0.0.0-6d1763b", "run_id": "run_01MA7SS1RY1YEG4W32NCSM2MFQ", "state": "failed", "failure": "Task STARDIST (test) failed with exit code 1.", "seconds": 195}

@@ -1,0 +1,1 @@
+{"n": 18, "kind": "module", "engine": "nextflow", "location": "nf-core/mosdepth", "version": "0.0.0-2632114", "run_id": "run_01MA7TQMEPDKS3E1WARRG6K0KF", "state": "failed", "failure": "Task MOSDEPTH (test) failed with exit code 139.", "seconds": 152}
