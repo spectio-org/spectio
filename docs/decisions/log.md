@@ -2076,3 +2076,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** G3-CHECK-THREADS is done. One light lot is admitted: G4-CHECKREPORT-REFRESH regenerates `docs/progress/check-report.md` with today's `spectio check`.
 - **Why.** The G4 figure (71 %) dates from 2026-12-17 and `check` changed since. The lot needs GitHub only; round 8 (G3) and the Refract box (G1) wait for the EMBL VPN.
 - **Where.** [Steering review 2026-12-19 14:20](../reviews/steering-2026-12-19-1420.md).
+
+## 2026-12-19 — Steering 20:10: land corpus round 8, two Spectio fixes and a Snakemake-heavy round 9 plan (assumed: steering)
+
+- **Decided.** Four light lots are admitted. G3-R8-LAND lands round 8 from `lot/G3-R8-RUN`. G3-PULLJOB-MEM (Refract box, `server-api-slice`) raises the pull job to 8 GB. G3-MODULE-INPUTS fixes how empty and list module inputs reach Nextflow. G3-R9-PLAN writes a round 9 plan with at least 30 Snakemake rows and 10 off-catalog rows per engine. G3-R8-RETRY stays superseded.
+- **Why.** login1 answers (20:06, the host of `briefs/cluster.md`). The last G3-R8-RUN attempt did run round 8: NF 46, SMK 6 green, 37 of 69 finished rows. Its 10 Spectio failures come from two causes. Snakemake is now G3's gap. The driver failed the lot on a stale handoff (inbox #225).
+- **Where.** [Steering review 2026-12-19 20:10](../reviews/steering-2026-12-19-2010.md).
