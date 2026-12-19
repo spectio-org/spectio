@@ -250,6 +250,19 @@ inbox_blocked() { # inbox_blocked id notes
   } >> "$inbox"
 }
 
+# a_report: rebuild the local reporting page after each lot round and at the end of a run (Thomas,
+# 2026-12-19: more often than each steer). It reloads itself every 5 min in the browser:
+# open .autopilot/runs/reporting/index.html. The claude.ai artifact cannot be updated from here: a
+# headless `claude -p` has no artifact tools (tried 2026-12-19); an interactive session updates it.
+# AUTOPILOT_REPORT=0 turns it off.
+a_report() { # a_report reason
+  [ "${AUTOPILOT_REPORT:-1}" = 1 ] || return 0
+  # shellcheck disable=SC2086
+  if (cd "$DRV" && SPECTIO_BRIEFS="$BRIEFS" ${AUTOPILOT_REPORT_BUILD:-uv run -q --no-project --with pyyaml python3 tools/dashboard/reporting.py --refresh 300 --out} "$DRV/.autopilot/runs/reporting" >/dev/null 2>&1); then
+    a_log "report: page rebuilt ($1)"
+  else a_log "report: build failed (not fatal)"; fi
+}
+
 drop_wt() { # drop_wt wt: remove a finished lot's clean worktree to save disk; its branch stays (Thomas, 2026-12-16)
   local wt=$1
   [ "${AUTOPILOT_KEEP_WT:-0}" = 1 ] && return 0
@@ -478,10 +491,12 @@ auto_main() {
     local p
     for p in $PIDS; do wait "$p" || true; done
     for id in $launched; do finish_lot "$id"; done
+    [ -n "$launched" ] && a_report "after$launched"
     if [ "$DONE_SINCE_STEER" -ge "$STEER_EVERY" ]; then a_steer "every $STEER_EVERY lots"; fi
   done
   if [ "$steer_final" = 1 ] && [ "$DONE_SINCE_STEER" -gt 0 ]; then a_steer "end of run"; fi
   push_integration
+  a_report "end of run"
   a_log "end of run: $reason; $LOTS_DONE lot(s) done, $RUN_FAILS failed attempt(s)"
   rm -rf "$TICKDIR"
   return 0

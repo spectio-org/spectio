@@ -289,6 +289,13 @@ AUTOPILOT_VPN=down drive --max-ticks 3 --slots 1
 check "route down: plain prompt" bash -c "grep -q -- '-p /autopilot --lot A1 --model' '$STUB_DIR/claude.calls' && ! grep -q -- '--route' '$STUB_DIR/claude.calls'"
 check "route down: journal says why" hasF "$DRV/.autopilot/journal.md" "lot A1 (refract→sonnet: vpn down): done"
 
+# ---------- 13. report: the local reporting page is rebuilt after a lot round and at the end ----------
+setup; printf '[{"id":"A1","track":"T3","model":"sonnet","max_usd":3,"max_turns":12,"exit_check":"test -s out.txt","branch":"lot/A1"}]\n' > "$STUB_DIR/lots.json"
+AUTOPILOT_REPORT_BUILD=true drive --max-ticks 3 --slots 1
+check "report: rebuilt after the lot" has "$T/out.txt" "report: page rebuilt (after A1)"
+check "report: rebuilt at the end" has "$T/out.txt" "report: page rebuilt (end of run)"
+check "report: no claude call for it" bash -c "! grep -qi 'reporting' '$STUB_DIR/claude.calls'"
+
 echo
 echo "$PASSES passed, $FAILS failed"
 [ "$FAILS" -eq 0 ]

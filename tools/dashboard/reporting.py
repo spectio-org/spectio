@@ -297,6 +297,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=".autopilot/runs/reporting", help="output folder")
     ap.add_argument("--json", action="store_true", help="print the data instead of writing the page")
+    ap.add_argument("--refresh", type=int, default=0, help="reload the page every N seconds (local copy)")
     a = ap.parse_args()
     root = git("rev-parse", "--show-toplevel")
     if root:
@@ -312,6 +313,8 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     html = (HERE / "reporting.html").read_text().replace("/*DATA*/null", blob)
+    if a.refresh:
+        html = html.replace("<head>", f'<head><meta http-equiv="refresh" content="{a.refresh}">', 1)
     (out / "index.html").write_text(html, encoding="utf-8")
     print(out / "index.html")
     return 0
