@@ -2980,3 +2980,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) mark G3-PREPULL `skipped` in `state.json` (Thomas or the driver); (b) let it run with its brief cut to "verify and hand off" (a short Opus run, no code); (c) delete it from `pipeline.yaml`.
 - **Recommendation:** (a). Until then (b) applies: the brief now says "verify only, no code, no login1".
 - **State:** assumed (b) (steering), pending Thomas for (a).
+
+### #223 · Lot G3-R8-RUN blocked after two failed attempts (autopilot driver, 2026-12-19)
+
+- **What:** the lot failed its shell checks twice: FAIL exit_check: 'grep -q '### Round 8 results' docs/progress/T1-corpus.md && grep -Eq 'Round 8 greens: NF [0-9]+, SMK [0-9]+' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261219T084759Z-G3-R8-RUN.check.log)|FAIL handoff: the handoff declares the lot blocked: G3-R8-RUN blocked: login1 is not reachable from this session, so no round 8 run 
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
