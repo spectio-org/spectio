@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-19T23:38:21Z",
+  "updated_at": "2026-12-19T23:43:47Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1782,10 +1782,10 @@
     },
     "G3-SMK-LISTRULES": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-19T23:38:21Z",
-      "finished_at": null,
+      "finished_at": "2026-12-19T23:43:47Z",
       "outputs": [],
       "notes": ""
     }
