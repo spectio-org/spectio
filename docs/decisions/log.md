@@ -2064,3 +2064,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** G3-HISTORY and G3-REGRESS-ALERT are done. One new lot is admitted: G3-AGREEMENT, a script and a docs section that measure how often the `spectio check` verdict agrees with the real run result (rounds 6 and 7). G3-R8-RETRY stays held by the `vpn` gate; its brief already pipes `classify.py --append` into `regressions.py`. Nothing else is admitted: the other open goals wait on Thomas (#218, #205, board choices) or on the VPN (Refract box, login1).
 - **Why.** G3's "check agrees with run ≥ 90 %" criterion has no measure yet, and it can be written from files on the integration branch without the network.
 - **Where.** [Steering review 2026-12-19 14:10](../reviews/steering-2026-12-19-1410.md).
+
+## 2026-12-19 — Steering 14:15: `check` reads `threads: 0`, lot G3-CHECK-THREADS (assumed: steering)
+
+- **Decided.** G3-AGREEMENT is done (check agrees with the run in 18/25, 72 %). One new lot is admitted: G3-CHECK-THREADS. `spectio check` reports a Snakemake rule with `threads: 0` as `overlay`, and the SLURM launch passes `--set-threads <rule>=1` for it (inbox #224, option a).
+- **Why.** It is the only disagreement that a launch-time check can see and Spectio can fix without the network; the two Spectio faults are already fixed and wait for round 8, which waits for the VPN.
+- **Where.** [Steering review 2026-12-19 14:15](../reviews/steering-2026-12-19-1415.md), [inbox #224](../reviews/inbox.md).

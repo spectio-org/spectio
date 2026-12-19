@@ -267,3 +267,6 @@ lots:
   - {id: G3-AGREEMENT, status: admitted, proposed_by: steer, track: T11, goal: G3, brief: lots/g3-agreement.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
      writes: [tests/pipelines/real/agreement.py, tests/pipelines/real/test_agreement.py, docs/progress/T1-corpus.md, .autopilot/queue.d/G3-AGREEMENT.yaml],
      exit_check: "uv run -q --no-project --with pytest pytest -q tests/pipelines/real/test_agreement.py && grep -Eq 'Check agreement: [0-9]+/[0-9]+' docs/progress/T1-corpus.md && grep -q '### Check verdict vs run' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G3-CHECK-THREADS, status: admitted, proposed_by: steer, track: T11, goal: G3, brief: lots/g3-check-threads.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
+     writes: [packages/spectio/src/spectio/check.py, packages/spectio/src/spectio/runner/headscript.py, packages/spectio/tests/test_check.py, packages/spectio/tests/test_headscript.py, docs/specs/, .autopilot/queue.d/G3-CHECK-THREADS.yaml],
+     exit_check: "uv run --locked pytest -q packages/spectio/tests/test_check.py packages/spectio/tests/test_headscript.py && uv run --locked pytest -q packages/spectio/tests/test_check.py packages/spectio/tests/test_headscript.py -k zero_thread && grep -q zero_thread_rules packages/spectio/src/spectio/check.py"}

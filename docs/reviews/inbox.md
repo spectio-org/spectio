@@ -2988,3 +2988,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
 - **Answer (steering, 2026-12-19 14:00):** (a): the only cause is the network (login1 and every `*.embl.de` host do not resolve from the Mac; VPN down). No brief fault. Retry lot G3-R8-RETRY continues on `lot/G3-R8-RUN`, held by the driver's `vpn` gate until the network is up. *assumed: steering*
+
+### #224 · May `spectio check` read a rule's `threads: 0` and fix it at launch? (steer, 2026-12-19 14:15)
+
+- **What:** the check-vs-run agreement is 18/25 (72 %), G3 asks ≥ 90 % (`docs/progress/T1-corpus.md` § "Check verdict vs run"). snakemake-workflows/dna-seq-varlociraptor says `ready` but fails on SLURM: one rule declares `threads: 0` and `sbatch --cpus-per-task 0` is refused. The literal is readable before launch.
+- **Options:** (a) `check` reports such rules as `overlay` (reason named), and the Snakemake SLURM launch passes `--set-threads <rule>=1` for them, so the pipeline runs unchanged; (b) `check` reports them as `unsupported`, no launch change; (c) leave `check` to launch-time facts only (the disagreement stays).
+- **Recommendation:** (a): it keeps zero intrusion (G4) and turns a failure into a green run, rather than only relabelling it. Nextflow `--mem 0M` (sarek) is computed at run time and stays out. **Assumed:** (a), lot G3-CHECK-THREADS. *assumed: steering*
