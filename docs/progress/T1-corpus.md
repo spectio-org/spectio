@@ -504,3 +504,52 @@ How the corpus moves from round to round, from `tests/pipelines/real/history.jso
 | twelve groups of one run | rnaseq (spectio), ONT-AmpSeq, dna-seq-varlociraptor (four runs, four causes), snakemake-ms-proteomics (spectio), taxprofiler (two, env), snakemake chipseq (spectio), fetchngs (env), molkart (pipeline) | |
 
 To refresh: collect the new round with `collect_runs.py --json` (add `RUN_ID=class` for a hand class), then `python3 tests/pipelines/real/classify.py rows.json --append --at <end of the round>` and paste the output of `python3 tests/pipelines/real/classify.py --table` here. `--append` prints `REGRESSION <pipeline>` for a pipeline that was green in the last round that held it.
+
+### Check verdict vs run
+
+Does `spectio check` agree with what the runs did? A `ready` or `overlay` pipeline that succeeded, or an `unsupported` one that failed, agrees; `ready` or `overlay` with a failure of class `pipeline` or `spectio`, or `unsupported` that succeeded, disagrees. Cancelled runs, failures of class `env`, `container` or `data`, and pipelines the report does not list are left out. The last result per pipeline counts, rounds 6 and 7 of `tests/pipelines/real/rounds/` against the "Per pipeline" table of [the check report](check-report.md); no pipeline is `unsupported` in that report, so that rule is only tested on fixtures.
+
+| Pipeline | Verdict | Result | Class | Outcome |
+|---|---|---|---|---|
+| nf-core/ampliseq | ready | succeeded | - | agree |
+| nf-core/bacass | ready | succeeded | - | agree |
+| nf-core/chipseq | ready | succeeded | - | agree |
+| nf-core/demo | ready | succeeded | - | agree |
+| nf-core/differentialabundance | ready | succeeded | - | agree |
+| nf-core/epitopeprediction | ready | succeeded | - | agree |
+| nf-core/fetchngs | ready | succeeded | - | agree |
+| nf-core/funcscan | ready | succeeded | - | agree |
+| nf-core/hic | ready | succeeded | - | agree |
+| nf-core/methylseq | ready | succeeded | - | agree |
+| nf-core/mhcquant | ready | succeeded | - | agree |
+| nf-core/pairgenomealign | ready | succeeded | - | agree |
+| nf-core/rnaseq | ready | succeeded | - | agree |
+| nf-core/scrnaseq | ready | succeeded | - | agree |
+| nf-core/smrnaseq | ready | succeeded | - | agree |
+| nf-core/taxprofiler | ready | succeeded | - | agree |
+| nf-core/viralrecon | ready | succeeded | - | agree |
+| snakemake-workflows/rna-seq-star-deseq2 | ready | succeeded | - | agree |
+| nf-core/molkart | ready | failed | pipeline | disagree |
+| nf-core/sarek | ready | failed | pipeline | disagree |
+| MPUSP/snakemake-ms-proteomics | ready | failed | spectio | disagree |
+| MathiasEskildsen/ONT-AmpSeq | overlay | failed | pipeline | disagree |
+| snakemake-workflows/chipseq | ready | failed | spectio | disagree |
+| snakemake-workflows/dna-seq-varlociraptor | ready | failed | pipeline | disagree |
+| snakemake-workflows/rna-seq-kallisto-sleuth | ready | failed | pipeline | disagree |
+| nf-core/mag | ready | cancelled | - | excluded (cancelled) |
+
+Check agreement: 18/25 (72.0 %)
+
+The rate is below 90 %. The seven disagreements, in plain words (`check` is not changed):
+
+- **nf-core/molkart**: a model download answers `301 Moved Permanently` (the URL moved upstream).
+- **nf-core/sarek**: a process asks memory as `7.B * fasta.size()`, Nextflow writes `--mem 0M`, SLURM reads 0 as the whole node and the job ends `NODE_FAIL`.
+- **snakemake-workflows/dna-seq-varlociraptor**: a rule has `threads: 0`, so `sbatch --cpus-per-task 0` is refused (earlier runs failed on the site, which does not count).
+- **snakemake-workflows/rna-seq-kallisto-sleuth**: `goatools_go_enrichment` exits 1 on test data with a single study gene.
+- **MathiasEskildsen/ONT-AmpSeq**: one rule's conda environment has no `pandas`, so it imports a foreign one and fails.
+- **MPUSP/snakemake-ms-proteomics** (Spectio, draft not built): no `--cores` on SLURM, so a rule cannot compute its threads ([inbox #165](../reviews/inbox.md)).
+- **snakemake-workflows/chipseq** (Spectio, fixed, not yet on the server): a submodule was cloned whole and timed out; it has not been run again.
+
+Two of the seven are Spectio launch faults already fixed or drafted, so a new round should lift the rate. The others are faults in the pipeline that a launch-time check cannot see; two of them (`--mem 0M`, `threads: 0`) are a value a check could in principle read, which is a candidate for a later lot, not done here.
+
+To refresh: add the new round file to `rounds/`, then `python3 tests/pipelines/real/agreement.py` and paste its output here (`--json` for the numbers only).
