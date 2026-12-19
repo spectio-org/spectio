@@ -554,7 +554,7 @@ def test_the_inspect_keeps_its_events_apart_and_the_registry_is_read(
 
 def test_a_slurm_launch_pulls_its_images_in_one_job(home: Path, bridges: Path) -> None:
     """On a SLURM environment the pre-pull is one job on a compute node (inbox #213, option C):
-    named after the run, 4 CPUs, 4 GB, the environment's account and partition, its time limit
+    named after the run, 4 CPUs, 8 GB, the environment's account and partition, its time limit
     capped at 4 h, never its gres; elsewhere the pull stays on the head."""
     cache = home / "scratch" / "me" / ".spectio" / "images"
     engine = shlex.quote(str(stub_engine(home / "bin")))
@@ -568,7 +568,7 @@ def test_a_slurm_launch_pulls_its_images_in_one_job(home: Path, bridges: Path) -
     assert job[1].endswith("/.spectio/pull.out") and job[2] == f"spectio-pull-{spec.run_id}"
     assert job[3:] == [
         "--cpus-per-task=4",
-        "--mem=4G",
+        "--mem=8G",
         "--time=480",
         "--account=lab",
         "--partition=htc",

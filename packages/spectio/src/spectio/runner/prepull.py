@@ -394,8 +394,9 @@ def pull_job(sbatch: str, name: str, out: Path, options: Sequence[str], args: Se
     ident = out.with_name(out.name + ".jobid")  # `--parsable` prints the job ID once, on submit
     command = [sbatch, "--wait", "--parsable", f"--job-name={name}", f"--output={out}", *options]
     # mksquashfs takes 25% of the node's memory for its caches (`-mem-percent`, squashfs-tools
-    # 4.7.5 `-help-all`), not of the job's: under `--mem=4G` it was killed (exit 137) on a large
-    # image (login1, 2026-12-18). sbatch passes the head's environment on (`--export` ALL).
+    # 4.7.5 `-help-all`), not of the job's: under `--mem=4G` (now 8G) it was killed
+    # (exit 137) on a large image (login1, 2026-12-18). sbatch passes the head's environment
+    # on (`--export` ALL).
     env = dict(os.environ)
     env.setdefault("APPTAINER_MKSQUASHFS_ARGS", MKSQUASHFS_JOB_ARGS)
     with ident.open("wb") as ident_file:
