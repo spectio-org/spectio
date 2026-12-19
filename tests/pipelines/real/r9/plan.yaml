@@ -1,0 +1,890 @@
+# Run catalog of corpus round 9, Snakemake-heavy, with the off-catalog rows. Built 2026-12-19 on the laptop; no cluster touched, nothing pulled or run.
+# 44 entries: 34 Snakemake (14 whole catalog workflows, 10 whole off-catalog workflows, 10 rule targets) and 10 off-catalog Nextflow pipelines. Waves 10 (day, entries 1-22) and 11 (night, 23-44) continue the numbering of round 8 (waves 8 and 9).
+# Order: round robin over the four groups (catalog workflow, off-catalog Snakemake, rule target, off-catalog Nextflow). n is the position; slot restarts at 1 in each wave.
+# Aim (G3, docs/progress/T1-corpus.md): after round 8 the count is NF 46, SMK 6 ("Round 8 greens"); 30 Snakemake pipelines are needed, and 10 off-catalog pipelines per engine have never been run.
+#
+# Definition of "off-catalog" (off_catalog: true):
+#   Snakemake: the repository is absent from data.json of github.com/snakemake/snakemake-workflow-catalog (commit 534ef89bf6, 2026-12-14; 7153 repositories, names compared in lower case). The catalog lists a repository when it is
+#     found on GitHub with a standard layout; the 10 below were found with `gh search repos` (topic snakemake, language Snakemake, free-text queries), kept when they have a release tag and test data or a test config in the tree.
+#   Nextflow: the repository is not in the nf-core organisation, and none of the 70 entries of rounds 7 and 8 or corpus.yaml uses it. Some are written to the nf-core template (sanger-tol, PGScatalog, Plant-Food-Research-Open, nf-cmgg, genomic-medicine-sweden): they count because
+#     the nf-core catalog does not list them; the rest (CDCgov, EBI, nextflow-io, genepi, phac-nml) are not template-based or only partly.
+#   The 20 off-catalog rows are listed in docs/reviews/inbox.md (#227), G3's human gate.
+#
+# How each fact was verified (read from the primary source on 2026-12-19, over HTTPS and the GitHub API, `gh api`):
+#   Every pin: `git/ref/tags/<tag>` and `git/trees/<tag>?recursive=1` answered, so the tag exists and the tree was read. The tree gave the Snakefile or entry point, the test directory and the test configs named in `test_config`.
+#   Catalog workflows: candidates are the standardized entries of data.json that have a release, at least 4 stars, a push after 2025-01-01 and no mention in rounds 7 and 8 or corpus.yaml. `args` repeat the upstream CI call
+#     (.github/workflows/*) with `--sdm conda --cores 2`, as in round 8; when the tag has no CI or a CI that only dry-runs, the note says so and the arguments are assumed.
+#   Rule targets: the rule exists at the tag and its output has no wildcard, checked by a small parser over the workflow's .smk and Snakefile files (rules whose `output:` block has no `{`); the same parser as round 8.
+#   Off-catalog Snakemake: entry point, config and test data are the paths of the tree at the tag. Many of them ship a command line wrapper (hecatomb test, hybracter test-hybrid, mess run, seq2science run, run_roadies.py) that writes the config and
+#     adds options; the plan calls the Snakefile directly, which is [to be validated] row by row on the first run.
+#   Off-catalog Nextflow: `nextflow.config` of the tag was read for `profiles { ... }` (test and apptainer or singularity present) and for `manifest.nextflowVersion` (the expression is quoted in each note). `nextflow inspect` was not run (no local pull): `images` and
+#     `images_total` are "to be counted", and whether the strict syntax parser of 26.10.4 accepts each pipeline is [to be validated] (NXF_SYNTAX_PARSER=v1 may be needed; the site wrapper list would then be extended).
+#
+# default_mem_mib (round 8 finding 4, docs/progress/T1-corpus.md "Round 8 results"): Snakemake's default of 1000 MB a job killed `fastp` in rows 5 and 33; with 8192 both passed. Every Snakemake entry gives `default_mem_mib: 8192` (to be sent
+#   as `default_resources.mem_mib` by via_spectio.py `--default-mem-mib` or drive_plan.py), 16384 for the one STAR index target. A rule that sets its own `mem_mb` keeps it.
+#
+# Known risks the run lot should read first (from round 8): conda channels and NCBI were not reachable from some nodes (rows 27, 39), a 120-minute limit stopped two rows, and the pull job needs more than 4 GB for image-heavy pipelines (6 rows).
+#   Rows that download genomes or databases at run time are marked in their notes.
+
+plan:
+- n: 1
+  wave: 10
+  slot: 1
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/species-quantification
+  version: v1.0.0
+  data_class: metagenomics
+  origin: snakemake-workflows
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/snakemake-workflows/species-quantification/tree/v1.0.0
+  notes: 'CI (.github/workflows/main.yml): directory .test, snakefile workflow/Snakefile, "--cores 2 --use-conda --show-failed-logs --conda-frontend mamba". Catalog workflow, 1 release (v1.0.0).'
+- n: 2
+  wave: 10
+  slot: 2
+  kind: pipeline
+  engine: snakemake
+  location: sudmantlab/loco-pipe
+  version: v0.1.0
+  data_class: population_genomics
+  origin: independent-lab (not in the Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --snakefile workflow/pipelines/loco-pipe.smk --configfile config.yaml --sdm conda --cores 2
+  test_config: config.yaml
+  snakefile: workflow/pipelines/loco-pipe.smk
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/sudmantlab/loco-pipe/tree/v0.1.0
+  notes: 'No Snakefile named so: the entry point is workflow/pipelines/loco-pipe.smk (workflow/rules has 14 rule files). The toy data (toyfish/bams, BAM files with indexes) and config.yaml are in the repository.
+    No upstream CI. Invocation read from the tree, not from a README command [to be validated].'
+- n: 3
+  wave: 10
+  slot: 3
+  kind: rule
+  engine: snakemake
+  location: MPUSP/snakemake-crispr-guides
+  version: v1.7.2
+  data_class: genome_editing
+  origin: MPUSP (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yml
+  rule: bowtie_index
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/MPUSP/snakemake-crispr-guides/tree/v1.7.2
+  notes: Target bowtie_index writes the index of the downloaded genome; no wildcard in the output (small parser over the .smk files at the tag).
+- n: 4
+  wave: 10
+  slot: 4
+  kind: pipeline
+  engine: nextflow
+  location: PGScatalog/pgsc_calc
+  version: v2.3.0
+  data_class: genotype_scores
+  origin: off-catalog (not nf-core)
+  software: apptainer
+  images: to be counted
+  images_total: to be counted
+  test_profile: test,apptainer
+  off_catalog: true
+  rerun: false
+  source: https://github.com/PGScatalog/pgsc_calc/tree/v2.3.0
+  notes: manifest nextflowVersion >=24.04.0. `profiles { test, apptainer }` present, conf/test.config present, DSL 2.
+- n: 5
+  wave: 10
+  slot: 5
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/dna-seq-mtb
+  version: v1.15.0
+  data_class: variant_calling
+  origin: snakemake-workflows
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp --configfile .test/config-tumor_normal/config.yaml
+  test_config: .test/config-tumor_normal/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/snakemake-workflows/dna-seq-mtb/tree/v1.15.0
+  notes: Upstream CI runs this configuration with --dry-run only (main.yml, 4 configs under .test); a real run was never part of its CI [to be validated]. samples.tsv and units.tsv sit next to the config.
+- n: 6
+  wave: 10
+  slot: 6
+  kind: pipeline
+  engine: snakemake
+  location: TurakhiaLab/ROADIES
+  version: v0.2.0
+  data_class: phylogenomics
+  origin: university-lab (not in the Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --snakefile workflow/Snakefile --configfile test/test_config.yaml --sdm conda --cores 2
+  test_config: test/test_config.yaml
+  snakefile: workflow/Snakefile
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/TurakhiaLab/ROADIES/tree/v0.2.0
+  notes: CI (ci.yml) downloads the genomes listed in test/input_genome_links.txt into test/test_data, then runs python run_roadies.py --config test/test_config.yaml --mode accurate --noconverge (a wrapper
+    over workflow/Snakefile). The plan calls the Snakefile directly [to be validated]; the genomes come from the network at run time.
+- n: 7
+  wave: 10
+  slot: 7
+  kind: rule
+  engine: snakemake
+  location: niekwit/rna-seq-salmon-deseq2
+  version: v0.9.0
+  data_class: bulk_rna
+  origin: independent-lab (niekwit, Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yml
+  rule: salmon_decoy
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/niekwit/rna-seq-salmon-deseq2/tree/v0.9.0
+  notes: 'Target salmon_decoy (resources.smk): decoy-aware transcriptome from get_genome_fasta; no wildcard in the output.'
+- n: 8
+  wave: 10
+  slot: 8
+  kind: pipeline
+  engine: nextflow
+  location: genomic-medicine-sweden/nallo
+  version: 0.13.0
+  data_class: long_reads
+  origin: off-catalog (not nf-core)
+  software: apptainer
+  images: to be counted
+  images_total: to be counted
+  test_profile: test,apptainer
+  off_catalog: true
+  rerun: false
+  source: https://github.com/genomic-medicine-sweden/nallo/tree/0.13.0
+  notes: manifest nextflowVersion !>=26.10.3. `profiles { test, apptainer }` present; tests/nextflow.config. The manifest asks for 26.10.3 or later in the 26.10 line; 26.10.4 satisfies it.
+- n: 9
+  wave: 10
+  slot: 9
+  kind: pipeline
+  engine: snakemake
+  location: zavolanlab/zarp
+  version: v1.0.0
+  data_class: bulk_rna
+  origin: zavolanlab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: tests/test_integration_workflow_with_conda
+  args: --snakefile ../../workflow/Snakefile --configfile ../input_files/config.yaml --sdm conda --cores 2 --notemp
+  test_config: tests/input_files/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/zavolanlab/zarp/tree/v1.0.0
+  notes: CI runs tests/test_integration_workflow_with_conda/test.local.sh, which cd's into that directory and calls snakemake with exactly these arguments (profile ../../profiles/local-conda replaced by
+    --sdm conda --cores 2; the profile's other settings were not compared [to be validated]).
+- n: 10
+  wave: 10
+  slot: 10
+  kind: pipeline
+  engine: snakemake
+  location: majssssa/ParaChrSNP
+  version: v0.2.0
+  data_class: variant_calling
+  origin: independent-lab (not in the Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --snakefile Snakefile --configfile config.test.yaml --sdm conda --cores 2
+  test_config: config.test.yaml
+  snakefile: Snakefile
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/majssssa/ParaChrSNP/tree/v0.2.0
+  notes: 'Root Snakefile and config.test.yaml at the tag; described as a containerized workflow (container/config.container.yaml): it may need apptainer rather than conda [to be validated]. tests/ holds
+    a DeepVariant check only.'
+- n: 11
+  wave: 10
+  slot: 11
+  kind: rule
+  engine: snakemake
+  location: dbespiatykh/RDscan
+  version: v1.0.5
+  data_class: genomics
+  origin: independent-lab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yml
+  rule: samtools_genome_index
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/dbespiatykh/RDscan/tree/v1.0.5
+  notes: Target samtools_genome_index (reference.smk) after download_genome; no wildcard in the output.
+- n: 12
+  wave: 10
+  slot: 12
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/readmapping
+  version: 2.1.3
+  data_class: genome_assembly
+  origin: off-catalog (not nf-core)
+  software: apptainer
+  images: to be counted
+  images_total: to be counted
+  test_profile: test,apptainer
+  off_catalog: true
+  rerun: false
+  source: https://github.com/sanger-tol/readmapping/tree/2.1.3
+  notes: manifest nextflowVersion !>=25.10.4. `profiles { test, apptainer }` present; conf/test.config; several test_* profiles (amplifi, pimms, untrim). r8 ran two other sanger-tol pipelines.
+- n: 13
+  wave: 10
+  slot: 13
+  kind: pipeline
+  engine: snakemake
+  location: zavolanlab/mirflowz
+  version: v0.10.0
+  data_class: small_rna
+  origin: zavolanlab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: test
+  args: --snakefile ../workflow/Snakefile --configfile config.yaml --sdm conda --cores 2 --rerun-incomplete --no-hooks
+  test_config: test/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/zavolanlab/mirflowz/tree/v0.10.0
+  notes: CI runs test/test_workflow_local_with_conda.sh (cd test; the same arguments, --cores 4 there). Test inputs in test/test_files.
+- n: 14
+  wave: 10
+  slot: 14
+  kind: pipeline
+  engine: snakemake
+  location: ImagoXV/NanoASV
+  version: v2.0.0
+  data_class: metagenomics
+  origin: independent-lab (not in the Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --snakefile workflow/snakefile --sdm conda --cores 2
+  test_config: config/MOCK/metadata.csv
+  snakefile: workflow/snakefile
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/ImagoXV/NanoASV/tree/v2.0.0
+  notes: Entry point workflow/snakefile (lower case). Mock community data bundled in config/MOCK (2 barcodes, metadata.csv, two reference fastas). Upstream CI (mock.yml) runs tests/run_all_tests.sh under
+    pixi and diffs against tests/golden/mock; the config keys the Snakefile needs were not read [to be validated].
+- n: 15
+  wave: 10
+  slot: 15
+  kind: rule
+  engine: snakemake
+  location: zavolanlab/mirflowz
+  version: v0.10.0
+  data_class: small_rna
+  origin: zavolanlab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: test
+  args: --snakefile ../workflow/Snakefile --configfile config.yaml --sdm conda --cores 2
+  test_config: test/config.yaml
+  rule: generate_segemehl_index_genome
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/zavolanlab/mirflowz/tree/v0.10.0
+  notes: Target generate_segemehl_index_genome (prepare.smk); 13 rules of the workflow have no wildcard in their output.
+- n: 16
+  wave: 10
+  slot: 16
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/treeval
+  version: 1.5.2
+  data_class: genome_assembly
+  origin: off-catalog (not nf-core)
+  software: apptainer
+  images: to be counted
+  images_total: to be counted
+  test_profile: test,apptainer
+  off_catalog: true
+  rerun: false
+  source: https://github.com/sanger-tol/treeval/tree/1.5.2
+  notes: manifest nextflowVersion !>=25.10.4. `profiles { test, apptainer }` present; conf/test.config and conf/test_full.config.
+- n: 17
+  wave: 10
+  slot: 17
+  kind: pipeline
+  engine: snakemake
+  location: MPUSP/snakemake-crispr-guides
+  version: v1.7.2
+  data_class: genome_editing
+  origin: MPUSP (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/MPUSP/snakemake-crispr-guides/tree/v1.7.2
+  notes: CI file snakemake-tests.yml exists at the tag; its exact arguments were not read [to be validated]. Config .test/config/config.yml present. Downloads a genome at run time (rule get_genome).
+- n: 18
+  wave: 10
+  slot: 18
+  kind: pipeline
+  engine: snakemake
+  location: gbouras13/hybracter
+  version: v0.14.1
+  data_class: genome_assembly
+  origin: independent-lab (not in the Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --snakefile hybracter/workflow/hybrid.smk --sdm conda --cores 2
+  test_config: hybracter/test_data/test_hybrid_input.csv
+  snakefile: hybracter/workflow/hybrid.smk
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/gbouras13/hybracter/tree/v0.14.1
+  notes: The README test command is `hybracter test-hybrid --threads 8`, a wrapper that picks hybracter/workflow/hybrid.smk and the files in hybracter/test_data (test_hybrid_input.csv, a small Plassembler
+    DB); the config the wrapper writes is not in the tree [to be validated]. Medaka and Plassembler DBs are downloaded.
+- n: 19
+  wave: 10
+  slot: 19
+  kind: rule
+  engine: snakemake
+  location: niekwit/rna-seq-star-tetranscripts
+  version: v0.9.0
+  data_class: bulk_rna
+  origin: independent-lab (niekwit, Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yaml
+  rule: star_index
+  default_mem_mib: 16384
+  rerun: false
+  source: https://github.com/niekwit/rna-seq-star-tetranscripts/tree/v0.9.0
+  notes: Target star_index (mapping.smk); round 8 row 4 (star_deseq2 star_index) hit the 120-minute limit of the node, so the test genome size must be small [to be validated].
+- n: 20
+  wave: 10
+  slot: 20
+  kind: pipeline
+  engine: nextflow
+  location: Plant-Food-Research-Open/assemblyqc
+  version: 3.2.0
+  data_class: genome_assembly
+  origin: off-catalog (not nf-core)
+  software: apptainer
+  images: to be counted
+  images_total: to be counted
+  test_profile: test,apptainer
+  off_catalog: true
+  rerun: false
+  source: https://github.com/Plant-Food-Research-Open/assemblyqc/tree/3.2.0
+  notes: manifest nextflowVersion !>=25.10.4. `profiles { test, apptainer }` present; conf/test.config.
+- n: 21
+  wave: 10
+  slot: 21
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/rna-seq-salmon-deseq2
+  version: v0.9.0
+  data_class: bulk_rna
+  origin: independent-lab (niekwit, Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2 --conda-cleanup-pkgs cache
+  test_config: .test/config/config.yml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/niekwit/rna-seq-salmon-deseq2/tree/v0.9.0
+  notes: 'CI (main.yml): directory .test, snakefile workflow/Snakefile, "--use-conda --show-failed-logs --cores 3 --conda-cleanup-pkgs cache". Samples in .test/config/samples.csv.'
+- n: 22
+  wave: 10
+  slot: 22
+  kind: pipeline
+  engine: snakemake
+  location: shandley/hecatomb
+  version: v.1.3.4
+  data_class: metagenomics
+  origin: independent-lab (not in the Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --snakefile hecatomb/snakemake/workflow/Hecatomb.smk --configfile hecatomb/test_data/test_config.yaml --sdm conda --cores 2
+  test_config: hecatomb/test_data/test_config.yaml
+  snakefile: hecatomb/snakemake/workflow/Hecatomb.smk
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/shandley/hecatomb/tree/v.1.3.4
+  notes: 'The tag name has a dot after the v (v.1.3.4; the previous tag is v1.3.3). README: `hecatomb test --threads 32`, a wrapper over hecatomb/snakemake/workflow/Hecatomb.smk; its databases are downloaded
+    by DownloadDB.smk [to be validated].'
+- n: 23
+  wave: 11
+  slot: 1
+  kind: rule
+  engine: snakemake
+  location: niekwit/smallRNA-seq
+  version: v0.7.0
+  data_class: small_rna
+  origin: independent-lab (niekwit, Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yaml
+  rule: download_mirna_fasta
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/niekwit/smallRNA-seq/tree/v0.7.0
+  notes: 'Target download_mirna_fasta (pingpong.smk): one download job (network to miRBase [to be validated]).'
+- n: 24
+  wave: 11
+  slot: 2
+  kind: pipeline
+  engine: nextflow
+  location: phac-nml/mikrokondo
+  version: 0.10.5
+  data_class: bacterial_genomics
+  origin: off-catalog (not nf-core)
+  software: apptainer
+  images: to be counted
+  images_total: to be counted
+  test_profile: test,apptainer
+  off_catalog: true
+  rerun: false
+  source: https://github.com/phac-nml/mikrokondo/tree/0.10.5
+  notes: manifest nextflowVersion !>=24.10.3. `profiles { test, apptainer }` present; profiles test_illumina, test_nanopore, test_pacbio and test_assembly also exist. Databases may be fetched at run time
+    [to be validated].
+- n: 25
+  wave: 11
+  slot: 3
+  kind: pipeline
+  engine: snakemake
+  location: dbespiatykh/RDscan
+  version: v1.0.5
+  data_class: genomics
+  origin: independent-lab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp
+  test_config: .test/config/config.yml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/dbespiatykh/RDscan/tree/v1.0.5
+  notes: 'CI (main.yml): directory .test, "--use-conda --show-failed-logs --cores 2 --conda-cleanup-pkgs cache --all-temp". Samples in .test/config/samples.tsv.'
+- n: 26
+  wave: 11
+  slot: 4
+  kind: pipeline
+  engine: snakemake
+  location: metagenlab/MeSS
+  version: v0.12.0
+  data_class: metagenomics
+  origin: independent-lab (not in the Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --snakefile mess/workflow/Snakefile --configfile mess/config/config.yaml --sdm conda --cores 2
+  test_config: mess/test_data/minimal_test.tsv
+  snakefile: mess/workflow/Snakefile
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/metagenlab/MeSS/tree/v0.12.0
+  notes: Read simulator. mess/test_data holds two genomes and minimal_test.tsv (the input table); the `mess run` wrapper turns the table into config keys that were not read [to be validated]. Upstream CI
+    is a pytest run (tests/test_mess.py).
+- n: 27
+  wave: 11
+  slot: 5
+  kind: rule
+  engine: snakemake
+  location: IKIM-Essen/RiboSnake
+  version: v0.11.0
+  data_class: metagenomics
+  origin: IKIM-Essen (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .tests
+  args: --sdm conda --cores 2 --config Modus=reduced
+  test_config: .tests/config/config.yaml
+  rule: import_ref_genome
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/IKIM-Essen/RiboSnake/tree/v0.11.0
+  notes: Target import_ref_genome (preprocessing.smk); no wildcard in the output.
+- n: 28
+  wave: 11
+  slot: 6
+  kind: pipeline
+  engine: nextflow
+  location: genepi/nf-gwas
+  version: v1.0.11
+  data_class: gwas
+  origin: off-catalog (not nf-core)
+  software: apptainer
+  images: to be counted
+  images_total: to be counted
+  test_profile: test,singularity
+  off_catalog: true
+  rerun: false
+  source: https://github.com/genepi/nf-gwas/tree/v1.0.11
+  notes: 'manifest nextflowVersion !>=22.10.4. `profiles { test, singularity }` present (no apptainer profile: apptainer is reached through the singularity profile); conf/test.config; DSL 2.'
+- n: 29
+  wave: 11
+  slot: 7
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/smallRNA-seq
+  version: v0.7.0
+  data_class: small_rna
+  origin: independent-lab (niekwit, Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp
+  test_config: .test/config/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/niekwit/smallRNA-seq/tree/v0.7.0
+  notes: 'CI (main.yaml): directory .test, "--sdm conda --show-failed-logs --cores 2 --conda-cleanup-pkgs cache --all-temp".'
+- n: 30
+  wave: 11
+  slot: 8
+  kind: pipeline
+  engine: snakemake
+  location: kdm9/Acanthophis
+  version: 1.1.0
+  data_class: population_genomics
+  origin: independent-lab (not in the Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: tests
+  args: --snakefile ../acanthophis/template/workflow/Snakefile --configfile .config_quick.yml --sdm conda --cores 2
+  test_config: tests/.config_quick.yml
+  snakefile: acanthophis/template/workflow/Snakefile
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/kdm9/Acanthophis/tree/1.1.0
+  notes: 'A template: tests/test.sh and tests/setup.sh build a working copy and generate the raw data (a lambda phage genome) with tests/Snakefile.generate-rawdata; the plan runs the template Snakefile
+    with the quick test config directly [to be validated]. No catalog entry: the Snakefile sits under acanthophis/template/.'
+- n: 31
+  wave: 11
+  slot: 9
+  kind: rule
+  engine: snakemake
+  location: zavolanlab/zarp
+  version: v1.0.0
+  data_class: bulk_rna
+  origin: zavolanlab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: tests/test_integration_workflow_with_conda
+  args: --snakefile ../../workflow/Snakefile --configfile ../input_files/config.yaml --sdm conda --cores 2
+  test_config: tests/input_files/config.yaml
+  rule: prepare_multiqc_config
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/zavolanlab/zarp/tree/v1.0.0
+  notes: 'Target prepare_multiqc_config (Snakefile): one local job, no download.'
+- n: 32
+  wave: 11
+  slot: 10
+  kind: pipeline
+  engine: nextflow
+  location: CDCgov/Mira-nf
+  version: v2.3.2
+  data_class: viral_genomics
+  origin: off-catalog (not nf-core)
+  software: apptainer
+  images: to be counted
+  images_total: to be counted
+  test_profile: test,singularity
+  off_catalog: true
+  rerun: false
+  source: https://github.com/CDCgov/Mira-nf/tree/v2.3.2
+  notes: manifest nextflowVersion !>=25.10.4. `profiles { test, singularity }` present (no apptainer profile); conf/test.config; tests/nextflow.config.
+- n: 33
+  wave: 11
+  slot: 11
+  kind: pipeline
+  engine: snakemake
+  location: IKIM-Essen/RiboSnake
+  version: v0.11.0
+  data_class: metagenomics
+  origin: IKIM-Essen (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .tests
+  args: --sdm conda --cores 2 --config Modus=reduced
+  test_config: .tests/config/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/IKIM-Essen/RiboSnake/tree/v0.11.0
+  notes: CI (main.yaml) runs the .tests directory with --dry-run only, in three modes (--config Modus=vsearch|DADA2|reduced); a real run was never part of its CI [to be validated]. CI unpacks small_db.tgz
+    into filtering-database/ first (the .tests config reads it; not checked [to be validated]).
+- n: 34
+  wave: 11
+  slot: 12
+  kind: pipeline
+  engine: snakemake
+  location: The-Bevilacqua-Lab/variantfoldrna
+  version: v1.2.3
+  data_class: rna_structure
+  origin: university-lab (not in the Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --snakefile src/variantfoldrna/workflow/Snakefile --sdm conda --cores 2
+  test_config: tests/test_data/pipeline_input/test_csv.csv
+  snakefile: src/variantfoldrna/workflow/Snakefile
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/The-Bevilacqua-Lab/variantfoldrna/tree/v1.2.3
+  notes: Python package with a CLI that builds the config from an input CSV; the plan has the CSV (tests/test_data/pipeline_input/test_csv.csv, example_input/) but no config file at the tag [to be validated].
+- n: 35
+  wave: 11
+  slot: 13
+  kind: rule
+  engine: snakemake
+  location: magwenelab/WeavePop
+  version: v1.0.0
+  data_class: genomics
+  origin: independent-lab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: test
+  args: --sdm conda --cores 2 --configfile config/config.yaml
+  test_config: test/config/config.yaml
+  rule: agat_config
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/magwenelab/WeavePop/tree/v1.0.0
+  notes: 'Target agat_config (common.smk): one local job.'
+- n: 36
+  wave: 11
+  slot: 14
+  kind: pipeline
+  engine: nextflow
+  location: ebi-pf-team/interproscan6
+  version: 6.0.3.0
+  data_class: protein_annotation
+  origin: off-catalog (not nf-core)
+  software: apptainer
+  images: to be counted
+  images_total: to be counted
+  test_profile: test,apptainer
+  off_catalog: true
+  rerun: false
+  source: https://github.com/ebi-pf-team/interproscan6/tree/6.0.3.0
+  notes: manifest nextflowVersion !>=25.10.4. `profiles { test, apptainer }` present; the test configuration is tests/nextflow.config. Data and member-database files are fetched at run time [to be validated].
+- n: 37
+  wave: 11
+  slot: 15
+  kind: pipeline
+  engine: snakemake
+  location: friendsofstrandseq/mosaicatcher-pipeline
+  version: v2.5.6
+  data_class: single_cell_genomics
+  origin: friendsofstrandseq (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --sdm conda --cores 2 --configfile .tests/config/simple_config.yaml
+  test_config: .tests/config/simple_config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/friendsofstrandseq/mosaicatcher-pipeline/tree/v2.5.6
+  notes: 'CI (main.yaml): "--cores 1 --use-conda --latency-wait 60 --configfile .tests/config/simple_config.yaml" at the repository root. Thomas''s reference workflow (next-wave plan); chr17 test data in
+    .tests/data_CHR17 is downloaded or bundled [to be validated].'
+- n: 38
+  wave: 11
+  slot: 16
+  kind: pipeline
+  engine: snakemake
+  location: vanheeringen-lab/seq2science
+  version: v1.2.6
+  data_class: epigenomics
+  origin: university-lab (not in the Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --snakefile seq2science/workflows/alignment/Snakefile --sdm conda --cores 2
+  test_config: tests/alignment/alignment_sample.tsv
+  snakefile: seq2science/workflows/alignment/Snakefile
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/vanheeringen-lab/seq2science/tree/v1.2.6
+  notes: Tests under tests/alignment (alignment_sample.tsv, dag_sample.tsv, complex_samples.tsv); workflow config in seq2science/workflows/alignment/config.yaml. Its CLI (seq2science run alignment) adds
+    required options; the genome is downloaded at run time [to be validated].
+- n: 39
+  wave: 11
+  slot: 17
+  kind: rule
+  engine: snakemake
+  location: friendsofstrandseq/mosaicatcher-pipeline
+  version: v2.5.6
+  data_class: single_cell_genomics
+  origin: friendsofstrandseq (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --sdm conda --cores 2 --configfile .tests/config/simple_config.yaml
+  test_config: .tests/config/simple_config.yaml
+  rule: dl_example_data
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/friendsofstrandseq/mosaicatcher-pipeline/tree/v2.5.6
+  notes: 'Target dl_example_data (external_data.smk): one download job; upstream CI itself runs file targets (BSgenome_*.ok) rather than rule names.'
+- n: 40
+  wave: 11
+  slot: 18
+  kind: pipeline
+  engine: nextflow
+  location: nextflow-io/rnaseq-nf
+  version: v2.4
+  data_class: bulk_rna
+  origin: off-catalog (not nf-core)
+  software: apptainer
+  images: to be counted
+  images_total: to be counted
+  test_profile: singularity
+  off_catalog: true
+  rerun: false
+  source: https://github.com/nextflow-io/rnaseq-nf/tree/v2.4
+  notes: 'manifest nextflowVersion >=23.10.0. The reference demo pipeline of Nextflow: no `test` profile; data/ggal is in the repository (default parameters not read [to be validated]); `profiles { singularity
+    }` present. Tiny.'
+- n: 41
+  wave: 11
+  slot: 19
+  kind: pipeline
+  engine: snakemake
+  location: magwenelab/WeavePop
+  version: v1.0.0
+  data_class: genomics
+  origin: independent-lab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: test
+  args: --sdm conda --cores 2 --configfile config/config.yaml
+  test_config: test/config/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/magwenelab/WeavePop/tree/v1.0.0
+  notes: 'Tag has no .github/workflows: no upstream CI invocation. Test configs: test/config/config.yaml, config_slurm.yaml, default/ and slurm/ variants; arguments assumed from the catalog convention [to
+    be validated].'
+- n: 42
+  wave: 11
+  slot: 20
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/rna-seq-star-tetranscripts
+  version: v0.9.0
+  data_class: bulk_rna
+  origin: independent-lab (niekwit, Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp
+  test_config: .test/config/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/niekwit/rna-seq-star-tetranscripts/tree/v0.9.0
+  notes: 'CI (main.yml): directory .test, "--sdm conda --show-failed-logs --cores 2 --conda-cleanup-pkgs cache --all-temp". STAR on a test genome; the full-size reference is not needed [to be validated].'
+- n: 43
+  wave: 11
+  slot: 21
+  kind: pipeline
+  engine: snakemake
+  location: bheimbu/annoSnake
+  version: v2.0.2
+  data_class: metagenomics
+  origin: independent-lab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/bheimbu/annoSnake/tree/v2.0.2
+  notes: No upstream CI at the tag. .test/config/config.yaml and params.yaml present; arguments assumed [to be validated]. Many databases (KEGG, COG, Pfam) may be fetched at run time.
+- n: 44
+  wave: 11
+  slot: 22
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/effect-size-estimation
+  version: v1.2.1
+  data_class: statistics
+  origin: snakemake-workflows
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/snakemake-workflows/effect-size-estimation/tree/v1.2.1
+  notes: No upstream CI at the tag; .test/config/config.yaml present; arguments assumed [to be validated]. Takes tables as input, no engine-heavy rule.

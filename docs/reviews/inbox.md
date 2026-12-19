@@ -3006,3 +3006,12 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL merge: merge conflict in tests/pipelines/real/history.jsonl
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+
+### #227 · Run the 20 off-catalog pipelines of round 9 as planned? (lot G3-R9-PLAN, 2026-12-19)
+
+- **What:** G3 counts 10 off-catalog pipelines per engine, never run so far. `tests/pipelines/real/r9/plan.yaml` (44 entries) lists them with `off_catalog: true`; this is the human gate of G3 before the run lot. Off-catalog means: Snakemake, absent from `data.json` of snakemake-workflow-catalog (commit 534ef89bf6, 2026-12-14); Nextflow, not in the nf-core organisation. Every pin was read from GitHub on 2026-12-19 (tag and tree exist). Each repository is third-party code that the run executes on login1 with conda or apptainer, and several download genomes or databases at run time.
+  - **Snakemake (10):** 2 sudmantlab/loco-pipe@v0.1.0, 6 TurakhiaLab/ROADIES@v0.2.0, 10 majssssa/ParaChrSNP@v0.2.0, 14 ImagoXV/NanoASV@v2.0.0, 18 gbouras13/hybracter@v0.14.1, 22 shandley/hecatomb@v.1.3.4, 26 metagenlab/MeSS@v0.12.0, 30 kdm9/Acanthophis@1.1.0, 34 The-Bevilacqua-Lab/variantfoldrna@v1.2.3, 38 vanheeringen-lab/seq2science@v1.2.6.
+  - **Nextflow (10):** 4 PGScatalog/pgsc_calc@v2.3.0, 8 genomic-medicine-sweden/nallo@0.13.0, 12 sanger-tol/readmapping@2.1.3, 16 sanger-tol/treeval@1.5.2, 20 Plant-Food-Research-Open/assemblyqc@3.2.0, 24 phac-nml/mikrokondo@0.10.5, 28 genepi/nf-gwas@v1.0.11, 32 CDCgov/Mira-nf@v2.3.2, 36 ebi-pf-team/interproscan6@6.0.3.0, 40 nextflow-io/rnaseq-nf@v2.4.
+  - Spares if a row is dropped: Snakemake maxplanck-ie/snakepipes@v3.5.0, sunbeam-labs/sunbeam@v5.2.2; Nextflow sanger-tol/genomenote@3.0.0, nf-cmgg/structural@0.3.0, sanger-tol/genomeassembly@1.2.1 (tags exist and the tree has a tests directory or a test profile; no entry written).
+- **Options:** (a) run as planned; (b) drop or swap named rows (the run lot takes the spares); (c) run only the catalog rows and keep the off-catalog list for later.
+- **Recommendation:** (a). **Assumed:** (a), the run lot G3-R9-RUN may go once this entry is in the inbox, as the lot brief says. *assumed: steering*
