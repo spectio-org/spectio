@@ -633,7 +633,9 @@ def test_git_clone_argv(authed_client: TestClient, fake_git: FakeGit, settings: 
     # T1 issue 7: the submodules are updated in the temporary clone, before the rename
     assert submodules[: 1 + len(wf.SUBMODULE_FLAGS)] == ["git", *wf.SUBMODULE_FLAGS]
     assert submodules[submodules.index("-C") + 1] == clone[-1]
-    assert submodules[-4:] == ["submodule", "update", "--init", "--recursive"]
+    # shallow: nf-core/test-datasets, a submodule of snakemake-workflows/chipseq, did not clone
+    # whole within GIT_TIMEOUT_S (T1 round 7)
+    assert submodules[-6:] == ["submodule", "update", "--init", "--depth", "1", "--recursive"]
 
 
 def test_git_submodules_fetch_https_and_refuse_file(
@@ -650,6 +652,33 @@ def test_git_submodules_fetch_https_and_refuse_file(
     assert "protocol.file.allow=never" in flags
     assert "url.https://github.com/.insteadOf=git@github.com:" in flags
     assert "url.https://.insteadOf=ssh://" in flags
+
+
+def test_git_submodule_refused_shallow_is_fetched_whole(
+    authed_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A host that will not serve one commit shallowly (no fetch by SHA) gets the plain update:
+    the shallow attempt first, then the whole submodule (T1 round 7)."""
+    calls: list[list[str]] = []
+
+    def git(argv: list[str]) -> Any:
+        calls.append(argv)
+        if "clone" in argv:
+            Path(argv[-1]).mkdir(parents=True)
+            (Path(argv[-1]) / "main.nf").write_text("\n")
+            return subprocess.CompletedProcess(argv, 0, "", "")
+        if "--depth" in argv:
+            return subprocess.CompletedProcess(argv, 128, "", "error: no such remote ref")
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    monkeypatch.setattr(wf, "run_git", git)
+    response = authed_client.get(
+        INSPECT, params={"location": "https://github.com/lab/pipeline", "revision": "v1"}
+    )
+    assert response.status_code == 200, response.text
+    shallow, whole = [c for c in calls if "submodule" in c]
+    assert "--depth" in shallow and "--depth" not in whole
+    assert whole[-4:] == ["submodule", "update", "--init", "--recursive"]
 
 
 def test_git_submodule_failure_names_the_submodule(
@@ -702,7 +731,14 @@ def test_git_commit_is_fetched(
     assert verbs == ["init", "fetch", "checkout"]
     assert checkouts[1][-3:] == ["--", url, sha]
     assert all(argv[1:7] == PROTOCOL_FLAGS for argv in checkouts)
-    assert fake_git.calls[-1][-4:] == ["submodule", "update", "--init", "--recursive"]
+    assert fake_git.calls[-1][-6:] == [
+        "submodule",
+        "update",
+        "--init",
+        "--depth",
+        "1",
+        "--recursive",
+    ]
 
 
 @pytest.mark.parametrize("revision", ["--upload-pack=touch /tmp/x", "-b", "a..b", "v1\n", None])
@@ -827,7 +863,7 @@ def test_git_location_fetched_once(
     assert prepared(authed_client, response)["state"] == "queued"
     (clone,) = [c for c in calls if "clone" in c]  # fetched once per revision
     assert "protocol.file.allow=always" in clone and "file" in url
-    assert calls[-1][-4:] == ["submodule", "update", "--init", "--recursive"]
+    assert calls[-1][-6:] == ["submodule", "update", "--init", "--depth", "1", "--recursive"]
     cloned = settings.data_dir / "pipelines" / "local" / Path(*git_repo.parts[1:]) / "v1.0"
     assert (cloned / "main.nf").is_file()
     (command,) = table(writer, runner_commands)

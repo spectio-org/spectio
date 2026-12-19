@@ -58,8 +58,8 @@ def run_prepull(inspect: Path, cache: Path) -> subprocess.CompletedProcess[str]:
 
 
 def entries(cache: Path) -> list[Path]:
-    """What the cache holds, but for its hidden entries (the touch files of `.used`)."""
-    return [e for e in cache.iterdir() if e.name != ".used"]
+    """What the cache holds, but for its hidden entries (the pull slots' locks, the touch files of `.used`)."""
+    return [e for e in cache.iterdir() if e.name not in (".locks", ".used")]
 
 
 def test_simple_name_of_an_image() -> None:
@@ -96,20 +96,25 @@ def test_prepull_skips_a_cached_image_and_pulls_the_missing(
     assert not [e for e in entries(cache) if e.name.startswith(".")]  # no temporary file
 
 
-def test_prepull_failed_image_pull_exits_1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A pull that fails names its image on stderr and stops: exit 1, the half-pulled
-    temporary file removed, the images after it never pulled."""
+def test_prepull_leaves_a_failed_image_to_the_engine_and_goes_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A pull that fails three times names its image on stderr, removes the half-pulled file
+    and goes on with the next images: `inspect` names every process's image, also one the
+    profile never runs (nf-core/rnaseq 3.27.0's `clara-parabricks`, T1 round 7), and the
+    engine pulls whatever a task does need. Exit 0."""
     fake_apptainer(tmp_path / "bin")
     monkeypatch.setenv("PATH", str(tmp_path / "bin"))
-    monkeypatch.setenv("PULL_FAILS", FASTQC)
+    monkeypatch.setenv("PULL_FAILS", "docker://" + SALMON)
     monkeypatch.setenv("SPECTIO_PREPULL_RETRY_S", "0")
     cache = tmp_path / "cache"
     cache.mkdir()
-    inspect = write_inspect(tmp_path / "inspect.json", [FASTQC, MULTIQC])
+    inspect = write_inspect(tmp_path / "inspect.json", [SALMON, MULTIQC])
     done = run_prepull(inspect, cache)
-    assert done.returncode == 1
-    assert f"spectio: image pull failed: {FASTQC}" in done.stderr
-    assert not entries(cache)  # the partial file removed, MULTIQC never reached
+    assert done.returncode == 0, done.stderr
+    assert f"spectio: image pull failed, left to the engine: {SALMON}" in done.stderr
+    assert f"spectio: image pulled: {MULTIQC}" in done.stdout
+    assert [e.name for e in entries(cache)] == [simple_name(MULTIQC)]  # no partial file
 
 
 @pytest.mark.parametrize("there", [False, True])
@@ -174,7 +179,7 @@ def test_prepull_without_tmpdir_works_under_the_cache_and_cleans_up(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """No `$TMPDIR`: the temporary directory is made under the image cache and removed after the
-    pull, also after a pull that fails."""
+    pull, also after a pull that fails (left to the engine, exit 0)."""
     fake_apptainer(tmp_path / "bin")
     monkeypatch.setenv("PATH", str(tmp_path / "bin"))
     for name in ("APPTAINER_CACHEDIR", "SINGULARITY_CACHEDIR", "APPTAINER_TMPDIR", "TMPDIR"):
@@ -185,7 +190,7 @@ def test_prepull_without_tmpdir_works_under_the_cache_and_cleans_up(
     cache = tmp_path / "cache"
     cache.mkdir()
     done = run_prepull(write_inspect(tmp_path / "inspect.json", [FASTQC, MULTIQC]), cache)
-    assert done.returncode == 1
+    assert done.returncode == 0, done.stderr
     assert Path((tmp_path / "mark").read_text().split()[0]).parent.parent == cache
     assert [e.name for e in entries(cache)] == [simple_name(FASTQC)]  # no `.pull-*` left
 
@@ -368,6 +373,53 @@ def test_prepull_tries_a_failed_pull_again(tmp_path: Path, monkeypatch: pytest.M
     assert (cache / simple_name(FASTQC)).exists()
 
 
+COUNTING = """#!/bin/bash
+# pull --name <file> <url>: notes how many pulls run at this moment, then writes the image
+touch "$ACTIVE/$$"; ls "$ACTIVE" | wc -l >> "$SEEN"; sleep 0.4
+printf x > "$3"; echo "$4" >> "$PULLED"; rm -f "$ACTIVE/$$"
+"""
+
+
+def test_runs_that_prepull_at_once_share_two_pull_slots(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Three runs pre-pulling at once broke mksquashfs on login1 ("Failed to create thread",
+    T1 round 7), two did not: the pulls of all runs of the user share the cache's two slots,
+    and an image another run pulled while this one waited is not pulled again."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "apptainer").write_text(COUNTING)
+    (bin_dir / "apptainer").chmod(0o755)
+    (tmp_path / "active").mkdir()
+    monkeypatch.setenv("PATH", f"{bin_dir}:/usr/bin:/bin")
+    monkeypatch.setenv("ACTIVE", str(tmp_path / "active"))
+    monkeypatch.setenv("SEEN", str(tmp_path / "seen"))
+    monkeypatch.setenv("PULLED", str(tmp_path / "pulled"))
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    images = [f"biocontainers/tool{i}:1.0" for i in range(4)]
+    runs = [
+        subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "spectio.runner.prepull",
+                str(write_inspect(tmp_path / f"inspect{n}.json", [images[n], images[0]])),
+                str(cache),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        for n in range(4)
+    ]
+    assert [r.wait(timeout=60) for r in runs] == [0, 0, 0, 0]
+    seen = [int(x) for x in (tmp_path / "seen").read_text().split()]
+    assert max(seen) <= 2
+    pulled = (tmp_path / "pulled").read_text().split()
+    assert sorted(pulled) == sorted(f"docker://{i}" for i in images)  # tool0 once only
+
+
 SBATCH = """#!/bin/bash
 # sbatch --wait ... --output=<file> --wrap=<command>: runs the command here, its output in the file
 for a; do case $a in --output=*) out=${a#--output=};; --wrap=*) cmd=${a#--wrap=};; esac; done
@@ -448,9 +500,11 @@ def test_a_pull_job_pulls_on_a_node_and_the_head_relays_its_lines(slurm_env: Pat
 def test_a_failed_pull_job_fails_with_its_last_lines(
     slurm_env: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A pull that fails in the job fails the head with the job's exit code, its lines relayed
-    (the run's failure quotes the end of head.out, as for a pull on the head)."""
+    """A job that exits non-zero fails the head with the job's exit code, its lines relayed
+    (the run's failure quotes the end of head.out, as for a pull on the head). An image that
+    cannot be pulled is no such failure: it is left to the engine, exit 0 (round 7)."""
     monkeypatch.setenv("PULL_FAILS", MULTIQC)
+    monkeypatch.setenv("SBATCH_RC", "1")
     inspect = write_inspect(slurm_env / "inspect.json", [MULTIQC])
     cache = slurm_env / "cache"
     cache.mkdir()
@@ -458,7 +512,9 @@ def test_a_failed_pull_job_fails_with_its_last_lines(
         job_argv(slurm_env, inspect, cache), capture_output=True, text=True, timeout=60
     )
     assert done.returncode == 1
-    assert f"spectio: image pull failed: {MULTIQC}" in done.stdout  # the job's stderr, relayed
+    assert (
+        f"spectio: image pull failed, left to the engine: {MULTIQC}" in done.stdout
+    )  # the job's stderr, relayed
     assert "spectio: image pull job failed (exit 1)" in done.stderr
 
 
@@ -540,11 +596,12 @@ def test_a_job_cancelled_while_pending_hands_over_too(
     assert "was cancelled at 0 of 1: the engine pulls the rest" in done.stdout
 
 
-def test_a_failed_pull_still_fails_the_run_whatever_sacct_says_of_the_rest(
+def test_a_failed_job_still_fails_the_run_whatever_sacct_says_of_the_rest(
     slurm_env: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("SACCT_STATE", "FAILED")
     monkeypatch.setenv("PULL_FAILS", MULTIQC)
+    monkeypatch.setenv("SBATCH_RC", "1")
     done = run_job(slurm_env, [MULTIQC])
     assert done.returncode == 1
     assert "spectio: image pull job failed (exit 1)" in done.stderr

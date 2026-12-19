@@ -11,7 +11,9 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, Valida
 
 # Launch grammars (§5.10): a registry module, its pinned version, and a Snakemake rule; and a
 # registry checksum (`.module-info` `checksum=`).
-REGISTRY_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}/[a-z0-9][a-z0-9_.-]{0,127}")
+# A registry name is a namespace and one to three segments: most nf-core modules have a sub-path
+# (`nf-core/samtools/sort`).
+REGISTRY_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}(?:/[a-z0-9][a-z0-9_.-]{0,127}){1,3}")
 VERSION = re.compile(r"[0-9A-Za-z][0-9A-Za-z._+-]{0,63}")
 RULE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,127}")
 HASH = re.compile(r"[0-9a-f]{64}")

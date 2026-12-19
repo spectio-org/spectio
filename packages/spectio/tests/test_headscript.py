@@ -305,6 +305,24 @@ def test_nextflow_config_carries_constraint_and_gres(home: Path, bridges: Path) 
             nextflow_config(make_spec(home / "runs", slurm=bad))
 
 
+def test_nextflow_config_deploys_the_software_where_no_profile_does(
+    home: Path, bridges: Path
+) -> None:
+    """T1 round 8: a module run (`nextflow module run`) names no profile, so nothing enabled
+    Apptainer and FASTQC died with exit 127, "fastqc: command not found". Without profiles the
+    environment's software is enabled in Spectio's config; with them the profile owns it, as for
+    Snakemake (inbox #161)."""
+    slurm = SlurmValues(partition="htc")
+    bare = make_spec(home / "runs", slurm=slurm, software=["apptainer"])
+    assert "apptainer.enabled = true\n" in nextflow_config(bare)
+    conda = make_spec(home / "runs", slurm=slurm, software=["conda"])
+    assert "conda.enabled = true\n" in nextflow_config(conda)
+    profiled = make_spec(
+        home / "runs", slurm=slurm, software=["apptainer"], profiles=["test", "apptainer"]
+    )
+    assert "enabled" not in nextflow_config(profiled)
+
+
 def test_nextflow_config_carries_the_environments_apptainer_args(home: Path, bridges: Path) -> None:
     """T1 round 6: nf-core/hic's `hicPlotDistVsCounts` died because SLURM's `TMPDIR`
     (`/scratch/jobs/<id>`) is not in the container; the environment's `-B /scratch` reaches
@@ -2261,6 +2279,30 @@ def test_an_edited_samplesheet_is_written_into_the_launch_directory(
     for name in ("../x.csv", ".spectio/params.json", "sheet.csv"):
         with pytest.raises(ValueError, match="file name"):
             write_launch_files(make_spec(home / "runs", sheets=((name, "x"),)))
+
+
+def test_the_inspect_writes_no_report_into_the_results(home: Path, bridges: Path) -> None:
+    """nf-core enables the report, timeline, trace and DAG in its config, and `inspect` ran
+    them: every run held a second, empty set in `results/pipeline_info` (T1 round 7). The
+    inspection alone reads a last config file that turns the four off."""
+    cache = home / "scratch" / "me" / ".spectio" / "images"
+    engine = shlex.quote(str(stub_engine(home / "bin")))
+    spec = make_spec(
+        home / "runs", engine_cmd=engine, image_cache=cache, profiles=["test", "apptainer"]
+    )
+    text = render_head_script(spec)
+    lines = text.splitlines()
+    inspect = next(line for line in lines if "inspect -format json" in line)
+    config = inspect.split(" > ")[0].split()[-1]
+    assert inspect.split(" > ")[0].split()[-2] == "-c" and config.endswith(
+        "/.spectio/inspect.config"
+    )
+    write = text.index(config)
+    assert write < text.index("inspect -format json")
+    for name in ("report", "timeline", "trace", "dag"):
+        assert f"{name}.enabled = false" in text[write - 300 : text.index("inspect -format json")]
+    engine_line = next(line for line in lines if "-work-dir" in line)
+    assert "inspect.config" not in engine_line
 
 
 def test_nextflow_config_enables_apptainer_unless_something_else_does(

@@ -1,0 +1,1310 @@
+# Run catalog of corpus waves 8 (day, 30 runs) and 9 (night, 40 runs). Built 2026-12-15 on the laptop, no cluster touched.
+# 35 whole pipelines and 35 single-target runs (27 Nextflow modules, 8 Snakemake rule targets), alternating pipeline / target, in run order.
+# slot restarts at 1 in each wave; n is the position over the 70. rerun = already run in round 7 (tests/pipelines/real/r7/specs.yaml, docs/progress/T1-corpus.md Round 7): 6 entries, all in wave 8.
+#
+# How each fact was verified (every pin was read from the primary source on 2026-12-15):
+#   Nextflow pipelines: `git clone --depth 1 --branch <tag>` from github.com (the tag exists); nextflow.config manifest nextflowVersion (all are "!>=X" with X <= 26.10.3, so 26.10.4 satisfies them);
+#     `profiles { test, apptainer, singularity }` present; the image list is `nextflow inspect <clone> -profile test,apptainer -format json` run on the laptop (Nextflow 26.04.6, no cluster):
+#     distinct containers of the processes under the test profile, the same call the head's pre-pull makes. `parser: v1` means the strict syntax parser of 26.04.6 refused the pipeline
+#     and it only loads with NXF_SYNTAX_PARSER=v1; the site wrapper (nextflow.sh) sets v1 only for chipseq, smrnaseq, hic, funcscan, viralrecon, methylseq, bacass, so every `env` entry below needs the wrapper list extended.
+#     Nextflow 26.10.4 itself was not available: strict-parser results are from 26.04.6 [to be validated on 26.10.4]. nf-core/nanostring 2.1.0 needs >= 26.10.0 and could not be inspected locally: not used.
+#   images: number of images NOT yet in the cache, counted against the union of the 20 round-7 pipelines' own `nextflow inspect` lists (448 distinct images, all r7 pipelines, including the four that were still pulling at the time of writing:
+#     mag, viralrecon, scrnaseq, mhcquant) plus the images of the entries before it in this plan. images_total is the gross count. "cached" = 0 new images.
+#   Modules: `nextflow module view -o json nf-core/<name>` (registry.nextflow.io, Nextflow 26.04.6) gave the current version (all of the form 0.0.0-<nf-core/modules commit>) and the inputs; the test inputs come from
+#     modules/nf-core/<name>/tests/main.nf.test at that commit (source_pin). params are written as the module's input names; a tuple's meta is {"meta": {...}}, as in the spike (docs/research/spike-module-run-2026-11-10.md finding 8).
+#     Every https test-data URL was fetched with a HEAD request (200). Base path: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/ (tests/config/nf-test.config of nf-core/modules).
+#   Snakemake workflows: tags from the GitHub trees API; the test directory and config were opened in a shallow clone (or by the contents API for the two largest repositories); `args` repeat the upstream CI invocation, with --cores 2.
+#     Rule targets: the rule exists at the tag and its output has no wildcard (Snakemake refuses a rule target whose output has wildcards), checked by a small parser over workflow/**/*.smk.
+#
+# Findings that touch Spectio, not the corpus:
+#   1. The target grammar of api-and-data-model.md section 5.10 (`^[a-z0-9][a-z0-9_-]{0,63}/[a-z0-9][a-z0-9_.-]{0,127}$`) has no `/` in the name part, but the registry names most nf-core modules with a sub-path
+#      (nf-core/samtools/sort, nf-core/yak/count): in 1561 registry search hits, 1263 have that form and would be refused with 422. All 27 modules below are flat names (298 of 1561). Whether the grammar should allow them is for Thomas.
+#   2. Other namespaces exist in the registry (seqera-services/mosdepth, cellgeni/multiqc): none used, the default allow-list is nf-core only.
+#   3. Modules with optional inputs (upstream tests pass `[]`) are given only their required params here; how `module run` treats an unset optional input is [to be validated] (the spike ran only fastqc, whose inputs are all required).
+#   4. A module's image under Apptainer is the https blob URL of community-cr-prod.seqera.io (ternary on workflow.containerEngine) or a quay.io biocontainers image; either way 1 image.
+#   5. The registry hands out only the current version of a module; all pins are 0.0.0-<sha>, republished when nf-core/modules changes, so a later `view` can differ (fastqc is 0.0.0-a4d49a8 today, the spike had 0.0.0-6d1763b).
+
+plan:
+  - n: 1
+    wave: 8
+    slot: 1
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/fetchngs"
+    version: "1.13.0"
+    data_class: qc_data_prep
+    origin: "nf-core"
+    software: apptainer
+    images: "cached"
+    images_total: 6
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = raw.githubusercontent.com/nf-core/test-datasets/fetchngs/testdata/v1.12.0/sra_ids_test.csv (SRA ids; downloads reads from SRA/ENA at run time)"
+    min_nextflow: "!>=25.10.4"
+    syntax_parser: strict
+    rerun: true
+    source: "https://github.com/nf-core/fetchngs/blob/1.13.0/nextflow.config"
+    notes: "r7 row(s) 65, 86. Green twice in r7 (rows 65 Apptainer, 86 conda). Needs SRA/ENA reachable from compute nodes. UI shows \"3 of 4 stages\" (Aspera stage has no task under test, issue 30 was about the double report set)."
+  - n: 2
+    wave: 8
+    slot: 2
+    kind: module
+    engine: nextflow
+    location: "nf-core/fastqc"
+    version: "0.0.0-a4d49a8"
+    data_class: qc_data_prep
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test", "single_end": true}, "reads": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/fastqc@0.0.0-a4d49a8"
+    source_pin: "https://github.com/nf-core/modules/tree/a4d49a8/modules/nf-core/fastqc"
+    notes: "The spike module (spike-module-run-2026-11-10 run 3 used fastqc 0.0.0-6d1763b with -stub-run); the registry now serves another version. Image likely already cached (FASTQC is used by most nf-core pipelines in r7)."
+  - n: 3
+    wave: 8
+    slot: 3
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/hlatyping"
+    version: "2.2.0"
+    data_class: immune_hla
+    origin: "nf-core"
+    software: apptainer
+    images: 6
+    images_total: 9
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = PTB + hlatyping/samplesheets/samplesheet_bam.csv"
+    min_nextflow: "!>=25.04.2"
+    syntax_parser: v1
+    env: {"NXF_SYNTAX_PARSER": "v1"}
+    rerun: false
+    source: "https://github.com/nf-core/hlatyping/blob/2.2.0/nextflow.config"
+    notes: "STRICT PARSER FAILS (nextflow inspect on 26.04.6: subworkflows/local/utils_nfcore_hlatyping_pipeline/main.nf:238:13 \"Unexpected input: +\"); passes with NXF_SYNTAX_PARSER=v1. The site wrapper sets v1 only for chipseq, smrnaseq, hic, funcscan, viralrecon, methylseq, bacass: add hlatyping or pass env. Small (9 images, 12 processes)."
+  - n: 4
+    wave: 8
+    slot: 4
+    kind: rule
+    engine: snakemake
+    location: "snakemake-workflows/rna-seq-star-deseq2"
+    version: "v3.1.2"
+    data_class: bulk_rna
+    origin: "snakemake-workflows"
+    software: conda
+    images: "cached"
+    images_total: 0
+    directory: ".test"
+    args: "--sdm conda --cores 2 --retries 2 --configfile .test/config_basic/config.yaml"
+    test_config: ".test/config_basic/config.yaml"
+    rule: star_index
+    rerun: true
+    source: "https://github.com/snakemake-workflows/rna-seq-star-deseq2/tree/v3.1.2"
+    notes: "RERUN of r7 row 69 (green, environments in the cache of earlier rounds). star_index writes directory(\"resources/star_genome\") (no wildcard) from get_genome and get_annotation (Ensembl 114, saccharomyces_cerevisiae). 2 upstream rules + 1."
+  - n: 5
+    wave: 8
+    slot: 5
+    kind: pipeline
+    engine: snakemake
+    location: "snakemake-workflows/rna-seq-xengsort"
+    version: "v1.2.0"
+    data_class: bulk_rna
+    origin: "snakemake-workflows"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: ".test"
+    args: "--sdm conda --cores 2"
+    test_config: ".test/config/config.yaml (workflow default config/ relative to the directory .test)"
+    rerun: false
+    source: "https://github.com/snakemake-workflows/rna-seq-xengsort/tree/v1.2.0"
+    notes: "CI (.github/workflows/main.yaml): directory .test, snakefile workflow/Snakefile, \"--sdm conda --cores all\". Host/graft read separation (yeast reads, C. elegans host). Test reads in .test/ngs-test-data; Ensembl release 115 reference downloaded at run time (saccharomyces_cerevisiae R64-1-1, caenorhabditis_elegans WBcel235). No min_version in the Snakefile."
+  - n: 6
+    wave: 8
+    slot: 6
+    kind: module
+    engine: nextflow
+    location: "nf-core/trimgalore"
+    version: "0.0.0-772fed8"
+    data_class: qc_data_prep
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test", "single_end": true}, "reads": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/trimgalore@0.0.0-772fed8"
+    source_pin: "https://github.com/nf-core/modules/tree/772fed8/modules/nf-core/trimgalore"
+    notes: "Single-end input kept as one file, not a list."
+  - n: 7
+    wave: 8
+    slot: 7
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/pairgenomealign"
+    version: "3.0.5"
+    data_class: variant_calling
+    origin: "nf-core"
+    software: apptainer
+    images: "cached"
+    images_total: 6
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = PTB + pairgenomealign/tests/testsamplesheet.csv ; target = PTB + modules/data/genomics/sarscov2/genome/genome.fasta (SARS-CoV-2)"
+    min_nextflow: "!>=26.04.0"
+    syntax_parser: strict
+    rerun: true
+    source: "https://github.com/nf-core/pairgenomealign/blob/3.0.5/nextflow.config"
+    notes: "r7 row(s) 72. Green in r7 (row 72, 144 s, 20 tasks). Genome comparison (LAST). Needs Nextflow >= 26.04.0."
+  - n: 8
+    wave: 8
+    slot: 8
+    kind: module
+    engine: nextflow
+    location: "nf-core/cutadapt"
+    version: "0.0.0-6d1763b"
+    data_class: qc_data_prep
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test", "single_end": true}, "reads": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/cutadapt@0.0.0-6d1763b"
+    source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/cutadapt"
+    notes: "The upstream test passes the reads as a one-item list; a scalar path is the expected equivalent [to be validated]."
+  - n: 9
+    wave: 8
+    slot: 9
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/sopa"
+    version: "1.0.2"
+    data_class: imaging_spatial
+    origin: "nf-core"
+    software: apptainer
+    images: 7
+    images_total: 8
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = ${baseDir}/tests/samplesheet.csv (in the pipeline repo), technology = toy_dataset (generated), prior_shapes_key auto, Proseg"
+    min_nextflow: "!>=25.10.4"
+    syntax_parser: strict
+    rerun: false
+    source: "https://github.com/nf-core/sopa/blob/1.0.2/nextflow.config"
+    notes: "Spatial omics (Xenium/Visium-like toy dataset generated by sopa itself). The samplesheet data_path points at a github.com blob URL and is not read for toy_dataset [to be validated]. Strict parser passes locally."
+  - n: 10
+    wave: 8
+    slot: 10
+    kind: rule
+    engine: snakemake
+    location: "snakemake-workflows/dna-seq-short-read-circle-map"
+    version: "v1.3.0"
+    data_class: variant_calling
+    origin: "snakemake-workflows"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: ".test"
+    args: "--sdm conda --cores 2 --snakefile .test/Snakefile"
+    test_config: ".test/config/config.yaml"
+    rule: bwa_index
+    rerun: false
+    source: "https://github.com/snakemake-workflows/dna-seq-short-read-circle-map/tree/v1.3.0"
+    notes: "CI: directory .test, snakefile .test/Snakefile, \"--use-conda --cores 3\". bwa_index (workflow/rules/ref.smk) needs get_genome (Ensembl release 108 GRCh38 test region); output is multiext(genome, ...), no wildcard in the rule name. Genome size per test config not read [to be validated]."
+  - n: 11
+    wave: 8
+    slot: 11
+    kind: pipeline
+    engine: snakemake
+    location: "niekwit/methyl-seq"
+    version: "v0.6.0"
+    data_class: epigenomics
+    origin: "independent-lab (niekwit, Catalog)"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: ".test"
+    args: "--sdm conda --cores 2 --all-temp"
+    test_config: ".test/config/config.yaml (genome: test, a subsetted mm39 mini genome in .test/resources)"
+    rerun: false
+    source: "https://github.com/niekwit/methyl-seq/tree/v0.6.0"
+    notes: "CI: directory .test, \"--sdm conda --show-failed-logs --cores 2 --conda-cleanup-pkgs cache --all-temp\" on Snakemake 8.25.5 only (never run on 9.x upstream [to be validated]). Bismark; reads in .test/reads."
+  - n: 12
+    wave: 8
+    slot: 12
+    kind: module
+    engine: nextflow
+    location: "nf-core/untar"
+    version: "0.0.0-59c812f"
+    data_class: qc_data_prep
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test"}, "archive": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/db/kraken2.tar.gz"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/untar@0.0.0-59c812f"
+    source_pin: "https://github.com/nf-core/modules/tree/59c812f/modules/nf-core/untar"
+    notes: "Upstream test uses an empty meta [] ; id given here."
+  - n: 13
+    wave: 8
+    slot: 13
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/hic"
+    version: "3.0.0"
+    data_class: epigenomics
+    origin: "nf-core"
+    software: apptainer
+    images: "cached"
+    images_total: 24
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config of nf-core/hic 3.0.0 (Hi-C test reads on nf-core/test-datasets, branch hic)"
+    min_nextflow: "!>=25.10.4"
+    syntax_parser: strict
+    env: {"NXF_SYNTAX_PARSER": "v1"}
+    rerun: true
+    source: "https://github.com/nf-core/hic/blob/3.0.0/nextflow.config"
+    notes: "r7 row(s) 75. Green in r7 (row 75, 24 tasks) with the site wrapper setting NXF_SYNTAX_PARSER=v1 (hic is on the wrapper list). Chromatin conformation (Hi-C)."
+  - n: 14
+    wave: 8
+    slot: 14
+    kind: module
+    engine: nextflow
+    location: "nf-core/nanoplot"
+    version: "0.0.0-478bcbf"
+    data_class: long_reads
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test"}, "ontfile": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/nanopore/sequencing_summary/test.sequencing_summary.txt"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/nanoplot@0.0.0-478bcbf"
+    source_pin: "https://github.com/nf-core/modules/tree/478bcbf/modules/nf-core/nanoplot"
+    notes: "Summary-file mode (the module also takes FASTQ/BAM)."
+  - n: 15
+    wave: 8
+    slot: 15
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/metaboigniter"
+    version: "2.1.0"
+    data_class: proteomics_metabolomics
+    origin: "nf-core"
+    software: apptainer
+    images: 5
+    images_total: 6
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = PTB + metaboigniter/samplesheet.csv (LC-MS raw/mzML files listed inside; sizes not read)"
+    min_nextflow: "!>=25.10.4"
+    syntax_parser: strict
+    rerun: false
+    source: "https://github.com/nf-core/metaboigniter/blob/2.1.0/nextflow.config"
+    notes: "Metabolomics pre-processing (OpenMS/XCMS). 32 processes but only 6 images. Test file sizes unknown [to be validated]."
+  - n: 16
+    wave: 8
+    slot: 16
+    kind: rule
+    engine: snakemake
+    location: "snakemake-workflows/calculate-codon-usage"
+    version: "v1.0.0"
+    data_class: qc_data_prep
+    origin: "snakemake-workflows"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: ".test"
+    args: "--sdm conda --cores 2 --all-temp"
+    test_config: ".test/config/config.yaml"
+    rule: concatenate_ribosomal_gene_tables
+    rerun: false
+    source: "https://github.com/snakemake-workflows/calculate-codon-usage/tree/v1.0.0"
+    notes: "CI: directory .test, \"--sdm conda --cores 4 --all-temp\". The rule joins two HGNC ribosomal gene tables fetched by download_ribosomal_gene_tables (network: genenames.org [to be validated]); 2 jobs. The whole workflow (11 rules, MANE Select CDS from Ensembl 115) is the other target."
+  - n: 17
+    wave: 8
+    slot: 17
+    kind: pipeline
+    engine: snakemake
+    location: "epigen/unsupervised_analysis"
+    version: "v4.0.1"
+    data_class: qc_data_prep
+    origin: "independent-lab (epigen, CeMM)"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: "."
+    args: "--sdm conda --cores 2"
+    test_config: "config/config.yaml (points at the digits example in .test/data and .test/config/annotation.csv)"
+    rerun: false
+    source: "https://github.com/epigen/unsupervised_analysis/tree/v4.0.1"
+    notes: "CI (ci.yml): directory ., \"--cores all --sdm conda\" on Snakemake 8.25.3 (min_version 8.20.1; 9.x not tested upstream [to be validated]). PCA/UMAP/clustering on the sklearn digits data; small and fast. Also publishes a container (ghcr.io/epigen/unsupervised_analysis:v4.0.1) used by container.yml."
+  - n: 18
+    wave: 8
+    slot: 18
+    kind: module
+    engine: nextflow
+    location: "nf-core/mosdepth"
+    version: "0.0.0-2632114"
+    data_class: variant_calling
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test", "single_end": true}, "bam": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/bam/test.paired_end.sorted.bam", "bai": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/bam/test.paired_end.sorted.bam.bai"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/mosdepth@0.0.0-2632114"
+    source_pin: "https://github.com/nf-core/modules/tree/2632114/modules/nf-core/mosdepth"
+    notes: "bed, fasta, quantize_labels are optional empty lists upstream; leaving them out is [to be validated] for module run."
+  - n: 19
+    wave: 8
+    slot: 19
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/epitopeprediction"
+    version: "3.2.0"
+    data_class: immune_hla
+    origin: "nf-core"
+    software: apptainer
+    images: "cached"
+    images_total: 13
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config of nf-core/epitopeprediction 3.2.0"
+    min_nextflow: "!>=25.10.4"
+    syntax_parser: strict
+    rerun: true
+    source: "https://github.com/nf-core/epitopeprediction/blob/3.2.0/nextflow.config"
+    notes: "r7 row(s) 78. Green in r7 (row 78, 17 tasks; the run lived 72 min of which 9.5 min in the engine, i.e. pre-pull dominated)."
+  - n: 20
+    wave: 8
+    slot: 20
+    kind: module
+    engine: nextflow
+    location: "nf-core/vcftools"
+    version: "0.0.0-c87ca93"
+    data_class: variant_calling
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test"}, "variant_file": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/vcf/test.vcf"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/vcftools@0.0.0-c87ca93"
+    source_pin: "https://github.com/nf-core/modules/tree/c87ca93/modules/nf-core/vcftools"
+    notes: "Upstream sets module_args --freq; bed and diff_variant_file are optional empty."
+  - n: 21
+    wave: 8
+    slot: 21
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/pixelator"
+    version: "7.1.0"
+    data_class: single_cell
+    origin: "nf-core"
+    software: apptainer
+    images: 2
+    images_total: 2
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config includes conf/test_proxiome_v2.config (Pixelgen PNA test FASTQ on nf-core/test-datasets, branch pixelator)"
+    min_nextflow: "!>=25.10.4"
+    syntax_parser: strict
+    rerun: false
+    source: "https://github.com/nf-core/pixelator/blob/7.1.0/nextflow.config"
+    notes: "Proximity network assay (single-cell protein), 2 images only. conf/test.config has no input line itself (read from test_proxiome_v2.config, not opened) [to be validated]."
+  - n: 22
+    wave: 8
+    slot: 22
+    kind: module
+    engine: nextflow
+    location: "nf-core/dupradar"
+    version: "0.0.0-a89d2ca"
+    data_class: bulk_rna
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test", "single_end": true, "strandedness": "forward"}, "bam": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.single_end.bam", "meta2": {"id": "sarscov2"}, "gtf": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.gtf"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/dupradar@0.0.0-a89d2ca"
+    source_pin: "https://github.com/nf-core/modules/tree/a89d2ca/modules/nf-core/dupradar"
+    notes: "Upstream sets module_args --feature_type CDS (SARS-CoV-2 gtf has no exon features); without it the run may fail on feature type [to be validated]."
+  - n: 23
+    wave: 8
+    slot: 23
+    kind: pipeline
+    engine: snakemake
+    location: "snakemake-workflows/microsatellite-instability-detection-with-msisensor-pro"
+    version: "v1.1.3"
+    data_class: variant_calling
+    origin: "snakemake-workflows"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: ".test/matched_normal"
+    args: "--sdm conda --cores 2 --configfile .test/matched_normal/config/config.yaml --snakefile .test/matched_normal/Snakefile"
+    test_config: ".test/matched_normal/config/config.yaml"
+    rerun: false
+    source: "https://github.com/snakemake-workflows/microsatellite-instability-detection-with-msisensor-pro/tree/v1.1.3"
+    notes: "CI: directory .test/matched_normal, snakefile .test/matched_normal/Snakefile, \"--sdm conda --cores 2\". A second case .test/panel_of_normals exists. Reference (homo_sapiens GRCh38 release 114) downloaded from Ensembl at run time: a whole GRCh38 may be large, the test config restricts it [to be validated]."
+  - n: 24
+    wave: 8
+    slot: 24
+    kind: module
+    engine: nextflow
+    location: "nf-core/phantompeakqualtools"
+    version: "0.0.0-6d1763b"
+    data_class: epigenomics
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: "cached"
+    images_total: 1
+    params: {"meta": {"id": "test", "single_end": true}, "bam": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.single_end.bam"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/phantompeakqualtools@0.0.0-6d1763b"
+    source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/phantompeakqualtools"
+    notes: "ChIP-seq cross-correlation QC; SARS-CoV-2 BAM is only a smoke input."
+  - n: 25
+    wave: 8
+    slot: 25
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/differentialabundance"
+    version: "2.0.0"
+    data_class: bulk_rna
+    origin: "nf-core"
+    software: apptainer
+    images: "cached"
+    images_total: 20
+    test_profile: "test,apptainer"
+    test_data: "conf/profile/rnaseq/rnaseq_deseq2_gsea.config + conf/testdata/rnaseq.config (PTB samplesheet, count matrix, contrasts; gtf from ftp.ensembl.org/pub/release-81)"
+    min_nextflow: "!>=25.10.4"
+    syntax_parser: strict
+    rerun: true
+    source: "https://github.com/nf-core/differentialabundance/blob/2.0.0/nextflow.config"
+    notes: "r7 row(s) 89. Green in r7 (row 89, 354 s). Test GTF is read over FTP from ftp.ensembl.org: a proxy that drops FTP breaks it."
+  - n: 26
+    wave: 8
+    slot: 26
+    kind: module
+    engine: nextflow
+    location: "nf-core/megahit"
+    version: "0.0.0-6d1763b"
+    data_class: metagenomics_viral
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: "cached"
+    images_total: 1
+    params: {"meta": {"id": "test", "single_end": true}, "reads1": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/megahit@0.0.0-6d1763b"
+    source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/megahit"
+    notes: "reads2 is an empty list upstream (single-end)."
+  - n: 27
+    wave: 8
+    slot: 27
+    kind: pipeline
+    engine: nextflow
+    location: "sanger-tol/insdcdownload"
+    version: "3.0.0"
+    data_class: qc_data_prep
+    origin: "other-nextflow-org (sanger-tol)"
+    software: apptainer
+    images: 2
+    images_total: 5
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config params assembly_accession = GCA_927399515.1, assembly_name = gfLaeSulp1.1 (downloaded from INSDC at run time)"
+    min_nextflow: "!>=25.04.2"
+    syntax_parser: strict
+    rerun: false
+    source: "https://github.com/sanger-tol/insdcdownload/blob/3.0.0/nextflow.config"
+    notes: "Genome download and masking prep. Needs NCBI/ENA reachable from compute nodes [to be validated]. Same template family as the r7 nf-core runs."
+  - n: 28
+    wave: 8
+    slot: 28
+    kind: module
+    engine: nextflow
+    location: "nf-core/flye"
+    version: "0.0.0-6d1763b"
+    data_class: long_reads
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: "cached"
+    images_total: 1
+    params: {"meta": {"id": "test"}, "reads": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/pacbio/fastq/test_hifi.fastq.gz", "mode": "--pacbio-corr"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/flye@0.0.0-6d1763b"
+    source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/flye"
+    notes: "Second input is the mode string."
+  - n: 29
+    wave: 8
+    slot: 29
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/ribomsqc"
+    version: "1.1.0"
+    data_class: proteomics_metabolomics
+    origin: "nf-core"
+    software: apptainer
+    images: 3
+    images_total: 3
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = PTB + ribomsqc/pipelines/ribomsqc/testdata/samplesheet.csv (+ analytes_tsv)"
+    min_nextflow: "!>=25.10.4"
+    syntax_parser: strict
+    rerun: false
+    source: "https://github.com/nf-core/ribomsqc/blob/1.1.0/nextflow.config"
+    notes: "Mass-spec QC of ribonucleosides (4 processes, 3 images). Vendor raw file sizes not read [to be validated]."
+  - n: 30
+    wave: 8
+    slot: 30
+    kind: module
+    engine: nextflow
+    location: "nf-core/pdb2pqr"
+    version: "0.0.0-6d1763b"
+    data_class: structure
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test"}, "pdb": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/proteomics/pdb/1tim.pdb"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/pdb2pqr@0.0.0-6d1763b"
+    source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/pdb2pqr"
+    notes: "Electrostatics preparation."
+  - n: 31
+    wave: 9
+    slot: 1
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/atacseq"
+    version: "2.1.2"
+    data_class: epigenomics
+    origin: "nf-core"
+    software: apptainer
+    images: 17
+    images_total: 35
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = raw.githubusercontent.com/nf-core/test-datasets/atacseq/samplesheet/v2.0/samplesheet_test.csv ; fasta/gtf = .../atacseq/reference/genome.fa, genes.gtf"
+    min_nextflow: "!>=23.04.0"
+    syntax_parser: v1
+    env: {"NXF_SYNTAX_PARSER": "v1"}
+    rerun: false
+    source: "https://github.com/nf-core/atacseq/blob/2.1.2/nextflow.config"
+    notes: "STRICT PARSER FAILS (nextflow.config:298 \"def check_max\" function; the old max_cpus/max_memory template): needs NXF_SYNTAX_PARSER=v1 (not on the site wrapper list). 35 images, the largest of the night: its pre-pull needs 60-70 min with 2 slots; place early."
+  - n: 32
+    wave: 9
+    slot: 2
+    kind: module
+    engine: nextflow
+    location: "nf-core/chopper"
+    version: "0.0.0-6d1763b"
+    data_class: long_reads
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test_out"}, "fastq": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/nanopore/fastq/test_2.fastq.gz", "fasta": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta.gz"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/chopper@0.0.0-6d1763b"
+    source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/chopper"
+    notes: "Both inputs are given as in the upstream test (fasta is the contaminant reference)."
+  - n: 33
+    wave: 9
+    slot: 3
+    kind: pipeline
+    engine: snakemake
+    location: "zjnolen/PopGLen"
+    version: "v0.4.4"
+    data_class: variant_calling
+    origin: "independent-lab (zjnolen, Catalog)"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: ".test"
+    args: "--directory .test --configfile .test/config/config.yaml --sdm conda --cores 2 --default-resources mem_mb=1000"
+    test_config: ".test/config/config.yaml"
+    rerun: false
+    source: "https://github.com/zjnolen/PopGLen/tree/v0.4.4"
+    notes: "CI (main.yaml): \"snakemake --directory .test --configfile .test/config/config.yaml --sdm conda apptainer --cores 2 --default-resources mem_mb=1000\". The catalog says singularity+conda. 124 rules; genotype-likelihood population genomics (ANGSD); tests use small BAMs in .test/data/bam."
+  - n: 34
+    wave: 9
+    slot: 4
+    kind: rule
+    engine: snakemake
+    location: "boulardlab/3t-seq"
+    version: "v2.0.0"
+    data_class: bulk_rna
+    origin: "independent-lab (boulardlab, Catalog)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    directory: ".tests/integration"
+    args: "--sdm apptainer --cores 2 --configfile configs/local-references.yaml --snakefile ../../workflow/Snakefile"
+    test_config: ".tests/integration/configs/local-references.yaml (references/GRCm38.primary_assembly.genome.chr19.fa, GSE130735 subset)"
+    rule: star_genome_preparation
+    rerun: false
+    source: "https://github.com/boulardlab/3t-seq/tree/v2.0.0"
+    notes: "Index rule: directory(references_folder/\"STAR\") from the local chr19 FASTA and GTF (no download). The workflow runs in containers only (global docker://ghcr.io/boulardlab/3t-seq:env-2a4c9ee664ce41a562c00): 1 image. CI runs it through pixi tasks from .tests/integration with --singularity-args \"--bind $ROOT --bind $HOME\"; Spectio would have to set the same bind (the site Apptainer-bind fix of issue 20 may cover it) [to be validated]. min_version 7.21.0."
+  - n: 35
+    wave: 9
+    slot: 5
+    kind: pipeline
+    engine: nextflow
+    location: "Ebi-Metagenomics/miassembler"
+    version: "v3.2.1"
+    data_class: metagenomics_viral
+    origin: "other-nextflow-org (EBI Metagenomics)"
+    software: apptainer
+    images: 20
+    images_total: 26
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config uses tests/ in the repo: reference_genomes_folder tests/references, diamond_db tests/diamond_db/mini_db.dmnd"
+    min_nextflow: "!>=24.04.0"
+    syntax_parser: strict
+    rerun: false
+    source: "https://github.com/Ebi-Metagenomics/miassembler/blob/v3.2.1/nextflow.config"
+    notes: "Metagenome assembly (SPAdes/MEGAHIT) with a mini diamond DB in the repo. 26 images. test.config sets outdir to ${projectDir}/tests/results: the launcher must still pass --outdir [to be validated]."
+  - n: 36
+    wave: 9
+    slot: 6
+    kind: module
+    engine: nextflow
+    location: "nf-core/cramino"
+    version: "0.0.0-b4734e6"
+    data_class: long_reads
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test"}, "bam": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/pacbio/bam/NA03697B2_downsampled.pbmm2.repeats.bam", "bai": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/pacbio/bam/NA03697B2_downsampled.pbmm2.repeats.bam.bai"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/cramino@0.0.0-b4734e6"
+    source_pin: "https://github.com/nf-core/modules/tree/b4734e6/modules/nf-core/cramino"
+    notes: "Upstream test also sets module_args --arrow; not needed."
+  - n: 37
+    wave: 9
+    slot: 7
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/airrflow"
+    version: "5.1.2"
+    data_class: immune_hla
+    origin: "nf-core"
+    software: apptainer
+    images: 11
+    images_total: 15
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = PTB + testdata-bcr/Metadata_small_test_airr.tsv ; primers and IMGT/IgBLAST DB zips from PTB database-cache/, mode fastq"
+    min_nextflow: "!>=26.04.1"
+    syntax_parser: strict
+    rerun: false
+    source: "https://github.com/nf-core/airrflow/blob/5.1.2/nextflow.config"
+    notes: "B/T-cell receptor repertoire. Needs Nextflow >= 26.04.1 (satisfied). Strict parser passes locally. IMGT/IgBLAST database zips are fetched from test-datasets."
+  - n: 38
+    wave: 9
+    slot: 8
+    kind: module
+    engine: nextflow
+    location: "nf-core/genrich"
+    version: "0.0.0-6d1763b"
+    data_class: epigenomics
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test", "single_end": false}, "treatment_bam": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/bam/test.paired_end.name.sorted.bam"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/genrich@0.0.0-6d1763b"
+    source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/genrich"
+    notes: "Upstream test passes control_bam and blacklist as empty and module_args -p 0.1. Needs a name-sorted BAM."
+  - n: 39
+    wave: 9
+    slot: 9
+    kind: pipeline
+    engine: snakemake
+    location: "niekwit/cut_and_run"
+    version: "v0.7.0"
+    data_class: epigenomics
+    origin: "independent-lab (niekwit, Catalog)"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: ".test"
+    args: "--sdm conda --cores 2 --all-temp"
+    test_config: ".test/config/config.yaml (genome dm6, E. coli spike-in MG1655, Ensembl 110)"
+    rerun: false
+    source: "https://github.com/niekwit/cut_and_run/tree/v0.7.0"
+    notes: "CI: directory .test, \"--use-conda --cores 3 --all-temp\" on Snakemake 8.25.5 (min_version 8.25.0; latest only lints). Reference downloaded from Ensembl; reads in .test/reads. 9.x run not tested upstream [to be validated]."
+  - n: 40
+    wave: 9
+    slot: 10
+    kind: module
+    engine: nextflow
+    location: "nf-core/comet"
+    version: "0.0.0-6d1763b"
+    data_class: proteomics_metabolomics
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test"}, "mzml": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/proteomics/msspectra/OVEMB150205_12.mzML", "fasta": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/proteomics/database/yeast_UPS.fasta", "comet_params": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/proteomics/parameter/OVEMB150205.comet.params"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/comet@0.0.0-6d1763b"
+    source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/comet"
+    notes: "Three file inputs; all upstream test files."
+  - n: 41
+    wave: 9
+    slot: 11
+    kind: pipeline
+    engine: nextflow
+    location: "genomic-medicine-sweden/tomte"
+    version: "4.2.0"
+    data_class: bulk_rna
+    origin: "other-nextflow-org (genomic-medicine-sweden)"
+    software: apptainer
+    images: 15
+    images_total: 26
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = ${projectDir}/test_data/samplesheet_chr21.csv, fasta = test_data/grch37_chr21.fa.gz (in repo), vep_cache = PTB raredisease/reference/vep_cache_and_plugins.tar.gz"
+    min_nextflow: "!>=24.10.5"
+    syntax_parser: v1
+    env: {"NXF_SYNTAX_PARSER": "v1"}
+    rerun: false
+    source: "https://github.com/genomic-medicine-sweden/tomte/blob/4.2.0/nextflow.config"
+    notes: "RNA-seq for rare disease (variants + expression outliers). STRICT PARSER FAILS, needs NXF_SYNTAX_PARSER=v1. The VEP cache tarball size is not stated [to be validated]. 26 images."
+  - n: 42
+    wave: 9
+    slot: 12
+    kind: rule
+    engine: snakemake
+    location: "MPUSP/snakemake-bacterial-rnaseq-processing"
+    version: "v2.1.0"
+    data_class: bulk_rna
+    origin: "independent-lab (MPUSP, Catalog)"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: "."
+    args: "--sdm conda --cores 2 --configfile .test/config/config.yml"
+    test_config: ".test/config/config.yml (get_genome database ncbi, genomeSAindexNbases 9)"
+    rule: star_index
+    rerun: false
+    source: "https://github.com/MPUSP/snakemake-bacterial-rnaseq-processing/tree/v2.1.0"
+    notes: "Same author group as ms-proteomics (r7 row 71: failed on --cores on SLURM): the same launcher gap may apply here [to be validated]. star_index writes directory(\"results/mapped/index/\") from get_genome (NCBI datasets download). CI is the shared MPUSP/mpusp-github-actions snakemake-tests.yml (not read) [to be validated]."
+  - n: 43
+    wave: 9
+    slot: 13
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/scnanoseq"
+    version: "1.3.0"
+    data_class: single_cell
+    origin: "nf-core"
+    software: apptainer
+    images: 15
+    images_total: 29
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = .../test-datasets/scnanoseq/samplesheet/samplesheet_test.csv ; genome_fasta/gtf = scnanoseq/reference/chr21.fa, chr21.gtf"
+    min_nextflow: "!>=25.04.2"
+    syntax_parser: strict
+    rerun: false
+    source: "https://github.com/nf-core/scnanoseq/blob/1.3.0/nextflow.config"
+    notes: "Single-cell ONT (10x). 29 images. Strict parser passes locally."
+  - n: 44
+    wave: 9
+    slot: 14
+    kind: module
+    engine: nextflow
+    location: "nf-core/thermorawfileparser"
+    version: "0.0.0-6d1763b"
+    data_class: proteomics_metabolomics
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test"}, "raw": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/proteomics/msspectra/PXD012083_e005640_II.raw"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/thermorawfileparser@0.0.0-6d1763b"
+    source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/thermorawfileparser"
+    notes: "Vendor RAW file, size not stated [to be validated]; the tool runs on Mono inside the image."
+  - n: 45
+    wave: 9
+    slot: 15
+    kind: pipeline
+    engine: snakemake
+    location: "DavideBrex/SpikeFlow"
+    version: "v1.3.2"
+    data_class: epigenomics
+    origin: "independent-lab (DavideBrex, Catalog)"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: ".test"
+    args: "--sdm conda --cores 2 --all-temp"
+    test_config: ".test/config/config.yaml (samples_sheet.csv, H3K4me3 EGF vs untreated, bowtie2)"
+    rerun: false
+    source: "https://github.com/DavideBrex/SpikeFlow/tree/v1.3.2"
+    notes: "CI (main.yml): directory .test, \"--use-conda --cores 3 --conda-cleanup-pkgs cache --all-temp\". ChIP-Rx with spike-in normalisation. Declares container docker://davidebrex/spikeflow:latest (unpinned \"latest\") and min_version 6.3.0, so Snakemake 9.x is untested upstream [to be validated]. Reference genomes must be present or downloaded (not read)."
+  - n: 46
+    wave: 9
+    slot: 16
+    kind: module
+    engine: nextflow
+    location: "nf-core/spotiflow"
+    version: "0.0.0-6d1763b"
+    data_class: imaging_spatial
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test_img"}, "image_2d": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/imaging/spot_detection/immunofluorescence.tif"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/spotiflow@0.0.0-6d1763b"
+    source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/spotiflow"
+    notes: "Spot detection for spatial transcriptomics images; downloads a pretrained model at run time [to be validated]."
+  - n: 47
+    wave: 9
+    slot: 17
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/multiplesequencealign"
+    version: "1.1.1"
+    data_class: structure
+    origin: "nf-core"
+    software: apptainer
+    images: 20
+    images_total: 24
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = PTB + multiplesequencealign/samplesheet/v1.1/samplesheet_test_af2.csv"
+    min_nextflow: "!>=25.04.2"
+    syntax_parser: v1
+    env: {"NXF_SYNTAX_PARSER": "v1"}
+    rerun: false
+    source: "https://github.com/nf-core/multiplesequencealign/blob/1.1.1/nextflow.config"
+    notes: "Multiple sequence alignment with structure-aware tools (3D-COFFEE, FoldMason). STRICT PARSER FAILS (nextflow.config:341 \"def co2_timestamp\" mixed with config statements): needs NXF_SYNTAX_PARSER=v1. 24 images."
+  - n: 48
+    wave: 9
+    slot: 18
+    kind: module
+    engine: nextflow
+    location: "nf-core/stardist"
+    version: "0.0.0-6d1763b"
+    data_class: imaging_spatial
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test"}, "image": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/imaging/segmentation/nuclear_image.tif", "model_name": "2D_versatile_fluo"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/stardist@0.0.0-6d1763b"
+    source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/stardist"
+    notes: "Upstream passes the model tuple [name, []]; model_path left out. Model downloaded at run time [to be validated]."
+  - n: 49
+    wave: 9
+    slot: 19
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/methylong"
+    version: "2.0.0"
+    data_class: epigenomics
+    origin: "nf-core"
+    software: apptainer
+    images: 12
+    images_total: 21
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = raw.githubusercontent.com/nf-core/test-datasets/refs/heads/methylong/v2.0.0/test_data/test_samplesheet.csv, ont_aligner minimap2"
+    min_nextflow: "!>=25.04.0"
+    syntax_parser: strict
+    rerun: false
+    source: "https://github.com/nf-core/methylong/blob/2.0.0/nextflow.config"
+    notes: "Methylation calls from long reads (modkit, pb-CpG-tools). 21 images. Test reads are ONT/PacBio BAMs, sizes not stated [to be validated]."
+  - n: 50
+    wave: 9
+    slot: 20
+    kind: rule
+    engine: snakemake
+    location: "tucca-cellag/tucca-rna-seq"
+    version: "v1.0.1"
+    data_class: bulk_rna
+    origin: "independent-lab (tucca-cellag, Catalog)"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: "."
+    args: "--sdm conda --cores 2 --configfile .test/local_reads/ensembl/config_basic/config.yaml --workflow-profile profiles/github-actions"
+    test_config: ".test/local_reads/ensembl/config_basic/config.yaml"
+    rule: salmon_index
+    rerun: false
+    source: "https://github.com/tucca-cellag/tucca-rna-seq/tree/v1.0.1"
+    notes: "CI runs \"all\" (and aggregate_sra_pe_reads for SRA) with Snakemake 8.27.1 and \"*\" (latest at the time): the only rule-name target of the matrix is aggregate_sra_pe_reads, so salmon_index is my pick: multiext output of results/salmon/transcriptome_index/, built from salmon_decoys (genome and transcriptome from Ensembl/RefSeq). Large downloads possible [to be validated]. Profile profiles/github-actions sets CI resources, replace by the SLURM profile."
+  - n: 51
+    wave: 9
+    slot: 21
+    kind: pipeline
+    engine: snakemake
+    location: "snakemake-workflows/rna-longseq-de-isoform"
+    version: "v2.6.0"
+    data_class: long_reads
+    origin: "snakemake-workflows"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: ".test"
+    args: "--sdm conda --cores 2 --all-temp --configfile .test/config-simple/config.yml --workflow-profile .test/profile"
+    test_config: ".test/config-simple/config.yml"
+    rerun: false
+    source: "https://github.com/snakemake-workflows/rna-longseq-de-isoform/tree/v2.6.0"
+    notes: "CI: directory .test, \"--configfile .test/config-simple/config.yml --workflow-profile .test/profile --use-conda --cores 2 --all-temp\". Long-read DE + isoforms (minimap2, FLAIR, DESeq2). uniref index downloaded from ftp.imp.fu-berlin.de (FTP/HTTP host outside GitHub). min_version 8.10.7."
+  - n: 52
+    wave: 9
+    slot: 22
+    kind: module
+    engine: nextflow
+    location: "nf-core/scdblfinder"
+    version: "0.0.0-df69bf6"
+    data_class: single_cell
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test"}, "h5ad": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/scrnaseq/h5ad/pbmc1k.h5ad"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/scdblfinder@0.0.0-df69bf6"
+    source_pin: "https://github.com/nf-core/modules/tree/df69bf6/modules/nf-core/scdblfinder"
+    notes: "R/Bioconductor doublet detection on an AnnData file."
+  - n: 53
+    wave: 9
+    slot: 23
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/isoseq"
+    version: "3.0.1"
+    data_class: long_reads
+    origin: "nf-core"
+    software: apptainer
+    images: 8
+    images_total: 11
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = PTB + samplesheet_v2_ccs.csv ; primers = PTB testdata/primers.fasta ; fasta = PTB reference/Homo_sapiens.GRCh38.dna.chromosome.19.fasta, aligner ultra"
+    min_nextflow: "!>=25.10.4"
+    syntax_parser: strict
+    rerun: false
+    source: "https://github.com/nf-core/isoseq/blob/3.0.1/nextflow.config"
+    notes: "PacBio Iso-Seq. A chr19 FASTA (about 60 MB, not measured) is downloaded [to be validated]. 11 images."
+  - n: 54
+    wave: 9
+    slot: 24
+    kind: module
+    engine: nextflow
+    location: "nf-core/doubletdetection"
+    version: "0.0.0-6d1763b"
+    data_class: single_cell
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test"}, "h5ad": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/scrnaseq/h5ad/SRR28679759_filtered_matrix.h5ad"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/doubletdetection@0.0.0-6d1763b"
+    source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/doubletdetection"
+    notes: "Test file name from the upstream test; check the URL."
+  - n: 55
+    wave: 9
+    slot: 25
+    kind: pipeline
+    engine: snakemake
+    location: "PathoGenOmics-Lab/VIPERA"
+    version: "v1.3.1"
+    data_class: metagenomics_viral
+    origin: "independent-lab (PathoGenOmics-Lab, Catalog)"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: "."
+    args: "--snakefile .test/Snakefile --configfile config/config.yaml .test/targets.yaml --sdm conda --cores 2 --keep-going --notemp"
+    test_config: "config/config.yaml + .test/targets.yaml (test data in .test/data: 3 BAMs, FASTA)"
+    rerun: false
+    source: "https://github.com/PathoGenOmics-Lab/VIPERA/tree/v1.3.1"
+    notes: "CI test_v9.yml tests Snakemake 9 (and test_apptainer.yml the container route): \"snakemake --snakefile .test/Snakefile --configfile config/config.yaml .test/targets.yaml -c1 --sdm conda --keep-going --notemp\". SARS-CoV-2 intra-patient evolution; downloads the problematic-sites VCF from raw.githubusercontent.com and GenBank records (NCBI) at run time. Declares docker://ahmig/vipera container."
+  - n: 56
+    wave: 9
+    slot: 26
+    kind: rule
+    engine: snakemake
+    location: "MPUSP/snakemake-ont-bacterial-variants"
+    version: "v1.1.1"
+    data_class: long_reads
+    origin: "independent-lab (MPUSP, Catalog)"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: "."
+    args: "--sdm conda --cores 2 --configfile .test/config/config.yml"
+    test_config: ".test/config/config.yml (.test/data/fastq/test.fastq.gz, GFF3 NC_002737.2)"
+    rule: multiqc
+    rerun: false
+    source: "https://github.com/MPUSP/snakemake-ont-bacterial-variants/tree/v1.1.1"
+    notes: "QC target: multiqc (directory output, no wildcard) pulls filtlong, mapping, nanoplot_rawfastq, nanoplot_filteredfastq, nanoplot_aligned and genomecoverage: a QC slice of the workflow (about 8 to 10 jobs; dry run needed to count [to be validated]). Same MPUSP launcher caveat as above."
+  - n: 57
+    wave: 9
+    slot: 27
+    kind: pipeline
+    engine: nextflow
+    location: "sanger-tol/variantcalling"
+    version: "2.1.1"
+    data_class: variant_calling
+    origin: "other-nextflow-org (sanger-tol)"
+    software: apptainer
+    images: 3
+    images_total: 12
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = ${projectDir}/assets/samplesheet_test.csv ; fasta = https://tolit.cog.sanger.ac.uk/test-data/Cantharis_rufa/assembly/GCA_947369205.1_OX376310.1_CANBKR010000003.1.fasta.gz"
+    min_nextflow: "!>=25.10.4"
+    syntax_parser: strict
+    rerun: false
+    source: "https://github.com/sanger-tol/variantcalling/blob/2.1.1/nextflow.config"
+    notes: "PacBio variant calling (DeepVariant). Test data come from tolit.cog.sanger.ac.uk, a host outside GitHub: reachability from compute nodes [to be validated]. 12 images."
+  - n: 58
+    wave: 9
+    slot: 28
+    kind: module
+    engine: nextflow
+    location: "nf-core/mlst"
+    version: "0.0.0-a89d2ca"
+    data_class: metagenomics_viral
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test", "single_end": false}, "fasta": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/prokaryotes/bacteroides_fragilis/genome/genome.fna.gz"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/mlst@0.0.0-a89d2ca"
+    source_pin: "https://github.com/nf-core/modules/tree/a89d2ca/modules/nf-core/mlst"
+    notes: "Typing database ships in the image."
+  - n: 59
+    wave: 9
+    slot: 29
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/detaxizer"
+    version: "1.4.0"
+    data_class: metagenomics_viral
+    origin: "nf-core"
+    software: apptainer
+    images: 6
+    images_total: 13
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = PTB + detaxizer/samplesheets/samplesheet.csv ; kraken2db = PTB detaxizer/test_data/minigut_kraken.tgz ; fasta_bbduk = hg38 chr21 10 kb region"
+    min_nextflow: "!>=26.04.0"
+    syntax_parser: strict
+    rerun: false
+    source: "https://github.com/nf-core/detaxizer/blob/1.4.0/nextflow.config"
+    notes: "Removes host/contaminant reads (kraken2 + bbduk). Needs Nextflow >= 26.04.0. 13 images."
+  - n: 60
+    wave: 9
+    slot: 30
+    kind: module
+    engine: nextflow
+    location: "nf-core/viralconsensus"
+    version: "0.0.0-6d1763b"
+    data_class: metagenomics_viral
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test"}, "bam": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam", "meta2": {"id": "sarscov2"}, "fasta": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta", "save_pos_counts": false, "save_ins_counts": false}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/viralconsensus@0.0.0-6d1763b"
+    source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/viralconsensus"
+    notes: "primer_bed is an empty list upstream; booleans passed explicitly."
+  - n: 61
+    wave: 9
+    slot: 31
+    kind: pipeline
+    engine: snakemake
+    location: "niekwit/atac-seq"
+    version: "v0.4.0"
+    data_class: epigenomics
+    origin: "independent-lab (niekwit, Catalog)"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: ".test"
+    args: "--sdm conda --cores 2 --max-threads 1 --all-temp"
+    test_config: ".test/config/config.yaml (chr11 reads, Homo_sapiens.GRCh38.115_chr11.gtf.gz in .test/)"
+    rerun: false
+    source: "https://github.com/niekwit/atac-seq/tree/v0.4.0"
+    notes: "CI: directory .test/, \"--sdm conda --cores 4 --max-threads 1 --conda-cleanup-pkgs cache --all-temp\" on Snakemake 8.25.5. ENCODE-style ATAC. The checkout is large (test data in the repo): clone depth 1."
+  - n: 62
+    wave: 9
+    slot: 32
+    kind: module
+    engine: nextflow
+    location: "nf-core/optitype"
+    version: "0.0.0-6d1763b"
+    data_class: immune_hla
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test", "seq_type": "dna"}, "bam": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/bam/example_hla_pe.sorted.bam", "bai": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/bam/example_hla_pe.sorted.bam.bai"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/optitype@0.0.0-6d1763b"
+    source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/optitype"
+    notes: "HLA class I typing; meta.seq_type is read by the module."
+  - n: 63
+    wave: 9
+    slot: 33
+    kind: pipeline
+    engine: nextflow
+    location: "nf-core/lsmquant"
+    version: "1.0.3"
+    data_class: imaging_spatial
+    origin: "nf-core"
+    software: apptainer
+    images: 5
+    images_total: 8
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = PTB + /test_data/samplesheets/sample_sheet.csv (light-sheet microscopy stacks)"
+    min_nextflow: "!>=25.10.4"
+    syntax_parser: strict
+    rerun: false
+    source: "https://github.com/nf-core/lsmquant/blob/1.0.3/nextflow.config"
+    notes: "Light-sheet 3D imaging (cell counting). Test image size not stated, may be large [to be validated]. 8 images."
+  - n: 64
+    wave: 9
+    slot: 34
+    kind: rule
+    engine: snakemake
+    location: "MPUSP/snakemake-bacterial-riboseq"
+    version: "v1.6.0"
+    data_class: bulk_rna
+    origin: "independent-lab (MPUSP, Catalog)"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: "."
+    args: "--sdm conda --cores 2 --configfile .test/config/config.yml"
+    test_config: ".test/config/config.yml (get_genome database ncbi, genomeSAindexNbases 9; reads in .test/data)"
+    rule: create_star_index
+    rerun: false
+    source: "https://github.com/MPUSP/snakemake-bacterial-riboseq/tree/v1.6.0"
+    notes: "Ribosome profiling workflow; create_star_index writes directory(\"results/get_genome/index\") after get_genome (NCBI). Same MPUSP launcher caveat."
+  - n: 65
+    wave: 9
+    slot: 35
+    kind: pipeline
+    engine: snakemake
+    location: "epigen/scrnaseq_processing_seurat"
+    version: "v3.0.9"
+    data_class: single_cell
+    origin: "independent-lab (epigen, CeMM)"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: "."
+    args: "--sdm conda --cores 2 --configfile test/config/Lee2020NatGenet/Lee2020NatGenet_scrnaseq_processing_seurat_config.yaml"
+    test_config: "test/config/Lee2020NatGenet/Lee2020NatGenet_scrnaseq_processing_seurat_config.yaml (data in test/data)"
+    rerun: false
+    source: "https://github.com/epigen/scrnaseq_processing_seurat/tree/v3.0.9"
+    notes: "No CI run found in the repository (.github has no snakemake invocation): the test config path is from the README layout and the invocation is mine [to be validated]. min_version 8.20.1. Seurat in conda (large solve)."
+  - n: 66
+    wave: 9
+    slot: 36
+    kind: module
+    engine: nextflow
+    location: "nf-core/seq2hla"
+    version: "0.0.0-c87ca93"
+    data_class: immune_hla
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test", "single_end": false}, "reads": ["https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/fastq/test_rnaseq_1.fastq.gz", "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/fastq/test_rnaseq_2.fastq.gz"]}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/seq2hla@0.0.0-c87ca93"
+    source_pin: "https://github.com/nf-core/modules/tree/c87ca93/modules/nf-core/seq2hla"
+    notes: "Paired reads as a JSON list: whether module run stages a list param is [to be validated] (the spike only ran a scalar)."
+  - n: 67
+    wave: 9
+    slot: 37
+    kind: pipeline
+    engine: nextflow
+    location: "phac-nml/gasclustering"
+    version: "0.8.3"
+    data_class: metagenomics_viral
+    origin: "other-nextflow-org (phac-nml)"
+    software: apptainer
+    images: 5
+    images_total: 7
+    test_profile: "test,apptainer"
+    test_data: "conf/test.config input = ${projectDir}/assets/samplesheet.csv (in repo), max_cpus 1, max_memory 1.GB (old max_* params)"
+    min_nextflow: "!>=24.10.3"
+    syntax_parser: v1
+    env: {"NXF_SYNTAX_PARSER": "v1"}
+    rerun: false
+    source: "https://github.com/phac-nml/gasclustering/blob/0.8.3/nextflow.config"
+    notes: "Genomic epidemiology clustering (pathogen genomes). STRICT PARSER FAILS (nextflow.config:264 \"def check_max\"): needs NXF_SYNTAX_PARSER=v1. 7 images, 7 processes. The old max_* style may cap resources below what a process asks [to be validated]."
+  - n: 68
+    wave: 9
+    slot: 38
+    kind: module
+    engine: nextflow
+    location: "nf-core/anarcii"
+    version: "0.0.0-6d1763b"
+    data_class: immune_hla
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test"}, "fasta": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/anarcii/anarcii_vdjdb.fasta", "seq_type": "tcr"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/anarcii@0.0.0-6d1763b"
+    source_pin: "https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/anarcii"
+    notes: "TCR/antibody numbering of VDJdb sequences; may download model weights at run time [to be validated]."
+  - n: 69
+    wave: 9
+    slot: 39
+    kind: pipeline
+    engine: snakemake
+    location: "snakemake-workflows/dna-seq-benchmark"
+    version: "v1.17.0"
+    data_class: variant_calling
+    origin: "snakemake-workflows"
+    software: conda
+    images: 0
+    images_total: 0
+    directory: ".test"
+    args: "--sdm conda --cores 2"
+    test_config: ".test/config/config.yaml (+ .test/config/limit-regions.bed)"
+    rerun: false
+    source: "https://github.com/snakemake-workflows/dna-seq-benchmark/tree/v1.17.0"
+    notes: "CI (main.yml): directory .test, \"--use-conda --cores 3\". min_version 7.17.1. Downloads GIAB truth sets (grch38, na12878) and the reference at run time; the .test limits regions. Benchmarking of variant callers."
+  - n: 70
+    wave: 9
+    slot: 40
+    kind: module
+    engine: nextflow
+    location: "nf-core/tmalign"
+    version: "0.0.0-1a25614"
+    data_class: structure
+    origin: "nf-core (registry namespace nf-core)"
+    software: apptainer
+    images: 1
+    images_total: 1
+    params: {"meta": {"id": "test"}, "structures": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/proteomics/pdb/1tim.pdb", "meta2": {"id": "reference"}, "reference": "https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/proteomics/pdb/8tim.pdb"}
+    rerun: false
+    source: "https://registry.nextflow.io/modules/nf-core/tmalign@0.0.0-1a25614"
+    source_pin: "https://github.com/nf-core/modules/tree/1a25614/modules/nf-core/tmalign"
+    notes: "Structure superposition of two PDB files."
+
+summary:
+  total: 70
+  per_wave_and_kind: {"wave8": {"pipeline": 15, "module": 12, "rule": 3}, "wave9": {"pipeline": 20, "module": 15, "rule": 5}}
+  per_engine_and_kind: {"nextflow_module": 27, "nextflow_pipeline": 23, "snakemake_pipeline": 12, "snakemake_rule": 8}
+  per_data_class: {"bulk_rna": 9, "epigenomics": 9, "qc_data_prep": 8, "variant_calling": 8, "long_reads": 7, "metagenomics_viral": 7, "immune_hla": 6, "single_cell": 5, "imaging_spatial": 4, "proteomics_metabolomics": 4, "structure": 3}
+  per_origin: {"nf-core": 45, "independent-lab": 13, "snakemake-workflows": 7, "other-nextflow-org": 5}
+  reruns: 6
+  new_images_est: {"wave8": 34, "wave9": 153}
+  gross_images_of_non_rerun_entries: {"wave8": 45, "wave9": 243}
+  largest_new_pipeline_in_wave9: 20
+  largest_gross_pipeline_in_wave8: 9
+  v1_parser_needed: ["nf-core/hlatyping", "nf-core/hic", "nf-core/atacseq", "genomic-medicine-sweden/tomte", "nf-core/multiplesequencealign", "phac-nml/gasclustering"]

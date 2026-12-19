@@ -40,6 +40,7 @@ MAX_ALLOWED_CHARS = 64  # one allowed value
 # The pairs: `<compute>.<engine>` and `<catalog entry>.<compute>`, each part a NAME, joined by
 # a `.` (which a name never holds).
 KEY = re.compile(r"[a-z][a-z0-9.-]{0,64}")
+KEY_RULE = "a letter first, then a-z, 0-9, '.' and '-', at most 65 characters"
 ENGINE_KEY = re.compile(r"[A-Za-z0-9_.:-]{1,100}")
 # Controls, format characters, separators, unassigned and private-use code points: a text is
 # shown as text and rendered as a TOML multi-line string, where none of these belongs.
@@ -302,6 +303,7 @@ ENGINE_SETTINGS = envfile.Kind(
     False,
     max_bytes=64 * (2 * MAX_TEXT + 2048),
     key=KEY,
+    key_rule=KEY_RULE,
     render=_render,
 )
 RUN_SETTINGS = envfile.Kind(
@@ -313,10 +315,20 @@ RUN_SETTINGS = envfile.Kind(
     False,
     max_bytes=100 * (5 * 2 * MAX_TEXT + 4096),
     key=KEY,
+    key_rule=KEY_RULE,
     render=_render,
 )
 RULES = envfile.Kind(
-    RULES_FILE, "rules", Rules, 64, EMPTY, False, max_bytes=64 * 64 * 4096, key=KEY, render=_render
+    RULES_FILE,
+    "rules",
+    Rules,
+    64,
+    EMPTY,
+    False,
+    max_bytes=64 * 64 * 4096,
+    key=KEY,
+    key_rule=KEY_RULE,
+    render=_render,
 )
 
 
