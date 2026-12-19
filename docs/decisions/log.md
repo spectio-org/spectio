@@ -2082,3 +2082,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Four light lots are admitted. G3-R8-LAND lands round 8 from `lot/G3-R8-RUN`. G3-PULLJOB-MEM (Refract box, `server-api-slice`) raises the pull job to 8 GB. G3-MODULE-INPUTS fixes how empty and list module inputs reach Nextflow. G3-R9-PLAN writes a round 9 plan with at least 30 Snakemake rows and 10 off-catalog rows per engine. G3-R8-RETRY stays superseded.
 - **Why.** login1 answers (20:06, the host of `briefs/cluster.md`). The last G3-R8-RUN attempt did run round 8: NF 46, SMK 6 green, 37 of 69 finished rows. Its 10 Spectio failures come from two causes. Snakemake is now G3's gap. The driver failed the lot on a stale handoff (inbox #225).
 - **Where.** [Steering review 2026-12-19 20:10](../reviews/steering-2026-12-19-2010.md).
+
+## 2026-12-19 — Steering 20:40: merge round 8 past a history conflict, then run round 9 on login1 (assumed: steering)
+
+- **Decided.** G3-R8-MERGE (light, on `lot/G3-R8-RUN`) merges integration into the branch and keeps the round 8 line of `history.jsonl` after the three lines G3-HISTORY wrote. G3-R9-RUN (proposed by G3-R9-PLAN, 44 rows, needs cluster) is admitted after it, with 150 turns and an early handoff. G3-R8-LAND is closed: its work is on the branch.
+- **Why.** G3-R8-LAND's only failure was the squash-merge conflict in `history.jsonl`. Round 9 is the lot that moves G3's Snakemake and off-catalog counts; inbox #227 is assumed (a). Saturday night is inside the `cluster_ok` span.
+- **Where.** [Steering review 2026-12-19 20:40](../reviews/steering-2026-12-19-2040.md).
