@@ -1229,3 +1229,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-19 14:30 lot G4-CHECKREPORT-REFRESH (sonnet): done, cost $0.2912395
 - 2026-12-19 14:32 lot steer (opus): steer (nothing ready), cost $0.7823093999999999
 - 2026-12-19 20:06 lot G3-R8-RUN (sonnet): failed, cost $1.8091013000000005; FAIL handoff: the handoff declares the lot blocked: G3-R8-RUN blocked: login1 is not reachable from this session, so no round 8 run was started|FAIL is_error: result is an error: error_max_turns  
+- 2026-12-19 20:09 lot steer (opus): steer (nothing ready), cost $1.4729274000000003
