@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-19T19:09:23Z",
+  "updated_at": "2026-12-19T19:12:55Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1719,12 +1719,12 @@
     },
     "G3-R8-LAND": {
       "wave": "queue",
-      "status": "running",
-      "attempts": 0,
+      "status": "blocked",
+      "attempts": 1,
       "started_at": "2026-12-19T19:09:23Z",
       "finished_at": null,
       "outputs": [],
-      "notes": ""
+      "notes": "FAIL merge: merge conflict in tests/pipelines/real/history.jsonl"
     }
   }
 }

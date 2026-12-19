@@ -3000,3 +3000,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the third G3-R8-RUN attempt (18:28 → 20:06) ran corpus round 8 on login1 and wrote its results, which the driver committed as "leftover changes" on `lot/G3-R8-RUN`. It then hit `error_max_turns` before it wrote a handoff. The driver read the handoff left by the 09:47 attempt ("login1 is not reachable") and failed the lot with that reason. Also #223's answer ("VPN down") was wrong: the earlier attempts tried `login1` and `login01.cluster.embl.de`, not the host in `briefs/cluster.md`.
 - **Options:** (a) the driver moves or ignores a lot's handoff that is older than the attempt's start, and on `error_max_turns` with a commit on the branch queues a land lot itself; (b) only ignore a stale handoff; (c) no change, steer catches these cases.
 - **Recommendation:** (b) now, as a small T17 lot once track T17 is unpaused (#203). It is one mtime test in `run.sh`. (a) adds logic for a rare case. **Assumed: steering:** for this run, lot G3-R8-LAND lands round 8 on the same branch.
+
+### #226 · Lot G3-R8-LAND blocked after two failed attempts (autopilot driver, 2026-12-19)
+
+- **What:** the lot failed its shell checks twice: FAIL merge: merge conflict in tests/pipelines/real/history.jsonl
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
