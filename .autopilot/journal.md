@@ -1215,3 +1215,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-19 09:44 lot steer (opus): steer (nothing ready), cost $1.2582202000000005
 - 2026-12-19 09:45 lot G3-PREPULL (opus): done, cost $0.3853508
 - 2026-12-19 09:47 lot G3-CLASSIFY (sonnet): done, cost $0.3463669999999999
+- 2026-12-19 09:47 lot G3-R8-RUN (sonnet): failed, cost $0.2365216; FAIL exit_check: 'grep -q '### Round 8 results' docs/progress/T1-corpus.md && grep -Eq 'Round 8 greens: NF [0-9]+, SMK [0-9]+' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261219T084707Z-G3-R8-RUN.check.log)|FAIL handoff: the handoff declares the lot blocked: G3-R8-RUN blocked: login1 is not reachable from this session, so no round 8 run 

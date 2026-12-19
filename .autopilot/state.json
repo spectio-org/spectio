@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-19T08:47:02Z",
+  "updated_at": "2026-12-19T08:47:57Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1653,6 +1653,15 @@
       "finished_at": "2026-12-19T08:47:02Z",
       "outputs": [],
       "notes": ""
+    },
+    "G3-R8-RUN": {
+      "wave": "queue",
+      "status": "failed",
+      "attempts": 1,
+      "started_at": "2026-12-19T08:47:09Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL exit_check: 'grep -q '### Round 8 results' docs/progress/T1-corpus.md && grep -Eq 'Round 8 greens: NF [0-9]+, SMK [0-9]+' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261219T084707Z-G3-R8-RUN.check.log)|FAIL handoff: the handoff declares the lot blocked: G3-R8-RUN blocked: login1 is not reachable from this session, so no round 8 run "
     }
   }
 }
