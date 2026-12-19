@@ -117,3 +117,13 @@ No plugin. Run a small Nextflow pipeline once, then replay its `.command.run` di
 2. **Would you ask the lab Galaxy admin** for user-defined tools with the lab's data mounted? Example: with one job account, a colleague with the role writes a two-line tool that lists and reads your run directory. (Same underlying question as galaxy-scenarios question 7.)
 3. **Accept the no-go and keep "Galaxy launches Spectio" (scenario A) as the only compute link?** Example: a Galaxy user clicks "Run in Spectio", sees one job with a link; the per-step view stays in Spectio.
 4. **Spike anyway, or drop?** Example: 200 short FastQC tasks through the lab Galaxy, to learn whether the overhead is 3 s or 60 s per task.
+
+## 11. Open for discussion (Thomas, 2026-12-19: "à discuter"; nothing is started)
+
+| Option | What it means | Cost | For | Against |
+|---|---|---|---|---|
+| **a. No-go, plus scenario A** | Galaxy starts a Spectio run; steps stay in Spectio. Scenario A is **not built** (spikes only, [scope audit](scope-audit-2026-12-19.md) row 45) | M *est.* | the cheap way to reach Galaxy users | Galaxy sees one job, not the steps |
+| **b. Spike first** (§8) | measure overhead and isolation on the lab Galaxy | small for us; needs the admin to enable a beta feature | replaces two unknowns by numbers | no decision depends on it until there is a need (question 1) |
+| **c. Wait** | nothing now; reopen on a real need or a Galaxy TES API | none | no upkeep | no Galaxy link at all |
+
+Recommendation: **c** until someone names the need of question 1, then **a**.

@@ -73,6 +73,8 @@
 
 ## 4. Top 10 cuts and deferrals
 
+**Not retained** (Thomas, 2026-12-19): nothing is removed (§7). The list stays as a record of where the upkeep is.
+
 "Saving" is code no longer maintained (built) or never written (unbuilt). *Remove* deletes code. *Freeze* keeps it but stops new work, so it saves less: tests and dependency updates remain.
 
 | Rank | Cut | Action | Saving (rough) |
@@ -108,3 +110,18 @@ Ranks 2 to 8 together are about 18,000 to 20,000 built lines.
 - Whether the target site runs Open OnDemand. Without it, rows 23 and 25 fall back to the shell and `scp`.
 - Snakemake equivalents for rows 27 and 30, and engine DAG output for row 32.
 - Who uses the imaging viewers, the graph or the config editor today: no usage data exists.
+
+## 7. Thomas's answers (2026-12-19) and the core
+
+- **Nothing is removed.** The aim is only to name the core of the product. The *delegate* and *defer* verdicts of §3 mean "not core"; no freeze or removal is decided.
+- **The minimal gate comes first** (question 1: yes), ahead of the depictio link.
+- Questions 2 to 4 are answered by "nothing is removed". Questions 5 and 6 stay open.
+
+The 22 core rows of §3, in two layers:
+
+| Layer | In the product | Missing |
+|---|---|---|
+| **Heart:** why Spectio exists | run Nextflow and Snakemake unchanged (1), per-step monitoring (4), resume (8), failure diagnosis (9) | **gate (6)**, QC checks (7), depictio (12), LabID (13), Kubernetes execution (21) |
+| **Support:** needed to use the heart | rows 2, 3, 11, 15 to 20, 22 | partial: stages, display only (5), scheduler facts (10), RO-Crate (14) |
+
+Nothing here changes a spec. The gate becomes a build lot when Thomas asks for it.
