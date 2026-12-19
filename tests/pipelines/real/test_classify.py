@@ -1,0 +1,107 @@
+"""classify.py: failure classes, signatures, dedup, history and the regression detector.
+
+The failure strings are those of rounds 5 to 7 (docs/progress/T1-corpus.md).
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import classify as c  # noqa: E402
+
+
+def row(failure: str | None, result: str = "failed", pipeline: str = "p", **kw) -> dict:
+    return {"engine": "nextflow", "pipeline": pipeline, "result": result, "failure": failure, **kw}
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected"),
+    [
+        ("mksquashfs: Failed to create thread pulling images", "container"),
+        ("Failed to start Kaleido subprocess", "container"),
+        ("CondaHTTPError: HTTP 000 CONNECTION FAILED for url <https://repo.anaconda.com/>", "env"),
+        ("kraken2-build: rsync_from_ncbi.pl: unexpected response", "env"),
+        ("fastp_pe: Killed (out of memory), 1000 MB", "env"),
+        ("ModuleNotFoundError: No module named 'gffutils'", "env"),
+        ("MissingInputException in rule all: Missing input files for rule", "data"),
+        ("samplesheet.csv: no such file or directory", "data"),
+        ("engine_fault: the run ended with an error, see .spectio/", "spectio"),
+        ("nextflow.config:303 Unexpected input: '('", "pipeline"),
+        ("main.nf Script compilation failed", "pipeline"),
+        ("PROKKA exit 2", "pipeline"),
+        ("something nobody has seen", "unclassified"),
+        (None, "unclassified"),
+    ],
+)
+def test_rules(failure: str | None, expected: str) -> None:
+    assert c.classify(row(failure)) == expected
+
+
+def test_success_has_no_class_and_a_hand_class_wins() -> None:
+    assert c.classify(row(None, result="succeeded")) == ""
+    assert c.classify(row("PROKKA exit 2", **{"class": "site"})) == "env"
+    assert c.classify(row("PROKKA exit 2", **{"class": "spectio"})) == "spectio"
+    assert c.classify(row("PROKKA exit 2", **{"class": "not isolated"})) == "pipeline"
+
+
+def test_signature_ignores_ids_paths_and_numbers() -> None:
+    a = "Error in /scratch/tweber/runs/run_01M9AM4ZA99D7SKFEC66A47ZB9/work/ab/cd1234: exit 2 after 129 s"
+    b = "Error in /scratch/other/runs/run_01M9FMXHHYR7AMSVM50C1FJ6NC/work/ef/99aabb: exit 137 after 71 s"
+    assert c.signature(a) == c.signature(b) != ""
+    assert c.signature(a) != c.signature("Script compilation failed")
+    assert c.signature(None) == ""
+
+
+def test_signature_uses_the_last_lines_only() -> None:
+    assert c.signature("noise 1\nnoise 2\nboom\nboom\nboom") == c.signature("other\nboom\nboom\nboom")
+
+
+def test_dedupe_groups_failures_by_signature() -> None:
+    rows = [
+        row("mksquashfs: Failed to create thread", pipeline="a"),
+        row("mksquashfs: Failed to create thread", pipeline="b"),
+        row("PROKKA exit 2", pipeline="c"),
+        row(None, result="succeeded", pipeline="d"),
+    ]
+    sizes = sorted(len(g) for g in c.dedupe(rows).values())
+    assert sizes == [1, 2]
+
+
+def test_green_rate() -> None:
+    assert c.green_rate([]) == 0.0
+    assert c.green_rate([row(None, "succeeded"), row("x")]) == 0.5
+
+
+def test_regression_is_green_to_red_per_pipeline() -> None:
+    green = c.entry_of([row(None, "succeeded", pipeline="smrnaseq"), row("x", pipeline="bacass")], "t1")
+    red = c.entry_of([row("boom", pipeline="smrnaseq"), row("x", pipeline="bacass")], "t2")
+    assert c.regressions([green], red) == ["nextflow/smrnaseq"]
+    assert c.regressions([], red) == []  # first collection: nothing to compare with
+    assert c.regressions([red], green) == []  # red to green is no regression
+
+
+def test_regression_compares_with_the_last_collection_holding_the_pipeline() -> None:
+    one = c.entry_of([row(None, "succeeded", pipeline="a")], "t1")
+    other = c.entry_of([row("x", pipeline="b")], "t2")
+    now = c.entry_of([row("boom", pipeline="a")], "t3")
+    assert c.regressions([one, other], now) == ["nextflow/a"]
+
+
+def test_cli_appends_history_and_prints_regression(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
+    hist = tmp_path / "history.jsonl"
+    rows = tmp_path / "rows.json"
+    rows.write_text(json.dumps([row(None, "succeeded", pipeline="smrnaseq", run_id="r1")]))
+    assert c.main([str(rows), "--history", str(hist), "--append"]) == 0
+    assert "REGRESSION" not in capsys.readouterr().out
+    rows.write_text(json.dumps([row("main.nf Script compilation failed", pipeline="smrnaseq", run_id="r2")]))
+    assert c.main([str(rows), "--history", str(hist), "--append"]) == 0
+    out = capsys.readouterr().out
+    assert "REGRESSION nextflow/smrnaseq" in out
+    lines = hist.read_text().splitlines()
+    assert len(lines) == 2
+    assert json.loads(lines[1])["rows"][0]["class"] == "pipeline"
