@@ -2088,3 +2088,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** G3-R8-MERGE (light, on `lot/G3-R8-RUN`) merges integration into the branch and keeps the round 8 line of `history.jsonl` after the three lines G3-HISTORY wrote. G3-R9-RUN (proposed by G3-R9-PLAN, 44 rows, needs cluster) is admitted after it, with 150 turns and an early handoff. G3-R8-LAND is closed: its work is on the branch.
 - **Why.** G3-R8-LAND's only failure was the squash-merge conflict in `history.jsonl`. Round 9 is the lot that moves G3's Snakemake and off-catalog counts; inbox #227 is assumed (a). Saturday night is inside the `cluster_ok` span.
 - **Where.** [Steering review 2026-12-19 20:40](../reviews/steering-2026-12-19-2040.md).
+
+## 2026-12-20 — Steering 00:40: fix the Snakemake launch refusals, then re-run them as round 10 (assumed: steering)
+
+- **Decided.** G3-SMK-LAUNCH and G3-SMK-LISTRULES (proposed by G3-R9-RUN) are admitted, one after the other, with narrowed exit checks. G3-R10-RUN (new) re-runs round 9's Spectio and env failures on login1 after them, with `nxf_syntax_parser = "v1"` set on the corpus server (inbox #228, assumed (a)).
+- **Why.** Round 9 gave 6 of 44 green. 15 of its 34 Snakemake rows were refused at launch by path rules, so G3's Snakemake count (9 of 30) cannot move without the fix.
+- **Where.** [Steering review 2026-12-20 00:40](../reviews/steering-2026-12-20-0040.md).
