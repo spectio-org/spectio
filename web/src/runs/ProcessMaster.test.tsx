@@ -1,5 +1,5 @@
 // The Summary's master-detail (Run C): the process rows at the left, the selected process at the right.
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { DETAIL, NO_RESOURCES, app, fetched, run, serve, stubStream } from "../testing";
@@ -99,7 +99,7 @@ test("the running, queued and failed tasks are rows that open the job in the sam
   const mock = served([proc("NF:ALIGN", { running: 1, failed: 1 })]);
   const router = app(`/runs/${ID}`);
   const p = await panel("ALIGN");
-  const table = await within(p).findByRole("table", { name: "Tasks of ALIGN in flight" });
+  const table = await within(p).findByRole("grid", { name: "Tasks of ALIGN in flight" });
   await waitFor(() => expect(fetched(mock).some((u) => u.startsWith(`${URL_}/tasks?state=running,submitted,failed&process=NF:ALIGN`))).toBe(true));
   expect(within(table).getByText("Failed")).toBeInTheDocument();
   expect(within(table).getAllByText("6.0 GB of 8.0 GB")).toHaveLength(2);
@@ -127,10 +127,10 @@ test("the process's own task table never repeats its name: the tag, or one colum
   served([proc("NF:ALIGN", { running: 1, failed: 1 })]);
   app(`/runs/${ID}`);
   const p = await panel("ALIGN");
-  const table = await within(p).findByRole("table", { name: "Tasks of ALIGN in flight" });
-  expect(within(table).getAllByRole("columnheader").slice(0, 2).map((h) => h.textContent)).toEqual(["Tag", "State"]);
+  const table = await within(p).findByRole("grid", { name: "Tasks of ALIGN in flight" });
+  expect(within(table).getAllByRole("columnheader").slice(0, 2).map((h) => h.textContent?.trim())).toEqual(["Tag", "State"]);
   expect(within(table).queryByText("ALIGN")).toBeNull();
-  expect(within(within(table).getAllByRole("row")[1]).getAllByRole("cell")[0]).toHaveTextContent("S01");
+  expect(within(within(table).getAllByRole("row")[1]).getAllByRole("gridcell")[0]).toHaveTextContent("S01");
   cleanup();
   // Snakemake: every wildcard is a column, sample among them
   const job = (n: number, wildcards: Record<string, string>) => ({
@@ -144,9 +144,39 @@ test("the process's own task table never repeats its name: the tag, or one colum
     [URL_]: { ...DETAIL, ...run({ workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/p/smk", name: "smk", version: null } }), params: {} },
   });
   app(`/runs/${ID}`);
-  const smk = await within(await screen.findByRole("region", { name: "call_variants, selected rule" })).findByRole("table", { name: "Jobs of call_variants in flight" });
-  expect(within(smk).getAllByRole("columnheader").slice(0, 4).map((h) => h.textContent)).toEqual(["cell", "chrom", "sample", "State"]);
-  expect(within(within(smk).getAllByRole("row")[2]).getAllByRole("cell").slice(0, 3).map((c) => c.textContent)).toEqual(["C02", "chr2", "S1"]);
+  const smk = await within(await screen.findByRole("region", { name: "call_variants, selected rule" })).findByRole("grid", { name: "Jobs of call_variants in flight" });
+  expect(within(smk).getAllByRole("columnheader").slice(0, 4).map((h) => h.textContent?.trim())).toEqual(["cell", "chrom", "sample", "State"]);
+  expect(within(within(smk).getAllByRole("row")[2]).getAllByRole("gridcell").slice(0, 3).map((c) => c.textContent)).toEqual(["C02", "chr2", "S1"]);
+});
+
+test("the in-flight tasks are an AG Grid: headers sort, the state rail is the row's tone, no HTML table is left", async () => {
+  served([proc("NF:ALIGN", { running: 1, failed: 1 })]);
+  app(`/runs/${ID}`);
+  const p = await panel("ALIGN");
+  const grid = await within(p).findByRole("grid", { name: "Tasks of ALIGN in flight" });
+  expect(p.querySelector("table")).toBeNull();
+  const tag = within(grid).getByRole("columnheader", { name: /Tag/ });
+  expect(tag).toHaveAttribute("aria-sort", "none");
+  act(() => tag.focus());
+  await userEvent.keyboard("{Enter}");
+  await waitFor(() => expect(tag).toHaveAttribute("aria-sort", "ascending"));
+  await userEvent.keyboard("{Enter}");
+  await waitFor(() => expect(tag).toHaveAttribute("aria-sort", "descending"));
+  expect(within(within(grid).getAllByRole("row")[1]).getAllByRole("gridcell")[0]).toHaveTextContent("S02");
+  // the failed row's rail
+  const failed = within(grid).getByText("Failed").closest(".ag-row") as HTMLElement;
+  expect(failed.style.getPropertyValue("--tone")).toBe("var(--sp-state-failed)");
+});
+
+test("Enter on a task's first cell opens the job, as a click on its button does", async () => {
+  served([proc("NF:ALIGN", { running: 1, failed: 1 })]);
+  const router = app(`/runs/${ID}`);
+  const grid = await within(await panel("ALIGN")).findByRole("grid", { name: "Tasks of ALIGN in flight" });
+  const cell = within(within(grid).getAllByRole("row")[1]).getAllByRole("gridcell")[0];
+  act(() => cell.focus());
+  await userEvent.keyboard("{Enter}");
+  expect(await screen.findByRole("region", { name: "ALIGN (S01), task" })).toBeInTheDocument();
+  expect(router.state.location.search).toEqual({ tab: "summary", p: "NF:ALIGN", t: "tsk_1" });
 });
 
 test("a URL with ?p= and &t= opens the job in the panel; another process in the list closes it", async () => {
@@ -193,7 +223,7 @@ test("a finished process shows its summary: shortest, median and longest, peak m
   expect(within(summary).getByText("Median").nextElementSibling).toHaveTextContent("2 min");
   expect(within(summary).getByText("Longest").nextElementSibling).toHaveTextContent("3 min");
   expect(within(summary).getByText("Peak memory").nextElementSibling).toHaveTextContent("3.0 GB of 8.0 GB");
-  expect(within(p).queryByRole("table")).toBeNull();
+  expect(within(p).queryByRole("grid")).toBeNull();
   await userEvent.click(within(p).getByRole("button", { name: "See the 3 tasks" }));
   await waitFor(() => expect(router.state.location.search).toEqual({ tab: "tasks", process: "NF:ALIGN" }));
 });

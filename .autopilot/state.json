@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-18T23:29:21Z",
+  "updated_at": "2026-12-19T00:31:01Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1597,6 +1597,33 @@
       "attempts": 0,
       "started_at": "2026-12-18T23:24:19Z",
       "finished_at": "2026-12-18T23:29:21Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-GRID-TASKS-LAND": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-18T23:31:55Z",
+      "finished_at": "2026-12-18T23:37:42Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R7-LAND": {
+      "wave": "queue",
+      "status": "blocked",
+      "attempts": 1,
+      "started_at": "2026-12-18T23:31:55Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": "FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G3-R7-LAND.md|FAIL successors: no .autopilot/queue.d/G3-R7-LAND.yaml and no 'successors: none' line in the handoff"
+    },
+    "T1-PULL-JOB-MAG": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-18T23:38:32Z",
+      "finished_at": "2026-12-19T00:31:01Z",
       "outputs": [],
       "notes": ""
     }

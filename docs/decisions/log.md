@@ -2034,3 +2034,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** New lot G3-R7-LAND: merge integration into `docs/corpus-r7` (PR #514) and land it. Admitted T1-PULL-JOB-MAG. Rejected T1-PREPARE-STATE and T1-WORK-CLEANUP. G7-BUILD-REVIEW waits for inbox #218.
 - **Why.** Round 7's greens and runner fixes are not on integration, and G3 (20 of 60 greens) is the largest gap. mag is the corpus row blocked by its image count. The two rejected lots move no goal measure.
 - **Where.** [Steering review 2026-12-19 00:30](../reviews/steering-2026-12-19-0030.md).
+
+## 2026-12-19 — Steering 01:30: finish landing round 7, round 8 waits on `manual: T1` (assumed: steering)
+
+- **Decided.** New lot G3-R7-FINISH (admitted) finishes the blocked G3-R7-LAND on `docs/corpus-r7`. New lot G3-R8-RUN is kept `proposed` until Thomas answers inbox #221 (lift `manual: T1`).
+- **Why.** The round 7 merge is done and tested. Only the handoff and successors file are missing, so the driver did not land it. Round 8 is G3's next measure, but track T1 is held by a hand-run session (#169), and steering does not take that over.
+- **Where.** [Steering review 2026-12-19 01:30](../reviews/steering-2026-12-19-0130.md).

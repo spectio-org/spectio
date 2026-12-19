@@ -1,12 +1,15 @@
 import { Button } from "@mantine/core";
-import { useEffect, useId, useRef, useState } from "react";
+import type { CellKeyDownEvent, ColDef } from "ag-grid-community";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { type Process, type RunDetail, type Task, listTasks } from "../api";
 import { Icon, type IconName } from "../icons";
 import { useFrames } from "../live";
 import { Tag } from "../shell/ui";
 import { bytes, percent, usedOf } from "./resources";
-import { CheckpointMark, ProcessName, Progress, Word } from "./RunState";
-import { IdentityCells, type IdentityColumn, IdentityHeads, identityColumns } from "./TaskIdentity";
+import { LazyGrid } from "./LazyGrid";
+import { CheckpointMark, NameTip, ProcessName, Progress, Word, taskLabel } from "./RunState";
+import { type IdentityColumn, identityColumns } from "./TaskIdentity";
+import { taskName } from "./taskName";
 import { Meter, RangeMark, SegBar, SegLegend, StateDot } from "./RunVisuals";
 import { formatDuration, isTerminal, lastSegment, processState, sum, taskWord, total, type words } from "./stateWord";
 
@@ -121,28 +124,72 @@ export function ProcessRows({
   );
 }
 
-/** A task's resources as one table row's cells: its identifying values (never the process, the
- * table is its own), CPU %, memory peak of asked as a meter, elapsed. */
-function TaskRow({ t, w, columns, onOpen }: { t: Task; w: Words; columns: IdentityColumn[]; onOpen: (t: Task) => void }) {
-  const r = t.resources;
-  return (
-    <tr>
-      <IdentityCells task={t} columns={columns} showProcess={false} w={w} tone={t.state === "failed" ? "failed" : t.state === "running" ? "running" : "queued"} onOpen={onOpen} />
-      <td>
-        <Word state={t.state} word={taskWord(t.state)} />
-      </td>
-      <td className="sp-num">{t.attempt_n ?? "—"}</td>
-      <td className="sp-num">{r.cpu_percent === null ? "—" : `${Math.round(r.cpu_percent)} %`}</td>
-      <td>
-        <span className="sp-mem-cell">
-          <Meter used={r.peak_rss_bytes} asked={r.memory_bytes} />
-          <span>{r.peak_rss_bytes === null ? "—" : `${bytes(r.peak_rss_bytes)} of ${bytes(r.memory_bytes)}`}</span>
-        </span>
-      </td>
-      <td className="sp-num">{formatDuration(r.realtime_s)}</td>
-    </tr>
-  );
+/** The values a task shows in the identifying columns, by column key (as `TaskIdentity` reads them). */
+function identityValues(t: Task): Record<string, string> {
+  if (t.wildcards && Object.keys(t.wildcards).length) return t.wildcards;
+  return Object.fromEntries(taskName(t).parts.map((p) => [p.key ?? "", p.value]));
 }
+
+const num = { cellClass: "sp-num", headerClass: "ag-right-aligned-header" };
+
+/** The in-flight table's columns (ui-spec §4.13): one per identifying value, never the process (the
+ * table is its own), then state, attempt, CPU %, memory peak of asked as a meter, elapsed. The
+ * first identifying cell is the button that opens the job. */
+function taskColumns(columns: IdentityColumn[], w: Words, onOpen: (t: Task) => void): ColDef<Task>[] {
+  const identity = columns.map((c, i): ColDef<Task> => {
+    const value = (t: Task) => identityValues(t)[c.key] ?? (c.key === "" ? (t.name ?? "—") : "—");
+    return {
+      colId: `id:${c.key}`,
+      headerName: c.label,
+      flex: 1,
+      minWidth: 110,
+      valueGetter: ({ data }) => (data ? value(data) : ""),
+      cellRenderer:
+        i === 0
+          ? ({ data: t }: { data: Task | undefined }) =>
+              t && (
+                <NameTip label={taskLabel(t)}>
+                  <button type="button" className="sp-link-button sp-open sp-open-task" aria-label={`Open ${w.unit} ${taskLabel(t)}`} onClick={() => onOpen(t)}>
+                    <span className="sp-wild-value">{value(t)}</span>
+                  </button>
+                </NameTip>
+              )
+          : ({ data: t }: { data: Task | undefined }) => t && <span className="sp-wild-value">{value(t)}</span>,
+    };
+  });
+  return [
+    ...identity,
+    { colId: "state", headerName: "State", width: 124, valueGetter: ({ data }) => (data ? taskWord(data.state) : ""), cellRenderer: ({ data: t }: { data: Task | undefined }) => t && <Word state={t.state} word={taskWord(t.state)} /> },
+    { colId: "attempt", headerName: "Attempt", width: 100, ...num, valueGetter: ({ data }) => data?.attempt_n ?? null, valueFormatter: ({ value }) => (value === null ? "—" : String(value)) },
+    { colId: "cpu", headerName: "CPU %", width: 100, ...num, valueGetter: ({ data }) => data?.resources.cpu_percent ?? null, valueFormatter: ({ value }) => (value === null ? "—" : `${Math.round(value)} %`) },
+    {
+      colId: "memory",
+      headerName: "Memory, peak of asked",
+      flex: 1.4,
+      minWidth: 200,
+      valueGetter: ({ data }) => data?.resources.peak_rss_bytes ?? null,
+      cellRenderer: ({ data: t }: { data: Task | undefined }) =>
+        t && (
+          <span className="sp-mem-cell">
+            <Meter used={t.resources.peak_rss_bytes} asked={t.resources.memory_bytes} />
+            <span>{t.resources.peak_rss_bytes === null ? "—" : `${bytes(t.resources.peak_rss_bytes)} of ${bytes(t.resources.memory_bytes)}`}</span>
+          </span>
+        ),
+    },
+    { colId: "elapsed", headerName: "Elapsed", width: 110, ...num, valueGetter: ({ data }) => data?.resources.realtime_s ?? null, valueFormatter: ({ value }) => formatDuration(value) },
+  ];
+}
+
+/** Enter on the first cell opens the job: AG Grid keeps Tab and Enter, so the button is no tab stop. */
+const openOnEnter = (e: CellKeyDownEvent<Task>) => {
+  const key = e.event as KeyboardEvent | null | undefined;
+  const cell = key?.target as HTMLElement | undefined;
+  if (key?.key !== "Enter" || cell?.getAttribute("role") !== "gridcell") return;
+  const button = cell.querySelector<HTMLElement>("button.sp-open-task");
+  if (!button) return;
+  key.preventDefault();
+  button.click();
+};
 
 /** The process's running, queued and failed tasks, read when it is chosen and again on each frame of
  * an active run. */
@@ -170,27 +217,27 @@ function InFlight({ run, p, w, onOpen }: { run: RunDetail; p: Process; w: Words;
   if (failure) return <p className="sp-muted">The {w.units} could not be read: {failure}</p>;
   if (rows === null) return <p className="sp-muted">Loading the {w.units}…</p>;
   if (!rows.length) return <p className="sp-muted">No {w.unit} of this {w.group} is running, queued or failed.</p>;
-  const columns = identityColumns(rows, w);
+  return <InFlightGrid rows={rows} p={p} w={w} onOpen={onOpen} />;
+}
+
+function InFlightGrid({ rows, p, w, onOpen }: { rows: Task[]; p: Process; w: Words; onOpen: (t: Task) => void }) {
+  const columns = useMemo(() => identityColumns(rows, w), [rows, w]);
+  const defs = useMemo(() => taskColumns(columns, w, onOpen), [columns, w, onOpen]);
   return (
-    <div className="sp-table-wrap">
-      <table className="sp-table" data-density="compact" aria-label={`${w.Units} of ${lastSegment(p.process)} in flight`}>
-        <thead>
-          <tr>
-            <IdentityHeads columns={columns} showProcess={false} w={w} />
-            <th scope="col">State</th>
-            <th scope="col" className="sp-num">Attempt</th>
-            <th scope="col" className="sp-num">CPU %</th>
-            <th scope="col">Memory, peak of asked</th>
-            <th scope="col" className="sp-num">Elapsed</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((t) => (
-            <TaskRow key={t.id} t={t} w={w} columns={columns} onOpen={onOpen} />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <LazyGrid<Task>
+      loadingLine={`Loading the ${w.units}…`}
+      label={`${w.Units} of ${lastSegment(p.process)} in flight`}
+      className="sp-grid-runs"
+      rowData={rows}
+      columnDefs={defs}
+      defaultColDef={{ sortable: true, suppressHeaderMenuButton: true }}
+      rowHeight={40}
+      headerHeight={40}
+      getRowId={({ data }) => data.id}
+      getRowStyle={({ data }) => (data ? { "--tone": `var(--sp-state-${data.state === "failed" ? "failed" : data.state === "running" ? "running" : "queued"})` } : undefined)}
+      domLayout="autoHeight"
+      onCellKeyDown={openOnEnter}
+    />
   );
 }
 
