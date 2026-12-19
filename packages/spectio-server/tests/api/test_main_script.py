@@ -207,6 +207,73 @@ def test_launch_main_script_of_snakemake_is_a_path(
         assert fields(response) == ["workflow.main_script"]
 
 
+def smk_root(tmp_path: Path, *files: str) -> Path:
+    root = tmp_path / "smk"
+    for name in files:
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text("rule all:\n    input: []\n" if "config" not in name else "a: 1\n")
+    return root
+
+
+def test_launch_snakefile_named_by_main_script_proves_the_engine(
+    authed_client: TestClient, tmp_path: Path
+) -> None:
+    """Round 9 (hecatomb, loco-pipe): no `Snakefile` or `workflow/Snakefile`, but the body
+    names one, a file of the pipeline: the engine is proved, as `main.nf` proves Nextflow."""
+    root = smk_root(tmp_path, "hecatomb/snakemake/workflow/Hecatomb.smk")
+    assert fields(launch(authed_client, root, "snakemake")) == ["workflow.engine"]  # still so
+    ok = launch(
+        authed_client, root, "snakemake", main_script="hecatomb/snakemake/workflow/Hecatomb.smk"
+    )
+    assert ok.status_code == 201, ok.text
+    # the named file must exist, be a file of the pipeline and be reached through no link
+    (root / "linked.smk").symlink_to(root / "hecatomb/snakemake/workflow/Hecatomb.smk")
+    for bad in ("workflow/Missing.smk", "hecatomb", "linked.smk", ".git/x.smk", ".snakemake/x.smk"):
+        response = launch(authed_client, root, "snakemake", main_script=bad)
+        assert fields(response) == ["workflow.main_script"], bad
+
+
+def test_launch_main_script_is_relative_to_the_pipeline_root_not_the_workdir(
+    authed_client: TestClient, tmp_path: Path
+) -> None:
+    """The upstream CI call `--directory test --snakefile ../workflow/Snakefile` is written
+    `main_script: workflow/Snakefile`, `workdir: test` (api §5.6): a `..` is refused, before and
+    after resolving."""
+    root = smk_root(tmp_path, "workflow/Snakefile", "test/config.yaml")
+    ok = launch(authed_client, root, "snakemake", main_script="workflow/Snakefile", workdir="test")
+    assert ok.status_code == 201, ok.text
+    for bad in ("../workflow/Snakefile", "test/../workflow/Snakefile", "../../x/Snakefile"):
+        response = launch(authed_client, root, "snakemake", main_script=bad, workdir="test")
+        assert fields(response) == ["workflow.main_script"], bad
+
+
+def test_launch_params_file_under_a_dot_directory(
+    authed_client: TestClient, tmp_path: Path
+) -> None:
+    """Round 9 (mosaicatcher): `.tests/config/simple_config.yaml` is accepted when the file is
+    there. In v2.5.6 `.tests` is a Git submodule, an empty directory of the checkout: the file
+    is not there, and the refusal stays (the pipeline has no such file)."""
+    root = smk_root(tmp_path, "Snakefile", ".tests/config/simple_config.yaml")
+    ok = launch(authed_client, root, "snakemake", params_file=".tests/config/simple_config.yaml")
+    assert ok.status_code == 201, ok.text
+    (root / ".tests/config/simple_config.yaml").unlink()  # the submodule that was not fetched
+    response = launch(
+        authed_client, root, "snakemake", params_file=".tests/config/simple_config.yaml"
+    )
+    assert fields(response) == ["workflow.params_file"]
+
+
+@pytest.mark.parametrize(
+    "bad", [".git/config.yaml", ".snakemake/c.yaml", ".spectio/params.json", ".GIT/c.yaml"]
+)
+def test_launch_params_file_refuses_the_reserved_directories(
+    authed_client: TestClient, tmp_path: Path, bad: str
+) -> None:
+    root = smk_root(tmp_path, "Snakefile")
+    response = launch(authed_client, root, "snakemake", params_file=bad)
+    assert fields(response) == ["workflow.params_file"]
+
+
 # --- Resume, Copy to a new launch ------------------------------------------------------------
 
 

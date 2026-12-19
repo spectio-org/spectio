@@ -591,7 +591,10 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
         files = ENTRY_FILES[engine]
         present = entry_files(resolved.directory)
         scripts = main_scripts(resolved.directory)  # read once, inspect_dir reuses them
-        if not set(files) & set(present) and not (engine == "nextflow" and scripts):
+        # a Snakefile named by `main_script` proves the engine as `main.nf` does: `_main_script`
+        # then checks that it is a regular file of the pipeline (G3-SMK-LAUNCH, round 9)
+        named = engine == "snakemake" and body.workflow.main_script is not None
+        if not set(files) & set(present) and not named and not (engine == "nextflow" and scripts):
             names = " or ".join(files)
             raise Invalid("workflow.engine", f"no {names} in this pipeline: is it a {engine} one?")
         main_script = _main_script(body.workflow, resolved.directory, "main.nf" in present, scripts)

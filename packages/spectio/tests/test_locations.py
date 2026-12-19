@@ -119,6 +119,9 @@ def test_req20_config_file_refusal_never_quotes_the_value() -> None:
         ".tests/integration/config.yaml",  # older snakemake-workflows layouts
         "x/.test",  # a dotted name anywhere
         ".test/profile",
+        ".tests/config/simple_config.yaml",  # mosaicatcher, round 9
+        "hecatomb/snakemake/workflow/Hecatomb.smk",  # an entry point deep in the pipeline
+        "workflow/pipelines/loco-pipe.smk",
         "test-data/.hidden",
         "/".join(["d"] * 8),
     ],
@@ -134,6 +137,9 @@ def test_pipeline_path_accepted(value: str) -> None:
         ".",
         "..",
         "../x",
+        "../workflow/Snakefile",  # the CI call's form: relative to the workdir, not the root
+        "test/../workflow/Snakefile",
+        ".tests/../.git/config",
         "/etc/passwd",
         ".test/../x",
         ".test/./x",

@@ -1,0 +1,4 @@
+lots:
+  - {id: G3-R9-DRIVER-PATHS, status: proposed, proposed_by: G3-SMK-LAUNCH, track: T1, goal: G3, brief: lots/g3-r9-driver-paths.md, route: sonnet, needs: [], max_usd: 2, max_turns: 30,
+     writes: ["tests/pipelines/real/r9/drive_plan.py", "tests/pipelines/real/r9/test_drive_plan.py"],
+     exit_check: "grep -q 'normpath' tests/pipelines/real/r9/drive_plan.py && uv run -q --with pyyaml --with pytest pytest tests/pipelines/real/r9/test_drive_plan.py -x -q"}
