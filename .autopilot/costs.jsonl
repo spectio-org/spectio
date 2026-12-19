@@ -323,3 +323,4 @@
 {"at": 1797707712.6264, "usd": 0.29208389999999995, "kind": "lot", "step": "G3-PULLJOB-MEM"}
 {"at": 1797708629.609832, "usd": 1.5973913, "kind": "lot", "step": "G3-R9-PLAN"}
 {"at": 1797708840.9828858, "usd": 0.622136, "kind": "lot", "step": "G3-MODULE-INPUTS"}
+{"at": 1797709009.486303, "usd": 1.0737764, "kind": "steer", "step": "steer"}
