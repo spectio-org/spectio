@@ -105,3 +105,25 @@ def test_cli_appends_history_and_prints_regression(tmp_path: Path, capsys: pytes
     lines = hist.read_text().splitlines()
     assert len(lines) == 2
     assert json.loads(lines[1])["rows"][0]["class"] == "pipeline"
+
+
+def test_table_counts_green_pipelines_and_failed_runs_by_class(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
+    hist = tmp_path / "history.jsonl"
+    rows = tmp_path / "rows.json"
+    rows.write_text(
+        json.dumps(
+            [
+                row(None, "succeeded", pipeline="a"),
+                row("PROKKA exit 2", pipeline="a"),  # a is green: one run succeeded
+                row("PROKKA exit 2", pipeline="b"),
+                row("boom", pipeline="c", **{"class": "site"}),
+                row(None, "cancelled", pipeline="d"),  # not a failure
+                {"engine": "snakemake", "pipeline": "s", "result": "succeeded"},
+            ]
+        )
+    )
+    assert c.main([str(rows), "--history", str(hist), "--append", "--at", "2026-12-15T08:01:00+01:00"]) == 0
+    capsys.readouterr()
+    assert c.main(["--history", str(hist), "--table"]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[-1] == "| 2026-12-15 | 1/4 | 1/1 | env 1, pipeline 2 |"

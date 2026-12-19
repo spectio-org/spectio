@@ -1,0 +1,234 @@
+[
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/fetchngs",
+  "result": "succeeded",
+  "run_id": "run_01M9V561WV2RXVKGQVAS9P8FFK"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/ampliseq",
+  "result": "succeeded",
+  "run_id": "run_01M9V561WZ01A2NE1V5H503ZH4"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/rnaseq",
+  "result": "failed",
+  "run_id": "run_01M9V561YK5SHX467537BH46XT",
+  "failure": "pre-pull of nvcr.io/nvidia/clara/clara-parabricks failed three times and a failed pull failed the run",
+  "class": "spectio"
+ },
+ {
+  "engine": "snakemake",
+  "pipeline": "ONT-AmpSeq",
+  "result": "failed",
+  "run_id": "run_01M9V561ZXQJJHX4DCFAPBHTTH",
+  "failure": "fix_tax_blast has no pandas in its conda environment, numpy C-extension ImportError",
+  "class": "pipeline"
+ },
+ {
+  "engine": "snakemake",
+  "pipeline": "rna-seq-star-deseq2",
+  "result": "succeeded",
+  "run_id": "run_01M9V56235SZJ2ANKQE7TQBD9K"
+ },
+ {
+  "engine": "snakemake",
+  "pipeline": "dna-seq-varlociraptor",
+  "result": "failed",
+  "run_id": "run_01M9V56237GACVDMJ1JJQ6F945",
+  "failure": "get_vep_cache died with curl: command not found inside the pipeline's own container",
+  "class": "pipeline"
+ },
+ {
+  "engine": "snakemake",
+  "pipeline": "snakemake-ms-proteomics",
+  "result": "failed",
+  "run_id": "run_01M9V60XWBZWB5AZZD39PH0HGC",
+  "failure": "no --cores on SLURM, workflow.cores is empty and protein_search.smk:35 cannot compute its threads",
+  "class": "spectio"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/pairgenomealign",
+  "result": "succeeded",
+  "run_id": "run_01M9V60XY6D8K3G67ST486ENZR"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/demo",
+  "result": "succeeded",
+  "run_id": "run_01M9V69G04BCBPCFKNNCMFKMXM"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/smrnaseq",
+  "result": "succeeded",
+  "run_id": "run_01M9V6WHPWEC2ZHBSQNS2GNX4B"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/hic",
+  "result": "succeeded",
+  "run_id": "run_01M9V7GYBZ0ZYRT5WVZMS0N54N"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/taxprofiler",
+  "result": "failed",
+  "run_id": "run_01M9V86E0B3CY02D7WXP29A2X9",
+  "failure": "motus:3.1.0 pre-pull failed three times with mksquashfs: Failed to create thread",
+  "class": "site"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/funcscan",
+  "result": "succeeded",
+  "run_id": "run_01M9V86E0CQ34N9B03GMG0N84C"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/epitopeprediction",
+  "result": "succeeded",
+  "run_id": "run_01M9V86E0D2H0BYHYQG40BB2EC"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/chipseq",
+  "result": "succeeded",
+  "run_id": "run_01M9V8ZMQ3X6MNZ55NJ93G4808"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/bacass",
+  "result": "succeeded",
+  "run_id": "run_01M9V9VWNMQ85MGP749Z5A62YG"
+ },
+ {
+  "engine": "snakemake",
+  "pipeline": "chipseq",
+  "result": "failed",
+  "run_id": "run_01M9V9WBSCF66CAK5KJ20DT3RT",
+  "failure": "submodule nf-core/test-datasets cloned whole and timed out at 300 s: location: not fetched",
+  "class": "spectio"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/rnaseq",
+  "result": "succeeded",
+  "run_id": "run_01M9VAG77HM19XVTYFT6NBYMAK"
+ },
+ {
+  "engine": "snakemake",
+  "pipeline": "dna-seq-varlociraptor",
+  "result": "failed",
+  "run_id": "run_01M9VAG77K5DN8F9M0MN1XM6A2",
+  "failure": "fastqc exit 127, the conda perl needs libcrypt.so.1, which the htc-el10 nodes lack",
+  "class": "site"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/fetchngs",
+  "result": "failed",
+  "run_id": "run_01M9VBBT7A5KCVCX668VPKXH4Z",
+  "failure": "nextflow.sh put the engine's bin (Python 3.14) first on PATH; sra_ids_to_runinfo.py does import cgi, removed from Python 3.13",
+  "class": "site"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/taxprofiler",
+  "result": "failed",
+  "run_id": "run_01M9VBBT8W6RBEY8TJECPRAKDT",
+  "failure": "NONPAREIL job ended NODE_FAIL on a power-saved node that did not resume",
+  "class": "site"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/fetchngs",
+  "result": "succeeded",
+  "run_id": "run_01M9VBWW5SAHBHW7BNAFM6ZNMA"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/viralrecon",
+  "result": "succeeded",
+  "run_id": "run_01M9VC4RS4C2JAQZZN59XFKTCA"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/methylseq",
+  "result": "succeeded",
+  "run_id": "run_01M9VCBAC3HM65M7H7G3KDBMQB"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/differentialabundance",
+  "result": "succeeded",
+  "run_id": "run_01M9VCJQNP03AB80QRWRCRFG1Y"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/scrnaseq",
+  "result": "succeeded",
+  "run_id": "run_01M9VDGB2YCC0NX9CBVE50EPP1"
+ },
+ {
+  "engine": "snakemake",
+  "pipeline": "dna-seq-varlociraptor",
+  "result": "failed",
+  "run_id": "run_01M9VF3167A0Y0XHZWNK07GFVV",
+  "failure": "snakemake.sh --version died OpenBLAS blas_thread_init: pthread_create failed on a loaded login1",
+  "class": "site"
+ },
+ {
+  "engine": "snakemake",
+  "pipeline": "dna-seq-varlociraptor",
+  "result": "failed",
+  "run_id": "run_01M9VM7WF2SAFWCEB7SVYR00W3",
+  "failure": "merge_trimmed_fastqs has threads: 0, the executor plugin sent sbatch --cpus-per-task 0 and SLURM refused it",
+  "class": "pipeline"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/mhcquant",
+  "result": "succeeded",
+  "run_id": "run_01M9VM7WF3RC9AFP0ZGJ4G64P9"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/molkart",
+  "result": "failed",
+  "run_id": "run_01M9VMH1W10Q9XV0SF8AJJXWW5",
+  "failure": "DEEPCELL_MESMER model download answers 301 Moved Permanently",
+  "class": "pipeline"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/sarek",
+  "result": "failed",
+  "run_id": "run_01M9VRS8S4B0SET6XVABDSQE7T",
+  "failure": "BWAMEM1_INDEX asks memory 7.B * fasta.size(), Nextflow writes --mem 0M, SLURM reads 0 as the whole node, job NODE_FAIL",
+  "class": "pipeline"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/taxprofiler",
+  "result": "succeeded",
+  "run_id": "run_01M9VTESCCGG9W1X30C0VFQ2N4"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/mag",
+  "result": "cancelled",
+  "run_id": "run_01M9VTVMMDZ6FSWY7VYX897CGM"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/sarek",
+  "result": "failed",
+  "run_id": "run_01M9VZ6XXDV79MTM3BXV7HF4CB",
+  "failure": "BWAMEM1_INDEX asks memory 7.B * fasta.size(), Nextflow writes --mem 0M, SLURM reads 0 as the whole node, job NODE_FAIL",
+  "class": "pipeline"
+ }
+]

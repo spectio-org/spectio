@@ -1,0 +1,109 @@
+[
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/hic",
+  "result": "failed",
+  "run_id": "run_01M9G6FTKWZANF52HS4HAB02PY",
+  "failure": "HIC_PLOT_DIST_VS_COUNTS and the job's TMPDIR",
+  "class": "spectio"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/funcscan",
+  "result": "cancelled",
+  "run_id": "run_01M9G6FTR37PAGPA7W8Y9EQV2Q"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/hic",
+  "result": "succeeded",
+  "run_id": "run_01M9GDVWYKAHKW7FB0GCHG9VFJ"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/funcscan",
+  "result": "succeeded",
+  "run_id": "run_01M9GDVWYHEQFJHCC4QCS0AR9G"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/ampliseq",
+  "result": "failed",
+  "run_id": "run_01M9GFAJ3RBKSP9RA8FHM7NKHV",
+  "failure": "main.nf uses a params block (Nextflow 26 syntax) and the wrapper forced NXF_SYNTAX_PARSER=v1",
+  "class": "site"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/ampliseq",
+  "result": "cancelled",
+  "run_id": "run_01M9GFMN5J945T3H6QNWHDYQ99"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/sarek",
+  "result": "failed",
+  "run_id": "run_01M9GHQCZQEMJ93MDKYMHGSB0V",
+  "failure": "params.freebayes_filter: 30 is not of type 'string'",
+  "class": "spectio"
+ },
+ {
+  "engine": "nextflow",
+  "pipeline": "nf-core/sarek",
+  "result": "cancelled",
+  "run_id": "run_01M9GNHG4RRH873YSSJWACH4YE"
+ },
+ {
+  "engine": "snakemake",
+  "pipeline": "rna-seq-star-deseq2",
+  "result": "failed",
+  "run_id": "run_01M9G6WQ3SDHQWV3286C4KX3VN",
+  "failure": "conda info in the container got the wrapper's XDG_CACHE_HOME, read-only there",
+  "class": "site"
+ },
+ {
+  "engine": "snakemake",
+  "pipeline": "rna-seq-star-deseq2",
+  "result": "failed",
+  "run_id": "run_01M9G7NVHRHGM1VP9T9BF3WTH6",
+  "failure": "snakemake.sh --version died OpenBLAS pthread_create failed on a loaded login node",
+  "class": "site"
+ },
+ {
+  "engine": "snakemake",
+  "pipeline": "rna-seq-star-deseq2",
+  "result": "failed",
+  "run_id": "run_01M9G8GVY5DETT3C4JM91V4J4C",
+  "failure": "the image's own .condarc lists defaults, repo.anaconda.com is not reachable",
+  "class": "site"
+ },
+ {
+  "engine": "snakemake",
+  "pipeline": "rna-seq-star-deseq2",
+  "result": "failed",
+  "run_id": "run_01M9G8VP18F1DEBBGFVAX2THXF",
+  "failure": "the same with CONDA_CHANNELS set, which only adds channels",
+  "class": "site"
+ },
+ {
+  "engine": "snakemake",
+  "pipeline": "rna-seq-star-deseq2",
+  "result": "succeeded",
+  "run_id": "run_01M9G98G8G52K1T1Z85M48SH7N"
+ },
+ {
+  "engine": "snakemake",
+  "pipeline": "rna-seq-kallisto-sleuth",
+  "result": "failed",
+  "run_id": "run_01M9GDVWYGXKYVJ0JSKJZBEQ53",
+  "failure": "compose_sample_sheet ran the container's Python 3.14 with the engine's numpy bound in (libcblas.so.3 not found)"
+ },
+ {
+  "engine": "snakemake",
+  "pipeline": "rna-seq-kallisto-sleuth",
+  "result": "failed",
+  "run_id": "run_01M9GH0JPYGFNH418Q3GRHM97S",
+  "failure": "goatools_go_enrichment exits 1 after 1 of 1 study items, no traceback",
+  "class": "pipeline"
+ }
+]

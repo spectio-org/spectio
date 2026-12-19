@@ -485,3 +485,22 @@ On a SLURM environment the image pre-pull now runs as one job on a compute node 
 | mag | 60 | 11/60 in 2 h 06 min, then out of memory (fixed) | cancelled after 5 |
 
 The pull is faster per image on a compute node, but image-heavy pipelines still need more than 4 h, so the cap and what a timed-out job does are open ([inbox #214](../reviews/inbox.md)).
+
+### Green rate over time
+
+How the corpus moves from round to round, from `tests/pipelines/real/history.jsonl` (rows of the round 5, 6 and 7 matrices above, in `tests/pipelines/real/rounds/`). Each line counts the pipelines **run in that round**, not the cumulative greens of the sections above (round 7 says 17 Nextflow pipelines have ever been green; the line below counts the 20 it ran). A pipeline is green when one of its runs succeeded. The last column counts failed runs, not pipelines, by the class the table gave (`site` is `env`; a run with no class in the table is `unclassified`). Cancelled runs are in no column of failures. The round 5 date is the day of its runs ([to be validated]: the table gives none).
+
+| Date | Nextflow green | Snakemake green | Failed runs by class |
+|---|---|---|---|
+| 2026-12-10 (round 5) | 1/3 | 3/4 | env 1, pipeline 2 |
+| 2026-12-10 (round 6) | 2/4 | 1/2 | env 5, spectio 2, pipeline 1, unclassified 1 |
+| 2026-12-15 (round 7) | 17/20 | 1/5 | env 5, spectio 3, pipeline 6 |
+
+**Round 7, failures grouped by error signature** (`classify.py` hashes the last three error lines with ids, paths and numbers removed). 14 failed runs make 13 groups; only one holds more than one run, because the signature is computed here on the one-line cause that the matrix gives, not on the log.
+
+| Signature | Pipelines | Class |
+|---|---|---|
+| `4e594398187f` | nf-core/sarek (rows 95 and 98: `--mem 0M`, `NODE_FAIL`) | pipeline |
+| twelve groups of one run | rnaseq (spectio), ONT-AmpSeq, dna-seq-varlociraptor (four runs, four causes), snakemake-ms-proteomics (spectio), taxprofiler (two, env), snakemake chipseq (spectio), fetchngs (env), molkart (pipeline) | |
+
+To refresh: collect the new round with `collect_runs.py --json` (add `RUN_ID=class` for a hand class), then `python3 tests/pipelines/real/classify.py rows.json --append --at <end of the round>` and paste the output of `python3 tests/pipelines/real/classify.py --table` here. `--append` prints `REGRESSION <pipeline>` for a pipeline that was green in the last round that held it.

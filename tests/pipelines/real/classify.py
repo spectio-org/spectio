@@ -4,6 +4,8 @@
   python3 collect_runs.py --server ... --json RUN... > rows.json
   python3 classify.py rows.json                 # classes, signatures, green rate
   python3 classify.py rows.json --append        # also append one line to history.jsonl
+  python3 classify.py rows.json --append --at 2026-12-15T08:01:00+01:00   # date it by the round
+  python3 classify.py --table                   # Markdown table of the whole history
 
 Input is the row list `collect_runs.py --json` prints (keys used: engine, pipeline, result,
 failure, class, run_id). Classes: env (site, resources), container, spectio, pipeline, data;
@@ -124,6 +126,30 @@ def regressions(history: list[dict], new: dict) -> list[str]:
     return sorted(k for k, green in _greens(new).items() if last.get(k) and not green)
 
 
+def table(history: list[dict]) -> str:
+    """Markdown table of the history: per collection, green pipelines by engine, failed runs by class.
+
+    A pipeline is green when any of its rows succeeded; a cancelled run is not a failure.
+    """
+    lines = [
+        "| Date | Nextflow green | Snakemake green | Failed runs by class |",
+        "|---|---|---|---|",
+    ]
+    for entry in history:
+        greens = _greens(entry)
+        cells = []
+        for engine in ("nextflow", "snakemake"):
+            keys = [k for k in greens if k.split("/", 1)[0] == engine]
+            cells.append(f"{sum(greens[k] for k in keys)}/{len(keys)}")
+        counts: dict[str, int] = defaultdict(int)
+        for r in entry["rows"]:
+            if r["result"] == "failed":
+                counts[r["class"]] += 1
+        by_class = ", ".join(f"{c} {counts[c]}" for c in (*CLASSES, "unclassified") if counts[c])
+        lines.append(f"| {entry['at'][:10]} | {cells[0]} | {cells[1]} | {by_class or '-'} |")
+    return "\n".join(lines)
+
+
 def read_history(path: Path) -> list[dict]:
     if not path.exists():
         return []
@@ -132,12 +158,19 @@ def read_history(path: Path) -> list[dict]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("rows", type=Path, help="JSON list printed by collect_runs.py --json")
+    ap.add_argument("rows", type=Path, nargs="?", help="JSON list printed by collect_runs.py --json")
     ap.add_argument("--history", type=Path, default=HISTORY)
     ap.add_argument("--append", action="store_true", help="append this collection to the history")
+    ap.add_argument("--at", help="date of the collection (ISO 8601), default now")
+    ap.add_argument("--table", action="store_true", help="print the history as a Markdown table and stop")
     args = ap.parse_args(argv)
+    if args.table:
+        print(table(read_history(args.history)))
+        return 0
+    if args.rows is None:
+        ap.error("rows is required unless --table is given")
     rows = json.loads(args.rows.read_text())
-    new = entry_of(rows)
+    new = entry_of(rows, args.at)
     for row, out in zip(rows, new["rows"]):
         print(f"{out['key']}\t{row.get('result')}\t{out['class'] or '-'}\t{out['signature'] or '-'}")
     print(f"green rate {new['green_rate']:.0%} ({sum(r['result'] == 'succeeded' for r in new['rows'])}/{len(rows)})")
