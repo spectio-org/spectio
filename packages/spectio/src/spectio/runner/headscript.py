@@ -59,8 +59,11 @@ SLURM_CORES = 8
 # `snakemake --list-rules` before the run (P1 Task 27): the rules the server groups into stages,
 # with this launch's configuration, in `.spectio/rules.txt`. It never holds the run back: a
 # listing that fails or takes more than LIST_RULES_S leaves no file, and one line on stderr
-# (so in head.out). `timeout` runs only an executable `engine_cmd`, not a shell function of the
-# login profile: then the listing fails, and the server groups the rules it reads in the source.
+# (so in head.out) that carries snakemake's first error line (a line with `Error` or
+# `Exception`, else its first non-blank line; control characters out, 200 characters at most),
+# read from a temporary file of its stderr. `timeout` runs only an executable `engine_cmd`, not a
+# shell function of the login profile: then the listing fails, and the server groups the rules
+# it reads in the source.
 # `timeout`, `mv` and `rm` are taken from the server's PATH: the login profile may set one
 # without them.
 LIST_RULES_S = 120
@@ -72,10 +75,19 @@ INSPECT_S = 900
 # it; the cancel marker, written before the signal, is checked again after it, so the engine
 # never starts once the run is cancelled (CR-P3T27-01).
 _LIST_RULES = (
-    "(umask 077; {timeout} --foreground {s} {command} > {tmp} 2>/dev/null) &&\n"
+    "(umask 077; {timeout} --foreground {s} {command} > {tmp} 2> {err}) &&\n"
     "  {mv} -f {tmp} {rules} ||\n"
-    "  {{ {rm} -f {tmp}; echo 'spectio: snakemake --list-rules failed:"
-    " stages from the rule files' >&2; }}\n"
+    "  {{ {rm} -f {tmp}\n"
+    "    spectio_f=; spectio_w=\n"
+    "    while IFS= read -r spectio_l; do\n"
+    '      [ -z "${{spectio_l//[[:space:]]/}}" ] && continue\n'
+    '      [ -z "$spectio_f" ] && spectio_f=$spectio_l\n'
+    "      case $spectio_l in *Error*|*Exception*) spectio_w=$spectio_l; break;; esac\n"
+    "    done < {err} 2>/dev/null\n"
+    "    spectio_w=${{spectio_w:-$spectio_f}}; spectio_w=${{spectio_w//[^[:print:]]/ }}\n"
+    '    echo "spectio: snakemake --list-rules failed: ${{spectio_w:0:200}}'
+    ' (stages from the rule files)" >&2; }}\n'
+    "{rm} -f {err}\n"
     "[ -e {cancel} ] && exit 143\n"
 )
 # A Resume (P1 Task 30, dev-env §15.3 req. 16) runs in the parent's launch directory: the engine
@@ -848,6 +860,7 @@ def render_head_script(spec: LaunchSpec) -> str:
             mv=tools["mv"],
             rm=tools["rm"],
             tmp=shlex.quote(own + "/rules.txt.tmp"),
+            err=shlex.quote(own + "/rules.err.tmp"),
             rules=shlex.quote(own + "/rules.txt"),
             cancel=shlex.quote(own + "/cancel"),
         )

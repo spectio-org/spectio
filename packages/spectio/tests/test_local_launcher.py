@@ -593,6 +593,20 @@ def test_ended_failure_of_a_killed_nextflow_head() -> None:
     assert plain.failure.message == "Nextflow exited with code 1 and sent no end event."
 
 
+def test_snakemake_failure_carries_the_listing_error() -> None:
+    """A `--list-rules` that failed names snakemake's own error in head.out; the run's failure
+    message, which quotes the end of head.out, carries it with the engine's own error."""
+    out = (
+        "spectio: snakemake --list-rules failed: KeyError in file Snakefile, line 3:"
+        " (stages from the rule files)\nKeyError in file Snakefile, line 3:\n  'samples'\n"
+    )
+    tail = engine_output_tail(out.encode(), "snakemake")
+    head = HeadReport("exited", "4711", "login1", 1, True, None)
+    failed = ended_failure("snakemake", head, tail).failure
+    assert failed is not None
+    assert "list-rules failed: KeyError in file Snakefile, line 3:" in failed.message
+
+
 def test_engine_output_tail_is_bounded() -> None:
     text = ("x" * 300 + "\n") * 100
     tail = engine_output_tail(text.encode())

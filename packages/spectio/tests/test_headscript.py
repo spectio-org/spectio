@@ -1250,7 +1250,8 @@ LISTING_STUB = """#!/bin/bash
 for a in "$@"; do
   if [ "$a" = --list-rules ]; then
     printf '%s\\0' "$@" > list-argv.out
-    [ -n "$LIST_FAILS" ] && { echo partial; exit 1; }
+    [ -n "$LIST_FAILS" ] && { echo partial; echo 'Building DAG of jobs...' >&2
+      printf "KeyError in file Snakefile, line 3:\\n  'samples'\\t\\033[31mred\\033[0m\\n" >&2; exit 1; }
     [ -n "$LIST_SLEEPS" ] && "$LIST_SLEEPS" 30
     printf 'all\\ncount_reads (Count reads)\\n'; exit 0
   fi
@@ -1261,7 +1262,7 @@ exit 0
 
 
 @pytest.mark.parametrize("fails", [False, True])
-def test_snakemake_head_writes_rules_txt(home: Path, bridges: Path, fails: bool) -> None:
+def test_snakemake_head_list_rules_writes_rules_txt(home: Path, bridges: Path, fails: bool) -> None:
     """The head writes `.spectio/rules.txt` from `snakemake --list-rules` with the launch's
     configuration (P1 Task 27), 0600; a failing listing leaves none, says so on stderr and
     never stops the run."""
@@ -1289,7 +1290,17 @@ def test_snakemake_head_writes_rules_txt(home: Path, bridges: Path, fails: bool)
     assert not (spectio_dir / "rules.txt.tmp").exists()
     if fails:
         assert not rules.exists()
-        assert "--list-rules failed" in (spectio_dir / "head.out").read_text()
+        failed = [
+            line
+            for line in (spectio_dir / "head.out").read_text().splitlines()
+            if "--list-rules failed" in line
+        ]
+        # snakemake's own first error line is kept, on one line, without the control characters
+        assert failed == [
+            "spectio: snakemake --list-rules failed: KeyError in file Snakefile, line 3:"
+            " (stages from the rule files)"
+        ]
+        assert not (spectio_dir / "rules.err.tmp").exists()
     else:
         assert rules.read_text() == "all\ncount_reads (Count reads)\n"
         assert stat.S_IMODE(rules.stat().st_mode) == 0o600
