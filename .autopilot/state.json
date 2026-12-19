@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-19T18:28:27Z",
+  "updated_at": "2026-12-19T19:06:05Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1656,12 +1656,12 @@
     },
     "G3-R8-RUN": {
       "wave": "queue",
-      "status": "pending",
-      "attempts": 2,
-      "started_at": "2026-12-19T08:47:59Z",
+      "status": "failed",
+      "attempts": 3,
+      "started_at": "2026-12-19T18:28:36Z",
       "finished_at": null,
       "outputs": [],
-      "notes": "Thomas 2026-12-19: retry, the lot used a wrong host name (VPN was up)"
+      "notes": "FAIL handoff: the handoff declares the lot blocked: G3-R8-RUN blocked: login1 is not reachable from this session, so no round 8 run was started|FAIL is_error: result is an error: error_max_turns  "
     },
     "G3-HISTORY": {
       "wave": "queue",
