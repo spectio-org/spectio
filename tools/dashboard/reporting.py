@@ -216,7 +216,7 @@ def corpus_source() -> tuple[str, str]:
 
 def corpus() -> dict:
     ref, text = corpus_source()
-    rows, rnd, heading, header = [], "", "", None
+    rows, rnd, heading, header, seen = [], "", "", None, {}
     for line in text.splitlines():
         h = re.match(r"^##\s+(.+)", line)
         if h and not line.startswith("###"):
@@ -227,11 +227,15 @@ def corpus() -> dict:
             continue
         if line.startswith("### The matrix") and not rnd:
             rnd = "round 1"
+        r3 = re.match(r"^###\s+Round (\d+) results", line)
+        if r3:
+            rnd, header = f"round {r3.group(1)}", None
+            continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.startswith("|") else None
         if not cells:
             header = None
             continue
-        if cells[0] == "#" and any(c.lower() == "result" for c in cells):
+        if cells[0] in ("#", "n") and any(c.lower() == "result" for c in cells):
             header = [c.lower() for c in cells]
             continue
         if header is None or not cells[0].isdigit() or len(cells) < len(header):
@@ -239,24 +243,31 @@ def corpus() -> dict:
         col = dict(zip(header, cells))
         pipe = next((v for k, v in col.items() if k.startswith("pipeline")), "")
         # the name decides first (nf-core/* is Nextflow), then the table's column, then the section heading
+        key = re.sub(r"^`?(snakemake-workflows|friendsofstrandseq)/", "", pipe).split()[0].strip("`,") if pipe.split() else ""
         engine = ("Nextflow" if re.match(r"`?nf-core/", pipe) else
-                  "Snakemake" if re.search(r"snakemake-workflows|mosaicatcher", pipe, re.I) else
-                  col.get("engine") or ("Snakemake" if "Snakemake" in heading else "Nextflow"))
+                  "Snakemake" if re.search(r"snakemake|mosaicatcher", pipe, re.I) or col.get("kind", "").lower() == "rule" else
+                  col.get("engine") or seen.get(key) or ("Snakemake" if "Snakemake" in heading else "Nextflow"))
+        seen[key] = engine
         res = re.sub(r"[`*]", "", col.get("result", "")).strip().lower()
         result = "succeeded" if res.startswith(("succeeded", "completed", "green", "pass")) else \
                  "failed" if res.startswith(("failed", "error", "red", "refused")) else \
                  "cancelled" if res.startswith("cancel") else "other"
         cls = next((v for k, v in col.items() if "class" in k), "")
+        cause = next((v for k, v in col.items() if "cause" in k or "error" in k), "")
+        if cause and cause not in cls:
+            cls = f"{cls}: {cause}" if cls else cause
+        kind = "module" if col.get("kind", "").strip().lower() == "module" else "pipeline"  # a rule target counts for its workflow
         clean = tidy(re.sub(r"`", "", pipe))
         nm = re.match(r"(\S+)(?:\s+v?(\d[\w.+-]*))?,?\s*(.*)", clean)
         name, version, extra = (nm.group(1), nm.group(2) or "", nm.group(3)) if nm else (clean, "", "")
+        name = re.sub(r"^(snakemake-workflows|friendsofstrandseq)/", "", name)  # one name per workflow across rounds
         if re.match(r"the same\b", clean, re.I) and rows:
             name, version, engine = rows[-1]["name"], rows[-1]["version"], rows[-1]["engine"]  # a rerun of the row above
         elif not re.search(r"[-/_]", name) or len(name) < 4:
             continue  # a note row, not a pipeline
-        rows.append({"round": rnd or "round 1", "engine": engine.split()[0], "pipeline": clean[:90],
+        rows.append({"round": rnd or "round 1", "engine": engine.split()[0].capitalize(), "pipeline": clean[:90],
                      "name": name.rstrip(","), "version": version, "extra": extra[:60],
-                     "result": result, "raw": tidy(res)[:40], "cls": re.sub(r"/(?:Users|home)/[^/\s]+", "~", re.sub(r"[`*]", "", cls))[:1500]})
+                     "result": result, "raw": tidy(res)[:40], "kind": kind, "cls": re.sub(r"/(?:Users|home)/[^/\s]+", "~", re.sub(r"[`*]", "", cls))[:1500]})
     return {"ref": ref, "rows": rows}
 
 
