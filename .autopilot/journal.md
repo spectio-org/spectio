@@ -1255,3 +1255,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-20 08:37 lot G3-SMK-PREBUILD-CORES (sonnet): done, cost $0.3225344
 - 2026-12-20 08:47 lot G3-SMK-SET-RESOURCES (sonnet): failed, cost $1.2334505; FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'specs/api-and-data-model.md' contains a link '../decisions/log.md#2026-12-20--a-launch-can-set-a-snakemake-rules-own-resources-set_resources-g3-smk-set-resources-inbox-231-a-assumed', but the doc 'decisions/log.md' does not contain an anchor '#2026-12-20--a-launch-can-set-a-snak
 - 2026-12-20 08:47 lot G3-SMK-SET-RESOURCES (sonnet): track T1 paused, cost $0; two failed lots in this run
+- 2026-12-20 08:50 lot steer (opus): steer (nothing ready), cost $1.0099578
