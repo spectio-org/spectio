@@ -3049,3 +3049,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) the pre-build and the jobs run with a `CONDARC` that maps `default_channels` to the conda-forge mirror, so `defaults` resolves to a reachable URL (a Spectio setting in the head script, [to be validated] on one env file with `conda create --dry-run`); (b) ask the site to open `repo.anaconda.com` from login1 (a site setting); (c) leave it and count such pipelines as "env" failures.
 - **Recommendation:** (a): it needs no site change and keeps the pre-build design; packages from `defaults` may then come from conda-forge builds, which can change versions: the lot reports which rows still solve. **Assumed:** (a) as the candidate lot `G3-CONDA-DEFAULTS-CHANNEL`; nothing built. *assumed: recommendation, pending Thomas*
 - **Also noted (no decision needed):** the pre-build command has no `--cores`, so pipelines whose rules use fractions of the cores (rows 102, 110) fail it with `Workflow requires a total number of cores to be defined`: lot `G3-SMK-PREBUILD-CORES`.
+
+### #233 · Lot G3-SMK-SET-RESOURCES blocked after two failed attempts (autopilot driver, 2026-12-20)
+
+- **What:** the lot failed its shell checks twice: FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'specs/api-and-data-model.md' contains a link '../decisions/log.md#2026-12-20--a-launch-can-set-a-snakemake-rules-own-resources-set_resources-g3-smk-set-resources-inbox-231-a-assumed', but the doc 'decisions/log.md' does not contain an anchor '#2026-12-20--a-launch-can-set-a-snak
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
