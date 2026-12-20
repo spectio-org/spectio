@@ -2100,3 +2100,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** G3-INSPECT-TRAILING, G3-SMK-WORKDIR-PARENT and G3-R10-FIXPLAN (proposed by G3-R10-RUN) are admitted with tightened exit checks; G3-R11-RUN (new) runs the r11 plan on login1 after them. G3-R9-DRIVER-PATHS is rejected as superseded.
 - **Why.** Round 10 gave 2 of 26 green; G3's Snakemake count stays at 9 of 30. Its remaining failures are 5 Spectio rows with two causes and 12 pipeline rows whose invocation is wrong in the plan.
 - **Where.** [Steering review 2026-12-20 03:10](../reviews/steering-2026-12-20-0310.md).
+
+## 2026-12-20 — Steering 05:55: pre-build Snakemake conda environments, read empty schemas as none, plan and run round 12 (assumed: steering)
+
+- **Decided.** G3-R11-FIXPLAN and G3-SMK-EMPTY-SCHEMA (proposed by G3-R11-RUN) are admitted, the plan's exit check now asks for ≥ 18 rows and its brief carries Nextflow row 28. G3-SMK-CONDA-PREBUILD (new, inbox #230 option (a), assumed) and G3-R12-RUN (new, login1, after the three) are added.
+- **Why.** Round 11 gave 2 of 18 green and no Spectio failure; Snakemake stands at 11 of 30. Conda environments that cannot be built on compute nodes are the largest cause left (5 of 16 failures, the same class in rounds 9 and 10).
+- **Where.** [Steering review 2026-12-20 05:55](../reviews/steering-2026-12-20-0555.md).

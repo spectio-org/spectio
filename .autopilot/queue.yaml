@@ -313,3 +313,15 @@ lots:
      writes: [tests/pipelines/real/r11/**, tests/pipelines/real/history.jsonl, docs/progress/T1-corpus.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-R11-RUN.yaml],
      exit_check: "grep -q '### Round 11 results' docs/progress/T1-corpus.md && grep -Eq 'Round 11 greens: NF [0-9]+, SMK [0-9]+' docs/progress/T1-corpus.md && test $(wc -l < tests/pipelines/real/history.jsonl) -ge 7 && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
   - {id: G3-R9-DRIVER-PATHS, status: rejected, reason: 'superseded (steer 2026-12-20 03:10): r10/plan.yaml already uses root-relative paths; the remaining failure is the workdir mirror, G3-SMK-WORKDIR-PARENT'}
+  - {id: G3-R11-FIXPLAN, status: admitted, proposed_by: G3-R11-RUN, track: T1, goal: G3, brief: lots/g3-r11-fixplan.md, route: sonnet, needs: [], max_usd: 4, max_turns: 80,
+     writes: ["tests/pipelines/real/r12/**", "docs/progress/T1-corpus.md", "docs/reviews/inbox.md", ".autopilot/queue.d/G3-R11-FIXPLAN.yaml"],
+     exit_check: "test -s tests/pipelines/real/r12/plan.yaml && grep -q 'Round 12 plan' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 -c \"import yaml,sys;p=yaml.safe_load(open('tests/pipelines/real/r12/plan.yaml'))['plan'];print(len(p));sys.exit(len(p)<18)\""}
+  - {id: G3-SMK-EMPTY-SCHEMA, status: admitted, proposed_by: G3-R11-RUN, track: T1, goal: G3, brief: lots/g3-smk-empty-schema.md, route: sonnet, needs: [], max_usd: 3, max_turns: 60,
+     writes: ["packages/spectio-server/src/spectio_server/api/workflows.py", "packages/spectio-server/tests/**", "docs/specs/api-and-data-model.md", ".autopilot/queue.d/G3-SMK-EMPTY-SCHEMA.yaml"],
+     exit_check: "grep -qi 'empty' docs/specs/api-and-data-model.md && cd packages/spectio-server && uv run -q --with pytest pytest tests -k empty_schema -q"}
+  - {id: G3-SMK-CONDA-PREBUILD, status: admitted, proposed_by: steer, track: T1, goal: G3, brief: lots/g3-smk-conda-prebuild.md, route: sonnet, needs: [], max_usd: 4, max_turns: 80,
+     writes: ["packages/spectio/src/spectio/runner/headscript.py", "packages/spectio/tests/test_headscript.py", "docs/specs/*.md", ".autopilot/queue.d/G3-SMK-CONDA-PREBUILD.yaml"],
+     exit_check: "grep -q 'conda-create-envs-only' packages/spectio/src/spectio/runner/headscript.py && cd packages/spectio && uv run -q --with pytest pytest tests/test_headscript.py -k conda_prebuild -q"}
+  - {id: G3-R12-RUN, status: admitted, proposed_by: steer, track: T1, goal: G3, brief: lots/g3-r12-run.md, route: sonnet, needs: [cluster], depends_on: [G3-R11-FIXPLAN, G3-SMK-EMPTY-SCHEMA, G3-SMK-CONDA-PREBUILD], max_usd: 6, max_turns: 150,
+     writes: [tests/pipelines/real/r12/**, tests/pipelines/real/history.jsonl, docs/progress/T1-corpus.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-R12-RUN.yaml],
+     exit_check: "grep -q '### Round 12 results' docs/progress/T1-corpus.md && grep -Eq 'Round 12 greens: NF [0-9]+, SMK [0-9]+' docs/progress/T1-corpus.md && test $(wc -l < tests/pipelines/real/history.jsonl) -ge 8 && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
