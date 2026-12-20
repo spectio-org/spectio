@@ -2106,3 +2106,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** G3-R11-FIXPLAN and G3-SMK-EMPTY-SCHEMA (proposed by G3-R11-RUN) are admitted, the plan's exit check now asks for ≥ 18 rows and its brief carries Nextflow row 28. G3-SMK-CONDA-PREBUILD (new, inbox #230 option (a), assumed) and G3-R12-RUN (new, login1, after the three) are added.
 - **Why.** Round 11 gave 2 of 18 green and no Spectio failure; Snakemake stands at 11 of 30. Conda environments that cannot be built on compute nodes are the largest cause left (5 of 16 failures, the same class in rounds 9 and 10).
 - **Where.** [Steering review 2026-12-20 05:55](../reviews/steering-2026-12-20-0555.md).
+
+## 2026-12-20 — Steering 08:35: pre-build cores, `defaults` channel, per-rule resources, round 13 plan and run (assumed: steering)
+
+- **Decided.** G3-SMK-PREBUILD-CORES, G3-SMK-SET-RESOURCES (inbox #231 (a)) and G3-CONDA-DEFAULTS-CHANNEL (inbox #232 (a), after the cores fix) are admitted. G3-R12-FIXPLAN (new) writes the round 13 plan with at least 4 new Snakemake rows; G3-R13-RUN (new, login1) runs it after all four. G3-R12-ROWS-MORE is merged into G3-R12-FIXPLAN.
+- **Why.** Round 12 gave 3 of 19 green and Snakemake stayed at 11 of 30. Three causes block 10 rows (unreachable `defaults` channel, no `--cores` in the pre-build, no per-rule resource override), and the r12 plan's ceiling (25) is below the target.
+- **Where.** [Steering review 2026-12-20 08:35](../reviews/steering-2026-12-20-0835.md).
