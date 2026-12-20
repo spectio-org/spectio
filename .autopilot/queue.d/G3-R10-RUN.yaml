@@ -1,0 +1,10 @@
+lots:
+  - {id: G3-INSPECT-TRAILING, status: proposed, proposed_by: G3-R10-RUN, track: T1, goal: G3, brief: lots/g3-inspect-trailing.md, route: sonnet, needs: [], max_usd: 2, max_turns: 40,
+     writes: ["packages/spectio/src/spectio/runner/prepull.py", "packages/spectio/tests/test_prepull.py"],
+     exit_check: "grep -q 'raw_decode' packages/spectio/src/spectio/runner/prepull.py && cd packages/spectio && uv run -q --with pytest pytest tests/test_prepull.py -k trailing -q"}
+  - {id: G3-SMK-WORKDIR-PARENT, status: proposed, proposed_by: G3-R10-RUN, track: T1, goal: G3, brief: lots/g3-smk-workdir-parent.md, route: sonnet, needs: [], max_usd: 4, max_turns: 80,
+     writes: ["packages/spectio/src/spectio/runner/headscript.py", "packages/spectio/tests/test_headscript.py", "packages/spectio-server/tests/api/test_main_script.py", "docs/specs/api-and-data-model.md", "docs/reviews/inbox.md"],
+     exit_check: "cd packages/spectio && uv run -q --with pytest pytest tests/test_headscript.py -k workdir -q"}
+  - {id: G3-R10-FIXPLAN, status: proposed, proposed_by: G3-R10-RUN, track: T1, goal: G3, brief: lots/g3-r10-fixplan.md, route: sonnet, needs: [], max_usd: 3, max_turns: 60,
+     writes: ["tests/pipelines/real/r11/plan.yaml"],
+     exit_check: "test -s tests/pipelines/real/r11/plan.yaml && uv run -q --no-project --with pyyaml python3 -c \"import yaml;print(len(yaml.safe_load(open('tests/pipelines/real/r11/plan.yaml'))['plan']))\""}

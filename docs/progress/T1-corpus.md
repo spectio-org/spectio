@@ -609,6 +609,57 @@ How this is counted (as for round 8): distinct pipelines and modules green in ro
 
 **Not checked:** the UI (nothing opened); the causes of rows 1, 4, 5, 12, 29, 35 and 41 beyond the first error line ("not isolated"); whether the launch-contract fix suffices for the 15 rows (they stopped at the launch, so what comes after is unknown). Round 9 is the third line of `tests/pipelines/real/history.jsonl` (green rate 0.136 = 6 of 44). Nothing was pulled or run on the Mac.
 
+### Round 10 results
+
+!!! info "2026-12-20 · tip of the integration branch (G3-SMK-LAUNCH, G3-SMK-LISTRULES) installed in the corpus server · `login1`, partition `htc-el10`, account `datasci` · at most 5 runs at a time"
+    26 entries of `tests/pipelines/real/r10/plan.yaml`: the round 9 rows that failed with class Spectio or env, plus rows 24 and 28; 20 Snakemake and 6 Nextflow, 17 of them off-catalog. `[engines] nxf_syntax_parser = "v1"` was set on this server only ([inbox #228](../reviews/inbox.md), assumed). One pass through the HTTP API with `tests/pipelines/real/r10/drive_plan.py` (5 workers), no row left running. Raw result lines: `tests/pipelines/real/r10/results/results.jsonl`.
+
+| n | engine | kind | pipeline or target | off-catalog | result | min | round 9 → round 10 | cause |
+|---|---|---|---|---|---|---|---|---|
+| 1 | snakemake | pipeline | snakemake-workflows/species-quantification | no | failed | 4 | failed → env | `kraken2_build` job failed (database build; same as round 9) |
+| 2 | snakemake | pipeline | sudmantlab/loco-pipe | yes | failed | 1 | failed → pipeline | `FileNotFoundError`: the config in the plan is a placeholder path (`/path/to/loco-pipe/...`) |
+| 8 | nextflow | pipeline | genomic-medicine-sweden/nallo | yes | failed | 8 | failed → pipeline | Nextflow compile error `String too long 79185 > 65535` in the pipeline's own module |
+| 9 | snakemake | pipeline | zavolanlab/zarp | no | failed | 1 | failed → Spectio | `FileNotFoundError`: the launch directory mirrors only the `workdir`, so `../` paths of the pipeline config are lost |
+| 10 | snakemake | pipeline | majssssa/ParaChrSNP | yes | failed | 0 | failed → pipeline | launch refused: the repo's root `Snakefile` is a symlink (to `Snakefile_1`); refusing links is the contract |
+| 11 | snakemake | rule | dbespiatykh/RDscan (samtools_genome_index) | no | failed | 125 | failed → env | `download_genome` again at the 120-minute limit |
+| 12 | nextflow | pipeline | sanger-tol/readmapping | yes | failed | 124 | failed → env | memory kills at exit 137, retried, `SAMTOOLS_FAIDX` failed (not isolated; same as round 9) |
+| 13 | snakemake | pipeline | zavolanlab/mirflowz | no | failed | 1 | failed → Spectio | `MissingInputException` in `trim_genome_seq_ids`: same `..` path lost through the workdir mirror |
+| 14 | snakemake | pipeline | ImagoXV/NanoASV | yes | failed | 1 | failed → pipeline | `KeyError` in the Snakefile: the config lacks a key (`QUAL`) |
+| 15 | snakemake | rule | zavolanlab/mirflowz (generate_segemehl_index_genome) | no | failed | 1 | failed → Spectio | `MissingInputException`: same `..` path lost through the workdir mirror |
+| 18 | snakemake | pipeline | gbouras13/hybracter | yes | failed | 1 | failed → pipeline | `ModuleNotFoundError` for the pipeline's own package (`hybracter`) |
+| 20 | nextflow | pipeline | Plant-Food-Research-Open/assemblyqc | yes | **succeeded** | 18 | failed → green |  |
+| 22 | snakemake | pipeline | shandley/hecatomb | yes | failed | 1 | failed → pipeline | `ModuleNotFoundError` for the pipeline's own package (`hecatomb` helpers: `metasnek`, `attrmap`) |
+| 24 | nextflow | pipeline | phac-nml/mikrokondo | yes | **succeeded** | 19 | failed → green |  |
+| 25 | snakemake | pipeline | dbespiatykh/RDscan | no | failed | 3 | failed → env | `CreateCondaEnvironmentException`: no route to the conda channel |
+| 26 | snakemake | pipeline | metagenlab/MeSS | yes | failed | 1 | failed → pipeline | `ModuleNotFoundError` for the pipeline's own package (`mess`) |
+| 28 | nextflow | pipeline | genepi/nf-gwas | yes | failed | 40 | failed → Spectio | passes the strict parser now; the pre-pull is skipped because `nextflow inspect` output ends with `Pipeline completed at ...` lines and `json.loads` fails on them; the run then stops at a task image pull |
+| 30 | snakemake | pipeline | kdm9/Acanthophis | yes | failed | 1 | failed → pipeline | `ModuleNotFoundError` for a package the Snakefile imports (`natsort`) |
+| 31 | snakemake | rule | zavolanlab/zarp (prepare_multiqc_config) | no | failed | 1 | failed → Spectio | `FileNotFoundError`: same `..` path lost through the workdir mirror |
+| 34 | snakemake | pipeline | The-Bevilacqua-Lab/variantfoldrna | yes | failed | 1 | failed → pipeline | `KeyError` in `workflow/snakefile`: the config lacks a key (`out_dir`) |
+| 35 | snakemake | rule | magwenelab/WeavePop (agat_config) | no | failed | 1 | failed → pipeline | `snakemake --list-rules` exits 1 with no output: the Snakefile calls `exit(1)` without the config; Spectio now names this (G3-SMK-LISTRULES) |
+| 37 | snakemake | pipeline | friendsofstrandseq/mosaicatcher-pipeline | no | failed | 0 | failed → data | `params_file` is not a map: the mock config blob of the tag is empty |
+| 38 | snakemake | pipeline | vanheeringen-lab/seq2science | yes | failed | 1 | failed → pipeline | `ModuleNotFoundError` for a package the Snakefile imports (`xdg`) |
+| 39 | snakemake | rule | friendsofstrandseq/mosaicatcher-pipeline (dl_example_data) | no | failed | 0 | failed → data | `params_file` is not a map: the mock config blob of the tag is empty |
+| 41 | snakemake | pipeline | magwenelab/WeavePop | no | failed | 1 | failed → pipeline | same as row 35 (same pin) |
+| 43 | snakemake | pipeline | bheimbu/annoSnake | no | failed | 3 | failed → env | `CreateCondaEnvironmentException`: no route to the conda channel |
+
+**Result.** 2 of 26 rows succeeded (row 20 assemblyqc, row 24 mikrokondo, both off-catalog Nextflow); 24 failed: pipeline 12, Spectio 5, env 5, data 2. No row that was green before turned red.
+
+Round 10 greens: NF 50, SMK 9
+
+How this is counted (as for round 9): distinct pipelines and modules green in round 7, 8, 9 or 10. New in round 10: Nextflow Plant-Food-Research-Open/assemblyqc and phac-nml/mikrokondo (both off-catalog). Snakemake is unchanged: no Snakemake row of this round went green.
+
+**What the round shows.**
+
+1. **The launch fixes work: 12 of the 15 Snakemake rows that never started in round 9 now start.** No row stops at the launch for `main_script`, `params_file` or `--list-rules` reasons any more, except the two cases that are right (row 10, a symlinked `Snakefile`; rows 37 and 39, an empty config).
+2. **Four rows still fail in Spectio, all the same way (rows 9, 13, 15, 31).** The paths of the plan are now correct against the pipeline root, but the config refers to `..` paths and the launch directory mirrors only the `workdir`. Successor lot `G3-SMK-WORKDIR-PARENT`.
+3. **Row 28 nf-gwas passes the strict parser, then the pre-pull is skipped** because `nextflow inspect` ends with `Pipeline completed at ...` text that `json.loads` rejects. Successor lot `G3-INSPECT-TRAILING`.
+4. **Pipelines that cannot run from their own repository (pipeline, 12 rows):** missing packages the Snakefile imports (rows 18, 22, 26, 30, 38), configs with a missing key or a placeholder path (rows 2, 14, 34), a `Snakefile` that exits 1 without its config (rows 35, 41), a symlinked root `Snakefile` (row 10), and a Nextflow compile limit (`String too long 79185 > 65535`, row 8). The plan needs per-row fixes: successor lot `G3-R10-FIXPLAN`.
+5. **The pull job no longer fails assemblyqc (row 20):** it succeeded, where round 9 lost it to `oom_kill` events. Nallo (row 8) fails earlier, at its own compile error.
+6. **Site (env, rows 1, 11, 12, 25, 43)** unchanged from round 9: conda channels unreachable from compute nodes, the 120-minute limit, memory kills.
+
+**Not checked:** the UI (nothing opened); the causes of rows 1 and 12 beyond the first error line; rows 18, 22, 26, 30 and 38 were not tried with the missing package added.
+
 ### Examples for the UI review
 
 Real runs on the server. The screenshots are in `docs/assets/t1-r7/`:
