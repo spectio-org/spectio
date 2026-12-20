@@ -886,3 +886,37 @@ How this is counted (as for round 11): distinct pipelines and modules green in r
 4. **Compute-node libraries (EL10):** `libcrypt.so.1` (row 1) joins `libnsl.so.1` (round 11, row 102) as missing shared libraries on the compute nodes: env class.
 
 **Not checked:** the UI (nothing opened); the cause of the `download_repeatmasker_annotation` and `paftools_vcf` job failures (first error lines of the head log only); rows 13 and 15 (skipped, need the resource contract).
+
+### Round 13 plan
+
+!!! info "2026-12-20 · lot G3-R12-FIXPLAN · plan only: every pin and CI argument was read with `gh api`; nothing was run, pulled or cloned"
+    `tests/pipelines/real/r13/plan.yaml` holds 21 rows: 14 rows of round 12 that were not green (each with its round 12 class and the lot it waits for) and 7 new Snakemake rows (114 to 120). Rows 9, 28 and 112 (green in round 12) are not carried. Four rows are dropped (39, 103, 107, 108). Same schema as `r12/plan.yaml`, plus `r12_class` and `r12_note`; the driver is `r13/drive_plan.py` (`r12/drive_plan.py` with the round name changed).
+
+| n | row | what the trees and the round 12 results show | mark in the plan |
+|---|---|---|---|
+| 11, 35, 41, 43, 105, 109 | RDscan, WeavePop (two rows), annoSnake, eCLIP, gatk-variant-calling | all six fail on `repo.anaconda.com` (the `defaults` channel) | `needs: G3-CONDA-DEFAULTS-CHANNEL` |
+| 102, 110 | assembly-postprocessing, cyrcular-calling | the pre-build passes no `--cores` | `needs: G3-SMK-PREBUILD-CORES` |
+| 113 | dna-seq-varlociraptor v6.13.1 | its pre-build **ended without error**, so the missing `--cores` of the pre-build is not its cause. The head ran `--cores 8` (`SLURM_CORES` in `headscript.py`), a pipe group needs 10, and the driver passes no `--cores` (the plan's value is information only; `[engines] extra_args` is server-wide) | `blocked: head cores below the pipe group`; no lot is queued |
+| 13, 15 | mirflowz v0.10.0 | not run in round 12 | `needs: G3-SMK-SET-RESOURCES`, `blocked: resource override` |
+| 1 | species-quantification v1.0.0 | `kraken2_build`: `libcrypt.so.1` missing on the EL10 compute node (as `libnsl.so.1` in round 11); no lot | `retry: env` |
+| 111 | rna-seq-pop | round 12 stopped in `DifferentialGeneExpression` (v2.3.0). **v2.4.0 was published today**; the row moves to it, `.test` is the same layout (110 files, 26 MB) | `retry: fix` [to be validated] |
+| 37 | mosaicatcher-pipeline v2.5.6 | already counted green (round 7), so the row adds no distinct green. Kept to find why the CI config still stops on a missing input although the launch fetches submodules (both public https URLs); the `.tests-mock` tree holds 69 files of size 0, not data | `retry: data` |
+| 39 | mosaicatcher `dl_example_data` | `wget` from `sandbox.zenodo.org` exits 8 twice; the pipeline is counted already | dropped |
+| 103 | TBvar v1.1.5 | `KeyError: 'L1.srt'`: the sample sheet is right; the tree has `results/BAM/{sample}.srt.bam` and no `wildcard_constraints`, so `{sample}` can match `L1.srt`; v1.1.5 is the latest release | dropped [reading of the tree, to be validated] |
+| 107 | kGWASflow v1.3.0 | the answer to "test data at another tag?": the data are at `.test/` (211 files, 18 MB) but configs and sample sheets name `test/...`; no tag (v1.3.0, v1.2.4, v1.0.0) and not the default branch has a `test/` directory; the older tags hold no data | dropped |
+| 108 | rna-seq-kallisto-sleuth v4.1.1 | `statsmodels` import error from an unpinned conda environment; latest release | dropped |
+| 114 | MathiasEskildsen/ONT-AmpSeq v1.1.2 | `.test`: 3 FASTQ files and a small BLAST database, 9 MB; CI `--use-conda --cores 3 --all-temp`; 9 environment files, none with `defaults` | new |
+| 115 | MPUSP/snakemake-bacterial-rnaseq-deseq v2.2.3 | `.test`: 8 simulated FASTQ files, 56 MB; shared MPUSP CI `--sdm conda --cores 2`; the genome comes from NCBI at run time | new |
+| 116 | SarahSaadain/pastForward v2.3.0 | synthetic `.test`, 3 MB; needs Snakemake >= 9.26.1; three environments list `defaults` | new, `needs: G3-CONDA-DEFAULTS-CHANNEL` |
+| 117 | simonlabcode/bam2bakR v3.0.3 | CI step `bam2bakR.yaml`: starts from 3 BAM files; `.test` 59 MB (a 47 MB genome); environments use `nodefaults` | new |
+| 118 | vollgerlab/StainedGlass v0.6 | the tag's own `config/config.yaml` points at `.test/small.fasta` (147 KB); both environments list `defaults` and pin `numpy<1.20` | new, `needs: G3-CONDA-DEFAULTS-CHANNEL` |
+| 119 | snakemake-workflows/read-alignment-pangenome, commit `2993d067` | no release: pinned to a commit (precedent: row 81); CI case `simple` with yeast reads (2 pairs, 2.2 MB each) and an Ensembl download of the yeast genome | new |
+| 120 | aehrc/isling, commit `f3f7dafe` | no release: pinned to a commit; `test/` 557 KB; most environments list `defaults` with old pins; one submodule of unknown size | new, `needs: G3-CONDA-DEFAULTS-CHANNEL` |
+
+**New rows, how they were found.** `gh search repos --topic snakemake-workflow`, the repositories that carry `.snakemake-workflow-catalog.yml` (`gh search code --filename`), the `snakemake-workflows` and `MPUSP` organisations, and the repositories that use `snakemake-github-action`. Each was kept only if the tag or commit has test data in the tree, a CI line with the arguments, and no download of more than a genome. Read and not kept: MPUSP/snakemake-ms-proteomics (the raw files are not in the tree), MPUSP/snakemake-ont-basecalling (basecalling), grenepipe (data fetched by a script), kircherlab/MPRAsnakeflow (its `Testing` job is commented out), nikostr/dna-seq-deepvariant-glnexus (242 MB), LiaOb21/colora (490 MB), NanoRNAMod (74 MB, conda and Apptainer), bgcflow (CI is a dry run), the `tdayris/fair_*` workflows (`.test` holds 5 files, the data are downloaded), single-cell-counts-preprocessing (a test Snakefile that wraps the workflow).
+
+**Ceiling.** Distinct Snakemake greens are **11 today**, counted from `history.jsonl` (12 keys with a green run, two of them the same workflow, star-arriba-fusion-calling). The round 12 plan paragraph counted two pipelines that were already green (mosaicatcher, rows 37 and 39; star-arriba-fusion-calling, row 112), so its ceiling of 25 was 2 too high: it was 23. For round 13, if every row passes: the 10 pipelines of the carried rows (species-quantification, RDscan, WeavePop, annoSnake, assembly-postprocessing, eCLIP, gatk-variant-calling, cyrcular-calling, rna-seq-pop, dna-seq-varlociraptor), mirflowz, and the 7 new rows give 11 + 10 + 1 + 7 = **29**. Without the rows that wait for a lot that is not queued or not merged (mirflowz and varlociraptor) it is 27. **29 is one short of the goal of 30**: the plan needs one more row, or a round 14. Row 37 adds none. A passing run of every new row is not expected: rows 116, 118 and 120 carry old conda pins or wait for the `defaults` fix.
+
+**For the run (`G3-R13-RUN`).** `--skip 13,15,113` until their lots or choices exist; rows with `needs:` start only when that lot is merged and installed in the corpus server (check the installed Snakemake: row 116 needs 9.26.1 or newer). The server's `nxf_syntax_parser` and conda settings are as in round 12.
+
+**Not verified.** Nothing ran. The new rows' arguments are those of upstream CI, read from the workflows. Not read: the CI file name of rna-seq-pop v2.4.0, the size of the isling submodule, whether the genome downloads (Ensembl for 119, NCBI for 115) work from the compute nodes, and whether the old conda pins of rows 118 and 120 still solve **[to be validated]**.
