@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-20T02:05:41Z",
+  "updated_at": "2026-12-20T02:08:07Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1795,6 +1795,15 @@
       "attempts": 0,
       "started_at": "2026-12-19T23:43:54Z",
       "finished_at": "2026-12-20T02:05:41Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-INSPECT-TRAILING": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-20T02:08:07Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
