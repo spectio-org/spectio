@@ -460,7 +460,8 @@ def main(argv: list[str]) -> int:
             return main([argv[0], *argv[sep + 1 :]])
         return pull_job(sbatch, name, Path(out), options, argv[sep + 1 :])
     try:
-        doc = json.loads(Path(argv[1]).read_text())
+        # The first JSON document only: a pipeline's `workflow.onComplete` may print after it.
+        doc, _ = json.JSONDecoder().raw_decode(Path(argv[1]).read_text().lstrip())
     except (OSError, ValueError) as e:
         print(f"spectio: pre-pull skipped: {e}")
         return 0

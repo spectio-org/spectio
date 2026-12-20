@@ -142,6 +142,26 @@ def test_prepull_skips_an_unusable_inspect(
     assert not entries(cache)
 
 
+@pytest.mark.parametrize("lead", ["", "\n  "])
+def test_prepull_reads_inspect_output_with_trailing_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, lead: str
+) -> None:
+    """The pipeline's `workflow.onComplete` prints after the JSON document (nf-gwas, round 10:
+    `Pipeline completed at: ...`): the document is read, what follows ignored, the images pulled."""
+    fake_apptainer(tmp_path / "bin")
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    inspect = write_inspect(tmp_path / "inspect.json", [MULTIQC])
+    inspect.write_text(
+        lead + inspect.read_text() + "\nPipeline completed at: 2026-12-20\nExecution status: OK\n"
+    )
+    done = run_prepull(inspect, cache)
+    assert done.returncode == 0, done.stderr
+    assert "pre-pull skipped" not in done.stdout
+    assert f"spectio: image pulled: {MULTIQC}" in done.stdout
+
+
 def test_prepull_keeps_apptainers_blobs_out_of_home(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
