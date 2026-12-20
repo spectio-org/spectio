@@ -839,3 +839,50 @@ The rate is below 90 %. The seven disagreements, in plain words (`check` is not 
 Two of the seven are Spectio launch faults already fixed or drafted, so a new round should lift the rate. The others are faults in the pipeline that a launch-time check cannot see; two of them (`--mem 0M`, `threads: 0`) are a value a check could in principle read, which is a candidate for a later lot, not done here.
 
 To refresh: add the new round file to `rounds/`, then `python3 tests/pipelines/real/agreement.py` and paste its output here (`--json` for the numbers only).
+
+### Round 12 results
+
+!!! info "2026-12-20 · tip of the integration branch (G3-SMK-CONDA-PREBUILD, G3-SMK-EMPTY-SCHEMA, G3-INSPECT-TRAILING) installed in the corpus server · `login1`, partition `htc-el10`, account `datasci` · at most 5 runs at a time"
+    19 entries of `tests/pipelines/real/r12/plan.yaml` (rows 13 and 15 skipped: they wait for the resource contract, inbox #231). One pass through the HTTP API with `tests/pipelines/real/r12/drive_plan.py` (5 workers, 8 GiB default job memory), no row left running. Raw result lines: `tests/pipelines/real/r12/results/results.jsonl`. Before the run: `headscript.py` and `workflows.py` were copied into the server's venv (the only two files that differed from the tip; backups in `/scratch/tweber/spectio-t1/r12bak/`) and the server was restarted; login1 load was 31 on 128 cores and none of our runs was active.
+
+| n | kind | pipeline or target | result | min | round 11 → round 12 | class | first error line, and the conda pre-build |
+|---|---|---|---|---|---|---|---|
+| 1 | pipeline | snakemake-workflows/species-quantification | failed | 4 | env → env | env | `kraken2_build`: `perl: error while loading shared libraries: libcrypt.so.1` on the compute node. Pre-build ran in the head on login1 and succeeded |
+| 9 | pipeline | zavolanlab/zarp | **succeeded** | 37 | env → green | | pre-build created 3 environments in the head on login1 |
+| 11 | rule | dbespiatykh/RDscan | failed | 128 | env → env | env | `CreateCondaEnvironmentException`: `repo.anaconda.com` unreachable (see below). Pre-build failed on it |
+| 28 | pipeline | genepi/nf-gwas (Nextflow) | **succeeded** | 14 | Spectio → green | | the pre-pull reads the `nextflow inspect` output now |
+| 35 | rule | magwenelab/WeavePop (agat_config) | failed | 4 | env → env | env | `CondaHTTPError` on `repo.anaconda.com/pkgs/main`; pre-build ran on login1 and failed there |
+| 37 | pipeline | friendsofstrandseq/mosaicatcher-pipeline | failed | 1 | data → data | data | `MissingInputException` in `merge_blacklist_bins_for_norm`: `.tests/data_CHR17/...` not in the tree |
+| 39 | rule | mosaicatcher-pipeline (dl_example_data) | failed | 2 | env → data | data | `wget` of `sandbox.zenodo.org/record/1074721/...` exits 8 |
+| 41 | pipeline | magwenelab/WeavePop | failed | 4 | env → env | env | `repo.anaconda.com` unreachable; pre-build failed on it |
+| 43 | pipeline | bheimbu/annoSnake | failed | 17 | env → env | env | same; the error is in `prokka.yaml` |
+| 102 | pipeline | MPUSP/snakemake-assembly-postprocessing | failed | 9 | env → env | env | `paftools_vcf` job failed (round 11: `libnsl.so.1`; not re-read). **Pre-build: `Workflow requires a total number of cores to be defined`** |
+| 103 | pipeline | dbespiatykh/TBvar | failed | 8 | pipeline → pipeline | pipeline | `InputFunctionException ... KeyError: 'L1.srt'` in `bwa_mem_mapping` (sample names of the plan's config) |
+| 105 | pipeline | niekwit/eCLIP | failed | 4 | env → env | env | `repo.anaconda.com` unreachable; pre-build failed on it |
+| 107 | pipeline | akcorut/kGWASflow | failed | 1 | pipeline → data | data | launch passes the empty schema now; `FileNotFoundError: test/config_ecoli/samples.tsv` (the tag has no `test/` directory, as the plan noted) |
+| 108 | pipeline | snakemake-workflows/rna-seq-kallisto-sleuth | failed | 19 | new → pipeline | pipeline | `goatools_go_enrichment`: `ImportError: cannot import name 'multipletests' from 'statsmodels.sandbox.stats.multicomp'` (unpinned conda environment) |
+| 109 | pipeline | snakemake-workflows/dna-seq-gatk-variant-calling | failed | 4 | new → env | env | `repo.anaconda.com` unreachable; pre-build failed on it |
+| 110 | pipeline | snakemake-workflows/cyrcular-calling | failed | 30 | new → env | env | `download_repeatmasker_annotation` job failed (cause not read further). **Pre-build: same `--cores` error as row 102** |
+| 111 | pipeline | sanjaynagi/rna-seq-pop | failed | 81 | new → pipeline | pipeline | 24 of 36 tasks succeeded; `DifferentialGeneExpression` (CalledProcessError, its own script) failed |
+| 112 | pipeline | snakemake-workflows/star-arriba-fusion-calling | **succeeded** | 20 | new → green | | no conda environment to build |
+| 113 | pipeline | snakemake-workflows/dna-seq-varlociraptor | failed | 24 | new → Spectio | spectio | `Error grouping resources in group ...: Not enough resources ... _cores: 10/8` (a pipe group needs 10 cores, the head runs with `--cores 8`) [cause to be validated] |
+
+**Result.** 3 of 19 rows succeeded (9 zarp, 28 nf-gwas, 112 star-arriba-fusion-calling); 16 failed: env 9, pipeline 3, data 3, Spectio 1. No row that was green before turned red.
+
+Round 12 greens: NF 51, SMK 11
+
+How this is counted (as for round 11): distinct pipelines and modules green in rounds 7 to 12, a Snakemake rule target counting once for its workflow. New in round 12: Nextflow genepi/nf-gwas. Zarp (rule target green in round 11) and star-arriba-fusion-calling (green in an earlier round) were counted already, so Snakemake stays at 11 although two of the three Snakemake greens are in the whole-pipeline form.
+
+**The pre-build (`G3-SMK-CONDA-PREBUILD`).** It ran in the head, on login1, for every conda row (`--conda-create-envs-only` is in each `head.sh`). It built the 3 environments of zarp (row 9, green) and ended without error for species-quantification (row 1), rna-seq-kallisto-sleuth (108) and dna-seq-varlociraptor (113). It failed for two reasons that are not about the environments themselves:
+1. **Site: login1 cannot reach `repo.anaconda.com`.** `curl` to it returns no connection (`Network is unreachable`), while `conda.anaconda.org/conda-forge` and `/bioconda` answer 200. Every environment file that lists the `defaults` channel (WeavePop's `agat.yaml` and `samtools.yaml`, eCLIP's `peaks.yaml`, annoSnake, TBvar, RDscan, gatk-variant-calling) makes conda ask `repo.anaconda.com`, so rows 11, 35, 41, 43, 105, 109 fail at the pre-build and again, with the same error, when the jobs build them. The earlier note "conda channels are not reachable from compute nodes" (round 11, inbox #230) was only half right: the head on login1 is blocked too, for this one host.
+2. **Spectio: the pre-build passes no `--cores`.** Rows 102 and 110 stop with `Workflow requires a total number of cores to be defined`, because their rules use fractions of the cores. The launch command has `--cores 8`; the pre-build command has none. This is a one-flag fix in `headscript.py` and the first Spectio finding of the round besides row 113.
+
+**Rows that needed the new code.** Row 107: the empty schema no longer refuses the launch (round 11: refused); it fails on test data the tag does not hold. Row 28: the `nextflow inspect` fix works, nf-gwas is green on Apptainer. Rows 9, 35, 41, 43, 105: see above.
+
+**What the round shows.**
+1. **One site setting decides six rows.** Reaching `repo.anaconda.com` (or dropping `defaults` through a `.condarc` with `override_channels`) is a site or configuration question for Thomas; a Spectio-side switch that passes `--conda-frontend` or a channel override is the alternative. It is not decided here.
+2. **Two Spectio fixes are small:** `--cores` in the pre-build (rows 102, 110, 113 may share the cause for the cores error, not verified) and the head's `--cores` against a pipe group that needs 10 (row 113).
+3. **Pipelines.** TBvar (103) and rna-seq-pop (111) fail on their own configuration and scripts; kallisto-sleuth (108) on an unpinned conda environment.
+4. **Compute-node libraries (EL10):** `libcrypt.so.1` (row 1) joins `libnsl.so.1` (round 11, row 102) as missing shared libraries on the compute nodes: env class.
+
+**Not checked:** the UI (nothing opened); the cause of the `download_repeatmasker_annotation` and `paftools_vcf` job failures (first error lines of the head log only); rows 13 and 15 (skipped, need the resource contract).

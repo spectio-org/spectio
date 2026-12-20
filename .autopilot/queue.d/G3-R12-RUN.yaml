@@ -1,0 +1,9 @@
+lots:
+  - {id: G3-SMK-PREBUILD-CORES, status: proposed, proposed_by: G3-R12-RUN, track: T1, goal: G3, brief: lots/g3-smk-prebuild-cores.md, route: sonnet, needs: [],
+     max_usd: 3, max_turns: 60,
+     writes: ["packages/spectio/src/spectio/runner/headscript.py", "packages/spectio/tests/test_headscript.py", ".autopilot/queue.d/G3-SMK-PREBUILD-CORES.yaml"],
+     exit_check: "uv run -q --no-project --with pytest pytest packages/spectio/tests/test_headscript.py -k cores -x -q"}
+  - {id: G3-CONDA-DEFAULTS-CHANNEL, status: proposed, proposed_by: G3-R12-RUN, track: T1, goal: G3, brief: lots/g3-conda-defaults-channel.md, route: sonnet, needs: [cluster],
+     max_usd: 4, max_turns: 80,
+     writes: ["packages/spectio/src/spectio/runner/headscript.py", "packages/spectio/tests/test_headscript.py", "docs/specs/api-and-data-model.md", "docs/reviews/inbox.md", ".autopilot/queue.d/G3-CONDA-DEFAULTS-CHANNEL.yaml"],
+     exit_check: "uv run -q --no-project --with pytest pytest packages/spectio/tests/test_headscript.py -k condarc -x -q"}
