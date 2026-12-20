@@ -3065,3 +3065,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **G3 count:** whole pipelines only; a Snakemake rule target proves the launch path, not the pipeline (Snakemake is at 6 of 30).
 - **Still open (batch 5 of the note):** default `--cores` for a Snakemake SLURM launch, the 120-minute environment time limit, a symlinked root Snakefile, the global v1 parser with a try-then-fallback.
 
+
+### #235 · Lot G3-SET-RESOURCES-LAND blocked after two failed attempts (autopilot driver, 2026-12-20)
+
+- **What:** the lot failed its shell checks twice: FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'specs/api-and-data-model.md' contains a link '../decisions/log.md#2026-12-20--a-launch-can-set-a-snakemake-rules-own-resources-set_resources-g3-smk-set-resources-inbox-231-a-assumed', but the doc 'decisions/log.md' does not contain an anchor '#2026-12-20--a-launch-can-set-a-snak
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
