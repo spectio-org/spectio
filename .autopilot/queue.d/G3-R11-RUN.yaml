@@ -1,0 +1,9 @@
+lots:
+  - {id: G3-R11-FIXPLAN, status: proposed, proposed_by: G3-R11-RUN, track: T1, goal: G3, brief: lots/g3-r11-fixplan.md, route: sonnet, needs: [],
+     max_usd: 4, max_turns: 80,
+     writes: ["tests/pipelines/real/r12/plan.yaml", "docs/progress/T1-corpus.md", "docs/reviews/inbox.md", ".autopilot/queue.d/G3-R11-FIXPLAN.yaml"],
+     exit_check: "test -s tests/pipelines/real/r12/plan.yaml && grep -q 'Round 12 plan' docs/progress/T1-corpus.md"}
+  - {id: G3-SMK-EMPTY-SCHEMA, status: proposed, proposed_by: G3-R11-RUN, track: T1, goal: G3, brief: lots/g3-smk-empty-schema.md, route: sonnet, needs: [],
+     max_usd: 3, max_turns: 60,
+     writes: ["packages/spectio-server/src/spectio_server/api/workflows.py", "packages/spectio-server/tests/**", "docs/specs/api-and-data-model.md", ".autopilot/queue.d/G3-SMK-EMPTY-SCHEMA.yaml"],
+     exit_check: "grep -q 'empty' docs/specs/api-and-data-model.md && uv run -q --no-project --with pytest pytest packages/spectio-server/tests -k schema -x -q"}

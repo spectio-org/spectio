@@ -660,6 +660,51 @@ How this is counted (as for round 9): distinct pipelines and modules green in ro
 
 **Not checked:** the UI (nothing opened); the causes of rows 1 and 12 beyond the first error line; rows 18, 22, 26, 30 and 38 were not tried with the missing package added.
 
+### Round 11 results
+
+!!! info "2026-12-20 · tip of the integration branch (G3-INSPECT-TRAILING, G3-SMK-WORKDIR-PARENT) installed in the corpus server · `login1`, partition `htc-el10`, account `datasci` · at most 5 runs at a time"
+    18 entries of `tests/pipelines/real/r11/plan.yaml`: the Snakemake rows of round 10 that failed, corrected from the pinned trees, plus 7 new rows (101 to 107, all but one off-catalog). One pass through the HTTP API with `tests/pipelines/real/r11/drive_plan.py` (5 workers, 8 GiB default job memory), no row left running. Raw result lines: `tests/pipelines/real/r11/results/results.jsonl`.
+
+| n | kind | pipeline or target | off-catalog | result | min | round 10 → round 11 | cause |
+|---|---|---|---|---|---|---|---|
+| 1 | pipeline | snakemake-workflows/species-quantification | no | failed | 3 | env → env | `kraken2_build` job failed (database build; same as rounds 9 and 10) |
+| 9 | pipeline | zavolanlab/zarp | no | failed | 39 | Spectio → env | the `..` path is found now; `conda env create` for `r-merge-kallisto` fails with `LinkError`: post-link script of `bioconductor-genomeinfodbdata` failed (`SafetyError` on the shared package cache) |
+| 11 | rule | dbespiatykh/RDscan (samtools_genome_index) | no | failed | 127 | env → env | `download_genome` hit the 120-minute limit (`TIMEOUT`), third round in a row |
+| 13 | pipeline | zavolanlab/mirflowz | no | failed | 42 | Spectio → pipeline | `generate_segemehl_index_genome` is killed `OUT_OF_MEMORY`: the rule declares `mem=60`, sent as 60 MiB (60 MB in the executor's unit); the Snakefile's `onerror` then dies on an undefined `LOG_DIR` |
+| 15 | rule | zavolanlab/mirflowz (generate_segemehl_index_genome) | no | failed | 12 | Spectio → pipeline | same `mem=60` out-of-memory kill and `LOG_DIR` error |
+| 31 | rule | zavolanlab/zarp (prepare_multiqc_config) | no | **succeeded** | 7 | Spectio → green | |
+| 35 | rule | magwenelab/WeavePop (agat_config) | no | failed | 2 | pipeline → env | `CreateCondaEnvironmentException`: no route to the conda channel |
+| 37 | pipeline | friendsofstrandseq/mosaicatcher-pipeline | no | failed | 6 | data → data | see the note on the `.tests` submodule below; after it: `MissingInputException` in `merge_blacklist_bins_for_norm`, the test data `.tests/data_CHR17/RPE...` is missing |
+| 39 | rule | friendsofstrandseq/mosaicatcher-pipeline (dl_example_data) | no | failed | 1 | data → env | `wget` of `sandbox.zenodo.org/record/1074721/files/TEST_EXAMPLE_DATA.zip` exits 8 |
+| 41 | pipeline | magwenelab/WeavePop | no | failed | 3 | pipeline → env | `CreateCondaEnvironmentException`: no route to the conda channel |
+| 43 | pipeline | bheimbu/annoSnake | no | failed | 2 | env → env | `CreateCondaEnvironmentException`: no route to the conda channel |
+| 101 | pipeline | MPUSP/snakemake-simple-mapping | yes | **succeeded** | 77 | new → green | |
+| 102 | pipeline | MPUSP/snakemake-assembly-postprocessing | yes | failed | 49 | new → env | `paftools_vcf`: `perl: error while loading shared libraries: libnsl.so.1` on the compute node (EL10) |
+| 103 | pipeline | dbespiatykh/TBvar | yes | failed | 0 | new → pipeline | config validation: `params.files`, `NCBI`, `BWA`, `SAMBAMBA`, `GATK` are required; the plan's arguments are inferred and give no config |
+| 104 | rule | SchlossLab/mikropml-snakemake-workflow (archive) | yes | failed | 16 | new → pipeline | `run_ml` stops in R: a `dplyr` join of incompatible column types |
+| 105 | pipeline | niekwit/eCLIP | yes | failed | 2 | new → env | `CreateCondaEnvironmentException`: no route to the conda channel |
+| 106 | pipeline | baerlachlan/smk-rnaseq-counts | no | failed | 27 | new → data | `transcriptome_fasta`: `gffread` reports `subsequence cannot be larger than 540` on the pipeline's own test FASTA and GTF; `workflow_profile` was accepted in the launch body |
+| 107 | pipeline | akcorut/kGWASflow | yes | failed | 0 | new → pipeline | launch refused: `workflow/schemas/config.schema.yaml` holds only the comment `## TODO Update config.schema.yaml`, which Spectio reads as "not a mapping" |
+
+**Result.** 2 of 18 rows succeeded (row 31 zarp rule `prepare_multiqc_config`, row 101 snakemake-simple-mapping); 16 failed: env 9, pipeline 5, data 2, **Spectio 0**. No row that was green before turned red.
+
+Round 11 greens: NF 50, SMK 11
+
+How this is counted (as for round 10): distinct pipelines and modules green in round 7, 8, 9, 10 or 11, a Snakemake rule target counting once for its workflow. New in round 11: Snakemake zavolanlab/zarp (rule target `prepare_multiqc_config`) and MPUSP/snakemake-simple-mapping (off-catalog). Nextflow is unchanged: the round had no Nextflow row.
+
+**How the rows that needed the new code went.** Rows 9, 13, 15 and 31 (the `..` paths, `G3-SMK-WORKDIR-PARENT`) all pass the launch: none stops on a lost path any more, and row 31 is green. Rows 9, 13 and 15 then fail on their own content (a conda build, a memory request), which is the next layer. No Nextflow row ran, so the `nextflow inspect` fix (`G3-INSPECT-TRAILING`, row 28 of round 10) is not measured here.
+
+**The `.tests` submodule (rows 37, 39).** The cached checkout of mosaicatcher-pipeline v2.5.6 on the server was made on 2026-12-08 and held an empty `.tests` directory, so the launch refused the `params_file`. I moved that checkout aside (`v2.5.6.stale`) and launched rows 37 and 39 again: the server fetched the submodule this time (`.tests` holds the test data). The plan's config name was wrong too: the submodule has `simple_config_mosaicatcher.yaml`, not `simple_config.yaml` (the pipeline's own CI uses the first). The third launch, with that name, started: row 37 ran 45 tasks to success before the missing test data stopped it. The table shows this last attempt; the earlier ones are in `r11/results/results-retry*.jsonl`, and the corrected arguments in `r11/results/plan-retry.json`. `r11/plan.yaml` still holds the wrong name, for round 12.
+
+**What the round shows.**
+
+1. **No failure is a Spectio fault this round.** The launch paths of rounds 9 and 10 work for 17 of the 18 rows; row 107 is refused for a placeholder schema file (the pipeline's file is empty, the refusal is Spectio's: reading an empty schema as "no schema" would let it start, a small contract choice for the owner of `api-and-data-model.md` §5.6).
+2. **The site decides most of the failures (env, 9 rows).** Conda channels are not reachable from compute nodes (rows 35, 41, 43, 105), one shared conda package cache fails its post-link script (row 9), a library is missing on the EL10 node (row 102), and two jobs hit the time limit or a dead download (rows 11, 39).
+3. **Pipelines written for another executor profile.** Rows 13 and 15 declare `mem=60`, meant in GB by their own cluster profile and read in MB here; the plan's `--no-hooks` is not passed by the launch (the drive script has no field for it), so the broken `onerror` hides the first error line.
+4. **Plan work for round 12:** the mosaicatcher config name (row 37), a real config for TBvar (row 103), a `default_resources` mem override for mirflowz (rows 13, 15), a conda mirror or a pre-built env for the env rows.
+
+**Not checked:** the UI (nothing opened); the zarp conda cache failure (row 9) was not retried; the TBvar, mikropml and smk-rnaseq-counts causes are the first error lines of their logs, not traced further.
+
 ### Examples for the UI review
 
 Real runs on the server. The screenshots are in `docs/assets/t1-r7/`:
