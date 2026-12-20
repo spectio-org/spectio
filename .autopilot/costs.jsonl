@@ -351,3 +351,4 @@
 {"at": 1797798967.727283, "usd": 0.4690536999999999, "kind": "lot", "step": "G3-CONDA-DEFAULTS-CHANNEL"}
 {"at": 1797799049.042073, "usd": 0.22945620000000003, "kind": "lot", "step": "G3-SET-RESOURCES-LAND"}
 {"at": 1797799090.9898639, "usd": 0.1569638, "kind": "lot", "step": "G3-SET-RESOURCES-LAND"}
+{"at": 1797799281.541704, "usd": 1.1358162, "kind": "steer", "step": "steer"}
