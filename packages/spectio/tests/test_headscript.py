@@ -694,6 +694,60 @@ def test_snakemake_conda_pkgs_dirs_given_by_the_user_wins(home: Path, bridges: P
     assert exported(spec)["CONDA_PKGS_DIRS"] == given
 
 
+PREBUILD_STUB = """#!/bin/bash
+printf '%s\\0' "$@" >> calls.out; printf '\\n' >> calls.out
+case " $* " in *" --conda-create-envs-only "*) exit 5;; esac
+exit 0
+"""
+
+
+def test_snakemake_conda_prebuild_runs_before_the_engine_and_may_fail(
+    home: Path, bridges: Path
+) -> None:
+    """Inbox #230 (a): a conda launch builds its environments in the head, with the engine's own
+    prefix, before the engine starts; a failed build is logged and the engine runs anyway."""
+    spec = snakemake_spec(home, software_cache=home / "cache", software=["conda"])
+    stub_engine(home / "bin", PREBUILD_STUB)
+    text = render_head_script(spec)
+    assert text.index("--list-rules") < text.index("--conda-create-envs-only")
+    assert text.index("--conda-create-envs-only") < text.index("--logger")  # before the engine
+    result = run_head(spec)
+    assert result.returncode == 0  # the engine's status, not the failed build's
+    assert "--conda-create-envs-only failed" in result.stdout
+    calls = [
+        c.split("\0")[:-1] for c in (spec.launch_dir / "calls.out").read_text().split("\n")[:-1]
+    ]
+    assert [c for c in calls if "--list-rules" in c]
+    (build,) = [c for c in calls if "--conda-create-envs-only" in c]
+    assert build[build.index("--conda-prefix") + 1] == str(home / "cache" / "conda")
+    assert build[build.index("--software-deployment-method") + 1] == "conda"
+    engine = [c for c in calls if "--logger" in c]
+    assert len(engine) == 1 and "--conda-create-envs-only" not in engine[0]
+    assert calls.index(build) < calls.index(engine[0])
+
+
+def test_snakemake_conda_prebuild_only_for_a_conda_launch(home: Path, bridges: Path) -> None:
+    """Inbox #230: no build step without conda (Apptainer only, nothing deployed), beside a
+    workflow profile, or for Nextflow; `--use-conda` or a method list in extra_args counts."""
+
+    def has(**kw: object) -> bool:
+        return "--conda-create-envs-only" in render_head_script(snakemake_spec(home, **kw))
+
+    cache = home / "cache"
+    assert has(software_cache=cache, software=["conda"])
+    assert has(software_cache=cache, software=["conda", "apptainer"])
+    assert has(extra_args=["--use-conda"])
+    assert has(extra_args=["--software-deployment-method", "conda", "--cores", "1"])
+    assert has(extra_args=["--software-deployment-method=conda"])
+    assert not has(software_cache=cache, software=["apptainer"])
+    assert not has()
+    assert not has(software_cache=cache, software=["conda"], profiles=["slurm"])
+    # the user's own method list replaces Spectio's: apptainer only, so no environments to build
+    assert not has(software=["conda"], extra_args=["--software-deployment-method", "apptainer"])
+    nextflow = make_spec(home / "nf", software=["conda"])
+    assert "--conda-create-envs-only" not in render_head_script(nextflow)
+
+
 def test_snakemake_software_cache_chosen_by_the_user_keeps_its_mode(
     home: Path, bridges: Path
 ) -> None:

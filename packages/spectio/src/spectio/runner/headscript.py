@@ -10,6 +10,7 @@ quoted with `shlex.quote` (Review Focus 1). Only `engine_cmd`, from `spectio.tom
 
 import contextlib
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -88,6 +89,17 @@ _LIST_RULES = (
     '    echo "spectio: snakemake --list-rules failed: ${{spectio_w:0:200}}'
     ' (stages from the rule files)" >&2; }}\n'
     "{rm} -f {err}\n"
+    "[ -e {cancel} ] && exit 143\n"
+)
+# The Snakemake conda environments, built where the network is: the jobs run their own `snakemake`
+# with the same `--conda-prefix` (spawn_jobs.py:320-331, v9.27.2) and would otherwise build each
+# environment on a compute node, which has no route to the channel (inbox #230, a). One bounded
+# step before the engine, like the image pre-pull; a failure is logged and the engine starts anyway.
+CONDA_PREBUILD_S = 3600
+_CONDA_PREBUILD = (
+    "{timeout} --foreground {s} {command} ||\n"
+    "  echo 'spectio: snakemake --conda-create-envs-only failed (the jobs build their"
+    " environments)' >&2\n"
     "[ -e {cancel} ] && exit 143\n"
 )
 # A Resume (P1 Task 30, dev-env §15.3 req. 16) runs in the parent's launch directory: the engine
@@ -511,6 +523,25 @@ def _software_args(spec: LaunchSpec) -> list[str]:
     return args
 
 
+def _conda_prebuild_args(spec: LaunchSpec) -> list[str] | None:
+    """The arguments of `snakemake --conda-create-envs-only` for a launch that deploys with conda
+    (inbox #230): the rule listing's, plus the software flags the engine gets (`--use-conda` or
+    a method list that names conda, in the user's extra_args or Spectio's own). None for any other
+    launch; a workflow profile owns its software, which is not read here."""
+    if spec.engine != "snakemake" or spec.profiles:
+        return None
+    software = _software_args(spec)
+    both = [*software, *spec.extra_args]
+    methods: list[str] = []  # the values of the last method flag: its `=` value, or the words
+    for i, arg in enumerate(both):  # up to the next flag
+        if _sets_software(arg, SOFTWARE_METHOD):
+            methods = [arg.partition("=")[2]] if "=" in arg else []
+            methods += itertools.takewhile(lambda w: not w.startswith("-"), both[i + 1 :])
+    if "--use-conda" not in both and "conda" not in methods:
+        return None
+    return [*_snakemake_base(spec), *software, *spec.extra_args, "--conda-create-envs-only"]
+
+
 def _checked(key: str, value: str) -> str:
     """A `constraint` or `gres` checked again before it is written (#401), as the names are."""
     if not {"constraint": CONSTRAINT, "gres": GRES}[key].fullmatch(value):
@@ -864,6 +895,13 @@ def render_head_script(spec: LaunchSpec) -> str:
             rules=shlex.quote(own + "/rules.txt"),
             cancel=shlex.quote(own + "/cancel"),
         )
+        if (prebuild := _conda_prebuild_args(spec)) is not None:  # inbox #230, option (a)
+            inner += _CONDA_PREBUILD.format(
+                timeout=tools["timeout"],
+                s=CONDA_PREBUILD_S,
+                command=" ".join([spec.engine_cmd, *map(shlex.quote, prebuild)]),
+                cancel=shlex.quote(own + "/cancel"),
+            )
     inner += _ENGINE.format(cancel=shlex.quote(own + "/cancel"), command=command)
     line = banner(spec)
     return _HEAD.format(
