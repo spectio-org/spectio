@@ -3055,3 +3055,13 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'specs/api-and-data-model.md' contains a link '../decisions/log.md#2026-12-20--a-launch-can-set-a-snakemake-rules-own-resources-set_resources-g3-smk-set-resources-inbox-231-a-assumed', but the doc 'decisions/log.md' does not contain an anchor '#2026-12-20--a-launch-can-set-a-snak
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+
+### #234 · Corpus fixes after rounds 8 to 12: decisions (Thomas, 2026-12-20)
+
+- **From:** [corpus failure patterns 2026-12-20](../research/corpus-failure-patterns-2026-12-20.md).
+- **#232 (conda `defaults`):** `repo.anaconda.com` is not allowed at the institute: Spectio maps `defaults` to conda-forge in the run's `.condarc` (option a). G3-CONDA-DEFAULTS-CHANNEL goes ahead.
+- **#231 (resources):** yes: a pre-submit floor (at least 1 CPU and 1 GB) for every job, plus per-process overrides (Snakemake `set_resources`, Nextflow `withName` blocks in the launch's `-c` config), shown to the user. Launch-time config overrides count as zero-intrusion. New lot G3-NF-RESOURCE-FLOOR.
+- **Snakemake engine:** upgrade the corpus server to the latest 9.x by default, with the missing packages, the old venv kept for rollback and the greens rerun (G3-SMK-ENGINE-UPGRADE). Thomas asked how engine upgrades are handled and whether several versions can be tested: Nextflow already runs a chosen version per run (`NXF_VER`, api §5.14); Snakemake has one installed version, and "several installed Snakemake versions" is not built: the upgrade lot proposes it as a successor.
+- **G3 count:** whole pipelines only; a Snakemake rule target proves the launch path, not the pipeline (Snakemake is at 6 of 30).
+- **Still open (batch 5 of the note):** default `--cores` for a Snakemake SLURM launch, the 120-minute environment time limit, a symlinked root Snakefile, the global v1 parser with a try-then-fallback.
+
