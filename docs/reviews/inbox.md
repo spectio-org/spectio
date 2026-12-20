@@ -3022,3 +3022,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) set it on the corpus server only, then re-run the two rows; (b) leave the default and count such pipelines as "pipeline" failures; (c) set it per launch (needs a runner change).
 - **Recommendation:** (a). **Assumed:** (a) is not applied by this lot (no server change on login1 beyond the run); the next corpus round sets it. *assumed: recommendation, pending Thomas*
 - **Applied (G3-R10-RUN, 2026-12-20):** (a) set on the corpus server (`[engines] nxf_syntax_parser = "v1"` in its `spectio.toml`); round 10 row 24 (mikrokondo) went green, row 28 (nf-gwas) passed the parser and failed later for another reason (pre-pull skipped, see Round 10 results).
+
+### #229 · Where does a Snakemake `workdir` run, so that `..` paths work? (lot G3-SMK-WORKDIR-PARENT, 2026-12-20)
+
+- **What:** round 10 rows 9 and 31 (zavolanlab/zarp, workdir `tests/test_integration_workflow_with_conda`) and 13 and 15 (zavolanlab/mirflowz, workdir `test`) failed with `FileNotFoundError: '../input_files/samples.tsv'` and `MissingInputException: ../scripts/trim_id_fasta.sh`: the launch directory mirrored the workdir only, so `..` left the mirror. Upstream CI runs them in place. Spec: [api-and-data-model §5.6](../specs/api-and-data-model.md).
+- **Options:** (a) mirror the pipeline root's top level, and the workdir at its place below it, the engine starting in `launch/<workdir>`; (b) mirror the workdir and its parent chain only (the same as (a) for a one-name workdir, less of the root); (c) leave it and count such pipelines as "pipeline" failures.
+- **Recommendation:** (a): the relative position is kept whatever the pipeline reads above the workdir, and nothing is linked from outside the pipeline root. **Assumed:** (a), built. *assumed: recommendation, pending Thomas*
+- **Cost:** the outputs of a workdir run are under `<launch>/<workdir>/` (served as any launch-directory path); `.snakemake/` too.

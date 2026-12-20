@@ -621,7 +621,7 @@ def _snakemake_base(spec: LaunchSpec, target: RunTarget | None = None) -> list[s
         "--snakefile",
         str(snakefile),
         "--directory",
-        str(spec.engine_dir),
+        str(_run_dir(spec)),
         *rule,
         "--configfile",
         *files,
@@ -1008,16 +1008,21 @@ ROOT_LINK_SKIPPED = frozenset(
 )
 
 
-def _mirrored(spec: LaunchSpec) -> Path:
-    """The pipeline directory the launch directory mirrors: its root, or the run's `workdir`
-    (`.test`: T1 issue 1), a directory reached through no symbolic link, so that nothing is
-    linked from outside the pipeline. Raises ValueError."""
+def _workdir_parts(spec: LaunchSpec) -> list[str]:
+    """The names of the run's `workdir` in the pipeline (none without one). Raises ValueError."""
     if spec.workdir is None:
-        return spec.location
+        return []
     try:
-        parts = check_pipeline_path(spec.workdir).split("/")
+        return check_pipeline_path(spec.workdir).split("/")
     except ValueError as exc:
         raise ValueError(f"workdir: {exc}") from None
+
+
+def _mirrored(spec: LaunchSpec) -> Path:
+    """The pipeline directory the launch directory mirrors at its engine level: the root, or
+    the run's `workdir` (`.test`: T1 issue 1), a directory reached through no symbolic link,
+    so that nothing is linked from outside the pipeline. Raises ValueError."""
+    parts = _workdir_parts(spec)
     path = spec.location
     for part in parts:
         path = path / part
@@ -1030,7 +1035,7 @@ def _mirrored(spec: LaunchSpec) -> Path:
     return path
 
 
-def _copy_pipeline_config(spec: LaunchSpec, base: Path) -> None:
+def _copy_pipeline_config(base: Path, dest: Path) -> None:
     """The pipeline directory's `config/` into the engine's launch directory (inbox #161,
     Snakedeploy-style), so that `configfile: "config/config.yaml"` and `config/samples.tsv`
     resolve as they do from the repository root: the engine runs in the launch directory
@@ -1038,10 +1043,11 @@ def _copy_pipeline_config(spec: LaunchSpec, base: Path) -> None:
     Resume of a launch this feature made copies nothing. Only regular files and directories
     are copied: a `config` that is a symbolic link, and any link, FIFO or socket inside, are
     skipped, as is a file over MAX_CONFIG_FILE; past MAX_CONFIG_TOTAL bytes or
-    MAX_CONFIG_ENTRIES entries the launch stops (SEC-362-02, -03). `base` is the pipeline's
-    root, or the run's workdir (`_mirrored`)."""
+    MAX_CONFIG_ENTRIES entries the launch stops (SEC-362-02, -03). `base` is a directory of the
+    pipeline (its root, or a level of the run's workdir: `_mirror_pipeline`), `dest` its
+    counterpart in the launch directory."""
     source = base / "config"
-    target = spec.engine_dir / "config"
+    target = dest / "config"
     try:
         st = os.lstat(source)
     except OSError:
@@ -1082,7 +1088,9 @@ def _copy_pipeline_config(spec: LaunchSpec, base: Path) -> None:
         raise
 
 
-def _link_pipeline_root(spec: LaunchSpec, base: Path) -> None:
+def _link_pipeline_root(
+    base: Path, dest: Path, *, mirror_dirs: bool, descend: str | None = None
+) -> None:
     """The pipeline directory's top-level files and directories as symbolic links in the
     engine's launch directory (issue #367), so a Snakefile that reads `open("VERSION")` or
     `workflow/data/x.bed.gz` runs as it does from the repository root: the engine runs in the
@@ -1092,11 +1100,14 @@ def _link_pipeline_root(spec: LaunchSpec, base: Path) -> None:
     repository. A name the launch directory has already is kept (`os.path.lexists`: a
     dangling link counts), so a Resume keeps what it has, the parent's links included, which
     point at the parent's repository (SEC-367-03); past MAX_ROOT_LINKS entries, in the
-    directory's own order, the linking stops, and does not fail. `base` is the pipeline's
-    root, or the run's workdir (`_mirrored`). With a workdir, a directory of the mirror is a
-    real directory of the launch directory holding a link to each file inside, recursively
-    (T1 issue 8): `os.walk` from the launch directory lists a link to a directory but never
-    enters it, so a pipeline that walks its workdir would find nothing."""
+    directory's own order, the linking stops, and does not fail. `base` is a directory of the
+    pipeline (its root, or a level of the run's workdir: `_mirror_pipeline`), `dest` its
+    counterpart in the launch directory; `descend` names the entry that is the next level of
+    the workdir, left to `_mirror_pipeline` (a real directory, not a link). With `mirror_dirs`
+    (the workdir itself), a directory of the mirror is a real directory of the launch
+    directory holding a link to each file inside, recursively (T1 issue 8): `os.walk` from the
+    launch directory lists a link to a directory but never enters it, so a pipeline that
+    walks its workdir would find nothing."""
     budget = [MAX_ROOT_LINKS]
     try:
         entries = os.scandir(base)
@@ -1108,9 +1119,11 @@ def _link_pipeline_root(spec: LaunchSpec, base: Path) -> None:
                 return
             # Spectio's own names (`.spectio/`, the launch lock) are never the repository's
             # (SEC-367-02)
+            if entry.name == descend:
+                continue
             if entry.name in ROOT_LINK_SKIPPED or entry.name.startswith(".spectio"):
-                if entry.name == "resources" and spec.workdir is not None:
-                    _mirror_dir(entry.path, spec.engine_dir / "resources", budget)
+                if entry.name == "resources" and mirror_dirs:
+                    _mirror_dir(entry.path, dest / "resources", budget)
                 continue
             try:
                 st = entry.stat(follow_symlinks=False)
@@ -1118,10 +1131,10 @@ def _link_pipeline_root(spec: LaunchSpec, base: Path) -> None:
                 continue
             if not (stat.S_ISREG(st.st_mode) or stat.S_ISDIR(st.st_mode)):
                 continue
-            target = spec.engine_dir / entry.name
+            target = dest / entry.name
             if os.path.lexists(target):
                 continue
-            if stat.S_ISDIR(st.st_mode) and spec.workdir is not None:  # T1 issue 8
+            if stat.S_ISDIR(st.st_mode) and mirror_dirs:  # T1 issue 8
                 _mirror_dir(entry.path, target, budget)
                 continue
             try:
@@ -1169,6 +1182,36 @@ def _mirror_dir(source: str, target: Path, budget: list[int]) -> None:
                 os.symlink(os.path.abspath(entry.path), link)
             except OSError:
                 continue
+
+
+def _mirror_pipeline(spec: LaunchSpec) -> None:
+    """The pipeline in the engine's launch directory: its root (`config/` copied, the rest
+    linked), or, with a `workdir`, the root and each level down to the workdir, with the same
+    relative position as in the pipeline (a real directory per level, the engine starting in
+    the last one: `_run_dir`), so that a path of the pipeline that goes up (`../scripts/x.sh`,
+    `../input_files/samples.tsv`) reaches the root's entries as in the checkout (round 10).
+    Everything linked is inside the pipeline root and reached through no link (`_mirrored`).
+    Raises ValueError."""
+    _mirrored(spec)  # the workdir is a real directory of the pipeline, through no link
+    source, dest = spec.location, spec.engine_dir
+    parts = _workdir_parts(spec)
+    for part in parts:
+        _copy_pipeline_config(source, dest)
+        _link_pipeline_root(source, dest, mirror_dirs=False, descend=part)
+        source, dest = source / part, dest / part
+        try:
+            os.mkdir(dest, 0o700)
+        except FileExistsError:  # a level of an earlier launch: kept if it is a real directory
+            if not stat.S_ISDIR(os.lstat(dest).st_mode):
+                raise ValueError("workdir: not a real directory in the launch directory") from None
+    _copy_pipeline_config(source, dest)  # the engine's config/ (inbox #161)
+    _link_pipeline_root(source, dest, mirror_dirs=bool(parts))  # the top level (issue #367)
+
+
+def _run_dir(spec: LaunchSpec) -> Path:
+    """Where the Snakemake engine works (`--directory`): the launch directory, or the level of
+    it that mirrors the run's workdir (`_mirror_pipeline`)."""
+    return spec.engine_dir.joinpath(*_workdir_parts(spec))
 
 
 def _layer_dir(fd: int, name: str) -> int:
@@ -1248,9 +1291,7 @@ def write_launch_files(spec: LaunchSpec) -> Path:
             _write_nextflow_layers(fd, spec)  # api §5.7, §5.14
             unpack_nf_spectio({**os.environ, **spec.env})
         else:
-            base = _mirrored(spec)  # the root, or the run's workdir (T1 issue 1)
-            _copy_pipeline_config(spec, base)  # the engine's config/ (inbox #161)
-            _link_pipeline_root(spec, base)  # the repository's top level (issue #367)
+            _mirror_pipeline(spec)  # the root, or the workdir in its place (T1 issue 1)
             if spec.software_cache is not None:
                 for name in _cache_dirs(spec):
                     _private_dir(spec.software_cache / name)

@@ -2094,7 +2094,8 @@ def test_snakemake_test_snakefile_and_params_file(home: Path) -> None:
     )
     args = engine_args(spec)
     assert args[args.index("--snakefile") + 1] == str(location / ".test" / "Snakefile_1")
-    assert args[args.index("--directory") + 1] == str(spec.launch_dir)  # the outputs stay here
+    # the engine works in the level of the launch directory that mirrors the workdir
+    assert args[args.index("--directory") + 1] == str(spec.launch_dir / ".test")
     at = args.index("--configfile")
     assert args[at + 1 : at + 4] == [
         str(location / ".test" / "config-simple" / "config.yml"),
@@ -2209,7 +2210,7 @@ def test_snakemake_workdir_is_mirrored(home: Path, bridges: Path) -> None:
     _pipeline_with_test(home)
     spec = snakemake_spec(home, workdir=".test")
     assert write_launch_files(spec).is_file()
-    launch = spec.launch_dir
+    launch = spec.launch_dir / ".test"  # the engine's directory, the workdir's place
     config = launch / "config"
     assert not config.is_symlink()
     assert (config / "config.yaml").read_text() == "samples: config/samples.tsv\n"
@@ -2219,7 +2220,8 @@ def test_snakemake_workdir_is_mirrored(home: Path, bridges: Path) -> None:
     simple = launch / "config-simple"
     assert not simple.is_symlink() and (simple / "config.yml").is_symlink()
     assert not (launch / "results").exists()
-    assert not (launch / "workflow").exists()  # the root is not mirrored
+    assert not (launch / "workflow").exists()  # the workdir's own entries only
+    assert (spec.launch_dir / "workflow").is_symlink()  # the root's, one level up (round 10)
 
 
 def test_snakemake_workdir_directories_are_real_and_walkable(home: Path, bridges: Path) -> None:
@@ -2233,7 +2235,7 @@ def test_snakemake_workdir_directories_are_real_and_walkable(home: Path, bridges
     (test / "ngs-test-data" / "README").write_text("x\n")
     spec = snakemake_spec(home, workdir=".test")
     assert write_launch_files(spec).is_file()
-    launch = spec.launch_dir
+    launch = spec.launch_dir / ".test"
     assert (launch / "ngs-test-data").is_dir() and not (launch / "ngs-test-data").is_symlink()
     assert (launch / "ngs-test-data" / "raw").is_dir()
     assert (launch / "ngs-test-data" / "raw" / "a.fastq").is_symlink()
@@ -2256,10 +2258,10 @@ def test_snakemake_workdir_resources_inputs_are_linked_file_by_file(
     (resources / "sub").mkdir()
     (resources / "sub" / "more.vcf").write_text("##vcf2\n")
     spec = snakemake_spec(home, workdir=".test")
-    (spec.launch_dir / "resources").mkdir(parents=True)
-    (spec.launch_dir / "resources" / "kept.txt").write_text("mine\n")
+    (spec.launch_dir / ".test" / "resources").mkdir(parents=True)
+    (spec.launch_dir / ".test" / "resources" / "kept.txt").write_text("mine\n")
     assert write_launch_files(spec).is_file()
-    out = spec.launch_dir / "resources"
+    out = spec.launch_dir / ".test" / "resources"
     assert not out.is_symlink()
     assert (out / "sample.vcf").is_symlink() and (out / "sample.vcf").read_text() == "##vcf\n"
     assert (out / "sub").is_dir() and not (out / "sub").is_symlink()
@@ -2293,6 +2295,69 @@ def test_snakemake_workdir_refused(home: Path, bridges: Path, kind: str) -> None
     with pytest.raises(ValueError, match="workdir"):
         write_launch_files(spec)
     assert not (spec.launch_dir / "secret").exists()
+
+
+def test_snakemake_workdir_parent_paths_resolve(home: Path, bridges: Path) -> None:
+    """Round 10 (zarp, mirflowz): the engine works in `launch/<workdir>`, the workdir keeping
+    its position in the tree, so `../scripts/x.sh` and `../input_files/samples.tsv` reach the
+    pipeline root's entries as in the checkout. The root's top-level directories are links to
+    the pipeline, its output directories are not linked, the workdir's own entries are real."""
+    location = _pipeline_with_test(home)
+    (location / "scripts").mkdir()
+    (location / "scripts" / "trim.sh").write_text("#!/bin/sh\n")
+    (location / "input_files").mkdir()
+    (location / "input_files" / "samples.tsv").write_text("a\n")
+    (location / "results").mkdir(exist_ok=True)
+    (location / "logs").mkdir()
+    spec = snakemake_spec(home, workdir=".test")
+    assert write_launch_files(spec).is_file()
+    run = spec.launch_dir / ".test"
+    assert run.is_dir() and not run.is_symlink()
+    assert (run / ".." / "scripts" / "trim.sh").read_text() == "#!/bin/sh\n"
+    assert (run / ".." / "input_files" / "samples.tsv").read_text() == "a\n"
+    assert (run / "data" / "a.fastq").read_text() == "@a\n"
+    assert not (spec.launch_dir / "results").exists() and not (spec.launch_dir / "logs").exists()
+    assert not (spec.launch_dir / ".test" / "results").exists()  # never linked, as before
+
+
+def test_snakemake_deep_workdir_keeps_every_level(home: Path, bridges: Path) -> None:
+    """A workdir of several names: each level a real directory with its siblings linked."""
+    location = _pipeline_with_test(home)
+    (location / "scripts").mkdir()
+    (location / "scripts" / "trim.sh").write_text("#!/bin/sh\n")
+    deep = location / "tests" / "integration"
+    deep.mkdir(parents=True)
+    (deep / "f.txt").write_text("f\n")
+    (location / "tests" / "other.txt").write_text("o\n")
+    spec = snakemake_spec(home, workdir="tests/integration")
+    assert write_launch_files(spec).is_file()
+    base = spec.launch_dir
+    assert (base / "tests").is_dir() and not (base / "tests").is_symlink()
+    assert (base / "tests" / "other.txt").read_text() == "o\n"
+    assert (base / "scripts").is_symlink()
+    assert (base / "tests" / "integration" / ".." / ".." / "scripts" / "trim.sh").is_file()
+    args = engine_args(spec)
+    assert args[args.index("--directory") + 1] == str(base / "tests" / "integration")
+
+
+def test_snakemake_workdir_parent_links_stay_inside_the_pipeline(home: Path, bridges: Path) -> None:
+    """The mirror of the levels above the workdir links no symbolic link of the pipeline, and
+    nothing outside it."""
+    location = _pipeline_with_test(home)
+    outside = home / "outside"
+    outside.mkdir()
+    (outside / "secret").write_text("x\n")
+    (location / "escape").symlink_to(outside)
+    (location / "ok.txt").write_text("ok\n")
+    spec = snakemake_spec(home, workdir=".test")
+    assert write_launch_files(spec).is_file()
+    assert not os.path.lexists(spec.launch_dir / "escape")
+    assert (spec.launch_dir / "ok.txt").resolve() == (location / "ok.txt").resolve()
+    for top, dirs, names in os.walk(spec.launch_dir):
+        for name in [*dirs, *names]:
+            path = Path(top, name)
+            if path.is_symlink():
+                assert path.resolve().is_relative_to(location.resolve())
 
 
 def test_an_edited_samplesheet_is_written_into_the_launch_directory(
