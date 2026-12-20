@@ -2118,3 +2118,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** G3-SET-RESOURCES-LAND (new) continues on `lot/G3-SMK-SET-RESOURCES` and fixes the decision-log link that failed the docs gate; G3-R13-RUN now depends on it instead of the blocked lot.
 - **Why.** The lot's code and tests passed; only `mkdocs build --strict` failed, on one anchor. Rows 13 and 15 of round 13 need the change.
 - **Where.** [Steering review 2026-12-20 08:50](../reviews/steering-2026-12-20-0850.md).
+
+## 2026-12-20 — Steering 21:45: fix the `set_resources` anchor in a named lot (assumed: steering)
+
+- **Decided.** G3-SET-RESOURCES-ANCHOR (new) continues on `lot/G3-SMK-SET-RESOURCES` and changes one link: `log.md#2026-12-20--a-launch…` (two dashes) becomes `#2026-12-20-a-launch…` (one, as Python-Markdown's default slug gives). Its exit check runs the driver's own docs gate (`mkdocs.dev.yml`, fails on a WARNING line). G3-SET-RESOURCES-LAND is rejected; G3-NF-RESOURCE-FLOOR and G3-R13-RUN depend on the new lot.
+- **Why.** LAND failed twice on the same warning: its check built `mkdocs.yml` and took exit 0 as a pass, while the build prints a WARNING line that the driver's gate rejects.
+- **Where.** [Steering review 2026-12-20 21:45](../reviews/steering-2026-12-20-2145.md).
