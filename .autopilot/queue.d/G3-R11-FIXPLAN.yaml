@@ -1,0 +1,9 @@
+lots:
+  - {id: G3-SMK-SET-RESOURCES, status: proposed, proposed_by: G3-R11-FIXPLAN, track: T1, goal: G3, brief: lots/g3-smk-set-resources.md, route: sonnet, needs: [],
+     max_usd: 4, max_turns: 80,
+     writes: ["packages/spectio-server/src/spectio_server/**", "packages/spectio-server/tests/**", "docs/specs/api-and-data-model.md", "docs/decisions/log.md", ".autopilot/queue.d/G3-SMK-SET-RESOURCES.yaml"],
+     exit_check: "uv run -q --no-project --with pytest pytest packages/spectio-server/tests -k set_resources -x -q"}
+  - {id: G3-R12-ROWS-MORE, status: proposed, proposed_by: G3-R11-FIXPLAN, track: T1, goal: G3, brief: lots/g3-r12-rows-more.md, route: sonnet, needs: [],
+     max_usd: 3, max_turns: 60,
+     writes: ["tests/pipelines/real/r12/plan.yaml", "docs/progress/T1-corpus.md", ".autopilot/queue.d/G3-R12-ROWS-MORE.yaml"],
+     exit_check: "uv run -q --no-project --with pyyaml python3 -c \"import yaml,sys;p=yaml.safe_load(open('tests/pipelines/real/r12/plan.yaml'))['plan'];sys.exit(len(p)<25)\" && grep -q 'ceiling of 30' docs/progress/T1-corpus.md"}

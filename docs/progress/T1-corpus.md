@@ -705,6 +705,30 @@ How this is counted (as for round 10): distinct pipelines and modules green in r
 
 **Not checked:** the UI (nothing opened); the zarp conda cache failure (row 9) was not retried; the TBvar, mikropml and smk-rnaseq-counts causes are the first error lines of their logs, not traced further.
 
+### Round 12 plan
+
+!!! info "2026-12-20 · lot G3-R11-FIXPLAN · plan only: every fix was read from the pinned trees with `gh api`; nothing was run, pulled or cloned"
+    `tests/pipelines/real/r12/plan.yaml` holds 21 rows: 13 rows of round 11 that failed, Nextflow row 28 of round 10, and 6 new Snakemake rows (108 to 113). Rows 31 and 101 (green in round 11) are not carried. Two rows are dropped (104, 106). Same schema as `r11/plan.yaml`; the driver is `r11/drive_plan.py`.
+
+| n | row | what the trees show | mark in the plan |
+|---|---|---|---|
+| 37 | mosaicatcher-pipeline v2.5.6, whole | the CI config is `.tests/config/simple_config_mosaicatcher.yaml` (the plan said `simple_config.yaml`, which does not exist). The test data are in the `.tests` submodule (`data_CHR17/RPE-BM510/{bam,fastq}`). The `MissingInputException` of round 11 names an *output* path under `.tests/data_CHR17`: its inputs are `workflow/data/normalization/...`, which belong to the **second** submodule `workflow/data` (mosaicatcher-referencedata, both files present in its tree). So the thing to check is that the server's checkout holds `workflow/data/normalization/` | args fixed, check named |
+| 39 | mosaicatcher-pipeline, `dl_example_data` | same wrong config name; the `wget` from `sandbox.zenodo.org` exited 8 | name fixed, `retry: env` |
+| 103 | TBvar v1.1.5 | Spectio validates `params` against `workflow/schemas/config.schema.yaml` (it requires `files`, `NCBI`, `BWA`, `SAMBAMBA`, `GATK`) and the plan sent none. The tree ships the config: `.test/config/config.yml` | `--configfile .test/config/config.yml` |
+| 13, 15 | mirflowz v0.10.0 | the rule declares `mem=60` (`prepare.smk` lines 172 to 175); the pipeline's own `test/cluster.json` reads it as `{resources.mem}G`. A launch cannot raise it: `default_resources` is a default that the rule's own value beats (api §5.7), and per-rule `--set-resources` is 0.0.2. No profile in the tree helps | `blocked: resource override`, [inbox #231](../reviews/inbox.md#231-can-a-launch-override-a-snakemake-rules-own-resources-lot-g3-r11-fixplan-2026-12-20) |
+| 104 | mikropml v1.3.0 | the `dplyr` join error comes from R packages: `workflow/envs/mikropml.yml` pins only `r-base=4`, `r-mikropml>=1.5.0` and an unpinned `r-tidyverse`. The tree gives no pin to fix it with | dropped |
+| 106 | smk-rnaseq-counts v1.3.9 | the pipeline's own test files disagree: `ercc.gtf` has an exon `ERCC-00002 1 1045`, `ercc.fa` holds 540 bases | dropped |
+| 107 | kGWASflow v1.3.0 | `needs: G3-SMK-EMPTY-SCHEMA`. A second blocker: the tree has no `test/` directory, but the configs name `test/config_ecoli/...` and `test/data/...`; the ecoli samples are SRA accessions with empty `fq1` and `fq2` | `needs`; measures the schema fix only, not counted as an expected green |
+| 1, 9, 11, 35, 39, 41, 43, 102, 105 | site failures of round 11 | not edited. Rows 9, 35, 41, 43 and 105 get `needs: G3-SMK-CONDA-PREBUILD` (the conda environment cannot be built on the compute node; [inbox #230](../reviews/inbox.md#230-snakemake-conda-environments-cannot-be-built-on-login1s-compute-nodes-pre-build-them-on-the-login-node-lot-g3-r11-run-2026-12-20)); row 102 needs `libnsl.so.1` on the EL10 nodes | `retry: env` |
+| 28 | nf-gwas v1.0.11 (Nextflow) | carried unchanged from round 10: it measures `G3-INSPECT-TRAILING` | `retry: fix` |
+| 108 to 113 | kallisto-sleuth v4.1.1, gatk-variant-calling v2.1.1, cyrcular-calling v2.1.1, rna-seq-pop v2.3.0, star-arriba-fusion-calling v1.0.2, dna-seq-varlociraptor v6.13.1 | new; each with the arguments of its upstream CI (read from `.github/workflows`), test data in the tree or in a submodule. Several download a genome at run time, as rows 11 and 103 do | new |
+
+**Ceiling.** Distinct Snakemake greens are 11 today. If every row that can run passes, round 12 adds the 8 pipelines of rows 1, 11, 35 and 41, 37 and 39, 43, 102, 103 and 105, plus the 6 new rows: 25. Rows 13 and 15 (mirflowz) would make 26 once a launch can override a rule's resources; row 107 would make 27. **This plan cannot reach 30 greens in one round**: it needs at least 3 more rows, or a second round. A lot to find them is queued (`G3-R12-ROWS-MORE`).
+
+**For the run (`G3-R12-RUN`).** Skip rows 13 and 15 (`--skip 13,15`) until the resource contract exists. Rows with `needs:` start only when that lot is merged and installed in the corpus server. The four first-error readings above (rows 37, 103, 104, 106) come from the trees, not from logs; the cut error text of row 37 is the one diagnosis to confirm first.
+
+**Not verified.** Nothing ran. The new rows' arguments are those of upstream CI, read from the workflows; whether each passes the launch (for example the symbolic links under `.test/resources/scenarios` of cyrcular-calling) is for round 12 to show. Download steps (Ensembl, NCBI, Zenodo) from the compute nodes are unchecked **[to be validated]**.
+
 ### Examples for the UI review
 
 Real runs on the server. The screenshots are in `docs/assets/t1-r7/`:
