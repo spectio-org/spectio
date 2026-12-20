@@ -126,6 +126,13 @@ _CONDA_PKGS = (
     "trap spectio_rm_pkgs EXIT\n"
     'export CONDA_PKGS_DIRS="$spectio_pkgs"\n'
 )
+# An environment file that lists `defaults` makes conda read `repo.anaconda.com`, which a login node
+# may not reach while `conda.anaconda.org` is open (round 12, rows 11, 35, 41, 43, 105, 109;
+# inbox #232, a). The head points `default_channels` at conda-forge, so `defaults` resolves there
+# for the pre-build and the jobs (both read the exported file). Tested on login1, 2026-12-20:
+# `conda env create --dry-run` of WeavePop's agat.yaml fails without it and solves with it.
+CONDARC_TEXT = "default_channels:\\n  - https://conda.anaconda.org/conda-forge\\n"
+_CONDARC = "printf '%b' {text} > {path} || exit 1\nexport CONDARC={path}\n"
 SESSION_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 LOCK = ".spectio-launch.lock"  # in the engine's directory, while a head of Spectio runs there
 LOCKED = 75  # head.exit's code when another head holds the lock
@@ -824,6 +831,10 @@ def render_head_script(spec: LaunchSpec) -> str:
         and "CONDA_PKGS_DIRS" not in spec.env
         and "conda" in _cache_dirs(spec)
     )
+    # #232: a CONDARC in the environment's env is the user's own and wins, as CONDA_PKGS_DIRS does.
+    conda_rc = (
+        spec.engine == "snakemake" and "CONDARC" not in spec.env and "conda" in _cache_dirs(spec)
+    )
     inner = (
         f"trap : INT TERM\ncd -- {shlex.quote(str(spec.engine_dir))} || exit 1\nexport {exports}\n"
     )
@@ -889,6 +900,10 @@ def render_head_script(spec: LaunchSpec) -> str:
                 mktemp=tools["mktemp"],
                 rm=tools["rm"],
                 template=shlex.quote(f"{CONDA_PKGS_BASE}/spectio-conda.XXXXXX"),
+            )
+        if conda_rc:  # `defaults` resolves on conda-forge (#232)
+            inner += _CONDARC.format(
+                text=shlex.quote(CONDARC_TEXT), path=shlex.quote(own + "/condarc")
             )
         if spec.resume_of is not None and spec.resume_of.unlock:  # `cli.py:1226`, v9.27.1
             unlock = " ".join([spec.engine_cmd, *map(shlex.quote, _snakemake_base(spec))])

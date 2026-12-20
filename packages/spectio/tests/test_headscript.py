@@ -694,6 +694,28 @@ def test_snakemake_conda_pkgs_dirs_given_by_the_user_wins(home: Path, bridges: P
     assert exported(spec)["CONDA_PKGS_DIRS"] == given
 
 
+def test_snakemake_condarc_points_defaults_at_conda_forge(home: Path, bridges: Path) -> None:
+    """#232 (a): a login node may not reach `repo.anaconda.com`, which an environment file that
+    lists `defaults` makes conda read; the head writes a condarc under the run's `.spectio/` whose
+    `default_channels` is conda-forge and exports it before the pre-build, so jobs inherit it."""
+    spec = snakemake_spec(home, software_cache=home / "cache", software=["conda"])
+    stub_engine(home / "bin", CONDA_PKGS_STUB)
+    text = render_head_script(spec)
+    # before the pre-build and the engine
+    assert text.index("export CONDARC=") < text.index("--conda-create-envs-only")
+    assert run_head(spec).returncode == 7
+    rc = spec.launch_dir / ".spectio" / "condarc"
+    assert exported(spec)["CONDARC"] == str(rc)
+    assert rc.read_text() == "default_channels:\n  - https://conda.anaconda.org/conda-forge\n"
+    # no conda deployed, a workflow profile, or a CONDARC of the user's own: none is written
+    assert "CONDARC" not in render_head_script(replace(spec, software=["apptainer"]))
+    assert "CONDARC" not in render_head_script(replace(spec, profiles=["slurm"]))
+    given = replace(spec, env={"CONDARC": str(home / "my-condarc")})
+    assert "export CONDARC=" not in render_head_script(given)
+    assert run_head(given).returncode == 7
+    assert exported(given)["CONDARC"] == str(home / "my-condarc")
+
+
 PREBUILD_STUB = """#!/bin/bash
 printf '%s\\0' "$@" >> calls.out; printf '\\n' >> calls.out
 case " $* " in *" --conda-create-envs-only "*) exit 5;; esac
