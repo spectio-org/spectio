@@ -1,0 +1,4 @@
+lots:
+  - {id: G3-R11-RUN, status: proposed, proposed_by: G3-R10-FIXPLAN, track: T1, goal: G3, brief: lots/g3-r11-run.md, route: sonnet, needs: [cluster], max_usd: 4, max_turns: 80,
+     writes: ["docs/progress/T1-corpus.md", "tests/pipelines/real/history.jsonl", "tests/pipelines/real/r11/results/**"],
+     exit_check: "grep -q 'Round 11 greens' docs/progress/T1-corpus.md && test -s tests/pipelines/real/r11/results/results.jsonl"}

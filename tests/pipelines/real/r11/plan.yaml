@@ -1,0 +1,413 @@
+# Run catalog of corpus round 11 (G3-R10-FIXPLAN, 2026-12-20): the Snakemake rows of round 10 that failed on the plan, corrected from the pinned trees (read with `gh api`, nothing run), plus 7 new rows.
+# Every pin and path was read at the tag on 2026-12-20; the arguments of rows 101, 102, 104, 106 and 107 are the author's own or inferred [to be validated].
+# `needs: G3-SMK-WORKDIR-PARENT` marks rows 9, 13, 15, 31; `retry: env` marks rows 1, 11, 43 (unchanged plan). Paths of --snakefile, --configfile, --workflow-profile are relative to the pipeline root (api §5.6).
+# `dropped` lists the round 10 rows that cannot run from a plain launch, with the reason; the Nextflow rows of round 10 are not in this file.
+plan:
+- n: 9
+  wave: 11
+  slot: 1
+  kind: pipeline
+  engine: snakemake
+  location: zavolanlab/zarp
+  version: v1.0.0
+  data_class: bulk_rna
+  origin: zavolanlab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: tests/test_integration_workflow_with_conda
+  args: --snakefile workflow/Snakefile --configfile tests/input_files/config.yaml --sdm conda --cores 2 --notemp
+  test_config: tests/input_files/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/zavolanlab/zarp/tree/v1.0.0
+  notes: 'CI runs tests/test_integration_workflow_with_conda/test.local.sh, which cd''s into that directory and calls snakemake with exactly these arguments (profile ../../profiles/local-conda replaced by --sdm conda --cores 2; the profile''s other settings were not compared [to be validated]). Needs G3-SMK-WORKDIR-PARENT (merged on the integration branch, commit 171456e6; the corpus server must carry it): the config holds `..` paths that the workdir mirror used to lose (round 10).'
+  needs: G3-SMK-WORKDIR-PARENT
+- n: 13
+  wave: 11
+  slot: 2
+  kind: pipeline
+  engine: snakemake
+  location: zavolanlab/mirflowz
+  version: v0.10.0
+  data_class: small_rna
+  origin: zavolanlab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: test
+  args: --snakefile workflow/Snakefile --configfile test/config.yaml --sdm conda --cores 2 --rerun-incomplete --no-hooks
+  test_config: test/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/zavolanlab/mirflowz/tree/v0.10.0
+  notes: 'CI runs test/test_workflow_local_with_conda.sh (cd test; the same arguments, --cores 4 there). Test inputs in test/test_files. Needs G3-SMK-WORKDIR-PARENT (merged on the integration branch, commit 171456e6; the corpus server must carry it): the config holds `..` paths that the workdir mirror used to lose (round 10).'
+  needs: G3-SMK-WORKDIR-PARENT
+- n: 15
+  wave: 11
+  slot: 3
+  kind: rule
+  engine: snakemake
+  location: zavolanlab/mirflowz
+  version: v0.10.0
+  data_class: small_rna
+  origin: zavolanlab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: test
+  args: --snakefile workflow/Snakefile --configfile test/config.yaml --sdm conda --cores 2
+  test_config: test/config.yaml
+  rule: generate_segemehl_index_genome
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/zavolanlab/mirflowz/tree/v0.10.0
+  notes: 'Target generate_segemehl_index_genome (prepare.smk); 13 rules of the workflow have no wildcard in their output. Needs G3-SMK-WORKDIR-PARENT (merged on the integration branch, commit 171456e6; the corpus server must carry it): the config holds `..` paths that the workdir mirror used to lose (round 10).'
+  needs: G3-SMK-WORKDIR-PARENT
+- n: 31
+  wave: 11
+  slot: 4
+  kind: rule
+  engine: snakemake
+  location: zavolanlab/zarp
+  version: v1.0.0
+  data_class: bulk_rna
+  origin: zavolanlab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: tests/test_integration_workflow_with_conda
+  args: --snakefile workflow/Snakefile --configfile tests/input_files/config.yaml --sdm conda --cores 2
+  test_config: tests/input_files/config.yaml
+  rule: prepare_multiqc_config
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/zavolanlab/zarp/tree/v1.0.0
+  notes: 'Target prepare_multiqc_config (Snakefile): one local job, no download. Needs G3-SMK-WORKDIR-PARENT (merged on the integration branch, commit 171456e6; the corpus server must carry it): the config holds `..` paths that the workdir mirror used to lose (round 10).'
+  needs: G3-SMK-WORKDIR-PARENT
+- n: 35
+  wave: 11
+  slot: 5
+  kind: rule
+  engine: snakemake
+  location: magwenelab/WeavePop
+  version: v1.0.0
+  data_class: genomics
+  origin: independent-lab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --sdm conda --cores 2 --configfile test/config/config.yaml
+  test_config: test/config/config.yaml
+  rule: agat_config
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/magwenelab/WeavePop/tree/v1.0.0
+  notes: 'Target agat_config (common.smk): one local job. Fix after round 10 (read at v1.0.0): `test/config/config.yaml` sets `project_directory: "test"`, "relative to WeavePop/", and every other path (`config/metadata.csv`, `data/samples`, `data/references`) is relative to it; so the run starts at the repository root, not in `test`. Round 10 used workdir `test`, which made `project_directory` resolve to `test/test`; the Snakefile then stops with a bare `exit(1)` (workflow/Snakefile lines 88-92, 212 print to a log file, which hid the cause). The Snakefile is workflow/Snakefile (default). No upstream CI at the tag; invocation read from the config comments [to be validated].'
+- n: 41
+  wave: 11
+  slot: 6
+  kind: pipeline
+  engine: snakemake
+  location: magwenelab/WeavePop
+  version: v1.0.0
+  data_class: genomics
+  origin: independent-lab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --sdm conda --cores 2 --configfile test/config/config.yaml
+  test_config: test/config/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/magwenelab/WeavePop/tree/v1.0.0
+  notes: 'Same pin and same fix as row 35 (the repository root, not `test`, is the working directory: `project_directory: "test"` in the test config). Whole test workflow; RepeatModeler/RepeatMasker run with the fake database (`use_fake_database: True`) [to be validated].'
+- n: 37
+  wave: 11
+  slot: 7
+  kind: pipeline
+  engine: snakemake
+  location: friendsofstrandseq/mosaicatcher-pipeline
+  version: v2.5.6
+  data_class: single_cell_genomics
+  origin: friendsofstrandseq (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --sdm conda --cores 2 --configfile .tests/config/simple_config.yaml
+  test_config: .tests/config/simple_config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/friendsofstrandseq/mosaicatcher-pipeline/tree/v2.5.6
+  notes: 'Fix after round 10: back to the upstream CI file `.tests/config/simple_config.yaml` (main.yaml: "--cores 1 --use-conda --latency-wait 60 --configfile .tests/config/simple_config.yaml", repository root). Round 10 used the mock config of `github-actions-runner/.tests-mock/`, whose files are all empty (size 0 at v2.5.6, read with `gh api git/trees/v2.5.6`). `.tests` is a Git submodule: the launch fetches submodules (T1 issue 2, 2026-12-09; a run of this pipeline succeeded on 2026-12-09, 227 of 227 jobs) and a dot directory is accepted as `params_file` since G3-SMK-LAUNCH (api §5.6). The corpus server checkout must hold the fetched submodule [to be validated]. Whole pipeline on the chr17 test data (about 2 h).'
+- n: 39
+  wave: 11
+  slot: 8
+  kind: rule
+  engine: snakemake
+  location: friendsofstrandseq/mosaicatcher-pipeline
+  version: v2.5.6
+  data_class: single_cell_genomics
+  origin: friendsofstrandseq (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --sdm conda --cores 2 --configfile .tests/config/simple_config.yaml
+  test_config: .tests/config/simple_config.yaml
+  rule: dl_example_data
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/friendsofstrandseq/mosaicatcher-pipeline/tree/v2.5.6
+  notes: 'Fix after round 10: back to the upstream CI file `.tests/config/simple_config.yaml` (main.yaml: "--cores 1 --use-conda --latency-wait 60 --configfile .tests/config/simple_config.yaml", repository root). Round 10 used the mock config of `github-actions-runner/.tests-mock/`, whose files are all empty (size 0 at v2.5.6, read with `gh api git/trees/v2.5.6`). `.tests` is a Git submodule: the launch fetches submodules (T1 issue 2, 2026-12-09; a run of this pipeline succeeded on 2026-12-09, 227 of 227 jobs) and a dot directory is accepted as `params_file` since G3-SMK-LAUNCH (api §5.6). The corpus server checkout must hold the fetched submodule [to be validated]. Target dl_example_data (external_data.smk): one download job.'
+- n: 1
+  wave: 11
+  slot: 9
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/species-quantification
+  version: v1.0.0
+  data_class: metagenomics
+  origin: snakemake-workflows
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/snakemake-workflows/species-quantification/tree/v1.0.0
+  notes: 'CI (.github/workflows/main.yml): directory .test, snakefile workflow/Snakefile, "--cores 2 --use-conda --show-failed-logs --conda-frontend mamba". Catalog workflow, 1 release (v1.0.0). Unchanged plan, rerun only: round 10 failed on the environment (`kraken2_build` for row 1, `download_genome` at the 120-minute limit for row 11, no route to the conda channel for row 43), not on the plan.'
+  retry: env
+- n: 11
+  wave: 11
+  slot: 10
+  kind: rule
+  engine: snakemake
+  location: dbespiatykh/RDscan
+  version: v1.0.5
+  data_class: genomics
+  origin: independent-lab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yml
+  rule: samtools_genome_index
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/dbespiatykh/RDscan/tree/v1.0.5
+  notes: 'Target samtools_genome_index (reference.smk) after download_genome; no wildcard in the output. Unchanged plan, rerun only: round 10 failed on the environment (`kraken2_build` for row 1, `download_genome` at the 120-minute limit for row 11, no route to the conda channel for row 43), not on the plan.'
+  retry: env
+- n: 43
+  wave: 11
+  slot: 11
+  kind: pipeline
+  engine: snakemake
+  location: bheimbu/annoSnake
+  version: v2.0.2
+  data_class: metagenomics
+  origin: independent-lab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/bheimbu/annoSnake/tree/v2.0.2
+  notes: 'No upstream CI at the tag. .test/config/config.yaml and params.yaml present; arguments assumed [to be validated]. Many databases (KEGG, COG, Pfam) may be fetched at run time. Unchanged plan, rerun only: round 10 failed on the environment (`kraken2_build` for row 1, `download_genome` at the 120-minute limit for row 11, no route to the conda channel for row 43), not on the plan.'
+  retry: env
+- n: 101
+  wave: 11
+  slot: 12
+  kind: pipeline
+  engine: snakemake
+  location: MPUSP/snakemake-simple-mapping
+  version: v1.8.3
+  data_class: read_mapping
+  origin: off-catalog (in the Snakemake workflow catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yml
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/MPUSP/snakemake-simple-mapping/tree/v1.8.3
+  notes: 'Same family and same invocation as MPUSP/snakemake-crispr-guides, which is green (round 9): directory `.test`, `.test/config/config.yml`, `.test/data/spy_A20_R1/R2.fastq.gz` (about 1 MB each) in the tree. CI is the shared workflow MPUSP/mpusp-github-actions snakemake-tests.yml@main with `cores: 2`; its exact arguments were not read [to be validated]. The config downloads the genome of GCF_000307535.1 from NCBI at run time.'
+- n: 102
+  wave: 11
+  slot: 13
+  kind: pipeline
+  engine: snakemake
+  location: MPUSP/snakemake-assembly-postprocessing
+  version: v1.5.0
+  data_class: genome_assembly
+  origin: off-catalog (in the Snakemake workflow catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yml
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/MPUSP/snakemake-assembly-postprocessing/tree/v1.5.0
+  notes: 'Same MPUSP family and invocation. `.test/data` holds assembly.fasta, ref_genome.fasta and ref_genome.gff (about 2 MB each), `.test/config/config.yml`, samples.csv: no download is visible in the tree. CI arguments not read [to be validated].'
+- n: 103
+  wave: 11
+  slot: 14
+  kind: pipeline
+  engine: snakemake
+  location: dbespiatykh/TBvar
+  version: v1.1.5
+  data_class: bacterial_variants
+  origin: off-catalog (in the Snakemake workflow catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp
+  test_config: .test/config/config.yml
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/dbespiatykh/TBvar/tree/v1.1.5
+  notes: 'CI (.github/workflows/main.yml, snakemake-github-action): directory .test, snakefile workflow/Snakefile, "--use-conda --show-failed-logs --cores 2 --conda-cleanup-pkgs cache --all-temp". Six read files (about 19 MB each) and `.test/resources` in the tree. Same author as RDscan: its conda environments may hit the same channel limits [to be validated].'
+- n: 104
+  wave: 11
+  slot: 15
+  kind: rule
+  engine: snakemake
+  location: SchlossLab/mikropml-snakemake-workflow
+  version: v1.3.0
+  data_class: machine_learning
+  origin: off-catalog (in the Snakemake workflow catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --sdm conda --cores 2 --all-temp --configfile config/test.yaml
+  test_config: config/test.yaml
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/SchlossLab/mikropml-snakemake-workflow/tree/v1.3.0
+  notes: 'CI (tests.yml): "archive --forceall --cores 2 --use-conda --conda-frontend mamba --conda-cleanup-pkgs cache --show-failed-logs --all-temp --configfile config/test.yaml" at the repository root; the data (data/processed/otu-mini-bin.csv and others) are in the tree. `archive` is the CI target; whether it is a rule name is [to be validated]. `--forceall` left out: the run directory is empty.'
+  rule: archive
+- n: 105
+  wave: 11
+  slot: 16
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/eCLIP
+  version: v0.2.0
+  data_class: clip_seq
+  origin: off-catalog (in the Snakemake workflow catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/niekwit/eCLIP/tree/v0.2.0
+  notes: 'CI (main.yml): directory .test, snakefile workflow/Snakefile, "--use-conda --show-failed-logs --cores 3 --conda-cleanup-pkgs cache"; test reads (RBFOX2, about 240 KB each) and `.test/resources` (a GRCh38 genome of 18 MB) are in the tree. Same author as smallRNA-seq, which is green.'
+- n: 106
+  wave: 11
+  slot: 17
+  kind: pipeline
+  engine: snakemake
+  location: baerlachlan/smk-rnaseq-counts
+  version: v1.3.9
+  data_class: rna_seq
+  origin: independent-lab (in the Snakemake workflow catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .
+  args: --sdm conda --cores 2 --configfile .test/config_se/config.yaml --workflow-profile workflow/profiles/test
+  test_config: .test/config_se/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/baerlachlan/smk-rnaseq-counts/tree/v1.3.9
+  notes: 'README "Testing": single-end test with `--configfile .test/config_se/config.yaml --workflow-profile workflow/profiles/test --software-deployment-method conda`; the README documents dry-runs and says that omitting `-n` runs it, so a real run is the author''s own invocation, not CI [to be validated]. Reads, ercc.fa and ercc.gtf are in `.test/data`. The workflow profile is sent as `workflow_profile` (api §5.6; drive_plan.py of this round).'
+- n: 107
+  wave: 11
+  slot: 18
+  kind: pipeline
+  engine: snakemake
+  location: akcorut/kGWASflow
+  version: v1.3.0
+  data_class: gwas
+  origin: off-catalog (in the Snakemake workflow catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2 --configfile .test/config_ecoli/config.yaml
+  test_config: .test/config_ecoli/config.yaml
+  default_mem_mib: 8192
+  rerun: false
+  off_catalog: true
+  source: https://github.com/akcorut/kGWASflow/tree/v1.3.0
+  notes: 'CI (main.yaml): directory .test, snakefile workflow/Snakefile, "--configfile .test/config_ecoli/config.yaml --use-conda --show-failed-logs -j 10 --conda-cleanup-pkgs cache --conda-frontend conda". Doubts: that config names its files `test/config_ecoli/...` and `test/data/...` while the tree has `.test/` and no `test/`, and its samples.tsv lists SRA accessions with empty fq columns (a download); both [to be validated].'
+dropped:
+- n: 2
+  location: sudmantlab/loco-pipe
+  version: v0.1.0
+  reason: 'config.yaml and toyfish/docs/sample_table.tsv hold absolute `/path/to/loco-pipe/...` paths that the authors rewrite with `sed` in toyfish/prepare.sh, and the Snakefile reads `config/config.yaml` itself (workflow/pipelines/loco-pipe.smk line 5): no launch input can supply them.'
+  engine_env: n/a
+- n: 10
+  location: majssssa/ParaChrSNP
+  version: v0.2.0
+  reason: 'root `Snakefile` is a link to Snakefile_1 (refused by design), and the test inputs are not in the tree: config.test.yaml names SRA accessions (ERR168...) and `reference/`, `raw_fastq/`, `input_bam/` hold no file at the tag; the container image is a figshare release. Snakefile_1 would be sent as `main_script`, but there is no data to run it on.'
+  engine_env: n/a
+- n: 14
+  location: ImagoXV/NanoASV
+  version: v2.0.0
+  reason: workflow/run.sh builds 17 config keys (`--config QUAL=… NANOASV_PATH=… INPUT_DIR=… DATABASE=…`), several as absolute paths of the checkout, and the mock database config/MOCK/mock_references/complete-reference.fasta is 16.8 MB, over the 10 MiB limit of the launch copy of `config/` (api §5.6). Its CI runs the wrapper (`pixi run nanoasv --mock`), not snakemake.
+  engine_env: n/a (pixi)
+- n: 18
+  location: gbouras13/hybracter
+  version: v0.14.1
+  reason: 'config is built by the `hybracter` CLI: about 25 keys under `config.args.*` (input, output, datadir, threads, …) on top of config/config.yaml, plus databases from `hybracter install`.'
+  engine_env: 'pip: `hybracter==0.14.1` exists on PyPI (requires snakemake>=8, pyyaml, Click, biopython) and would supply `hybracter.util` [PyPI read 2026-12-20]; the missing package is not the only blocker.'
+- n: 22
+  location: shandley/hecatomb
+  version: v.1.3.4
+  reason: Hecatomb.smk reads `config["hecatomb"]["args"]` (search, host, reads, output …) from its CLI launcher; test_data/test_config.yaml holds only the resources block; the databases need a large download.
+  engine_env: 'pip: `hecatomb==1.3.4` on PyPI (requires metasnek>=0.0.7, snaketool-utils>=0.0.5, pulp<2.8, snakemake>=8) [PyPI read 2026-12-20]; not the only blocker.'
+- n: 26
+  location: metagenlab/MeSS
+  version: v0.12.0
+  reason: the preflight reads `config.args.input`, `output`, `threads`, `taxonkit` … from the `mess` CLI; mess/config/config.yaml has none of them.
+  engine_env: 'pip: `attrmap==0.0.7` on PyPI (pyyaml only) provides the failing import; the PyPI name of MeSS itself was not found [to be validated].'
+- n: 30
+  location: kdm9/Acanthophis
+  version: 1.1.0
+  reason: 'a template: tests/test.sh runs `acanthophis-init` and generates the raw data and kraken/kaiju/centrifuge databases with tests/Snakefile.generate-rawdata first; the tree has no rawdata/rl2s.tsv.'
+  engine_env: 'pip: `natsort` (pure Python) would fix the import; the setup step stays.'
+- n: 34
+  location: The-Bevilacqua-Lab/variantfoldrna
+  version: v1.2.3
+  reason: the Snakefile reads about twenty config keys without default (out_dir, tmp_dir, chunks, csv, vcf, ribosnitch_prediction_tool, spliced, temperature …) that the package CLI fills; no config file in the tree gives them.
+  engine_env: n/a
+- n: 38
+  location: vanheeringen-lab/seq2science
+  version: v1.2.6
+  reason: seq2science/workflows/alignment/Snakefile needs the `seq2science` package (config and profile merged by its CLI) and `xdg`; the genomes come from genomepy downloads.
+  engine_env: pip of the package itself not checked [to be validated]
