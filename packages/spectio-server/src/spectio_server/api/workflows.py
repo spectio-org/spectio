@@ -938,7 +938,10 @@ def schema_of(root: Path) -> tuple[dict[str, Any] | None, SchemaSource]:
     for rel in SMK_SCHEMAS:
         text = _read(root, *rel.split("/"), cap=MAX_YAML)
         if text is not None:
-            return _object(load_yaml(text), rel), "config.schema.yaml"
+            schema = load_yaml(text)
+            if schema is None:  # empty or comment-only (a `## TODO` stub): no schema, as absent
+                continue
+            return _object(schema, rel), "config.schema.yaml"
     # past MAX_YAML, MAX_TOKENS or MAX_SCHEMA_DEPTH no form is inferred, as with no config: it
     # only gives the form's defaults, so the pipeline still launches (CR-161S6-01, CR-161S7-01)
     try:

@@ -1278,6 +1278,31 @@ def test_large_config_gives_no_form_but_launches(authed_client: TestClient, tmp_
     assert "config.schema.yaml is larger than 262144 bytes" in response.text
 
 
+@pytest.mark.parametrize("rel", ["config.schema.yaml", "workflow/schemas/config.schema.yaml"])
+def test_empty_schema_is_no_schema(authed_client: TestClient, tmp_path: Path, rel: str) -> None:
+    """A schema file with no content (kGWASflow's `## TODO` stub) declares no parameters: the
+    pipeline is found and launches, as without the file."""
+    root = tmp_path / "pipe"
+    (root / rel).parent.mkdir(parents=True)
+    (root / "Snakefile").write_text("rule all:\n    input: []\n")
+    (root / rel).write_text("## TODO Update config.schema.yaml\n")
+    response = authed_client.get(INSPECT, params={"location": str(root)})
+    assert response.status_code == 200
+    assert response.json()["schema_source"] == "none"
+
+
+@pytest.mark.parametrize("content", ["- a\n- b\n", "just text\n"])
+def test_empty_schema_check_still_refuses_list_or_scalar(
+    authed_client: TestClient, tmp_path: Path, content: str
+) -> None:
+    root = tmp_path / "pipe"
+    root.mkdir()
+    (root / "Snakefile").write_text("rule all:\n    input: []\n")
+    (root / "config.schema.yaml").write_text(content)
+    response = authed_client.get(INSPECT, params={"location": str(root)})
+    assert response.status_code == 422 and "config.schema.yaml is not a mapping" in response.text
+
+
 def test_token_budget_bounds_deep_bursts(authed_client: TestClient, tmp_path: Path) -> None:
     """SEC-161S5-04: 63-deep flow bursts up to 256 KiB stop at the token budget, fast."""
     burst = "[" * 63 + "1" + "]" * 63
