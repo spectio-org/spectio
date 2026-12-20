@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-20T07:47:28Z",
+  "updated_at": "2026-12-20T20:15:32Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1887,6 +1887,15 @@
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL docs: mkdocs build --strict failed: WARNING -  Doc file 'specs/api-and-data-model.md' contains a link '../decisions/log.md#2026-12-20--a-launch-can-set-a-snakemake-rules-own-resources-set_resources-g3-smk-set-resources-inbox-231-a-assumed', but the doc 'decisions/log.md' does not contain an anchor '#2026-12-20--a-launch-can-set-a-snak"
+    },
+    "G3-R12-FIXPLAN": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-20T20:15:32Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
     }
   }
 }

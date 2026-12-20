@@ -347,3 +347,4 @@
 {"at": 1797752250.1303911, "usd": 0.3225344, "kind": "lot", "step": "G3-SMK-PREBUILD-CORES"}
 {"at": 1797752828.683249, "usd": 1.2334505, "kind": "lot", "step": "G3-SMK-SET-RESOURCES"}
 {"at": 1797753014.870359, "usd": 1.0099578, "kind": "steer", "step": "steer"}
+{"at": 1797798558.695714, "usd": 2.2621441, "kind": "lot", "step": "G3-R12-FIXPLAN"}
