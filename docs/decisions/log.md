@@ -2112,3 +2112,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** G3-SMK-PREBUILD-CORES, G3-SMK-SET-RESOURCES (inbox #231 (a)) and G3-CONDA-DEFAULTS-CHANNEL (inbox #232 (a), after the cores fix) are admitted. G3-R12-FIXPLAN (new) writes the round 13 plan with at least 4 new Snakemake rows; G3-R13-RUN (new, login1) runs it after all four. G3-R12-ROWS-MORE is merged into G3-R12-FIXPLAN.
 - **Why.** Round 12 gave 3 of 19 green and Snakemake stayed at 11 of 30. Three causes block 10 rows (unreachable `defaults` channel, no `--cores` in the pre-build, no per-rule resource override), and the r12 plan's ceiling (25) is below the target.
 - **Where.** [Steering review 2026-12-20 08:35](../reviews/steering-2026-12-20-0835.md).
+
+## 2026-12-20 — Steering 08:50: land `set_resources` on its own branch (assumed: steering)
+
+- **Decided.** G3-SET-RESOURCES-LAND (new) continues on `lot/G3-SMK-SET-RESOURCES` and fixes the decision-log link that failed the docs gate; G3-R13-RUN now depends on it instead of the blocked lot.
+- **Why.** The lot's code and tests passed; only `mkdocs build --strict` failed, on one anchor. Rows 13 and 15 of round 13 need the change.
+- **Where.** [Steering review 2026-12-20 08:50](../reviews/steering-2026-12-20-0850.md).
