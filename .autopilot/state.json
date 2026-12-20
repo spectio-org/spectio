@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-20T05:06:43Z",
+  "updated_at": "2026-12-20T05:06:50Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1849,6 +1849,15 @@
       "attempts": 0,
       "started_at": "2026-12-20T05:05:25Z",
       "finished_at": "2026-12-20T05:06:43Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-SMK-CONDA-PREBUILD": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-20T05:06:50Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
