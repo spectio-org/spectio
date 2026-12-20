@@ -300,3 +300,16 @@ lots:
   - {id: G3-R10-RUN, status: admitted, proposed_by: steer, track: T1, goal: G3, brief: lots/g3-r10-run.md, route: sonnet, needs: [cluster], depends_on: [G3-SMK-LAUNCH, G3-SMK-LISTRULES], max_usd: 6, max_turns: 150,
      writes: [tests/pipelines/real/r10/**, tests/pipelines/real/history.jsonl, docs/progress/T1-corpus.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-R10-RUN.yaml],
      exit_check: "grep -q '### Round 10 results' docs/progress/T1-corpus.md && grep -Eq 'Round 10 greens: NF [0-9]+, SMK [0-9]+' docs/progress/T1-corpus.md && test $(wc -l < tests/pipelines/real/history.jsonl) -ge 6 && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G3-INSPECT-TRAILING, status: admitted, proposed_by: G3-R10-RUN, track: T1, goal: G3, brief: lots/g3-inspect-trailing.md, route: sonnet, needs: [], max_usd: 2, max_turns: 40,
+     writes: ["packages/spectio/src/spectio/runner/prepull.py", "packages/spectio/tests/test_prepull.py", ".autopilot/queue.d/G3-INSPECT-TRAILING.yaml"],
+     exit_check: "grep -q 'raw_decode' packages/spectio/src/spectio/runner/prepull.py && (cd packages/spectio && uv run -q --with pytest pytest tests/test_prepull.py -k trailing -q)"}
+  - {id: G3-SMK-WORKDIR-PARENT, status: admitted, proposed_by: G3-R10-RUN, track: T1, goal: G3, brief: lots/g3-smk-workdir-parent.md, route: sonnet, needs: [], max_usd: 4, max_turns: 80,
+     writes: ["packages/spectio/src/spectio/runner/headscript.py", "packages/spectio/tests/test_headscript.py", "packages/spectio-server/tests/api/test_main_script.py", "docs/specs/api-and-data-model.md", "docs/reviews/inbox.md", ".autopilot/queue.d/G3-SMK-WORKDIR-PARENT.yaml"],
+     exit_check: "grep -Eq 'def test_[a-z_]*workdir_parent' packages/spectio/tests/test_headscript.py && (cd packages/spectio && uv run -q --with pytest pytest tests/test_headscript.py -k workdir_parent -q)"}
+  - {id: G3-R10-FIXPLAN, status: admitted, proposed_by: G3-R10-RUN, track: T1, goal: G3, brief: lots/g3-r10-fixplan.md, route: sonnet, needs: [], max_usd: 3, max_turns: 60,
+     writes: ["tests/pipelines/real/r11/**", ".autopilot/queue.d/G3-R10-FIXPLAN.yaml"],
+     exit_check: "uv run -q --no-project --with pyyaml python3 -c \"import yaml; p=yaml.safe_load(open('tests/pipelines/real/r11/plan.yaml'))['plan']; s=[e for e in p if e['engine']=='snakemake']; assert len(s)>=18, len(s); print(len(p), len(s))\""}
+  - {id: G3-R11-RUN, status: admitted, proposed_by: steer, track: T1, goal: G3, brief: lots/g3-r11-run.md, route: sonnet, needs: [cluster], depends_on: [G3-INSPECT-TRAILING, G3-SMK-WORKDIR-PARENT, G3-R10-FIXPLAN], max_usd: 6, max_turns: 150,
+     writes: [tests/pipelines/real/r11/**, tests/pipelines/real/history.jsonl, docs/progress/T1-corpus.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-R11-RUN.yaml],
+     exit_check: "grep -q '### Round 11 results' docs/progress/T1-corpus.md && grep -Eq 'Round 11 greens: NF [0-9]+, SMK [0-9]+' docs/progress/T1-corpus.md && test $(wc -l < tests/pipelines/real/history.jsonl) -ge 7 && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G3-R9-DRIVER-PATHS, status: rejected, reason: 'superseded (steer 2026-12-20 03:10): r10/plan.yaml already uses root-relative paths; the remaining failure is the workdir mirror, G3-SMK-WORKDIR-PARENT'}
