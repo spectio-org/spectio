@@ -539,7 +539,17 @@ def _conda_prebuild_args(spec: LaunchSpec) -> list[str] | None:
             methods += itertools.takewhile(lambda w: not w.startswith("-"), both[i + 1 :])
     if "--use-conda" not in both and "conda" not in methods:
         return None
-    return [*_snakemake_base(spec), *software, *spec.extra_args, "--conda-create-envs-only"]
+    args = [*_snakemake_base(spec), *software, *spec.extra_args]
+    if not any(_sets_concurrency(arg) for arg in spec.extra_args):
+        # The launch's own `--cores` (the same cases as above): a rule that uses a fraction of
+        # the cores makes Snakemake stop with "total number of cores to be defined" without it
+        # (round 12 rows 102 and 110).
+        if spec.slurm is not None:
+            cores = str(SLURM_CORES)
+        else:
+            cores = str(cpus) if (cpus := _cap(spec.local, "cpus")) is not None else "all"
+        args += ["--cores", cores]
+    return [*args, "--conda-create-envs-only"]
 
 
 def _checked(key: str, value: str) -> str:

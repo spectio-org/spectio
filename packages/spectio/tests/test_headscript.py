@@ -726,6 +726,23 @@ def test_snakemake_conda_prebuild_runs_before_the_engine_and_may_fail(
     assert calls.index(build) < calls.index(engine[0])
 
 
+def test_snakemake_conda_prebuild_cores_match_the_launch(home: Path, bridges: Path) -> None:
+    """Round 12 rows 102 and 110: the pre-build carries the launch's `--cores` (SLURM default,
+    a local cap, else `all`), unless the user's extra_args set the concurrency themselves."""
+    from spectio.runner.headscript import _conda_prebuild_args
+
+    def cores(**kw: object) -> list[str]:
+        args = _conda_prebuild_args(snakemake_spec(home, software=["conda"], **kw))
+        assert args is not None and args[-1] == "--conda-create-envs-only"
+        return [args[i + 1] for i, a in enumerate(args) if a == "--cores"]
+
+    assert cores() == ["all"]
+    assert cores(local=LocalValues(cpus=4)) == ["4"]
+    assert cores(slurm=SlurmValues(partition="htc")) == ["8"]
+    assert cores(extra_args=["--cores", "2"]) == ["2"]  # the user's alone, not doubled
+    assert cores(extra_args=["--jobs", "3"]) == []
+
+
 def test_snakemake_conda_prebuild_only_for_a_conda_launch(home: Path, bridges: Path) -> None:
     """Inbox #230: no build step without conda (Apptainer only, nothing deployed), beside a
     workflow profile, or for Nextflow; `--use-conda` or a method list in extra_args counts."""
