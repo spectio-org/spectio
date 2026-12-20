@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-20T02:09:06Z",
+  "updated_at": "2026-12-20T02:09:13Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1804,6 +1804,15 @@
       "attempts": 0,
       "started_at": "2026-12-20T02:08:07Z",
       "finished_at": "2026-12-20T02:09:06Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-SMK-WORKDIR-PARENT": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-20T02:09:13Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }

@@ -334,3 +334,4 @@
 {"at": 1797732296.86747, "usd": 2.392851400000001, "kind": "lot", "step": "G3-R10-RUN"}
 {"at": 1797732481.3493, "usd": 0.9616486000000001, "kind": "steer", "step": "steer"}
 {"at": 1797732544.22029, "usd": 0.2390311, "kind": "lot", "step": "G3-INSPECT-TRAILING"}
+{"at": 1797732763.1764321, "usd": 0.6647434000000001, "kind": "lot", "step": "G3-SMK-WORKDIR-PARENT"}
