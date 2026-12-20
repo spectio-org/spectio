@@ -256,7 +256,8 @@ def corpus() -> dict:
         cause = next((v for k, v in col.items() if "cause" in k or "error" in k), "")
         if cause and cause not in cls:
             cls = f"{cls}: {cause}" if cls else cause
-        kind = "module" if col.get("kind", "").strip().lower() == "module" else "pipeline"  # a rule target counts for its workflow
+        k = col.get("kind", "").strip().lower()
+        kind = k if k in ("module", "rule") else "pipeline"  # G3 counts whole pipelines only (Thomas, 2026-12-20)
         clean = tidy(re.sub(r"`", "", pipe))
         nm = re.match(r"(\S+)(?:\s+v?(\d[\w.+-]*))?,?\s*(.*)", clean)
         name, version, extra = (nm.group(1), nm.group(2) or "", nm.group(3)) if nm else (clean, "", "")

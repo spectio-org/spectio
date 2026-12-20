@@ -234,7 +234,7 @@ const B = D.lots.blocked.filter(b => !b.replaced), redone = D.lots.blocked.lengt
 // one row per pipeline (or module): its latest run, marked green when any run of it was green (the G3 measure)
 const latest = Object.values(group(D.corpus.rows, r => r.kind + " " + r.name)).map(rs => ({...rs[rs.length - 1], ever: rs.some(r => r.result === "succeeded")}));
 const eng = (e, k = "pipeline") => { const xs = latest.filter(r => r.engine === e && r.kind === k); return [xs.filter(r => r.ever).length, xs.length]; };
-const [modG, modT] = eng("Nextflow", "module");
+const [modG, modT] = eng("Nextflow", "module"), [ruleG, ruleT] = eng("Snakemake", "rule");
 const [nfG, nfT] = eng("Nextflow"), [smG, smT] = eng("Snakemake");
 
 $("lead").textContent = `${done.length} tasks done, ${B.length} blocked`;
@@ -244,7 +244,7 @@ $("tiles").innerHTML = [
   ["ok", "check", done.length, "Tasks done"],
   ["bad", "cross", failed.length, "Failed attempts, retried"],
   ["pause", "pause", B.length, "Blocked"],
-  ["wf", "play", `${nfG + smG} of ${nfT + smT}`, `Real pipelines green · and ${modG} of ${modT} modules`],
+  ["wf", "play", `${nfG + smG} of ${nfT + smT}`, `Whole pipelines green · plus ${modG}/${modT} modules, ${ruleG}/${ruleT} rule targets`],
 ].map(([c, i, b, s]) => `<div class="tile"><span class="chip ${c}">${ic(i)}</span><div><b>${esc(b)}</b><small>${esc(s)}</small></div></div>`).join("");
 
 // goals, in plain words, with the steering review's measure and verdict
@@ -299,8 +299,8 @@ const why = (r, i) => { const full = r.cls.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1
 const short = t => { t = t.replace(/\s*\[[^\]]*\]\([^)]*\)|\[|\]/g, ""); return t.length > 80 ? t.slice(0, 78).replace(/\s+\S*$/, "") + " …" : t; };
 let F = "All";
 const draw = () => {
-  $("filter").innerHTML = ["All", "Not green", "Nextflow", "Snakemake", "Modules"].map(o => `<button type="button" aria-pressed="${o === F}">${o}</button>`).join("");
-  const xs = latest.filter(r => (F === "Modules") === (r.kind === "module") && (F === "All" || F === "Modules" || r.engine === F || (F === "Not green" && !r.ever)))
+  $("filter").innerHTML = ["All", "Not green", "Nextflow", "Snakemake", "Modules and rules"].map(o => `<button type="button" aria-pressed="${o === F}">${o}</button>`).join("");
+  const xs = latest.filter(r => (F === "Modules and rules") === (r.kind !== "pipeline") && (F === "All" || F === "Modules and rules" || r.engine === F || (F === "Not green" && !r.ever)))
     .sort((a, b) => a.ever - b.ever || a.name.localeCompare(b.name));
   const res = r => r.result === "succeeded" ? tag("ok", "check", "Green") : r.ever ? tag("warn", "", "Green before, " + r.result) : r.result === "failed" ? tag("bad", "cross", "Failed") : tag("", "", r.result[0].toUpperCase() + r.result.slice(1));
   $("pipes").innerHTML = `<thead><tr><th>Pipeline</th><th>Version</th><th>Latest run</th><th class="c-round">Round</th><th>Why, when not green</th></tr></thead><tbody>` +
