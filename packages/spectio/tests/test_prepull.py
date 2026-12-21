@@ -673,3 +673,68 @@ def test_the_relay_leaves_out_apptainers_xattr_warnings_but_keeps_them_in_the_jo
     assert done.returncode == 0, done.stderr
     assert "rootlesscontainers" not in done.stdout and "image pulled" in done.stdout
     assert "rootlesscontainers" in (slurm_env / "pull.out").read_text()
+
+
+# `nextflow inspect -format json` of nf-core/airrflow 5.1.2, reproduced 2026-12-21 (Nextflow
+# 26.10.4): the pipeline prints two lines on stdout before the JSON document.
+AIRRFLOW_INSPECT = """[PIPELINE] nf-core/airrflow 5.1.2 | profile=standard
+[WORKDIR] /tmp/work
+{
+    "processes": [
+        {
+            "name": "FASTP",
+            "container": "quay.io/biocontainers/fastp:0.23.4--h5f740d0_0"
+        }
+    ]
+}
+"""
+
+
+def test_prepull_reads_the_json_after_lines_a_pipeline_printed_first(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """airrflow prints `[PIPELINE] ...` and `[WORKDIR] ...` before the document (round 13, row
+    122: "pre-pull skipped: Expecting value"): the document is found and its images pulled."""
+    fake_apptainer(tmp_path / "bin")
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    inspect = tmp_path / "inspect.json"
+    inspect.write_text(AIRRFLOW_INSPECT)
+    done = run_prepull(inspect, cache)
+    assert done.returncode == 0, done.stderr
+    assert "pre-pull skipped" not in done.stdout
+    assert "spectio: image pulled: quay.io/biocontainers/fastp:0.23.4--h5f740d0_0" in done.stdout
+
+
+SBATCH_OOM_FIRST = """#!/bin/bash
+# the first job's pull is killed for memory (lsmquant, round 13); the next one runs its command
+for a; do case $a in --output=*) out=${a#--output=};; --wrap=*) cmd=${a#--wrap=};; esac; done
+printf '%s\\n' "$@" | grep -- '^--mem=' >> "$SBATCH_ARGS.mem"
+echo 42
+if [ ! -e "$SBATCH_ARGS.second" ]; then
+  : > "$SBATCH_ARGS.second"
+  echo 'slurmstepd: error: Detected 3 oom_kill events in StepId=42.batch.' > "$out"
+  exit 0
+fi
+bash -c "$cmd" > "$out" 2>&1
+"""
+
+
+def test_a_pull_job_killed_for_memory_is_submitted_again_with_double_the_memory(
+    slurm_env: Path,
+) -> None:
+    """lsmquant, round 13: numorph_analyze was `oom_kill`ed in the 8G pull job and the engine
+    failed on it. The head submits the job again with 16G; the images the first one left are
+    pulled by the second."""
+    (slurm_env / "bin" / "sbatch").write_text(SBATCH_OOM_FIRST)
+    inspect = write_inspect(slurm_env / "inspect.json", [FASTQC])
+    cache = slurm_env / "cache"
+    cache.mkdir()
+    argv = job_argv(slurm_env, inspect, cache)
+    argv[argv.index("--mem=4G")] = "--mem=8G"
+    done = subprocess.run(argv, capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    assert "spectio: image pull job ran out of memory at 8G: again with 16G" in done.stdout
+    assert (slurm_env / "sbatch.args.mem").read_text().split() == ["--mem=8G", "--mem=16G"]
+    assert (cache / simple_name(FASTQC)).exists()

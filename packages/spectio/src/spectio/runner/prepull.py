@@ -75,6 +75,21 @@ def qualified(container: str, registry: str | None) -> str:
     return f"{registry.rstrip('/')}/{container}"
 
 
+def inspect_document(text: str) -> object:
+    """The JSON document of `nextflow inspect -format json`'s output: the first one that starts a
+    line, so what a pipeline prints before it (nf-core/airrflow 5.1.2: `[PIPELINE] ...` and
+    `[WORKDIR] ...`) or after it (`workflow.onComplete`) is ignored. ValueError when there is
+    none."""
+    decoder = json.JSONDecoder()
+    first: ValueError | None = None
+    for match in re.finditer(r"^[ \t]*[{\[]", text, re.MULTILINE):
+        try:
+            return decoder.raw_decode(text, match.end() - 1)[0]
+        except ValueError as e:
+            first = first or e
+    raise first or ValueError("no JSON document in the inspection")
+
+
 def containers(doc: object) -> list[str]:
     """The unique non-empty container strings of `nextflow inspect -format json`'s output, in
     the order the processes were listed."""
@@ -380,48 +395,87 @@ def _progress(out: Path) -> str:
     return f"{done} of {total}"
 
 
+def _oom_seen(out: Path) -> bool:
+    try:
+        return bool(OOM.search(out.read_text(errors="replace")))
+    except OSError:
+        return False
+
+
+PULL_MEM_MAX_G = 32  # a retry stops at this: the largest `--mem` an out-of-memory pull job gets
+OOM = re.compile(r"oom_kill|exit status 137")  # slurmstepd's and mksquashfs's lines in the output
+
+
+def _more_mem(options: Sequence[str]) -> list[str] | None:
+    """`options` with `--mem=<n>G` doubled, None when it has none or doubling passes the cap."""
+    for i, option in enumerate(options):
+        match = re.fullmatch(r"--mem=(\d+)G", option)
+        if match and int(match[1]) * 2 <= PULL_MEM_MAX_G:
+            return [*options[:i], f"--mem={int(match[1]) * 2}G", *options[i + 1 :]]
+    return None
+
+
 def pull_job(sbatch: str, name: str, out: Path, options: Sequence[str], args: Sequence[str]) -> int:
     """Run `python -m spectio.runner.prepull <args>` as one SLURM job (`sbatch --wait`, named
     `name`, its output in `out`) and relay its lines while it runs; sbatch's exit code, the
     job's own (https://slurm.schedmd.com/sbatch.html, `--wait`). SIGTERM or SIGINT, a Cancel
-    of the head, cancels the job by name (only this user's jobs) and exits 143."""
-    with contextlib.suppress(OSError):
-        out.unlink()  # a Resume's or an earlier launch's
+    of the head, cancels the job by name (only this user's jobs) and exits 143.
+
+    A job whose output shows an out-of-memory kill (`oom_kill`, mksquashfs's exit status 137, or
+    state OUT_OF_MEMORY) is submitted again with double the `--mem`, up to `PULL_MEM_MAX_G`: the
+    images it pulled are in the cache, the second job pulls the rest (round 13, lsmquant:
+    numorph_analyze killed under 8G)."""
     wrapped = _in_node_tmp(
         shlex.join([sys.executable, "-m", "spectio.runner.prepull", *args]),
         os.environ.get("SPECTIO_PULL_NODE_TMP", NODE_TMP),
     )
     ident = out.with_name(out.name + ".jobid")  # `--parsable` prints the job ID once, on submit
-    command = [sbatch, "--wait", "--parsable", f"--job-name={name}", f"--output={out}", *options]
     # mksquashfs takes 25% of the node's memory for its caches (`-mem-percent`, squashfs-tools
     # 4.7.5 `-help-all`), not of the job's: under `--mem=4G` (now 8G) it was killed
     # (exit 137) on a large image (login1, 2026-12-18). sbatch passes the head's environment
     # on (`--export` ALL).
     env = dict(os.environ)
     env.setdefault("APPTAINER_MKSQUASHFS_ARGS", MKSQUASHFS_JOB_ARGS)
-    with ident.open("wb") as ident_file:
-        job = subprocess.Popen(  # noqa: S603 - a list
-            [*command, f"--wrap={wrapped}"], env=env, stdout=ident_file
-        )
+    running: list[subprocess.Popen] = []
 
     def cancel(signum: int, _frame: object) -> None:
         scancel = shutil.which("scancel") or "scancel"
         subprocess.run(  # noqa: S603 - an argument list
             [scancel, f"--name={name}", f"--user={getpass.getuser()}"], check=False
         )
-        job.terminate()
+        for job in running:
+            job.terminate()
         raise SystemExit(143)
 
     signal.signal(signal.SIGTERM, cancel)
     signal.signal(signal.SIGINT, cancel)
     poll = float(os.environ.get("SPECTIO_PREPULL_RELAY_S", RELAY_S))
-    at = 0
-    while job.poll() is None:
-        at = _relay(out, at, final=False)
-        time.sleep(poll)
-    time.sleep(poll)  # the job's last lines, written on the node, reach a shared file late
-    _relay(out, at, final=True)
-    state = _job_state(ident)
+    while True:
+        with contextlib.suppress(OSError):
+            out.unlink()  # a Resume's or an earlier launch's, or the job before this one
+        command = [sbatch, "--wait", "--parsable", f"--job-name={name}", f"--output={out}"]
+        with ident.open("wb") as ident_file:
+            job = subprocess.Popen(  # noqa: S603 - a list
+                [*command, *options, f"--wrap={wrapped}"], env=env, stdout=ident_file
+            )
+        running[:] = [job]
+        at = 0
+        while job.poll() is None:
+            at = _relay(out, at, final=False)
+            time.sleep(poll)
+        time.sleep(poll)  # the job's last lines, written on the node, reach a shared file late
+        _relay(out, at, final=True)
+        state = _job_state(ident)
+        more = _more_mem(options)
+        if more is None or not (state == "OUT_OF_MEMORY" or _oom_seen(out)):
+            break
+        was = next(o for o in options if o.startswith("--mem="))
+        now = next(o for o in more if o.startswith("--mem="))
+        print(
+            f"spectio: image pull job ran out of memory at {was[6:]}: again with {now[6:]}",
+            flush=True,
+        )
+        options = more
     if state == "TIMEOUT" or (state == "CANCELLED" and job.returncode == 0):
         # A job past its time limit, or cancelled while pending (`sbatch --wait` then exited 0,
         # job 281626 on login1), has pulled part of the images; they are in the cache and the
@@ -460,8 +514,7 @@ def main(argv: list[str]) -> int:
             return main([argv[0], *argv[sep + 1 :]])
         return pull_job(sbatch, name, Path(out), options, argv[sep + 1 :])
     try:
-        # The first JSON document only: a pipeline's `workflow.onComplete` may print after it.
-        doc, _ = json.JSONDecoder().raw_decode(Path(argv[1]).read_text().lstrip())
+        doc = inspect_document(Path(argv[1]).read_text())
     except (OSError, ValueError) as e:
         print(f"spectio: pre-pull skipped: {e}")
         return 0
