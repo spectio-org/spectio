@@ -393,3 +393,6 @@ lots:
      exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_observed.py -q | grep -Eq '^([5-9]|[1-9][0-9]+) passed, [0-9]+ skipped'"}
   - {id: G3-R15-PLAN, status: rejected, proposed_by: G3-R14-RUN, track: T1, goal: G3, reason: 'merged into G3-R15-RUN, which writes its own plan'}
   - {id: G3-SMK-FAMILY-L-RUN, status: rejected, proposed_by: G3-SMK-ENGINE-VERSIONS, track: T1, goal: G3, reason: 'merged into G3-R15-RUN (item 2 of its brief)'}
+  - {id: G3-SMK-CANDIDATES, status: admitted, proposed_by: steer, track: T11, goal: G3, brief: lots/g3-smk-candidates.md, route: sonnet, needs: [], max_usd: 3, max_turns: 60,
+     writes: [tests/pipelines/real/r15/candidates.yaml, .autopilot/queue.d/G3-SMK-CANDIDATES.yaml],
+     exit_check: "uv run -q --no-project --with pyyaml python3 -c \"import yaml,sys;c=yaml.safe_load(open('tests/pipelines/real/r15/candidates.yaml'))['candidates'];h=open('tests/pipelines/real/history.jsonl').read();sys.exit(len({r['location'] for r in c})<12 or any(not (r.get('version') and r.get('args') and r.get('evidence')) or 'snakemake/'+r['location']+chr(34) in h for r in c))\""}

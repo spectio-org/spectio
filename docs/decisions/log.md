@@ -2163,3 +2163,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-SMK-RETRY-LAND (same branch as G3-SMK-RETRY-DOUBLED, which is rejected as replaced), G3-SMK-MEM-STRING and G1-PROC-TESTS-LINUX (route `refract-box`). G3-R15-RUN waits for the first two. G3-R15-PLAN and G3-SMK-FAMILY-L-RUN are rejected as merged into G3-R15-RUN. G3-SMK-VERSION-PROPOSAL stays proposed.
 - **Why.** Thomas asked for runs that end green (inbox #239). isling failed on a 100 MB rule that the retry should cure, and family L can run on the pinned Snakemake, so one round after both is worth more than two rounds before. The retry lot failed on a test that reads `/proc` and fails on macOS on integration too, not on its own code.
 - **Where.** [Steering review 2026-12-21 22:35](../reviews/steering-2026-12-21-2235.md).
+
+## 2026-12-21 — Steering 22:40: choose round 15's new Snakemake pipelines ahead of the round (assumed: steering)
+
+- **Decided.** Admitted G3-SMK-CANDIDATES (track T11): 12 to 20 `ready` Snakemake pipelines never run, with their CI command and a pinned version. G3-R15-RUN uses the list when it exists.
+- **Why.** Snakemake has 14 greens of the 24 needed, and re-runs alone may not close the gap. Track T1 is paused until about 00:30, and the choice needs no cluster.
+- **Where.** [Steering review 2026-12-21 22:40](../reviews/steering-2026-12-21-2240.md).
