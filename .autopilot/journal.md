@@ -1278,3 +1278,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-21 15:20 lot G3-SMK-ENGINE-VERSIONS (sonnet): track T1 paused, cost $0; two failed lots in this run
 - 2026-12-21 15:20 lot steer (opus): steer (nothing ready), cost $0
 - 2026-12-21 16:50 lot steer (opus): steer (nothing ready), cost $0
+- 2026-12-21 17:20 lot G3-MEM-UNIT-EVAL (sonnet): failed, cost $0; FAIL exit_check: 'test -f docs/research/snakemake-mem-units-2026-12-21.md && grep -q Recommendation docs/research/snakemake-mem-units-2026-12-21.md' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261221T162047Z-G3-MEM-UNIT-EVAL.check.log)|FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G3-MEM-UNIT-EVAL.md|FAIL successors: no .autopilot/queue.d/G3-MEM-UNIT-EVAL.yaml and no 'succe
