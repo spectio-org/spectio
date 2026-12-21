@@ -26,7 +26,7 @@ from fastapi import Request
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError
 
 from spectio import locations
-from spectio.environments import DefaultResources, SetResources, Snapshot
+from spectio.environments import DefaultResources, ProcessOverrides, SetResources, Snapshot
 from spectio.locations import refuse_control
 from spectio.runner.rundir import private_dir
 from spectio_server.api.environments import offline
@@ -116,6 +116,27 @@ def check_set_resources(
     for rule, values in sorted(found.items()):
         if (values.mem_mib or 0) > caps.mem_mib:
             raise Invalid(f"set_resources.{rule}.mem_mib", f"At most {caps.mem_mib} MiB in {where}")
+
+
+def check_process_overrides(found: ProcessOverrides | None, engine: str, env: Snapshot) -> None:
+    """The refusals of api §5.7 for `process_overrides`: a Nextflow launch only, and no process
+    above the cpu and memory caps of a `local` environment."""
+    if not found:
+        return
+    if engine != "nextflow":
+        raise Invalid("process_overrides", "Only a Nextflow launch overrides a process")
+    caps, where = env.local, env.label or env.name
+    if caps is None:
+        return
+    for selector, values in sorted(found.items()):
+        if caps.cpus is not None and (values.cpus or 0) > caps.cpus:
+            raise Invalid(
+                f"process_overrides.{selector}.cpus", f"At most {caps.cpus} CPUs in {where}"
+            )
+        if caps.mem_mib is not None and (values.mem_mib or 0) > caps.mem_mib:
+            raise Invalid(
+                f"process_overrides.{selector}.mem_mib", f"At most {caps.mem_mib} MiB in {where}"
+            )
 
 
 def _refusal(exc: OSError, dir_fd: int | None = None, part: str = "") -> Exception:

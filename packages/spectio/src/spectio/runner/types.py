@@ -11,6 +11,7 @@ from spectio.environments import (
     ConfigLayer,
     DefaultResources,
     LocalValues,
+    ProcessOverrides,
     SetResources,
     SlurmValues,
 )
@@ -161,6 +162,7 @@ class LaunchSpec:
     target: RunTarget | None = None
     default_resources: DefaultResources | None = None
     set_resources: SetResources | None = None  # a Snakemake rule's own values (api §5.7)
+    process_overrides: ProcessOverrides | None = None  # a Nextflow process's own values
     config_file: ExtraFile | None = None
     slurm_accounting: bool | None = None
     software: list[str] = field(default_factory=list)

@@ -1,0 +1,4 @@
+lots:
+  - {id: G3-RESOURCES-CARRY, status: proposed, proposed_by: G3-NF-RESOURCE-FLOOR, track: T1, goal: G3, brief: lots/g3-resources-carry.md, route: sonnet, needs: [], max_usd: 5, max_turns: 80,
+     writes: [packages/spectio-server/src/spectio_server/api/runs_write.py, packages/spectio-server/src/spectio_server/api/runs_read.py, packages/spectio-server/tests/api/test_resources_carry.py, docs/specs/api-and-data-model.md],
+     exit_check: "uv run -q --package spectio-server --with pytest --with httpx python -m pytest packages/spectio-server/tests/api/test_resources_carry.py -q"}

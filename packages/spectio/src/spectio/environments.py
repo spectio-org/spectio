@@ -170,6 +170,24 @@ SetResources = Annotated[
 ]
 
 
+class ProcessResources(_Strict):
+    """One Nextflow process selector's own values in `process_overrides` (api §5.7), in the
+    units of §5.4."""
+
+    cpus: Annotated[int, Field(ge=1, le=256)] | None = None
+    mem_mib: MemMib | None = None
+    time_min: Annotated[int, Field(ge=1, le=43_200)] | None = None
+
+
+# a `withName` selector: names, globs, `|` and `!` of Nextflow's own syntax; no quote, space,
+# backslash or bracket (it is written into a config file, api §5.7)
+PROCESS_SELECTOR = r"^[A-Za-z0-9_:.*|!-]{1,200}$"
+ProcessOverrides = Annotated[
+    dict[Annotated[str, Field(pattern=PROCESS_SELECTOR)], ProcessResources],
+    Field(max_length=200),
+]
+
+
 class Profiles(_Strict):
     nextflow: ProfileName | None = None
     snakemake: ProfileName | None = None

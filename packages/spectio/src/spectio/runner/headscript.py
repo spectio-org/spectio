@@ -27,6 +27,7 @@ from spectio.environments import (
     CONSTRAINT,
     GRES,
     MAX_LAYER_TEXT,
+    PROCESS_SELECTOR,
     PROFILE,
     RULE_NAME,
     ConfigLayer,
@@ -316,6 +317,8 @@ def engine_args(spec: LaunchSpec) -> list[str]:
             raise ValueError(f"profile name {name!r} is not allowed")
     if spec.engine == "snakemake" and len(profiles) > 1:
         raise ValueError("a Snakemake launch takes one profile")
+    if spec.engine == "snakemake" and spec.process_overrides:
+        raise ValueError("only a Nextflow launch takes process_overrides")
     target = spec.target
     if spec.engine == "nextflow":
         if any((spec.workdir, spec.params_file, spec.workflow_profile, spec.targets)):
@@ -455,6 +458,30 @@ def _run(spec: LaunchSpec) -> dict[str, int]:
     return {k: _int(v, *_RUN_BOUNDS[k]) for k, v in values.items() if v is not None}
 
 
+FLOOR_MEM_MIB = 1024  # a SLURM job asks for 1 GiB at least; its CPU floor, 1, is the bound
+
+
+def _floor(spec: LaunchSpec, mib: int) -> int:
+    """`mib` raised to the floor of a SLURM job (api §5.7); any other job keeps it."""
+    return max(mib, FLOOR_MEM_MIB) if spec.slurm is not None else mib
+
+
+def floor_notes(spec: LaunchSpec) -> list[str]:
+    """What the floor raises in this launch, in words: the banner of head.out shows them."""
+    if spec.slurm is None:
+        return []
+    asked = {"memory": _run(spec).get("mem_mib", spec.slurm.mem_mib)}
+    for rule, values in sorted((spec.set_resources or {}).items()):
+        asked[f"rule {rule} memory"] = values.mem_mib
+    for selector, process in sorted((spec.process_overrides or {}).items()):
+        asked[f"process {selector} memory"] = process.mem_mib
+    return [
+        f"{name} raised from {mib} to {FLOOR_MEM_MIB} MiB"
+        for name, mib in asked.items()
+        if mib is not None and mib < FLOOR_MEM_MIB
+    ]
+
+
 def _set_resources(spec: LaunchSpec) -> list[str]:
     """One `--set-resources` with a `rule:resource=value` per value set (api §5.7). It beats a
     value the rule declares itself, `mem` included (Snakemake 9.27.1, checked 2026-12-20)."""
@@ -467,7 +494,10 @@ def _set_resources(spec: LaunchSpec) -> list[str]:
             ("time_min", "runtime", TIME_MIN),
         ):
             if (value := getattr(values, key)) is not None:
-                entries.append(f"{rule}:{name}={_int(value, *bounds)}")
+                value = _int(value, *bounds)
+                entries.append(
+                    f"{rule}:{name}={_floor(spec, value) if key == 'mem_mib' else value}"
+                )
     return ["--set-resources", *entries] if entries else []
 
 
@@ -607,7 +637,7 @@ def _slurm_resources(slurm: SlurmValues, run: dict[str, int]) -> list[str]:
     if (time := run.get("time_min", slurm.time_min)) is not None:
         found.append(f"runtime={_int(time, *TIME_MIN)}")
     if (mem := run.get("mem_mib", slurm.mem_mib)) is not None:
-        found.append(f"mem_mb={_int(mem, *MEM_MIB)}")
+        found.append(f"mem_mb={max(_int(mem, *MEM_MIB), FLOOR_MEM_MIB)}")  # the SLURM floor
     return found
 
 
@@ -981,6 +1011,25 @@ def _software_enabled(spec: LaunchSpec) -> bool:
     )
 
 
+def _process_overrides(spec: LaunchSpec) -> list[str]:
+    """One `withName:` block per selector of `process_overrides` (api §5.7), sorted, each value
+    checked again here; the selector is a Groovy string, so nothing in it is code."""
+    lines: list[str] = []
+    for selector, values in sorted((spec.process_overrides or {}).items()):
+        if not re.fullmatch(PROCESS_SELECTOR, selector):
+            raise ValueError(f"{selector!r} is not a process selector")
+        body = []
+        if (cpus := values.cpus) is not None:
+            body.append(f"    cpus = {_int(cpus, 1, 256)}")
+        if (mem := values.mem_mib) is not None:
+            body.append(f"    memory = '{_floor(spec, _int(mem, *MEM_MIB))} MB'")
+        if (time := values.time_min) is not None:
+            body.append(f"    time = '{_int(time, *TIME_MIN)}m'")
+        if body:
+            lines += ["process {", f"  withName: {_groovy(selector)} {{", *body, "  }", "}"]
+    return lines
+
+
 def nextflow_config(spec: LaunchSpec) -> str:
     """`.spectio/spectio.config`: the environment's executor and values (api §5.4); never a
     `plugins` block, which would replace the pipeline's plugins (inbox #69). Generic `process`
@@ -1011,7 +1060,8 @@ def nextflow_config(spec: LaunchSpec) -> str:
     if (cpus := run.get("cpus")) is not None:
         lines.append(f"process.cpus = {_int(cpus, 1, 256)}")
     if (mem := run.get("mem_mib", own.mem_mib)) is not None:
-        lines.append(f"process.memory = '{_int(mem, *MEM_MIB)} MB'")
+        mem = _int(mem, *MEM_MIB)
+        lines.append(f"process.memory = '{_floor(spec, mem)} MB'")
     if (time := run.get("time_min", own.time_min)) is not None:
         lines.append(f"process.time = '{_int(time, *TIME_MIN)}m'")
     # a pipeline with no `apptainer` profile still runs in Apptainer (cli §7.6 item 12)
@@ -1026,6 +1076,7 @@ def nextflow_config(spec: LaunchSpec) -> str:
     # rule above (`_software_enabled`).
     if not spec.profiles and "apptainer" not in spec.software and "conda" in spec.software:
         lines.append("conda.enabled = true")
+    lines += _process_overrides(spec)
     if slurm is not None:
         return "\n".join(lines) + "\n"
     caps = []
@@ -1046,6 +1097,7 @@ def banner(spec: LaunchSpec) -> str | None:
     run = _run(spec)
     if run:
         parts.append("run: " + ", ".join(text.format(run[k]) for k, text in names if k in run))
+    parts += [f"floor: {note}" for note in floor_notes(spec)]
     if (kept := _extra(spec)) is not None and spec.config_file is not None:
         parts.append(f"config {kept.name} (sha256 {spec.config_file.sha256[:12]})")
     return "Spectio: " + "; ".join(parts) if parts else None

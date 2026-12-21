@@ -52,6 +52,7 @@ from spectio.environments import (
     ConfigLayer,
     DefaultResources,
     Name,
+    ProcessOverrides,
     SetResources,
     Snapshot,
     launch_fields,
@@ -76,6 +77,7 @@ from spectio_server.api.computes import Chosen, choose
 from spectio_server.api.environments import Store, offline
 from spectio_server.api.extras import (
     KeptConfig,
+    check_process_overrides,
     check_resources,
     check_set_resources,
     checked_config_file,
@@ -175,6 +177,7 @@ class LaunchIn(BaseModel):
     target: TargetIn | None = None  # one module or one rule (api §5.10), behind a flag
     default_resources: DefaultResources | None = None  # api §5.7 (FU-P3-110a)
     set_resources: SetResources | None = None  # a Snakemake rule's own values, api §5.7
+    process_overrides: ProcessOverrides | None = None  # a Nextflow process's own, api §5.7
     config_file: str | None = None  # an absolute path, api §5.7
     # The config layers this launch adds (api §5.14): a run settings variant of the catalog
     # entry on the profile's compute, and the launch's own text (at most 64 KiB).
@@ -362,6 +365,7 @@ def _plan(request: Request, body: LaunchIn, sheets: dict[str, dict[str, str]]) -
         check_engine_version(request, chosen, engine, body.engine_version)
     resources = _resources(body, chosen)
     check_set_resources(body.set_resources, engine, body.profiles, chosen.env)
+    check_process_overrides(body.process_overrides, engine, chosen.env)
     environment = snapshot(chosen.env)
     entry = _catalog_entry(request, location)
     layers = spectio_layers(
@@ -910,6 +914,7 @@ def _launch_module(
     environment = snapshot(chosen.env)
     resources = _resources(body, chosen)
     check_set_resources(body.set_resources, "nextflow", [], chosen.env)
+    check_process_overrides(body.process_overrides, "nextflow", chosen.env)
     # No catalog entry: a module has no run settings, but the compute's engine settings and the
     # launch's own text still apply (api §5.14).
     layers = spectio_layers(
@@ -952,6 +957,11 @@ def launch_payload(
         payload["set_resources"] = {
             rule: values.model_dump(exclude_none=True)
             for rule, values in body.set_resources.items()
+        }
+    if body.process_overrides:  # Nextflow only, checked by `check_process_overrides`
+        payload["process_overrides"] = {
+            selector: values.model_dump(exclude_none=True)
+            for selector, values in body.process_overrides.items()
         }
     for field in ("main_script", *OWN_TEST):  # #351, T1 issues 1 and 2, the scenarios
         value = getattr(workflow, field)

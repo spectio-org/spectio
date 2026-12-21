@@ -2132,3 +2132,10 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** G3-SET-RESOURCES-ANCHOR (new) continues on `lot/G3-SMK-SET-RESOURCES` and changes one link: `log.md#2026-12-20--a-launch…` (two dashes) becomes `#2026-12-20-a-launch…` (one, as Python-Markdown's default slug gives). Its exit check runs the driver's own docs gate (`mkdocs.dev.yml`, fails on a WARNING line). G3-SET-RESOURCES-LAND is rejected; G3-NF-RESOURCE-FLOOR and G3-R13-RUN depend on the new lot.
 - **Why.** LAND failed twice on the same warning: its check built `mkdocs.yml` and took exit 0 as a pass, while the build prints a WARNING line that the driver's gate rejects.
 - **Where.** [Steering review 2026-12-20 21:45](../reviews/steering-2026-12-20-2145.md).
+
+## 2026-12-21 — A memory floor for SLURM jobs and `process_overrides` for Nextflow (G3-NF-RESOURCE-FLOOR, inbox #231)
+
+- **Decided.** Every SLURM job of both engines asks for 1 GiB at least; a lower value is raised and shown in the head's banner. `POST /runs` takes `process_overrides` for Nextflow, rendered as `withName` blocks in the launch's config. Launch-time config overrides count as zero-intrusion ([cli §7.6](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit), row 16; Thomas, 2026-12-20).
+- **Assumed.** The floor raises the values Spectio writes, not a pipeline's own directive: a Nextflow config cannot read it, so a closure that keeps a higher pipeline value has nothing to compare with. `process_overrides` is the remedy for a pipeline that asks for `0 MB`.
+- **Limit.** No run event or run-page note yet; Resume and Relaunch do not carry `process_overrides`.
+- **Where.** [api §5.7](../specs/api-and-data-model.md#57-run-resources-and-an-extra-config-file-001), note of 2026-12-21.

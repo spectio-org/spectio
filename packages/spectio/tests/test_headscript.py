@@ -24,6 +24,7 @@ from spectio.environments import (
     ConfigLayer,
     DefaultResources,
     LocalValues,
+    ProcessResources,
     RuleResources,
     SlurmValues,
 )
@@ -36,8 +37,10 @@ from spectio.runner.engines import (
     unpack_nf_spectio,
 )
 from spectio.runner.headscript import (
+    banner,
     engine_args,
     engine_env,
+    floor_notes,
     list_rules_args,
     nextflow_config,
     render_head_script,
@@ -1806,22 +1809,22 @@ def test_req20_nextflow_resources_in_spectio_config(home: Path) -> None:
     config = nextflow_config(make_spec(home / "runs", local=CAPS, default_resources=run))
     assert "process.cpus = 4\nprocess.memory = '2048 MB'\nprocess.time = '60m'\n" in config
     slurm = SlurmValues(partition="htc", time_min=90, mem_mib=4096)
-    only_mem = DefaultResources(mem_mib=100)
+    only_mem = DefaultResources(mem_mib=2000)
     config = nextflow_config(make_spec(home / "runs", slurm=slurm, default_resources=only_mem))
     # the run's key replaces the environment's; one the run leaves out keeps the environment's
-    assert "process.memory = '100 MB'" in config and "4096" not in config
+    assert "process.memory = '2000 MB'" in config and "4096" not in config
     assert config.count("process.time = '90m'") == 1 and "process.cpus" not in config
 
 
 def test_req20_snakemake_one_default_resources_list(home: Path, bridges: Path) -> None:
-    run = DefaultResources(mem_mib=100, time_min=5)
+    run = DefaultResources(mem_mib=2000, time_min=5)
     slurm = SlurmValues(partition="htc", time_min=90, mem_mib=4096)
     args = engine_args(snakemake_spec(home, slurm=slurm, default_resources=run))
     assert args.count("--default-resources") == 1
     at = args.index("--default-resources")
-    assert args[at + 1 : at + 5] == ["slurm_partition='htc'", "runtime=5", "mem_mb=100", "--jobs"]
+    assert args[at + 1 : at + 5] == ["slurm_partition='htc'", "runtime=5", "mem_mb=2000", "--jobs"]
     args = engine_args(snakemake_spec(home, local=CAPS, default_resources=run))
-    tail = ["--default-resources", "mem_mb=100", "runtime=5", "--resources", "mem_mb=8192"]
+    tail = ["--default-resources", "mem_mb=2000", "runtime=5", "--resources", "mem_mb=8192"]
     assert args[-7:] == [*tail, "--cores", "2"]
     args = engine_args(snakemake_spec(home, default_resources=DefaultResources(time_min=5)))
     assert args[-2:] == ["--default-resources", "runtime=5"] and args.count("all") == 1
@@ -2565,3 +2568,70 @@ def test_nextflow_config_enables_apptainer_unless_something_else_does(
         assert not enabled(config_layers=[layer])
     (location / "nextflow.config").write_text("docker.enabled = true\n")
     assert not enabled()
+
+
+def _memory(text: str) -> list[str]:
+    return [line for line in text.splitlines() if "memory" in line]
+
+
+def test_floor_raises_a_low_memory_on_slurm(home: Path, bridges: Path) -> None:
+    """api §5.7: a SLURM job asks for 1 GiB at least; the banner of head.out says so."""
+    spec = make_spec(home / "runs", slurm=SlurmValues(partition="htc", mem_mib=1))
+    assert _memory(nextflow_config(spec)) == ["process.memory = '1024 MB'"]
+    assert floor_notes(spec) == ["memory raised from 1 to 1024 MiB"]
+    assert "floor: memory raised from 1 to 1024 MiB" in (banner(spec) or "")
+    smk = snakemake_spec(home, slurm=SlurmValues(partition="htc", mem_mib=1))
+    assert "mem_mb=1024" in " ".join(engine_args(smk))
+
+
+def test_floor_keeps_a_higher_value_and_spares_local(home: Path, bridges: Path) -> None:
+    high = make_spec(home / "runs", slurm=SlurmValues(partition="htc", mem_mib=8192))
+    assert _memory(nextflow_config(high)) == ["process.memory = '8192 MB'"]
+    assert floor_notes(high) == []
+    local = make_spec(home / "runs", default_resources=DefaultResources(mem_mib=16))
+    assert _memory(nextflow_config(local)) == ["process.memory = '16 MB'"]
+    assert floor_notes(local) == []
+
+
+def test_floor_on_a_snakemake_rule_set_on_slurm(home: Path, bridges: Path) -> None:
+    values = {"low": RuleResources(mem_mib=10), "high": RuleResources(mem_mib=4096)}
+    args = engine_args(
+        snakemake_spec(home, slurm=SlurmValues(partition="htc"), set_resources=values)
+    )
+    assert {"high:mem_mb=4096", "low:mem_mb=1024"} <= set(args)
+
+
+def test_override_renders_a_withname_block(home: Path, bridges: Path) -> None:
+    overrides = {
+        "NFCORE_SAREK:.*:BWAMEM": ProcessResources(mem_mib=8192, cpus=4, time_min=60),
+        "FASTQC": ProcessResources(mem_mib=2048),
+        "EMPTY": ProcessResources(),
+    }
+    text = nextflow_config(make_spec(home / "runs", process_overrides=overrides))
+    assert (
+        "process {\n  withName: 'FASTQC' {\n    memory = '2048 MB'\n  }\n}\n"
+        "process {\n  withName: 'NFCORE_SAREK:.*:BWAMEM' {\n"
+        "    cpus = 4\n    memory = '8192 MB'\n    time = '60m'\n  }\n}\n"
+    ) in text
+    assert "EMPTY" not in text
+
+
+def test_override_on_slurm_is_floored_and_checked_again(home: Path, bridges: Path) -> None:
+    slurm = SlurmValues(partition="htc")
+    spec = make_spec(
+        home / "runs", slurm=slurm, process_overrides={"X": ProcessResources(mem_mib=5)}
+    )
+    assert "memory = '1024 MB'" in nextflow_config(spec)
+    assert floor_notes(spec) == ["process X memory raised from 5 to 1024 MiB"]
+    bad = {"a'b": ProcessResources(mem_mib=5)}
+    with pytest.raises(ValueError, match="not a process selector"):
+        nextflow_config(make_spec(home / "runs", process_overrides=bad))
+    bad_value = {"X": ProcessResources.model_construct(mem_mib=True)}
+    with pytest.raises(ValueError, match="not an integer"):
+        nextflow_config(make_spec(home / "runs", process_overrides=bad_value))
+
+
+def test_override_not_on_snakemake(home: Path, bridges: Path) -> None:
+    spec = snakemake_spec(home, process_overrides={"X": ProcessResources(mem_mib=5)})
+    with pytest.raises(ValueError, match="only a Nextflow launch"):
+        engine_args(spec)
