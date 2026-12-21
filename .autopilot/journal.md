@@ -1287,3 +1287,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-21 22:31 lot G3-SMK-RETRY-DOUBLED (sonnet): track T1 paused, cost $0; two failed lots in this run
 - 2026-12-21 22:34 lot steer (opus): steer (nothing ready), cost $1.5643684
 - 2026-12-21 22:37 lot G1-PROC-TESTS-LINUX (refract): done, cost $0.2883887
+- 2026-12-21 22:40 lot steer (opus): steer (nothing ready), cost $1.2483722
