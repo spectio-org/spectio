@@ -14,6 +14,8 @@ candidates:
   - https://github.com/snakemake-workflows/snakemake-workflow-template/blob/v1.3.0/.test/config/config.yaml
   - https://github.com/snakemake-workflows/snakemake-workflow-template/blob/v1.3.0/workflow/envs/get_genome.yaml
   why: Three small envs with exact pins; reads are simulated from a yeast genome fetched from https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/146/045/.
+  engine_version: '9.27.2'
+  engine_why: 'validate_genome script env pins python=3.12; wrappers fastqc v7.6.0 and multiqc v8.1.1 pin files give Python 3.13 and 3.14.'
 - engine: snakemake
   location: KasperSkytte/snakemake_savont
   version: v2.1.1
@@ -26,6 +28,8 @@ candidates:
   - https://github.com/KasperSkytte/snakemake_savont/blob/v2.1.1/.test/config/config.yaml
   - https://github.com/KasperSkytte/snakemake_savont/blob/v2.1.1/workflow/envs/savont.yml
   why: Reads and both databases are in .test; exact pins. The rule downloads a database only when it is missing.
+  engine_version: '9.27.2'
+  engine_why: 'No script: or wrapper: rule in the workflow.'
 - engine: snakemake
   location: KasperSkytte/snakemake_usearch
   version: v1.2.1
@@ -38,6 +42,8 @@ candidates:
   - https://github.com/KasperSkytte/snakemake_usearch/blob/v1.2.1/.test/config/config.yaml
   - https://github.com/KasperSkytte/snakemake_usearch/blob/v1.2.1/workflow/envs/snakemake_usearch.yml
   why: Reads and database are in .test; one env with exact pins. usearch 11.0.667 comes from a conda channel and CI passes no secret; its licence terms are [to be validated].
+  engine_version: '9.27.2'
+  engine_why: 'No script: or wrapper: rule in the workflow.'
 - engine: snakemake
   location: cmc-aau/nanopore_16Samp
   version: v2.0.7
@@ -50,6 +56,8 @@ candidates:
   - https://github.com/cmc-aau/nanopore_16Samp/blob/v2.0.7/.test/config/config.yaml
   - https://github.com/cmc-aau/nanopore_16Samp/blob/v2.0.7/workflow/envs/map2db.yml
   why: Reads (about 24 MB) and a 2 kB database are in .test; exact pins. --use-conda is the CI flag.
+  engine_version: '9.27.2'
+  engine_why: 'The only script is R (abund_table.R); no wrapper.'
 - engine: snakemake
   location: hzi-bifo/snakemake-workflow-univec-removal
   version: v1.0.0
@@ -63,6 +71,8 @@ candidates:
   - https://github.com/hzi-bifo/snakemake-workflow-univec-removal/blob/v1.0.0/.test/Snakefile
   - https://github.com/hzi-bifo/snakemake-workflow-univec-removal/blob/v1.0.0/workflow/rules
   why: Reads are in .test/data; UniVec from https://ftp.ncbi.nlm.nih.gov/pub/UniVec/. CI runs .test/Snakefile, which imports the workflow as a module; envs are unpinned. Wrapper envs [to be validated].
+  engine_version: '9.16.1'
+  engine_why: 'Wrappers v1.0.0 bio/bwa index and mem read params; no python pin or pin file, old tool pins (samtools 1.12, picard 2.25), solved Python [to be validated]; min_version 6.15. Their envs also list the defaults channel.'
 - engine: snakemake
   location: deleopemipo001-yachty/snakemake-rnaseq-de
   version: v1.0.0
@@ -76,6 +86,8 @@ candidates:
   - https://github.com/deleopemipo001-yachty/snakemake-rnaseq-de/blob/v1.0.0/workflow/envs/deseq2.yaml
   - https://github.com/deleopemipo001-yachty/snakemake-rnaseq-de/blob/v1.0.0/.test/ref/real_windows.fa
   why: 'Reads and a 2.5 MB reference are in .test (ref mode local); pinned envs. Two targets in the CI command: whether the launch accepts them is [to be validated].'
+  engine_version: '9.27.2'
+  engine_why: 'The two scripts that read params (counts_matrix.py, check_chrom_names.py) run in envs that pin python=3.11.11.'
 - engine: snakemake
   location: mariaelf97/amplicon_sequencing_simulator
   version: v1.1.0
@@ -88,6 +100,8 @@ candidates:
   - https://github.com/mariaelf97/amplicon_sequencing_simulator/blob/v1.1.0/.test/config.yaml
   - https://github.com/mariaelf97/amplicon_sequencing_simulator/blob/v1.1.0/workflow/rules/envs/freyja.yaml
   why: Genome and primer BED are in .test; no download. freyja.yaml is a 177-line export, so the solve may fail.
+  engine_version: '9.27.2'
+  engine_why: 'No script: or wrapper: rule in the workflow.'
 - engine: snakemake
   location: tdayris/fair_genome_indexer
   version: 3.10.0
@@ -101,6 +115,8 @@ candidates:
   - https://github.com/tdayris/fair_genome_indexer/blob/3.10.0/.test/config/genomes.csv
   - https://github.com/tdayris/fair_genome_indexer/blob/3.10.0/workflow/Snakefile
   why: S. cerevisiae R64-1-1 release 110, downloaded by the ensembl-sequence wrapper from ftp://ftp.ensembl.org/pub (address read in wrapper v4.3.0; the version the pipeline calls is [to be validated], as is FTP access from the site).
+  engine_version: '9.27.2'
+  engine_why: 'Script envs have pin files with Python 3.12 or 3.13; wrapper v7.0.0 pin files have Python 3.10+ or none (engine Python then runs the wrapper); min_version 8.13.0.'
 - engine: snakemake
   location: modelblocks-org/module_geo_boundaries
   version: v1.0.2
@@ -116,6 +132,8 @@ candidates:
   - https://github.com/modelblocks-org/module_geo_boundaries/blob/v1.0.2/workflow/envs/module.linux-64.pin.txt
   - https://github.com/modelblocks-org/module_geo_boundaries/blob/v1.0.2/workflow/internal/settings.yaml
   why: CI runs "snakemake --use-conda --cores 1" in tests/integration through pytest. The workflow downloads geoBoundaries, Overture, NUTS and GADM boundaries (releases in settings.yaml; the exact hosts are in the workflow scripts, [to be validated]). Overture is set to latest.
+  engine_version: '9.27.2'
+  engine_why: 'min_version 9.19 rules out 9.16.1; module.linux-64.pin.txt has Python 3.12.13.'
 - engine: snakemake
   location: daspacio9/pooledpremiumpcrpipeline2
   version: v4.0.2
@@ -128,6 +146,8 @@ candidates:
   - https://github.com/daspacio9/pooledpremiumpcrpipeline2/blob/v4.0.2/.test/config/config.yaml
   - https://github.com/daspacio9/pooledpremiumpcrpipeline2/blob/v4.0.2/workflow/envs/consensus.yaml
   why: Reads and barcodes are in .test; envs are unpinned and include medaka, whose model download is [to be validated].
+  engine_version: '9.27.2'
+  engine_why: 'Scripts read params in the ab1writer and demux envs; python unpinned and no old tool pin, so a recent one is expected [to be validated].'
 - engine: snakemake
   location: dlaehnemann/rna-seq-conservative-fold-change-without-replicates
   version: v1.5.1
@@ -141,6 +161,8 @@ candidates:
   - https://github.com/dlaehnemann/rna-seq-conservative-fold-change-without-replicates/blob/v1.5.1/workflow/envs/enrichment.yaml
   - https://github.com/dlaehnemann/rna-seq-conservative-fold-change-without-replicates/blob/v1.5.1/workflow/rules/enrichment.smk
   why: Kallisto quantifications and annotation are in .test; envs are unpinned (R, SPIA, gseapy) and Enrichr libraries are fetched by gseapy (address not read, [to be validated]).
+  engine_version: '9.16.1'
+  engine_why: 'gseapy.yaml pins python 3.7, gsea.py reads params and the test config activates it; no min_version found. Engine must run on Python 3.13 or older.'
 - engine: snakemake
   location: isaacvock/PROseq_etal
   version: v1.0.0
@@ -154,6 +176,8 @@ candidates:
   - https://github.com/isaacvock/PROseq_etal/blob/v1.0.0/workflow/envs/homer.yaml
   - https://github.com/isaacvock/PROseq_etal/blob/v1.0.0/.test/data/genome/genome.fasta
   why: Reads, a 47 MB genome and the GTF are in .test; envs mostly unpinned. The global container (continuumio/miniconda3) is unused without apptainer.
+  engine_version: '9.16.1'
+  engine_why: 'ChIP config reaches wrappers v2.x that read params; no pin files, python unpinned beside old tool pins, solved version [to be validated]; min_version 6.4.1.'
 - engine: snakemake
   location: dlaehnemann/create-ecdna-testing-data
   version: v1.0.0
@@ -167,6 +191,8 @@ candidates:
   - https://github.com/dlaehnemann/create-ecdna-testing-data/blob/v1.0.0/workflow/rules/reference.smk
   - https://github.com/dlaehnemann/create-ecdna-testing-data/blob/v1.0.0/workflow/envs/mason.yaml
   why: 'Simulation only: GRCh38 release 112 chromosomes (under 5 GB) from ftp://ftp.ensembl.org/pub through the ensembl-sequence wrapper. Unpinned envs, human-size minimap2 work.'
+  engine_version: '9.16.1'
+  engine_why: 'Wrappers minimap2/aligner v5.5.2 and nanosim/simulator v5.5.2 read params and their pin files have Python 3.8.19; min_version 8.24.1.'
 rejected:
 - location: snakemake-workflows/single-cell-rna-seq
   version: v1.1.0
