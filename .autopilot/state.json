@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-21T02:03:04Z",
+  "updated_at": "2026-12-21T02:03:11Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1930,6 +1930,15 @@
       "attempts": 0,
       "started_at": "2026-12-21T02:01:26Z",
       "finished_at": "2026-12-21T02:03:04Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-NF-RESOURCE-FLOOR": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-21T02:03:11Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
