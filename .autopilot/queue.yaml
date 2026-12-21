@@ -396,3 +396,9 @@ lots:
   - {id: G3-SMK-CANDIDATES, status: admitted, proposed_by: steer, track: T11, goal: G3, brief: lots/g3-smk-candidates.md, route: sonnet, needs: [], max_usd: 3, max_turns: 60,
      writes: [tests/pipelines/real/r15/candidates.yaml, .autopilot/queue.d/G3-SMK-CANDIDATES.yaml],
      exit_check: "uv run -q --no-project --with pyyaml python3 -c \"import yaml,sys;c=yaml.safe_load(open('tests/pipelines/real/r15/candidates.yaml'))['candidates'];h=open('tests/pipelines/real/history.jsonl').read();sys.exit(len({r['location'] for r in c})<12 or any(not (r.get('version') and r.get('args') and r.get('evidence')) or 'snakemake/'+r['location']+chr(34) in h for r in c))\""}
+  - {id: G3-AGREEMENT-HISTORY, status: admitted, proposed_by: steer, track: T11, goal: G3, brief: lots/g3-agreement-history.md, route: refract-box, needs: [], max_usd: 2, max_turns: 30,
+     writes: [tests/pipelines/real/agreement.py, tests/pipelines/real/test_agreement.py, .autopilot/queue.d/G3-AGREEMENT-HISTORY.yaml],
+     exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest tests/pipelines/real/test_agreement.py -q && python3 tests/pipelines/real/agreement.py --history --json | python3 -c \"import json,sys;sys.exit(json.load(sys.stdin)['counted']<55)\""}
+  - {id: G3-AGREEMENT-CAUSES, status: admitted, proposed_by: steer, track: T11, goal: G3, brief: lots/g3-agreement-causes.md, route: sonnet, needs: [], depends_on: [G3-AGREEMENT-HISTORY], max_usd: 3, max_turns: 60,
+     writes: [docs/research/check-agreement-2026-12-21.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-AGREEMENT-CAUSES.yaml],
+     exit_check: "grep -Eq 'Check agreement: [0-9]+/[0-9]+' docs/research/check-agreement-2026-12-21.md && grep -q '## Recommendation' docs/research/check-agreement-2026-12-21.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

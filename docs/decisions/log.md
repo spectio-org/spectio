@@ -2169,3 +2169,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-SMK-CANDIDATES (track T11): 12 to 20 `ready` Snakemake pipelines never run, with their CI command and a pinned version. G3-R15-RUN uses the list when it exists.
 - **Why.** Snakemake has 14 greens of the 24 needed, and re-runs alone may not close the gap. Track T1 is paused until about 00:30, and the choice needs no cluster.
 - **Where.** [Steering review 2026-12-21 22:40](../reviews/steering-2026-12-21-2240.md).
+
+## 2026-12-21 — Steering 22:50: measure `check` against all rounds (assumed: steering)
+
+- **Decided.** Admitted G3-AGREEMENT-HISTORY (route `refract-box`) and G3-AGREEMENT-CAUSES, both on track T11. The rule that counts agreement and the 90 % target are unchanged (inbox #244).
+- **Why.** The published agreement (18/25) reads rounds 6 and 7 only. Over the whole history it is about 35/63 (56 %), the second gap of G3 after the Snakemake greens. Both lots are light and need no cluster while track T1 is paused.
+- **Where.** [Steering review 2026-12-21 22:50](../reviews/steering-2026-12-21-2250.md).
