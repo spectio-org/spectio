@@ -1,0 +1,10 @@
+lots:
+  - {id: G3-R14-RESOURCE-PLAN, status: proposed, proposed_by: G3-R13-RUN, track: T1, goal: G3, brief: lots/g3-r14-resource-plan.md, route: sonnet, needs: [cluster], max_usd: 3, max_turns: 40,
+     writes: [tests/pipelines/real/r14/**, docs/progress/T1-corpus.md, docs/reviews/inbox.md],
+     exit_check: "grep -q '### Round 14 plan' docs/progress/T1-corpus.md && grep -q set_resources tests/pipelines/real/r14/plan.yaml && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G3-NF-PULL-ROBUST, status: proposed, proposed_by: G3-R13-RUN, track: T1, goal: G3, brief: lots/g3-nf-pull-robust.md, route: sonnet, needs: [cluster], max_usd: 5, max_turns: 60,
+     writes: [packages/**, docs/progress/T1-corpus.md],
+     exit_check: "uv run -q --no-project --with pytest python3 -m pytest -q packages -k 'prepull or inspect or pull_mem'"}
+  - {id: G3-HEAD-ORPHAN-JOBS, status: proposed, proposed_by: G3-R13-RUN, track: T1, goal: G3, brief: lots/g3-head-orphan-jobs.md, route: sonnet, needs: [], max_usd: 5, max_turns: 60,
+     writes: [packages/**, docs/progress/T1-corpus.md],
+     exit_check: "uv run -q --no-project --with pytest python3 -m pytest -q packages -k 'orphan or scancel'"}

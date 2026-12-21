@@ -921,6 +921,65 @@ How this is counted (as for round 11): distinct pipelines and modules green in r
 
 **Not verified.** Nothing ran. The new rows' arguments are those of upstream CI, read from the workflows. Not read: the CI file name of rna-seq-pop v2.4.0, the size of the isling submodule, whether the genome downloads (Ensembl for 119, NCBI for 115) work from the compute nodes, and whether the old conda pins of rows 118 and 120 still solve **[to be validated]**.
 
+### Round 13 results
+
+!!! info "2026-12-21 · integration tip with the pre-build `--cores`, the `defaults` → conda-forge mapping, `set_resources`, the 1 GiB floor and the new Snakemake engine installed in the corpus server · `login1`, partition `htc-el10`, account `datasci` · at most 5 runs at a time"
+    32 rows: the 21 of `tests/pipelines/real/r13/plan.yaml` (row 113 skipped on purpose: `blocked: head cores below the pipe group`, no lot queued) plus the 12 rows of `plan_batch0.yaml` (inbox #234: failed on Spectio causes since fixed, never re-run), 31 run. One pass through the HTTP API with `tests/pipelines/real/r13/drive_plan.py` (3 Snakemake and 2 Nextflow workers, 8 GiB default job memory, `--stop-after-h 4`; rows 13 and 15 carry `set_resources`). Five Snakemake rows (118, 119, 120, 131, 132) did not start inside the 4 hours, so a **second pass** ran them with 3 workers and `--stop-after-h 1.5` (a small deviation from the brief; the login node load was 22 to 27). Raw result lines: `tests/pipelines/real/r13/results/results.jsonl`. Nothing was pulled or run on the Mac.
+
+| n | kind | pipeline or target | result | min | before → round 13 | class | first error line, and the conda pre-build |
+|---|---|---|---|---|---|---|---|
+| 1 | pipeline | snakemake-workflows/species-quantification | failed | 3 | env → env | env | `kraken2_build`: `perl: error while loading shared libraries: libcrypt.so.1` on the compute node. Pre-build ran, created 0 |
+| 11 | rule | dbespiatykh/RDscan (download_genome) | failed | 144 | env → env | env | `download_genome` cancelled at the 120-minute job time limit (4th round in a row). **Pre-build created 5 environments, no error: the mapping solved `defaults`** |
+| 13 | pipeline | zavolanlab/mirflowz | failed | 173 | new → env | env | `map_genome_segemehl` and `map_genome_oligomap`: SLURM `OUT_OF_MEMORY` (`set_resources` covered only `generate_segemehl_index_genome`). The `onerror` hook then died on `LOG_DIR` (round 11 symptom, `--no-hooks` was in the args). The run was reported failed while two jobs were still running |
+| 15 | rule | zavolanlab/mirflowz (generate_segemehl_index_genome) | **succeeded** | 8 | new → green | | `set_resources` `{mem_mib: 65536, time_min: 360}` works. A rule target: not counted |
+| 35 | rule | magwenelab/WeavePop (agat_config) | failed | 10 | env → pipeline | pipeline | `FileNotFoundError: test/results/02.Dataset/metadata.csv`. `repo.anaconda.com` is no longer asked; the pre-build still reports failed (cause not read) |
+| 37 | pipeline | friendsofstrandseq/mosaicatcher-pipeline | failed | 1 | data → data | data | `MissingInputException` in `merge_blacklist_bins_for_norm`: `.tests/data_CHR17/...` not in the tree |
+| 41 | pipeline | magwenelab/WeavePop | failed | 1 | env → pipeline | pipeline | `InputFunctionException` in `mapping_and_variants`: `ValueError: zip() argument 2 is longer than argument 1` (the pipeline's pandas code). Pre-build reports failed (cause not read) |
+| 43 | pipeline | bheimbu/annoSnake | failed | 19 | env → pipeline | pipeline | `LibMambaUnsatisfiableError`: the environment pins `defaults`-only builds (`xz ==5.2.10 h5eee18b_1`) that conda-forge does not have. Pre-build created 4, then failed |
+| 102 | pipeline | MPUSP/snakemake-assembly-postprocessing | failed | 8 | env → env | env | `paftools_vcf` job failed (round 11: `libnsl.so.1`; not re-read). **Pre-build no longer reports the `--cores` error** (created 0) |
+| 105 | pipeline | niekwit/eCLIP | failed | 65 | env → env | env | pre-build created 7 environments including `peaks.yaml` (the `defaults` one), then failed on `mapping.yaml` (cause not read); `get_repeatmasker_loci` and `get_yeolab_script` failed on the same environment |
+| 109 | pipeline | snakemake-workflows/dna-seq-gatk-variant-calling | failed | 63 | env → pipeline | pipeline | pre-build created 16, then failed on the `gatk/variantfiltration` wrapper environment; `get_vep_cache`: `TypeError: unsupported operand type(s) for \|: 'NoneType' and 'type'` |
+| 110 | pipeline | snakemake-workflows/cyrcular-calling | failed | 5 | env → env | env | `download_repeatmasker_annotation` job failed (cause not read). **No pre-build `--cores` error** |
+| 111 | pipeline | sanjaynagi/rna-seq-pop | failed | 45 | pipeline → pipeline | pipeline | `WorkflowError: At least one job did not complete` (round 12: `DifferentialGeneExpression`; rule not re-read). Pre-build created 3 |
+| 114 | pipeline | MathiasEskildsen/ONT-AmpSeq | failed | 20 | new → pipeline | pipeline | `fix_tax_blast`: `ModuleNotFoundError: No module named 'numpy._core._multiarray_umath'` (unpinned environment) |
+| 115 | pipeline | MPUSP/snakemake-bacterial-rnaseq-deseq | failed | 59 | new → pipeline | pipeline | `process_merge_counts`: `NotImplementedError: (str, array([...` (its own script). Pre-build created 9 |
+| 116 | pipeline | SarahSaadain/pastForward | **succeeded** | 119 | new → green | | 208 tasks; three environments list `defaults`: the mapping solved them |
+| 117 | pipeline | simonlabcode/bam2bakR | failed | 141 | new → env | env | `maketdf` `oom_kill`, another `maketdf` job cancelled at the time limit. Pre-build created 3 |
+| 118 | pipeline | vollgerlab/StainedGlass | failed | 25 | new → env | env | `make_windows` "Killed" (OOM). Pre-build created 1. The run was reported failed while job 411409 still ran |
+| 119 | pipeline | snakemake-workflows/read-alignment-pangenome | failed | 138 | new → env | env | `recalibrate_base_qualities` (2 jobs) SLURM `TIMEOUT` at 120 minutes; 19 tasks succeeded |
+| 120 | pipeline | aehrc/isling | failed | 22 | new → env | env | `dedupe` `oom_kill`. Pre-build created 6 |
+| 121 | pipeline | nf-core/pixelator | **succeeded** | 16 | Spectio → green | | pull job OOM fix works |
+| 122 | pipeline | nf-core/airrflow | failed | 5 | Spectio → Spectio | spectio | `Unable to parse config file: .../airrflow/5.1.2/nextflow.config`; `spectio: pre-pull skipped: Expecting value: line 1 column 1 (char 0)` [cause to be validated] |
+| 123 | pipeline | genomic-medicine-sweden/tomte | failed | 39 | Spectio → container | container | `Failed to pull singularity image` in `DROP_SAMPLE_ANNOT`, `java.io.IOException: Stream closed` |
+| 124 | pipeline | nf-core/multiplesequencealign | failed | 302 | Spectio → container | container | `Failed to pull singularity image` (`felbecker/learnmsa:2.0.9`); Nextflow ended with "Pipeline completed with errors" but the head did not exit, the driver stopped it at 5 hours |
+| 125 | pipeline | nf-core/methylong | **succeeded** | 136 | Spectio → green | | pull job OOM fix works |
+| 126 | pipeline | nf-core/lsmquant | failed | 38 | Spectio → Spectio | spectio | `mksquashfs` exit status 137 pulling `quay.io/nf-core/numorph_analyze:1.0.0`; 3 `oom_kill` events in the pull job: the pull-job memory is still too small for this image |
+| 127 | module | nf-core/mosdepth | **succeeded** | 2 | Spectio → green | | empty list inputs reach the module as lists |
+| 128 | module | nf-core/genrich | **succeeded** | 2 | Spectio → green | | same |
+| 129 | module | nf-core/stardist | **succeeded** | 1 | Spectio → green | | same |
+| 130 | module | nf-core/seq2hla | **succeeded** | 3 | Spectio → green | | same |
+| 131 | pipeline | MPUSP/snakemake-ms-proteomics | failed | 34 | Spectio → env | env | `fragpipe_setup`: `wget: command not found` on the compute node (the rule downloads FragPipe from github.com). Pre-build created 5. The old `--cores` failure is gone |
+| 132 | pipeline | snakemake-workflows/chipseq | failed | 72 | Spectio → pipeline | pipeline | `cutadapt_se`: `TypeError: unsupported operand type(s) for \|: 'NoneType' and 'type'` (same text as row 109); 11 tasks succeeded, 6 failed |
+
+**Result.** 8 of 32 rows succeeded: 6 Nextflow (pixelator 121, methylong 125, modules mosdepth 127, genrich 128, stardist 129, seq2hla 130), 2 Snakemake (pastForward 116 whole pipeline, mirflowz rule 15). 24 failed: env 11, pipeline 8, container 2, Spectio 2, data 1. No row that was green before turned red.
+
+Round 13 greens: NF 57, SMK 12
+
+How this is counted (as for round 12, whole pipelines and modules only): distinct pipelines and modules green in rounds 7 to 13. New in round 13: the six Nextflow rows above (none was green before; `history.jsonl` and the round 8 table hold them as failed) and Snakemake pastForward. Row 15 (a rule target of mirflowz) is not counted, and mirflowz was never green as a whole. NF 51 + 6 = 57, SMK 11 + 1 = 12.
+
+**The batch 0 rows (inbox #234).** Of the 12 rows that failed on Spectio causes since fixed: **6 are green** (pixelator, methylong, the 4 modules); ms-proteomics got past its Spectio failure and fails on `wget`, **2 are still Spectio** (airrflow, lsmquant), 2 became container pulls (tomte, multiplesequencealign), and chipseq-smk now fails in the pipeline's own wrapper. The pull-job and empty-input fixes are confirmed.
+
+**The conda pre-build and the `defaults` mapping.** `repo.anaconda.com` is no longer in the errors. The mapping solved the `defaults` environments of RDscan (11), eCLIP's `peaks.yaml` (105) and pastForward (116, green). Where it fails the cause is the environment: annoSnake (43) pins `defaults`-only builds, gatk-variant-calling (109) fails on a wrapper environment, eCLIP (105) on `mapping.yaml`; WeavePop (35, 41) still reports a failed pre-build whose cause was not read. The `--cores` error of the pre-build is gone (rows 102, 110, 131 do not show it).
+
+**What the round shows.**
+1. **Runs are reported failed while their SLURM jobs still run (Spectio, rows 13, 118).** Jobs 406839, 406846 and 411409 kept running after the run had ended `failed`; I cancelled them by hand. The head should end or cancel its jobs before the run closes.
+2. **Per-job resources decide six rows.** Out of memory in mirflowz `map_genome_*` (13), `maketdf` (117), `make_windows` (118), `dedupe` (120), and the 120-minute job limit in RDscan `download_genome` (11) and `recalibrate_base_qualities` (119). `set_resources` works (row 15, green) but the plan only gave it for one rule; a round 14 plan can name each rule.
+3. **Two Spectio findings in Nextflow.** airrflow: `nextflow inspect` output is not JSON, the pre-pull is skipped and the config parse fails. lsmquant: the pull job is still OOM-killed (`mksquashfs`).
+4. **Pipelines.** WeavePop (35, 41), ONT-AmpSeq (114), bacterial-rnaseq-deseq (115), rna-seq-pop (111) fail on their own scripts or unpinned environments; the `NoneType | type` TypeError seen in rows 109 and 132 comes from an old Python inside a wrapper environment (not diagnosed).
+5. **Compute nodes (EL10).** `libcrypt.so.1` (row 1) and `wget` (row 131) are missing there: env class.
+
+**Not checked:** the UI; the causes of the `paftools_vcf`, `download_repeatmasker_annotation`, WeavePop pre-build and eCLIP `mapping.yaml` failures; row 113 (skipped); the multiplesequencealign hang after "completed with errors" (the learnmsa pull failed first).
+
 ## Snakemake engine upgrade (2026-12-21, G3-SMK-ENGINE-UPGRADE)
 
 **Result in one line.** The corpus server now runs Snakemake 9.27.2 and five Snakemake pipelines are green on it; the three family-L pipelines were not an engine-age problem and still fail, for a pipeline-name clash that no 9.x after 9.16.1 avoids.

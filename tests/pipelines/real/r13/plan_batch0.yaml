@@ -1,0 +1,288 @@
+plan:
+- n: 121
+  wave: 13
+  slot: 21
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/pixelator
+  version: 7.1.0
+  data_class: single_cell
+  origin: nf-core
+  software: apptainer
+  images: 2
+  images_total: 2
+  test_profile: test,apptainer
+  test_data: conf/test.config includes conf/test_proxiome_v2.config (Pixelgen PNA test FASTQ on nf-core/test-datasets, branch pixelator)
+  min_nextflow: '!>=25.10.4'
+  syntax_parser: strict
+  rerun: false
+  source: https://github.com/nf-core/pixelator/blob/7.1.0/nextflow.config
+  orig_n: 21
+  batch: 0
+  r12_class: Spectio (fixed, not re-run)
+  notes: 'Batch 0 of docs/research/corpus-failure-patterns-2026-12-20.md (inbox #234): round 8 row 21 failed on a Spectio cause fixed since; same plan, rerun only.'
+- n: 122
+  wave: 13
+  slot: 7
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/airrflow
+  version: 5.1.2
+  data_class: immune_hla
+  origin: nf-core
+  software: apptainer
+  images: 11
+  images_total: 15
+  test_profile: test,apptainer
+  test_data: conf/test.config input = PTB + testdata-bcr/Metadata_small_test_airr.tsv ; primers and IMGT/IgBLAST DB zips from PTB database-cache/, mode fastq
+  min_nextflow: '!>=26.04.1'
+  syntax_parser: strict
+  rerun: false
+  source: https://github.com/nf-core/airrflow/blob/5.1.2/nextflow.config
+  orig_n: 37
+  batch: 0
+  r12_class: Spectio (fixed, not re-run)
+  notes: 'Batch 0 of docs/research/corpus-failure-patterns-2026-12-20.md (inbox #234): round 8 row 37 failed on a Spectio cause fixed since; same plan, rerun only.'
+- n: 123
+  wave: 13
+  slot: 11
+  kind: pipeline
+  engine: nextflow
+  location: genomic-medicine-sweden/tomte
+  version: 4.2.0
+  data_class: bulk_rna
+  origin: other-nextflow-org (genomic-medicine-sweden)
+  software: apptainer
+  images: 15
+  images_total: 26
+  test_profile: test,apptainer
+  test_data: conf/test.config input = ${projectDir}/test_data/samplesheet_chr21.csv, fasta = test_data/grch37_chr21.fa.gz (in repo), vep_cache = PTB raredisease/reference/vep_cache_and_plugins.tar.gz
+  min_nextflow: '!>=24.10.5'
+  syntax_parser: v1
+  env:
+    NXF_SYNTAX_PARSER: v1
+  rerun: false
+  source: https://github.com/genomic-medicine-sweden/tomte/blob/4.2.0/nextflow.config
+  orig_n: 41
+  batch: 0
+  r12_class: Spectio (fixed, not re-run)
+  notes: 'Batch 0 of docs/research/corpus-failure-patterns-2026-12-20.md (inbox #234): round 8 row 41 failed on a Spectio cause fixed since; same plan, rerun only.'
+- n: 124
+  wave: 13
+  slot: 17
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/multiplesequencealign
+  version: 1.1.1
+  data_class: structure
+  origin: nf-core
+  software: apptainer
+  images: 20
+  images_total: 24
+  test_profile: test,apptainer
+  test_data: conf/test.config input = PTB + multiplesequencealign/samplesheet/v1.1/samplesheet_test_af2.csv
+  min_nextflow: '!>=25.04.2'
+  syntax_parser: v1
+  env:
+    NXF_SYNTAX_PARSER: v1
+  rerun: false
+  source: https://github.com/nf-core/multiplesequencealign/blob/1.1.1/nextflow.config
+  orig_n: 47
+  batch: 0
+  r12_class: Spectio (fixed, not re-run)
+  notes: 'Batch 0 of docs/research/corpus-failure-patterns-2026-12-20.md (inbox #234): round 8 row 47 failed on a Spectio cause fixed since; same plan, rerun only.'
+- n: 125
+  wave: 13
+  slot: 19
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/methylong
+  version: 2.0.0
+  data_class: epigenomics
+  origin: nf-core
+  software: apptainer
+  images: 12
+  images_total: 21
+  test_profile: test,apptainer
+  test_data: conf/test.config input = raw.githubusercontent.com/nf-core/test-datasets/refs/heads/methylong/v2.0.0/test_data/test_samplesheet.csv, ont_aligner minimap2
+  min_nextflow: '!>=25.04.0'
+  syntax_parser: strict
+  rerun: false
+  source: https://github.com/nf-core/methylong/blob/2.0.0/nextflow.config
+  orig_n: 49
+  batch: 0
+  r12_class: Spectio (fixed, not re-run)
+  notes: 'Batch 0 of docs/research/corpus-failure-patterns-2026-12-20.md (inbox #234): round 8 row 49 failed on a Spectio cause fixed since; same plan, rerun only.'
+- n: 126
+  wave: 13
+  slot: 33
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/lsmquant
+  version: 1.0.3
+  data_class: imaging_spatial
+  origin: nf-core
+  software: apptainer
+  images: 5
+  images_total: 8
+  test_profile: test,apptainer
+  test_data: conf/test.config input = PTB + /test_data/samplesheets/sample_sheet.csv (light-sheet microscopy stacks)
+  min_nextflow: '!>=25.10.4'
+  syntax_parser: strict
+  rerun: false
+  source: https://github.com/nf-core/lsmquant/blob/1.0.3/nextflow.config
+  orig_n: 63
+  batch: 0
+  r12_class: Spectio (fixed, not re-run)
+  notes: 'Batch 0 of docs/research/corpus-failure-patterns-2026-12-20.md (inbox #234): round 8 row 63 failed on a Spectio cause fixed since; same plan, rerun only.'
+- n: 127
+  wave: 13
+  slot: 18
+  kind: module
+  engine: nextflow
+  location: nf-core/mosdepth
+  version: 0.0.0-2632114
+  data_class: variant_calling
+  origin: nf-core (registry namespace nf-core)
+  software: apptainer
+  images: 1
+  images_total: 1
+  params:
+    meta:
+      id: test
+      single_end: true
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/bam/test.paired_end.sorted.bam
+    bai: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/bam/test.paired_end.sorted.bam.bai
+    bed: []
+    meta2:
+      id: ref
+    fasta: []
+    quantize_labels: []
+  rerun: false
+  source: https://registry.nextflow.io/modules/nf-core/mosdepth@0.0.0-2632114
+  source_pin: https://github.com/nf-core/modules/tree/2632114/modules/nf-core/mosdepth
+  orig_n: 18
+  batch: 0
+  r12_class: Spectio (fixed, not re-run)
+  notes: 'Batch 0 of docs/research/corpus-failure-patterns-2026-12-20.md (inbox #234): round 8 row 18 failed on a Spectio cause fixed since; same plan, rerun only.'
+- n: 128
+  wave: 13
+  slot: 8
+  kind: module
+  engine: nextflow
+  location: nf-core/genrich
+  version: 0.0.0-6d1763b
+  data_class: epigenomics
+  origin: nf-core (registry namespace nf-core)
+  software: apptainer
+  images: 1
+  images_total: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    treatment_bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/bam/test.paired_end.name.sorted.bam
+    control_bam: []
+    blacklist_bed: []
+  rerun: false
+  source: https://registry.nextflow.io/modules/nf-core/genrich@0.0.0-6d1763b
+  source_pin: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/genrich
+  orig_n: 38
+  batch: 0
+  r12_class: Spectio (fixed, not re-run)
+  notes: 'Batch 0 of docs/research/corpus-failure-patterns-2026-12-20.md (inbox #234): round 8 row 38 failed on a Spectio cause fixed since; same plan, rerun only.'
+- n: 129
+  wave: 13
+  slot: 18
+  kind: module
+  engine: nextflow
+  location: nf-core/stardist
+  version: 0.0.0-6d1763b
+  data_class: imaging_spatial
+  origin: nf-core (registry namespace nf-core)
+  software: apptainer
+  images: 1
+  images_total: 1
+  params:
+    meta:
+      id: test
+    image: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/imaging/segmentation/nuclear_image.tif
+    model_name: 2D_versatile_fluo
+    model_path: []
+  rerun: false
+  source: https://registry.nextflow.io/modules/nf-core/stardist@0.0.0-6d1763b
+  source_pin: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/stardist
+  orig_n: 48
+  batch: 0
+  r12_class: Spectio (fixed, not re-run)
+  notes: 'Batch 0 of docs/research/corpus-failure-patterns-2026-12-20.md (inbox #234): round 8 row 48 failed on a Spectio cause fixed since; same plan, rerun only.'
+- n: 130
+  wave: 13
+  slot: 36
+  kind: module
+  engine: nextflow
+  location: nf-core/seq2hla
+  version: 0.0.0-c87ca93
+  data_class: immune_hla
+  origin: nf-core (registry namespace nf-core)
+  software: apptainer
+  images: 1
+  images_total: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    reads:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/fastq/test_rnaseq_1.fastq.gz
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/illumina/fastq/test_rnaseq_2.fastq.gz
+  rerun: false
+  source: https://registry.nextflow.io/modules/nf-core/seq2hla@0.0.0-c87ca93
+  source_pin: https://github.com/nf-core/modules/tree/c87ca93/modules/nf-core/seq2hla
+  orig_n: 66
+  batch: 0
+  r12_class: Spectio (fixed, not re-run)
+  notes: 'Batch 0 of docs/research/corpus-failure-patterns-2026-12-20.md (inbox #234): round 8 row 66 failed on a Spectio cause fixed since; same plan, rerun only.'
+- wave: 13
+  batch: 0
+  engine: snakemake
+  software: conda
+  images: 0
+  images_total: 0
+  rerun: false
+  r12_class: Spectio (fixed, not re-run)
+  n: 131
+  orig_n: 71
+  kind: pipeline
+  location: MPUSP/snakemake-ms-proteomics
+  version: v1.1.1
+  data_class: proteomics_metabolomics
+  origin: independent-lab (Catalog)
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yml
+  default_mem_mib: 8192
+  source: https://github.com/MPUSP/snakemake-ms-proteomics/tree/v1.1.1
+  notes: 'Batch 0 (inbox #234): round 7 row 71 failed on the missing --cores on SLURM (workflow.cores empty), fixed since. Upstream CI is a dry run only; the .raw files named in the samplesheet are not
+    in the repo, so a data failure is the likely next blocker [to be validated].'
+- wave: 13
+  batch: 0
+  engine: snakemake
+  software: conda
+  images: 0
+  images_total: 0
+  rerun: false
+  r12_class: Spectio (fixed, not re-run)
+  n: 132
+  orig_n: 81
+  kind: pipeline
+  location: snakemake-workflows/chipseq
+  version: 1345df8a53e59772486dcd9a6dde4437a97ae6ed
+  data_class: chipseq
+  origin: snakemake-workflows
+  directory: .test
+  args: --configfile .test/config_single_end_reduced/config.yaml --sdm conda --cores 2
+  test_config: .test/config_single_end_reduced/config.yaml
+  default_mem_mib: 8192
+  source: https://github.com/snakemake-workflows/chipseq
+  notes: 'Batch 0 (inbox #234): round 7 row 81 failed on the submodule clone (300 s timeout), fixed since; its cutadapt wrapper pins an unsolvable cutadapt 2.10 (corpus.yaml:49), so a conda failure is the
+    likely next blocker [to be validated].'

@@ -275,6 +275,7 @@ plan:
   args: --snakefile workflow/Snakefile --configfile test/config.yaml --sdm conda --cores 2 --rerun-incomplete --no-hooks
   test_config: test/config.yaml
   default_mem_mib: 8192
+  set_resources: {generate_segemehl_index_genome: {mem_mib: 65536, time_min: 360}}
   rerun: false
   source: https://github.com/zavolanlab/mirflowz/tree/v0.10.0
   notes: 'blocked: resource override. The rule declares `resources: mem=60, threads=8, time=6` (rules/prepare.smk lines 172-175); the pipeline''s own legacy `test/cluster.json` maps it to `{resources.mem}G` (60 GB), which no Snakemake 9 executor reads. A launch cannot raise it: `default_resources` is a default that a rule''s own value beats (api §5.7: "A default, not an override"), and per-rule `--set-resources` is not in 0.0.1 (§5.7 intro: 0.0.2). Nothing in the pipeline''s tree supplies a profile (only `test/cluster.json` and the SLURM test scripts). Round 11 result kept for reference: OUT_OF_MEMORY, then the `onerror` hook dies on the undefined `LOG_DIR` (workflow/Snakefile line 50) because the launch does not pass `--no-hooks` (the driver has no field for it). Smallest contract change: inbox #231 (`set_resources`). Row 13 is the whole test workflow (CI test/test_workflow_local_with_conda.sh).'
@@ -299,6 +300,7 @@ plan:
   test_config: test/config.yaml
   rule: generate_segemehl_index_genome
   default_mem_mib: 8192
+  set_resources: {generate_segemehl_index_genome: {mem_mib: 65536, time_min: 360}}
   rerun: false
   source: https://github.com/zavolanlab/mirflowz/tree/v0.10.0
   notes: 'blocked: resource override. The rule declares `resources: mem=60, threads=8, time=6` (rules/prepare.smk lines 172-175); the pipeline''s own legacy `test/cluster.json` maps it to `{resources.mem}G` (60 GB), which no Snakemake 9 executor reads. A launch cannot raise it: `default_resources` is a default that a rule''s own value beats (api §5.7: "A default, not an override"), and per-rule `--set-resources` is not in 0.0.1 (§5.7 intro: 0.0.2). Nothing in the pipeline''s tree supplies a profile (only `test/cluster.json` and the SLURM test scripts). Round 11 result kept for reference: OUT_OF_MEMORY, then the `onerror` hook dies on the undefined `LOG_DIR` (workflow/Snakefile line 50) because the launch does not pass `--no-hooks` (the driver has no field for it). Smallest contract change: inbox #231 (`set_resources`). Row 15 targets `generate_segemehl_index_genome` (prepare.smk).'

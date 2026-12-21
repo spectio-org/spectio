@@ -65,6 +65,8 @@ def body_of(e: dict, mem_mib: int = 0) -> dict:
     body["params"] = {}
     if mem_mib:  # Snakemake's own default is 1 GB a job, which kills fastp and multiqc
         body["default_resources"] = {"mem_mib": mem_mib}
+    if e.get("set_resources"):  # api section 5.7, Snakemake only: {rule: {mem_mib, time_min}}
+        body["set_resources"] = e["set_resources"]
     if e["kind"] == "rule":
         body["target"] = {"kind": "rule", "name": e["rule"]}
     return body
