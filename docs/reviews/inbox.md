@@ -3153,3 +3153,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) without a version, judge against the engine Spectio ships (9.27.x): `unsupported`; with `--engine-version 9.16.1`, a note; (b) without a version, a note only: the verdict stays `ready` or `overlay` and agreement does not move.
 - **Recommendation:** (a). **Assumed: lot G3-AGREEMENT-CAUSES:** (a), written into the successor lot's brief.
 - **Steering 2026-12-21 23:05 (assumed: steering):** (a) kept, lot admitted. One consequence to know: round 15 runs these three pipelines on 9.16.1. If they end green, `unsupported` (judged on the shipped Snakemake) would count as a wrong verdict, so the round records the version each row ran on, and the agreement figure must compare like with like before it is published again.
+
+### #246 · The `NoneType | type` failures are Snakemake's, not the pipelines' (G3-SMK-OLD-PYTHON, 2026-12-21)
+
+- **What:** Snakemake 9.18.0 and later break `script:`/`wrapper:` jobs that read `snakemake.params` in a rule environment with Python 3.9 or older ([analysis](../research/snakemake-old-python-2026-12-21.md); upstream [snakemake#4287](https://github.com/snakemake/snakemake/issues/4287), open). Corpus rows 109 and 132 are filed as `pipeline` failures. This is also a limit of the engine version Spectio ships.
+- **Options:** (a) re-run on 9.16.1 where the analysis says so, and record these rows as an engine cause when round 15 writes its results; (b) keep the class `pipeline` and only re-run; (c) also move the shipped Snakemake back to 9.17.3 or older.
+- **Recommendation:** (a). (c) is a larger change than three rows justify.
+- **State:** *assumed: lot G3-SMK-OLD-PYTHON*: (a), through the note G3-R15-RUN already reads. No past row was edited. Nothing was posted upstream.
