@@ -4,6 +4,7 @@
   python3 agreement.py                    # Markdown table + "Check agreement: n/m (p %)"
   python3 agreement.py --json             # the numbers only
   python3 agreement.py --report R.md --rounds rounds/r6.json rounds/r7.json
+  python3 agreement.py --history [FILE]       # every round in a JSON-lines history file
 
 Reads the "Per pipeline" table of docs/progress/check-report.md (verdict per pipeline) and the
 round files in rounds/ (one row per run). The last result per (engine, pipeline) wins, rounds in
@@ -72,17 +73,37 @@ def judge(verdict: str, result: str, cls: str) -> tuple[str, str]:
     return "excluded", f"verdict {verdict}"
 
 
-def evaluate(report_text: str, rows: list[dict]) -> list[dict]:
+def history_rows(path: Path) -> list[dict]:
+    """The rows of every record of a JSON-lines history file, in file order."""
+    rows: list[dict] = []
+    for line in path.read_text().splitlines():
+        for r in json.loads(line).get("rows", []):
+            engine, _, name = r["key"].partition("/")
+            rows.append({"engine": engine, "pipeline": name, "result": r.get("result", ""),
+                         "class": r.get("class", "")})
+    return rows
+
+
+def evaluate(report_text: str, rows: list[dict], history: bool = False) -> list[dict]:
     verdicts = read_verdicts(report_text)
+    if history:  # dedupe on the name match resolves, by latest position
+        last: dict[tuple[str, str], dict] = {}
+        for row in rows:
+            full = match(row["engine"], row["pipeline"], verdicts)
+            last[(row["engine"], full or row["pipeline"])] = row
+    else:
+        last = last_results(rows)
     out = []
-    for (engine, name), row in last_results(rows).items():
+    for (engine, name), row in last.items():
         full = match(engine, name, verdicts)
         result = row.get("result", "")
-        cls = classify(row) if result == "failed" else ""
+        cls = (row.get("class", "") if history else classify(row)) if result == "failed" else ""
         item = {"pipeline": full or name, "engine": engine, "verdict": verdicts.get(
             (engine, full), ("-", ""))[0], "result": result, "class": cls}
         if full is None:
             item.update(outcome="excluded", reason="not in the check report")
+        elif history and result not in ("succeeded", "failed", "cancelled"):
+            item.update(outcome="excluded", reason=f"result {result}")
         else:
             item["outcome"], item["reason"] = judge(item["verdict"], result, cls)
         out.append(item)
@@ -116,9 +137,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--report", type=Path, default=REPORT)
     ap.add_argument("--rounds", type=Path, nargs="*",
                     default=sorted((HERE / "rounds").glob("r*.json"), key=lambda p: int(re.sub(r"\D", "", p.stem))))
+    ap.add_argument("--history", type=Path, nargs="?", const=HERE / "history.jsonl", default=None,
+                    help="JSON-lines history file; read instead of --rounds")
     ap.add_argument("--json", action="store_true", help="the numbers only")
     args = ap.parse_args(argv)
-    items = evaluate(args.report.read_text(), load_rows(args.rounds))
+    items = evaluate(args.report.read_text(), history_rows(args.history) if args.history
+                     else load_rows(args.rounds), history=args.history is not None)
     s = summary(items)
     if args.json:
         print(json.dumps(s))

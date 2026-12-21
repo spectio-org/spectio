@@ -111,3 +111,32 @@ def test_summary_counts_and_cli(tmp_path, capsys):
     assert "Check agreement: 1/2 (50.0 %)" in capsys.readouterr().out
     agreement.main(["--report", str(report), "--rounds", str(rnd), "--json"])
     assert json.loads(capsys.readouterr().out) == {"agree": 1, "counted": 2, "excluded": 1, "percent": 50.0}
+
+
+def hrow(key, result, cls=""):
+    return {"key": key, "result": result, "class": cls}
+
+
+def evaluate_history(rounds, tmp_path):
+    p = tmp_path / "history.jsonl"
+    p.write_text("".join(json.dumps({"rows": r}) + "\n" for r in rounds))
+    return agreement.evaluate(REPORT, agreement.history_rows(p), history=True)
+
+
+def test_history_rows_are_read_and_last_result_wins_across_names(tmp_path):
+    short, full = hrow("snakemake/b", "failed", "pipeline"), hrow("snakemake/org/b", "succeeded")
+    items = evaluate_history([[short], [full]], tmp_path)
+    assert len(items) == 1 and items[0]["pipeline"] == "org/b"
+    assert items[0]["outcome"] == "agree"
+    items = evaluate_history([[full], [short]], tmp_path)
+    assert len(items) == 1 and items[0]["outcome"] == "disagree"
+
+
+def test_history_row_class_is_kept(tmp_path):
+    got = evaluate_history([[hrow("nextflow/nf-core/a", "failed", "spectio")]], tmp_path)[0]
+    assert (got["class"], got["outcome"]) == ("spectio", "disagree")
+
+
+def test_history_running_is_excluded(tmp_path):
+    got = evaluate_history([[hrow("nextflow/nf-core/a", "running")]], tmp_path)[0]
+    assert got["outcome"] == "excluded" and got["reason"]
