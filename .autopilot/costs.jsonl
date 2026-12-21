@@ -374,3 +374,4 @@
 {"at": 1797870052.709716, "usd": 0.0, "kind": "lot", "step": "G3-MEM-UNIT-EVAL"}
 {"at": 1797870058.309043, "usd": 0.0, "kind": "steer", "step": "steer"}
 {"at": 1797886690.3925629, "usd": 0.8779467999999999, "kind": "lot", "step": "G3-R14-RUN"}
+{"at": 1797887010.644751, "usd": 0.89848, "kind": "lot", "step": "G3-SMK-ENGINE-VERSIONS"}
