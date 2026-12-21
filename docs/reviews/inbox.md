@@ -3100,3 +3100,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'grep -q '### Round 14 results' docs/progress/T1-corpus.md && grep -q 'Round 14 greens' docs/progress/T1-corpus.md && grep -q 'orphan-check' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261221T101049Z-G3-R14-RUN.check.log)|FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/han
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+
+### #240 · Lot G3-SMK-ENGINE-VERSIONS blocked after two failed attempts (autopilot driver, 2026-12-21)
+
+- **What:** the lot failed its shell checks twice: FAIL exit_check: 'uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests -q -k 'engine_version'' exited 2: ERROR packages/spectio/tests/test_tmux_real.py !!!!!!!!!!!!!!!!!!! Interrupted: 29 errors during collection !!!!!!!!!!!!!!!!!!! 4 deselected, 29 errors in 2.66s  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261221T142013Z-G3-SMK-ENGINE-VERSIONS.check.log)|FAIL handoff: missing /Users/tweber/Gits/works
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
