@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-21T02:09:09Z",
+  "updated_at": "2026-12-21T02:09:16Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1939,6 +1939,15 @@
       "attempts": 0,
       "started_at": "2026-12-21T02:03:11Z",
       "finished_at": "2026-12-21T02:09:09Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R13-RUN": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-21T02:09:16Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
