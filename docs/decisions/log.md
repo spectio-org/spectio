@@ -2139,3 +2139,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Assumed.** The floor raises the values Spectio writes, not a pipeline's own directive: a Nextflow config cannot read it, so a closure that keeps a higher pipeline value has nothing to compare with. `process_overrides` is the remedy for a pipeline that asks for `0 MB`.
 - **Limit.** No run event or run-page note yet; Resume and Relaunch do not carry `process_overrides`.
 - **Where.** [api §5.7](../specs/api-and-data-model.md#57-run-resources-and-an-extra-config-file-001), note of 2026-12-21.
+
+## 2026-12-21 — Steering 09:50: admit round 13's successors for the Snakemake gap (assumed: steering)
+
+- **Decided.** Admitted G3-HEAD-ORPHAN-JOBS (route `refract-box`, skill `server-api-slice`), G3-NF-PULL-ROBUST, G3-R14-RESOURCE-PLAN and G3-RESOURCES-CARRY, in that order on track T1. The successors' exit checks ran `pytest packages -k …`; they now run one test file each. G3-SMK-SET-RESOURCES is closed as rejected: its branch landed through G3-SET-RESOURCES-ANCHOR (`2a7b0a67`). G3-SMK-ENGINE-VERSIONS stays proposed: it needs Thomas (inbox #236).
+- **Why.** G3's Snakemake side (12 greens, 24 needed for 80 % of 30) is the largest gap the autopilot can work on alone. Six of round 13's Snakemake failures are per-job memory or the time limit, which `set_resources` cured in row 15. Runs that end `failed` with SLURM jobs still running break the cluster rule of at most 5 runs, so that fix comes first.
+- **Where.** [Steering review 2026-12-21 09:50](../reviews/steering-2026-12-21-0950.md).

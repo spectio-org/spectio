@@ -328,7 +328,7 @@ lots:
   - {id: G3-SMK-PREBUILD-CORES, status: admitted, proposed_by: G3-R12-RUN, track: T1, goal: G3, brief: lots/g3-smk-prebuild-cores.md, route: sonnet, needs: [], max_usd: 3, max_turns: 60,
      writes: ["packages/spectio/src/spectio/runner/headscript.py", "packages/spectio/tests/test_headscript.py", ".autopilot/queue.d/G3-SMK-PREBUILD-CORES.yaml"],
      exit_check: "cd packages/spectio && uv run -q --with pytest pytest tests/test_headscript.py -k 'prebuild and cores' -q"}
-  - {id: G3-SMK-SET-RESOURCES, status: admitted, proposed_by: G3-R11-FIXPLAN, track: T1, goal: G3, brief: lots/g3-smk-set-resources.md, route: sonnet, needs: [], max_usd: 4, max_turns: 80,
+  - {id: G3-SMK-SET-RESOURCES, status: rejected, notes: "landed on integration through G3-SET-RESOURCES-ANCHOR on the same branch (2a7b0a67); steer 2026-12-21 09:50", proposed_by: G3-R11-FIXPLAN, track: T1, goal: G3, brief: lots/g3-smk-set-resources.md, route: sonnet, needs: [], max_usd: 4, max_turns: 80,
      writes: ["packages/spectio-server/src/spectio_server/**", "packages/spectio-server/tests/**", "docs/specs/api-and-data-model.md", "docs/decisions/log.md", ".autopilot/queue.d/G3-SMK-SET-RESOURCES.yaml"],
      exit_check: "grep -q 'set_resources' docs/specs/api-and-data-model.md && cd packages/spectio-server && uv run -q --with pytest pytest tests -k set_resources -q"}
   - {id: G3-R12-FIXPLAN, status: admitted, proposed_by: steer, track: T1, goal: G3, brief: lots/g3-r12-fixplan.md, route: sonnet, needs: [], max_usd: 4, max_turns: 90,
@@ -353,3 +353,15 @@ lots:
   - {id: G3-SET-RESOURCES-ANCHOR, status: admitted, proposed_by: steer, track: T1, goal: G3, brief: lots/g3-set-resources-anchor.md, route: sonnet, needs: [], branch: lot/G3-SMK-SET-RESOURCES, max_usd: 1, max_turns: 20,
      writes: ["docs/specs/api-and-data-model.md"],
      exit_check: "! grep -q 'log.md#2026-12-20--a-launch' docs/specs/api-and-data-model.md && grep -q 'log.md#2026-12-20-a-launch-can-set' docs/specs/api-and-data-model.md && ! (NO_MKDOCS_2_WARNING=1 uv run -q --no-project --with mkdocs-material mkdocs build --strict -f mkdocs.dev.yml -d \"${TMPDIR:-/tmp}/site-anchor-check\" 2>&1 | grep -q 'WARNING -') && rm -rf \"${TMPDIR:-/tmp}/site-anchor-check\" && (cd packages/spectio-server && uv run -q --with pytest pytest tests -k set_resources -q)"}
+  - {id: G3-HEAD-ORPHAN-JOBS, status: admitted, proposed_by: G3-R13-RUN, track: T1, goal: G3, brief: lots/g3-head-orphan-jobs.md, route: refract-box, needs: [], max_usd: 3, max_turns: 40,
+     writes: ["packages/spectio/src/spectio/runner/**", packages/spectio/tests/test_orphan_jobs.py, docs/specs/api-and-data-model.md, .autopilot/queue.d/G3-HEAD-ORPHAN-JOBS.yaml],
+     exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_orphan_jobs.py -q"}
+  - {id: G3-NF-PULL-ROBUST, status: admitted, proposed_by: G3-R13-RUN, track: T1, goal: G3, brief: lots/g3-nf-pull-robust.md, route: sonnet, needs: [cluster], depends_on: [G3-HEAD-ORPHAN-JOBS], max_usd: 4, max_turns: 60,
+     writes: [packages/spectio/src/spectio/runner/prepull.py, packages/spectio/src/spectio/runner/headscript.py, packages/spectio/tests/test_prepull.py, docs/progress/T1-corpus.md, .autopilot/queue.d/G3-NF-PULL-ROBUST.yaml],
+     exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_prepull.py -q"}
+  - {id: G3-R14-RESOURCE-PLAN, status: admitted, proposed_by: G3-R13-RUN, track: T1, goal: G3, brief: lots/g3-r14-resource-plan.md, route: sonnet, needs: [cluster], max_usd: 3, max_turns: 40,
+     writes: ["tests/pipelines/real/r14/**", docs/progress/T1-corpus.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-R14-RESOURCE-PLAN.yaml],
+     exit_check: "grep -q '### Round 14 plan' docs/progress/T1-corpus.md && grep -q set_resources tests/pipelines/real/r14/plan.yaml && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G3-RESOURCES-CARRY, status: admitted, proposed_by: G3-NF-RESOURCE-FLOOR, track: T1, goal: G3, brief: lots/g3-resources-carry.md, route: sonnet, needs: [], depends_on: [G3-NF-PULL-ROBUST], max_usd: 5, max_turns: 80,
+     writes: ["packages/spectio-server/src/spectio_server/**", packages/spectio-server/tests/api/test_resources_carry.py, docs/specs/api-and-data-model.md, docs/decisions/log.md, .autopilot/queue.d/G3-RESOURCES-CARRY.yaml],
+     exit_check: "uv run -q --package spectio-server --with pytest --with httpx python -m pytest packages/spectio-server/tests/api/test_resources_carry.py -q"}
