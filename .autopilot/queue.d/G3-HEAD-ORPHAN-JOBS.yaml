@@ -1,0 +1,4 @@
+lots:
+  - {id: G3-R14-ORPHAN-CHECK, status: proposed, proposed_by: G3-HEAD-ORPHAN-JOBS, track: T1, goal: G3, brief: lots/g3-r14-orphan-check.md, route: sonnet, needs: [cluster], max_usd: 3, max_turns: 40,
+     writes: [docs/progress/T1-corpus.md, docs/specs/api-and-data-model.md],
+     exit_check: "grep -q 'orphan-check' docs/progress/T1-corpus.md"}

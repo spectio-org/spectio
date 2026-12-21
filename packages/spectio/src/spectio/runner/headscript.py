@@ -186,6 +186,15 @@ else
   (umask "$um"; exec env -i "${{keep[@]}}" bash -l -c {inner} spectio-head) 2>&1 |
     (trap '' INT TERM; exec tee -a .spectio/head.out)
   code=${{PIPESTATUS[0]}}
+  # A failed run can leave its SLURM jobs running (round 13); the single-head lock makes the
+  # engine directory unique to this run, so only the user's jobs under it are cancelled.
+  if [ "$code" != 0 ]; then
+    while read -r job dir; do
+      case "$dir" in
+        {engine_dir}|{engine_dir}/*) {scancel} "$job" >/dev/null 2>&1 || :;;
+      esac
+    done < <({timeout} 60 squeue -h -u "$USER" -o '%i %Z' 2>/dev/null)
+  fi
   {{ [ "$(< "$lock")" = {run_id} ]; }} 2>/dev/null && {rm} -f -- "$lock"
 fi
 printf '%s %(%s)T\\n' "$code" -1 > .spectio/head.exit.tmp
@@ -980,6 +989,9 @@ def render_head_script(spec: LaunchSpec) -> str:
     inner += _ENGINE.format(cancel=shlex.quote(own + "/cancel"), command=command)
     line = banner(spec)
     return _HEAD.format(
+        engine_dir=shlex.quote(str(spec.engine_dir)),
+        scancel=shlex.quote(shutil.which("scancel") or "scancel"),
+        timeout=tools["timeout"],
         run_id=spec.run_id,
         launch_n=spec.launch_n,
         launch=shlex.quote(str(spec.launch_dir)),
