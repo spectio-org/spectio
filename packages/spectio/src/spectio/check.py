@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from spectio.locations import check_revision, git_url
+from spectio.runner.engines import _LAST_OWN_RESOURCES
 
 SCHEMA_VERSION = 1
 EXIT = {"ready": 0, "overlay": 20, "unsupported": 21}
@@ -399,6 +400,14 @@ def _snakemake_files(root: Path) -> list[Path]:
     return files
 
 
+# A rule file that imports its own `Resources` class or defines one: Snakemake uses the
+# name itself and parses the pipeline's only up to `_LAST_OWN_RESOURCES`
+# (runner/engines.py `_OWN_RESOURCES`).
+OWN_RESOURCES = re.compile(
+    r"(?:from\s+(?!snakemake\b)[\w.]+\s+import\b[^\n]*\bResources\b|class\s+Resources\b)"
+)
+
+
 ZERO_THREADS = re.compile(r"threads\s*:\s*0\s*$")
 
 
@@ -513,6 +522,15 @@ def check_snakemake(root: Path, software: str) -> dict[str, Any]:
         (root / p for p in ("workflow/Snakefile", "Snakefile") if (root / p).is_file()), None
     )
     code_files = _snakemake_files(root)
+    own_resources = next(
+        (
+            str(f.relative_to(root))
+            for f in ([snakefile] if snakefile else [])
+            + sorted(p for p in root.rglob("*.smk") if ".git" not in p.parts)
+            if any(OWN_RESOURCES.match(line) for line in _py_lines(_read(f)))
+        ),
+        None,
+    )
     lines = [
         line
         for f in code_files
@@ -645,6 +663,7 @@ def check_snakemake(root: Path, software: str) -> dict[str, Any]:
         "notes": notes,
         "zero_thread_rules": zero_threads,
         "min_engine": _version(min_version),
+        "own_resources": own_resources,
     }
 
 
@@ -704,6 +723,16 @@ def _check(
         # With no engine named, Spectio's floor applies, which is past the removal.
         new = (have or FLOOR["nextflow"]) >= DSL1_REMOVED
         found["unsupported" if new else "notes"].append(why)
+    if own := found.pop("own_resources", None):
+        why = (
+            f"{own} replaces Snakemake's `Resources` class, which the engine runs only "
+            f"up to {_dotted(_LAST_OWN_RESOURCES)}"
+        )
+        # With no engine named, the site's engine is likelier to be past the limit.
+        if have is None or have > _LAST_OWN_RESOURCES:
+            found["unsupported"].append(why)
+        else:
+            found["notes"].append(why)
     if engine is not None and asked is not None and have is not None and asked > have:
         found["unsupported"].append(
             f"the pipeline needs {engine} {_dotted(asked)}, the engine is {_dotted(have)}"

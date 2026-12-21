@@ -427,3 +427,71 @@ def test_every_engine_environment_module_is_pinned_in_both_engine_locks():
         text = (dev / lock).read_text()
         for module in ENGINE_ENV_MODULES:
             assert f"\n{module}==" in text, f"{module} is not pinned in dev/{lock}"
+
+
+# --- A rule file that replaces Snakemake's `Resources` class (cli §7.2) -----------------------
+
+
+def test_a_from_import_of_own_resources_is_unsupported(tmp_path):
+    root = _smk_with(
+        tmp_path,
+        "from resources import Resources\nrule a:\n    conda: 'e.yaml'\n    shell: 'true'\n",
+    )
+    report = check(root)
+    assert report["verdict"] == "unsupported"
+    (why,) = report["unsupported"]
+    assert "workflow/Snakefile" in why and "9.16.1" in why and "Resources" in why
+
+
+def test_an_own_resources_class_definition_is_unsupported(tmp_path):
+    root = _smk_with(
+        tmp_path,
+        "class Resources:\n    pass\nrule a:\n    conda: 'e.yaml'\n    shell: 'true'\n",
+    )
+    report = check(root)
+    assert report["verdict"] == "unsupported"
+    assert any("class" in u and "9.16.1" in u for u in report["unsupported"])
+
+
+@pytest.mark.parametrize(
+    "snakefile",
+    [
+        "import Resources as other\n",
+        "from snakemake import Resources\n",
+        "from snakemake.logging import Resources\n",
+        "if True:\n    from x import Resources\n    class Resources: pass\n",
+        "# from x import Resources\n# class Resources\n",
+        "DOC = '''from x import Resources\nclass Resources\n'''\n",
+        "x = 'class Resources'\n",
+    ],
+)
+def test_an_alias_a_snakemake_import_an_indent_a_comment_or_a_string_is_not_own_resources(
+    tmp_path, snakefile
+):
+    root = _smk_with(tmp_path, snakefile + "rule a:\n    conda: 'e.yaml'\n    shell: 'true'\n")
+    report = check(root)
+    assert report["unsupported"] == []  # a plain import of the engine's own class is fine
+
+
+def test_own_resources_with_an_older_engine_is_a_note_not_unsupported(tmp_path):
+    root = _smk_with(
+        tmp_path,
+        "from resources import Resources\nrule a:\n    conda: 'e.yaml'\n    shell: 'true'\n",
+    )
+    report = check(root, engine_version="9.16.1")
+    assert report["unsupported"] == []
+    assert any("Resources" in n and "9.16.1" in n for n in report["notes"])
+    assert check(root, engine_version="9.16.2")["verdict"] == "unsupported"
+    assert check(root)["verdict"] == "unsupported"  # no --engine-version named
+
+
+def test_own_resources_in_an_smk_file_outside_rules_names_that_file(tmp_path):
+    (tmp_path / "workflow/common").mkdir(parents=True)
+    root = _smk_with(
+        tmp_path,
+        "include: 'common/r.smk'\nrule a:\n    conda: 'e.yaml'\n    shell: 'true'\n",
+        {"common/r.smk": "from mylib import Resources\n"},
+    )
+    report = check(root)
+    assert report["verdict"] == "unsupported"
+    assert any("workflow/common/r.smk" in u for u in report["unsupported"])

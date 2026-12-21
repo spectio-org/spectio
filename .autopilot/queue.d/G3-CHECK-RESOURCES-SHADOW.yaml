@@ -1,0 +1,4 @@
+lots:
+  - {id: G3-CHECK-RESOURCES-PUBLISH, status: proposed, proposed_by: G3-CHECK-RESOURCES-SHADOW, track: T11, goal: G3, brief: lots/g3-check-resources-publish.md, route: sonnet, needs: [], max_usd: 3, max_turns: 60,
+     writes: [docs/progress/check-report.md, docs/research/check-agreement-2026-12-21.md, .autopilot/queue.d/G3-CHECK-RESOURCES-PUBLISH.yaml],
+     exit_check: "grep -E 'niekwit/methyl-seq .*unsupported' docs/progress/check-report.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
