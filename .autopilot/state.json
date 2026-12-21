@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-21T02:01:15Z",
+  "updated_at": "2026-12-21T02:01:26Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1921,6 +1921,15 @@
       "attempts": 0,
       "started_at": "2026-12-20T22:42:20Z",
       "finished_at": "2026-12-21T02:01:15Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-SET-RESOURCES-ANCHOR": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-21T02:01:26Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }

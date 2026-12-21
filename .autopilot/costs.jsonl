@@ -355,3 +355,4 @@
 {"at": 1797804733.142339, "usd": 0.540975, "kind": "steer", "step": "steer"}
 {"at": 1797808401.9924438, "usd": 1.0664192999999995, "kind": "lot", "step": "G3-SMK-ENGINE-UPGRADE"}
 {"at": 1797818459.426877, "usd": 2.1635234, "kind": "lot", "step": "G3-SMK-ENGINE-UPGRADE"}
+{"at": 1797818551.699898, "usd": 0.2241974, "kind": "lot", "step": "G3-SET-RESOURCES-ANCHOR"}
