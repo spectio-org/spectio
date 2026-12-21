@@ -1,4 +1,4 @@
 lots:
-  - {id: G3-SMK-ENGINE-VERSIONS, status: proposed, proposed_by: G3-SMK-ENGINE-UPGRADE, track: T1, goal: G3, brief: lots/g3-smk-engine-versions.md, route: sonnet, needs: [thomas], max_usd: 8, max_turns: 100,
+  - {id: G3-SMK-ENGINE-VERSIONS, status: superseded, proposed_by: G3-SMK-ENGINE-UPGRADE, track: T1, goal: G3, brief: lots/g3-smk-engine-versions.md, route: sonnet, needs: [thomas], max_usd: 8, max_turns: 100,
      writes: [docs/specs/api-and-data-model.md, docs/reviews/inbox.md, docs/progress/T1-corpus.md],
      exit_check: "grep -q 'engine_version' docs/specs/api-and-data-model.md"}

@@ -3079,15 +3079,18 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** a newer Snakemake does not fix the three family-L pipelines (niekwit methyl-seq, rna-seq-salmon-deseq2, rna-seq-star-tetranscripts): their own `Resources` class shadows the engine's in the rule files from 9.17.0 on. They parse on 9.16.0 and 9.16.1 only. Other pipelines need a newer one (pastForward >= 9.26.1). One engine per server cannot serve both.
 - **Options:** (a) several installed Snakemake versions per compute, the check proposes one, the user can override; (b) the user always picks; (c) one engine, accept the three reds.
 - **Recommendation:** (a). **Assumed:** (a); proposed lot G3-SMK-ENGINE-VERSIONS (`needs: thomas`, nothing built).
+- **Decided (Thomas, 2026-12-21):** (a), several versions with an automatic proposal the user can override. G3-SMK-ENGINE-VERSIONS admitted.
 
 ### #237 · Default SLURM job time limit of 120 minutes, and how rules get more (G3-R13-RUN, 2026-12-21)
 
 - **What:** round 13 lost three Snakemake rows to the per-job limit of 120 minutes (RDscan `download_genome`, 4th round in a row; read-alignment-pangenome `recalibrate_base_qualities`; bam2bakR `maketdf`), and four more to job memory (mirflowz `map_genome_*`, StainedGlass, isling, bam2bakR). `set_resources` works (mirflowz row 15 green) but it needs one entry per rule, and the plan only names them after a failure.
 - **Options:** (a) keep the defaults; the corpus plan names `set_resources` for each rule that failed on time or memory (round 14 plan, no Spectio change); (b) raise the default job time (for example 240 minutes) as well; (c) let the head retry an `OUT_OF_MEMORY` or `TIMEOUT` job once with double the resource.
 - **Recommendation:** (a) now, (c) as a later lot. **Assumed:** (a); proposed lot G3-R14-RESOURCE-PLAN (plan only). Nothing built.
+- **Decided (Thomas, 2026-12-21):** (c), one retry of an `OUT_OF_MEMORY` or `TIMEOUT` job with double the resource, shown on the run page. Lot G3-SMK-RETRY-DOUBLED.
 
 ### #238 · Rules that declare `mem` in GB get megabytes (G3-R14-RESOURCE-PLAN, 2026-12-21)
 
 - **What:** `sacct` on the round 13 jobs shows requests of 1M, 10M, 50M and 100M (mirflowz `mem=50`, StainedGlass `mem=1`, isling `mem_mb=100`; jobs 406838, 406845, 411409, 411559). The pipelines declare a custom `mem` in GB (their legacy `cluster.json` maps it to `{resources.mem}G`); the SLURM executor plugin reads `mem` as MB, and the 1 GiB floor does not apply to a value the rule sets itself. Every rule of such a pipeline fails the same way, one after the other. The round 14 plan lists all 28 rules of mirflowz and StainedGlass that declare `mem`, from their own tree (not from `MaxRSS`).
 - **Options:** (a) keep `set_resources` per row in the corpus plan (done in `r14/plan.yaml`, no Spectio change); (b) a check at launch time that warns when a rule's resolved memory is below 1 GiB, with the rule names, so the user sets `set_resources` before the run; (c) the head raises any request below 1 GiB to the floor (changes what the pipeline asked for).
 - **Recommendation:** (a) now, (b) as a later lot: it tells the user instead of silently changing the request. **Assumed:** (a); no lot queued. Nothing built.
+- **Thomas (2026-12-21): to evaluate.** How `mem` is read likely depends on the Snakemake version and the SLURM executor plugin version; find a smart rule from the context (for example the plugin's own unit handling, a legacy `cluster.json`, a profile's `{resources.mem}G`). Evaluation first, no build.

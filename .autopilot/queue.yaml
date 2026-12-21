@@ -369,3 +369,13 @@ lots:
      writes: ["tests/pipelines/real/r14/**", tests/pipelines/real/history.jsonl, docs/progress/T1-corpus.md, docs/reviews/inbox.md, docs/specs/api-and-data-model.md, .autopilot/queue.d/G3-R14-RUN.yaml],
      exit_check: "grep -q '### Round 14 results' docs/progress/T1-corpus.md && grep -q 'Round 14 greens' docs/progress/T1-corpus.md && grep -q 'orphan-check' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
   - {id: G3-R14-ORPHAN-CHECK, status: rejected, proposed_by: G3-HEAD-ORPHAN-JOBS, track: T1, goal: G3, reason: 'merged into G3-R14-RUN: its failed Snakemake rows are the check, no separate cluster lot'}
+  - {id: G3-SMK-ENGINE-VERSIONS, status: admitted, proposed_by: thomas-2026-12-21, track: T1, goal: G3, brief: lots/g3-smk-engine-versions.md, route: sonnet, needs: [], max_usd: 8, max_turns: 120,
+     writes: [packages/spectio/src/spectio/computes.py, packages/spectio/src/spectio/runner/engines.py, packages/spectio/src/spectio/runner/loop.py, packages/spectio/src/spectio/runner/headscript.py, packages/spectio/tests/**, docs/specs/api-and-data-model.md],
+     exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests -q -k 'engine_version'"}
+  - {id: G3-SMK-RETRY-DOUBLED, status: admitted, proposed_by: thomas-2026-12-21, track: T1, goal: G3, brief: lots/g3-smk-retry-doubled.md, route: sonnet, needs: [], depends_on: [G3-SMK-ENGINE-VERSIONS], max_usd: 6, max_turns: 100,
+     writes: [packages/spectio/src/spectio/runner/headscript.py, packages/spectio/src/spectio/runner/engines.py, packages/spectio/tests/**, docs/specs/api-and-data-model.md],
+     exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests -q -k 'retry'"}
+
+  - {id: G3-MEM-UNIT-EVAL, status: admitted, proposed_by: thomas-2026-12-21, track: T1, goal: G3, brief: lots/g3-mem-unit-eval.md, route: sonnet, needs: [], max_usd: 3, max_turns: 80,
+     writes: [docs/research/snakemake-mem-units-2026-12-21.md, docs/reviews/inbox.md],
+     exit_check: "test -f docs/research/snakemake-mem-units-2026-12-21.md && grep -q Recommendation docs/research/snakemake-mem-units-2026-12-21.md"}
