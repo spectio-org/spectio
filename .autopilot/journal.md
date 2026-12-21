@@ -1273,3 +1273,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-21 11:02 lot G3-R14-RESOURCE-PLAN (sonnet): done, cost $0.9083121
 - 2026-12-21 11:08 lot G3-RESOURCES-CARRY (sonnet): done, cost $1.4136407999999994
 - 2026-12-21 11:10 lot steer (opus): steer (every 4 lots), cost $0.8368610000000002
+- 2026-12-21 15:20 lot G3-R14-RUN (sonnet): failed, cost $2.7498272999999998; FAIL exit_check: 'grep -q '### Round 14 results' docs/progress/T1-corpus.md && grep -q 'Round 14 greens' docs/progress/T1-corpus.md && grep -q 'orphan-check' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261221T101049Z-G3-R14-RUN.check.log)|FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/han

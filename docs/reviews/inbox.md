@@ -3094,3 +3094,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) keep `set_resources` per row in the corpus plan (done in `r14/plan.yaml`, no Spectio change); (b) a check at launch time that warns when a rule's resolved memory is below 1 GiB, with the rule names, so the user sets `set_resources` before the run; (c) the head raises any request below 1 GiB to the floor (changes what the pipeline asked for).
 - **Recommendation:** (a) now, (b) as a later lot: it tells the user instead of silently changing the request. **Assumed:** (a); no lot queued. Nothing built.
 - **Thomas (2026-12-21): to evaluate.** How `mem` is read likely depends on the Snakemake version and the SLURM executor plugin version; find a smart rule from the context (for example the plugin's own unit handling, a legacy `cluster.json`, a profile's `{resources.mem}G`). Evaluation first, no build.
+
+### #239 · Lot G3-R14-RUN blocked after two failed attempts (autopilot driver, 2026-12-21)
+
+- **What:** the lot failed its shell checks twice: FAIL exit_check: 'grep -q '### Round 14 results' docs/progress/T1-corpus.md && grep -q 'Round 14 greens' docs/progress/T1-corpus.md && grep -q 'orphan-check' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261221T101049Z-G3-R14-RUN.check.log)|FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/han
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
