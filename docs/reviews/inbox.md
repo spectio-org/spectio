@@ -3112,3 +3112,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'test -f docs/research/snakemake-mem-units-2026-12-21.md && grep -q Recommendation docs/research/snakemake-mem-units-2026-12-21.md' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261221T162047Z-G3-MEM-UNIT-EVAL.check.log)|FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G3-MEM-UNIT-EVAL.md|FAIL successors: no .autopilot/queue.d/G3-MEM-UNIT-EVAL.yaml and no 'succe
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+
+### #239 · Direction for the corpus: maximise runs that end green (Thomas, 2026-12-21)
+
+- **Decided:** until the end of the week, the steer and the corpus lots prefer what turns rows green: re-runs after a Spectio fix, rows one resource step from green, new pipelines with a test profile and containers. Rows that fail on the pipeline's own code or missing test data are not re-run. Week at 24 % (Thomas, 21:55); the run stays within the budget it was started with. Lot G3-R15-RUN.
