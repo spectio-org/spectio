@@ -359,3 +359,5 @@
 {"at": 1797818933.256465, "usd": 0.8981612000000002, "kind": "lot", "step": "G3-NF-RESOURCE-FLOOR"}
 {"at": 1797846134.726986, "usd": 3.0186579000000004, "kind": "lot", "step": "G3-R13-RUN"}
 {"at": 1797846378.284291, "usd": 1.2801806000000002, "kind": "steer", "step": "steer"}
+{"at": 1797846457.464975, "usd": 0.41304160000000006, "kind": "lot", "step": "G3-HEAD-ORPHAN-JOBS"}
+{"at": 1797846698.568129, "usd": 0.5702624000000001, "kind": "lot", "step": "G3-HEAD-ORPHAN-JOBS"}
