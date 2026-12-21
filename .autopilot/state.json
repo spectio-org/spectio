@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-21T22:12:05Z",
+  "updated_at": "2026-12-21T22:15:55Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2070,10 +2070,10 @@
     },
     "G3-CHECK-RESOURCES-SHADOW": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-21T22:12:05Z",
-      "finished_at": null,
+      "finished_at": "2026-12-21T22:15:55Z",
       "outputs": [],
       "notes": ""
     }
