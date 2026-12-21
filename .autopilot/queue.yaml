@@ -365,3 +365,7 @@ lots:
   - {id: G3-RESOURCES-CARRY, status: admitted, proposed_by: G3-NF-RESOURCE-FLOOR, track: T1, goal: G3, brief: lots/g3-resources-carry.md, route: sonnet, needs: [], depends_on: [G3-NF-PULL-ROBUST], max_usd: 5, max_turns: 80,
      writes: ["packages/spectio-server/src/spectio_server/**", packages/spectio-server/tests/api/test_resources_carry.py, docs/specs/api-and-data-model.md, docs/decisions/log.md, .autopilot/queue.d/G3-RESOURCES-CARRY.yaml],
      exit_check: "uv run -q --package spectio-server --with pytest --with httpx python -m pytest packages/spectio-server/tests/api/test_resources_carry.py -q"}
+  - {id: G3-R14-RUN, status: admitted, proposed_by: G3-R14-RESOURCE-PLAN, track: T1, goal: G3, brief: lots/g3-r14-run.md, route: sonnet, needs: [cluster], max_usd: 5, max_turns: 70,
+     writes: ["tests/pipelines/real/r14/**", tests/pipelines/real/history.jsonl, docs/progress/T1-corpus.md, docs/reviews/inbox.md, docs/specs/api-and-data-model.md, .autopilot/queue.d/G3-R14-RUN.yaml],
+     exit_check: "grep -q '### Round 14 results' docs/progress/T1-corpus.md && grep -q 'Round 14 greens' docs/progress/T1-corpus.md && grep -q 'orphan-check' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G3-R14-ORPHAN-CHECK, status: rejected, proposed_by: G3-HEAD-ORPHAN-JOBS, track: T1, goal: G3, reason: 'merged into G3-R14-RUN: its failed Snakemake rows are the check, no separate cluster lot'}

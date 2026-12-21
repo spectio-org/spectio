@@ -2151,3 +2151,10 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** `set_resources` and `process_overrides` are kept on the run (migration `0025`, two `runs` columns, two manifest fields), as `default_resources` is. A Resume sends them again, Copy to a new launch prefills them, and `GET /runs/{id}` returns them as sent (null when none). A launch whose SLURM memory floor raised a value writes one run event `spectio.run.memory_floor` (`{"notes": [...]}`, the words of the head's banner); `GET /runs/{id}` gives them as `resource_notes`, and the run page shows each as a note.
 - **Assumed.** No `state: recorded | not_readable` wrapper, unlike `default_resources`: a hand-edited manifest value that fails the validators reads as none. A Resume does not check the values against the parent environment's caps again.
 - **Where.** [api §5.7](../specs/api-and-data-model.md#57-run-resources-and-an-extra-config-file-001), note of 2026-12-21.
+
+## 2026-12-21 — Steering 11:10: run round 14, with the orphan-job check folded in (assumed: steering)
+
+- **Decided.** Admitted G3-R14-RUN (six resource rows on login1). G3-R14-ORPHAN-CHECK is rejected as merged into it: the round's first failed Snakemake row is the check, and its exit check now requires an `orphan-check` note.
+- **Why.** Snakemake greens (12, 24 needed) are G3's gap, and round 14 is the only lot that moves them now. One cluster lot instead of two keeps login1 use and cost down.
+- **Where.** [Steering review 2026-12-21 11:10](../reviews/steering-2026-12-21-1110.md).
+
