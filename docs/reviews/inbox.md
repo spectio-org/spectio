@@ -3102,6 +3102,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'grep -q '### Round 14 results' docs/progress/T1-corpus.md && grep -q 'Round 14 greens' docs/progress/T1-corpus.md && grep -q 'orphan-check' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261221T101049Z-G3-R14-RUN.check.log)|FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/han
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **State:** done. The lot passed on 2026-12-21 at 21:59 (`d84ab001`).
 
 ### #240 · Where a compute names its other Snakemake commands (G3-SMK-ENGINE-VERSIONS, 2026-12-21)
 
@@ -3114,12 +3115,14 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests -q -k 'engine_version'' exited 2: ERROR packages/spectio/tests/test_tmux_real.py !!!!!!!!!!!!!!!!!!! Interrupted: 29 errors during collection !!!!!!!!!!!!!!!!!!! 4 deselected, 29 errors in 2.66s  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261221T142013Z-G3-SMK-ENGINE-VERSIONS.check.log)|FAIL handoff: missing /Users/tweber/Gits/works
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **State:** done. The failure was the expired login (#243); the lot passed on 2026-12-21 at 22:03 (`b5f18216`).
 
 ### #241 · Lot G3-MEM-UNIT-EVAL blocked after two failed attempts (autopilot driver, 2026-12-21)
 
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'test -f docs/research/snakemake-mem-units-2026-12-21.md && grep -q Recommendation docs/research/snakemake-mem-units-2026-12-21.md' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261221T162047Z-G3-MEM-UNIT-EVAL.check.log)|FAIL handoff: missing /Users/tweber/Gits/workspaces/spectio-workspace/spectio/../briefs/handoffs/handoff-G3-MEM-UNIT-EVAL.md|FAIL successors: no .autopilot/queue.d/G3-MEM-UNIT-EVAL.yaml and no 'succe
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **State:** done. The failure was the expired login (#243); the lot is pending again.
 
 ### #239 · Direction for the corpus: maximise runs that end green (Thomas, 2026-12-21)
 
@@ -3130,3 +3133,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests -q -k 'retry'' exited 1: =========================== short test summary info ============================ FAILED packages/spectio/tests/test_observed.py::test_terminal_snakemake_run_ends_from_its_spool[checkpoint_flaky_retry-succeeded-None] 1 failed, 15 passed, 1111 deselected in 3.27s  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **State:** option (a), *assumed: steering* (2026-12-21 22:35). The code stays on its branch; G3-SMK-RETRY-LAND lands it with a check on the two test files it changes. The test that failed reads `/proc` and fails on macOS on integration too: lot G1-PROC-TESTS-LINUX.
+
+### #243 · The Claude login expired during a run and stopped it for the afternoon (steer, 2026-12-21)
+
+- **What:** the sessions of G3-SMK-ENGINE-VERSIONS (15:20) and G3-MEM-UNIT-EVAL (17:20) ended at once, at $0, with "Failed to authenticate: this login reached its time limit and cannot be renewed". The driver counted them as failed lots, which used up attempts and paused track T1. No lot finished between 11:08 and 21:59. A 72 h unattended run (G1) cannot pass while this can happen.
+- **Options:** (a) Thomas runs `claude setup-token` once and gives the driver `CLAUDE_CODE_OAUTH_TOKEN` from outside the repository (the error message itself names this for unattended jobs); (b) the driver recognises the message, counts no attempt, sends a notification and waits; (c) sign in again by hand each time.
+- **Recommendation:** (a), then (b) as a small T17 lot. **Not applied:** (a) is a credential, so it is Thomas's; (b) touches the driver while it runs, and T17 is paused. The run goes on with the login renewed this evening.

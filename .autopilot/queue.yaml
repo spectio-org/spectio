@@ -372,13 +372,24 @@ lots:
   - {id: G3-SMK-ENGINE-VERSIONS, status: admitted, proposed_by: thomas-2026-12-21, track: T1, goal: G3, brief: lots/g3-smk-engine-versions.md, route: sonnet, needs: [], max_usd: 8, max_turns: 120,
      writes: [packages/spectio/src/spectio/computes.py, packages/spectio/src/spectio/runner/engines.py, packages/spectio/src/spectio/runner/loop.py, packages/spectio/src/spectio/runner/headscript.py, packages/spectio/tests/**, docs/specs/api-and-data-model.md],
      exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests -q -k 'engine_version'"}
-  - {id: G3-SMK-RETRY-DOUBLED, status: admitted, proposed_by: thomas-2026-12-21, track: T1, goal: G3, brief: lots/g3-smk-retry-doubled.md, route: sonnet, needs: [], depends_on: [G3-SMK-ENGINE-VERSIONS], max_usd: 6, max_turns: 100,
+  - {id: G3-SMK-RETRY-DOUBLED, status: rejected, notes: "work done on its branch; landing taken over by G3-SMK-RETRY-LAND (steer 2026-12-21 22:35)", proposed_by: thomas-2026-12-21, track: T1, goal: G3, brief: lots/g3-smk-retry-doubled.md, route: sonnet, needs: [], depends_on: [G3-SMK-ENGINE-VERSIONS], max_usd: 6, max_turns: 100,
      writes: [packages/spectio/src/spectio/runner/headscript.py, packages/spectio/src/spectio/runner/engines.py, packages/spectio/tests/**, docs/specs/api-and-data-model.md],
      exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests -q -k 'retry'"}
 
   - {id: G3-MEM-UNIT-EVAL, status: admitted, proposed_by: thomas-2026-12-21, track: T1, goal: G3, brief: lots/g3-mem-unit-eval.md, route: sonnet, needs: [], max_usd: 3, max_turns: 80,
      writes: [docs/research/snakemake-mem-units-2026-12-21.md, docs/reviews/inbox.md],
      exit_check: "test -f docs/research/snakemake-mem-units-2026-12-21.md && grep -q Recommendation docs/research/snakemake-mem-units-2026-12-21.md"}
-  - {id: G3-R15-RUN, status: admitted, proposed_by: thomas-2026-12-21, track: T1, goal: G3, brief: lots/g3-r15-green-first.md, route: sonnet, needs: [cluster], depends_on: [G3-R14-RUN, G3-SMK-ENGINE-VERSIONS], max_usd: 6, max_turns: 150,
+  - {id: G3-R15-RUN, status: admitted, proposed_by: thomas-2026-12-21, track: T1, goal: G3, brief: lots/g3-r15-green-first.md, route: sonnet, needs: [cluster], depends_on: [G3-R14-RUN, G3-SMK-ENGINE-VERSIONS, G3-SMK-RETRY-LAND, G3-SMK-MEM-STRING], max_usd: 6, max_turns: 150,
      writes: [tests/pipelines/real/r15/**, tests/pipelines/real/history.jsonl, docs/progress/T1-corpus.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-R15-RUN.yaml],
-     exit_check: "grep -q '### Round 15 results' docs/progress/T1-corpus.md && grep -q 'Round 15 greens' docs/progress/T1-corpus.md"}
+     exit_check: "grep -q '### Round 15 results' docs/progress/T1-corpus.md && grep -Eq 'Round 15 greens: NF [0-9]+, SMK [0-9]+' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G3-SMK-RETRY-LAND, status: admitted, proposed_by: steer, track: T1, goal: G3, brief: lots/g3-smk-retry-land.md, route: sonnet, needs: [], branch: lot/G3-SMK-RETRY-DOUBLED, max_usd: 2, max_turns: 40,
+     writes: [packages/spectio/src/spectio/check.py, "packages/spectio/src/spectio/runner/**", packages/spectio/tests/test_retry.py, packages/spectio/tests/test_headscript.py, docs/specs/api-and-data-model.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-SMK-RETRY-DOUBLED.yaml],
+     exit_check: "git merge-tree --write-tree autopilot/integration HEAD >/dev/null && uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_retry.py packages/spectio/tests/test_headscript.py -q"}
+  - {id: G3-SMK-MEM-STRING, status: admitted, proposed_by: G3-R14-RUN, track: T1, goal: G3, brief: lots/g3-smk-mem-string.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
+     writes: [docs/research/snakemake-mem-string-2026-12-21.md, docs/progress/T1-corpus.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-SMK-MEM-STRING.yaml],
+     exit_check: "grep -q Recommendation docs/research/snakemake-mem-string-2026-12-21.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G1-PROC-TESTS-LINUX, status: admitted, proposed_by: steer, track: T11, goal: G1, brief: lots/g1-proc-tests-linux.md, route: refract-box, needs: [], max_usd: 2, max_turns: 30,
+     writes: [packages/spectio/tests/test_observed.py, .autopilot/queue.d/G1-PROC-TESTS-LINUX.yaml],
+     exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_observed.py -q | grep -Eq '^([5-9]|[1-9][0-9]+) passed, [0-9]+ skipped'"}
+  - {id: G3-R15-PLAN, status: rejected, proposed_by: G3-R14-RUN, track: T1, goal: G3, reason: 'merged into G3-R15-RUN, which writes its own plan'}
+  - {id: G3-SMK-FAMILY-L-RUN, status: rejected, proposed_by: G3-SMK-ENGINE-VERSIONS, track: T1, goal: G3, reason: 'merged into G3-R15-RUN (item 2 of its brief)'}
