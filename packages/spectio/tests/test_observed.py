@@ -47,6 +47,11 @@ FIXTURE_RUN = "run_01K8T2F1XTVRES000000000000"
 OTHER_BOOT = "00000000-0000-4000-8000-000000000000"
 
 
+needs_proc = pytest.mark.skipif(
+    not Path("/proc").is_dir(), reason="the observed pointer scan needs /proc (Linux)"
+)
+
+
 # --- Fixtures and helpers ----------------------------------------------------------------------
 
 
@@ -185,6 +190,7 @@ def ticks(loop: RunnerLoop, n: int = 3) -> None:
 # --- The scan -------------------------------------------------------------------------------
 
 
+@needs_proc
 def test_scan_finds_pointer(tmp_home: Path, runs_root: Path, project: Path) -> None:
     """A valid pointer → one run; its spool, read like a driven run's, replays to succeeded."""
     write_pointer(tmp_home, pointer(RUN_A, project))
@@ -224,6 +230,7 @@ def _write(home: Path, data: Any, mode: int = 0o600, name: str = f"{RUN_A}.json"
         ("fifo", "not_regular"),
     ],
 )
+@needs_proc
 def test_req12_pointer_checks(
     tmp_home: Path, runs_root: Path, project: Path, case: str, reason: str
 ) -> None:
@@ -257,6 +264,7 @@ def test_req12_pointer_checks(
     assert RUN_A in scan.seen  # not read again at the next scan
 
 
+@needs_proc
 def test_scan_ignores_temporary_and_other_names(
     tmp_home: Path, runs_root: Path, project: Path
 ) -> None:
@@ -270,6 +278,7 @@ def test_scan_ignores_temporary_and_other_names(
 
 
 @pytest.mark.parametrize("how", ["0777", "symlink", "spectio_0755"])
+@needs_proc
 def test_loose_observed_dir_not_scanned(
     tmp_home: Path, runs_root: Path, project: Path, how: str
 ) -> None:
@@ -294,6 +303,7 @@ def test_no_observed_dir(tmp_home: Path, runs_root: Path) -> None:
     assert scan.runs == [] and not scan.skipped and scan.mtime_ns is None
 
 
+@needs_proc
 def test_loose_observed_dir_server_starts(
     tmp_home: Path, runs_root: Path, project: Path, store: tuple[Engine, Writer]
 ) -> None:
@@ -309,6 +319,7 @@ def test_loose_observed_dir_server_starts(
     "launch_dir",
     ["relative/dir", "/a/../b", "/a//b", "/a/./b", "/a/b/", "RUNS", "RUNS/run_x/launch"],
 )
+@needs_proc
 def test_pointer_cannot_alias_driven_run(tmp_home: Path, runs_root: Path, launch_dir: str) -> None:
     """A launch directory that is not absolute and normalised, or lies in the runs root, is
     skipped and counted: the runs root wins."""
@@ -318,6 +329,7 @@ def test_pointer_cannot_alias_driven_run(tmp_home: Path, runs_root: Path, launch
     assert scan.runs == [] and scan.skipped == {"launch_dir": 1}
 
 
+@needs_proc
 def test_pointer_cannot_name_a_run_directory(
     tmp_home: Path, runs_root: Path, project: Path
 ) -> None:
@@ -327,6 +339,7 @@ def test_pointer_cannot_name_a_run_directory(
     assert scan.runs == [] and scan.skipped == {"run_dir": 1}
 
 
+@needs_proc
 def test_pointer_cannot_take_a_driven_runs_row(
     tmp_home: Path, runs_root: Path, project: Path, store: tuple[Engine, Writer]
 ) -> None:
@@ -354,6 +367,7 @@ def test_pointer_cannot_take_a_driven_runs_row(
     assert (tmp_home / ".spectio" / "observed" / f"{RUN_A}.json").exists()  # not moved
 
 
+@needs_proc
 def test_group_writable_launch_dir_accepted(tmp_home: Path, runs_root: Path, project: Path) -> None:
     """The launch directory itself is not checked (0770); its `.spectio/` is (0700)."""
     write_pointer(tmp_home, pointer(RUN_A, project))
@@ -369,6 +383,7 @@ def test_loose_spectio_dir_of_launch_not_read(project: Path) -> None:
         read_spool(project, RUN_A, 1, {}, observed=True)
 
 
+@needs_proc
 def test_spectio_dir_swapped_after_check_not_read(
     tmp_home: Path, runs_root: Path, project: Path, store: tuple[Engine, Writer]
 ) -> None:
@@ -418,6 +433,7 @@ def test_driven_names_not_read_for_a_terminal_run(project: Path) -> None:
 # --- The runner loop --------------------------------------------------------------------------
 
 
+@needs_proc
 def test_terminal_run_shown_and_ended(
     tmp_home: Path, runs_root: Path, project: Path, store: tuple[Engine, Writer]
 ) -> None:
@@ -440,6 +456,7 @@ def test_terminal_run_shown_and_ended(
 test_ended_pointer_moved = test_terminal_run_shown_and_ended
 
 
+@needs_proc
 def test_ended_pointer_moved_at_next_boot(
     tmp_home: Path, runs_root: Path, project: Path, store: tuple[Engine, Writer]
 ) -> None:
@@ -455,6 +472,7 @@ def test_ended_pointer_moved_at_next_boot(
     assert ended.exists()
 
 
+@needs_proc
 def test_scan_skips_unchanged_dir(tmp_home: Path, runs_root: Path, project: Path) -> None:
     """`observed/` is listed again only when its mtime changes."""
     first = scan_observed(tmp_home, runs_root, set(), cap=10)
@@ -469,6 +487,7 @@ def test_scan_skips_unchanged_dir(tmp_home: Path, runs_root: Path, project: Path
     assert [r.run_id for r in changed.runs] == [RUN_A]
 
 
+@needs_proc
 def test_scan_cap(tmp_home: Path, runs_root: Path, project: Path) -> None:
     """10 000 pointers → at most `cap` read per scan; the rest wait for the next scans, which
     do not need a change of mtime."""
@@ -486,6 +505,7 @@ def test_scan_cap(tmp_home: Path, runs_root: Path, project: Path) -> None:
     assert len(second.runs) == 100 and not {r.run_id for r in second.runs} & known
 
 
+@needs_proc
 def test_terminal_run_other_boot_id_never_head_lost(
     tmp_home: Path, runs_root: Path, project: Path, store: tuple[Engine, Writer]
 ) -> None:
@@ -502,6 +522,7 @@ def test_terminal_run_other_boot_id_never_head_lost(
     assert launch.head_host == socket.gethostname()
 
 
+@needs_proc
 def test_terminal_run_same_boot_head_gone_is_head_lost(
     tmp_home: Path, runs_root: Path, project: Path, store: tuple[Engine, Writer]
 ) -> None:
@@ -523,6 +544,7 @@ def test_terminal_run_same_boot_head_gone_is_head_lost(
         ("tool_error", "failed", "engine_fault"),  # a failed task and `error` records
     ],
 )
+@needs_proc
 def test_terminal_snakemake_run_ends_from_its_spool(
     tmp_home: Path,
     runs_root: Path,
@@ -550,6 +572,7 @@ def test_terminal_snakemake_run_ends_from_its_spool(
     assert launcher.calls == []
 
 
+@needs_proc
 def test_terminal_snakemake_run_no_progress_fails(
     tmp_home: Path, runs_root: Path, project: Path, store: tuple[Engine, Writer]
 ) -> None:
@@ -570,6 +593,7 @@ def test_terminal_snakemake_run_no_progress_fails(
     assert "no progress record" in message and "None" not in message  # CR-P3T25-06
 
 
+@needs_proc
 def test_terminal_run_same_boot_head_alive_stays_running(
     tmp_home: Path, runs_root: Path, project: Path, store: tuple[Engine, Writer]
 ) -> None:
@@ -579,6 +603,7 @@ def test_terminal_run_same_boot_head_alive_stays_running(
     assert run_row(store, RUN_A).state == "running"
 
 
+@needs_proc
 def test_runner_never_signals_cli_observed(
     tmp_home: Path, runs_root: Path, project: Path, store: tuple[Engine, Writer]
 ) -> None:
@@ -615,6 +640,7 @@ def test_runner_never_signals_cli_observed(
     assert run_row(store, RUN_A).state == "running"
 
 
+@needs_proc
 def test_rebuild_keeps_terminal_run_id(
     tmp_home: Path, runs_root: Path, project: Path, tmp_path: Path
 ) -> None:
@@ -649,6 +675,7 @@ def test_rebuild_keeps_terminal_run_id(
         engine.dispose()
 
 
+@needs_proc
 def test_server_down_events_wait(
     tmp_home: Path, runs_root: Path, project: Path, store: tuple[Engine, Writer]
 ) -> None:
@@ -686,6 +713,7 @@ def stuck(project: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[threading.
     release.set()
 
 
+@needs_proc
 def test_stuck_launch_dir_never_holds_the_writer(
     tmp_home: Path,
     runs_root: Path,
@@ -718,6 +746,7 @@ def test_stuck_launch_dir_never_holds_the_writer(
     assert run_row(store, RUN_A).state == "queued"
 
 
+@needs_proc
 def test_stuck_launch_dir_never_holds_the_boot(
     tmp_home: Path,
     runs_root: Path,
@@ -756,6 +785,7 @@ def stuck_loop(
     )
 
 
+@needs_proc
 def test_stuck_launch_dir_holds_one_reader(
     tmp_home: Path,
     runs_root: Path,
@@ -777,6 +807,7 @@ def test_stuck_launch_dir_holds_one_reader(
     assert run_row(store, RUN_A).state == "queued"
 
 
+@needs_proc
 def test_stuck_launch_dir_end_grace_waits(
     tmp_home: Path,
     runs_root: Path,
