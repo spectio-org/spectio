@@ -378,3 +378,4 @@
 {"at": 1797888554.469248, "usd": 1.6752352000000001, "kind": "lot", "step": "G3-SMK-RETRY-DOUBLED"}
 {"at": 1797888643.641835, "usd": 0.3354709, "kind": "lot", "step": "G3-SMK-RETRY-DOUBLED"}
 {"at": 1797888898.442955, "usd": 1.5643684, "kind": "steer", "step": "steer"}
+{"at": 1797889040.10036, "usd": 0.2883887, "kind": "lot", "step": "G1-PROC-TESTS-LINUX"}

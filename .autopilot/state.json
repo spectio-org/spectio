@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-21T21:31:02Z",
+  "updated_at": "2026-12-21T21:35:05Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2022,6 +2022,15 @@
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL exit_check: 'uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests -q -k 'retry'' exited 1: =========================== short test summary info ============================ FAILED packages/spectio/tests/test_observed.py::test_terminal_snakemake_run_ends_from_its_spool[checkpoint_flaky_retry-succeeded-None] 1 failed, 15 passed, 1111 deselected in 3.27s  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261"
+    },
+    "G1-PROC-TESTS-LINUX": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-21T21:35:05Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
     }
   }
 }
