@@ -779,6 +779,14 @@
               }
             ]
           },
+          "env": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Env",
+            "type": "object"
+          },
           "executor": {
             "enum": [
               "local",
@@ -3208,6 +3216,23 @@
             "title": "Params",
             "type": "object"
           },
+          "process_overrides": {
+            "anyOf": [
+              {
+                "maxProperties": 200,
+                "patternProperties": {
+                  "^[A-Za-z0-9_:.*|!-]{1,200}$": {
+                    "$ref": "#/components/schemas/ProcessResources"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Overrides"
+          },
           "profiles": {
             "items": {
               "type": "string"
@@ -3234,6 +3259,23 @@
             "maxProperties": 8,
             "title": "Samplesheets",
             "type": "object"
+          },
+          "set_resources": {
+            "anyOf": [
+              {
+                "maxProperties": 200,
+                "patternProperties": {
+                  "^[A-Za-z_][A-Za-z0-9_]{0,127}$": {
+                    "$ref": "#/components/schemas/RuleResources"
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Resources"
           },
           "target": {
             "anyOf": [
@@ -3330,6 +3372,23 @@
             "title": "Params",
             "type": "object"
           },
+          "process_overrides": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Overrides"
+          },
           "profiles": {
             "items": {
               "type": "string"
@@ -3343,6 +3402,23 @@
             },
             "title": "Samplesheets",
             "type": "object"
+          },
+          "set_resources": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Resources"
           },
           "target": {
             "anyOf": [
@@ -4465,6 +4541,53 @@
           "items"
         ],
         "title": "ProcessOutputs",
+        "type": "object"
+      },
+      "ProcessResources": {
+        "additionalProperties": false,
+        "description": "One Nextflow process selector's own values in `process_overrides` (api \u00a75.7), in the\nunits of \u00a75.4.",
+        "properties": {
+          "cpus": {
+            "anyOf": [
+              {
+                "maximum": 256.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpus"
+          },
+          "mem_mib": {
+            "anyOf": [
+              {
+                "maximum": 4194304.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mem Mib"
+          },
+          "time_min": {
+            "anyOf": [
+              {
+                "maximum": 43200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Min"
+          }
+        },
+        "title": "ProcessResources",
         "type": "object"
       },
       "ProfileResources": {
@@ -5792,6 +5915,40 @@
         "title": "Rule",
         "type": "object"
       },
+      "RuleResources": {
+        "additionalProperties": false,
+        "description": "One Snakemake rule's own values in `set_resources` (api \u00a75.7), in the units of \u00a75.4.",
+        "properties": {
+          "mem_mib": {
+            "anyOf": [
+              {
+                "maximum": 4194304.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mem Mib"
+          },
+          "time_min": {
+            "anyOf": [
+              {
+                "maximum": 43200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Min"
+          }
+        },
+        "title": "RuleResources",
+        "type": "object"
+      },
       "Rules": {
         "additionalProperties": false,
         "properties": {
@@ -6402,11 +6559,35 @@
             ],
             "title": "Preparing Step"
           },
+          "process_overrides": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Overrides"
+          },
           "profiles": {
             "items": {
               "type": "string"
             },
             "title": "Profiles",
+            "type": "array"
+          },
+          "resource_notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Resource Notes",
             "type": "array"
           },
           "results_dir": {
@@ -6426,6 +6607,23 @@
             },
             "title": "Resumed As",
             "type": "array"
+          },
+          "set_resources": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Resources"
           },
           "stages_note": {
             "anyOf": [
@@ -6529,6 +6727,9 @@
           "engine_settings",
           "default_resources",
           "config_file",
+          "set_resources",
+          "process_overrides",
+          "resource_notes",
           "head_logs"
         ],
         "title": "RunDetail",

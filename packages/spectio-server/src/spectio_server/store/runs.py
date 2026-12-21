@@ -11,11 +11,12 @@ from typing import Any
 
 from sqlalchemy import Connection, insert, null, select
 
-from spectio.environments import DefaultResources, run_column
+from spectio.environments import DefaultResources, ProcessOverrides, SetResources, run_column
 from spectio.runner.observed import ObservedRun
 from spectio.runner.rundir import RunManifest, run_paths
 from spectio_sdk.targets import RunTarget
-from spectio_server.api.extras import KeptConfig, column
+from spectio_server import audit
+from spectio_server.api.extras import KeptConfig, column, floor_of, mapping
 from spectio_server.files.results import results_dir
 from spectio_server.ids import new_id
 from spectio_server.store.schema import (
@@ -29,6 +30,8 @@ from spectio_server.store.schema import (
     workflows,
 )
 from spectio_server.store.writer import note_change
+
+FLOOR_EVENT = "spectio.run.memory_floor"  # one per launch the SLURM memory floor raised (api §5.7)
 
 
 class EngineConflict(ValueError):
@@ -174,6 +177,8 @@ def insert_run(
             target=null() if m.target is None else m.target.model_dump(exclude_none=True),
             default_resources=column(DefaultResources, m.default_resources),
             config_file=column(KeptConfig, m.config_file),
+            set_resources=mapping(SetResources, m.set_resources),
+            process_overrides=mapping(ProcessOverrides, m.process_overrides),
             main_script=m.workflow.main_script,
             **lineage,
             owner_principal_id=owner or mine["created_by"],
@@ -196,6 +201,12 @@ def insert_run(
             **mine,
         )
     )
+    if state in ("preparing", "queued"):  # a new launch, not a rebuilt finished run
+        notes = floor_of(
+            engine, m.environment, m.default_resources, m.set_resources, m.process_overrides
+        )
+        if notes:  # the memory floor raised a value (api §5.7): the run page shows it
+            audit.run_event(conn, m.run_id, FLOOR_EVENT, None, {"notes": notes})
     return launch_id
 
 

@@ -39,6 +39,7 @@ from spectio_server.resume import command, resume_refusal, resumed_as
 from spectio_server.stages.freeze import FROZEN as STAGES_FROZEN
 from spectio_server.stages.state import RunFacts, checkpoint_open, process_status
 from spectio_server.stall import run_stall
+from spectio_server.store.runs import FLOOR_EVENT
 from spectio_server.store.schema import (
     RUN_STATES,
     TASK_STATES,
@@ -92,6 +93,8 @@ _RUN_COLUMNS = (
     runs.c.pinned,
     runs.c.default_resources,
     runs.c.config_file,
+    runs.c.set_resources,
+    runs.c.process_overrides,
     runs.c.main_script,
     workflows.c.engine,
     workflows.c.location,
@@ -323,8 +326,21 @@ def run_detail(
         },
         "default_resources": row.default_resources,  # api §5.7 (FU-P3-110a)
         "config_file": row.config_file,
+        "set_resources": row.set_resources,  # api §5.7: as sent, null when none
+        "process_overrides": row.process_overrides,
+        "resource_notes": _floor_notes(conn, run_id),
         "head_logs": _head_logs(row, ctx),
     }
+
+
+def _floor_notes(conn: Connection, run_id: str) -> list[str]:
+    """What the SLURM memory floor raised at the run's launch, in words (api §5.7): the notes of
+    its `spectio.run.memory_floor` event; none when it raised nothing."""
+    found = conn.execute(
+        select(events.c.payload).where(events.c.run_id == run_id, events.c.type == FLOOR_EVENT)
+    ).scalar()
+    notes = (found or {}).get("notes")
+    return [n for n in notes if isinstance(n, str)] if isinstance(notes, list) else []
 
 
 def _head_logs(row: Row[Any], ctx: Context) -> list[str]:

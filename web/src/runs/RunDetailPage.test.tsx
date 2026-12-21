@@ -169,6 +169,12 @@ test("the stages note over detected stages", async () => {
   expect(screen.getByText("Detected")).toBeInTheDocument();
 });
 
+test("a note says what the SLURM memory floor raised at launch (api §5.7)", async () => {
+  detail({}, { [URL_]: { ...DETAIL, ...run(), resource_notes: ["memory raised from 512 to 1024 MiB"] } });
+  app(`/runs/${ID}`);
+  expect(await screen.findByRole("note")).toHaveTextContent("Memory floor: memory raised from 512 to 1024 MiB");
+});
+
 test("no stages note when the run has none", async () => {
   detail();
   app(`/runs/${ID}`);

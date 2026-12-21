@@ -326,6 +326,8 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         target=None if target is None else target.model_copy(update={"checksum_changed": None}),
         default_resources=resources,
         config_file=config,
+        set_resources=parent.set_resources,  # Resume sends them again (api §5.7)
+        process_overrides=parent.process_overrides,
     )
     payload = {
         "location": location,
@@ -340,6 +342,7 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         },
         "environment": environment,
         **extras_payload(resources, config_bytes),
+        **{k: v for k in ("set_resources", "process_overrides") if (v := getattr(parent, k))},
     }
     if parent.main_script is not None:
         payload["main_script"] = parent.main_script
@@ -539,6 +542,8 @@ def launch_template(request: Request, run_id: str) -> dict[str, Any]:
         "environment_notice": notice,
         "target": None if target is None else _target_in(target),
         "default_resources": _recorded(row.default_resources),
+        "set_resources": row.set_resources,  # Copy sends them again (api §5.7)
+        "process_overrides": row.process_overrides,
         "config_file": None,  # a module run has none (api §5.10)
         # the edited sheets, as the launch command carries them: Copy keeps them (2026-12-08)
         "samplesheets": {k: v.text for k, v in (payload.samplesheets if payload else {}).items()},

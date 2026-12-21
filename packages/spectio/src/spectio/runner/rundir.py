@@ -110,6 +110,10 @@ class RunManifest(BaseModel):
     # with the routes' validators, so a bad one is `not_readable` for that field only.
     default_resources: dict[str, JsonValue] | None = None
     config_file: dict[str, JsonValue] | None = None
+    # The launch's per-rule and per-process values (api §5.7): kept so a Resume sends them again;
+    # read at rebuild with the routes' validators, so a bad one reads as none.
+    set_resources: dict[str, JsonValue] | None = None
+    process_overrides: dict[str, JsonValue] | None = None
 
 
 def run_paths(runs_root: Path, run_id: str) -> RunPaths:

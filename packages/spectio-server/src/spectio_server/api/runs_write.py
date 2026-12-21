@@ -462,6 +462,7 @@ def _create_preparing(
         target=plan.target,
         default_resources=plan.resources,
         config_file=None,  # read and checked by the preparation (api §5.7)
+        **overrides_of(body),
     )
     write_run_manifest(paths.run_dir, manifest)
     try:
@@ -933,6 +934,20 @@ def _launch_module(
     )
 
 
+def overrides_of(body: LaunchIn) -> dict[str, dict[str, Any] | None]:
+    """`set_resources` (Snakemake only, checked by `check_set_resources`) and `process_overrides`
+    (Nextflow only, checked by `check_process_overrides`) as sent, for the run's manifest and
+    the launch command; None when absent or `{}`."""
+
+    def sent(found: Any) -> dict[str, Any] | None:
+        return {k: v.model_dump(exclude_none=True) for k, v in found.items()} if found else None
+
+    return {
+        "set_resources": sent(body.set_resources),
+        "process_overrides": sent(body.process_overrides),
+    }
+
+
 def launch_payload(
     body: LaunchIn,
     workflow: Workflow,
@@ -953,16 +968,7 @@ def launch_payload(
         "environment": environment,
         **extras_payload(resources, config_bytes),
     }
-    if body.set_resources:  # Snakemake only, checked by `check_set_resources`
-        payload["set_resources"] = {
-            rule: values.model_dump(exclude_none=True)
-            for rule, values in body.set_resources.items()
-        }
-    if body.process_overrides:  # Nextflow only, checked by `check_process_overrides`
-        payload["process_overrides"] = {
-            selector: values.model_dump(exclude_none=True)
-            for selector, values in body.process_overrides.items()
-        }
+    payload |= {k: v for k, v in overrides_of(body).items() if v}  # api §5.7
     for field in ("main_script", *OWN_TEST):  # #351, T1 issues 1 and 2, the scenarios
         value = getattr(workflow, field)
         if value is not None:
@@ -1007,6 +1013,7 @@ def _create(
         target=target,
         default_resources=resources,
         config_file=config_file,
+        **overrides_of(body),
     )
     write_run_manifest(paths.run_dir, manifest)
     payload = launch_payload(

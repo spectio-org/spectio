@@ -742,6 +742,10 @@ class RunDetail(Run):
     engine_settings: EngineSettings
     default_resources: RunDefaultResources | None  # null when the launch set none (api §5.7)
     config_file: RunConfigFile | None
+    # the launch's per-rule (Snakemake) and per-process (Nextflow) values as sent, null when none
+    set_resources: dict[str, dict[str, int]] | None
+    process_overrides: dict[str, dict[str, int]] | None
+    resource_notes: list[str]  # what the SLURM memory floor raised at launch (api §5.7)
     head_logs: list[Literal["head-out", "head-err"]]  # the head logs there are (FU-P3-124)
 
 
@@ -780,6 +784,8 @@ class LaunchTemplate(BaseModel):
     environment_notice: str | None  # why the default is preselected instead
     target: dict[str, JsonValue] | None  # the launch's `target` (api §5.10)
     default_resources: dict[str, int | None] | None  # as sent (api §5.7)
+    set_resources: dict[str, dict[str, int]] | None = None  # as sent (api §5.7)
+    process_overrides: dict[str, dict[str, int]] | None = None
     config_file: str | None  # the original path, read again at the new launch
     # the sheets edited in the form (a table, a typed list of IDs), by parameter, as sent: a Copy
     # sends them again (2026-12-08)

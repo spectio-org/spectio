@@ -23,12 +23,21 @@ from typing import Annotated, Any, Literal
 
 import yaml
 from fastapi import Request
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 from spectio import locations
-from spectio.environments import DefaultResources, ProcessOverrides, SetResources, Snapshot
+from spectio.environments import (
+    DefaultResources,
+    ProcessOverrides,
+    SetResources,
+    Snapshot,
+    as_snapshot,
+    launch_fields,
+)
 from spectio.locations import refuse_control
+from spectio.runner.headscript import floor_notes
 from spectio.runner.rundir import private_dir
+from spectio.runner.types import LaunchSpec
 from spectio_server.api.environments import offline
 from spectio_server.api.problems import Invalid
 from spectio_server.api.workflows import NO_ALIASES, load_yaml
@@ -80,6 +89,52 @@ def column(model: type[BaseModel], raw: object) -> dict[str, Any] | None:
     except ValidationError:
         return {**dict.fromkeys(model.model_fields), "state": "not_readable"}
     return {**found.model_dump(mode="json"), "state": "recorded"}
+
+
+def mapping(kind: Any, raw: object) -> dict[str, Any] | None:
+    """`runs.set_resources` or `runs.process_overrides` from the manifest's value: the mapping
+    as sent (`SetResources`, `ProcessOverrides`), None when there is none, it is `{}`, or it
+    fails the validators (a hand-edited manifest reads as none, req. 10)."""
+    if not raw:
+        return None
+    try:
+        found = TypeAdapter(kind).validate_python(raw)
+    except ValidationError:
+        return None
+    return {k: v.model_dump(exclude_none=True) for k, v in found.items()} or None
+
+
+def floor_of(
+    engine: Literal["nextflow", "snakemake"],
+    environment: dict[str, Any] | None,
+    resources: dict[str, Any] | None,
+    set_resources: dict[str, Any] | None,
+    process_overrides: dict[str, Any] | None,
+) -> list[str]:
+    """What the SLURM memory floor raises in this launch, as the head's banner words it
+    (`headscript.floor_notes`); none for a run with no readable snapshot."""
+    try:
+        env = as_snapshot(environment or {})
+        spec = LaunchSpec(
+            run_id="",
+            launch_n=1,
+            engine=engine,
+            engine_cmd="",
+            location=Path(),
+            launch_dir=Path(),
+            work_dir=Path(),
+            default_resources=(
+                None if resources is None else DefaultResources.model_validate(resources)
+            ),
+            set_resources=TypeAdapter(SetResources).validate_python(set_resources or {}),
+            process_overrides=TypeAdapter(ProcessOverrides).validate_python(
+                process_overrides or {}
+            ),
+            **launch_fields(env),
+        )
+    except (ValidationError, ValueError):
+        return []
+    return floor_notes(spec)
 
 
 def check_resources(

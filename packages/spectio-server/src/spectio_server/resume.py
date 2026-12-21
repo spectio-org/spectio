@@ -133,6 +133,8 @@ def command(conn: Connection, row: Row[Any], settings: Settings) -> dict[str, An
         extra_args=engines.extra_args.get(row.engine, []),
         resume_of=resume,
         default_resources=payload.default_resources,
+        set_resources=payload.set_resources,
+        process_overrides=payload.process_overrides,
         config_file=extra_file(payload),  # its name only: the bytes are cleared once answered
         main_script=payload.main_script,  # #351
         workdir=payload.workdir,  # T1 issue 1

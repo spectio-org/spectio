@@ -266,6 +266,11 @@ function StagesOrProcesses({
           {`${run.stall.tasks === 1 ? "1 task is" : `${run.stall.tasks} tasks are`} running but their SLURM jobs are gone from squeue and sacct since ${new Date(run.stall.since).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
         </p>
       )}
+      {(run.resource_notes ?? []).map((n) => (
+        <p key={n} role="note" className="sp-note">
+          {`Memory floor: ${n}`}
+        </p>
+      ))}
       {run.stages_note && (
         <p role="note" className="sp-muted">
           {run.stages_note}

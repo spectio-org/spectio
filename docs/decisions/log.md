@@ -2118,7 +2118,7 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** `POST /runs` takes an optional `set_resources` for Snakemake: `{"<rule>": {"mem_mib", "time_min"}}`, with the bounds and strict types of `default_resources`. The head writes one `--set-resources rule:mem_mb=N rule:runtime=M …`. `422` on Nextflow and with a workflow profile; a rule above the environment's memory cap is refused as for `default_resources`. Per-rule values were 0.0.2 in §5.7; this is the first of them. Nextflow's `withName` is not built.
 - **Why.** Round 11 rows 13 and 15 (zavolanlab/mirflowz) die `OUT_OF_MEMORY`: the rule `generate_segemehl_index_genome` declares `mem=60`, meant as GB by the pipeline's `cluster.json`, and `default_resources` cannot beat a rule's own value.
 - **Checked.** Snakemake 9.27.1, a one-rule Snakefile declaring `mem=60`: `--set-resources gen:mem_mb=2000` gives `mem=2 GB, mem_mb=2000` (it replaces the declared `mem`), `gen:mem=7` is accepted too (`mem=7 MB`), several `rule:resource=value` follow one flag, and a rule declaring both `mem` and `mem_mb` is refused by Snakemake itself. So `mem_mb` alone is enough and `mem` is not a key.
-- **Limit.** A Resume or Relaunch does not carry `set_resources` yet (no `runs` column, no manifest field); a successor lot adds them.
+- **Limit.** ~~A Resume or Relaunch does not carry `set_resources` yet~~ Lifted 2026-12-21 (G3-RESOURCES-CARRY): a `runs` column and a manifest field keep it, a Resume sends it again.
 - **Where.** [api §5.7](../specs/api-and-data-model.md#57-run-resources-and-an-extra-config-file-001), note of 2026-12-20.
 
 ## 2026-12-20 — Steering 08:50: land `set_resources` on its own branch (assumed: steering)
@@ -2137,7 +2137,7 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 
 - **Decided.** Every SLURM job of both engines asks for 1 GiB at least; a lower value is raised and shown in the head's banner. `POST /runs` takes `process_overrides` for Nextflow, rendered as `withName` blocks in the launch's config. Launch-time config overrides count as zero-intrusion ([cli §7.6](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit), row 16; Thomas, 2026-12-20).
 - **Assumed.** The floor raises the values Spectio writes, not a pipeline's own directive: a Nextflow config cannot read it, so a closure that keeps a higher pipeline value has nothing to compare with. `process_overrides` is the remedy for a pipeline that asks for `0 MB`.
-- **Limit.** No run event or run-page note yet; Resume and Relaunch do not carry `process_overrides`.
+- **Limit.** ~~No run event or run-page note yet; Resume and Relaunch do not carry `process_overrides`.~~ Lifted 2026-12-21 (G3-RESOURCES-CARRY): a run event and a note on the run page say what the floor raised; a Resume sends `process_overrides` again.
 - **Where.** [api §5.7](../specs/api-and-data-model.md#57-run-resources-and-an-extra-config-file-001), note of 2026-12-21.
 
 ## 2026-12-21 — Steering 09:50: admit round 13's successors for the Snakemake gap (assumed: steering)
@@ -2145,3 +2145,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-HEAD-ORPHAN-JOBS (route `refract-box`, skill `server-api-slice`), G3-NF-PULL-ROBUST, G3-R14-RESOURCE-PLAN and G3-RESOURCES-CARRY, in that order on track T1. The successors' exit checks ran `pytest packages -k …`; they now run one test file each. G3-SMK-SET-RESOURCES is closed as rejected: its branch landed through G3-SET-RESOURCES-ANCHOR (`2a7b0a67`). G3-SMK-ENGINE-VERSIONS stays proposed: it needs Thomas (inbox #236).
 - **Why.** G3's Snakemake side (12 greens, 24 needed for 80 % of 30) is the largest gap the autopilot can work on alone. Six of round 13's Snakemake failures are per-job memory or the time limit, which `set_resources` cured in row 15. Runs that end `failed` with SLURM jobs still running break the cluster rule of at most 5 runs, so that fix comes first.
 - **Where.** [Steering review 2026-12-21 09:50](../reviews/steering-2026-12-21-0950.md).
+
+## 2026-12-21 — Resume and Copy carry `set_resources` and `process_overrides`; the floor is a run event (G3-RESOURCES-CARRY, assumed: brief)
+
+- **Decided.** `set_resources` and `process_overrides` are kept on the run (migration `0025`, two `runs` columns, two manifest fields), as `default_resources` is. A Resume sends them again, Copy to a new launch prefills them, and `GET /runs/{id}` returns them as sent (null when none). A launch whose SLURM memory floor raised a value writes one run event `spectio.run.memory_floor` (`{"notes": [...]}`, the words of the head's banner); `GET /runs/{id}` gives them as `resource_notes`, and the run page shows each as a note.
+- **Assumed.** No `state: recorded | not_readable` wrapper, unlike `default_resources`: a hand-edited manifest value that fails the validators reads as none. A Resume does not check the values against the parent environment's caps again.
+- **Where.** [api §5.7](../specs/api-and-data-model.md#57-run-resources-and-an-extra-config-file-001), note of 2026-12-21.

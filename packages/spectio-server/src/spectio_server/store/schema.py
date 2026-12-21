@@ -266,6 +266,10 @@ runs = Table(
     # null when the run has none.
     Column("default_resources", Json),
     Column("config_file", Json),
+    # The launch's `set_resources` (Snakemake) and `process_overrides` (Nextflow), as sent (api
+    # §5.7); null when the launch set none.
+    Column("set_resources", Json),
+    Column("process_overrides", Json),
     # The Nextflow entry script other than `main.nf` (#351); null: `main.nf`, or Snakemake
     Column("main_script", String),
     # P4 T5 Lot 1: the owner, the only one who launches, cancels, resumes, deletes or shares the

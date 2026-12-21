@@ -399,6 +399,12 @@ export interface RunDetail extends Run {
    * none (FU-P3-110a, api §5.7). */
   default_resources: RunDefaultResources | null;
   config_file: RunConfigFile | null;
+  /** The launch's per-rule (Snakemake) and per-process (Nextflow) values as sent; null when none
+   * (api §5.7). */
+  set_resources?: { [rule: string]: { mem_mib?: number; time_min?: number } } | null;
+  process_overrides?: { [selector: string]: { cpus?: number; mem_mib?: number; time_min?: number } } | null;
+  /** What the SLURM memory floor raised at launch, in words (api §5.7). */
+  resource_notes?: string[];
   /** The head logs the launch directory holds: a head under tmux writes no head.err (FU-P3-124). */
   head_logs: ("head-out" | "head-err")[];
 }
