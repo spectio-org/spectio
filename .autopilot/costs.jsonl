@@ -364,3 +364,4 @@
 {"at": 1797846913.4353, "usd": 0.6096075, "kind": "lot", "step": "G3-NF-PULL-ROBUST"}
 {"at": 1797847311.522211, "usd": 0.9083121, "kind": "lot", "step": "G3-R14-RESOURCE-PLAN"}
 {"at": 1797847712.338156, "usd": 1.4136407999999994, "kind": "lot", "step": "G3-RESOURCES-CARRY"}
+{"at": 1797847844.900828, "usd": 0.8368610000000002, "kind": "steer", "step": "steer"}
