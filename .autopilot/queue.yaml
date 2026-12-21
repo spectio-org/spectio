@@ -402,3 +402,9 @@ lots:
   - {id: G3-AGREEMENT-CAUSES, status: admitted, proposed_by: steer, track: T11, goal: G3, brief: lots/g3-agreement-causes.md, route: sonnet, needs: [], depends_on: [G3-AGREEMENT-HISTORY], max_usd: 3, max_turns: 60,
      writes: [docs/research/check-agreement-2026-12-21.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-AGREEMENT-CAUSES.yaml],
      exit_check: "grep -Eq 'Check agreement: [0-9]+/[0-9]+' docs/research/check-agreement-2026-12-21.md && grep -q '## Recommendation' docs/research/check-agreement-2026-12-21.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G3-SMK-OLD-PYTHON, status: admitted, proposed_by: steer, track: T11, goal: G3, brief: lots/g3-smk-old-python.md, route: sonnet, needs: [], max_usd: 3, max_turns: 60,
+     writes: [docs/research/snakemake-old-python-2026-12-21.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-SMK-OLD-PYTHON.yaml],
+     exit_check: "grep -q '## Recommendation' docs/research/snakemake-old-python-2026-12-21.md && grep -Eq 'Round 15: [0-3] of 3 rows worth a re-run' docs/research/snakemake-old-python-2026-12-21.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G3-CHECK-RESOURCES-SHADOW, status: admitted, proposed_by: G3-AGREEMENT-CAUSES, track: T11, goal: G3, brief: lots/g3-check-resources-shadow.md, route: refract-box, needs: [], max_usd: 3, max_turns: 60,
+     writes: [packages/spectio/src/spectio/check.py, packages/spectio/tests/test_check.py, docs/specs/cli-and-shared-libraries.md, .autopilot/queue.d/G3-CHECK-RESOURCES-SHADOW.yaml],
+     exit_check: "uv run -q --with pytest python -m pytest packages/spectio/tests/test_check.py -q && uv run -q --with pytest python -m pytest packages/spectio/tests/test_check.py -q -k own_resources && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

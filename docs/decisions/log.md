@@ -2175,3 +2175,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-AGREEMENT-HISTORY (route `refract-box`) and G3-AGREEMENT-CAUSES, both on track T11. The rule that counts agreement and the 90 % target are unchanged (inbox #244).
 - **Why.** The published agreement (18/25) reads rounds 6 and 7 only. Over the whole history it is about 35/63 (56 %), the second gap of G3 after the Snakemake greens. Both lots are light and need no cluster while track T1 is paused.
 - **Where.** [Steering review 2026-12-21 22:50](../reviews/steering-2026-12-21-2250.md).
+
+## 2026-12-21 — Steering 23:05: look for one cause behind three red Snakemake pipelines, and add the `Resources` check (assumed: steering)
+
+- **Decided.** Admitted G3-SMK-OLD-PYTHON (new) and G3-CHECK-RESOURCES-SHADOW (route `refract-box`, skill `server-api-slice`; its check now runs all of `test_check.py`), both on track T11. G3-R15-RUN re-runs the three pipelines only if the first lot's note says how, and records the Snakemake version of each pinned row.
+- **Why.** chipseq and dna-seq-gatk-variant-calling fail with the same `TypeError` text, and epigen/unsupervised_analysis with a similar one. If the cause is the engine and not the pipelines, up to three rows can turn green, and Snakemake greens are G3's largest gap. Both lots are light and need no cluster while track T1 is paused.
+- **Where.** [Steering review 2026-12-21 23:05](../reviews/steering-2026-12-21-2305.md).
