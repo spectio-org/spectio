@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-20T22:42:20Z",
+  "updated_at": "2026-12-21T02:01:15Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1917,10 +1917,10 @@
     },
     "G3-SMK-ENGINE-UPGRADE": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-20T22:42:20Z",
-      "finished_at": null,
+      "finished_at": "2026-12-21T02:01:15Z",
       "outputs": [],
       "notes": ""
     }

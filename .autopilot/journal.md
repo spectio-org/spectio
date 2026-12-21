@@ -1263,3 +1263,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-20 21:38 lot G3-SET-RESOURCES-LAND (sonnet): track T1 paused, cost $0; two failed lots in this run
 - 2026-12-20 21:41 lot steer (opus): steer (nothing ready), cost $1.1358162
 - 2026-12-20 23:12 lot steer (opus): steer (nothing ready), cost $0.540975
+- 2026-12-21 03:01 lot G3-SMK-ENGINE-UPGRADE (sonnet): done, cost $3.2299426999999996
