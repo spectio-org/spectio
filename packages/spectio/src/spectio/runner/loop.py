@@ -30,6 +30,7 @@ from spectio.config import Settings, image_cache_dir, software_cache_dir
 from spectio.environments import (
     SOFTWARE_COMMANDS,
     DefaultResources,
+    SetResources,
     Snapshot,
     as_snapshot,
     check_on_server,
@@ -141,6 +142,7 @@ class LaunchPayload(BaseModel):
     environment: Snapshot | None = None
     target: RunTarget | None = None  # one module or one rule (api §5.10)
     default_resources: DefaultResources | None = None  # api §5.7 (FU-P3-110b)
+    set_resources: SetResources | None = None  # api §5.7, Snakemake only
     config_file: ConfigFilePayload | None = None
     main_script: EntryScript | None = None  # #351, T1 issue 2
     workdir: InPipeline | None = None  # T1 issue 1
@@ -504,6 +506,7 @@ class RunnerLoop:
                 resume_of=resume,
                 target=payload.target,
                 default_resources=payload.default_resources,
+                set_resources=payload.set_resources,
                 config_file=extra_file(payload),
                 main_script=payload.main_script,
                 workdir=payload.workdir,

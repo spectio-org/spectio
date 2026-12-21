@@ -1,0 +1,5 @@
+lots:
+  - {id: G3-SET-RESOURCES-RESUME, status: proposed, proposed_by: G3-SMK-SET-RESOURCES, track: T1, goal: G3, brief: lots/g3-set-resources-resume.md, route: sonnet, needs: [],
+     max_usd: 4, max_turns: 80,
+     writes: ["packages/spectio-server/src/spectio_server/**", "packages/spectio-server/tests/**", "packages/spectio/src/spectio/runner/rundir.py", "packages/spectio/tests/**", "docs/specs/api-and-data-model.md", "docs/decisions/log.md", ".autopilot/queue.d/G3-SET-RESOURCES-RESUME.yaml"],
+     exit_check: "cd packages/spectio-server && uv run -q --with pytest pytest tests -k 'set_resources and resume' -q"}

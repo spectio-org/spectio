@@ -20,7 +20,13 @@ from typing import Literal
 import pytest
 
 from spectio import loginshell
-from spectio.environments import ConfigLayer, DefaultResources, LocalValues, SlurmValues
+from spectio.environments import (
+    ConfigLayer,
+    DefaultResources,
+    LocalValues,
+    RuleResources,
+    SlurmValues,
+)
 from spectio.runner import headscript
 from spectio.runner.engines import (
     EngineMissing,
@@ -1834,6 +1840,46 @@ def test_req20_snakemake_resources_refused_in_the_head(
 ) -> None:
     with pytest.raises(ValueError, match=why):
         engine_args(snakemake_spec(home, **kw))
+
+
+def test_set_resources_argv(home: Path, bridges: Path) -> None:
+    """One `--set-resources`, `rule:name=value` per value, sorted by rule (api §5.7)."""
+    values = {
+        "b_rule": RuleResources(time_min=5),
+        "gen_index": RuleResources(mem_mib=61_440, time_min=30),
+        "empty": RuleResources(),
+    }
+    args = engine_args(snakemake_spec(home, set_resources=values))
+    at = args.index("--set-resources")
+    assert args[at : at + 4] == [
+        "--set-resources",
+        "b_rule:runtime=5",
+        "gen_index:mem_mb=61440",
+        "gen_index:runtime=30",
+    ]
+    assert args.count("--set-resources") == 1
+    assert "--set-resources" not in engine_args(snakemake_spec(home))
+
+
+@pytest.mark.parametrize(
+    ("kw", "why"),
+    [
+        ({"set_resources": {"gen": RuleResources(time_min=5)}, "profiles": ["slurm"]}, "profile"),
+        ({"set_resources": {"a b": RuleResources(time_min=5)}}, "not a rule name"),
+        ({"set_resources": {"gen": RuleResources.model_construct(mem_mib=True)}}, "not an integer"),
+    ],
+)
+def test_set_resources_refused_in_the_head(
+    home: Path, bridges: Path, kw: dict[str, object], why: str
+) -> None:
+    with pytest.raises(ValueError, match=why):
+        engine_args(snakemake_spec(home, **kw))
+
+
+def test_set_resources_not_on_nextflow(home: Path) -> None:
+    spec = make_spec(home / "runs", set_resources={"gen": RuleResources(time_min=5)})
+    with pytest.raises(ValueError, match="only a Snakemake launch"):
+        write_launch_files(spec)
 
 
 def test_req20_nextflow_resources_checked_where_used(home: Path) -> None:

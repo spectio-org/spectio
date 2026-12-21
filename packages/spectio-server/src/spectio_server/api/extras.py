@@ -26,7 +26,7 @@ from fastapi import Request
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError
 
 from spectio import locations
-from spectio.environments import DefaultResources, Snapshot
+from spectio.environments import DefaultResources, SetResources, Snapshot
 from spectio.locations import refuse_control
 from spectio.runner.rundir import private_dir
 from spectio_server.api.environments import offline
@@ -97,6 +97,25 @@ def check_resources(
         raise Invalid("default_resources.cpus", f"At most {caps.cpus} CPUs in {where}")
     if caps.mem_mib is not None and (resources.mem_mib or 0) > caps.mem_mib:
         raise Invalid("default_resources.mem_mib", f"At most {caps.mem_mib} MiB in {where}")
+
+
+def check_set_resources(
+    found: SetResources | None, engine: str, profiles: list[str], env: Snapshot
+) -> None:
+    """The refusals of api §5.7 for `set_resources`: a Snakemake launch without a workflow
+    profile only, and no rule above the environment's memory cap."""
+    if not found:
+        return
+    if engine != "snakemake":
+        raise Invalid("set_resources", "Only a Snakemake launch sets a rule's resources")
+    if profiles:
+        raise Invalid("set_resources", f"The profile {profiles[0]} sets the resources")
+    caps, where = env.local, env.label or env.name
+    if caps is None or caps.mem_mib is None:
+        return
+    for rule, values in sorted(found.items()):
+        if (values.mem_mib or 0) > caps.mem_mib:
+            raise Invalid(f"set_resources.{rule}.mem_mib", f"At most {caps.mem_mib} MiB in {where}")
 
 
 def _refusal(exc: OSError, dir_fd: int | None = None, part: str = "") -> Exception:

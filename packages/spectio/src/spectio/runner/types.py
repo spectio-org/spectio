@@ -7,7 +7,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Protocol, TypeVar
 
-from spectio.environments import ConfigLayer, DefaultResources, LocalValues, SlurmValues
+from spectio.environments import (
+    ConfigLayer,
+    DefaultResources,
+    LocalValues,
+    SetResources,
+    SlurmValues,
+)
 from spectio.runner.observed import ObservedRun
 from spectio_sdk.events import SpoolEvent
 from spectio_sdk.targets import RunTarget
@@ -154,6 +160,7 @@ class LaunchSpec:
     resume_of: ResumeSource | None = None
     target: RunTarget | None = None
     default_resources: DefaultResources | None = None
+    set_resources: SetResources | None = None  # a Snakemake rule's own values (api §5.7)
     config_file: ExtraFile | None = None
     slurm_accounting: bool | None = None
     software: list[str] = field(default_factory=list)

@@ -2113,6 +2113,14 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Why.** Round 12 gave 3 of 19 green and Snakemake stayed at 11 of 30. Three causes block 10 rows (unreachable `defaults` channel, no `--cores` in the pre-build, no per-rule resource override), and the r12 plan's ceiling (25) is below the target.
 - **Where.** [Steering review 2026-12-20 08:35](../reviews/steering-2026-12-20-0835.md).
 
+## 2026-12-20 — A launch can set a Snakemake rule's own resources: `set_resources` (G3-SMK-SET-RESOURCES, inbox #231 (a), assumed)
+
+- **Decided.** `POST /runs` takes an optional `set_resources` for Snakemake: `{"<rule>": {"mem_mib", "time_min"}}`, with the bounds and strict types of `default_resources`. The head writes one `--set-resources rule:mem_mb=N rule:runtime=M …`. `422` on Nextflow and with a workflow profile; a rule above the environment's memory cap is refused as for `default_resources`. Per-rule values were 0.0.2 in §5.7; this is the first of them. Nextflow's `withName` is not built.
+- **Why.** Round 11 rows 13 and 15 (zavolanlab/mirflowz) die `OUT_OF_MEMORY`: the rule `generate_segemehl_index_genome` declares `mem=60`, meant as GB by the pipeline's `cluster.json`, and `default_resources` cannot beat a rule's own value.
+- **Checked.** Snakemake 9.27.1, a one-rule Snakefile declaring `mem=60`: `--set-resources gen:mem_mb=2000` gives `mem=2 GB, mem_mb=2000` (it replaces the declared `mem`), `gen:mem=7` is accepted too (`mem=7 MB`), several `rule:resource=value` follow one flag, and a rule declaring both `mem` and `mem_mb` is refused by Snakemake itself. So `mem_mb` alone is enough and `mem` is not a key.
+- **Limit.** A Resume or Relaunch does not carry `set_resources` yet (no `runs` column, no manifest field); a successor lot adds them.
+- **Where.** [api §5.7](../specs/api-and-data-model.md#57-run-resources-and-an-extra-config-file-001), note of 2026-12-20.
+
 ## 2026-12-20 — Steering 08:50: land `set_resources` on its own branch (assumed: steering)
 
 - **Decided.** G3-SET-RESOURCES-LAND (new) continues on `lot/G3-SMK-SET-RESOURCES` and fixes the decision-log link that failed the docs gate; G3-R13-RUN now depends on it instead of the blocked lot.

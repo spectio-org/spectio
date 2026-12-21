@@ -157,6 +157,19 @@ class DefaultResources(_Strict):
     time_min: Annotated[int, Field(ge=1, le=43_200)] | None = None
 
 
+class RuleResources(_Strict):
+    """One Snakemake rule's own values in `set_resources` (api §5.7), in the units of §5.4."""
+
+    mem_mib: MemMib | None = None
+    time_min: Annotated[int, Field(ge=1, le=43_200)] | None = None
+
+
+RULE_NAME = r"^[A-Za-z_][A-Za-z0-9_]{0,127}$"
+SetResources = Annotated[
+    dict[Annotated[str, Field(pattern=RULE_NAME)], RuleResources], Field(max_length=200)
+]
+
+
 class Profiles(_Strict):
     nextflow: ProfileName | None = None
     snakemake: ProfileName | None = None

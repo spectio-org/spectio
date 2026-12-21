@@ -28,6 +28,7 @@ from spectio.environments import (
     GRES,
     MAX_LAYER_TEXT,
     PROFILE,
+    RULE_NAME,
     ConfigLayer,
     LocalValues,
     SlurmValues,
@@ -319,6 +320,8 @@ def engine_args(spec: LaunchSpec) -> list[str]:
     if spec.engine == "nextflow":
         if any((spec.workdir, spec.params_file, spec.workflow_profile, spec.targets)):
             raise ValueError("only a Snakemake launch takes a pipeline's own test")
+        if spec.set_resources:
+            raise ValueError("only a Snakemake launch takes set_resources")
         script = spec.location
         if spec.main_script is not None and target is None:  # #351, checked again here
             if not MAIN_SCRIPT.fullmatch(spec.main_script):
@@ -345,7 +348,7 @@ def engine_args(spec: LaunchSpec) -> list[str]:
         run = _run(spec)
         if "cpus" in run:  # refused by `POST /runs` too (api §5.7)
             raise ValueError("Snakemake takes CPUs from each rule's threads")
-        if run and profiles:
+        if (run or spec.set_resources) and profiles:
             raise ValueError(f"the profile {profiles[0]} sets the resources")
         if profiles and spec.workflow_profile is not None:
             raise ValueError("a Snakemake launch takes one profile")
@@ -394,6 +397,7 @@ def engine_args(spec: LaunchSpec) -> list[str]:
                 resources = _slurm_resources(spec.slurm, run)
                 if resources:
                     args += ["--default-resources", *resources]
+            args += _set_resources(spec)
             if not any(_sets_concurrency(arg) for arg in spec.extra_args):
                 if spec.slurm is not None:
                     args += ["--jobs", str(SLURM_JOBS)]
@@ -449,6 +453,22 @@ def _run(spec: LaunchSpec) -> dict[str, int]:
         return {}
     values = {key: getattr(found, key) for key in _RUN_BOUNDS}
     return {k: _int(v, *_RUN_BOUNDS[k]) for k, v in values.items() if v is not None}
+
+
+def _set_resources(spec: LaunchSpec) -> list[str]:
+    """One `--set-resources` with a `rule:resource=value` per value set (api §5.7). It beats a
+    value the rule declares itself, `mem` included (Snakemake 9.27.1, checked 2026-12-20)."""
+    entries = []
+    for rule, values in sorted((spec.set_resources or {}).items()):
+        if not re.fullmatch(RULE_NAME, rule):
+            raise ValueError(f"{rule!r} is not a rule name")
+        for key, name, bounds in (
+            ("mem_mib", "mem_mb", MEM_MIB),
+            ("time_min", "runtime", TIME_MIN),
+        ):
+            if (value := getattr(values, key)) is not None:
+                entries.append(f"{rule}:{name}={_int(value, *bounds)}")
+    return ["--set-resources", *entries] if entries else []
 
 
 def _cap(local: LocalValues | None, key: str) -> int | None:
