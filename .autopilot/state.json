@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-21T10:02:43Z",
+  "updated_at": "2026-12-21T10:02:51Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -1975,6 +1975,15 @@
       "attempts": 0,
       "started_at": "2026-12-21T09:55:52Z",
       "finished_at": "2026-12-21T10:02:43Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-RESOURCES-CARRY": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-21T10:02:51Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
