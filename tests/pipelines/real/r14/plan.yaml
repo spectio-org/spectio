@@ -1,0 +1,171 @@
+# Run catalog of corpus round 14 (G3-R14-RESOURCE-PLAN, 2026-12-21): the six round 13 rows that failed on job memory or the 120-minute limit, each with a `set_resources` entry per rule. Plan only; nothing ran.
+# Every number comes from `sacct` on login1 (job ids in docs/progress/T1-corpus.md "Round 14 plan") or from the rule's own declared resources, read in the run's tree.
+# Same schema as `r13/plan.yaml`; the driver is `r14/drive_plan.py` (`r13/drive_plan.py`, round name changed). `r13_class` and `r13_note` give the round 13 outcome of each row.
+plan:
+- n: 11
+  wave: 14
+  slot: 1
+  kind: rule
+  engine: snakemake
+  location: dbespiatykh/RDscan
+  version: v1.0.5
+  data_class: genomics
+  origin: independent-lab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yml
+  rule: samtools_genome_index
+  default_mem_mib: 8192
+  rerun: false
+  source: https://github.com/dbespiatykh/RDscan/tree/v1.0.5
+  r13_class: env
+  r13_note: download_genome (NCBI esearch/efetch) cancelled at the 120-minute job limit, job 405217; 4th round in a row
+  notes: 'Target samtools_genome_index (reference.smk) after download_genome; no wildcard in the output. Unchanged plan, rerun only (round 11 failed on the site, not on the plan): `download_genome` hit the 120-minute limit in rounds 9, 10 and 11.'
+  set_resources:
+    download_genome: {time_min: 240}
+- n: 13
+  wave: 14
+  slot: 2
+  kind: pipeline
+  engine: snakemake
+  location: zavolanlab/mirflowz
+  version: v0.10.0
+  data_class: small_rna
+  origin: zavolanlab (Catalog)
+  software: conda
+  images: 0
+  images_total: 0
+  directory: test
+  args: --snakefile workflow/Snakefile --configfile test/config.yaml --sdm conda --cores 2 --rerun-incomplete --no-hooks
+  test_config: test/config.yaml
+  default_mem_mib: 8192
+  set_resources:
+    map_genome_segemehl: {mem_mib: 64512, time_min: 720}
+    map_genome_oligomap: {mem_mib: 64512, time_min: 360}
+    map_transcriptome_segemehl: {mem_mib: 13312, time_min: 720}
+    map_transcriptome_oligomap: {mem_mib: 13312, time_min: 360}
+    generate_segemehl_index_transcriptome: {mem_mib: 13312, time_min: 360}
+    generate_segemehl_index_genome: {mem_mib: 65536, time_min: 360}
+    remove_inferiors: {mem_mib: 19456}
+    filter_by_indels: {mem_mib: 19456}
+    create_per_run_ascii_pileups: {mem_mib: 20480}
+  rerun: false
+  source: https://github.com/zavolanlab/mirflowz/tree/v0.10.0
+  r13_class: env
+  r13_note: 'map_genome_segemehl and map_genome_oligomap OUT_OF_MEMORY at ReqMem 50M (jobs 406838, 406845): the rules declare mem=50 in GB, the plugin read MB'
+- n: 117
+  wave: 14
+  slot: 3
+  kind: pipeline
+  engine: snakemake
+  software: conda
+  images: 0
+  images_total: 0
+  rerun: false
+  default_mem_mib: 8192
+  location: simonlabcode/bam2bakR
+  version: v3.0.3
+  data_class: rna_modification
+  origin: off-catalog
+  directory: .test
+  args: --sdm conda --cores 2 --latency-wait 30 --configfile .test/configs/bam2bakR.yaml
+  test_config: .test/configs/bam2bakR.yaml
+  source: https://github.com/simonlabcode/bam2bakR/tree/v3.0.3
+  off_catalog: true
+  r13_class: env
+  r13_note: maketdf OUT_OF_MEMORY at the 8G default (jobs 409279, 409280, 409281) and cancelled at the 120-minute limit (409279, 409280)
+  notes: 'CI (main.yml, job run-workflow, 3 steps): directory .test, snakefile workflow/Snakefile, "--configfile .test/configs/<nogenes|bam2bakR|star_config>.yaml --use-conda --show-failed-logs --cores 2 --conda-cleanup-pkgs cache --latency-wait 30". This row takes the `bam2bakR.yaml` step (starts from 3 BAM files of 2 to 3 MB, `.test/data/bams`, no aligner index); `.test` holds 14 files, 59 MB, of which `data/genome/genome.fasta` is 47 MB. The 5 environment files read list conda-forge, bioconda and `nodefaults`. The `star_config.yaml` step needs a STAR index build (heavier) and is not planned. Not in rounds 8 to 12. Whether the paths in the config (relative to `.test`) work with `--configfile` given from the pipeline root is the CI shape and passed upstream [to be validated here].'
+  set_resources:
+    maketdf: {mem_mib: 17408, time_min: 250}
+- n: 118
+  wave: 14
+  slot: 4
+  kind: pipeline
+  engine: snakemake
+  software: conda
+  images: 0
+  images_total: 0
+  rerun: false
+  default_mem_mib: 8192
+  location: vollgerlab/StainedGlass
+  version: v0.6
+  data_class: genome_structure
+  origin: off-catalog
+  directory: .
+  args: --sdm conda --cores 3
+  test_config: config/config.yaml
+  source: https://github.com/vollgerlab/StainedGlass/tree/v0.6
+  off_catalog: true
+  r13_class: env
+  r13_note: 'make_windows killed at ReqMem 1M (job 411409): the Snakefile declares mem=1 in GB, the plugin read MB'
+  notes: 'CI (.github/workflows/main.yml): directory ., snakefile workflow/Snakefile, "--use-conda -j 3 --conda-cleanup-pkgs cache --conda-frontend mamba -p make_figures cooler cooler_density". The `config/config.yaml` of the tag already points at the test input (`sample: small`, `fasta: .test/small.fasta`, 147 KB; `.test/chr8_cen.fasta` is 3.4 MB for the second case). Default target is `rule all` (Snakefile line 116); whether it equals the three CI targets was not read in full [to be validated]. Both environment files (`env.yaml`, `R.yaml`) list the `defaults` channel and pin `numpy<1.20`, `minimap2==2.18`: an old stack that may not solve today [to be validated]. Not in rounds 8 to 12.'
+  set_resources:
+    make_windows: {mem_mib: 2048}
+    split_windows: {mem_mib: 2048}
+    window_fa: {mem_mib: 4096}
+    split_fa: {mem_mib: 4096}
+    aln_prep: {mem_mib: 4096}
+    query_prep: {mem_mib: 4096}
+    aln: {mem_mib: 4096}
+    merge_list: {mem_mib: 8192}
+    merge_aln: {mem_mib: 4096}
+    sort_aln: {mem_mib: 2048}
+    identity: {mem_mib: 8192}
+    pair_end_bed: {mem_mib: 65536}
+    make_R_figures: {mem_mib: 65536}
+    cooler_strand: {mem_mib: 65536}
+    cooler_identity: {mem_mib: 65536}
+    cooler_zoomify_i: {mem_mib: 8192}
+    cooler_zoomify_s: {mem_mib: 8192}
+    cooler_density_d: {mem_mib: 65536}
+    cooler_zoomify_d: {mem_mib: 8192}
+- n: 119
+  wave: 14
+  slot: 5
+  kind: pipeline
+  engine: snakemake
+  software: conda
+  images: 0
+  images_total: 0
+  rerun: false
+  default_mem_mib: 8192
+  location: snakemake-workflows/read-alignment-pangenome
+  version: 2993d0676c0dfa0ec61d64ba850f7144daa5f529
+  data_class: dna_seq
+  origin: snakemake-workflows (Catalog)
+  directory: .test
+  args: --sdm conda --cores 2 --resources mem_mb=16000 --all-temp --configfile .test/config_simple/config.yaml
+  test_config: .test/config_simple/config.yaml
+  source: https://github.com/snakemake-workflows/read-alignment-pangenome/tree/2993d0676c0dfa0ec61d64ba850f7144daa5f529
+  r13_class: env
+  r13_note: recalibrate_base_qualities TIMEOUT at 120 minutes with a 1G limit (jobs 411584, 411585)
+  notes: 'No release tag: the row is pinned to the commit of 2026-03-10 (the repository has no release; a commit pin has a precedent: row 81, chipseq `1345df8a`). CI (main.yaml, matrix case `simple`): directory .test, snakefile workflow/Snakefile, "--conda-cleanup-pkgs cache --sdm conda --resources mem_mb=16000 --cores 10 --configfile .test/config_simple/config.yaml --show-failed-logs --cores 2 --all-temp". The case runs yeast (`saccharomyces_cerevisiae`, Ensembl release 100, R64-1-1) with 2 pairs of 2.2 MB FASTQ files in `.test/data/reads`; the genome comes from Ensembl at run time (about 12 MB) [to be validated from the compute node]. The `pangenome` case is a dry run upstream and is not planned; the `sra` and `primers` cases download or need more. Environment files list conda-forge and bioconda (3 with `nodefaults`), none lists `defaults`. Not in rounds 8 to 12.'
+  set_resources:
+    recalibrate_base_qualities: {mem_mib: 2048, time_min: 240}
+- n: 120
+  wave: 14
+  slot: 6
+  kind: pipeline
+  engine: snakemake
+  software: conda
+  images: 0
+  images_total: 0
+  rerun: false
+  default_mem_mib: 8192
+  location: aehrc/isling
+  version: f3f7dafe3e09484502278e930965ff3bc8145784
+  data_class: integration_sites
+  origin: off-catalog
+  directory: .
+  args: --sdm conda --cores 1 --configfile test/config/test.yml
+  test_config: test/config/test.yml
+  source: https://github.com/aehrc/isling/tree/f3f7dafe3e09484502278e930965ff3bc8145784
+  off_catalog: true
+  r13_class: env
+  r13_note: dedupe OUT_OF_MEMORY at ReqMem 100M (jobs 411559, 411560)
+  notes: "No release tag: pinned to the commit of 2026-02-23. CI (.github/workflows/snakemake.yml): directory ., snakefile Snakefile (at the repository root), \"--cores 1 --use-conda --conda-cleanup-pkgs cache --configfile test/config/test.yml\". `test/` holds 20 files, 557 KB (reads, two small references, a BED file). Most of the 13 environment files list `defaults` (bwa, bedtools, bbmap, find_ints, freebayes, picard, \u2026) with old pins (python 3.7, pysam 0.16, picard 2.23): `needs: G3-CONDA-DEFAULTS-CHANNEL`, and some pins may no longer solve [to be validated]. `.gitmodules` lists one submodule (`benchmark/simulated_data` from github.com/szsctt/isling_simulation_benchmark), which the launch fetches; its size was not read [to be validated]. Not in rounds 8 to 12."
+  set_resources:
+    dedupe: {mem_mib: 2048}

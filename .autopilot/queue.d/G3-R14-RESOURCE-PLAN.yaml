@@ -1,0 +1,4 @@
+lots:
+  - {id: G3-R14-RUN, status: proposed, proposed_by: G3-R14-RESOURCE-PLAN, track: T1, goal: G3, brief: lots/g3-r14-run.md, route: sonnet, needs: [cluster], max_usd: 5, max_turns: 60,
+     writes: [tests/pipelines/real/r14/**, tests/pipelines/real/history.jsonl, docs/progress/T1-corpus.md, docs/reviews/inbox.md],
+     exit_check: "grep -q '### Round 14 results' docs/progress/T1-corpus.md && grep -q 'Round 14 greens' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

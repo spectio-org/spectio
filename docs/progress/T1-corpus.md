@@ -984,6 +984,36 @@ How this is counted (as for round 12, whole pipelines and modules only): distinc
 
 **Not checked:** the UI; the causes of the `paftools_vcf`, `download_repeatmasker_annotation`, WeavePop pre-build and eCLIP `mapping.yaml` failures; row 113 (skipped); the multiplesequencealign hang after "completed with errors" (the learnmsa pull failed first).
 
+### Round 14 plan
+
+!!! info "2026-12-21 · lot G3-R14-RESOURCE-PLAN · plan only: `sacct` on login1 read job records, no run, no pull, no job submitted"
+    `tests/pipelines/real/r14/plan.yaml` holds the six rows of round 13 that failed on job memory or the 120-minute limit (11, 13, 117, 118, 119, 120), each with a `set_resources` entry (api §5.7) per rule. The driver is `r14/drive_plan.py` (`r13/drive_plan.py` with the round name changed). The six pipelines are the next whole greens if the numbers hold: SMK 12 → up to 17 (row 11 is a rule target, so five pipelines count).
+
+**What `sacct` shows** (login1, job ids from the `slurm_logs` of the round 13 runs):
+
+| n | rule | job ids | state, elapsed, limit | MaxRSS (step 0, or batch where no step) | `set_resources` in the plan |
+|---|---|---|---|---|---|
+| 11 | `download_genome` | 405217 | `TIMEOUT` 02:00:00 of 02:00:00, ReqMem 8G | 211,324K (batch) | `time_min: 240` (2 × 120) |
+| 13 | `map_genome_segemehl`, `map_genome_oligomap` | 406838, 406845 | `OUT_OF_MEMORY` after 33 and 32 min, ReqMem **50M** | 34,232K and 34,256K (batch; below the 50M limit because the kill came between samples) | 64512 MiB; `time_min` 720 and 360 |
+| 117 | `maketdf` | 409279, 409280, 409281 | `TIMEOUT` 02:00:22 (twice), `FAILED` after 6 min; step 0 `OUT_OF_MEMORY` in all three, ReqMem 8G | 8,657,900K; 8,658,296K; 8,668,816K | `mem_mib: 17408` (2 × 8.67 GB), `time_min: 250` |
+| 118 | `make_windows` | 411409 | `CANCELLED` by the driver after 24 min, ReqMem **1M** | none | 2048 MiB (see below) |
+| 119 | `recalibrate_base_qualities` | 411584, 411585 | `TIMEOUT` 02:00:06, ReqMem 1G (the rule's own `mem_mb=1024`) | 931,620K; 919,104K (step 0 `FAILED` / `OUT_OF_MEMORY`) | `mem_mib: 2048` (2 × 0.93 GB), `time_min: 240` |
+| 120 | `dedupe` | 411559, 411560 | `OUT_OF_MEMORY` after 7 and 1 min, ReqMem **100M** (the rule's own `mem_mb=100`) | 88,008K; 88,028K (batch) | 2048 MiB |
+
+**The rule used.** Memory killed by the limit is a lower bound, so the plan doubles it: `mem_mib` = 2 × MaxRSS for 117 and 119, rounded up to the next GiB (the brief's 1.5 × would give 12.4 GiB and 1.3 GiB, both under what the job was already using when it was killed). `time_min` = 2 × Elapsed for the jobs that hit the limit (240 for 11 and 119; 250 for 117), capped at 720. These two use only the job record.
+
+**Three rows where the job record alone would give a useless number.** MaxRSS was taken below the kill point and the limit was tiny, so 1.5 × or 2 × MaxRSS would be 51 to 176 MB:
+- **Rows 13 and 118: the pipeline's `mem` is in GB, the SLURM plugin reads MB.** mirflowz declares `mem=50`, `mem=10`, `mem=15`, `mem=16`, `mem=60` in its rules (`workflow/rules/map.smk`, `prepare.smk`, `pileup.smk`) and StainedGlass `mem=1` to `mem=64` in `workflow/Snakefile`. The jobs ran with ReqMem 50M, 10M and 1M (sacct above, and the `error: Detected 1 oom_kill event` line of job 406838), so every such rule will fail the same way once the one in front of it passes. The plan gives **every rule that declares `mem`**: the declared GB × 1.25 rounded up to a GiB for mirflowz (50 GB → 64512 MiB, 10 → 13312, 15 → 19456, 16 → 20480; `generate_segemehl_index_genome` stays at 65536 as in row 15, green), the declared GB × 1024, with a floor of 2048 MiB, for StainedGlass (19 rules). `time_min` for mirflowz is the declared `time` in hours (12 h capped at 720; 6 h → 360). Jobs 406839, 406846 and 411409 were cancelled by hand, so they have no MaxRSS.
+- **Row 120: floor of 2048 MiB (my choice, not from a figure).** The rule declares `mem_mb=100`; the job reached 88 MB at the kill. 2 × 88 MB is 176 MB, which would very likely fail again at the same step. `index` (declared 2000) and the other isling rules were not read for this plan.
+
+**Not verified [to be validated].**
+1. **RDscan `download_genome` (row 11) is probably not a time problem.** It runs `esearch | efetch` against NCBI for one accession, with 211 MB resident after 2 hours: it has hung for 4 rounds in a row (rounds 10 to 13). Doubling the time costs a 4-hour slot and may only time out again; the row is in the plan because the brief asks for it, a better check is a one-line `curl` or `esearch` from a compute node first.
+2. The mirflowz 64512 MiB are for the declared GB; the test data are small, so the real use is likely far lower. If the cluster's partition limit is lower than 63 GiB per job the run is refused at submit (row 15 ran with 64 GiB on `htc-el10`).
+3. `recalibrate_base_qualities` hung to the time limit at 0.93 GB of 1 GB: the cause may be memory pressure (GC thrashing), in which case 2 GiB cures both numbers, or a real 2-hour GATK run, in which case 240 minutes is the safety net.
+4. Rules of StainedGlass, isling, bam2bakR and the read-alignment pipeline that were not reached in round 13 may carry limits not seen yet; the round 14 results will show them. No job was submitted.
+
+**For the run (`G3-R14-RUN`).** Rows with `set_resources` start only on the integration tip that has `set_resources` installed in the corpus server (it did in round 13, row 15). Workers as in round 13: 3 Snakemake, 2 Nextflow at most; the plan has no Nextflow row. The login node load was 27.8 at the time of reading (read-only `sacct`).
+
 ## Snakemake engine upgrade (2026-12-21, G3-SMK-ENGINE-UPGRADE)
 
 **Result in one line.** The corpus server now runs Snakemake 9.27.2 and five Snakemake pipelines are green on it; the three family-L pipelines were not an engine-age problem and still fail, for a pipeline-name clash that no 9.x after 9.16.1 avoids.
