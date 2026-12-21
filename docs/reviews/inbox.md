@@ -3124,3 +3124,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 ### #239 · Direction for the corpus: maximise runs that end green (Thomas, 2026-12-21)
 
 - **Decided:** until the end of the week, the steer and the corpus lots prefer what turns rows green: re-runs after a Spectio fix, rows one resource step from green, new pipelines with a test profile and containers. Rows that fail on the pipeline's own code or missing test data are not re-run. Week at 24 % (Thomas, 21:55); the run stays within the budget it was started with. Lot G3-R15-RUN.
+
+### #242 · Lot G3-SMK-RETRY-DOUBLED blocked after two failed attempts (autopilot driver, 2026-12-21)
+
+- **What:** the lot failed its shell checks twice: FAIL exit_check: 'uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests -q -k 'retry'' exited 1: =========================== short test summary info ============================ FAILED packages/spectio/tests/test_observed.py::test_terminal_snakemake_run_ends_from_its_spool[checkpoint_flaky_retry-succeeded-None] 1 failed, 15 passed, 1111 deselected in 3.27s  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
