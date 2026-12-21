@@ -1277,3 +1277,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-21 15:20 lot G3-SMK-ENGINE-VERSIONS (sonnet): failed, cost $0; FAIL exit_check: 'uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests -q -k 'engine_version'' exited 2: ERROR packages/spectio/tests/test_tmux_real.py !!!!!!!!!!!!!!!!!!! Interrupted: 29 errors during collection !!!!!!!!!!!!!!!!!!! 4 deselected, 29 errors in 2.66s  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261221T142013Z-G3-SMK-ENGINE-VERSIONS.check.log)|FAIL handoff: missing /Users/tweber/Gits/works
 - 2026-12-21 15:20 lot G3-SMK-ENGINE-VERSIONS (sonnet): track T1 paused, cost $0; two failed lots in this run
 - 2026-12-21 15:20 lot steer (opus): steer (nothing ready), cost $0
+- 2026-12-21 16:50 lot steer (opus): steer (nothing ready), cost $0
