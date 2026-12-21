@@ -1286,3 +1286,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-21 22:31 lot G3-SMK-RETRY-DOUBLED (sonnet): failed, cost $0.3354709; FAIL exit_check: 'uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests -q -k 'retry'' exited 1: =========================== short test summary info ============================ FAILED packages/spectio/tests/test_observed.py::test_terminal_snakemake_run_ends_from_its_spool[checkpoint_flaky_retry-succeeded-None] 1 failed, 15 passed, 1111 deselected in 3.27s  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261
 - 2026-12-21 22:31 lot G3-SMK-RETRY-DOUBLED (sonnet): track T1 paused, cost $0; two failed lots in this run
 - 2026-12-21 22:34 lot steer (opus): steer (nothing ready), cost $1.5643684
+- 2026-12-21 22:37 lot G1-PROC-TESTS-LINUX (refract): done, cost $0.2883887
