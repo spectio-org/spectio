@@ -15,7 +15,7 @@ compute and one profile, so the head script and every reader of `runs.environmen
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from spectio import envfile
 from spectio import environments as envs
@@ -54,14 +54,32 @@ class ComputeSlurm(_Strict):
 MAX_ENGINE_VERSIONS = 10
 
 
+def _engine_cmd(value: str) -> str:
+    if not value.startswith("/") or len(value) > 4096 or not value.isprintable():
+        raise ValueError("an absolute path of an executable")
+    return value
+
+
+# the path of one installed engine, run as given (the runner quotes it): never a shell line
+EngineCmd = Annotated[str, AfterValidator(_engine_cmd)]
+
+
 class EngineVersions(_Strict):
     """The engine versions a compute offers besides the one installed (next-wave T4): a Nextflow
     version runs through `NXF_VER`, which the Nextflow launcher downloads into its cache once;
-    Snakemake has no such switch, so a Snakemake version listed here is one a launch may pin
-    and the head checks against the installed one."""
+    Snakemake has no such switch: a listed version with a command in `snakemake_cmds` runs that
+    command (an installation of its own, such as `<venv>/bin/snakemake`), and one without is
+    pinned only when it is the installed one."""
 
     nextflow: Annotated[list[EngineVersion], Field(max_length=MAX_ENGINE_VERSIONS)] = []
     snakemake: Annotated[list[EngineVersion], Field(max_length=MAX_ENGINE_VERSIONS)] = []
+    snakemake_cmds: dict[EngineVersion, EngineCmd] = {}
+
+    @model_validator(mode="after")
+    def _listed_cmds(self) -> "EngineVersions":
+        if set(self.snakemake_cmds) - set(self.snakemake):
+            raise ValueError("snakemake_cmds names a version that snakemake does not list")
+        return self
 
 
 class Compute(_Strict):
@@ -169,6 +187,16 @@ def resolve(compute: Compute, profile: ExecutionProfile) -> Snapshot:
         compute=compute.name,
         execution_profile=profile.name,
     )
+
+
+def snakemake_cmd(name: str | None, version: str) -> str | None:
+    """The command the compute `name` of `computes.toml` gives for Snakemake `version`; None
+    when it has none, or the file cannot be used (the installed engine then answers)."""
+    found = envfile.read_kind(COMPUTES, COMPUTES.path(), [], None)
+    for compute in found.entries:
+        if compute.name == name and compute.engine_versions is not None:
+            return compute.engine_versions.snakemake_cmds.get(version)
+    return None
 
 
 def chose(model: Compute | ExecutionProfile) -> bool:

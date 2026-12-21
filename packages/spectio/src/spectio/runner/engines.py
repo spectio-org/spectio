@@ -12,7 +12,7 @@ import secrets
 import shlex
 import shutil
 import stat
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
@@ -50,6 +50,57 @@ class EngineTooOld(EngineError):
 class EngineInfo:
     path: str  # the engine found on the login PATH, or the command as given
     version: str
+
+
+# A rule file that imports the name `Resources` from the pipeline's own module gets Snakemake's
+# class of that name from 9.16.3 on (measured with `--list-rules`: 9.16.0 and 9.16.1 parse it,
+# 9.16.3 and 9.17.0 to 9.27.2 fail; 9.16.2 not tested).
+_OWN_RESOURCES = re.compile(r"^\s*from\s+[\w.]+\s+import\s+[^#\n]*\bResources\b", re.M)
+_MIN_VERSION = re.compile(r"^[^#\n]*\bmin_version\(\s*['\"]([0-9][0-9.]*)['\"]", re.M)
+_LAST_OWN_RESOURCES = (9, 16, 1)
+_MAX_RULE_FILE = 256 * 1024
+_MAX_RULE_FILES = 500
+
+
+def _numbers(version: str) -> tuple[int, ...]:
+    return tuple(int(n) for n in re.findall(r"\d+", version)[:3])
+
+
+def _rule_texts(root: Path) -> Iterator[str]:
+    """The Snakefiles and `.smk` files of a pipeline, symbolic links left out, within bounds."""
+    seen = 0
+    for top, dirs, names in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in (".git", ".snakemake"))
+        for name in sorted(names):
+            path = Path(top, name)
+            if name != "Snakefile" and not name.endswith(".smk"):
+                continue
+            st = os.lstat(path)
+            if stat.S_ISREG(st.st_mode) and st.st_size <= _MAX_RULE_FILE:
+                yield path.read_text(errors="replace")
+                seen += 1
+                if seen >= _MAX_RULE_FILES:
+                    return
+
+
+def propose_engine_version(root: Path, installed: str, offered: Sequence[str]) -> str | None:
+    """The Snakemake version the pipeline at `root` parses on, when the installed one is not such
+    a version: the newest of `offered` that satisfies what the rule files ask (`min_version`,
+    and the known incompatibility above). None when the installed one will do, or none does."""
+    low: tuple[int, ...] = ()
+    high: tuple[int, ...] | None = None
+    for text in _rule_texts(root):
+        low = max([low, *(_numbers(v) for v in _MIN_VERSION.findall(text))])
+        if _OWN_RESOURCES.search(text):
+            high = _LAST_OWN_RESOURCES
+
+    def parses(version: str) -> bool:
+        number = _numbers(version)
+        return number >= low and (high is None or number <= high)
+
+    if parses(installed):
+        return None
+    return max((v for v in offered if parses(v)), key=_numbers, default=None)
 
 
 def check_engine(engine: str, cmd: str | None = None) -> EngineInfo:

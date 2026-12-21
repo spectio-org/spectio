@@ -3103,6 +3103,12 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
 
+### #240 · Where a compute names its other Snakemake commands (G3-SMK-ENGINE-VERSIONS, 2026-12-21)
+
+- **What:** the lot added `engine_versions.snakemake_cmds` to a compute in `computes.toml` (version to absolute path, run quoted). Whoever can edit a compute can so name the executable a run of that compute starts; on one's own runner that is no more than a pipeline already does.
+- **Options:** (a) keep it on the compute, as decided in #236 (per compute); (b) move it to `[engines] snakemake_cmds` of `spectio.toml`, which only the server's administrator writes, before a central server with shared computes.
+- **Recommendation:** (a) now, look again with P4 shared computes. **Assumed:** (a).
+
 ### #240 · Lot G3-SMK-ENGINE-VERSIONS blocked after two failed attempts (autopilot driver, 2026-12-21)
 
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests -q -k 'engine_version'' exited 2: ERROR packages/spectio/tests/test_tmux_real.py !!!!!!!!!!!!!!!!!!! Interrupted: 29 errors during collection !!!!!!!!!!!!!!!!!!! 4 deselected, 29 errors in 2.66s  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261221T142013Z-G3-SMK-ENGINE-VERSIONS.check.log)|FAIL handoff: missing /Users/tweber/Gits/works

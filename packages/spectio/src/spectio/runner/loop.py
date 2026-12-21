@@ -26,6 +26,7 @@ from typing import Annotated, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
+from spectio.computes import snakemake_cmd
 from spectio.config import Settings, image_cache_dir, software_cache_dir
 from spectio.environments import (
     SOFTWARE_COMMANDS,
@@ -162,7 +163,8 @@ class LaunchPayload(BaseModel):
 def pinned_env(engine: str, version: str | None, installed: str) -> dict[str, str]:
     """The head's variables for a pinned engine version (next-wave T4). Nextflow: `NXF_VER`,
     which "defines which version of Nextflow to use" (docs.seqera.io/nextflow/reference/env-vars);
-    the launcher downloads it once. Snakemake has no such switch: another installed version is
+    the launcher downloads it once. Snakemake has no such switch: the version is that of the
+    command run (the compute's `snakemake_cmds`, else the installed one), and another one is
     refused, with the run's `engine_version` failure class."""
     if version is None:
         return {}
@@ -477,6 +479,9 @@ class RunnerLoop:
             resume = None if asked is None else self._resume_source(ref, asked)
             engines = self.settings.engines
             cmd = engines.nextflow_cmd if ref.engine == "nextflow" else engines.snakemake_cmd
+            if ref.engine == "snakemake" and payload.engine_version is not None:
+                own = snakemake_cmd(environment.compute, payload.engine_version)
+                cmd = cmd if own is None else shlex.quote(own)
             info = check_engine(ref.engine, cmd)
             pinned = pinned_env(ref.engine, payload.engine_version, info.version)
             fields = launch_fields(environment)  # the run's own, never the server's (req. 18)

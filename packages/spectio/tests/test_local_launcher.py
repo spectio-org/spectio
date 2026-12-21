@@ -1432,3 +1432,64 @@ def test_snakemake_tail_hides_the_conda_create_command() -> None:
     assert hide_snakemake_commands(hidden) == hidden
     # no Output: line: the rest of the text is hidden
     assert "s3cret" not in hide_snakemake_commands("Command:\nconda create -c https://u:s3cret@x")
+
+
+@pytest.mark.parametrize(
+    "pin, listed, ran",
+    [
+        ("9.16.1", '{"9.16.1" = "PINNED"}', "ran-pinned"),  # the compute's own command
+        ("9.16.3", '{"9.16.3" = "PINNED"}', "this machine has 9.16.1"),  # it is another one
+        ("9.16.0", "{}", "this machine has 9.27.2"),  # no command: only the installed one
+    ],
+)
+def test_a_snakemake_engine_version_runs_the_computes_command(
+    runs_root: Path,
+    launcher: LocalLauncher,
+    monkeypatch: pytest.MonkeyPatch,
+    pin: str,
+    listed: str,
+    ran: str,
+) -> None:
+    logger = runs_root.parent / "bridges" / "snakemake_logger_plugin_spectio"
+    logger.mkdir()
+    (logger / "__init__.py").write_text("")
+
+    def engine(where: str, version: str) -> Path:
+        probe = f'case "$1" in --version) echo {version}; exit 0;; esac\n'
+        return stub_engine(runs_root.parent / where, probe + "exit 1")
+
+    installed = engine("bin", "9.27.2")
+    pinned = engine("venv 916", "9.16.1")  # a path with a space is quoted
+    config = runs_root.parent / "config"
+    config.mkdir(mode=0o700)
+    (config / "computes.toml").write_text(
+        '[computes.smk]\nexecutor = "local"\n[computes.smk.engine_versions]\n'
+        f'snakemake = ["{pin}"]\nsnakemake_cmds = {listed.replace("PINNED", str(pinned))}\n'
+    )
+    (config / "computes.toml").chmod(0o600)
+    monkeypatch.setenv("SPECTIO_CONFIG", str(config / "spectio.toml"))
+    sink = FakeSink()
+    settings = Settings(
+        runs_root=runs_root,
+        executor="local",
+        engines=EngineOpts(snakemake_cmd=shlex.quote(str(installed))),
+    )
+    loop = RunnerLoop(sink, launcher, settings, tick_s=0.05, end_grace_s=0)
+    ref = sink.launch(runs_root, RUN_A)
+    sink.launches[ref.launch_id] = ref = replace(ref, engine="snakemake")
+    command = sink.commands[-1]
+    environment = {"name": "smk", "executor": "local", "software": [], "compute": "smk"}
+    payload = {**command.payload, "environment": environment, "engine_version": pin}
+    sink.commands[-1] = replace(command, launch=ref, payload=payload)
+    started: list[str] = []
+
+    def submit(spec: LaunchSpec) -> str:  # the command chosen is the point: no head is run
+        started.append(spec.engine_cmd)
+        raise ValueError("ran-pinned")
+
+    monkeypatch.setattr(launcher, "submit", submit)
+    run_until(loop, lambda: ref.launch_id not in sink.launches)
+    assert started == ([shlex.quote(str(pinned))] if ran == "ran-pinned" else [])
+    failure = sink.last(ref.launch_id).failure
+    assert failure is not None and ran in failure.message
+    assert failure.class_ == ("launch_error" if ran == "ran-pinned" else "engine_version")
