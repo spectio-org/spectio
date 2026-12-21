@@ -3072,3 +3072,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
 - **Steering 2026-12-20 21:45 (assumed: steering):** option (a). Root cause: the link has two dashes after the date, the real anchor one; LAND's own check built `mkdocs.yml` and missed the WARNING line. G3-SET-RESOURCES-ANCHOR makes the one-character fix on the same branch, checked by the driver's own gate. Also closes #233.
+
+
+### #236 · Which Snakemake does a launch use when pipelines disagree? (G3-SMK-ENGINE-UPGRADE, 2026-12-21)
+
+- **What:** a newer Snakemake does not fix the three family-L pipelines (niekwit methyl-seq, rna-seq-salmon-deseq2, rna-seq-star-tetranscripts): their own `Resources` class shadows the engine's in the rule files from 9.17.0 on. They parse on 9.16.0 and 9.16.1 only. Other pipelines need a newer one (pastForward >= 9.26.1). One engine per server cannot serve both.
+- **Options:** (a) several installed Snakemake versions per compute, the check proposes one, the user can override; (b) the user always picks; (c) one engine, accept the three reds.
+- **Recommendation:** (a). **Assumed:** (a); proposed lot G3-SMK-ENGINE-VERSIONS (`needs: thomas`, nothing built).

@@ -920,3 +920,44 @@ How this is counted (as for round 11): distinct pipelines and modules green in r
 **For the run (`G3-R13-RUN`).** `--skip 13,15,113` until their lots or choices exist; rows with `needs:` start only when that lot is merged and installed in the corpus server (check the installed Snakemake: row 116 needs 9.26.1 or newer). The server's `nxf_syntax_parser` and conda settings are as in round 12.
 
 **Not verified.** Nothing ran. The new rows' arguments are those of upstream CI, read from the workflows. Not read: the CI file name of rna-seq-pop v2.4.0, the size of the isling submodule, whether the genome downloads (Ensembl for 119, NCBI for 115) work from the compute nodes, and whether the old conda pins of rows 118 and 120 still solve **[to be validated]**.
+
+## Snakemake engine upgrade (2026-12-21, G3-SMK-ENGINE-UPGRADE)
+
+**Result in one line.** The corpus server now runs Snakemake 9.27.2 and five Snakemake pipelines are green on it; the three family-L pipelines were not an engine-age problem and still fail, for a pipeline-name clash that no 9.x after 9.16.1 avoids.
+
+**Versions** (login1, `/scratch/tweber/spectio-checks`; no run of Thomas's was touched, one SLURM job of his ran throughout):
+
+| | before | after |
+|---|---|---|
+| default engine (`snakemake.sh` of the corpus server) | Snakemake 9.27.1 in the conda environment `engines` (Python 3.14) | **9.27.2** in a new venv `smk-new` (Python 3.14, the same interpreter); the old wrapper is kept as `snakemake.sh.engine-9.27.1` for rollback |
+| `snakemake-executor-plugin-slurm` | 2.8.0 | 2.8.0 (`-jobstep` 0.6.1 → 0.6.2) |
+| `snakemake-interface-logger-plugins` | 2.1.0 | 2.1.0 (the Spectio logger comes in through `PYTHONPATH`, as before) |
+| second engine, for family L | none | `smk-9.16.1` (9.16.1 plus the same SLURM plugin); not the default |
+
+9.27.2 is the newest 9.x on PyPI today. **Family M packages**: installed in `smk-new` (and `smk-9.16.1`), import-checked: `natsort`, `pyxdg` (`xdg`), `metasnek`, `attrmap`, and, without their dependencies, `hybracter` 0.14.1, `hecatomb` 1.3.4, `acanthophis` 1.1.0. **Not installable from PyPI**: `seq2science` and `MeSS` (conda-only); those two rows stay open. The five M pipelines were not run: each also needs its own config and test data.
+
+**What was wrong with the plan of the lot.** `Resources.from_mapping` exists in 9.27.1 and in 9.27.2 (`snakemake/resources.py:1099`). The failure is in the pipelines: `workflow/scripts/general_functions.smk` runs `from scripts.resources import Resources`, and Snakemake executes rule files in its own `workflow` module namespace, so the pipeline's class replaces the engine's, and the next `rule` call fails with `type object 'Resources' has no attribute 'from_mapping'`. Measured with `snakemake --list-rules` on rna-seq-salmon-deseq2: parses on 9.0.1, 9.8.0, 9.14.0, 9.16.0, 9.16.1; fails on 9.16.3, 9.17.0, 9.19.0, 9.20.0, 9.27.2 (9.16.2 not tried). So the engine needed is *older*, not newer. Newer is needed elsewhere (pastForward, row 116: Snakemake >= 9.26.1). Proposed, not built: several installed versions per compute ([inbox #236](../reviews/inbox.md), lot G3-SMK-ENGINE-VERSIONS).
+
+**Reruns** (19 runs in five waves, never more than 5 at once; no image pulls; conda environments were reused from the cache):
+
+| pipeline | engine | result | run |
+|---|---|---|---|
+| star-arriba-fusion-calling v1.0.2 | 9.27.2 | **succeeded**, 1303 s, 10 tasks | `run_01MAAV2GSH14JY5KDZYFEJ529Q` |
+| rna-seq-star-deseq2 v3.1.2 | 9.27.2 | **succeeded**, 923 s (first launch red: my plan row had no `--configfile`) | `run_01MAAWTW2BBD1CF5Q1898TW9B9` |
+| zarp v1.0.0 | 9.27.2 | **succeeded**, 1107 s (first launch refused: a plan row of mine passed `../../workflow/Snakefile`) | `run_01MAAWQ6W6EKSSH5MWB44AMWTD` |
+| snakemake-simple-mapping v1.8.3 | 9.27.2 | **succeeded**, 1286 s | `run_01MAAWS1FEJCXP0EK76FF4B5ZC` |
+| snakemake-crispr-guides v1.7.2 | 9.27.2 | **succeeded**, 1345 s on the third launch | `run_01MAAYEV76JN3ZN9CQZFGKEHD9` |
+| methyl-seq v0.6.0 | 9.27.2 | failed in 61 s, `Resources` clash | `run_01MAAYE7P938VK9QJQGB5V76P3` |
+| rna-seq-salmon-deseq2 v0.9.0 | 9.27.2 | failed in 61 s, `Resources` clash | `run_01MAAYG29BJXWEED5C3PFZABYA` |
+| rna-seq-star-tetranscripts v0.9.0 | 9.27.2 | failed in 61 s, `Resources` clash | `run_01MAAYH59KNXSWSJYVPADRBZZV` |
+| methyl-seq | 9.16.1 | past the clash; failed after 4303 s on the `defaults` conda channel (`repo.anaconda.com` unreachable) | `run_01MAB0VSJZJ42D1E68WP0WRTPW` |
+| rna-seq-salmon-deseq2 | 9.16.1 | past the clash; failed on `defaults` after 1064 s | `run_01MAB0WD3ZW64A5536TT07ZKTC` |
+| rna-seq-star-tetranscripts | 9.16.1 | past the clash; failed on `defaults` after 221 s | `run_01MAB0XM633583XQWVG3CEY57Z` |
+
+Only five greens were rerun, not six: the history names five whole-pipeline Snakemake greens (star-arriba, star-deseq2, zarp, simple-mapping, crispr-guides); a sixth was not identifiable from `history.jsonl` and the page **[to be validated]**.
+
+**Regressions.** Two reds on 9.27.2 were caused by the lot, not by Snakemake: (1) my first wrapper put the venv's `bin` before the conda environment's, so `python` in a rule's `script:` or wrapper resolved to the venv (`No module named 'BCBio'`, crispr-guides and simple-mapping); same class as issue 11. The `bin` directory now goes last, as the old wrapper had it. (2) crispr-guides failed once with `ProtectedOutputException` in a jobstep and went green on the next launch without a change; I could not tell whether 9.27.2 or chance caused it **[to be validated]**. No green turned red because of the engine, so no rollback; the 9.27.1 wrapper remains.
+
+**What now blocks family L**: the `defaults` conda channel (`G3-CONDA-DEFAULTS-CHANNEL`). With it, the three need the 9.16.x engine until the clash is solved per launch.
+
+**Not checked.** The 9.16.1 engine was never used for a green run; its SLURM plugin and logger plugin were only seen up to the environment build. Disk: nothing on the Mac; on login1 the two venvs are 321 MB and 26 MB, the probe venvs were deleted.
