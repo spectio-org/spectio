@@ -2181,3 +2181,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-SMK-OLD-PYTHON (new) and G3-CHECK-RESOURCES-SHADOW (route `refract-box`, skill `server-api-slice`; its check now runs all of `test_check.py`), both on track T11. G3-R15-RUN re-runs the three pipelines only if the first lot's note says how, and records the Snakemake version of each pinned row.
 - **Why.** chipseq and dna-seq-gatk-variant-calling fail with the same `TypeError` text, and epigen/unsupervised_analysis with a similar one. If the cause is the engine and not the pipelines, up to three rows can turn green, and Snakemake greens are G3's largest gap. Both lots are light and need no cluster while track T1 is paused.
 - **Where.** [Steering review 2026-12-21 23:05](../reviews/steering-2026-12-21-2305.md).
+
+## 2026-12-21 — Steering 23:20: choose the Snakemake version per round 15 row, Snakemake rows first (assumed: steering)
+
+- **Decided.** Admitted G3-R15-ENGINE-PICK (track T11), and G3-CHECK-RESOURCES-PUBLISH after G3-R15-RUN. Round 15 runs its Snakemake rows before new Nextflow ones, and re-runs dna-seq-varlociraptor with `--cores 16`.
+- **Why.** Snakemake 9.18 and later break scripts under Python 3.9 or older ([analysis](../research/snakemake-old-python-2026-12-21.md)), and the 13 candidates were chosen before this was known. Snakemake has 14 greens of the 24 needed; Nextflow has 57. The check report covers 311 pipelines, so it is regenerated once, with the round 15 runs counted.
+- **Where.** [Steering review 2026-12-21 23:20](../reviews/steering-2026-12-21-2320.md).
