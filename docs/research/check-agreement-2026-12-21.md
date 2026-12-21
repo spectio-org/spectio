@@ -1,0 +1,94 @@
+# Why `check` said ready and the run failed (2026-12-21)
+
+Lot G3-AGREEMENT-CAUSES. Read only: no code, no run, no clone, no cluster. It sorts the disagreements between `spectio check` and the corpus runs, for G3 and [inbox #244](../reviews/inbox.md).
+
+## 1. The figure
+
+Printed by `python3 tests/pipelines/real/agreement.py --history` on 2026-12-21:
+
+Check agreement: 35/62 (56.5 %)
+
+Per engine (the script's `summary()` applied to each engine's rows):
+
+- Nextflow. Check agreement: 27/31 (87.1 %)
+- Snakemake. Check agreement: 8/31 (25.8 %)
+
+The last round read is the history record of 2026-12-21T15:20+01:00 (round 14). Verdicts come from [the check report](../progress/check-report.md) generated on 2026-12-19. 79 history rows are excluded (not in the report, or env, data, container, cancelled or running).
+
+## 2. The 27 disagreements
+
+Sources are rows of the round tables of [T1](../progress/T1-corpus.md): "R9 row 44" is round 9, row 44; a line number is given where the round has no row. SMK is `snakemake-workflows/`, NF is `nf-core/`. All failed runs.
+
+Groups: **see** = `check could see it` (readable in the repository without running), **Spectio** = `Spectio cause`, **run** = `only a run shows it`.
+
+| Pipeline | Verdict | Run result | Cause (source) | Group |
+|---|---|---|---|---|
+| niekwit/methyl-seq | ready | failed, pipeline | its rule file imports a `Resources` class that replaces the engine's (R8 row 11; engine upgrade section, "What was wrong with the plan") | see |
+| niekwit/rna-seq-salmon-deseq2 | overlay | failed, pipeline | same `Resources` clash (R9 row 7; same section) | see |
+| niekwit/rna-seq-star-tetranscripts | overlay | failed, pipeline | same `Resources` clash (R9 row 19; same section) | see |
+| NF sarek | ready | failed, pipeline | `memory { 7.B * fasta.size() }` gives `--mem 0M` (R7 rows 95, 98); `check` already writes it as a note | see |
+| SMK rna-seq-xengsort | ready | failed, pipeline | `xengsort_index` asks memory from its input size, too little for the test data (R8 row 5; the failing log is empty, so the link to the formula is **[to be validated]**) | see |
+| epigen/scrnaseq_processing_seurat | overlay | failed, pipeline | a rule's `mem_mb` is the string `'32000'` (R8 row 65) | see |
+| tucca-cellag/tucca-rna-seq | ready | failed, pipeline | the test config lacks keys that the config schema requires (R8 row 50) | see |
+| PathoGenOmics-Lab/VIPERA | ready | failed, pipeline | `KeyError: 'OUTPUT_NAME'`: a config key the test config lacks (R8 row 55) | see |
+| SMK effect-size-estimation | ready | failed, pipeline | config key `color_scheme` missing from the test config (R9 row 44) | see |
+| MPUSP/snakemake-bacterial-rnaseq-processing | ready | failed, pipeline | the sample sheet the config names does not exist at the tag (R8 row 42) | see |
+| bheimbu/annoSnake | overlay | failed, pipeline | an environment file pins `defaults`-only builds that conda-forge lacks (R13 row 43) | see |
+| NF airrflow | ready | failed, Spectio | `nextflow inspect` output did not parse, pre-pull skipped (R13 row 122). **Fixed** by G3-NF-PULL-ROBUST, **not run again**; the config parse error may be a second cause **[to be validated]** | Spectio |
+| NF lsmquant | ready | failed, Spectio | pull job OOM-killed (R13 row 126). **Fixed** (retry with more memory) by G3-NF-PULL-ROBUST, **not run again**; why 8 G is too small is **[to be validated]** | Spectio |
+| SMK dna-seq-varlociraptor | overlay | failed, Spectio | a pipe group needs 10 cores, the head runs `--cores 8` (R12 row 113). **Open**: `SLURM_CORES = 8` in `runner/headscript.py` | Spectio |
+| NF molkart | ready | failed, pipeline | a model URL answers `301` (R7 row 94) | run |
+| MathiasEskildsen/ONT-AmpSeq | overlay | failed, pipeline | `numpy` import error in an unpinned environment (R13 row 114) | run |
+| SMK rna-seq-kallisto-sleuth | ready | failed, pipeline | `statsmodels` import error in an unpinned environment (R12 row 108) | run |
+| epigen/unsupervised_analysis | ready | failed, pipeline | `TypeError` in a rule's script, Python older than 3.10 in its environment (R8 row 17) | run |
+| SchlossLab/mikropml-snakemake-workflow | ready | failed, pipeline | `dplyr` join error from unpinned R packages (R11 row 104) | run |
+| SMK chipseq | ready | failed, pipeline | `cutadapt_se`: `TypeError` on `NoneType \| type` (R13 row 132); origin **[to be validated]** | run |
+| SMK dna-seq-gatk-variant-calling | ready | failed, pipeline | `get_vep_cache`: the same `TypeError` text (R13 row 109); origin **[to be validated]** | run |
+| SMK dna-seq-mtb | overlay | failed, pipeline | `fastqc` and `process_revel_scores` fail, not isolated (R9 row 5) | run |
+| MPUSP/snakemake-ont-bacterial-variants | overlay | failed, pipeline | `multiqc` fails, not isolated (R8 row 56) | run |
+| niekwit/smallRNA-seq | overlay | failed, pipeline | rule `te_small` fails, not isolated (R9 row 29) | run |
+| magwenelab/WeavePop | overlay | failed, pipeline | `zip()` error in the pipeline's code, and a missing test file for one rule target (R13 rows 41, 35) | run |
+| dbespiatykh/TBvar | ready | failed, pipeline | `KeyError: 'L1.srt'`, likely a missing `wildcard_constraints` (R12 row 103; a reading of the tree **[to be validated]**) | run |
+| zavolanlab/mirflowz | ready | failed, pipeline | `merge_tables.R` rejects an option (R14 row 13) | run |
+
+Count: **see 11, Spectio 3, run 13.**
+
+Two rows of the `run` group (SMK chipseq, gatk) show the same error text. It may be one cause in the engine or in Spectio's environment, not two pipeline bugs **[to be validated]**.
+
+## 3. What the rate could be (estimates)
+
+A row moves to agreement in two ways only: the verdict becomes `unsupported` and the run still fails, or the run succeeds. A new note or `overlay` item changes nothing, because `overlay` + failed still disagrees.
+
+| Case (**estimate**) | All | Nextflow | Snakemake |
+|---|---|---|---|
+| Today (measured) | 35/62, 56.5 % | 27/31 | 8/31 |
+| Every `see` row judged `unsupported`, no new false alarm | 46/62, 74.2 % | 28/31 | 18/31 |
+| The two fixed Spectio causes run green | 37/62, 59.7 % | 29/31 | 8/31 |
+| Both | 48/62, 77.4 % | 30/31 | 18/31 |
+| The one rule of §4 | 38/62, 61.3 % | 27/31 | 11/31 |
+
+90 % needs 56 of 62. With the current rule it is out of reach by `check` and Spectio fixes: the `run` rows alone hold the rate at 79 %. For option (b) of #244, the figure without the `run` rows is 35/49, 71.4 %, today.
+
+## Recommendation
+
+**Add one `check` rule.** The brief allows three; only one catches 3 rows without a false alarm.
+
+### 4.1 Rule: a rule file replaces Snakemake's `Resources`
+
+- **Pattern.** In the `Snakefile` or a `*.smk` file, an unindented `from <module> import … Resources` (without `as <other name>`), or `class Resources`. A rule file importing from `snakemake` itself is not a hit.
+- **Verdict.** `unsupported` when the judged Snakemake is 9.16.3 or later. Measured with `snakemake --list-rules` on rna-seq-salmon-deseq2: parses up to 9.16.1, fails on 9.16.3 (T1, engine upgrade section). 9.16.2 is not measured. Without `--engine-version`, judge against the engine Spectio ships (assumed, [inbox #245](../reviews/inbox.md)). With an older version, a note only.
+- **Rows caught (3).** niekwit methyl-seq, rna-seq-salmon-deseq2, rna-seq-star-tetranscripts.
+- **False alarms: none found.** The `Snakefile` and `*.smk` files of the 8 Snakemake pipelines that agree as green were read at the report's revisions (`gh api repos/<p>/tarball/<rev>`, in memory): no hit. Nextflow has no such namespace.
+- **Limit.** `tools/corpus/check_report.py` passes no engine version, and the agreement script reads its report. The rate moves once the report is generated again.
+
+### 4.2 Rules looked at and not proposed
+
+The scan was a rough text search of the same archives, plus 27 green Nextflow pipelines for the memory rule.
+
+| Rule | Would catch | Why not |
+|---|---|---|
+| Test config lacks a key the pipeline reads or its schema requires | tucca, VIPERA, effect-size (3) | false alarms on green pipelines (crispr-guides, circle-map), and the text search found only tucca of the three |
+| Memory computed from an input's size | sarek, xengsort (2) | false alarms: NF hic and methylseq, SMK circle-map ran green with such formulas |
+| `mem_mb` given as a string | scrnaseq_processing_seurat (1) | one row |
+| `defaults`-only build pins in an environment file | annoSnake (1) | one row |
+| Config names a file that is not in the tree | bacterial-rnaseq-processing (1) | one row |

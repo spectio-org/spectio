@@ -1,0 +1,4 @@
+lots:
+  - {id: G3-CHECK-RESOURCES-SHADOW, status: proposed, proposed_by: G3-AGREEMENT-CAUSES, track: T11, goal: G3, brief: lots/g3-check-resources-shadow.md, route: sonnet, needs: [], max_usd: 3, max_turns: 60,
+     writes: [packages/spectio/src/spectio/check.py, packages/spectio/tests/test_check.py, docs/specs/cli-and-shared-libraries.md, .autopilot/queue.d/G3-CHECK-RESOURCES-SHADOW.yaml],
+     exit_check: "uv run -q --with pytest python -m pytest packages/spectio/tests/test_check.py -q -k Resources"}

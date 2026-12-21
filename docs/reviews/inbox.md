@@ -3146,3 +3146,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** G3 asks for at least 90 % agreement. The published figure (18/25, 72 %) covers rounds 6 and 7 only. Counted over all rounds it is about 35/63 (56 %): Nextflow 27/31, Snakemake 8/32. Most disagreements are `ready` or `overlay` pipelines that failed with class `pipeline`. Example: `rna-seq-kallisto-sleuth` starts well, then one of its own tools exits 1 on its test data; a check that only reads files cannot see that.
 - **Options:** (a) keep the rule: every such failure counts against `check`, and 90 % may be out of reach; (b) keep that figure and publish a second one beside it, which leaves out the failures that only a run can show; (c) replace the rule by the second figure.
 - **Recommendation:** (b). Which of the two the 90 % applies to is Thomas's choice, because it changes the goal. **Assumed: steering:** the rule and the goal stay as they are; lot G3-AGREEMENT-CAUSES sorts the disagreements, so both figures can be read.
+
+### #245 · Which Snakemake version the `Resources` rule of `check` judges against (G3-AGREEMENT-CAUSES, 2026-12-21)
+
+- **What:** three niekwit pipelines replace Snakemake's `Resources` class and fail on 9.16.3 or later, but parse up to 9.16.1 ([analysis §4.1](../research/check-agreement-2026-12-21.md)). `spectio check` judges a minimum version only with `--engine-version`, and the corpus check report passes none. Example: `spectio check niekwit/methyl-seq` with no version: say `unsupported`, or `ready` with a note?
+- **Options:** (a) without a version, judge against the engine Spectio ships (9.27.x): `unsupported`; with `--engine-version 9.16.1`, a note; (b) without a version, a note only: the verdict stays `ready` or `overlay` and agreement does not move.
+- **Recommendation:** (a). **Assumed: lot G3-AGREEMENT-CAUSES:** (a), written into the successor lot's brief.
+
