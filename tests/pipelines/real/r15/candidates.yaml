@@ -1,0 +1,371 @@
+# Snakemake candidates for corpus round 15 (lot G3-SMK-CANDIDATES, 2026-12-21).
+# Read with `gh api` only: nothing cloned, run or pulled. Anything not read is marked [to be validated].
+# Ordered by the estimated chance to end green, best first. `args` paths are relative to the pipeline root.
+candidates:
+- engine: snakemake
+  location: snakemake-workflows/snakemake-workflow-template
+  version: v1.3.0
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/snakemake-workflows/snakemake-workflow-template/blob/v1.3.0/.github/workflows/main.yaml
+  - https://github.com/snakemake-workflows/snakemake-workflow-template/blob/v1.3.0/.test/config/config.yaml
+  - https://github.com/snakemake-workflows/snakemake-workflow-template/blob/v1.3.0/workflow/envs/get_genome.yaml
+  why: Three small envs with exact pins; reads are simulated from a yeast genome fetched from https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/146/045/.
+- engine: snakemake
+  location: KasperSkytte/snakemake_savont
+  version: v2.1.1
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/KasperSkytte/snakemake_savont/blob/v2.1.1/.github/workflows/main.yml
+  - https://github.com/KasperSkytte/snakemake_savont/blob/v2.1.1/.test/config/config.yaml
+  - https://github.com/KasperSkytte/snakemake_savont/blob/v2.1.1/workflow/envs/savont.yml
+  why: Reads and both databases are in .test; exact pins. The rule downloads a database only when it is missing.
+- engine: snakemake
+  location: KasperSkytte/snakemake_usearch
+  version: v1.2.1
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/KasperSkytte/snakemake_usearch/blob/v1.2.1/.github/workflows/main.yml
+  - https://github.com/KasperSkytte/snakemake_usearch/blob/v1.2.1/.test/config/config.yaml
+  - https://github.com/KasperSkytte/snakemake_usearch/blob/v1.2.1/workflow/envs/snakemake_usearch.yml
+  why: Reads and database are in .test; one env with exact pins. usearch 11.0.667 comes from a conda channel and CI passes no secret; its licence terms are [to be validated].
+- engine: snakemake
+  location: cmc-aau/nanopore_16Samp
+  version: v2.0.7
+  software: conda
+  directory: .test
+  args: --use-conda --cores 3
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/cmc-aau/nanopore_16Samp/blob/v2.0.7/.github/workflows/main.yml
+  - https://github.com/cmc-aau/nanopore_16Samp/blob/v2.0.7/.test/config/config.yaml
+  - https://github.com/cmc-aau/nanopore_16Samp/blob/v2.0.7/workflow/envs/map2db.yml
+  why: Reads (about 24 MB) and a 2 kB database are in .test; exact pins. --use-conda is the CI flag.
+- engine: snakemake
+  location: hzi-bifo/snakemake-workflow-univec-removal
+  version: v1.0.0
+  software: conda
+  directory: .test
+  args: --use-conda --cores 3 --snakefile .test/Snakefile
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/hzi-bifo/snakemake-workflow-univec-removal/blob/v1.0.0/.github/workflows/main.yml
+  - https://github.com/hzi-bifo/snakemake-workflow-univec-removal/blob/v1.0.0/.test/config/config.yaml
+  - https://github.com/hzi-bifo/snakemake-workflow-univec-removal/blob/v1.0.0/.test/Snakefile
+  - https://github.com/hzi-bifo/snakemake-workflow-univec-removal/blob/v1.0.0/workflow/rules
+  why: Reads are in .test/data; UniVec from https://ftp.ncbi.nlm.nih.gov/pub/UniVec/. CI runs .test/Snakefile, which imports the workflow as a module; envs are unpinned. Wrapper envs [to be validated].
+- engine: snakemake
+  location: deleopemipo001-yachty/snakemake-rnaseq-de
+  version: v1.0.0
+  software: conda
+  directory: .test
+  args: all preprint_comparison --sdm conda --cores 2
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/deleopemipo001-yachty/snakemake-rnaseq-de/blob/v1.0.0/.github/workflows/main.yaml
+  - https://github.com/deleopemipo001-yachty/snakemake-rnaseq-de/blob/v1.0.0/.test/config/config.yaml
+  - https://github.com/deleopemipo001-yachty/snakemake-rnaseq-de/blob/v1.0.0/workflow/envs/deseq2.yaml
+  - https://github.com/deleopemipo001-yachty/snakemake-rnaseq-de/blob/v1.0.0/.test/ref/real_windows.fa
+  why: 'Reads and a 2.5 MB reference are in .test (ref mode local); pinned envs. Two targets in the CI command: whether the launch accepts them is [to be validated].'
+- engine: snakemake
+  location: mariaelf97/amplicon_sequencing_simulator
+  version: v1.1.0
+  software: conda
+  directory: .
+  args: --use-conda --cores 3 --configfile .test/config.yaml
+  configfile: .test/config.yaml
+  evidence:
+  - https://github.com/mariaelf97/amplicon_sequencing_simulator/blob/v1.1.0/.github/workflows/main.yml
+  - https://github.com/mariaelf97/amplicon_sequencing_simulator/blob/v1.1.0/.test/config.yaml
+  - https://github.com/mariaelf97/amplicon_sequencing_simulator/blob/v1.1.0/workflow/rules/envs/freyja.yaml
+  why: Genome and primer BED are in .test; no download. freyja.yaml is a 177-line export, so the solve may fail.
+- engine: snakemake
+  location: tdayris/fair_genome_indexer
+  version: 3.10.0
+  software: conda
+  directory: .test
+  args: --use-conda --cores 1
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/tdayris/fair_genome_indexer/blob/3.10.0/.github/workflows/main.yaml
+  - https://github.com/tdayris/fair_genome_indexer/blob/3.10.0/.test/config/config.yaml
+  - https://github.com/tdayris/fair_genome_indexer/blob/3.10.0/.test/config/genomes.csv
+  - https://github.com/tdayris/fair_genome_indexer/blob/3.10.0/workflow/Snakefile
+  why: S. cerevisiae R64-1-1 release 110, downloaded by the ensembl-sequence wrapper from ftp://ftp.ensembl.org/pub (address read in wrapper v4.3.0; the version the pipeline calls is [to be validated], as is FTP access from the site).
+- engine: snakemake
+  location: modelblocks-org/module_geo_boundaries
+  version: v1.0.2
+  software: conda
+  directory: tests/integration
+  args: --sdm conda --cores 1 --snakefile tests/integration/Snakefile
+  configfile: tests/integration/test_config.yaml
+  evidence:
+  - https://github.com/modelblocks-org/module_geo_boundaries/blob/v1.0.2/.github/workflows/pr-ci.yml
+  - https://github.com/modelblocks-org/module_geo_boundaries/blob/v1.0.2/tests/integration_test.py
+  - https://github.com/modelblocks-org/module_geo_boundaries/blob/v1.0.2/tests/integration/Snakefile
+  - https://github.com/modelblocks-org/module_geo_boundaries/blob/v1.0.2/tests/integration/test_config.yaml
+  - https://github.com/modelblocks-org/module_geo_boundaries/blob/v1.0.2/workflow/envs/module.linux-64.pin.txt
+  - https://github.com/modelblocks-org/module_geo_boundaries/blob/v1.0.2/workflow/internal/settings.yaml
+  why: CI runs "snakemake --use-conda --cores 1" in tests/integration through pytest. The workflow downloads geoBoundaries, Overture, NUTS and GADM boundaries (releases in settings.yaml; the exact hosts are in the workflow scripts, [to be validated]). Overture is set to latest.
+- engine: snakemake
+  location: daspacio9/pooledpremiumpcrpipeline2
+  version: v4.0.2
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 4
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/daspacio9/pooledpremiumpcrpipeline2/blob/v4.0.2/.github/workflows/main.yaml
+  - https://github.com/daspacio9/pooledpremiumpcrpipeline2/blob/v4.0.2/.test/config/config.yaml
+  - https://github.com/daspacio9/pooledpremiumpcrpipeline2/blob/v4.0.2/workflow/envs/consensus.yaml
+  why: Reads and barcodes are in .test; envs are unpinned and include medaka, whose model download is [to be validated].
+- engine: snakemake
+  location: dlaehnemann/rna-seq-conservative-fold-change-without-replicates
+  version: v1.5.1
+  software: conda
+  directory: .test
+  args: --use-conda --cores 3
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/dlaehnemann/rna-seq-conservative-fold-change-without-replicates/blob/v1.5.1/.github/workflows/main.yml
+  - https://github.com/dlaehnemann/rna-seq-conservative-fold-change-without-replicates/blob/v1.5.1/.test/config/config.yaml
+  - https://github.com/dlaehnemann/rna-seq-conservative-fold-change-without-replicates/blob/v1.5.1/workflow/envs/enrichment.yaml
+  - https://github.com/dlaehnemann/rna-seq-conservative-fold-change-without-replicates/blob/v1.5.1/workflow/rules/enrichment.smk
+  why: Kallisto quantifications and annotation are in .test; envs are unpinned (R, SPIA, gseapy) and Enrichr libraries are fetched by gseapy (address not read, [to be validated]).
+- engine: snakemake
+  location: isaacvock/PROseq_etal
+  version: v1.0.0
+  software: conda
+  directory: .test
+  args: --use-conda --cores 2 --configfile .test/config_ChIP/config.yaml
+  configfile: .test/config_ChIP/config.yaml
+  evidence:
+  - https://github.com/isaacvock/PROseq_etal/blob/v1.0.0/.github/workflows/main.yml
+  - https://github.com/isaacvock/PROseq_etal/blob/v1.0.0/.test/config_ChIP/config.yaml
+  - https://github.com/isaacvock/PROseq_etal/blob/v1.0.0/workflow/envs/homer.yaml
+  - https://github.com/isaacvock/PROseq_etal/blob/v1.0.0/.test/data/genome/genome.fasta
+  why: Reads, a 47 MB genome and the GTF are in .test; envs mostly unpinned. The global container (continuumio/miniconda3) is unused without apptainer.
+- engine: snakemake
+  location: dlaehnemann/create-ecdna-testing-data
+  version: v1.0.0
+  software: conda
+  directory: .
+  args: --use-conda --cores 3
+  configfile: config/config.yaml
+  evidence:
+  - https://github.com/dlaehnemann/create-ecdna-testing-data/blob/v1.0.0/.github/workflows/main.yml
+  - https://github.com/dlaehnemann/create-ecdna-testing-data/blob/v1.0.0/config/config.yaml
+  - https://github.com/dlaehnemann/create-ecdna-testing-data/blob/v1.0.0/workflow/rules/reference.smk
+  - https://github.com/dlaehnemann/create-ecdna-testing-data/blob/v1.0.0/workflow/envs/mason.yaml
+  why: 'Simulation only: GRCh38 release 112 chromosomes (under 5 GB) from ftp://ftp.ensembl.org/pub through the ensembl-sequence wrapper. Unpinned envs, human-size minimap2 work.'
+rejected:
+- location: snakemake-workflows/single-cell-rna-seq
+  version: v1.1.0
+  reason: no workflow under .github/workflows was found that runs the pipeline.
+- location: cbg-ethz/V-pipe
+  version: v3.0.0.pre1
+  reason: an env file lists defaults, anaconda or r (resources/auxiliary_workflows/benchmark/workflow/envs/haplotype_stats.yaml).
+- location: GooglingTheCancerGenome/sv-callers
+  version: v1.2.2
+  reason: no workflow under .github/workflows was found that runs the pipeline.
+- location: epigen/enrichment_analysis
+  version: v3.0.1
+  reason: test resources are restored by test/setup_test_resources.sh, a step outside Snakemake (read in container.yaml).
+- location: LiaOb21/colora
+  version: Colora_v1.2.0
+  reason: an env file lists defaults, anaconda or r (workflow/frozen_envs/arima_pipeline.yaml).
+- location: IKIM-Essen/uncovar
+  version: v1.1.1
+  reason: an env file lists defaults, anaconda or r (workflow/envs/python.yaml).
+- location: ylab-hi/ScanNeo2
+  version: v0.8.1
+  reason: an env file lists the defaults channel.
+- location: kircherlab/MPRAsnakeflow
+  version: v0.7.2
+  reason: the workflow run step in main.yml is commented out.
+- location: StergachisLab/IsoSeq_smk
+  version: v0.1.1
+  reason: an env file lists defaults, anaconda or r (workflow/envs/env2.yml).
+- location: TRON-Bioinformatics/oblx
+  version: v2.1.0
+  reason: no workflow under .github/workflows was found that runs the pipeline.
+- location: fischuu/Snakebite-Holoruminant-MetaG
+  version: 0.6.1
+  reason: no workflow under .github/workflows was found that runs the pipeline.
+- location: odcambc/dumpling
+  version: v0.9.0
+  reason: the workflow run step read is only a container build; no CI command.
+- location: TMs-code/phagefactor
+  version: v1.3.1
+  reason: no workflow under .github/workflows was found that runs the pipeline.
+- location: GooglingTheCancerGenome/sv-gen
+  version: v1.1.0
+  reason: no workflow under .github/workflows was found that runs the pipeline.
+- location: IHGGM-Aachen/CNVand
+  version: '0.4'
+  reason: no workflow under .github/workflows was found that runs the pipeline.
+- location: MPUSP/snakemake-ont-basecalling
+  version: v1.6.0
+  reason: no workflow under .github/workflows was found that runs the pipeline.
+- location: cbib/SpaceBlocks
+  version: v0.5.1
+  reason: CI only does --rulegraph and --dry-run.
+- location: friendsofstrandseq/ashleys-qc-pipeline
+  version: 2.2.5
+  reason: an env file lists defaults, anaconda or r (workflow/envs/BAK/GC.yaml).
+- location: tahiri-lab/aPhyloGeo-pipeline
+  version: v1.0
+  reason: an env file lists defaults, anaconda or r (workflow/envs/environment.yaml).
+- location: modelblocks-org/module_area_potentials
+  version: v2.0.0
+  reason: downloads global rasters whose sizes were not read [to be validated against the 5 GB limit].
+- location: ChaissonLab/SegDupAnnotation2
+  version: v1.3.3
+  reason: no workflow under .github/workflows was found that runs the pipeline.
+- location: FilippoGas/GeneProgramsProfiler
+  version: v1.1.0
+  reason: .test holds only a config, no input data.
+- location: gynecoloji/snakemake_ATACseq_spikein
+  version: v1.4.6
+  reason: CI only does -n and --lint.
+- location: modelblocks-org/module_powerplants
+  version: v0.1.2
+  reason: needs resources/inputs files that are not in the tree.
+- location: niekwit/chip-seq
+  version: v0.5.0
+  reason: an env file lists defaults, anaconda or r (workflow/envs/R.yaml).
+- location: IMS-Bio2Core-Facility/GTExSnake
+  version: v1.2.0
+  reason: an env file lists defaults, anaconda or r (workflow/envs/biomart.yaml).
+- location: IMS-Bio2Core-Facility/polya_liftover
+  version: v2.0.1
+  reason: an env file lists defaults, anaconda or r (workflow/envs/bare_python.yaml).
+- location: IMS-Bio2Core-Facility/single_snake_sequencing
+  version: v0.1.2
+  reason: an env file lists defaults, anaconda or r (workflow/envs/cicd_min.yaml).
+- location: LiaOb21/FSP_assembly_benchmarking
+  version: v_3.0.0
+  reason: .tests/config/config.yml holds absolute /home/lobinu/ input and output paths.
+- location: TLenfers/multispecies_mitochondrial_variant_analysis
+  version: v1.0.1
+  reason: no test data directory in the tree.
+- location: fcaretti/SNPs_from_RNA
+  version: v1.0.0
+  reason: an env file lists defaults, anaconda or r (workflow/envs/unzip.yml).
+- location: gynecoloji/snakemake_ATACseq
+  version: v1.2.2
+  reason: an env file lists defaults, anaconda or r (workflow/envs/bedtools.yaml).
+- location: gynecoloji/snakemake_ChIPseq
+  version: v0.2.0
+  reason: an env file lists defaults, anaconda or r (workflow/envs/bedtools.yaml).
+- location: gynecoloji/snakemake_CutandRunseq
+  version: v0.2.1
+  reason: an env file lists defaults, anaconda or r (workflow/envs/bedtools.yaml).
+- location: gynecoloji/snakemake_RNAseq
+  version: v1.6.1
+  reason: an env file lists defaults, anaconda or r (workflow/envs/RSeQC.yaml).
+- location: loganylchen/NanoRNAMod
+  version: v0.1.7
+  reason: an env file lists defaults, anaconda or r (workflow/envs/r_viz.yaml).
+- location: nikostr/dna-seq-deepvariant-glnexus-variant-calling
+  version: v0.3.1
+  reason: the CI read only lints with snakemake; the tests need singularity and pytest.
+- location: schlesnerlab/multiconDEnrich
+  version: v0.2.0
+  reason: one very large unpinned R env; high chance of a solve or package error.
+- location: solida-core/dima
+  version: v2.0.2
+  reason: an env file lists defaults, anaconda or r (workflow/envs/bash.yaml).
+- location: xin-huang/selscape
+  version: v1.0.0
+  reason: the CI steps read are all --dry-run.
+- location: Bioinflows-Bioversity-CIAT/tm-shift_designer
+  version: v0.2.0
+  reason: an env file lists defaults, anaconda or r (workflow/envs/biopython.yaml).
+- location: DSiB-G2/G2-CovPipeline
+  version: v1.0
+  reason: an env file lists defaults, anaconda or r (workflow/envs/pangolin.yaml).
+- location: SiYangming/isoseq.smk
+  version: v1.0.0
+  reason: an env file lists defaults, anaconda or r (workflow/envs/bamtools.yaml).
+- location: SiYangming/nanoseq.smk
+  version: v1.0.0
+  reason: an env file lists defaults, anaconda or r (workflow/envs/edger.yaml).
+- location: SiYangming/riboseq.smk
+  version: v1.0.0
+  reason: an env file lists defaults, anaconda or r (workflow/envs/bbmap.yaml).
+- location: crs4/fair-crcc-get-data
+  version: v1.0.0
+  reason: no workflow under .github/workflows was found that runs the pipeline.
+- location: gynecoloji/snakemake_scstseq
+  version: v0.3.0
+  reason: CI only does -n and --lint.
+- location: loucerac/bps-workflow
+  version: v0.1.2
+  reason: no workflow under .github/workflows was found that runs the pipeline.
+- location: lparsons/pf15-smallrna-rseto
+  version: v1.0.0
+  reason: uses storage() for references and CI installs snakemake-storage-plugin-http, which the engine may lack [to be validated].
+- location: markschl/uvsnake
+  version: v0.1.1
+  reason: no workflow under .github/workflows was found that runs the pipeline.
+- location: massiddamt/rna_vc_docker
+  version: v1.0.3
+  reason: an env file lists defaults, anaconda or r (workflow/envs/bash.yaml).
+- location: modelblocks-org/module_co2stop_cdr
+  version: v0.1.5
+  reason: inputs come from a zip fetched by tests/conftest.py, outside Snakemake.
+- location: modelblocks-org/module_euro_building_heat
+  version: v0.1.0
+  reason: not read [to be validated].
+- location: modelblocks-org/module_euro_gas_grid
+  version: v0.2.0
+  reason: inputs come from a zip fetched by tests/conftest.py, outside Snakemake.
+- location: modelblocks-org/module_hydropower
+  version: v0.3.0
+  reason: needs resources/inputs files that are not in the tree.
+- location: niekwit/gps-orfeome
+  version: 0.6.3
+  reason: an env file lists defaults, anaconda or r (workflow/envs/stats.yaml).
+- location: r1cheu/gnnotator
+  version: v0.1.0
+  reason: an env file lists defaults, anaconda or r (workflow/envs/pasa.yml).
+- location: scholl-lab/sm-calling
+  version: v1.5.3
+  reason: no workflow under .github/workflows was found that runs the pipeline.
+- location: seankmartin/atn-sub-lfp-workflow
+  version: 23.02.01
+  reason: an env file lists defaults, anaconda or r (envs/nwb_simuran.yml).
+- location: shahcompbio/bambu-smk
+  version: v0.0.3-beta
+  reason: no test data directory in the tree.
+- location: shahcompbio/proteomegenerator-smk
+  version: v0.0.1-beta
+  reason: no test data directory in the tree.
+- location: shahcompbio/transdecoder-smk
+  version: v0.0.2-beta
+  reason: no test data directory in the tree.
+- location: snakemake-workflows/cellranger-count
+  version: v1.0.1
+  reason: needs Cell Ranger, a licensed tool.
+- location: snakemake-workflows/cellranger-multi
+  version: v2.1.0
+  reason: needs Cell Ranger, a licensed tool.
+- location: solida-core/musta
+  version: v1.2.2
+  reason: an env file lists defaults, anaconda or r (workflow/envs/gatk.yaml).
+- location: thomasbtf/sars-cov-2-wbe
+  version: v0.1.0
+  reason: an env file lists defaults, anaconda or r (workflow/envs/python.yaml).
+- location: zifornd/arrays
+  version: 1.0.0
+  reason: an env file lists defaults, anaconda or r (workflow/envs/environment.yaml).
