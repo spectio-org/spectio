@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-21T22:15:55Z",
+  "updated_at": "2026-12-21T22:18:47Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2074,6 +2074,15 @@
       "attempts": 0,
       "started_at": "2026-12-21T22:12:05Z",
       "finished_at": "2026-12-21T22:15:55Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R15-ENGINE-PICK": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-21T22:18:47Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
