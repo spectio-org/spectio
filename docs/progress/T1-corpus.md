@@ -1014,6 +1014,34 @@ How this is counted (as for round 12, whole pipelines and modules only): distinc
 
 **For the run (`G3-R14-RUN`).** Rows with `set_resources` start only on the integration tip that has `set_resources` installed in the corpus server (it did in round 13, row 15). Workers as in round 13: 3 Snakemake, 2 Nextflow at most; the plan has no Nextflow row. The login node load was 27.8 at the time of reading (read-only `sacct`).
 
+### Round 14 results
+
+!!! info "2026-12-21 · `login1`, partition `htc-el10`, account `datasci` · Snakemake 9.27.2, executor plugin SLURM 2.8.0 · 3 workers, 11:14 to 15:21"
+    The six rows of `tests/pipelines/real/r14/plan.yaml`, through the HTTP API with `r14/drive_plan.py` (8 GiB default job memory, `--stop-after-h 4`). All six were started. A first session of the lot ran them and ended before writing them up; this record was written from the run directories, `sacct` and `r14/results/results.jsonl`, without running any row again.
+
+| n | pipeline or target | result | min | class | first error line | `set_resources` in `sacct` (ReqMem, limit, MaxRSS) |
+|---|---|---|---|---|---|---|
+| 11 | dbespiatykh/RDscan (rule) | failed | 245 | env | `download_genome`: `CANCELLED ... DUE TO TIME LIMIT` (job 417159) | took effect: limit 04:00:00 (`time_min: 240`); ReqMem 8G, MaxRSS 166 MB |
+| 13 | zavolanlab/mirflowz | failed | 54 | pipeline | `merge_tables` (2 jobs): `merge_tables.R: error: "pri-mir_counts_" is not a valid option`. The run's message is the `onerror` hook's `NameError: LOG_DIR`, which hides it | took effect: `map_genome_segemehl` 63G, limit 12 h, MaxRSS 218 MB (was OOM at 50M); 57 tasks succeeded |
+| 117 | simonlabcode/bam2bakR | **succeeded** | 12 | | 23 tasks | took effect: `maketdf` 17G, limit 04:10:00, MaxRSS 11.96 GB (more than the 8 GiB it had) |
+| 118 | vollgerlab/StainedGlass | failed | 9 | env | `aln` (4 jobs): `Please check your -m parameter`: the shell ran `samtools sort -m 4.1 GBG` | took effect: `make_windows` 2G succeeded (was 1M); `aln` 4G. **The override caused this failure** (below) |
+| 119 | snakemake-workflows/read-alignment-pangenome | **succeeded** | 18 | | 24 tasks | took effect: `recalibrate_base_qualities` 2G, limit 4 h, MaxRSS 1.41 GB, 70 s (it hung 2 h at 1G) |
+| 120 | aehrc/isling | failed | 17 | env | `merge_virus_sams` (jobs 420630, 420631): `Detected 1 oom_kill event` | took effect: `dedupe` 2G succeeded. `merge_virus_sams` was not in the plan: ReqMem 100M, MaxRSS 88 MB. 72 tasks succeeded |
+
+**Result.** 2 of 6 rows succeeded, both whole Snakemake pipelines. None of the five whole pipelines was green before.
+
+Round 14 greens: NF 57, SMK 14
+
+Counted as for round 13 (distinct whole pipelines and modules green in rounds 7 to 14): SMK 12 + bam2bakR + read-alignment-pangenome = 14. The plan's "up to 17" was not reached. `classify.py` prints `REGRESSION snakemake/zavolanlab/mirflowz`: the earlier green under that key is the rule target of row 15, not the pipeline.
+
+**What the round shows.**
+
+- **`set_resources` reaches SLURM** on all six rows. The job-memory and time-limit failures of round 13 did not return for any rule that the plan named.
+- **A memory override can change the command.** The `aln` rule declares `mem=4` and its shell reads `samtools sort -m {resources.mem}G`. With `set_resources {aln: {mem_mib: 4096}}` the shell received `4.1 GB`, not `4`. How Snakemake derives `mem` from `mem_mib` is **[to be validated]**.
+- **RDscan is not a time or memory problem.** A `esearch | efetch` of the same accession from a compute node (one `srun`, 2026-12-21 evening) returned the sequence in under 40 s, after NCBI answered `502` to the first tries. The rule hung 4 h. Why is **[to be validated]**; the check used another of the cached conda environments than the job did.
+
+**orphan-check.** First Snakemake row to end `failed`: row 118. Within a minute, `squeue -u $USER -o '%i %Z'` showed no job under its engine directory (also none for rows 13 and 120). Job working directories seen: `launch` (118, 120), `launch/test` (13), `launch/.test` (11), relative to the run: each is the engine directory. Every failed job had already ended on its own, so no `scancel` of a live job was observed.
+
 ## Snakemake engine upgrade (2026-12-21, G3-SMK-ENGINE-UPGRADE)
 
 **Result in one line.** The corpus server now runs Snakemake 9.27.2 and five Snakemake pipelines are green on it; the three family-L pipelines were not an engine-age problem and still fail, for a pipeline-name clash that no 9.x after 9.16.1 avoids.

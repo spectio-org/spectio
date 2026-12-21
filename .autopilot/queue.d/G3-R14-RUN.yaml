@@ -1,0 +1,7 @@
+lots:
+  - {id: G3-R15-PLAN, status: proposed, proposed_by: G3-R14-RUN, track: T1, goal: G3, brief: lots/g3-r15-plan.md, route: sonnet, needs: [cluster], max_usd: 3, max_turns: 40,
+     writes: [tests/pipelines/real/r15/**, docs/progress/T1-corpus.md, docs/reviews/inbox.md],
+     exit_check: "test -f tests/pipelines/real/r15/plan.yaml && grep -q '### Round 15 plan' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G3-SMK-MEM-STRING, status: proposed, proposed_by: G3-R14-RUN, track: T1, goal: G3, brief: lots/g3-smk-mem-string.md, route: sonnet, needs: [], max_usd: 3, max_turns: 40,
+     writes: [docs/research/snakemake-mem-string-2026-12-21.md, docs/progress/T1-corpus.md, docs/reviews/inbox.md],
+     exit_check: "grep -q Recommendation docs/research/snakemake-mem-string-2026-12-21.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

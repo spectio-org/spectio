@@ -3086,6 +3086,8 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** round 13 lost three Snakemake rows to the per-job limit of 120 minutes (RDscan `download_genome`, 4th round in a row; read-alignment-pangenome `recalibrate_base_qualities`; bam2bakR `maketdf`), and four more to job memory (mirflowz `map_genome_*`, StainedGlass, isling, bam2bakR). `set_resources` works (mirflowz row 15 green) but it needs one entry per rule, and the plan only names them after a failure.
 - **Options:** (a) keep the defaults; the corpus plan names `set_resources` for each rule that failed on time or memory (round 14 plan, no Spectio change); (b) raise the default job time (for example 240 minutes) as well; (c) let the head retry an `OUT_OF_MEMORY` or `TIMEOUT` job once with double the resource.
 - **Recommendation:** (a) now, (c) as a later lot. **Assumed:** (a); proposed lot G3-R14-RESOURCE-PLAN (plan only). Nothing built.
+- **Round 14 (2026-12-21, G3-R14-RUN):** row 11 (RDscan `download_genome`) hit its 240-minute limit, while `esearch | efetch` from a compute node answered in under 40 s. Recommendation: leave row 11 out of later plans (a rule target, it does not count for G3). *Assumed.*
+
 - **Decided (Thomas, 2026-12-21):** (c), one retry of an `OUT_OF_MEMORY` or `TIMEOUT` job with double the resource, shown on the run page. Lot G3-SMK-RETRY-DOUBLED.
 
 ### #238 · Rules that declare `mem` in GB get megabytes (G3-R14-RESOURCE-PLAN, 2026-12-21)
