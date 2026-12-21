@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-21T22:00:47Z",
+  "updated_at": "2026-12-21T22:04:08Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2056,6 +2056,15 @@
       "attempts": 0,
       "started_at": "2026-12-21T21:52:53Z",
       "finished_at": "2026-12-21T22:00:47Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-SMK-OLD-PYTHON": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-21T22:04:08Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
