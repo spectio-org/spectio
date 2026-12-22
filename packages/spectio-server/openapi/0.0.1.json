@@ -7405,6 +7405,16 @@
             "title": "Task Counts",
             "type": "object"
           },
+          "temp_files": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TempFiles"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "workflow": {
             "$ref": "#/components/schemas/WorkflowRef"
           }
@@ -7438,6 +7448,7 @@
           "actions",
           "results_dir",
           "engine_settings",
+          "temp_files",
           "default_resources",
           "config_file",
           "set_resources",
@@ -9334,6 +9345,32 @@
           "lower_bound"
         ],
         "title": "TaskSummary",
+        "type": "object"
+      },
+      "TempFiles": {
+        "description": "The `temp()` files of a Snakemake run with gates, once it has ended well (T12): how many\nare `left` (null when they could not be counted) and how many Spectio `deleted`.",
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "integer"
+          },
+          "left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left"
+          }
+        },
+        "required": [
+          "left",
+          "deleted"
+        ],
+        "title": "TempFiles",
         "type": "object"
       },
       "TemplateWorkflow": {

@@ -180,6 +180,10 @@ class LaunchSpec:
     sheets: tuple[tuple[str, str], ...] = ()
     # the process globs of the stages after a gate, which this launch does not run (T12)
     skip: tuple[str, ...] = ()
+    # Snakemake: the rule globs of the stages up to that gate, from which `--until` is made
+    until: tuple[str, ...] = ()
+    # Snakemake, a run with gates: what its last launch does of the `temp()` files still there
+    temp: Literal["keep", "delete"] | None = None
 
     @property
     def engine_dir(self) -> Path:

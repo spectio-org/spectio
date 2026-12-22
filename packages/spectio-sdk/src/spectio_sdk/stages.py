@@ -1,8 +1,9 @@
 """The `stages[]` and `gates` of `spectio.yml`, and which file applies to a run (P1 Task 27).
 
 The shape of checking-scenarios §12.1 built so far: a file holds `workflow`, `stages[]` and
-`gates` (T12, 2026-12-22: a title and checks on a table; no watch, no `important`), and every
-other key is refused. A stage's `match` holds `fnmatchcase` globs on the fully qualified process
+`gates` (T12, 2026-12-22: a title and checks on a table; no watch, no `important`), with
+`delete_temp` beside them, and every other key is refused. A stage's `match` holds `fnmatchcase`
+globs on the fully qualified process
 name (Nextflow) or the rule name (Snakemake). Parsing YAML is the server's: this module takes the
 loaded value, so the SDK needs no YAML library.
 """
@@ -99,6 +100,8 @@ class SpectioFile(_Strict):
     )
     stages: Annotated[list[StageDecl], Field(min_length=1, max_length=50)]
     gates: Annotated[dict[StageId, GateDecl], Field(max_length=50)] = {}
+    # Snakemake with gates: remove the `temp()` files that are left once the run has ended well
+    delete_temp: bool = False
 
     @model_validator(mode="after")
     def _unique_ids(self) -> Self:
@@ -114,6 +117,10 @@ class SpectioFile(_Strict):
             raise ValueError("two stages name the same gate")
         if set(named) != set(self.gates):  # a gate nobody would ever meet is a typo
             raise ValueError("each gate is named by one stage's `gate`, and each `gate` exists")
+        if self.delete_temp and not self.gates:
+            raise ValueError("`delete_temp` is for a pipeline with gates")
+        if self.delete_temp and self.workflow is not None and self.workflow.engine != "snakemake":
+            raise ValueError("`delete_temp` is for Snakemake only")
         return self
 
 

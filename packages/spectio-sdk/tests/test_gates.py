@@ -56,3 +56,13 @@ def test_a_gate_and_its_stage_name_each_other() -> None:
     for bad in (orphan, unknown, twice):
         with pytest.raises(ValidationError, match="gate"):
             SpectioFile.model_validate(bad)
+
+
+def test_delete_temp_is_for_snakemake_with_gates() -> None:
+    stage = {"id": "qc", "name": "QC", "match": ["qc"], "gate": "g"}
+    gated = {"stages": [stage], "gates": {"g": {"title": "Good?"}}, "delete_temp": True}
+    assert SpectioFile.model_validate(gated).delete_temp
+    with pytest.raises(ValueError, match="Snakemake only"):
+        SpectioFile.model_validate({**gated, "workflow": {"name": "x", "engine": "nextflow"}})
+    with pytest.raises(ValueError, match="pipeline with gates"):
+        SpectioFile.model_validate({"stages": [{**stage, "gate": None}], "delete_temp": True})

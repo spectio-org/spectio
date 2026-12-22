@@ -155,10 +155,16 @@ class LaunchPayload(BaseModel):
     samplesheets: dict[
         Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_.-]{0,127}$")], SamplesheetPayload
     ] = Field(default_factory=dict, max_length=8)
-    # T12: the process globs of the stages after the gate this launch stops at (Nextflow only)
+    # T12: the globs of the stages after the gate this launch stops at
     skip: list[Annotated[str, Field(min_length=1, max_length=1024)]] = Field(
         default_factory=list, max_length=10000
     )
+    # T12, Snakemake only: the globs of the stages up to that gate, and what the last launch of a
+    # run with gates does of the `temp()` files still there
+    until: list[Annotated[str, Field(min_length=1, max_length=1024)]] = Field(
+        default_factory=list, max_length=10000
+    )
+    temp: Literal["keep", "delete"] | None = None
     # next-wave T4: the engine version the run pins; Nextflow runs it through NXF_VER, a
     # Snakemake head refuses another installed version
     engine_version: Annotated[str, Field(pattern=r"^[0-9][0-9A-Za-z.+_-]{0,31}$")] | None = None
@@ -526,6 +532,8 @@ class RunnerLoop:
                 workflow_profile=payload.workflow_profile,
                 targets=tuple(payload.targets or ()),
                 skip=tuple(payload.skip),
+                until=tuple(payload.until),
+                temp=payload.temp,
                 # The shared cache of the software deployment (inbox #161): the conda
                 # environments and Apptainer images build once, off the home directory.
                 software_cache=software_cache_dir(self.settings),

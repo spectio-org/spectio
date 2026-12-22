@@ -229,7 +229,7 @@ def _insert_child(
         conn.execute(
             update(launches).where(launches.c.id == launch_id).values(until_stage=here["stage_id"])
         )
-        payload = {**payload, "skip": here["skip"]}
+        payload = {**payload, **gates.stop_payload(here)}
     conn.execute(
         insert(runner_commands).values(
             id=new_id("cmd"),
@@ -360,6 +360,8 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         payload["main_script"] = parent.main_script
     if launched is not None and launched.engine_version is not None:  # the pin stays (T4)
         payload["engine_version"] = launched.engine_version
+    if launched is not None and launched.temp is not None:  # the `temp()` files' choice (T12)
+        payload["temp"] = launched.temp
     payload |= own_test
     if manifest.target is not None:  # Resume keeps the target (api §5.10 Relaunch)
         payload["target"] = manifest.target.model_dump(exclude_none=True)

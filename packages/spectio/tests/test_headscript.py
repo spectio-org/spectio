@@ -38,6 +38,7 @@ from spectio.runner.engines import (
 )
 from spectio.runner.headscript import (
     banner,
+    dry_args,
     engine_args,
     engine_env,
     floor_notes,
@@ -2767,6 +2768,104 @@ def test_the_stop_config_turns_the_later_stages_off() -> None:
         gate_config(("A\n}",))
 
 
-def test_only_a_whole_nextflow_pipeline_stops_at_a_gate(home: Path) -> None:
+def test_only_a_whole_pipeline_stops_at_a_gate(home: Path) -> None:
+    target = RunTarget(kind="rule", name="qc")
+    gate = {"skip": ("align",), "until": ("qc",)}
     with pytest.raises(ValueError, match="stops at a gate"):
+        engine_args(make_spec(home / "spectio-runs", "snakemake", target=target, **gate))
+    with pytest.raises(ValueError, match="stops at a gate"):  # it would run past the gate
         engine_args(make_spec(home / "spectio-runs", "snakemake", skip=("align",)))
+    with pytest.raises(ValueError, match="beside a gate"):
+        engine_args(make_spec(home / "spectio-runs", "snakemake", extra_args=["-U", "x"], **gate))
+
+
+def test_the_gates_dry_runs_leave_no_event(home: Path) -> None:
+    spec = make_spec(home / "spectio-runs", "snakemake", software=["conda"])
+    args = dry_args(spec, "-n", "--rulegraph")
+    assert "--logger" not in args and args[-2:] == ["-n", "--rulegraph"]
+    assert args[args.index("--nocolor") - 1] != "--nocolor"
+    assert len(args) == len(engine_args(spec)) + 1
+
+
+GATED = (
+    f"#!{BASH}\n"
+    + """\
+printf '%s ' "$@" >> calls.out; echo >> calls.out
+case " $* " in
+  *" --list-rules "*) echo qc;;
+  *" --rulegraph "*) [ -n "$NO_GRAPH" ] && { echo "SyntaxError: no" >&2; exit 1; }
+    printf '0[label = "all"\\n1[label = "qc"\\n2[label = "%s"\\n1 -> 2\\n2 -> 0\\n' "$SECOND";;
+  *" -n --quiet "*) printf 'job count\\nqc  3\\nalign  2\\ntotal  5\\n';;
+  *" --delete-temp-output -n "*) printf 'Would delete a\\nWould delete b\\n';;
+  *" --delete-temp-output "*) :;;
+  *) exit "${CODE:-0}";;
+esac
+"""
+)
+
+
+def _gated(home: Path, **kw: object) -> LaunchSpec:
+    engine = home / "snakemake"
+    engine.write_text(GATED)
+    engine.chmod(0o755)
+    env = {"SECOND": "align", **kw.pop("env", {})}  # type: ignore[dict-item]
+    return make_spec(home / "spectio-runs", "snakemake", engine_cmd=str(engine), env=env, **kw)
+
+
+def _calls(spec: LaunchSpec) -> list[str]:
+    lines = (spec.launch_dir / "calls.out").read_text().splitlines()
+    return [line for line in lines if "--list-rules" not in line]
+
+
+def _own(spec: LaunchSpec, name: str) -> object:
+    return json.loads((spec.launch_dir / ".spectio" / name).read_text())
+
+
+@needs_proc
+def test_a_snakemake_launch_stops_at_its_gate(home: Path, bridges: Path) -> None:
+    spec = _gated(home, until=("qc",), skip=("align",))
+    assert run_head(spec).returncode == 0
+    graph, engine, dry = _calls(spec)
+    assert "--rulegraph" in graph and "--logger" not in graph
+    assert engine.rstrip().endswith("--until qc") and "--logger spectio" in engine
+    assert "--until" not in dry  # what is left of the whole run, of which the gate's stages
+    assert _own(spec, "gate-left.json") == {"launch": 1, "left": {"qc": 3}}
+
+
+@needs_proc
+@pytest.mark.parametrize(
+    ("env", "globs", "said"),
+    [
+        ({"NO_GRAPH": "1"}, ("qc",), "SyntaxError"),
+        ({}, ("align",), "need rules of a later stage: qc"),
+        ({}, ("nope",), "no rule of the stages"),
+    ],
+)
+def test_a_gate_that_cannot_stop_the_launch_ends_it(
+    home: Path, bridges: Path, env: dict[str, str], globs: tuple[str, ...], said: str
+) -> None:
+    spec = _gated(home, until=globs, skip=("qc",) if globs != ("qc",) else ("align",), env=env)
+    done = run_head(spec)
+    assert done.returncode == 1 and said in done.stdout and "cannot stop at its gate" in done.stdout
+    assert len(_calls(spec)) == 1  # the graph only: the engine never started
+
+
+@needs_proc
+@pytest.mark.parametrize(
+    ("temp", "found"), [("keep", {"left": 2, "deleted": 0}), ("delete", {"left": 0, "deleted": 2})]
+)
+def test_the_last_launch_counts_or_removes_the_temp_files(
+    home: Path, bridges: Path, temp: str, found: dict[str, int]
+) -> None:
+    spec = _gated(home, temp=temp)
+    assert run_head(spec).returncode == 0
+    assert _own(spec, "temp.json") == found
+    deletes = [c for c in _calls(spec) if c.rstrip().endswith("--delete-temp-output")]
+    assert len(deletes) == (temp == "delete")
+
+
+@needs_proc
+def test_a_failed_launch_keeps_its_code_and_counts_nothing(home: Path, bridges: Path) -> None:
+    spec = _gated(home, until=("qc",), skip=("align",), env={"CODE": "7"})
+    assert run_head(spec).returncode == 7
+    assert not (spec.launch_dir / ".spectio" / "gate-left.json").exists()

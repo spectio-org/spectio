@@ -1,0 +1,18 @@
+# The synthetic Snakemake pipeline with two gates (T12), the twin of `spectio.gates.yml`: copy it to
+# `snakemake/spectio.yml` in a copy of `tests/pipelines/synthetic` to try them. The results of a
+# Snakemake run are its launch directory, so a table's path starts with the pipeline's own `outdir`.
+workflow: {name: snakemake, engine: snakemake}
+stages:
+  - {id: qc, name: Quality control, match: ['make_reads', 'qc_*'], gate: qc-review}
+  - {id: align, name: Alignment, match: ['split', 'align', 'align_done'], gate: align-review}
+  - {id: quant, name: Quantification, match: ['merge', 'compare', 'final_report']}
+gates:
+  qc-review:
+    title: "Is the read quality good enough to align?"
+    checks:
+      - {id: reads, from: 'table:results/multiqc/general_stats.tsv#sample:reads', min: 100}
+      - {id: q30, from: 'table:results/multiqc/general_stats.tsv#sample:q30', min: 0.8, severity: warn}
+  align-review:
+    title: "Is the alignment good enough to quantify?"
+# Uncomment to remove, once the run has ended well, the temp() files no later stage read again:
+# delete_temp: true

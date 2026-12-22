@@ -394,12 +394,14 @@ The depictio catalogue reads STAR and Salmon alignment QC through the run's `mul
 
 ## 12. `spectio.yml` reference
 
-*Built 2026-12-22, first slice ([T12](../progress/T12-gates.md), `spectio_sdk/stages.py`, `spectio_server/gates.py`):* a subset of this section, on Nextflow and the server's own runner.
+*Built 2026-12-22, first slice ([T12](../progress/T12-gates.md), `spectio_sdk/stages.py`, `spectio_server/gates.py`):* a subset of this section, on Nextflow and Snakemake (`spectio/runner/smkgate.py`), and the server's own runner.
+- **`delete_temp: true`** (Snakemake with gates only, beside `gates`): once the run has ended well, Spectio runs `--delete-temp-output`. By default it leaves the `temp()` files that no later launch read, and the run page says how many (Thomas, 2026-12-22).
+- **`onsuccess:`** of a Snakefile runs at each stop, not only at the end: accepted and documented (Thomas, 2026-12-22).
 - **Read today:** `stages[].gate` and `gates.<id>: {title, checks: [{id, from, min, max, severity}]}`, with `severity: block | warn` and the one source `table:<glob>#<key column>:<value column>`, a table under the run's results directory. The other keys of §7 and §4.1 are not read.
-- **Boundary:** `ext.when = false` on the processes of later stages (§12.3). A process with no `when:` in its module runs anyway; the gate names it.
+- **Boundary:** `--until` on Snakemake, `ext.when = false` on the processes of later stages on Nextflow (§12.3). There, a process with no `when:` in its module runs anyway; the gate names it.
 - **All `block` checks pass:** the run goes on by itself and `approve` is recorded by `service`. This replaces the default of §12.4, which waited for a person unless `auto_approve` was set (Thomas, 2026-12-22, inbox #33). A gate with no check, or with a check that cannot be read, waits for a person.
-- **Refused, with the reason:** a gate on Snakemake, on a module target, or on a user's own runner in central mode. The launch fails instead of ignoring the gate.
-- **Example:** `tests/pipelines/synthetic/spectio.gates.yml`.
+- **Refused, with the reason:** a gate on a module or rule target, or on a user's own runner in central mode. The launch fails instead of ignoring the gate.
+- **Examples:** `tests/pipelines/synthetic/spectio.gates.yml` (Nextflow) and `spectio.gates-snakemake.yml`.
 
 *(assumed — pending Thomas, inbox #29)*
 
@@ -425,7 +427,7 @@ A gate is attached to a stage only by `stages[].gate: <gate_id>`. `after_stage` 
 
 Stages are defined by `match` globs only; pipelines never cooperate. The boundary is generated at launch.
 - **Nextflow:** a generated config sets `ext.when = false` on the processes of later stages (unconditional, for gates), or a closure that tests a stop file (conditional, for live checks, §11.3). The `--stage` / `params.stage` mechanism of [`synthesis.md`](synthesis.md) §5ter is dropped. nf-core modules declare `when: task.ext.when == null || task.ext.when` (nf-core/tools `0af7543`, `nf_core/module-template/main.nf:75-76`; for example nf-core/modules `381b86e`, `modules/nf-core/fastqc/main.nf:18-19`; read 2026-10-27); local processes without that `when:` are not stopped **[to be validated]** in spike T2.
-- **Snakemake:** before launch, a dry run (`snakemake -n --rulegraph` or equivalent, **[to be validated]** in spike T1/T2) gives the rule graph. Targets of stage k = the rules of stage k that no other rule of stage k consumes; `--until` those targets; Continue drops `--until`. A checkpoint inside a gated stage makes gates unavailable, with the reason. Rerun from a stage uses `--forcerun` with the stage's rules that have no producer inside the stage.
+- **Snakemake** *(built 2026-12-22, [T12](../progress/T12-gates.md); spike: [PR #525](https://github.com/spectio-org/spectio/pull/525))*: before each launch, `snakemake -n --rulegraph` gives the rule graph. The targets of a gate are the rules of **every** stage up to it that no other rule of those stages needs, directly or through other rules; the launch runs with `--until` those targets, and the last one without. A target that feeds another would end the launch with an error, hence the whole chain. The launch is refused, with the names, when a target needs a rule of a later stage. After the stop, a dry run lists the jobs these stages still have: `--until` can miss jobs behind a checkpoint and still exit 0. The gate names them and waits for a person, even when its checks pass; approving runs them. A checkpoint inside a gated stage is otherwise allowed. Rerun from a stage uses `--forcerun` with the stage's rules that have no producer inside the stage.
 - **Rerun from a stage, Nextflow:** a generated per-process `ext` key that enters the task hash of the stage's processes, then `-resume` **[to be validated]** in spike T2.
 
 A task whose process or rule matches no `stages[].match` glob has no stage (`tasks.stage_id` null, [`api-and-data-model.md`](api-and-data-model.md) §7). Globs that overlap (a process or rule matched by two stages) are refused by `spectio workflow validate`, so a task belongs to at most one stage. *(assumed — pending Thomas, inbox #40)*
