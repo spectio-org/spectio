@@ -390,3 +390,4 @@
 {"at": 1797891521.323266, "usd": 1.360037, "kind": "steer", "step": "steer"}
 {"at": 1797891853.214467, "usd": 0.7258549, "kind": "lot", "step": "G3-R15-ENGINE-PICK"}
 {"at": 1797934455.242369, "usd": 1.2301576000000003, "kind": "lot", "step": "G3-MEM-UNIT-EVAL"}
+{"at": 1797934634.341064, "usd": 0.31767720000000005, "kind": "lot", "step": "G3-SMK-RETRY-LAND"}
