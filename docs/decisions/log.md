@@ -2207,3 +2207,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Who decides.** The run's owner alone. A tutor, an admin and the members of a shared group read the gate.
 - **Rejected.** A run stopped part-way ends `cancelled`, with the verdict and its reason shown beside. A gate after the last stage leaves the run `succeeded` with the verdict "rejected".
 - **Where.** [api §6](../specs/api-and-data-model.md#enforcement) for the admin; the gate specs change with the gate build.
+
+## 2026-12-22 — Steering 17:30: fix the retry on older Snakemake, then run round 16 (assumed: steering)
+
+- **Decided.** Admitted G3-SMK-RETRY-OLD-ENGINE, then G3-R16-RUN (it waits for the first), G6-SMOKE-ROLES and G7-PAGES-REFRESH (route `refract-box`). Rejected G7-BUILD-REVIEW: the Review page was built the same day outside the queue.
+- **Why.** Snakemake has 27 greens of the 50 Thomas now asks for, and every SLURM launch on 9.16.1 fails until the retry is fixed (inbox #249). The smoke script and the G7 page list still describe the state before Thomas's answers to #205 and #218.
+- **Where.** [Steering review 2026-12-22 17:30](../reviews/steering-2026-12-22-1730.md).

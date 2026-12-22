@@ -423,3 +423,16 @@ lots:
   - {id: G3-SMK-MEM-WARN, status: admitted, proposed_by: G3-MEM-UNIT-EVAL, track: T11, goal: G3, brief: lots/g3-smk-mem-warn.md, route: sonnet, needs: [], max_usd: 4, max_turns: 80,
      writes: [packages/spectio/src/spectio/check.py, packages/spectio/tests/test_mem_warn.py, docs/specs/cli-and-shared-libraries.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-SMK-MEM-WARN.yaml],
      exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_mem_warn.py -q"}
+  - {id: G3-SMK-RETRY-OLD-ENGINE, status: admitted, proposed_by: G3-R15-RUN, track: T1, goal: G3, brief: lots/g3-smk-retry-old-engine.md, route: sonnet, needs: [], max_usd: 4, max_turns: 80,
+     writes: [packages/spectio/src/spectio/runner/headscript.py, packages/spectio/tests/test_headscript.py, docs/specs/api-and-data-model.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-SMK-RETRY-OLD-ENGINE.yaml],
+     exit_check: "grep -q 'def test_retry_old_engine' packages/spectio/tests/test_headscript.py && uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_headscript.py -q -k 'retry or jobs'"}
+  - {id: G3-R16-RUN, status: admitted, proposed_by: G3-R15-RUN, track: T1, goal: G3, brief: lots/g3-r16-green-first.md, route: sonnet, needs: [cluster], depends_on: [G3-SMK-RETRY-OLD-ENGINE, G3-SMK-CANDIDATES-2], max_usd: 6, max_turns: 150,
+     writes: [tests/pipelines/real/r16/**, tests/pipelines/real/history.jsonl, docs/progress/T1-corpus.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-R16-RUN.yaml],
+     exit_check: "grep -q '### Round 16 results' docs/progress/T1-corpus.md && grep -Eq 'Round 16 greens: NF [0-9]+, SMK [0-9]+' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G6-SMOKE-ROLES, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/g6-smoke-roles.md, route: sonnet, needs: [], max_usd: 2, max_turns: 40,
+     writes: [dev/smoke/dev-internal.sh, docs/progress/T9-access-levels.md, .autopilot/queue.d/G6-SMOKE-ROLES.yaml],
+     exit_check: "bash -n dev/smoke/dev-internal.sh && bash dev/smoke/dev-internal.sh --dry-run | grep -q 'role-tutor' && ! grep -Eq 'role-support|role-it|SMOKE_COOKIE_(SUPPORT|IT)' dev/smoke/dev-internal.sh && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G7-PAGES-REFRESH, status: admitted, proposed_by: steer, track: T3, goal: G7, brief: lots/g7-pages-refresh.md, route: refract-box, needs: [], max_usd: 1.5, max_turns: 30,
+     writes: [docs/plans/ui-pages.md, docs/progress/T3-ui-redesign.md, .autopilot/queue.d/G7-PAGES-REFRESH.yaml],
+     exit_check: "grep '^| 4.5 ' docs/plans/ui-pages.md | grep -q 65cdd13f && grep -Eq 'Pages on canon: ([6-9]|1[0-5]) / 15' docs/plans/ui-pages.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G7-BUILD-REVIEW, status: rejected, proposed_by: G7-BOARD-REVIEW, track: T3, goal: G7, reason: 'already built outside the queue on 2026-12-22 (65cdd13f, layout A)'}
