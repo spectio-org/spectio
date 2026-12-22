@@ -272,8 +272,8 @@ if (PL.period) {
   $("roadDesc").textContent = `Day ${Math.max(1, Math.ceil((now - t0) / 864e5))} of ${Math.round((t1 - t0) / 864e5)} · hover a date for its goals`;
 }
 const NX = D.next || [];
-$("next").innerHTML = NX.length ? NX.sort((a, b) => b.you - a.you).map(n => `<li><div class="t">${named(n.what)}<small>${esc(goal(n.goal))}${gid(n.goal)} · ${lid(n.id)}</small></div>` +
-  (n.you ? tag("warn", "", "Needs " + n.why) : tag("", "", "Queued")) + `</li>`).join("") : `<li><div class="t">Nothing queued.</div></li>`;
+$("next").innerHTML = NX.length ? NX.sort((a, b) => !!b.since - !!a.since || b.you - a.you).map(n => `<li><div class="t">${named(n.what)}<small>${esc(goal(n.goal))}${gid(n.goal)} · ${lid(n.id)}</small></div>` +
+  (n.since ? tag("ok", "", "Running since " + new Date(n.since).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})) : n.you ? tag("warn", "", "Needs " + n.why) : tag("", "", "Queued")) + `</li>`).join("") : `<li><div class="t">Nothing queued.</div></li>`;
 
 $("latest").innerHTML = A.slice(-10).reverse().map(a => `<li><div class="t">${named(a.what || "Untitled task")}<small>${esc(goal(a.goal))}${gid(a.goal)} · ${lid(a.id)} · ${esc(when(a.at))}</small></div>` +
   (a.result === "done" ? tag("ok", "check", "Done") : tag("bad", "cross", "Failed")) + `</li>`).join("");
