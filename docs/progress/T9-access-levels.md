@@ -1,6 +1,6 @@
 # T9 · Access levels: a group tutor, read only
 
-!!! info "2026-12-17 · `autopilot/integration` · tutor role and its admin route built, support and IT still to decide"
+!!! info "2026-12-17 · `autopilot/integration` · tutor role and its admin route built; 2026-12-22: an instance admin reads every run"
 
 This is [next-wave T9](../playbooks/next-wave.md): a tutor, a support person or an IT admin who can watch and help debug someone else's run. What was still open is settled in the [roles note](../research/roles-t9-2026-12-17.md), which picks up [access levels](../research/access-levels-2026-12-09.md) and the [decision log](../decisions/log.md); the built half adds one line to the [API spec](../specs/api-and-data-model.md).
 
@@ -10,7 +10,7 @@ This is [next-wave T9](../playbooks/next-wave.md): a tutor, a support person or 
 - **What lot `G6-ME-GROUP-ROLES` built.** Migration `0024_group_tutor_role.py` adds `tutor` to `GROUP_MEMBER_ROLES` (`member`, `admin`, `tutor`); `authz.py` gives the principal `tutor_of` and the run `owner_groups`, `can(read)` accepts `tutor_of ∩ owner_groups`, and `visible_runs()` lists the members' runs; `GET /me` groups now carry `role`.
 - **Admin route for a member's role, built 2026-12-17.** `PUT /admin/groups/{gid}/members/{pid}` takes an optional body `{role}` (`member`, `admin`, `tutor`; default `member`; no body as before; a bad role answers `422`). The caller is an instance admin; a plain user gets `403`. A new member is inserted with the role and the audit `group.member_added` carries `role`; an existing member with a different role is updated and audited as `group.member_role_changed` `{member, from, to}`; the same role or no body means no write and no audit row.
 - **Smoke step `role-tutor-seed`, added 2026-12-17.** Opt-in `SMOKE_SEED_TUTOR=1` (with `SMOKE_COOKIE_TUTOR`) adds the step `role-tutor-seed` before `role-tutor`. It finds a group holding A with `GET /admin/groups`, else creates it with `POST /admin/groups` named `smoke-tutor-seed`, then `PUT /admin/groups/{gid}/members/{tutor id}` with `{"role":"tutor"}`. On exit it puts the earlier role back, or DELETEs the membership, or DELETEs the group if the seed made it. Without the variable nothing changes.
-- **Instance roles stay `user` and `admin`.** An admin is an instance admin, not a reader of private runs: a private run answers `404`, "no role exception" (decided 2026-11-29).
+- **Instance roles stay `user` and `admin`.** Since 2026-12-22 (inbox #205, option I3) an instance admin reads every run: lists, detail, logs, files and the stream, with no reason asked and no owner notice. A change to someone else's run answers `403`. The admin's notifications stay limited to their own runs, those shared with their groups and those of members they tutor. This replaces the rule of 2026-11-29 (`404`, "no role exception").
 - **Read only, 404 outside.** A visible run answers `403` to a tutor's change (the smoke step tries a cancel); a run outside the tutor's groups answers `404`.
 
 ## Evidence
@@ -24,7 +24,5 @@ This is [next-wave T9](../playbooks/next-wave.md): a tutor, a support person or 
 
 ## Next
 
-- Support, IT and the duplicate are open in inbox #205, **not applied**: nothing changes until Thomas answers.
-- Support options: (1) a tutor in several groups, no new concept; (2) a group that holds the tutor role over other groups, a group-to-group edge; (3) a third instance role `support`, which contradicts the 2026-12-09 decision.
-- Recommendation (a proposal, not applied): support Option 2 if a core facility joins in this wave, else Option 1; IT I1 (metadata list only) now, I2 (break-glass) later; duplicate (a) from the launch template only, as its own lot.
-- `role-support` and `role-it` still SKIP (undecided, inbox #205).
+- Decided 2026-12-22: support is a tutor in each group (option 1, nothing to build); IT is option I3, built. Duplicating a run as a tutor stays open.
+- `role-support` and `role-it` still SKIP: they look for a role `/me` does not report. The admin's read is checked in the smoke's `isolation` step, which has not been run against dev-internal since the change.

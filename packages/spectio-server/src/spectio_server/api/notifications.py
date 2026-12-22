@@ -7,7 +7,8 @@ run's `state_changed_at` is when Spectio adopted it); a waiting run is at its
 `state_changed_at` (amended 2026-11-11). Each item names the run's engine. Newest
 first, at most 50. The caller principal's `notifications_read_at` is the mark: an item newer than
 it is unread (P4 §4: in single mode the one implicit principal, so this behaves exactly as
-before). Items come from the runs the caller can see (`authz`). Behind the session, as every
+before). Items come from the runs that concern the caller (`authz.concerned_runs`): an admin
+reads every run, but the bell does not announce them all. Behind the session, as every
 route; `mark-read` is a write (Origin and JSON body, dev-env §15.3 req. 7).
 """
 
@@ -109,7 +110,7 @@ def _answer(conn: Connection, who_id: str, visible: Any, after: AwareDatetime | 
 def _me(request: Request) -> tuple[str, Any]:
     """The caller's principal and their runs' WHERE clause (P4 §4)."""
     principal = request.state.principal
-    return principal.id, authz.visible_runs(principal)
+    return principal.id, authz.concerned_runs(principal)
 
 
 @router.get("/me/notifications", response_model=models.Notifications)

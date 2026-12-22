@@ -120,15 +120,15 @@ def test_the_admin_audit_route_filters_and_pages(central: SimpleNamespace) -> No
 
 def test_the_history_follows_the_runs_visibility(central: SimpleNamespace, alice_run: str) -> None:
     """`GET /runs/{id}/history` is a run read like any other (plan §4): the owner's, a shared
-    group member's once shared, and nobody else's — the family's own 404. The events it
-    answers are the run's user actions with their actors, a share change and a cancel among
-    them (plan §1: a share change is a run event too)."""
+    group member's once shared, an instance admin's, and nobody else's — the family's own
+    404. The events it answers are the run's user actions with their actors, a share change
+    and a cancel among them (plan §1: a share change is a run event too)."""
     c = central.clients
     ids = central.ids
     path = f"{RUNS}/{alice_run}/history"
     assert c["alice"].get(path).status_code == 200
     behind(c["carol"].get(path), alice_run)  # another user: nothing of it
-    behind(c["dave"].get(path), alice_run)  # an admin: the same nothing
+    not_behind(c["dave"].get(path), alice_run)  # an admin reads every run
     behind(c["bob"].get(path), alice_run)  # not yet shared
 
     group = a_group(central, "bobs", ("alice", "bob"))

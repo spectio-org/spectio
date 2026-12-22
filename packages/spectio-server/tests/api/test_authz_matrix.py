@@ -5,8 +5,8 @@ that single mode, where one implicit user owns everything, is unchanged.
 Central mode is the app built with `SPECTIO_AUTH_MODE=central`; its sessions are bound to a
 principal, so this file builds its own clients (`client_for` signs in the implicit user).
 Alice owns the run; bob is in the group it is shared with; carol is another user; dave is an
-instance admin, who by the plan's default does NOT read alice's private run: `can` has no role
-exception. An invisible run answers the run family's own 404 (`no run <id>`), so a caller
+instance admin, who reads every run and changes none but their own (decision 2026-12-22). An
+invisible run answers the run family's own 404 (`no run <id>`), so a caller
 learns nothing of its existence; a run the caller can see but not change answers 403.
 """
 
@@ -97,14 +97,14 @@ def test_single_mode_is_one_user_who_owns_everything() -> None:
     assert not authz.can(other, "read", run)
     assert not authz.can(other, "write", run)
     assert not authz.can(other, "launch", run)  # an unknown action is denied
-    assert not authz.can(
-        authz.Principal(id="usr_admin", role="admin"), "read", run
-    )  # an admin reads no private run
+    admin = authz.Principal(id="usr_admin", role="admin")
+    assert authz.can(admin, "read", run)  # an admin reads every run
+    assert not authz.can(admin, "write", run)  # and changes none but their own
 
 
 def test_the_read_matrix(central: SimpleNamespace, alice_run: str) -> None:
-    """The read families of plan §4: the owner reads; another user and an admin read nothing
-    of a private run (404, the family's own text); a share is what lets the group member in."""
+    """The read families of plan §4: the owner and an instance admin read; another user reads
+    nothing of a private run (404, the family's own text); a share lets the group member in."""
     c = central.clients
     read_paths = [
         f"{RUNS}/{alice_run}",
@@ -121,7 +121,7 @@ def test_the_read_matrix(central: SimpleNamespace, alice_run: str) -> None:
     for path in read_paths:
         not_behind(c["alice"].get(path), alice_run)  # the owner: the route answers her
         behind(c["carol"].get(path), alice_run)  # another user: nothing of it
-        behind(c["dave"].get(path), alice_run)  # an admin: the same nothing (plan default)
+        not_behind(c["dave"].get(path), alice_run)  # an admin reads every run
         behind(c["bob"].get(path), alice_run)  # not yet shared: the same nothing
     share(central, alice_run)
     for path in read_paths:
@@ -129,7 +129,8 @@ def test_the_read_matrix(central: SimpleNamespace, alice_run: str) -> None:
 
 
 def test_the_lists_show_only_what_one_may_read(central: SimpleNamespace, alice_run: str) -> None:
-    """`GET /runs` and `GET /runs:summary` answer the runs of the caller alone (P4 §4)."""
+    """`GET /runs` and `GET /runs:summary` answer the runs of the caller alone (P4 §4), and
+    every run to an instance admin."""
     mine = central.clients["carol"].get(RUNS).json()["items"]
     assert [r["id"] for r in mine if r["id"] == alice_run] == []
     hers = central.clients["alice"].get(RUNS).json()["items"]
@@ -145,6 +146,15 @@ def test_the_lists_show_only_what_one_may_read(central: SimpleNamespace, alice_r
         for r in central.clients["alice"].get(RUNS).json()["items"]
         if r["id"] in (alice_run, carol_run)
     ] == [alice_run]
+    everyone = {r["id"] for r in central.clients["dave"].get(RUNS).json()["items"]}
+    assert {alice_run, carol_run} <= everyone
+
+    def counted(name: str) -> int:
+        groups = central.clients[name].get(f"{RUNS}:summary").json()["groups"]
+        return sum(g["count"] for g in groups)
+
+    assert counted("carol") == 1
+    assert counted("dave") == len(everyone)
 
 
 def test_task_scoped_routes_check_the_tasks_run(central: SimpleNamespace, alice_run: str) -> None:
@@ -172,6 +182,7 @@ def test_task_scoped_routes_check_the_tasks_run(central: SimpleNamespace, alice_
     for path in task_paths:
         behind(central.clients["carol"].get(path), alice_run)
         not_behind(central.clients["alice"].get(path), alice_run)
+        not_behind(central.clients["dave"].get(path), alice_run)
     share(central, alice_run)
     for path in task_paths:
         not_behind(central.clients["bob"].get(path), alice_run)
@@ -179,7 +190,7 @@ def test_task_scoped_routes_check_the_tasks_run(central: SimpleNamespace, alice_
 
 def test_the_write_matrix(central: SimpleNamespace, alice_run: str) -> None:
     """The write families of plan §4: only the owner changes a run. A group member who can
-    read it is told 403; another user and an admin hear the 404, as if it did not exist."""
+    read it, and an admin, are told 403; another user hears the 404, as if it did not exist."""
     c = central.clients
     share(central, alice_run)  # bob reads, but a share grants no write (plan §1)
     assert c["alice"].patch(f"{RUNS}/{alice_run}", json={"pinned": True}).status_code == 200
@@ -188,17 +199,20 @@ def test_the_write_matrix(central: SimpleNamespace, alice_run: str) -> None:
         ("post", f"{RUNS}/{alice_run}:cancel", {}),
         ("post", f"{RUNS}/{alice_run}:relaunch", {"json": {"mode": "resume"}}),
     ):
-        refused = c["bob"].request(method, path, **kwargs)
-        assert (refused.status_code, refused.json()["type"]) == (403, "/problems/forbidden"), path
+        for name in ("bob", "dave"):  # they read it, and change nothing
+            refused = c[name].request(method, path, **kwargs)
+            said = (refused.status_code, refused.json()["type"])
+            assert said == (403, "/problems/forbidden"), (name, path)
         behind(c["carol"].request(method, path, **kwargs), alice_run)
-        behind(c["dave"].request(method, path, **kwargs), alice_run)
 
 
 def test_delete_of_a_run_one_cannot_even_see(central: SimpleNamespace, alice_run: str) -> None:
     """`POST /runs:delete` names only the caller's own runs: another user's ID is a missing
     one, the same 404, and the run survives; the owner's delete works as in single mode."""
     end(central.writer, alice_run)  # only an ended run may be deleted
-    behind(central.clients["carol"].post(f"{RUNS}:delete", json={"ids": [alice_run]}), alice_run)
+    for name in ("carol", "dave"):  # an admin reads the run, and still deletes only their own
+        deleted = central.clients[name].post(f"{RUNS}:delete", json={"ids": [alice_run]})
+        behind(deleted, alice_run)
     assert central.clients["alice"].get(f"{RUNS}/{alice_run}").status_code == 200
     gone = central.clients["alice"].post(f"{RUNS}:delete", json={"ids": [alice_run]})
     assert gone.status_code == 200 and gone.json()["deleted"] == [alice_run], gone.text
@@ -207,11 +221,10 @@ def test_delete_of_a_run_one_cannot_even_see(central: SimpleNamespace, alice_run
 
 def test_a_launch_belongs_to_whoever_launched_it(central: SimpleNamespace) -> None:
     """`POST /runs` is every signed-in user's: the run it creates is the caller's alone (P4 §1),
-    invisible to the others as any run of hers is."""
+    invisible to the other users as any run of hers is."""
     carol_run = launch(central.clients["carol"])
     assert central.clients["carol"].get(f"{RUNS}/{carol_run}").status_code == 200
     behind(central.clients["alice"].get(f"{RUNS}/{carol_run}"), carol_run)
-    behind(central.clients["dave"].get(f"{RUNS}/{carol_run}"), carol_run)
 
 
 def test_computes_and_cluster_serve_the_callers_own_runner(
@@ -312,6 +325,7 @@ def test_the_stream_publishes_only_what_one_may_read(
         "alice": authz.Principal(id=ids["alice"]),
         "bob": authz.Principal(id=ids["bob"], groups=frozenset({grp})),
         "carol": authz.Principal(id=ids["carol"]),
+        "dave": authz.Principal(id=ids["dave"], role="admin"),
         "implicit": authz.Principal(id="usr_implicit", single=True),
     }
     stream = central.app.state.stream
@@ -332,6 +346,7 @@ def test_the_stream_publishes_only_what_one_may_read(
     frames = asyncio.run(scenario())
     assert frames["alice"] and alice_run in frames["alice"][0]
     assert frames["bob"] and alice_run in frames["bob"][0]  # the share grants the stream too
+    assert frames["dave"] and alice_run in frames["dave"][0]  # an admin reads every run
     assert frames["carol"] == []  # silence: no error, nothing leaked
     assert frames["implicit"] and alice_run in frames["implicit"][0]
 
@@ -375,13 +390,14 @@ def test_a_subscriber_joining_mid_flush_sees_no_run_it_may_not_read(
 
 def test_notifications_of_only_what_one_may_read(central: SimpleNamespace, alice_run: str) -> None:
     """`/me/notifications` answers the caller's runs alone, and `mark-read` moves the caller's
-    own mark, no one else's (P4 §4)."""
+    own mark, no one else's (P4 §4). An admin's bell keeps to the runs that concern them."""
     end(central.writer, alice_run)  # a failed run is an item
     c = central.clients
     assert [i["run_id"] for i in c["alice"].get("/api/v1/me/notifications").json()["items"]] == [
         alice_run
     ]
-    assert [i["run_id"] for i in c["carol"].get("/api/v1/me/notifications").json()["items"]] == []
+    for name in ("carol", "dave"):
+        assert c[name].get("/api/v1/me/notifications").json()["items"] == [], name
     up_to = datetime.now(UTC).isoformat()
     marked = c["carol"].post("/api/v1/me/notifications:mark-read", json={"up_to": up_to})
     assert marked.status_code == 200, marked.text

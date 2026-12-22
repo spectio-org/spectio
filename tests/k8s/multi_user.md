@@ -18,7 +18,7 @@ names with `curl --resolve`: nothing is written to `/etc/hosts`.
 
 | Case (plan §5) | Automated in `multi_user.sh` | Expected |
 |---|---|---|
-| alice's run is invisible to bob | yes | `GET /runs/<id>` 404 for bob (and for the admin: no role exception), absent from his list |
+| alice's run is invisible to bob | yes | `GET /runs/<id>` 404 for bob, absent from his list; the admin reads it (200) and gets 403 on its cancel |
 | shared to a group, bob sees it | yes (the log through alice's runner: no) | thomas creates a group with both, alice shares: bob's `GET` 200, in his list; unshared: 404 again |
 | bob cannot cancel it | yes | `POST /runs/<id>:cancel` 403; sharing it further 403 |
 | a non-admin on `/admin/*` | yes | 403 on users, groups, audit, and on inviting; the admin reads the audit log, which has `run.shared` |

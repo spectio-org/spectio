@@ -2,8 +2,8 @@
 per route family, applied as a router dependency.
 
 `single` mode short-circuits: one implicit user owns everything, exactly as before this change.
-Central mode denies by default. An admin's `instance_role` is about the instance (who edits the
-groups, the catalog), never about a run: an admin does not read someone else's private run.
+Central mode denies by default. An instance admin reads every run (decision 2026-12-22, inbox
+#205) and changes none but their own: `write` is the owner's alone.
 
 An invisible run answers `404`, not `403`, so a caller learns nothing of its existence; a run
 the caller can see but not change answers `403`. List queries filter with `visible_runs`, the
@@ -58,13 +58,14 @@ class Run:
 def can(principal: Principal, action: str, resource: Run) -> bool:
     """The one policy function (plan §4): `read` is the owner, any member of a group the run
     is shared with and a tutor of a group its owner belongs to (decision 2026-12-09); `write` is
-    the owner alone, so a tutor cancels nothing; anything else is denied. Deny by default, and
-    no `role` exception: an admin is an instance admin, not a reader of private runs."""
+    the owner alone, so a tutor cancels nothing; anything else is denied. An instance admin
+    reads every run too, and writes only their own (decision 2026-12-22)."""
     if principal.single:
         return True
     if action == "read":
         return (
-            resource.owner == principal.id
+            principal.role == "admin"
+            or resource.owner == principal.id
             or bool(principal.groups & resource.shared)
             or bool(principal.tutor_of & resource.owner_groups)
         )
@@ -74,8 +75,17 @@ def can(principal: Principal, action: str, resource: Run) -> bool:
 
 
 def visible_runs(principal: Principal) -> ColumnElement[bool] | None:
-    """The `can(principal, 'read', …)` of a list query, as a WHERE clause; None in single mode,
-    where every run is visible."""
+    """The `can(principal, 'read', …)` of a list query, as a WHERE clause; None in single mode
+    and for an instance admin, who read every run."""
+    if principal.role == "admin":
+        return None
+    return concerned_runs(principal)
+
+
+def concerned_runs(principal: Principal) -> ColumnElement[bool] | None:
+    """The runs that concern the caller whatever their instance role: their own, those shared with
+    their groups and those of the members they tutor. An admin's bell keeps to these (decision
+    2026-12-22); None in single mode."""
     if principal.single:
         return None
     return or_(
