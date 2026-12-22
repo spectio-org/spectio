@@ -76,7 +76,7 @@ def goals_simple() -> dict:
     steer = {}
     reviews = sorted(Path("docs/reviews").glob("steering-*.md"))
     if reviews:
-        for m in re.finditer(r"^\| (G\d+)[^|]*\| ([^|]*)\| [^|]*\| ([^|]*)\|", reviews[-1].read_text(), re.M):
+        for m in re.finditer(r"^\| (G\d+)(?![\d-])[^|]*\| ([^|]*)\| [^|]*\| ([^|]*)\|", reviews[-1].read_text(), re.M):
             steer[m.group(1)] = {"measure": plain(m.group(2)), "verdict": plain(m.group(3)).lower()}
     goals = []
     try:  # one plain sentence per goal, hand-written beside the goals file
