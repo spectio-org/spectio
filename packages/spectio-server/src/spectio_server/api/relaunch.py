@@ -147,6 +147,7 @@ def _not_in_this_version(detail: str) -> Problem:
 REFUSED = {
     "running": "The run, or its head, is still running.",
     "not_failed_or_cancelled": "Only a failed or cancelled run can be resumed.",
+    "gates_unreadable": "Its gates could not be read back when the index was rebuilt.",
     "resume_in_progress": "Another run of this launch directory has not ended yet.",
     "session_id_refused": "The run's Nextflow session ID is not a UUID.",
 }

@@ -70,7 +70,7 @@ from spectio_server.files.pool import READ_TIMEOUT_S, FilePool
 from spectio_server.gates import Keeper
 from spectio_server.rebuild import Rebuilt, rebuild_index
 from spectio_server.sink import StoreSink
-from spectio_server.stages.freeze import FREEZE_WORKERS
+from spectio_server.stages.freeze import FREEZE_WORKERS, StageSources
 from spectio_server.store.db import UnsafeDatabase, checked_db_dir, default_db_dir, open_db
 from spectio_server.store.writer import Writer
 
@@ -175,14 +175,21 @@ def boot(settings: Settings, db_dir: Path) -> Booted:
         files, stage_files = FilePool(), FilePool(FREEZE_WORKERS, 0)
         # runs started from a terminal: their file-system work, bounded (SEC-P3T25-01)
         observed_files = FilePool(backlog=0)
-        rebuilt = rebuild_index(writer, settings.runs_root, home=Path.home(), files=observed_files)
+        overlays = settings.data_dir / "overlays"
+        rebuilt = rebuild_index(
+            writer,
+            settings.runs_root,
+            home=Path.home(),
+            files=observed_files,
+            sources=StageSources(overlays, settings.runs_root, settings.data_dir, stage_files),
+        )
         log.info("index %s: %d runs added", "rebuilt" if new else "reconciled", rebuilt.added)
         launcher = LocalLauncher() if settings.executor == "local" else TmuxLauncher()
         loop = RunnerLoop(
             StoreSink(
                 writer,
                 settings.runs_root,
-                settings.data_dir / "overlays",
+                overlays,
                 settings.data_dir,
                 stage_files,
                 queue_watched=settings.slurm.squeue is not None,
