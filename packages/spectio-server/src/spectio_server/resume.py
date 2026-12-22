@@ -33,6 +33,9 @@ def row_refusal(conn: Connection, row: Row[Any]) -> str | None:
     """Why the store says no; also run in `:relaunch`'s own transaction (BEGIN IMMEDIATE)."""
     if row.origin == "cli-observed":
         return "cli_observed"
+    # `[]`: it had gates that a rebuild could not read back; a Resume would run past them
+    if conn.execute(select(runs.c.gate_plan).where(runs.c.id == row.id)).scalar() == []:
+        return "gates_unreadable"
     if row.state not in RESUMABLE:
         return "not_failed_or_cancelled" if row.state in TERMINAL else "running"
     busy = conn.execute(

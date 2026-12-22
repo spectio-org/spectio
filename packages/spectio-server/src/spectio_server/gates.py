@@ -12,8 +12,9 @@ a run in the store, reads the tables in the file pool, and settles the gate in o
 
 An approval starts the next launch of the same run, in the same directories, with the engine's
 cache; past the last stage it ends the run. The sweep reads the store alone, so a restart loses
-nothing. Nextflow only, and only on this server's own runner: any other declared gate fails the
-launch, for a gate is never ignored in silence.
+nothing, and it keeps in the run's directory what a rebuilt index needs (`gatefile`). Nextflow
+only, and only on this server's own runner: any other declared gate fails the launch, for a gate
+is never ignored in silence.
 """
 
 import csv
@@ -24,6 +25,7 @@ import threading
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -33,6 +35,7 @@ from spectio.runner.loop import LaunchPayload
 from spectio.runner.resume import NotResumable, prove
 from spectio.runner.rundir import run_paths
 from spectio_sdk.stages import CheckDecl, SpectioFile, table_source
+from spectio_server import gatefile
 from spectio_server.api.extras import read_kept
 from spectio_server.api.problems import Invalid
 from spectio_server.failure import dir_run_id
@@ -381,14 +384,18 @@ def _go_on(p: Projection, run: Row[Any], following: Next | None, actor: dict[str
             state="pending",
         )
     )
-    # A process with no task yet has its turn again: its end in the last launch was the gate's.
-    ran = select(tasks.c.process_or_rule).where(tasks.c.run_id == run.id)
-    p.conn.execute(
+    reopen_processes(p.conn, run.id)
+    p.move("running", **actor)
+
+
+def reopen_processes(conn: Connection, run_id: str) -> None:
+    """A process with no task yet has its turn again: its end in the last launch was the gate's."""
+    ran = select(tasks.c.process_or_rule).where(tasks.c.run_id == run_id)
+    conn.execute(
         update(run_processes)
-        .where(run_processes.c.run_id == run.id, run_processes.c.name.not_in(ran))
+        .where(run_processes.c.run_id == run_id, run_processes.c.name.not_in(ran))
         .values(ended=False)
     )
-    p.move("running", **actor)
 
 
 def run_of(conn: Connection, run_id: str) -> Row[Any]:
@@ -508,6 +515,24 @@ def _stopped(conn: Connection) -> list[Row[Any]]:
     return list(conn.execute(query).all())
 
 
+def _marks(conn: Connection) -> list[Any]:
+    """The gated runs, each with what changes when a gate, a decision or a launch does."""
+    last = select(func.max(launches.c.n)).where(launches.c.run_id == runs.c.id)
+    opened = select(func.count()).select_from(gates).where(gates.c.run_id == runs.c.id)
+    waiting = opened.where(gates.c.state == "open")
+    query = select(
+        runs.c.id,
+        runs.c.state,
+        last.scalar_subquery(),
+        opened.scalar_subquery(),
+        waiting.scalar_subquery(),
+    ).where(
+        runs.c.deleted_at.is_(None),
+        runs.c.id.in_(select(launches.c.run_id).where(launches.c.until_stage.is_not(None))),
+    )
+    return list(conn.execute(query).all())
+
+
 def _notes(conn: Connection, run_id: str, here: dict[str, Any]) -> list[str]:
     """What the reviewer must know of how the run stopped: a declared stage that did not apply or
     did not run, and the processes that ran past the gate (no `when:` in their module)."""
@@ -545,6 +570,7 @@ class Keeper:
     runs_root: Path
     files: FilePool
     _said: dict[str, str] = field(default_factory=dict)  # why a launch waits, logged once
+    _kept: dict[str, tuple[Any, ...]] = field(default_factory=dict)  # what each file was written on
 
     def run(self, stop: threading.Event) -> None:
         while not stop.wait(SWEEP_S):
@@ -570,7 +596,27 @@ class Keeper:
                 if row.id not in self._said:
                     self._said[row.id] = "failed"
                     log.exception("gate of %s not evaluated", row.run_id)
+        self._keep()
         return done
+
+    def _keep(self) -> None:
+        """Write `gates.json` of each gated run that moved since the last pass, or since the
+        server started: what a rebuilt index needs of it (`gatefile`)."""
+        with self.writer.engine.connect() as conn:
+            moved = [r for r in _marks(conn) if self._kept.get(r[0]) != tuple(r)]
+        for row in moved:
+            try:
+                with self.writer.engine.connect() as conn:
+                    data = gatefile.snapshot(conn, row.id)
+                if data is not None:
+                    write = partial(gatefile.write, self.runs_root, row.id, data)
+                    self.files.run(write, READ_S)
+            except Stalled as exc:  # the next pass asks again
+                log.warning("gates of %s not kept yet: %s", row.id, exc)
+                continue
+            except (OSError, ValueError) as exc:  # asked again when the run moves
+                log.warning("gates of %s not kept: %r", row.id, exc)
+            self._kept[row.id] = tuple(row)
 
     def _settle(self, row: Row[Any]) -> None:
         with self.writer.engine.connect() as conn:

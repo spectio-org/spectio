@@ -37,6 +37,8 @@ export function refusedWords(reason: string, run: RunDetail, server: ServerVersi
     }
     case "cli_observed":
       return "Runs started from a terminal are resumed from the terminal.";
+    case "gates_unreadable":
+      return "Its gates could not be read back, and a Resume would run past them. Copy it to a new launch instead.";
     case "not_failed_or_cancelled":
       return "Only a failed or cancelled run can be resumed.";
     case "launch_dir_refused":
