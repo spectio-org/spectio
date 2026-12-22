@@ -395,7 +395,7 @@ The depictio catalogue reads STAR and Salmon alignment QC through the run's `mul
 ## 12. `spectio.yml` reference
 
 *Built 2026-12-22, first slice ([T12](../progress/T12-gates.md), `spectio_sdk/stages.py`, `spectio_server/gates.py`):* a subset of this section, on Nextflow and Snakemake (`spectio/runner/smkgate.py`), and the server's own runner.
-- **`delete_temp: true`** (Snakemake with gates only, beside `gates`): once the run has ended well, Spectio runs `--delete-temp-output`. By default it leaves the `temp()` files that no later launch read, and the run page says how many (Thomas, 2026-12-22).
+- **`delete_temp: true`** (Snakemake with gates only, beside `gates`): once the run has ended well, Spectio runs `--delete-temp-output`. By default it leaves the `temp()` files that no later launch read, and the run page says how many, with a button that deletes them (Thomas, 2026-12-22).
 - **`onsuccess:`** of a Snakefile runs at each stop, not only at the end: accepted and documented (Thomas, 2026-12-22).
 - **Read today:** `stages[].gate` and `gates.<id>: {title, checks: [{id, from, min, max, severity}]}`, with `severity: block | warn` and the one source `table:<glob>#<key column>:<value column>`, a table under the run's results directory. The other keys of §7 and §4.1 are not read.
 - **Boundary:** `--until` on Snakemake, `ext.when = false` on the processes of later stages on Nextflow (§12.3). There, a process with no `when:` in its module runs anyway; the gate names it.

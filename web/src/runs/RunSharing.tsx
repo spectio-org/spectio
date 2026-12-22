@@ -76,6 +76,7 @@ function actionWords(e: RunHistoryEvent): string {
   const group = typeof e.payload?.group === "string" ? ` with group ${e.payload.group}` : "";
   const known: Record<string, string> = {
     "spectio.run.shared": `Shared${group}`,
+    "spectio.run.temp_deleted": "Deletion of the temporary files asked",
     "spectio.run.unshared": `Stopped sharing${group}`,
   };
   return known[e.type] ?? e.type.replace(/^spectio\.run\./, "");

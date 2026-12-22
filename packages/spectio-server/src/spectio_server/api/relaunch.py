@@ -148,6 +148,7 @@ REFUSED = {
     "running": "The run, or its head, is still running.",
     "not_failed_or_cancelled": "Only a failed or cancelled run can be resumed.",
     "resume_in_progress": "Another run of this launch directory has not ended yet.",
+    "removal_running": "The temporary files of this launch directory are being deleted.",
     "session_id_refused": "The run's Nextflow session ID is not a UUID.",
 }
 

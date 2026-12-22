@@ -97,6 +97,7 @@ test.each([
   ["session_id_refused", "This run's Nextflow session ID is not one Spectio can pass to -resume."],
   ["profiles_unknown", "Spectio cannot read this run's profiles from its run directory, so it cannot resume it as it ran."],
   ["resume_in_progress", "A run of this launch directory has not ended yet."],
+  ["removal_running", "The temporary files of this launch directory are being deleted. Resume when it is done."],
 ])("a 409 %s says why in words, in the dialog", async (reason, words) => {
   detail(failedRun(), {
     [`${URL_}:relaunch`]: () => json(409, { title: "Run state conflict", detail: "x", reason }),

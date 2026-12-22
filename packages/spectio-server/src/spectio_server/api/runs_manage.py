@@ -28,6 +28,7 @@ from spectio_server.api import models
 from spectio_server.api.problems import Problem, not_found
 from spectio_server.api.runs_read import context, read, run_detail, run_row
 from spectio_server.projector.runs import TERMINAL
+from spectio_server.resume import removing
 from spectio_server.store.schema import launches, runs
 from spectio_server.store.writer import Writer, note_change
 
@@ -139,6 +140,10 @@ def _mark(conn: Connection, body: DeleteIn, runs_root: Path, owner: str | None) 
         {"field": r.id, "message": f"the run is {r.state}"}
         for r in found
         if r.state not in TERMINAL
+    ] + [
+        {"field": r.id, "message": "its temporary files are being deleted"}
+        for r in found
+        if removing(conn, runs.c.id == r.id)
     ]
     if active:
         raise _conflict(

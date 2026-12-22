@@ -29,12 +29,13 @@ GATE = "gate.json"
 TARGETS = "gate-targets"
 LEFT = "gate-left.json"
 TEMP = "temp.json"
+TEMP_FILES = "temp-files.txt"  # those left when the run ended: a removal takes no other
 MAX_NAMED = 10  # rules one message names
 _NODE = re.compile(r'^\s*(\d+)\[label = "(\w+)', re.M)
 _EDGE = re.compile(r"^\s*(\d+) -> (\d+)", re.M)
 _JOBS = re.compile(r"^(\w+) +(\d+)$", re.M)
 _NOTHING = "Nothing to be done"
-_WOULD = re.compile(r"^Would delete ", re.M)
+_WOULD = re.compile(r"^Would delete (.+)$", re.M)
 _RULE = re.compile(r"[A-Za-z_]\w*", re.ASCII)
 
 Edges = set[tuple[str, str]]
@@ -118,15 +119,33 @@ def _read(path: str) -> str | None:
 
 def main(argv: list[str]) -> int:
     """`targets <.spectio> <graph>`, `left <.spectio> <launch n> <dry run>` and
-    `temp <.spectio> <listing> <deleted: 0 or 1>`; a file is `-` when its command failed. Only
-    `targets` fails: a gate that cannot be held stops the launch, a count that fails is said."""
+    `temp <.spectio> <listing> <deleted: 0 or 1>`, then `same <.spectio> <listing>` and
+    `removed <.spectio>` around a removal asked for later. A file is `-` when its command
+    failed. `targets` fails when a gate cannot be held, which stops the launch, and `same` when
+    a removal would take another file; a count that fails is said."""
     mode, own = argv[1], Path(argv[2])
     if mode == "temp":
         text = _read(argv[3])
-        n = None if text is None else len(_WOULD.findall(text))
+        found = None if text is None else _WOULD.findall(text)
         deleted = argv[4] == "1"
+        if found is not None and not deleted:
+            _write(own, TEMP_FILES, "".join(f"{name}\n" for name in found))
+        n = None if found is None else len(found)
         _write(own, TEMP, {"left": 0 if deleted else n, "deleted": n if deleted else 0})
         return 0
+    if mode in ("same", "removed"):  # a removal asked for later, on the run page
+        known = (own / TEMP_FILES).read_text().splitlines()
+        if mode == "removed":  # every file of the run's end, a first try cut short included
+            _write(own, TEMP, {"left": 0, "deleted": len(known)})
+            return 0
+        others = sorted(set(_WOULD.findall(_read(argv[3]) or "")) - set(known))
+        if others:
+            print(
+                f"spectio: nothing deleted: the pipeline has changed since the run ended, and "
+                f"{len(others)} more file(s) would go, such as {others[0]}",
+                file=sys.stderr,
+            )
+        return 1 if others else 0
     gate = json.loads((own / GATE).read_text())
     if mode == "left":
         text = _read(argv[4])

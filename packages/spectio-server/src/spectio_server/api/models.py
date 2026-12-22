@@ -699,6 +699,7 @@ ResumeReason = Literal[
     "running",
     "head_unverified",
     "resume_in_progress",
+    "removal_running",
     "cli_observed",
     "not_failed_or_cancelled",
     "launch_dir_refused",
@@ -747,6 +748,8 @@ class TempFiles(BaseModel):
 
     left: int | None
     deleted: int
+    # the removal asked for on the run page (`:delete-temp`): under way, or the last one failed
+    removal: Literal["running", "failed"] | None = None
 
 
 class RunDetail(Run):

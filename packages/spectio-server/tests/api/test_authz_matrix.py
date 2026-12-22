@@ -197,6 +197,7 @@ def test_the_write_matrix(central: SimpleNamespace, alice_run: str) -> None:
     for method, path, kwargs in (
         ("patch", f"{RUNS}/{alice_run}", {"json": {"pinned": True}}),
         ("post", f"{RUNS}/{alice_run}:cancel", {}),
+        ("post", f"{RUNS}/{alice_run}:delete-temp", {}),
         ("post", f"{RUNS}/{alice_run}:relaunch", {"json": {"mode": "resume"}}),
     ):
         for name in ("bob", "dave"):  # they read it, and change nothing
@@ -558,6 +559,7 @@ def test_a_tutor_reads_the_runs_of_the_groups_members_and_cancels_nothing(
         behind(c["carol"].get(path), alice_run)
     for method, path, kwargs in (
         ("post", f"{RUNS}/{alice_run}:cancel", {}),
+        ("post", f"{RUNS}/{alice_run}:delete-temp", {}),
         ("patch", f"{RUNS}/{alice_run}", {"json": {"pinned": True}}),
         ("post", f"{RUNS}/{alice_run}:relaunch", {"json": {"mode": "resume"}}),
     ):

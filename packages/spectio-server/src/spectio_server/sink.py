@@ -39,7 +39,7 @@ from spectio_server.store.schema import (
     workflow_versions,
     workflows,
 )
-from spectio_server.store.writer import Writer
+from spectio_server.store.writer import Writer, note_change
 
 log = logging.getLogger(__name__)
 
@@ -304,9 +304,10 @@ def _answer(conn: Connection, command_id: str, ok: bool) -> None:
     """The command `done` or `failed`, and in the same transaction the bytes of its extra
     config file set to null (api §5.7, SEC-P3FU110-SPEC-01): a lease that expires keeps them."""
     values: dict[str, Any] = {"state": "done" if ok else "failed", "lease_until": None}
-    payload = conn.execute(
-        select(runner_commands.c.payload).where(runner_commands.c.id == command_id)
-    ).scalar()
+    row = conn.execute(select(runner_commands).where(runner_commands.c.id == command_id)).first()
+    payload = None if row is None else row.payload
+    if row is not None and row.kind == "delete_temp":  # the run page shows what is left (T12)
+        note_change(conn, row.run_id)
     if (cleared := _cleared(payload)) is not None:
         values["payload"] = cleared
     conn.execute(update(runner_commands).where(runner_commands.c.id == command_id).values(**values))

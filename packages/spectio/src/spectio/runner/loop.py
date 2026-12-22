@@ -14,6 +14,7 @@ import os
 import re
 import shlex
 import stat
+import subprocess
 import threading
 import time
 from collections import Counter
@@ -43,7 +44,12 @@ from spectio.environments import (
 )
 from spectio.loginshell import which
 from spectio.runner.engines import EngineError, EngineTooOld, check_engine
-from spectio.runner.local import checkable, same_process
+from spectio.runner.local import (
+    REMOVAL_OUT,
+    checkable,
+    same_process,
+    start_temp_removal,
+)
 from spectio.runner.observed import check_observed_launch_dir, end_pointer, scan_observed
 from spectio.runner.resume import clear_stale_lock, prove
 from spectio.runner.rundir import (
@@ -335,6 +341,7 @@ class RunnerLoop:
         self._last: dict[str, HeadReport] = {}
         self._ended_at: dict[str, float] = {}
         self._starts: list[tuple[Command, LaunchSpec]] = []  # the heads of this lease, to start
+        self._removals: dict[str, subprocess.Popen[bytes]] = {}  # command ID → its script (T12)
 
     def run(self, stop: threading.Event) -> None:
         while not stop.is_set():
@@ -360,6 +367,7 @@ class RunnerLoop:
         starts, self._starts = self._starts, []
         for command, spec in starts:
             self._command(command, spec)
+        self._removed()
         launches = self.sink.active_launches()
         for ref in launches:
             self._each(self._read, ref)
@@ -422,6 +430,9 @@ class RunnerLoop:
                 detail = found
             elif command.kind == "cancel":
                 detail = self._cancel(command.launch)
+            elif command.kind == "delete_temp":
+                self._delete_temp(command)
+                return  # answered by `_removed`, once the files are gone
             else:
                 detail = f"unknown command {command.kind!r}"
         except Exception as exc:
@@ -436,7 +447,7 @@ class RunnerLoop:
             return None  # delivered again: already started
         root = self.settings.runs_root
         try:
-            paths = make_run_dirs(root, ref.run_id)
+            make_run_dirs(root, ref.run_id)
             check_launch_dir(root, ref.run_id, ref.launch_dir)
             with private_dir(root, ref.run_id, "launch", ".spectio") as fd:
                 owner = _claim(fd, ref.launch_n)
@@ -468,85 +479,7 @@ class RunnerLoop:
             return None
         try:
             payload = LaunchPayload.model_validate(command.payload)
-            registry = from_registry(payload.target, ref.engine)  # api §5.10
-            allowed = self.settings.runner.allowed_locations
-            if (
-                allowed is not None
-                and not registry
-                and not location_allowed(payload.location, allowed)
-            ):
-                raise ValueError(
-                    f"{payload.location!r} is outside this runner's allowed_locations "
-                    "([runner] in spectio.toml): launch refused"
-                )
-            if not registry and not Path(payload.location).is_absolute():
-                raise ValueError(f"{payload.location!r} is not an absolute path")
-            environment = payload.environment or as_snapshot(
-                snapshot(server_builtin(self.settings).environment)
-            )
-            check_on_server(environment, self.settings)
-            asked = payload.resume_of
-            resume = None if asked is None else self._resume_source(ref, asked)
-            engines = self.settings.engines
-            cmd = engines.nextflow_cmd if ref.engine == "nextflow" else engines.snakemake_cmd
-            if ref.engine == "snakemake" and payload.engine_version is not None:
-                own = snakemake_cmd(environment.compute, payload.engine_version)
-                cmd = cmd if own is None else shlex.quote(own)
-            info = check_engine(ref.engine, cmd)
-            pinned = pinned_env(ref.engine, payload.engine_version, info.version)
-            fields = launch_fields(environment)  # the run's own, never the server's (req. 18)
-            if environment.software_auto and ref.engine == "snakemake" and fields["software"]:
-                # nobody chose the software: only the tools this machine has (minikube, 2026-12-07)
-                found = which(*(SOFTWARE_COMMANDS[t] for t in fields["software"]))
-                fields["software"] = found_software(fields["software"], found)
-            spec = LaunchSpec(
-                run_id=ref.run_id,
-                launch_n=ref.launch_n,
-                engine=ref.engine,
-                engine_cmd=cmd or shlex.quote(info.path),
-                location=Path(payload.location),
-                launch_dir=paths.launch_dir,
-                work_dir=paths.work_dir,
-                profiles=payload.profiles,
-                # each edited samplesheet's parameter names its file in the launch directory
-                params={
-                    **payload.params,
-                    **{k: str(paths.launch_dir / v.file) for k, v in payload.samplesheets.items()},
-                },
-                sheets=tuple((v.file, v.text) for v in payload.samplesheets.values()),
-                env=pinned,
-                **fields,
-                nxf_opts=engines.nxf_opts,
-                task_metrics=engines.nextflow_task_metrics,
-                nxf_syntax_parser=engines.nxf_syntax_parser,
-                extra_args=engines.extra_args.get(ref.engine, []),
-                resume_of=resume,
-                target=payload.target,
-                default_resources=payload.default_resources,
-                set_resources=payload.set_resources,
-                process_overrides=payload.process_overrides,
-                config_file=extra_file(payload),
-                main_script=payload.main_script,
-                workdir=payload.workdir,
-                params_file=payload.params_file,
-                workflow_profile=payload.workflow_profile,
-                targets=tuple(payload.targets or ()),
-                skip=tuple(payload.skip),
-                until=tuple(payload.until),
-                temp=payload.temp,
-                # The shared cache of the software deployment (inbox #161): the conda
-                # environments and Apptainer images build once, off the home directory.
-                software_cache=software_cache_dir(self.settings),
-                # The per-user Apptainer image cache (Nextflow and Snakemake).
-                image_cache=image_cache_dir(self.settings),
-                # Only the Snakemake SLURM plugin has a status command to set (FU-P3-106b);
-                # a definite answer is kept for the process, a failure asked again later.
-                slurm_accounting=(
-                    site_accounting(self.settings.slurm.sacct)
-                    if ref.engine == "snakemake" and fields["slurm"] is not None
-                    else None
-                ),
-            )
+            spec = self._spec(ref, payload)
             status, detail = runs_disk(self.settings.runs_root)
             if status == "warn":  # never refused: the engine may still fit (FU-P3-74)
                 log.warning("runs_disk %s", detail)
@@ -555,6 +488,85 @@ class RunnerLoop:
         except (OSError, ValueError) as exc:
             return self._fail(ref, "launch_error", str(exc))
         return spec
+
+    def _spec(self, ref: LaunchRef, payload: LaunchPayload) -> LaunchSpec:
+        """The launch a command's payload describes, checked. Raises EngineError or ValueError."""
+        paths = run_paths(self.settings.runs_root, ref.run_id)
+        registry = from_registry(payload.target, ref.engine)  # api §5.10
+        allowed = self.settings.runner.allowed_locations
+        if allowed is not None and not registry and not location_allowed(payload.location, allowed):
+            raise ValueError(
+                f"{payload.location!r} is outside this runner's allowed_locations "
+                "([runner] in spectio.toml): launch refused"
+            )
+        if not registry and not Path(payload.location).is_absolute():
+            raise ValueError(f"{payload.location!r} is not an absolute path")
+        environment = payload.environment or as_snapshot(
+            snapshot(server_builtin(self.settings).environment)
+        )
+        check_on_server(environment, self.settings)
+        asked = payload.resume_of
+        resume = None if asked is None else self._resume_source(ref, asked)
+        engines = self.settings.engines
+        cmd = engines.nextflow_cmd if ref.engine == "nextflow" else engines.snakemake_cmd
+        if ref.engine == "snakemake" and payload.engine_version is not None:
+            own = snakemake_cmd(environment.compute, payload.engine_version)
+            cmd = cmd if own is None else shlex.quote(own)
+        info = check_engine(ref.engine, cmd)
+        pinned = pinned_env(ref.engine, payload.engine_version, info.version)
+        fields = launch_fields(environment)  # the run's own, never the server's (req. 18)
+        if environment.software_auto and ref.engine == "snakemake" and fields["software"]:
+            # nobody chose the software: only the tools this machine has (minikube, 2026-12-07)
+            found = which(*(SOFTWARE_COMMANDS[t] for t in fields["software"]))
+            fields["software"] = found_software(fields["software"], found)
+        return LaunchSpec(
+            run_id=ref.run_id,
+            launch_n=ref.launch_n,
+            engine=ref.engine,
+            engine_cmd=cmd or shlex.quote(info.path),
+            location=Path(payload.location),
+            launch_dir=paths.launch_dir,
+            work_dir=paths.work_dir,
+            profiles=payload.profiles,
+            # each edited samplesheet's parameter names its file in the launch directory
+            params={
+                **payload.params,
+                **{k: str(paths.launch_dir / v.file) for k, v in payload.samplesheets.items()},
+            },
+            sheets=tuple((v.file, v.text) for v in payload.samplesheets.values()),
+            env=pinned,
+            **fields,
+            nxf_opts=engines.nxf_opts,
+            task_metrics=engines.nextflow_task_metrics,
+            nxf_syntax_parser=engines.nxf_syntax_parser,
+            extra_args=engines.extra_args.get(ref.engine, []),
+            resume_of=resume,
+            target=payload.target,
+            default_resources=payload.default_resources,
+            set_resources=payload.set_resources,
+            process_overrides=payload.process_overrides,
+            config_file=extra_file(payload),
+            main_script=payload.main_script,
+            workdir=payload.workdir,
+            params_file=payload.params_file,
+            workflow_profile=payload.workflow_profile,
+            targets=tuple(payload.targets or ()),
+            skip=tuple(payload.skip),
+            until=tuple(payload.until),
+            temp=payload.temp,
+            # The shared cache of the software deployment (inbox #161): the conda
+            # environments and Apptainer images build once, off the home directory.
+            software_cache=software_cache_dir(self.settings),
+            # The per-user Apptainer image cache (Nextflow and Snakemake).
+            image_cache=image_cache_dir(self.settings),
+            # Only the Snakemake SLURM plugin has a status command to set (FU-P3-106b);
+            # a definite answer is kept for the process, a failure asked again later.
+            slurm_accounting=(
+                site_accounting(self.settings.slurm.sacct)
+                if ref.engine == "snakemake" and fields["slurm"] is not None
+                else None
+            ),
+        )
 
     def _start(self, ref: LaunchRef, spec: LaunchSpec) -> str | None:
         if ref.launch_id in self._known:
@@ -621,6 +633,38 @@ class RunnerLoop:
             self._adopt(ref)
         self.launcher.cancel(native_id)
         return None
+
+    def _delete_temp(self, command: Command) -> None:
+        """Remove the `temp()` files of a run that has ended (T12), in the background. The script is
+        made again from the launch command, never one read from the run's directory; nothing
+        may run in that directory."""
+        if command.id in self._removals:
+            return  # its lease ended while it runs
+        ref, root = command.launch, self.settings.runs_root
+        check_launch_dir(root, ref.run_id, ref.launch_dir)
+        payload = LaunchPayload.model_validate(command.payload)
+        shared = ref.run_id if payload.resume_of is None else payload.resume_of.run_id
+        try:
+            device, inode = prove(root, shared, ref.run_id)
+            if payload.resume_of is not None:  # as proven now, not as when the run went on
+                now = {"device": device, "inode": inode}
+                resume = payload.resume_of.model_copy(update=now)
+                payload = payload.model_copy(update={"resume_of": resume})
+            clear_stale_lock(root, shared)
+            self._removals[command.id] = start_temp_removal(self._spec(ref, payload))
+        except (EngineError, OSError, ValueError) as exc:  # said where the page points to
+            with private_dir(root, ref.run_id, "launch", ".spectio") as fd:
+                write_file(fd, REMOVAL_OUT, f"spectio: {exc}\n".encode())
+            raise
+
+    def _removed(self) -> None:
+        """Answer the removals that have ended."""
+        for command_id, proc in list(self._removals.items()):
+            code = proc.poll()
+            if code is not None:
+                said = None if code == 0 else f"exit code {code}: see .spectio/{REMOVAL_OUT}"
+                self.sink.ack(command_id, code == 0, said)
+                del self._removals[command_id]  # last: an answer that fails is given again
 
     # --- Heads and spools ------------------------------------------------------------------
 

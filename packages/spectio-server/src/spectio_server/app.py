@@ -49,6 +49,7 @@ from spectio_server.api import (
     configlayers,
     configlint,
     configpreview,
+    delete_temp,
     environments,
     extras,
     gates,
@@ -280,6 +281,7 @@ def create_app(
         routers = (
             graph,  # `/workflows:graph` before any `/workflows/{…}`
             gates,
+            delete_temp,  # T12, as `cancel`
             cancel,  # `/runs/{…}:cancel` before the `/runs/{…}` routes of the modules below
             workflows,
             runs_write,

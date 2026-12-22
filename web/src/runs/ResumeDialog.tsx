@@ -35,6 +35,8 @@ export function refusedWords(reason: string, run: RunDetail, server: ServerVersi
         "A run of this launch directory has not ended yet."
       );
     }
+    case "removal_running":
+      return "The temporary files of this launch directory are being deleted. Resume when it is done.";
     case "cli_observed":
       return "Runs started from a terminal are resumed from the terminal.";
     case "not_failed_or_cancelled":

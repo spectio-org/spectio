@@ -170,13 +170,40 @@ test("the stages note over detected stages", async () => {
 });
 
 test.each([
-  [{ left: 12, deleted: 0 }, /12 temporary files left .* --delete-temp-output/],
-  [{ left: 0, deleted: 1 }, /Spectio removed 1 temporary file when/],
+  [{ left: 12, deleted: 0 }, /12 temporary files left in the launch directory/],
+  [{ left: 0, deleted: 1 }, /Spectio deleted 1 temporary file\./],
   [{ left: null, deleted: 0 }, /could not count/],
 ])("a note says what became of a gated Snakemake run's temp() files (T12)", async (temp_files, said) => {
   detail({}, { [URL_]: { ...DETAIL, ...run({ state: "succeeded" }), temp_files } });
   app(`/runs/${ID}?tab=summary`); // a finished run opens on its results
   expect(await screen.findByText(said)).toBeInTheDocument();
+});
+
+test("the owner deletes the temp() files after a confirmation that names the count (T12)", async () => {
+  const ended = { ...DETAIL, ...run({ state: "succeeded" }) };
+  const asked = vi.fn((_url: URL, _init?: RequestInit) => json(202, { ...ended, temp_files: { left: 12, deleted: 0, removal: "running" } }));
+  detail({}, { [URL_]: { ...ended, temp_files: { left: 12, deleted: 0, removal: null } }, [`${URL_}:delete-temp`]: asked });
+  app(`/runs/${ID}?tab=summary`);
+  const button = await screen.findByRole("button", { name: "Delete temporary files" });
+  await userEvent.click(button);
+  await userEvent.click(within(await screen.findByRole("dialog", { name: "Delete 12 temporary files?" })).getByRole("button", { name: "Keep the files" }));
+  await waitFor(() => expect(button).toHaveFocus());
+  expect(asked).not.toHaveBeenCalled();
+  await userEvent.click(button);
+  await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete the files" }));
+  expect(await screen.findByText("Deleting 12 temporary files…")).toBeInTheDocument();
+  expect(asked.mock.calls[0][1]).toMatchObject({ method: "POST" });
+  expect(screen.queryByRole("button", { name: "Delete temporary files" })).toBeNull();
+}, 15000); // two dialogs opened in jsdom
+
+test("an ended run still listens while its temp() files are being deleted (T12)", async () => {
+  let temp_files = { left: 12, deleted: 0, removal: "running" as string | null };
+  detail({}, { [URL_]: () => json(200, { ...DETAIL, ...run({ state: "succeeded" }), temp_files }) });
+  app(`/runs/${ID}?tab=summary`);
+  await screen.findByText("Deleting 12 temporary files…");
+  temp_files = { left: 0, deleted: 12, removal: null };
+  FakeEventSource.last!.frame({ run_id: ID });
+  expect(await screen.findByText("Spectio deleted 12 temporary files.", {}, { timeout: 3000 })).toBeInTheDocument();
 });
 
 test("a note says what the SLURM memory floor raised at launch (api §5.7)", async () => {

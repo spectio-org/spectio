@@ -21,8 +21,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from spectio.loginshell import KEEP
-from spectio.runner.headscript import write_launch_files
-from spectio.runner.rundir import private_dir, read_small
+from spectio.runner.headscript import render_temp_removal, write_launch_files
+from spectio.runner.rundir import private_dir, read_small, write_file
 from spectio.runner.types import HeadReport, LaunchRef, LaunchSpec
 
 log = logging.getLogger(__name__)
@@ -112,6 +112,35 @@ def _is_head(head: HeadPid, native_id: str) -> bool:
     CR-P3T09-08). A local head leads its own group (setsid): a head.pid whose group is another's
     is not one of ours, and that group is never signalled (SEC-P3T09-08)."""
     return f"{head.pid}.{head.start}" == native_id and head.pgid == head.pid
+
+
+REMOVAL_OUT = "temp-removal.out"  # what the removal of the `temp()` files printed
+
+
+def start_temp_removal(spec: LaunchSpec) -> subprocess.Popen[bytes]:
+    """Start the removal of a run's `temp()` files (T12), out of this process's session."""
+    script = render_temp_removal(spec).encode()
+    path = spec.launch_dir / ".spectio" / "temp-removal.sh"
+    env = {k: os.environ[k] for k in (*KEEP, "PATH") if k in os.environ}
+    with private_dir(spec.launch_dir, ".spectio") as fd:
+        write_file(fd, path.name, script)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW
+        out = os.open(REMOVAL_OUT, flags, 0o600, dir_fd=fd)
+    try:
+        return subprocess.Popen(  # noqa: S603 - an argument list, no shell of ours
+            [
+                shutil.which("bash") or "/bin/bash",
+                str(path),
+            ],
+            cwd=spec.engine_dir,  # where Resume looks for a process (`resume.prove`)
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=out,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+    finally:
+        os.close(out)
 
 
 class LocalLauncher:

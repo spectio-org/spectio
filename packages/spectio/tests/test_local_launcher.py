@@ -1493,3 +1493,33 @@ def test_a_snakemake_engine_version_runs_the_computes_command(
     failure = sink.last(ref.launch_id).failure
     assert failure is not None and ran in failure.message
     assert failure.class_ == ("launch_error" if ran == "ran-pinned" else "engine_version")
+
+
+def test_a_temp_removal_is_answered_once_it_ended(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`delete_temp` (T12): in the background, never twice, its answer the script's own."""
+    runs_root = tmp_path / "runs"
+    runs_root.mkdir(mode=0o700)
+    make_run_dirs(runs_root, RUN_A)
+    launch_dir = runs_root / RUN_A / "launch"
+    ref = LaunchRef("lch_1", RUN_A, 2, "snakemake", launch_dir, None)
+    payload = {"location": "/lab/pipeline", "profiles": [], "params": {}}
+    sink = FakeSink()
+    loop = make_loop(sink, runs_root, tmp_path / "engine", LocalLauncher())
+    started: list[subprocess.Popen[bytes]] = []
+
+    def start(_spec: object) -> subprocess.Popen[bytes]:
+        started.append(subprocess.Popen(["/bin/sh", "-c", "read x; exit 3"], stdin=-1))
+        return started[-1]
+
+    monkeypatch.setattr(loop_mod, "start_temp_removal", start)
+    monkeypatch.setattr(loop_mod, "prove", lambda *_: (1, 2))
+    monkeypatch.setattr(loop, "_spec", lambda *_: None)
+    for _ in range(2):  # leased again while it runs
+        sink.commands = [Command("cmd_1", "delete_temp", ref, payload)]
+        loop.tick()
+    assert len(started) == 1 and sink.acks == []
+    started[0].communicate(b"\n")
+    loop.tick()
+    assert sink.acks == [("cmd_1", False, "exit code 3: see .spectio/temp-removal.out")]

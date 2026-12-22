@@ -326,7 +326,7 @@ def run_detail(
             "cleanup": (row.engine_settings or {}).get("cleanup"),
             "notemp": None,
         },
-        "temp_files": _temp_files(row, ctx),
+        "temp_files": _temp_files(conn, row, ctx),
         "default_resources": row.default_resources,  # api §5.7 (FU-P3-110a)
         "config_file": row.config_file,
         "set_resources": row.set_resources,  # api §5.7: as sent, null when none
@@ -346,7 +346,7 @@ def _floor_notes(conn: Connection, run_id: str) -> list[str]:
     return [n for n in notes if isinstance(n, str)] if isinstance(notes, list) else []
 
 
-def _temp_files(row: Row[Any], ctx: Context) -> dict[str, Any] | None:
+def _temp_files(conn: Connection, row: Row[Any], ctx: Context) -> dict[str, Any] | None:
     """What the head's last launch wrote of the run's `temp()` files (`runner.smkgate`, T12)."""
     if row.engine != "snakemake" or row.state != "succeeded" or row.origin == "cli-observed":
         return None
@@ -357,9 +357,19 @@ def _temp_files(row: Row[Any], ctx: Context) -> dict[str, Any] | None:
 
     try:
         data = ctx.files.run(job, ctx.timeout_s)
-        return None if data is None else models.TempFiles.model_validate_json(data).model_dump()
+        if data is None:
+            return None
+        found = models.TempFiles.model_validate_json(data)
     except (Stalled, OSError, ValueError):
         return None
+    asked = conn.execute(
+        select(runner_commands.c.state)
+        .where(runner_commands.c.run_id == row.id, runner_commands.c.kind == "delete_temp")
+        .order_by(runner_commands.c.created_at.desc())
+        .limit(1)
+    ).scalar()
+    found.removal = {"pending": "running", "leased": "running", "failed": "failed"}.get(asked)
+    return found.model_dump()
 
 
 def _head_logs(row: Row[Any], ctx: Context) -> list[str]:

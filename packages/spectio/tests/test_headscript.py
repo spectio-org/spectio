@@ -37,6 +37,7 @@ from spectio.runner.engines import (
     unpack_nf_spectio,
 )
 from spectio.runner.headscript import (
+    LOCK,
     banner,
     dry_args,
     engine_args,
@@ -48,6 +49,7 @@ from spectio.runner.headscript import (
     render_head_script,
     write_launch_files,
 )
+from spectio.runner.local import start_temp_removal
 from spectio.runner.resume import check_dirs
 from spectio.runner.rundir import make_run_dirs
 from spectio.runner.types import ExtraFile, LaunchSpec, ResumeSource
@@ -2869,3 +2871,45 @@ def test_a_failed_launch_keeps_its_code_and_counts_nothing(home: Path, bridges: 
     spec = _gated(home, until=("qc",), skip=("align",), env={"CODE": "7"})
     assert run_head(spec).returncode == 7
     assert not (spec.launch_dir / ".spectio" / "gate-left.json").exists()
+
+
+@needs_proc
+def test_the_temp_files_go_once_the_run_has_ended(home: Path, bridges: Path) -> None:
+    spec = _gated(home, temp="keep")
+    assert run_head(spec).returncode == 0
+    head = (spec.launch_dir / ".spectio/head.exit").read_text()
+    (spec.launch_dir / "calls.out").unlink()
+    assert start_temp_removal(spec).wait(30) == 0
+    assert _own(spec, "temp.json") == {"left": 0, "deleted": 2}
+    assert [c.split()[-1] for c in _calls(spec)] == ["-n", "--delete-temp-output"]
+    assert (spec.launch_dir / ".spectio/head.exit").read_text() == head
+    assert not (spec.launch_dir / LOCK).exists()
+
+
+@needs_proc
+def test_a_removal_that_fails_changes_no_count(home: Path, bridges: Path) -> None:
+    spec = _gated(home, temp="keep")
+    assert run_head(spec).returncode == 0
+    lock = spec.launch_dir / LOCK
+    lock.write_text("run_of_another_head")
+    assert start_temp_removal(spec).wait(30) == 75 and lock.exists()  # never another's lock
+    lock.unlink()
+    Path(spec.engine_cmd).write_text(f"#!{BASH}\necho 'no Snakefile' >&2; exit 1\n")
+    assert start_temp_removal(spec).wait(30) == 1
+    assert "no Snakefile" in (spec.launch_dir / ".spectio/temp-removal.out").read_text()
+    assert _own(spec, "temp.json") == {"left": 2, "deleted": 0} and not lock.exists()
+
+
+@needs_proc
+def test_a_removal_never_takes_a_file_the_run_did_not_leave(home: Path, bridges: Path) -> None:
+    """The pipeline was edited since: `c`, a result then, is a `temp()` file now."""
+    spec = _gated(home, temp="keep")
+    assert run_head(spec).returncode == 0
+    engine = Path(spec.engine_cmd)
+    engine.write_text(GATED.replace("Would delete b", "Would delete c"))
+    (spec.launch_dir / "calls.out").unlink()
+    assert start_temp_removal(spec).wait(30) == 1
+    said = (spec.launch_dir / ".spectio/temp-removal.out").read_text()
+    assert "the pipeline has changed" in said and said.rstrip().endswith("such as c")
+    assert [c.split()[-1] for c in _calls(spec)] == ["-n"]  # listed, never deleted
+    assert _own(spec, "temp.json") == {"left": 2, "deleted": 0}
