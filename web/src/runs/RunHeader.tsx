@@ -11,12 +11,13 @@ import { EngineMark, PipelineMark, markFor } from "../shell/EngineMark";
 import { FoldSection } from "../shell/FoldSection";
 import { LayoutContext, PhoneTitle, usePhone } from "../shell/layout";
 import { type CopyItem, CopyButton, useCopyStatus } from "./CopyMenu";
+import { useWho } from "../access";
 import { DeleteRuns } from "./DeleteRuns";
 import { extrasFacts } from "./RunDetailExtras";
 import { ResumeAction } from "./ResumeDialog";
 import { KpiStrip, StageProgress } from "./RunOverview";
 import { Ago } from "../shell/Ago";
-import { ShareButton, SharedWith, useOwns, useShares } from "./RunSharing";
+import { ShareButton, SharedWith, mayChange, useOwns, useShares } from "./RunSharing";
 import { Progress, StateWord, runName } from "./RunState";
 import { SegBar } from "./RunVisuals";
 import { TargetLine } from "./target";
@@ -251,6 +252,7 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
   }, []);
   const { shares, load: reloadShares } = useShares(run.id);
   const owns = useOwns(run);
+  const mine = mayChange(useWho(), run);
   const pin = () =>
     setPinned(run.id, !run.pinned)
       .then((r) => {
@@ -262,7 +264,7 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
   // Failed and Cancelled add Resume, every ended state Copy to a new launch; a run started from a
   // terminal has neither (ui-spec §4.4 run tools note, header actions)
   const launched = run.origin !== "cli-observed";
-  const resumable = launched && RESUMABLE.has(run.state);
+  const resumable = mine && launched && RESUMABLE.has(run.state);
   const relaunch = launched && ended;
   const relaunchLink = (props: Record<string, unknown>) => <Link to="/launch" search={{ from: run.id }} {...props} />;
   // the one primary, by state (ui-spec §12.4); Cancel run is not filled: it stops the run
@@ -412,16 +414,20 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
                     Copy to a new launch
                   </Menu.Item>
                 )}
-                <Menu.Item onClick={pin} leftSection={<Icon name="pin" size="button" />}>
-                  {run.pinned ? "Unpin" : "Pin"}
-                </Menu.Item>
-                <Menu.Divider />
+                {mine && (
+                  <>
+                    <Menu.Item onClick={pin} leftSection={<Icon name="pin" size="button" />}>
+                      {run.pinned ? "Unpin" : "Pin"}
+                    </Menu.Item>
+                    <Menu.Divider />
+                  </>
+                )}
                 {copyItems(run, server).map((item) => (
                   <Menu.Item key={item.label} onClick={() => copy(item)} leftSection={<Icon name="copy" size="button" />}>
                     {item.label}
                   </Menu.Item>
                 ))}
-                {ended && (
+                {ended && mine && (
                   <>
                     <Menu.Divider />
                     <Menu.Item className="sp-menu-danger" onClick={() => setDeleting(true)} leftSection={<Icon name="trash" size="button" />}>
@@ -441,7 +447,7 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
         {phone && primary && <div className="sp-run-bar">{primary}</div>}
         <StageProgress run={run} stages={stages} headline={phone ? undefined : progress} legend={legend} />
         <KpiStrip run={run} processes={processes} />
-        {ended && (
+        {ended && mine && (
           <DeleteRuns
             runs={[run]}
             why={null}

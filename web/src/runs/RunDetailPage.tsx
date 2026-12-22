@@ -27,7 +27,7 @@ import { type GraphSearch, graphSearch } from "./graph/settings";
 const GraphPanel = lazy(() => import("./graph/GraphPanel").then((m) => ({ default: m.GraphPanel })));
 import { useWho } from "../access";
 import { useServer } from "../server";
-import { HistoryPanel } from "./RunSharing";
+import { HistoryPanel, mayChange } from "./RunSharing";
 import { usePageCrumb } from "../shell/crumb";
 import { FoldSection } from "../shell/FoldSection";
 import { usePhone } from "../shell/layout";
@@ -1070,7 +1070,8 @@ export function RunDetailPage({ id }: { id: string }) {
   const graphOn = useFeatures().includes(GRAPH_VIEW);
   // a finished run has a Results tab, first, and opens on it unless the URL names a tab or a job
   const resultsTab = run?.state === "succeeded" && run.origin !== "cli-observed";
-  const { central } = useWho();
+  const who = useWho();
+  const { central } = who;
   // a job in the URL (?t=, or &task=&attempt= from a Preview) is open in the Summary's right panel
   const { task: legacyTask, attempt: openAttempt } = search;
   const jobId = search.t ?? legacyTask;
@@ -1146,7 +1147,8 @@ export function RunDetailPage({ id }: { id: string }) {
     );
   }
 
-  const canCancel = CANCELLABLE.has(run.state) && run.origin !== "cli-observed";
+  const mine = mayChange(who, run);
+  const canCancel = mine && CANCELLABLE.has(run.state) && run.origin !== "cli-observed";
   const confirm = () => {
     setAsking(false);
     cancelRun(id)
@@ -1246,7 +1248,7 @@ export function RunDetailPage({ id }: { id: string }) {
                   run={run}
                   processes={processes}
                   server={server}
-                  resume={run.origin !== "cli-observed" ? <ResumeAction run={run} server={server} /> : null}
+                  resume={mine && run.origin !== "cli-observed" ? <ResumeAction run={run} server={server} /> : null}
                   onTasks={() => showTasks("Failed")}
                   onLogs={() => showLogs("engine")}
                   onOpen={openDetail}

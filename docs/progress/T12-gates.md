@@ -27,6 +27,7 @@ The run stops after Quality control because sample `S03` has 40 reads. Open **Re
 - **Unreadable check, or none declared.** The gate waits for a person.
 - **Stop.** A reason is required. Part-way the run ends `cancelled`; after the last stage it stays `succeeded` with the verdict "rejected".
 - **Who decides.** The run's owner alone. Other readers see the gate without the buttons.
+- **Run page for a reader (2026-12-22).** Cancel run, Resume, Pin and Delete… show for the run's owner alone, as Share does. A member of a shared group, a tutor and an admin keep the copies and **Copy to a new launch**, which starts a run of their own.
 - **API.** Four routes under `/gates`: [API spec §5](../specs/api-and-data-model.md). Migration `0026_gates.py`.
 - **Review page.** Layout A: the queue, the gate page and its phone layout, a notice on the run page, and links from Home and the bell.
 

@@ -111,3 +111,50 @@ test("single mode shows no Share, no chip and no History tab", async () => {
   expect(fetched(mock).some((u) => u.includes("/shares") || u.includes("/history"))).toBe(false);
   expect(fetched(mock).filter((u) => u === "/api/v1/me")).toHaveLength(1);
 });
+
+// Who may change a run (`authz.can` write): its owner alone, or everyone in single mode.
+const FAILED = { [URL_]: { ...DETAIL, ...run({ owner_principal_id: "usr_alice", state: "failed" }), params: {} } };
+const LIVE = { [URL_]: { ...DETAIL, ...run({ owner_principal_id: "usr_alice", state: "running" }), params: {} } };
+const role = (id: string, instance: string, group: string) => {
+  const who = me(id);
+  return { "/api/v1/me": { ...who, principal: { ...who.principal, role: instance, groups: [{ id: "grp_a", name: "genecore", role: group }] } } };
+};
+const READERS: [string, Record<string, unknown>][] = [
+  ["a member of a shared group", role("usr_bob", "user", "member")],
+  ["an instance admin", role("usr_dave", "admin", "member")],
+  ["a tutor", role("usr_carol", "user", "tutor")],
+];
+const menu = async () => {
+  await userEvent.setup().click(await screen.findByRole("button", { name: "More actions" }));
+  await screen.findByRole("menuitem", { name: /Copy the run ID|Copy run ID/ });
+  return (name: RegExp) => screen.queryByRole("menuitem", { name });
+};
+
+test.each(READERS)("%s reads a failed run and may copy it, nothing else", async (_who, who) => {
+  central("usr_bob", [{ id: "grp_a", name: "genecore" }], { ...FAILED, ...who });
+  app(`/runs/${ID}`);
+  await screen.findByText("Shared with genecore");
+  await screen.findByRole("region", { name: "Why it failed" });
+  expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Copy to a new launch" })).toBeInTheDocument();
+  const item = await menu();
+  expect(item(/^(Un)?[Pp]in$/)).toBeNull();
+  expect(item(/Delete/)).toBeNull();
+});
+
+test.each(READERS)("%s cannot cancel a live run", async (_who, who) => {
+  central("usr_bob", [{ id: "grp_a", name: "genecore" }], { ...LIVE, ...who });
+  app(`/runs/${ID}`);
+  await screen.findByText("Shared with genecore");
+  expect(screen.queryByRole("button", { name: "Cancel run" })).toBeNull();
+});
+
+test("the owner keeps every action", async () => {
+  central("usr_alice", [], FAILED);
+  app(`/runs/${ID}`);
+  await screen.findByRole("button", { name: "Share" });
+  expect(screen.getAllByRole("button", { name: "Resume" })).toHaveLength(2); // the header and the failure banner
+  const item = await menu();
+  expect(item(/^Pin$/)).toBeInTheDocument();
+  expect(item(/Delete/)).toBeInTheDocument();
+});

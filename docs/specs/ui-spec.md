@@ -164,6 +164,9 @@ Engine marks: the official files (as shipped in depictio `public/logos/workflows
 - **Build plan FU-P3-115b** (web only, after 115a): (1) `api.ts`: `deleteRuns(ids, directories)`, `setPinned(id, pinned)`, `Run.pinned`, the new `sort` values. (2) RunsPage: checkbox column and bulk bar, tests first (Vitest: the reason when a selected run is active; the sheet lists the runs and sends `directories` only when ticked; a `409` keeps the sheet open with its message). (3) The pin button and the Run detail menu items. (4) Sortable headers and `sort` in the URL, the Load more cursor reset on a sort change. (5) The board LiteRuns (selection, bar, sheet, a pinned row) rendered and looked at before the code; then the Playwright smoke deletes an ended run.
 
 ### 4.4 Run detail
+
+*Built 2026-12-22 ([T12](../progress/T12-gates.md)):* in central mode, the actions that change a run (Cancel run, Resume, Pin, Delete…, Share) show for its owner alone. Another reader (a member of a group it is shared with, a tutor, an instance admin) sees no such control, not a disabled one; the copies and **Copy to a new launch** stay.
+
 Header: run name, state line, gauge, actions by state (table below). When the runner is offline or live data is stale, the header shows that state and its actions follow §11 (for example "Queue pause · applies on reconnect"). The short run id shown is the last 6 characters of the ULID; `created_by` resolves through `GET /me` and user reads.
 
 | State | Header actions |

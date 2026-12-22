@@ -1,6 +1,6 @@
 import { Button, Checkbox, Modal } from "@mantine/core";
 import { useCallback, useEffect, useState } from "react";
-import { useWho } from "../access";
+import { type Who, useWho } from "../access";
 import { type RunDetail, type RunHistoryEvent, type RunShare, addShare, getRunHistory, listShares, removeShare } from "../api";
 import { Ago } from "../shell/Ago";
 import { EmptyState, ErrorPanel, SkeletonRows } from "../shell/States";
@@ -22,8 +22,14 @@ export function useShares(runId: string) {
 
 /** Whether the caller owns the run: the one who may share it. */
 export function useOwns(run: RunDetail): boolean {
-  const { central, access } = useWho();
-  return central && access.id !== null && run.owner_principal_id === access.id;
+  const who = useWho();
+  return who.central && mayChange(who, run);
+}
+
+/** Whether the caller may change the run (`authz.can` write): everyone in single mode, its owner
+ * alone in central mode — not an admin, a tutor or a member of a group it is shared with. */
+export function mayChange({ central, access }: Who, run: RunDetail): boolean {
+  return !central || (access.id !== null && run.owner_principal_id === access.id);
 }
 
 /** The "Shared with …" chip under the header's run line. */
