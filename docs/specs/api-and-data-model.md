@@ -832,6 +832,7 @@ All four answer `{items: []}` or empty `groups` with `200` when nothing matches;
 - **`read_up_to`** is the one principal's `principals.notifications_read_at` (migration 0014), null until the first mark.
 - `POST /me/notifications:mark-read`, body `{up_to: <timestamp with offset>}` (no other field): sets `read_up_to` to `up_to` when it is later, never earlier, and answers as `GET`. The web sends the newest item's `at`. It is a write, so it follows [dev-env §15.3](dev-environment-and-testing.md#153-001-on-a-cluster-architecture-and-safety-without-accounts) req. 7 (a session, the loopback `Origin`, a JSON body).
 - Both routes sit behind the session, as `/me` (§5.8).
+- *Added 2026-12-22 (Thomas):* an instance admin reads every run (§6, Enforcement), but the bell announces only their own runs, those shared with their groups and those of members they tutor (`authz.concerned_runs`).
 - *Amended 2026-11-11 (assumed, [inbox #153](../reviews/inbox.md#153-assumed-ui-design-system-and-the-notifications-panel-2026-11-11); the panel: [ui-spec §12.13](ui-spec.md#1213-notifications-panel)):* each item gains `engine` (the run's `workflow.engine`); for `run_succeeded`, `run_failed` and `run_cancelled`, `at` is `min(ended_at, state_changed_at)` when `ended_at` is set (the producer's clock cannot place an item in the future and move the read mark past later items, SEC-P3UI05A-01), else `state_changed_at`, because an adopted run's `state_changed_at` is the time Spectio adopted it, not the time it ended (an adopted run that ended before `read_up_to` therefore reads as read); `gate_waiting` keeps `state_changed_at`. Per-item read (`ids` in the mark body) is Later; the watermark stays the only read state.
 
 ### 5.10 Run target: one module or one rule (0.0.2)
@@ -1111,6 +1112,8 @@ Personal tokens, service-account tokens and agent tokens share one format (`spk_
 
 ### Enforcement
 One policy function `can(principal, action, resource)` in the service layer, used by the REST API, WES, MCP and the UI's server-rendered data alike. List queries join on `visible_projects(principal)`. With Postgres, row-level security on `project_id` can be added as defence in depth. Every write appends to the audit log.
+
+*Built 2026-12-22 (Thomas, [inbox #205](../reviews/inbox.md#205-t9-roles-pick-an-option-steer-lot-g6-roles-note-2026-12-17), option I3; `spectio_server/authz.py`):* in central mode an instance admin has `read` on every run: lists, detail, logs, files, results, work directories and the event stream. No reason is asked and the owner is not told. `write` stays with the owner, so an admin's change to someone else's run answers `403`, and `POST /runs:delete` names only the caller's own runs (`404`). A personal access token carries its owner's rights, so an admin's `runs:read` token reads every run too. Two things keep to the runs that concern the admin (their own, those shared with their groups, those of members they tutor): the notifications (§5.9), and the pickers that reuse one's own runs. For any other user a run they cannot see still answers `404`. Support is a tutor in each group they help, with no role of its own.
 
 ## 7. Database schema
 

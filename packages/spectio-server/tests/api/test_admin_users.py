@@ -135,7 +135,8 @@ def test_a_disabled_user_is_signed_out_and_cannot_sign_in(central: SimpleNamespa
     gone = c["dave"].post(f"{USERS}/{pid}:disable")
     assert gone.status_code == 204
     assert erin.get(RUNS).status_code == 401  # the session is refused: she is signed out
-    behind(c["dave"].get(f"{RUNS}/{erin_run}"), erin_run)  # her runs stay, others' the same
+    assert c["dave"].get(f"{RUNS}/{erin_run}").status_code == 200  # her runs stay: an admin reads
+    behind(c["carol"].get(f"{RUNS}/{erin_run}"), erin_run)  # and no other user does
 
     def again(conn: Any) -> Any:
         return provision(

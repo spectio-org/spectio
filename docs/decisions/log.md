@@ -2197,3 +2197,13 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Review page.** Layout A, evidence first (`Proposal-Review-A`).
 - **Not done yet.** No spec or code is changed by this entry.
 - **Where.** [Inbox](../reviews/inbox.md) #205, #218, #244.
+
+## 2026-12-22 — An admin's bell, and the first gate slice (Thomas)
+
+- **Admin's bell.** An instance admin reads every run, but the bell announces only their own runs, those shared with their groups and those of members they tutor.
+- **First gate.** A real stop after a stage, then a resume with the cache; not a review at the end of the run. It touches `runner/**`, which the brief had left to the autopilot.
+- **Declared in** the `gates` block of `spectio.yml` ([checking-scenarios §12](../specs/checking-scenarios.md#12-spectioyml-reference)), not in a separate `spectio-checks.yml`.
+- **All checks pass.** The run goes on by itself and the automatic approval is recorded. This replaces the default of inbox #33 (wait for a person unless `auto_approve` is set).
+- **Who decides.** The run's owner alone. A tutor, an admin and the members of a shared group read the gate.
+- **Rejected.** A run stopped part-way ends `cancelled`, with the verdict and its reason shown beside. A gate after the last stage leaves the run `succeeded` with the verdict "rejected".
+- **Where.** [api §6](../specs/api-and-data-model.md#enforcement) for the admin; the gate specs change with the gate build.

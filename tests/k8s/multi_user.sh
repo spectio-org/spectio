@@ -24,7 +24,8 @@ api "$WORK/bob" GET "/runs/$run/shares"; expect "bob cannot list its shares eith
 api "$WORK/bob" GET "/runs?limit=200"; expect "bob lists his runs" 200
 case "$BODY" in *"$run"*) fail "bob's list shows alice's private run" ;; esac
 say "ok   bob's run list does not show it"
-api "$WORK/thomas" GET "/runs/$run"; expect "the admin has no role exception: 404 too" 404
+api "$WORK/thomas" GET "/runs/$run"; expect "the admin reads every run" 200
+api "$WORK/thomas" POST "/runs/$run:cancel"; expect "the admin cannot cancel it" 403
 
 say "-- sharing with a group"
 api "$WORK/thomas" POST /admin/groups "{\"name\": \"lab-$suffix\", \"members\": [\"$ALICE_ID\", \"$BOB_ID\"]}"
@@ -68,4 +69,4 @@ CODE=$(curl_ "$WORK/none" --output /dev/null --write-out '%{http_code}' --header
 [ "$CODE" = 401 ] || fail "a forged registration token answered $CODE, wanted 401"
 say "ok   forged registration token on /runner/connect (401)"
 
-echo "PASS multi_user: private run (404), shared run readable and not cancellable, /admin 403, catalog publish, forged runner refused"
+echo "PASS multi_user: private run (404, the admin reads it and cannot cancel it), shared run readable and not cancellable, /admin 403, catalog publish, forged runner refused"

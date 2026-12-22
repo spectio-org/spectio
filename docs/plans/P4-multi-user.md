@@ -98,7 +98,7 @@ Next after `0018_workflow_version_source`. SQLite recreates tables for added for
 | Runner routes (`/runner/*`) | Runner credential, scoped as in §3 |
 | Health probes, `/auth/*` | Exempt as today (`middleware.EXEMPT`, `health.PATHS`) |
 
-An instance admin does **not** read other users' private runs: "private by default" holds against admins too **[open question 1]**. The write checks of `auth/writes.py` and the Origin check stay in front of all of it. Security-sensitive: `authz.py`, `auth/`, the runner routes, `bootstrap.py`, the migration.
+An instance admin did **not** read other users' private runs in this plan; since 2026-12-22 an admin reads every run and writes only their own ([api §6](../specs/api-and-data-model.md#enforcement)). The write checks of `auth/writes.py` and the Origin check stay in front of all of it. Security-sensitive: `authz.py`, `auth/`, the runner routes, `bootstrap.py`, the migration.
 
 ## 5. Minikube and Dex (local proof)
 
@@ -162,7 +162,7 @@ Lots 2, 3 and 4 run in parallel after lot 1; lot 6 starts its manifests with lot
 
 ## 8. Open questions for Thomas
 
-1. **Can an admin read private runs?** The plan says no. A support case may need it: a logged "break-glass" read is the usual answer, not built here.
+1. **Can an admin read private runs?** Yes, every run, read only (Thomas, 2026-12-22, inbox #205). The plan had said no.
 2. **Where do profiles live?** Plan: on the user's account, read through the runner (§3, point 6). The alternative, profiles stored in the server's database, makes the server hold cluster details.
 3. **Mode name.** The plan reuses `local` plus OIDC (auth §1). A new `central` name would be clearer in a Helm values file.
 4. **Invite-only.** Pilot users are created by an admin by email. EMBL OIDC may need open registration limited to a domain later.

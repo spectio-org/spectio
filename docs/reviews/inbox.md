@@ -2845,7 +2845,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
   - IT: (I1) metadata list only; (I2) I1 plus break-glass with a reason, an hour and an owner notice; (I3) an admin reads everything.
   - Duplicate as the tutor's own run: (a) from the launch template only, after the tutor read ships; (b) not now.
 - **Recommendation:** support (2) when a core facility joins in this wave, else (1); IT I1 now, I2 later; duplicate (a) as its own lot; the smoke script reads group roles from `/me`.
-- **State:** decided (Thomas, 2026-12-22), not built. Support: (1), a tutor in each group. IT: (I3), an instance admin reads everything, with no reason and no owner notice. Duplicating a run as a tutor was not asked again and stays open. Next: a lot that updates the owning spec, then the build.
+- **State:** decided (Thomas, 2026-12-22); IT built the same day (api §6, Enforcement). Support: (1), a tutor in each group. IT: (I3), an instance admin reads everything, with no reason and no owner notice. Duplicating a run as a tutor was not asked again and stays open.
 
 ### #206 · Lot T9-PROGRESS-G6 blocked after two failed attempts (autopilot driver, 2026-12-17)
 

@@ -502,8 +502,8 @@ GROUP_SOURCES = ("admin", "unix")
 GROUP_MEMBER_ROLES = ("member", "admin", "tutor")
 RUNNER_CREDENTIAL_KINDS = ("registration", "runner")
 
-# The instance-level half of a user principal; `instance_role` is about the instance, never about
-# a run: an admin does not read someone else's private run by default (plan §4).
+# The instance-level half of a user principal: an instance admin runs the instance and reads every
+# run, but changes only their own (decision 2026-12-22, `authz.can`).
 users = Table(
     "users",
     metadata,
