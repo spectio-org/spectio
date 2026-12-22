@@ -3186,12 +3186,14 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** on 9.16.1 the `__import__('spectio_retry')` expressions in `--set-resources` are passed on as text. `runtime` stops the head (`Cannot parse runtime value into minutes`); in one row the text reached `sbatch`. 11 of 11 launches on 9.16.1 failed this way in round 15; 9.27.2 evaluates them. The versions in between were not tried **[to be validated]**.
 - **Options:** (a) retry only on engine versions known to evaluate the expression, plain values and no `--retries` otherwise; (b) find a form both versions evaluate; (c) drop 9.16.1 as a selectable engine.
 - **Recommendation:** (a), in lot G3-SMK-RETRY-OLD-ENGINE. **Assumed:** for round 15 only, retry was turned off on the corpus server (`[engines] extra_args` `--retries 0`, removed after the round) and the 9.16.1 rows were launched again.
+- **State:** fixed. retry only on Snakemake 9.22.0 or later, the first tag that evaluates the expression (lot G3-SMK-RETRY-OLD-ENGINE, `test_retry_old_engine_*`).
 
 ### #250 · `--cores` in `[engines] extra_args` makes Spectio drop `--jobs` (G3-R15-RUN, 2026-12-22)
 
 - **What:** `_sets_concurrency` treats `--cores` as the concurrency setting, so no `--jobs` is added and a SLURM launch stops with `maximum number of parallel jobs/used nodes has to be specified` (row 113). `--cores` also has no per-launch form, so a pipeline whose pipe group needs more than 8 cores needs a server-wide change.
 - **Options:** (a) on a SLURM launch add `--jobs` unless `--jobs`/`-j` is given (`--cores` only caps threads); (b) document that both must be given; (c) a per-launch `cores` value.
 - **Recommendation:** (a), with the retry fix. **Assumed:** for row 113 both flags were given, and removed after the run.
+- **State:** fixed. `--jobs` is added on SLURM unless `--jobs`/`-j` is given (lot G3-SMK-RETRY-OLD-ENGINE, `test_slurm_jobs_added_beside_user_cores`). The per-launch `cores` value (c) is not built.
 
 ### #251 · The Mac's disk is nearly full: 22 GB free (steer, 2026-12-22)
 

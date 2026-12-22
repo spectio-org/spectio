@@ -53,7 +53,7 @@ ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 APPTAINER_SET = re.compile(r"\bapptainer\s*(?:\.\s*|\{[^{}]*?\b)enabled\s*=")
 # Snakemake 9 refuses to run without --cores (local) or --jobs (remote executors):
 # CR-P3T09-04, verified on 9.27.1 (docs/reviews/code/P3-t09.md). With no workflow profile and
-# no such option in extra_args, the head passes `--cores all` (as rna-seq-kallisto-sleuth's CI
+# no such option in extra_args (on SLURM: no `--jobs` or `-j`), the head passes `--cores all` (as rna-seq-kallisto-sleuth's CI
 # does, docs/research/corpus-and-ci-2026-10-26.md) or `--jobs SLURM_JOBS`: Spectio's own cap on
 # the jobs in the queue at once, twice the synthetic profile's `jobs: 50`
 # (tests/pipelines/synthetic/snakemake/profiles/slurm/config.yaml); whether sites' per-user
@@ -422,10 +422,12 @@ def engine_args(spec: LaunchSpec) -> list[str]:
             args += _set_resources(spec)
             if _retries(spec):
                 args += ["--retries", "1"]
-            if not any(_sets_concurrency(arg) for arg in spec.extra_args):
-                if spec.slurm is not None:
+            if spec.slurm is not None:
+                # `--cores` only caps threads there, so it does not stand in (inbox #250)
+                if not any(_sets_jobs(arg) for arg in spec.extra_args):
                     args += ["--jobs", str(SLURM_JOBS)]
-                elif _cap(spec.local, "cpus") is None:
+            elif not any(_sets_concurrency(arg) for arg in spec.extra_args):
+                if _cap(spec.local, "cpus") is None:
                     args += ["--cores", "all"]
     args += spec.extra_args
     if spec.engine == "snakemake":
@@ -505,15 +507,24 @@ def floor_notes(spec: LaunchSpec) -> list[str]:
 
 _OWN_RETRY = re.compile(r"^\s*['\"]?(set-resources|retries|restart-times)['\"]?\s*:", re.M)
 _OWN_RETRY_ARGS = ("--set-resources", "--retries", "--restart-times", "-T")
+# The first release whose `--set-resources` expressions see `wildcards` (v9.22.0
+# `resources.py:809`); before it, the whole expression reaches the job as text (inbox #249)
+_RETRY_FLOOR = (9, 22)
+
+
+def _evaluates_retry(version: str | None) -> bool:
+    found = re.match(r"(\d+)\.(\d+)", version or "")
+    return found is not None and (int(found[1]), int(found[2])) >= _RETRY_FLOOR
 
 
 def _retries(spec: LaunchSpec) -> bool:
     """Whether this launch retries an out-of-memory or timed-out job with more (api §5.7): a
-    SLURM Snakemake launch with accounting, unless a profile or `extra_args` already sets rule
-    resources or retries, which a command-line flag would replace."""
+    SLURM Snakemake launch with accounting on an engine that evaluates the expressions, unless a
+    profile or `extra_args` already sets rule resources or retries, which a command-line flag
+    would replace."""
     if spec.engine != "snakemake" or spec.slurm is None or spec.profiles:
         return False
-    if spec.slurm_accounting is False:
+    if spec.slurm_accounting is False or not _evaluates_retry(spec.engine_version):
         return False
     if any(arg.split("=", 1)[0] in _OWN_RETRY_ARGS for arg in spec.extra_args):
         return False
@@ -795,6 +806,11 @@ def _snakemake_base(spec: LaunchSpec, target: RunTarget | None = None) -> list[s
 def list_rules_args(spec: LaunchSpec) -> list[str]:
     """`--list-rules` with the launch's Snakefile, configuration and extra arguments."""
     return _snakemake_base(spec) + spec.extra_args + ["--list-rules"]
+
+
+def _sets_jobs(arg: str) -> bool:
+    """`--jobs` or `-j`, with or without its value attached."""
+    return arg.split("=", 1)[0] == "--jobs" or arg.startswith("-j")
 
 
 def _sets_concurrency(arg: str) -> bool:

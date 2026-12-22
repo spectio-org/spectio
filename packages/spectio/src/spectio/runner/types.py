@@ -165,6 +165,7 @@ class LaunchSpec:
     process_overrides: ProcessOverrides | None = None  # a Nextflow process's own values
     config_file: ExtraFile | None = None
     slurm_accounting: bool | None = None
+    engine_version: str | None = None  # what `engine_cmd` reports; None: unknown
     software: list[str] = field(default_factory=list)
     apptainer_args: str = ""
     site_env: dict[str, str] = field(default_factory=dict)  # the environment's `env` (cli §7.6)

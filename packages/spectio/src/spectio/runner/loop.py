@@ -498,6 +498,7 @@ class RunnerLoop:
                 launch_n=ref.launch_n,
                 engine=ref.engine,
                 engine_cmd=cmd or shlex.quote(info.path),
+                engine_version=info.version,
                 location=Path(payload.location),
                 launch_dir=paths.launch_dir,
                 work_dir=paths.work_dir,

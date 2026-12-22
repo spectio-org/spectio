@@ -287,6 +287,7 @@ def snakemake_spec(home: Path, **kw: object) -> LaunchSpec:
     (location / "workflow").mkdir(parents=True, exist_ok=True)
     (location / "workflow" / "Snakefile").write_text("")
     engine = shlex.quote(str(stub_engine(home / "bin")))
+    kw.setdefault("engine_version", "9.27.1")
     return make_spec(home / "runs", engine="snakemake", engine_cmd=engine, location=location, **kw)
 
 
@@ -391,7 +392,9 @@ def test_snakemake_concurrency_without_a_profile(
         args = engine_args(replace(spec, extra_args=given))
         end = len(args) - len(last)
         assert args[end:] == last and args[end - len(given) : end] == given
-        assert added[0] not in args[: end - len(given)]
+        # `--cores` only caps threads on SLURM: the job limit is still needed (inbox #250)
+        wanted = slurm is not None and given[0] in ("--cores=2", "-c4")
+        assert (added[0] in args[: end - len(given)]) == wanted
 
 
 def test_snakemake_slurm_zero_thread_rules_run_with_one(home: Path, bridges: Path) -> None:
@@ -2681,6 +2684,38 @@ def _retry_pipeline(home: Path) -> Path:
     (pipeline / "workflow").mkdir(parents=True, exist_ok=True)
     (pipeline / "workflow/Snakefile").write_text(RETRY_RULES)
     return pipeline
+
+
+@pytest.mark.parametrize("version", ["9.16.1", "9.21.1", None, "unknown"])
+def test_retry_old_engine_gets_plain_values_and_no_retries(
+    home: Path, bridges: Path, version: str | None
+) -> None:
+    """Inbox #249: before 9.22.0 a `--set-resources` expression reaches the job as text."""
+    slurm = SlurmValues(partition="htc", mem_mib=4096)
+    given = {"bare": RuleResources(mem_mib=2000)}
+    spec = snakemake_spec(home, slurm=slurm, engine_version=version, set_resources=given)
+    _retry_pipeline(home)
+    args = engine_args(spec)
+    assert args[args.index("--set-resources") + 1] == "bare:mem_mb=2000"
+    assert "--retries" not in args and not any("spectio_retry" in arg for arg in args)
+    write_launch_files(spec)
+    assert not (spec.launch_dir / ".spectio/pylib/spectio_retry.py").exists()
+
+
+@pytest.mark.parametrize("version", ["9.22.0", "10.0.0"])
+def test_retry_old_engine_floor_and_later_retry(home: Path, bridges: Path, version: str) -> None:
+    slurm = SlurmValues(partition="htc", mem_mib=4096)
+    spec = snakemake_spec(home, slurm=slurm, engine_version=version)
+    _retry_pipeline(home)
+    assert "--retries" in engine_args(spec)
+
+
+@pytest.mark.parametrize("given", [["--cores", "16"], ["--cores=16"], ["-c32"]])
+def test_slurm_jobs_added_beside_user_cores(home: Path, bridges: Path, given: list[str]) -> None:
+    """Inbox #250: `--cores` is not a job limit."""
+    slurm = SlurmValues(partition="htc")
+    args = engine_args(snakemake_spec(home, slurm=slurm, extra_args=given))
+    assert args[args.index("--jobs") + 1] == "100"
 
 
 def test_retry_rules_get_an_attempt_expression_on_slurm(home: Path, bridges: Path) -> None:
