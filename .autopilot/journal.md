@@ -1299,3 +1299,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-21 23:25 lot G3-R15-ENGINE-PICK (sonnet): done, cost $0.7258549
 - 2026-12-22 11:14 lot G3-MEM-UNIT-EVAL (sonnet): done, cost $1.2301576000000003
 - 2026-12-22 11:17 lot G3-SMK-RETRY-LAND (sonnet): done, cost $0.31767720000000005
+- 2026-12-22 11:31 lot G3-SMK-MEM-STRING (sonnet): done, cost $0.9227168000000001
