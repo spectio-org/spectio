@@ -132,7 +132,7 @@ def start_temp_removal(spec: LaunchSpec) -> subprocess.Popen[bytes]:
                 shutil.which("bash") or "/bin/bash",
                 str(path),
             ],
-            cwd=spec.launch_dir,
+            cwd=spec.engine_dir,  # where Resume looks for a process (`resume.prove`)
             env=env,
             stdin=subprocess.DEVNULL,
             stdout=out,

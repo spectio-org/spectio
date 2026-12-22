@@ -57,6 +57,7 @@ Real Snakemake runs, the same way, on 9.27.1 and 9.16.1 unless a version is give
 | Stages out of order (9.16.1) | `failed` before any job, with `make_reads, qc_stats` named |
 | First gate all green (9.16.1) | approved by `service`, stops at the second gate |
 | Stopped, resumed, then cancelled at the gate (9.27.1) | `cancelled`; the new run stops at the same gate; gate `superseded` |
+| **Delete temporary files**, clicked in the app (9.27.1) | the 12 files gone, the page says so by itself; still `succeeded` |
 | No gate (9.16.1) | `succeeded`, 88 jobs |
 | Server restarted at the first gate, then both gates approved by clicking (9.27.1) | gate kept; `succeeded`; the run page says 12 files are left |
 
@@ -68,6 +69,7 @@ The first Nextflow gate was also approved by clicking in the app, and the run we
 - On Snakemake, `onsuccess:` runs at each stop, so an e-mail sent there leaves at the gate.
 - On Snakemake, the environment's command must be a program, not a shell function: the rule graph is read under `timeout`.
 - Snakemake was run with the local executor only.
+- A removal asked for on the run page uses the pipeline as it is now. It stops when that would delete a file not listed at the run's end.
 - On Nextflow, a process whose module has no `when:` cannot be held back; the gate names it.
 - One check source, `table:`. No item decisions, change sets, signals, timeouts or agent proposals.
 - Rebuilding the index loses the gate plans.

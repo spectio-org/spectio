@@ -12,7 +12,7 @@ import shlex
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Connection, Row, select
+from sqlalchemy import ColumnElement, Connection, Row, select
 
 from spectio.config import Settings, image_cache_dir, software_cache_dir
 from spectio.environments import as_snapshot, launch_fields, read_as
@@ -29,6 +29,17 @@ TERMINAL = ("succeeded", "failed", "cancelled")
 RESUMABLE = ("failed", "cancelled")
 
 
+def removing(conn: Connection, *which: ColumnElement[bool]) -> bool:
+    """Whether the runner is deleting the `temp()` files of one of these runs (T12)."""
+    sent = runner_commands.c
+    query = (
+        select(sent.id)
+        .join(runs, runs.c.id == sent.run_id)
+        .where(sent.kind == "delete_temp", sent.state.in_(("pending", "leased")), *which)
+    )
+    return conn.execute(query.limit(1)).first() is not None
+
+
 def row_refusal(conn: Connection, row: Row[Any]) -> str | None:
     """Why the store says no; also run in `:relaunch`'s own transaction (BEGIN IMMEDIATE)."""
     if row.origin == "cli-observed":
@@ -42,6 +53,8 @@ def row_refusal(conn: Connection, row: Row[Any]) -> str | None:
     ).first()
     if busy is not None:
         return "resume_in_progress"
+    if removing(conn, runs.c.launch_dir == row.launch_dir):
+        return "removal_running"
     session = row.engine_session_id
     if row.engine == "nextflow" and session is not None and not SESSION_ID.fullmatch(session):
         return "session_id_refused"

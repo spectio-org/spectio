@@ -644,18 +644,27 @@ class RunnerLoop:
         check_launch_dir(root, ref.run_id, ref.launch_dir)
         payload = LaunchPayload.model_validate(command.payload)
         shared = ref.run_id if payload.resume_of is None else payload.resume_of.run_id
-        prove(root, shared, ref.run_id)
-        clear_stale_lock(root, shared)
-        self._removals[command.id] = start_temp_removal(self._spec(ref, payload))
+        try:
+            device, inode = prove(root, shared, ref.run_id)
+            if payload.resume_of is not None:  # as proven now, not as when the run went on
+                now = {"device": device, "inode": inode}
+                resume = payload.resume_of.model_copy(update=now)
+                payload = payload.model_copy(update={"resume_of": resume})
+            clear_stale_lock(root, shared)
+            self._removals[command.id] = start_temp_removal(self._spec(ref, payload))
+        except (EngineError, OSError, ValueError) as exc:  # said where the page points to
+            with private_dir(root, ref.run_id, "launch", ".spectio") as fd:
+                write_file(fd, REMOVAL_OUT, f"spectio: {exc}\n".encode())
+            raise
 
     def _removed(self) -> None:
         """Answer the removals that have ended."""
         for command_id, proc in list(self._removals.items()):
             code = proc.poll()
             if code is not None:
-                del self._removals[command_id]
                 said = None if code == 0 else f"exit code {code}: see .spectio/{REMOVAL_OUT}"
                 self.sink.ack(command_id, code == 0, said)
+                del self._removals[command_id]  # last: an answer that fails is given again
 
     # --- Heads and spools ------------------------------------------------------------------
 

@@ -2898,3 +2898,18 @@ def test_a_removal_that_fails_changes_no_count(home: Path, bridges: Path) -> Non
     assert start_temp_removal(spec).wait(30) == 1
     assert "no Snakefile" in (spec.launch_dir / ".spectio/temp-removal.out").read_text()
     assert _own(spec, "temp.json") == {"left": 2, "deleted": 0} and not lock.exists()
+
+
+@needs_proc
+def test_a_removal_never_takes_a_file_the_run_did_not_leave(home: Path, bridges: Path) -> None:
+    """The pipeline was edited since: `c`, a result then, is a `temp()` file now."""
+    spec = _gated(home, temp="keep")
+    assert run_head(spec).returncode == 0
+    engine = Path(spec.engine_cmd)
+    engine.write_text(GATED.replace("Would delete b", "Would delete c"))
+    (spec.launch_dir / "calls.out").unlink()
+    assert start_temp_removal(spec).wait(30) == 1
+    said = (spec.launch_dir / ".spectio/temp-removal.out").read_text()
+    assert "the pipeline has changed" in said and said.rstrip().endswith("such as c")
+    assert [c.split()[-1] for c in _calls(spec)] == ["-n"]  # listed, never deleted
+    assert _own(spec, "temp.json") == {"left": 2, "deleted": 0}

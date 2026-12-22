@@ -699,6 +699,7 @@ ResumeReason = Literal[
     "running",
     "head_unverified",
     "resume_in_progress",
+    "removal_running",
     "cli_observed",
     "not_failed_or_cancelled",
     "launch_dir_refused",

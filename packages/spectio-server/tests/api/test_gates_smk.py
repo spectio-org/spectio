@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import insert, select, update
 
 from spectio.config import Settings
 from spectio.runner.rundir import private_dir, write_file
@@ -14,7 +15,7 @@ from spectio.runner.types import HeadReport
 from spectio_server import gates as core
 from spectio_server.projector.ingest import apply_head_report
 from spectio_server.sink import _answer
-from spectio_server.store.schema import run_processes, runner_commands
+from spectio_server.store.schema import run_processes, runner_commands, runs
 from spectio_server.store.writer import Writer
 
 from .conftest import RUNS, wait_prepared
@@ -211,3 +212,31 @@ def test_nothing_to_delete_is_refused(run: SmkRun) -> None:
     assert (running.status_code, running.json()["reason"]) == (409, "no_temp_files")
     assert run.client.post(_ended(run, left=0)).status_code == 409
     assert {c.kind for c in run.rows(runner_commands)} == {"launch"}
+
+
+def test_a_removal_and_another_use_of_the_directory_exclude_each_other(
+    run: SmkRun, writer: Writer
+) -> None:
+    url = _ended(run)
+
+    def other(state: str) -> None:
+        """A failed run of the same launch directory, as the parent of a Resume is."""
+        with writer.engine.connect() as conn:
+            row = dict(conn.execute(select(runs).where(runs.c.id == run.id)).one()._mapping)
+        row |= {"id": "run_01K8T9HEAD0000000000000T0C", "state": state}
+        writer.submit(lambda conn: conn.execute(insert(runs).values(**row))).result()
+
+    other("awaiting_review")
+    refused = run.client.post(url)
+    assert (refused.status_code, refused.json()["reason"]) == (409, "resume_in_progress")
+    failed = update(runs).where(runs.c.id == "run_01K8T9HEAD0000000000000T0C")
+    writer.submit(lambda conn: conn.execute(failed.values(state="failed"))).result()
+    assert run.client.post(url).status_code == 202
+    again = run.client.post(
+        f"{RUNS}/run_01K8T9HEAD0000000000000T0C:relaunch", json={"mode": "resume"}
+    )
+    assert (again.status_code, again.json()["reason"]) == (409, "removal_running")
+    gone = run.client.post(f"{RUNS}:delete", json={"ids": [run.id]})
+    assert gone.status_code == 409 and "being deleted" in gone.json()["errors"][0]["message"]
+    history = run.client.get(f"{RUNS}/{run.id}/history").json()["items"]
+    assert "spectio.run.temp_deleted" in [e["type"] for e in history]

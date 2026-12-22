@@ -196,6 +196,16 @@ test("the owner deletes the temp() files after a confirmation that names the cou
   expect(screen.queryByRole("button", { name: "Delete temporary files" })).toBeNull();
 }, 15000); // two dialogs opened in jsdom
 
+test("an ended run still listens while its temp() files are being deleted (T12)", async () => {
+  let temp_files = { left: 12, deleted: 0, removal: "running" as string | null };
+  detail({}, { [URL_]: () => json(200, { ...DETAIL, ...run({ state: "succeeded" }), temp_files }) });
+  app(`/runs/${ID}?tab=summary`);
+  await screen.findByText("Deleting 12 temporary files…");
+  temp_files = { left: 0, deleted: 12, removal: null };
+  FakeEventSource.last!.frame({ run_id: ID });
+  expect(await screen.findByText("Spectio deleted 12 temporary files.", {}, { timeout: 3000 })).toBeInTheDocument();
+});
+
 test("a note says what the SLURM memory floor raised at launch (api §5.7)", async () => {
   detail({}, { [URL_]: { ...DETAIL, ...run(), resource_notes: ["memory raised from 512 to 1024 MiB"] } });
   app(`/runs/${ID}`);

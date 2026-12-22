@@ -164,7 +164,7 @@ _TEMP_SAY = (
 # for `head.pid` and `head.exit` stay the head's. It holds the same lock as a head.
 _REMOVAL = """#!/usr/bin/env bash
 # Spectio: remove the temp() files of run {run_id}. Written by Spectio at each request.
-cd -- {launch} || exit 1
+cd -- {engine_dir} || exit 1
 keep=()
 for v in {keep}; do [ -n "${{!v+x}}" ] && keep+=("$v=${{!v}}"); done
 lock={lock}
@@ -173,10 +173,13 @@ if ! (set -C; printf '%s\\n' {run_id} > "$lock") 2>/dev/null; then
 fi
 (exec env -i "${{keep[@]}}" bash -l -c {inner} spectio-temp)
 code=$?
-{rm} -f -- "$lock"
+{{ [ "$(< "$lock")" = {run_id} ]; }} 2>/dev/null && {rm} -f -- "$lock"
 exit "$code"
 """
-_REMOVAL_FAILED = '  [ "$spectio_o" = - ] && {{ {tail} -n 40 {out} >&2; {rm} -f {out}; exit 1; }}\n'
+_REMOVAL_FAILED = (
+    '  [ "$spectio_o" = - ] && {{ {tail} -n 40 {out} >&2; {rm} -f {out}; exit 1; }}\n'
+    "  {python} -m spectio.runner.smkgate same {own} {out} || {{ {rm} -f {out}; exit 1; }}\n"
+)
 # conda's package cache (#378): on a BeeGFS client, conda's downloads into a shared directory read
 # back empty, so each launch gets a private (0700) node-local one, removed when the head exits.
 # Under /tmp, never $TMPDIR: a login profile may point TMPDIR at the shared scratch (seen on a
@@ -906,11 +909,12 @@ def render_temp_removal(spec: LaunchSpec) -> str:
         f"export PYTHONPATH={pylib}${{PYTHONPATH:+:$PYTHONPATH}}\n"
     )
     inner += (_TEMP_LIST + _REMOVAL_FAILED + _TEMP_DELETE).format(**words)
-    inner += f'  [ "$spectio_d" = 1 ] || {{ {tools["rm"]} -f {out}; exit 1; }}\n'
-    inner += _TEMP_SAY.format(**words)
+    inner += f"  {tools['rm']} -f {out}\n"
+    inner += '  [ "$spectio_d" = 1 ] || exit 1\n'
+    inner += f"  {words['python']} -m spectio.runner.smkgate removed {words['own']}\n"
     return _REMOVAL.format(
         run_id=spec.run_id,
-        launch=shlex.quote(str(spec.launch_dir)),
+        engine_dir=shlex.quote(str(spec.engine_dir)),
         keep=" ".join(KEEP),
         lock=shlex.quote(str(spec.engine_dir / LOCK)),
         locked=LOCKED,

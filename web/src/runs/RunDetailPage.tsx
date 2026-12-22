@@ -1129,7 +1129,8 @@ export function RunDetailPage({ id }: { id: string }) {
       .catch((e: ApiError) => (e.status === 404 ? setMissing(true) : setError(e.message)));
   }, [id, valid]);
   useEffect(load, [load]);
-  useFrames(load, id, valid && !(run && isTerminal(run.state)));
+  const deleting = run?.temp_files?.removal === "running"; // the one thing that moves on an ended run (T12)
+  useFrames(load, id, valid && (deleting || !(run && isTerminal(run.state))));
   useAccountingReads(load, id, !!run && isTerminal(run.state), processes); // sacct lands after the end (FU-P3-119)
 
   const name = run ? runName(run) : null;
@@ -1362,7 +1363,7 @@ function TempFiles({ run, files, onRun, onAsked }: { run: RunDetail; files: Temp
           Delete temporary files
         </Button>
       )}
-      {removal === "failed" && !error && <span role="alert">The last try failed. The reason is in the run's directory, in launch/.spectio/temp-removal.out.</span>}
+      {left !== 0 && removal === "failed" && !error && <span role="alert">The last try failed. The reason is in the run's directory, in launch/.spectio/temp-removal.out.</span>}
       {error && <span role="alert">The files were not deleted: {error}</span>}
       <Modal opened={asking} onClose={() => setAsking(false)} title={`Delete ${count(left ?? 0)}?`} returnFocus centered classNames={{ title: "sp-sheet-title" }}>
         <p>Snakemake deletes the outputs this pipeline marks temp(). The results stay.</p>
