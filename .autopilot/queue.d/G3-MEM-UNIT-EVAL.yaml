@@ -1,0 +1,4 @@
+lots:
+  - {id: G3-SMK-MEM-WARN, status: proposed, proposed_by: G3-MEM-UNIT-EVAL, track: T1, goal: G3, brief: lots/g3-smk-mem-warn.md, route: sonnet, needs: [], max_usd: 4, max_turns: 80,
+     writes: [packages/, docs/specs/cli-and-shared-libraries.md, docs/reviews/inbox.md],
+     exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_mem_warn.py -q"}
