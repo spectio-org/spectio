@@ -92,3 +92,11 @@ The scan was a rough text search of the same archives, plus 27 green Nextflow pi
 | `mem_mb` given as a string | scrnaseq_processing_seurat (1) | one row |
 | `defaults`-only build pins in an environment file | annoSnake (1) | one row |
 | Config names a file that is not in the tree | bacterial-rnaseq-processing (1) | one row |
+
+## 5. After round 15 and the `Resources` rule (2026-12-22)
+
+2026-12-22, `agreement.py --history` on the regenerated report: Check agreement: 46/64 (71.9 %). The rise from 35/62 comes from round 15, not from the rule: the three `niekwit` rows it catches (methyl-seq, rna-seq-salmon-deseq2, rna-seq-star-tetranscripts) now read `unsupported`, but their last runs, on 9.16.1, failed for environment causes ([round 15 results](../progress/T1-corpus.md): rows 11, 21, 42), so they are not counted, before or after. None of the three ran green on 9.16.1.
+
+**The printed figure is too high (counted by hand).** The round 15 record in `history.jsonl` has no failure class on any of its 11 failed rows, so the script drops all of them. By the classes in the round 15 table, rows 205 (univec-removal, `pipeline`) and 212 (PROseq_etal, `pipeline`, **[to be validated]**) are disagreements: Check agreement: 46/66 (69.7 %); Snakemake 19/37, Nextflow 27/29. The other nine are environment or engine causes, or a run cut at the time limit, and stay out.
+
+**Rows run on 9.16.1, apart** ([inbox #245](../reviews/inbox.md): `check` judges the shipped Snakemake). Of the 66, six ran on 9.16.1: rows 17, 208, 211 and 213 ran green and agree; rows 205 and 212 failed. Without them: 42/60 (70.0 %). Row 118 (StainedGlass, green) is not in the check report.

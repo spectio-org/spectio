@@ -1,16 +1,16 @@
 # `spectio check` over the corpus and the catalogs
 
-Generated 2026-12-19 by `tools/corpus/check_report.py` ([cli §7](../specs/cli-and-shared-libraries.md#7-spectio-check-a-static-capability-report-t11-2026-12-15)). Text patterns, not an engine parse: a `ready` verdict is a static reading, not a run.
+Generated 2026-12-22 by `tools/corpus/check_report.py` ([cli §7](../specs/cli-and-shared-libraries.md#7-spectio-check-a-static-capability-report-t11-2026-12-15)). Text patterns, not an engine parse: a `ready` verdict is a static reading, not a run.
 
-**Ready with no overlay: 70 % (219 of 311).**
+**Ready with no overlay: 70 % (217 of 311).**
 
-Since 2026-12-17 the share moved from 71 % (222 of 311) to 70 % (219 of 311): the `threads: 0` overlay (G3-CHECK-THREADS) now applies to 3 pipelines, `snakemake-workflows/dna-seq-varlociraptor` at two revs and `plycrsk/rna-seq-star-deseq2`, which were `ready` before. The set is the same 311 entries (corpus, 110 nf-core, 193 Snakemake catalog); two nf-core pipelines moved to a newer release (`magmap` 1.4.0, `proteinfamilies` 3.0.0), both still `ready`.
+Since 2026-12-19 the share moved from 219 to 217 of 311: a rule file that replaces Snakemake's `Resources` class is now `unsupported` (G3-CHECK-RESOURCES-SHADOW). Seven `niekwit` pipelines moved there, two from `ready` (`methyl-seq`, `chip-seq`) and five from `overlay`; no other verdict changed. The catalog rows and revisions are those of the 2026-12-19 page.
 
 | Verdict | Pipelines |
 |---|---|
-| ready | 219 |
-| overlay | 81 |
-| unsupported | 11 |
+| ready | 217 |
+| overlay | 76 |
+| unsupported | 18 |
 
 ## Overlay needed, by reason
 
@@ -31,6 +31,9 @@ Most common: a container image (no rule and no top-level `container:` names an i
 | Reason | Count | Pipelines |
 |---|---|---|
 | the pipeline is written in DSL1, which Nextflow 22.12 and later cannot run (https://docs.seqera.io/nextflow/migrations/dsl1) | 10 | nf-core/cageseq, nf-core/clipseq, nf-core/diaproteomics, nf-core/dualrnaseq, nf-core/eager, nf-core/imcyto, nf-core/kmermaid, nf-core/mnaseseq, nf-core/proteogenomicsdb, nf-core/slamseq |
+| workflow/scripts/general_functions.smk replaces Snakemake's `Resources` class, which the engine runs only up to 9.16.1 | 3 | niekwit/rna-seq-salmon-deseq2, niekwit/rna-seq-star-deseq2, niekwit/rna-seq-star-tetranscripts |
+| workflow/Snakefile replaces Snakemake's `Resources` class, which the engine runs only up to 9.16.1 | 2 | niekwit/chip-seq, niekwit/damid-seq |
+| workflow/rules/common.smk replaces Snakemake's `Resources` class, which the engine runs only up to 9.16.1 | 2 | niekwit/methyl-seq, niekwit/rna-seq-star-rmats |
 | neither a Nextflow nor a Snakemake pipeline | 1 | nf-core/sangerseq |
 
 Most common: the pipeline is written in DSL1, which Nextflow 22.12 and later cannot run (https://docs.seqera.io/nextflow/migrations/dsl1), 10 of 311 pipelines.
@@ -214,7 +217,7 @@ Most common: the pipeline is written in DSL1, which Nextflow 22.12 and later can
 | dbespiatykh/RDscan | v1.0.5 | catalog | snakemake | ready |
 | khanlab/SPIMprep | spimprep-core-v0.1.0 | catalog | snakemake | overlay |
 | niekwit/cut_and_run | v0.7.0 | catalog | snakemake | ready |
-| niekwit/rna-seq-salmon-deseq2 | v0.9.0 | catalog | snakemake | overlay |
+| niekwit/rna-seq-salmon-deseq2 | v0.9.0 | catalog | snakemake | unsupported |
 | zavolanlab/mirflowz | v0.10.0 | catalog | snakemake | ready |
 | GooglingTheCancerGenome/sv-gen | v1.1.0 | catalog | snakemake | ready |
 | GuttmanLab/chipdip-pipeline | v3.0.0 | catalog | snakemake | overlay |
@@ -224,8 +227,8 @@ Most common: the pipeline is written in DSL1, which Nextflow 22.12 and later can
 | cbib/SpaceBlocks | v0.5.1 | catalog | snakemake | ready |
 | magwenelab/WeavePop | v1.0.0 | catalog | snakemake | overlay |
 | modelblocks-org/module_geo_boundaries | v1.0.2 | catalog | snakemake | ready |
-| niekwit/damid-seq | v0.7.0 | catalog | snakemake | overlay |
-| niekwit/rna-seq-star-tetranscripts | v0.9.0 | catalog | snakemake | overlay |
+| niekwit/damid-seq | v0.7.0 | catalog | snakemake | unsupported |
+| niekwit/rna-seq-star-tetranscripts | v0.9.0 | catalog | snakemake | unsupported |
 | snakemake-workflows/rna-longseq-de-isoform | v2.6.0 | catalog | snakemake | ready |
 | CVUA-RRW/FooDMe | 1.7.2 | catalog | snakemake | overlay |
 | bheimbu/annoSnake | v2.0.2 | catalog | snakemake | overlay |
@@ -238,8 +241,8 @@ Most common: the pipeline is written in DSL1, which Nextflow 22.12 and later can
 | ausswal/PromEvo | v0.1.7 | catalog | snakemake | overlay |
 | modelblocks-org/module_area_potentials | v2.0.0 | catalog | snakemake | ready |
 | niekwit/atac-seq | v0.4.0 | catalog | snakemake | ready |
-| niekwit/methyl-seq | v0.6.0 | catalog | snakemake | ready |
-| niekwit/rna-seq-star-deseq2 | v0.7.0 | catalog | snakemake | overlay |
+| niekwit/methyl-seq | v0.6.0 | catalog | snakemake | unsupported |
+| niekwit/rna-seq-star-deseq2 | v0.7.0 | catalog | snakemake | unsupported |
 | richardstoeckl/QCforSeqCode | v1.1.0 | catalog | snakemake | overlay |
 | ChaissonLab/SegDupAnnotation2 | v1.3.3 | catalog | snakemake | ready |
 | Crollo95/survhive-workflow | v1.0.0 | catalog | snakemake | overlay |
@@ -249,7 +252,7 @@ Most common: the pipeline is written in DSL1, which Nextflow 22.12 and later can
 | andyngh/noHiC-Snakemake | v1.1.1 | catalog | snakemake | overlay |
 | gynecoloji/snakemake_ATACseq_spikein | v1.4.6 | catalog | snakemake | ready |
 | modelblocks-org/module_powerplants | v0.1.2 | catalog | snakemake | ready |
-| niekwit/chip-seq | v0.5.0 | catalog | snakemake | ready |
+| niekwit/chip-seq | v0.5.0 | catalog | snakemake | unsupported |
 | richardstoeckl/basecallNanopore | v2.0.0 | catalog | snakemake | overlay |
 | siplab-gt/control-of-latent-dynamics | biorxiv-v1 | catalog | snakemake | overlay |
 | snakemake-workflows/microsatellite-instability-detection-with-msisensor-pro | v1.1.3 | catalog | snakemake | ready |
@@ -321,7 +324,7 @@ Most common: the pipeline is written in DSL1, which Nextflow 22.12 and later can
 | modelblocks-org/module_hydropower | v0.3.0 | catalog | snakemake | ready |
 | niekwit/eCLIP | v0.2.0 | catalog | snakemake | ready |
 | niekwit/gps-orfeome | 0.6.3 | catalog | snakemake | ready |
-| niekwit/rna-seq-star-rmats | v0.1.0 | catalog | snakemake | overlay |
+| niekwit/rna-seq-star-rmats | v0.1.0 | catalog | snakemake | unsupported |
 | nikostr/read-mapping | v0.6 | catalog | snakemake | overlay |
 | orthanq/orthanq-hla-quantification | v1.1.2 | catalog | snakemake | overlay |
 | plycrsk/rna-seq-star-deseq2 | v1.2.1 | catalog | snakemake | overlay |
