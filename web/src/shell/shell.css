@@ -856,12 +856,13 @@ body {
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
+/* The 44 px keys do not shrink: with 12 px sides the row needs 393 px and overflows a 390 px phone. */
 .sp-mtopbar-row {
   height: 48px;
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-xs);
-  padding: 0 var(--mantine-spacing-md);
+  padding: 0 var(--mantine-spacing-sm);
 }
 .sp-mtopbar .sp-home {
   min-height: 44px;
