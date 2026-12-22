@@ -178,6 +178,8 @@ class LaunchSpec:
     config_layers: tuple[ConfigLayer, ...] = ()
     # the samplesheets the form edited, (file, text): written into `launch_dir` (`SHEET_FILE`)
     sheets: tuple[tuple[str, str], ...] = ()
+    # the process globs of the stages after a gate, which this launch does not run (T12)
+    skip: tuple[str, ...] = ()
 
     @property
     def engine_dir(self) -> Path:

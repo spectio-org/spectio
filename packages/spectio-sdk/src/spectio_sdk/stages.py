@@ -1,14 +1,14 @@
-"""The `stages[]` of `spectio.yml`, and which file applies to a run (P1 Task 27).
+"""The `stages[]` and `gates` of `spectio.yml`, and which file applies to a run (P1 Task 27).
 
-The 0.0.1 shape of checking-scenarios §12.1 and the §12.7 note of 2026-10-28: a file holds
-`workflow` and `stages[]` only (display only: no gate, watch or `important`), and every other key
-is refused. A stage's `match` holds `fnmatchcase` globs on the fully qualified process name
-(Nextflow) or the rule name (Snakemake). Parsing YAML is the server's: this module takes the
+The shape of checking-scenarios §12.1 built so far: a file holds `workflow`, `stages[]` and
+`gates` (T12, 2026-12-22: a title and checks on a table; no watch, no `important`), and every
+other key is refused. A stage's `match` holds `fnmatchcase` globs on the fully qualified process
+name (Nextflow) or the rule name (Snakemake). Parsing YAML is the server's: this module takes the
 loaded value, so the SDK needs no YAML library.
 """
 
 import re
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal, NamedTuple, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -34,6 +34,63 @@ class StageDecl(_Strict):
     name: Text
     match: Annotated[list[Glob], Field(min_length=1, max_length=200)]
     description: Annotated[str, Field(max_length=2000)] | None = None
+    gate: StageId | None = None  # a key of `gates`: the run stops after this stage
+
+
+# `table:<glob under the results directory>#<key column>:<value column>`; no `..`, never absolute.
+_TABLE = re.compile(r"table:(?P<glob>[^#]+)#(?P<key>[^:#]+):(?P<value>.+)")
+
+
+class TableSource(NamedTuple):
+    glob: str
+    key: str  # the column that names the item, such as `Sample`
+    value: str
+
+
+def table_source(source: str) -> TableSource:
+    """The parts of a check's `from`. Raises ValueError for any other source."""
+    found = _TABLE.fullmatch(source)
+    if found is None:
+        raise ValueError("`from` must read table:<glob>#<key column>:<value column>")
+    if found["glob"].startswith("/") or ".." in found["glob"].split("/"):
+        raise ValueError("the glob of `from` stays under the results directory")
+    return TableSource(found["glob"], found["key"], found["value"])
+
+
+class CheckDecl(_Strict):
+    """One check of a gate: every item's value within `min` and `max` (both included). A failed
+    `block` holds the run; a failed `warn` is only shown (checking-scenarios §12.4)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True, populate_by_name=True)
+
+    id: StageId
+    source: Annotated[str, Field(alias="from", max_length=1024)]
+    min: Annotated[float, Field(allow_inf_nan=False)] | None = None
+    max: Annotated[float, Field(allow_inf_nan=False)] | None = None
+    severity: Literal["block", "warn"] = "block"
+
+    @model_validator(mode="after")
+    def _usable(self) -> Self:
+        table_source(self.source)
+        if self.min is None and self.max is None:
+            raise ValueError("a check needs `min`, `max` or both")
+        if self.min is not None and self.max is not None and self.min > self.max:
+            raise ValueError("`min` is above `max`")
+        return self
+
+
+class GateDecl(_Strict):
+    """A gate: with no check, it always waits for a person."""
+
+    title: Text
+    checks: Annotated[list[CheckDecl], Field(max_length=50)] = []
+
+    @model_validator(mode="after")
+    def _unique_checks(self) -> Self:
+        ids = [c.id for c in self.checks]
+        if len(set(ids)) != len(ids):
+            raise ValueError("two checks have the same id")
+        return self
 
 
 class SpectioFile(_Strict):
@@ -41,12 +98,22 @@ class SpectioFile(_Strict):
         None  # a lab overlay needs it; the workflow's own file may omit it
     )
     stages: Annotated[list[StageDecl], Field(min_length=1, max_length=50)]
+    gates: Annotated[dict[StageId, GateDecl], Field(max_length=50)] = {}
 
     @model_validator(mode="after")
     def _unique_ids(self) -> Self:
         ids = [s.id for s in self.stages]
         if len(set(ids)) != len(ids):
             raise ValueError("two stages have the same id")
+        return self
+
+    @model_validator(mode="after")
+    def _gates_named_once(self) -> Self:
+        named = [s.gate for s in self.stages if s.gate is not None]
+        if len(set(named)) != len(named):
+            raise ValueError("two stages name the same gate")
+        if set(named) != set(self.gates):  # a gate nobody would ever meet is a typo
+            raise ValueError("each gate is named by one stage's `gate`, and each `gate` exists")
         return self
 
 

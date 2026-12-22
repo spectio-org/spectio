@@ -299,16 +299,16 @@ def test_overlay_matching(tmp_path: Path) -> None:
     for bad in ("b", "m"):
         (home / f"{bad}.spectio.yml").unlink()
     (home / "g.spectio.yml").write_text(
-        "workflow: {name: x, engine: nextflow}\nstages: []\ngates: {}\n"
+        "workflow: {name: x, engine: nextflow}\nstages: []\ninputs: {}\n"
     )
     (home / "l.spectio.yml").symlink_to(home / "a.spectio.yml")
     (home / "z.spectio.yml").write_text("#" * 70000)
     assert find_overlay(home, "nextflow", "nf-core/rnaseq", "3.27.0")[0] is not None
     assert find_overlay(tmp_path / "none", "nextflow", "nf-core/rnaseq", "3.27.0") == (None, None)
-    with pytest.raises(ValueError, match="gates"):
+    with pytest.raises(ValueError, match="inputs"):
         parse_spectio_yml(
             b"workflow: {name: x, engine: nextflow}\n"
-            b"stages: [{id: a, name: A, match: ['*']}]\ngates: {}\n"
+            b"stages: [{id: a, name: A, match: ['*']}]\ninputs: {}\n"
         )
     with pytest.raises(ValueError):
         parse_spectio_yml(b"!!python/object/apply:os.system ['true']\n")  # safe_load only
@@ -695,9 +695,9 @@ def test_yaml_error_logged_without_content(
 def test_extra_key_reported_on_one_line() -> None:
     """An extra key is named by its repr(), at most 40 characters: no newline reaches the log."""
     with pytest.raises(ValueError) as caught:
-        parse_spectio_yml(b'stages: []\n"gates\\n\\x1b' + b"y" * 60 + b'": 1\n')
+        parse_spectio_yml(b'stages: []\n"inputs\\n\\x1b' + b"y" * 60 + b'": 1\n')
     said = str(caught.value)
-    assert "gates" in said and "y" * 40 not in said
+    assert "inputs" in said and "y" * 40 not in said
     assert all(c.isprintable() for c in said)
 
 

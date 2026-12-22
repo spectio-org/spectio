@@ -449,6 +449,7 @@ ALLOWLIST = {  # {path: reason}: the /api routes with no effective `check_*` dep
     "/api/v1/auth/oidc/{provider_id}/login": PUBLIC_AUTH,
     "/api/v1/auth/oidc/{provider_id}/callback": PUBLIC_AUTH,
     "/api/v1/runs": "GET lists `visible_runs`, POST makes the caller the owner: the principal",
+    "/api/v1/gates": "lists the gates of `visible_runs` of the principal",
     "/api/v1/runs:summary": "counts `visible_runs` of the principal",
     "/api/v1/runs:delete": "deletes only runs the principal owns (`owner_principal_id`)",
     "/api/v1/version": "the server's version: no run, no user data",
@@ -476,7 +477,7 @@ ALLOWLIST = {  # {path: reason}: the /api routes with no effective `check_*` dep
 def test_every_api_route_has_a_check_or_an_allowlisted_reason(central: SimpleNamespace) -> None:
     """Deny by default is opt-in per router, so a new router forgets it silently: every
     `/api` route carries a `check_*` dependency (`authz`) or is named in ALLOWLIST with why.
-    `check_run` counts only on a path that names a run or a task: it is a no-op on any other."""
+    `check_run` counts only on a path that names a run, a task or a gate: a no-op on others."""
     bare = {}
     for ctx in iter_route_contexts(central.app.routes):
         if (
@@ -486,7 +487,7 @@ def test_every_api_route_has_a_check_or_an_allowlisted_reason(central: SimpleNam
             or not ctx.path.startswith("/api/")
         ):
             continue
-        run_scoped = "{run_id}" in ctx.path or "{task_id}" in ctx.path
+        run_scoped = any(name in ctx.path for name in ("{run_id}", "{task_id}", "{gate_id}"))
         checked = any(
             (name := getattr(dep.call, "__name__", "")).startswith("check_")
             and (run_scoped or name != "check_run")

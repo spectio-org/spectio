@@ -120,7 +120,7 @@ def _yaml_problem(exc: yaml.YAMLError) -> str:
 
 
 def parse_spectio_yml(data: bytes) -> SpectioFile:
-    """A `spectio.yml` of 0.0.1: `workflow` and `stages` only. Raises ValueError, whose text
+    """A `spectio.yml`: `workflow`, `stages` and `gates` (T12) only. Raises ValueError, whose text
     never holds the file's content."""
     if len(data) > MAX_SPEC_BYTES:
         raise ValueError(f"larger than {MAX_SPEC_BYTES} bytes")
@@ -132,9 +132,9 @@ def parse_spectio_yml(data: bytes) -> SpectioFile:
         raise ValueError("nested too deep") from None
     if not isinstance(value, dict):
         raise ValueError("not a mapping")
-    extra = sorted(_plain(repr(k), 40) for k in value if k not in ("workflow", "stages"))
+    extra = sorted(_plain(repr(k), 40) for k in value if k not in ("workflow", "stages", "gates"))
     if extra:  # repr() and _plain: one line, whatever the key holds (SEC-P3T27-03)
-        raise ValueError(f"keys not read in 0.0.1: {', '.join(extra[:5])}")
+        raise ValueError(f"keys not read in this version: {', '.join(extra[:5])}")
     try:
         return SpectioFile.model_validate(value)
     except ValidationError as exc:  # its str() formats the input (SEC-P3T27-02)
@@ -288,13 +288,28 @@ def _names(p: "Projection") -> list[str]:
 
 
 def process_ended(p: "Projection", name: str) -> None:
-    """`onProcessTerminate`: the process has no task left."""
-    p.process(name)
+    """`onProcessTerminate`: the process has no task left. In a launch that stops at a gate, a
+    process of a later stage has not run yet: it is not ended (T12)."""
+    if p.process(name) in _after_gate(p):
+        return
     p.conn.execute(
         update(run_processes)
         .where(run_processes.c.run_id == p.run_id, run_processes.c.name == name)
         .values(ended=True)
     )
+
+
+def _after_gate(p: "Projection") -> set[str]:
+    """The stages after the one this launch stops at; none when it stops at no gate."""
+    if p.until_stage is None:
+        return set()
+    rows = p.conn.execute(
+        select(run_stages.c.stage_id)
+        .where(run_stages.c.run_id == p.run_id)
+        .order_by(run_stages.c.position)
+    ).scalars()
+    found = list(rows)
+    return set(found[found.index(p.until_stage) + 1 :]) if p.until_stage in found else set()
 
 
 def plan_jobs(p: "Projection", stats: dict[str, int]) -> None:
@@ -568,6 +583,8 @@ def refresh(p: "Projection") -> None:
     for row in rows:
         c = counts.get(row.stage_id, {})
         state = stage_state(c, ended.get(row.stage_id, False), p.state, failed_here == row.stage_id)
+        if p.state == "awaiting_review" and row.stage_id == p.until_stage:
+            state = "awaiting_review"  # its gate holds the run (api §7 `run_stages.state`)
         values: dict[str, Any] = {}
         if state != row.state:
             values["state"] = state
