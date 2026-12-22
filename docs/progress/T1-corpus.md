@@ -1082,3 +1082,70 @@ Only five greens were rerun, not six: the history names five whole-pipeline Snak
 **What now blocks family L**: the `defaults` conda channel (`G3-CONDA-DEFAULTS-CHANNEL`). With it, the three need the 9.16.x engine until the clash is solved per launch.
 
 **Not checked.** The 9.16.1 engine was never used for a green run; its SLURM plugin and logger plugin were only seen up to the environment build. Disk: nothing on the Mac; on login1 the two venvs are 321 MB and 26 MB, the probe venvs were deleted.
+
+### Round 15 results
+
+!!! info "2026-12-22 · `login1`, partition `htc-el10`, account `datasci` · server at commit `7b9f9c80` · Snakemake 9.27.2, and 9.16.1 on Python 3.13 where the row says so · rows from `r15/plan.yaml`, driver `r15/drive_plan.py`"
+    Updated as rows ended. The Python of `smk-9.16.1` was 3.14, so a second venv on 3.13 was built beside the first one and registered as `engine_versions.snakemake_cmds` of the datasci conda compute.
+
+**Spectio regression found in the first hour.** On Snakemake 9.16.1 the retry expression that Spectio writes into `--set-resources` is not evaluated. `runtime` stops the head with `Cannot parse runtime value into minutes … __import__('spectio_retry').runtime(…)` (rows 11, 17, 29, 42, 118, 132, 211, 212, 213), and in row 21 the text reaches `sbatch` (`syntax error near unexpected token '('`). The 9.16.1 rows were launched again with retry off (`[engines] extra_args` `--retries 0`); the rows below show both launches.
+
+| n | pipeline | engine | result | min | run | note |
+|---|---|---|---|---|---|---|
+| 132 | chipseq 1345df8a | 9.16.1 | failed | 1 | `run_01MAENHNCWXNMNPS2WWCTVV6P5` | `spectio`: retry expression not evaluated |
+| 17 | unsupervised_analysis v4.0.1 | 9.16.1 | failed | 1 | `run_01MAENKFZST31HF9J2HB974SZ7` | `spectio`: retry expression not evaluated |
+| 29 | smallRNA-seq v0.7.0 | 9.16.1 | failed | 3 | `run_01MAENKMW4YP8E3S5ZKJCV2QPP` | `spectio`: retry expression not evaluated |
+| 118 | StainedGlass v0.6 | 9.16.1 | failed | 1 | `run_01MAENTPFM9VDCPS615T61W6WC` | `spectio`: retry expression not evaluated |
+| 11 | methyl-seq v0.6.0 | 9.16.1 | failed | 5 | `run_01MAENMK1YPNT2S8P2S2JGAGJ6` | `spectio`: retry expression not evaluated |
+| 21 | rna-seq-salmon-deseq2 v0.9.0 | 9.16.1 | failed | 10 | `run_01MAENPDJ9YY3SKNQ0BT20V6KG` | `spectio`: the expression reaches `sbatch` (syntax error) |
+| 201 | snakemake-workflow-template v1.3.0 | 9.27.2 | **succeeded** | 18 | `run_01MAENYW688CBHR3E9625D1KFX` | new green |
+| 42 | rna-seq-star-tetranscripts v0.9.0 | 9.16.1 | failed | 26 | `run_01MAENSM8VPV2F7KXQ0CZ7R261` | `spectio`: retry expression not evaluated |
+| 202 | snakemake_savont v2.1.1 | 9.27.2 | **succeeded** | 35 | `run_01MAEP8MYR0JT5KG6MKTR8RF3Z` | new green; eight jobs retried (below) |
+| 205 | snakemake-workflow-univec-removal v1.0.0 | 9.16.1 | failed | 1 | `run_01MAER8S9FKS35RMQWK73744W0` | `pipeline`: `MissingInputException` in rule `bwa_mem` |
+| 120 | isling f3f7dafe | 9.27.2 | **succeeded** | 49 | `run_01MAENXKZQ87QF3ZMM57X8S3ZC` | new green; `set_resources` under 2048 MiB |
+| 203 | snakemake_usearch v1.2.1 | 9.27.2 | **succeeded** | 31 | `run_01MAEQ0BYH3NXM1NMN6N3RVAZJ` | new green |
+| 208 | fair_genome_indexer 3.10.0 | 9.27.2 | failed | 1 | `run_01MAERSV3B434WBBGY0ZW6HGR4` | `engine`: `snakemake.io` has no `Wildcards` on 9.27.2 |
+| 204 | nanopore_16Samp v2.0.7 | 9.27.2 | **succeeded** | 28 | `run_01MAEQ98MERK3VA8XG4W2H5XGF` | new green |
+| 209 | module_geo_boundaries v1.0.2 | 9.27.2 | **succeeded** | 11 | `run_01MAERW5K3B44DC4WD5QX5XK30` | new green |
+| 207 | amplicon_sequencing_simulator v1.1.0 | 9.27.2 | **succeeded** | 21 | `run_01MAERQZND1K1S7DNNH7HVBVXJ` | new green |
+| 211 | rna-seq-conservative-fold-change-without-replicates v1.5.1 | 9.16.1 | failed | 11 | `run_01MAESG7WQC7HFE4WTJE8P0G6Q` | `spectio`: retry expression not evaluated |
+| 206 | snakemake-rnaseq-de v1.0.0 | 9.27.2 | failed | 32 | `run_01MAERAFJJG80122GHXSYCAWGQ` | `env`: `SafetyError` and post-link error in the shared conda package cache |
+| 213 | create-ecdna-testing-data v1.0.0 | 9.16.1 | failed | 10 | `run_01MAET4A5GPMDER0RMYCC389HE` | `spectio`: retry expression not evaluated |
+| 210 | pooledpremiumpcrpipeline2 v4.0.2 | 9.27.2 | **succeeded** | 36 | `run_01MAERXS0NSJWZ4R2HEH2YS3WM` | new green; one job retried (below) |
+| 212 | PROseq_etal v1.0.0 | 9.16.1 | failed | 18 | `run_01MAESZ0BW0H40NG5P5E4YV799` | `spectio`: retry expression not evaluated |
+| 11 | methyl-seq v0.6.0 | 9.16.1 | failed | 5 | `run_01MAEXDNY3QG35DPV68YCKWCXJ` | `env`: `wget: command not found` in the download rules |
+| 21 | rna-seq-salmon-deseq2 v0.9.0 | 9.16.1 | failed | 6 | `run_01MAEXDTTBPEZET4D34ANSK448` | `env`: fastqc's `perl` does not find `libcrypt.so.1` on the EL10 node |
+| 42 | rna-seq-star-tetranscripts v0.9.0 | 9.16.1 | failed | 6 | `run_01MAEXQB7NASHSS0PWZXF6EK19` | `env`: the same `libcrypt.so.1` failure as row 21 |
+| 205 | snakemake-workflow-univec-removal v1.0.0 | 9.16.1 | failed | 1 | `run_01MAEY27B8YHCW29YVY27R5W8K` | `pipeline`: the same on 9.16.1 |
+| 17 | unsupervised_analysis v4.0.1 | 9.16.1 | **succeeded** | 14 | `run_01MAEXAM9095AC18AMYTS24JJE` | new green |
+| 118 | StainedGlass v0.6 | 9.16.1 | **succeeded** | 5 | `run_01MAEXSY60SZHSMEEKEH6SNS95` | new green; round 14's `set_resources` |
+| 212 | PROseq_etal v1.0.0 | 9.16.1 | failed | 11 | `run_01MAEY461ZEWKWB5CNC4RRWD4R` | `pipeline` [to be validated]: `TypeError … not Namedlist` in `align.smk` |
+| 211 | rna-seq-conservative-fold-change-without-replicates v1.5.1 | 9.16.1 | **succeeded** | 17 | `run_01MAEY45YSNMXPJ4TJZYBQS33M` | new green |
+| 132 | chipseq 1345df8a | 9.16.1 | failed | 32 | `run_01MAEXA0SCZD2DTWVV12VCCMKW` | `env` [to be validated]: `No module named __future__` in the `bwa_mem` wrapper |
+| 213 | create-ecdna-testing-data v1.0.0 | 9.16.1 | **succeeded** | 25 | `run_01MAEYRVWDNSZB4JFZCX0WP0NY` | new green |
+| 208 | fair_genome_indexer 3.10.0 | 9.16.1 | **succeeded** | 42 | `run_01MAEY3XJFZ9Z9T9ACCCVNV82V` | new green, on 9.16.1 |
+| 29 | smallRNA-seq v0.7.0 | 9.16.1 | cut at 2 h | 122 | `run_01MAEXBVB7EHRPSF2JWX0EXVQX` | `te_small` still running at the driver's 2 h limit; cause not known [to be validated] |
+| 113 | dna-seq-varlociraptor v6.13.1 | 9.27.2 | failed | 1 | `run_01MAF4NEQT14Z6QQJAJVFSJJEF` | `spectio`: `--cores` in `extra_args` drops `--jobs`, Snakemake refuses to start |
+| 113 | dna-seq-varlociraptor v6.13.1 | 9.27.2 | failed | 48 | `run_01MAF4TGYNEK8EWBM6BY5WBKJS` | `env`: fastqc, the same `libcrypt.so.1` failure as row 21; `ganon` databases built |
+| 122 | airrflow 5.1.2 | Nextflow 26.10.4 | failed | 6 | `run_01MAENFTVPQ905SBK5VFSPQ99T` | `engine` [to be validated]: Nextflow 26.10.4 cannot parse the pipeline's `nextflow.config` (`Cannot compare groovy.util.ConfigObject … and java.lang.Integer`) |
+| 126 | lsmquant 1.0.3 | Nextflow 26.10.4 | failed | 132 | `run_01MAENGEAQQYXC3TPRM7DGXKRF` | `env`: `NUMORPH_3DUNET` calls `nvidia-smi`, the node has no GPU |
+
+Row 113 ran with `[engines] extra_args` `--cores 16` (first launch) and `--jobs 20 --cores 16` (second). Row 208's second launch added `engine_version: 9.16.1`. The settings were removed from the server after the round.
+
+**Retry check** (jobs that were retried; first and second request from `sacct`):
+
+| row | rule, jobs | first | second | outcome |
+|---|---|---|---|---|
+| 202 | `trim`, 3 | 192 MB, 30 min, out of memory | 384 MB, 1 h | completed |
+| 202 | `read_counts`, 1 | 150 MB, 10 min, out of memory | 300 MB, 20 min | completed |
+| 202 | `savont_export`, 1 | 180 MB, 30 min, out of memory | 360 MB, 1 h | completed |
+| 202 | `usearch_abund`, 3 | 257 MB, 30 min, failed | 515 MB, 1 h | completed |
+| 210 | `medaka_consensus_from_subreads`, 1 | 8 GB, out of memory at 8.3 GB | 17 GB | completed |
+| 113 | `fastqc`, 4 | 1 GB, 2 h, failed | 1 GB, 2 h | failed again (`libcrypt.so.1`) |
+| 21 (first launch) | 4 jobs | expression reached `sbatch` | not accepted either | failed |
+
+Row 202 went green because of the retry: eight of its jobs failed the first time. Its `head.out` holds no `spectio: … retried with` line, unlike row 210's.
+
+**What the round shows.** Thirteen whole Snakemake pipelines went green that had not been before; no Nextflow one (rows 122, 126). Retry with more works on 9.27.2 and breaks every launch on 9.16.1 (inbox #249). One environment cause, fastqc's `perl` without `libcrypt.so.1` on the EL10 nodes, holds back rows 21, 42 and 113.
+
+Round 15 greens: NF 57, SMK 27
