@@ -377,6 +377,9 @@ export interface RunDetail extends Run {
   /** The run's last gate (T12); null when it met none. Absent from a server without gates. */
   gate?: { id: string; title: string; state: GateState; verdict: GateVerdict | null; justification: string | null } | null;
   params: { [key: string]: Json };
+  /** The `temp()` files of a Snakemake run with gates, once it succeeded (T12); `left` is null when
+   * they could not be counted. */
+  temp_files?: { left: number | null; deleted: number } | null;
   /** Why declared stages were not applied: two matching overlays, overlapping globs. */
   stages_note: string | null;
   /** Tasks held as running whose SLURM jobs are gone from squeue and sacct (FU-P3-126). */

@@ -76,6 +76,8 @@ def no_processes(monkeypatch: pytest.MonkeyPatch) -> None:
 class Run:
     """A gated run whose engine the test plays."""
 
+    engine, producer = "nextflow", "nf-spectio/0.0.1"
+
     def __init__(
         self,
         client: TestClient,
@@ -86,7 +88,7 @@ class Run:
     ) -> None:
         self.client, self.writer, self.settings, self.home = client, writer, settings, home
         body = {
-            "workflow": {"location": str(home), "engine": "nextflow"},
+            "workflow": {"location": str(home), "engine": self.engine},
             "params": {"outdir": "results"} if params is None else params,
         }
         response = client.post(RUNS, json=body)
@@ -132,10 +134,10 @@ class Run:
                         "id": f"evt_{self.id[-6:]}_{self.seq}",
                         "run": self.id,
                         "launch": launch.n,
-                        "producer": "nf-spectio/0.0.1",
+                        "producer": self.producer,
                         "seq": self.seq,
                         "time": (T0 + timedelta(seconds=self.seq)).isoformat(),
-                        "type": f"nextflow.{hook}",
+                        "type": f"{self.engine}.{hook}",
                         "data": data,
                     }
                 )

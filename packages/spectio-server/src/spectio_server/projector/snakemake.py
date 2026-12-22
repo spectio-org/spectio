@@ -25,7 +25,7 @@ inbox #113).
 from typing import Any
 
 from pydantic import BaseModel
-from sqlalchemy import insert, select, update
+from sqlalchemy import func, insert, select, update
 
 from spectio.environments import executor_of
 from spectio_sdk.events import (
@@ -54,6 +54,7 @@ from spectio_server.projector.runs import (
     failure_json,
 )
 from spectio_server.stages import freeze
+from spectio_server.stages.state import DONE
 from spectio_server.store.schema import (
     attempts,
     events,
@@ -68,6 +69,7 @@ from spectio_server.store.schema import (
 )
 
 ERROR_EVENT = "spectio.engine.snakemake.error"
+DECIDED_EVENT = "spectio.gate.decided"  # the launches before it ended well (T12)
 PROGRESS_EVENT = "spectio.engine.snakemake.progress"
 MAX_LOGS = 32  # paths kept per attempt: a rule's `log:` files and its SLURM job log
 MAX_OUTPUTS = 64  # output paths kept per attempt (P1 Task 34)
@@ -83,9 +85,10 @@ def project(p: Projection, data: BaseModel, kind: str = "") -> None:
         targets.capture(p, data.target, "snakemake")
         freeze.freeze(p, data.snakefile_main)
     elif isinstance(data, SnakemakeRunInfo):
-        freeze.plan_jobs(p, data.stats)
+        freeze.plan_jobs(p, data.stats, _done_before(p))
     elif isinstance(data, SnakemakeProgress):  # the total grows past each checkpoint
-        p.conn.execute(update(runs).where(runs.c.id == p.run_id).values(tasks_expected=data.total))
+        total = None if data.total is None else data.total + sum(_done_before(p).values())
+        p.conn.execute(update(runs).where(runs.c.id == p.run_id).values(tasks_expected=total))
     elif isinstance(data, SnakemakeOutputPath):  # `temp_removed` or `protected` (P1 Task 34)
         _output_event(p, data.path, kind)
     elif p.state in TERMINAL:  # a late job event is logged only (api §8.2)
@@ -99,6 +102,24 @@ def project(p: Projection, data: BaseModel, kind: str = "") -> None:
     elif isinstance(data, SnakemakeJobError):
         aux = data.aux.external_jobid if data.aux else None
         _job_end(p, data.jobid, "failed", data.log, aux, parse_smk_slurm_message(data.msg))
+
+
+def _done_before(p: Projection) -> dict[str, int]:
+    """The jobs per rule that ended well in an earlier launch of the run (it went on past a
+    gate, T12) and not again in this one: Snakemake plans and counts only what is left."""
+    if p.launch_n == 1:
+        return {}
+    again = (
+        select(attempts.c.id)
+        .where(attempts.c.task_id == tasks.c.id, attempts.c.launch_n == p.launch_n)
+        .exists()
+    )
+    rows = p.conn.execute(
+        select(tasks.c.process_or_rule, func.count())
+        .where(tasks.c.run_id == p.run_id, tasks.c.state.in_(DONE), ~again)
+        .group_by(tasks.c.process_or_rule)
+    )
+    return {rule: n for rule, n in rows}
 
 
 def drives(p: Projection) -> bool:
@@ -131,13 +152,16 @@ def _end_time(p: Projection) -> None:
 def head_exit(p: Projection, exit_code: int, reported: str | None = None) -> None:
     """End the launch on the head's exit code: 0 succeeds, anything else fails. `reported` is
     the head report's own message, the end of the engine's output (#352): the run's failure
-    quotes it only when no `error` record came and no job started."""
-    if p.state in TERMINAL:
+    quotes it only when no `error` record came and no job started. A launch that stops at a gate
+    (T12) and ends well leaves the run `running`, until `gates` evaluates it."""
+    if p.state in TERMINAL or p.state == "awaiting_review":  # a second report of the same end
         return
     _end_time(p)
     p.move("running")  # a launch that wrote no event at all
     p.end_launch()
-    if exit_code == 0:
+    if exit_code == 0 and p.until_stage is not None:
+        p.set_launch(head_state="succeeded")
+    elif exit_code == 0:
         p.move("succeeded")
     else:
         p.move("failed", _failure(p, exit_code, reported))
@@ -411,9 +435,14 @@ def _failure(p: Projection, exit_code: int, reported: str | None = None) -> dict
     engine's output (#352, 2026-11-26) — else the exit code. When the SLURM executor plugin
     reported the culprit as `OUT_OF_MEMORY`, the message names that (T1 issue 9); an OOM that
     only sacct or the job's log shows is named by the failure view, which reads the log."""
+    gate = (
+        select(func.coalesce(func.max(events.c.seq), 0))
+        .where(events.c.run_id == p.run_id, events.c.type == DECIDED_EVENT)
+        .scalar_subquery()
+    )
     payload = p.conn.execute(
         select(events.c.payload)
-        .where(events.c.run_id == p.run_id, events.c.type == ERROR_EVENT)
+        .where(events.c.run_id == p.run_id, events.c.type == ERROR_EVENT, events.c.seq > gate)
         .order_by(events.c.seq.desc())
         .limit(1)
     ).scalar_one_or_none()

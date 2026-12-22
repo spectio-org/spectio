@@ -169,6 +169,16 @@ test("the stages note over detected stages", async () => {
   expect(screen.getByText("Detected")).toBeInTheDocument();
 });
 
+test.each([
+  [{ left: 12, deleted: 0 }, /12 temporary files left .* --delete-temp-output/],
+  [{ left: 0, deleted: 1 }, /Spectio removed 1 temporary file when/],
+  [{ left: null, deleted: 0 }, /could not count/],
+])("a note says what became of a gated Snakemake run's temp() files (T12)", async (temp_files, said) => {
+  detail({}, { [URL_]: { ...DETAIL, ...run({ state: "succeeded" }), temp_files } });
+  app(`/runs/${ID}?tab=summary`); // a finished run opens on its results
+  expect(await screen.findByText(said)).toBeInTheDocument();
+});
+
 test("a note says what the SLURM memory floor raised at launch (api §5.7)", async () => {
   detail({}, { [URL_]: { ...DETAIL, ...run(), resource_notes: ["memory raised from 512 to 1024 MiB"] } });
   app(`/runs/${ID}`);

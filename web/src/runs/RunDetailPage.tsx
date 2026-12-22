@@ -1241,6 +1241,11 @@ export function RunDetailPage({ id }: { id: string }) {
           <div className="sp-detail-grid">
             <div className="sp-runs">
               {run.gate && <GateNotice gate={run.gate} />}
+              {run.temp_files && tempNote(run.temp_files) && (
+                <p role="note" className="sp-note">
+                  {tempNote(run.temp_files)}
+                </p>
+              )}
               {run.state === "failed" && (
                 <FailureBanner
                   run={run}
@@ -1323,4 +1328,12 @@ export function RunDetailPage({ id }: { id: string }) {
       </Tabs>
     </div>
   );
+}
+
+/** What is left of a Snakemake run's `temp()` files, in words (T12); null when nothing is to say. */
+function tempNote({ left, deleted }: { left: number | null; deleted: number }): string | null {
+  const files = (n: number) => `${n} temporary file${n === 1 ? "" : "s"}`;
+  if (left === null) return "Spectio could not count this run's temporary files.";
+  if (left > 0) return `${files(left)} left in the launch directory. To remove: run the pipeline's snakemake command there with --delete-temp-output.`;
+  return deleted > 0 ? `Spectio removed ${files(deleted)} when the run ended, as the pipeline's spectio.yml asks.` : null;
 }

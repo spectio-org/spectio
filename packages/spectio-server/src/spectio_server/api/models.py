@@ -741,6 +741,14 @@ class RunGate(BaseModel):
     justification: str | None
 
 
+class TempFiles(BaseModel):
+    """The `temp()` files of a Snakemake run with gates, once it has ended well (T12): how many
+    are `left` (null when they could not be counted) and how many Spectio `deleted`."""
+
+    left: int | None
+    deleted: int
+
+
 class RunDetail(Run):
     gate: RunGate | None  # null when the run met no gate yet
     owner_principal_id: str | None = None  # the run's owner (P4 §1): the one who may share it
@@ -755,6 +763,7 @@ class RunDetail(Run):
     actions: Actions
     results_dir: str | None  # null when unknown, and for a run started from a terminal
     engine_settings: EngineSettings
+    temp_files: TempFiles | None  # null but for a Snakemake run with gates that succeeded (T12)
     default_resources: RunDefaultResources | None  # null when the launch set none (api §5.7)
     config_file: RunConfigFile | None
     # the launch's per-rule (Snakemake) and per-process (Nextflow) values as sent, null when none

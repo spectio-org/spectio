@@ -14,3 +14,6 @@ What is planned:
 - **A review queue** of every gate waiting for you.
 
 The screens for this are drawn, not built, so this page shows no screenshot.
+
+!!! warning "Snakemake: `onsuccess:` runs at each gate"
+    Snakemake ends normally each time a run stops at a gate, so the pipeline's `onsuccess:` block runs there too, not only at the end. If yours sends an e-mail or cleans up, expect it at the gate.

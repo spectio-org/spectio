@@ -12,12 +12,14 @@ a run in the store, reads the tables in the file pool, and settles the gate in o
 
 An approval starts the next launch of the same run, in the same directories, with the engine's
 cache; past the last stage it ends the run. The sweep reads the store alone, so a restart loses
-nothing. Nextflow only, and only on this server's own runner: any other declared gate fails the
+nothing. On Snakemake the runner stops with `--until` and says which jobs of the stages are left
+(`spectio.runner.smkgate`). Only on this server's own runner: any other declared gate fails the
 launch, for a gate is never ignored in silence.
 """
 
 import csv
 import io
+import json
 import logging
 import math
 import threading
@@ -31,7 +33,8 @@ from sqlalchemy import Connection, Row, func, insert, select, update
 
 from spectio.runner.loop import LaunchPayload
 from spectio.runner.resume import NotResumable, prove
-from spectio.runner.rundir import run_paths
+from spectio.runner.rundir import private_dir, read_small, run_paths
+from spectio.runner.smkgate import LEFT
 from spectio_sdk.stages import CheckDecl, SpectioFile, table_source
 from spectio_server.api.extras import read_kept
 from spectio_server.api.problems import Invalid
@@ -78,22 +81,23 @@ def plan_of(
     *,
     whole: bool,
     remote: bool,
-) -> list[dict[str, Any]] | None:
-    """The run's gates in stage order, or None. `key`: the name an overlay is matched on. Raises
-    Invalid for a gate this version cannot hold: on Snakemake, on a run of one rule (`whole` is
-    false), on a user's own runner (`remote`), or in a `spectio.yml` that cannot be read."""
+) -> tuple[list[dict[str, Any]] | None, str | None]:
+    """The run's gates in stage order, or None, and what a Snakemake run does of the `temp()`
+    files left at its end (`LaunchPayload.temp`). `key`: the name an overlay is matched on.
+    Raises Invalid for a gate this version cannot hold: on a run of one rule (`whole` is false),
+    on a user's own runner (`remote`), or in a `spectio.yml` that cannot be read."""
     found, note = (None, None) if overlays is None else find_overlay(overlays, engine, key, version)
     if found is None and note is None:
         found = _own_file(directory, engine)
     if found is None or not found.gates:
-        return None
-    if engine != "nextflow":
-        raise Invalid("gates", "this pipeline declares gates, built for Nextflow only so far")
+        return None, None
     if not whole:
         raise Invalid("gates", "a run of one module or rule has no gates")
     if remote:
         raise Invalid("gates", "gates are not built yet for runs on a user's own runner")
-    return _plan(found)
+    if engine != "snakemake":
+        return _plan(found, smk=False), None
+    return _plan(found, smk=True), "delete" if found.delete_temp else "keep"
 
 
 def _own_file(directory: Path, engine: str) -> SpectioFile | None:
@@ -114,7 +118,7 @@ def _own_file(directory: Path, engine: str) -> SpectioFile | None:
     return found
 
 
-def _plan(found: SpectioFile) -> list[dict[str, Any]]:
+def _plan(found: SpectioFile, *, smk: bool) -> list[dict[str, Any]]:
     plan = []
     for n, stage in enumerate(found.stages):
         if stage.gate is None:
@@ -128,6 +132,8 @@ def _plan(found: SpectioFile) -> list[dict[str, Any]]:
                 "title": gate.title,
                 "checks": [c.model_dump(by_alias=True) for c in gate.checks],
                 "skip": [glob for later in found.stages[n + 1 :] for glob in later.match],
+                # Snakemake is told where to stop, Nextflow what not to run
+                "upto": [g for s in found.stages[: n + 1] for g in s.match] if smk else [],
             }
         )
     return plan
@@ -136,6 +142,14 @@ def _plan(found: SpectioFile) -> list[dict[str, Any]]:
 def stop_at(plan: list[dict[str, Any]] | None, stage_id: str | None) -> dict[str, Any] | None:
     """The plan's entry for the gated stage a launch stops after."""
     return next((g for g in plan or () if g["stage_id"] == stage_id), None)
+
+
+def stop_payload(here: dict[str, Any] | None) -> dict[str, list[str]]:
+    """The part of a launch command that makes it stop at `here`; nothing to stop when no stage
+    follows, or with no gate ahead."""
+    if here is None or not here["skip"]:
+        return {"skip": [], "until": []}
+    return {"skip": here["skip"], "until": here.get("upto", [])}
 
 
 # --- Reading the checks' tables (in the file pool) ------------------------------------------------
@@ -377,7 +391,7 @@ def _go_on(p: Projection, run: Row[Any], following: Next | None, actor: dict[str
             run_id=run.id,
             launch_id=launch_id,
             kind="launch",
-            payload={**following.payload, "skip": [] if ahead is None else ahead["skip"]},
+            payload={**following.payload, **stop_payload(ahead)},
             state="pending",
         )
     )
@@ -510,7 +524,8 @@ def _stopped(conn: Connection) -> list[Row[Any]]:
 
 def _notes(conn: Connection, run_id: str, here: dict[str, Any]) -> list[str]:
     """What the reviewer must know of how the run stopped: a declared stage that did not apply or
-    did not run, and the processes that ran past the gate (no `when:` in their module)."""
+    did not run, and, on Nextflow, the processes that ran past the gate (no `when:` in their
+    module)."""
     stages = conn.execute(
         select(run_stages.c.stage_id, run_stages.c.task_counts)
         .where(run_stages.c.run_id == run_id)
@@ -522,7 +537,11 @@ def _notes(conn: Connection, run_id: str, here: dict[str, Any]) -> list[str]:
     at = ids.index(here["stage_id"])
     found = []
     if not stages[at].task_counts:
-        found.append(f"No task of the stage {here['stage']} ran.")
+        # Snakemake reports nothing of a job done before this run, which a Resume finds
+        why = ": its jobs were done before this run" if here.get("upto") else ""
+        found.append(f"No task of the stage {here['stage']} ran{why}.")
+    if here.get("upto"):  # `--until` runs no later stage: what it leaves out is `_left`'s
+        return found
     past = conn.execute(
         select(tasks.c.process_or_rule)
         .where(tasks.c.run_id == run_id, tasks.c.stage_id.in_(ids[at + 1 :]))
@@ -535,6 +554,30 @@ def _notes(conn: Connection, run_id: str, here: dict[str, Any]) -> list[str]:
             f"task.ext.when: {', '.join(names[:10])}{'…' if len(names) > 10 else ''}."
         )
     return found
+
+
+def _left(runs_root: Path, run_id: str, launch_n: int) -> list[str]:
+    """What Snakemake left out of the stages up to the gate, from the dry run the head made
+    after the stop: jobs behind a checkpoint, which `--until` may not reach (Thomas, 2026-12-22:
+    the gate opens and names them). Read in the file pool."""
+    unknown = "Spectio could not check whether jobs of these stages are left to run."
+    try:
+        with private_dir(runs_root, run_id, "launch", ".spectio") as fd:
+            data = json.loads(read_small(fd, LEFT) or b"null")
+    except (OSError, ValueError):
+        return [unknown]
+    if not isinstance(data, dict) or data.get("launch") != launch_n:
+        return [unknown]
+    jobs = data.get("left")
+    if not isinstance(jobs, dict):
+        return [unknown]
+    if not jobs:
+        return []
+    named = [f"{str(rule)[:100]} ({n})" for rule, n in list(jobs.items())[:10]]
+    return [
+        "These rules still have jobs to run, behind a checkpoint; approving runs them: "
+        f"{', '.join(named)}{'…' if len(jobs) > 10 else ''}."
+    ]
 
 
 @dataclass
@@ -579,6 +622,9 @@ class Keeper:
             if here is None:
                 raise ValueError(f"no gate at {row.until_stage} in the run's plan")
             notes = _notes(conn, run.id, here)
+            launch_n = last_launch(conn, run.id).n
+        if stop_payload(here)["until"]:
+            notes += self.files.run(lambda: _left(self.runs_root, run.id, launch_n), READ_S)
         known = run.results_dir
         where = None if known is None else results.Where(self.runs_root, dir_run_id(run), known)
         found = self.files.run(lambda: evaluate(where, here["checks"]), READ_S)

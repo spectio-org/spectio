@@ -2207,3 +2207,10 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Who decides.** The run's owner alone. A tutor, an admin and the members of a shared group read the gate.
 - **Rejected.** A run stopped part-way ends `cancelled`, with the verdict and its reason shown beside. A gate after the last stage leaves the run `succeeded` with the verdict "rejected".
 - **Where.** [api §6](../specs/api-and-data-model.md#enforcement) for the admin; the gate specs change with the gate build.
+
+## 2026-12-22 — Gates on Snakemake (Thomas)
+
+- **Jobs left behind a checkpoint.** The gate opens, names them and waits for a person, even when its checks pass.
+- **`temp()` files left at the end.** Spectio leaves them and the run page says so. A pipeline can ask for their removal with `delete_temp: true` in `spectio.yml`, and the owner with a button on the run page (a second PR).
+- **`onsuccess:`.** It runs at each stop. Accepted and documented; no pipeline is refused for it.
+- **Where.** [checking-scenarios §12](../specs/checking-scenarios.md#12-spectioyml-reference), [T12](../progress/T12-gates.md); spike: [PR #525](https://github.com/spectio-org/spectio/pull/525).

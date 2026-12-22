@@ -653,7 +653,7 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
             plan.layers,
         )
         # T12: the run's gates, frozen now; a gate this version cannot hold fails the launch
-        gate_plan = gates.plan_of(
+        gate_plan, temp = gates.plan_of(
             app.state.settings.data_dir / "overlays",
             resolved.directory,
             engine,
@@ -685,6 +685,7 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
                 datetime.now(UTC),
                 runs_root,
                 gate_plan,
+                temp,
             )
         ).result()
     except NotFetched as exc:
@@ -743,6 +744,7 @@ def _finish(
     now: datetime,
     runs_root: Path,
     gate_plan: list[dict[str, Any]] | None = None,
+    temp: str | None = None,
 ) -> bool:
     """One writer transaction (api §5.16): the workflow version and name, the run's name, results
     directory and config file, its `launch` command, and `preparing` → `queued`. A run the user
@@ -803,7 +805,7 @@ def _finish(
         plan.sheets,
     )
     if gate_plan:  # the first launch stops at the first gate
-        payload["skip"] = gate_plan[0]["skip"]
+        payload |= {**gates.stop_payload(gate_plan[0]), "temp": temp}
         conn.execute(
             update(launches)
             .where(launches.c.id == launch_id)

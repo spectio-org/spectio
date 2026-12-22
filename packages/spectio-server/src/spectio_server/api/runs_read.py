@@ -27,7 +27,8 @@ from sqlalchemy.sql.functions import FunctionElement
 
 from spectio.config import Settings
 from spectio.runner.local import checkable
-from spectio.runner.rundir import RUN_ID
+from spectio.runner.rundir import RUN_ID, private_dir, read_small
+from spectio.runner.smkgate import TEMP
 from spectio_server import authz, efficiency, gates
 from spectio_server.api import models
 from spectio_server.api.problems import Invalid, not_found
@@ -325,6 +326,7 @@ def run_detail(
             "cleanup": (row.engine_settings or {}).get("cleanup"),
             "notemp": None,
         },
+        "temp_files": _temp_files(row, ctx),
         "default_resources": row.default_resources,  # api §5.7 (FU-P3-110a)
         "config_file": row.config_file,
         "set_resources": row.set_resources,  # api §5.7: as sent, null when none
@@ -342,6 +344,22 @@ def _floor_notes(conn: Connection, run_id: str) -> list[str]:
     ).scalar()
     notes = (found or {}).get("notes")
     return [n for n in notes if isinstance(n, str)] if isinstance(notes, list) else []
+
+
+def _temp_files(row: Row[Any], ctx: Context) -> dict[str, Any] | None:
+    """What the head's last launch wrote of the run's `temp()` files (`runner.smkgate`, T12)."""
+    if row.engine != "snakemake" or row.state != "succeeded" or row.origin == "cli-observed":
+        return None
+
+    def job() -> bytes | None:
+        with private_dir(ctx.runs_root, row.id, "launch", ".spectio") as fd:
+            return read_small(fd, TEMP)
+
+    try:
+        data = ctx.files.run(job, ctx.timeout_s)
+        return None if data is None else models.TempFiles.model_validate_json(data).model_dump()
+    except (Stalled, OSError, ValueError):
+        return None
 
 
 def _head_logs(row: Row[Any], ctx: Context) -> list[str]:

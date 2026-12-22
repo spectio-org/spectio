@@ -120,7 +120,7 @@ def _yaml_problem(exc: yaml.YAMLError) -> str:
 
 
 def parse_spectio_yml(data: bytes) -> SpectioFile:
-    """A `spectio.yml`: `workflow`, `stages` and `gates` (T12) only. Raises ValueError, whose text
+    """A `spectio.yml`: the keys of `SpectioFile` only. Raises ValueError, whose text
     never holds the file's content."""
     if len(data) > MAX_SPEC_BYTES:
         raise ValueError(f"larger than {MAX_SPEC_BYTES} bytes")
@@ -132,7 +132,7 @@ def parse_spectio_yml(data: bytes) -> SpectioFile:
         raise ValueError("nested too deep") from None
     if not isinstance(value, dict):
         raise ValueError("not a mapping")
-    extra = sorted(_plain(repr(k), 40) for k in value if k not in ("workflow", "stages", "gates"))
+    extra = sorted(_plain(repr(k), 40) for k in value if k not in SpectioFile.model_fields)
     if extra:  # repr() and _plain: one line, whatever the key holds (SEC-P3T27-03)
         raise ValueError(f"keys not read in this version: {', '.join(extra[:5])}")
     try:
@@ -312,16 +312,17 @@ def _after_gate(p: "Projection") -> set[str]:
     return set(found[found.index(p.until_stage) + 1 :]) if p.until_stage in found else set()
 
 
-def plan_jobs(p: "Projection", stats: dict[str, int]) -> None:
+def plan_jobs(p: "Projection", stats: dict[str, int], before: dict[str, int]) -> None:
     """Snakemake's `run_info`: the jobs it plans per rule (it plans again past a checkpoint);
-    a rule not recorded yet is (P1 Task 34: its status reads the plan)."""
+    a rule not recorded yet is (P1 Task 34: its status reads the plan). `before`: the jobs per
+    rule already done in an earlier launch of the run (T12)."""
     for rule, n in stats.items():
         if rule != "total":
             p.process(rule)
             p.conn.execute(
                 update(run_processes)
                 .where(run_processes.c.run_id == p.run_id, run_processes.c.name == rule)
-                .values(jobs_planned=n)
+                .values(jobs_planned=n + before.get(rule, 0))
             )
 
 

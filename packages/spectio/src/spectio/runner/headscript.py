@@ -43,7 +43,7 @@ from spectio.environments import (
 )
 from spectio.locations import check_params_file, check_pipeline_path
 from spectio.loginshell import KEEP
-from spectio.runner import retry
+from spectio.runner import retry, smkgate
 from spectio.runner.engines import SNAKEMAKE_LOGGER, bridge, nf_plugin_copy, unpack_nf_spectio
 from spectio.runner.rundir import MAIN_SCRIPT, MAX_TARGETS, RUN_ID, private_dir, write_file
 from spectio.runner.types import SHEET_FILE, ExtraFile, LaunchSpec
@@ -124,6 +124,38 @@ _RESUME = (
 # the engine it became (bash execs the last command). Without it the engine could still start
 # after a Cancel and run until its SIGKILL (FU-P3-108a).
 _ENGINE = "( [ -e {cancel} ] && exit 143; {command} )\n"
+# A Snakemake launch that stops at a gate (T12, `smkgate`): the rule graph gives the rules of
+# `--until`, or the launch ends there with the reason, for a gate is never ignored in silence.
+SMK_DRY_S = 900
+_GATE_TARGETS = (
+    "(umask 077; {timeout} --foreground {s} {command} > {out} 2> {err}) || {{\n"
+    "  [ -e {cancel} ] && exit 143\n"
+    "  {tail} -n 40 {err} >&2\n"
+    "  echo 'spectio: this run cannot stop at its gate: its rule graph was not read' >&2; exit 1; }}\n"
+    "{python} -m spectio.runner.smkgate targets {own} {out} || exit 1\n"
+    "{rm} -f {out} {err}\n"
+    "[ -e {cancel} ] && exit 143\n"
+)
+# After an engine that ended well only, and never a reason for the run to fail: what could not
+# be counted is said as such (`-`).
+_AFTER = "spectio_code=$?\nif [ $spectio_code = 0 ] && [ ! -e {cancel} ]; then\n{body}fi\nexit $spectio_code\n"
+_GATE_LEFT = (
+    "  spectio_o={out}\n"
+    "  (umask 077; {timeout} --foreground {s} {command} > {out} 2>&1) || spectio_o=-\n"
+    '  {python} -m spectio.runner.smkgate left {own} {n} "$spectio_o" || :\n'
+    "  {rm} -f {out}\n"
+)
+_TEMP_LIST = (
+    "  spectio_o={out}; spectio_d=0\n"
+    "  (umask 077; {timeout} --foreground {s} {command} -n > {out} 2>&1) || spectio_o=-\n"
+)
+_TEMP_DELETE = (
+    '  [ "$spectio_o" != - ] && {timeout} --foreground {s} {command} > /dev/null && spectio_d=1\n'
+)
+_TEMP_SAY = (
+    '  {python} -m spectio.runner.smkgate temp {own} "$spectio_o" "$spectio_d" || :\n'
+    "  {rm} -f {out}\n"
+)
 # conda's package cache (#378): on a BeeGFS client, conda's downloads into a shared directory read
 # back empty, so each launch gets a private (0700) node-local one, removed when the head exits.
 # Under /tmp, never $TMPDIR: a login profile may point TMPDIR at the shared scratch (seen on a
@@ -336,8 +368,10 @@ def engine_args(spec: LaunchSpec) -> list[str]:
         raise ValueError("a Snakemake launch takes one profile")
     if spec.engine == "snakemake" and spec.process_overrides:
         raise ValueError("only a Nextflow launch takes process_overrides")
-    if spec.skip and (spec.engine != "nextflow" or spec.target is not None):
-        raise ValueError("only a whole Nextflow pipeline stops at a gate")
+    if spec.skip and spec.target is not None:
+        raise ValueError("only a whole pipeline stops at a gate")
+    if spec.engine == "snakemake" and bool(spec.skip) != bool(spec.until):
+        raise ValueError("a Snakemake launch stops at a gate with both `until` and `skip`")
     target = spec.target
     if spec.engine == "nextflow":
         if any((spec.workdir, spec.params_file, spec.workflow_profile, spec.targets)):
@@ -438,6 +472,8 @@ def engine_args(spec: LaunchSpec) -> list[str]:
         if target is not None and any(_stops(arg) for arg in spec.extra_args):
             # A target never meets a stop flag: those belong to stage gates (api §5.10).
             raise ValueError("[engines] extra_args.snakemake holds a stop flag beside a target")
+        if spec.until and any(_stops(arg) for arg in spec.extra_args):
+            raise ValueError("[engines] extra_args.snakemake holds a stop flag beside a gate")
         if spec.slurm is not None:
             # `--cpus-per-task 0` is refused by sbatch: a rule that declares `threads: 0` runs
             # with 1 (inbox #224). Before `--cores`, which ends the flag's list of values; a rule
@@ -797,6 +833,34 @@ def list_rules_args(spec: LaunchSpec) -> list[str]:
     return _snakemake_base(spec) + spec.extra_args + ["--list-rules"]
 
 
+def dry_args(spec: LaunchSpec, *flags: str) -> list[str]:
+    """The launch's own arguments, with `flags` and no Spectio logger: its events would enter the
+    run's spool. `--nocolor` takes the logger's place, for a flag must follow the software
+    method's list of values (CR-03)."""
+    args = engine_args(spec)
+    at = args.index("--logger")
+    return [*args[:at], "--nocolor", *args[at + 2 :], *flags]
+
+
+def _after_engine(spec: LaunchSpec, own: str, shared: dict[str, str]) -> str:
+    """What the head does once a Snakemake launch of a run with gates ended well (T12)."""
+
+    def shell(*flags: str) -> str:
+        return " ".join([spec.engine_cmd, *map(shlex.quote, dry_args(spec, *flags))])
+
+    out = shlex.quote(own + "/gate-dry.tmp")
+    if spec.until:
+        dry = shell("-n", "--quiet", "rules")
+        body = _GATE_LEFT.format(command=dry, out=out, n=spec.launch_n, **shared)
+    else:
+        listing = shell("--delete-temp-output")
+        body = _TEMP_LIST.format(command=listing, out=out, **shared)
+        if spec.temp == "delete":
+            body += _TEMP_DELETE.format(command=listing, **shared)
+        body += _TEMP_SAY.format(out=out, **shared)
+    return _AFTER.format(body=body, cancel=shared["cancel"])
+
+
 def _sets_concurrency(arg: str) -> bool:
     """`--cores`, `--jobs`, `-c` or `-j`, with or without its value attached."""
     return arg.split("=", 1)[0] in ("--cores", "--jobs") or arg[:2] in ("-c", "-j")
@@ -937,7 +1001,8 @@ def render_head_script(spec: LaunchSpec) -> str:
     exports = " ".join(f"{k}={shlex.quote(v)}" for k, v in engine_env(spec).items())
     command = " ".join([spec.engine_cmd, *map(shlex.quote, engine_args(spec))])
     tools = {
-        t: shlex.quote(shutil.which(t) or t) for t in ("timeout", "mv", "rm", "stat", "mktemp")
+        t: shlex.quote(shutil.which(t) or t)
+        for t in ("timeout", "mv", "rm", "stat", "mktemp", "tail")
     }
     own = str(_spectio(spec))
     # #378: conda's package cache is the head's own, per launch — unless the environment's env
@@ -1043,7 +1108,23 @@ def render_head_script(spec: LaunchSpec) -> str:
                 command=" ".join([spec.engine_cmd, *map(shlex.quote, prebuild)]),
                 cancel=shlex.quote(own + "/cancel"),
             )
-    inner += _ENGINE.format(cancel=shlex.quote(own + "/cancel"), command=command)
+    shared = {
+        "timeout": tools["timeout"],
+        "rm": tools["rm"],
+        "s": str(SMK_DRY_S),
+        "own": shlex.quote(own),
+        "python": shlex.quote(sys.executable),
+        "cancel": shlex.quote(own + "/cancel"),
+    }
+    if spec.engine == "snakemake" and spec.until:
+        graph = " ".join([spec.engine_cmd, *map(shlex.quote, dry_args(spec, "-n", "--rulegraph"))])
+        out, err = shlex.quote(own + "/gate-graph.tmp"), shlex.quote(own + "/gate-graph.err")
+        inner += _GATE_TARGETS.format(command=graph, out=out, err=err, tail=tools["tail"], **shared)
+        # rule names only, checked by `smkgate`: the words of the file are the flag's values
+        command += f" --until $(< {shlex.quote(own + '/' + smkgate.TARGETS)})"
+    inner += _ENGINE.format(cancel=shared["cancel"], command=command)
+    if spec.engine == "snakemake" and (spec.until or spec.temp is not None):
+        inner += _after_engine(spec, own, shared)
     line = banner(spec)
     return _HEAD.format(
         engine_dir=shlex.quote(str(spec.engine_dir)),
@@ -1583,5 +1664,8 @@ def write_launch_files(spec: LaunchSpec) -> Path:
             if _retries(spec):  # the module `--set-resources` expressions call (api §5.7)
                 shutil.copyfile(retry.__file__, pylib / "spectio_retry.py")
             _write_snakemake_layers(fd, spec)  # api §5.14
+            if spec.until:  # T12
+                globs = {"until": spec.until, "skip": spec.skip}
+                write_file(fd, smkgate.GATE, json.dumps(globs).encode())
         write_file(fd, "head.sh", script)
     return _spectio(spec) / "head.sh"
