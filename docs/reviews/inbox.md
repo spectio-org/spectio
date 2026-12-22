@@ -2845,7 +2845,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
   - IT: (I1) metadata list only; (I2) I1 plus break-glass with a reason, an hour and an owner notice; (I3) an admin reads everything.
   - Duplicate as the tutor's own run: (a) from the launch template only, after the tutor read ships; (b) not now.
 - **Recommendation:** support (2) when a core facility joins in this wave, else (1); IT I1 now, I2 later; duplicate (a) as its own lot; the smoke script reads group roles from `/me`.
-- **State:** open, **not applied** (a model of access is Thomas's call). No spec or code changed; a build lot waits for the answer.
+- **State:** decided (Thomas, 2026-12-22), not built. Support: (1), a tutor in each group. IT: (I3), an instance admin reads everything, with no reason and no owner notice. Duplicating a run as a tutor was not asked again and stays open. Next: a lot that updates the owning spec, then the build.
 
 ### #206 · Lot T9-PROGRESS-G6 blocked after two failed attempts (autopilot driver, 2026-12-17)
 
@@ -2951,7 +2951,8 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
   - (B) Queue and detail side by side: a narrow grouped queue beside the selected gate, J / K to move. Fastest through many gates, but the evidence is about 330 px narrower, the queue is a list rather than a table, and §4.5 needs an edit.
 - **Recommendation:** A. It is §4.5 as written, no spec edit; states (six) and phone are drawn for A.
 - **API gaps either way:** gate waiting time and who can decide, the latest suggestion, which evidence view a gate declares, a preview of what reruns after pending changes; `web/src/api.ts` has no gate calls yet.
-- **State:** open, **not assumed** (a UI board choice is Thomas's). Answer with a `board chosen: A|B` line; a Review build lot waits on it.
+- **State:** decided (Thomas, 2026-12-22): layout A, evidence first. The build lot is not written yet; it takes the id G7-BUILD-REVIEW.
+- board chosen: G7-BUILD-REVIEW (layout A)
 
 ### #219 · Engine starting while the image pull job runs (option D): design done, build or not? (lot T1-START-EARLY, 2026-12-19)
 
@@ -3146,6 +3147,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** G3 asks for at least 90 % agreement. The published figure (18/25, 72 %) covers rounds 6 and 7 only. Counted over all rounds it is about 35/63 (56 %): Nextflow 27/31, Snakemake 8/32. Most disagreements are `ready` or `overlay` pipelines that failed with class `pipeline`. Example: `rna-seq-kallisto-sleuth` starts well, then one of its own tools exits 1 on its test data; a check that only reads files cannot see that.
 - **Options:** (a) keep the rule: every such failure counts against `check`, and 90 % may be out of reach; (b) keep that figure and publish a second one beside it, which leaves out the failures that only a run can show; (c) replace the rule by the second figure.
 - **Recommendation:** (b). Which of the two the 90 % applies to is Thomas's choice, because it changes the goal. **Assumed: steering:** the rule and the goal stay as they are; lot G3-AGREEMENT-CAUSES sorts the disagreements, so both figures can be read.
+- **State:** decided in part (Thomas, 2026-12-22): publish both figures (b). Thomas also set the corpus target: 50 Snakemake and 50 Nextflow pipelines executed end to end. Which figure the 90 % applies to was not answered: it stays on the raw one until Thomas says otherwise.
 
 ### #245 · Which Snakemake version the `Resources` rule of `check` judges against (G3-AGREEMENT-CAUSES, 2026-12-21)
 

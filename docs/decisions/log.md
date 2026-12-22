@@ -2187,3 +2187,13 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-R15-ENGINE-PICK (track T11), and G3-CHECK-RESOURCES-PUBLISH after G3-R15-RUN. Round 15 runs its Snakemake rows before new Nextflow ones, and re-runs dna-seq-varlociraptor with `--cores 16`.
 - **Why.** Snakemake 9.18 and later break scripts under Python 3.9 or older ([analysis](../research/snakemake-old-python-2026-12-21.md)), and the 13 candidates were chosen before this was known. Snakemake has 14 greens of the 24 needed; Nextflow has 57. The check report covers 311 pipelines, so it is regenerated once, with the round 15 runs counted.
 - **Where.** [Steering review 2026-12-21 23:20](../reviews/steering-2026-12-21-2320.md).
+
+## 2026-12-22 — Corpus target 50 + 50, two `check` figures, support and IT access, Review layout (Thomas)
+
+- **Corpus (G3).** Target: 50 Snakemake and 50 Nextflow pipelines executed end to end (was 30 of each with at least 80 % green, so 24). Now: Nextflow 57, Snakemake 14, so the work left is on Snakemake.
+- **`check` agreement.** Two figures are published: the raw one, and one that leaves out failures only a run can show. The 90 % goal stays on the raw figure until Thomas says which one it applies to.
+- **Support.** A support person is a tutor in each group they help; no new role.
+- **IT.** An instance admin reads every run, with no reason to give and no notice to the owner.
+- **Review page.** Layout A, evidence first (`Proposal-Review-A`).
+- **Not done yet.** No spec or code is changed by this entry.
+- **Where.** [Inbox](../reviews/inbox.md) #205, #218, #244.
