@@ -2,7 +2,8 @@
 
 The shape of checking-scenarios §12.1 built so far: a file holds `workflow`, `stages[]` and
 `gates` (T12, 2026-12-22: a title and checks on a table; no watch, no `important`), with
-`delete_temp` beside them, and every other key is refused. A stage's `match` holds `fnmatchcase` globs on the fully qualified process
+`delete_temp` beside them, and every other key is refused. A stage's `match` holds `fnmatchcase`
+globs on the fully qualified process
 name (Nextflow) or the rule name (Snakemake). Parsing YAML is the server's: this module takes the
 loaded value, so the SDK needs no YAML library.
 """
