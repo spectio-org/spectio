@@ -2190,8 +2190,8 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 
 ## 2026-12-22 — Corpus target 50 + 50, two `check` figures, support and IT access, Review layout (Thomas)
 
-- **Corpus (G3).** Target: 50 Snakemake and 50 Nextflow pipelines executed end to end (was 30 of each with at least 80 % green, so 24). Now: Nextflow 57, Snakemake 14, so the work left is on Snakemake.
-- **`check` agreement.** Two figures are published: the raw one, and one that leaves out failures only a run can show. The 90 % goal stays on the raw figure until Thomas says which one it applies to.
+- **Corpus (G3).** Target: 50 Snakemake and 50 Nextflow pipelines executed end to end, at least 90 of the 100 green if possible (was 30 of each with at least 80 % green, so 24). Now: Nextflow 57, Snakemake 14, so the work left is on Snakemake.
+- **`check` agreement.** Two figures are published: the raw one, and one that leaves out failures only a run can show. The 90 % agreement goal applies to the second one.
 - **Support.** A support person is a tutor in each group they help; no new role.
 - **IT.** An instance admin reads every run, with no reason to give and no notice to the owner.
 - **Review page.** Layout A, evidence first (`Proposal-Review-A`).

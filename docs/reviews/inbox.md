@@ -3149,7 +3149,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** G3 asks for at least 90 % agreement. The published figure (18/25, 72 %) covers rounds 6 and 7 only. Counted over all rounds it is about 35/63 (56 %): Nextflow 27/31, Snakemake 8/32. Most disagreements are `ready` or `overlay` pipelines that failed with class `pipeline`. Example: `rna-seq-kallisto-sleuth` starts well, then one of its own tools exits 1 on its test data; a check that only reads files cannot see that.
 - **Options:** (a) keep the rule: every such failure counts against `check`, and 90 % may be out of reach; (b) keep that figure and publish a second one beside it, which leaves out the failures that only a run can show; (c) replace the rule by the second figure.
 - **Recommendation:** (b). Which of the two the 90 % applies to is Thomas's choice, because it changes the goal. **Assumed: steering:** the rule and the goal stay as they are; lot G3-AGREEMENT-CAUSES sorts the disagreements, so both figures can be read.
-- **State:** decided in part (Thomas, 2026-12-22): publish both figures (b). Thomas also set the corpus target: 50 Snakemake and 50 Nextflow pipelines executed end to end. Which figure the 90 % applies to was not answered: it stays on the raw one until Thomas says otherwise.
+- **State:** decided in part (Thomas, 2026-12-22): publish both figures (b). Thomas also set the corpus target: 50 Snakemake and 50 Nextflow pipelines executed end to end. Same day, second answer: the 90 % agreement goal applies to the second figure, and at least 90 of the 100 pipelines should end green, if possible.
 
 ### #245 · Which Snakemake version the `Resources` rule of `check` judges against (G3-AGREEMENT-CAUSES, 2026-12-21)
 
