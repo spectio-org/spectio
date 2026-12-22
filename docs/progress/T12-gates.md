@@ -45,6 +45,10 @@ Real Nextflow 26.04.6 runs through the HTTP API, in a Linux container:
 
 The first gate was also approved by clicking in the app, and the run went on.
 
+## Follow-ups
+
+- **Phone top bar, 2026-12-22.** Every page scrolled sideways by 3 px on a 390 px phone: the top bar needed 393 px. Its side padding goes from 12 to 8 px. Measured in Chromium on seven pages at 393, 390 and 360 px: no overflow left.
+
 ## Limits
 
 - Nextflow and the server's own runner only. A gate on Snakemake, a module target or a user's own runner fails the launch with the reason.
