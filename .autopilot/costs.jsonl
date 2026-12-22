@@ -392,3 +392,6 @@
 {"at": 1797934455.242369, "usd": 1.2301576000000003, "kind": "lot", "step": "G3-MEM-UNIT-EVAL"}
 {"at": 1797934634.341064, "usd": 0.31767720000000005, "kind": "lot", "step": "G3-SMK-RETRY-LAND"}
 {"at": 1797935323.510599, "usd": 0.9227168000000001, "kind": "lot", "step": "G3-SMK-MEM-STRING"}
+{"at": 1797937419.096447, "usd": 1.7767255999999998, "kind": "lot", "step": "G3-SMK-CANDIDATES-2"}
+{"at": 1797956618.475206, "usd": 2.8192748, "kind": "lot", "step": "G3-R15-RUN"}
+{"at": 1797957303.576481, "usd": 1.8608589999999998, "kind": "steer", "step": "steer"}

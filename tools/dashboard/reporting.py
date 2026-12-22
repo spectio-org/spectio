@@ -76,7 +76,7 @@ def goals_simple() -> dict:
     steer = {}
     reviews = sorted(Path("docs/reviews").glob("steering-*.md"))
     if reviews:
-        for m in re.finditer(r"^\| (G\d+)[^|]*\| ([^|]*)\| [^|]*\| ([^|]*)\|", reviews[-1].read_text(), re.M):
+        for m in re.finditer(r"^\| (G\d+)(?![\d-])[^|]*\| ([^|]*)\| [^|]*\| ([^|]*)\|", reviews[-1].read_text(), re.M):
             steer[m.group(1)] = {"measure": plain(m.group(2)), "verdict": plain(m.group(3)).lower()}
     goals = []
     try:  # one plain sentence per goal, hand-written beside the goals file
@@ -115,7 +115,9 @@ def next_up() -> list:
                     meta.setdefault(lot["id"], lot)
         except (OSError, yaml.YAMLError):
             continue
-    manual = set(re.findall(r"manual:\s*(T\d+)", Path("docs/reviews/inbox.md").read_text(), re.M)) if Path("docs/reviews/inbox.md").exists() else set()
+    manual = set(re.findall(r"^[\s>*`\-]*manual:\s*(T\d+)", Path("docs/reviews/inbox.md").read_text(), re.M)) if Path("docs/reviews/inbox.md").exists() else set()
+    inbox = Path("docs/reviews/inbox.md").read_text() if Path("docs/reviews/inbox.md").exists() else ""
+    chosen = set(re.findall(r"^[\s>*`\-]*board chosen:\s*(\S+)", inbox, re.M))
     for lid, lot in meta.items():
         if lot.get("status") == "rejected" or state.get(lid, {}).get("status") in ("done", "blocked", "skipped"):
             continue
@@ -126,8 +128,10 @@ def next_up() -> list:
             title = re.sub(r"^#+\s*", "", title)
             title = re.sub(r"^(Lot\s+)?[\w.-]+:\s*", "", title)
             title = re.sub(r"\s*\([^)]*\)\s*$", "", plain(title))
-        needs = lot.get("needs") or []
-        out.append({"id": lid, "goal": lot.get("goal") or "?", "what": (title[:1].upper() + title[1:])[:140] or lid,
+        needs = [n for n in lot.get("needs") or [] if n != "thomas" or lid not in chosen]
+        run = state.get(lid, {})
+        out.append({"id": lid, "since": run.get("started_at") if run.get("status") == "running" else None,
+                    "goal": lot.get("goal") or "?", "what": (title[:1].upper() + title[1:])[:140] or lid,
                     "you": "thomas" in needs or lot.get("track") in manual,
                     "why": "a board pick" if "thomas" in needs and str(lot.get("goal")) == "G7" else
                            "your go" if "thomas" in needs else "your OK (manual track)" if lot.get("track") in manual else ""})

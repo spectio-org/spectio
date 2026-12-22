@@ -2214,3 +2214,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **`temp()` files left at the end.** Spectio leaves them and the run page says so. A pipeline can ask for their removal with `delete_temp: true` in `spectio.yml`, and the owner with a button on the run page (a second PR).
 - **`onsuccess:`.** It runs at each stop. Accepted and documented; no pipeline is refused for it.
 - **Where.** [checking-scenarios §12](../specs/checking-scenarios.md#12-spectioyml-reference), [T12](../progress/T12-gates.md); spike: [PR #525](https://github.com/spectio-org/spectio/pull/525).
+
+## 2026-12-22 — Steering 17:30: fix the retry on older Snakemake, then run round 16 (assumed: steering)
+
+- **Decided.** Admitted G3-SMK-RETRY-OLD-ENGINE, then G3-R16-RUN (it waits for the first), G6-SMOKE-ROLES and G7-PAGES-REFRESH (route `refract-box`). Rejected G7-BUILD-REVIEW: the Review page was built the same day outside the queue.
+- **Why.** Snakemake has 27 greens of the 50 Thomas now asks for, and every SLURM launch on 9.16.1 fails until the retry is fixed (inbox #249). The smoke script and the G7 page list still describe the state before Thomas's answers to #205 and #218.
+- **Where.** [Steering review 2026-12-22 17:30](../reviews/steering-2026-12-22-1730.md).

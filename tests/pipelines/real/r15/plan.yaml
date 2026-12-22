@@ -1,0 +1,348 @@
+# Run catalog of corpus round 15 (lot G3-R15-RUN, 2026-12-22): rows picked by their chance to end green (inbox #239).
+# Order: items 1-3 of the brief (re-runs), then candidates.yaml in its order. mirflowz, RDscan and gatk-variant-calling are left out.
+# `engine_version` is sent to the launch (api §5.14). `needs_cores` rows run last, with `--cores` in [engines] extra_args.
+plan:
+- n: 122
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/airrflow
+  version: 5.1.2
+  software: apptainer
+  why: 'item 1: Spectio cause fixed since (G3-NF-PULL-ROBUST)'
+  test_profile: test,apptainer
+- n: 126
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/lsmquant
+  version: 1.0.3
+  software: apptainer
+  why: 'item 1: Spectio cause fixed since (G3-NF-PULL-ROBUST)'
+  test_profile: test,apptainer
+- n: 132
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/chipseq
+  version: 1345df8a53e59772486dcd9a6dde4437a97ae6ed
+  software: conda
+  why: 'item 1: NoneType|type is an engine cause (inbox #246); 9.16.1'
+  directory: .test
+  args: --configfile .test/config_single_end_reduced/config.yaml
+  engine_version: 9.16.1
+- n: 17
+  kind: pipeline
+  engine: snakemake
+  location: epigen/unsupervised_analysis
+  version: v4.0.1
+  software: conda
+  why: 'item 1: NoneType|type engine cause (inbox #246); 9.16.1'
+  directory: .
+  args: ''
+  engine_version: 9.16.1
+- n: 29
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/smallRNA-seq
+  version: v0.7.0
+  software: conda
+  why: 'item 1: engine pick (note section 4), te_small reads params; 9.16.1'
+  directory: .test
+  args: ''
+  engine_version: 9.16.1
+- n: 11
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/methyl-seq
+  version: v0.6.0
+  software: conda
+  why: 'item 2: family L on 9.16.1 with the defaults-channel mapping'
+  directory: .test
+  args: ''
+  engine_version: 9.16.1
+- n: 21
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/rna-seq-salmon-deseq2
+  version: v0.9.0
+  software: conda
+  why: 'item 2: family L on 9.16.1 with the defaults-channel mapping'
+  directory: .test
+  args: ''
+  engine_version: 9.16.1
+- n: 42
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/rna-seq-star-tetranscripts
+  version: v0.9.0
+  software: conda
+  why: 'item 2: family L on 9.16.1 with the defaults-channel mapping'
+  directory: .test
+  args: ''
+  engine_version: 9.16.1
+- n: 118
+  kind: pipeline
+  engine: snakemake
+  location: vollgerlab/StainedGlass
+  version: v0.6
+  software: conda
+  why: 'item 3: round 14 failed on the command after the override; 9.16.1 keeps a bare mem (mem-string note)'
+  directory: .
+  args: ''
+  engine_version: 9.16.1
+  set_resources:
+    make_windows:
+      mem_mib: 2048
+    split_windows:
+      mem_mib: 2048
+    window_fa:
+      mem_mib: 4096
+    split_fa:
+      mem_mib: 4096
+    aln_prep:
+      mem_mib: 4096
+    query_prep:
+      mem_mib: 4096
+    aln:
+      mem_mib: 4096
+    merge_list:
+      mem_mib: 8192
+    merge_aln:
+      mem_mib: 4096
+    sort_aln:
+      mem_mib: 2048
+    identity:
+      mem_mib: 8192
+    pair_end_bed:
+      mem_mib: 65536
+    make_R_figures:
+      mem_mib: 65536
+    cooler_strand:
+      mem_mib: 65536
+    cooler_identity:
+      mem_mib: 65536
+    cooler_zoomify_i:
+      mem_mib: 8192
+    cooler_zoomify_s:
+      mem_mib: 8192
+    cooler_density_d:
+      mem_mib: 65536
+    cooler_zoomify_d:
+      mem_mib: 8192
+- n: 120
+  kind: pipeline
+  engine: snakemake
+  location: aehrc/isling
+  version: f3f7dafe3e09484502278e930965ff3bc8145784
+  software: conda
+  why: 'item 3: next memory step, every rule whose mem_mb can fall under 2048 (read from its tree)'
+  directory: .
+  args: --configfile test/config/test.yml
+  set_resources:
+    index:
+      mem_mib: 2048
+    align_bwa_virus_single:
+      mem_mib: 2048
+    align_bwa_virus_paired:
+      mem_mib: 2048
+    combine_bwa_virus:
+      mem_mib: 2048
+    extract_to_fastq_single:
+      mem_mib: 2048
+    extract_vAligned_paired:
+      mem_mib: 2048
+    extract_to_fastq_paired:
+      mem_mib: 2048
+    align_bwa_host_single:
+      mem_mib: 2048
+    align_bwa_host_paired:
+      mem_mib: 2048
+    combine_host:
+      mem_mib: 2048
+    merge_virus_sams:
+      mem_mib: 2048
+    merge_host_sams:
+      mem_mib: 2048
+    host_stats:
+      mem_mib: 2048
+    virus_stats:
+      mem_mib: 2048
+    find_ints:
+      mem_mib: 2048
+    combine_ints:
+      mem_mib: 2048
+    post_filter:
+      mem_mib: 2048
+    exclude_bed:
+      mem_mib: 2048
+    include_bed:
+      mem_mib: 2048
+    post_final:
+      mem_mib: 2048
+    separate_unique_locations:
+      mem_mib: 2048
+    rmd_summary_dataset:
+      mem_mib: 2048
+    rmd_summary:
+      mem_mib: 2048
+    merged_bed:
+      mem_mib: 2048
+    summarise:
+      mem_mib: 2048
+    ucsc_bed:
+      mem_mib: 2048
+    check_bam_input_is_paired:
+      mem_mib: 2048
+    bam_to_fastq:
+      mem_mib: 2048
+    dedupe:
+      mem_mib: 2048
+    count_fastq:
+      mem_mib: 2048
+    split_fastq:
+      mem_mib: 2048
+    seqPrep:
+      mem_mib: 2048
+    seqPrep_unmerged:
+      mem_mib: 2048
+- n: 113
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/dna-seq-varlociraptor
+  version: v6.13.1
+  software: conda
+  why: 'item 1: pipe group needs 10 cores, head gives 8 (patterns note decision 4)'
+  directory: .test
+  args: --configfile .test/config-simple/config.yaml
+  needs_cores: 16
+- n: 201
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/snakemake-workflow-template
+  version: v1.3.0
+  software: conda
+  why: 'item 4: never run; Three small envs with exact pins; reads are simulated from a yeast genome fetched from https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/146/045/.'
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+- n: 202
+  kind: pipeline
+  engine: snakemake
+  location: KasperSkytte/snakemake_savont
+  version: v2.1.1
+  software: conda
+  why: 'item 4: never run; Reads and both databases are in .test; exact pins. The rule downloads a database only when it is missing.'
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+- n: 203
+  kind: pipeline
+  engine: snakemake
+  location: KasperSkytte/snakemake_usearch
+  version: v1.2.1
+  software: conda
+  why: 'item 4: never run; Reads and database are in .test; one env with exact pins. usearch 11.0.667 comes from a conda channel and CI passes no secret; its licence terms are [to be validated].'
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+- n: 204
+  kind: pipeline
+  engine: snakemake
+  location: cmc-aau/nanopore_16Samp
+  version: v2.0.7
+  software: conda
+  why: 'item 4: never run; Reads (about 24 MB) and a 2 kB database are in .test; exact pins. --use-conda is the CI flag.'
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+- n: 205
+  kind: pipeline
+  engine: snakemake
+  location: hzi-bifo/snakemake-workflow-univec-removal
+  version: v1.0.0
+  software: conda
+  why: 'item 4: never run; Reads are in .test/data; UniVec from https://ftp.ncbi.nlm.nih.gov/pub/UniVec/. CI runs .test/Snakefile, which imports the workflow as a module; envs are unpinned. Wrapper envs
+    [to be validated].'
+  directory: .test
+  args: --configfile .test/config/config.yaml --snakefile .test/Snakefile
+  engine_version: 9.16.1
+- n: 206
+  kind: pipeline
+  engine: snakemake
+  location: deleopemipo001-yachty/snakemake-rnaseq-de
+  version: v1.0.0
+  software: conda
+  why: 'item 4: never run; Reads and a 2.5 MB reference are in .test (ref mode local); pinned envs. Two targets in the CI command: whether the launch accepts them is [to be validated].'
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+- n: 207
+  kind: pipeline
+  engine: snakemake
+  location: mariaelf97/amplicon_sequencing_simulator
+  version: v1.1.0
+  software: conda
+  why: 'item 4: never run; Genome and primer BED are in .test; no download. freyja.yaml is a 177-line export, so the solve may fail.'
+  directory: .
+  args: --configfile .test/config.yaml
+  engine_version: 9.27.2
+- n: 208
+  kind: pipeline
+  engine: snakemake
+  location: tdayris/fair_genome_indexer
+  version: 3.10.0
+  software: conda
+  why: 'item 4: never run; S. cerevisiae R64-1-1 release 110, downloaded by the ensembl-sequence wrapper from ftp://ftp.ensembl.org/pub (address read in wrapper v4.3.0; the version the pipeline calls is
+    [to be validated], as is FTP access from the site).'
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+- n: 209
+  kind: pipeline
+  engine: snakemake
+  location: modelblocks-org/module_geo_boundaries
+  version: v1.0.2
+  software: conda
+  why: 'item 4: never run; CI runs "snakemake --use-conda --cores 1" in tests/integration through pytest. The workflow downloads geoBoundaries, Overture, NUTS and GADM boundaries (releases in settings.yaml;
+    the exact hosts are in the workflow scripts, [to be validated]). Overture is set to latest.'
+  directory: tests/integration
+  args: --configfile tests/integration/test_config.yaml --snakefile tests/integration/Snakefile
+  engine_version: 9.27.2
+- n: 210
+  kind: pipeline
+  engine: snakemake
+  location: daspacio9/pooledpremiumpcrpipeline2
+  version: v4.0.2
+  software: conda
+  why: 'item 4: never run; Reads and barcodes are in .test; envs are unpinned and include medaka, whose model download is [to be validated].'
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+- n: 211
+  kind: pipeline
+  engine: snakemake
+  location: dlaehnemann/rna-seq-conservative-fold-change-without-replicates
+  version: v1.5.1
+  software: conda
+  why: 'item 4: never run; Kallisto quantifications and annotation are in .test; envs are unpinned (R, SPIA, gseapy) and Enrichr libraries are fetched by gseapy (address not read, [to be validated]).'
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.16.1
+- n: 212
+  kind: pipeline
+  engine: snakemake
+  location: isaacvock/PROseq_etal
+  version: v1.0.0
+  software: conda
+  why: 'item 4: never run; Reads, a 47 MB genome and the GTF are in .test; envs mostly unpinned. The global container (continuumio/miniconda3) is unused without apptainer.'
+  directory: .test
+  args: --configfile .test/config_ChIP/config.yaml
+  engine_version: 9.16.1
+- n: 213
+  kind: pipeline
+  engine: snakemake
+  location: dlaehnemann/create-ecdna-testing-data
+  version: v1.0.0
+  software: conda
+  why: 'item 4: never run; Simulation only: GRCh38 release 112 chromosomes (under 5 GB) from ftp://ftp.ensembl.org/pub through the ensembl-sequence wrapper. Unpinned envs, human-size minimap2 work.'
+  directory: .
+  args: --configfile config/config.yaml
+  engine_version: 9.16.1

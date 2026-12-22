@@ -3180,3 +3180,22 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) narrow this lot's exit check to `test_retry.py` and `test_headscript.py` with `-k retry`, then merge `lot/G3-SMK-RETRY-DOUBLED`; (b) a separate change marks the `/proc` tests as Linux-only, so they are skipped on macOS; (c) run the check on Linux.
 - **Recommendation:** (a) now, (b) as its own lot. **Not applied:** a lot does not change its own exit check or skip a test to pass it.
 - **State:** (a) applied by steering, 2026-12-21; (b) is lot G1-PROC-TESTS-LINUX.
+
+### #249 · Retry with more breaks every SLURM launch on Snakemake 9.16.1 (G3-R15-RUN, 2026-12-22)
+
+- **What:** on 9.16.1 the `__import__('spectio_retry')` expressions in `--set-resources` are passed on as text. `runtime` stops the head (`Cannot parse runtime value into minutes`); in one row the text reached `sbatch`. 11 of 11 launches on 9.16.1 failed this way in round 15; 9.27.2 evaluates them. The versions in between were not tried **[to be validated]**.
+- **Options:** (a) retry only on engine versions known to evaluate the expression, plain values and no `--retries` otherwise; (b) find a form both versions evaluate; (c) drop 9.16.1 as a selectable engine.
+- **Recommendation:** (a), in lot G3-SMK-RETRY-OLD-ENGINE. **Assumed:** for round 15 only, retry was turned off on the corpus server (`[engines] extra_args` `--retries 0`, removed after the round) and the 9.16.1 rows were launched again.
+
+### #250 · `--cores` in `[engines] extra_args` makes Spectio drop `--jobs` (G3-R15-RUN, 2026-12-22)
+
+- **What:** `_sets_concurrency` treats `--cores` as the concurrency setting, so no `--jobs` is added and a SLURM launch stops with `maximum number of parallel jobs/used nodes has to be specified` (row 113). `--cores` also has no per-launch form, so a pipeline whose pipe group needs more than 8 cores needs a server-wide change.
+- **Options:** (a) on a SLURM launch add `--jobs` unless `--jobs`/`-j` is given (`--cores` only caps threads); (b) document that both must be given; (c) a per-launch `cores` value.
+- **Recommendation:** (a), with the retry fix. **Assumed:** for row 113 both flags were given, and removed after the run.
+
+### #251 · The Mac's disk is nearly full: 22 GB free (steer, 2026-12-22)
+
+- **What:** `df -g /` went from 44 to 22 GB free during lot G3-R15-RUN, whose own temporary folder was deleted; the cause was not found. The steering rule needs at least 15 GB free before a lot that pulls or builds anything. `git worktree list` shows about 129 worktrees; their size was not measured.
+- **Options:** (a) Thomas looks at what grew and removes old worktrees himself; (b) a read-only lot lists the merged worktrees with their sizes, and Thomas approves the list; (c) leave it: heavy local lots stop under 15 GB.
+- **Recommendation:** (b), since worktrees may hold unmerged work.
+- **State:** open. *Assumed: steering:* (c) until Thomas answers. Nothing was deleted and no lot was queued. The two corpus lots that touch the disk have the limit in their briefs.
