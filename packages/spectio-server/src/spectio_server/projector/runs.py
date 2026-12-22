@@ -39,7 +39,9 @@ ENGINE_ENDED = frozenset({"succeeded", "failed"})
 _NEXT = {
     "preparing": frozenset({"queued", "failed", "cancelled"}),
     "queued": frozenset({"running", "failed", "cancelling"}),
-    "running": frozenset({"succeeded", "failed", "cancelling"}),
+    # `cancelled` straight from a run whose head has ended at a gate: nothing to stop (T12)
+    "running": frozenset({"succeeded", "failed", "cancelling", "awaiting_review", "cancelled"}),
+    "awaiting_review": frozenset({"running", "succeeded", "cancelled"}),
     "cancelling": frozenset({"cancelled"}),
 }
 MAX_FAILURE_MESSAGE = 4096  # characters of a failure message kept (SEC-NFERR-03)
@@ -85,6 +87,7 @@ class Projection:
     sources: "StageSources | None" = None  # where stage sources are read (P1 Task 27)
     dropped: Counter[str] = field(default_factory=Counter)  # paths not kept (P1 Task 28)
     lineage_id: str | None = None  # a Resume's lineage root, whose directories it runs in
+    until_stage: str | None = None  # the gated stage this launch stops after (T12)
     queue_watched: bool = False  # the stall watch reads squeue: a queued job can be told (#385)
 
     @property
@@ -107,6 +110,7 @@ class Projection:
                 launches.c.run_id,
                 launches.c.n,
                 launches.c.head_state,
+                launches.c.until_stage,
                 runs.c.state,
                 runs.c.last_seq,
                 runs.c.lineage_id,
@@ -126,6 +130,7 @@ class Projection:
             row.last_seq,
             now,
             lineage_id=row.lineage_id,
+            until_stage=row.until_stage,
         )
 
     def log(self, type_: str, payload: dict[str, Any], **columns: Any) -> None:

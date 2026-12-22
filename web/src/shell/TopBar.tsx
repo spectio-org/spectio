@@ -11,7 +11,7 @@ import { SearchDialog } from "./SearchDialog";
 import { Avatar as PersonAvatar } from "./account/Avatar";
 import { nameOf, useMe } from "./account/ProfileBadge";
 
-type To = "/" | "/runs" | "/launch" | "/compute" | "/catalog" | "/admin/users";
+type To = "/" | "/runs" | "/review" | "/launch" | "/compute" | "/catalog" | "/admin/users";
 interface Crumb {
   label: string;
   to?: string;
@@ -20,6 +20,7 @@ interface Crumb {
 
 const SECTIONS: Record<string, { label: string; to: To }> = {
   runs: { label: "Runs", to: "/runs" },
+  review: { label: "Review", to: "/review" },
   launch: { label: "Launch", to: "/launch" },
   catalog: { label: "Launchpad", to: "/catalog" },
   compute: { label: "Compute", to: "/compute" },

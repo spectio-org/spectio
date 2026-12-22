@@ -394,6 +394,13 @@ The depictio catalogue reads STAR and Salmon alignment QC through the run's `mul
 
 ## 12. `spectio.yml` reference
 
+*Built 2026-12-22, first slice ([T12](../progress/T12-gates.md), `spectio_sdk/stages.py`, `spectio_server/gates.py`):* a subset of this section, on Nextflow and the server's own runner.
+- **Read today:** `stages[].gate` and `gates.<id>: {title, checks: [{id, from, min, max, severity}]}`, with `severity: block | warn` and the one source `table:<glob>#<key column>:<value column>`, a table under the run's results directory. The other keys of §7 and §4.1 are not read.
+- **Boundary:** `ext.when = false` on the processes of later stages (§12.3). A process with no `when:` in its module runs anyway; the gate names it.
+- **All `block` checks pass:** the run goes on by itself and `approve` is recorded by `service`. This replaces the default of §12.4, which waited for a person unless `auto_approve` was set (Thomas, 2026-12-22, inbox #33). A gate with no check, or with a check that cannot be read, waits for a person.
+- **Refused, with the reason:** a gate on Snakemake, on a module target, or on a user's own runner in central mode. The launch fails instead of ignoring the gate.
+- **Example:** `tests/pipelines/synthetic/spectio.gates.yml`.
+
 *(assumed — pending Thomas, inbox #29)*
 
 This section is the single owner of the `spectio.yml` schema (author file and lab overlays). Other docs link here: [`synthesis.md`](synthesis.md) §5ter.1, [`ui-spec.md`](ui-spec.md) §5.1, [`api-and-data-model.md`](api-and-data-model.md) §6 and §13.3. A JSON Schema built from the same model ships in `spectio-sdk`; `spectio workflow validate` ([`cli-and-shared-libraries.md`](cli-and-shared-libraries.md) §2) and the overlay editor use it.

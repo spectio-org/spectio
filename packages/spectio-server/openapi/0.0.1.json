@@ -622,6 +622,110 @@
         "title": "CatalogPreset",
         "type": "object"
       },
+      "CheckResult": {
+        "properties": {
+          "check_key": {
+            "title": "Check Key",
+            "type": "string"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "item_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Key"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "severity": {
+            "enum": [
+              "block",
+              "warn",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "verdict": {
+            "enum": [
+              "pass",
+              "fail",
+              "provisional",
+              "too_large",
+              "error"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "check_key",
+          "item_key",
+          "value",
+          "verdict",
+          "severity",
+          "file",
+          "message"
+        ],
+        "title": "CheckResult",
+        "type": "object"
+      },
+      "CheckResultList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CheckResult"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "CheckResultList",
+        "type": "object"
+      },
       "ClusterFacts": {
         "description": "`GET /cluster/facts` (#401): what SLURM says of its partitions, nodes and the user's\naccounts, for the environment form. `scheduler` is null when this host has no SLURM.",
         "properties": {
@@ -1483,6 +1587,38 @@
         "title": "ConfigViolation",
         "type": "object"
       },
+      "DecisionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "approve",
+              "apply",
+              "go_back",
+              "stop"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "justification": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justification"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "DecisionIn",
+        "type": "object"
+      },
       "DefaultResources": {
         "additionalProperties": false,
         "description": "A run's `default_resources` (api \u00a75.7), in the units of \u00a75.4.",
@@ -1827,7 +1963,7 @@
       },
       "EngineVersions": {
         "additionalProperties": false,
-        "description": "The engine versions a compute offers besides the one installed (next-wave T4): a Nextflow\nversion runs through `NXF_VER`, which the Nextflow launcher downloads into its cache once;\nSnakemake has no such switch, so a Snakemake version listed here is one a launch may pin\nand the head checks against the installed one.",
+        "description": "The engine versions a compute offers besides the one installed (next-wave T4): a Nextflow\nversion runs through `NXF_VER`, which the Nextflow launcher downloads into its cache once;\nSnakemake has no such switch: a listed version with a command in `snakemake_cmds` runs that\ncommand (an installation of its own, such as `<venv>/bin/snakemake`), and one without is\npinned only when it is the installed one.",
         "properties": {
           "nextflow": {
             "default": [],
@@ -1848,6 +1984,16 @@
             "maxItems": 10,
             "title": "Snakemake",
             "type": "array"
+          },
+          "snakemake_cmds": {
+            "default": {},
+            "patternProperties": {
+              "^[0-9][0-9A-Za-z.+_-]{0,31}$": {
+                "type": "string"
+              }
+            },
+            "title": "Snakemake Cmds",
+            "type": "object"
           }
         },
         "title": "EngineVersions",
@@ -2460,6 +2606,474 @@
           "single_target"
         ],
         "title": "Features",
+        "type": "object"
+      },
+      "Gate": {
+        "description": "A gate a run stopped at (T12; api \u00a75 Gates).",
+        "properties": {
+          "can_decide": {
+            "title": "Can Decide",
+            "type": "boolean"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/GateCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "decider": {
+            "$ref": "#/components/schemas/GateDecider"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Resolution"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run": {
+            "$ref": "#/components/schemas/GateRun"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/GateStage"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "decided",
+              "expired",
+              "superseded"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/GateSummary"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "title",
+          "state",
+          "opened_at",
+          "run",
+          "stage",
+          "summary",
+          "checks",
+          "notes",
+          "decider",
+          "can_decide",
+          "resolution"
+        ],
+        "title": "Gate",
+        "type": "object"
+      },
+      "GateCheck": {
+        "description": "One declared check and its results in numbers; `unread`: items with no usable value, or 1\nwith no item when the table itself could not be read (`message` says why).",
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "integer"
+          },
+          "severity": {
+            "enum": [
+              "block",
+              "warn",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "warn",
+              "fail"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          },
+          "worst": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "min",
+          "max",
+          "severity",
+          "status",
+          "items",
+          "passed",
+          "failed",
+          "unread",
+          "worst",
+          "message"
+        ],
+        "title": "GateCheck",
+        "type": "object"
+      },
+      "GateDecider": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "GateDecider",
+        "type": "object"
+      },
+      "GateDetail": {
+        "properties": {
+          "can_decide": {
+            "title": "Can Decide",
+            "type": "boolean"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/GateCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "decider": {
+            "$ref": "#/components/schemas/GateDecider"
+          },
+          "etag": {
+            "title": "Etag",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "next_stages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Next Stages",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Resolution"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run": {
+            "$ref": "#/components/schemas/GateRun"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/GateStage"
+          },
+          "stages": {
+            "title": "Stages",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "decided",
+              "expired",
+              "superseded"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/GateSummary"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "title",
+          "state",
+          "opened_at",
+          "run",
+          "stage",
+          "summary",
+          "checks",
+          "notes",
+          "decider",
+          "can_decide",
+          "resolution",
+          "position",
+          "stages",
+          "next_stages",
+          "etag"
+        ],
+        "title": "GateDetail",
+        "type": "object"
+      },
+      "GateList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Gate"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "GateList",
+        "type": "object"
+      },
+      "GateRun": {
+        "properties": {
+          "engine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "preparing",
+              "queued",
+              "running",
+              "pausing",
+              "paused",
+              "awaiting_review",
+              "cancelling",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "workflow": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state",
+          "engine",
+          "workflow"
+        ],
+        "title": "GateRun",
+        "type": "object"
+      },
+      "GateStage": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "GateStage",
+        "type": "object"
+      },
+      "GateSummary": {
+        "description": "How many of the gate's checks passed, failed as a warning, or failed and hold the run.",
+        "properties": {
+          "fail": {
+            "title": "Fail",
+            "type": "integer"
+          },
+          "pass": {
+            "title": "Pass",
+            "type": "integer"
+          },
+          "warn": {
+            "title": "Warn",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pass",
+          "warn",
+          "fail"
+        ],
+        "title": "GateSummary",
         "type": "object"
       },
       "GpuKind": {
@@ -5275,6 +5889,94 @@
         "title": "Requested",
         "type": "object"
       },
+      "Resolution": {
+        "properties": {
+          "action": {
+            "enum": [
+              "approve",
+              "apply",
+              "go_back",
+              "stop"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_kind": {
+            "enum": [
+              "person",
+              "agent",
+              "service",
+              "cli"
+            ],
+            "title": "Actor Kind",
+            "type": "string"
+          },
+          "decided_at": {
+            "format": "date-time",
+            "title": "Decided At",
+            "type": "string"
+          },
+          "justification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justification"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "principal_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Id"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approved",
+                  "rejected"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          }
+        },
+        "required": [
+          "action",
+          "verdict",
+          "decided_at",
+          "actor_kind",
+          "principal_id",
+          "name",
+          "justification"
+        ],
+        "title": "Resolution",
+        "type": "object"
+      },
       "Resources-Input": {
         "additionalProperties": false,
         "description": "What a run asks for; null is the engine's or SLURM's default.",
@@ -6461,6 +7163,16 @@
             "title": "Failures Total",
             "type": "integer"
           },
+          "gate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunGate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "head": {
             "anyOf": [
               {
@@ -6714,6 +7426,7 @@
           "head",
           "task_counts",
           "summary",
+          "gate",
           "params",
           "stages_note",
           "stall",
@@ -6883,6 +7596,64 @@
           "state"
         ],
         "title": "RunEnvironment",
+        "type": "object"
+      },
+      "RunGate": {
+        "description": "The run's last gate (T12): the run page links to it and shows its verdict.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "justification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justification"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "decided",
+              "expired",
+              "superseded"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approved",
+                  "rejected"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "state",
+          "verdict",
+          "justification"
+        ],
+        "title": "RunGate",
         "type": "object"
       },
       "RunHistory": {
@@ -10723,6 +11494,233 @@
           }
         },
         "summary": "Features"
+      }
+    },
+    "/api/v1/gates": {
+      "get": {
+        "description": "The gates of the runs the caller reads: the open ones first, the longest waiting first,\nthen the latest. `total` counts them past `limit`.",
+        "operationId": "list_gates_api_v1_gates_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "decided",
+                    "expired",
+                    "superseded"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "run",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Gates"
+      }
+    },
+    "/api/v1/gates/{gate_id}": {
+      "get": {
+        "operationId": "get_gate_api_v1_gates__gate_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gate_id",
+            "required": true,
+            "schema": {
+              "title": "Gate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Gate"
+      }
+    },
+    "/api/v1/gates/{gate_id}/checks": {
+      "get": {
+        "description": "The results item by item, at most 1000: what failed or was not read first.",
+        "operationId": "gate_checks_api_v1_gates__gate_id__checks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gate_id",
+            "required": true,
+            "schema": {
+              "title": "Gate Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "check",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Check"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResultList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Gate Checks"
+      }
+    },
+    "/api/v1/gates/{gate_id}/decisions": {
+      "post": {
+        "operationId": "decide_api_v1_gates__gate_id__decisions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gate_id",
+            "required": true,
+            "schema": {
+              "title": "Gate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide"
       }
     },
     "/api/v1/launch:config-preview": {

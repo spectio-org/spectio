@@ -41,6 +41,7 @@ from spectio.runner.headscript import (
     engine_args,
     engine_env,
     floor_notes,
+    gate_config,
     list_rules_args,
     nextflow_config,
     render_head_script,
@@ -2745,3 +2746,27 @@ def test_retry_keeps_the_nextflow_pipelines_own_strategy(home: Path) -> None:
     spec = make_spec(home / "runs", slurm=SlurmValues(mem_mib=4096))
     text = nextflow_config(spec)
     assert "process.memory = '4096 MB'" in text and "errorStrategy" not in text
+
+
+# --- A launch that stops at a gate (T12) -------------------------------------------------------
+
+
+def test_a_gated_launch_reads_its_stop_config_last(home: Path) -> None:
+    spec = make_spec(home / "spectio-runs", skip=("ALIGN", "*:CALL_[AB]?"))
+    args = engine_args(spec)
+    assert args[args.index("-c") + 1].split(",")[-1].endswith("/.spectio/gate.config")
+    ungated = engine_args(make_spec(home / "spectio-runs"))
+    assert "gate.config" not in " ".join(ungated)
+
+
+def test_the_stop_config_turns_the_later_stages_off() -> None:
+    text = gate_config(("ALIGN", "*:CALL_[!AB]?", "it's.x"))
+    assert "withName: 'ALIGN|.*:CALL_[^AB].|it\\\\\\'s\\\\.x'" in text
+    assert "ext.when = false" in text
+    with pytest.raises(ValueError, match="control character"):
+        gate_config(("A\n}",))
+
+
+def test_only_a_whole_nextflow_pipeline_stops_at_a_gate(home: Path) -> None:
+    with pytest.raises(ValueError, match="stops at a gate"):
+        engine_args(make_spec(home / "spectio-runs", "snakemake", skip=("align",)))

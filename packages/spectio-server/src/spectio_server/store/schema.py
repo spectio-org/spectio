@@ -16,6 +16,7 @@ from sqlalchemy import (
     Column,
     DateTime,
     Dialect,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -270,6 +271,9 @@ runs = Table(
     # §5.7); null when the launch set none.
     Column("set_resources", Json),
     Column("process_overrides", Json),
+    # The gates of the run, frozen when it was prepared (T12): [{stage_id, stage, gate, title,
+    # checks, skip}] in stage order, `skip` the process globs of the later stages; null: none.
+    Column("gate_plan", Json),
     # The Nextflow entry script other than `main.nf` (#351); null: `main.nf`, or Snakemake
     Column("main_script", String),
     # P4 T5 Lot 1: the owner, the only one who launches, cancels, resumes, deletes or shares the
@@ -313,6 +317,7 @@ launches = Table(
     Column("exited_at", UTCDateTime()),
     Column("exit_code", Integer),
     Column("culprit_attempt_id", String),  # the launch's first TERMINATE failure (api §7.2)
+    Column("until_stage", String),  # the gated stage this launch stops after (T12)
     UniqueConstraint("run_id", "n"),
 )
 
@@ -416,6 +421,66 @@ run_stages = Table(
     _check("run_stages", "state", STAGE_STATES),
 )
 
+# T12, api §7: a gate opens when the launch that stops at it succeeded (one per launch), with its
+# checks as the run's plan froze them; `notes` are sentences the review page shows.
+GATE_STATES = ("open", "decided", "expired", "superseded")
+VERDICTS = ("pass", "fail", "provisional", "too_large", "error")
+SEVERITIES = ("block", "warn", "info")
+ACTIONS = ("approve", "apply", "go_back", "stop")
+
+gates = Table(
+    "gates",
+    metadata,
+    *_base(),
+    Column("run_id", String, ForeignKey("runs.id"), nullable=False),
+    Column("launch_id", String, ForeignKey("launches.id"), nullable=False),
+    Column("stage_id", String, nullable=False),
+    Column("gate_key", String, nullable=False),
+    Column("title", String, nullable=False),
+    Column("state", String, nullable=False),
+    Column("checks", Json, nullable=False),
+    Column("notes", Json, nullable=False),
+    Column("opened_at", UTCDateTime(), nullable=False),
+    UniqueConstraint("launch_id"),
+    _check("gates", "state", GATE_STATES),
+    Index("ix_gates_run", "run_id"),
+    Index("ix_gates_state", "state", "opened_at"),
+)
+
+check_results = Table(
+    "check_results",
+    metadata,
+    *_base(),
+    Column("run_id", String, ForeignKey("runs.id"), nullable=False),
+    Column("gate_id", String, ForeignKey("gates.id"), nullable=False),
+    Column("stage_id", String, nullable=False),
+    Column("check_key", String, nullable=False),
+    Column("item_key", String),  # null: the check itself could not be read
+    Column("value", Float),
+    Column("verdict", String, nullable=False),
+    Column("severity", String, nullable=False),
+    Column("file", String),  # relative to the results directory
+    Column("message", String),
+    Column("evaluated_at", UTCDateTime(), nullable=False),
+    _check("check_results", "verdict", VERDICTS),
+    _check("check_results", "severity", SEVERITIES),
+    Index("ix_check_results_gate", "gate_id"),
+)
+
+decisions = Table(
+    "decisions",
+    metadata,
+    *_base(),
+    Column("gate_id", String, ForeignKey("gates.id"), nullable=False),
+    Column("principal_id", String, ForeignKey("principals.id")),  # null: the server itself
+    Column("actor_kind", String, nullable=False),
+    Column("action", String, nullable=False),
+    Column("justification", String),
+    _check("decisions", "actor_kind", ACTOR_KINDS),
+    _check("decisions", "action", ACTIONS),
+    Index("ix_decisions_gate", "gate_id"),
+)
+
 # The processes (Nextflow) or rules (Snakemake) of a run, in first-seen order, with their stage:
 # Nextflow's from `onProcessCreate`; Snakemake's at the freeze, the rules of the detected stages,
 # then those of the rule files that `rules.txt` lists (or all of them) in the rule files' order,
@@ -502,8 +567,8 @@ GROUP_SOURCES = ("admin", "unix")
 GROUP_MEMBER_ROLES = ("member", "admin", "tutor")
 RUNNER_CREDENTIAL_KINDS = ("registration", "runner")
 
-# The instance-level half of a user principal; `instance_role` is about the instance, never about
-# a run: an admin does not read someone else's private run by default (plan §4).
+# The instance-level half of a user principal: an instance admin runs the instance and reads every
+# run, but changes only their own (decision 2026-12-22, `authz.can`).
 users = Table(
     "users",
     metadata,

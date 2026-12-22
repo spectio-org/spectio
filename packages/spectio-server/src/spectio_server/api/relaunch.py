@@ -33,7 +33,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
-from sqlalchemy import Connection, insert, select
+from sqlalchemy import Connection, insert, select, update
 
 from spectio.environments import DefaultResources, NotAllowed, Snapshot, resume_snapshot
 from spectio.runner.loop import LaunchPayload
@@ -46,7 +46,7 @@ from spectio.runner.rundir import (
     write_run_manifest,
 )
 from spectio_sdk.targets import RunTarget
-from spectio_server import authz
+from spectio_server import authz, gates
 from spectio_server.api import models
 from spectio_server.api.computes import profiles_view
 from spectio_server.api.extras import check_resources, read_kept
@@ -68,7 +68,7 @@ from spectio_server.files.pool import READ_TIMEOUT_S, Stalled
 from spectio_server.ids import new_id
 from spectio_server.resume import check_dirs, launch_payload, row_refusal
 from spectio_server.store.runs import insert_run, module_source
-from spectio_server.store.schema import run_inputs, runner_commands
+from spectio_server.store.schema import launches, run_inputs, runner_commands, runs
 from spectio_server.store.writer import Writer
 from spectio_server.targets import local_module, pooled, registry_module, require_flag
 
@@ -201,6 +201,7 @@ def _insert_child(
     owner: str,
 ) -> None:
     parent = run_row(conn, parent_id)
+    parent_run = gates.run_of(conn, parent_id)
     reason = row_refusal(conn, parent)  # again, in this BEGIN IMMEDIATE transaction
     if reason is not None:
         raise _conflict(reason, REFUSED.get(reason, reason))
@@ -218,6 +219,17 @@ def _insert_child(
         owner=owner,  # the Resume child belongs to whoever relaunches (P4 §1), the check_run
         # dependency having found them the owner of the parent
     )
+    # T12: the child keeps its parent's gates, and stops where the parent's last launch did, so a
+    # Resume never passes a gate nobody approved
+    here = gates.stop_at(parent_run.gate_plan, gates.last_launch(conn, parent_id).until_stage)
+    if here is not None:
+        conn.execute(
+            update(runs).where(runs.c.id == m.run_id).values(gate_plan=parent_run.gate_plan)
+        )
+        conn.execute(
+            update(launches).where(launches.c.id == launch_id).values(until_stage=here["stage_id"])
+        )
+        payload = {**payload, "skip": here["skip"]}
     conn.execute(
         insert(runner_commands).values(
             id=new_id("cmd"),

@@ -164,7 +164,7 @@ test("RowActions: icon-only main and Edit named after the row, a tooltip on focu
 });
 
 test("each section re-points the accent: buttons, links and the focus ring follow the page's colour (shell.css)", () => {
-  for (const section of ["home", "runs", "launch", "environments", "catalog"]) {
+  for (const section of ["home", "runs", "review", "launch", "environments", "catalog"]) {
     expect(shellCss).toContain(`[data-page-section="${section}"] {`);
   }
   // Mantine's violet (what Button, Tabs, SegmentedControl, Switch and Chip resolve to) and the accent role

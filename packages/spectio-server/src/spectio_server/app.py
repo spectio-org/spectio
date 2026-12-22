@@ -51,6 +51,7 @@ from spectio_server.api import (
     configpreview,
     environments,
     extras,
+    gates,
     git_guard,
     graph,
     logs,
@@ -278,6 +279,7 @@ def create_app(
         app.state.cluster = Facts(settings)  # #401
         routers = (
             graph,  # `/workflows:graph` before any `/workflows/{…}`
+            gates,
             cancel,  # `/runs/{…}:cancel` before the `/runs/{…}` routes of the modules below
             workflows,
             runs_write,

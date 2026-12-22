@@ -88,7 +88,7 @@ steps=(
   "preflight|namespace is $NS, kubectl answers, deploy/spectio is ready"
   "identities|admin is an admin; A and B are two different ordinary users (GET /me)"
   "launch|A and B each launch one smoke run (POST /runs)"
-  "isolation|each user reads their own run, gets 404 on the other's and does not list it; the admin gets 404 too"
+  "isolation|each user reads their own run, gets 404 on the other's and does not list it; the admin reads A's run and its logs, and gets 403 on its cancel"
   "admin-closed|an ordinary user gets 403 on /admin/users, /admin/groups and /admin/audit"
   "backup|the backup sidecar's volume holds a copy, the newest one under 8 days old"
   "role-tutor-seed|only with SMOKE_SEED_TUTOR=1: the admin makes the tutor session a tutor of a group that holds A (PUT /admin/groups/{gid}/members/{pid}), undone at the end"
@@ -159,7 +159,10 @@ step_isolation() {
   check SMOKE_COOKIE_B "/runs/$run_b" 200 "B reads own run"
   check SMOKE_COOKIE_B "/runs/$run_a" 404 "B on A's run"
   check SMOKE_COOKIE_A "/runs/$run_b" 404 "A on B's run"
-  check SMOKE_COOKIE_ADMIN "/runs/$run_a" 404 "admin on A's run (no role exception)"
+  check SMOKE_COOKIE_ADMIN "/runs/$run_a" 200 "admin on A's run (reads every run)"
+  check SMOKE_COOKIE_ADMIN "/runs/$run_a/logs" 200 "admin on A's logs"
+  api SMOKE_COOKIE_ADMIN POST "/runs/$run_a:cancel"
+  [ "$code" = 403 ] || { failed isolation "admin cancels A's run: answered $code, wanted 403"; bad=1; }
   for pair in "A $run_a $run_b" "B $run_b $run_a"; do
     read -r user own other <<<"$pair"
     api "SMOKE_COOKIE_$user" GET "/runs?limit=200"
@@ -167,7 +170,7 @@ step_isolation() {
       failed isolation "$user's list must hold $own and not $other"; bad=1
     fi
   done
-  [ $bad = 0 ] && pass isolation "own run 200, the other's 404, lists disjoint, admin 404"
+  [ $bad = 0 ] && pass isolation "own run 200, the other's 404, lists disjoint, admin reads and cannot cancel"
 }
 
 step_admin_closed() {

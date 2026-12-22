@@ -11,7 +11,7 @@ import {
 } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
-import { type WorkRoot, getExecutionProfile, listComputes } from "./api";
+import { type WorkRoot, getExecutionProfile, listComputes, listGates } from "./api";
 import { AboutPage } from "./about/AboutPage";
 import { AuditPage } from "./admin/AuditPage";
 import { GroupsPage } from "./admin/GroupsPage";
@@ -29,6 +29,8 @@ import { LaunchWizard } from "./launch/wizard/LaunchWizard";
 import { type StepId, parseStep } from "./launch/wizard/steps";
 import { AccountPage } from "./profile/ProfilePage";
 import { useRecentRuns } from "./launch/TryPipelines";
+import { GatePage } from "./review/GatePage";
+import { ReviewPage, reviewSearch } from "./review/ReviewPage";
 import { FilePreview } from "./runs/FilePreview";
 import { ReportViewer, reportSearch } from "./runs/ReportViewer";
 import { ResultsBrowser, resultsSearch } from "./runs/ResultsBrowser";
@@ -100,6 +102,11 @@ function RunRoute() {
   const { id } = useParams({ from: "/runs/$id" });
   // A malformed id (/runs/%E0) reaches the page as it is; the page shows its not-found state.
   return <RunDetailPage key={id} id={id} />;
+}
+
+function GateRoute() {
+  const { id } = useParams({ from: "/review/$id" });
+  return <GatePage key={id} id={id} />;
 }
 
 function ReportRoute() {
@@ -239,6 +246,19 @@ const root = createRootRoute({ component: AppShell, notFoundComponent: NotFoundR
 const routes = [
   createRoute({ getParentRoute: () => root, path: "/", component: HomePage }),
   createRoute({ getParentRoute: () => root, path: "/runs", component: RunsPage, validateSearch: runsSearch }),
+  // `/review?run=<id>` (the bell, Home): the gate that run waits at, else the queue
+  createRoute({
+    getParentRoute: () => root,
+    path: "/review",
+    component: ReviewPage,
+    validateSearch: reviewSearch,
+    beforeLoad: async ({ search }) => {
+      if (!search.run) return;
+      const id = await listGates({ run: search.run }).then((l) => l.items[0]?.id, () => undefined);
+      throw id ? redirect({ to: "/review/$id", params: { id }, replace: true }) : redirect({ to: "/review", search: {}, replace: true });
+    },
+  }),
+  createRoute({ getParentRoute: () => root, path: "/review/$id", component: GateRoute }),
   // today's /launch?location=&from= links land on the step that fits (launchLanding), values kept
   createRoute({
     getParentRoute: () => root,

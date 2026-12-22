@@ -92,7 +92,8 @@ def ingest(
                 source_seq=event.seq,
                 engine_time=event.time,
             )
-            p.move("running")  # the first engine event starts a queued run (api §7.1)
+            if p.state != "awaiting_review":  # a late event never passes a gate (T12)
+                p.move("running")  # the first engine event starts a queued run (api §7.1)
             engine, hook = event.type.split(".", 1)
             if engine == "nextflow":
                 nextflow.project(p, hook, data)
@@ -171,7 +172,7 @@ def apply_head_report(conn: Connection, launch_id: str, report: HeadReport) -> N
             p.end_launch()
         message = strip_escapes(failure.message)[:MAX_FAILURE_MESSAGE]  # SEC-NFERR-03
         p.move("failed", failure_json(failure.class_, message, failure.task_id))
-    elif report.state == "running" and not report.ended:
+    elif report.state == "running" and not report.ended and p.state != "awaiting_review":
         p.move("running")
     if report.output_tail:  # the head's output, for a run the engine failed with no more (T1)
         _quote_head_output(p, report.output_tail)

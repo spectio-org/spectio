@@ -112,7 +112,7 @@ def test_the_owner_shares_and_unshares(central: SimpleNamespace, alice_run: str,
     not_behind(c["bob"].get(f"{RUNS}/{alice_run}"), alice_run)  # the member reads
     assert c["bob"].get(shares).status_code == 200  # a reader may list the shares
     behind(c["carol"].get(shares), alice_run)  # another user: nothing of it
-    behind(c["dave"].get(shares), alice_run)  # an admin shares in no one's run
+    assert c["dave"].get(shares).status_code == 200  # an admin reads every run
     assert c["alice"].delete(f"{shares}/{team}").status_code == 204
     behind(c["bob"].get(f"{RUNS}/{alice_run}"), alice_run)  # private again
     assert c["alice"].delete(f"{shares}/{team}").status_code == 404  # already gone
@@ -125,10 +125,10 @@ def test_sharing_is_the_owners_alone(central: SimpleNamespace, alice_run: str, t
     shares = f"{RUNS}/{alice_run}/shares"
     assert c["alice"].put(f"{shares}/{team}").status_code == 200
     others = team_for(central, "carols", [central.ids["carol"]])
-    refused = c["bob"].put(f"{shares}/{others}")
-    assert (refused.status_code, refused.json()["type"]) == (403, "/problems/forbidden")
+    for name in ("bob", "dave"):  # an admin reads the run, and shares only their own
+        refused = c[name].put(f"{shares}/{others}")
+        assert (refused.status_code, refused.json()["type"]) == (403, "/problems/forbidden"), name
     behind(c["carol"].put(f"{shares}/{others}"), alice_run)
-    behind(c["dave"].put(f"{shares}/{others}"), alice_run)
 
 
 def test_only_a_group_the_owner_belongs_to(central: SimpleNamespace, alice_run: str) -> None:
