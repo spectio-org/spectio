@@ -1,0 +1,18 @@
+lots:
+  - id: G3-RETRY-RUN-PAGE
+    status: proposed
+    proposed_by: G3-SMK-RETRY-DOUBLED
+    track: T1
+    goal: G3
+    brief: lots/g3-retry-run-page.md
+    route: sonnet
+    needs: []
+    exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio-server/tests -q -k 'retry_note'"
+    max_usd: 6
+    max_turns: 100
+    writes:
+      - packages/spectio/src/spectio/runner/**
+      - packages/spectio-server/src/**
+      - packages/spectio-server/tests/**
+      - web/src/**
+      - docs/specs/api-and-data-model.md

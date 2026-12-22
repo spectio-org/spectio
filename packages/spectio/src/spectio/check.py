@@ -407,6 +407,44 @@ OWN_RESOURCES = re.compile(
     r"(?:from\s+(?!snakemake\b)[\w.]+\s+import\b[^\n]*\bResources\b|class\s+Resources\b)"
 )
 
+LITERAL = re.compile(r"\d+(?:_\d+)*")
+
+
+def literal_resources(root: Path) -> dict[str, tuple[int | bool | None, int | bool | None]]:
+    """Each rule's `(mem_mb, runtime)` as its file states it, for the retry with more (api §5.7):
+    the integer when it is a literal, None when the rule asks for none, False when the rule's own
+    code decides (any other expression or spelling, `retries:`, or a name defined twice)."""
+    found: dict[str, tuple[int | bool | None, int | bool | None]] = {}
+    for path in _snakemake_files(root):
+        for name, body in _rule_bodies(_py_lines(_read(path))):
+            if name == "<unnamed>":
+                continue
+            first = min((indent for indent, _ in body), default=0)
+            own: list[str] = []
+            block = retries = False
+            for indent, inner in body:
+                if indent == first:
+                    retries = retries or inner.startswith("retries")
+                    block = bool(re.match(r"resources\s*:", inner))
+                    if block:
+                        own.append(inner.partition(":")[2])
+                elif block:
+                    own.append(inner)
+            entries = re.findall(r"(?:^|,)\s*(\w+)\s*=\s*([^,]*)", ",".join(own))
+            values: list[int | bool | None] = []
+            for prefixes, key in ((("mem",), "mem_mb"), (("runtime", "time"), "runtime")):
+                given = [(k, v.strip()) for k, v in entries if k.startswith(prefixes)]
+                if retries:
+                    values.append(False)
+                elif not given:
+                    values.append(None)
+                elif len(given) == 1 and given[0][0] == key and LITERAL.fullmatch(given[0][1]):
+                    values.append(int(given[0][1]))
+                else:
+                    values.append(False)
+            found[name] = (False, False) if name in found else (values[0], values[1])
+    return found
+
 
 ZERO_THREADS = re.compile(r"threads\s*:\s*0\s*$")
 

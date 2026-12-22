@@ -3164,3 +3164,16 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) re-run on 9.16.1 where the analysis says so, and record these rows as an engine cause when round 15 writes its results; (b) keep the class `pipeline` and only re-run; (c) also move the shipped Snakemake back to 9.17.3 or older.
 - **Recommendation:** (a). (c) is a larger change than three rows justify.
 - **State:** *assumed: lot G3-SMK-OLD-PYTHON*: (a), through the note G3-R15-RUN already reads. No past row was edited. Nothing was posted upstream.
+
+### #247 · Retry with more: a hung job is still run once more, and the run page does not say it (G3-SMK-RETRY-DOUBLED, 2026-12-21)
+
+- **What:** Snakemake's `--retries 1` reruns every failed job, so a hung job (`download_genome`, no CPU used) or a tool error runs once more with the same resources. The "retried with" line is only in `head.out`.
+- **Options:** (a) keep it: the rerun is the price of Snakemake's documented retry; (b) patch Snakemake inside the head to refuse the rerun (not documented, breaks with versions); (c) no retry at all for rules that download. Run page: (d) a later lot adds a run event and a note row.
+- **Recommendation:** (a) and (d). **Assumed:** (a); proposed lot G3-RETRY-RUN-PAGE for (d).
+
+### #248 · Exit check of G3-SMK-RETRY-DOUBLED cannot pass on macOS (G3-SMK-RETRY-DOUBLED, 2026-12-21)
+
+- **What:** `-k retry` over `packages/spectio/tests` also selects `test_observed.py ...[checkpoint_flaky_retry]`, matched by its name only. Its helper reads `/proc/self/stat`, which macOS does not have, so the check exits 1 (15 passed, 1 failed) although the lot does not touch that test.
+- **Options:** (a) narrow this lot's exit check to `test_retry.py` and `test_headscript.py` with `-k retry`, then merge `lot/G3-SMK-RETRY-DOUBLED`; (b) a separate change marks the `/proc` tests as Linux-only, so they are skipped on macOS; (c) run the check on Linux.
+- **Recommendation:** (a) now, (b) as its own lot. **Not applied:** a lot does not change its own exit check or skip a test to pass it.
+- **State:** (a) applied by steering, 2026-12-21; (b) is lot G1-PROC-TESTS-LINUX.

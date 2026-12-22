@@ -20,7 +20,13 @@ import stat
 import sys
 from pathlib import Path
 
-from spectio.check import SOFTWARE_ON, enables_software, mask, zero_thread_rules
+from spectio.check import (
+    SOFTWARE_ON,
+    enables_software,
+    literal_resources,
+    mask,
+    zero_thread_rules,
+)
 from spectio.config import NF_SPECTIO_VERSION, slurm_name
 from spectio.environments import (
     APPTAINER_WORDS,
@@ -37,6 +43,7 @@ from spectio.environments import (
 )
 from spectio.locations import check_params_file, check_pipeline_path
 from spectio.loginshell import KEEP
+from spectio.runner import retry
 from spectio.runner.engines import SNAKEMAKE_LOGGER, bridge, nf_plugin_copy, unpack_nf_spectio
 from spectio.runner.rundir import MAIN_SCRIPT, MAX_TARGETS, RUN_ID, private_dir, write_file
 from spectio.runner.types import SHEET_FILE, ExtraFile, LaunchSpec
@@ -410,6 +417,8 @@ def engine_args(spec: LaunchSpec) -> list[str]:
                 if resources:
                     args += ["--default-resources", *resources]
             args += _set_resources(spec)
+            if _retries(spec):
+                args += ["--retries", "1"]
             if not any(_sets_concurrency(arg) for arg in spec.extra_args):
                 if spec.slurm is not None:
                     args += ["--jobs", str(SLURM_JOBS)]
@@ -491,22 +500,67 @@ def floor_notes(spec: LaunchSpec) -> list[str]:
     ]
 
 
+_OWN_RETRY = re.compile(r"^\s*['\"]?(set-resources|retries|restart-times)['\"]?\s*:", re.M)
+_OWN_RETRY_ARGS = ("--set-resources", "--retries", "--restart-times", "-T")
+
+
+def _retries(spec: LaunchSpec) -> bool:
+    """Whether this launch retries an out-of-memory or timed-out job with more (api §5.7): a
+    SLURM Snakemake launch with accounting, unless a profile or `extra_args` already sets rule
+    resources or retries, which a command-line flag would replace."""
+    if spec.engine != "snakemake" or spec.slurm is None or spec.profiles:
+        return False
+    if spec.slurm_accounting is False:
+        return False
+    if any(arg.split("=", 1)[0] in _OWN_RETRY_ARGS for arg in spec.extra_args):
+        return False
+    texts = [_layer_text(layer) for layer in _layers(spec)]
+    dirs = [spec.location / "profiles/default", spec.location / "workflow/profiles/default"]
+    if spec.workflow_profile is not None:
+        dirs.append(Path(_scenario_profile(spec)))
+    for directory in dirs:
+        for path in sorted(directory.glob("config*.yaml")):
+            texts.append(path.read_text(errors="replace"))
+    return not any(_OWN_RETRY.search(text) for text in texts)
+
+
 def _set_resources(spec: LaunchSpec) -> list[str]:
     """One `--set-resources` with a `rule:resource=value` per value set (api §5.7). It beats a
-    value the rule declares itself, `mem` included (Snakemake 9.27.1, checked 2026-12-20)."""
-    entries = []
-    for rule, values in sorted((spec.set_resources or {}).items()):
+    value the rule declares itself, `mem` included (Snakemake 9.27.1, checked 2026-12-20). On a
+    launch that retries, each known value is an expression of `attempt` (`runner/retry.py`):
+    the user's, else the rule's literal, else the environment's or the run's default."""
+    values: dict[tuple[str, str], int] = {}
+    for rule, given in sorted((spec.set_resources or {}).items()):
         if not re.fullmatch(RULE_NAME, rule):
             raise ValueError(f"{rule!r} is not a rule name")
         for key, name, bounds in (
             ("mem_mib", "mem_mb", MEM_MIB),
             ("time_min", "runtime", TIME_MIN),
         ):
-            if (value := getattr(values, key)) is not None:
+            if (value := getattr(given, key)) is not None:
                 value = _int(value, *bounds)
-                entries.append(
-                    f"{rule}:{name}={_floor(spec, value) if key == 'mem_mib' else value}"
-                )
+                values[rule, name] = _floor(spec, value) if key == "mem_mib" else value
+    retrying = _retries(spec)
+    if retrying:
+        run = _run(spec)
+        mem = run.get("mem_mib", spec.slurm.mem_mib)
+        defaults = (
+            None if mem is None else _floor(spec, mem),
+            run.get("time_min", spec.slurm.time_min),
+        )
+        for rule, own in literal_resources(spec.location).items():
+            if not re.fullmatch(RULE_NAME, rule):
+                continue
+            for name, value, default in zip(("mem_mb", "runtime"), own, defaults, strict=True):
+                base = default if value is None else value
+                if base is not None and base is not False:
+                    values.setdefault((rule, name), base)
+    entries = []
+    for (rule, name), value in sorted(values.items()):
+        if retrying:
+            call = "mem" if name == "mem_mb" else "runtime"
+            value = f"__import__('spectio_retry').{call}('{rule}',wildcards,attempt,{value})"
+        entries.append(f"{rule}:{name}={value}")
     return ["--set-resources", *entries] if entries else []
 
 
@@ -1042,7 +1096,33 @@ def _process_overrides(spec: LaunchSpec) -> list[str]:
     return lines
 
 
-def nextflow_config(spec: LaunchSpec) -> str:
+# The exit status Nextflow sees for a SLURM memory kill (137) or time limit (140, 143).
+_NF_RETRY = "task.exitStatus in [137, 140, 143] ? 'retry' : 'terminate'"
+_NF_OWN_RETRY = re.compile(r"\b(errorStrategy|maxRetries)\b")
+
+
+def _nextflow_retries(spec: LaunchSpec) -> bool:
+    """A SLURM launch gets one retry with twice the memory and time, unless a config file of the
+    pipeline, or the user's own, already says what a failed task does (api §5.7)."""
+    if spec.slurm is None:
+        return False
+    configs = [spec.location / "nextflow.config", *sorted(spec.location.glob("conf/*.config"))]
+    extra = spec.config_file
+    if extra is not None and _NF_OWN_RETRY.search(extra.text or ""):
+        return False  # Spectio's file comes after it in `-c` and would win
+    return not any(
+        path.is_file() and _NF_OWN_RETRY.search(path.read_text(errors="replace"))
+        for path in configs
+    )
+
+
+def _scaled(value: str, cap: int | None, unit: str) -> str:
+    """A closure that grows `value` with `task.attempt`, up to the partition's `cap`."""
+    grown = f"{value}.{unit} * task.attempt"
+    return f"{{ {grown} }}" if cap is None else f"{{ [{grown}, {cap}.{unit}].min() }}"
+
+
+def nextflow_config(spec: LaunchSpec, caps: tuple[int | None, int | None] = (None, None)) -> str:
     """`.spectio/spectio.config`: the environment's executor and values (api §5.4); never a
     `plugins` block, which would replace the pipeline's plugins (inbox #69). Generic `process`
     settings, so the pipeline's selectors still win. The run's `default_resources` replace the
@@ -1073,9 +1153,19 @@ def nextflow_config(spec: LaunchSpec) -> str:
         lines.append(f"process.cpus = {_int(cpus, 1, 256)}")
     if (mem := run.get("mem_mib", own.mem_mib)) is not None:
         mem = _int(mem, *MEM_MIB)
-        lines.append(f"process.memory = '{_floor(spec, mem)} MB'")
+        mem = _floor(spec, mem)
     if (time := run.get("time_min", own.time_min)) is not None:
-        lines.append(f"process.time = '{_int(time, *TIME_MIN)}m'")
+        time = _int(time, *TIME_MIN)
+    retrying = (mem is not None or time is not None) and _nextflow_retries(spec)
+    if mem is not None:
+        value = _scaled(str(mem), caps[0], "MB") if retrying else f"'{mem} MB'"
+        lines.append(f"process.memory = {value}")
+    if time is not None:
+        value = _scaled(str(time), caps[1], "m") if retrying else f"'{time}m'"
+        lines.append(f"process.time = {value}")
+    if retrying:
+        lines.append(f"process.errorStrategy = {{ {_NF_RETRY} }}")
+        lines.append("process.maxRetries = 1")
     # a pipeline with no `apptainer` profile still runs in Apptainer (cli §7.6 item 12)
     if "apptainer" in spec.software and not _software_enabled(spec):
         lines.append("apptainer.enabled = true")
@@ -1383,11 +1473,12 @@ def _write_nextflow_layers(fd: int, spec: LaunchSpec) -> None:
     """`.spectio/spectio.config`, or each layer under its own name (api §5.14): `0-spectio` is
     generated here as today's file, the others keep the text (or path) of the run's snapshot."""
     layers = _layers(spec)
+    caps = (None, None) if spec.slurm is None else retry.partition_caps(spec.slurm.partition)
     if not layers:
-        write_file(fd, "spectio.config", nextflow_config(spec).encode())
+        write_file(fd, "spectio.config", nextflow_config(spec, caps).encode())
         return
     for layer in layers:
-        text = nextflow_config(spec) if layer.id == "0-spectio" else _layer_text(layer)
+        text = nextflow_config(spec, caps) if layer.id == "0-spectio" else _layer_text(layer)
         write_file(fd, layer.file, text.encode())
 
 
@@ -1450,6 +1541,8 @@ def write_launch_files(spec: LaunchSpec) -> Path:
             shutil.rmtree(pylib, ignore_errors=True)
             os.mkdir("pylib", 0o700, dir_fd=fd)
             shutil.copytree(bridge(SNAKEMAKE_LOGGER), pylib / SNAKEMAKE_LOGGER)
+            if _retries(spec):  # the module `--set-resources` expressions call (api §5.7)
+                shutil.copyfile(retry.__file__, pylib / "spectio_retry.py")
             _write_snakemake_layers(fd, spec)  # api §5.14
         write_file(fd, "head.sh", script)
     return _spectio(spec) / "head.sh"

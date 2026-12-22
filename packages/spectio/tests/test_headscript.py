@@ -1595,7 +1595,8 @@ CAPS = LocalValues(cpus=2, mem_mib=8192)  # the built-in `local` of a SLURM serv
 def test_req18_snapshot_nextflow_values(home: Path) -> None:
     slurm = SlurmValues(partition="htc", account="lab", time_min=90, mem_mib=4096)
     config = nextflow_config(make_spec(home / "runs", slurm=slurm))
-    assert "process.time = '90m'" in config and "process.memory = '4096 MB'" in config
+    assert "process.time = { 90.m * task.attempt }" in config
+    assert "process.memory = { 4096.MB * task.attempt }" in config
     config = nextflow_config(make_spec(home / "runs", local=CAPS))
     assert "process.executor = 'local'" in config
     assert "executor {\n  $local {\n    cpus = 2\n    memory = '8192 MB'\n  }\n}" in config
@@ -1812,8 +1813,10 @@ def test_req20_nextflow_resources_in_spectio_config(home: Path) -> None:
     only_mem = DefaultResources(mem_mib=2000)
     config = nextflow_config(make_spec(home / "runs", slurm=slurm, default_resources=only_mem))
     # the run's key replaces the environment's; one the run leaves out keeps the environment's
-    assert "process.memory = '2000 MB'" in config and "4096" not in config
-    assert config.count("process.time = '90m'") == 1 and "process.cpus" not in config
+    assert "process.memory = { 2000.MB * task.attempt }" in config and "4096" not in config
+    assert (
+        config.count("process.time = { 90.m * task.attempt }") == 1 and "process.cpus" not in config
+    )
 
 
 def test_req20_snakemake_one_default_resources_list(home: Path, bridges: Path) -> None:
@@ -1822,7 +1825,12 @@ def test_req20_snakemake_one_default_resources_list(home: Path, bridges: Path) -
     args = engine_args(snakemake_spec(home, slurm=slurm, default_resources=run))
     assert args.count("--default-resources") == 1
     at = args.index("--default-resources")
-    assert args[at + 1 : at + 5] == ["slurm_partition='htc'", "runtime=5", "mem_mb=2000", "--jobs"]
+    assert args[at + 1 : at + 5] == [
+        "slurm_partition='htc'",
+        "runtime=5",
+        "mem_mb=2000",
+        "--retries",
+    ]
     args = engine_args(snakemake_spec(home, local=CAPS, default_resources=run))
     tail = ["--default-resources", "mem_mb=2000", "runtime=5", "--resources", "mem_mb=8192"]
     assert args[-7:] == [*tail, "--cores", "2"]
@@ -2577,7 +2585,7 @@ def _memory(text: str) -> list[str]:
 def test_floor_raises_a_low_memory_on_slurm(home: Path, bridges: Path) -> None:
     """api §5.7: a SLURM job asks for 1 GiB at least; the banner of head.out says so."""
     spec = make_spec(home / "runs", slurm=SlurmValues(partition="htc", mem_mib=1))
-    assert _memory(nextflow_config(spec)) == ["process.memory = '1024 MB'"]
+    assert _memory(nextflow_config(spec)) == ["process.memory = { 1024.MB * task.attempt }"]
     assert floor_notes(spec) == ["memory raised from 1 to 1024 MiB"]
     assert "floor: memory raised from 1 to 1024 MiB" in (banner(spec) or "")
     smk = snakemake_spec(home, slurm=SlurmValues(partition="htc", mem_mib=1))
@@ -2586,7 +2594,7 @@ def test_floor_raises_a_low_memory_on_slurm(home: Path, bridges: Path) -> None:
 
 def test_floor_keeps_a_higher_value_and_spares_local(home: Path, bridges: Path) -> None:
     high = make_spec(home / "runs", slurm=SlurmValues(partition="htc", mem_mib=8192))
-    assert _memory(nextflow_config(high)) == ["process.memory = '8192 MB'"]
+    assert _memory(nextflow_config(high)) == ["process.memory = { 8192.MB * task.attempt }"]
     assert floor_notes(high) == []
     local = make_spec(home / "runs", default_resources=DefaultResources(mem_mib=16))
     assert _memory(nextflow_config(local)) == ["process.memory = '16 MB'"]
@@ -2598,7 +2606,10 @@ def test_floor_on_a_snakemake_rule_set_on_slurm(home: Path, bridges: Path) -> No
     args = engine_args(
         snakemake_spec(home, slurm=SlurmValues(partition="htc"), set_resources=values)
     )
-    assert {"high:mem_mb=4096", "low:mem_mb=1024"} <= set(args)
+    assert {
+        f"high:mem_mb={_attempt_call('mem', 'high', 4096)}",
+        f"low:mem_mb={_attempt_call('mem', 'low', 1024)}",
+    } <= set(args)
 
 
 def test_override_renders_a_withname_block(home: Path, bridges: Path) -> None:
@@ -2635,3 +2646,102 @@ def test_override_not_on_snakemake(home: Path, bridges: Path) -> None:
     spec = snakemake_spec(home, process_overrides={"X": ProcessResources(mem_mib=5)})
     with pytest.raises(ValueError, match="only a Nextflow launch"):
         engine_args(spec)
+
+
+def _attempt_call(kind: str, rule: str, base: int) -> str:
+    return f"__import__('spectio_retry').{kind}('{rule}',wildcards,attempt,{base})"
+
+
+RETRY_RULES = """
+rule literal:
+    resources:
+        mem_mb=8000,
+        runtime=60
+rule bare:
+    shell: "true"
+rule inline:
+    resources: mem_mb=2_000
+rule own_code:
+    resources:
+        mem_mb=lambda wildcards, attempt: 100 * attempt,
+        runtime=10
+rule own_unit:
+    resources:
+        mem="8GB"
+rule own_retries:
+    retries: 3
+    resources:
+        mem_mb=100
+"""
+
+
+def _retry_pipeline(home: Path) -> Path:
+    pipeline = home / "pipeline"
+    (pipeline / "workflow").mkdir(parents=True, exist_ok=True)
+    (pipeline / "workflow/Snakefile").write_text(RETRY_RULES)
+    return pipeline
+
+
+def test_retry_rules_get_an_attempt_expression_on_slurm(home: Path, bridges: Path) -> None:
+    """Literal and unset values double on a retry; the rule's own code is left alone."""
+    spec = snakemake_spec(home, slurm=SlurmValues(partition="htc", mem_mib=4096))
+    _retry_pipeline(home)
+    args = engine_args(spec)
+    at = args.index("--set-resources")
+    assert args[at + 1 : args.index("--retries")] == [
+        f"bare:mem_mb={_attempt_call('mem', 'bare', 4096)}",
+        f"inline:mem_mb={_attempt_call('mem', 'inline', 2000)}",
+        f"literal:mem_mb={_attempt_call('mem', 'literal', 8000)}",
+        f"literal:runtime={_attempt_call('runtime', 'literal', 60)}",
+        f"own_code:runtime={_attempt_call('runtime', 'own_code', 10)}",
+    ]
+    assert args[args.index("--retries") + 1] == "1"
+    write_launch_files(spec)
+    assert (spec.launch_dir / ".spectio/pylib/spectio_retry.py").is_file()
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"slurm": None},
+        {"slurm_accounting": False},
+        {"extra_args": ["--retries", "3"]},
+        {"extra_args": ["--set-resources=bare:mem_mb=1"]},
+    ],
+)
+def test_retry_is_left_out(home: Path, bridges: Path, kw: dict[str, object]) -> None:
+    values = {"slurm": SlurmValues(partition="htc", mem_mib=4096), **kw}
+    spec = snakemake_spec(home, **values)
+    _retry_pipeline(home)
+    args = engine_args(spec)
+    assert not any("spectio_retry" in arg for arg in args)
+
+
+def test_retry_is_left_to_a_profile_that_sets_resources(home: Path, bridges: Path) -> None:
+    spec = snakemake_spec(home, slurm=SlurmValues(partition="htc", mem_mib=4096))
+    profile = _retry_pipeline(home) / "profiles/default"
+    profile.mkdir(parents=True)
+    (profile / "config.yaml").write_text("set-resources:\n  bare:\n    mem_mb: 5\n")
+    assert "--retries" not in engine_args(spec)
+
+
+def test_retry_nextflow_block_and_cap(home: Path) -> None:
+    slurm = SlurmValues(partition="htc", time_min=90, mem_mib=4096)
+    spec = make_spec(home / "runs", slurm=slurm)
+    text = nextflow_config(spec, (6000, None))
+    assert (
+        "process.memory = { [4096.MB * task.attempt, 6000.MB].min() }\n"
+        "process.time = { 90.m * task.attempt }\n"
+        "process.errorStrategy = "
+        "{ task.exitStatus in [137, 140, 143] ? 'retry' : 'terminate' }\n"
+        "process.maxRetries = 1\n"
+    ) in text
+
+
+def test_retry_keeps_the_nextflow_pipelines_own_strategy(home: Path) -> None:
+    conf = home / "pipeline/conf"
+    conf.mkdir(parents=True)
+    (conf / "base.config").write_text("process { errorStrategy = 'finish' }\n")
+    spec = make_spec(home / "runs", slurm=SlurmValues(mem_mib=4096))
+    text = nextflow_config(spec)
+    assert "process.memory = '4096 MB'" in text and "errorStrategy" not in text
