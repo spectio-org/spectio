@@ -134,6 +134,8 @@ const LIGHT = {
   "section-home-bg": v("indigo-50"),
   "section-runs": v("violet-600"),
   "section-runs-bg": v("violet-50"),
+  "section-review": "#8F5806", // the review state's words colour (design tokens)
+  "section-review-bg": "#FDF3E2",
   // Launch is the brand violet: red and rose stay for danger and failure (they clash with the
   // green engine logos), never an accent.
   "section-launch": v("violet-600"),
@@ -187,6 +189,8 @@ const DARK: typeof LIGHT = {
   "section-home-bg": "rgba(126,118,218,.16)",
   "section-runs": v("violet-400"),
   "section-runs-bg": "rgba(165,128,248,.16)",
+  "section-review": "#E9A23B",
+  "section-review-bg": "#33270F",
   "section-launch": v("violet-400"),
   "section-launch-bg": "rgba(165,128,248,.16)",
   "section-environments": v("sky-400"),

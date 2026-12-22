@@ -2852,6 +2852,10 @@
           "decider": {
             "$ref": "#/components/schemas/GateDecider"
           },
+          "etag": {
+            "title": "Etag",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -2944,7 +2948,8 @@
           "resolution",
           "position",
           "stages",
-          "next_stages"
+          "next_stages",
+          "etag"
         ],
         "title": "GateDetail",
         "type": "object"

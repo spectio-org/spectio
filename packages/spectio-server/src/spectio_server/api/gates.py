@@ -228,6 +228,7 @@ def _detail(conn: Connection, gate: Row[Any], principal: authz.Principal) -> dic
         "position": None if at is None else at + 1,
         "stages": len(stages),
         "next_stages": [] if at is None else [s.name or s.stage_id for s in stages[at + 1 :]],
+        "etag": etag(gate),
     }
 
 

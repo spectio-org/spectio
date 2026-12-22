@@ -1,0 +1,287 @@
+/* The Review pages (ui-spec §4.5, board Proposal-Review-A). Colours are the role tokens of theme.ts. */
+.sp-rv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+.sp-rv-scope {
+  align-self: flex-start;
+  max-width: 100%;
+}
+.sp-rv-who,
+.sp-rv-verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-rv-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sp-rv-title {
+  font-weight: 600;
+  color: var(--sp-text-primary);
+}
+.sp-rv-wait[data-long],
+.sp-rv-facts dd[data-long] {
+  color: var(--sp-state-review-fg);
+  font-weight: 600;
+}
+.sp-rv-checks {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-rv-bar {
+  display: flex;
+  gap: 2px;
+  flex: none;
+  width: 72px;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.sp-rv-checks[data-large] .sp-rv-bar {
+  width: 180px;
+}
+.sp-rv-checks[data-large] .sp-rv-words {
+  font-weight: 600;
+}
+.sp-rv [data-status="pass"] {
+  background: var(--sp-state-succeeded);
+}
+.sp-rv [data-status="warn"] {
+  background: var(--sp-state-review);
+}
+.sp-rv [data-status="fail"] {
+  background: var(--sp-state-failed);
+}
+
+/* One gate */
+.sp-rv-nav,
+.sp-rv-head {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-rv-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-raised);
+  box-shadow: 0 0 0 1px var(--sp-line-hairline);
+}
+.sp-rv-headtext {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.sp-rv-facts {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px var(--mantine-spacing-md);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-rv-facts dt {
+  color: var(--sp-text-muted);
+}
+.sp-rv-facts dd {
+  margin: 0;
+}
+.sp-rv-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+}
+.sp-rv-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+}
+.sp-rv-table th[scope="row"] {
+  font-weight: 500;
+}
+.sp-rv-table tr[data-active] {
+  background: var(--sp-section-review-bg);
+}
+.sp-rv-pick {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-family: var(--sp-font-mono, ui-monospace, monospace);
+  color: var(--sp-text-link);
+  text-align: left;
+  cursor: pointer;
+}
+.sp-rv-pick:hover,
+.sp-rv-pick:focus-visible {
+  text-decoration: underline;
+}
+.sp-rv-why {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+.sp-rv-dist {
+  margin: 0;
+}
+.sp-rv-plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 170px;
+  padding-top: 22px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--sp-line-hairline);
+}
+.sp-rv-col {
+  flex: 1 1 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.sp-rv-col > span {
+  min-height: 4px;
+  opacity: 0.6;
+}
+.sp-rv-col > span:first-child {
+  border-radius: 4px 4px 0 0;
+}
+.sp-rv-limit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px dashed var(--sp-state-failed-fg);
+}
+.sp-rv-limit > span {
+  position: absolute;
+  left: 8px;
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  color: var(--sp-state-failed-fg);
+}
+.sp-rv-limit[data-end] > span {
+  left: auto;
+  right: 8px;
+}
+.sp-rv-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding-top: 6px;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+
+/* The decision bar: always on screen, at the foot of the page's scroller */
+.sp-rv-decide {
+  position: sticky;
+  bottom: var(--mantine-spacing-md);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+  box-shadow: var(--sp-shadow);
+}
+.sp-rv-next,
+.sp-rv-step,
+.sp-rv-locked,
+.sp-rv-acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sp-rv-next {
+  flex-wrap: wrap;
+  color: var(--sp-text-muted);
+}
+.sp-rv-eyebrow {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+}
+.sp-rv-comment {
+  flex: 1 1 220px;
+}
+.sp-rv-acts {
+  margin-left: auto;
+  gap: var(--mantine-spacing-sm);
+}
+/* the phone: pinned above the tab bar, as the page head's primary (shell.css .sp-head-bar) */
+.sp-rv-gate[data-phone] {
+  padding-bottom: 72px;
+}
+.sp-rv-gate[data-phone] .sp-rv-decide {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--sp-tabbar-h);
+  border-top: 1px solid var(--sp-line-border);
+  border-radius: 0;
+  background: var(--sp-surface-page);
+  box-shadow: none;
+}
+.sp-rv-gate[data-phone] .sp-rv-comment {
+  flex-basis: 100%;
+}
+.sp-rv-gate[data-phone] .sp-rv-next {
+  display: none;
+}
+.sp-rv-gate[data-phone] .sp-rv-acts {
+  width: 100%;
+}
+.sp-rv-gate[data-phone] .sp-rv-acts > * {
+  flex: 1 1 0;
+  min-height: 44px;
+}
+
+/* The run page's line about its gate */
+.sp-rv-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-raised);
+  box-shadow: 0 0 0 1px var(--sp-line-hairline);
+}
+.sp-rv-notice[data-verdict="open"] {
+  background: var(--sp-state-review-bg);
+  color: var(--sp-state-review-fg);
+}
+.sp-rv-notice[data-verdict="rejected"] {
+  background: var(--sp-state-failed-bg);
+  color: var(--sp-state-failed-fg);
+}
+.sp-rv-notice-text {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--mantine-spacing-sm);
+  min-width: 0;
+}
+
+@media (max-width: 767.98px) {
+  .sp-rv-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-rv-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .sp-rv-checks {
+    flex-wrap: wrap;
+  }
+}

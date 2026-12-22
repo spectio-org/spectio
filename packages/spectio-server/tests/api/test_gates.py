@@ -4,6 +4,7 @@ the owner's decision and what each one does to the run (api §5 Gates, §7.1).
 The engine is played by its events: the head script and the real stop are tested in
 `packages/spectio/tests/test_headscript.py` and by the run of `docs/progress/T12-gates.md`."""
 
+from collections import Counter
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -17,7 +18,8 @@ from sqlalchemy import select, update
 from spectio.config import Settings
 from spectio.runner.resume import NotResumable
 from spectio.runner.rundir import make_run_dirs, run_paths
-from spectio.runner.types import HeadReport, SpoolBatch, SpoolEvent
+from spectio.runner.types import HeadReport, SpoolBatch
+from spectio_sdk.events import SpoolEvent
 from spectio_server import gates as core
 from spectio_server.projector.ingest import apply_head_report, ingest
 from spectio_server.stages.freeze import StageSources
@@ -138,7 +140,7 @@ class Run:
                     }
                 )
             )
-        batch = SpoolBatch(events=found, cursor={}, drops={})
+        batch = SpoolBatch(events=found, cursor={}, drops=Counter())
         sources = StageSources(None, self.settings.runs_root)
         self.writer.submit(
             lambda conn: ingest(conn, launch_id=launch.id, batch=batch, sources=sources)
@@ -176,7 +178,7 @@ class Run:
 
     def head_exits(self, launch_id: str) -> None:
         report = HeadReport(
-            state="succeeded", native_id=None, node=None, exit_code=0, ended=True, failure=None
+            state="exited", native_id=None, node=None, exit_code=0, ended=True, failure=None
         )
         self.writer.submit(lambda conn: apply_head_report(conn, launch_id, report)).result()
 

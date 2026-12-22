@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 /** The sections that have a colour (theme.ts "section-*" tokens), plus `brand`, the violet of the
  * primary buttons, for a chip that belongs to no section. */
-export type SectionName = "home" | "runs" | "launch" | "catalog" | "environments" | "brand";
+export type SectionName = "home" | "runs" | "review" | "launch" | "catalog" | "environments" | "brand";
 
 /** The chip's tint and glyph colour for a section, read from the role tokens, never a hex. */
 export function sectionVars(section: SectionName): CSSProperties {

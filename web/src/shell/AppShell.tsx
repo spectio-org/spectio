@@ -25,7 +25,7 @@ const NOW = { getInitialValueInEffect: false };
 export function sectionOf(pathname: string): string | null {
   const first = pathname.split("/")[1];
   if (!first) return "home";
-  return { runs: "runs", launch: "launch", catalog: "catalog", compute: "environments", profiles: "environments" }[first] ?? null;
+  return { runs: "runs", review: "review", launch: "launch", catalog: "catalog", compute: "environments", profiles: "environments" }[first] ?? null;
 }
 
 /** The Paper shell (ui-spec §7): top bar, foldable sidebar or phone tab bar, and the page. On desktop

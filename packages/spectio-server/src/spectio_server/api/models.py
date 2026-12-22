@@ -1469,6 +1469,7 @@ class GateDetail(Gate):
     position: int | None  # of the stage in the run; null when the stage was not applied
     stages: int
     next_stages: list[str]  # what an approval runs
+    etag: str  # as the ETag header: a decision sends it back in If-Match
 
 
 class CheckResult(BaseModel):

@@ -74,6 +74,8 @@ def find_dist(module: Path) -> Path:
 DIST = find_dist(Path(__file__).resolve())
 ROUTES = (
     "/",
+    "/review",  # T12: the gates' queue, and one gate
+    "/review/{gate_id}",
     "/runs",
     "/launch",
     "/launch/{step}",  # the wizard steps: pipeline, parameters, where, review

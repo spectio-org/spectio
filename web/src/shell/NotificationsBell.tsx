@@ -187,8 +187,7 @@ export function NotificationsBell({ phone, className = "sp-key" }: { phone: bool
                       ref={(el: HTMLAnchorElement | null) => {
                         rows.current[i] = el;
                       }}
-                      to="/runs/$id"
-                      params={{ id: item.run_id }}
+                      {...(item.kind === "gate_waiting" ? { to: "/review", search: { run: item.run_id } } : { to: "/runs/$id", params: { id: item.run_id } })}
                       className="sp-notif-row"
                       data-unread={item.read ? undefined : ""}
                       tabIndex={i === current ? 0 : -1}
