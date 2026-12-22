@@ -3099,6 +3099,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Thomas (2026-12-21): to evaluate.** How `mem` is read likely depends on the Snakemake version and the SLURM executor plugin version; find a smart rule from the context (for example the plugin's own unit handling, a legacy `cluster.json`, a profile's `{resources.mem}G`). Evaluation first, no build.
 - **Evaluation (G3-MEM-UNIT-EVAL, 2026-12-22):** [research note](../research/snakemake-mem-units-2026-12-21.md). The Snakemake version decides: up to 9.16.0 a bare `mem` is not sent to SLURM and the default applies; from 9.17.0 it is MB, and `{resources.mem}` carries a unit, so StainedGlass's `-m {resources.mem}G` breaks even with `set_resources`. Only mirflowz and StainedGlass of 67 pipelines are affected, both GB by their own files.
 - **Recommendation:** warn at check and Launch with the unit evidence, then propose an engine of 9.16 or lower for such a pipeline (with the engine versions of #236); no silent conversion. **Assumed:** this; lot G3-SMK-MEM-WARN proposed. Nothing built.
+- **Override and command (G3-SMK-MEM-STRING, 2026-12-22):** [research note](../research/snakemake-mem-string-2026-12-21.md). No override keeps `{resources.mem}` bare on 9.27.2; on 9.16.1 the `mem_mb` that Spectio already writes does. **Assumed:** keep `mem_mb`, add the api §5.7 sentence and name 9.16.1 in the warning of G3-SMK-MEM-WARN; no spec or code changed.
 
 ### #239 · Lot G3-R14-RUN blocked after two failed attempts (autopilot driver, 2026-12-21)
 
