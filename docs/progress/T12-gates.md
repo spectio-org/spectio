@@ -26,7 +26,7 @@ On Snakemake, copy `tests/pipelines/synthetic/spectio.gates-snakemake.yml` over 
 
 - **Stop and continue.** The launch switches off the later stages (`ext.when = false`); the next launch of the same run uses `-resume`, so finished tasks come from the cache.
 - **Snakemake.** Each launch computes its `--until` targets from the rule graph, then a dry run says which jobs of the stages are left ([§12.3](../specs/checking-scenarios.md#123-stage-boundaries)). A stage that needs a rule of a later stage fails the launch, with the names.
-- **Temporary files (Snakemake).** A `temp()` file that no later launch read stays on disk. The run page says how many; `delete_temp: true` in `spectio.yml` removes them once the run has ended well.
+- **Temporary files (Snakemake).** A `temp()` file that no later launch read stays on disk. The run page says how many, and its **Delete temporary files** button removes them after a confirmation ([`:delete-temp`](../specs/api-and-data-model.md)). `delete_temp: true` in `spectio.yml` does it without asking, once the run has ended well.
 - **All checks pass.** The run goes on, and the approval is recorded by `service`.
 - **Unreadable check, or none declared.** The gate waits for a person.
 - **Stop.** A reason is required. Part-way the run ends `cancelled`; after the last stage it stays `succeeded` with the verdict "rejected".

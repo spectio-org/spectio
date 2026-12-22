@@ -160,6 +160,23 @@ _TEMP_SAY = (
     '  {python} -m spectio.runner.smkgate temp {own} "$spectio_o" "$spectio_d" || :\n'
     "  {rm} -f {out}\n"
 )
+# The removal the owner asks for on the run page, once the run has ended (T12): a script of its own,
+# for `head.pid` and `head.exit` stay the head's. It holds the same lock as a head.
+_REMOVAL = """#!/usr/bin/env bash
+# Spectio: remove the temp() files of run {run_id}. Written by Spectio at each request.
+cd -- {launch} || exit 1
+keep=()
+for v in {keep}; do [ -n "${{!v+x}}" ] && keep+=("$v=${{!v}}"); done
+lock={lock}
+if ! (set -C; printf '%s\\n' {run_id} > "$lock") 2>/dev/null; then
+  echo "spectio: $lock exists: a Spectio head runs there"; exit {locked}
+fi
+(exec env -i "${{keep[@]}}" bash -l -c {inner} spectio-temp)
+code=$?
+{rm} -f -- "$lock"
+exit "$code"
+"""
+_REMOVAL_FAILED = '  [ "$spectio_o" = - ] && {{ {tail} -n 40 {out} >&2; {rm} -f {out}; exit 1; }}\n'
 # conda's package cache (#378): on a BeeGFS client, conda's downloads into a shared directory read
 # back empty, so each launch gets a private (0700) node-local one, removed when the head exits.
 # Under /tmp, never $TMPDIR: a login profile may point TMPDIR at the shared scratch (seen on a
@@ -863,6 +880,43 @@ def _after_engine(spec: LaunchSpec, own: str, shared: dict[str, str]) -> str:
             body += _TEMP_DELETE.format(command=listing, **shared)
         body += _TEMP_SAY.format(out=out, **shared)
     return _AFTER.format(body=body, cancel=shared["cancel"])
+
+
+def render_temp_removal(spec: LaunchSpec) -> str:
+    """The script that removes the run's `temp()` files, in the environment its launch had. It
+    counts them first, and writes `temp.json` only once they are gone (T12)."""
+    if spec.engine != "snakemake" or not RUN_ID.fullmatch(spec.run_id):
+        raise ValueError("only a Snakemake run has temp() files to remove")
+    own = str(_spectio(spec))
+    out = shlex.quote(own + "/temp-removal.tmp")
+    tools = {t: shlex.quote(shutil.which(t) or t) for t in ("timeout", "rm", "tail")}
+    flags = map(shlex.quote, dry_args(spec, "--delete-temp-output"))
+    words = {
+        "command": " ".join([spec.engine_cmd, *flags]),
+        "out": out,
+        "own": shlex.quote(own),
+        "python": shlex.quote(sys.executable),
+        "s": str(SMK_DRY_S),
+        **tools,
+    }
+    exports = " ".join(f"{k}={shlex.quote(v)}" for k, v in engine_env(spec).items())
+    pylib = shlex.quote(str(_spectio(spec) / "pylib"))
+    inner = (
+        f"cd -- {shlex.quote(str(spec.engine_dir))} || exit 1\nexport {exports}\n"
+        f"export PYTHONPATH={pylib}${{PYTHONPATH:+:$PYTHONPATH}}\n"
+    )
+    inner += (_TEMP_LIST + _REMOVAL_FAILED + _TEMP_DELETE).format(**words)
+    inner += f'  [ "$spectio_d" = 1 ] || {{ {tools["rm"]} -f {out}; exit 1; }}\n'
+    inner += _TEMP_SAY.format(**words)
+    return _REMOVAL.format(
+        run_id=spec.run_id,
+        launch=shlex.quote(str(spec.launch_dir)),
+        keep=" ".join(KEEP),
+        lock=shlex.quote(str(spec.engine_dir / LOCK)),
+        locked=LOCKED,
+        inner=shlex.quote(inner),
+        rm=tools["rm"],
+    )
 
 
 def _sets_concurrency(arg: str) -> bool:

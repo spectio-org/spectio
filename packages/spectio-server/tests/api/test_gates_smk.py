@@ -13,7 +13,8 @@ from spectio.runner.rundir import private_dir, write_file
 from spectio.runner.types import HeadReport
 from spectio_server import gates as core
 from spectio_server.projector.ingest import apply_head_report
-from spectio_server.store.schema import run_processes
+from spectio_server.sink import _answer
+from spectio_server.store.schema import run_processes, runner_commands
 from spectio_server.store.writer import Writer
 
 from .conftest import RUNS, wait_prepared
@@ -167,7 +168,7 @@ def test_the_temp_files_are_said_once_it_ended(
     run.decide("approve")
     run.launch("report")
     run.kept("temp.json", {"left": 0, "deleted": 12})
-    assert run.detail["temp_files"] == {"left": 0, "deleted": 12}
+    assert run.detail["temp_files"] == {"left": 0, "deleted": 12, "removal": None}
 
 
 def test_delete_temp_needs_gates_and_snakemake(authed_client: TestClient, home: Path) -> None:
@@ -175,3 +176,38 @@ def test_delete_temp_needs_gates_and_snakemake(authed_client: TestClient, home: 
     body = {"workflow": {"location": str(home), "engine": "snakemake"}}
     found = wait_prepared(authed_client, authed_client.post(RUNS, json=body).json()["id"])
     assert found["state"] == "failed" and "Snakemake only" in found["failure"]["message"]
+
+
+def _ended(run: SmkRun, left: int = 12) -> str:
+    run.table(GOOD)
+    run.launch("qc")
+    run.sweep()
+    run.launch("align")
+    run.sweep()
+    run.decide("approve")
+    run.launch("report")
+    run.kept("temp.json", {"left": left, "deleted": 0})
+    assert run.state == "succeeded"
+    return f"{RUNS}/{run.id}:delete-temp"
+
+
+def test_the_temp_files_are_deleted_on_request(run: SmkRun, writer: Writer) -> None:
+    url = _ended(run)
+    asked = run.client.post(url)
+    assert asked.status_code == 202, asked.text
+    assert asked.json()["temp_files"] == {"left": 12, "deleted": 0, "removal": "running"}
+    launch, sent = run.commands()[-1], run.rows(runner_commands)[-1]
+    assert sent.kind == "delete_temp" and sent.launch_id == run.last.id
+    assert sent.payload == launch.payload  # the runner makes the script again from it
+    again = run.client.post(url)
+    assert (again.status_code, again.json()["reason"]) == (409, "removal_running")
+    writer.submit(lambda conn: _answer(conn, sent.id, False)).result()
+    assert run.detail["temp_files"]["removal"] == "failed"
+    assert run.client.post(url).status_code == 202  # it can be tried again
+
+
+def test_nothing_to_delete_is_refused(run: SmkRun) -> None:
+    running = run.client.post(f"{RUNS}/{run.id}:delete-temp")
+    assert (running.status_code, running.json()["reason"]) == (409, "no_temp_files")
+    assert run.client.post(_ended(run, left=0)).status_code == 409
+    assert {c.kind for c in run.rows(runner_commands)} == {"launch"}

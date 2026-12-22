@@ -747,6 +747,8 @@ class TempFiles(BaseModel):
 
     left: int | None
     deleted: int
+    # the removal asked for on the run page (`:delete-temp`): under way, or the last one failed
+    removal: Literal["running", "failed"] | None = None
 
 
 class RunDetail(Run):

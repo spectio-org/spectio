@@ -226,7 +226,7 @@ class LaunchRef:
 
 @dataclass(frozen=True)
 class Command:
-    """A leased `runner_commands` row (api §7): `launch` or `cancel` in 0.0.1. A `launch`
+    """A leased `runner_commands` row (api §7): `launch`, `cancel` or `delete_temp`. A `launch`
     payload is `{location, profiles, params}`; the engine is the launch's."""
 
     id: str

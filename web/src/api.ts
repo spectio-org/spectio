@@ -379,7 +379,7 @@ export interface RunDetail extends Run {
   params: { [key: string]: Json };
   /** The `temp()` files of a Snakemake run with gates, once it succeeded (T12); `left` is null when
    * they could not be counted. */
-  temp_files?: { left: number | null; deleted: number } | null;
+  temp_files?: { left: number | null; deleted: number; removal?: "running" | "failed" | null } | null;
   /** Why declared stages were not applied: two matching overlays, overlapping globs. */
   stages_note: string | null;
   /** Tasks held as running whose SLURM jobs are gone from squeue and sacct (FU-P3-126). */
@@ -898,6 +898,11 @@ export function listTasks(
   signal?: AbortSignal,
 ): Promise<Page<Task>> {
   return call(`${run(id)}/tasks${query({ ...params })}`, { signal });
+}
+
+/** Removes the `temp()` files a Snakemake run with gates left (T12); `temp_files.removal` says how it goes. */
+export function deleteTempFiles(id: string): Promise<RunDetail> {
+  return call(`${run(id)}:delete-temp`, { method: "POST" });
 }
 
 export function cancelRun(id: string): Promise<RunDetail> {

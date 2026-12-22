@@ -9364,6 +9364,21 @@
               }
             ],
             "title": "Left"
+          },
+          "removal": {
+            "anyOf": [
+              {
+                "enum": [
+                  "running",
+                  "failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removal"
           }
         },
         "required": [
@@ -13400,6 +13415,45 @@
           }
         },
         "summary": "Cancel Run"
+      }
+    },
+    "/api/v1/runs/{run_id}:delete-temp": {
+      "post": {
+        "operationId": "delete_temp_api_v1_runs__run_id__delete_temp_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Temp"
       }
     },
     "/api/v1/runs/{run_id}:launch-template": {

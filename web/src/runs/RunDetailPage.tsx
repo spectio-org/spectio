@@ -11,6 +11,7 @@ import {
   type Stage,
   type Task,
   cancelRun,
+  deleteTempFiles,
   getLog,
   getRun,
   listProcesses,
@@ -1241,11 +1242,7 @@ export function RunDetailPage({ id }: { id: string }) {
           <div className="sp-detail-grid">
             <div className="sp-runs">
               {run.gate && <GateNotice gate={run.gate} />}
-              {run.temp_files && tempNote(run.temp_files) && (
-                <p role="note" className="sp-note">
-                  {tempNote(run.temp_files)}
-                </p>
-              )}
+              {run.temp_files && <TempFiles run={run} files={run.temp_files} onRun={setRun} onAsked={() => title.current?.focus()} />}
               {run.state === "failed" && (
                 <FailureBanner
                   run={run}
@@ -1330,10 +1327,54 @@ export function RunDetailPage({ id }: { id: string }) {
   );
 }
 
-/** What is left of a Snakemake run's `temp()` files, in words (T12); null when nothing is to say. */
-function tempNote({ left, deleted }: { left: number | null; deleted: number }): string | null {
-  const files = (n: number) => `${n} temporary file${n === 1 ? "" : "s"}`;
-  if (left === null) return "Spectio could not count this run's temporary files.";
-  if (left > 0) return `${files(left)} left in the launch directory. To remove: run the pipeline's snakemake command there with --delete-temp-output.`;
-  return deleted > 0 ? `Spectio removed ${files(deleted)} when the run ended, as the pipeline's spectio.yml asks.` : null;
+type Temp = NonNullable<RunDetail["temp_files"]>;
+
+/** What became of a gated Snakemake run's `temp()` files (T12), and the button that removes them. */
+function TempFiles({ run, files, onRun, onAsked }: { run: RunDetail; files: Temp; onRun: (r: RunDetail) => void; onAsked: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { left, deleted, removal } = files;
+  const count = (n: number) => `${n} temporary file${n === 1 ? "" : "s"}`;
+  if (left === 0 && deleted === 0) return null;
+  const confirm = () => {
+    setAsking(false);
+    deleteTempFiles(run.id)
+      .then((r) => {
+        setError(null);
+        onRun(r);
+        onAsked(); // the button is gone while the files are being deleted
+      })
+      .catch((e: Error) => setError(e.message));
+  };
+  const said =
+    left === null
+      ? "Spectio could not count this run's temporary files."
+      : left === 0
+        ? `Spectio deleted ${count(deleted)}.`
+        : removal === "running"
+          ? `Deleting ${count(left)}…`
+          : `${count(left)} left in the launch directory.`;
+  return (
+    <div role="note" className="sp-note sp-temp">
+      <span role="status">{said}</span>
+      {left !== null && left > 0 && removal !== "running" && (
+        <Button variant="default" size="xs" onClick={() => setAsking(true)}>
+          Delete temporary files
+        </Button>
+      )}
+      {removal === "failed" && !error && <span role="alert">The last try failed. The reason is in the run's directory, in launch/.spectio/temp-removal.out.</span>}
+      {error && <span role="alert">The files were not deleted: {error}</span>}
+      <Modal opened={asking} onClose={() => setAsking(false)} title={`Delete ${count(left ?? 0)}?`} returnFocus centered classNames={{ title: "sp-sheet-title" }}>
+        <p>Snakemake deletes the outputs this pipeline marks temp(). The results stay.</p>
+        <div className="sp-dialog-foot">
+          <Button variant="default" data-autofocus onClick={() => setAsking(false)}>
+            Keep the files
+          </Button>
+          <Button color="failed" onClick={confirm}>
+            Delete the files
+          </Button>
+        </div>
+      </Modal>
+    </div>
+  );
 }

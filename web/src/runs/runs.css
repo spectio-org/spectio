@@ -863,6 +863,13 @@
   background: var(--sp-surface-subtle);
 }
 
+.sp-temp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+
 /* Phone (ui-spec §4.11): a smaller title, and the process table keeps its
    name, state, done and failed columns. */
 @media (max-width: 767.98px) {
