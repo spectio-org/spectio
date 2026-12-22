@@ -131,14 +131,18 @@ _GATE_TARGETS = (
     "(umask 077; {timeout} --foreground {s} {command} > {out} 2> {err}) || {{\n"
     "  [ -e {cancel} ] && exit 143\n"
     "  {tail} -n 40 {err} >&2\n"
-    "  echo 'spectio: this run cannot stop at its gate: its rule graph was not read' >&2; exit 1; }}\n"
+    "  echo 'spectio: this run cannot stop at its gate: its rule graph was not read' >&2\n"
+    "  exit 1; }}\n"
     "{python} -m spectio.runner.smkgate targets {own} {out} || exit 1\n"
     "{rm} -f {out} {err}\n"
     "[ -e {cancel} ] && exit 143\n"
 )
 # After an engine that ended well only, and never a reason for the run to fail: what could not
 # be counted is said as such (`-`).
-_AFTER = "spectio_code=$?\nif [ $spectio_code = 0 ] && [ ! -e {cancel} ]; then\n{body}fi\nexit $spectio_code\n"
+_AFTER = (
+    "spectio_code=$?\nif [ $spectio_code = 0 ] && [ ! -e {cancel} ]; then\n{body}fi\n"
+    "exit $spectio_code\n"
+)
 _GATE_LEFT = (
     "  spectio_o={out}\n"
     "  (umask 077; {timeout} --foreground {s} {command} > {out} 2>&1) || spectio_o=-\n"
