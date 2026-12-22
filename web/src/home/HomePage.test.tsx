@@ -142,7 +142,7 @@ test("Needs attention: the run at a gate, then the failed run with its process, 
   // the gate first, named from the run's stages
   expect(within(rows[0]).getByRole("link", { name: "Open run wgs-trio-qc" })).toBeInTheDocument();
   expect(await within(rows[0]).findByText("Gate: Coverage QC (stage 2 of 3)")).toBeInTheDocument();
-  expect(within(rows[0]).getByRole("link", { name: "Review wgs-trio-qc" })).toHaveAttribute("href", `/runs/${GATE_ID}`);
+  expect(within(rows[0]).getByRole("link", { name: "Review wgs-trio-qc" })).toHaveAttribute("href", `/review?run=${GATE_ID}`);
   expect(screen.queryByRole("region", { name: "Running now" })).toBeNull();
   // the failed run: its culprit and the first line of the cause, then Open, Resume and Copy
   expect(await within(rows[1]).findByText("NFCORE_ATACSEQ:MACS2_CALLPEAK")).toBeInTheDocument();

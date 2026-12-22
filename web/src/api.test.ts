@@ -174,6 +174,7 @@ const SAMPLES: Record<string, object> = {
     params: {},
     stages_note: null,
     stall: null,
+    gate: null,
     failures: [failure],
     failures_total: 1,
     command: null,

@@ -69,7 +69,7 @@ test("/catalog is the Launchpad: marked in the nav, headed Home › Launchpad; a
   expect(within(nav).getByRole("link", { name: "Launchpad" })).toHaveAttribute("aria-current", "page");
   expect(within(nav).getByRole("link", { name: "Launch" })).not.toHaveAttribute("aria-current");
   const labels = within(nav).getAllByRole("link").map((l) => l.textContent);
-  expect(labels.slice(0, 6)).toEqual(["Home", "Runs", "Launch", "Launchpad", "Compute", "About"]); // the sections, then About; the account badge closes the nav
+  expect(labels.slice(0, 7)).toEqual(["Home", "Runs", "Review", "Launch", "Launchpad", "Compute", "About"]); // the sections, then About; the account badge closes the nav
   const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
   expect(within(crumbs).getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
   expect(document.documentElement.dataset.pageSection).toBe("catalog");

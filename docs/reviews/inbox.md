@@ -508,6 +508,8 @@ APPLY2 applies the accepted and assumed findings of R3 and R6 and leaves the sec
 
 ### #33 · When every check passes, does the gate wait for a person?
 
+- **Replaced (Thomas, 2026-12-22):** (b) for the first gate slice: the run continues by itself and the automatic approval is recorded ([log](../decisions/log.md)).
+
 - **Covers:** [SR-059](../reviews/R3-journeys.md#sr-059-major-when-every-check-passes-does-the-planned-stop-open-a-gate-or-continue-automatically)
 - **Context:** R3 question 2. checking §4 and §12.4 do not say whether a planned stop with all checks passing opens a gate.
 - **Options:**

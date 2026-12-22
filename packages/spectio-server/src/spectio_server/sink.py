@@ -149,7 +149,16 @@ class StoreSink:
         ended: a run can end (its engine's own end, a cancel) before its head, which the runner
         keeps watching, or `forget` would drop a SIGKILL still due (CR-P3T09-R5-03)."""
         head_left = launches.c.head_native_id.is_not(None) & launches.c.exited_at.is_(None)
-        query = _launch_query().where(or_(runs.c.state.not_in(TERMINAL), head_left))
+        # A run that went on past a gate has a later launch, which owns the head files now: the
+        # earlier one, whose head ended, is not watched, or a restart would adopt it from them.
+        later = launches.alias("later")
+        superseded = (
+            select(later.c.id)
+            .where(later.c.run_id == launches.c.run_id, later.c.n > launches.c.n)
+            .exists()
+        )
+        active = and_(runs.c.state.not_in(TERMINAL), ~superseded)
+        query = _launch_query().where(or_(active, head_left))
         if owner is not None:
             query = query.where(runs.c.owner_principal_id == owner)
         return [ref for row in conn.execute(query) if (ref := self._ref(row)) is not None]

@@ -129,7 +129,7 @@ function AttentionRow({ run }: { run: Run }) {
             )}
           </>
         ) : (
-          <Button size="xs" renderRoot={openLink} leftSection={<Icon name="eye" size="button" />} aria-label={`Review ${name}`}>
+          <Button size="xs" renderRoot={(props) => <Link to="/review" search={{ run: run.id }} {...props} />} leftSection={<Icon name="eye" size="button" />} aria-label={`Review ${name}`}>
             Review
           </Button>
         )}

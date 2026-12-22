@@ -374,6 +374,8 @@ export interface EngineSettings {
 export interface RunDetail extends Run {
   /** The run's owner in central mode (P4 §1): the one who may share it. Absent from a server that does not send it. */
   owner_principal_id?: string | null;
+  /** The run's last gate (T12); null when it met none. Absent from a server without gates. */
+  gate?: { id: string; title: string; state: GateState; verdict: GateVerdict | null; justification: string | null } | null;
   params: { [key: string]: Json };
   /** Why declared stages were not applied: two matching overlays, overlapping globs. */
   stages_note: string | null;
@@ -1544,6 +1546,84 @@ export const listNotifications = (signal?: AbortSignal): Promise<Notifications> 
 /** Marks every item up to `upTo` read (api §5.10); answers the list as `GET` does. */
 export const markNotificationsRead = (upTo: string): Promise<Notifications> =>
   call("/me/notifications:mark-read", sendJson("POST", { up_to: upTo }));
+
+// ---- Gates (T12, api §5 Gates) ----------------------------------------------------------------
+
+export type GateState = "open" | "decided" | "expired" | "superseded";
+export type GateVerdict = "approved" | "rejected";
+/** Schema `GateCheck`: a declared check and its results in numbers. */
+export interface GateCheck {
+  id: string;
+  source: string;
+  min: number | null;
+  max: number | null;
+  severity: "block" | "warn" | "info";
+  status: "pass" | "warn" | "fail";
+  items: number;
+  passed: number;
+  failed: number;
+  /** Items with no usable value, or 1 with no item when the table could not be read. */
+  unread: number;
+  worst: number | null;
+  message: string | null;
+}
+/** Schema `Gate`: an item of `GET /gates`. */
+export interface Gate {
+  id: string;
+  key: string;
+  title: string;
+  state: GateState;
+  opened_at: string;
+  run: { id: string; name: string; state: RunState; engine: string | null; workflow: string | null };
+  stage: { id: string; name: string };
+  summary: { pass: number; warn: number; fail: number };
+  checks: GateCheck[];
+  /** What the reviewer must know of how the run stopped. */
+  notes: string[];
+  /** The run's owner, who alone decides. */
+  decider: { id: string | null; name: string | null };
+  can_decide: boolean;
+  resolution: {
+    action: "approve" | "apply" | "go_back" | "stop";
+    verdict: GateVerdict | null;
+    decided_at: string;
+    actor_kind: "person" | "agent" | "service" | "cli";
+    principal_id: string | null;
+    name: string | null;
+    justification: string | null;
+  } | null;
+}
+export interface GateDetail extends Gate {
+  position: number | null;
+  stages: number;
+  next_stages: string[];
+  etag: string;
+}
+export interface GateList {
+  items: Gate[];
+  total: number;
+}
+/** Schema `CheckResult`: one check on one item. */
+export interface CheckResult {
+  check_key: string;
+  item_key: string | null;
+  value: number | null;
+  verdict: "pass" | "fail" | "provisional" | "too_large" | "error";
+  severity: "block" | "warn" | "info";
+  file: string | null;
+  message: string | null;
+}
+const gatePath = (id: string) => `/gates/${encodeURIComponent(id)}`;
+/** The open gates first, the longest waiting first. */
+export const listGates = (params: { state?: GateState; run?: string } = {}, signal?: AbortSignal): Promise<GateList> =>
+  call(`/gates${query({ ...params })}`, { signal });
+export const getGate = (id: string, signal?: AbortSignal): Promise<GateDetail> => call(gatePath(id), { signal });
+/** At most 1000 results, what failed or was not read first; `total` counts them all. */
+export const listGateChecks = (id: string, signal?: AbortSignal): Promise<{ items: CheckResult[]; total: number }> =>
+  call(`${gatePath(id)}/checks`, { signal });
+/** Approve goes on with the run; stop needs a reason. 412: someone decided first. */
+export const decideGate = (id: string, action: "approve" | "stop", justification: string, etag: string): Promise<GateDetail> =>
+  call(`${gatePath(id)}/decisions`, sendJson("POST", { action, justification: justification.trim() || null }, etag));
 
 // ---- Multi-user, central mode only (P4 lots 2, 4, 5) ------------------------------------------
 

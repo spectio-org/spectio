@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { useIsAdmin } from "../access";
-import type { ServerVersion } from "../api";
+import { type ServerVersion, listGates } from "../api";
 import { Icon } from "../icons";
 import { useFrames } from "../live";
 import { ACTIVE } from "../runs/stateWord";
@@ -14,6 +14,7 @@ import { ServerStatus } from "./account/ServerStatus";
 export const NAV = [
   { to: "/", label: "Home", section: "home", icon: "home", exact: true },
   { to: "/runs", label: "Runs", section: "runs", icon: "runs", exact: false },
+  { to: "/review", label: "Review", section: "review", icon: "flag", exact: false },
   { to: "/launch", label: "Launch", section: "launch", icon: "launch", exact: false },
   { to: "/catalog", label: "Launchpad", section: "catalog", icon: "catalog", exact: false },
   { to: "/compute", label: "Compute", section: "environments", icon: "server", exact: false },
@@ -35,6 +36,18 @@ function useActiveCount(): number {
   return count;
 }
 
+/** The number of open gates the caller decides, refreshed on stream frames. */
+function useGateCount(): number {
+  const [count, setCount] = useState(0);
+  const load = useCallback(() => {
+    listGates({ state: "open" })
+      .then((l) => setCount((l.items ?? []).filter((g) => g.can_decide).length))
+      .catch(() => setCount(0));
+  }, []);
+  useEffect(load, [load]);
+  useFrames(load);
+  return count;
+}
 
 interface Props {
   open: boolean;
@@ -47,6 +60,7 @@ interface Props {
  * it is the icon rail; labels stay in the accessibility tree, so no link loses its name. */
 export function Sidebar({ open, onFold, server, down }: Props) {
   const active = useActiveCount();
+  const gates = useGateCount();
   const admin = useIsAdmin();
   const inAdmin = useRouterState({ select: (s) => s.location.pathname.startsWith("/admin") });
   return (
@@ -77,6 +91,14 @@ export function Sidebar({ open, onFold, server, down }: Props) {
           >
             <Icon name={item.icon} size="sidebar" />
             <span className="sp-fade">{item.label}</span>
+            {item.to === "/review" && gates > 0 && (
+              <>
+                <span className="sp-badge" aria-hidden="true">
+                  {gates}
+                </span>
+                <span className="sp-sr">, {gates} {gates === 1 ? "gate waits" : "gates wait"} for you</span>
+              </>
+            )}
             {item.to === "/runs" && active > 0 && (
               <>
                 <span className="sp-badge" aria-hidden="true">

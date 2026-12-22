@@ -36,6 +36,10 @@ TaskState = Literal[
     "not_scheduled",
 ]
 StageState = Literal["not_started", "running", "awaiting_review", "completed", "failed", "skipped"]
+GateState = Literal["open", "decided", "expired", "superseded"]
+GateVerdict = Literal["approved", "rejected"]
+CheckVerdict = Literal["pass", "fail", "provisional", "too_large", "error"]
+Severity = Literal["block", "warn", "info"]
 RunOrigin = Literal["ui", "api", "wes", "cli-observed", "cli-adopted"]
 
 
@@ -727,7 +731,18 @@ class Stall(BaseModel):
     since: str
 
 
+class RunGate(BaseModel):
+    """The run's last gate (T12): the run page links to it and shows its verdict."""
+
+    id: str
+    title: str
+    state: GateState
+    verdict: GateVerdict | None
+    justification: str | None
+
+
 class RunDetail(Run):
+    gate: RunGate | None  # null when the run met no gate yet
     owner_principal_id: str | None = None  # the run's owner (P4 §1): the one who may share it
     params: dict[str, JsonValue]
     stages_note: str | None  # why declared stages were not applied (P1 Task 27)
@@ -1369,3 +1384,104 @@ class OutputHead(BaseModel):
     text: str  # the first lines, at most 40 and 16 KiB
     more: bool
     gzip: bool
+
+
+class GateRun(BaseModel):
+    id: str
+    name: str
+    state: RunState
+    engine: str | None
+    workflow: str | None
+
+
+class GateStage(BaseModel):
+    id: str
+    name: str
+
+
+class GateSummary(BaseModel):
+    """How many of the gate's checks passed, failed as a warning, or failed and hold the run."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    pass_: int = Field(alias="pass")
+    warn: int
+    fail: int
+
+
+class GateCheck(BaseModel):
+    """One declared check and its results in numbers; `unread`: items with no usable value, or 1
+    with no item when the table itself could not be read (`message` says why)."""
+
+    id: str
+    source: str
+    min: float | None
+    max: float | None
+    severity: Severity
+    status: Literal["pass", "warn", "fail"]
+    items: int
+    passed: int
+    failed: int
+    unread: int
+    worst: float | None
+    message: str | None
+
+
+class Resolution(BaseModel):
+    action: Literal["approve", "apply", "go_back", "stop"]
+    verdict: GateVerdict | None
+    decided_at: datetime
+    actor_kind: Literal["person", "agent", "service", "cli"]
+    principal_id: str | None  # null when the server approved it
+    name: str | None
+    justification: str | None
+
+
+class GateDecider(BaseModel):
+    id: str | None
+    name: str | None
+
+
+class Gate(BaseModel):
+    """A gate a run stopped at (T12; api §5 Gates)."""
+
+    id: str
+    key: str
+    title: str
+    state: GateState
+    opened_at: datetime
+    run: GateRun
+    stage: GateStage
+    summary: GateSummary
+    checks: list[GateCheck]
+    notes: list[str]
+    decider: GateDecider  # the run's owner, who alone decides
+    can_decide: bool
+    resolution: Resolution | None
+
+
+class GateList(BaseModel):
+    items: list[Gate]
+    total: int
+
+
+class GateDetail(Gate):
+    position: int | None  # of the stage in the run; null when the stage was not applied
+    stages: int
+    next_stages: list[str]  # what an approval runs
+    etag: str  # as the ETag header: a decision sends it back in If-Match
+
+
+class CheckResult(BaseModel):
+    check_key: str
+    item_key: str | None
+    value: float | None
+    verdict: CheckVerdict
+    severity: Severity
+    file: str | None
+    message: str | None
+
+
+class CheckResultList(BaseModel):
+    items: list[CheckResult]
+    total: int

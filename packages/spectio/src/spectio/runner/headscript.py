@@ -285,9 +285,10 @@ def _nextflow_configs(spec: LaunchSpec) -> list[Path]:
     one generated file when the launch has no layers (today's behaviour, api §5.7)."""
     files = [p for p in (_extra(spec),) if p is not None]
     layers = _layers(spec)
-    if layers:
-        return [*files, *(_spectio(spec) / layer.file for layer in layers)]
-    return [*files, _spectio(spec) / "spectio.config"]
+    own = [layer.file for layer in layers] if layers else ["spectio.config"]
+    if spec.skip:
+        own.append(GATE_CONFIG)  # last, so that no layer turns a later stage back on (T12)
+    return [*files, *(_spectio(spec) / name for name in own)]
 
 
 def _scenario_profile(spec: LaunchSpec) -> str:
@@ -335,6 +336,8 @@ def engine_args(spec: LaunchSpec) -> list[str]:
         raise ValueError("a Snakemake launch takes one profile")
     if spec.engine == "snakemake" and spec.process_overrides:
         raise ValueError("only a Nextflow launch takes process_overrides")
+    if spec.skip and (spec.engine != "nextflow" or spec.target is not None):
+        raise ValueError("only a whole Nextflow pipeline stops at a gate")
     target = spec.target
     if spec.engine == "nextflow":
         if any((spec.workdir, spec.params_file, spec.workflow_profile, spec.targets)):
@@ -1469,11 +1472,47 @@ def _layer_dir(fd: int, name: str) -> int:
     return found
 
 
+GATE_CONFIG = "gate.config"
+_GLOB = re.compile(r"\[!?[^\[\]]+\]|.", re.DOTALL)
+
+
+def _selector(glob: str) -> str:
+    """A stage's `match` glob (`fnmatchcase`) as the regular expression of a Nextflow
+    `withName:` selector, which is matched against the whole process name."""
+    out = []
+    for part in _GLOB.findall(glob):
+        if part == "*":
+            out.append(".*")
+        elif part == "?":
+            out.append(".")
+        elif len(part) > 1:  # `[abc]`, `[!abc]`
+            body = part[1:-1].replace("\\", "\\\\")
+            out.append(f"[^{body[1:]}]" if body.startswith("!") else f"[{body}]")
+        else:
+            out.append(part if part.isalnum() or part in "_:-" else "\\" + part)
+    return "".join(out)
+
+
+def gate_config(skip: tuple[str, ...]) -> str:
+    """The config that stops a run at a gate (checking-scenarios §12.3): the processes of the
+    later stages do not run. A process whose module reads no `task.ext.when` runs all the same;
+    the server names it on the gate."""
+    if any(not c.isprintable() for glob in skip for c in glob):
+        raise ValueError("a stage's match holds a control character")
+    selector = _groovy("|".join(_selector(glob) for glob in skip))
+    return (
+        "// Written by Spectio: this launch stops at a gate.\n"
+        f"process {{\n  withName: {selector} {{\n    ext.when = false\n  }}\n}}\n"
+    )
+
+
 def _write_nextflow_layers(fd: int, spec: LaunchSpec) -> None:
     """`.spectio/spectio.config`, or each layer under its own name (api §5.14): `0-spectio` is
     generated here as today's file, the others keep the text (or path) of the run's snapshot."""
     layers = _layers(spec)
     caps = (None, None) if spec.slurm is None else retry.partition_caps(spec.slurm.partition)
+    if spec.skip:
+        write_file(fd, GATE_CONFIG, gate_config(spec.skip).encode())
     if not layers:
         write_file(fd, "spectio.config", nextflow_config(spec, caps).encode())
         return

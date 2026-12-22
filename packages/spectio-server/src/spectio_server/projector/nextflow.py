@@ -164,16 +164,19 @@ def _exit(data: NextflowTask) -> int | None:
 
 
 def _flow_complete(p: Projection, data: NextflowFlowComplete) -> None:
-    """The launch's end. A second completion of the same launch is logged only (api §8.2): the
-    first always leaves the run terminal, since ingest has already moved it out of `queued`."""
+    """The launch's end; the run's too, unless the launch stops at a gate (T12). A second
+    completion of the same launch is logged only (api §8.2): the first leaves the run terminal,
+    since ingest has already moved it out of `queued`, or the launch ended."""
     if p.state in TERMINAL:
         return
     p.set_launch(head_state="succeeded" if data.success else "failed")
     p.end_launch()
     if p.state == "cancelling":
         p.move("cancelled")
-    elif data.success:
+    elif data.success and p.until_stage is None:
         p.move("succeeded")
+    elif data.success:
+        pass  # it stopped at its gate: the run stays `running` until `gates` evaluates it (T12)
     else:
         p.move("failed", _failure(p, data.errorMessage or ""))
 

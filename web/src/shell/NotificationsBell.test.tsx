@@ -92,7 +92,7 @@ test("rows are grouped by local day: Today, Yesterday, then the ISO date", async
   expect(groups.map((g) => g.textContent)).toEqual(["Today", "Yesterday", "2026-11-05", "2026-10-28"]);
   const today = within(panel).getByRole("list", { name: "Today" });
   expect(within(today).getAllByRole("link")).toHaveLength(1);
-  expect(within(within(panel).getByRole("list", { name: "Yesterday" })).getByRole("link")).toHaveAttribute("href", "/runs/run_3");
+  expect(within(within(panel).getByRole("list", { name: "Yesterday" })).getByRole("link")).toHaveAttribute("href", "/review?run=run_3");
 });
 
 test("each row is a link named by run, state word, engine, relative time and unread", async () => {
@@ -115,7 +115,7 @@ test("Unread shows the unread rows only; with none, a Show all button", async ()
   app("/environments");
   const { panel } = await openPanel();
   await userEvent.click(within(panel).getByRole("radio", { name: "Unread" }));
-  expect(rows(panel).map((r) => r.getAttribute("href"))).toEqual([`/runs/${ID}`, "/runs/run_3"]);
+  expect(rows(panel).map((r) => r.getAttribute("href"))).toEqual([`/runs/${ID}`, "/review?run=run_3"]);
 });
 
 test("Unread with nothing unread: 'No unread notifications' and Show all", async () => {

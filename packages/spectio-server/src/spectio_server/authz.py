@@ -19,6 +19,7 @@ from sqlalchemy import ColumnElement, Connection, Engine, or_, select
 from spectio_server.api.problems import Problem, not_found
 from spectio_server.store.schema import (
     catalog_entries,
+    gates,
     group_members,
     principals,
     run_shares,
@@ -222,6 +223,17 @@ def check_run(request: Request) -> None:
         return
     engine = request.app.state.writer.engine
     run_id = request.path_params.get("run_id")
+    gate_id = request.path_params.get("gate_id")
+    if run_id is None and gate_id is not None:  # a gate's route (T12): its run
+        with engine.connect() as conn:
+            found = select(gates.c.run_id).where(gates.c.id == gate_id)
+            run_id = conn.execute(found).scalar()
+        if run_id is None:
+            return
+        with engine.connect() as conn:
+            hidden = _run_resource(conn, str(run_id))
+        if hidden is None or not can(principal, "read", hidden):
+            raise not_found(f"no gate {str(gate_id)[:64]!r}")  # as an unknown gate: no leak
     if run_id is None:  # a task-scoped route: its task's run (the route's own 404 when unknown)
         task_id = request.path_params.get("task_id")
         if task_id is None:

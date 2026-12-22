@@ -72,7 +72,7 @@ from spectio.runner.rundir import (
 )
 from spectio.runner.types import MAX_SHEET_BYTES, LaunchSpec, sheet_file
 from spectio_sdk.targets import RunTarget
-from spectio_server import configeffective
+from spectio_server import authz, configeffective, gates
 from spectio_server.api.computes import Chosen, choose
 from spectio_server.api.environments import Store, offline
 from spectio_server.api.extras import (
@@ -652,6 +652,16 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
             body.profiles,
             plan.layers,
         )
+        # T12: the run's gates, frozen now; a gate this version cannot hold fails the launch
+        gate_plan = gates.plan_of(
+            app.state.settings.data_dir / "overlays",
+            resolved.directory,
+            engine,
+            found.name if engine == "nextflow" else resolved.default_name,
+            found.version,
+            whole=plan.target is None,
+            remote=app.state.auth_mode == authz.CENTRAL,
+        )
         # the run's name is the pipeline's when the body gave none (with the provisional one
         # `202` answered: the checkout names it); then the workflow version, the launch command
         # and `queued` are one transaction
@@ -674,6 +684,7 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
                 name,
                 datetime.now(UTC),
                 runs_root,
+                gate_plan,
             )
         ).result()
     except NotFetched as exc:
@@ -731,6 +742,7 @@ def _finish(
     name: str,
     now: datetime,
     runs_root: Path,
+    gate_plan: list[dict[str, Any]] | None = None,
 ) -> bool:
     """One writer transaction (api §5.16): the workflow version and name, the run's name, results
     directory and config file, its `launch` command, and `preparing` → `queued`. A run the user
@@ -771,6 +783,8 @@ def _finish(
         values["results_dir"] = results
     if config_file is not None:
         values["config_file"] = column(KeptConfig, config_file)
+    if gate_plan:
+        values["gate_plan"] = gate_plan
     conn.execute(update(runs).where(runs.c.id == run_id).values(**values))
     launch_id = conn.execute(
         select(launches.c.id)
@@ -778,22 +792,30 @@ def _finish(
         .order_by(launches.c.n.desc())
         .limit(1)
     ).scalar_one()
+    payload = launch_payload(
+        body,
+        plan.workflow.model_copy(update={"main_script": main_script}),
+        str(resolved.directory),  # the runner launches the checkout (or the directory)
+        plan.environment,
+        plan.resources,
+        config_bytes,
+        plan.target,
+        plan.sheets,
+    )
+    if gate_plan:  # the first launch stops at the first gate
+        payload["skip"] = gate_plan[0]["skip"]
+        conn.execute(
+            update(launches)
+            .where(launches.c.id == launch_id)
+            .values(until_stage=gate_plan[0]["stage_id"])
+        )
     conn.execute(
         insert(runner_commands).values(
             id=new_id("cmd"),
             run_id=run_id,
             launch_id=launch_id,
             kind="launch",
-            payload=launch_payload(
-                body,
-                plan.workflow.model_copy(update={"main_script": main_script}),
-                str(resolved.directory),  # the runner launches the checkout (or the directory)
-                plan.environment,
-                plan.resources,
-                config_bytes,
-                plan.target,
-                plan.sheets,
-            ),
+            payload=payload,
             state="pending",
             created_at=now,
             created_by=row.owner_principal_id,

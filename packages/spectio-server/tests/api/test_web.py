@@ -130,6 +130,14 @@ def test_catalog_pages_are_screens(web: TestClient) -> None:
         assert r.text == INDEX
 
 
+def test_review_pages_are_screens(web: TestClient) -> None:
+    """The gates' queue and one gate (T12): a reload or a shared link opens them."""
+    for path in ("/review", "/review/gate_01K8T2F1XTVRES000000000000"):
+        r = web.get(path)
+        assert r.status_code == 200, path
+        assert r.text == INDEX
+
+
 def test_workdir_pages_are_screens(web: TestClient) -> None:
     """The work directory's folder and file pages answer the screens (ui-spec §4.4.1,
     FU-P3-85e)."""

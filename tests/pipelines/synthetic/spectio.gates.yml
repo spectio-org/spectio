@@ -1,0 +1,16 @@
+# The synthetic Nextflow pipeline with two gates (T12). It is not in `nextflow/`, or every test that
+# launches that pipeline would stop at them: copy it there as `spectio.yml` to try the gates.
+# With `fail_mode` unset, sample S03 has 40 reads where the others have 400: the first gate waits.
+workflow: {name: spectio/synthetic-scenarios, engine: nextflow}
+stages:
+  - {id: qc, name: Quality control, match: ['MAKE_READS', 'QC_*'], gate: qc-review}
+  - {id: quant, name: Quantification, match: ['SPLIT', 'ALIGN', 'MERGE'], gate: quant-review}
+  - {id: report, name: Report, match: ['COMPARE', 'FINAL_REPORT']}
+gates:
+  qc-review:
+    title: "Is the read quality good enough to quantify?"
+    checks:
+      - {id: reads, from: 'table:multiqc/general_stats.tsv#sample:reads', min: 100}
+      - {id: q30, from: 'table:multiqc/general_stats.tsv#sample:q30', min: 0.8, severity: warn}
+  quant-review:
+    title: "Is the quantification good enough to report?"

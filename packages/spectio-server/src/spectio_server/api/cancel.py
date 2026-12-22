@@ -4,6 +4,7 @@ From `queued` or `running` the run moves to `cancelling`, and a `cancel` command
 its last launch: the runner writes `.spectio/cancel` before any signal (P1 Task 9, Assumption 4),
 and the run becomes `cancelled` when its head is reported ended. From `preparing` (api §5.16)
 it moves to `cancelled` at once: no runner to tell, and the preparation's result is dropped.
+So does a run stopped at a gate (T12), whose gate is then `superseded`.
 `202` with the run; `200` with it, unchanged, when it is already `cancelling` or terminal.
 A run started from a terminal is monitor only: `422 not-in-this-version` (api §5.1 note of
 2026-10-28).
@@ -14,7 +15,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import Connection, insert, select
 
-from spectio_server import authz
+from spectio_server import authz, gates
 from spectio_server.api import models
 from spectio_server.api.problems import Problem
 from spectio_server.api.runs_read import context, read, run_detail, run_row
@@ -25,7 +26,9 @@ from spectio_server.store.writer import Writer
 
 router = APIRouter(dependencies=[Depends(authz.check_run)])  # P4 §4: one check for the family
 
-CANCELLABLE = frozenset({"preparing", "queued", "running"})  # api §5.1 also lists paused, …
+CANCELLABLE = frozenset(
+    {"preparing", "queued", "running", "awaiting_review"}
+)  # api §5.1 also lists paused, …
 
 
 def _cancel(conn: Connection, run_id: str, person: str) -> int:
@@ -39,14 +42,19 @@ def _cancel(conn: Connection, run_id: str, person: str) -> int:
         )
     if run.state not in CANCELLABLE:
         return 200
-    launch_id = conn.execute(
-        select(launches.c.id)
+    launch = conn.execute(
+        select(launches.c.id, launches.c.until_stage, launches.c.exited_at)
         .where(launches.c.run_id == run_id)
         .order_by(launches.c.n.desc())
         .limit(1)
-    ).scalar_one()
+    ).one()
+    launch_id = launch.id
     p = Projection.load(conn, launch_id)
-    if run.state == "preparing":  # api §5.16: nothing runs yet; its result is dropped
+    # At a gate (T12), its checks still being read included, the head has ended: nothing to stop.
+    at_gate = launch.until_stage is not None and launch.exited_at is not None
+    if at_gate:
+        gates.supersede(conn, run_id)
+    if at_gate or run.state == "preparing":  # api §5.16: nothing runs; its result is dropped
         p.move("cancelled", source="api", actor_kind="person", actor_principal_id=person)
         p.finish()
         return 202

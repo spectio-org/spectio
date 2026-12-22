@@ -28,7 +28,7 @@ from sqlalchemy.sql.functions import FunctionElement
 from spectio.config import Settings
 from spectio.runner.local import checkable
 from spectio.runner.rundir import RUN_ID
-from spectio_server import authz, efficiency
+from spectio_server import authz, efficiency, gates
 from spectio_server.api import models
 from spectio_server.api.problems import Invalid, not_found
 from spectio_server.failure import Context, build_failures, dir_run_id, task_resources
@@ -309,6 +309,7 @@ def run_detail(
     return {
         **found,
         "owner_principal_id": row.owner_principal_id,  # P4 §1: the one who may share the run
+        "gate": gates.of_run(conn, run_id),  # T12
         "params": params or {},
         "stages_note": note if isinstance(note, str) else None,
         "stall": run_stall(conn, row, ctx),

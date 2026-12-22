@@ -40,6 +40,7 @@ import { ProcessFocus, ProcessRows, noneText, selectedProcess } from "./ProcessM
 import { CopyButton, useCopyStatus } from "./CopyMenu";
 import { TASK_ID, taskSearch } from "./explorer";
 import { Disclosure } from "./Disclosure";
+import { GateNotice } from "../review/GateNotice";
 import { FailureBanner, failureCulprit } from "./FailureBanner";
 import { type Detail, JobPanel } from "./JobPanel";
 import { LogLines, LogViewer, ToolButton } from "./LogViewer";
@@ -1239,6 +1240,7 @@ export function RunDetailPage({ id }: { id: string }) {
         <Tabs.Panel value="summary" pt="md">
           <div className="sp-detail-grid">
             <div className="sp-runs">
+              {run.gate && <GateNotice gate={run.gate} />}
               {run.state === "failed" && (
                 <FailureBanner
                   run={run}
