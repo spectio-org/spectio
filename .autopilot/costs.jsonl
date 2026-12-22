@@ -395,3 +395,5 @@
 {"at": 1797937419.096447, "usd": 1.7767255999999998, "kind": "lot", "step": "G3-SMK-CANDIDATES-2"}
 {"at": 1797956618.475206, "usd": 2.8192748, "kind": "lot", "step": "G3-R15-RUN"}
 {"at": 1797957303.576481, "usd": 1.8608589999999998, "kind": "steer", "step": "steer"}
+{"at": 1797957703.7740421, "usd": 0.6758630999999999, "kind": "lot", "step": "G3-SMK-RETRY-OLD-ENGINE"}
+{"at": 1797958511.782395, "usd": 0.5071861, "kind": "lot", "step": "G3-CHECK-RESOURCES-PUBLISH"}
