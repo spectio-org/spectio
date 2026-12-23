@@ -114,7 +114,8 @@ def test_summary_counts_and_cli(tmp_path, capsys):
     assert "Check agreement: 1/2 (50.0 %)" in out
     assert "Check agreement without run-only failures: 1/2 (50.0 %)" in out
     agreement.main(["--report", str(report), "--rounds", str(rnd), "--json"])
-    assert json.loads(capsys.readouterr().out) == {"agree": 1, "counted": 2, "excluded": 1, "percent": 50.0,
+    assert json.loads(capsys.readouterr().out) == {"agree": 1, "counted": 2, "excluded": 1, "no_class": 0,
+                                                   "percent": 50.0,
                                                    "static_agree": 1, "static_counted": 2, "static_percent": 50.0}
 
 
@@ -176,3 +177,14 @@ def test_history_row_class_is_kept(tmp_path):
 def test_history_running_is_excluded(tmp_path):
     got = evaluate_history([[hrow("nextflow/nf-core/a", "running")]], tmp_path)[0]
     assert got["outcome"] == "excluded" and got["reason"]
+
+
+def test_unclassified_history_rows_are_counted_apart(tmp_path):
+    items = evaluate_history([[hrow("nextflow/nf-core/a", "failed", ""),
+                               hrow("nextflow/nf-core/c", "failed", "unclassified")]], tmp_path)
+    no = next(i for i in items if i["pipeline"] == "nf-core/a")
+    assert (no["outcome"], no["reason"]) == ("excluded", "no failure class")
+    unc = next(i for i in items if i["pipeline"] == "nf-core/c")
+    assert (unc["outcome"], unc["reason"]) == ("excluded", "failure class unclassified")
+    s = agreement.summary(items)
+    assert s["no_class"] == 1 and s["excluded"] == 2

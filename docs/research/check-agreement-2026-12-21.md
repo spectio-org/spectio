@@ -101,6 +101,16 @@ The scan was a rough text search of the same archives, plus 27 green Nextflow pi
 
 **Rows run on 9.16.1, apart** ([inbox #245](../reviews/inbox.md): `check` judges the shipped Snakemake). Of the 66, six ran on 9.16.1: rows 17, 208, 211 and 213 ran green and agree; rows 205 and 212 failed. Without them: 42/60 (70.0 %). Row 118 (StainedGlass, green) is not in the check report.
 
+**Classes filled in (2026-12-23).** The 11 failed rows of the round 15 record now carry the class of their last launch in the round 15 table (row 29, cut at the time limit: `unclassified`), and `agreement.py --history` counts a failed row without a class apart. It prints, with round 16 included:
+
+```
+Check agreement: 50/76 (65.8 %)
+Check agreement without run-only failures: 50/71 (70.4 %)
+Failed rows without a failure class (not counted): 0
+```
+
+Nextflow 27/29, Snakemake 23/47. The hand counts above and in §6 are from before round 16. Rows 205 and 212 (**[to be validated]**) now count as disagreements.
+
 ## 6. Two figures (2026-12-22, [inbox #244](../reviews/inbox.md))
 
 `agreement.py` now prints a second figure. It leaves out the disagreements listed in `tests/pipelines/real/agreement-run-only.yaml`: failures that only a run can show. The 90 % goal applies to this second figure (Thomas, 2026-12-22).

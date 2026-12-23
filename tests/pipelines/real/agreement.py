@@ -109,6 +109,8 @@ def evaluate(report_text: str, rows: list[dict], history: bool = False) -> list[
             item.update(outcome="excluded", reason="not in the check report")
         elif history and result not in ("succeeded", "failed", "cancelled"):
             item.update(outcome="excluded", reason=f"result {result}")
+        elif history and result == "failed" and not cls:
+            item.update(outcome="excluded", reason="no failure class")
         else:
             item["outcome"], item["reason"] = judge(item["verdict"], result, cls)
         out.append(item)
@@ -127,6 +129,7 @@ def summary(items: list[dict], run_only: set[tuple[str, str]] = frozenset()) -> 
     static = counted - sum(i["outcome"] == "disagree" and (i["engine"], i["pipeline"]) in run_only
                            for i in items)
     return {"agree": agree, "counted": counted, "excluded": sum(i["outcome"] == "excluded" for i in items),
+            "no_class": sum(i["reason"] == "no failure class" for i in items),
             "percent": round(100 * agree / counted, 1) if counted else None,
             "static_agree": agree, "static_counted": static,
             "static_percent": round(100 * agree / static, 1) if static else None}
@@ -167,6 +170,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"\nCheck agreement: {s['agree']}/{s['counted']} ({pct})")
     spct = f"{s['static_percent']} %" if s["static_percent"] is not None else "n/a"
     print(f"Check agreement without run-only failures: {s['static_agree']}/{s['static_counted']} ({spct})")
+    if args.history is not None:
+        print(f"Failed rows without a failure class (not counted): {s['no_class']}")
     return 0
 
 
