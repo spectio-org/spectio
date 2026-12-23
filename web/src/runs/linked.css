@@ -1,0 +1,122 @@
+/* The Linked panel (inputs → this run → results) and the runs list's Linked cell. */
+.sp-linked {
+  margin-top: var(--mantine-spacing-md);
+}
+.sp-linked-chain {
+  display: flex;
+  align-items: stretch;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-linked-step {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+  padding: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  box-shadow: inset 0 0 0 1px var(--sp-line-hairline);
+}
+.sp-linked-arrow {
+  display: flex;
+  align-items: center;
+  color: var(--sp-text-faint);
+}
+.sp-linked-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  color: var(--sp-text-muted);
+}
+.sp-linked-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-linked-step .sp-muted {
+  display: inline;
+}
+.sp-linked-refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+}
+.sp-linked-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+  max-width: 100%;
+}
+.sp-linked-link > svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.sp-linked-link > span,
+.sp-linked-plain {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-linked-search {
+  width: 100%;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 var(--mantine-spacing-sm);
+  border: 1px solid var(--sp-line-hairline);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-raised);
+  color: var(--sp-text-primary);
+  font: inherit;
+}
+.sp-linked-all {
+  max-height: 260px;
+  margin: var(--mantine-spacing-sm) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.sp-linked-all > li {
+  display: flex;
+  padding: var(--mantine-spacing-xs) 0;
+}
+.sp-linked-cell {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.45;
+}
+/* one line each: two lines fill the row (RunsPage ROW_HEIGHT) */
+.sp-linked-cell > a {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-atable-panel[data-density="compact"] .sp-linked-cell {
+  flex-direction: row;
+  gap: var(--mantine-spacing-sm);
+}
+/* the phone: the chain turns downwards, targets of 44 px */
+@media (max-width: 767.98px) {
+  .sp-linked-chain {
+    flex-direction: column;
+  }
+  .sp-linked-arrow {
+    align-self: center;
+    transform: rotate(90deg);
+  }
+  .sp-linked-step .sp-linked-link,
+  .sp-linked-step .sp-link-button,
+  .sp-linked-all .sp-linked-link {
+    min-height: 44px;
+  }
+}

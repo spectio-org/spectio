@@ -20,6 +20,7 @@ import { TableDisplayMenu, type TableDensity } from "../shell/table/TableDisplay
 import { type ColumnDef as PickerColumn, useTableColumns } from "../shell/table/useTableColumns";
 import { DeleteRuns } from "./DeleteRuns";
 import { LazyGrid } from "./LazyGrid";
+import { LinkedCell } from "./Linked";
 import { inOrder, useColumnOrder } from "./useColumnOrder";
 import { Bar, Pipeline, Progress, RunLink, StateWord, runName, stateContext, tasksText } from "./RunState";
 import { ACTIVE, duration, isTerminal, plural, runWord, shortId, tone, words } from "./stateWord";
@@ -278,6 +279,11 @@ export function RunCard({ run, select, pin }: { run: Run; select?: ReactNode; pi
           {knownSoFar(run) && " known so far"}
         </span>
       </span>
+      {!!run.links?.length && (
+        <span className="sp-run-card-line">
+          <LinkedCell run={run} />
+        </span>
+      )}
       {(run.origin === "cli-observed" || !!stateContext(run)) && (
         <span className="sp-run-card-line">
           {run.origin === "cli-observed" && (
@@ -423,6 +429,13 @@ const COLUMNS: ColDef<Run>[] = [
     cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <Origin run={run} />,
   },
   {
+    headerName: "Linked",
+    colId: "linked",
+    flex: 0,
+    width: 180,
+    cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <LinkedCell run={run} />,
+  },
+  {
     headerName: "Progress",
     colId: "progress",
     flex: 0,
@@ -455,18 +468,32 @@ const FILTER_ROW_HEIGHT = 48;
 
 /** The columns the picker lists, in their default order; the Run column cannot be hidden. The choice
  * is remembered in this browser, as the other tables' are (useTableColumns). */
-type RunColumn = "name" | "state" | "scope" | "workflow" | "origin" | "progress" | "started_at" | "duration";
+type RunColumn = "name" | "state" | "scope" | "workflow" | "origin" | "linked" | "progress" | "started_at" | "duration";
 const PICKER: PickerColumn<RunColumn>[] = [
   { key: "name", label: "Run", alwaysVisible: true },
   { key: "state", label: "State" },
   { key: "scope", label: "Scope" },
   { key: "workflow", label: "Workflow" },
   { key: "origin", label: "Origin" },
+  { key: "linked", label: "Linked" },
   { key: "progress", label: "Progress" },
   { key: "started_at", label: "Started" },
   { key: "duration", label: "Duration" },
 ];
 const COLUMNS_KEY = "spectio.runs.columns.v1";
+/** Each browser keeps the columns it shows, so a column added later would stay hidden: Linked is
+ * offered once, then it is the reader's choice. */
+const LINKED_KEY = "spectio.runs.columns.linked.v1";
+function offerLinked() {
+  try {
+    if (window.localStorage.getItem(LINKED_KEY)) return;
+    window.localStorage.setItem(LINKED_KEY, "1");
+    const kept: unknown = JSON.parse(window.localStorage.getItem(COLUMNS_KEY) ?? "null");
+    if (Array.isArray(kept) && !kept.includes("linked")) window.localStorage.setItem(COLUMNS_KEY, JSON.stringify([...kept, "linked"]));
+  } catch {
+    // storage blocked or unreadable: the default columns, which have it
+  }
+}
 const ORDER_KEY = "spectio.runs.columnOrder.v1";
 const DENSITY_KEY = "spectio.runs.tableDensity.v1";
 const DEFAULT_DENSITY: TableDensity = "cozy";
@@ -483,6 +510,7 @@ const onCellKey = (e: CellKeyDownEvent<Run> | FullWidthCellKeyDownEvent<Run>) =>
   const keys: Record<string, Record<string, string>> = {
     name: { Enter: "a.sp-run-link", " ": "button.sp-pin" },
     select: { " ": "input.sp-row-check" },
+    linked: { Enter: "a" },
   };
   const target = keys[e.colDef.colId ?? ""]?.[key.key];
   if (!target) return;
@@ -546,6 +574,7 @@ export function RunsPage() {
   const phone = usePhone();
   // UX-G3a-05: Started drops below 1100 px. Below the columns' minimum widths (#353) the grid scrolls sideways.
   const narrow = useMediaQuery("(max-width: 1099.98px)") ?? false;
+  useState(offerLinked); // before the saved columns are read
   const columnState = useTableColumns<RunColumn>(COLUMNS_KEY, PICKER);
   const [order, setOrder] = useColumnOrder(ORDER_KEY);
   const [density, setDensity] = useState<TableDensity>(() => {
@@ -720,8 +749,10 @@ export function RunsPage() {
   // The Scope column and buttons once single targets can exist here: the flag, or a run that has one
   // (a terminal run is captured whatever the flag says; api §5.10).
   const scoped = !!server?.features?.single_target || target !== undefined || !!list?.rows.some((r) => r.target);
+  // the Linked column once a shown run is linked to another tool (api §7)
+  const linked = !!list?.rows.some((r) => r.links?.length);
   const shown = COLUMNS.filter(
-    (c) => c.colId === "select" || (columnState.isVisible(c.colId as RunColumn) && !(narrow && c.colId === "started_at") && (scoped || c.colId !== "scope")),
+    (c) => c.colId === "select" || (columnState.isVisible(c.colId as RunColumn) && !(narrow && c.colId === "started_at") && (scoped || c.colId !== "scope") && (linked || c.colId !== "linked")),
   )
     .map(
       (c): ColDef<Run> =>

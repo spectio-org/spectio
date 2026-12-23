@@ -51,6 +51,7 @@ import { isLow, isNear, percent, resourcesLine } from "./resources";
 import { ParamsPanel } from "./ParamsPanel";
 import { ResultsSection } from "./ResultsSection";
 import { ResumeAction } from "./ResumeDialog";
+import { LinkedPanel } from "./Linked";
 import { RunHeader, runDirectory } from "./RunHeader";
 import { CheckpointMark, NameTip, ProcessName, Progress, TaskName, Word, runName, taskLabel } from "./RunState";
 import {
@@ -1214,6 +1215,7 @@ export function RunDetailPage({ id }: { id: string }) {
       {jobLost && <p role="status">This {w.unit} could not be reopened.</p>}
       <CancelDialog run={run} server={server} opened={asking} onClose={() => setAsking(false)} onConfirm={confirm} />
 
+      <LinkedPanel run={run} />
       <Tabs className="sp-run-tabs" value={tab} onChange={(t) => go(TABS.find((x) => x === t) ?? "summary")} keepMounted={false}>
         {/* the tabs' own strip, apart from the header: it sticks under the top bar (run-c.css) */}
         <div className="sp-run-tabs-bar">
