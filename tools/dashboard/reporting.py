@@ -218,6 +218,12 @@ def corpus_source() -> tuple[str, str]:
     return best[1], best[2]
 
 
+def whole_greens() -> dict:
+    """Whole pipelines green at least once, per engine (tests/pipelines/real/greens.py)."""
+    p = Path("tests/pipelines/real/greens.py")
+    return json.loads(subprocess.run([sys.executable, str(p), "--json"], capture_output=True, text=True).stdout or "{}") if p.exists() else {}
+
+
 def corpus() -> dict:
     ref, text = corpus_source()
     rows, rnd, heading, header, seen = [], "", "", None, {}
@@ -251,6 +257,7 @@ def corpus() -> dict:
         engine = ("Nextflow" if re.match(r"`?nf-core/", pipe) else
                   "Snakemake" if re.search(r"snakemake|mosaicatcher", pipe, re.I) or col.get("kind", "").lower() == "rule" else
                   col.get("engine") or seen.get(key) or ("Snakemake" if "Snakemake" in heading else "Nextflow"))
+        engine = "Snakemake" if re.match(r"\d", engine) else engine  # the column holds the Snakemake version
         seen[key] = engine
         res = re.sub(r"[`*]", "", col.get("result", "")).strip().lower()
         result = "succeeded" if res.startswith(("succeeded", "completed", "green", "pass")) else \
@@ -321,7 +328,7 @@ def main() -> int:
     data = {"generated": datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M"),
             "head": git("rev-parse", "--short", "HEAD"), "lots": lots(), "corpus": corpus(), "check": check_verdicts(), "goals": goal_names(),
             "tracks": track_names(), "logos": logos(),
-            "plan": goals_simple(), "next": next_up()}
+            "plan": goals_simple(), "next": next_up(), "greens": whole_greens()}
     if a.json:
         print(json.dumps(data, ensure_ascii=False, indent=1))
         return 0

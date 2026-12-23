@@ -3222,3 +3222,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) keep the 40 % and report it as missed at the end; (b) count only the lots that a tested Refract skill covers; (c) lower the target for this period.
 - **Recommendation:** (a). It is honest and changes nothing; the first-try rate and the 72 h run matter more.
 - **State:** open. *Assumed: steering:* (a). The goals file is Thomas's and is not changed. Lots that a skill covers still go to Refract.
+
+### #255 · The corpus greens were over-counted: 69 whole pipelines, not 97 (found from Thomas's question, 2026-12-23)
+
+- **What:** the `Round N greens` lines added single Nextflow modules and Snakemake workflows green on one rule. Counted as Thomas asked on 2026-12-20 (whole pipelines only): Nextflow 34 (not 57), Snakemake 35 (not 40). Steering read Nextflow as past its target and stopped running Nextflow pipelines from round 14 on.
+- **Applied:** the correction is in [T1 corpus](../progress/T1-corpus.md) under round 16. The next rounds count whole pipelines only. Nextflow is back in the plan: lots G3-NF-CANDIDATES and G3-R18-RUN.
+- **State:** applied (Thomas's rule of 2026-12-20). Steering: read NF 34, SMK 35 of 50 each.

@@ -1210,3 +1210,10 @@ Round 15 greens: NF 57, SMK 27
 Thirteen whole pipelines went green that had not been before (rows 11, 21, 214, 220, 221, 224 to 227, 229, 230, 233, 234), so Snakemake goes from 27 to 40 of the 50 aimed at. No Nextflow row was run.
 
 Round 16 greens: NF 57, SMK 40
+
+!!! warning "Correction, 2026-12-23: whole pipelines are NF 34, SMK 35"
+    The cumulative lines of rounds 8 to 16 mix in partial runs. The target counts whole pipelines only (Thomas, 2026-12-20, inbox #234).
+
+    - **Nextflow 57** holds 23 single modules (anarcii, chopper, comet, cramino, cutadapt, doubletdetection, fastqc, genrich, megahit, mlst, mosdepth, nanoplot, optitype, pdb2pqr, phantompeakqualtools, seq2hla, stardist, thermorawfileparser, tmalign, trimgalore, untar, vcftools, viralconsensus): **34 whole pipelines**.
+    - **Snakemake 40** holds 5 workflows green on one rule only (calculate-codon-usage, dna-seq-short-read-circle-map, snakemake-bacterial-riboseq, smallRNA-seq, RiboSnake): **35 whole pipelines**.
+    - To the target of 50 each: 16 Nextflow and 15 Snakemake are missing. From round 17 on, the `greens` line counts whole pipelines only, starting from these figures.
