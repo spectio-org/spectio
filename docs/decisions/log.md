@@ -2213,3 +2213,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-SMK-RETRY-OLD-ENGINE, then G3-R16-RUN (it waits for the first), G6-SMOKE-ROLES and G7-PAGES-REFRESH (route `refract-box`). Rejected G7-BUILD-REVIEW: the Review page was built the same day outside the queue.
 - **Why.** Snakemake has 27 greens of the 50 Thomas now asks for, and every SLURM launch on 9.16.1 fails until the retry is fixed (inbox #249). The smoke script and the G7 page list still describe the state before Thomas's answers to #205 and #218.
 - **Where.** [Steering review 2026-12-22 17:30](../reviews/steering-2026-12-22-1730.md).
+
+## 2026-12-23 — Steering 02:07: round 17 for the last ten Snakemake greens, and sort the `check` disagreements (assumed: steering)
+
+- **Decided.** Admitted G3-R15-CLASSES (route `refract-box`), G3-SMK-CANDIDATES-3, G3-R17-RUN (it waits for both) and G3-AGREEMENT-CAUSES-2 (it waits for the first).
+- **Why.** Snakemake has 40 greens of 50. The `check` agreement is 72.5 % for a goal of 90 %, with the failures of rounds 15 and 16 not sorted, and runs on Snakemake 9.16.1 compared with a verdict for the shipped version (inbox #245).
+- **Where.** [Steering review 2026-12-23 02:07](../reviews/steering-2026-12-23-0207.md).
