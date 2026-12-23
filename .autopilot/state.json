@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-23T20:08:49Z",
+  "updated_at": "2026-12-23T20:08:58Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2245,6 +2245,24 @@
       "attempts": 0,
       "started_at": "2026-12-23T19:56:41Z",
       "finished_at": "2026-12-23T20:08:49Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-BOARD-ADMIN": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-23T20:08:57Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-CONFIGFILE-MERGE": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-23T20:08:58Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }

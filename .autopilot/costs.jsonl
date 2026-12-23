@@ -412,3 +412,5 @@
 {"at": 1798055791.7661052, "usd": 2.1521806000000003, "kind": "steer", "step": "steer"}
 {"at": 1798056030.6266692, "usd": 0.6632304000000001, "kind": "lot", "step": "G3-NF-CANDIDATES"}
 {"at": 1798056471.490565, "usd": 0.9062816999999999, "kind": "lot", "step": "G3-AGREEMENT-UNJUDGED"}
+{"at": 1798056768.534227, "usd": 0.4329137, "kind": "lot", "step": "G4-CONFIGFILE-MERGE"}
+{"at": 1798056986.099044, "usd": 3.5191828000000003, "kind": "lot", "step": "G7-BOARD-ADMIN"}
