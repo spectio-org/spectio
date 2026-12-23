@@ -302,6 +302,7 @@ def test_launch_creates_run_and_command(
         "name": "spectio/synthetic-scenarios",
         "version": "0.1.0",
         "revision": None,
+        "commit": None,
         "main_script": None,  # main.nf (#351)
     }
     # the `202` answer keeps the launch's own parts, which the run body leaves out (§5.16)

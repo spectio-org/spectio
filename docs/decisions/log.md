@@ -2225,3 +2225,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-AGREEMENT-UNJUDGED (it waits for G3-AGREEMENT-CAUSES-2) and G7-BOARD-ADMIN (Opus; Thomas picks the layout). G3-CHECK-NOTES-UI stays proposed: where the app shows `check` is the open choice of inbox #208.
 - **Why.** 74 of the 178 names in the run history have no `check` verdict, 42 of them green, so the agreement figure covers only part of the sample. G7 gained one page in a week, and every other undecided page waits for a board or a pick.
 - **Where.** [Steering review 2026-12-23 09:45](../reviews/steering-2026-12-23-0945.md).
+
+## 2026-12-23 — The commit of every run is recorded (assumed: G5-RUN-COMMIT)
+
+- **Decided.** A workflow version stores the commit the run executed: the checkout's `HEAD` for a Git location, and for a local directory only when it is a clean Git work tree. It shows in the run detail and the RO-Crate. The fetch-once rule of a Git revision is unchanged, so a moved branch runs and records the first fetched commit. No backfill, no migration (the column existed).
+- **Why.** A revision like `v1.2.0` or `main` alone is not provenance.
+- **Where.** [api §5.17](../specs/api-and-data-model.md).

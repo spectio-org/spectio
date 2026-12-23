@@ -196,6 +196,51 @@ def local_dir(location: str) -> Path:
     return directory
 
 
+# What would make `git status` run a command or fetch from a remote, in a repository's own config
+_UNSAFE_CONFIG = r"^(filter\.|protocol\.|extensions\.partialclone|remote\..*\.promisor)"
+COMMIT_TIMEOUT_S = 30
+MAX_GIT_LISTING = 16 * 1048576
+
+
+def head_commit(directory: Path, *, clean: bool) -> str | None:
+    """The commit checked out in `directory`, the top of a Git work tree, or None: never an
+    error, so that it never fails a launch. With `clean` (a local directory), also None unless
+    nothing is uncommitted. A local repository is somebody's own: its config must run no command
+    here (no fsmonitor, no hook, no filter) and reach no remote; submodules, and files Git is
+    told not to look at, cannot be vouched for, so they give None too."""
+
+    def git(*args: str) -> subprocess.CompletedProcess[str]:
+        argv = ["git", "-c", "protocol.allow=never", "-c", "core.fsmonitor=false"]
+        argv += ["-c", f"core.hooksPath={os.devnull}", "--no-optional-locks", "-C", str(directory)]
+        return _run_capped([*argv, *args], _git_env(True), COMMIT_TIMEOUT_S, MAX_GIT_LISTING)
+
+    try:
+        head = git("rev-parse", "--show-toplevel", "HEAD")
+        lines = head.stdout.splitlines()
+        if head.returncode != 0 or len(lines) != 2 or not COMMIT.fullmatch(lines[1]):
+            return None
+        if not os.path.samefile(lines[0], directory):  # a directory inside another work tree
+            return None
+        if not clean:
+            return lines[1]
+        config = git("config", "--show-scope", "--name-only", "--get-regexp", _UNSAFE_CONFIG)
+        # exit 1: no such key; "command" is our own `-c`, the rest is the repository's
+        if config.returncode not in (0, 1) or any(
+            not line.startswith("command\t") for line in config.stdout.splitlines()
+        ):
+            return None
+        index = git("ls-files", "--stage", "-v", "-z")
+        entries = index.stdout.split("\0")[:-1]
+        if index.returncode != 0 or not all(
+            e.startswith("H ") and not e.startswith("H 160000 ") for e in entries
+        ):
+            return None
+        status = git("status", "--porcelain", "-z", "--untracked-files=all")
+        return lines[1] if status.returncode == 0 and not status.stdout else None
+    except (OSError, ValueError, OutputTooLarge):
+        return None
+
+
 class OutputTooLarge(Exception):
     """A git command printed more than its cap; its process group was killed."""
 

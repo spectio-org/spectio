@@ -9887,6 +9887,17 @@
       },
       "WorkflowRef": {
         "properties": {
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
           "engine": {
             "anyOf": [
               {
@@ -9965,6 +9976,7 @@
           "name",
           "version",
           "revision",
+          "commit",
           "main_script"
         ],
         "title": "WorkflowRef",

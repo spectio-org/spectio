@@ -97,6 +97,7 @@ from spectio_server.api.workflows import (
     depth,
     entry_files,
     git_url,
+    head_commit,
     inspect_dir,
     local_dir,
     main_scripts,
@@ -662,6 +663,7 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
             whole=plan.target is None,
             remote=app.state.auth_mode == authz.CENTRAL,
         )
+        commit = head_commit(resolved.directory, clean=resolved.source == "local")
         # the run's name is the pipeline's when the body gave none (with the provisional one
         # `202` answered: the checkout names it); then the workflow version, the launch command
         # and `queued` are one transaction
@@ -685,6 +687,7 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
                 datetime.now(UTC),
                 runs_root,
                 gate_plan,
+                commit,
             )
         ).result()
     except NotFetched as exc:
@@ -743,6 +746,7 @@ def _finish(
     now: datetime,
     runs_root: Path,
     gate_plan: list[dict[str, Any]] | None = None,
+    commit: str | None = None,
 ) -> bool:
     """One writer transaction (api §5.16): the workflow version and name, the run's name, results
     directory and config file, its `launch` command, and `preparing` → `queued`. A run the user
@@ -761,7 +765,7 @@ def _finish(
     conn.execute(
         update(workflow_versions)
         .where(workflow_versions.c.id == row.workflow_version_id)
-        .values(version=found.version, version_source=found.version_source)
+        .values(version=found.version, version_source=found.version_source, commit=commit)
     )
     workflow_id = conn.execute(
         select(workflow_versions.c.workflow_id).where(

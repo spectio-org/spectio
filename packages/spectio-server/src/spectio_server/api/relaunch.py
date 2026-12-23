@@ -59,6 +59,7 @@ from spectio_server.api.workflows import (
     check_in_pipeline,
     check_main_script,
     depth,
+    head_commit,
     inspect_dir,
     resolve,
     schema_defaults,
@@ -199,6 +200,7 @@ def _insert_child(
     now: datetime,
     runs_root: Path,
     owner: str,
+    commit: str | None,
 ) -> None:
     parent = run_row(conn, parent_id)
     parent_run = gates.run_of(conn, parent_id)
@@ -216,6 +218,7 @@ def _insert_child(
         workflow_name=parent.workflow_name,
         workflow_version=parent.workflow_version,
         workflow_version_source=parent.workflow_version_source,  # the parent's, as its version
+        workflow_commit=commit,
         owner=owner,  # the Resume child belongs to whoever relaunches (P4 §1), the check_run
         # dependency having found them the owner of the parent
     )
@@ -285,6 +288,7 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         location, source = parent.location, module_source(target)
         default_name = target.name.rsplit("/", 1)[-1]
         directory = None
+        commit = None
     else:
         try:
             resolved = resolve(settings.data_dir, parent.location, parent.revision)
@@ -304,6 +308,8 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         location, source = str(resolved.directory), resolved.source
         default_name = resolved.default_name
         directory = resolved.directory
+        # what the child runs, read now: not the parent's, the files may have changed
+        commit = head_commit(resolved.directory, clean=resolved.source == "local")
 
     # api §5.14: the rules as they are now, on the layers the parent ran with
     enforce_rules(
@@ -377,6 +383,7 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
                 now,
                 settings.runs_root,
                 request.state.principal.id,
+                commit,
             )
         ).result()
     except BaseException:

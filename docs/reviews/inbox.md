@@ -3223,6 +3223,13 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Recommendation:** (a). It is honest and changes nothing; the first-try rate and the 72 h run matter more.
 - **State:** open. *Assumed: steering:* (a). The goals file is Thomas's and is not changed. Lots that a skill covers still go to Refract.
 
+### #255 · A moved branch still runs the first fetched commit (G5-RUN-COMMIT, 2026-12-23)
+
+- **What:** a Git revision is fetched once (api §5), so a launch of `main` after it moved runs the old checkout. The run now records that commit (§5.17), so the record is exact. Your brief expected a moved branch to give a new version: each run does get its own version row, but the code it runs changes only once the cache is removed.
+- **Options:** (a) keep fetch-once; the run shows the commit it ran; (b) fetch a branch again at each launch (one cache directory per commit), a change of launch behaviour.
+- **Recommendation:** (a) now; (b) as its own lot if stale branches bite.
+- **State:** open. *Assumed: G5-RUN-COMMIT:* (a).
+
 ### #255 · The corpus greens were over-counted: 69 whole pipelines, not 97 (found from Thomas's question, 2026-12-23)
 
 - **What:** the `Round N greens` lines added single Nextflow modules and Snakemake workflows green on one rule. Counted as Thomas asked on 2026-12-20 (whole pipelines only): Nextflow 34 (not 57), Snakemake 35 (not 40). Steering read Nextflow as past its target and stopped running Nextflow pipelines from round 14 on.
