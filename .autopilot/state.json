@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-23T20:16:43Z",
+  "updated_at": "2026-12-23T20:17:07Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2259,10 +2259,10 @@
     },
     "G4-CONFIGFILE-MERGE": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-23T20:08:58Z",
-      "finished_at": null,
+      "finished_at": "2026-12-23T20:17:07Z",
       "outputs": [],
       "notes": ""
     }

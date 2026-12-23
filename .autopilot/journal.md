@@ -1321,3 +1321,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-23 21:07 lot G3-NF-CANDIDATES (sonnet): done, cost $0.6632304000000001
 - 2026-12-23 21:08 lot G3-AGREEMENT-UNJUDGED (sonnet): done, cost $0.9062816999999999
 - 2026-12-23 21:16 lot G7-BOARD-ADMIN (opus): done, cost $3.5191828000000003
+- 2026-12-23 21:17 lot G4-CONFIGFILE-MERGE (refract): done, cost $0.4329137
