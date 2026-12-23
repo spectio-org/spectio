@@ -54,6 +54,36 @@ A run started in a terminal with Spectio enabled is attached to the user's defau
 ### E. Event-driven automation
 A robot or instrument subscribes to `spectio.gate.opened` for a gate type, does its work, and calls `POST /api/v1/gates/{id}/signals` with its service-account token. Policy decides whether that signal resolves the gate or only adds evidence.
 
+### F. A person launches from their LIMS (LabID)
+
+*Status (2026-12-23): tried in a throwaway spike, not built. LabID has none of these calls today.* Pattern A is LabID launching on its own, with a Spectio token. Here a person chooses the data in LabID and launches from Spectio, under their own Spectio session.
+
+```mermaid
+sequenceDiagram
+  actor P as Person
+  participant L as LabID
+  participant S as Spectio server
+  P->>L: tick datasets, "Run with Spectio"
+  L-->>P: link to /launch with a single-use handoff id
+  P->>S: open the link, signed in to Spectio
+  S->>L: redeem the id (service account)
+  L-->>S: datasets, their files and a signed grant
+  S-->>P: launch form with the samplesheet filled
+  P->>S: check, complete, Launch
+  S->>L: run state, then results (grant)
+  P->>S: Open in depictio
+  S->>L: address of the dashboard
+```
+
+- **A link never launches.** It fills the form, and carries nothing but an id that works once and expires.
+- **LabID resolves the paths**, under the person's rights. Spectio needs neither the `labid://` resolver nor a right to browse LabID, and LabID holds no Spectio token.
+- **The run belongs to the person.** Before a real build, Spectio must refuse a link when the person who opens it is not the one who made it.
+- **The server sets the references** (`labid:dataset/<id>`, §7) from what LabID returned, never from the browser.
+- **LabID being down never fails or delays a run**: reports are retried.
+- **Opening `/launch` from another site** needs an exception to the cross-site refusal, for this one address. It needs a security review.
+
+Evidence and what a real build needs: `docs/research/spike-labid-run-with-spectio-2026-12-22.md` and `docs/research/spike-labid-depictio-chain-2026-12-23.md`, on branch `spike/labid-run-with-spectio`.
+
 ## 3. Extension points (plugins)
 
 Python entry points, one group per kind (`spectio.engine`, `spectio.notifier`, …), loaded on the server or the runner. The kinds (among them the task backend, pub/sub and event bridge), where each runs and their contracts are owned by [`architecture-plugins-and-packaging.md`](architecture-plugins-and-packaging.md) §2 and §3.6, together with discovery, settings, instances and scopes, versioning, conformance tests, frontend plugins, packaging and the `plugin_instances` table.
