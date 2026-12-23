@@ -49,19 +49,16 @@ def _save(conn: Connection, run_id: str, by: str, new: list[ExternalRef], old: s
     note_change(conn, run_id)
 
 
-@router.post("/runs/{run_id}/external-refs", response_model=models.RunRefs)
-def add_refs(body: RefsIn, request: Request, run_id: str) -> dict[str, Any]:
-    """Add references; one the run has already takes the role and the name sent, and keeps its own
-    where none is sent. The same request twice changes nothing. Answers the run's whole list."""
-    state = request.app.state
+def save_refs(state: Any, run_id: str, by: str, new: list[ExternalRef]) -> None:
+    """Add references to a run: its file, then the index."""
     with _lock:
-        with read(request) as conn:
+        with state.writer.engine.connect() as conn:
             row, before = run_row(conn, run_id), {r.ref: r for r in refs_of(conn, run_id)}
         if row.origin == "cli-observed":  # Spectio keeps no directory for it to survive a rebuild
             detail = "A run started from a terminal cannot be linked yet."
             raise Problem(409, "run-observed", "Run started from a terminal", detail)
         after = dict(before)
-        for r in body.external_refs:
+        for r in new:
             had = before.get(r.ref, r)
             after[r.ref] = ExternalRef(ref=r.ref, role=r.role or had.role, name=r.name or had.name)
         if len(after) > MAX_REFS:
@@ -75,7 +72,14 @@ def add_refs(body: RefsIn, request: Request, run_id: str) -> dict[str, Any]:
             except OSError as exc:
                 detail = f"The run's directory cannot be written: {type(exc).__name__}."
                 raise Problem(409, "run-directory", "Run directory", detail) from exc
-            by = request.state.principal.id
             state.writer.submit(lambda conn: _save(conn, run_id, by, changed, set(before))).result()
+
+
+@router.post("/runs/{run_id}/external-refs", response_model=models.RunRefs)
+def add_refs(body: RefsIn, request: Request, run_id: str) -> dict[str, Any]:
+    """Add references; one the run has already takes the role and the name sent, and keeps its own
+    where none is sent. The same request twice changes nothing. Answers the run's whole list."""
+    state = request.app.state
+    save_refs(state, run_id, request.state.principal.id, body.external_refs)
     with read(request) as conn:
         return {"items": refs_json(refs_of(conn, run_id), state.settings.sources)}

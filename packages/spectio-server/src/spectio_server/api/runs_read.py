@@ -319,6 +319,7 @@ def context(request: Request) -> Context:
         state.settings,
         state.measures,
         state.stall,
+        state.depictio,
     )
 
 
@@ -349,12 +350,15 @@ def run_detail(
     ).scalar()
     failures, total = build_failures(conn, run_id, dir_run_id(row), row.engine, row.failure, ctx)
     reason = resume_refusal(conn, row, ctx)
+    refs = refs_of(conn, run_id)
+    sends = ctx.depictio if results_of(row) else None
     return {
         **found,
+        "depictio": sends.state(run_id, row.state, refs) if sends else None,  # api §13.3
         "owner_principal_id": row.owner_principal_id,  # P4 §1: the one who may share the run
         "gate": gates.of_run(conn, run_id),  # T12
         "params": params or {},
-        "external_refs": refs_json(refs_of(conn, run_id), ctx.settings.sources),
+        "external_refs": refs_json(refs, ctx.settings.sources),
         "stages_note": note if isinstance(note, str) else None,
         "stall": run_stall(conn, row, ctx),
         "failures": failures,

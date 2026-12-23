@@ -769,11 +769,19 @@ class RunGate(BaseModel):
     justification: str | None
 
 
+class DepictioSend(BaseModel):
+    """The run's results in depictio (api §13.3). `detail`: why it failed, or what is missing."""
+
+    state: Literal["not-ready", "ready", "sending", "failed", "sent"]
+    detail: str | None
+
+
 class RunDetail(Run):
     gate: RunGate | None  # null when the run met no gate yet
     owner_principal_id: str | None = None  # the run's owner (P4 §1): the one who may share it
     params: dict[str, JsonValue]
     external_refs: list[RunRefOut]
+    depictio: DepictioSend | None  # null: this server does not send this run to depictio
     stages_note: str | None  # why declared stages were not applied (P1 Task 27)
     stall: Stall | None  # null unless the stall check found one (FU-P3-126)
     failures: list[Failure]  # the first 10 (P1 Task 29)

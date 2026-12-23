@@ -1691,6 +1691,39 @@
         "title": "DeleteIn",
         "type": "object"
       },
+      "DepictioSend": {
+        "description": "The run's results in depictio (api \u00a713.3). `detail`: why it failed, or what is missing.",
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "state": {
+            "enum": [
+              "not-ready",
+              "ready",
+              "sending",
+              "failed",
+              "sent"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "detail"
+        ],
+        "title": "DepictioSend",
+        "type": "object"
+      },
       "Efficiency": {
         "description": "A job's CPU and memory efficiency (schedulers \u00a73.6), `cpu` and `mem` ratios, never\nclamped; `peak_rss_bytes` and `elapsed_s` the values they come from.",
         "properties": {
@@ -7208,6 +7241,16 @@
               }
             ]
           },
+          "depictio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepictioSend"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "ended_at": {
             "anyOf": [
               {
@@ -7538,6 +7581,7 @@
           "gate",
           "params",
           "external_refs",
+          "depictio",
           "stages_note",
           "stall",
           "failures",
@@ -13686,6 +13730,45 @@
           }
         },
         "summary": "Cancel Run"
+      }
+    },
+    "/api/v1/runs/{run_id}:depictio": {
+      "post": {
+        "operationId": "send_to_depictio_api_v1_runs__run_id__depictio_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send To Depictio"
       }
     },
     "/api/v1/runs/{run_id}:launch-template": {

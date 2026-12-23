@@ -169,6 +169,16 @@ class FeatureOpts(_Model):
     ]
 
 
+class DepictioOpts(_Model):
+    """How a succeeded run is sent to depictio (api §13.3): `command` is the person's own
+    `depictio-cli`, signed in as them; empty, there is no "Open in depictio". `templates` names
+    the depictio template of a workflow; without one, depictio detects it from the results."""
+
+    command: list[str] = []
+    templates: dict[str, str] = {}
+    timeout_s: Annotated[int, Field(ge=10, le=86400)] = 30 * 60
+
+
 # One flat name per setting, SPECTIO_<AREA>_<FIELD>, no `__` nesting (architecture §7.3).
 _ENV: dict[str, tuple[str, ...]] = {
     "SPECTIO_DATA_DIR": ("data_dir",),
@@ -251,6 +261,7 @@ class Settings(BaseSettings):
     runner: RunnerOpts = RunnerOpts()
     features: FeatureOpts = FeatureOpts()
     sources: Sources = {}  # the tools a run may be linked to (api §7); in `spectio.toml` only
+    depictio: DepictioOpts = DepictioOpts()  # in `spectio.toml` only: it names a command
 
     @classmethod
     def settings_customise_sources(
@@ -320,6 +331,8 @@ def render_toml(settings: Settings) -> str:
         del data["features"]  # off by default: written only once someone turns one on
     if not settings.sources:
         del data["sources"]
+    if settings.depictio == DepictioOpts():
+        del data["depictio"]
     top = [f"{k} = {_toml_value(v)}" for k, v in data.items() if not isinstance(v, dict)]
     tables = [
         "\n".join([f"[{name}]", *(f"{k} = {_toml_value(v)}" for k, v in table.items())])

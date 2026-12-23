@@ -1,12 +1,13 @@
-import { Popover } from "@mantine/core";
+import { Button, Loader, Popover } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { Fragment, type ReactNode, useState } from "react";
-import type { Run, RunDetail, RunLinks } from "../api";
+import { type Run, type RunDetail, type RunLinks, sendToDepictio } from "../api";
 import { Icon } from "../icons";
 import { remember, remembered } from "../shell/FoldSection";
 import { SourceMark } from "../shell/EngineMark";
 import { SectionCard } from "../shell/ui";
 import { runName } from "./RunState";
+import { isTerminal } from "./stateWord";
 import "./data-trail.css";
 
 // Where a run's data came from and where its results went (api §7; board Proposal-RunLinks 3A, then
@@ -69,12 +70,14 @@ function More({ group, refs }: { group: RunLinks; refs: Ref[] }) {
 }
 
 /** One tool's records of one type, under the tool's mark: "From LabID", "12 datasets", the first names. */
-function Group({ group, refs }: { group: RunLinks; refs: Ref[] }) {
+function Group({ group, refs, titled }: { group: RunLinks; refs: Ref[]; titled: boolean }) {
   return (
     <div className="sp-trail-group">
-      <span className="sp-trail-title">
-        <SourceMark source={group.source} /> {group.role === "result" ? "In" : "From"} {group.source_name}
-      </span>
+      {titled && (
+        <span className="sp-trail-title">
+          <SourceMark source={group.source} /> {group.role === "result" ? "In" : "From"} {group.source_name}
+        </span>
+      )}
       <b>
         {group.count} {group.type_name}
       </b>
@@ -101,13 +104,55 @@ function OwnRecord({ group, refs }: { group: RunLinks; refs: Ref[] }) {
   );
 }
 
-/** The run page's Data trail panel: no link, no panel. */
-export function DataTrail({ run }: { run: RunDetail }) {
+/** The results' end of the trail before they are in depictio: when they can be sent, the button, the
+ * wait, or why it failed. Only the run's owner may send: the server says so to anyone else. */
+function Send({ run, onRun }: { run: RunDetail; onRun: (run: RunDetail) => void }) {
+  const [asking, setAsking] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+  const { state, detail } = run.depictio!;
+  const send = () => {
+    setAsking(true);
+    setRefused(null);
+    sendToDepictio(run.id)
+      .then(onRun, (e: unknown) => setRefused(e instanceof Error ? e.message : "depictio was not asked."))
+      .finally(() => setAsking(false));
+  };
+  const why = refused ?? (state === "failed" ? detail : null);
+  return (
+    <div className="sp-trail-group">
+      <span className="sp-trail-title">
+        <SourceMark source="depictio" /> In depictio
+      </span>
+      {state === "not-ready" && <span className="sp-muted">{isTerminal(run.state) ? "The run did not succeed: nothing to send" : "Ready to send when the run succeeds"}</span>}
+      {state === "sending" && (
+        <span className="sp-trail-refs" role="status">
+          <Loader size="xs" /> Making the dashboard. You can leave this page.
+        </span>
+      )}
+      {why && (
+        <span className="sp-trail-why" role="alert">
+          Not sent: {why}
+        </span>
+      )}
+      {(state === "ready" || state === "failed") && (
+        <span>
+          <Button size="xs" variant="light" loading={asking} onClick={send}>
+            {state === "failed" ? "Try again" : "Make a dashboard in depictio"}
+          </Button>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The run page's Data trail panel: no link and nothing to send, no panel. */
+export function DataTrail({ run, onRun }: { run: RunDetail; onRun: (run: RunDetail) => void }) {
   const [open, setOpen] = useState(() => remembered("run", "data-trail") ?? true);
   const links = run.links ?? [];
   const refs = run.external_refs ?? [];
-  if (!links.length) return null;
-  const groups = (list: RunLinks[]) => list.map((g) => <Group key={groupKey(g)} group={g} refs={refsOf(g, refs)} />);
+  const toSend = !!run.depictio && run.depictio.state !== "sent";
+  if (!links.length && (!toSend || run.depictio?.state === "not-ready")) return null;
+  const groups = (list: RunLinks[]) => list.map((g, i) => <Group key={groupKey(g)} group={g} refs={refsOf(g, refs)} titled={g.source !== list[i - 1]?.source} />);
   const inputs = links.filter(isInput);
   const results = links.filter((g) => g.role === "result");
   const steps: { key: string; body: ReactNode }[] = [
@@ -128,7 +173,16 @@ export function DataTrail({ run }: { run: RunDetail }) {
         </div>
       ),
     },
-    { key: "results", body: results.length ? groups(results) : null },
+    {
+      key: "results",
+      body: (results.length > 0 || toSend) && (
+        <>
+          {groups(results)}
+          {toSend && <Send run={run} onRun={onRun} />}
+          {run.depictio?.state === "sent" && run.depictio.detail && <span className="sp-muted">{run.depictio.detail}</span>}
+        </>
+      ),
+    },
   ];
   return (
     <SectionCard
@@ -170,7 +224,8 @@ export const hasTrail = (run: Run, end: TrailEnd) => !!run.links?.some(linksOf[e
 /** One end of the trail in the runs list: the tool's mark and "12 datasets", which opens the run, or
  * "Dashboard", which opens the record itself; under it, the tool's name. The run page has the rest. */
 export function TrailCell({ run, end }: { run: Run; end: TrailEnd }) {
-  const [g, ...more] = (run.links ?? []).filter(linksOf[end]);
+  const [g, ...others] = (run.links ?? []).filter(linksOf[end]);
+  const more = new Set(others.map((o) => o.source_name).filter((name) => name !== g?.source_name)); // other tools
   if (!g) return <span className="sp-muted">—</span>;
   const text = g.count > 1 ? `${g.count} ${g.type_name}` : capital(g.type_name);
   return (
@@ -188,7 +243,7 @@ export function TrailCell({ run, end }: { run: Run; end: TrailEnd }) {
         )}
         <span className="sp-trail-tool">
           {g.source_name}
-          {more.length > 0 && ` +${more.length} more`}
+          {more.size > 0 && ` +${more.size} more`}
         </span>
       </span>
     </span>

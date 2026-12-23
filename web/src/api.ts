@@ -416,6 +416,8 @@ export interface RunDetail extends Run {
   resumed_as: { id: string; name: string | null; state: RunState }[];
   /** Whether Resume is allowed now, and why not (api §5, P1 Task 30). */
   actions: { resume: { allowed: boolean; reason: ResumeReason | null } };
+  /** The run's results in depictio (api §13.3); null when this server does not send them. */
+  depictio?: { state: "not-ready" | "ready" | "sending" | "failed" | "sent"; detail: string | null } | null;
   /** The run's results directory; null when unknown or a run started from a terminal (api §5,
    * P1 Task 31). */
   results_dir: string | null;
@@ -922,6 +924,11 @@ export function listTasks(
 
 export function cancelRun(id: string): Promise<RunDetail> {
   return call(`${run(id)}:cancel`, { method: "POST" });
+}
+
+/** Make a depictio project from the run's results (api §13.3): answers at once, `depictio` follows. */
+export function sendToDepictio(id: string): Promise<RunDetail> {
+  return call(`${run(id)}:depictio`, { method: "POST" });
 }
 
 /** What Resume with changes sends (next-wave T4): parameters set (null takes one out), and the

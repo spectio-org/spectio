@@ -52,6 +52,7 @@ from spectio_server.projector.runs import TERMINAL as RUN_ENDED
 from spectio_server.store.schema import attempts, runs, tasks
 
 if TYPE_CHECKING:
+    from spectio_server.depictio import Depictio
     from spectio_server.stall import StallWatch
 
 log = logging.getLogger(__name__)
@@ -723,6 +724,7 @@ class Context:
     settings: Settings  # for the run's command (P1 Task 30)
     measures: Measures
     stall: "StallWatch | None" = None  # the server's watch, when it has one (FU-P3-126)
+    depictio: "Depictio | None" = None  # None: this server sends nothing to depictio
 
 
 def on_slurm(environment: dict[str, Any] | None, settings: Settings) -> bool:

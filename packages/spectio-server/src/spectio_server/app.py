@@ -22,6 +22,7 @@ import os
 import pwd
 import shutil
 from datetime import timedelta
+from functools import partial
 from importlib.metadata import version
 from pathlib import Path
 
@@ -49,6 +50,7 @@ from spectio_server.api import (
     configlayers,
     configlint,
     configpreview,
+    depictio,
     environments,
     extras,
     gates,
@@ -82,6 +84,7 @@ from spectio_server.auth.oidc import Oidc
 from spectio_server.auth.runner_credentials import RunnerCredentials
 from spectio_server.auth.secrets import ServerKey, SessionStore, TicketStore
 from spectio_server.cluster import Facts
+from spectio_server.depictio import Depictio
 from spectio_server.failure import Accounting, Measures
 from spectio_server.files.channel import ChannelFiles
 from spectio_server.files.pool import FilePool
@@ -196,16 +199,22 @@ def create_app(
     # dev-env §15.3 req. 15: its thread starts on the first job asked
     app.state.accounting = Accounting.from_settings(settings) if accounting is None else accounting
 
-    def notify_stall(run_id: str) -> None:
+    def notify_page(run_id: str) -> None:
         if stream := getattr(app.state, "stream", None):  # made later, on the socket only
             stream.notify({run_id: set()})  # the run's page re-reads it (api §8.3)
 
     # schedulers §3.9: the stall watch, a poller of the accounting thread (FU-P3-126); its
     # `submit` moves a queued attempt to running through the one writer (#385)
     app.state.stall = StallWatch.from_settings(
-        settings, app.state.accounting, notify=notify_stall, submit=writer.submit
+        settings, app.state.accounting, notify=notify_page, submit=writer.submit
     )
     app.state.accounting.pollers.append(app.state.stall)
+    # api §13.3: only where the server runs beside the results, as the person who owns them
+    app.state.depictio = (
+        Depictio(settings.depictio, partial(refs.save_refs, app.state), notify_page)
+        if settings.depictio.command and app.state.auth_mode == authz.SINGLE
+        else None
+    )
     app.state.measures = Measures()  # benchmarks of ended attempts, read once (CR-P3T34-01)
     app.state.engine_versions = workflows.EngineVersions(settings)
     app.state.target_engine = targets.login_engine(settings)  # api §5.10; replaced in tests
@@ -302,6 +311,7 @@ def create_app(
             registries,  # next-wave T4: nf-core and the Snakemake workflow catalog
             run_shares,
             refs,  # api §7: references to other tools, added after the launch
+            depictio,  # `/runs/{…}:depictio`, api §13.3
             run_history,
             admin_groups,
             admin_audit,

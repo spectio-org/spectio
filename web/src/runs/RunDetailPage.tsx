@@ -1129,7 +1129,7 @@ export function RunDetailPage({ id }: { id: string }) {
       .catch((e: ApiError) => (e.status === 404 ? setMissing(true) : setError(e.message)));
   }, [id, valid]);
   useEffect(load, [load]);
-  useFrames(load, id, valid && !(run && isTerminal(run.state)));
+  useFrames(load, id, valid && !(run && isTerminal(run.state) && run.depictio?.state !== "sending"));
   useAccountingReads(load, id, !!run && isTerminal(run.state), processes); // sacct lands after the end (FU-P3-119)
 
   const name = run ? runName(run) : null;
@@ -1215,7 +1215,7 @@ export function RunDetailPage({ id }: { id: string }) {
       {jobLost && <p role="status">This {w.unit} could not be reopened.</p>}
       <CancelDialog run={run} server={server} opened={asking} onClose={() => setAsking(false)} onConfirm={confirm} />
 
-      <DataTrail run={run} />
+      <DataTrail run={run} onRun={setRun} />
       <Tabs className="sp-run-tabs" value={tab} onChange={(t) => go(TABS.find((x) => x === t) ?? "summary")} keepMounted={false}>
         {/* the tabs' own strip, apart from the header: it sticks under the top bar (run-c.css) */}
         <div className="sp-run-tabs-bar">

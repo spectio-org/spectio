@@ -3,7 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { LinkRole, RunLinks } from "../api";
-import { DETAIL, app, run, serve, stubStream } from "../testing";
+import { DETAIL, app, json, run, serve, stubStream } from "../testing";
 
 beforeEach(stubStream);
 beforeEach(() => window.localStorage.clear());
@@ -34,10 +34,10 @@ function detail(over: Record<string, unknown>) {
 }
 
 test("the panel is a chain: inputs, this run, results, each record opening in its tool", async () => {
-  detail({ links: [BOARD, INPUTS, RECORD], external_refs: REFS });
+  detail({ links: [BOARD, { ...BOARD, type: "project", type_name: "project" }, INPUTS, RECORD], external_refs: REFS });
   const panel = await screen.findByRole("region", { name: "Data trail" });
   const steps = within(panel).getAllByRole("listitem").map((li) => li.textContent?.trim());
-  expect(steps).toEqual(["From LabID5 datasetsS01S02S03+2 more", "This runliver-7Run recordin LabID", "In depictio1 dashboardQC"]);
+  expect(steps).toEqual(["From LabID5 datasetsS01S02S03+2 more", "This runliver-7Run recordin LabID", "In depictio1 dashboardQC1 project"]);
   expect(panel.querySelectorAll('img[data-source="labid"]')).toHaveLength(2);
   expect(panel.querySelectorAll('img[data-source="depictio"]')).toHaveLength(1);
   const link = within(panel).getByRole("link", { name: "S01 in LabID (new tab)" });
@@ -71,6 +71,35 @@ test.each([{ links: [], external_refs: [] }, { links: undefined, external_refs: 
   detail(over);
   await screen.findByRole("heading", { level: 1 });
   expect(screen.queryByRole("region", { name: "Data trail" })).toBeNull();
+});
+
+test("a succeeded run is sent on a click, and the panel follows the send", async () => {
+  const url = `/api/v1/runs/${ID}`;
+  const body = (depictio: unknown, over = {}) => ({ ...DETAIL, ...run({ name: "liver-7", state: "succeeded" }), links: [], external_refs: [], depictio, ...over });
+  const post = vi.fn(() => Promise.resolve(json(202, body({ state: "sending", detail: null }))));
+  serve({
+    [`${url}/processes`]: { items: [] },
+    [`${url}/stages`]: { items: [] },
+    [`${url}/logs`]: () => new Response(""),
+    [`${url}/results`]: { root: "/g/out", path: "", exists: false, entries: [], truncated: false, reports: [] },
+    [`${url}:depictio`]: post,
+    [url]: body({ state: "failed", detail: "S3 check failed" }),
+  });
+  app(`/runs/${ID}`);
+  const panel = await screen.findByRole("region", { name: "Data trail" });
+  expect(within(panel).getByRole("alert")).toHaveTextContent("Not sent: S3 check failed");
+  await userEvent.click(within(panel).getByRole("button", { name: "Try again" }));
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(await within(panel).findByRole("status")).toHaveTextContent("Making the dashboard");
+  expect(within(panel).queryByRole("button", { name: /dashboard|again/ })).toBeNull();
+});
+
+test.each([
+  ["running", "Ready to send when the run succeeds"],
+  ["failed", "The run did not succeed: nothing to send"],
+] as const)("a linked run that is %s says when its results can be sent", async (state, words) => {
+  detail({ ...run({ state }), id: ID, links: [INPUTS], external_refs: REFS, depictio: { state: "not-ready", detail: null } });
+  expect(within(await screen.findByRole("region", { name: "Data trail" })).getByText(words)).toBeInTheDocument();
 });
 
 const list = async (items: unknown[]) => {
