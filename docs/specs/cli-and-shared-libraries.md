@@ -230,6 +230,8 @@ Then three lists, each item `{what, why}`, the reason read from the files:
 
 **Notes** carry what a reader should know and the check cannot decide: modules without a container, a memory directive sized from an input's bytes (`7.B * fasta.size()`, the sarek failure of round 7), a `test` profile that still sets `params.max_*`, a pipeline written for an engine older than the strict parser's default.
 
+For Snakemake on 9.17.0 or later (or no `--engine-version`), one note names the rules with a literal integer `mem` below 1024 and no `mem_mb`, which the engine reads as MB ([research](../research/snakemake-mem-units-2026-12-21.md)). It quotes the pipeline's own GB evidence when found (`{resources.mem}G` in a rule file or `cluster*.json`, or `"mem": "4G"` in the latter) and names 9.16.1 or earlier as a way out. It never changes a request or the verdict. The API carries it in `check.notes`; the Launch form does not show it yet ([inbox #238](../reviews/inbox.md)).
+
 ### 7.3 Verdict and exit codes
 
 | Verdict | When | Exit code |

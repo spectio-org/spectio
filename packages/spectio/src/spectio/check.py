@@ -419,18 +419,7 @@ def literal_resources(root: Path) -> dict[str, tuple[int | bool | None, int | bo
         for name, body in _rule_bodies(_py_lines(_read(path))):
             if name == "<unnamed>":
                 continue
-            first = min((indent for indent, _ in body), default=0)
-            own: list[str] = []
-            block = retries = False
-            for indent, inner in body:
-                if indent == first:
-                    retries = retries or inner.startswith("retries")
-                    block = bool(re.match(r"resources\s*:", inner))
-                    if block:
-                        own.append(inner.partition(":")[2])
-                elif block:
-                    own.append(inner)
-            entries = re.findall(r"(?:^|,)\s*(\w+)\s*=\s*([^,]*)", ",".join(own))
+            entries, retries = _resource_entries(body)
             values: list[int | bool | None] = []
             for prefixes, key in ((("mem",), "mem_mb"), (("runtime", "time"), "runtime")):
                 given = [(k, v.strip()) for k, v in entries if k.startswith(prefixes)]
@@ -444,6 +433,75 @@ def literal_resources(root: Path) -> dict[str, tuple[int | bool | None, int | bo
                     values.append(False)
             found[name] = (False, False) if name in found else (values[0], values[1])
     return found
+
+
+def _resource_entries(body: list[tuple[int, str]]) -> tuple[list[tuple[str, str]], bool]:
+    """The `name=value` entries of a rule body's `resources:`, and whether it sets `retries:`."""
+    first = min((indent for indent, _ in body), default=0)
+    own: list[str] = []
+    block = retries = False
+    for indent, inner in body:
+        if indent == first:
+            retries = retries or inner.startswith("retries")
+            block = bool(re.match(r"resources\s*:", inner))
+            if block:
+                own.append(inner.partition(":")[2])
+        elif block:
+            own.append(inner)
+    return re.findall(r"(?:^|,)\s*(\w+)\s*=\s*([^,]*)", ",".join(own)), retries
+
+
+# Snakemake 9.17.0 made a bare `mem` the same resource as `mem_mb`, in MB
+# (docs/research/snakemake-mem-units-2026-12-21.md §1).
+MEM_IS_MB = (9, 17, 0)
+# Below this a bare integer `mem` is warned about; the number converts nothing.
+SMALL_MEM = 1024
+# The pipeline's own word that its `mem` is in GB: a shell command or a cluster file.
+SHELL_GB = re.compile(r"\{resources\.mem\}G\b")
+CLUSTER_GB = re.compile(SHELL_GB.pattern + r'|"mem"\s*:\s*"\d+G"')
+MAX_NAMED = 12
+
+
+def _first_match(root: Path, files: list[Path], pattern: re.Pattern[str]) -> str:
+    """The first match of `pattern` outside comment lines, as "`text` (file:line)", or ""."""
+    for path in files:
+        for number, line in enumerate(_read(path).splitlines(), 1):
+            if not line.lstrip().startswith("#") and (found := pattern.search(line)):
+                return f"`{found[0]}` ({path.relative_to(root)}:{number})"
+    return ""
+
+
+def _bare_mem_note(root: Path) -> str | None:
+    """The note on rules whose small literal `mem`, with no `mem_mb`, is read as MB (inbox #238).
+    Advice only: no request is changed."""
+    files = _snakemake_files(root)
+    found: dict[str, int] = {}
+    for path in files:
+        for name, body in _rule_bodies(_py_lines(_read(path))):
+            given = {k: v.strip() for k, v in _resource_entries(body)[0]}
+            mem = given.get("mem", "")
+            if "mem_mb" not in given and LITERAL.fullmatch(mem) and int(mem) < SMALL_MEM:
+                found[name] = int(mem)
+    if not found:
+        return None
+    named = ", ".join(f"{name} (mem={mem})" for name, mem in sorted(found.items())[:MAX_NAMED])
+    if len(found) > MAX_NAMED:
+        named += f" and {len(found) - MAX_NAMED} more"
+    note = (
+        f"rules with a bare `mem` below {SMALL_MEM} and no `mem_mb`: {named}. Snakemake "
+        f"{_dotted(MEM_IS_MB)} and later reads it as MB"
+    )
+    shell = _first_match(root, files, SHELL_GB)
+    cluster = sorted(p for p in root.rglob("cluster*.json") if ".git" not in p.parts)
+    if evidence := shell or _first_match(root, cluster, CLUSTER_GB):
+        note += f", but the pipeline reads it as GB: {evidence}"
+    note += (
+        ". Spectio changes no request: set `mem_mb` for these rules (set_resources), or use "
+        "Snakemake 9.16.1 or earlier"
+    )
+    if shell:
+        note += " (from 9.17.0, `mem_mb` alone leaves the command with a unit like `MBG`)"
+    return note
 
 
 ZERO_THREADS = re.compile(r"threads\s*:\s*0\s*$")
@@ -771,6 +829,10 @@ def _check(
             found["unsupported"].append(why)
         else:
             found["notes"].append(why)
+    # With no engine named, the site's engine is likelier to be a later one.
+    if engine == "snakemake" and (have is None or have >= MEM_IS_MB):
+        if note := _bare_mem_note(root):
+            found["notes"].append(note)
     if engine is not None and asked is not None and have is not None and asked > have:
         found["unsupported"].append(
             f"the pipeline needs {engine} {_dotted(asked)}, the engine is {_dotted(have)}"
