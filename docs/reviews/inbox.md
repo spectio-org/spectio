@@ -3215,3 +3215,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) a short list of the check's notes on the Review step of Launch; (b) leave it to the CLI and the API.
 - **Recommendation:** (a). **Assumed:** (a); proposed lot G3-CHECK-NOTES-UI.
 - **State:** open.
+
+### #254 · 40 % of lots on Refract is almost out of reach for this period (steer, 2026-12-23)
+
+- **What:** since 2026-12-16, 31 of 140 lots ran on Refract (22 %). To reach 40 % by 2027-01-12, the next 42 lots would all have to run there. Most of what is left cannot: the corpus rounds need `login1`, the candidate and cause lots read GitHub (the Refract box reaches only the Refract server), and the boards are design work.
+- **Options:** (a) keep the 40 % and report it as missed at the end; (b) count only the lots that a tested Refract skill covers; (c) lower the target for this period.
+- **Recommendation:** (a). It is honest and changes nothing; the first-try rate and the 72 h run matter more.
+- **State:** open. *Assumed: steering:* (a). The goals file is Thomas's and is not changed. Lots that a skill covers still go to Refract.

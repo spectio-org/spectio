@@ -2219,3 +2219,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-R15-CLASSES (route `refract-box`), G3-SMK-CANDIDATES-3, G3-R17-RUN (it waits for both) and G3-AGREEMENT-CAUSES-2 (it waits for the first).
 - **Why.** Snakemake has 40 greens of 50. The `check` agreement is 72.5 % for a goal of 90 %, with the failures of rounds 15 and 16 not sorted, and runs on Snakemake 9.16.1 compared with a verdict for the shipped version (inbox #245).
 - **Where.** [Steering review 2026-12-23 02:07](../reviews/steering-2026-12-23-0207.md).
+
+## 2026-12-23 — Steering 09:45: judge the pipelines we ran but never checked, and draw the Administration board (assumed: steering)
+
+- **Decided.** Admitted G3-AGREEMENT-UNJUDGED (it waits for G3-AGREEMENT-CAUSES-2) and G7-BOARD-ADMIN (Opus; Thomas picks the layout). G3-CHECK-NOTES-UI stays proposed: where the app shows `check` is the open choice of inbox #208.
+- **Why.** 74 of the 178 names in the run history have no `check` verdict, 42 of them green, so the agreement figure covers only part of the sample. G7 gained one page in a week, and every other undecided page waits for a board or a pick.
+- **Where.** [Steering review 2026-12-23 09:45](../reviews/steering-2026-12-23-0945.md).
