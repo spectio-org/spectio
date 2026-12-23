@@ -11,11 +11,11 @@ This is [next-wave T3](../playbooks/next-wave.md): the UI redesign of every scre
 - **Nothing picked, nothing built.** All three picks are open — a UI board choice is never assumed — and the build lots `G7-BUILD-RUNS`, `G7-BUILD-PERFORMANCE` and `G7-BUILD-TARGET` wait on Thomas (`needs: thomas`).
 - **Proposal, no code.** The 2026-12-01 proposal is itself a document, not a build: the chrome is already depictio's (commit b4ec4b65, #447), what falls short is structure and content, and five moves carry most of the value; most of them need no server work (phases 0 to 2), while description, versions, success rate, presets, collections and permissions need new server objects.
 - **#197 is outside T3.** It is a `spectio check` verdict (conda covering a pipeline's rules), not a UI pick, and is not in the table.
-- **Tables audit, 2026-12-17.** The audit at `eb282b88` counted 2 AG Grid grids, 16 plain `<table>` elements in 15 files, and 4 Mantine `Table` uses; it was read-only, no code changed. The list is in [UI pages](../plans/ui-pages.md), section "Tables not in AG Grid".
+- **Tables audit, 2026-12-17.** The audit at `eb282b88` counted 2 AG Grid grids, 16 plain `<table>` elements in 15 files, and 4 Mantine `Table` uses; it was read-only, no code changed. The list is in [UI pages](../plans/ui-pages.md), section "Tables not in AG Grid"; recounted 2026-12-23 at HEAD: 4 grids, 15 plain `<table>` elements, 6 Mantine `Table` uses.
 
 ## Evidence
 
-Source: [UI pages](../plans/ui-pages.md) (G7-PAGES, 2026-12-15): 5 of 15 pages built from a board (4.2, 4.4, 4.6, 4.7, 4.14), 0 of 15 reviewed against the canon.
+Source: [UI pages](../plans/ui-pages.md) (G7-PAGES, 2026-12-15, refreshed 2026-12-23): 6 of 15 pages built from a board (4.2, 4.4, 4.5, 4.6, 4.7, 4.14; recounted 2026-12-23), 0 of 15 reviewed against the canon.
 
 One row per §4.x page of ui-spec §4; "yes" means built from a chosen board — nobody has run `ux-reviewer` against these pages yet. Inbox numbers are not recorded for the "Index 2026-12-01" choices.
 
@@ -25,7 +25,7 @@ One row per §4.x page of ui-spec §4; "yes" means built from a chosen board —
 | 4.2 Overview | Proposal-Home-A/B/H | Home-A: Index 2026-12-01; Home-H (the one built): not recorded | yes — `2510eb6a` (Home H), `web/src/home/HomePage.tsx` |
 | 4.3 Runs — table and rows | Proposal-Runs-A/B | open (#180) | no — `G7-BUILD-RUNS` waits on Thomas |
 | 4.4 Run detail | Proposal-Run-A/B/C/G/I | Run-C: Index 2026-12-01; Run-I (graph and resources): not recorded | yes — `web/src/runs/RunDetailPage.tsx`, `7332ecd3` (board Run I), `3089e6ae`, `2ab0498c` (Params-I), `11d70a61` (Results-H) |
-| 4.5 Review | `Review*` boards (Review, ReviewQueue, ReviewTrio, ReviewCells and 25 more); no Proposal board | — | no — no `web/src/review` directory, no route in `web/src/routes.tsx` |
+| 4.5 Review | `Review*` boards (Review, ReviewQueue, ReviewCells and 25 more); Proposal-Review-A/B (#218) | A — inbox #218, Thomas 2026-12-22 | yes — `web/src/review/`, `65cdd13f` (layout A), then `6b9316c8` |
 | 4.6 Launch and relaunch | Proposal-Launch-A/B, Proposal-LaunchInputs-J/K | Launch-A: Index 2026-12-01; LaunchInputs-K: not recorded | yes — `web/src/launch/`, `b05421d5` (Inputs step), `a08e2a85` (Parameters cards, 3-pane picker), `8fbb5ceb` (Browse, samplesheet as a table) |
 | 4.7 Workflows catalog and workflow detail | Proposal-Launchpad-A/B, Proposal-Pipeline-A/B/C/H, Proposal-Catalog-L | Launchpad-B and Pipeline-C: Index 2026-12-01; Pipeline-H, Catalog-L: not recorded | yes — `web/src/catalog/`, `4fe84578` (add from nf-core or the Snakemake catalog), `c8a440b0` (Inputs tab, Overview) |
 | 4.8 Environments | Proposal-Compute-A/B, Proposal-ConfigLayers, Proposal-ConfigSimple, Proposal-Profiles | Compute-B: Index 2026-12-01 | partly — `web/src/compute/` (`1409f15d`, `4818ff5e`), "Compute", a different shape from the `Env*` boards; `/environments` route exists (`web/src/routes.tsx:315`) |
@@ -33,7 +33,7 @@ One row per §4.x page of ui-spec §4; "yes" means built from a chosen board —
 | 4.10 User profile | `Profile`, `LiteProfile`, `MLiteProfile` | not recorded | partly — `web/src/profile/ProfilePage.tsx`, `web/src/shell/account/`, commit `9a45282c` |
 | 4.11 Phone and tablet | `M*` and `MLite*` boards (about 45), `MobileTabbar`, `MobileTopbar` | — | partly — `web/src/phone.test.tsx` only; no phone layout check against the boards is recorded |
 | 4.12 Performance (0.0.2) | Proposal-Performance-A/B | open (#194) | no — `G7-BUILD-PERFORMANCE` waits on Thomas |
-| 4.13 Tables in AG Grid | none (no board; the spec is the contract) | — | partly — 2 grids use AG Grid (`web/src/runs/DataGrid.tsx`, `LazyGrid.tsx`); 16 plain `<table>` elements and 4 Mantine `Table` uses do not (see [UI pages](../plans/ui-pages.md), "Tables not in AG Grid"); the conversion waits for the 4.13 milestone or a board |
+| 4.13 Tables in AG Grid | none (no board; the spec is the contract) | — | partly — 4 grids use AG Grid (`web/src/runs/DataGrid.tsx`, `LazyGrid.tsx`); 15 plain `<table>` elements and 6 Mantine `Table` uses do not (see [UI pages](../plans/ui-pages.md), "Tables not in AG Grid"); the conversion waits for the 4.13 milestone or a board |
 | 4.14 Workflow graph (0.0.2, flag `graph_view`) | `RunGraph`, `MRunGraph`, Proposal-Run-I | not recorded | yes — `web/src/runs/graph/` (`GraphPanel`, `Code.tsx`), `3089e6ae` (graph takes the stage, legend in the toolbar) |
 | 4.15 Runs that target one module or one rule (0.0.2) | Proposal-Target-A/B | open (#195) | no — `G7-BUILD-TARGET` waits on Thomas |
 
@@ -49,13 +49,13 @@ One row per §4.x page of ui-spec §4; "yes" means built from a chosen board —
     - 4.1 — none for the app; the docs landing is owned by documentation-system §2.
     - 4.2 — record Home-H as chosen; `ux-reviewer` once.
     - 4.4 — record Run-I as chosen; `ux-reviewer` once.
-    - 4.5 — later version (gates are out of 0.0.1); no board work now.
+    - 4.5 — build what the API does not serve yet (suggestions, bulk actions, assignment, item decisions, the Samplesheet, Parameters, Files and History tabs, report evidence and run health); then `ux-reviewer` once.
     - 4.6 — `ux-reviewer` once.
     - 4.7 — `ux-reviewer` once.
     - 4.8 — decide whether the `Env*` boards or Compute-B own §4.8 (spec change, not a board).
     - 4.9 — draw one Proposal-Admin board (sections People, Activity, Instance).
     - 4.10 — `ux-reviewer` once.
     - 4.11 — one Playwright phone pass per built page, after the pages above are reviewed.
-    - 4.13 — 2 grids use AG Grid; 16 plain `<table>` elements and 4 Mantine `Table` uses do not (the list is in [UI pages](../plans/ui-pages.md), section "Tables not in AG Grid"); the conversion waits for the 4.13 milestone or a board.
+    - 4.13 — 4 grids use AG Grid; 15 plain `<table>` elements and 6 Mantine `Table` uses do not (the list is in [UI pages](../plans/ui-pages.md), section "Tables not in AG Grid"); the conversion waits for the 4.13 milestone or a board.
     - 4.14 — `ux-reviewer` once, with Run detail.
-- Order of the next boards (6 or fewer a week, Thomas chooses): 4.12 Performance, 4.15 Target, 4.3 Runs list, 4.9 Administration, 4.8 Environments (decide the owner first), 4.10 Profile.
+- Picks open (Thomas chooses): 4.3 Runs (#180), 4.12 Performance (#194), 4.15 Target (#195); boards A and B are drawn for each. Order of the next boards to draw (6 or fewer a week, Thomas chooses): 4.9 Administration, 4.8 Environments (decide the owner first), 4.10 Profile.
