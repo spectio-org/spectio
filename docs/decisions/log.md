@@ -2227,5 +2227,7 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **LabID metadata.** Spectio keeps the link to each dataset and only the fields the person chose, never a full copy: some can be sensitive.
 - **Screens.** All four elements are kept: a Source card in the launch form, source columns in the samplesheet table, a Linked panel on the run page, a Linked column in the runs list. They use the generic `external_refs`, not anything specific to LabID. A comparison board comes before any code.
 - **Order.** First the bases in Spectio (each run's commit, `external_refs`), then a local demo of the three together.
+- **Look (Thomas, on `design/ui-canvas/Proposal-RunLinks.dc.html`).** 1A: the Source card is one line above the wizard's steps. 2A: the source columns are a tinted group on the right of the samplesheet, marked as not sent to the pipeline. 3A: the Linked panel is a chain (inputs, this run, results), open, above the run's tabs. 4B: the Linked column says the links in words.
+- **Rights.** Only the run's owner sends it to depictio. Anyone who sees the run can read the chosen fields, and the field picker says so.
 - **A person can launch from LabID.** A second pattern beside the LIMS-driven run: LabID hands over the chosen data, the person launches under their own Spectio session. Described only; nothing is built.
 - **Where.** [api §2 F](../specs/api-and-data-model.md#2-integration-patterns) and [api §7](../specs/api-and-data-model.md#7-database-schema).
