@@ -410,3 +410,5 @@
 {"at": 1798021200.463509, "usd": 1.0993404, "kind": "lot", "step": "G3-AGREEMENT-CAUSES-2"}
 {"at": 1798055308.2256188, "usd": 2.8110272000000003, "kind": "lot", "step": "G3-R17-RUN"}
 {"at": 1798055791.7661052, "usd": 2.1521806000000003, "kind": "steer", "step": "steer"}
+{"at": 1798056030.6266692, "usd": 0.6632304000000001, "kind": "lot", "step": "G3-NF-CANDIDATES"}
+{"at": 1798056471.490565, "usd": 0.9062816999999999, "kind": "lot", "step": "G3-AGREEMENT-UNJUDGED"}

@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-23T19:50:21Z",
+  "updated_at": "2026-12-23T19:56:41Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2227,6 +2227,24 @@
       "attempts": 0,
       "started_at": "2026-12-23T10:05:45Z",
       "finished_at": "2026-12-23T19:50:21Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-NF-CANDIDATES": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-23T19:56:39Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-AGREEMENT-UNJUDGED": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-23T19:56:41Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
