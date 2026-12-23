@@ -129,3 +129,53 @@ Nextflow 27/29, Snakemake 23/47. The hand counts above and in §6 are from befor
     - magwenelab/WeavePop: a test file is missing from the tree.
     - dbespiatykh/TBvar: the cause is a reading of the tree **[to be validated]**.
 - **Both printed figures are too high**, for the reason given in §5 (round 15 rows without a failure class). Counted by hand, with rows 205 and 212 as disagreements: raw 46/66 (69.7 %), without run-only failures 46/61 (75.4 %).
+
+## 7. After round 16: like with like (2026-12-23)
+
+Lot G3-AGREEMENT-CAUSES-2. No `check` rule and no verdict changed. No run, no clone, no cluster.
+
+The second figure now also leaves out every row whose counted run used another Snakemake version than the one `check` judged, whether it agrees or not. `check` is given no version, so it judges the engine Spectio ships (9.27.x, [inbox #245](../reviews/inbox.md)). 9.27.1 and 9.27.2 count as that version: no version limit of a `check` rule falls between them (`check.py`). The rows are listed in `tests/pipelines/real/agreement-other-engine.yaml`, with the round table row as source.
+
+`agreement.py --history` on 2026-12-23:
+
+| Figure | All, before | All, after | Nextflow, after | Snakemake, after |
+|---|---|---|---|---|
+| Raw | 50/76, 65.8 % | 50/76, 65.8 % | 27/29, 93.1 % | 23/47, 48.9 % |
+| Second figure | 50/71, 70.4 % | 45/58, 77.6 % | 27/28, 96.4 % | 18/30, 60.0 % |
+
+**13 counted rows are left out**, all run on 9.16.1: 5 that agree (unsupervised_analysis, rna-seq-star-tetranscripts, fair_genome_indexer, conservative-fold-change, create-ecdna) and 8 that disagree (methyl-seq, rna-seq-salmon-deseq2, smallRNA-seq, univec-removal, PROseq_etal, fair_rnaseq_salmon_quant, fair_gatk_mutect2, plycrsk/rna-seq-star-deseq2). The file lists 18 rows; the other 5 are not counted anyway (failure class or not in the report).
+
+### 7.1 The seven disagreements not in §2
+
+All seven ran on 9.16.1, so none counts in the second figure. All seven stay in the raw figure. Sources are the round tables of [T1](../progress/T1-corpus.md); code was read at the tag of the check report with `gh api`, in memory.
+
+| Pipeline | Verdict | Run result | Cause | Group |
+|---|---|---|---|---|
+| niekwit/methyl-seq | unsupported | succeeded (R16 row 11) | the verdict is for 9.27, where the run fails (§4.1) | not a miss: other version |
+| niekwit/rna-seq-salmon-deseq2 | unsupported | succeeded (R16 row 21) | the same | not a miss: other version |
+| plycrsk/rna-seq-star-deseq2 | overlay | failed, pipeline (R16 row 231) | `workflow/rules/common.smk` calls `FTP.RemoteProvider()` at parse time | a file read could catch it |
+| hzi-bifo/snakemake-workflow-univec-removal | ready | failed, pipeline (R15 row 205) | `MissingInputException` in `bwa_mem`: no rule makes `results/trimmed/…`; the files are under `.test/`, and the launch directory of the run was not read **[to be validated]** | unsure |
+| isaacvock/PROseq_etal | ready | failed, pipeline (R15 row 212) | `TypeError … not Namedlist` in `align.smk`, not traced to a line **[to be validated]** | unsure |
+| tdayris/fair_rnaseq_salmon_quant | overlay | failed, pipeline (R16 row 215) | `SyntaxError` in the included `fair_genome_indexer` 3.9.2 rules, not isolated **[to be validated]** | unsure |
+| tdayris/fair_gatk_mutect2 | overlay | failed, pipeline (R16 row 218) | the same with 3.8.1 **[to be validated]** | unsure |
+
+None is in the "only a run shows it" group, so `agreement-run-only.yaml` does not change.
+
+### 7.2 The rule a file read could use
+
+**Rule.** A rule file that calls `<provider>.RemoteProvider()` outside any function, in a file that is always included, is `unsupported` on Snakemake 8 or later. In 9.27.2 the constructor raises `NotImplementedError` ([`remote/__init__.py`](https://github.com/snakemake/snakemake/blob/v9.27.2/src/snakemake/remote/__init__.py), [migration guide](https://github.com/snakemake/snakemake/blob/v9.27.2/docs/getting_started/migration.rst)). The import alone does not fail.
+
+**Pipelines it would touch.** 194 of the 196 Snakemake pipelines of the report were read (the two `SiYangming` archives failed to download). 7 import `snakemake.remote`:
+
+| Case | Pipelines |
+|---|---|
+| Constructed on an always-included path (the rule applies) | 1: plycrsk/rna-seq-star-deseq2 |
+| Constructed in a file included only if the config says so | 2: merfre/MMCAW, friendsofstrandseq/ashleys-qc-pipeline |
+| Constructed in a file whose include is commented out | 1: merfre/Adaptive_Sequencing_Analysis_Workflow |
+| Imported, not constructed at parse time | 3: ScanNeo2, rna-longseq-de-isoform, fair-crcc-get-data |
+
+It fixes one disagreement, and only in the raw figure. No successor lot.
+
+### 7.3 Seen on the way
+
+The `Wildcards` failures of rows 215, 216, 218 and 219 on 9.27.2 have class `engine`, so they are not counted. No file of `fair_rnaseq_salmon_quant`, `fair_bowtie2_mapping`, `fair_gatk_mutect2` or `fair_macs2_calling` matched `from snakemake.io import … Wildcards` in the scan, so a read of the repository alone would not have seen them. Where the import comes from was not traced **[to be validated]**.

@@ -116,7 +116,9 @@ def test_summary_counts_and_cli(tmp_path, capsys):
     agreement.main(["--report", str(report), "--rounds", str(rnd), "--json"])
     assert json.loads(capsys.readouterr().out) == {"agree": 1, "counted": 2, "excluded": 1, "no_class": 0,
                                                    "percent": 50.0,
-                                                   "static_agree": 1, "static_counted": 2, "static_percent": 50.0}
+                                                   "static_agree": 1, "static_counted": 2,
+                                                   "static_other_engine": 0,
+                                                   "static_percent": 50.0}
 
 
 def test_listed_disagreement_leaves_the_second_figure_only():
@@ -141,6 +143,39 @@ def test_listed_pipeline_that_agrees_stays_in_both_figures():
 def test_static_percent_is_none_when_nothing_is_left():
     items = agreement.evaluate(REPORT, [row("nf-core/c", "succeeded")])
     assert agreement.summary(items, {("nextflow", "nf-core/c")})["static_percent"] is None
+
+
+def test_other_engine_version(tmp_path):
+    """A listed run leaves the second figure, agreeing or not; the raw figure keeps it."""
+    p = tmp_path / "history.jsonl"
+    p.write_text(json.dumps({"at": "t1", "rows": [hrow("nextflow/nf-core/a", "succeeded"),
+                                                  hrow("nextflow/nf-core/c", "succeeded"),
+                                                  hrow("snakemake/org/b", "succeeded")]}) + "\n")
+    items = agreement.evaluate(REPORT, agreement.history_rows(p), history=True)
+    listed = {("nextflow", "nf-core/a", "t1"), ("nextflow", "nf-core/c", "t1")}
+    s = agreement.summary(items, {("nextflow", "nf-core/c")}, listed)
+    assert (s["agree"], s["counted"]) == (2, 3)
+    assert (s["static_agree"], s["static_counted"], s["static_other_engine"]) == (1, 1, 2)
+
+
+def test_other_engine_version_entry_does_not_cover_a_later_run(tmp_path):
+    p = tmp_path / "history.jsonl"
+    rows = [hrow("nextflow/nf-core/a", "succeeded")]
+    p.write_text("".join(json.dumps({"at": at, "rows": rows}) + "\n" for at in ("t1", "t2")))
+    items = agreement.evaluate(REPORT, agreement.history_rows(p), history=True)
+    s = agreement.summary(items, other_engine={("nextflow", "nf-core/a", "t1")})
+    assert (s["static_counted"], s["static_other_engine"]) == (1, 0)
+
+
+def test_other_engine_version_yaml_entries_name_a_history_row():
+    """Every entry has a version and a source, and names a row of history.jsonl."""
+    entries = yaml.safe_load((agreement.HERE / "agreement-other-engine.yaml").read_text())
+    rows = agreement.history_rows(agreement.HERE / "history.jsonl")
+    seen = {(r["engine"], r["pipeline"], r["at"]) for r in rows}
+    assert entries
+    for e in entries:
+        assert e["version"] and e["source"]
+        assert (e["engine"], e["pipeline"], e["at"]) in seen, e
 
 
 def test_run_only_yaml_entries_have_engine_pipeline_and_reason():

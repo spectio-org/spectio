@@ -11,7 +11,9 @@ round files in rounds/ (one row per run). The last result per (engine, pipeline)
 name order. Round files may name a pipeline by its last path segment ("rna-seq-star-deseq2").
 
 A second figure, the static_* keys and the line printed after the first, leaves out the
-disagreements listed in agreement-run-only.yaml: failures that only a run can show.
+disagreements listed in agreement-run-only.yaml (failures that only a run can show) and every
+row, agreeing or not, listed in agreement-other-engine.yaml (the counted run used another
+Snakemake version than the one `check` judged; --history only).
 
   ready / overlay + succeeded            agree        unsupported + failed      agree
   ready / overlay + failed (pipeline,
@@ -82,10 +84,11 @@ def history_rows(path: Path) -> list[dict]:
     """The rows of every record of a JSON-lines history file, in file order."""
     rows: list[dict] = []
     for line in path.read_text().splitlines():
-        for r in json.loads(line).get("rows", []):
+        record = json.loads(line)
+        for r in record.get("rows", []):
             engine, _, name = r["key"].partition("/")
             rows.append({"engine": engine, "pipeline": name, "result": r.get("result", ""),
-                         "class": r.get("class", "")})
+                         "class": r.get("class", ""), "at": record.get("at", "")})
     return rows
 
 
@@ -104,7 +107,7 @@ def evaluate(report_text: str, rows: list[dict], history: bool = False) -> list[
         result = row.get("result", "")
         cls = (row.get("class", "") if history else classify(row)) if result == "failed" else ""
         item = {"pipeline": full or name, "engine": engine, "verdict": verdicts.get(
-            (engine, full), ("-", ""))[0], "result": result, "class": cls}
+            (engine, full), ("-", ""))[0], "result": result, "class": cls, "at": row.get("at", "")}
         if full is None:
             item.update(outcome="excluded", reason="not in the check report")
         elif history and result not in ("succeeded", "failed", "cancelled"):
@@ -123,16 +126,31 @@ def run_only_keys() -> set[tuple[str, str]]:
     return {(e["engine"], e["pipeline"]) for e in entries}
 
 
-def summary(items: list[dict], run_only: set[tuple[str, str]] = frozenset()) -> dict:
+def other_engine_keys() -> set[tuple[str, str, str]]:
+    """(engine, pipeline, history record) keys listed in agreement-other-engine.yaml."""
+    entries = yaml.safe_load((HERE / "agreement-other-engine.yaml").read_text()) or []
+    return {(e["engine"], e["pipeline"], e["at"]) for e in entries}
+
+
+def summary(items: list[dict], run_only: set[tuple[str, str]] = frozenset(),
+            other_engine: set[tuple[str, str, str]] = frozenset()) -> dict:
     agree = sum(i["outcome"] == "agree" for i in items)
     counted = agree + sum(i["outcome"] == "disagree" for i in items)
-    static = counted - sum(i["outcome"] == "disagree" and (i["engine"], i["pipeline"]) in run_only
-                           for i in items)
+    static, static_agree, other = counted, agree, 0
+    for i in items:
+        if i["outcome"] == "excluded":
+            continue
+        if (i["engine"], i["pipeline"], i.get("at")) in other_engine:
+            other += 1
+            static -= 1
+            static_agree -= i["outcome"] == "agree"
+        elif i["outcome"] == "disagree" and (i["engine"], i["pipeline"]) in run_only:
+            static -= 1
     return {"agree": agree, "counted": counted, "excluded": sum(i["outcome"] == "excluded" for i in items),
             "no_class": sum(i["reason"] == "no failure class" for i in items),
             "percent": round(100 * agree / counted, 1) if counted else None,
-            "static_agree": agree, "static_counted": static,
-            "static_percent": round(100 * agree / static, 1) if static else None}
+            "static_agree": static_agree, "static_counted": static, "static_other_engine": other,
+            "static_percent": round(100 * static_agree / static, 1) if static else None}
 
 
 def table(items: list[dict]) -> str:
@@ -161,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     items = evaluate(args.report.read_text(), history_rows(args.history) if args.history
                      else load_rows(args.rounds), history=args.history is not None)
-    s = summary(items, run_only_keys())
+    s = summary(items, run_only_keys(), other_engine_keys())
     if args.json:
         print(json.dumps(s))
         return 0
@@ -171,6 +189,8 @@ def main(argv: list[str] | None = None) -> int:
     spct = f"{s['static_percent']} %" if s["static_percent"] is not None else "n/a"
     print(f"Check agreement without run-only failures: {s['static_agree']}/{s['static_counted']} ({spct})")
     if args.history is not None:
+        other = s["static_other_engine"]
+        print(f"Rows left out of the second figure for another engine version: {other}")
         print(f"Failed rows without a failure class (not counted): {s['no_class']}")
     return 0
 
