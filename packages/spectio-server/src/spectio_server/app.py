@@ -36,6 +36,7 @@ from spectio.computes import COMPUTES, PROFILES
 from spectio.config import Settings
 from spectio.configlayers import ENGINE_SETTINGS, RULES, RUN_SETTINGS
 from spectio.envfile import environments_path
+from spectio.runner.depictio import ingest
 from spectio_server import authz, health, runner_routes, static, targets
 from spectio_server.api import (
     admin_audit,
@@ -84,7 +85,7 @@ from spectio_server.auth.oidc import Oidc
 from spectio_server.auth.runner_credentials import RunnerCredentials
 from spectio_server.auth.secrets import ServerKey, SessionStore, TicketStore
 from spectio_server.cluster import Facts
-from spectio_server.depictio import Depictio
+from spectio_server.depictio import ByRunner, Depictio, Sent
 from spectio_server.failure import Accounting, Measures
 from spectio_server.files.channel import ChannelFiles
 from spectio_server.files.pool import FilePool
@@ -209,12 +210,17 @@ def create_app(
         settings, app.state.accounting, notify=notify_page, submit=writer.submit
     )
     app.state.accounting.pollers.append(app.state.stall)
-    # api §13.3: only where the server runs beside the results, as the person who owns them
-    app.state.depictio = (
-        Depictio(settings.depictio, partial(refs.save_refs, app.state), notify_page)
-        if settings.depictio.command and app.state.auth_mode == authz.SINGLE
-        else None
-    )
+    app.state.depictio = None  # api §13.3: this server sends nothing to depictio
+    if settings.depictio.command and app.state.auth_mode == authz.SINGLE:
+
+        def beside(
+            _run_id: str, _by: str, results: str, project: str, template: str | None
+        ) -> Sent:
+            return ingest(settings.depictio, results, project, template)
+
+        app.state.depictio = Depictio(
+            settings.depictio, beside, partial(refs.save_refs, app.state), notify_page
+        )
     app.state.measures = Measures()  # benchmarks of ended attempts, read once (CR-P3T34-01)
     app.state.engine_versions = workflows.EngineVersions(settings)
     app.state.target_engine = targets.login_engine(settings)  # api §5.10; replaced in tests
@@ -247,6 +253,18 @@ def create_app(
             queue_watched=settings.slurm.squeue is not None,
             central=True,
         )
+        if settings.depictio.url and app.state.central.depictio_key:
+            by_runner = ByRunner(
+                settings.depictio.url,
+                app.state.central.depictio_key,
+                settings.depictio.timeout_s,
+                writer.engine,
+                app.state.channel,
+                partial(runner_routes.owner_runner, app.state),
+            )
+            app.state.depictio = Depictio(
+                settings.depictio, by_runner, partial(refs.save_refs, app.state), notify_page
+            )
         app.include_router(runner_routes.router)  # `/runner/*`: the credential, not the session
         for channel_router in (runner_routes.api_router, runner_routes.files_router):
             app.include_router(channel_router, prefix=API)

@@ -1212,7 +1212,7 @@ erDiagram
 | `principals` | kind, display_name, disabled_at |
 | `users` | principal_id, email, username, default_project_id, preferences (JSON) |
 | `service_accounts` | principal_id, owning_group_id (nullable: an instance-scoped principal, such as an instance-wide plugin instance or event bridge, has no group and is owned by the `system` principal), purpose (`lims`, `ci`, `robot`, `agent`, `plugin`, `bridge`) *(assumed — pending Thomas, inbox #18)*, model (agents), limits (JSON, agents only: evidence size, environments it may launch on, sending files to hosted models; never looser than the instance defaults, [`ui-spec.md`](ui-spec.md) §4.9) *(assumed — pending Thomas, inbox #29)* |
-| `identities` | principal_id, provider, subject, unique (provider, subject) |
+| `identities` | principal_id, provider, subject, unique (provider, subject), email (verified at the last sign-in, or null) |
 | `tokens` | principal_id, hash, scopes (JSON), project_id (nullable), expires_at, last_used_at |
 | `groups`, `group_members` | name, parent_id · group_id, principal_id, role |
 | `projects`, `project_grants` | owning_group_id, name, visibility · project_id, grantee (principal or group), role |
@@ -1527,20 +1527,28 @@ The `depictio:` key is part of the `spectio.yml` schema ([`checking-scenarios.md
 command = ["depictio-cli"]
 templates = {"nf-core/rnaseq" = "nf-core/rnaseq/latest"}  # optional; else depictio detects or composes one
 ```
-- **What runs.** `<command> ingest <results> --project "<run name> (<short ID>)" --update-config --triggered-by spectio --result-json <file> [--template <id>]`, one at a time, 30 minutes at most (`timeout_s`), without any `SPECTIO_*` variable in its environment. This replaces the arguments of step 1 above in this mode (no `--attach-run`, no `--user`).
-- **Sent twice, one project.** The name holds the run's short ID and `--update-config` refreshes a project that exists. Checked on 2026-12-23 with `depictio-cli` 1.25.0 on a local depictio: the second call returned the same project and dashboard, and without a template it composed one. So a send cut short, by a restart too, is simply sent again.
+- **What runs.** `<command> ingest <results> --project="<run name> (<short ID>)" --update-config --triggered-by spectio --result-json <file> [--template <id>]`, one at a time, 30 minutes at most (`timeout_s`), without any `SPECTIO_*` variable in its environment. This replaces the arguments of step 1 above in this mode (no `--attach-run`, no `--user`).
+- **Sent twice, one project.** The name holds the run's short ID, once, with `-` for each `/` (depictio 1.25.0 answers 404 when it looks up a name that holds one, seen on 2026-12-23), and `--update-config` refreshes a project that exists. Checked on 2026-12-23 with `depictio-cli` 1.25.0 on a local depictio: the second call returned the same project and dashboard, and without a template it composed one. So a send cut short, by a restart too, is simply sent again.
 - **What is kept.** The project and the main dashboard become `result` references of the run (§7). The state of a send is in memory only.
-- **Not built:** central mode (below), the event `spectio.run.dashboard_ready`, `on:` and automatic sending, `--provenance-file`, the decision tables of step 5, the choice of a CLI of step 6.
+- **Not built:** the event `spectio.run.dashboard_ready`, `on:` and automatic sending, `--provenance-file`, the decision tables of step 5, the choice of a CLI of step 6.
 
 **Whose account.** *(decided — Thomas, 2026-12-23: single sign-on, accounts created as needed)* The project belongs to the run's owner, in the owner's own depictio account. Nobody pastes a token, and no shared account owns projects. depictio v1.25.3 (`5ff08fe1a`) already has the pieces:
 1. The Spectio server calls `POST /depictio/api/v1/auth/provision_user` with the owner's email and the instance's provisioning key (`DEPICTIO_AUTH_PROVISIONING_API_KEY`; 503 when it is not set). The call creates the account or finds it, and returns a token for it (`depictio/api/v1/endpoints/user_endpoints/routes.py:483-516`, `core_functions.py:1027-1070`).
 2. The ingestion of step 1 above runs with that token.
 3. When the person opens the link, depictio's sign-in finds the same account by its email, whichever provider made it (`depictio/api/v1/endpoints/auth_endpoints/utils.py:102-135`).
 
-*Not built.* In central mode the results are on the runner's side: the runner has to run the CLI, with a token the server gives it for that one send. Adding a reference after the launch (§7) also writes the run's directory from the server, so it has the same limit there **[to be validated on the central deployment]**.
+*As built, 2026-12-23.* The same route and states as above, on when the server has `[depictio] url` in `spectio.toml` and the provisioning key in `SPECTIO_DEPICTIO_PROVISIONING_KEY`. The runner has its own `[depictio] command` and `url`: the server never names a command, and the runner refuses a server that names another depictio.
+1. The server checks that the owner's runner is connected, then gets the owner's token (step 1 above).
+2. It asks the runner to start the send, over the channel's in-memory requests (not `runner_commands`, which are stored), then asks how it goes every 3 seconds.
+3. The runner accepts a results folder inside its own roots only, never a root itself. It asks depictio for the CLI's configuration with the token, writes it in a private file for the length of the call, and runs its `depictio-cli`.
+4. The server accepts back one project and one dashboard of depictio, nothing else, and records them.
 
-Conditions, for the security review of the lot that builds it:
-- **Verified email only.** Spectio sends the email its own identity provider verified, never one a person typed. With no verified email there is no "Open in depictio".
+Checked on 2026-12-23 on one machine, with `depictio-cli` and depictio 1.25.0 (several users, provisioning key set), a central server and a real `spectio runner connect`, on synthetic results: the project belongs to the owner's new account, is private, and neither the key nor the token is in Spectio's database. The run was marked succeeded by hand, and the identity was written in the database: no identity provider took part.
+
+**The storage key.** `depictio-cli` writes to depictio's object storage itself, so its configuration holds the root key of the whole instance's storage. depictio gives it to any signed-in person who asks for a CLI configuration (`user_endpoints/routes.py:1766-1791`, `agent_config_utils.py:23-41`), so this adds no access where every Spectio user may sign in to depictio, but it puts the key on the login node for each send. The file goes with the send; a runner that was killed removes it when it starts again. It never goes through the Spectio server. The login node must reach both depictio's API and its storage **[to be validated at EMBL]**.
+
+Conditions:
+- **Verified email only.** Spectio sends the email its own identity provider verified, never one a person typed. It is the email of the person's last sign-in (`identities.email`, migration `0029`), not the one they were invited with, since an address can pass to someone else. With none, the send fails and says to sign in again.
 - **The key acts as anyone.** The endpoint returns a token for any existing account, and nothing in the lines read excludes an administrator's. The key therefore stays on the Spectio server, never on a runner or in a run directory.
 - **The token is long-lived.** Spectio does not store it. The runner receives it for one ingestion only. A shorter token, and a refusal for administrators, are worth asking depictio for.
 - **Both tools use the same identity provider at EMBL** **[to be validated]**.

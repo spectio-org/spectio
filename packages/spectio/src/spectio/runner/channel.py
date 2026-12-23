@@ -33,7 +33,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from spectio.runner import browse, sheetread, wire
+from spectio.config import DepictioOpts
+from spectio.runner import browse, depictio, sheetread, wire
 from spectio.runner.observed import ObservedRun
 from spectio.runner.rundir import private_dir, read_small, run_paths, write_file
 from spectio.runner.types import Command, HeadReport, LaunchRef, SpoolBatch
@@ -265,12 +266,17 @@ class Http:
         self.credential = credential
 
     def call(
-        self, method: str, path: str, body: Any = None, timeout: float = HTTP_TIMEOUT_S
+        self,
+        method: str,
+        path: str,
+        body: Any = None,
+        timeout: float = HTTP_TIMEOUT_S,
+        extra: dict[str, str] | None = None,
     ) -> Any:
         parts = urlsplit(self.origin)
         cls = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
         conn = cls(parts.netloc, timeout=timeout)
-        headers = {"Accept": "application/json"}
+        headers = {"Accept": "application/json", **(extra or {})}
         payload = None
         if body is not None:
             payload = json.dumps(body).encode()
@@ -345,13 +351,58 @@ def connect(server: str, token: str, data_dir: Path, version: str) -> dict[str, 
     return record
 
 
+def _depictio_account(origin: str, account: dict[str, Any]) -> dict[str, Any]:
+    """The CLI's configuration for this account, asked of depictio itself: it holds the storage
+    key of the whole depictio instance, which never goes through the Spectio server."""
+    token = {**account["token"], "user_id": account["user_id"]}
+    try:
+        found = Http(origin, token["access_token"]).call(
+            "POST", "/depictio/api/v1/auth/generate_agent_config", token
+        )
+    except ChannelError as exc:
+        raise depictio.Failed(f"depictio gave no configuration: {exc}") from None
+    return {**found, "api_base_url": origin}
+
+
+def start_depictio(
+    sends: depictio.Sends, request: dict[str, Any], allowed: list[str]
+) -> dict[str, Any]:
+    """Start a send (api §13.3) with this runner's own command, to the depictio its own settings
+    name, on a folder inside this runner's roots, never a root itself: a server cannot have it
+    send a home directory elsewhere (SEC-001)."""
+    if not sends.opts.command or not sends.opts.url:
+        return {"ok": False, "error": "no-command"}
+    try:
+        args, run_id = request["args"], str(request["run_id"])
+        origin, account = check_server(str(args["url"])), dict(args["account"])
+        if origin != sends.opts.url:
+            return {"ok": False, "error": "other-url"}
+        results = os.path.realpath(str(args["results"]))
+        inside = any(Path(results).is_relative_to(root) for root in allowed)
+        if not inside or results in allowed:
+            return {"ok": False, "error": "outside"}
+        if not os.path.isdir(results):
+            return {"ok": False, "error": "not-found"}
+        template = None if args.get("template") is None else str(args["template"])
+        project = str(args["project"])
+    except (KeyError, TypeError, ValueError, ChannelError):
+        return {"ok": False, "error": "not-allowed"}
+    sends.start(run_id, results, project, template, lambda: _depictio_account(origin, account))
+    return {"ok": True, "result": {}}
+
+
 class ChannelSink:
     """`RunnerSink` over the channel: a poll thread (`poll_loop`) feeds `lease_commands` and
     answers file requests; the rest are calls the runner loop makes itself."""
 
     def __init__(
-        self, http_: Http, runs_root: Path, allowed_locations: list[str] | None = None
+        self,
+        http_: Http,
+        runs_root: Path,
+        allowed_locations: list[str] | None = None,
+        sends: depictio.Sends | None = None,
     ) -> None:
+        self.sends = sends or depictio.Sends(DepictioOpts())
         self.http = http_
         self.runs_root = runs_root
         self.allowed_locations = allowed_locations  # a root of Browse (`browse.roots`)
@@ -378,9 +429,17 @@ class ChannelSink:
             self.http.call(
                 "POST",
                 f"/runner/reply/{request['id']}",
-                answer_request(self.runs_root, request, self.allowed_locations),
+                self._answer(request),
             )
         return len(got.get("commands", [])) + len(got.get("requests", []))
+
+    def _answer(self, request: dict[str, Any]) -> dict[str, Any]:
+        if request.get("op") == "depictio":
+            allowed = browse.roots(self.runs_root, self.allowed_locations)
+            return start_depictio(self.sends, request, allowed)
+        if request.get("op") == "depictio-status":
+            return {"ok": True, "result": self.sends.status(str(request.get("run_id")))}
+        return answer_request(self.runs_root, request, self.allowed_locations)
 
     def poll_loop(self, stop: threading.Event) -> None:
         delay = 1.0

@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from spectio.config import DepictioOpts, Settings, write_config
 from spectio.runner.rundir import read_refs, run_paths
+from spectio_server.depictio import _project
 from spectio_server.store.writer import Writer
 
 from .conftest import RUNS, client_for, launch
@@ -111,8 +112,14 @@ def test_a_succeeded_run_is_sent_and_linked(
     assert send(on, run_id).status_code == 200
     [[argv, secrets]] = cli.calls()
     assert argv[:2] == ["ingest", "/g/out"] and "--update-config" in argv
-    assert argv[argv.index("--project") + 1].endswith(f"({run_id[-6:]})")
-    assert "--template" not in argv and secrets == []
+    assert argv[2] == f"--project={run['name'].replace('/', '-')}"  # it ends with the short ID
+    assert not any(a.startswith("--template") for a in argv) and secrets == []
+
+
+def test_a_projects_name_is_one_depictio_finds_again() -> None:
+    assert _project("liver", "run_01ABCDEF") == "liver (ABCDEF)"
+    assert _project("nf-core/rnaseq-ABCDEF", "run_01ABCDEF") == "nf-core-rnaseq-ABCDEF"
+    assert _project("x" * 200, "run_01ABCDEF") == "x" * 150 + " (ABCDEF)"
 
 
 def test_the_workflows_template_is_named(settings: Settings, writer: Writer, cli: Cli) -> None:
@@ -124,7 +131,7 @@ def test_the_workflows_template_is_named(settings: Settings, writer: Writer, cli
     assert send(client, run_id).status_code == 202
     settled(client, run_id)
     argv = cli.calls()[0][0]
-    assert argv[argv.index("--template") + 1] == "spectio/synth/1.0.0"
+    assert "--template=spectio/synth/1.0.0" in argv
 
 
 @pytest.mark.parametrize(
@@ -132,6 +139,12 @@ def test_the_workflows_template_is_named(settings: Settings, writer: Writer, cli
     [
         (None, 1, "\x1b[31mNo bundled template matches\x1b[0m", "No bundled template matches"),
         (None, 1, "│ Step 2/8 │\n✗ S3 check failed: no bucket\n╰──╯", "S3 check failed: no bucket"),
+        (
+            None,
+            1,
+            "✗ No template. Available: " + "a/b, " * 900,
+            ("No template. Available: " + "a/b, " * 900)[:600],
+        ),
         (None, 3, "", "depictio-cli ended with code 3 and no output."),
         ({**MADE, "project": {"id": None}}, 1, "sync failed", "sync failed"),
         ({**MADE, "dashboards": []}, 1, "no dashboard", "no dashboard"),

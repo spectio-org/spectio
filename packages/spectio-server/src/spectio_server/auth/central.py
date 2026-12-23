@@ -16,6 +16,9 @@ does not move.
   from, such as `["*.googleusercontent.com"]`, the default for Google and empty, no fetch, for any
   other provider); the secret of provider `dex` is `SPECTIO_OIDC_DEX_CLIENT_SECRET`, never in
   the list.
+- `SPECTIO_DEPICTIO_PROVISIONING_KEY`: depictio's provisioning key (api §13.3), which opens or finds
+  the account of any email there. It stays in this process: never on a runner, in a run
+  directory or in a log.
 
 A bad value refuses to start rather than falling back to something looser.
 """
@@ -49,6 +52,7 @@ class Central:
     bootstrap_link: bool = True
     admin_emails: frozenset[str] = frozenset()
     providers: Mapping[str, Provider] = field(default_factory=dict)
+    depictio_key: str | None = field(default=None, repr=False)
 
     def trusts(self, address: str | None) -> bool:
         """Whether `address` (a request's peer) is in the ingress's range."""
@@ -86,6 +90,7 @@ class Central:
             bootstrap_link=flag == "on",
             admin_emails=emails,
             providers=_providers(env, public),
+            depictio_key=(env.get("SPECTIO_DEPICTIO_PROVISIONING_KEY") or "").strip() or None,
         )
 
 

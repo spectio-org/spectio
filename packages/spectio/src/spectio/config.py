@@ -172,9 +172,12 @@ class FeatureOpts(_Model):
 class DepictioOpts(_Model):
     """How a succeeded run is sent to depictio (api §13.3): `command` is the person's own
     `depictio-cli`, signed in as them; empty, there is no "Open in depictio". `templates` names
-    the depictio template of a workflow; without one, depictio detects it from the results."""
+    the depictio template of a workflow; without one, depictio detects it from the results.
+    In central mode a runner has `command` and `url`, depictio's origin, and sends nowhere else;
+    the server has `url` (its provisioning key is in the environment, `auth.central`)."""
 
     command: list[str] = []
+    url: Annotated[str, Field(pattern=r"^https?://[^/\s?#]+$")] | None = None
     templates: dict[str, str] = {}
     timeout_s: Annotated[int, Field(ge=10, le=86400)] = 30 * 60
 

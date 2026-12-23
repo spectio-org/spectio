@@ -1,8 +1,8 @@
 """`POST /runs/{id}:depictio` (api §13.3): make a depictio project from a succeeded run's results.
 
 `202` at once with the run, whose `depictio` says how the send goes; `200` with it, unchanged, when
-the run has its dashboard or is being sent. Only with `[depictio] command` in `spectio.toml`, and
-not in central mode, where the results are a runner's (api §13.3, "Whose account").
+the run has its dashboard or is being sent. Only when the server is set up for it: `[depictio]
+command` in single mode; in central mode `[depictio] url` and the provisioning key.
 """
 
 from pathlib import Path
@@ -29,8 +29,8 @@ def send_to_depictio(request: Request, run_id: str, response: Response) -> dict[
     if run["depictio"]["state"] == "not-ready":
         detail = "Only a run that succeeded can be sent to depictio."
         raise Problem(409, "run-not-succeeded", "Run not succeeded", detail)
-    results = Path(results_of(row) or "")
-    if not results.is_absolute():
+    results = results_of(row) or ""
+    if not Path(results).is_absolute():
         detail = "Spectio does not know where this run's results are."
         raise Problem(409, "no-results", "No results", detail)
     workflow = run["workflow"]["name"]

@@ -305,10 +305,9 @@ def list_all_runners(request: Request) -> dict[str, Any]:
 Root = Annotated[str, Query(pattern="^(launch|work)$")]
 
 
-def _owner_runner(request: Request, run_id: str) -> str:
+def owner_runner(state: Any, run_id: str) -> str:
     """The most recent online runner of the run's owner: where its files are. Never another
     user's, whoever asks."""
-    state = request.app.state
     with state.writer.engine.connect() as conn:
         owner = conn.execute(select(runs.c.owner_principal_id).where(runs.c.id == run_id)).scalar()
         found = (
@@ -317,7 +316,7 @@ def _owner_runner(request: Request, run_id: str) -> str:
             else list(
                 conn.execute(
                     select(runners.c.id)
-                    .where(runners.c.owner_principal_id == owner)
+                    .where(runners.c.owner_principal_id == owner, runners.c.status != "revoked")
                     .order_by(runners.c.last_heartbeat_at.desc())
                 ).scalars()
             )
@@ -336,7 +335,7 @@ def _rel(path: str) -> list[str]:
 
 
 def _ask(request: Request, run_id: str, op: str, args: dict[str, Any]) -> dict[str, Any]:
-    runner_id = _owner_runner(request, run_id)
+    runner_id = owner_runner(request.app.state, run_id)
     answer = request.app.state.channel.call(runner_id, run_id, op, args)
     if answer["ok"]:
         return dict(answer["result"] or {})

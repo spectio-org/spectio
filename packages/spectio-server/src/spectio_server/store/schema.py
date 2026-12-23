@@ -608,6 +608,7 @@ identities = Table(
     Column("principal_id", String, ForeignKey("principals.id"), nullable=False),
     Column("issuer", String, primary_key=True),
     Column("subject", String, primary_key=True),
+    Column("email", String),  # what the provider verified at the last sign-in, or null (0029)
 )
 
 # A person's picture (migration 0021): the one they uploaded (`upload`) or the provider's, kept

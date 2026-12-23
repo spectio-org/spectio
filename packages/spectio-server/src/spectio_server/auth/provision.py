@@ -101,6 +101,12 @@ def provision(
     provider's picture may be fetched from (none: the claim is not kept)."""
     principal_id = _provision(conn, issuer, claims, admin_emails)
     _keep_picture(conn, principal_id, claims, picture_hosts)
+    email = claims.get("email") if claims.get("email_verified") is True else None
+    conn.execute(  # an address can pass to someone else: only the last sign-in's is this person's
+        update(identities)
+        .where(identities.c.issuer == issuer, identities.c.subject == str(claims["sub"]))
+        .values(email=email.strip().lower() if isinstance(email, str) else None)
+    )
     return principal_id
 
 

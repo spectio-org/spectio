@@ -9,6 +9,7 @@ gets the default one in its `spectio.toml`: the launches a server sends stay ins
 import getpass
 import logging
 import os
+import signal
 import threading
 from importlib.metadata import version
 
@@ -16,6 +17,7 @@ import typer
 
 from spectio.config import Settings, default_allowed_locations, write_config
 from spectio.runner import channel
+from spectio.runner.depictio import Sends
 from spectio.runner.local import LocalLauncher
 from spectio.runner.loop import RunnerLoop
 from spectio.runner.tmux import TmuxLauncher
@@ -50,6 +52,7 @@ def run_connect(server: str, settings: Settings) -> int:
         channel.Http(record["server"], record["credential"]),
         settings.runs_root,
         settings.runner.allowed_locations,
+        Sends(settings.depictio, settings.data_dir),
     )
     launcher = LocalLauncher() if settings.executor == "local" else TmuxLauncher()
     loop = RunnerLoop(sink, launcher, settings, tick_s=settings.runner.spool_s)
@@ -57,8 +60,12 @@ def run_connect(server: str, settings: Settings) -> int:
     poller = threading.Thread(target=sink.poll_loop, args=(stop,), name="spectio-channel")
     poller.daemon = True
     poller.start()
+    for ended in (signal.SIGTERM, signal.SIGHUP):  # as Ctrl-C: a send leaves nothing behind
+        signal.signal(ended, signal.default_int_handler)
     try:
         loop.run(stop)
     except KeyboardInterrupt:
         stop.set()
+    finally:
+        sink.sends.close()
     return 0
