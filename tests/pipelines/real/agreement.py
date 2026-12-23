@@ -7,7 +7,9 @@
   python3 agreement.py --history [FILE]       # every round in a JSON-lines history file
 
 Reads the "Per pipeline" table of docs/progress/check-report.md (verdict per pipeline) and the
-round files in rounds/ (one row per run). The last result per (engine, pipeline) wins, rounds in
+round files in rounds/ (one row per run). With --history it also reads the table of
+check-report-rounds.md (pipelines that ran but are in no list); the first page wins for a
+pipeline in both. The last result per (engine, pipeline) wins, rounds in
 name order. Round files may name a pipeline by its last path segment ("rna-seq-star-deseq2").
 
 A second figure, the static_* keys and the line printed after the first, leaves out the
@@ -37,6 +39,7 @@ sys.path.insert(0, str(HERE))
 from classify import classify  # noqa: E402
 
 REPORT = HERE.parents[2] / "docs" / "progress" / "check-report.md"
+SECOND_REPORT = REPORT.with_name("check-report-rounds.md")
 RUNNABLE = ("ready", "overlay")
 AGREE_CLASSES = ("pipeline", "spectio")
 
@@ -92,8 +95,8 @@ def history_rows(path: Path) -> list[dict]:
     return rows
 
 
-def evaluate(report_text: str, rows: list[dict], history: bool = False) -> list[dict]:
-    verdicts = read_verdicts(report_text)
+def evaluate(report_text: str, rows: list[dict], history: bool = False, second_text: str = "") -> list[dict]:
+    verdicts = {**read_verdicts(second_text), **read_verdicts(report_text)}
     if history:  # dedupe on the name match resolves, by latest position
         last: dict[tuple[str, str], dict] = {}
         for row in rows:
@@ -171,14 +174,18 @@ def load_rows(paths: list[Path]) -> list[dict]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--report", type=Path, default=REPORT)
+    ap.add_argument("--second-report", type=Path, default=SECOND_REPORT, help="used with --history only")
     ap.add_argument("--rounds", type=Path, nargs="*",
                     default=sorted((HERE / "rounds").glob("r*.json"), key=lambda p: int(re.sub(r"\D", "", p.stem))))
     ap.add_argument("--history", type=Path, nargs="?", const=HERE / "history.jsonl", default=None,
                     help="JSON-lines history file; read instead of --rounds")
     ap.add_argument("--json", action="store_true", help="the numbers only")
     args = ap.parse_args(argv)
-    items = evaluate(args.report.read_text(), history_rows(args.history) if args.history
-                     else load_rows(args.rounds), history=args.history is not None)
+    if args.history is not None:
+        items = evaluate(args.report.read_text(), history_rows(args.history), history=True,
+                         second_text=args.second_report.read_text())
+    else:
+        items = evaluate(args.report.read_text(), load_rows(args.rounds))
     s = summary(items, run_only_keys(), other_engine_keys())
     if args.json:
         print(json.dumps(s))

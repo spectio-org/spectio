@@ -22,3 +22,6 @@
 - {engine: snakemake, pipeline: tdayris/fair_macs2_calling, version: 9.16.1, at: "2026-12-23T02:15:00+01:00", source: "T1 R16 row 219"}
 - {engine: snakemake, pipeline: plycrsk/rna-seq-star-deseq2, version: 9.16.1, at: "2026-12-23T02:15:00+01:00", source: "T1 R16 row 231"}
 - {engine: snakemake, pipeline: isaacvock/fastq2EZbakR, version: 9.16.1, at: "2026-12-23T02:15:00+01:00", source: "T1 R16 row 233"}
+- {engine: snakemake, pipeline: isaacvock/THE_Aligner, version: 9.16.1, at: "2026-12-23T20:45:00+01:00", source: "T1 R17 row 251"}
+- {engine: snakemake, pipeline: isaacvock/NRsim, version: 9.16.1, at: "2026-12-23T20:45:00+01:00", source: "T1 R17 row 252"}
+- {engine: snakemake, pipeline: WEHISCORE/CELSeq-pipeline, version: 9.16.1, at: "2026-12-23T20:45:00+01:00", source: "T1 R17 row 261"}

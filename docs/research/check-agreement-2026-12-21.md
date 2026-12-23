@@ -179,3 +179,38 @@ It fixes one disagreement, and only in the raw figure. No successor lot.
 ### 7.3 Seen on the way
 
 The `Wildcards` failures of rows 215, 216, 218 and 219 on 9.27.2 have class `engine`, so they are not counted. No file of `fair_rnaseq_salmon_quant`, `fair_bowtie2_mapping`, `fair_gatk_mutect2` or `fair_macs2_calling` matched `from snakemake.io import … Wildcards` in the scan, so a read of the repository alone would not have seen them. Where the import comes from was not traced **[to be validated]**.
+
+## 8. The pipelines `check` had never judged (2026-12-23)
+
+Lot G3-AGREEMENT-UNJUDGED. No `check` rule and no verdict changed. No run and no cluster; shallow clones, deleted once read.
+
+Before this lot, 99 of the 203 names of `agreement.py --history` were left out as "not in the check report". 72 of them are whole pipelines (`kind: pipeline` in the round plans) and 27 are single nf-core modules. All 72 had a version and were fetched. Their verdicts are in [the second report page](../progress/check-report-rounds.md): 43 ready, 22 overlay, 7 unsupported. `agreement.py --history` now reads both pages.
+
+| Figure | All, before | All, after | Nextflow, before → after | Snakemake, before → after |
+|---|---|---|---|---|
+| Raw | 49/76, 64.5 % | 82/124, 66.1 % | 27/29, 93.1 % → 34/38, 89.5 % | 22/47, 46.8 % → 48/86, 55.8 % |
+| Second figure | 44/58, 75.9 % | 72/101, 71.3 % | 27/28, 96.4 % → 34/37, 91.9 % | 17/30, 56.7 % → 38/64, 59.4 % |
+
+- **The "before" figures differ from §7** (50/76 and 45/58) by one row: round 17 ran `snakemake-workflows/dna-seq-short-read-circle-map` again and it failed with class `pipeline` (`overlay`, so a disagreement).
+- **Other engine.** Five of the new counted rows ran on 9.16.1. `StainedGlass` and `fastq2EZbakR` were listed already; `THE_Aligner`, `NRsim` and `CELSeq-pipeline` (round 17 rows 251, 252 and 261) are added to `agreement-other-engine.yaml`. `CELSeq-pipeline` counts as succeeded in the raw figure although its run had no job (round 17 table).
+- **Still left out as not in the report (34).** The 27 modules, and 7 pipelines for which `check` names no engine, so they cannot be matched to a run: loco-pipe, hybracter, hecatomb, MeSS, Acanthophis, variantfoldrna and seq2science. The page lists them as `unsupported` ("neither a Nextflow nor a Snakemake pipeline"): `check` reads the repository root, and these runs started from an entry point elsewhere **[to be validated]**. Their runs failed with class `pipeline`. They are not counted as agreements.
+
+New disagreements (15), not sorted. All failed with class `pipeline`:
+
+| Pipeline | Engine | Verdict |
+|---|---|---|
+| PGScatalog/pgsc_calc | Nextflow | ready |
+| genomic-medicine-sweden/nallo | Nextflow | ready |
+| TurakhiaLab/ROADIES | Snakemake | overlay |
+| majssssa/ParaChrSNP | Snakemake | ready |
+| ImagoXV/NanoASV | Snakemake | overlay |
+| sanjaynagi/rna-seq-pop | Snakemake | ready |
+| MPUSP/snakemake-bacterial-rnaseq-deseq | Snakemake | ready |
+| tdayris/fair_star_mapping | Snakemake | overlay |
+| cmc-aau/snakemake_project_template | Snakemake | overlay |
+| MarieRiisgaard/snakemake_usearch_primertrim_and_subset | Snakemake | ready |
+| benson1231/snakemake-rnaseq | Snakemake | overlay |
+| altintasali/GTFforge | Snakemake | overlay |
+| Javannio/aedes-variant-calling | Snakemake | overlay |
+| rdenise/hhsuite_workflow | Snakemake | ready |
+| milesroberts-123/snake-mk | Snakemake | overlay |

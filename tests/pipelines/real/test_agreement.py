@@ -223,3 +223,23 @@ def test_unclassified_history_rows_are_counted_apart(tmp_path):
     assert (unc["outcome"], unc["reason"]) == ("excluded", "failure class unclassified")
     s = agreement.summary(items)
     assert s["no_class"] == 1 and s["excluded"] == 2
+
+
+def test_second_report(tmp_path, capsys):
+    """--history also reads the second page; the first page wins for a pipeline in both."""
+    second = """## Per pipeline
+
+| Pipeline | Rev | Source | Engine | Verdict |
+|---|---|---|---|---|
+| nf-core/a | 1 | catalog | nextflow | unsupported |
+| org/new | 1 | catalog | snakemake | ready |
+"""
+    (tmp_path / "first.md").write_text(REPORT)
+    (tmp_path / "second.md").write_text(second)
+    history = tmp_path / "history.jsonl"
+    history.write_text(json.dumps({"rows": [hrow("nextflow/nf-core/a", "succeeded"),
+                                            hrow("snakemake/org/new", "succeeded")]}) + "\n")
+    assert agreement.main(["--report", str(tmp_path / "first.md"), "--second-report",
+                           str(tmp_path / "second.md"), "--history", str(history), "--json"]) == 0
+    got = json.loads(capsys.readouterr().out)
+    assert (got["agree"], got["counted"], got["excluded"]) == (2, 2, 0)
