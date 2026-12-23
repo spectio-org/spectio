@@ -1,0 +1,4 @@
+lots:
+  - {id: G3-R17-RUN, status: proposed, proposed_by: G3-R16-RUN, track: T1, goal: G3, brief: lots/g3-r17-green-first.md, route: sonnet, needs: [cluster], max_usd: 6, max_turns: 150,
+     writes: [tests/pipelines/real/r17/**, tests/pipelines/real/history.jsonl, docs/progress/T1-corpus.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-R17-RUN.yaml],
+     exit_check: "grep -q '### Round 17 results' docs/progress/T1-corpus.md && grep -Eq 'Round 17 greens: NF [0-9]+, SMK [0-9]+' docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

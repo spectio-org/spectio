@@ -1,0 +1,1 @@
+{"n": 113, "kind": "pipeline", "engine": "snakemake", "location": "snakemake-workflows/dna-seq-varlociraptor", "version": "v6.13.1", "engine_version": "9.27.2", "run_id": "run_01MAFZFZJE55KVDMEXJ0BZ770V", "state": "timeout", "failure": null, "seconds": 7333}

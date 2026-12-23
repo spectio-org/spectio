@@ -1,0 +1,2 @@
+{"n": 233, "kind": "pipeline", "engine": "snakemake", "location": "isaacvock/fastq2EZbakR", "version": "v1.1.1", "engine_version": "9.16.1", "run_id": "run_01MAFTPDP1KFTWEF0B9STXATA4", "state": "succeeded", "failure": null, "seconds": 903}
+{"n": 234, "kind": "pipeline", "engine": "snakemake", "location": "niekwit/crispr-screens", "version": "v1.4.0", "engine_version": "9.27.2", "run_id": "run_01MAFTQ178XT2RHAJGNDAVS1T1", "state": "succeeded", "failure": null, "seconds": 984}

@@ -1149,3 +1149,64 @@ Row 202 went green because of the retry: eight of its jobs failed the first time
 **What the round shows.** Thirteen whole Snakemake pipelines went green that had not been before; no Nextflow one (rows 122, 126). Retry with more works on 9.27.2 and breaks every launch on 9.16.1 (inbox #249). One environment cause, fastqc's `perl` without `libcrypt.so.1` on the EL10 nodes, holds back rows 21, 42 and 113.
 
 Round 15 greens: NF 57, SMK 27
+
+### Round 16 results
+
+!!! info "2026-12-22 and 2026-12-23 · `login1`, partition `htc-el10`, account `datasci` · server at commit `bcb615a8`, so the retry fix of #249 and #250 is live · Snakemake 9.27.2, and 9.16.1 on Python 3.13 where the row says so · rows from `r16/plan.yaml`, driver `r16/drive_plan.py`"
+    Only Snakemake pipelines that were not green yet. The first pass ran with Snakemake's default of 1 GB per job; the second and third passes used `default_mem_mib` 8192, as earlier rounds did. A row with two lines was launched twice.
+
+**Two fixes on the server side, not in the repository.** The EL10 nodes have no `libcrypt.so.1`, which the `perl` of `fastqc` needs, and no `wget`. A copy of the login node's library and a `wget` from conda-forge are now put on `LD_LIBRARY_PATH` and `PATH` by both Snakemake wrappers of the corpus server. Row 214 (`fastqc`) and row 21 then got past the failure of round 15.
+
+| n | pipeline | engine | result | min | run | note |
+|---|---|---|---|---|---|---|
+| 21 | rna-seq-salmon-deseq2 v0.9.0 | 9.16.1 | failed | 129 | `run_01MAFBHRH99A673E0MCRJRWE7R` | `pipeline`: `salmon_index` out of memory at its own `mem_mb=2048` |
+| 21 | rna-seq-salmon-deseq2 v0.9.0 | 9.16.1 | **succeeded** | 18 | `run_01MAFS1X1X74S7069H6DQHF9YW` | new green; `set_resources` `salmon_index` 32000 MiB |
+| 214 | fair_fastqc_multiqc 2.5.1 | 9.27.2 | **succeeded** | 36 | `run_01MAFBJBZMTP0KC7CS7GTEARMQ` | new green |
+| 215 | fair_rnaseq_salmon_quant 1.3.1 | 9.27.2 | failed | 1 | `run_01MAFJY3KFFVF99TV957376PFW` | `engine`: `snakemake.io` has no `Wildcards` on 9.27.2 |
+| 215 | fair_rnaseq_salmon_quant 1.3.1 | 9.16.1 | failed | 1 | `run_01MAFRYGJ9VQJB91R54EJWBVM1` | `pipeline` [to be validated]: `SyntaxError` in the included `fair_genome_indexer` 3.9.2 rules |
+| 216 | fair_bowtie2_mapping 4.4.1 | 9.27.2 | failed | 1 | `run_01MAFK0DEWYR9R3KY40B2Q6AKT` | `engine`: `snakemake.io` has no `Wildcards` on 9.27.2 |
+| 216 | fair_bowtie2_mapping 4.4.1 | 9.16.1 | failed | 45 | `run_01MAFRZ43BJ76JGV21BJER6JFY` | `env` [to be validated]: `sambamba sort` floating point exception on the node |
+| 217 | fair_star_mapping 1.3.3 | 9.27.2 | failed | 2 | `run_01MAFK2QA58BE9HVPW5H9M54PT` | `pipeline`: `ruleorder` names a rule that does not exist |
+| 218 | fair_gatk_mutect2 1.5.4 | 9.27.2 | failed | 1 | `run_01MAFK6WA14CB0QMX3XGZ0DN82` | `engine`: `snakemake.io` has no `Wildcards` on 9.27.2 |
+| 218 | fair_gatk_mutect2 1.5.4 | 9.16.1 | failed | 1 | `run_01MAFS06TKB24BATNGFS7FS4CE` | `pipeline` [to be validated]: `SyntaxError` in the included `fair_genome_indexer` 3.8.1 rules |
+| 219 | fair_macs2_calling 3.2.2 | 9.27.2 | failed | 1 | `run_01MAFK8MCYJ3FVQCCYBD219C0T` | `engine`: `snakemake.io` has no `Wildcards` on 9.27.2 |
+| 219 | fair_macs2_calling 3.2.2 | 9.16.1 | failed | 51 | `run_01MAFS0B5ENG806N6GWMK38F27` | `env` [to be validated]: `sambamba sort` floating point exception on the node |
+| 220 | MeeW-Preprocessing 7fc1c038 | 9.27.2 | failed | 10 | `run_01MAFBKK1TNK7MNPWG8A4DTCSG` | `env`: `fastp` out of memory at the 1 GB default |
+| 220 | MeeW-Preprocessing 7fc1c038 | 9.27.2 | **succeeded** | 6 | `run_01MAFT40E496QP4DCTH49KRNX7` | new green at 8192 MiB default |
+| 221 | MeeW-Assembly bc541feb | 9.27.2 | **succeeded** | 13 | `run_01MAFBNDMQ5FGNZE6Q4EGMPTQT` | new green |
+| 222 | snakemake_project_template d3cc5962 | 9.27.2 | failed | 1 | `run_01MAFBNJH0XP5YBP4CMVY080Z5` | `pipeline`: the test config has no `db_path` |
+| 223 | snakemake_usearch_primertrim_and_subset v1.2.0 | 9.27.2 | cancelled | 212 | `run_01MAFBQWBK45JPPHK263NSXZ72` | `pipeline` [to be validated]: `subsample_reads` used no CPU for 2 h, again and again; cancelled |
+| 224 | smkwf-STRAf-typing v1.0.0 | 9.27.2 | **succeeded** | 27 | `run_01MAFC71KX5PH7QE5HB0JQBB29` | new green |
+| 225 | wf-riboseq-align e2f9f68a | 9.27.2 | **succeeded** | 30 | `run_01MAFCDR6VQ8RHTWYDEPBYRCMG` | new green |
+| 226 | wf-miRNA-EV v0.1.0 | 9.27.2 | **succeeded** | 50 | `run_01MAFDNM3QMV8X6ZET1ZS64SXQ` | new green |
+| 227 | callbench v1.0.2 | 9.27.2 | **succeeded** | 31 | `run_01MAFDSN77K3BSZKDSE1PQ1GH9` | new green |
+| 228 | qualigo 91379716 | 9.27.2 | failed | 25 | `run_01MAFE5X3VFA8QGK04440ADM8Q` | `env`: `multiqc` plot export needs a Chrome browser |
+| 229 | tagmap bf1522dd | 9.27.2 | failed | 28 | `run_01MAFFJDJRBC4YAB9KKQAC55RV` | `env`: out of memory in `bwamap` / `sanger_map` at the 1 GB default |
+| 229 | tagmap bf1522dd | 9.27.2 | **succeeded** | 15 | `run_01MAFTG331FDDCKPQNTP9ZG3MN` | new green at 8192 MiB default |
+| 230 | Snakemake-CutNRun v0.0.1 | 9.27.2 | **succeeded** | 21 | `run_01MAFFKP5131CWH26WJW5V5X9C` | new green |
+| 231 | rna-seq-star-deseq2 v1.2.1 | 9.16.1 | failed | 1 | `run_01MAFGGQCXT3RQGW127094K036` | `pipeline`: uses the remote providers that Snakemake 8 removed |
+| 232 | rna-seq-std v2.0.1 | 9.27.2 | failed | 14 | `run_01MAFGK18WZSFKKKC1NE65JCSE` | `env`: `fastp_pe` out of memory at the 1 GB default |
+| 232 | rna-seq-std v2.0.1 | 9.27.2 | **succeeded** | 8 | `run_01MAFVBG60CV4G80DEWR7XQ78K` | succeeded, **not counted**: the CI target `upstream` is only part of the pipeline |
+| 233 | fastq2EZbakR v1.1.1 | 9.16.1 | failed | 154 | `run_01MAFGTNN2P7H69TA49QNDTJWF` | `env`: `STAR` index and `fastp` killed (137) at the 1 GB default |
+| 233 | fastq2EZbakR v1.1.1 | 9.16.1 | **succeeded** | 15 | `run_01MAFTPDP1KFTWEF0B9STXATA4` | new green; 8192 MiB default, `set_resources` `index` 48000 MiB |
+| 234 | crispr-screens v1.4.0 | 9.27.2 | failed | 135 | `run_01MAFH5Q9H6V3FA71BBA7THSNR` | `env`: `crisprcleanr` out of memory, then time limit, after retry |
+| 234 | crispr-screens v1.4.0 | 9.27.2 | **succeeded** | 16 | `run_01MAFTQ178XT2RHAJGNDAVS1T1` | new green; `set_resources` `crisprcleanr` 8192 MiB, 180 min |
+| 235 | snakemake-rnaseq v1.4.0 | 9.27.2 | failed | 1 | `run_01MAFHDTGMNBSFBPWPFV4SXBS1` | `pipeline`: `MissingInputException` in `run_kallisto` |
+| 236 | snakemake-ecell-workflow v0.1.0 | 9.27.2 | failed | 18 | `run_01MAFHFGZ56HZRTA5MFQ1TMX7F` | `env` [to be validated]: a `pip` line names a path relative to the conda prefix, which is shared here |
+| 237 | CDR-Finder v1.0.5 | 9.27.2 | failed | 1 | `run_01MAFJGEFBVEEWN3HZ51JH9RR8` | `env`: the clone needs `git-lfs`, which the server host does not have |
+| 238 | genome_browser_workflow ee4a7ee5 | 9.27.2 | failed | 12 | `run_01MAFJHGYJ11HF8R8WP0Z8BXZF` | `env`: `gff3ToGenePred` not found; the rule names only a container |
+| 238 | genome_browser_workflow ee4a7ee5 | 9.27.2 | failed | 20 | `run_01MAFVJBCD0PSVQ1V292Q5M274` | `engine` [to be validated]: in the container a script cannot import `snakemake` from `snakemake.script`; apptainer profile |
+| 42 | rna-seq-star-tetranscripts v0.9.0 | 9.16.1 | failed | 11 | `run_01MAFK96VZRJ9GQV3YZ1792T6W` | `env`: `STAR` index killed at the 1 GB default |
+| 42 | rna-seq-star-tetranscripts v0.9.0 | 9.16.1 | failed | 13 | `run_01MAFVYT0JXEGKXENBRXZC3D79` | `pipeline` [to be validated]: `star_index` declares a `Log.out` that `STAR` does not write there |
+| 11 | methyl-seq v0.6.0 | 9.16.1 | failed | 7 | `run_01MAFKAYAJMKYNPHY95BW8CFE8` | `env`: the added `wget` could not read the CA certificates (fixed in its wrapper afterwards) |
+| 11 | methyl-seq v0.6.0 | 9.16.1 | **succeeded** | 33 | `run_01MAFVV8Y72KGTYA4TAV20ZPZK` | new green, with the added `wget` |
+| 29 | smallRNA-seq v0.7.0 | 9.16.1 | failed | 103 | `run_01MAFKQN9PJH7DYXZZ8FTYXGAM` | `pipeline` [to be validated]: `te_small` cannot open `KO_1.genome.bam` |
+| 113 | dna-seq-varlociraptor v6.13.1 | 9.27.2 | timeout | 122 | `run_01MAFZFZJE55KVDMEXJ0BZ770V` | `env` [to be validated]: cut at 2 h in `recalibrate_base_qualities` and cancelled; past `fastqc` now; `--cores 16`, `--jobs` kept |
+
+**Retry check.** The retry with more now starts on 9.16.1 too (no parse error in any 9.16.1 row). Row 220's `fastp` went from 1 GB to 2 GB and still failed; row 234's `crisprcleanr` went from 1 GB and 30 min to 2 GB and 60 min, then hit the time limit. Row 223's stuck job was not given more time.
+
+**What the round shows.** Most first-pass failures of pipelines that ask for no memory are the 1 GB default. Causes that remain: the `Wildcards` import on 9.27.2 (rows 215, 216, 218, 219), `sambamba` crashing on the nodes (216, 219), and tools that the host does not have (`git-lfs` in row 237, Chrome in row 228).
+
+Thirteen whole pipelines went green that had not been before (rows 11, 21, 214, 220, 221, 224 to 227, 229, 230, 233, 234), so Snakemake goes from 27 to 40 of the 50 aimed at. No Nextflow row was run.
+
+Round 16 greens: NF 57, SMK 40

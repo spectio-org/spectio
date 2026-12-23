@@ -3201,3 +3201,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) Thomas looks at what grew and removes old worktrees himself; (b) a read-only lot lists the merged worktrees with their sizes, and Thomas approves the list; (c) leave it: heavy local lots stop under 15 GB.
 - **Recommendation:** (b), since worktrees may hold unmerged work.
 - **State:** open. *Assumed: steering:* (c) until Thomas answers. Nothing was deleted and no lot was queued. The two corpus lots that touch the disk have the limit in their briefs.
+
+### #252 · The corpus server now carries `libcrypt.so.1` and `wget` for the EL10 jobs (G3-R16-RUN, 2026-12-23)
+
+- **What:** the two Snakemake wrappers of the corpus server put a hand-made folder (`libcompat/` under the server's scratch base: a copy of the login node's `libcrypt.so.1`, and `wget` from conda-forge) on `LD_LIBRARY_PATH` and `PATH`. Nothing of it is in the repository. The original wrappers are in `r16bak/` beside it.
+- **Options:** (a) keep it on the corpus server and name it in each round's results; (b) restore the wrappers, so that the corpus measures the cluster as a user finds it (row 21 and row 11 would go red again).
+- **Recommendation:** (a): it is what a site admin would set for their users.
+- **State:** open. *Assumed:* (a) until Thomas answers.
