@@ -184,6 +184,21 @@ def resolve(data_dir: Path, location: str, revision: str | None) -> Resolved:
     return Resolved(url, revision, "git", directory, parts[-1], git_name)
 
 
+def head_commit(resolved: Resolved) -> str | None:
+    """The commit a run's checkout is at: a tag or a branch can move after it. None for a local
+    path, and when git cannot say, which never stops a launch. `--git-dir`: never a repository
+    above it."""
+    if resolved.source != "git":
+        return None
+    try:
+        said = _git(
+            "--git-dir", str(resolved.directory / ".git"), "rev-parse", "--verify", "HEAD"
+        ).strip()
+    except NotFetched:
+        return None
+    return said if COMMIT.fullmatch(said) else None
+
+
 def local_dir(location: str) -> Path:
     """An absolute location (field `location`) that is a directory this account can read."""
     directory = Path(location)

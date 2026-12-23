@@ -287,6 +287,19 @@ runs = Table(
     Index("ix_runs_owner", "owner_principal_id"),
 )
 
+# Records of other tools linked to an object of Spectio (api §7): `labid:dataset/456`
+external_refs = Table(
+    "external_refs",
+    metadata,
+    *_base(),
+    Column("project_id", String, ForeignKey("projects.id"), nullable=False),
+    Column("object_type", String, nullable=False),
+    Column("object_id", String, nullable=False),
+    Column("ref", String, nullable=False),
+    UniqueConstraint("object_type", "object_id", "ref"),
+    Index("ix_external_refs_ref", "ref"),
+)
+
 run_inputs = Table(
     "run_inputs",
     metadata,

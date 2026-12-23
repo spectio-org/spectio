@@ -336,6 +336,8 @@ export interface Run {
     version: string | null;
     /** The Git revision launched; null for a local path, absent from an older server. */
     revision?: string | null;
+    /** The commit the revision was at; null for a local path. Absent from an older server. */
+    commit?: string | null;
     /** A Nextflow entry script other than `main.nf` (#351). */
     main_script: string | null;
   };
@@ -377,6 +379,8 @@ export interface RunDetail extends Run {
   /** The run's last gate (T12); null when it met none. Absent from a server without gates. */
   gate?: { id: string; title: string; state: GateState; verdict: GateVerdict | null; justification: string | null } | null;
   params: { [key: string]: Json };
+  /** Records of other tools, `<source>:<type>/<id>` (api §7). Absent from an older server. */
+  external_refs?: string[];
   /** Why declared stages were not applied: two matching overlays, overlapping globs. */
   stages_note: string | null;
   /** Tasks held as running whose SLURM jobs are gone from squeue and sacct (FU-P3-126). */

@@ -3810,6 +3810,15 @@
             ],
             "title": "Execution Profile"
           },
+          "external_refs": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9-]{0,31}:[a-z][a-z0-9_-]{0,31}/[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "title": "External Refs",
+            "type": "array"
+          },
           "name": {
             "anyOf": [
               {
@@ -7138,6 +7147,13 @@
               }
             ]
           },
+          "external_refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "External Refs",
+            "type": "array"
+          },
           "failure": {
             "anyOf": [
               {
@@ -7428,6 +7444,7 @@
           "summary",
           "gate",
           "params",
+          "external_refs",
           "stages_note",
           "stall",
           "failures",
@@ -9887,6 +9904,17 @@
       },
       "WorkflowRef": {
         "properties": {
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
           "engine": {
             "anyOf": [
               {
@@ -9965,6 +9993,7 @@
           "name",
           "version",
           "revision",
+          "commit",
           "main_script"
         ],
         "title": "WorkflowRef",
@@ -12132,7 +12161,7 @@
     },
     "/api/v1/runs": {
       "get": {
-        "description": "Newest first by `created_at`, or by the sort of `_run_keys`, pinned runs first;\n`sort=-ended_at`: ended runs only, by end time (FU-P3-115a). `target=any` lists runs of\none module or one rule only, `none` whole-pipeline runs (\u00a75.10).",
+        "description": "Newest first by `created_at`, or by the sort of `_run_keys`, pinned runs first;\n`sort=-ended_at`: ended runs only, by end time (FU-P3-115a). `target=any` lists runs of\none module or one rule only, `none` whole-pipeline runs (\u00a75.10); `external_ref=` the runs\nlinked to that record (\u00a77).",
         "operationId": "list_runs_api_v1_runs_get",
         "parameters": [
           {
@@ -12209,6 +12238,23 @@
                 }
               ],
               "title": "Target"
+            }
+          },
+          {
+            "in": "query",
+            "name": "external_ref",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9-]{0,31}:[a-z][a-z0-9_-]{0,31}/[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "External Ref"
             }
           },
           {

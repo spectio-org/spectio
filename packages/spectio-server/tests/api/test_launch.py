@@ -302,6 +302,7 @@ def test_launch_creates_run_and_command(
         "name": "spectio/synthetic-scenarios",
         "version": "0.1.0",
         "revision": None,
+        "commit": None,  # a local path
         "main_script": None,  # main.nf (#351)
     }
     # the `202` answer keeps the launch's own parts, which the run body leaves out (§5.16)
@@ -863,7 +864,8 @@ def test_git_location_fetched_once(
     assert prepared(authed_client, response)["state"] == "queued"
     (clone,) = [c for c in calls if "clone" in c]  # fetched once per revision
     assert "protocol.file.allow=always" in clone and "file" in url
-    assert calls[-1][-6:] == ["submodule", "update", "--init", "--depth", "1", "--recursive"]
+    updated = [c for c in calls if "submodule" in c][-1]
+    assert updated[-6:] == ["submodule", "update", "--init", "--depth", "1", "--recursive"]
     cloned = settings.data_dir / "pipelines" / "local" / Path(*git_repo.parts[1:]) / "v1.0"
     assert (cloned / "main.nf").is_file()
     (command,) = table(writer, runner_commands)

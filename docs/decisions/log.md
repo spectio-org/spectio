@@ -2219,3 +2219,12 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-R15-CLASSES (route `refract-box`), G3-SMK-CANDIDATES-3, G3-R17-RUN (it waits for both) and G3-AGREEMENT-CAUSES-2 (it waits for the first).
 - **Why.** Snakemake has 40 greens of 50. The `check` agreement is 72.5 % for a goal of 90 %, with the failures of rounds 15 and 16 not sorted, and runs on Snakemake 9.16.1 compared with a verdict for the shipped version (inbox #245).
 - **Where.** [Steering review 2026-12-23 02:07](../reviews/steering-2026-12-23-0207.md).
+
+## 2026-12-23 — LabID, Spectio and depictio linked both ways (Thomas)
+
+- **Goal.** One chain: datasets chosen in LabID, processed by Spectio, shown in depictio, each object linked to the one before and the one after.
+- **depictio dashboard.** On a click ("Open in depictio") at first; automatic later, for pipelines that have a depictio template.
+- **LabID metadata.** Spectio keeps the link to each dataset and only the fields the person chose, never a full copy: some can be sensitive.
+- **Screens.** All four elements are kept: a Source card in the launch form, source columns in the samplesheet table, a Linked panel on the run page, a Linked column in the runs list. They use the generic `external_refs`, not anything specific to LabID. A comparison board comes before any code.
+- **Order.** First the bases in Spectio (each run's commit, `external_refs`), then a local demo of the three together.
+- **Where.** [api §7](../specs/api-and-data-model.md#7-database-schema).

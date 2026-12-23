@@ -21,6 +21,7 @@ from spectio_server.files.results import results_dir
 from spectio_server.ids import new_id
 from spectio_server.store.schema import (
     environments,
+    external_refs,
     launches,
     principals,
     projects,
@@ -131,6 +132,7 @@ def insert_run(
             id=version_id,
             workflow_id=workflow_id,
             revision=module.version if module is not None else m.workflow.revision,
+            commit=m.workflow.commit,
             key=None if module is None else module.hash,
             version=workflow_version,
             version_source=workflow_version_source,
@@ -201,6 +203,21 @@ def insert_run(
             **mine,
         )
     )
+    if m.external_refs:
+        conn.execute(
+            insert(external_refs),
+            [
+                {
+                    "id": new_id("ref"),
+                    "project_id": project,
+                    "object_type": "run",
+                    "object_id": m.run_id,
+                    "ref": ref,
+                    **mine,
+                }
+                for ref in m.external_refs
+            ],
+        )
     if state in ("preparing", "queued"):  # a new launch, not a rebuilt finished run
         notes = floor_of(
             engine, m.environment, m.default_resources, m.set_resources, m.process_overrides

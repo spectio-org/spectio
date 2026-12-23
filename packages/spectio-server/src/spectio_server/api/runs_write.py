@@ -59,6 +59,7 @@ from spectio.environments import (
     snapshot,
 )
 from spectio.fsmodes import write_file
+from spectio.refs import ExternalRefs
 from spectio.runner.headscript import nextflow_config
 from spectio.runner.rundir import (
     MAX_TARGETS,
@@ -97,6 +98,7 @@ from spectio_server.api.workflows import (
     depth,
     entry_files,
     git_url,
+    head_commit,
     inspect_dir,
     local_dir,
     main_scripts,
@@ -191,6 +193,7 @@ class LaunchIn(BaseModel):
     samplesheets: dict[str, str] = Field(default_factory=dict, max_length=8)
     # next-wave T4: the engine version this run pins, one the chosen compute offers
     engine_version: EngineVersion | None = None
+    external_refs: ExternalRefs = Field(default_factory=list)  # records of other tools (api §7)
 
     @field_validator("params")
     @classmethod
@@ -463,6 +466,7 @@ def _create_preparing(
         default_resources=plan.resources,
         config_file=None,  # read and checked by the preparation (api §5.7)
         **overrides_of(body),
+        external_refs=body.external_refs,
     )
     write_run_manifest(paths.run_dir, manifest)
     try:
@@ -668,7 +672,10 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
         runs_root = app.state.settings.runs_root
         name = body.name or f"{found.name}-{run_id[-6:]}"
         manifest = read_run_manifest(run_paths(runs_root, run_id).run_dir)
-        manifest = manifest.model_copy(update={"name": name, "config_file": config_file})
+        workflow = manifest.workflow.model_copy(update={"commit": head_commit(resolved)})
+        manifest = manifest.model_copy(
+            update={"name": name, "config_file": config_file, "workflow": workflow}
+        )
         write_run_manifest(run_paths(runs_root, run_id).run_dir, manifest)
         app.state.writer.submit(
             lambda conn: _finish(
@@ -685,6 +692,7 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
                 datetime.now(UTC),
                 runs_root,
                 gate_plan,
+                workflow.commit,
             )
         ).result()
     except NotFetched as exc:
@@ -743,6 +751,7 @@ def _finish(
     now: datetime,
     runs_root: Path,
     gate_plan: list[dict[str, Any]] | None = None,
+    commit: str | None = None,
 ) -> bool:
     """One writer transaction (api §5.16): the workflow version and name, the run's name, results
     directory and config file, its `launch` command, and `preparing` → `queued`. A run the user
@@ -761,7 +770,7 @@ def _finish(
     conn.execute(
         update(workflow_versions)
         .where(workflow_versions.c.id == row.workflow_version_id)
-        .values(version=found.version, version_source=found.version_source)
+        .values(version=found.version, version_source=found.version_source, commit=commit)
     )
     workflow_id = conn.execute(
         select(workflow_versions.c.workflow_id).where(
@@ -1036,6 +1045,7 @@ def _create(
         default_resources=resources,
         config_file=config_file,
         **overrides_of(body),
+        external_refs=body.external_refs,
     )
     write_run_manifest(paths.run_dir, manifest)
     payload = launch_payload(

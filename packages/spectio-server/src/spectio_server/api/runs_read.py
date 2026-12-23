@@ -26,6 +26,7 @@ from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.sql.functions import FunctionElement
 
 from spectio.config import Settings
+from spectio.refs import ExternalRef
 from spectio.runner.local import checkable
 from spectio.runner.rundir import RUN_ID
 from spectio_server import authz, efficiency, gates
@@ -45,6 +46,7 @@ from spectio_server.store.schema import (
     TASK_STATES,
     attempts,
     events,
+    external_refs,
     launches,
     run_inputs,
     run_processes,
@@ -102,6 +104,7 @@ _RUN_COLUMNS = (
     workflow_versions.c.version.label("workflow_version"),
     workflow_versions.c.version_source.label("workflow_version_source"),
     workflow_versions.c.revision,
+    workflow_versions.c.commit,
     launches.c.head_native_id,
     launches.c.head_host,
     launches.c.host_boot_id,
@@ -231,6 +234,7 @@ def run_json(
             "name": row.workflow_name,
             "version": row.workflow_version,
             "revision": row.revision,
+            "commit": row.commit,
             "main_script": row.main_script,
         },
         "profiles": profiles,
@@ -264,6 +268,13 @@ def run_row(conn: Connection, run_id: str) -> Row[Any]:
     if row is None:
         raise not_found(f"no run {run_id[:64]!r}")
     return row
+
+
+def refs_of(conn: Connection, run_id: str) -> list[str]:
+    """The records of other tools linked to the run (api §7), by reference."""
+    mine = (external_refs.c.object_type == "run", external_refs.c.object_id == run_id)
+    query = select(external_refs.c.ref).where(*mine).order_by(external_refs.c.ref)
+    return list(conn.execute(query).scalars())
 
 
 def context(request: Request) -> Context:
@@ -311,6 +322,7 @@ def run_detail(
         "owner_principal_id": row.owner_principal_id,  # P4 §1: the one who may share the run
         "gate": gates.of_run(conn, run_id),  # T12
         "params": params or {},
+        "external_refs": refs_of(conn, run_id),
         "stages_note": note if isinstance(note, str) else None,
         "stall": run_stall(conn, row, ctx),
         "failures": failures,
@@ -502,12 +514,14 @@ def list_runs(
     q: Annotated[str | None, Query(max_length=200)] = None,
     sort: RunSort = "-created_at",
     target: Literal["any", "none"] | None = None,
+    external_ref: Annotated[ExternalRef | None, Query()] = None,
     limit: Limit = 50,
     cursor: Cursor = None,
 ) -> dict[str, Any]:
     """Newest first by `created_at`, or by the sort of `_run_keys`, pinned runs first;
     `sort=-ended_at`: ended runs only, by end time (FU-P3-115a). `target=any` lists runs of
-    one module or one rule only, `none` whole-pipeline runs (§5.10)."""
+    one module or one rule only, `none` whole-pipeline runs (§5.10); `external_ref=` the runs
+    linked to that record (§7)."""
     states = _states(state, RUN_STATES)
     keys = _run_keys(sort)
     query = _runs_query(*(key.label(f"_key{i}") for i, (key, _, _) in enumerate(keys)))
@@ -521,6 +535,11 @@ def list_runs(
         query = query.where(
             runs.c.target.is_not(None) if target == "any" else runs.c.target.is_(None)
         )
+    if external_ref is not None:
+        linked = select(external_refs.c.object_id).where(
+            external_refs.c.object_type == "run", external_refs.c.ref == external_ref
+        )
+        query = query.where(runs.c.id.in_(linked))
     if q:  # a prefix, compared as text: no LIKE pattern
         query = query.where(func.substr(runs.c.name, 1, len(q)) == q)
     query = _keyset(query, keys, cursor, limit)

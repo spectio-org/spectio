@@ -51,7 +51,7 @@ from spectio_server.api import models
 from spectio_server.api.computes import profiles_view
 from spectio_server.api.extras import check_resources, read_kept
 from spectio_server.api.problems import Invalid, Problem, not_found
-from spectio_server.api.runs_read import context, read, run_detail, run_row
+from spectio_server.api.runs_read import context, read, refs_of, run_detail, run_row
 from spectio_server.api.runs_write import enforce_rules, extras_payload
 from spectio_server.api.taskfiles import HEADERS, TEXT_CSP
 from spectio_server.api.workflows import (
@@ -59,6 +59,7 @@ from spectio_server.api.workflows import (
     check_in_pipeline,
     check_main_script,
     depth,
+    head_commit,
     inspect_dir,
     resolve,
     schema_defaults,
@@ -284,7 +285,7 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         target = _module_again(request, parent.location, target)
         location, source = parent.location, module_source(target)
         default_name = target.name.rsplit("/", 1)[-1]
-        directory = None
+        directory, commit = None, None
     else:
         try:
             resolved = resolve(settings.data_dir, parent.location, parent.revision)
@@ -303,7 +304,7 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
                 check_in_pipeline(resolved.directory, own_test[field], f"workflow.{field}", kind)
         location, source = str(resolved.directory), resolved.source
         default_name = resolved.default_name
-        directory = resolved.directory
+        directory, commit = resolved.directory, head_commit(resolved)
 
     # api §5.14: the rules as they are now, on the layers the parent ran with
     enforce_rules(
@@ -318,6 +319,8 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
     if "resources" in body.model_fields_set:  # Resume with changes: `{}` or null, none
         resources = _resources(body.resources, parent.engine, profiles, snap)
 
+    with read(request) as conn:
+        linked = refs_of(conn, run_id)
     child_id = new_id("run")
     now = datetime.now(UTC)
     manifest = RunManifest(
@@ -326,6 +329,7 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         workflow=Workflow(
             location=parent.location,
             revision=parent.revision,
+            commit=commit,
             engine=parent.engine,
             main_script=parent.main_script,  # Resume keeps the entry script (#351)
             **own_test,  # and the pipeline's own test (T1 issue 1, the scenarios)
@@ -340,6 +344,7 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         config_file=config,
         set_resources=parent.set_resources,  # Resume sends them again (api §5.7)
         process_overrides=parent.process_overrides,
+        external_refs=linked,  # the same inputs: the same records
     )
     payload = {
         "location": location,

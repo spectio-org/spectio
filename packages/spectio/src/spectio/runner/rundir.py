@@ -24,6 +24,7 @@ from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field
 
 from spectio.fsmodes import write_file as write_file  # its home before P1 Task 15
 from spectio.locations import check_pipeline_path
+from spectio.refs import ExternalRefs
 from spectio_sdk.targets import RunTarget
 
 RUN_ID = re.compile(r"run_[0-7][0-9A-HJKMNP-TV-Z]{25}")  # a ULID with its prefix (api §7)
@@ -73,6 +74,7 @@ class Workflow(BaseModel):
 
     location: str
     revision: str | None = None
+    commit: str | None = Field(None, pattern=r"^([0-9a-f]{40}|[0-9a-f]{64})$")  # what a Git run ran
     engine: Literal["nextflow", "snakemake"]
     # The Nextflow entry script, run by its path in the pipeline directory (#351), or the
     # Snakefile's path in the pipeline (T1 issue 2); None: `main.nf`, or Snakemake's own
@@ -114,6 +116,7 @@ class RunManifest(BaseModel):
     # read at rebuild with the routes' validators, so a bad one reads as none.
     set_resources: dict[str, JsonValue] | None = None
     process_overrides: dict[str, JsonValue] | None = None
+    external_refs: ExternalRefs = Field(default_factory=list)  # records of other tools (api §7)
 
 
 def run_paths(runs_root: Path, run_id: str) -> RunPaths:

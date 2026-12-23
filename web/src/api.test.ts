@@ -19,7 +19,7 @@ const run = {
   created_at: "",
   started_at: null,
   ended_at: null,
-  workflow: { engine: null, engine_version: null, location: "", name: null, version: null, revision: null, main_script: null },
+  workflow: { engine: null, engine_version: null, location: "", name: null, version: null, revision: null, commit: null, main_script: null },
   profiles: [],
   target: {
     kind: "module",
@@ -172,6 +172,7 @@ const SAMPLES: Record<string, object> = {
     ...run,
     owner_principal_id: null,
     params: {},
+    external_refs: [],
     stages_note: null,
     stall: null,
     gate: null,
