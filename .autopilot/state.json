@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-23T01:04:53Z",
+  "updated_at": "2026-12-23T08:34:34Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2155,6 +2155,42 @@
       "attempts": 0,
       "started_at": "2026-12-22T16:57:09Z",
       "finished_at": "2026-12-23T01:04:53Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-SMK-MEM-WARN": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-23T08:23:57Z",
+      "finished_at": "2026-12-23T08:28:09Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-SMOKE-ROLES": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-23T08:24:05Z",
+      "finished_at": "2026-12-23T08:29:12Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-PAGES-REFRESH": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-23T08:29:20Z",
+      "finished_at": "2026-12-23T08:34:08Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R15-CLASSES": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-23T08:29:22Z",
+      "finished_at": "2026-12-23T08:34:34Z",
       "outputs": [],
       "notes": ""
     }

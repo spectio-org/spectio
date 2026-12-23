@@ -1,0 +1,4 @@
+lots:
+  - {id: G3-CHECK-NOTES-UI, status: proposed, proposed_by: G3-SMK-MEM-WARN, track: T11, goal: G3, brief: lots/g3-check-notes-ui.md, route: sonnet, needs: [], max_usd: 4, max_turns: 80,
+     writes: [web/src/api.ts, web/src/launch/wizard/ReviewStep.tsx, web/src/launch/wizard/*.test.tsx, web/src/demo/server.ts, docs/specs/ui-spec.md],
+     exit_check: "cd web && node_modules/.bin/vitest run --configLoader runner -t 'check notes'"}

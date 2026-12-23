@@ -3208,3 +3208,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) keep it on the corpus server and name it in each round's results; (b) restore the wrappers, so that the corpus measures the cluster as a user finds it (row 21 and row 11 would go red again).
 - **Recommendation:** (a): it is what a site admin would set for their users.
 - **State:** open. *Assumed:* (a) until Thomas answers.
+
+### #253 · The bare-`mem` warning and the Launch form (G3-SMK-MEM-WARN, 2026-12-23)
+
+- **What:** `spectio check` now warns when a rule's small bare `mem` will be read as MB (cli §7.2), and `GET /workflows:inspect` carries the note in `check.notes`. The web UI renders nothing of `check`, and `web/` was outside the lot's writes, so Launch does not show it. With no engine version named, the note is given too.
+- **Options:** (a) a short list of the check's notes on the Review step of Launch; (b) leave it to the CLI and the API.
+- **Recommendation:** (a). **Assumed:** (a); proposed lot G3-CHECK-NOTES-UI.
+- **State:** open.
