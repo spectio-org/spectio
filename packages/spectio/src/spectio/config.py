@@ -26,6 +26,7 @@ from pydantic_settings import (
 )
 
 from spectio.fsmodes import write_secret
+from spectio.refs import Sources
 
 NF_SPECTIO_VERSION = "0.0.1"  # the nf-spectio the wheel carries (engine-bridges/nf-spectio)
 DEFAULT_PORT = 8080  # architecture §7.3
@@ -249,6 +250,7 @@ class Settings(BaseSettings):
     engines: EngineOpts = EngineOpts()
     runner: RunnerOpts = RunnerOpts()
     features: FeatureOpts = FeatureOpts()
+    sources: Sources = {}  # the tools a run may be linked to (api §7); in `spectio.toml` only
 
     @classmethod
     def settings_customise_sources(
@@ -316,6 +318,8 @@ def render_toml(settings: Settings) -> str:
         del data["auth"]  # the defaults: written only once someone changes one
     if settings.features == FeatureOpts():
         del data["features"]  # off by default: written only once someone turns one on
+    if not settings.sources:
+        del data["sources"]
     top = [f"{k} = {_toml_value(v)}" for k, v in data.items() if not isinstance(v, dict)]
     tables = [
         "\n".join([f"[{name}]", *(f"{k} = {_toml_value(v)}" for k, v in table.items())])

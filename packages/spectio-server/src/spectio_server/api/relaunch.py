@@ -323,7 +323,8 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         resources = _resources(body.resources, parent.engine, profiles, snap)
 
     with read(request) as conn:
-        linked = refs_of(conn, run_id)
+        # the same inputs, so the same records; the parent's own record and results stay its own
+        linked = [r for r in refs_of(conn, run_id) if r.role not in ("record", "result")]
     child_id = new_id("run")
     now = datetime.now(UTC)
     manifest = RunManifest(
@@ -347,7 +348,7 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         config_file=config,
         set_resources=parent.set_resources,  # Resume sends them again (api §5.7)
         process_overrides=parent.process_overrides,
-        external_refs=linked,  # the same inputs: the same records
+        external_refs=linked,
     )
     payload = {
         "location": location,

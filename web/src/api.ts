@@ -348,6 +348,8 @@ export interface Run {
   environment?: RunEnvironment | null;
   /** First in every sort of the runs list but `-ended_at` (api §5, FU-P3-115a). */
   pinned?: boolean;
+  /** Records of other tools, counted by source, type and role (api §7). Absent from an older server. */
+  links?: RunLinks[];
   failure: { [key: string]: Json } | null;
   /** `checked` false: a run started from a terminal on another host or boot, whose head the
    * server cannot see (architecture §13.8). */
@@ -366,6 +368,22 @@ export interface Run {
   };
 }
 
+/** What a record of another tool is to the run: what it read, its own record there, what became of it. */
+export type LinkRole = "input" | "record" | "result";
+
+/** Schema `RunLinks`: a run's references to one type of record of another tool, with one role (api §7). */
+export interface RunLinks {
+  source: string;
+  source_name: string;
+  type: string;
+  /** The word for `count` of them. */
+  type_name: string;
+  role: LinkRole | null;
+  count: number;
+  /** Where it opens, when there is one and the instance knows. */
+  url: string | null;
+}
+
 /** Schema `EngineSettings`: Nextflow's `cleanup`; Snakemake's `--notemp`, null in 0.0.1. */
 export interface EngineSettings {
   cleanup: boolean | null;
@@ -379,8 +397,9 @@ export interface RunDetail extends Run {
   /** The run's last gate (T12); null when it met none. Absent from a server without gates. */
   gate?: { id: string; title: string; state: GateState; verdict: GateVerdict | null; justification: string | null } | null;
   params: { [key: string]: Json };
-  /** Records of other tools, `<source>:<type>/<id>` (api §7). Absent from an older server. */
-  external_refs?: string[];
+  /** Records of other tools, `<source>:<type>/<id>` (api §7): the caller's word, no proof. `url` comes from
+   * the instance's configuration, null when it has none. Absent from an older server. */
+  external_refs?: { ref: string; role: LinkRole | null; name: string | null; url: string | null }[];
   /** Why declared stages were not applied: two matching overlays, overlapping globs. */
   stages_note: string | null;
   /** Tasks held as running whose SLURM jobs are gone from squeue and sacct (FU-P3-126). */

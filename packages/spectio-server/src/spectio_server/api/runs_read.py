@@ -26,7 +26,7 @@ from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.sql.functions import FunctionElement
 
 from spectio.config import Settings
-from spectio.refs import ExternalRef
+from spectio.refs import FILTER, ExternalRef, Sources, kind_words, ref_url
 from spectio.runner.local import checkable
 from spectio.runner.rundir import RUN_ID
 from spectio_server import authz, efficiency, gates
@@ -196,6 +196,7 @@ def run_json(
     stage_mode: str | None = None,
     checkpoints: tuple[list[str], int] = ([], 0),
     preparing_step: str | None = None,
+    links: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     counts: dict[str, int] = row.task_counts or {}
     total = row.tasks_expected if row.tasks_expected is not None else sum(counts.values())
@@ -241,6 +242,7 @@ def run_json(
         "environment": row.environment,  # null for a run started from a terminal (FU-P3-86a)
         "target": row.target,  # one module or one rule; null: the whole pipeline (api §5.10)
         "pinned": row.pinned,
+        "links": links or [],  # records of other tools, counted (api §7)
         "failure": row.failure,
         "head": head,
         "task_counts": counts,
@@ -270,11 +272,40 @@ def run_row(conn: Connection, run_id: str) -> Row[Any]:
     return row
 
 
-def refs_of(conn: Connection, run_id: str) -> list[str]:
+def refs_of(conn: Connection, run_id: str) -> list[ExternalRef]:
     """The records of other tools linked to the run (api §7), by reference."""
-    mine = (external_refs.c.object_type == "run", external_refs.c.object_id == run_id)
-    query = select(external_refs.c.ref).where(*mine).order_by(external_refs.c.ref)
-    return list(conn.execute(query).scalars())
+    c = external_refs.c
+    query = select(c.ref, c.role, c.name).where(c.object_type == "run", c.object_id == run_id)
+    return [
+        ExternalRef(ref=r.ref, role=r.role, name=r.name)
+        for r in conn.execute(query.order_by(c.ref))
+    ]
+
+
+def refs_json(refs: list[ExternalRef], sources: Sources) -> list[dict[str, Any]]:
+    return [{**r.model_dump(), "url": ref_url(sources, r.ref)} for r in refs]
+
+
+def _links(
+    conn: Connection, run_ids: list[str], sources: Sources
+) -> dict[str, list[dict[str, Any]]]:
+    """Per run, its references counted by source, type and role: one query for the page. A group
+    of one says where it opens."""
+    c = external_refs.c
+    groups = (c.object_id, c.kind, c.role)
+    query = (
+        select(*groups, func.count().label("n"), func.min(c.ref).label("ref"))
+        .where(c.object_type == "run", c.object_id.in_(run_ids))
+        .group_by(*groups)
+        .order_by(*groups)
+    )
+    found: dict[str, list[dict[str, Any]]] = {}
+    for r in conn.execute(query):
+        url = ref_url(sources, r.ref) if r.n == 1 else None
+        found.setdefault(r.object_id, []).append(
+            {**kind_words(sources, r.kind, r.n), "role": r.role, "count": r.n, "url": url}
+        )
+    return found
 
 
 def context(request: Request) -> Context:
@@ -304,6 +335,7 @@ def run_detail(
         _stage_modes(conn, [run_id]).get(run_id),
         _checkpoints(conn, [row])[run_id],
         preparing_step,
+        _links(conn, [run_id], ctx.settings.sources).get(run_id),
     )
     frozen = conn.execute(
         select(events.c.payload).where(events.c.run_id == run_id, events.c.type == STAGES_FROZEN)
@@ -322,7 +354,7 @@ def run_detail(
         "owner_principal_id": row.owner_principal_id,  # P4 §1: the one who may share the run
         "gate": gates.of_run(conn, run_id),  # T12
         "params": params or {},
-        "external_refs": refs_of(conn, run_id),
+        "external_refs": refs_json(refs_of(conn, run_id), ctx.settings.sources),
         "stages_note": note if isinstance(note, str) else None,
         "stall": run_stall(conn, row, ctx),
         "failures": failures,
@@ -514,14 +546,14 @@ def list_runs(
     q: Annotated[str | None, Query(max_length=200)] = None,
     sort: RunSort = "-created_at",
     target: Literal["any", "none"] | None = None,
-    external_ref: Annotated[ExternalRef | None, Query()] = None,
+    external_ref: Annotated[str | None, Query(pattern=FILTER)] = None,
     limit: Limit = 50,
     cursor: Cursor = None,
 ) -> dict[str, Any]:
     """Newest first by `created_at`, or by the sort of `_run_keys`, pinned runs first;
     `sort=-ended_at`: ended runs only, by end time (FU-P3-115a). `target=any` lists runs of
     one module or one rule only, `none` whole-pipeline runs (§5.10); `external_ref=` the runs
-    linked to that record (§7)."""
+    linked to that record (§7), or to any of that type (`labid:dataset`) or source (`labid`)."""
     states = _states(state, RUN_STATES)
     keys = _run_keys(sort)
     query = _runs_query(*(key.label(f"_key{i}") for i, (key, _, _) in enumerate(keys)))
@@ -536,9 +568,13 @@ def list_runs(
             runs.c.target.is_not(None) if target == "any" else runs.c.target.is_(None)
         )
     if external_ref is not None:
-        linked = select(external_refs.c.object_id).where(
-            external_refs.c.object_type == "run", external_refs.c.ref == external_ref
-        )
+        ref = external_refs.c.ref
+        if "/" in external_ref:
+            same = ref == external_ref
+        else:  # a prefix up to its separator, compared as text: no LIKE pattern
+            start = external_ref + ("/" if ":" in external_ref else ":")
+            same = func.substr(ref, 1, len(start)) == start
+        linked = select(external_refs.c.object_id).where(external_refs.c.object_type == "run", same)
         query = query.where(runs.c.id.in_(linked))
     if q:  # a prefix, compared as text: no LIKE pattern
         query = query.where(func.substr(runs.c.name, 1, len(q)) == q)
@@ -548,9 +584,17 @@ def list_runs(
         page = [r.id for r in rows[:limit]]
         profiles, modes = _profiles(conn, page), _stage_modes(conn, page)
         marked = _checkpoints(conn, list(rows[:limit]))
+        links = _links(conn, page, request.app.state.settings.sources)
     steps = request.app.state.preparing.steps(page)
     items = [
-        run_json(r, profiles.get(r.id, []), modes.get(r.id), marked[r.id], steps.get(r.id))
+        run_json(
+            r,
+            profiles.get(r.id, []),
+            modes.get(r.id),
+            marked[r.id],
+            steps.get(r.id),
+            links.get(r.id),
+        )
         for r in rows[:limit]
     ]
     next_ = _cursor_of(rows[limit - 1], keys) if len(rows) > limit else None

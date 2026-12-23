@@ -46,6 +46,7 @@ const run = {
     state: "recorded",
   },
   pinned: false,
+  links: [],
   failure: null,
   head: { session: null, node: "", alive: false, exit_code: null, checked: true },
   task_counts: {},

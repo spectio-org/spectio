@@ -2474,6 +2474,51 @@
         "title": "ExecutionProfileList",
         "type": "object"
       },
+      "ExternalRef": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "ref": {
+            "pattern": "^[a-z][a-z0-9-]{0,31}:[a-z][a-z0-9_-]{0,31}/[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "title": "Ref",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "input",
+                  "record",
+                  "result"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "title": "ExternalRef",
+        "type": "object"
+      },
       "Failure": {
         "description": "A job that failed on its last attempt (P1 Task 29); `log_tail` is the last 20 lines of\nits log, escape sequences removed, or null when it could not be read. `work_dir` is the\ndirectory the job files listing shows, for the failure summary's Copy (P1 Task 32).\n`stopped_with_head`: it did not fail on its own, the engine's head stopped while it ran\n(class `head_lost`): context for the run's failure, not its cause (minikube, 2026-12-07).",
         "properties": {
@@ -3812,8 +3857,14 @@
           },
           "external_refs": {
             "items": {
-              "pattern": "^[a-z][a-z0-9-]{0,31}:[a-z][a-z0-9_-]{0,31}/[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/components/schemas/ExternalRef"
+                }
+              ]
             },
             "maxItems": 1000,
             "title": "External Refs",
@@ -5615,6 +5666,32 @@
         "title": "RecentFolders",
         "type": "object"
       },
+      "RefsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "external_refs": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/components/schemas/ExternalRef"
+                }
+              ]
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "External Refs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "external_refs"
+        ],
+        "title": "RefsIn",
+        "type": "object"
+      },
       "RegistryItem": {
         "description": "One pipeline of a registry list (next-wave T4, api \u00a75.6 \"Registries\").",
         "properties": {
@@ -6763,6 +6840,13 @@
             "title": "Id",
             "type": "string"
           },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/RunLinks"
+            },
+            "title": "Links",
+            "type": "array"
+          },
           "name": {
             "anyOf": [
               {
@@ -6878,6 +6962,7 @@
           "environment",
           "target",
           "pinned",
+          "links",
           "failure",
           "head",
           "task_counts",
@@ -7149,7 +7234,7 @@
           },
           "external_refs": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/RunRefOut"
             },
             "title": "External Refs",
             "type": "array"
@@ -7213,6 +7298,13 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/RunLinks"
+            },
+            "title": "Links",
+            "type": "array"
           },
           "name": {
             "anyOf": [
@@ -7438,6 +7530,7 @@
           "environment",
           "target",
           "pinned",
+          "links",
           "failure",
           "head",
           "task_counts",
@@ -7752,6 +7845,69 @@
         "title": "RunHistoryEvent",
         "type": "object"
       },
+      "RunLinks": {
+        "description": "A run's references to one type of record of another tool, with one role (api \u00a77).",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "input",
+                  "record",
+                  "result"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "source",
+          "source_name",
+          "type",
+          "type_name",
+          "role",
+          "count",
+          "url"
+        ],
+        "title": "RunLinks",
+        "type": "object"
+      },
       "RunList": {
         "properties": {
           "items": {
@@ -7820,6 +7976,77 @@
           "state"
         ],
         "title": "RunRef",
+        "type": "object"
+      },
+      "RunRefOut": {
+        "description": "A record of another tool, `<source>:<type>/<id>` (api \u00a77): the caller's word, no proof.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "input",
+                  "record",
+                  "result"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "ref",
+          "role",
+          "name",
+          "url"
+        ],
+        "title": "RunRefOut",
+        "type": "object"
+      },
+      "RunRefs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RunRefOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RunRefs",
         "type": "object"
       },
       "RunSettings": {
@@ -12161,7 +12388,7 @@
     },
     "/api/v1/runs": {
       "get": {
-        "description": "Newest first by `created_at`, or by the sort of `_run_keys`, pinned runs first;\n`sort=-ended_at`: ended runs only, by end time (FU-P3-115a). `target=any` lists runs of\none module or one rule only, `none` whole-pipeline runs (\u00a75.10); `external_ref=` the runs\nlinked to that record (\u00a77).",
+        "description": "Newest first by `created_at`, or by the sort of `_run_keys`, pinned runs first;\n`sort=-ended_at`: ended runs only, by end time (FU-P3-115a). `target=any` lists runs of\none module or one rule only, `none` whole-pipeline runs (\u00a75.10); `external_ref=` the runs\nlinked to that record (\u00a77), or to any of that type (`labid:dataset`) or source (`labid`).",
         "operationId": "list_runs_api_v1_runs_get",
         "parameters": [
           {
@@ -12247,7 +12474,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[a-z][a-z0-9-]{0,31}:[a-z][a-z0-9_-]{0,31}/[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+                  "pattern": "^[a-z][a-z0-9-]{0,31}(:[a-z][a-z0-9_-]{0,31}(/[A-Za-z0-9][A-Za-z0-9._-]{0,127})?)?$",
                   "type": "string"
                 },
                 {
@@ -12468,6 +12695,56 @@
           }
         },
         "summary": "Config File"
+      }
+    },
+    "/api/v1/runs/{run_id}/external-refs": {
+      "post": {
+        "description": "Add references; one the run has already takes the role and the name sent, and keeps its own\nwhere none is sent. The same request twice changes nothing. Answers the run's whole list.",
+        "operationId": "add_refs_api_v1_runs__run_id__external_refs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunRefs"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Refs"
       }
     },
     "/api/v1/runs/{run_id}/graph": {

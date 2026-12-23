@@ -296,8 +296,12 @@ external_refs = Table(
     Column("object_type", String, nullable=False),
     Column("object_id", String, nullable=False),
     Column("ref", String, nullable=False),
+    Column("kind", String, nullable=False),  # `<source>:<type>`, the start of `ref`
+    Column("role", String),  # `spectio.refs.Role`; null: the caller did not say
+    Column("name", String),
     UniqueConstraint("object_type", "object_id", "ref"),
     Index("ix_external_refs_ref", "ref"),
+    Index("ix_external_refs_object", "object_type", "object_id"),
 )
 
 run_inputs = Table(

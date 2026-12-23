@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy import Connection, insert, null, select
 
 from spectio.environments import DefaultResources, ProcessOverrides, SetResources, run_column
+from spectio.refs import ExternalRef, kind_of
 from spectio.runner.observed import ObservedRun
 from spectio.runner.rundir import RunManifest, run_paths
 from spectio_sdk.targets import RunTarget
@@ -203,21 +204,7 @@ def insert_run(
             **mine,
         )
     )
-    if m.external_refs:
-        conn.execute(
-            insert(external_refs),
-            [
-                {
-                    "id": new_id("ref"),
-                    "project_id": project,
-                    "object_type": "run",
-                    "object_id": m.run_id,
-                    "ref": ref,
-                    **mine,
-                }
-                for ref in m.external_refs
-            ],
-        )
+    insert_refs(conn, m.run_id, project, m.external_refs, mine)
     if state in ("preparing", "queued"):  # a new launch, not a rebuilt finished run
         notes = floor_of(
             engine, m.environment, m.default_resources, m.set_resources, m.process_overrides
@@ -225,6 +212,21 @@ def insert_run(
         if notes:  # the memory floor raised a value (api §5.7): the run page shows it
             audit.run_event(conn, m.run_id, FLOOR_EVENT, None, {"notes": notes})
     return launch_id
+
+
+def insert_refs(
+    conn: Connection, run_id: str, project: str, refs: list[ExternalRef], mine: dict[str, Any]
+) -> None:
+    """The run's references to records of other tools (api §7)."""
+    if refs:
+        of_run = {"project_id": project, "object_type": "run", "object_id": run_id, **mine}
+        conn.execute(
+            insert(external_refs),
+            [
+                {"id": new_id("ref"), "kind": kind_of(r.ref), **r.model_dump(), **of_run}
+                for r in refs
+            ],
+        )
 
 
 def insert_observed_run(conn: Connection, run: ObservedRun, now: datetime) -> None:

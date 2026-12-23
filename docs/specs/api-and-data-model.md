@@ -1238,7 +1238,7 @@ erDiagram
 | `change_sets`, `change_items` | gate_id, state (draft, applied, discarded), etag · change_set_id, target (item, samplesheet, param, file), before, after, author, version (one version per item) |
 | `decisions` | gate_id, principal_id, actor_kind ∈ {`person`, `agent`, `service`, `cli`} *(assumed — pending Thomas, inbox #32)*, model, action ∈ {`approve` (continue unchanged), `apply` (continue with the change set), `go_back` (rerun from an earlier stage), `stop` (end the run; it becomes `cancelled`, §7.1)} *(assumed — pending Thomas, inbox #29)*, reason (optional, for `stop`: `relaunched` is recorded when the gate is left through Relaunch… and copied to `runs.cancel_reason`) *(assumed — pending Thomas, inbox #32)*, stage_id (for `go_back`) *(assumed — pending Thomas, inbox #40)*, justification, evidence (JSON), change_set_id, idempotency_key; a decision is a vote: the gate's policy resolves the gate state in one conditional update (`UPDATE gates … WHERE id=? AND state='open' AND etag=?`), and the timeout uses the same compare-and-swap, so a timeout and a human decision cannot both win |
 | `webhooks`, `deliveries` | project_id, url, secret_ref (reference through the secret backend, encrypted at rest; [`architecture-plugins-and-packaging.md`](architecture-plugins-and-packaging.md) §3.2), event_types (JSON) · webhook_id, event_id, status, attempts, next_attempt_at; `deliveries` rows only for failed attempts, progress kept as a per-subscriber cursor over `events` (§8) |
-| `external_refs` | project_id, object_type, object_id, ref (e.g. `labid:sample/123`); index on ref |
+| `external_refs` | project_id, object_type, object_id, ref (e.g. `labid:sample/123`), kind (`labid:sample`), role, name; index on ref |
 | `audit_log` | principal_id, action, object_type, object_id, diff (JSON, redacted as in [`admin-and-operations.md`](admin-and-operations.md) §3.4) *(decided — Thomas, 2026-10-27, inbox #27)*, ip |
 | `idempotency_keys` | scope (principal, or the owning group for a service account), method, route, key, request_hash, response_ref, expires_at; unique (scope, method, route, key); kept 24 h (§4) |
 | `workdir_usage` | project_id, run_id, environment_id, path, size_bytes, inodes, measured_at, kept (set by Keep), cleaned_at; measured by the runner, reusing the storage-quota layer of [`schedulers-and-monitoring.md`](schedulers-and-monitoring.md) §3.2 *(assumed — pending Thomas, inbox #30)* |
@@ -1255,10 +1255,22 @@ erDiagram
 
 *Note 2026-12-23 (as built; Thomas, [decision log](../decisions/log.md#2026-12-23-labid-spectio-and-depictio-linked-both-ways-thomas)):* what a run is linked to.
 - **Commit.** `workflow_versions.commit`, described in §5.17. The run's manifest (`run.json`) keeps it too, so an index rebuild does not lose it.
-- **External references.** Migration `0027` adds `external_refs`, with `object_type` = `run` only and `(object_type, object_id, ref)` unique. `POST /runs` takes `external_refs: [str]`, at most 1000, each kept once. `GET /runs/{id}` returns them sorted. `GET /runs?external_ref=` matches the whole reference, among the runs the caller may see. A Resume keeps its parent's; a copy to a new launch does not, since its inputs may change.
+- **External references.** Table `external_refs` (migrations `0027` and `0028`), with `object_type` = `run` only and `(object_type, object_id, ref)` unique. `POST /runs` takes `external_refs`, at most 1000, each kept once. An item is a plain string, or `{ref, role, name}`:
+  - `role` says what the record is to the run: `input` (what it read), `record` (its own record in the other tool) or `result` (what became of it, such as a dashboard); `null` when the caller did not say;
+  - `name` is what people call the record: one line of text, at most 200 characters.
+- **Added after the launch.** `POST /runs/{id}/external-refs` with `{external_refs: [...]}`, for the run's owner, answers the run's whole list. A reference the run has already takes the role and name sent, and keeps its own where none is sent, so the same request twice changes nothing. More than 1000 in all is `409 too-many-refs`. The whole list is written to the run's `.spectio/refs.json` before the index, and the index rebuild reads it in place of the manifest's list. `run.json` is not rewritten: it records the launch, and a second writer could damage the one file a run cannot be rebuilt without. A run started from a terminal answers `409 run-observed`: Spectio keeps no directory for it.
+- **Resume.** The child keeps its parent's `input` references and those with no role, never its `record` or `result`. A copy to a new launch keeps none, since its inputs may change.
+- **Reading.** `GET /runs/{id}` returns `external_refs` as `{ref, role, name, url}`, sorted. It and each item of `GET /runs` return `links`: the references counted by source, type and role, with the names to show and, for a group of one, its address. `GET /runs?external_ref=` matches a whole reference, a type (`labid:dataset`) or a source (`labid`), among the runs the caller may see.
+- **Sources.** `[sources.<source>]` in `spectio.toml`, read when the server starts: a `name`, and per type the words for `one` and `many` and the `url` its records open at. An address is `http` or `https`, holds `{id}` after the host, and no user name or password. Without one, a reference has no link. Example:
+
+  ```toml
+  [sources.labid]
+  name = "LabID"
+  types = {dataset = {one = "dataset", many = "datasets", url = "https://labid.example/datasets/{id}"}}
+  ```
 - **Grammar.** `<source>:<type>/<id>`: `source` and `type` start with a lowercase letter and hold at most 32 characters (lowercase letters, digits, `-`, and `_` in `type`); `id` holds at most 128 letters, digits, `.`, `_` or `-`. Anything else is `422`. It never holds a URL: the address comes from the instance's configuration of that source.
 - **Not a proof.** A reference is what the caller wrote. Nothing may give a right, or write to the other tool, because of it.
-- **Not built:** references on a samplesheet row (§5.2) and on projects, and adding one after the launch.
+- **Not built:** references on a samplesheet row (§5.2) and on projects, removing one, and a logo per source.
 
 Reassigning a gate and waiting for an external signal are gate operations, not decisions (signals: `POST /gates/{id}/signals`). *(assumed — pending Thomas, inbox #29)*
 

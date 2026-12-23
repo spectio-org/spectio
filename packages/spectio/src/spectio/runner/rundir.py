@@ -20,14 +20,24 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    TypeAdapter,
+)
 
 from spectio.fsmodes import write_file as write_file  # its home before P1 Task 15
 from spectio.locations import check_pipeline_path
-from spectio.refs import ExternalRefs
+from spectio.refs import ExternalRef, ExternalRefs
 from spectio_sdk.targets import RunTarget
 
 RUN_ID = re.compile(r"run_[0-7][0-9A-HJKMNP-TV-Z]{25}")  # a ULID with its prefix (api §7)
+_REFS: TypeAdapter[list[ExternalRef]] = TypeAdapter(ExternalRefs)
+MAX_REFS_FILE = 4 * 1048576  # 1000 references with the longest names, twice over
 MAX_SMALL_FILE = 1048576  # a manifest, PID, exit or marker file is never larger
 # A Nextflow entry script other than `main.nf` (#351): a bare file name at the pipeline's root
 MAIN_SCRIPT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.nf")
@@ -244,3 +254,19 @@ def read_run_manifest(run_dir: Path) -> RunManifest:
     if manifest.run_id != run_dir.name:
         raise ValueError(f"the manifest's run ID {manifest.run_id} is not {run_dir.name}")
     return manifest
+
+
+def write_refs(run_dir: Path, refs: list[ExternalRef]) -> None:
+    """Write `.spectio/refs.json`: every reference of the run, those of its manifest too, once
+    one was added after the launch. The manifest itself stays as the launch wrote it."""
+    run_paths(run_dir.parent, run_dir.name)
+    with private_dir(run_dir.parent, run_dir.name, ".spectio") as fd:
+        write_file(fd, "refs.json", _REFS.dump_json(refs))
+
+
+def read_refs(run_dir: Path) -> list[ExternalRef] | None:
+    """What `write_refs` wrote; None when nothing was added after the launch."""
+    run_paths(run_dir.parent, run_dir.name)
+    with private_dir(run_dir.parent, run_dir.name, ".spectio") as fd:
+        data = read_small(fd, "refs.json", cap=MAX_REFS_FILE)
+    return None if data is None else _REFS.validate_json(data)

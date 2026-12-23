@@ -60,6 +60,7 @@ from spectio_server.api import (
     notifications,
     problems,
     provenance,
+    refs,
     registries,
     relaunch,
     results,
@@ -300,6 +301,7 @@ def create_app(
             catalog,
             registries,  # next-wave T4: nf-core and the Snakemake workflow catalog
             run_shares,
+            refs,  # api §7: references to other tools, added after the launch
             run_history,
             admin_groups,
             admin_audit,

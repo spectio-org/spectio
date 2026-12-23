@@ -10,6 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
+from spectio.refs import Role
 from spectio_sdk.targets import RunTarget
 
 RunState = Literal[
@@ -516,6 +517,31 @@ class RunHistory(BaseModel):
     items: list[RunHistoryEvent]
 
 
+class RunLinks(BaseModel):
+    """A run's references to one type of record of another tool, with one role (api §7)."""
+
+    source: str
+    source_name: str  # as the instance calls it, else `source`
+    type: str
+    type_name: str  # the word for `count` of them, else `type`
+    role: Role | None  # null: the caller did not say
+    count: int
+    url: str | None  # where it opens when there is one, and the instance knows
+
+
+class RunRefOut(BaseModel):
+    """A record of another tool, `<source>:<type>/<id>` (api §7): the caller's word, no proof."""
+
+    ref: str
+    role: Role | None
+    name: str | None
+    url: str | None  # from the instance's configuration; null when it has none
+
+
+class RunRefs(BaseModel):
+    items: list[RunRefOut]
+
+
 class Run(BaseModel):
     id: str
     name: str | None
@@ -532,6 +558,7 @@ class Run(BaseModel):
     environment: RunEnvironment | None  # null for a run started from a terminal
     target: RunTarget | None  # one module or one rule; null: the whole pipeline (api §5.10)
     pinned: bool  # first in the runs list (FU-P3-115a)
+    links: list[RunLinks]  # records of other tools, counted (api §7)
     failure: dict[str, JsonValue] | None
     head: Head | None
     task_counts: dict[str, int]
@@ -746,7 +773,7 @@ class RunDetail(Run):
     gate: RunGate | None  # null when the run met no gate yet
     owner_principal_id: str | None = None  # the run's owner (P4 §1): the one who may share it
     params: dict[str, JsonValue]
-    external_refs: list[str]  # records of other tools, `<source>:<type>/<id>` (api §7)
+    external_refs: list[RunRefOut]
     stages_note: str | None  # why declared stages were not applied (P1 Task 27)
     stall: Stall | None  # null unless the stall check found one (FU-P3-126)
     failures: list[Failure]  # the first 10 (P1 Task 29)

@@ -197,6 +197,7 @@ def test_the_write_matrix(central: SimpleNamespace, alice_run: str) -> None:
     for method, path, kwargs in (
         ("patch", f"{RUNS}/{alice_run}", {"json": {"pinned": True}}),
         ("post", f"{RUNS}/{alice_run}:cancel", {}),
+        ("post", f"{RUNS}/{alice_run}/external-refs", {"json": {"external_refs": ["a:b/1"]}}),
         ("post", f"{RUNS}/{alice_run}:relaunch", {"json": {"mode": "resume"}}),
     ):
         for name in ("bob", "dave"):  # they read it, and change nothing

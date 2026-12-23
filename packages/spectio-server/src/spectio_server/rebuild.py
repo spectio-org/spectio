@@ -12,6 +12,9 @@ directory holds decides the row:
   head's native ID: the runner loop adopts the head and replays the spool from offset 0, and
   event IDs make the replay idempotent (Assumption 11).
 
+`.spectio/refs.json`, when there, holds the run's references to other tools (api §7), in place of
+the manifest's.
+
 Every directory is walked under §15.3 req. 10 (`rundir.private_dir`): a symlink, another user's
 directory, a loose one or a name that is not a run ID is skipped and counted. The manifest is
 parsed strictly (`extra="forbid"`), its run ID must be the directory's name, and every path is
@@ -49,6 +52,7 @@ from spectio.runner.rundir import (
     RunManifest,
     check_launch_dir,
     private_dir,
+    read_refs,
     read_run_manifest,
     read_small,
     run_paths,
@@ -161,6 +165,13 @@ def rebuild_index(
 def _read(runs_root: Path, run_id: str) -> _Found:
     paths = run_paths(runs_root, run_id)
     manifest = read_run_manifest(paths.run_dir)
+    try:
+        refs = read_refs(paths.run_dir)
+    except (OSError, ValueError) as exc:  # the launch's own are still in the manifest
+        log.warning("run directory %s: references added after the launch lost: %r", run_id, exc)
+        refs = None
+    if refs is not None:
+        manifest = manifest.model_copy(update={"external_refs": refs})
     size = len(manifest.model_dump_json())
     try:
         check_launch_dir(runs_root, run_id, paths.launch_dir)
