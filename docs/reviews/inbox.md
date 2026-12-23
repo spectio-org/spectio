@@ -3215,3 +3215,23 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) a short list of the check's notes on the Review step of Launch; (b) leave it to the CLI and the API.
 - **Recommendation:** (a). **Assumed:** (a); proposed lot G3-CHECK-NOTES-UI.
 - **State:** open.
+
+### #254 · 40 % of lots on Refract is almost out of reach for this period (steer, 2026-12-23)
+
+- **What:** since 2026-12-16, 31 of 140 lots ran on Refract (22 %). To reach 40 % by 2027-01-12, the next 42 lots would all have to run there. Most of what is left cannot: the corpus rounds need `login1`, the candidate and cause lots read GitHub (the Refract box reaches only the Refract server), and the boards are design work.
+- **Options:** (a) keep the 40 % and report it as missed at the end; (b) count only the lots that a tested Refract skill covers; (c) lower the target for this period.
+- **Recommendation:** (a). It is honest and changes nothing; the first-try rate and the 72 h run matter more.
+- **State:** open. *Assumed: steering:* (a). The goals file is Thomas's and is not changed. Lots that a skill covers still go to Refract.
+
+### #255 · A moved branch still runs the first fetched commit (G5-RUN-COMMIT, 2026-12-23)
+
+- **What:** a Git revision is fetched once (api §5), so a launch of `main` after it moved runs the old checkout. The run now records that commit (§5.17), so the record is exact. Your brief expected a moved branch to give a new version: each run does get its own version row, but the code it runs changes only once the cache is removed.
+- **Options:** (a) keep fetch-once; the run shows the commit it ran; (b) fetch a branch again at each launch (one cache directory per commit), a change of launch behaviour.
+- **Recommendation:** (a) now; (b) as its own lot if stale branches bite.
+- **State:** open. *Assumed: G5-RUN-COMMIT:* (a).
+
+### #255 · The corpus greens were over-counted: 69 whole pipelines, not 97 (found from Thomas's question, 2026-12-23)
+
+- **What:** the `Round N greens` lines added single Nextflow modules and Snakemake workflows green on one rule. Counted as Thomas asked on 2026-12-20 (whole pipelines only): Nextflow 34 (not 57), Snakemake 35 (not 40). Steering read Nextflow as past its target and stopped running Nextflow pipelines from round 14 on.
+- **Applied:** the correction is in [T1 corpus](../progress/T1-corpus.md) under round 16. The next rounds count whole pipelines only. Nextflow is back in the plan: lots G3-NF-CANDIDATES and G3-R18-RUN.
+- **State:** applied (Thomas's rule of 2026-12-20). Steering: read NF 34, SMK 35 of 50 each.

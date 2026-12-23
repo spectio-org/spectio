@@ -285,7 +285,8 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         target = _module_again(request, parent.location, target)
         location, source = parent.location, module_source(target)
         default_name = target.name.rsplit("/", 1)[-1]
-        directory, commit = None, None
+        directory = None
+        commit = None
     else:
         try:
             resolved = resolve(settings.data_dir, parent.location, parent.revision)
@@ -304,7 +305,9 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
                 check_in_pipeline(resolved.directory, own_test[field], f"workflow.{field}", kind)
         location, source = str(resolved.directory), resolved.source
         default_name = resolved.default_name
-        directory, commit = resolved.directory, head_commit(resolved)
+        directory = resolved.directory
+        # what the child runs, read now: not the parent's, the files may have changed
+        commit = head_commit(resolved.directory, clean=resolved.source == "local")
 
     # api §5.14: the rules as they are now, on the layers the parent ran with
     enforce_rules(

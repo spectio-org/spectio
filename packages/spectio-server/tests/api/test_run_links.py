@@ -2,7 +2,6 @@
 (`external_refs`, api §7), kept by the row, a Resume and the index rebuild."""
 
 import subprocess
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -62,9 +61,8 @@ def test_local_pipeline_has_no_commit(authed_client: TestClient) -> None:
 def test_head_commit_never_reads_a_repository_above(git_repo: Path) -> None:
     inside = git_repo / "sub"
     inside.mkdir()
-    at = wf.Resolved("file:///x", "v1.0", "git", git_repo, "x")
-    assert wf.head_commit(at) == head(git_repo)
-    assert wf.head_commit(replace(at, directory=inside)) is None
+    assert wf.head_commit(git_repo, clean=False) == head(git_repo)
+    assert wf.head_commit(inside, clean=False) is None
 
 
 def test_refs_kept_and_filtered(authed_client: TestClient) -> None:

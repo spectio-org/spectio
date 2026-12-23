@@ -54,6 +54,11 @@ def run_ro_crate(request: Request, run_id: str) -> Response:
     }
     if row.workflow_version is not None:
         workflow["version"] = row.workflow_version
+    commit: list[dict[str, Any]] = []
+    if row.workflow_commit is not None:
+        workflow["identifier"] = {"@id": "#commit"}
+        value = {"propertyID": "gitCommit", "value": row.workflow_commit}
+        commit = [{"@id": "#commit", "@type": "PropertyValue", **value}]
     graph = [
         {
             "@id": "ro-crate-metadata.json",
@@ -70,6 +75,7 @@ def run_ro_crate(request: Request, run_id: str) -> Response:
         },
         workflow,
         action,
+        *commit,
     ]
     body = {"@context": "https://w3id.org/ro/crate/1.1/context", "@graph": graph}
     return Response(json.dumps(body), media_type="application/ld+json", headers=HEADERS)

@@ -666,13 +666,14 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
             whole=plan.target is None,
             remote=app.state.auth_mode == authz.CENTRAL,
         )
+        commit = head_commit(resolved.directory, clean=resolved.source == "local")
         # the run's name is the pipeline's when the body gave none (with the provisional one
         # `202` answered: the checkout names it); then the workflow version, the launch command
         # and `queued` are one transaction
         runs_root = app.state.settings.runs_root
         name = body.name or f"{found.name}-{run_id[-6:]}"
         manifest = read_run_manifest(run_paths(runs_root, run_id).run_dir)
-        workflow = manifest.workflow.model_copy(update={"commit": head_commit(resolved)})
+        workflow = manifest.workflow.model_copy(update={"commit": commit})
         manifest = manifest.model_copy(
             update={"name": name, "config_file": config_file, "workflow": workflow}
         )
@@ -692,7 +693,7 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
                 datetime.now(UTC),
                 runs_root,
                 gate_plan,
-                workflow.commit,
+                commit,
             )
         ).result()
     except NotFetched as exc:

@@ -2231,3 +2231,15 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Rights.** Only the run's owner sends it to depictio. Anyone who sees the run can read the chosen fields, and the field picker says so.
 - **A person can launch from LabID.** A second pattern beside the LIMS-driven run: LabID hands over the chosen data, the person launches under their own Spectio session. Described only; nothing is built.
 - **Where.** [api §2 F](../specs/api-and-data-model.md#2-integration-patterns) and [api §7](../specs/api-and-data-model.md#7-database-schema).
+
+## 2026-12-23 — Steering 09:45: judge the pipelines we ran but never checked, and draw the Administration board (assumed: steering)
+
+- **Decided.** Admitted G3-AGREEMENT-UNJUDGED (it waits for G3-AGREEMENT-CAUSES-2) and G7-BOARD-ADMIN (Opus; Thomas picks the layout). G3-CHECK-NOTES-UI stays proposed: where the app shows `check` is the open choice of inbox #208.
+- **Why.** 74 of the 178 names in the run history have no `check` verdict, 42 of them green, so the agreement figure covers only part of the sample. G7 gained one page in a week, and every other undecided page waits for a board or a pick.
+- **Where.** [Steering review 2026-12-23 09:45](../reviews/steering-2026-12-23-0945.md).
+
+## 2026-12-23 — The commit of every run is recorded (assumed: G5-RUN-COMMIT)
+
+- **Decided.** A workflow version stores the commit the run executed: the checkout's `HEAD` for a Git location, and for a local directory only when it is a clean Git work tree. It shows in the run detail and the RO-Crate. The fetch-once rule of a Git revision is unchanged, so a moved branch runs and records the first fetched commit. No backfill, no migration (the column existed).
+- **Why.** A revision like `v1.2.0` or `main` alone is not provenance.
+- **Where.** [api §5.17](../specs/api-and-data-model.md).

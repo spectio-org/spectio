@@ -1,0 +1,7 @@
+lots:
+  - {id: G5-RUN-COMMIT-PAGE, status: proposed, proposed_by: G5-RUN-COMMIT, track: T7, goal: G5, brief: lots/g5-run-commit-page.md, route: sonnet, needs: [], max_usd: 3, max_turns: 50,
+     writes: [web/src/runs/**, web/src/api.ts],
+     exit_check: "cd web && node_modules/.bin/vitest run --configLoader runner src/runs"}
+  - {id: G5-RUN-COMMIT-REBUILD, status: proposed, proposed_by: G5-RUN-COMMIT, track: T2, goal: G5, brief: lots/g5-run-commit-rebuild.md, route: sonnet, needs: [], max_usd: 3, max_turns: 50,
+     writes: [packages/spectio/src/spectio/runner/rundir.py, packages/spectio-server/src/**, packages/spectio-server/tests/**, docs/specs/api-and-data-model.md],
+     exit_check: "uv run -q --all-packages pytest packages/spectio-server/tests/api/test_run_commit.py -q"}

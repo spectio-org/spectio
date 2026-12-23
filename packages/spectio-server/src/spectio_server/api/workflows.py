@@ -184,21 +184,6 @@ def resolve(data_dir: Path, location: str, revision: str | None) -> Resolved:
     return Resolved(url, revision, "git", directory, parts[-1], git_name)
 
 
-def head_commit(resolved: Resolved) -> str | None:
-    """The commit a run's checkout is at: a tag or a branch can move after it. None for a local
-    path, and when git cannot say, which never stops a launch. `--git-dir`: never a repository
-    above it."""
-    if resolved.source != "git":
-        return None
-    try:
-        said = _git(
-            "--git-dir", str(resolved.directory / ".git"), "rev-parse", "--verify", "HEAD"
-        ).strip()
-    except NotFetched:
-        return None
-    return said if COMMIT.fullmatch(said) else None
-
-
 def local_dir(location: str) -> Path:
     """An absolute location (field `location`) that is a directory this account can read."""
     directory = Path(location)
@@ -209,6 +194,51 @@ def local_dir(location: str) -> Path:
     if not readable:
         raise Invalid("location", f"{location} is not a directory this account can read")
     return directory
+
+
+# What would make `git status` run a command or fetch from a remote, in a repository's own config
+_UNSAFE_CONFIG = r"^(filter\.|protocol\.|extensions\.partialclone|remote\..*\.promisor)"
+COMMIT_TIMEOUT_S = 30
+MAX_GIT_LISTING = 16 * 1048576
+
+
+def head_commit(directory: Path, *, clean: bool) -> str | None:
+    """The commit checked out in `directory`, the top of a Git work tree, or None: never an
+    error, so that it never fails a launch. With `clean` (a local directory), also None unless
+    nothing is uncommitted. A local repository is somebody's own: its config must run no command
+    here (no fsmonitor, no hook, no filter) and reach no remote; submodules, and files Git is
+    told not to look at, cannot be vouched for, so they give None too."""
+
+    def git(*args: str) -> subprocess.CompletedProcess[str]:
+        argv = ["git", "-c", "protocol.allow=never", "-c", "core.fsmonitor=false"]
+        argv += ["-c", f"core.hooksPath={os.devnull}", "--no-optional-locks", "-C", str(directory)]
+        return _run_capped([*argv, *args], _git_env(True), COMMIT_TIMEOUT_S, MAX_GIT_LISTING)
+
+    try:
+        head = git("rev-parse", "--show-toplevel", "HEAD")
+        lines = head.stdout.splitlines()
+        if head.returncode != 0 or len(lines) != 2 or not COMMIT.fullmatch(lines[1]):
+            return None
+        if not os.path.samefile(lines[0], directory):  # a directory inside another work tree
+            return None
+        if not clean:
+            return lines[1]
+        config = git("config", "--show-scope", "--name-only", "--get-regexp", _UNSAFE_CONFIG)
+        # exit 1: no such key; "command" is our own `-c`, the rest is the repository's
+        if config.returncode not in (0, 1) or any(
+            not line.startswith("command\t") for line in config.stdout.splitlines()
+        ):
+            return None
+        index = git("ls-files", "--stage", "-v", "-z")
+        entries = index.stdout.split("\0")[:-1]
+        if index.returncode != 0 or not all(
+            e.startswith("H ") and not e.startswith("H 160000 ") for e in entries
+        ):
+            return None
+        status = git("status", "--porcelain", "-z", "--untracked-files=all")
+        return lines[1] if status.returncode == 0 and not status.stdout else None
+    except (OSError, ValueError, OutputTooLarge):
+        return None
 
 
 class OutputTooLarge(Exception):

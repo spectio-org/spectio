@@ -244,7 +244,7 @@ $("tiles").innerHTML = [
   ["ok", "check", done.length, "Tasks done"],
   ["bad", "cross", failed.length, "Failed attempts, retried"],
   ["pause", "pause", B.length, "Blocked"],
-  ["wf", "play", `${nfG + smG} of ${nfT + smT}`, `Whole pipelines green · plus ${modG}/${modT} modules, ${ruleG}/${ruleT} rule targets`],
+  ["wf", "play", D.greens && D.greens.nextflow != null ? `${Math.min(50, D.greens.nextflow) + Math.min(50, D.greens.snakemake)} of 100` : `${nfG + smG} of ${nfT + smT}`, D.greens && D.greens.nextflow != null ? `Whole pipelines green · Nextflow ${D.greens.nextflow} of 50, Snakemake ${D.greens.snakemake} of 50` : `Whole pipelines green`],
 ].map(([c, i, b, s]) => `<div class="tile"><span class="chip ${c}">${ic(i)}</span><div><b>${esc(b)}</b><small>${esc(s)}</small></div></div>`).join("");
 
 // goals, in plain words, with the steering review's measure and verdict
