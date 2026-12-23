@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-23T08:34:08Z",
+  "updated_at": "2026-12-23T08:34:34Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2187,10 +2187,10 @@
     },
     "G3-R15-CLASSES": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-23T08:29:22Z",
-      "finished_at": null,
+      "finished_at": "2026-12-23T08:34:34Z",
       "outputs": [],
       "notes": ""
     }
