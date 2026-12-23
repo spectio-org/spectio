@@ -405,3 +405,5 @@
 {"at": 1798014685.316176, "usd": 0.3462301, "kind": "lot", "step": "G3-R15-CLASSES"}
 {"at": 1798014788.967652, "usd": 0.47682339999999995, "kind": "lot", "step": "G7-PAGES-REFRESH"}
 {"at": 1798015221.2522528, "usd": 2.5734184000000004, "kind": "steer", "step": "steer"}
+{"at": 1798015929.426847, "usd": 1.0889566999999996, "kind": "lot", "step": "G5-RUN-COMMIT"}
+{"at": 1798020295.236587, "usd": 1.7688609, "kind": "lot", "step": "G3-SMK-CANDIDATES-3"}

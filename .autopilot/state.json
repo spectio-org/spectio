@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-23T08:34:34Z",
+  "updated_at": "2026-12-23T08:40:32Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2191,6 +2191,24 @@
       "attempts": 0,
       "started_at": "2026-12-23T08:29:22Z",
       "finished_at": "2026-12-23T08:34:34Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-SMK-CANDIDATES-3": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-23T08:40:29Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-RUN-COMMIT": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-23T08:40:32Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
