@@ -3,6 +3,9 @@ import nfcore from "../assets/logos/logo-nf-core.png";
 import snakemake from "../assets/logos/logo-snakemake.png";
 import multiqc from "../assets/logos/logo-multiqc.svg";
 import multiqcDark from "../assets/logos/logo-multiqc-dark.svg";
+import depictio from "../assets/logos/logo-depictio.png";
+import labid from "../assets/logos/logo-labid.png";
+import { Icon } from "../icons";
 
 // The official marks (docs/assets/logos, byte copies here so Vite bundles them), 16–24 px on
 // white and never recoloured (ui-spec §4.3, §9). A pipeline shows the nf-core mark when its
@@ -68,4 +71,16 @@ export function ToolMark({ tool, size = 20 }: { tool: Tool; size?: number }) {
       <img className="sp-tool-mark" data-scheme="dark" src={mark.dark} width={size} height={size} alt="" data-tool={tool} />
     </>
   );
+}
+
+// The tools a run's data comes from or goes to (api §7), by their key in the server's `[sources.*]`.
+// LabID's mark is its web client's own app icon (gitlab.com/lab-integrated-data/labid-ui at 468145f,
+// public/favicon/android-chrome-192x192.png); depictio's is docs/assets/logos/logo-depictio.png.
+const SOURCES: Record<string, string> = { labid, depictio };
+
+/** A source's mark, decorative (its name is written beside it); a plain icon for a source with no
+ * mark here, so any tool can be a source. */
+export function SourceMark({ source, size = 18 }: { source: string; size?: number }) {
+  if (!Object.hasOwn(SOURCES, source)) return <Icon name="layers" />;
+  return <img className="sp-engine-mark" src={SOURCES[source]} width={size} height={size} alt="" data-source={source} />;
 }

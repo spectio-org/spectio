@@ -2228,6 +2228,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Screens.** All four elements are kept: a Source card in the launch form, source columns in the samplesheet table, a Linked panel on the run page, a Linked column in the runs list. They use the generic `external_refs`, not anything specific to LabID. A comparison board comes before any code.
 - **Order.** First the bases in Spectio (each run's commit, `external_refs`), then a local demo of the three together.
 - **Look (Thomas, on `design/ui-canvas/Proposal-RunLinks.dc.html`).** 1A: the Source card is one line above the wizard's steps. 2A: the source columns are a tinted group on the right of the samplesheet, marked as not sent to the pipeline. 3A: the Linked panel is a chain (inputs, this run, results), open, above the run's tabs. 4B: the Linked column says the links in words.
+- **Words and logos (Thomas, same day, on the built screens).** "Linked" did not say what it meant. The panel is now "Data trail", and the list has two columns, "Data from" and "Results in", with each tool's logo. This replaces 4B and the title of 3A.
+- **Access to depictio.** Single sign-on, with the person's account created when needed ([api §13.3](../specs/api-and-data-model.md#133-run-dashboard-hand-off)). No personal token to paste, no shared owner.
+- **LabID changes stay local**, cut by function in four steps. Nothing goes to the LabID team for now.
 - **Rights.** Only the run's owner sends it to depictio. Anyone who sees the run can read the chosen fields, and the field picker says so.
 - **A person can launch from LabID.** A second pattern beside the LIMS-driven run: LabID hands over the chosen data, the person launches under their own Spectio session. Described only; nothing is built.
 - **Where.** [api §2 F](../specs/api-and-data-model.md#2-integration-patterns) and [api §7](../specs/api-and-data-model.md#7-database-schema).

@@ -1,4 +1,4 @@
-// The links to other tools (api §7): the run page's Linked panel and the runs list's column.
+// The links to other tools (api §7): the run page's Data trail panel and the runs list's two columns.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -35,11 +35,11 @@ function detail(over: Record<string, unknown>) {
 
 test("the panel is a chain: inputs, this run, results, each record opening in its tool", async () => {
   detail({ links: [BOARD, INPUTS, RECORD], external_refs: REFS });
-  const panel = await screen.findByRole("region", { name: "Linked" });
-  const steps = within(panel).getAllByRole("listitem").map((li) => li.textContent);
-  expect(steps.map((s) => s?.trim().split(/(?<=Inputs|This run|Results)/)[0])).toEqual(["Inputs", "This run", "Results"]);
-  expect(steps[0]).toContain("5 datasets LabIDS01S02S03+2 more");
-  expect(panel).toHaveTextContent("5 datasets in LabID · 1 run record in LabID · 1 dashboard in depictio");
+  const panel = await screen.findByRole("region", { name: "Data trail" });
+  const steps = within(panel).getAllByRole("listitem").map((li) => li.textContent?.trim());
+  expect(steps).toEqual(["From LabID5 datasetsS01S02S03+2 more", "This runliver-7Run recordin LabID", "In depictio1 dashboardQC"]);
+  expect(panel.querySelectorAll('img[data-source="labid"]')).toHaveLength(2);
+  expect(panel.querySelectorAll('img[data-source="depictio"]')).toHaveLength(1);
   const link = within(panel).getByRole("link", { name: "S01 in LabID (new tab)" });
   expect(link).toHaveAttribute("href", "https://labid.example/d/1");
   expect(link).toHaveAttribute("rel", "noopener noreferrer");
@@ -62,15 +62,15 @@ test("the records past the third are in a list one can search", async () => {
 
 test("folded, the panel stays folded at the next visit", async () => {
   detail({ links: [INPUTS], external_refs: REFS });
-  await userEvent.click(await screen.findByRole("button", { name: "Linked" }));
-  expect(screen.getByRole("button", { name: "Linked" })).toHaveAttribute("aria-expanded", "false");
-  expect(window.localStorage.getItem("spectio-open:run:linked")).toBe("0");
+  await userEvent.click(await screen.findByRole("button", { name: "Data trail" }));
+  expect(screen.getByRole("button", { name: "Data trail" })).toHaveAttribute("aria-expanded", "false");
+  expect(window.localStorage.getItem("spectio-open:run:data-trail")).toBe("0");
 });
 
 test.each([{ links: [], external_refs: [] }, { links: undefined, external_refs: undefined }])("no link, no panel: %j", async (over) => {
   detail(over);
   await screen.findByRole("heading", { level: 1 });
-  expect(screen.queryByRole("region", { name: "Linked" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Data trail" })).toBeNull();
 });
 
 const list = async (items: unknown[]) => {
@@ -80,15 +80,28 @@ const list = async (items: unknown[]) => {
 };
 const headers = (table: HTMLElement) => within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim());
 
-test("the list says the links in words, and a column saved before it exists shows it once", async () => {
+test("two columns, each with the tool's mark and name; columns saved before they exist show them once", async () => {
   window.localStorage.setItem("spectio.runs.columns.v1", JSON.stringify(["name", "state"]));
   const table = await list([run({ links: [BOARD, INPUTS, RECORD] }), run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V1X", name: "other", links: [] })]);
-  await waitFor(() => expect(headers(table)).toEqual(["", "Run", "State", "Linked"]));
-  expect(await within(table).findByRole("link", { name: /^5 from LabID, / })).toHaveAttribute("href", `/runs/${ID}`);
+  await waitFor(() => expect(headers(table)).toEqual(["", "Run", "State", "Data from", "Results in"]));
+  const from = await within(table).findByRole("link", { name: /^5 datasets from LabID, / });
+  expect(from).toHaveAttribute("href", `/runs/${ID}`);
+  expect(from.closest(".sp-trail-cell")).toHaveTextContent("5 datasetsLabID");
   expect(within(table).getByRole("link", { name: /^Dashboard of .* in depictio \(new tab\)$/ })).toHaveAttribute("href", "https://depictio.example/b/1");
-  expect(within(table).getByText("—")).toBeInTheDocument();
+  expect(within(table).getAllByText("—")).toHaveLength(2);
 });
 
-test("no linked run, no column", async () => {
-  expect(headers(await list([run({ links: [] })]))).not.toContain("Linked");
+test("a source with no mark of its own has its name; a column no run needs is left out", async () => {
+  const table = await list([run({ links: [group({ source: "scenes", source_name: "Scene archive", type: "scene", type_name: "scenes", count: 2 }), INPUTS] })]);
+  await waitFor(() => expect(headers(table)).toContain("Data from"));
+  expect(headers(table)).not.toContain("Results in");
+  const cell = (await within(table).findByRole("link", { name: /^2 scenes from Scene archive, / })).closest(".sp-trail-cell")!;
+  expect(cell).toHaveTextContent("2 scenesScene archive +1 more");
+  expect(cell.querySelector("img")).toBeNull();
+});
+
+test("no link, no column", async () => {
+  const names = headers(await list([run({ links: [] })]));
+  expect(names).not.toContain("Data from");
+  expect(names).not.toContain("Results in");
 });
