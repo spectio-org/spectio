@@ -4,6 +4,8 @@ import json
 import sys
 from pathlib import Path
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import agreement  # noqa: E402
@@ -108,9 +110,43 @@ def test_summary_counts_and_cli(tmp_path, capsys):
     rnd.write_text(json.dumps([row("nf-core/a", "succeeded"), row("org/b", "failed", "pipeline", "snakemake"),
                                row("nf-core/c", "cancelled")]))
     assert agreement.main(["--report", str(report), "--rounds", str(rnd)]) == 0
-    assert "Check agreement: 1/2 (50.0 %)" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Check agreement: 1/2 (50.0 %)" in out
+    assert "Check agreement without run-only failures: 1/2 (50.0 %)" in out
     agreement.main(["--report", str(report), "--rounds", str(rnd), "--json"])
-    assert json.loads(capsys.readouterr().out) == {"agree": 1, "counted": 2, "excluded": 1, "percent": 50.0}
+    assert json.loads(capsys.readouterr().out) == {"agree": 1, "counted": 2, "excluded": 1, "percent": 50.0,
+                                                   "static_agree": 1, "static_counted": 2, "static_percent": 50.0}
+
+
+def test_listed_disagreement_leaves_the_second_figure_only():
+    items = agreement.evaluate(REPORT, [row("nf-core/a", "succeeded"), row("nf-core/c", "succeeded")])
+    s = agreement.summary(items, {("nextflow", "nf-core/c")})
+    assert (s["agree"], s["counted"], s["percent"]) == (1, 2, 50.0)
+    assert (s["static_agree"], s["static_counted"], s["static_percent"]) == (1, 1, 100.0)
+
+
+def test_unlisted_disagreement_stays_in_both_figures():
+    items = agreement.evaluate(REPORT, [row("nf-core/a", "failed", "pipeline")])
+    s = agreement.summary(items, {("nextflow", "org/other")})
+    assert (s["static_agree"], s["static_counted"]) == (s["agree"], s["counted"]) == (0, 1)
+
+
+def test_listed_pipeline_that_agrees_stays_in_both_figures():
+    items = agreement.evaluate(REPORT, [row("nf-core/a", "succeeded")])
+    s = agreement.summary(items, {("nextflow", "nf-core/a")})
+    assert (s["static_agree"], s["static_counted"]) == (s["agree"], s["counted"]) == (1, 1)
+
+
+def test_static_percent_is_none_when_nothing_is_left():
+    items = agreement.evaluate(REPORT, [row("nf-core/c", "succeeded")])
+    assert agreement.summary(items, {("nextflow", "nf-core/c")})["static_percent"] is None
+
+
+def test_run_only_yaml_entries_have_engine_pipeline_and_reason():
+    entries = yaml.safe_load((agreement.HERE / "agreement-run-only.yaml").read_text())
+    assert entries
+    for e in entries:
+        assert e["engine"] and e["pipeline"] and e["reason"]
 
 
 def hrow(key, result, cls=""):

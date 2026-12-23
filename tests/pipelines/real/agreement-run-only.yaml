@@ -1,0 +1,10 @@
+# Disagreements that only a run can show (inbox #244). `agreement.py` leaves a listed
+# pipeline out of the second figure (static_*) while it disagrees; the raw figure keeps it.
+# Never list a failure that reading the files could have caught; when unsure, do not list.
+# Source: docs/research/check-agreement-2026-12-21.md §2, group "run". An entry names a
+# pipeline, not a failure: review it when the pipeline is run again.
+- {engine: nextflow, pipeline: nf-core/molkart, reason: "a model URL answers 301 (T1 R7 row 94)"}
+- {engine: snakemake, pipeline: MathiasEskildsen/ONT-AmpSeq, reason: "numpy import error in an unpinned environment (T1 R13 row 114)"}
+- {engine: snakemake, pipeline: snakemake-workflows/rna-seq-kallisto-sleuth, reason: "statsmodels import error in an unpinned environment (T1 R12 row 108)"}
+- {engine: snakemake, pipeline: SchlossLab/mikropml-snakemake-workflow, reason: "dplyr join error from unpinned R packages (T1 R11 row 104)"}
+- {engine: snakemake, pipeline: zavolanlab/mirflowz, reason: "merge_tables.R rejects an option while the job runs (T1 R14 row 13)"}

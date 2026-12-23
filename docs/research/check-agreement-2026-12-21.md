@@ -100,3 +100,22 @@ The scan was a rough text search of the same archives, plus 27 green Nextflow pi
 **The printed figure is too high (counted by hand).** The round 15 record in `history.jsonl` has no failure class on any of its 11 failed rows, so the script drops all of them. By the classes in the round 15 table, rows 205 (univec-removal, `pipeline`) and 212 (PROseq_etal, `pipeline`, **[to be validated]**) are disagreements: Check agreement: 46/66 (69.7 %); Snakemake 19/37, Nextflow 27/29. The other nine are environment or engine causes, or a run cut at the time limit, and stay out.
 
 **Rows run on 9.16.1, apart** ([inbox #245](../reviews/inbox.md): `check` judges the shipped Snakemake). Of the 66, six ran on 9.16.1: rows 17, 208, 211 and 213 ran green and agree; rows 205 and 212 failed. Without them: 42/60 (70.0 %). Row 118 (StainedGlass, green) is not in the check report.
+
+## 6. Two figures (2026-12-22, [inbox #244](../reviews/inbox.md))
+
+`agreement.py` now prints a second figure. It leaves out the disagreements listed in `tests/pipelines/real/agreement-run-only.yaml`: failures that only a run can show. The 90 % goal applies to this second figure (Thomas, 2026-12-22).
+
+`agreement.py --history` on 2026-12-22:
+
+| Figure | All | Nextflow | Snakemake |
+|---|---|---|---|
+| Raw | 46/64, 71.9 % | 27/29, 93.1 % | 19/35, 54.3 % |
+| Without run-only failures | 46/59, 78.0 % | 27/28, 96.4 % | 19/31, 61.3 % |
+
+- **Listed (5):** molkart, ONT-AmpSeq, rna-seq-kallisto-sleuth, mikropml, mirflowz.
+- **Left counted, because §2 is unsure or a file read might catch it:**
+    - SMK dna-seq-mtb and ont-bacterial-variants: the failing rules are not isolated.
+    - SMK dna-seq-gatk-variant-calling: origin open in §2; since attributed to the engine version ([inbox #246](../reviews/inbox.md)), which a rule might judge.
+    - magwenelab/WeavePop: a test file is missing from the tree.
+    - dbespiatykh/TBvar: the cause is a reading of the tree **[to be validated]**.
+- **Both printed figures are too high**, for the reason given in §5 (round 15 rows without a failure class). Counted by hand, with rows 205 and 212 as disagreements: raw 46/66 (69.7 %), without run-only failures 46/61 (75.4 %).

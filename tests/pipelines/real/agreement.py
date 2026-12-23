@@ -10,6 +10,9 @@ Reads the "Per pipeline" table of docs/progress/check-report.md (verdict per pip
 round files in rounds/ (one row per run). The last result per (engine, pipeline) wins, rounds in
 name order. Round files may name a pipeline by its last path segment ("rna-seq-star-deseq2").
 
+A second figure, the static_* keys and the line printed after the first, leaves out the
+disagreements listed in agreement-run-only.yaml: failures that only a run can show.
+
   ready / overlay + succeeded            agree        unsupported + failed      agree
   ready / overlay + failed (pipeline,
     spectio)                             disagree     unsupported + succeeded   disagree
@@ -24,6 +27,8 @@ import json
 import re
 import sys
 from pathlib import Path
+
+import yaml
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -110,11 +115,21 @@ def evaluate(report_text: str, rows: list[dict], history: bool = False) -> list[
     return out
 
 
-def summary(items: list[dict]) -> dict:
+def run_only_keys() -> set[tuple[str, str]]:
+    """(engine, pipeline) keys listed in agreement-run-only.yaml."""
+    entries = yaml.safe_load((HERE / "agreement-run-only.yaml").read_text()) or []
+    return {(e["engine"], e["pipeline"]) for e in entries}
+
+
+def summary(items: list[dict], run_only: set[tuple[str, str]] = frozenset()) -> dict:
     agree = sum(i["outcome"] == "agree" for i in items)
     counted = agree + sum(i["outcome"] == "disagree" for i in items)
+    static = counted - sum(i["outcome"] == "disagree" and (i["engine"], i["pipeline"]) in run_only
+                           for i in items)
     return {"agree": agree, "counted": counted, "excluded": sum(i["outcome"] == "excluded" for i in items),
-            "percent": round(100 * agree / counted, 1) if counted else None}
+            "percent": round(100 * agree / counted, 1) if counted else None,
+            "static_agree": agree, "static_counted": static,
+            "static_percent": round(100 * agree / static, 1) if static else None}
 
 
 def table(items: list[dict]) -> str:
@@ -143,13 +158,15 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     items = evaluate(args.report.read_text(), history_rows(args.history) if args.history
                      else load_rows(args.rounds), history=args.history is not None)
-    s = summary(items)
+    s = summary(items, run_only_keys())
     if args.json:
         print(json.dumps(s))
         return 0
     print(table(items))
     pct = f"{s['percent']} %" if s["percent"] is not None else "n/a"
     print(f"\nCheck agreement: {s['agree']}/{s['counted']} ({pct})")
+    spct = f"{s['static_percent']} %" if s["static_percent"] is not None else "n/a"
+    print(f"Check agreement without run-only failures: {s['static_agree']}/{s['static_counted']} ({spct})")
     return 0
 
 
