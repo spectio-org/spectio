@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-23T19:49:21Z",
+  "updated_at": "2026-12-23T19:50:21Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2223,10 +2223,10 @@
     },
     "G3-AGREEMENT-CAUSES-2": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-23T10:05:45Z",
-      "finished_at": null,
+      "finished_at": "2026-12-23T19:50:21Z",
       "outputs": [],
       "notes": ""
     }
