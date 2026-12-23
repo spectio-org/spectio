@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Smoke test of the dev-internal instance for goal G6: two EMBL users each see only their own runs,
-# the newest database backup is there, and one check per T9 role (tutor, support, IT).
+# the newest database backup is there, and the T9 access levels: the group tutor and the instance admin.
+# Support has no role of its own (a tutor in each group they help, inbox #205): step role-tutor covers it.
+# IT is an instance admin: the admin checks of step isolation cover it.
 #
 #   bash dev/smoke/dev-internal.sh --dry-run     # print the steps; touches nothing, needs nothing
 #   SMOKE_URL=https://… SMOKE_COOKIE_ADMIN=… SMOKE_COOKIE_A=… SMOKE_COOKIE_B=… \
@@ -13,14 +15,13 @@
 # (`POST /admin/users`) for this test; the admin session comes from `spectio login --print-link`.
 #   SMOKE_URL           base URL of dev-internal, no trailing slash
 #   SMOKE_COOKIE_ADMIN  an instance admin     SMOKE_COOKIE_A, SMOKE_COOKIE_B  two ordinary users
-#   SMOKE_COOKIE_TUTOR, SMOKE_COOKIE_SUPPORT, SMOKE_COOKIE_IT   optional, one per T9 role
+#   SMOKE_COOKIE_TUTOR  optional: a group tutor
 #   SMOKE_WORKFLOW      what the smoke runs launch (default: the synthetic pipeline, as dev/demo)
 #   SMOKE_KUBE_CONTEXT  the kubectl context of dev-internal (default: the current one)
 #   SMOKE_SEED_TUTOR=1  opt-in, with SMOKE_COOKIE_TUTOR: the admin session makes the tutor session a tutor of a
 #                       group that holds A (step role-tutor-seed), and puts it back at the end
-# A T9 role session must already hold the access T9 gives it to A's run (the grant is not designed yet, so
-# the support and IT steps SKIP until the product reports the role; the tutor's is a group role, reported by
-# GET /me as principal.groups[].role).
+# The tutor session must already hold the tutor's access to A's run: a group role, reported by GET /me as
+# principal.groups[].role (or seeded, see above).
 # Scope: only the namespace below; the only writes are the two smoke runs, cancelled at the end, and, with
 # SMOKE_SEED_TUTOR=1, one group membership (PUT /admin/groups/{gid}/members/{pid}, role tutor) in a group that
 # holds A, plus that group when the seed creates it (POST /admin/groups). The end of the run puts the tutor's
@@ -88,13 +89,11 @@ steps=(
   "preflight|namespace is $NS, kubectl answers, deploy/spectio is ready"
   "identities|admin is an admin; A and B are two different ordinary users (GET /me)"
   "launch|A and B each launch one smoke run (POST /runs)"
-  "isolation|each user reads their own run, gets 404 on the other's and does not list it; the admin reads A's run and its logs, and gets 403 on its cancel"
+  "isolation|each user reads their own run, gets 404 on the other's and does not list it; the admin reads A's run, its logs, /admin/users and /admin/audit (200), and gets 403 on the cancel"
   "admin-closed|an ordinary user gets 403 on /admin/users, /admin/groups and /admin/audit"
   "backup|the backup sidecar's volume holds a copy, the newest one under 8 days old"
   "role-tutor-seed|only with SMOKE_SEED_TUTOR=1: the admin makes the tutor session a tutor of a group that holds A (PUT /admin/groups/{gid}/members/{pid}), undone at the end"
-  "role-tutor|a group tutor (group role, T9 decision 2026-12-09) reads a group member's run (200), cannot cancel it (403), gets 404 on a run outside the group"
-  "role-support|a support person reads A's run and its logs (200), cannot cancel it (403), is refused /admin/users (403)"
-  "role-it|an IT admin reads /admin/audit and /admin/users (200), cannot cancel A's run (403)"
+  "role-tutor|a group tutor (group role, T9 decision 2026-12-09) reads a group member's run and its logs (200), cannot cancel it (403), is refused /admin/users (403), gets 404 on a run outside the group"
 )
 if [ $dry = 1 ]; then
   echo "dev-internal smoke, namespace $NS, workflow $workflow (dry run: nothing is called)"
@@ -102,7 +101,6 @@ if [ $dry = 1 ]; then
   for s in "${steps[@]}"; do n=$((n + 1)); echo "step $n  ${s%%|*} — ${s#*|}"; done
   echo "role-tutor-seed runs only when SMOKE_SEED_TUTOR=1 and SMOKE_COOKIE_TUTOR is set; it finds or creates a group that holds A, makes the tutor session its tutor, and reverts at the end; else SKIP"
   echo "role-tutor runs only when SMOKE_COOKIE_TUTOR is set and GET /me reports a group where the session's role is tutor; else SKIP"
-  echo "role-support and role-it run only when SMOKE_COOKIE_<ROLE> is set and GET /me reports that role; else SKIP (undecided, inbox #205)"
   exit 0
 fi
 
@@ -161,6 +159,8 @@ step_isolation() {
   check SMOKE_COOKIE_A "/runs/$run_b" 404 "A on B's run"
   check SMOKE_COOKIE_ADMIN "/runs/$run_a" 200 "admin on A's run (reads every run)"
   check SMOKE_COOKIE_ADMIN "/runs/$run_a/logs" 200 "admin on A's logs"
+  check SMOKE_COOKIE_ADMIN /admin/users 200 "admin on the users"
+  check SMOKE_COOKIE_ADMIN /admin/audit 200 "admin on the audit log"
   api SMOKE_COOKIE_ADMIN POST "/runs/$run_a:cancel"
   [ "$code" = 403 ] || { failed isolation "admin cancels A's run: answered $code, wanted 403"; bad=1; }
   for pair in "A $run_a $run_b" "B $run_b $run_a"; do
@@ -170,7 +170,7 @@ step_isolation() {
       failed isolation "$user's list must hold $own and not $other"; bad=1
     fi
   done
-  [ $bad = 0 ] && pass isolation "own run 200, the other's 404, lists disjoint, admin reads and cannot cancel"
+  [ $bad = 0 ] && pass isolation "own run 200, the other's 404, lists disjoint, admin reads runs, users, audit and cannot cancel"
 }
 
 step_admin_closed() {
@@ -197,19 +197,8 @@ step_backup() {
   esac
 }
 
-# T9 is design only (docs/research/access-levels-2026-12-09.md, docs/research/roles-t9-2026-12-17.md): the
-# product has the instance roles admin and user. The tutor is a GROUP role (decision log, 2026-12-09), so its
-# step looks for a group in GET /me where the session's role is tutor. Support and IT are undecided (inbox
-# #205): their steps keep reading `principal.role` and SKIP until the product reports it. The expected
-# answers below are the T9 design's, [assumed] until the spec fixes them.
-role_session() {  # role_session NAME: 0 when the session exists and /me reports NAME
-  local name=$1 var
-  var=SMOKE_COOKIE_$(echo "$name" | tr '[:lower:]' '[:upper:]')
-  have "$var" || { skip "role-$name" "no $var given"; return 1; }
-  [ "$(who "$var" | cut -d' ' -f1)" = "$name" ] ||
-    { skip "role-$name" "GET /me does not report the role '$name' (T9 not built; inbox #205)"; return 1; }
-  return 0
-}
+# The tutor is a GROUP role (decision log, 2026-12-09), so its step looks for a group in GET /me where the
+# session's role is tutor.
 # tutor_group VAR: the id of a group of /me whose `role` for this session is tutor; empty when none.
 # GET /me lists groups as {id, name, role} (api/models.py MeGroup); role is member, admin or tutor.
 tutor_group() {
@@ -268,26 +257,13 @@ step_roles() {
   elif [ -n "$tgroup" ]; then
     roleok=1
     expect role-tutor SMOKE_COOKIE_TUTOR GET "/runs/$run_a" 200
+    expect role-tutor SMOKE_COOKIE_TUTOR GET "/runs/$run_a/logs" 200
     expect role-tutor SMOKE_COOKIE_TUTOR POST "/runs/$run_a:cancel" 403
+    expect role-tutor SMOKE_COOKIE_TUTOR GET /admin/users 403
     expect role-tutor SMOKE_COOKIE_TUTOR GET "/runs/$run_b" 404
-    [ $roleok = 1 ] && pass role-tutor "group $tgroup: reads a member's run, cannot cancel it, 404 outside the group"
+    [ $roleok = 1 ] && pass role-tutor "group $tgroup: reads a member's run and logs, cannot cancel it, no /admin/users, 404 outside the group"
   else
     failed role-tutor "GET /me answered $code for the tutor session"
-  fi
-  if role_session support; then
-    roleok=1
-    expect role-support SMOKE_COOKIE_SUPPORT GET "/runs/$run_a" 200
-    expect role-support SMOKE_COOKIE_SUPPORT GET "/runs/$run_a/logs" 200
-    expect role-support SMOKE_COOKIE_SUPPORT POST "/runs/$run_a:cancel" 403
-    expect role-support SMOKE_COOKIE_SUPPORT GET /admin/users 403
-    [ $roleok = 1 ] && pass role-support "reads run and logs, cannot cancel, no /admin/users"
-  fi
-  if role_session it; then
-    roleok=1
-    expect role-it SMOKE_COOKIE_IT GET /admin/audit 200
-    expect role-it SMOKE_COOKIE_IT GET /admin/users 200
-    expect role-it SMOKE_COOKIE_IT POST "/runs/$run_a:cancel" 403
-    [ $roleok = 1 ] && pass role-it "reads the audit log and users, cannot cancel a user's run"
   fi
 }
 

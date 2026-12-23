@@ -25,4 +25,5 @@ This is [next-wave T9](../playbooks/next-wave.md): a tutor, a support person or 
 ## Next
 
 - Decided 2026-12-22: support is a tutor in each group (option 1, nothing to build); IT is option I3, built. Duplicating a run as a tutor stays open.
-- `role-support` and `role-it` still SKIP: they look for a role `/me` does not report. The admin's read is checked in the smoke's `isolation` step, which has not been run against dev-internal since the change.
+- The smoke follows that model since 2026-12-23: `role-tutor` covers support (it now also reads the run's logs, 200, and is refused `/admin/users`, 403); IT is covered by the admin checks of `isolation` (now also `/admin/users` and `/admin/audit`, 200). The two role steps that always skipped, and their cookie variables, are gone, so the step numbers under Evidence are those of the earlier script.
+- The script has **not** been run against dev-internal since this change (nor since the admin's read changed): it needs real sessions.
