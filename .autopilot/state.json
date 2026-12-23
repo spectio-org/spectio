@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-23T08:28:09Z",
+  "updated_at": "2026-12-23T08:29:12Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2169,10 +2169,10 @@
     },
     "G6-SMOKE-ROLES": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-23T08:24:05Z",
-      "finished_at": null,
+      "finished_at": "2026-12-23T08:29:12Z",
       "outputs": [],
       "notes": ""
     }
