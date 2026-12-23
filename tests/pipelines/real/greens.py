@@ -15,15 +15,15 @@ MODULES = """anarcii chopper comet cramino cutadapt doubletdetection fastqc genr
 optitype pdb2pqr phantompeakqualtools seq2hla stardist thermorawfileparser tmalign trimgalore untar vcftools
 viralconsensus""".split()
 ONE_RULE = {
-    "snakemake/snakemake-workflows/calculate-codon-usage",
     "snakemake/snakemake-workflows/dna-seq-short-read-circle-map",
-    "snakemake/MPUSP/snakemake-bacterial-riboseq",
     "snakemake/niekwit/smallRNA-seq",
     "snakemake/IKIM-Essen/RiboSnake",
     "snakemake/zavolanlab/mirflowz",
 }
+# Ended "succeeded" without running a single job.
+NO_JOB = {"snakemake/WEHISCORE/CELSeq-pipeline"}
 SAME = {"snakemake/star-arriba-fusion-calling": "snakemake/snakemake-workflows/star-arriba-fusion-calling"}
-PARTIAL = {f"nextflow/nf-core/{m}" for m in MODULES} | ONE_RULE
+PARTIAL = {f"nextflow/nf-core/{m}" for m in MODULES} | ONE_RULE | NO_JOB
 
 
 def greens(path: Path = Path(__file__).with_name("history.jsonl")) -> dict[str, list[str]]:

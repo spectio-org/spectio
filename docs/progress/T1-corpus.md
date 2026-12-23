@@ -1217,3 +1217,55 @@ Round 16 greens: NF 57, SMK 40
     - **Nextflow 57** holds 23 single modules (anarcii, chopper, comet, cramino, cutadapt, doubletdetection, fastqc, genrich, megahit, mlst, mosdepth, nanoplot, optitype, pdb2pqr, phantompeakqualtools, seq2hla, stardist, thermorawfileparser, tmalign, trimgalore, untar, vcftools, viralconsensus): **34 whole pipelines**.
     - **Snakemake 40** holds 5 workflows green on one rule only (calculate-codon-usage, dna-seq-short-read-circle-map, snakemake-bacterial-riboseq, smallRNA-seq, RiboSnake): **35 whole pipelines**.
     - To the target of 50 each: 16 Nextflow and 15 Snakemake are missing. From round 17 on, the `greens` line counts whole pipelines only, starting from these figures.
+
+### Round 17 results
+
+!!! info "2026-12-23 · `login1`, partition `htc-el10`, account `datasci` · server at commit `bcb615a8` · Snakemake 9.27.2, and 9.16.1 where the row says so · rows from `r17/plan.yaml`, driver `r17/drive_plan.py`"
+    Snakemake pipelines only, 28 new rows: the 25 of `r17/candidates.yaml`, and three workflows that were green on one rule only. `default_mem_mib` was 8192 from the first pass. A pipeline with two lines was launched twice. No package and no configuration of the server changed.
+
+| n | pipeline | engine | result | min | run | note |
+|---|---|---|---|---|---|---|
+| 239 | smkwf-oligo-screening fe41f149 | 9.27.2 | **succeeded** | 16 | `run_01MAH5YEYSSW4AM6MDJSZW7SXG` | new green |
+| 240 | ARMOR v1.5.12 | 9.27.2 | **succeeded** | 164 | `run_01MAH5Z2DMYZB6GYB706ZQ0WS2` | new green |
+| 241 | clinvar-snakemake-pipeline ab9bad6a | 9.27.2 | **succeeded** | 38 | `run_01MAH609FRRSD7H76GESWG0FN0` | new green |
+| 242 | nextstrain-prot-titers-tree 1.9.0 | 9.27.2 | **succeeded** | 15 | `run_01MAH6242PK9VA27GSRJ555ZNS` | new green |
+| 243 | ybyra v0.7.0 | 9.27.2 | **succeeded** | 20 | `run_01MAH628YXBAY8AK6PSMTBP2AV` | new green |
+| 244 | bwa-gatk-fasttree-smkwf bcb839f1 | 9.27.2 | failed | 52 | `run_01MAH6VNC9PB2VBH3C1SSR0M2K` | `env`: `genomicsdbimport` out of memory at its own `mem_mb=200` |
+| 244 | bwa-gatk-fasttree-smkwf bcb839f1 | 9.27.2 | failed | 111 | `run_01MAHP2AZNF6X9WA4ECYF06CZE` | `env`: failed again: my override named the rule `genomicsdbimport`, it is `genomics_db_import` |
+| 244 | bwa-gatk-fasttree-smkwf bcb839f1 | 9.27.2 | cut at 3 h | 182 | `run_01MAHWF33F1DNNPTH2YEGMG6W0` | `env`: [to be validated] cut at the driver's 3 h limit, 36 of 50 steps done; a `genotype_gvcfs` job hit its 2 h SLURM limit |
+| 245 | GTFforge v0.1.0 | 9.27.2 | failed | 0 | `run_01MAH6Y3MGD5QGXQ2XK9XYZBKA` | `spectio`: launch refused: `params.versions` is required. The workflow gets it from a `configfile:` of its Snakefile, which the check does not read |
+| 245 | GTFforge v0.1.0 | 9.27.2 | failed | 6 | `run_01MAHP2YGCAKPJQ6Y40ZCHRJS7` | `pipeline`: [to be validated] with `versions` passed as `params`: `TypeError` in `samples.smk` (an empty cell of the sample sheet read as a number) |
+| 246 | TEchimera-pipe v0.1.0 | 9.27.2 | **succeeded** | 47 | `run_01MAH6Z606C8F9BQECSJ9W8KCH` | new green |
+| 247 | aedes-variant-calling v0.1.3 | 9.27.2 | failed | 1 | `run_01MAH76TJRF4XPCXQ3QNAP8XTG` | `pipeline`: `MissingInputException`: the BWA index of the test reference is not in the repository |
+| 248 | Snakemake-HumAS-HMMER cdb12773 | 9.27.2 | failed | 84 | `run_01MAH794C71N3ATH5NF8D8MAHJ` | `env`: the rules ask `mem_mb=4`; the group job was killed |
+| 248 | Snakemake-HumAS-HMMER cdb12773 | 9.27.2 | **succeeded** | 18 | `run_01MAHPS7V5HZ8ANGZQ6R8CVVFP` | new green; `set_resources` 8192 MiB on the two rules; the second launch had 4 steps left to run |
+| 249 | pod5_by_pore 1c5f7ef9 | 9.27.2 | failed | 4 | `run_01MAH86K2MEGZZDR7910E1R805` | `env`: a `pip` dependency conflict in `envs/pod5.yaml` |
+| 250 | hhsuite_workflow 0.1.6 | 9.16.1 | failed | 1 | `run_01MAH8F0Q2HA1TEMGF5Z3QTFQY` | `pipeline`: `Workflow` has no `config_args` on 9.16.1 |
+| 250 | hhsuite_workflow 0.1.6 | 9.27.2 | failed | 5 | `run_01MAHPEWH4E5PGC4HEMV13JZ7E` | `pipeline`: the same on 9.27.2 |
+| 251 | THE_Aligner v1.0.0 | 9.16.1 | **succeeded** | 21 | `run_01MAH8GPY2QM4AEXSC1XK6KN7A` | new green |
+| 252 | NRsim c0e454c6 | 9.16.1 | **succeeded** | 34 | `run_01MAH9PJPQ9MEEVD9515ZV95NX` | new green |
+| 253 | DENV_simulations ad21c9d4 | 9.27.2 | **succeeded** | 7 | `run_01MAH9Q4J4E4Q9VNGERWGH70GH` | new green |
+| 254 | snake-mk e332aec5 | 9.27.2 | failed | 16 | `run_01MAH9W5RAAYQ9EKRWM7Y7BK42` | `pipeline`: `degenotate`: no CDS exon in the test annotation |
+| 255 | Snakemake-srf 718567d1 | 9.27.2 | failed | 5 | `run_01MAHA3TQTDX61V33B79VSK4N4` | `env`: `compile_srf`: `zlib.h` not found by the node's compiler |
+| 256 | Snakemake-NucFlag v0.2.3.1 | 9.27.2 | failed | 161 | `run_01MAHAE2XZG00KBZ77TJE4NFEJ` | `env`: [to be validated] `merge_asm_files` hit the 120 min job limit |
+| 257 | BulkRNAseq-Analyzer 8b4dc371 | 9.27.2 | **succeeded** | 28 | `run_01MAHAT06G718HKJ6ZR302W7NF` | new green |
+| 258 | PathogenPhyloFlow v0.1.0 | 9.27.2 | cut at 3 h | 181 | `run_01MAHBP2H3J4R32NM0ZJ4KHHW6` | `env`: [to be validated] cut at the driver's 3 h limit, 22 of 26 steps done |
+| 259 | mat-pcp 882d2445 | 9.27.2 | **succeeded** | 69 | `run_01MAHC4A6N8Z5QS11W83WAE9Z7` | new green |
+| 260 | RNA-Seq-analysis 6fc1346d | 9.27.2 | **succeeded** | 43 | `run_01MAHCD8JYSNTTH6MD6F1NCPS2` | new green |
+| 261 | CELSeq-pipeline v0.2.2 | 9.16.1 | **succeeded** | 1 | `run_01MAHEWKVTV3AQ3E179MRA8ZR5` | **not counted**: no job ran (`Neither barcode file or sample sheet was found!`) |
+| 262 | snakemake-qiaseq-mirna fa6eb2b8 | 9.16.1 | failed | 13 | `run_01MAHEY9RDC5WHTFGQRPE36J1A` | `env`: [to be validated] the miRNA and piRNA download rules failed |
+| 263 | ERMA v1.0.0 | 9.16.1 | cut at 3 h | 182 | `run_01MAHFB7Y3FVRSHHXZ9RGGJ3Q6` | `env`: [to be validated] cut at the driver's 3 h limit, 35 of 37 steps done |
+| 264 | calculate-codon-usage v1.0.0 | 9.27.2 | **succeeded** | 58 | `run_01MAHFQ8E56266JTB7CHSJCKT1` | new green |
+| 265 | snakemake-bacterial-riboseq v1.6.0 | 9.27.2 | failed | 150 | `run_01MAHG2Z9WHN5PYCZDHJYC2V96` | `env`: a conda package failed to install inside the jobs (`FileNotFoundError`) |
+| 265 | snakemake-bacterial-riboseq v1.6.0 | 9.27.2 | **succeeded** | 132 | `run_01MAHSKGSPBCH15QRBPX9M8JKA` | new green on the second launch, unchanged |
+| 266 | dna-seq-short-read-circle-map v1.3.0 | 9.27.2 | cut at 3 h | 182 | `run_01MAHK1NW78971ZPK2C4HFB9DG` | `pipeline`: [to be validated] `circle_map_realign` still running at the 3 h limit, 17 of 22 steps done |
+
+**What the round shows.**
+
+- 16 of the 28 pipelines ended `succeeded`. 15 of them count: `CELSeq-pipeline` ran no job, so `greens.py` now leaves it out (`NO_JOB`).
+- `calculate-codon-usage` and `snakemake-bacterial-riboseq` are now green as whole workflows, so their lines left `ONE_RULE`. `dna-seq-short-read-circle-map` stays in it: `classify.py` reports it as a regression, because the earlier success ran one rule and this run was the whole workflow.
+- Of the 12 others, the last launch ended with class `env` for 7 and `pipeline` for 5. Five were stopped by a time limit (a job's or the driver's), two of them with only 2 and 4 steps left.
+- One finding about Spectio (`GTFforge`): the launch check asks for a parameter that the workflow gets from a `configfile:` line of its Snakefile.
+- A run that ran no job at all still ends `succeeded`.
+
+Round 17 greens: NF 34, SMK 50
