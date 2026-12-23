@@ -2231,3 +2231,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** A workflow version stores the commit the run executed: the checkout's `HEAD` for a Git location, and for a local directory only when it is a clean Git work tree. It shows in the run detail and the RO-Crate. The fetch-once rule of a Git revision is unchanged, so a moved branch runs and records the first fetched commit. No backfill, no migration (the column existed).
 - **Why.** A revision like `v1.2.0` or `main` alone is not provenance.
 - **Where.** [api §5.17](../specs/api-and-data-model.md).
+
+## 2026-12-23 — Steering 21:00: Nextflow candidates first, and two lots for "any pipeline" (assumed: steering)
+
+- **Decided.** Admitted G4-CONFIGFILE-MERGE, G4-OFFCATALOG-MEASURE and G5-RUN-COMMIT-REBUILD (all route `refract-box`). G3-NF-CANDIDATES moves to the head of the queue. Track T3 takes no new lot until Thomas picks a layout (inbox #257).
+- **Why.** Snakemake has its 50 greens, Nextflow has 34, and round 18 waits for the candidates. Spectio refused a pipeline because it reads only the first `configfile:` line. The off-catalog share of G4 had no script; by hand it is 10 green of 33 (inbox #258).
+- **Where.** [Steering review 2026-12-23 21:00](../reviews/steering-2026-12-23-2100.md).
