@@ -3256,3 +3256,13 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) "run" means the run ends green; (b) "run" means Spectio launches it with no change to the repository and no failure is Spectio's; (c) publish both.
 - **Recommendation:** (c), with (b) as the goal: a pipeline whose test data is missing cannot end green anywhere.
 - **State:** open. *Assumed: steering:* (c); the goal is Thomas's and is not changed. Lot G4-OFFCATALOG-MEASURE prints the figures.
+
+### #259 · Administration (ui-spec §4.9): pick a layout (lot G7-BOARD-ADMIN, 2026-12-23)
+
+- **What:** where the detail of a row opens, on every admin page. Two comparison boards, `design/ui-canvas/Proposal-Admin-A.dc.html` and `design/ui-canvas/Proposal-Admin-B.dc.html`, listed in `Proposal-Index.dc.html`. Both draw the shared shell (header, section nav, table, detail) on Users and on Health with the runners, and say how the other pages of §4.9 reuse it. Today Users and Groups use a side panel, Runners and Audit log open the row.
+- **Options:**
+  - (A) Detail under the row: one full-width table per list; Health is a verdict line, then Components and Runners. Size: about ½ web lot for the shell, Users and Groups, no API change; Health about ½ web lot plus 1 server lot for its checks.
+  - (B) List and detail side by side: Users and Groups stay as built, Runners changes. Size: about ⅓ web lot, no API change; Health about ¾ web lot plus the same server lot. Logs and Audit log are too wide for it, and admin-and-operations §2.1 needs an edit.
+- **Recommendation:** A. It is what depictio's Users and Projects pages do and what admin-and-operations §2.1 describes, and one rule fits every list. B is better only if editing the members of many groups in a row is the main use. States and phone are drawn for A.
+- **API gaps either way** (dashed underline on the boards): `GET /admin/users` has no sign-in source, last login, tokens or projects; `GET /runners` lists only the caller's own runners, without owner or last heartbeat; there is no `GET /admin/health`, no runner diagnostics call and no source for the nav badges.
+- **State:** open, **not assumed** (a UI board choice is Thomas's). To answer, add a line `board chosen: G7-BUILD-ADMIN (layout A)`, or `(layout B)`; build lot G7-BUILD-ADMIN waits on it.
