@@ -1305,3 +1305,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-22 17:35 lot steer (opus): steer (every 4 lots), cost $1.8608589999999998
 - 2026-12-22 17:56 lot G3-CHECK-RESOURCES-PUBLISH (sonnet): done, cost $0.5071861
 - 2026-12-22 17:56 lot G3-SMK-RETRY-OLD-ENGINE (sonnet): done, cost $0.6758630999999999
+- 2026-12-23 02:03 lot G3-AGREEMENT-TWO (refract): done, cost $0.49227869999999996
