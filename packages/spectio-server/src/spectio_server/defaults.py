@@ -3,18 +3,20 @@
 
 The sources, each one's keys over the previous one's: the schema's `default`s; the pipeline's
 own config — the `params` of `nextflow config -o json <dir>` (with `-profile <p1,p2>` for the
-chosen profiles), or, for Snakemake, the file a literal `configfile: "<path>"` line of the
-Snakefile names, or the literal of a variable the line names, assigned on an earlier top-level
-line (inbox #161), relative to the pipeline's root, else `config/config.yaml`; the params file.
+chosen profiles), or, for Snakemake, the files of its top-level `configfile:` lines — each a
+literal, or the literal of a variable the line names, assigned on an earlier top-level line
+(inbox #161) — read in order and merged as Snakemake merges them (v9.27.2 workflow.py:1806-1814,
+utils.py:612), else `config/config.yaml`; the params file.
 `nextflow config` runs through the login shell, as the module and rule commands do (§5.10): an
 argument list in an empty temporary directory, with that helper's timeout and output cap. Its
 answer is kept in memory per directory and profile list, and per the mtime_ns of the files the
 answer depends on (SEC-04/CR-02), within 128 entries per map (SEC-02/CR-08); a failed answer is
 not kept (SEC-03/CR-02), so a later success is seen.
 
-A source that cannot be read — the command fails or times out, the `configfile:` line is not a
-literal — leaves the defaults *not complete*: a parameter is then missing only when no source
-gives it, and the engine's own check has the last word.
+A source that cannot be read — the command fails or times out, a `configfile:` line is indented
+among several or names no file this server can read — leaves the defaults *not complete*, the
+readable files still giving their values: a parameter is then missing only when no source gives
+it, and the engine's own check has the last word.
 """
 
 import json
@@ -42,7 +44,8 @@ from spectio_server.targets import Engine, bounded, snakefile_of
 # `configfile:` (a variable, a call) names no file this server can read (§5.12) — except a
 # variable assigned a literal on an earlier top-level line (inbox #161): `CONFIGFILE_NAME`
 # names it, `ASSIGNMENT` is the last such assignment above the line, and the literal goes
-# through the same checks as a written-out path
+# through the same checks as a written-out path. `CONFIGFILE_LINE` counts the lines: every
+# top-level one is read, in order, and its file merged (§5.12)
 CONFIGFILE = re.compile(r"^[ \t]*configfile[ \t]*:[ \t]*(?:\"([^\"\r\n]+)\"|'([^'\r\n]+)')", re.M)
 CONFIGFILE_NAME = re.compile(
     r"^[ \t]*configfile[ \t]*:[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*(?:#.*)?$", re.M
@@ -58,6 +61,8 @@ CONTROL = re.compile(r"[\x00-\x1f]")
 
 # An entry of either map of DefaultsCache (SEC-02/CR-08)
 MAX_CACHED = 128
+# At most so many `configfile:` files of one Snakefile (SEC-02/CR-08): more is not complete
+MAX_CONFIG_FILES = 16
 
 
 def _stamp(path: Path) -> tuple[int, int]:
@@ -79,9 +84,12 @@ def _evict(store: dict[Any, Any]) -> None:
 
 def _smk_files(directory: Path) -> tuple[int, ...]:
     """The stamps of the files a Snakemake pipeline's config defaults come from (SEC-04/CR-02):
-    its Snakefile and the config file `_config_file` names (the Snakefile again when none)."""
-    snakefile, rel, _ = _config_file(directory)
-    return (*_stamp(snakefile), *_stamp(directory / rel if rel else snakefile))
+    its Snakefile and every config file `_config_files` names (the Snakefile again when none)."""
+    snakefile, rels, _, _ = _config_files(directory)
+    stamps = [_stamp(snakefile), *(_stamp(directory / rel) for rel in rels)]
+    if not rels:  # no file was named: the Snakefile again, so the key keeps its shape
+        stamps.append(_stamp(snakefile))
+    return tuple(n for stamp in stamps for n in stamp)
 
 
 def _nf_files(directory: Path) -> tuple[int, ...]:
@@ -207,69 +215,96 @@ class DefaultsCache:
         return {k: v for k, v in params.items() if v is not None}
 
 
-def _config_file(directory: Path) -> tuple[Path, str | None, bool]:
-    """The Snakefile, the config file it loads relative to the pipeline's root, and whether the
-    Snakefile names it (§5.12): a literal `configfile: "<path>"` line's path, else the literal
-    of a variable that an earlier top-level line assigns and the line names (inbox #161), else
-    `config/config.yaml`. None when no file can be named: the Snakefile cannot be read, the line
-    names anything else (a call, a keyword, an unassigned variable), or the path leaves the root
-    or holds a control character (SEC-05/CR-02). The one place the cache key and the read both
-    take it from."""
+def _config_files(directory: Path) -> tuple[Path, list[str], bool, bool]:
+    """The Snakefile, the config files its `configfile:` lines name relative to the pipeline's
+    root, in order, whether it names them (§5.12, inbox #161), and whether every line was
+    resolved. A single line behaves as before, indented or not; among several, an indented line
+    (a conditional) or one that names no file this server can read — a call, a keyword, an
+    unassigned variable, a path that leaves the root or holds a control character
+    (SEC-05/CR-02) — is left out and the last value is False, and past MAX_CONFIG_FILES so are
+    the rest. No line: the `config/config.yaml` fallback. The one place the cache key and the
+    read both take the files from."""
     snakefile = snakefile_of(directory)
     try:
         text = _read(directory, *snakefile.relative_to(directory).parts) or ""
     except (Unreadable, UnicodeDecodeError):
-        return snakefile, None, True
-    rel: str | None = None
-    if (literal := CONFIGFILE.search(text)) is not None:
-        rel = literal.group(1) or literal.group(2)
-    elif (named := CONFIGFILE_NAME.search(text)) is not None and not keyword.iskeyword(
-        named.group(1)
-    ):
-        for assign in reversed(list(ASSIGNMENT.finditer(text))):
-            if assign.start() < named.start() and assign.group(1) == named.group(1):
-                rel = assign.group(2) or assign.group(3)
-                break
-    if rel is None:
-        if CONFIGFILE_LINE.search(text):
-            return snakefile, None, True
-        return snakefile, "config/config.yaml", False
-    if (
-        rel.startswith("/")
-        or CONTROL.search(rel)
-        or any(p in ("", ".", "..") for p in rel.split("/"))
-    ):
-        return snakefile, None, True
-    return snakefile, rel, True
+        return snakefile, [], True, False
+    lines = list(CONFIGFILE_LINE.finditer(text))
+    if not lines:
+        return snakefile, ["config/config.yaml"], False, True
+    rels: list[str] = []
+    resolved = len(lines) <= MAX_CONFIG_FILES
+    for line in lines[:MAX_CONFIG_FILES]:  # each line names its own file
+        if (literal := CONFIGFILE.match(text, line.start())) is not None:
+            rel = literal.group(1) or literal.group(2)
+        elif (
+            named := CONFIGFILE_NAME.match(text, line.start())
+        ) is not None and not keyword.iskeyword(named.group(1)):
+            rel = None
+            for assign in reversed(list(ASSIGNMENT.finditer(text, 0, line.start()))):
+                if assign.group(1) == named.group(1):
+                    rel = assign.group(2) or assign.group(3)
+                    break
+        else:
+            rel = None
+        if rel is None or (
+            (len(lines) > 1 and text[line.start()] in " \t")
+            or rel.startswith("/")
+            or CONTROL.search(rel)
+            or any(p in ("", ".", "..") for p in rel.split("/"))
+        ):  # among several lines, an indented or unreadable one is skipped, not complete
+            resolved = False
+            continue
+        rels.append(rel)
+    return snakefile, rels, True, resolved
 
 
 def _configfile_defaults(directory: Path) -> tuple[dict[str, dict[str, Any]], bool]:
-    """The config file a Snakemake pipeline loads (§5.12), read without running anything."""
-    _, rel, declared = _config_file(directory)
-    if rel is None:
-        return {}, False
-    return _yaml_defaults(directory, rel, declared=declared)
+    """The config files a Snakemake pipeline loads (§5.12), read without running anything and
+    merged in the order the Snakefile names them, as Snakemake does (v9.27.2
+    workflow.py:1806-1814: one `update_config` per file)."""
+    _, rels, declared, resolved = _config_files(directory)
+    merged: dict[str, Any] = {}
+    complete = resolved
+    for rel in rels:
+        values, ok = _yaml_defaults(directory, rel, declared=declared)
+        complete = complete and ok
+        if values:
+            _update_config(merged, values)
+    return {k: {"value": v, "source": "config"} for k, v in merged.items()}, complete
+
+
+def _update_config(merged: dict[str, Any], values: dict[str, Any]) -> None:
+    """Merges `values` into `merged` as Snakemake's `update_config` does (utils.py:612): a
+    mapping key by key into the earlier mapping (a non-mapping earlier value is replaced by
+    it), any other value, a list too, replaced."""
+    for k, v in values.items():
+        if isinstance(v, dict) and isinstance(merged.get(k), dict):
+            _update_config(merged[k], v)
+        else:
+            merged[k] = v
 
 
 def _yaml_defaults(
     directory: Path, rel: str, *, declared: bool
-) -> tuple[dict[str, dict[str, Any]], bool]:
-    """`rel` inside `directory` as the config defaults, through `_read`'s walk (no symlink) and
-    with inspect's YAML caps. `declared`: the Snakefile names the file, so one that is missing
-    was not read; the fallback `config/config.yaml` may simply not exist."""
+) -> tuple[dict[str, Any] | None, bool]:
+    """`rel` inside `directory` as a raw config mapping, through `_read`'s walk (no symlink)
+    and with inspect's YAML caps, and whether it was read; None when the file is not there.
+    `declared`: the Snakefile names the file, so one that is missing was not read; the
+    fallback `config/config.yaml` may simply not exist."""
     try:  # a file that is not UTF-8 is not read either: never a 500 (CR-345R-02)
         text = _read(directory, *rel.split("/"), cap=MAX_YAML)
     except (Unreadable, UnicodeDecodeError):
-        return {}, False
+        return None, False
     if text is None:
-        return {}, not declared
+        return None, not declared
     try:
         values = load_yaml(text)
     except (ValueError, TypeError, RecursionError, yaml.YAMLError):
-        return {}, False
+        return None, False
     if not isinstance(values, dict):
-        return {}, False
-    return {k: {"value": v, "source": "config"} for k, v in values.items()}, True
+        return None, False
+    return values, True
 
 
 CACHE = DefaultsCache()  # the server's own; a test passes a fresh one
