@@ -407,3 +407,5 @@
 {"at": 1798015221.2522528, "usd": 2.5734184000000004, "kind": "steer", "step": "steer"}
 {"at": 1798015929.426847, "usd": 1.0889566999999996, "kind": "lot", "step": "G5-RUN-COMMIT"}
 {"at": 1798020295.236587, "usd": 1.7688609, "kind": "lot", "step": "G3-SMK-CANDIDATES-3"}
+{"at": 1798021200.463509, "usd": 1.0993404, "kind": "lot", "step": "G3-AGREEMENT-CAUSES-2"}
+{"at": 1798055308.2256188, "usd": 2.8110272000000003, "kind": "lot", "step": "G3-R17-RUN"}
