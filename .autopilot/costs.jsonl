@@ -434,3 +434,5 @@
 {"at": 1798130692.380696, "usd": 1.8416804000000002, "kind": "steer", "step": "steer"}
 {"at": 1798130891.1732302, "usd": 0.4125958, "kind": "lot", "step": "G4-OFFCATALOG-FLAG"}
 {"at": 1798131990.310192, "usd": 0.4638334000000001, "kind": "lot", "step": "G6-RESTORE-SCRIPT"}
+{"at": 1798132350.694655, "usd": 0.7019991999999999, "kind": "lot", "step": "G3-PREPULL-INSPECT"}
+{"at": 1798132890.964496, "usd": 1.8470809000000004, "kind": "lot", "step": "G4-OFFCATALOG-CAUSES"}
