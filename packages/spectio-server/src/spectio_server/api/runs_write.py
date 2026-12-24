@@ -670,7 +670,9 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
         runs_root = app.state.settings.runs_root
         name = body.name or f"{found.name}-{run_id[-6:]}"
         manifest = read_run_manifest(run_paths(runs_root, run_id).run_dir)
-        manifest = manifest.model_copy(update={"name": name, "config_file": config_file})
+        manifest = manifest.model_copy(
+            update={"name": name, "config_file": config_file, "commit": commit}
+        )
         write_run_manifest(run_paths(runs_root, run_id).run_dir, manifest)
         app.state.writer.submit(
             lambda conn: _finish(

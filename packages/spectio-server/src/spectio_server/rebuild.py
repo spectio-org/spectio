@@ -55,7 +55,7 @@ from spectio.runner.rundir import (
 )
 from spectio_sdk.targets import REGISTRY_NAME, VERSION, from_registry
 from spectio_server.api.problems import Invalid
-from spectio_server.api.workflows import check_revision, git_url
+from spectio_server.api.workflows import COMMIT, check_revision, git_url
 from spectio_server.files.pool import READ_TIMEOUT_S, FilePool, Stalled
 from spectio_server.projector.runs import failure_json
 from spectio_server.store.runs import EngineConflict, insert_observed_run, insert_run
@@ -221,6 +221,8 @@ def _add(conn: Connection, runs_root: Path, found: _Found) -> None:
         except Invalid as exc:
             raise ValueError(f"git location refused: {exc}") from None
     state, failure = _state(found)
+    # api §5.17: the manifest's commit, only when it is a full hex object ID
+    commit = m.commit if isinstance(m.commit, str) and COMMIT.fullmatch(m.commit) else None
     insert_run(
         conn,
         m,
@@ -230,4 +232,5 @@ def _add(conn: Connection, runs_root: Path, found: _Found) -> None:
         state=state,
         failure=failure,
         native_id=found.native_id,
+        workflow_commit=commit,
     )

@@ -114,6 +114,9 @@ class RunManifest(BaseModel):
     # read at rebuild with the routes' validators, so a bad one reads as none.
     set_resources: dict[str, JsonValue] | None = None
     process_overrides: dict[str, JsonValue] | None = None
+    # The commit the run executed (G5-RUN-COMMIT, api §5.17): kept so a rebuild restores it;
+    # read at rebuild with the routes' rule, so a bad one reads as none.
+    commit: JsonValue | None = None
 
 
 def run_paths(runs_root: Path, run_id: str) -> RunPaths:

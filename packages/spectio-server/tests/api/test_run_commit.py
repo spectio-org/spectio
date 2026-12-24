@@ -8,12 +8,21 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from spectio.config import Settings
+from spectio.runner.rundir import read_run_manifest, run_paths
 from spectio_server.api import workflows as wf
+from spectio_server.bootstrap import ensure_tenancy
+from spectio_server.rebuild import rebuild_index
+from spectio_server.store.db import open_db
+from spectio_server.store.schema import runs, workflow_versions
+from spectio_server.store.writer import Writer
 
+from ..test_serve import make_run, run_id
 from .conftest import git
 from .test_launch import launch, launch_settled, prepared
+from .test_relaunch import end, resume
 
 API = "/api/v1"
 
@@ -149,3 +158,58 @@ def test_unreadable_commit(
     response = launch_settled(authed_client, str(git_repo), "nextflow")
     assert response.status_code == 201, response.text
     assert response.json()["workflow"]["commit"] is None
+
+
+def commit_in(writer: Writer, rid: str) -> str | None:
+    query = (
+        select(workflow_versions.c.commit)
+        .join_from(runs, workflow_versions, runs.c.workflow_version_id == workflow_versions.c.id)
+        .where(runs.c.id == rid)
+    )
+    return writer.submit(lambda c: c.execute(query).scalar_one()).result()
+
+
+def rebuilt_commits(settings: Settings, db_dir: Path, *ids: str) -> list[str | None]:
+    """The commits of `ids` in a fresh database rebuilt from the run directories."""
+    db_dir.mkdir(mode=0o700)
+    engine, _ = open_db(db_dir)  # a fresh database, as after a lost one
+    fresh = Writer(engine)
+    try:
+        config = {"runs_root": str(settings.runs_root)}
+        fresh.submit(lambda c: ensure_tenancy(c, "me", "local", config, "0.0.1")).result()
+        assert rebuild_index(fresh, settings.runs_root).added == len(ids)
+        return [commit_in(fresh, rid) for rid in ids]
+    finally:
+        fresh.close()
+        engine.dispose()
+
+
+def test_rebuild_keeps_commit(
+    authed_client: TestClient, git_repo: Path, settings: Settings, tmp_path: Path
+) -> None:
+    """api §5.17: the manifest keeps the commit, so a rebuilt index restores it."""
+    tagged = head(git_repo)
+    run = run_of(authed_client, git_repo.as_uri(), revision="v1.0")
+    assert rebuilt_commits(settings, tmp_path / "db2", run["id"]) == [tagged]
+
+
+@pytest.mark.skipif(not Path("/proc").is_dir(), reason="Resume reads /proc")
+def test_resume_manifest_has_the_commit(
+    authed_client: TestClient, git_repo: Path, settings: Settings, writer: Writer
+) -> None:
+    parent = run_of(authed_client, git_repo.as_uri(), revision="v1.0")
+    end(writer, settings, parent["id"])
+    child = resume(authed_client, parent["id"]).json()
+    manifest = read_run_manifest(run_paths(settings.runs_root, child["id"]).run_dir)
+    assert manifest.commit == head(git_repo)
+
+
+def test_rebuild_without_a_commit(settings: Settings, writer: Writer) -> None:
+    """api §5.17: a manifest with no commit, or a value that is not a full object ID, rebuilds
+    with none, and the run is still added."""
+    make_run(settings.runs_root, run_id(1))
+    make_run(settings.runs_root, run_id(2), commit="main")
+    make_run(settings.runs_root, run_id(3), commit=42)
+    assert rebuild_index(writer, settings.runs_root).added == 3
+    for rid in (run_id(1), run_id(2), run_id(3)):
+        assert commit_in(writer, rid) is None

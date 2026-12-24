@@ -1082,11 +1082,12 @@ Which checks stay before the `202`: only the ones that need no checkout — the 
 ### 5.17 The commit of a run (built 2026-12-23)
 
 A workflow version records the commit the run executed, so that a tag or a branch name is not the only trace.
+The run's manifest keeps it, so a rebuilt index restores it.
 
 - **Git location:** the preparation (§5.16) reads `HEAD` of the checkout it launches. The repository is still fetched once per revision (§5), so a branch that moved since the first fetch runs, and records, the commit of that fetch. Each run has its own version row, so a past run never changes commit.
 - **Local directory:** the commit is stored only when the directory is the top of a Git work tree with nothing uncommitted (untracked files count; the user's global Git config, so their global ignore file, is not read). It stays empty when the server cannot vouch for that: submodules, `assume-unchanged` or `skip-worktree` files, or a repository config with `filter.*`, `protocol.*` or a partial clone. `git status` runs with no fsmonitor, no hook, no filter and no remote.
 - **Resume:** the child records what is checked out when it is launched, not its parent's value.
-- **No commit:** a commit that cannot be read is `null` and never fails a launch. Runs from before, runs observed from a terminal, module runs and runs rebuilt from disk have none; there is no backfill.
+- **No commit:** a commit that cannot be read is `null` and never fails a launch. Runs from before, runs observed from a terminal and module runs have none; there is no backfill.
 - **Where it shows:** `workflow.commit` in the run detail, and in the RO-Crate (`GET /runs/{run_id}/ro-crate`) a `PropertyValue` with `propertyID` `gitCommit`, the workflow's `identifier`.
 
 ## 6. Identity, tenancy and permissions

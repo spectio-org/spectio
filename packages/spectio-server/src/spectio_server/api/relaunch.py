@@ -340,6 +340,7 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         profiles=profiles,
         created_at=now,
         parent_run_id=run_id,
+        commit=commit,  # what is checked out now, not the parent's (api §5.17)
         environment=environment,
         target=None if target is None else target.model_copy(update={"checksum_changed": None}),
         default_resources=resources,
