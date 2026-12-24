@@ -415,3 +415,5 @@
 {"at": 1798056768.534227, "usd": 0.4329137, "kind": "lot", "step": "G4-CONFIGFILE-MERGE"}
 {"at": 1798056986.099044, "usd": 3.5191828000000003, "kind": "lot", "step": "G7-BOARD-ADMIN"}
 {"at": 1798057289.2662778, "usd": 2.04284, "kind": "steer", "step": "steer"}
+{"at": 1798057536.3591502, "usd": 0.5752765000000002, "kind": "lot", "step": "G4-OFFCATALOG-MEASURE"}
+{"at": 1798096097.176331, "usd": 4.2598622, "kind": "lot", "step": "G3-R18-RUN"}
