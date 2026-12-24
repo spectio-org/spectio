@@ -23,7 +23,7 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
-from spectio.locations import check_revision, git_url
+from spectio.locations import check_pipeline_path, check_revision, git_url
 from spectio.runner.engines import _LAST_OWN_RESOURCES
 
 SCHEMA_VERSION = 1
@@ -214,7 +214,9 @@ DSL1 = re.compile(
 )
 
 
-def check_nextflow(root: Path, software: str, profile: str | None) -> dict[str, Any]:
+def check_nextflow(
+    root: Path, software: str, profile: str | None, main_script: str | None = None
+) -> dict[str, Any]:
     config_text = _read(root / "nextflow.config")
     config_masked = mask(config_text)
     manifest = block(config_text, config_masked, "manifest")
@@ -222,7 +224,7 @@ def check_nextflow(root: Path, software: str, profile: str | None) -> dict[str, 
     plugins = re.findall(
         r"\bid\s+['\"]([^'\"]+)['\"]", block(config_text, config_masked, "plugins") or ""
     )
-    entry = _setting(manifest, "mainScript") or "main.nf"
+    entry = main_script or _setting(manifest, "mainScript") or "main.nf"
     main_text = _read(root / entry)
     min_engine = _setting(manifest, "nextflowVersion")
     modules = sorted((root / "modules").rglob("main.nf")) if (root / "modules").is_dir() else []
@@ -390,13 +392,22 @@ def _rule_keys(lines: list[str]) -> Iterator[tuple[str, set[str]]]:
         )
 
 
-def _snakemake_files(root: Path) -> list[Path]:
-    snakefile = next(
-        (root / p for p in ("workflow/Snakefile", "Snakefile") if (root / p).is_file()), None
-    )
+def _snakemake_files(root: Path, main_script: str | None = None) -> list[Path]:
+    """The Snakefile and the rule files read: with `main_script`, that file is the Snakefile and
+    its folder supplies `rules/` (cli §7.1); without it, today's paths only, nothing guessed."""
+    snakefile: Path | None
+    if main_script is not None:
+        snakefile = root / main_script
+    else:
+        snakefile = next(
+            (root / p for p in ("workflow/Snakefile", "Snakefile") if (root / p).is_file()), None
+        )
     files = [snakefile] if snakefile else []
-    if (root / "workflow/rules").is_dir():
-        files += sorted((root / "workflow/rules").rglob("*.smk"))
+    rules = (
+        (root / main_script).parent if main_script is not None else root / "workflow"
+    ) / "rules"
+    if rules.is_dir():
+        files += sorted(rules.rglob("*.smk"))
     return files
 
 
@@ -410,12 +421,14 @@ OWN_RESOURCES = re.compile(
 LITERAL = re.compile(r"\d+(?:_\d+)*")
 
 
-def literal_resources(root: Path) -> dict[str, tuple[int | bool | None, int | bool | None]]:
+def literal_resources(
+    root: Path, main_script: str | None = None
+) -> dict[str, tuple[int | bool | None, int | bool | None]]:
     """Each rule's `(mem_mb, runtime)` as its file states it, for the retry with more (api §5.7):
     the integer when it is a literal, None when the rule asks for none, False when the rule's own
     code decides (any other expression or spelling, `retries:`, or a name defined twice)."""
     found: dict[str, tuple[int | bool | None, int | bool | None]] = {}
-    for path in _snakemake_files(root):
+    for path in _snakemake_files(root, main_script):
         for name, body in _rule_bodies(_py_lines(_read(path))):
             if name == "<unnamed>":
                 continue
@@ -471,10 +484,10 @@ def _first_match(root: Path, files: list[Path], pattern: re.Pattern[str]) -> str
     return ""
 
 
-def _bare_mem_note(root: Path) -> str | None:
+def _bare_mem_note(root: Path, main_script: str | None = None) -> str | None:
     """The note on rules whose small literal `mem`, with no `mem_mb`, is read as MB (inbox #238).
     Advice only: no request is changed."""
-    files = _snakemake_files(root)
+    files = _snakemake_files(root, main_script)
     found: dict[str, int] = {}
     for path in files:
         for name, body in _rule_bodies(_py_lines(_read(path))):
@@ -507,11 +520,11 @@ def _bare_mem_note(root: Path) -> str | None:
 ZERO_THREADS = re.compile(r"threads\s*:\s*0\s*$")
 
 
-def zero_thread_rules(root: Path) -> list[str]:
+def zero_thread_rules(root: Path, main_script: str | None = None) -> list[str]:
     """The Snakemake rules whose `threads:` is the literal 0 (sorted, once each): SLURM refuses
     `--cpus-per-task 0`, so the launch sets them to 1 with `--set-threads` (inbox #224)."""
     found: set[str] = set()
-    for path in _snakemake_files(root):
+    for path in _snakemake_files(root, main_script):
         for name, body in _rule_bodies(_py_lines(_read(path))):
             first = min((indent for indent, _ in body), default=0)
             if any(i == first and ZERO_THREADS.match(line) for i, line in body):
@@ -613,11 +626,15 @@ def _conda_gap(files: list[Path]) -> tuple[str, str] | None:
     return None if covered else ("no rule declares `conda:` or `wrapper:`", "")
 
 
-def check_snakemake(root: Path, software: str) -> dict[str, Any]:
-    snakefile = next(
-        (root / p for p in ("workflow/Snakefile", "Snakefile") if (root / p).is_file()), None
+def check_snakemake(root: Path, software: str, main_script: str | None = None) -> dict[str, Any]:
+    snakefile = (
+        root / main_script  # the Snakefile of --main-script: no guessing (cli §7.1)
+        if main_script is not None
+        else next(
+            (root / p for p in ("workflow/Snakefile", "Snakefile") if (root / p).is_file()), None
+        )
     )
-    code_files = _snakemake_files(root)
+    code_files = _snakemake_files(root, main_script)
     own_resources = next(
         (
             str(f.relative_to(root))
@@ -649,13 +666,12 @@ def check_snakemake(root: Path, software: str) -> dict[str, Any]:
             configfile = value.strip("'\"")
         elif named := re.search(rf"^{re.escape(value)}\s*=\s*['\"]([^'\"]+)", snake_text, re.M):
             configfile = named.group(1)
-    envs = root / "workflow/envs"
+    base = (root / main_script).parent if main_script is not None else root / "workflow"
+    envs = base / "envs"
     files = [p for p in root.rglob("*") if ".git" not in p.parts and p.is_file()]
     caps: dict[str, Any] = {
-        "parameter_schema": sorted(
-            p.name for p in (root / "workflow/schemas").glob("*") if p.is_file()
-        )
-        if (root / "workflow/schemas").is_dir()
+        "parameter_schema": sorted(p.name for p in (base / "schemas").glob("*") if p.is_file())
+        if (base / "schemas").is_dir()
         else [],
         "validated": any("validate(" in line for line in lines),
         "profiles": sorted(
@@ -715,7 +731,7 @@ def check_snakemake(root: Path, software: str) -> dict[str, Any]:
                 "without --cores (T1 issue 26)",
             )
         )
-    zero_threads = zero_thread_rules(root)
+    zero_threads = zero_thread_rules(root, main_script)
     overlay += [
         _item(
             "a rule with `threads: 0`",
@@ -766,7 +782,9 @@ def check_snakemake(root: Path, software: str) -> dict[str, Any]:
 # --- Engine detection, verdict, fetch ---------------------------------------------------------
 
 
-def detect(root: Path) -> str | None:
+def detect(root: Path, main_script: str | None = None) -> str | None:
+    if main_script is not None:  # a .nf name is Nextflow, any other file Snakemake
+        return "nextflow" if main_script.endswith(".nf") else "snakemake"
     if (root / "nextflow.config").is_file() or (root / "main.nf").is_file():
         return "nextflow"
     if (root / "workflow/Snakefile").is_file() or (root / "Snakefile").is_file():
@@ -780,20 +798,40 @@ def check(
     software: str = "apptainer",
     profile: str | None = "test",
     engine_version: str | None = None,
+    main_script: str | None = None,
 ) -> dict[str, Any]:
     """The report of the pipeline in `root` (cli §7.2). Files whose real path is outside `root`
-    are not read."""
+    are not read. `main_script` names the entry script (cli §7.1); a bad one raises ValueError,
+    so the CLI answers a usage error, never a verdict."""
     token = _ROOT.set(root.resolve())
     try:
-        return _check(root, software, profile, engine_version)
+        return _check(root, software, profile, engine_version, _entry_script(root, main_script))
     finally:
         _ROOT.reset(token)
 
 
+def _entry_script(root: Path, main_script: str | None) -> str | None:
+    """The entry script named by `--main-script`: a path inside the pipeline, checked as a
+    launch's is, that names a regular file whose real path stays inside `root`."""
+    if main_script is None:
+        return None
+    check_pipeline_path(main_script)
+    if main_script.endswith(".nf") and "/" in main_script:
+        raise ValueError(f"--main-script: {main_script}: a .nf entry script is at the root")
+    path = root / main_script
+    if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
+        raise ValueError(f"--main-script: {main_script} is not a file inside the pipeline")
+    return main_script
+
+
 def _check(
-    root: Path, software: str, profile: str | None, engine_version: str | None
+    root: Path,
+    software: str,
+    profile: str | None,
+    engine_version: str | None,
+    main_script: str | None,
 ) -> dict[str, Any]:
-    engine = detect(root)
+    engine = detect(root, main_script)
     report: dict[str, Any] = {"schema": SCHEMA_VERSION, "path": str(root), "engine": engine}
     found: dict[str, Any]
     if engine is None:
@@ -806,9 +844,9 @@ def _check(
             "min_engine": None,
         }
     elif engine == "nextflow":
-        found = check_nextflow(root, software, profile)
+        found = check_nextflow(root, software, profile, main_script)
     else:
-        found = check_snakemake(root, software)
+        found = check_snakemake(root, software, main_script)
     asked = found.pop("min_engine")
     have = _version(engine_version)
     if found.pop("dsl1", False):
@@ -831,7 +869,7 @@ def _check(
             found["notes"].append(why)
     # With no engine named, the site's engine is likelier to be a later one.
     if engine == "snakemake" and (have is None or have >= MEM_IS_MB):
-        if note := _bare_mem_note(root):
+        if note := _bare_mem_note(root, main_script):
             found["notes"].append(note)
     if engine is not None and asked is not None and have is not None and asked > have:
         found["unsupported"].append(
@@ -912,6 +950,7 @@ def run(
     profile: str,
     engine_version: str | None,
     as_json: bool,
+    main_script: str | None = None,
 ) -> int:
     """`spectio check` (cli §7.1): print the report; the exit code of cli §7.3."""
     with tempfile.TemporaryDirectory(prefix="spectio-check-") as tmp:
@@ -920,9 +959,17 @@ def run(
         except (ValueError, OSError, subprocess.SubprocessError) as exc:
             print(f"spectio check: {location}: not fetched: {exc}", file=sys.stderr)
             return EXIT_ERROR
-        report = check(
-            root, software=software, profile=profile or None, engine_version=engine_version
-        )
+        try:
+            report = check(
+                root,
+                software=software,
+                profile=profile or None,
+                engine_version=engine_version,
+                main_script=main_script,
+            )
+        except ValueError as exc:  # a bad --main-script: a usage error, never a verdict (§7.3)
+            print(f"spectio check: {exc}", file=sys.stderr)
+            return 2
         report["location"], report["rev"] = location, rev
     print(json.dumps(report, indent=2) if as_json else text(report))
     return EXIT[report["verdict"]]
@@ -935,12 +982,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--software", choices=SOFTWARE, default="apptainer")
     parser.add_argument("--profile", default="test", help="the launch profile ('' for none)")
     parser.add_argument("--engine-version", help="the engine the site runs, e.g. 26.10.4")
+    parser.add_argument(
+        "--main-script", help="the entry script: a path inside the pipeline (cli §7.1)"
+    )
     parser.add_argument("--json", action="store_true", help="the report as one JSON object")
     try:
         args = parser.parse_args(argv)
     except SystemExit as exit_:  # a usage error is exit 2 (cli §7.3), returned like the others
         return exit_.code if isinstance(exit_.code, int) else 2
-    return run(args.location, args.rev, args.software, args.profile, args.engine_version, args.json)
+    return run(
+        args.location,
+        args.rev,
+        args.software,
+        args.profile,
+        args.engine_version,
+        args.json,
+        args.main_script,
+    )
 
 
 if __name__ == "__main__":

@@ -196,11 +196,11 @@ Thomas (2026-12-14, [next wave T11](../playbooks/next-wave.md#t11-any-snakemake-
 
 ```bash
 spectio check <repo|path> [--rev TAG|BRANCH|COMMIT] [--software apptainer|singularity|docker|conda|none]
-              [--profile test] [--engine-version 26.10.4] [--json]
+              [--profile test] [--engine-version 26.10.4] [--main-script path/to/entry] [--json]
 ```
 
 - **Static.** It launches nothing: no engine, no container, no scheduler. It reads files only. The one network access is the `git clone` of a repository location: shallow at a tag or branch, whole for a commit, with no submodule, no terminal prompt and no hooks. A location is written as for the catalog (`spectio.locations`: an absolute path, `owner/repo` or an `https://` or `ssh://` URL; a revision never starts with `-`). A local directory is read in place.
-- **Engine.** `nextflow.config` or `main.nf` makes it Nextflow; `workflow/Snakefile` or `Snakefile` makes it Snakemake; anything else is `unsupported`.
+- **Engine.** `nextflow.config` or `main.nf` makes it Nextflow; `workflow/Snakefile` or `Snakefile` makes it Snakemake; anything else is `unsupported`. `--main-script` names the entry script itself: a path inside the pipeline, never absolute, no `..`, a regular file whose real path stays inside (a link out is refused); a `.nf` name, only at the root, makes the engine Nextflow, any other file makes it Snakemake. A bad path is a usage error (exit 2), never a verdict.
 - **Text patterns, not an engine parse.** The counts follow the two capability-row methods of T16 (`nfcore-capability-row` and `snakemake-capability-row` v3, branch `spike/skill-distill`), so the two can check each other. For Nextflow, comments and string contents are masked before braces are counted, so a `{` in a string or a `//` in a URL does not shift a block.
 - **Inputs of the verdict.** `--software` (default `apptainer`, the corpus default) is the software deployment the launch would use; `--profile` (default `test`) the profile it would add; `--engine-version` the engine the site runs. Without `--engine-version`, a minimum version is reported, not judged; DSL1 is judged against Spectio's engine floor.
 
@@ -215,7 +215,7 @@ One list of capabilities per engine. Each value is computed from the files named
 | configfile | the params file (`-params-file`), checked against the schema | the `configfile:` value (a literal, or a name assigned in the Snakefile); the `.test/` or `.tests/` `config.yaml` files |
 | containers and conda | modules (`modules/**/main.nf`) with a `container` line, with a `conda` line | `workflow/envs/*.y(a)ml`, `conda:` directives, rule `container:` lines, a top-level `container:` or `containerized:` |
 | modules or wrappers | `main.nf` files under `modules/nf-core`, `modules/local`, `subworkflows/nf-core`, `subworkflows/local`; the `plugins` block | `wrapper:` directives; rules; `.smk` files |
-| entry scripts | `manifest.mainScript` (default `main.nf`), then the other top-level `*.nf` | `workflow/Snakefile` or `Snakefile` |
+| entry scripts | `--main-script`, else `manifest.mainScript` (default `main.nf`), then the other top-level `*.nf` | `--main-script`, else `workflow/Snakefile` or `Snakefile`; with it, `rules/`, `envs/` and `schemas/` are read next to that file |
 | checkpoints | none (a Snakemake notion) | `checkpoint` lines |
 | minimum engine version | `manifest.nextflowVersion` | the first `min_version("…")` |
 | syntax | `DSL1` when the entry script or `nextflow.config` asks for `dsl = 1`, or has `.into {` or a process output ending in `into` (comments, strings and shell blocks ignored); else `v2` when the entry script has a typed top-level `params { … }` block; otherwise "not determined statically" (§7.6, item 4) | none |
@@ -265,7 +265,7 @@ For Snakemake on 9.17.0 or later (or no `--engine-version`), one note names the 
 
 ### 7.5 The CLI and the API
 
-The library function `spectio.check.check(root, software=, profile=, engine_version=)` is the one reader. The server calls it on the checkout it already makes:
+The library function `spectio.check.check(root, software=, profile=, engine_version=, main_script=)` is the one reader. The server calls it on the checkout it already makes:
 
 - in `GET /workflows:inspect` ([api §5](api-and-data-model.md#5-endpoint-catalogue-api-v1)), adding a `check` field with the same object as `--json`, without `location`, `rev` and `path`;
 - when a pipeline is added to the catalog ([api §5.6](api-and-data-model.md#56-pipeline-catalog-001)), keeping the report with the entry, so the catalog shows the verdict and the Launch form lists the launch values and the overlay before a run.

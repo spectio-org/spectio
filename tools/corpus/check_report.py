@@ -4,7 +4,8 @@
     python3 tools/corpus/check_report.py [--catalog FILE] [--cache DIR] [--limit N] [--out FILE]
 
 Entries come from `tests/pipelines/real/corpus.yaml` (`nfcore`, `snakemake_catalog`) and from an
-optional catalog file: one `owner/repo[@rev]` per line, `#` for comments (nf-core pipelines, the
+optional catalog file: one `owner/repo[@rev] [path/to/entry]` per line (`--main-script` of
+`spectio check`), `#` for comments (nf-core pipelines, the
 Snakemake workflow catalog; the lists themselves are fetched by the caller). Each entry is cloned
 shallow into the cache directory once and read in place by `spectio.check.check`, which launches
 nothing. The report is a Markdown page: counts per verdict, the reasons behind `overlay` and
@@ -16,8 +17,9 @@ import collections
 import datetime
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import yaml
 
@@ -48,20 +50,28 @@ def catalog_entries(path: Path) -> list[Entry]:
     for line in path.read_text().splitlines():
         line = line.split("#", 1)[0].strip()
         if line:
-            location, _, rev = line.partition("@")
-            out.append({"location": location, "rev": rev or None, "source": "catalog"})
+            fields = line.split()  # `owner/repo[@rev] [path/to/entry]` (cli §7.1)
+            location, _, rev = fields[0].partition("@")
+            entry = {"location": location, "rev": rev or None, "source": "catalog"}
+            if len(fields) > 1:
+                entry["main_script"] = fields[1]
+            out.append(entry)
     return out
 
 
 def merge(*lists: list[Entry]) -> list[Entry]:
-    """The entries in order, the first one winning for a `(location, rev)` seen twice."""
-    seen: set[tuple[str, str | None]] = set()
+    """The entries in order, the first one winning for a `(location, rev)` seen twice; a later
+    duplicate still supplies its entry script when the first has none."""
+    seen: dict[tuple[str, str | None], Entry] = {}
     out = []
     for entry in (e for entries in lists for e in entries):
         key = (entry["location"], entry["rev"])
-        if key not in seen:
-            seen.add(key)
-            out.append(entry)
+        if key in seen:
+            if not seen[key].get("main_script") and entry.get("main_script"):
+                seen[key]["main_script"] = entry["main_script"]
+            continue
+        seen[key] = entry
+        out.append(entry)
     return out
 
 
@@ -77,7 +87,7 @@ def check_entry(entry: Entry, cache: Path) -> dict[str, Any]:
         if not root.is_dir():
             dest.mkdir(parents=True, exist_ok=True)
             fetch(entry["location"], entry["rev"], dest)
-        return check(root)
+        return check(root, main_script=entry.get("main_script"))
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         return {"verdict": "error", "error": str(getattr(exc, "stderr", None) or exc).strip()[:200]}
 
@@ -94,7 +104,11 @@ def render(results: list[dict[str, Any]], today: str) -> str:
     verdict = [r["report"]["verdict"] for r in results]
     count = collections.Counter(verdict)
     checked = len(results) - count["error"]
-    share = f"{100 * count['ready'] / checked:.0f} % ({count['ready']} of {checked})" if checked else "n/a"
+    share = (
+        f"{100 * count['ready'] / checked:.0f} % ({count['ready']} of {checked})"
+        if checked
+        else "n/a"
+    )
     out = [
         "# `spectio check` over the corpus and the catalogs",
         "",
@@ -122,12 +136,19 @@ def render(results: list[dict[str, Any]], today: str) -> str:
                 out.append(f"| {_cell(text)} | {len(who)} | {_cell(', '.join(sorted(who)))} |")
             top, who = max(reasons.items(), key=lambda kv: (len(kv[1]), kv[0]))
             out += ["", f"Most common: {_cell(top)}, {len(who)} of {len(results)} pipelines.", ""]
-    out += ["## Per pipeline", "", "| Pipeline | Rev | Source | Engine | Verdict |", "|---|---|---|---|---|"]
+    out += [
+        "## Per pipeline",
+        "",
+        "| Pipeline | Rev | Source | Engine | Verdict |",
+        "|---|---|---|---|---|",
+    ]
     for r in results:
         rep = r["report"]
         engine = rep.get("engine") or "-"
         v = rep["verdict"] if rep["verdict"] != "error" else f"not fetched: {rep['error']}"
-        out.append(f"| {r['location']} | {r['rev'] or '-'} | {r['source']} | {engine} | {_cell(v)} |")
+        out.append(
+            f"| {r['location']} | {r['rev'] or '-'} | {r['source']} | {engine} | {_cell(v)} |"
+        )
     return "\n".join(out) + "\n"
 
 

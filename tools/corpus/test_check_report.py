@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-import check_report as cr  # noqa: E402
+import check_report as cr
 
 FIXTURES = Path(__file__).resolve().parents[2] / "packages/spectio/tests/test_check_fixtures"
 
@@ -13,8 +13,7 @@ FIXTURES = Path(__file__).resolve().parents[2] / "packages/spectio/tests/test_ch
 def test_corpus_entries_reads_both_lists(tmp_path):
     f = tmp_path / "corpus.yaml"
     f.write_text(
-        "nfcore:\n  - {name: demo, version: 1.2.0}\n"
-        "snakemake_catalog:\n  - {repo: o/r, tag: v1}\n"
+        "nfcore:\n  - {name: demo, version: 1.2.0}\nsnakemake_catalog:\n  - {repo: o/r, tag: v1}\n"
     )
     assert cr.corpus_entries(f) == [
         {"location": "nf-core/demo", "rev": "1.2.0", "source": "corpus"},
@@ -102,9 +101,32 @@ def test_main_limit_writes_the_report(tmp_path):
         (cache / slug).mkdir(parents=True)
         (cache / slug / "pipeline").symlink_to(FIXTURES / "nf_ready")
     out = tmp_path / "report.md"
-    rc = cr.main(["--corpus", str(corpus), "--cache", str(cache), "--limit", "1", "--out", str(out)])
+    rc = cr.main(
+        ["--corpus", str(corpus), "--cache", str(cache), "--limit", "1", "--out", str(out)]
+    )
     md = out.read_text()
     assert rc == 0 and "| nf-core/a |" in md and "nf-core/b" not in md
+
+
+def test_a_catalog_entry_names_its_entry_script(tmp_path, monkeypatch):
+    f = tmp_path / "cat.txt"
+    f.write_text("o/r@v1 sub/Snakefile\nnf-core/rnaseq\n")
+    cat = cr.catalog_entries(f)
+    assert cat == [
+        {"location": "o/r", "rev": "v1", "source": "catalog", "main_script": "sub/Snakefile"},
+        {"location": "nf-core/rnaseq", "rev": None, "source": "catalog"},
+    ]
+    merged = cr.merge([{"location": "o/r", "rev": "v1", "source": "corpus"}], cat[:1])
+    assert [e["source"] for e in merged] == ["corpus"]  # the first entry stays
+    assert merged[0]["main_script"] == "sub/Snakefile"  # taken from the later duplicate
+
+    import spectio.check
+
+    seen = {}
+    monkeypatch.setattr(spectio.check, "check", lambda root, **kw: seen.update(kw) or {})
+    (tmp_path / "o__r@v1" / "pipeline").mkdir(parents=True)  # a cache hit, nothing fetched
+    cr.check_entry(cat[0], tmp_path)
+    assert seen == {"main_script": "sub/Snakefile"}
 
 
 def test_cli_runs():

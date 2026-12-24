@@ -4,31 +4,27 @@ Generated 2026-12-23 by `tools/corpus/check_report.py` ([cli §7](../specs/cli-a
 
 **Where the list comes from.** These are the whole pipelines (`kind: pipeline` in the round plans, `tests/pipelines/real/r*/`) that have a result in `history.jsonl` and are not in [the check report](check-report.md), each at the version of its last round plan row, read on 2026-12-23. Modules are left out: `check` does not judge them. The Source column `catalog` only means "from this list". The share below covers this list alone and does not change the share of [the check report](check-report.md). `agreement.py --history` reads both pages ([note §8](../research/check-agreement-2026-12-21.md)).
 
+**Entry script elsewhere (2026-12-24).** Seven Snakemake pipelines of this list keep their Snakefile outside `workflow/Snakefile` and `Snakefile`. Their rows were judged again with `spectio check --main-script` ([cli §7.1](../specs/cli-and-shared-libraries.md#71-the-command)) and the `--snakefile` path of `tests/pipelines/real/r10/plan.yaml`: loco-pipe, hybracter, hecatomb, MeSS, Acanthophis, variantfoldrna and seq2science. All seven are `overlay`. The other 65 verdicts are as read on 2026-12-23.
+
 **Ready with no overlay: 60 % (43 of 72).**
 
 | Verdict | Pipelines |
 |---|---|
 | ready | 43 |
-| overlay | 22 |
-| unsupported | 7 |
+| overlay | 29 |
+| unsupported | 0 |
 
 ## Overlay needed, by reason
 
 | Reason | Count | Pipelines |
 |---|---|---|
-| a container image (no rule and no top-level `container:` names an image, and conda does not cover it: a rule that runs without `conda:` or `wrapper:`) | 19 | ImagoXV/NanoASV, Javannio/aedes-variant-calling, TurakhiaLab/ROADIES, WEHISCORE/CELSeq-pipeline, aehrc/isling, altintasali/GTFforge, altintasali/TEchimera-pipe, b-brankovics/bwa-gatk-fasttree-smkwf, benson1231/snakemake-rnaseq, cmc-aau/snakemake_project_template, genomika-lt/qualigo, logsdon-lab/Snakemake-CutNRun, logsdon-lab/Snakemake-srf, matsengrp/mat-pcp, mbilal-OU/PathogenPhyloFlow, milesroberts-123/snake-mk, mywanuo/snakemake-qiaseq-mirna, tbooth/pod5_by_pore, vollgerlab/StainedGlass |
+| a container image (no rule and no top-level `container:` names an image, and conda does not cover it: a rule that runs without `conda:` or `wrapper:`) | 23 | ImagoXV/NanoASV, Javannio/aedes-variant-calling, The-Bevilacqua-Lab/variantfoldrna, TurakhiaLab/ROADIES, WEHISCORE/CELSeq-pipeline, aehrc/isling, altintasali/GTFforge, altintasali/TEchimera-pipe, b-brankovics/bwa-gatk-fasttree-smkwf, benson1231/snakemake-rnaseq, cmc-aau/snakemake_project_template, gbouras13/hybracter, genomika-lt/qualigo, kdm9/Acanthophis, logsdon-lab/Snakemake-CutNRun, logsdon-lab/Snakemake-srf, matsengrp/mat-pcp, mbilal-OU/PathogenPhyloFlow, milesroberts-123/snake-mk, mywanuo/snakemake-qiaseq-mirna, sudmantlab/loco-pipe, tbooth/pod5_by_pore, vollgerlab/StainedGlass |
+| a Python module for the engine (a rule file imports it at the top level, and neither `conda:` nor an image supplies the engine's own Python) | 5 | gbouras13/hybracter, kdm9/Acanthophis, metagenlab/MeSS, shandley/hecatomb, vanheeringen-lab/seq2science |
 | a container image (no rule and no top-level `container:` names an image, and conda does not cover it: a `module`) | 2 | logsdon-lab/Snakemake-NucFlag, tdayris/fair_star_mapping |
+| a container image (no rule and no top-level `container:` names an image, and conda does not cover it: a computed include) | 1 | vanheeringen-lab/seq2science |
 | a rule with `threads: 0` (rule fastp_pipe declares threads: 0; Spectio sets it to 1 on SLURM) | 1 | snakemake-workflows/read-alignment-pangenome |
 
-Most common: a container image (no rule and no top-level `container:` names an image, and conda does not cover it: a rule that runs without `conda:` or `wrapper:`), 19 of 72 pipelines.
-
-## Unsupported, by reason
-
-| Reason | Count | Pipelines |
-|---|---|---|
-| neither a Nextflow nor a Snakemake pipeline | 7 | The-Bevilacqua-Lab/variantfoldrna, gbouras13/hybracter, kdm9/Acanthophis, metagenlab/MeSS, shandley/hecatomb, sudmantlab/loco-pipe, vanheeringen-lab/seq2science |
-
-Most common: neither a Nextflow nor a Snakemake pipeline, 7 of 72 pipelines.
+Most common: a container image (no rule and no top-level `container:` names an image, and conda does not cover it: a rule that runs without `conda:` or `wrapper:`), 23 of 72 pipelines.
 
 ## Per pipeline
 
@@ -39,7 +35,7 @@ Most common: neither a Nextflow nor a Snakemake pipeline, 7 of 72 pipelines.
 | genomic-medicine-sweden/tomte | 4.2.0 | catalog | nextflow | ready |
 | sanger-tol/variantcalling | 2.1.1 | catalog | nextflow | ready |
 | phac-nml/gasclustering | 0.8.3 | catalog | nextflow | ready |
-| sudmantlab/loco-pipe | v0.1.0 | catalog | - | unsupported |
+| sudmantlab/loco-pipe | v0.1.0 | catalog | snakemake | overlay |
 | PGScatalog/pgsc_calc | v2.3.0 | catalog | nextflow | ready |
 | TurakhiaLab/ROADIES | v0.2.0 | catalog | snakemake | overlay |
 | genomic-medicine-sweden/nallo | 0.13.0 | catalog | nextflow | ready |
@@ -47,17 +43,17 @@ Most common: neither a Nextflow nor a Snakemake pipeline, 7 of 72 pipelines.
 | sanger-tol/readmapping | 2.1.3 | catalog | nextflow | ready |
 | ImagoXV/NanoASV | v2.0.0 | catalog | snakemake | overlay |
 | sanger-tol/treeval | 1.5.2 | catalog | nextflow | ready |
-| gbouras13/hybracter | v0.14.1 | catalog | - | unsupported |
+| gbouras13/hybracter | v0.14.1 | catalog | snakemake | overlay |
 | Plant-Food-Research-Open/assemblyqc | 3.2.0 | catalog | nextflow | ready |
-| shandley/hecatomb | v.1.3.4 | catalog | - | unsupported |
+| shandley/hecatomb | v.1.3.4 | catalog | snakemake | overlay |
 | phac-nml/mikrokondo | 0.10.5 | catalog | nextflow | ready |
-| metagenlab/MeSS | v0.12.0 | catalog | - | unsupported |
+| metagenlab/MeSS | v0.12.0 | catalog | snakemake | overlay |
 | genepi/nf-gwas | v1.0.11 | catalog | nextflow | ready |
-| kdm9/Acanthophis | 1.1.0 | catalog | - | unsupported |
+| kdm9/Acanthophis | 1.1.0 | catalog | snakemake | overlay |
 | CDCgov/Mira-nf | v2.3.2 | catalog | nextflow | ready |
-| The-Bevilacqua-Lab/variantfoldrna | v1.2.3 | catalog | - | unsupported |
+| The-Bevilacqua-Lab/variantfoldrna | v1.2.3 | catalog | snakemake | overlay |
 | ebi-pf-team/interproscan6 | 6.0.3.0 | catalog | nextflow | ready |
-| vanheeringen-lab/seq2science | v1.2.6 | catalog | - | unsupported |
+| vanheeringen-lab/seq2science | v1.2.6 | catalog | snakemake | overlay |
 | nextflow-io/rnaseq-nf | v2.4 | catalog | nextflow | ready |
 | sanjaynagi/rna-seq-pop | v2.4.0 | catalog | snakemake | ready |
 | MPUSP/snakemake-bacterial-rnaseq-deseq | v2.2.3 | catalog | snakemake | ready |
