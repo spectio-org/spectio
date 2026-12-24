@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-24T07:10:20Z",
+  "updated_at": "2026-12-24T07:17:18Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2286,10 +2286,10 @@
     },
     "G5-RUN-COMMIT-REBUILD": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-24T07:10:18Z",
-      "finished_at": null,
+      "finished_at": "2026-12-24T07:17:18Z",
       "outputs": [],
       "notes": ""
     },
