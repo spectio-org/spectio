@@ -417,3 +417,6 @@
 {"at": 1798057289.2662778, "usd": 2.04284, "kind": "steer", "step": "steer"}
 {"at": 1798057536.3591502, "usd": 0.5752765000000002, "kind": "lot", "step": "G4-OFFCATALOG-MEASURE"}
 {"at": 1798096097.176331, "usd": 4.2598622, "kind": "lot", "step": "G3-R18-RUN"}
+{"at": 1798096298.6823082, "usd": 0.4097154, "kind": "lot", "step": "G4-CHECK-ENTRY"}
+{"at": 1798096520.2988741, "usd": 0.5192494000000001, "kind": "lot", "step": "G5-RUN-COMMIT-REBUILD"}
+{"at": 1798096612.858943, "usd": 0.7635697000000001, "kind": "lot", "step": "G4-CHECK-ENTRY"}
