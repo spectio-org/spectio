@@ -1324,15 +1324,15 @@ Round 18 greens: NF 42, SMK 50
 | 291 | magmap 1.4.0 | **succeeded** | 91 | `run_01MAM0040J0DFD7XZZFGP30BK2` | new green; parser v2 |
 | 292 | drugresponseeval 1.4.0 | **succeeded** | 80 | `run_01MAM1J9RPR5DHWW53K31DHSS8` | new green; parser v2 |
 | 293 | cutandrun 3.2.2 | failed | 47 | `run_01MAM3386XTEHS3Q9H2QKPF76B` | `pipeline`: [to be validated] `Cannot invoke method optional() on null object`; parser v1 |
-| 294 | readsimulator 1.0.1 | **succeeded** | 47 | `run_01MAM57FE09ZGJKC4ZHWDMCJ0W` | new green; parser v1 |
+| 294 | readsimulator 1.0.1 | **succeeded** | 47 | `run_01MAM57FE09ZGJKC4ZHWDMCJ0W` | **not counted**: only `MULTIQC` ran, no read was simulated; parser v1 |
 | 295 | mag 5.5.0 | **succeeded** | 146 | `run_01MAM5XAMKFMN8HE9RAXAW94FA` | new green |
 
 **What the round shows.**
 
-- 11 of the 19 launches ended `succeeded`, all new whole pipelines. **The target of 50 Nextflow greens is reached (53)**, and with it 100 of 100 over both engines.
+- 11 of the 19 launches ended `succeeded`; 10 count, all new whole pipelines (`readsimulator` ran only `MULTIQC`, so `greens.py` leaves it out). **The target of 50 Nextflow greens is reached (52)**, and with it 100 of 100 over both engines.
 - **`/scratch` was still slow:** one 23 MB jar of `nxf/plugins` read in 4.1 s (about 6 MB/s) before the round.
 - **Pre-pull.** No separate pull job was submitted for this round; only the server's own pre-pull in the head could run. 9 of the 19 heads logged `pre-pull skipped: no JSON document in the inspection`, among them rows 278, 282, 283 and 288, whose images the engine then pulled under its 20 min limit. What the pre-pull did in the other heads is [to be validated] (row 286 shows it retrying a pull).
 - **Changed during the round.** At 14:03, after three rows had ended on the 20 min limit, `apptainer.pullTimeout = "60m"` was added to the round's local `r19/nfconfig` for the rows not yet launched (293 to 295). The server's settings did not change.
 - bamtofastq (row 267) was not rerun: its empty input is not explained.
 
-Round 19 greens: NF 53, SMK 50
+Round 19 greens: NF 52, SMK 50
