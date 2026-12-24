@@ -1336,3 +1336,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-24 18:07 lot G4-OFFCATALOG-FLAG (refract): done, cost $0.4125958
 - 2026-12-24 18:07 lot G6-RESTORE-SCRIPT (refract): done, cost $0.4638334000000001
 - 2026-12-24 18:22 lot G4-OFFCATALOG-CAUSES (sonnet): done, cost $1.8470809000000004
+- 2026-12-24 18:23 lot G3-PREPULL-INSPECT (sonnet): done, cost $0.7019991999999999
