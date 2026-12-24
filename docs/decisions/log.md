@@ -2255,3 +2255,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-CHECK-CERTAIN-FAILURES, G3-AGREEMENT-OVERLAY-NAMED, G3-PREPULL-INSPECT and G4-NXF-PARSER-CORPUS. Rejected G3-SMK-CHECK-MISSING-MODULE. No round 20 until the off-catalog causes are read and a server carries the fixes. The agreement figure that the 90 % goal applies to does not change.
 - **Why.** 52 Nextflow and 50 Snakemake whole pipelines are green, but `check` agrees with the run in 69.5 % of cases. An overlay could supply most of the missing modules, so calling those pipelines `unsupported` would raise the figure with a wrong verdict.
 - **Where.** [Steering review 2026-12-24 17:45](../reviews/steering-2026-12-24-1745.md).
+
+## 2026-12-24 — Steering 18:25: two launch fixes, then round 20 (assumed: steering)
+
+- **Decided.** Admitted G3-CONFIG-FLAT-REGISTRY, G4-CONDA-PKGS-JOBS and G4-R20-RUN, in that order. Round 20 grows from 7 to 11 rows: ecell and eCLIP (off-catalog, a Spectio cause), demultiplex and nascent (two merged fixes to prove). G4-CONDA-PKGS-JOBS launches nothing; eCLIP reruns in the round.
+- **Why.** 14 of 40 off-catalog pipelines are green, and only 3 of the other 26 are traced to Spectio. One server update then tests all the fixes together.
+- **Where.** [Steering review 2026-12-24 18:25](../reviews/steering-2026-12-24-1825.md).
