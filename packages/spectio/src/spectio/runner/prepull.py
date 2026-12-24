@@ -90,6 +90,30 @@ def inspect_document(text: str) -> object:
     raise first or ValueError("no JSON document in the inspection")
 
 
+SAID_MAX = 200
+# URL user info and query strings, and `token=...`-like values: not for a log line.
+URL_SECRET = re.compile(r"(?<=://)[^/\s'\"]*(?=@)|(?<=\?)[^\s'\"]+")
+VALUE_SECRET = re.compile(r"(?i)((?:token|password|secret|key)=)[^\s'\"&]+")
+
+
+def last_said(inspection: Path) -> str:
+    """The last line `nextflow inspect` printed, for the skip line: of its output, else of its
+    errors (`inspect.err`, beside it); Nextflow's pointer to its log is passed over. "" when it
+    printed nothing."""
+    for path in (inspection, inspection.with_suffix(".err")):
+        try:
+            lines = path.read_text(errors="replace").splitlines()
+        except OSError:
+            continue
+        for line in reversed(lines):
+            line = line.strip()
+            if line and not line.startswith("-- Check "):
+                line = URL_SECRET.sub("***", line)
+                line = VALUE_SECRET.sub(r"\1***", line)
+                return "".join(c if c.isprintable() else " " for c in line)[:SAID_MAX]
+    return ""
+
+
 def containers(doc: object) -> list[str]:
     """The unique non-empty container strings of `nextflow inspect -format json`'s output, in
     the order the processes were listed."""
@@ -516,7 +540,8 @@ def main(argv: list[str]) -> int:
     try:
         doc = inspect_document(Path(argv[1]).read_text())
     except (OSError, ValueError) as e:
-        print(f"spectio: pre-pull skipped: {e}")
+        said = last_said(Path(argv[1]))
+        print(f"spectio: pre-pull skipped: {e}" + (f"; it printed: {said}" if said else ""))
         return 0
     binary = next((found for found in map(shutil.which, BINARIES) if found), None)
     if binary is None:
