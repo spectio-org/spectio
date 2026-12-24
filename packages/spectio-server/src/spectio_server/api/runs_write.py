@@ -260,6 +260,33 @@ def _choose(request: Request, body: LaunchIn) -> Chosen:
     return choose(request, body.execution_profile)
 
 
+def _oneof_required(error: Any) -> list[list[str]] | None:
+    """The choices a `oneOf`/`anyOf` error stands for (api §5.12), the names each branch misses,
+    when every error in its context is a `required` one — a nested `oneOf`/`anyOf` whose context
+    is all `required` included. None when a branch failed for another reason, or more than one
+    matched (no context): both stay refusals."""
+    if not error.context:
+        return None
+    branches: list[tuple[Any, list[str]]] = []
+    for sub in error.context:
+        if sub.validator == "required":  # one error per missing name, in the message only
+            quoted = _REQUIRED_NAME.match(sub.message)
+            names = None if quoted is None else [quoted.group(1)]
+        elif sub.validator in ("oneOf", "anyOf"):
+            nested = _oneof_required(sub)
+            # kept as alternatives: "a, b" would read as both being needed
+            names = None if nested is None else [" or ".join(", ".join(n) for n in nested)]
+        else:
+            names = None
+        if names is None:  # a type, an enum, a pattern: the choice stays a refusal
+            return None
+        if branches and branches[-1][0] is sub.schema:  # the same branch of the choice
+            branches[-1][1].extend(names)
+        else:
+            branches.append((sub.schema, names))
+    return [names for _schema, names in branches]
+
+
 def _check_params(
     found: Found, params: dict[str, Any], complete: bool = True, given: frozenset[str] = frozenset()
 ) -> list[dict[str, str]]:
@@ -293,18 +320,24 @@ def _check_params(
     own_defaults: list[dict[str, str]] = []
     for error in errors:
         path = [str(p) for p in error.absolute_path]
-        if error.validator != "required" and path and path[0] not in given:
+        # api §5.12: a `oneOf`/`anyOf` whose branches all miss only a name (nf-core/demultiplex's
+        # `input` or its `flowcell_*` trio) counts as `required`, its message naming the choices
+        choices = _oneof_required(error) if error.validator in ("oneOf", "anyOf") else None
+        # soft/hard by the validator, not the words of the message (CR-04)
+        required = error.validator == "required" or choices is not None
+        if not required and path and path[0] not in given:
             own_defaults.append(
                 {"field": ".".join(["params", *path]), "message": f"{error.message} (a default)"}
             )
             continue
-        # soft/hard by the validator, not the words of the message (CR-04)
-        required = error.validator == "required"
-        if required:  # one error per missing name, in the message only
-            quoted = _REQUIRED_NAME.match(error.message)
+        message = error.message
+        if choices is not None:
+            message = "needs one of: " + "; or ".join(", ".join(names) for names in choices)
+        elif required:  # one error per missing name, in the message only
+            quoted = _REQUIRED_NAME.match(message)
             if quoted is not None:  # the error's own name, not the first missing one (§5.12)
                 path.append(quoted.group(1))
-        entry = {"field": ".".join(["params", *path]), "message": error.message}
+        entry = {"field": ".".join(["params", *path]), "message": message}
         found_errors.append((entry, required))
     if not found_errors:
         return own_defaults

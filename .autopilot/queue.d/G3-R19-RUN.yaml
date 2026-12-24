@@ -1,0 +1,13 @@
+lots:
+  - id: G3-PREPULL-INSPECT
+    status: proposed
+    proposed_by: G3-R19-RUN
+    track: T1
+    goal: G3
+    brief: /Users/tweber/Gits/workspaces/spectio-workspace/briefs/lots/g3-prepull-inspect.md
+    route: sonnet
+    needs: [cluster]
+    exit_check: "uv run -q --no-project --with pytest --with pyyaml python -m pytest packages/spectio/tests/test_prepull.py -q"
+    max_usd: 4
+    max_turns: 100
+    writes: [packages/spectio/src/spectio/runner/prepull.py, packages/spectio/src/spectio/runner/headscript.py, packages/spectio/tests/**, docs/specs/api-and-data-model.md, .autopilot/queue.d/G3-PREPULL-INSPECT.yaml]

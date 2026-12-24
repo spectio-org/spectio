@@ -1,0 +1,19 @@
+lots:
+  - id: G3-CONFIG-FLAT-REGISTRY
+    status: proposed
+    proposed_by: G3-PREPULL-INSPECT
+    track: T1
+    goal: G3
+    brief: lots/g3-config-flat-registry.md
+    route: sonnet
+    needs: []
+    exit_check: "grep -q 'def test_failed_config_listing_pulls_no_unqualified_image' packages/spectio/tests/test_prepull.py && uv run -q --locked pytest -q packages/spectio/tests/test_prepull.py packages/spectio/tests/test_headscript.py"
+    max_usd: 4
+    max_turns: 80
+    writes:
+      - packages/spectio/src/spectio/runner/prepull.py
+      - packages/spectio/src/spectio/runner/headscript.py
+      - packages/spectio/tests/test_prepull.py
+      - packages/spectio/tests/test_headscript.py
+      - docs/specs/api-and-data-model.md
+      - .autopilot/queue.d/G3-CONFIG-FLAT-REGISTRY.yaml

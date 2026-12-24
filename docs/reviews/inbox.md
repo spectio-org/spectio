@@ -3281,3 +3281,4 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) name a moment, and lot G6-RESTORE-DRILL runs it; (b) run the script yourself; (c) accept the restore already made as the proof.
 - **Recommendation:** (a), before the pilots are invited (before 4 January).
 - **State:** open, **not assumed**. Lot G6-RESTORE-SCRIPT only writes the script, with a dry run by default.
+- **Update (steer, 2026-12-24 18:25):** the script is ready, `dev/smoke/dev-internal-restore.sh`. It has never run against a real cluster. Without `--yes` it only lists its steps. Writes made between the backup and the stop are lost, and every user signs in again.

@@ -58,5 +58,5 @@ def test_unflagged_r15_pipeline_is_counted_unknown(tmp_path: Path) -> None:
 def test_first_line_format(tmp_path: Path) -> None:
     lines = oc.report(oc.collect(fixture(tmp_path))).splitlines()
     assert lines[0] == "Off-catalog: NF 1/2, SMK 0/2"
-    assert lines[1] == "Rounds 15-17 without the flag: 1 pipelines, status unknown"
+    assert lines[1] == "Rounds 15-17 without the flag: 1 pipelines"
     assert lines[2] == "nextflow/nf-core/fastqc\tnone"

@@ -20,8 +20,8 @@ ONE_RULE = {
     "snakemake/IKIM-Essen/RiboSnake",
     "snakemake/zavolanlab/mirflowz",
 }
-# Ended "succeeded" without running a single job.
-NO_JOB = {"snakemake/WEHISCORE/CELSeq-pipeline"}
+# Ended "succeeded" without doing the pipeline's work: no job at all, or only the final MultiQC report.
+NO_JOB = {"snakemake/WEHISCORE/CELSeq-pipeline", "nextflow/nf-core/readsimulator"}
 SAME = {"snakemake/star-arriba-fusion-calling": "snakemake/snakemake-workflows/star-arriba-fusion-calling"}
 PARTIAL = {f"nextflow/nf-core/{m}" for m in MODULES} | ONE_RULE | NO_JOB
 

@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-24T07:35:18Z",
+  "updated_at": "2026-12-24T17:23:01Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2317,6 +2317,60 @@
       "attempts": 0,
       "started_at": "2026-12-24T07:23:16Z",
       "finished_at": "2026-12-24T07:35:18Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R19-RUN": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-24T07:35:26Z",
+      "finished_at": "2026-12-24T16:39:45Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-ONEOF-REQUIRED": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-24T07:35:28Z",
+      "finished_at": "2026-12-24T16:40:08Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-OFFCATALOG-FLAG": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-24T16:44:59Z",
+      "finished_at": "2026-12-24T17:07:24Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-RESTORE-SCRIPT": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-24T16:45:02Z",
+      "finished_at": "2026-12-24T17:07:30Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-OFFCATALOG-CAUSES": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-24T17:07:38Z",
+      "finished_at": "2026-12-24T17:22:22Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-PREPULL-INSPECT": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-24T17:07:40Z",
+      "finished_at": "2026-12-24T17:23:01Z",
       "outputs": [],
       "notes": ""
     }

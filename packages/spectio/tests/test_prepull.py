@@ -738,3 +738,45 @@ def test_a_pull_job_killed_for_memory_is_submitted_again_with_double_the_memory(
     assert "spectio: image pull job ran out of memory at 8G: again with 16G" in done.stdout
     assert (slurm_env / "sbatch.args.mem").read_text().split() == ["--mem=8G", "--mem=16G"]
     assert (cache / simple_name(FASTQC)).exists()
+
+
+# `.spectio/inspect.err` of run_01MAKG17G1YPBTY54WWV9RSW76 (nascent, round 19, row 278), paths
+# shortened: `config -flat`'s error, then what `inspect` wrote when `timeout` stopped it.
+NASCENT_INSPECT_ERR = """\
+ERROR ~ Unable to parse config file: '/scratch/u/pipelines/nf-core/nascent/2.3.0/nextflow.config'
+
+  Cannot read config file include: https://raw.githubusercontent.com/nf-core/configs/master/nfcore_custom.config
+
+
+ -- Check '/scratch/u/runs/r/launch/.spectio/nextflow.log' file for details
+ERROR ~ Session shutdown already initiated -- Hook cannot be added: nextflow.processor.TaskPollingMonitor$_start_closure1
+
+ -- Check '/scratch/u/runs/r/launch/.spectio/nextflow.log' file for details
+"""  # noqa: E501
+
+
+@pytest.mark.parametrize(
+    ("out", "err", "said"),
+    [
+        ("", NASCENT_INSPECT_ERR, "ERROR ~ Session shutdown already initiated -- Hook cannot"),
+        ("WARN: x\nPipeline failed\n\n", NASCENT_INSPECT_ERR, "Pipeline failed"),
+        (
+            "",
+            "Cannot get https://bot:hunter2@host/a?sig=hunter2 token=hunter2\x1b[0m\n",
+            "Cannot get https://***@host/a?*** token=***",
+        ),
+        ("", "x" * 5000 + "\n", "x" * 200),
+    ],
+)
+def test_skip_says_what_inspect_printed(tmp_path: Path, out: str, err: str, said: str) -> None:
+    """The skip line carries the last line `nextflow inspect` printed (its stderr when it wrote
+    no output), without the pointer to the log, with no secret and no control character, cut."""
+    inspect = tmp_path / "inspect.json"
+    inspect.write_text(out)
+    (tmp_path / "inspect.err").write_text(err)
+    done = run_prepull(inspect, tmp_path / "cache")
+    assert done.returncode == 0, done.stderr
+    skipped = "spectio: pre-pull skipped: no JSON document in the inspection; it printed: "
+    assert done.stdout.startswith(skipped + said)
+    assert "hunter2" not in done.stdout
+    assert len(done.stdout) <= len(skipped) + 201

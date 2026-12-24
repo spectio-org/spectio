@@ -79,8 +79,9 @@ SLURM_CORES = 8
 LIST_RULES_S = 120
 # `nextflow inspect -format json` before the run: it names the pipeline's images without
 # running a task (CmdInspect.groovy, ContainersInspector.renderJson), for the pre-pull below;
-# bounded like the listing, for a pipeline whose configuration takes long to read.
-INSPECT_S = 900
+# bounded, for a pipeline whose configuration takes long to read. 30 min: on a slow shared file
+# system (login1, round 19) the inspections that ended took 336 to 894 s and 900 s cut others.
+INSPECT_S = 1800
 # `--foreground` keeps the listing in the head's process group, so a Cancel's signal reaches
 # it; the cancel marker, written before the signal, is checked again after it, so the engine
 # never starts once the run is cancelled (CR-P3T27-01).

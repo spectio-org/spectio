@@ -3,6 +3,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: niekwit/rna-seq-salmon-deseq2
+  off_catalog: false
   version: v0.9.0
   software: conda
   why: 'item 2: family L on 9.16.1 with the defaults-channel mapping'
@@ -13,6 +14,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: tdayris/fair_fastqc_multiqc
+  off_catalog: false
   version: 2.5.1
   software: conda
   directory: .test
@@ -25,6 +27,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: tdayris/fair_rnaseq_salmon_quant
+  off_catalog: false
   version: 1.3.1
   software: conda
   directory: .test
@@ -37,6 +40,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: tdayris/fair_bowtie2_mapping
+  off_catalog: false
   version: 4.4.1
   software: conda
   directory: .test
@@ -49,6 +53,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: tdayris/fair_star_mapping
+  off_catalog: false
   version: 1.3.3
   software: conda
   directory: .test
@@ -61,6 +66,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: tdayris/fair_gatk_mutect2
+  off_catalog: false
   version: 1.5.4
   software: conda
   directory: .test
@@ -73,6 +79,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: tdayris/fair_macs2_calling
+  off_catalog: false
   version: 3.2.2
   software: conda
   directory: .test
@@ -86,6 +93,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: arog-bioinfo/MeeW-Preprocessing
+  off_catalog: true
   version: 7fc1c0385b41a61bedd570624e1da6338fda6a22
   software: conda
   directory: .test
@@ -96,6 +104,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: arog-bioinfo/MeeW-Assembly
+  off_catalog: true
   version: bc541feb974edd1d9b85967a114e50e71fe59811
   software: conda
   directory: .test
@@ -106,6 +115,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: cmc-aau/snakemake_project_template
+  off_catalog: false
   version: d3cc59620cdcc231833c82d78d5f5dd8420eb0fb
   software: conda
   directory: .test
@@ -116,6 +126,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: MarieRiisgaard/snakemake_usearch_primertrim_and_subset
+  off_catalog: false
   version: v1.2.0
   software: conda
   directory: .test
@@ -126,6 +137,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: b-brankovics/smkwf-STRAf-typing
+  off_catalog: false
   version: v1.0.0
   software: conda
   directory: .test
@@ -137,6 +149,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: katarinagresova/wf-riboseq-align
+  off_catalog: false
   version: e2f9f68a320e09ca9dad70a458dcf2f19830e86b
   software: conda
   directory: .test
@@ -147,6 +160,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: katarinagresova/wf-miRNA-EV
+  off_catalog: false
   version: v0.1.0
   software: conda
   directory: .test
@@ -157,6 +171,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: Daneshpajouh/callbench
+  off_catalog: false
   version: v1.0.2
   software: conda
   directory: .tests/integration
@@ -168,6 +183,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: genomika-lt/qualigo
+  off_catalog: true
   version: 9137971679358eadbd37add01d35fa2d3c78216c
   software: conda
   directory: .test
@@ -178,6 +194,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: Phlya/tagmap
+  off_catalog: false
   version: bf1522ddd75e1fa23cdc14deccb1010ef91770e6
   software: conda
   directory: .test
@@ -188,6 +205,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: logsdon-lab/Snakemake-CutNRun
+  off_catalog: false
   version: v0.0.1
   software: conda
   directory: .
@@ -198,6 +216,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: plycrsk/rna-seq-star-deseq2
+  off_catalog: false
   version: v1.2.1
   software: conda
   directory: .test
@@ -221,6 +240,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: isaacvock/fastq2EZbakR
+  off_catalog: false
   version: v1.1.1
   software: conda
   directory: .test
@@ -231,6 +251,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: niekwit/crispr-screens
+  off_catalog: false
   version: v1.4.0
   software: conda
   directory: .test_bagel2
@@ -242,6 +263,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: benson1231/snakemake-rnaseq
+  off_catalog: false
   version: v1.4.0
   software: conda
   directory: workflow
@@ -253,6 +275,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: fsu-schubert-battery/snakemake-ecell-workflow
+  off_catalog: true
   version: v0.1.0
   software: conda
   directory: .test
@@ -264,6 +287,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: EichlerLab/CDR-Finder
+  off_catalog: false
   version: v1.0.5
   software: conda
   directory: .
@@ -274,6 +298,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: aryazand/genome_browser_workflow
+  off_catalog: false
   version: ee4a7ee504efc8f7d6598d3490b07f7e425695ef
   software: conda
   directory: .test
@@ -285,6 +310,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: niekwit/rna-seq-star-tetranscripts
+  off_catalog: false
   version: v0.9.0
   software: conda
   why: 'item 2: family L on 9.16.1 with the defaults-channel mapping'
@@ -295,6 +321,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: snakemake-workflows/dna-seq-varlociraptor
+  off_catalog: false
   version: v6.13.1
   software: conda
   why: 'item 1: pipe group needs 10 cores, head gives 8 (patterns note decision 4)'
@@ -305,6 +332,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: niekwit/methyl-seq
+  off_catalog: false
   version: v0.6.0
   software: conda
   why: 'item 2: family L on 9.16.1 with the defaults-channel mapping'
@@ -315,6 +343,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: niekwit/smallRNA-seq
+  off_catalog: false
   version: v0.7.0
   software: conda
   why: 'item 1: engine pick (note section 4), te_small reads params; 9.16.1'
