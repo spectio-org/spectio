@@ -3266,3 +3266,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Recommendation:** A. It is what depictio's Users and Projects pages do and what admin-and-operations §2.1 describes, and one rule fits every list. B is better only if editing the members of many groups in a row is the main use. States and phone are drawn for A.
 - **API gaps either way** (dashed underline on the boards): `GET /admin/users` has no sign-in source, last login, tokens or projects; `GET /runners` lists only the caller's own runners, without owner or last heartbeat; there is no `GET /admin/health`, no runner diagnostics call and no source for the nav badges.
 - **State:** open, **not assumed** (a UI board choice is Thomas's). To answer, add a line `board chosen: G7-BUILD-ADMIN (layout A)`, or `(layout B)`; build lot G7-BUILD-ADMIN waits on it.
+
+### #260 · Corpus server on a slow `/scratch`: three settings changed (G3-R18-RUN, 2026-12-24)
+
+- **What:** `nextflow -version` passed the 90 s login-shell limit and the head's first HTTPS download failed. For round 18, `SPECTIO_LOGIN_SHELL_TIMEOUT` went from 90 to 900 (server restarted), `nextflow.sh` sets parser v2 for eight typed-params pipelines, and each launch points `custom_config_base` at empty local files. Originals are in `spectio-t1/r18bak/`.
+- **Options:** (a) keep the settings for later rounds; (b) restore them once `/scratch` is fast again; (c) let the engine and its JVM live on node-local `/tmp`, an exception to the "`/scratch/tweber` only" rule.
+- **Recommendation:** (a). They cost nothing on a fast filesystem. (c) is yours to decide and was not done.
+- **State:** open. *Assumed: G3-R18-RUN:* (a).
