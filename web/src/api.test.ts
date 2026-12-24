@@ -174,6 +174,7 @@ const SAMPLES: Record<string, object> = {
     owner_principal_id: null,
     params: {},
     external_refs: [],
+    depictio: null,
     stages_note: null,
     stall: null,
     gate: null,
