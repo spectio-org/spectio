@@ -58,40 +58,56 @@ G4 asks for 100 % with no change to the repository, so 26 are left. Their last f
 
 The sample grew by 8 Snakemake pipelines, from 32 to 40, when rounds 15 to 17 were flagged: the figure was NF 5/10, SMK 5/22 before. 4 of the 8 ended green. The catalog is `data.json` of `snakemake/snakemake-workflow-catalog` at commit `534ef89bf6` ([inbox #227](../reviews/inbox.md)); Nextflow pipelines are off-catalog when outside the nf-core organisation.
 
-The causes come from the latest round table of [T1](T1-corpus.md) that lists the pipeline. "Repository change needed" is a reading of that cause: `no` when it lies in the plan's values, `yes` when the repository's own files block the run.
+"Cause" and "Repository change needed" come from the logs of each row's last failed run (for `CELSeq-pipeline`, its last run), read on login1. "Last class" is the classifier's, not the cause. Each cause starts with its kind: our plan (a missing or wrong value), Spectio, engine environment (a Python package in the engine), pipeline (its own files), data, or not known.
+
+Causes read from the run logs on 2026-12-24: our plan 6, Spectio 3, engine environment 6, pipeline 3, data 5, not known 3 (26 rows).
 
 | Engine | Pipeline | Last class | Cause | Repository change needed |
 |---|---|---|---|---|
-| NF | PGScatalog/pgsc_calc | pipeline | `MATCH_VARIANTS` exits 1 on the test data (not isolated) | not known |
-| NF | ebi-pf-team/interproscan6 | data | the plan gave no `--datadir` | no |
-| NF | genomic-medicine-sweden/nallo | pipeline | Nextflow compile error `String too long` in the pipeline's own module | not known |
-| NF | sanger-tol/readmapping | env | memory kills, then `SAMTOOLS_FAIDX` failed (not isolated) | not known |
-| NF | sanger-tol/treeval | data | the plan's input YAML names files that are not in the repository | no |
-| SMK | ImagoXV/NanoASV | pipeline | `KeyError`: the config lacks a key (`QUAL`) | not known |
-| SMK | MPUSP/snakemake-assembly-postprocessing | env | `paftools_vcf` failed (`libnsl.so.1` in round 11, not re-read) | not known |
-| SMK | MPUSP/snakemake-bacterial-rnaseq-deseq | pipeline | `NotImplementedError` in its own script | not known |
-| SMK | MathiasEskildsen/ONT-AmpSeq | pipeline | numpy import error in an unpinned environment | not known |
-| SMK | The-Bevilacqua-Lab/variantfoldrna | pipeline | `KeyError`: the config lacks a key (`out_dir`) | not known |
-| SMK | TurakhiaLab/ROADIES | pipeline | `IndexError`: upstream wraps the Snakefile in `run_roadies.py` (to be validated) | not known |
-| SMK | WEHISCORE/CELSeq-pipeline | none | the run ended `succeeded` but no job ran (`Neither barcode file or sample sheet was found!`) | not known |
-| SMK | akcorut/kGWASflow | data | its configs name a `test/` directory that no tag has | yes (for its own test) |
-| SMK | baerlachlan/smk-rnaseq-counts | data | its own test GTF and FASTA disagree | yes (for its own test) |
-| SMK | dbespiatykh/TBvar | pipeline | `KeyError: 'L1.srt'`, wildcard ambiguity (to be validated) | not known |
-| SMK | fsu-schubert-battery/snakemake-ecell-workflow | env | a `pip` line names a path relative to the conda prefix, which is shared (to be validated) | not known |
-| SMK | gbouras13/hybracter | pipeline | the Snakefile imports the pipeline's own package, not installed | not known |
-| SMK | genomika-lt/qualigo | env | `multiqc` plot export needs a Chrome browser | not known |
-| SMK | kdm9/Acanthophis | pipeline | the Snakefile imports `natsort`, not installed | not known |
-| SMK | majssssa/ParaChrSNP | pipeline | the root `Snakefile` is a symlink, refused by Spectio's contract | yes (under today's contract) |
-| SMK | metagenlab/MeSS | pipeline | the Snakefile imports the pipeline's own package, not installed | not known |
-| SMK | mywanuo/snakemake-qiaseq-mirna | env | the miRNA and piRNA download rules failed (to be validated) | not known |
-| SMK | niekwit/eCLIP | env | an environment failed in the pre-build (`mapping.yaml`, cause not read) | not known |
-| SMK | shandley/hecatomb | pipeline | its helper packages are not installed | not known |
-| SMK | sudmantlab/loco-pipe | pipeline | the plan's config holds a placeholder path | no |
-| SMK | vanheeringen-lab/seq2science | pipeline | the Snakefile imports `xdg`, not installed | not known |
+| NF | PGScatalog/pgsc_calc | pipeline | not known: `MATCH_VARIANTS`, `OSError: [Errno 16] Device or resource busy` on a rename in its temporary folder; tool or shared filesystem is not shown | not known |
+| NF | ebi-pf-team/interproscan6 | data | our plan: no `--datadir` | no |
+| NF | genomic-medicine-sweden/nallo | pipeline | pipeline: compile error `String too long` (79185 characters, limit 65535) in its own code | not known |
+| NF | sanger-tol/readmapping | env | not known: earlier tasks exit 137; the last job (`SAMTOOLS_SPLITHEADER`, 50M requested) ended `NODE_FAIL` | not known |
+| NF | sanger-tol/treeval | data | our plan: the input YAML gives `busco/subset/` as a relative path and the BUSCO set was not downloaded | no |
+| SMK | ImagoXV/NanoASV | pipeline | our plan: the config keys its wrapper `bin/nanoasv` writes were not passed (`KeyError: QUAL`); no rule declares an environment | not known |
+| SMK | MPUSP/snakemake-assembly-postprocessing | env | our plan (to be validated): run on EL10, where `paftools_vcf` finds no `libnsl.so.1` | no |
+| SMK | MPUSP/snakemake-bacterial-rnaseq-deseq | pipeline | engine environment (to be validated): the rule's pandas cannot unpickle the `snakemake` object made with the engine's (`NotImplementedError`) | no |
+| SMK | MathiasEskildsen/ONT-AmpSeq | pipeline | pipeline: the env of `fix_tax_blast` has no pandas; the job takes the engine's and fails on numpy | not known |
+| SMK | The-Bevilacqua-Lab/variantfoldrna | pipeline | our plan: the config keys its CLI writes from `snk.yaml` were not passed (`KeyError: out_dir`) | no |
+| SMK | TurakhiaLab/ROADIES | pipeline | data: the genomes of `GENOMES: test/test_data` are not in the repository, only links to them (`IndexError`) | not known |
+| SMK | WEHISCORE/CELSeq-pipeline | none | data: `.test/download_test_data.sh` was not run, so no job ran | no |
+| SMK | akcorut/kGWASflow | data | data: its configs name a `test/` directory that no tag has | yes (for its own test) |
+| SMK | baerlachlan/smk-rnaseq-counts | data | data: its own test GTF and FASTA disagree (`subsequence cannot be larger than 540`) | yes (for its own test) |
+| SMK | dbespiatykh/TBvar | pipeline | pipeline: `KeyError: 'L1.srt'` in its `get_fastq`; wildcard ambiguity (to be validated) | not known |
+| SMK | fsu-schubert-battery/snakemake-ecell-workflow | env | Spectio (to be validated): its relative `pip` path resolves under the shared `--conda-prefix` Spectio sets; the archive is in the repository | no |
+| SMK | gbouras13/hybracter | pipeline | engine environment: its own package was not installed (installed since) | no (import); rest not known |
+| SMK | genomika-lt/qualigo | env | not known: `multiqc` plot export starts a browser (kaleido) that closes at once | not known |
+| SMK | kdm9/Acanthophis | pipeline | engine environment: `natsort` was not installed (installed since) | no |
+| SMK | majssssa/ParaChrSNP | pipeline | Spectio: the root `Snakefile` is a symlink, refused by its contract (not a log: the launch is refused) | yes (under today's contract) |
+| SMK | metagenlab/MeSS | pipeline | engine environment: `attrmap` was not installed (installed since) | no (import); rest not known |
+| SMK | mywanuo/snakemake-qiaseq-mirna | env | data: the piRNA download returned a truncated file; the miRNA rule's log is empty | not known |
+| SMK | niekwit/eCLIP | env | Spectio (to be validated): environment builds in jobs fail moving `.partial` files in the per-launch `spectio-conda.*` package cache; why the pre-build failed is not logged | no |
+| SMK | shandley/hecatomb | pipeline | engine environment: `metasnek` was not installed (installed since) | no (import); rest not known |
+| SMK | sudmantlab/loco-pipe | pipeline | our plan: the config and `sample_table.tsv` hold a placeholder path | no |
+| SMK | vanheeringen-lab/seq2science | pipeline | engine environment: `xdg` was not installed (installed since); line 25 also imports `seq2science` itself, installable only with conda | not known |
+
+### Round 20 plan
+
+`tests/pipelines/real/r20/plan.yaml` holds 7 rows that can run again with no repository change: loco-pipe, treeval, interproscan6, assembly-postprocessing, CELSeq-pipeline, variantfoldrna and Acanthophis. Nothing ran. The `prepare`, `config`, `params` and `environment` keys are instructions for the run lot, which applies them.
+
+Left out:
+
+- hecatomb: its databases are 55.4 GB (70 files listed in `dbFiles.yaml`, sizes from the S3 mirror on 2026-12-24).
+- hybracter and MeSS: each needs a config block that only its CLI writes, and hybracter a database install; not prepared.
+- ecell, eCLIP, ParaChrSNP: a Spectio cause, unchanged.
+- deseq, ONT-AmpSeq, seq2science: the engine environment or the rule's environment has not changed.
+- NanoASV, ROADIES: no rule-level environment (NanoASV) or a genome download and an upstream wrapper (ROADIES, to be validated); not prepared.
+- pgsc_calc, nallo, readmapping, TBvar, qualigo, qiaseq: nothing has changed since the last run.
+- kGWASflow, smk-rnaseq-counts: their own test files block them.
 
 ## Next
 
-- [Off-catalog pipelines](#off-catalog-pipelines): 26 are not green; the causes marked `not known` need the run logs.
+- [Off-catalog pipelines](#off-catalog-pipelines): 26 are not green; 7 are planned in round 20, and 3 have a Spectio cause (ecell, eCLIP, ParaChrSNP).
 - The UI capability list, one row per engine in the catalog's Launch form, waits on a board.
 - The image-less Snakemake overlay rule (a pipeline whose every running rule declares `conda:` or `wrapper:` is `ready` with a note) is assumed, pending Thomas (inbox #197).
 - Zero-intrusion item 4 (`NXF_SYNTAX_PARSER`) stays open, justified in [cli §7.6](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit): neither the manifest heuristic nor `nextflow lint` finds the v1-only pipelines, so the value is set per catalog entry or per launch.

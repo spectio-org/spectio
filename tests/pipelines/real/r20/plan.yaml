@@ -1,0 +1,156 @@
+# Run catalog of corpus round 20 (G4-OFFCATALOG-CAUSES, 2026-12-24): off-catalog pipelines that can run again with no change to their repository. Plan only; nothing ran.
+# Causes are from the logs of each row's last failed run (docs/progress/T11-any-pipeline.md, "Off-catalog pipelines"). Values are from the repository at the run's tag (`source`, per key in `why`).
+# Keys of `r14/plan.yaml`, plus `why`; `params`, `config`, `environment` and `prepare` hold what the corrected launch needs. `$DATA` is a data folder of the run lot, outside the pipeline checkout; `$CHECKOUT` is the pipeline checkout.
+# Left out: see docs/progress/T11-any-pipeline.md, "Round 20 plan".
+plan:
+- n: 2
+  wave: 20
+  slot: 1
+  kind: pipeline
+  engine: snakemake
+  location: sudmantlab/loco-pipe
+  version: v0.1.0
+  off_catalog: true
+  software: conda
+  images: 0
+  images_total: 0
+  rerun: false
+  directory: .
+  args: --snakefile workflow/pipelines/loco-pipe.smk --configfile $DATA/loco/config.yaml --sdm conda --cores 2
+  default_mem_mib: 8192
+  prepare:
+  - copy config.yaml, toyfish/docs/sample_table.tsv and toyfish/docs/chr_table.tsv to $DATA/loco, replacing /path/to/loco-pipe with $CHECKOUT
+  - set sample_table and chr_table in the copied config to the copied tables
+  source: https://github.com/sudmantlab/loco-pipe/tree/v0.1.0
+  why: 'Last run: FileNotFoundError on /path/to/loco-pipe/toyfish/docs/chr_table.tsv. config.yaml (basedir, reference, scriptdir) and toyfish/docs/sample_table.tsv hold that placeholder; the toyfish data is in the repository (about 240 MB).'
+- n: 16
+  wave: 20
+  slot: 2
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/treeval
+  version: 1.5.2
+  off_catalog: true
+  software: apptainer
+  images: to be counted
+  images_total: to be counted
+  rerun: false
+  test_profile: test,apptainer
+  params:
+    input: $DATA/treeval/TreeValTinyFullTest.yaml
+  prepare:
+  - curl https://tolit.cog.sanger.ac.uk/test-data/resources/treeval/TreeValTinyData/busco.tar.gz (190 MB), unpacked in $DATA/treeval
+  - copy assets/TreeValTinyFullTest.yaml to $DATA/treeval and set busco.lineages_path to $DATA/treeval/busco/subset/ (layout after unpacking [to be validated])
+  source: https://github.com/sanger-tol/treeval/tree/1.5.2
+  why: 'Last run: No such file or directory: <launch>/busco/subset. assets/TreeValTinyFullTest.yaml gives lineages_path as the relative busco/subset/; the download command is the commented "Download busco data" step of the repository''s CI workflow. The other inputs are URLs.'
+- n: 36
+  wave: 20
+  slot: 3
+  kind: pipeline
+  engine: nextflow
+  location: ebi-pf-team/interproscan6
+  version: 6.0.3.0
+  off_catalog: true
+  software: apptainer
+  images: to be counted
+  images_total: to be counted
+  rerun: false
+  test_profile: test,apptainer
+  params:
+    datadir: $DATA/interproscan
+    applications: Pfam
+  source: https://github.com/ebi-pf-team/interproscan6/tree/6.0.3.0
+  why: 'Last run: "--datadir <DATA-DIR> is required". README.md: `--datadir data` is created and filled by the pipeline. applications is limited to Pfam to keep the download small (value name and size [to be validated]; over 20 GB, drop the row). An earlier image pull of interpro/signalp:6.0i was killed (exit 137) and may recur.'
+- n: 102
+  wave: 20
+  slot: 4
+  kind: pipeline
+  engine: snakemake
+  location: MPUSP/snakemake-assembly-postprocessing
+  version: v1.5.0
+  off_catalog: true
+  software: conda
+  images: 0
+  images_total: 0
+  rerun: false
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yml
+  default_mem_mib: 8192
+  environment: slurm-conda
+  source: https://github.com/MPUSP/snakemake-assembly-postprocessing/tree/v1.5.0
+  why: 'Last run (environment ds-conda-el10): paftools_vcf, "libnsl.so.1: cannot open shared object file" on the EL10 node. slurm-conda is the EL8 partition of the corpus server; login1 (EL8) has /usr/lib64/libnsl.so.1, a compute node was not checked [to be validated].'
+- n: 261
+  wave: 20
+  slot: 5
+  kind: pipeline
+  engine: snakemake
+  engine_version: '9.16.1'
+  location: WEHISCORE/CELSeq-pipeline
+  version: v0.2.2
+  off_catalog: true
+  software: conda
+  images: 0
+  images_total: 0
+  rerun: false
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  default_mem_mib: 8192
+  prepare:
+  - run .test/download_test_data.sh from the .test directory of the run's copy (barcode_anno.csv and two fastq.gz from LuyiTian/scPipe)
+  source: https://github.com/WEHISCORE/CELSeq-pipeline/tree/v0.2.2
+  why: 'Last run: "Neither barcode file or sample sheet was found!", no job ran. config.yaml reads metadata/barcode_anno.csv, which .test/download_test_data.sh fetches; the script was never run.'
+- n: 34
+  wave: 20
+  slot: 6
+  kind: pipeline
+  engine: snakemake
+  location: The-Bevilacqua-Lab/variantfoldrna
+  version: v1.2.3
+  off_catalog: true
+  software: conda
+  images: 0
+  images_total: 0
+  rerun: false
+  directory: .
+  args: --snakefile src/variantfoldrna/workflow/Snakefile --sdm conda --cores 2
+  default_mem_mib: 8192
+  config:
+    tmp_dir: none
+    out_dir: none
+    chunks: -1
+    vcf: $CHECKOUT/tests/test_data/pipeline_input/saccharomyces_cerevisiae_subset.vcf
+    gff: $CHECKOUT/tests/test_data/pipeline_input/yeast_gene_model.gff3
+    ref_genome: $CHECKOUT/tests/test_data/pipeline_input/yeast_ref_genome.fa
+    csv: none
+    flank_len: 50
+    spliced: false
+    canonical: false
+    variant_annotation_type: All
+    temperature: '37.0'
+    temp_step: 5
+    chromosome: none
+    ribosnitch_prediction_tool: SNPfold
+    riprap_min_window: 3
+  source: https://github.com/The-Bevilacqua-Lab/variantfoldrna/tree/v1.2.3
+  why: 'Last run: KeyError out_dir. The keys are written by the pipeline''s CLI: defaults from src/variantfoldrna/snk.yaml (hyphen read as underscore [to be validated]), inputs from tests/test_all_variantfoldrna_functionality.sh.'
+- n: 30
+  wave: 20
+  slot: 7
+  kind: pipeline
+  engine: snakemake
+  location: kdm9/Acanthophis
+  version: 1.1.0
+  off_catalog: true
+  software: conda
+  images: 0
+  images_total: 0
+  rerun: false
+  directory: tests
+  args: --snakefile acanthophis/template/workflow/Snakefile --configfile tests/.config_quick.yml --sdm conda --cores 2
+  test_config: tests/.config_quick.yml
+  default_mem_mib: 8192
+  prepare:
+  - 'in tests/ of the run''s copy: snakemake -s Snakefile.generate-rawdata --sdm conda (downloads NCBI taxdump, the kaiju viruses and kraken viral databases; kraken is 376 MB, the others [to be validated])'
+  source: https://github.com/kdm9/Acanthophis/tree/1.1.0
+  why: 'Last run (2026-12-20 01:13): No module named natsort. natsort and acanthophis were installed in the corpus engine at 23:58 that day. The test data is generated, see tests/Snakefile.generate-rawdata.'
