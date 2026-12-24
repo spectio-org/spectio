@@ -153,6 +153,9 @@ def alice(
     command = [sys.executable, str(tmp_path / "cli.py")]
     opts = DepictioOpts(command=command, url=tool.url)
     person.connected = Runner(person, tmp_path / "runner", opts)
+    until = time.monotonic() + 20
+    while not bound.app.state.channel.online(person.runner_id) and time.monotonic() < until:
+        time.sleep(0.01)
     yield person
     person.connected.stop.set()
     person.connected.thread.join(10)

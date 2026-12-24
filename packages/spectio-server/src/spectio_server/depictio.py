@@ -71,9 +71,10 @@ class Depictio:
             send = self._sends.get(run_id)
         if send is not None and send.state == "sending":
             return {"state": "sending", "detail": None}
-        # `refs` may have been read just before the end of the send: its own word counts too
         if any(r.ref.startswith("depictio:dashboard/") for r in refs):
             return {"state": "sent", "detail": send.detail if send else None}
+        if send is not None and send.state == "sent":  # `refs` were read just before its end:
+            return {"state": "sending", "detail": None}  # the page asks again, told by `notify`
         if send is not None:
             return {"state": send.state, "detail": send.detail}
         return {"state": "ready" if run_state == "succeeded" else "not-ready", "detail": None}

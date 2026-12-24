@@ -11,8 +11,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from spectio.config import DepictioOpts, Settings, write_config
+from spectio.refs import ExternalRef
 from spectio.runner.rundir import read_refs, run_paths
-from spectio_server.depictio import _project
+from spectio_server.depictio import Depictio, _project
 from spectio_server.store.writer import Writer
 
 from .conftest import RUNS, client_for, launch
@@ -114,6 +115,19 @@ def test_a_succeeded_run_is_sent_and_linked(
     assert argv[:2] == ["ingest", "/g/out"] and "--update-config" in argv
     assert argv[2] == f"--project={run['name'].replace('/', '-')}"  # it ends with the short ID
     assert not any(a.startswith("--template") for a in argv) and secrets == []
+
+
+def test_a_page_read_as_the_send_ends_asks_again() -> None:
+    """It is never told `sent` without the dashboard's link: it would stop asking (2026-12-24)."""
+    refs = [ExternalRef(ref=BOARD, role="result")]
+    kept: list[str] = []
+    sends = Depictio(DepictioOpts(), lambda *args: (refs, None), lambda *args: None, kept.append)
+    sends.start("run_1", "me", "/r", "n", None)
+    until = time.monotonic() + 10
+    while not kept and time.monotonic() < until:
+        time.sleep(0.01)
+    assert sends.state("run_1", "succeeded", [])["state"] == "sending"
+    assert sends.state("run_1", "succeeded", refs)["state"] == "sent"
 
 
 def test_a_projects_name_is_one_depictio_finds_again() -> None:
