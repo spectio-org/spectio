@@ -2249,3 +2249,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G4-ONEOF-REQUIRED, G4-OFFCATALOG-FLAG, G4-OFFCATALOG-CAUSES and G6-RESTORE-SCRIPT. G3-R19-RUN stays next on the cluster. The restore drill itself waits for Thomas (inbox #261).
 - **Why.** 10 of 32 off-catalog pipelines are green, and for 16 of the other 22 it is not known whether their repository would have to change. Spectio refused nf-core/demultiplex although its test profile sets the input. G6 has one restore made by hand and no log.
 - **Where.** [Steering review 2026-12-24 08:25](../reviews/steering-2026-12-24-0825.md).
+
+## 2026-12-24 — Steering 17:45: the run target is reached, the effort moves to `check` (assumed: steering)
+
+- **Decided.** Admitted G3-CHECK-CERTAIN-FAILURES, G3-AGREEMENT-OVERLAY-NAMED, G3-PREPULL-INSPECT and G4-NXF-PARSER-CORPUS. Rejected G3-SMK-CHECK-MISSING-MODULE. No round 20 until the off-catalog causes are read and a server carries the fixes. The agreement figure that the 90 % goal applies to does not change.
+- **Why.** 52 Nextflow and 50 Snakemake whole pipelines are green, but `check` agrees with the run in 69.5 % of cases. An overlay could supply most of the missing modules, so calling those pipelines `unsupported` would raise the figure with a wrong verdict.
+- **Where.** [Steering review 2026-12-24 17:45](../reviews/steering-2026-12-24-1745.md).
