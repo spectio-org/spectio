@@ -50,11 +50,13 @@ Unsupported: 10 pipelines written in DSL1, which Nextflow 22.12 and later cannot
 
 ## Off-catalog pipelines
 
-Counted on 2026-12-23 by `python3 tests/pipelines/real/offcatalog.py` (needs `pyyaml`), from the plan rows flagged `off_catalog: true` of rounds 9 to 14 and `history.jsonl`. Only whole pipelines count.
+Counted on 2026-12-24 by `python3 tests/pipelines/real/offcatalog.py` (needs `pyyaml`), from the plan rows flagged `off_catalog: true` of rounds 9 to 17 and `history.jsonl`. Only whole pipelines count.
 
-Off-catalog: NF 5/10, SMK 5/22
+Off-catalog: NF 5/10, SMK 9/30
 
-G4 asks for 100 % with no change to the repository, so 22 are left. Their last failure is `pipeline` for 15, `data` for 4, `env` for 3, `spectio` for none. Rounds 15 to 17 do not carry the flag: 74 of their pipelines have an unknown status and are not counted.
+G4 asks for 100 % with no change to the repository, so 26 are left. Their last failure is `pipeline` for 15, `data` for 4, `env` for 6, `spectio` for none; one (`CELSeq-pipeline`) has no failed run but ran no job, so it does not count as green.
+
+The sample grew by 8 Snakemake pipelines, from 32 to 40, when rounds 15 to 17 were flagged: the figure was NF 5/10, SMK 5/22 before. 4 of the 8 ended green. The catalog is `data.json` of `snakemake/snakemake-workflow-catalog` at commit `534ef89bf6` ([inbox #227](../reviews/inbox.md)); Nextflow pipelines are off-catalog when outside the nf-core organisation.
 
 The causes come from the latest round table of [T1](T1-corpus.md) that lists the pipeline. "Repository change needed" is a reading of that cause: `no` when it lies in the plan's values, `yes` when the repository's own files block the run.
 
@@ -71,13 +73,17 @@ The causes come from the latest round table of [T1](T1-corpus.md) that lists the
 | SMK | MathiasEskildsen/ONT-AmpSeq | pipeline | numpy import error in an unpinned environment | not known |
 | SMK | The-Bevilacqua-Lab/variantfoldrna | pipeline | `KeyError`: the config lacks a key (`out_dir`) | not known |
 | SMK | TurakhiaLab/ROADIES | pipeline | `IndexError`: upstream wraps the Snakefile in `run_roadies.py` (to be validated) | not known |
+| SMK | WEHISCORE/CELSeq-pipeline | none | the run ended `succeeded` but no job ran (`Neither barcode file or sample sheet was found!`) | not known |
 | SMK | akcorut/kGWASflow | data | its configs name a `test/` directory that no tag has | yes (for its own test) |
 | SMK | baerlachlan/smk-rnaseq-counts | data | its own test GTF and FASTA disagree | yes (for its own test) |
 | SMK | dbespiatykh/TBvar | pipeline | `KeyError: 'L1.srt'`, wildcard ambiguity (to be validated) | not known |
+| SMK | fsu-schubert-battery/snakemake-ecell-workflow | env | a `pip` line names a path relative to the conda prefix, which is shared (to be validated) | not known |
 | SMK | gbouras13/hybracter | pipeline | the Snakefile imports the pipeline's own package, not installed | not known |
+| SMK | genomika-lt/qualigo | env | `multiqc` plot export needs a Chrome browser | not known |
 | SMK | kdm9/Acanthophis | pipeline | the Snakefile imports `natsort`, not installed | not known |
 | SMK | majssssa/ParaChrSNP | pipeline | the root `Snakefile` is a symlink, refused by Spectio's contract | yes (under today's contract) |
 | SMK | metagenlab/MeSS | pipeline | the Snakefile imports the pipeline's own package, not installed | not known |
+| SMK | mywanuo/snakemake-qiaseq-mirna | env | the miRNA and piRNA download rules failed (to be validated) | not known |
 | SMK | niekwit/eCLIP | env | an environment failed in the pre-build (`mapping.yaml`, cause not read) | not known |
 | SMK | shandley/hecatomb | pipeline | its helper packages are not installed | not known |
 | SMK | sudmantlab/loco-pipe | pipeline | the plan's config holds a placeholder path | no |
@@ -85,7 +91,7 @@ The causes come from the latest round table of [T1](T1-corpus.md) that lists the
 
 ## Next
 
-- [Off-catalog pipelines](#off-catalog-pipelines): 22 are not green; the causes marked `not known` need the run logs.
+- [Off-catalog pipelines](#off-catalog-pipelines): 26 are not green; the causes marked `not known` need the run logs.
 - The UI capability list, one row per engine in the catalog's Launch form, waits on a board.
 - The image-less Snakemake overlay rule (a pipeline whose every running rule declares `conda:` or `wrapper:` is `ready` with a note) is assumed, pending Thomas (inbox #197).
 - Zero-intrusion item 4 (`NXF_SYNTAX_PARSER`) stays open, justified in [cli §7.6](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit): neither the manifest heuristic nor `nextflow lint` finds the v1-only pipelines, so the value is set per catalog entry or per launch.

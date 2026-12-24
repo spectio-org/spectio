@@ -6,8 +6,8 @@
 Off-catalog rows are the plan rows with off_catalog: true; only whole pipelines count
 (kind: pipeline), never a rule or module row. A pipeline is green when it is in greens.py's
 greens (which already drops the partial ones); otherwise the class of its last failed
-history row is shown. Rounds 15-17 added pipelines with no off_catalog value in any plan:
-their status is unknown, they are only counted.
+history row is shown. Rounds 15-17 rows are flagged like the earlier ones; unknown counts
+their pipeline rows that still lack an off_catalog value, 0 when every row is flagged.
 """
 import json
 import sys
@@ -58,7 +58,7 @@ def collect(directory: Path = Path(__file__).parent) -> dict:
 def report(data: dict) -> str:
     nf, smk = data["nextflow"], data["snakemake"]
     lines = [f"Off-catalog: NF {nf[0]}/{nf[1]}, SMK {smk[0]}/{smk[1]}",
-             f"Rounds 15-17 without the flag: {data['unknown']} pipelines, status unknown"]
+             f"Rounds 15-17 without the flag: {data['unknown']} pipelines"]
     lines += [f"{key}\t{cls}" for key, cls in data["not_green"]]
     return "\n".join(lines)
 

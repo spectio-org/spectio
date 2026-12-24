@@ -3,6 +3,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: b-brankovics/smkwf-oligo-screening
+  off_catalog: false
   version: fe41f149e8199b491ff5656709ef363626cf058f
   software: conda
   directory: .test
@@ -14,6 +15,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: csoneson/ARMOR
+  off_catalog: false
   version: v1.5.12
   software: conda
   directory: .
@@ -25,6 +27,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: khushalsingh999267/clinvar-snakemake-pipeline
+  off_catalog: false
   version: ab9bad6a526c212cc05f24b34dd827bced997c14
   software: conda
   directory: .
@@ -35,6 +38,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: jbloomlab/nextstrain-prot-titers-tree
+  off_catalog: false
   version: 1.9.0
   software: conda
   directory: .
@@ -46,6 +50,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: tpinotti/ybyra
+  off_catalog: false
   version: v0.7.0
   software: conda
   directory: example
@@ -57,6 +62,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: b-brankovics/bwa-gatk-fasttree-smkwf
+  off_catalog: false
   version: bcb839f16b81c5b9334878bfa2b83b8e6bb06d45
   software: conda
   directory: .test
@@ -68,6 +74,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: altintasali/GTFforge
+  off_catalog: false
   version: v0.1.0
   software: conda
   directory: .
@@ -79,6 +86,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: altintasali/TEchimera-pipe
+  off_catalog: false
   version: v0.1.0
   software: conda
   directory: .
@@ -90,6 +98,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: Javannio/aedes-variant-calling
+  off_catalog: false
   version: v0.1.3
   software: conda
   directory: .
@@ -101,6 +110,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: logsdon-lab/Snakemake-HumAS-HMMER
+  off_catalog: false
   version: cdb127736ec24516920eecef2b640d5b45eca71d
   software: conda
   directory: .
@@ -111,6 +121,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: tbooth/pod5_by_pore
+  off_catalog: false
   version: 1c5f7ef9fa96637e20083686c5624e9164c4c7f4
   software: conda
   directory: .
@@ -122,6 +133,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: rdenise/hhsuite_workflow
+  off_catalog: false
   version: 0.1.6
   software: conda
   directory: .test
@@ -132,6 +144,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: isaacvock/THE_Aligner
+  off_catalog: false
   version: v1.0.0
   software: conda
   directory: .test
@@ -142,6 +155,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: isaacvock/NRsim
+  off_catalog: true
   version: c0e454c6a899485fa89eea9a20d29b253eca78f5
   software: conda
   directory: .test
@@ -152,6 +166,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: bethanyyk/DENV_simulations
+  off_catalog: false
   version: ad21c9d4d68199b37579c41caf56f8c41a5f0f37
   software: conda
   directory: .
@@ -162,6 +177,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: milesroberts-123/snake-mk
+  off_catalog: false
   version: e332aec5d83dff9d2a5f8f49c2a06ce9d8d62300
   software: conda
   directory: .test
@@ -173,6 +189,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: logsdon-lab/Snakemake-srf
+  off_catalog: false
   version: 718567d15c2716dd35e81f87bc7a15f41dcb5692
   software: conda
   directory: .
@@ -184,6 +201,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: logsdon-lab/Snakemake-NucFlag
+  off_catalog: false
   version: v0.2.3.1
   software: conda
   directory: .
@@ -194,6 +212,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: artblakey19/BulkRNAseq-Analyzer
+  off_catalog: false
   version: 8b4dc3717d07b58242d0cfed6d1ba666d4904bb3
   software: conda
   directory: .
@@ -205,6 +224,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: mbilal-OU/PathogenPhyloFlow
+  off_catalog: false
   version: v0.1.0
   software: conda
   directory: .
@@ -215,6 +235,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: matsengrp/mat-pcp
+  off_catalog: true
   version: 882d24458bd33771336bf18455fba4b87f7d0ecb
   software: conda
   directory: .
@@ -226,6 +247,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: ToLeWeiss/RNA-Seq-analysis
+  off_catalog: false
   version: 6fc1346d873ab4e04743e9b0c41c273e0fd177c0
   software: conda
   directory: .test
@@ -237,6 +259,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: WEHISCORE/CELSeq-pipeline
+  off_catalog: true
   version: v0.2.2
   software: conda
   directory: .test
@@ -248,6 +271,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: mywanuo/snakemake-qiaseq-mirna
+  off_catalog: true
   version: fa6eb2b80443d79fd8f50c25446f35aea6956e24
   software: conda
   directory: .test
@@ -259,6 +283,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: IKIM-Essen/ERMA
+  off_catalog: false
   version: v1.0.0
   software: conda
   directory: .
@@ -270,6 +295,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: snakemake-workflows/calculate-codon-usage
+  off_catalog: false
   version: v1.0.0
   software: conda
   directory: .test
@@ -280,6 +306,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: MPUSP/snakemake-bacterial-riboseq
+  off_catalog: false
   version: v1.6.0
   software: conda
   directory: .
@@ -290,6 +317,7 @@ plan:
   kind: pipeline
   engine: snakemake
   location: snakemake-workflows/dna-seq-short-read-circle-map
+  off_catalog: false
   version: v1.3.0
   software: conda
   directory: .test
