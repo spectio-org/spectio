@@ -1,0 +1,4 @@
+lots:
+  - {id: G4-NXF-PARSER-CORPUS, status: proposed, proposed_by: G4-NXF-PARSER-LAUNCH, track: T4, goal: G4, brief: lots/g4-nxf-parser-corpus.md, route: sonnet, needs: [], max_usd: 3, max_turns: 50,
+     writes: ["tests/pipelines/real/**"],
+     exit_check: "grep -q 'def test_row_sends_the_parser' tests/pipelines/real/test_via_spectio.py && uv run -q --all-packages pytest tests/pipelines/real/test_via_spectio.py -q -k parser"}

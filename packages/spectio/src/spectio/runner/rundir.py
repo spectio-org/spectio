@@ -85,6 +85,8 @@ class Workflow(BaseModel):
     # directory of the pipeline, and its file targets
     workflow_profile: InPipeline | None = None
     targets: Targets | None = None
+    # Nextflow: this launch's parser, over `[engines] nxf_syntax_parser` (api §5.6)
+    nxf_syntax_parser: Literal["v1", "v2"] | None = None
 
 
 class RunManifest(BaseModel):

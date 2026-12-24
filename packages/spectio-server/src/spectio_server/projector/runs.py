@@ -52,8 +52,9 @@ STRICT_PARSER_MARKERS = (
     "Config parsing failed",
 )
 STRICT_PARSER_HINT = (
-    ' The pipeline\'s config uses the old syntax: set [engines] nxf_syntax_parser = "v1"'
-    " in spectio.toml (NXF_SYNTAX_PARSER, see https://docs.seqera.io/nextflow/strict-syntax)."
+    ' The pipeline\'s config uses the old syntax: launch with workflow.nxf_syntax_parser = "v1",'
+    ' or set [engines] nxf_syntax_parser = "v1" in spectio.toml'
+    " (NXF_SYNTAX_PARSER, see https://docs.seqera.io/nextflow/strict-syntax)."
 )
 
 

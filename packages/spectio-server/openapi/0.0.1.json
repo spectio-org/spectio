@@ -9361,6 +9361,21 @@
             ],
             "title": "Main Script"
           },
+          "nxf_syntax_parser": {
+            "anyOf": [
+              {
+                "enum": [
+                  "v1",
+                  "v2"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nxf Syntax Parser"
+          },
           "params_file": {
             "anyOf": [
               {
@@ -9813,6 +9828,21 @@
               }
             ],
             "title": "Main Script"
+          },
+          "nxf_syntax_parser": {
+            "anyOf": [
+              {
+                "enum": [
+                  "v1",
+                  "v2"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nxf Syntax Parser"
           },
           "params_file": {
             "anyOf": [

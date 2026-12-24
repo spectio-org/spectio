@@ -174,13 +174,13 @@ def _profiles(runs_root: Path, run_id: str, launched: LaunchPayload | None) -> l
         return None
 
 
-OWN_TEST = ("workdir", "params_file", "workflow_profile", "targets")
+OWN_TEST = ("workdir", "params_file", "workflow_profile", "targets", "nxf_syntax_parser")
 
 
 def _own_test(runs_root: Path, run_id: str, launched: LaunchPayload | None) -> dict[str, Any]:
     """The run's Snakemake `workdir`, `params_file` (T1 issue 1), `workflow_profile` and
-    `targets` (the scenarios of 2026-12-08), those that are set: its launch command's, else its
-    manifest's; none when neither can be read."""
+    `targets` (the scenarios of 2026-12-08), and a Nextflow run's `nxf_syntax_parser`, those
+    that are set: its launch command's, else its manifest's; none when neither can be read."""
     source: Any = launched
     if source is None:
         try:

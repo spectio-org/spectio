@@ -3025,6 +3025,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) set it on the corpus server only, then re-run the two rows; (b) leave the default and count such pipelines as "pipeline" failures; (c) set it per launch (needs a runner change).
 - **Recommendation:** (a). **Assumed:** (a) is not applied by this lot (no server change on login1 beyond the run); the next corpus round sets it. *assumed: recommendation, pending Thomas*
 - **Applied (G3-R10-RUN, 2026-12-20):** (a) set on the corpus server (`[engines] nxf_syntax_parser = "v1"` in its `spectio.toml`); round 10 row 24 (mikrokondo) went green, row 28 (nf-gwas) passed the parser and failed later for another reason (pre-pull skipped, see Round 10 results).
+- **Also built (G4-NXF-PARSER-LAUNCH, 2026-12-24):** (c), `workflow.nxf_syntax_parser` on `POST /runs`, over the server setting ([api §5.6](../specs/api-and-data-model.md#56-pipeline-catalog-001)). (a) stays on the corpus server until its driver sends the value per row. *assumed: recommendation, pending Thomas*
 
 ### #229 · Where does a Snakemake `workdir` run, so that `..` paths work? (lot G3-SMK-WORKDIR-PARENT, 2026-12-20)
 
