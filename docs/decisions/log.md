@@ -2243,3 +2243,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G4-CHECK-ENTRY (route `refract-box`), G4-NXF-PARSER-LAUNCH (option (c) of inbox #228, beside the server setting) and G3-AGREEMENT-UNJUDGED-SORT (it waits for the first).
 - **Why.** `check` calls 7 pipelines unsupported although `POST /runs` accepts their entry script. The parser is the last open item of the zero-intrusion audit, which G4 asks to close. The agreement figure fell to 71.3 % once 43 more pipelines were counted, and 15 new disagreements are not sorted.
 - **Where.** [Steering review 2026-12-23 21:20](../reviews/steering-2026-12-23-2120.md).
+
+## 2026-12-24 — Steering 08:25: find out why off-catalog pipelines fail, and prepare the restore drill (assumed: steering)
+
+- **Decided.** Admitted G4-ONEOF-REQUIRED, G4-OFFCATALOG-FLAG, G4-OFFCATALOG-CAUSES and G6-RESTORE-SCRIPT. G3-R19-RUN stays next on the cluster. The restore drill itself waits for Thomas (inbox #261).
+- **Why.** 10 of 32 off-catalog pipelines are green, and for 16 of the other 22 it is not known whether their repository would have to change. Spectio refused nf-core/demultiplex although its test profile sets the input. G6 has one restore made by hand and no log.
+- **Where.** [Steering review 2026-12-24 08:25](../reviews/steering-2026-12-24-0825.md).

@@ -3273,3 +3273,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) keep the settings for later rounds; (b) restore them once `/scratch` is fast again; (c) let the engine and its JVM live on node-local `/tmp`, an exception to the "`/scratch/tweber` only" rule.
 - **Recommendation:** (a). They cost nothing on a fast filesystem. (c) is yours to decide and was not done.
 - **State:** open. *Assumed: G3-R18-RUN:* (a).
+
+### #261 · When may the restore drill stop the test instance? (steer, 2026-12-24)
+
+- **What:** G6 asks for a tested database restore. One was made on the test instance ([T5 deploy](../progress/T5-deploy.md), Evidence), but no log was kept. The drill makes a backup, stops the server, restores the backup, starts the server and checks that a known run is back. The test instance is down meanwhile.
+- **Options:** (a) name a moment, and lot G6-RESTORE-DRILL runs it; (b) run the script yourself; (c) accept the restore already made as the proof.
+- **Recommendation:** (a), before the pilots are invited (before 4 January).
+- **State:** open, **not assumed**. Lot G6-RESTORE-SCRIPT only writes the script, with a dry run by default.
