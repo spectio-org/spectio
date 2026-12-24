@@ -1299,3 +1299,40 @@ Round 17 greens: NF 34, SMK 50
 - Whether the images went through the pre-pull job was not checked for this round.
 
 Round 18 greens: NF 42, SMK 50
+
+### Round 19 results
+
+!!! info "2026-12-24 · `login1`, partition `htc-el10`, account `datasci` · server at commit `bcb615a8`, settings of round 18 kept (900 s shell limit, the same parser cases) · Nextflow 26.10.4 · rows 278 to 295 of `r18/candidates.yaml` and a rerun of row 271, driver `r19/drive_plan.py`"
+    Nextflow pipelines only. All 19 launches ran. At most 5 runs on `login1`, counting the other server's: the driver counted its run heads before each launch.
+
+| n | pipeline | result | min | run | note |
+|---|---|---|---|---|---|
+| 271 | nanostring 2.1.0 | **succeeded** | 69 | `run_01MAM657VQXFPJ0TWX5QPX3YJH` | new green; rerun with `apptainer.pullTimeout = "60m"` |
+| 278 | nascent 2.3.0 | failed | 112 | `run_01MAKG17G1YPBTY54WWV9RSW76` | `container`: an image pull passed the 20 min `pullTimeout` |
+| 279 | rnasplice 2.1.0 | **succeeded** | 104 | `run_01MAKG1V2JP1EDXC6X953V0CX1` | new green; parser v2 |
+| 280 | riboseq 2.0.0 | **succeeded** | 147 | `run_01MAKG3249A831DX1AW83FKCKX` | new green |
+| 281 | fastquorum 2.0.0 | **succeeded** | 95 | `run_01MAKH6YWJJK50A7G4NFFD10RW` | new green |
+| 282 | seqinspector 1.1.2 | failed | 98 | `run_01MAKP1DP1P29HWS4YKGKHCVKD` | `container`: the same 20 min limit |
+| 283 | denovotranscript 1.2.1 | failed | 97 | `run_01MAKPEA7JGWG89YMGZJ13SF20` | `container`: the same 20 min limit |
+| 284 | phaseimpute 1.1.0 | failed | 88 | `run_01MAKPPP3FAETTES97ZWSZR2YV` | `pipeline`: [to be validated] `Cannot invoke method toList() on null object`, after parser recognition errors |
+| 285 | metatdenovo 2.1.0 | **succeeded** | 127 | `run_01MAKRHGJ5S5JXZ2KRAS30J0CW` | new green; parser v2 |
+| 286 | proteinfamilies 3.0.1 | failed | 75 | `run_01MAKVNRZRFNAA30TDAJDCZJXD` | `container`: `docker.io/nf-core/ubuntu:20.04`: access denied |
+| 287 | bacmodel 1.0.1 | failed | 101 | `run_01MAKVS720DNQSHJA8D3VCXZGA` | `container`: a `docker.io` pull failed, then a task hit the 20 min limit |
+| 288 | coproid 2.0.1 | failed | 124 | `run_01MAKVZG0PSKXMTWKN20Q12BA1` | `container`: the same 20 min limit |
+| 289 | pangenome 1.1.3 | **succeeded** | 149 | `run_01MAKZ46559HPDRTA4FH92M9TW` | new green |
+| 290 | rnavar 1.3.0 | **succeeded** | 122 | `run_01MAKZW0A4FRGA90Y2MVJ58FAD` | new green |
+| 291 | magmap 1.4.0 | **succeeded** | 91 | `run_01MAM0040J0DFD7XZZFGP30BK2` | new green; parser v2 |
+| 292 | drugresponseeval 1.4.0 | **succeeded** | 80 | `run_01MAM1J9RPR5DHWW53K31DHSS8` | new green; parser v2 |
+| 293 | cutandrun 3.2.2 | failed | 47 | `run_01MAM3386XTEHS3Q9H2QKPF76B` | `pipeline`: [to be validated] `Cannot invoke method optional() on null object`; parser v1 |
+| 294 | readsimulator 1.0.1 | **succeeded** | 47 | `run_01MAM57FE09ZGJKC4ZHWDMCJ0W` | new green; parser v1 |
+| 295 | mag 5.5.0 | **succeeded** | 146 | `run_01MAM5XAMKFMN8HE9RAXAW94FA` | new green |
+
+**What the round shows.**
+
+- 11 of the 19 launches ended `succeeded`, all new whole pipelines. **The target of 50 Nextflow greens is reached (53)**, and with it 100 of 100 over both engines.
+- **`/scratch` was still slow:** one 23 MB jar of `nxf/plugins` read in 4.1 s (about 6 MB/s) before the round.
+- **Pre-pull.** No separate pull job was submitted for this round; only the server's own pre-pull in the head could run. 9 of the 19 heads logged `pre-pull skipped: no JSON document in the inspection`, among them rows 278, 282, 283 and 288, whose images the engine then pulled under its 20 min limit. What the pre-pull did in the other heads is [to be validated] (row 286 shows it retrying a pull).
+- **Changed during the round.** At 14:03, after three rows had ended on the 20 min limit, `apptainer.pullTimeout = "60m"` was added to the round's local `r19/nfconfig` for the rows not yet launched (293 to 295). The server's settings did not change.
+- bamtofastq (row 267) was not rerun: its empty input is not explained.
+
+Round 19 greens: NF 53, SMK 50
