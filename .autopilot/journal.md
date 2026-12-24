@@ -1331,3 +1331,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-24 08:34 lot G3-AGREEMENT-UNJUDGED-SORT (sonnet): done, cost $0.6463321999999999
 - 2026-12-24 08:35 lot G4-NXF-PARSER-LAUNCH (sonnet): done, cost $1.0568228
 - 2026-12-24 17:39 lot G3-R19-RUN (sonnet): done, cost $9.098156900000001
+- 2026-12-24 17:40 lot G4-ONEOF-REQUIRED (refract): done, cost $0.3688058

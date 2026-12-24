@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-24T16:39:45Z",
+  "updated_at": "2026-12-24T16:40:08Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2331,10 +2331,10 @@
     },
     "G4-ONEOF-REQUIRED": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-24T07:35:28Z",
-      "finished_at": null,
+      "finished_at": "2026-12-24T16:40:08Z",
       "outputs": [],
       "notes": ""
     }
