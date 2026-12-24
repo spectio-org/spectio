@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-23T10:05:32Z",
+  "updated_at": "2026-12-23T20:17:07Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2209,6 +2209,60 @@
       "attempts": 0,
       "started_at": "2026-12-23T08:40:32Z",
       "finished_at": "2026-12-23T10:05:32Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R17-RUN": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-23T10:05:42Z",
+      "finished_at": "2026-12-23T19:49:21Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-AGREEMENT-CAUSES-2": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-23T10:05:45Z",
+      "finished_at": "2026-12-23T19:50:21Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-NF-CANDIDATES": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-23T19:56:39Z",
+      "finished_at": "2026-12-23T20:07:53Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-AGREEMENT-UNJUDGED": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-23T19:56:41Z",
+      "finished_at": "2026-12-23T20:08:49Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G7-BOARD-ADMIN": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-23T20:08:57Z",
+      "finished_at": "2026-12-23T20:16:43Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-CONFIGFILE-MERGE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-23T20:08:58Z",
+      "finished_at": "2026-12-23T20:17:07Z",
       "outputs": [],
       "notes": ""
     }

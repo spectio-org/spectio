@@ -1,0 +1,1 @@
+[{"n": 265, "kind": "pipeline", "engine": "snakemake", "location": "MPUSP/snakemake-bacterial-riboseq", "version": "v1.6.0", "software": "conda", "directory": ".", "engine_version": "9.27.2", "why": "on the ONE_RULE list of greens.py (only one rule was run in round 8); now the whole workflow", "args": "--configfile .test/config/config.yml"}]

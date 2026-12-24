@@ -1,0 +1,17 @@
+lots:
+  - id: G7-BUILD-ADMIN
+    status: proposed
+    proposed_by: G7-BOARD-ADMIN
+    track: T3
+    goal: G7
+    brief: lots/g7-build-admin.md
+    route: opus
+    needs: [thomas]
+    exit_check: "grep -Eq '§4.9; [AB] chosen' design/ui-canvas/Proposal-Index.dc.html && cd web && npx vitest run src/admin"
+    max_usd: 8
+    max_turns: 60
+    writes:
+      - web/src/admin/**
+      - docs/specs/ui-spec.md
+      - docs/specs/admin-and-operations.md
+      - design/ui-canvas/Proposal-Index.dc.html

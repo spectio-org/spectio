@@ -1,0 +1,27 @@
+# Pipelines whose counted run used another Snakemake version than the one `check` judged.
+# `check` is given no version here, so it judges the engine Spectio ships (9.27.x, inbox #245);
+# 9.27.1 and 9.27.2 count as that version. `agreement.py` leaves a listed row out of the second
+# figure (static_*), agreeing or not; the raw figure keeps it. `at` is the history.jsonl record
+# of the run: a later run is counted again. Versions: the round tables of
+# docs/progress/T1-corpus.md (column "engine").
+- {engine: snakemake, pipeline: epigen/unsupervised_analysis, version: 9.16.1, at: "2026-12-22T00:00:00+01:00", source: "T1 R15 row 17"}
+- {engine: snakemake, pipeline: vollgerlab/StainedGlass, version: 9.16.1, at: "2026-12-22T00:00:00+01:00", source: "T1 R15 row 118"}
+- {engine: snakemake, pipeline: hzi-bifo/snakemake-workflow-univec-removal, version: 9.16.1, at: "2026-12-22T00:00:00+01:00", source: "T1 R15 row 205"}
+- {engine: snakemake, pipeline: isaacvock/PROseq_etal, version: 9.16.1, at: "2026-12-22T00:00:00+01:00", source: "T1 R15 row 212"}
+- {engine: snakemake, pipeline: dlaehnemann/rna-seq-conservative-fold-change-without-replicates, version: 9.16.1, at: "2026-12-22T00:00:00+01:00", source: "T1 R15 row 211"}
+- {engine: snakemake, pipeline: dlaehnemann/create-ecdna-testing-data, version: 9.16.1, at: "2026-12-22T00:00:00+01:00", source: "T1 R15 row 213"}
+- {engine: snakemake, pipeline: tdayris/fair_genome_indexer, version: 9.16.1, at: "2026-12-22T00:00:00+01:00", source: "T1 R15 row 208"}
+- {engine: snakemake, pipeline: snakemake-workflows/chipseq, version: 9.16.1, at: "2026-12-22T00:00:00+01:00", source: "T1 R15 row 132"}
+- {engine: snakemake, pipeline: niekwit/rna-seq-salmon-deseq2, version: 9.16.1, at: "2026-12-23T02:15:00+01:00", source: "T1 R16 row 21"}
+- {engine: snakemake, pipeline: niekwit/methyl-seq, version: 9.16.1, at: "2026-12-23T02:15:00+01:00", source: "T1 R16 row 11"}
+- {engine: snakemake, pipeline: niekwit/rna-seq-star-tetranscripts, version: 9.16.1, at: "2026-12-23T02:15:00+01:00", source: "T1 R16 row 42"}
+- {engine: snakemake, pipeline: niekwit/smallRNA-seq, version: 9.16.1, at: "2026-12-23T02:15:00+01:00", source: "T1 R16 row 29"}
+- {engine: snakemake, pipeline: tdayris/fair_rnaseq_salmon_quant, version: 9.16.1, at: "2026-12-23T02:15:00+01:00", source: "T1 R16 row 215"}
+- {engine: snakemake, pipeline: tdayris/fair_bowtie2_mapping, version: 9.16.1, at: "2026-12-23T02:15:00+01:00", source: "T1 R16 row 216"}
+- {engine: snakemake, pipeline: tdayris/fair_gatk_mutect2, version: 9.16.1, at: "2026-12-23T02:15:00+01:00", source: "T1 R16 row 218"}
+- {engine: snakemake, pipeline: tdayris/fair_macs2_calling, version: 9.16.1, at: "2026-12-23T02:15:00+01:00", source: "T1 R16 row 219"}
+- {engine: snakemake, pipeline: plycrsk/rna-seq-star-deseq2, version: 9.16.1, at: "2026-12-23T02:15:00+01:00", source: "T1 R16 row 231"}
+- {engine: snakemake, pipeline: isaacvock/fastq2EZbakR, version: 9.16.1, at: "2026-12-23T02:15:00+01:00", source: "T1 R16 row 233"}
+- {engine: snakemake, pipeline: isaacvock/THE_Aligner, version: 9.16.1, at: "2026-12-23T20:45:00+01:00", source: "T1 R17 row 251"}
+- {engine: snakemake, pipeline: isaacvock/NRsim, version: 9.16.1, at: "2026-12-23T20:45:00+01:00", source: "T1 R17 row 252"}
+- {engine: snakemake, pipeline: WEHISCORE/CELSeq-pipeline, version: 9.16.1, at: "2026-12-23T20:45:00+01:00", source: "T1 R17 row 261"}

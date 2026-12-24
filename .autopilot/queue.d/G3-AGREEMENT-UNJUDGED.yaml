@@ -1,0 +1,4 @@
+lots:
+  - {id: G3-AGREEMENT-UNJUDGED-SORT, status: proposed, proposed_by: G3-AGREEMENT-UNJUDGED, track: T11, goal: G3, brief: lots/g3-agreement-unjudged-sort.md, route: sonnet, needs: [], max_usd: 3, max_turns: 60,
+     writes: [docs/research/check-agreement-2026-12-21.md, tests/pipelines/real/agreement-run-only.yaml, .autopilot/queue.d/G3-AGREEMENT-UNJUDGED-SORT.yaml],
+     exit_check: "grep -q '^## 9\\. ' docs/research/check-agreement-2026-12-21.md && uv run -q --no-project --with pytest --with pyyaml python -m pytest tests/pipelines/real/test_agreement.py -q"}

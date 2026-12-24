@@ -1,0 +1,397 @@
+# Round 18 Nextflow candidates: whole pipelines, most likely green first (lot G3-NF-CANDIDATES).
+# Read with `gh api` only at the release tag: nothing was cloned or run, so containers and data are not proved.
+# `nxf_syntax_parser` is the launch value `workflow.nxf_syntax_parser`.
+candidates:
+- engine: nextflow
+  location: nf-core/bamtofastq
+  version: 2.2.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/bamtofastq/blob/2.2.1/conf/test.config
+  - https://github.com/nf-core/bamtofastq/blob/2.2.1/nextflow.config
+  - https://github.com/nf-core/bamtofastq/blob/2.2.1/tests/default.nf.test
+  why: test BAMs from nf-core test-datasets, no reference; limit 4 CPU, 15 GB, 1 h
+- engine: nextflow
+  location: nf-core/phyloplace
+  version: 2.5.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/phyloplace/blob/2.5.0/conf/test.config
+  - https://github.com/nf-core/phyloplace/blob/2.5.0/nextflow.config
+  - https://github.com/nf-core/phyloplace/blob/2.5.0/tests/default.nf.test
+  why: one protein placement on a small Pfam tree; no reference download; 1 h limit
+- engine: nextflow
+  location: nf-core/fastqrepair
+  version: 1.1.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/fastqrepair/blob/1.1.1/conf/test.config
+  - https://github.com/nf-core/fastqrepair/blob/1.1.1/nextflow.config
+  - https://github.com/nf-core/fastqrepair/blob/1.1.1/tests/default.nf.test
+  why: 30-read samplesheet; small text tools only
+- engine: nextflow
+  location: nf-core/taxmarker
+  version: 1.1.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/taxmarker/blob/1.1.0/conf/test.config
+  - https://github.com/nf-core/taxmarker/blob/1.1.0/nextflow.config
+  - https://github.com/nf-core/taxmarker/blob/1.1.0/tests/default.nf.test
+  why: small SATIVA test taxonomy and alignment; raxtax and gap filter off
+- engine: nextflow
+  location: nf-core/nanostring
+  version: 2.1.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/nanostring/blob/2.1.0/conf/test.config
+  - https://github.com/nf-core/nanostring/blob/2.1.0/nextflow.config
+  - https://github.com/nf-core/nanostring/blob/2.1.0/tests/default.nf.test
+  why: small RCC test samplesheet; engine floor 26.10.0, met by 26.10.4
+- engine: nextflow
+  location: nf-core/abotyper
+  version: 1.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/abotyper/blob/1.0.0/conf/test.config
+  - https://github.com/nf-core/abotyper/blob/1.0.0/nextflow.config
+  - https://github.com/nf-core/abotyper/blob/1.0.0/tests/default.nf.test
+  why: one test samplesheet; limit 12 GB
+- engine: nextflow
+  location: nf-core/provenancereport
+  version: 1.0.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/provenancereport/blob/1.0.1/conf/test.config
+  - https://github.com/nf-core/provenancereport/blob/1.0.1/nextflow.config
+  - https://github.com/nf-core/provenancereport/blob/1.0.1/tests/default.nf.test
+  why: samplesheet kept in the pipeline repository; a report only
+- engine: nextflow
+  location: nf-core/demultiplex
+  version: 1.8.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/demultiplex/blob/1.8.0/conf/test.config
+  - https://github.com/nf-core/demultiplex/blob/1.8.0/nextflow.config
+  - https://github.com/nf-core/demultiplex/blob/1.8.0/tests/default.nf.test
+  why: test flowcell, bclconvert on the first tile only; limit 13 GB
+- engine: nextflow
+  location: nf-core/createpanelrefs
+  version: 1.1.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/createpanelrefs/blob/1.1.0/conf/test.config
+  - https://github.com/nf-core/createpanelrefs/blob/1.1.0/nextflow.config
+  - https://github.com/nf-core/createpanelrefs/blob/1.1.0/tests/default.nf.test
+  why: cnvkit only on chr21 test BAMs
+- engine: nextflow
+  location: nf-core/pacvar
+  version: 1.2.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/pacvar/blob/1.2.0/conf/test.config
+  - https://github.com/nf-core/pacvar/blob/1.2.0/nextflow.config
+  - https://github.com/nf-core/pacvar/blob/1.2.0/tests/default.nf.test
+  why: PacBio repeat workflow on a C9ORF72 locus, demultiplexing skipped
+- engine: nextflow
+  location: nf-core/deepmutscan
+  version: 1.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/deepmutscan/blob/1.0.0/conf/test.config
+  - https://github.com/nf-core/deepmutscan/blob/1.0.0/nextflow.config
+  - https://github.com/nf-core/deepmutscan/blob/1.0.0/tests/default.nf.test
+  why: one gene (GID1A) test set; limit 8 GB
+- engine: nextflow
+  location: nf-core/nascent
+  version: 2.3.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/nascent/blob/2.3.0/conf/test.config
+  - https://github.com/nf-core/nascent/blob/2.3.0/nextflow.config
+  why: chr21 reference and prebuilt HISAT2 index
+- engine: nextflow
+  location: nf-core/rnasplice
+  version: 2.1.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/rnasplice/blob/2.1.0/conf/test.config
+  - https://github.com/nf-core/rnasplice/blob/2.1.0/nextflow.config
+  - https://github.com/nf-core/rnasplice/blob/2.1.0/tests/default.nf.test
+  why: chrX subset reads and reference; limit 6 GB
+- engine: nextflow
+  location: nf-core/riboseq
+  version: 2.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/riboseq/blob/2.0.0/conf/test.config
+  - https://github.com/nf-core/riboseq/blob/2.0.0/nextflow.config
+  - https://github.com/nf-core/riboseq/blob/2.0.0/tests/default.nf.test
+  why: chr20 reference, ribocode skipped
+- engine: nextflow
+  location: nf-core/fastquorum
+  version: 2.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/fastquorum/blob/2.0.0/conf/test.config
+  - https://github.com/nf-core/fastquorum/blob/2.0.0/nextflow.config
+  - https://github.com/nf-core/fastquorum/blob/2.0.0/tests/default.nf.test
+  why: tiny samplesheet and chr17 reference; limit 2 CPU, 6 GB; reads s3://ngi-igenomes without credentials [to be validated]
+- engine: nextflow
+  location: nf-core/seqinspector
+  version: 1.1.2
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/seqinspector/blob/1.1.2/conf/test.config
+  - https://github.com/nf-core/seqinspector/blob/1.1.2/nextflow.config
+  why: small NovaSeq samplesheet, yeast genome key; FastQ Screen references listed in the repository (size not read) [to be validated]
+- engine: nextflow
+  location: nf-core/denovotranscript
+  version: 1.2.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/denovotranscript/blob/1.2.1/conf/test.config
+  - https://github.com/nf-core/denovotranscript/blob/1.2.1/nextflow.config
+  why: minimal 2k-sequence assembly and small reads; BUSCO lineage is downloaded
+- engine: nextflow
+  location: nf-core/phaseimpute
+  version: 1.1.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/phaseimpute/blob/1.1.0/conf/test.config
+  - https://github.com/nf-core/phaseimpute/blob/1.1.0/nextflow.config
+  - https://github.com/nf-core/phaseimpute/blob/1.1.0/tests/default.nf.test
+  why: reduced GRCh38 region, glimpse1 imputation only; limit 4 GB
+- engine: nextflow
+  location: nf-core/metatdenovo
+  version: 2.1.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/metatdenovo/blob/2.1.0/conf/test.config
+  - https://github.com/nf-core/metatdenovo/blob/2.1.0/nextflow.config
+  - https://github.com/nf-core/metatdenovo/blob/2.1.0/tests/default.nf.test
+  why: megahit and prodigal on small reads; the large annotation databases are skipped
+- engine: nextflow
+  location: nf-core/proteinfamilies
+  version: 3.0.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/proteinfamilies/blob/3.0.1/conf/test.config
+  - https://github.com/nf-core/proteinfamilies/blob/3.0.1/nextflow.config
+  - https://github.com/nf-core/proteinfamilies/blob/3.0.1/tests/default.nf.test
+  why: small protein test set; per-process memory set in the test profile
+- engine: nextflow
+  location: nf-core/bacmodel
+  version: 1.0.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/bacmodel/blob/1.0.1/conf/test.config
+  - https://github.com/nf-core/bacmodel/blob/1.0.1/nextflow.config
+  - https://github.com/nf-core/bacmodel/blob/1.0.1/tests/default.nf.test
+  why: prokka on a small samplesheet; MacSyFinder, Traitar and CarveMe skipped
+- engine: nextflow
+  location: nf-core/coproid
+  version: 2.0.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/coproid/blob/2.0.1/conf/test.config
+  - https://github.com/nf-core/coproid/blob/2.0.1/nextflow.config
+  - https://github.com/nf-core/coproid/blob/2.0.1/tests/default.nf.test
+  why: small reads, genomes and a test Kraken2 database from test-datasets
+- engine: nextflow
+  location: nf-core/pangenome
+  version: 1.1.3
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/pangenome/blob/1.1.3/conf/test.config
+  - https://github.com/nf-core/pangenome/blob/1.1.3/nextflow.config
+  why: one HLA DRB1 sequence set, 12 haplotypes
+- engine: nextflow
+  location: nf-core/rnavar
+  version: 1.3.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/rnavar/blob/1.3.0/conf/test.config
+  - https://github.com/nf-core/rnavar/blob/1.3.0/nextflow.config
+  - https://github.com/nf-core/rnavar/blob/1.3.0/tests/default.nf.test
+  why: testdata genome on test-datasets, no iGenomes download
+- engine: nextflow
+  location: nf-core/magmap
+  version: 1.4.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/magmap/blob/1.4.0/conf/test.config
+  - https://github.com/nf-core/magmap/blob/1.4.0/nextflow.config
+  - https://github.com/nf-core/magmap/blob/1.4.0/tests/default.nf.test
+  why: small genomes and test KofamScan profiles
+- engine: nextflow
+  location: nf-core/drugresponseeval
+  version: 1.4.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/drugresponseeval/blob/1.4.0/conf/test.config
+  - https://github.com/nf-core/drugresponseeval/blob/1.4.0/nextflow.config
+  - https://github.com/nf-core/drugresponseeval/blob/1.4.0/tests/default.nf.test
+  why: toy dataset (TOYv1, TOYv2), 2 CV splits
+- engine: nextflow
+  location: nf-core/cutandrun
+  version: 3.2.2
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  nxf_syntax_parser: v1
+  evidence:
+  - https://github.com/nf-core/cutandrun/blob/3.2.2/conf/test.config
+  - https://github.com/nf-core/cutandrun/blob/3.2.2/nextflow.config
+  why: chr20 reference, limit 6 GB; old template (def check_max), needs the v1 parser [to be validated]
+- engine: nextflow
+  location: nf-core/readsimulator
+  version: 1.0.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  nxf_syntax_parser: v1
+  evidence:
+  - https://github.com/nf-core/readsimulator/blob/1.0.1/conf/test.config
+  - https://github.com/nf-core/readsimulator/blob/1.0.1/nextflow.config
+  why: one small bacterial genome, limit 6 GB; old template (def check_max), needs the v1 parser [to be validated]
+- engine: nextflow
+  location: nf-core/mag
+  version: 5.5.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/mag/blob/5.5.0/conf/test.config
+  - https://github.com/nf-core/mag/blob/5.5.0/nextflow.config
+  why: 'Retry, time only: cancelled in the pre-pull with 0 of 60 images after 3 h 40 min (T1-corpus.md row 97). Pre-pulls have changed since; that they are fast enough is [to be validated]. Give the row
+    a long limit; no memory override. The test profile uses mock-up BUSCO, GTDB-Tk and CAT databases, limit 15 GB.'
+rejected:
+- location: nf-core/airrflow
+  reason: Nextflow 26.10.4 could not parse its config in round 12 (row 122); no fix known
+- location: nf-core/lsmquant
+  reason: 'calls nvidia-smi: needs a GPU (row 126)'
+- location: nf-core/sarek
+  reason: writes --mem 0M for a tiny fasta; the fix is a Nextflow memory overlay, and set_resources is Snakemake only
+- location: nf-core/multiplesequencealign
+  reason: failed on an image pull, not on memory or time; no fix named (row 124)
+- location: nf-core/molkart
+  reason: model URL answers 301 (pipeline)
+- location: genomic-medicine-sweden/tomte
+  reason: failed on an image pull (row 123); no fix named
+- location: genomic-medicine-sweden/nallo
+  reason: Nextflow compile error in the pipeline's own module
+- location: sanger-tol/readmapping
+  reason: memory kills, then a failure that was never isolated; no Nextflow set_resources
+- location: sanger-tol/treeval
+  reason: test input points to files that are not in the repository
+- location: sanger-tol/insdcdownload
+  reason: NCBI not reachable from the compute node
+- location: Ebi-Metagenomics/miassembler
+  reason: test profile gives no input; not a fixed cause
+- location: PGScatalog/pgsc_calc
+  reason: MATCH_VARIANTS failure not isolated
+- location: ebi-pf-team/interproscan6
+  reason: needs a large --datadir
+- location: nf-core/rnafusion
+  reason: builds its references with tools=all; size under 5 GB not shown
+- location: nf-core/oncoanalyser
+  reason: test asks 30 GB and uses the HMF GRCh38 reference; size under 5 GB not shown
+- location: nf-core/mcmicro
+  reason: runs DeepCell Mesmer, whose model download failed in molkart [to be validated]
+- location: nf-core/reportho
+  reason: queries live orthology services at run time [to be validated]
+- location: nf-core/stableexpression
+  reason: downloads from live public databases at run time [to be validated]
+- location: nf-core/genomeqc
+  reason: test downloads a Dfam 3.9 FamDB file; size under 5 GB not shown
+- location: nf-core/pathogensurveillance
+  reason: not read; downloads references at run time [to be validated]
+- location: nf-core/seqsubmit
+  reason: 'submits to ENA: needs a login [to be validated]'
+- location: nf-core/proteinfold
+  reason: GPU and large databases [to be validated]
+- location: nf-core/crisprseq
+  reason: no conf/test.config at 2.3.0
+- location: nf-core/eager
+  reason: 2.5.3 is an old template with no apptainer profile

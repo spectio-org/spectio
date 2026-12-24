@@ -3200,7 +3200,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** `df -g /` went from 44 to 22 GB free during lot G3-R15-RUN, whose own temporary folder was deleted; the cause was not found. The steering rule needs at least 15 GB free before a lot that pulls or builds anything. `git worktree list` shows about 129 worktrees; their size was not measured.
 - **Options:** (a) Thomas looks at what grew and removes old worktrees himself; (b) a read-only lot lists the merged worktrees with their sizes, and Thomas approves the list; (c) leave it: heavy local lots stop under 15 GB.
 - **Recommendation:** (b), since worktrees may hold unmerged work.
-- **State:** open. *Assumed: steering:* (c) until Thomas answers. Nothing was deleted and no lot was queued. The two corpus lots that touch the disk have the limit in their briefs.
+- **State:** open. *Assumed: steering:* (c) until Thomas answers. Nothing was deleted and no lot was queued. 2026-12-23 evening: 14 GB free, under the limit, so no lot that pulls images or builds may start on the Mac. The two corpus lots that touch the disk have the limit in their briefs.
 
 ### #252 · The corpus server now carries `libcrypt.so.1` and `wget` for the EL10 jobs (G3-R16-RUN, 2026-12-23)
 
@@ -3235,3 +3235,34 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the `Round N greens` lines added single Nextflow modules and Snakemake workflows green on one rule. Counted as Thomas asked on 2026-12-20 (whole pipelines only): Nextflow 34 (not 57), Snakemake 35 (not 40). Steering read Nextflow as past its target and stopped running Nextflow pipelines from round 14 on.
 - **Applied:** the correction is in [T1 corpus](../progress/T1-corpus.md) under round 16. The next rounds count whole pipelines only. Nextflow is back in the plan: lots G3-NF-CANDIDATES and G3-R18-RUN.
 - **State:** applied (Thomas's rule of 2026-12-20). Steering: read NF 34, SMK 35 of 50 each.
+
+### #256 · A run that ran no job ends `succeeded` and counted as a green (G3-R17-RUN, 2026-12-23)
+
+- **What:** `CELSeq-pipeline` ended `succeeded` after printing `Neither barcode file or sample sheet was found!`; no rule ran. `history.jsonl` records a success.
+- **Options:** (a) leave it out of the whole-pipeline greens (`NO_JOB` in `greens.py`); (b) count every `succeeded` run.
+- **Recommendation:** (a). Nothing of the pipeline was shown to work. SMK is 50 without it.
+- **State:** open. *Assumed: G3-R17-RUN:* (a).
+
+### #257 · G7 is behind for the second review in a row: track T3 paused for new lots (steer, 2026-12-23)
+
+- **What:** 6 of 15 pages are built from a chosen board, as at the last review, with 20 days left. Three pages have two boards drawn and wait for a pick: Runs (#180), Performance (#194), Target (#195). A rule of the steering says to pause a track that drifts twice.
+- **Options:** (a) Thomas picks the three layouts, and their build lots start; (b) lower the goal for this period, for example the pages the pilots will use; (c) keep drawing boards without picks.
+- **Recommendation:** (a). The recommended option is A in #194 and #195; #180 has its own.
+- **State:** open. *Assumed: steering:* no new T3 lot until a pick. G7-BOARD-ADMIN, admitted this morning, still runs. No layout is assumed.
+
+### #258 · What "100 % of the off-catalog pipelines run" should mean in G4 (steer, 2026-12-23)
+
+- **What:** 33 pipelines are flagged off-catalog in the round plans; 10 have ended green (Nextflow 5 of 10, Snakemake 5 of 23). For the other 23, the last failure is the pipeline's own (16), its test data (4) or the environment (3); none is Spectio's. Example: `sanger-tol/treeval` needs input files its repository does not hold.
+- **Options:** (a) "run" means the run ends green; (b) "run" means Spectio launches it with no change to the repository and no failure is Spectio's; (c) publish both.
+- **Recommendation:** (c), with (b) as the goal: a pipeline whose test data is missing cannot end green anywhere.
+- **State:** open. *Assumed: steering:* (c); the goal is Thomas's and is not changed. Lot G4-OFFCATALOG-MEASURE prints the figures.
+
+### #259 · Administration (ui-spec §4.9): pick a layout (lot G7-BOARD-ADMIN, 2026-12-23)
+
+- **What:** where the detail of a row opens, on every admin page. Two comparison boards, `design/ui-canvas/Proposal-Admin-A.dc.html` and `design/ui-canvas/Proposal-Admin-B.dc.html`, listed in `Proposal-Index.dc.html`. Both draw the shared shell (header, section nav, table, detail) on Users and on Health with the runners, and say how the other pages of §4.9 reuse it. Today Users and Groups use a side panel, Runners and Audit log open the row.
+- **Options:**
+  - (A) Detail under the row: one full-width table per list; Health is a verdict line, then Components and Runners. Size: about ½ web lot for the shell, Users and Groups, no API change; Health about ½ web lot plus 1 server lot for its checks.
+  - (B) List and detail side by side: Users and Groups stay as built, Runners changes. Size: about ⅓ web lot, no API change; Health about ¾ web lot plus the same server lot. Logs and Audit log are too wide for it, and admin-and-operations §2.1 needs an edit.
+- **Recommendation:** A. It is what depictio's Users and Projects pages do and what admin-and-operations §2.1 describes, and one rule fits every list. B is better only if editing the members of many groups in a row is the main use. States and phone are drawn for A.
+- **API gaps either way** (dashed underline on the boards): `GET /admin/users` has no sign-in source, last login, tokens or projects; `GET /runners` lists only the caller's own runners, without owner or last heartbeat; there is no `GET /admin/health`, no runner diagnostics call and no source for the nav badges.
+- **State:** open, **not assumed** (a UI board choice is Thomas's). To answer, add a line `board chosen: G7-BUILD-ADMIN (layout A)`, or `(layout B)`; build lot G7-BUILD-ADMIN waits on it.

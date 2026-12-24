@@ -358,6 +358,47 @@ def test_snakemake_configfile_missing(tmp_path: Path) -> None:
     assert not complete and values == {}
 
 
+def test_several_configfiles(tmp_path: Path) -> None:
+    """Every top-level `configfile:` line is read, in order, and the files merged as Snakemake
+    does (v9.27.2 workflow.py:1806-1814, utils.py:612): a nested mapping merges key by key, a
+    list replaces; an indented or unsafe line among several is skipped and the answer is not
+    complete, and an edit of the second file is seen through the same DefaultsCache."""
+    root = smk_root(
+        tmp_path,
+        'configfile: "config/a.yaml"\nconfigfile: "config/b.yaml"\nconfigfile: "config/c.yaml"\n',
+        config=None,
+    )
+    (root / "config").mkdir()
+    (root / "config" / "a.yaml").write_text("outdir: a\nnested:\n  a: 1\n  b: 2\nlist: [1]\n")
+    (root / "config" / "b.yaml").write_text("nested:\n  b: 20\n  c: 30\n")
+    (root / "config" / "c.yaml").write_text("outdir: c\nlist: [1, 2]\n")
+    cache = DefaultsCache()
+    values, complete = defaults_of(ConfigEngine(), "snakemake", [], root, schema=None, cache=cache)
+    assert complete
+    assert values == {
+        "outdir": {"value": "c", "source": "config"},
+        "nested": {"value": {"a": 1, "b": 20, "c": 30}, "source": "config"},
+        "list": {"value": [1, 2], "source": "config"},
+    }
+    (root / "config" / "b.yaml").write_text("nested:\n  b: 99\n")  # the cache key covers it
+    values, complete = defaults_of(ConfigEngine(), "snakemake", [], root, schema=None, cache=cache)
+    assert complete and values["nested"] == {"value": {"a": 1, "b": 99}, "source": "config"}
+    (root / "Snakefile").write_text(
+        'configfile: "config/a.yaml"\n'
+        'configfile: "config/b.yaml"\n'
+        'if config["nested"]:\n'
+        '    configfile: "config/c.yaml"\n'
+        'configfile: "config/../etc"\n'
+    )
+    values, complete = defaults_of(ConfigEngine(), "snakemake", [], root, schema=None, cache=cache)
+    assert not complete  # the conditional line and the unsafe path are not read
+    assert values == {
+        "outdir": {"value": "a", "source": "config"},
+        "nested": {"value": {"a": 1, "b": 99}, "source": "config"},
+        "list": {"value": [1], "source": "config"},
+    }
+
+
 def test_snakemake_default_config(tmp_path: Path) -> None:
     root = smk_root(tmp_path, snakefile="rule all:\n  input: 'x'\n")
     values, complete = defaults_of(ConfigEngine(), "snakemake", [], root, schema=None)
