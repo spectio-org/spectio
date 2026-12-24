@@ -1,0 +1,13 @@
+lots:
+  - id: G3-R19-RUN
+    status: proposed
+    proposed_by: G3-R18-RUN
+    track: T1
+    goal: G3
+    brief: /Users/tweber/Gits/workspaces/spectio-workspace/briefs/lots/g3-r19-nextflow.md
+    route: sonnet
+    needs: [cluster]
+    exit_check: "grep -q '### Round 19 results' docs/progress/T1-corpus.md && grep -q \"Round 19 greens: $(python3 tests/pipelines/real/greens.py)\" docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"
+    max_usd: 6
+    max_turns: 150
+    writes: [tests/pipelines/real/r19/**, tests/pipelines/real/history.jsonl, tests/pipelines/real/greens.py, docs/progress/T1-corpus.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-R19-RUN.yaml]

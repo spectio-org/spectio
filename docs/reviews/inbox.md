@@ -3025,6 +3025,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) set it on the corpus server only, then re-run the two rows; (b) leave the default and count such pipelines as "pipeline" failures; (c) set it per launch (needs a runner change).
 - **Recommendation:** (a). **Assumed:** (a) is not applied by this lot (no server change on login1 beyond the run); the next corpus round sets it. *assumed: recommendation, pending Thomas*
 - **Applied (G3-R10-RUN, 2026-12-20):** (a) set on the corpus server (`[engines] nxf_syntax_parser = "v1"` in its `spectio.toml`); round 10 row 24 (mikrokondo) went green, row 28 (nf-gwas) passed the parser and failed later for another reason (pre-pull skipped, see Round 10 results).
+- **Also built (G4-NXF-PARSER-LAUNCH, 2026-12-24):** (c), `workflow.nxf_syntax_parser` on `POST /runs`, over the server setting ([api §5.6](../specs/api-and-data-model.md#56-pipeline-catalog-001)). (a) stays on the corpus server until its driver sends the value per row. *assumed: recommendation, pending Thomas*
 
 ### #229 · Where does a Snakemake `workdir` run, so that `..` paths work? (lot G3-SMK-WORKDIR-PARENT, 2026-12-20)
 
@@ -3266,3 +3267,17 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Recommendation:** A. It is what depictio's Users and Projects pages do and what admin-and-operations §2.1 describes, and one rule fits every list. B is better only if editing the members of many groups in a row is the main use. States and phone are drawn for A.
 - **API gaps either way** (dashed underline on the boards): `GET /admin/users` has no sign-in source, last login, tokens or projects; `GET /runners` lists only the caller's own runners, without owner or last heartbeat; there is no `GET /admin/health`, no runner diagnostics call and no source for the nav badges.
 - **State:** open, **not assumed** (a UI board choice is Thomas's). To answer, add a line `board chosen: G7-BUILD-ADMIN (layout A)`, or `(layout B)`; build lot G7-BUILD-ADMIN waits on it.
+
+### #260 · Corpus server on a slow `/scratch`: three settings changed (G3-R18-RUN, 2026-12-24)
+
+- **What:** `nextflow -version` passed the 90 s login-shell limit and the head's first HTTPS download failed. For round 18, `SPECTIO_LOGIN_SHELL_TIMEOUT` went from 90 to 900 (server restarted), `nextflow.sh` sets parser v2 for eight typed-params pipelines, and each launch points `custom_config_base` at empty local files. Originals are in `spectio-t1/r18bak/`.
+- **Options:** (a) keep the settings for later rounds; (b) restore them once `/scratch` is fast again; (c) let the engine and its JVM live on node-local `/tmp`, an exception to the "`/scratch/tweber` only" rule.
+- **Recommendation:** (a). They cost nothing on a fast filesystem. (c) is yours to decide and was not done.
+- **State:** open. *Assumed: G3-R18-RUN:* (a).
+
+### #261 · When may the restore drill stop the test instance? (steer, 2026-12-24)
+
+- **What:** G6 asks for a tested database restore. One was made on the test instance ([T5 deploy](../progress/T5-deploy.md), Evidence), but no log was kept. The drill makes a backup, stops the server, restores the backup, starts the server and checks that a known run is back. The test instance is down meanwhile.
+- **Options:** (a) name a moment, and lot G6-RESTORE-DRILL runs it; (b) run the script yourself; (c) accept the restore already made as the proof.
+- **Recommendation:** (a), before the pilots are invited (before 4 January).
+- **State:** open, **not assumed**. Lot G6-RESTORE-SCRIPT only writes the script, with a dry run by default.

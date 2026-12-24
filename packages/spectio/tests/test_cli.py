@@ -62,6 +62,8 @@ def test_check_exit_codes_and_json_on_the_fixtures() -> None:
     assert json.loads(overlay.output)["verdict"] == "overlay"
     old = runner.invoke(app, ["check", str(fixtures / "nf_v2"), "--engine-version", "25.10.4"])
     assert old.exit_code == 21
+    missing = ["check", str(fixtures / "nf_ready"), "--main-script", "no.nf"]
+    assert runner.invoke(app, missing).exit_code == 2
     assert runner.invoke(app, ["check", str(fixtures / "nf_ready"), "--rev=-x"]).exit_code == 1
     assert (
         runner.invoke(app, ["check", str(fixtures / "nf_ready"), "--software", "x"]).exit_code == 2

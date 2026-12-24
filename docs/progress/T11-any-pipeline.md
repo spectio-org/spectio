@@ -1,6 +1,6 @@
 # T11 · Any pipeline: spectio check over the corpus and the catalogs
 
-!!! info "2026-12-17 · `lot/T11-PROGRESS-G4` · check over the corpus and both catalogs done, off-catalog rows still wait"
+!!! info "2026-12-17 · `lot/T11-PROGRESS-G4` · check over the corpus and both catalogs done; off-catalog pipelines counted on 2026-12-23"
 
 This is [next-wave T11](../playbooks/next-wave.md): any Snakemake or Nextflow pipeline usable with no change to its repository. The check follows the [cli §7 contract](../specs/cli-and-shared-libraries.md#7-spectio-check-a-static-capability-report-t11-2026-12-15); the generated [check report](check-report.md) runs it over the corpus and both catalogs, [Bring your pipeline](../usage/bring-your-pipeline.md) tells a user what to do with the report, and §7.6's zero-intrusion audit lists every place Spectio sets something around a pipeline.
 
@@ -48,9 +48,44 @@ Unsupported: 10 pipelines written in DSL1, which Nextflow 22.12 and later cannot
 - **Imports in `run:` blocks (2026-12-17).** Landed in commit d5c67ae4; `grep 'outside the engine environment: 11 of 77' docs/research/g4-smk-run-imports-2026-12-17.md` gives 1 match.
 - **Zero-intrusion row 4 probe (2026-12-17).** `nextflow lint` 25.10.4 flags 0 of 3 v1-only pipelines (bacass, funcscan, hic) and flags the chipseq control (79 errors), the same with `NXF_SYNTAX_PARSER=v1`; lint cannot set the parser value, so row 4 stays open. See [the probe note](../research/g4-nf-lint-2026-12-17.md).
 
+## Off-catalog pipelines
+
+Counted on 2026-12-23 by `python3 tests/pipelines/real/offcatalog.py` (needs `pyyaml`), from the plan rows flagged `off_catalog: true` of rounds 9 to 14 and `history.jsonl`. Only whole pipelines count.
+
+Off-catalog: NF 5/10, SMK 5/22
+
+G4 asks for 100 % with no change to the repository, so 22 are left. Their last failure is `pipeline` for 15, `data` for 4, `env` for 3, `spectio` for none. Rounds 15 to 17 do not carry the flag: 74 of their pipelines have an unknown status and are not counted.
+
+The causes come from the latest round table of [T1](T1-corpus.md) that lists the pipeline. "Repository change needed" is a reading of that cause: `no` when it lies in the plan's values, `yes` when the repository's own files block the run.
+
+| Engine | Pipeline | Last class | Cause | Repository change needed |
+|---|---|---|---|---|
+| NF | PGScatalog/pgsc_calc | pipeline | `MATCH_VARIANTS` exits 1 on the test data (not isolated) | not known |
+| NF | ebi-pf-team/interproscan6 | data | the plan gave no `--datadir` | no |
+| NF | genomic-medicine-sweden/nallo | pipeline | Nextflow compile error `String too long` in the pipeline's own module | not known |
+| NF | sanger-tol/readmapping | env | memory kills, then `SAMTOOLS_FAIDX` failed (not isolated) | not known |
+| NF | sanger-tol/treeval | data | the plan's input YAML names files that are not in the repository | no |
+| SMK | ImagoXV/NanoASV | pipeline | `KeyError`: the config lacks a key (`QUAL`) | not known |
+| SMK | MPUSP/snakemake-assembly-postprocessing | env | `paftools_vcf` failed (`libnsl.so.1` in round 11, not re-read) | not known |
+| SMK | MPUSP/snakemake-bacterial-rnaseq-deseq | pipeline | `NotImplementedError` in its own script | not known |
+| SMK | MathiasEskildsen/ONT-AmpSeq | pipeline | numpy import error in an unpinned environment | not known |
+| SMK | The-Bevilacqua-Lab/variantfoldrna | pipeline | `KeyError`: the config lacks a key (`out_dir`) | not known |
+| SMK | TurakhiaLab/ROADIES | pipeline | `IndexError`: upstream wraps the Snakefile in `run_roadies.py` (to be validated) | not known |
+| SMK | akcorut/kGWASflow | data | its configs name a `test/` directory that no tag has | yes (for its own test) |
+| SMK | baerlachlan/smk-rnaseq-counts | data | its own test GTF and FASTA disagree | yes (for its own test) |
+| SMK | dbespiatykh/TBvar | pipeline | `KeyError: 'L1.srt'`, wildcard ambiguity (to be validated) | not known |
+| SMK | gbouras13/hybracter | pipeline | the Snakefile imports the pipeline's own package, not installed | not known |
+| SMK | kdm9/Acanthophis | pipeline | the Snakefile imports `natsort`, not installed | not known |
+| SMK | majssssa/ParaChrSNP | pipeline | the root `Snakefile` is a symlink, refused by Spectio's contract | yes (under today's contract) |
+| SMK | metagenlab/MeSS | pipeline | the Snakefile imports the pipeline's own package, not installed | not known |
+| SMK | niekwit/eCLIP | env | an environment failed in the pre-build (`mapping.yaml`, cause not read) | not known |
+| SMK | shandley/hecatomb | pipeline | its helper packages are not installed | not known |
+| SMK | sudmantlab/loco-pipe | pipeline | the plan's config holds a placeholder path | no |
+| SMK | vanheeringen-lab/seq2science | pipeline | the Snakefile imports `xdg`, not installed | not known |
+
 ## Next
 
-- The off-catalog rows, pipelines that no catalog lists yet, wait on G3.
+- [Off-catalog pipelines](#off-catalog-pipelines): 22 are not green; the causes marked `not known` need the run logs.
 - The UI capability list, one row per engine in the catalog's Launch form, waits on a board.
 - The image-less Snakemake overlay rule (a pipeline whose every running rule declares `conda:` or `wrapper:` is `ready` with a note) is assumed, pending Thomas (inbox #197).
 - Zero-intrusion item 4 (`NXF_SYNTAX_PARSER`) stays open, justified in [cli §7.6](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit): neither the manifest heuristic nor `nextflow lint` finds the v1-only pipelines, so the value is set per catalog entry or per launch.

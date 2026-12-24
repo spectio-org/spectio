@@ -55,7 +55,7 @@ def test_commit_is_the_checkouts(
         run = wait_prepared(authed_client, found.json()["id"])
         assert (run["state"], run["workflow"]["commit"]) == ("queued", ran)
         manifest = read_run_manifest(run_paths(settings.runs_root, run["id"]).run_dir)
-        assert manifest.workflow.commit == ran
+        assert manifest.commit == ran
         git("commit", "-q", "--allow-empty", "-m", "next", cwd=git_repo)
         git("tag", "-f", "v1.0", cwd=git_repo)
     assert head(git_repo) != ran

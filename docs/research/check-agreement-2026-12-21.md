@@ -214,3 +214,59 @@ New disagreements (15), not sorted. All failed with class `pipeline`:
 | Javannio/aedes-variant-calling | Snakemake | overlay |
 | rdenise/hhsuite_workflow | Snakemake | ready |
 | milesroberts-123/snake-mk | Snakemake | overlay |
+
+## 9. The unjudged pipelines' disagreements, sorted (2026-12-24)
+
+Lot G3-AGREEMENT-UNJUDGED-SORT. It sorts 14 rows of the §8 table and the 7 entry-script pipelines of §8 that `check` judges since G4-CHECK-ENTRY. No `check` rule and no verdict changed. No run, no clone, no cluster; files were read at the revision of [the second report page](../progress/check-report-rounds.md) with `gh api`, in memory. Causes come from the round tables of [T1](../progress/T1-corpus.md). That a file shows a cause does not mean a rule would find it without false alarms (§4.2).
+
+Groups: **see** = a file read could catch it, **run** = only a run shows it, **unsure** = not traced, so counted.
+
+| Pipeline | Cause (run, then file) | Group |
+|---|---|---|
+| sudmantlab/loco-pipe | `config.yaml` holds `/path/to/loco-pipe/…` placeholders | see |
+| gbouras13/hybracter | `ModuleNotFoundError` for its own package, imported by a rule file | see |
+| shandley/hecatomb | the same (`metasnek`, `attrmap`) | see |
+| metagenlab/MeSS | the same (`mess`) | see |
+| kdm9/Acanthophis | `ModuleNotFoundError` (`natsort`), imported by the Snakefile | see |
+| vanheeringen-lab/seq2science | `ModuleNotFoundError` (`xdg`), imported by the Snakefile | see |
+| The-Bevilacqua-Lab/variantfoldrna | `KeyError` `out_dir`; the Snakefile reads it with no default | see |
+| ImagoXV/NanoASV | `KeyError` `QUAL`; `workflow/snakefile` line 4 reads it, upstream CI passes it with `--config` | see |
+| cmc-aau/snakemake_project_template | `.test/config/config.yaml` has no `db_path`, which `map2db.smk` reads | see |
+| TurakhiaLab/ROADIES | `IndexError` at line 14: `GENOMES` names `test/test_data`, which is not in the tree | see |
+| Javannio/aedes-variant-calling | `MissingInputException`: the BWA index of `test/ref/tiny.fa` is not in the tree | see |
+| benson1231/snakemake-rnaseq | `MissingInputException` in `run_kallisto`: the index rule is in `rules/ref.smk`, which the Snakefile does not include | see |
+| genomic-medicine-sweden/nallo | `String too long 79185 > 65535` at compile; `workflows/nallo.nf` has 90278 characters (that it is this file is **[to be validated]**) | see |
+| majssssa/ParaChrSNP | the root `Snakefile` is a symlink, which Spectio refuses by contract | see |
+| tdayris/fair_star_mapping | `ruleorder` names a rule that does not exist (`workflow/Snakefile` line 28) | see |
+| rdenise/hhsuite_workflow | `Workflow` has no `config_args`, which `rules/common.smk` line 86 reads | see |
+| PGScatalog/pgsc_calc | `MATCH_VARIANTS` exits 1, not isolated **[to be validated]** | unsure |
+| sanjaynagi/rna-seq-pop | a job failed; the rule of the counted run was not read **[to be validated]** | unsure |
+| MPUSP/snakemake-bacterial-rnaseq-deseq | `NotImplementedError` in `process_merge_counts`; no file at v2.2.3 names it **[to be validated]** | unsure |
+| MarieRiisgaard/snakemake_usearch_primertrim_and_subset | `subsample_reads` used no CPU for 2 h, cancelled **[to be validated]** | unsure |
+| milesroberts-123/snake-mk | `degenotate`: no CDS exon in the test annotation; the `.test` GFF3 files hold `CDS` lines only, and what the tool needs was not read **[to be validated]** | unsure |
+
+Count: **see 16, run 0, unsure 5.**
+
+**altintasali/GTFforge (row 245), apart.** Its first launch was refused by Spectio (`params.versions is required`); G4-CONFIGFILE-MERGE has since fixed that cause, so it is neither run-only nor a `check` gap. The counted row is the second launch, with `versions` passed by hand: a `TypeError` in `samples.smk`, **[to be validated]**. It stays counted until the pipeline is run again.
+
+**Newer disagreements, not sorted:** snakemake-workflows/dna-seq-short-read-circle-map (round 17), nf-core/bamtofastq and nf-core/demultiplex.
+
+### 9.1 The figure
+
+No row is run-only, so `agreement-run-only.yaml` does not change. `agreement.py --history` on 2026-12-24, before and after this lot:
+
+```
+Check agreement: 90/141 (63.8 %)
+Check agreement without run-only failures: 80/118 (67.8 %)
+```
+
+### 9.2 The next `check` rules, largest group first
+
+| Cause a file read could catch | Rows |
+|---|---|
+| A Python module the engine needs and nothing supplies. `check` already lists it as an `overlay` item; the rule is `unsupported` when the overlay cannot supply it | 5: hybracter, hecatomb, MeSS, Acanthophis, seq2science |
+| A path or input that the tree does not provide and no included rule makes | 4: loco-pipe, ROADIES, aedes-variant-calling, snakemake-rnaseq |
+| A config key read with no default and absent from the launch's config | 3: variantfoldrna, NanoASV, snakemake_project_template |
+| One row each | nallo (string over 65535), ParaChrSNP (symlinked Snakefile), fair_star_mapping (`ruleorder`), hhsuite_workflow (removed engine API) |
+
+**Estimate:** all 16 judged `unsupported` with no new false alarm would give 96/118 (81.4 %) on the second figure. The module group needs care: `hybracter` and `hecatomb` are on PyPI (round 13 plan), so an overlay could supply them. The config-key rule already raised false alarms in §4.2.

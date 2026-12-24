@@ -81,6 +81,9 @@ def check(
     engine_version: Annotated[
         str | None, Opt(help="The engine the site runs, e.g. 26.10.4")
     ] = None,
+    main_script: Annotated[
+        str | None, Opt(help="The entry script: a path inside the pipeline")
+    ] = None,
     as_json: Annotated[bool, Opt("--json", help="The report as one JSON object")] = False,
 ) -> None:
     """What a pipeline offers and what Spectio adds; exit 0, 20 (overlay) or 21 (unsupported)."""
@@ -88,7 +91,9 @@ def check(
         raise typer.BadParameter(
             f"{software!r} is not one of {', '.join(SOFTWARE)}", param_hint="--software"
         )
-    raise typer.Exit(run_check(location, rev, software, profile, engine_version, as_json))
+    raise typer.Exit(
+        run_check(location, rev, software, profile, engine_version, as_json, main_script)
+    )
 
 
 @app.command()

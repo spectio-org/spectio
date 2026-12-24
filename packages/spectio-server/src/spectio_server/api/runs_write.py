@@ -163,6 +163,8 @@ class WorkflowIn(BaseModel):
     targets: list[Annotated[str, Field(max_length=1000)]] | None = Field(
         None, max_length=MAX_TARGETS
     )
+    # Nextflow: this launch's parser, over `[engines] nxf_syntax_parser` (api §5.6)
+    nxf_syntax_parser: Literal["v1", "v2"] | None = None
 
 
 class LaunchIn(BaseModel):
@@ -389,6 +391,7 @@ def _plan(request: Request, body: LaunchIn, sheets: dict[str, dict[str, str]]) -
             params_file=body.workflow.params_file,
             workflow_profile=body.workflow.workflow_profile,
             targets=body.workflow.targets,
+            nxf_syntax_parser=body.workflow.nxf_syntax_parser,
         )
     except ValueError:  # a path field that is not a pipeline path: the preparation refuses it by
         # name (`_own_test`, `_main_script`), as the `422` always did; it never reaches a launch
@@ -673,9 +676,8 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
         runs_root = app.state.settings.runs_root
         name = body.name or f"{found.name}-{run_id[-6:]}"
         manifest = read_run_manifest(run_paths(runs_root, run_id).run_dir)
-        workflow = manifest.workflow.model_copy(update={"commit": commit})
         manifest = manifest.model_copy(
-            update={"name": name, "config_file": config_file, "workflow": workflow}
+            update={"name": name, "config_file": config_file, "commit": commit}
         )
         write_run_manifest(run_paths(runs_root, run_id).run_dir, manifest)
         app.state.writer.submit(
@@ -890,6 +892,8 @@ def _own_test(body: LaunchIn, directory: Path) -> dict[str, Any]:
     each reached through no link; `targets`, paths by the same rule (outputs: not read). Returns
     the params file's values, under the form's when the parameters are checked (api §5.12)."""
     workflow = body.workflow
+    if workflow.nxf_syntax_parser is not None and workflow.engine != "nextflow":
+        raise Invalid("workflow.nxf_syntax_parser", "only a Nextflow pipeline takes it")
     for field in OWN_TEST:
         if getattr(workflow, field) is not None and workflow.engine != "snakemake":
             raise Invalid(f"workflow.{field}", "only a Snakemake pipeline takes it")
@@ -931,7 +935,7 @@ def _launch_module(
         raise Invalid("workflow.revision", "a module has a version, not a revision")
     if body.config_file is not None:  # its roots are a pipeline's (api §5.7, §5.10)
         raise Invalid("config_file", "a module run takes no extra config file")
-    for field in ("main_script", *OWN_TEST):  # #351, T1: a pipeline's own
+    for field in ("main_script", "nxf_syntax_parser", *OWN_TEST):  # #351, T1: a pipeline's own
         if getattr(body.workflow, field) is not None:
             raise Invalid(f"workflow.{field}", f"a module run takes no {field}")
     state = request.app.state
@@ -1001,7 +1005,7 @@ def launch_payload(
         **extras_payload(resources, config_bytes),
     }
     payload |= {k: v for k, v in overrides_of(body).items() if v}  # api §5.7
-    for field in ("main_script", *OWN_TEST):  # #351, T1 issues 1 and 2, the scenarios
+    for field in ("main_script", "nxf_syntax_parser", *OWN_TEST):  # #351, T1, the scenarios
         value = getattr(workflow, field)
         if value is not None:
             payload[field] = value

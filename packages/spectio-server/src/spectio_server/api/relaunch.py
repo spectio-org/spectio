@@ -174,13 +174,13 @@ def _profiles(runs_root: Path, run_id: str, launched: LaunchPayload | None) -> l
         return None
 
 
-OWN_TEST = ("workdir", "params_file", "workflow_profile", "targets")
+OWN_TEST = ("workdir", "params_file", "workflow_profile", "targets", "nxf_syntax_parser")
 
 
 def _own_test(runs_root: Path, run_id: str, launched: LaunchPayload | None) -> dict[str, Any]:
     """The run's Snakemake `workdir`, `params_file` (T1 issue 1), `workflow_profile` and
-    `targets` (the scenarios of 2026-12-08), those that are set: its launch command's, else its
-    manifest's; none when neither can be read."""
+    `targets` (the scenarios of 2026-12-08), and a Nextflow run's `nxf_syntax_parser`, those
+    that are set: its launch command's, else its manifest's; none when neither can be read."""
     source: Any = launched
     if source is None:
         try:
@@ -200,6 +200,7 @@ def _insert_child(
     now: datetime,
     runs_root: Path,
     owner: str,
+    commit: str | None,
 ) -> None:
     parent = run_row(conn, parent_id)
     parent_run = gates.run_of(conn, parent_id)
@@ -217,6 +218,7 @@ def _insert_child(
         workflow_name=parent.workflow_name,
         workflow_version=parent.workflow_version,
         workflow_version_source=parent.workflow_version_source,  # the parent's, as its version
+        workflow_commit=commit,
         owner=owner,  # the Resume child belongs to whoever relaunches (P4 §1), the check_run
         # dependency having found them the owner of the parent
     )
@@ -333,7 +335,6 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         workflow=Workflow(
             location=parent.location,
             revision=parent.revision,
-            commit=commit,
             engine=parent.engine,
             main_script=parent.main_script,  # Resume keeps the entry script (#351)
             **own_test,  # and the pipeline's own test (T1 issue 1, the scenarios)
@@ -342,6 +343,7 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         profiles=profiles,
         created_at=now,
         parent_run_id=run_id,
+        commit=commit,  # what is checked out now, not the parent's (api §5.17)
         environment=environment,
         target=None if target is None else target.model_copy(update={"checksum_changed": None}),
         default_resources=resources,
@@ -386,6 +388,7 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
                 now,
                 settings.runs_root,
                 request.state.principal.id,
+                commit,
             )
         ).result()
     except BaseException:

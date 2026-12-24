@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-23T20:17:07Z",
+  "updated_at": "2026-12-24T07:35:18Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2263,6 +2263,60 @@
       "attempts": 0,
       "started_at": "2026-12-23T20:08:58Z",
       "finished_at": "2026-12-23T20:17:07Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R18-RUN": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-23T20:21:37Z",
+      "finished_at": "2026-12-24T07:09:08Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-OFFCATALOG-MEASURE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-23T20:21:39Z",
+      "finished_at": "2026-12-24T07:10:09Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G5-RUN-COMMIT-REBUILD": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-24T07:10:18Z",
+      "finished_at": "2026-12-24T07:17:18Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-CHECK-ENTRY": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-24T07:10:20Z",
+      "finished_at": "2026-12-24T07:18:15Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-AGREEMENT-UNJUDGED-SORT": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-24T07:23:13Z",
+      "finished_at": "2026-12-24T07:34:53Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-NXF-PARSER-LAUNCH": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-24T07:23:16Z",
+      "finished_at": "2026-12-24T07:35:18Z",
       "outputs": [],
       "notes": ""
     }

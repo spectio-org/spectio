@@ -441,7 +441,8 @@ def test_launch_template(
     template = response.json()
     location = str(synthetic / "nextflow")
     workflow = {"location": location, "revision": None, "engine": "nextflow", "main_script": None}
-    assert template["workflow"] == {**workflow, "workdir": None, "params_file": None}
+    unset = ("workdir", "params_file", "workflow_profile", "targets", "nxf_syntax_parser")
+    assert template["workflow"] == {**workflow, **dict.fromkeys(unset)}
     assert (template["profiles"], template["params"]) == (["local"], {"chunks": 2})
     assert template["non_default"] == ["chunks"]  # its default is 0
     # the template is a body POST /runs takes as it is

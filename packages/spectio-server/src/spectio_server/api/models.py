@@ -810,6 +810,7 @@ class TemplateWorkflow(BaseModel):
     params_file: str | None = None
     workflow_profile: str | None = None  # a test scenario (api §5.6, 2026-12-08)
     targets: list[str] | None = None
+    nxf_syntax_parser: Literal["v1", "v2"] | None = None
 
 
 class CodeLoading(BaseModel):

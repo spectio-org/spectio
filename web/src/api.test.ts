@@ -229,6 +229,7 @@ const SAMPLES: Record<string, object> = {
     targets: null,
     workdir: null,
     workflow_profile: null,
+    nxf_syntax_parser: null,
   },
   Failure: failure,
   Scheduler: scheduler,
@@ -316,7 +317,7 @@ const OPTIONAL: Record<string, string[]> = {
   Run: ["preparing_step"],
   RunDetail: ["owner_principal_id", "preparing_step"],
   RunEnvironment: ["config_layers"],
-  TemplateWorkflow: ["params_file", "targets", "workdir", "workflow_profile"],
+  TemplateWorkflow: ["nxf_syntax_parser", "params_file", "targets", "workdir", "workflow_profile"],
 };
 
 test.each(Object.keys(SAMPLES))("the client's %s has the snapshot's fields", (name) => {

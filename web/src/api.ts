@@ -534,7 +534,7 @@ export interface CodeLoading {
  * a run, for Copy to a new launch (P1 Task 30). */
 export interface LaunchTemplate {
   /** `main_script`: the run's Nextflow entry script, kept by the copy (#351). */
-  workflow: { location: string; revision: string | null; engine: Engine; main_script: string | null } & Partial<Omit<OwnTest, "main_script" | "targets"> & { targets: string[] | null }>;
+  workflow: { location: string; revision: string | null; engine: Engine; main_script: string | null } & Partial<Omit<OwnTest, "main_script" | "targets"> & { targets: string[] | null; nxf_syntax_parser: "v1" | "v2" | null }>;
   profiles: string[];
   params: { [key: string]: Json };
   /** The top-level parameters that differ from the pipeline's schema defaults. */

@@ -149,6 +149,39 @@ def test_a_snakemake_pipeline_lists_its_capabilities(smk):
     assert check(smk, software="apptainer")["verdict"] == "overlay"  # no image anywhere
 
 
+def test_main_script_elsewhere(tmp_path):
+    """`--main-script` names the entry script anywhere in the pipeline (cli §7.1); a bad path is
+    a usage error (exit 2), never a verdict."""
+    root = tmp_path / "smk"
+    (root / "sub/rules").mkdir(parents=True)
+    (root / "sub/envs").mkdir()
+    (root / "sub/Snakefile").write_text('min_version("9.1.0")\ninclude: "rules/a.smk"\n')
+    (root / "sub/rules/a.smk").write_text(
+        "rule a:\n    conda: '../envs/a.yaml'\n    shell: 'true'\n"
+    )
+    (root / "sub/envs/a.yaml").write_text("dependencies: [python]\n")
+    report = check(root, software="conda", main_script="sub/Snakefile")
+    caps = report["capabilities"]
+    assert report["engine"] == "snakemake" and report["verdict"] == "ready"
+    assert caps["entry_scripts"] == ["sub/Snakefile"] and caps["smk_files"] == 2
+    assert (caps["rules"], caps["conda_envs"], caps["min_engine"]) == (1, 1, "9.1.0")
+    nf = tmp_path / "nf"  # a .nf name at the root makes the engine Nextflow
+    nf.mkdir()
+    (nf / "entry.nf").write_text("workflow { }\n")
+    nf_report = check(nf, main_script="entry.nf")
+    assert nf_report["engine"] == "nextflow"
+    assert nf_report["capabilities"]["entry_scripts"] == ["entry.nf"]
+    with pytest.raises(ValueError):  # a missing file, a link out of the root
+        check(root, main_script="sub/missing.smk")
+    (tmp_path / "outside.nf").write_text("workflow { }\n")
+    (root / "linked.nf").symlink_to(tmp_path / "outside.nf")
+    with pytest.raises(ValueError):
+        check(root, main_script="linked.nf")
+    assert main([str(root), "--main-script", "sub/missing.smk"]) == 2  # never a verdict
+    default = check(root, software="conda")  # without the option, nothing is guessed
+    assert default["engine"] is None and default["verdict"] == "unsupported"
+
+
 def test_an_unknown_directory_is_unsupported(tmp_path):
     report = check(tmp_path)
     assert report["engine"] is None and report["verdict"] == "unsupported"

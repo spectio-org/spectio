@@ -756,10 +756,11 @@ def test_a_strict_parser_failure_names_the_way_out(
     stored = run_row(engine).failure["message"]
     assert stored.startswith(message)
     assert stored.endswith(
-        ' The pipeline\'s config uses the old syntax: set [engines] nxf_syntax_parser = "v1"'
+        " The pipeline's config uses the old syntax: launch with"
+        ' workflow.nxf_syntax_parser = "v1", or set [engines] nxf_syntax_parser = "v1"'
         " in spectio.toml (NXF_SYNTAX_PARSER, see https://docs.seqera.io/nextflow/strict-syntax)."
     )
-    assert stored.count("nxf_syntax_parser") == 1
+    assert stored.count("uses the old syntax") == 1
 
 
 def test_another_failure_gets_no_strict_parser_hint(engine: Engine, writer: Writer) -> None:

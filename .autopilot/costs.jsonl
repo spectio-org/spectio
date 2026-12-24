@@ -415,3 +415,11 @@
 {"at": 1798056768.534227, "usd": 0.4329137, "kind": "lot", "step": "G4-CONFIGFILE-MERGE"}
 {"at": 1798056986.099044, "usd": 3.5191828000000003, "kind": "lot", "step": "G7-BOARD-ADMIN"}
 {"at": 1798057289.2662778, "usd": 2.04284, "kind": "steer", "step": "steer"}
+{"at": 1798057536.3591502, "usd": 0.5752765000000002, "kind": "lot", "step": "G4-OFFCATALOG-MEASURE"}
+{"at": 1798096097.176331, "usd": 4.2598622, "kind": "lot", "step": "G3-R18-RUN"}
+{"at": 1798096298.6823082, "usd": 0.4097154, "kind": "lot", "step": "G4-CHECK-ENTRY"}
+{"at": 1798096520.2988741, "usd": 0.5192494000000001, "kind": "lot", "step": "G5-RUN-COMMIT-REBUILD"}
+{"at": 1798096612.858943, "usd": 0.7635697000000001, "kind": "lot", "step": "G4-CHECK-ENTRY"}
+{"at": 1798096986.765742, "usd": 2.1276048000000003, "kind": "steer", "step": "steer"}
+{"at": 1798097268.4036632, "usd": 0.6463321999999999, "kind": "lot", "step": "G3-AGREEMENT-UNJUDGED-SORT"}
+{"at": 1798097675.890163, "usd": 1.0568228, "kind": "lot", "step": "G4-NXF-PARSER-LAUNCH"}

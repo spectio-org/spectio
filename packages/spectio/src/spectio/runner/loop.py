@@ -151,6 +151,7 @@ class LaunchPayload(BaseModel):
     workdir: InPipeline | None = None  # T1 issue 1
     params_file: InPipeline | None = None
     workflow_profile: InPipeline | None = None  # a test scenario (api §5.6, 2026-12-08)
+    nxf_syntax_parser: Literal["v1", "v2"] | None = None  # this launch's (api §5.6)
     targets: Targets | None = None
     samplesheets: dict[
         Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_.-]{0,127}$")], SamplesheetPayload
@@ -513,7 +514,7 @@ class RunnerLoop:
                 **fields,
                 nxf_opts=engines.nxf_opts,
                 task_metrics=engines.nextflow_task_metrics,
-                nxf_syntax_parser=engines.nxf_syntax_parser,
+                nxf_syntax_parser=payload.nxf_syntax_parser or engines.nxf_syntax_parser,
                 extra_args=engines.extra_args.get(ref.engine, []),
                 resume_of=resume,
                 target=payload.target,

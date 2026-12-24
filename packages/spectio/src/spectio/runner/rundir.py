@@ -84,7 +84,6 @@ class Workflow(BaseModel):
 
     location: str
     revision: str | None = None
-    commit: str | None = Field(None, pattern=r"^([0-9a-f]{40}|[0-9a-f]{64})$")  # what a Git run ran
     engine: Literal["nextflow", "snakemake"]
     # The Nextflow entry script, run by its path in the pipeline directory (#351), or the
     # Snakefile's path in the pipeline (T1 issue 2); None: `main.nf`, or Snakemake's own
@@ -97,6 +96,8 @@ class Workflow(BaseModel):
     # directory of the pipeline, and its file targets
     workflow_profile: InPipeline | None = None
     targets: Targets | None = None
+    # Nextflow: this launch's parser, over `[engines] nxf_syntax_parser` (api §5.6)
+    nxf_syntax_parser: Literal["v1", "v2"] | None = None
 
 
 class RunManifest(BaseModel):
@@ -127,6 +128,9 @@ class RunManifest(BaseModel):
     set_resources: dict[str, JsonValue] | None = None
     process_overrides: dict[str, JsonValue] | None = None
     external_refs: ExternalRefs = Field(default_factory=list)  # records of other tools (api §7)
+    # The commit the run executed (G5-RUN-COMMIT, api §5.17): kept so a rebuild restores it;
+    # read at rebuild with the routes' rule, so a bad one reads as none.
+    commit: JsonValue | None = None
 
 
 def run_paths(runs_root: Path, run_id: str) -> RunPaths:

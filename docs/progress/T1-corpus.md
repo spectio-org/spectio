@@ -1269,3 +1269,33 @@ Round 16 greens: NF 57, SMK 40
 - A run that ran no job at all still ends `succeeded`.
 
 Round 17 greens: NF 34, SMK 50
+
+### Round 18 results
+
+!!! info "2026-12-23 to 24 · `login1`, partition `htc-el10`, account `datasci` · server at commit `bcb615a8` · Nextflow 26.10.4, `nxf_syntax_parser = v1` for the server, v2 for eight rows · rows from `r18/candidates.yaml`, driver `r18/drive_plan.py`"
+    Nextflow pipelines only. 11 of the 29 rows ran (267 to 277); rows 278 to 295 were not started. Three runs of ours at a time, five with the two of another server.
+
+| n | pipeline | result | min | run | note |
+|---|---|---|---|---|---|
+| 267 | bamtofastq 2.2.1 | failed | 84 | `run_01MAJQ6XR0SAYGC71KH7NR62Z2` | `pipeline`: [to be validated] `SAMTOOLS_FAIDX` started with an empty input, 6 tasks succeeded |
+| 268 | phyloplace 2.5.0 | **succeeded** | 147 | `run_01MAJQ7H9H1K2ME8KWYFT2N77D` | new green; parser v2 |
+| 269 | fastqrepair 1.1.1 | **succeeded** | 128 | `run_01MAJQ8RCBM6M2S7478BQ45KWH` | new green |
+| 270 | taxmarker 1.1.0 | **succeeded** | 126 | `run_01MAJW1G1ZWDMYNAWG1ZYXX082` | new green; parser v2 |
+| 271 | nanostring 2.1.0 | failed | 103 | `run_01MAJYMEFYP0H36MYRZW2D42CH` | `container`: `apptainer pull` of a `complexheatmap` image ended at Nextflow's 20 min `pullTimeout`; parser v2 |
+| 272 | abotyper 1.0.0 | **succeeded** | 87 | `run_01MAJZNKE8Q8TEGMAETYVN5M96` | new green |
+| 273 | provenancereport 1.0.1 | **succeeded** | 84 | `run_01MAK39A1ZWJD6C4YVNDPX1HYP` | new green |
+| 274 | demultiplex 1.8.0 | failed | 27 | `run_01MAK4NGXT0XQAW5ENN7TZE90T` | `spectio`: [to be validated] launch check: the parameters are `not valid under any of the given schemas` |
+| 275 | createpanelrefs 1.1.0 | **succeeded** | 94 | `run_01MAK4NS3Q8JBD6FQ1QGY1YFWG` | new green |
+| 276 | pacvar 1.2.0 | **succeeded** | 92 | `run_01MAK67KKZX3515MH4G7AMFD80` | new green |
+| 277 | deepmutscan 1.0.0 | **succeeded** | 80 | `run_01MAK838GRKJ28FQK3EFPVG69W` | new green |
+
+**What the round shows.**
+
+- 8 of the 11 rows ended `succeeded`, all new whole pipelines. The target of 50 is not reached: 8 short.
+- **`/scratch` was very slow that night** (files of the JVM read at about 1 to 5 MB/s). A run took 80 to 150 min, much of it before the first task. The cause on the storage side is **[to be validated]**.
+- Earlier attempts failed before any task and are not in the table or in `history.jsonl`: `nextflow -version` passed the server's 90 s limit; then the head's download of the nf-core institutional config failed in the TLS handshake, while `curl` from the same node succeeded. That the slow class loading of the JVM causes this is **[to be validated]**.
+- **Server settings changed for the round** (originals in `spectio-t1/r18bak/`): `SPECTIO_LOGIN_SHELL_TIMEOUT` 90 → 900 in `run-server.sh`; a `NXF_SYNTAX_PARSER=v2` case in `nextflow.sh` for phyloplace, taxmarker, nanostring, rnasplice, metatdenovo, proteinfamilies, magmap and drugresponseeval (typed `params { }` block).
+- **Launch difference.** Every row got `custom_config_base` set to a local folder of empty files, so no institutional config was fetched.
+- Whether the images went through the pre-pull job was not checked for this round.
+
+Round 18 greens: NF 42, SMK 50

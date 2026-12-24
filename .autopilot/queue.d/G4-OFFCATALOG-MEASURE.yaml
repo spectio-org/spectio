@@ -1,0 +1,4 @@
+lots:
+  - {id: G4-SYMLINK-SNAKEFILE, status: proposed, proposed_by: G4-OFFCATALOG-MEASURE, track: T11, goal: G4, brief: lots/g4-symlink-snakefile.md, route: sonnet, needs: [thomas], max_usd: 4, max_turns: 60,
+     writes: [packages/spectio-server, docs/specs, docs/reviews/inbox.md],
+     exit_check: "grep -q 'def test_root_snakefile_link_inside' packages/spectio-server/tests/api/test_launch.py"}
