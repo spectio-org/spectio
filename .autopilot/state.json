@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-24T07:23:16Z",
+  "updated_at": "2026-12-24T07:34:53Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2304,10 +2304,10 @@
     },
     "G3-AGREEMENT-UNJUDGED-SORT": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-24T07:23:13Z",
-      "finished_at": null,
+      "finished_at": "2026-12-24T07:34:53Z",
       "outputs": [],
       "notes": ""
     },
