@@ -420,3 +420,4 @@
 {"at": 1798096298.6823082, "usd": 0.4097154, "kind": "lot", "step": "G4-CHECK-ENTRY"}
 {"at": 1798096520.2988741, "usd": 0.5192494000000001, "kind": "lot", "step": "G5-RUN-COMMIT-REBUILD"}
 {"at": 1798096612.858943, "usd": 0.7635697000000001, "kind": "lot", "step": "G4-CHECK-ENTRY"}
+{"at": 1798096986.765742, "usd": 2.1276048000000003, "kind": "steer", "step": "steer"}
