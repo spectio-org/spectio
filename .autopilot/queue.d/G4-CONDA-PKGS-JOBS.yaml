@@ -1,4 +1,4 @@
 lots:
-  - {id: G4-ECLIP-RERUN, status: proposed, proposed_by: G4-CONDA-PKGS-JOBS, track: T11, goal: G4, brief: lots/g4-eclip-rerun.md, route: sonnet, needs: [cluster], depends_on: [G4-R20-RUN], max_usd: 3, max_turns: 60,
+  - {id: G4-ECLIP-RERUN, status: rejected, reason: 'merged into G4-R20-RERUN, which already reruns eCLIP', proposed_by: G4-CONDA-PKGS-JOBS, track: T11, goal: G4, brief: lots/g4-eclip-rerun.md, route: sonnet, needs: [cluster], depends_on: [G4-R20-RUN], max_usd: 3, max_turns: 60,
      writes: [tests/pipelines/real/r20/**, docs/progress/T11-any-pipeline.md, .autopilot/queue.d/G4-ECLIP-RERUN.yaml],
      exit_check: "grep -q '^eCLIP rerun:' docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

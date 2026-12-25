@@ -3306,12 +3306,14 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) delete the whole list, in a SLURM job: about 1.5 million files left; (b) only the conda environments: about 2.3 million left; (c) delete nothing: no corpus round starts.
 - **Recommendation:** (a). The open rounds rebuild the environments they need.
 - **State:** open, **not assumed**. Nothing is deleted until you answer.
+- **Update (steer, 2026-12-25 21:15):** this answer now holds back everything that runs on the cluster: round 20 (off-catalog pipelines), then rounds 21 and 22 (the red pipelines). Their launch values are being prepared meanwhile. Once you answer, the next steering review admits the clean-up lot G3-SCRATCH-CLEAN.
 
 ### #264 · Lot G4-R20-RUN blocked after two failed attempts (autopilot driver, 2026-12-25)
 
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'test -s tests/pipelines/real/r20/results.jsonl && grep -q '### Round 20 results' docs/progress/T11-any-pipeline.md && grep -qF "$(uv run -q --no-project --with pyyaml python3 tests/pipelines/real/offcatalog.py | head -1)" docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261225T200332Z-G4-R20-RUN.check.log)
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **Update (steer, 2026-12-25 21:15):** nothing to decide here. The lot stopped as its brief asks, because of #263. G4-R20-RERUN replaces it and starts after the clean-up. *Assumed: steering.*
 
 ### #265 · Extra engine packages for five red Snakemake pipelines (G3-RED-TRIAGE, 2026-12-25)
 

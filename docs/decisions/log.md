@@ -2282,3 +2282,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-SCRATCH-COUNT; round 20 and the two red rounds wait for it. G3-CONFIG-FLAT-RERUN is merged into G3-RED-NF. No new `check` rule for missing paths or config keys.
 - **Why.** No round may start above 10 million files or without a count (Thomas, 2026-12-25). `check` agrees with the run in 71.0 % of cases, and most remaining disagreements are failures a launch value or an engine package can repair, so `unsupported` would be a wrong verdict.
 - **Where.** [Steering review 2026-12-25 20:00](../reviews/steering-2026-12-25-2000.md).
+
+## 2026-12-25 — Steering 21:15: prepare the red rounds while `/scratch` waits (assumed: steering)
+
+- **Decided.** Admitted G4-OFFCATALOG-PLAN-GLOB, G3-ENGINE-PACKAGES, G3-R21-PLAN and G3-R22-PLAN, none of which needs the cluster. G4-R20-RERUN replaces G4-R20-RUN and waits for G3-SCRATCH-CLEAN; G4-ECLIP-RERUN is merged into it. Extra engine packages are pinned names only, installed once per set.
+- **Why.** `/scratch` holds 14.7 million files, so no round starts before Thomas answers inbox #263. Of 98 red pipelines, 69 have a setting to try and 5 need extra engine packages. `offcatalog.py`, G4's measure, stops since `red/plan.yaml` was added.
+- **Where.** [Steering review 2026-12-25 21:15](../reviews/steering-2026-12-25-2115.md).
