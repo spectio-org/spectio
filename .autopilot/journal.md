@@ -1358,3 +1358,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-25 21:56 lot G3-ROUND-DRIVER (refract): done, cost $0.5603256999999999
 - 2026-12-25 21:57 lot G6-PILOT-PATH (sonnet): done, cost $0.9885765
 - 2026-12-25 22:00 lot steer (opus): steer (nothing ready), cost $1.3121784
+- 2026-12-25 22:43 lot G6-RUNNER-FETCH (sonnet): failed, cost $1.8310847000000003; FAIL exit_check: 'uv run -q --locked pytest -q packages/spectio-server/tests/security/test_runner_fetch.py packages/spectio-server/tests/security/test_runner_binding.py' exited 1: =========================== short test summary info ============================ FAILED packages/spectio-server/tests/security/test_runner_binding.py::test_scripts_and_env_dumps_are_withheld_and_the_wrapper_is_redacted 1 failed, 38 passed in 45.25s  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autop
