@@ -3348,3 +3348,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) keep: the user allowed the repository, and pipelines often take submodules from other places; (b) hold each submodule URL to `allowed_locations` too, so users list every one of them.
 - **Recommendation:** (a). **Assumed:** (a) (assumed — pending Thomas, inbox #268).
 - **State:** open.
+
+### #269 · Config layers on a central server are one set for every user (G6-RUNNER-COMPUTES, 2026-12-25)
+
+- **What:** computes and profiles now come from each user's own runner. Engine settings, run settings and admin rules (api §5.14) are still the server's files, matched by compute or entry name, and any user with a runner could `PUT` them: Alice's engine settings for `slurm` would apply to Bob's launches.
+- **Options:** (a) central mode: only an instance admin writes them (who also needs a connected runner); (b) keep them per user, in the runner's files or the database; (c) leave them open to every user.
+- **Recommendation:** (a) now, (b) when users ask for their own settings. **Assumed:** (a) (assumed — pending Thomas, inbox #269). Also assumed: a compute whose `env` names a secret is not sent by the runner and cannot be used from the central server. And, as the brief asks: a central launch needs a connected runner (`409`, or `503` when offline), so a run can no longer be queued ahead of it; the catalog no longer checks profile names on save in central mode, since each user's runner has its own.
+- **State:** open.

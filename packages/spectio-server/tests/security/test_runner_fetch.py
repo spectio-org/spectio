@@ -71,7 +71,8 @@ def launch(server: SimpleNamespace, url: str, monkeypatch: pytest.MonkeyPatch) -
     alice = server.alice
     alice.connect()
     body = {"workflow": {"location": url, "revision": "main", "engine": "nextflow"}}
-    response = settled(alice.browser, alice.browser.post(RUNS, json=body))
+    with alice.answering():
+        response = settled(alice.browser, alice.browser.post(RUNS, json=body))
     assert response.status_code == 201, response.text
     return str(response.json()["id"])
 

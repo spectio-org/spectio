@@ -10,7 +10,8 @@ runner-offline`, never a hang.
 
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
@@ -21,6 +22,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import insert, select, update
 
+from spectio.computes import runner_view
 from spectio.config import Settings
 from spectio.runner import channel
 from spectio_server.app import create_app
@@ -55,6 +57,30 @@ class Person:
         self.runner_id = ""
         self.run_id = ""
         self.central = central
+        self.view: dict[str, Any] | None = None  # what this runner says of its computes
+
+    @contextmanager
+    def answering(self) -> Iterator[None]:
+        """The runner polling while the block runs: it answers for its computes."""
+        channel_ = self.central.app.state.channel
+        stop = threading.Event()
+
+        def serve() -> None:
+            while not stop.is_set():
+                channel_.seen(self.runner_id)
+                for request in channel_.take(self.runner_id):
+                    view = self.view or runner_view(self.central.settings)
+                    channel_.answer(self.runner_id, request.id, {"ok": True, "result": view})
+                stop.wait(0.01)
+
+        channel_.seen(self.runner_id)
+        thread = threading.Thread(target=serve, daemon=True)
+        thread.start()
+        try:
+            yield
+        finally:
+            stop.set()
+            thread.join(5)
 
     def connect(self, runner_id: str | None = None) -> dict[str, Any]:
         """The Profile button, then `spectio runner connect`."""
@@ -80,7 +106,8 @@ class Person:
 
     def launch(self) -> str:
         body = {"workflow": {"location": str(SYNTHETIC / "nextflow"), "engine": "nextflow"}}
-        response = settled(self.browser, self.browser.post(RUNS, json=body))
+        with self.answering():
+            response = settled(self.browser, self.browser.post(RUNS, json=body))
         assert response.status_code == 201, response.text
         self.run_id = str(response.json()["id"])
         return self.run_id
@@ -577,11 +604,13 @@ def test_a_fifo_and_a_directory_are_not_files(bound: SimpleNamespace) -> None:
 
 def test_an_offline_runner_is_503_runner_offline(central: SimpleNamespace) -> None:
     alice = central.alice
-    alice.launch()  # no runner has ever connected
+    alice.connect()
+    alice.launch()
+    central.app.state.channel._seen.clear()  # the runner stopped polling
     gone = ask(alice.browser, alice.run_id, "out.txt")
     assert gone.status_code == 503
     assert gone.json()["type"] == "/problems/runner-offline"
-    alice.connect()  # connected, but not polling: the server has not seen it
+    alice.connect()  # connected again, but not polling: the server has not seen it
     central.app.state.channel._seen.clear()
     assert ask(alice.browser, alice.run_id, "out.txt").status_code == 503
     assert alice.browser.get(f"{RUNS}/{alice.run_id}/runner-files").status_code == 503

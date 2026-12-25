@@ -132,6 +132,7 @@ The mapping from a problem to a CLI exit code is owned here; what each exit code
 | `range-too-wide` | 422 | 1 *(FU-P3-105, 0.0.2, §5.5; assumed — pending Thomas, inbox #139)* |
 | `engine-failed` | 502 | 1 *(0.0.2, §5.10: the engine command behind `targets:inspect` failed or timed out)* |
 | `runner-offline` | 503 | 1 |
+| `runner-files-read-only` | 409 | 5 *(§5.13, 2026-12-25)* |
 | `rate-limited` | 429 | 1 |
 | `forbidden` | 403 | 3 |
 | `unauthenticated` | 401 | 3 |
@@ -1047,6 +1048,8 @@ The `/environments` routes, the `environments-*` problems and `:make-default` en
 - the snapshot has no place for the profile's `cpus` on SLURM: for a Nextflow launch that sends no `default_resources.cpus` it becomes that default (§5.7), for a Snakemake one it is not applied (Snakemake takes CPUs from each rule's threads).
 
 **Migration**, on the first read of either file in a server process, for each file that does not exist yet and when `environments.toml` is `ok` (otherwise it migrates nothing and is tried again): each environment *E* becomes the compute *E* (executor, account, local caps, software, `apptainer_args`) and the profile *E* (compute *E*; partition, constraint, GRES, time and memory; software; the default engine profiles), and `default` goes to `execution-profiles.toml`. `environments.toml` is left as it is. It is idempotent: a file that exists is never rewritten, and a write that loses a race to another request keeps the winner's. `resolve` of the migrated pair is the snapshot the environment gave, plus the two names (`tests/api/test_computes.py`, `packages/spectio/tests/test_computes.py`).
+
+**Central mode (2026-12-25).** The server's own two files are not used. `GET /computes`, `GET /execution-profiles` (and their items) and the launch (`POST /runs`, `launch:config-preview`) ask the caller's own runner over its channel (request `computes`): its built-ins from its settings, so `slurm` when the runner is set up with SLURM, and its two files, read only. `usable`, the default profile and `file.path` are the runner's. No runner is `409 no-runner-connected`, one that is not connected `503 runner-offline`, one that cannot answer (too old, unreadable) `502 runner-error`. `POST`, `PUT` and `DELETE` of both are `409 runner-files-read-only`. A compute whose `env` has a name like a secret's (`TOKEN`, `SECRET`, `PASSWORD`, `CREDENTIAL`, `APIKEY`, `_KEY`) is listed without its `env` and is not usable. The preparation keeps the runner's answer, so a restart does not need the runner. The catalog does not check profile names on save (they are each user's runner's), and the launch template falls back with a notice when the runner cannot be asked. The engine settings, run settings and rules of §5.14 stay the server's files, shared by every user, so only an instance admin may `PUT` them (assumed — pending Thomas, inbox #269).
 
 **Launch template** (`GET /runs/{id}:launch-template`) preselects the run's profile by name in `environment` and in the new `execution_profile`, or the default with a notice when it is gone.
 

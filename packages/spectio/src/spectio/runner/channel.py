@@ -28,7 +28,7 @@ import socket
 import stat
 import threading
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -401,9 +401,11 @@ class ChannelSink:
         runs_root: Path,
         allowed_locations: list[str] | None = None,
         sends: depictio.Sends | None = None,
+        computes: Callable[[], dict[str, Any]] | None = None,
     ) -> None:
         self.sends = sends or depictio.Sends(DepictioOpts())
         self.http = http_
+        self.computes = computes  # `spectio.computes.runner_view` of this runner's settings
         self.runs_root = runs_root
         self.allowed_locations = allowed_locations  # a root of Browse (`browse.roots`)
         self._commands: deque[Command] = deque()
@@ -434,6 +436,11 @@ class ChannelSink:
         return len(got.get("commands", [])) + len(got.get("requests", []))
 
     def _answer(self, request: dict[str, Any]) -> dict[str, Any]:
+        if request.get("op") == "computes" and self.computes is not None:
+            try:
+                return {"ok": True, "result": self.computes()}
+            except OSError:
+                return {"ok": False, "error": "io-error"}
         if request.get("op") == "depictio":
             allowed = browse.roots(self.runs_root, self.allowed_locations)
             return start_depictio(self.sends, request, allowed)

@@ -654,8 +654,11 @@ def _template_environment(
     """The run's execution profile by name (its `environment`'s name, which a migration keeps),
     or the default with a notice when that name is gone or the file cannot be used now (api
     §5.4, A run keeps what it ran with; §5.13)."""
-    found, entries, default = profiles_view(request)
     name = None if column is None or column.get("state") != "recorded" else column.get("name")
+    try:
+        found, entries, default = profiles_view(request)
+    except Problem as exc:  # central mode: no runner to ask, and the launch will say so
+        return name or "local", f"The execution profiles cannot be read now: {exc.detail}"
     if name is None or any(p.name == name for p, _ in entries):
         return name or default, None
     if found.state not in ("ok", "missing"):  # only the built-ins are listed (CR-P3FU86BCD-03)

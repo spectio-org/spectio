@@ -23,10 +23,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import insert, update
 
+from spectio.computes import runner_view
 from spectio.config import Settings
 from spectio.runner.rundir import RunManifest, Workflow
 from spectio.runner.spool import read_spool
 from spectio_server import app as app_mod
+from spectio_server.api import computes, runner_computes
 from spectio_server.app import create_app
 from spectio_server.auth.middleware import cookie_name
 from spectio_server.projector.ingest import ingest
@@ -365,6 +367,13 @@ def central(settings: Settings, writer: Writer, monkeypatch: pytest.MonkeyPatch)
     app = create_app(settings, writer, web_dir=Path("/nonexistent/web/dist"))
     app.state.engine_versions = lambda: dict(ENGINE_VERSIONS)
     app.state.target_engine = QuietEngine()
+
+    def stand_in(request: Any) -> Any:
+        """A launch reads the caller's runner's computes (api §5.13): these tests are about who
+        sees what, so a plain runner stands in. The real channel is tests/security's."""
+        return runner_computes._parse(runner_view(settings))
+
+    monkeypatch.setattr(computes, "runner_files", stand_in)
     origin = f"http://127.0.0.1:{settings.port}"
     cookie = cookie_name(f"127.0.0.1:{settings.port}")
     ids: dict[str, str] = {}

@@ -11,10 +11,12 @@ import logging
 import os
 import signal
 import threading
+from functools import partial
 from importlib.metadata import version
 
 import typer
 
+from spectio.computes import runner_view
 from spectio.config import Settings, default_allowed_locations, write_config
 from spectio.runner import channel
 from spectio.runner.depictio import Sends
@@ -53,6 +55,7 @@ def run_connect(server: str, settings: Settings) -> int:
         settings.runs_root,
         settings.runner.allowed_locations,
         Sends(settings.depictio, settings.data_dir),
+        partial(runner_view, settings),
     )
     launcher = LocalLauncher() if settings.executor == "local" else TmuxLauncher()
     loop = RunnerLoop(sink, launcher, settings, tick_s=settings.runner.spool_s)

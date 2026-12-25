@@ -21,10 +21,12 @@ and answers `queued`.
 """
 
 import hashlib
+import json
 import logging
 import os
 import re
 import shutil
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
@@ -86,6 +88,7 @@ from spectio_server.api.extras import (
     column,
 )
 from spectio_server.api.problems import Invalid, Problem
+from spectio_server.api.runner_computes import central
 from spectio_server.api.workflows import (
     ENTRY_FILES,
     MAX_DEPTH,
@@ -523,6 +526,9 @@ def _create_preparing(
     write_run_manifest(paths.run_dir, manifest)
     try:
         _write_preparation(paths.run_dir, body)
+        payload = getattr(request.state, "runner_payload", None)
+        if payload is not None:
+            _write_runner_payload(paths.run_dir, payload)
         state.writer.submit(
             lambda conn: _insert_preparing(
                 conn, manifest, plan, now, state.settings.runs_root, request.state.principal.id
@@ -623,8 +629,28 @@ def _remove_preparation(run_dir: Path) -> None:
     try:
         with private_dir(run_dir.parent, run_dir.name, ".spectio") as fd:
             os.unlink(PREPARATION, dir_fd=fd)
+            with suppress(FileNotFoundError):
+                os.unlink(PREPARATION_RUNNER, dir_fd=fd)
     except (OSError, ValueError):
         pass
+
+
+PREPARATION_RUNNER = "preparation-runner.json"  # central mode: what the runner answered
+
+
+def _write_runner_payload(run_dir: Path, payload: dict[str, Any]) -> None:
+    with private_dir(run_dir.parent, run_dir.name, ".spectio", create=True) as fd:
+        write_file(fd, PREPARATION_RUNNER, json.dumps(payload).encode())
+
+
+def _read_runner_payload(run_dir: Path) -> dict[str, Any] | None:
+    try:
+        with private_dir(run_dir.parent, run_dir.name, ".spectio") as fd:
+            data = read_small(fd, PREPARATION_RUNNER, cap=MAX_PREPARATION)
+        found = None if data is None else json.loads(data)
+    except (OSError, ValueError):
+        return None
+    return found if isinstance(found, dict) else None
 
 
 def _app_request(app: FastAPI) -> Request:
@@ -648,6 +674,12 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
         preparing.step(run_id, "fetching the pipeline")
         request = _app_request(app)
         if plan is None:
+            run_dir = run_paths(app.state.settings.runs_root, run_id).run_dir
+            if central(request):  # the runner has not polled this process yet
+                payload = _read_runner_payload(run_dir)
+                if payload is None:
+                    raise Invalid("execution_profile", "the launch's record is gone: launch again")
+                request.state.runner_payload = payload
             plan = _plan(request, body, _sheets(body))
         engine = plan.workflow.engine
         try:

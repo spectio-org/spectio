@@ -36,7 +36,7 @@ def test_personal_entries_are_the_owners_alone(central: SimpleNamespace) -> None
     assert changed.status_code == 200, changed.text
     assert c["bob"].get(f"{CAT}/hello").json()["label"] is None
     profiled = c["alice"].post(CAT, json={**ENTRY, "name": "bad", "profiles": ["nope"]})
-    problem(profiled, 422, "validation-failed")  # the profiles must exist, as in single mode
+    assert profiled.status_code == 201, profiled.text  # profile names are each runner's (§5.13)
 
 
 def test_publishing_is_an_admins_alone(central: SimpleNamespace) -> None:

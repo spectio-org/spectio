@@ -31,6 +31,7 @@ from spectio.runner.wire import (
 from spectio_server import authz
 from spectio_server.api.problems import Invalid, Problem, not_found
 from spectio_server.api.results import refuse_script
+from spectio_server.api.runner_computes import online_runner
 from spectio_server.auth.runner_credentials import RunnerIdentity
 from spectio_server.files.channel import offline
 from spectio_server.files.confine import MAX_READ, NotAllowed, safe_rel
@@ -310,21 +311,10 @@ def owner_runner(state: Any, run_id: str) -> str:
     user's, whoever asks."""
     with state.writer.engine.connect() as conn:
         owner = conn.execute(select(runs.c.owner_principal_id).where(runs.c.id == run_id)).scalar()
-        found = (
-            []
-            if owner is None
-            else list(
-                conn.execute(
-                    select(runners.c.id)
-                    .where(runners.c.owner_principal_id == owner, runners.c.status != "revoked")
-                    .order_by(runners.c.last_heartbeat_at.desc())
-                ).scalars()
-            )
-        )
-    for runner_id in found:
-        if state.channel.online(runner_id):
-            return str(runner_id)
-    raise offline()
+    found = online_runner(state, owner)
+    if found is None:
+        raise offline()
+    return found
 
 
 def _rel(path: str) -> list[str]:

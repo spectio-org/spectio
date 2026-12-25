@@ -31,6 +31,8 @@ from spectio_server.files.pool import Stalled
 
 log = logging.getLogger(__name__)
 router = APIRouter(dependencies=[Depends(authz.check_runner)])
+# the files are the server's, one set for every user: in central mode an admin's alone to write
+ADMIN = [Depends(authz.check_admin)]
 
 Empty = Callable[[str, str], Any]  # the pair's two names -> the layer's empty default
 
@@ -124,7 +126,11 @@ def get_engine_settings(
     return _engine_item(entry)
 
 
-@router.put("/computes/{name}/engine-settings/{engine}", response_model=models.EngineSettingsItem)
+@router.put(
+    "/computes/{name}/engine-settings/{engine}",
+    dependencies=ADMIN,
+    response_model=models.EngineSettingsItem,
+)
 def put_engine_settings(
     request: Request,
     response: Response,
@@ -167,7 +173,9 @@ def get_run_settings(
     return _run_item(settings)
 
 
-@router.put("/catalog/{entry}/run-settings", response_model=models.RunSettingsItem)
+@router.put(
+    "/catalog/{entry}/run-settings", dependencies=ADMIN, response_model=models.RunSettingsItem
+)
 def put_run_settings(
     request: Request,
     response: Response,
@@ -210,7 +218,7 @@ def get_rules(
     return _rules_item(found)
 
 
-@router.put("/computes/{name}/rules/{engine}", response_model=models.RulesItem)
+@router.put("/computes/{name}/rules/{engine}", dependencies=ADMIN, response_model=models.RulesItem)
 def put_rules(
     request: Request,
     response: Response,

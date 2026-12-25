@@ -12,6 +12,7 @@ compute and one profile, so the head script and every reader of `runs.environmen
 `split` is the other way, for the built-ins and for the migration of `environments.toml`.
 """
 
+import re
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
@@ -40,6 +41,8 @@ COMPUTES_FILE = "computes.toml"
 PROFILES_FILE = "execution-profiles.toml"
 MAX_COMPUTES = 32
 MAX_PROFILES = 64
+# an `env` name that reads like a secret's: its compute is not sent over the runner channel
+SECRET_ENV = re.compile(r"TOKEN|SECRET|PASSW|PASSWD|CREDENTIAL|APIKEY|_KEY(_|$)")
 SLURM_ONLY = ("partition", "constraint", "gres", "time_min")  # no meaning on a local compute
 
 
@@ -253,3 +256,48 @@ def builtins(settings: Settings) -> list[Builtin]:
     return [
         Builtin(*split(b.environment), b.usable, b.unusable_reason) for b in envs.builtins(settings)
     ]
+
+
+def runner_view(settings: Settings) -> dict[str, Any]:
+    """What a runner tells the central server of its computes and profiles (api §5.13): its
+    built-ins and its two files, only ever read. Nothing else of its settings goes, and the
+    `env` of a compute with a name like a secret's (`SECRET_ENV`) stays here."""
+
+    def dump(model: BaseModel) -> dict[str, Any]:
+        # unset stays unset: `resolve` reads whether `software` was chosen
+        return model.model_dump(mode="json", exclude_unset=True)
+
+    built = builtins(settings)
+    names = [b.compute.name for b in built]
+    computes = envfile.read_kind(COMPUTES, COMPUTES.path(), [], None)
+    profiles = envfile.read_kind(PROFILES, PROFILES.path(), names, None)
+    withheld = [c.name for c in computes.entries if any(map(SECRET_ENV.search, c.env))]
+    return {
+        "executor": settings.executor,
+        "builtins": [
+            {
+                "compute": dump(b.compute),
+                "profile": dump(b.profile),
+                "usable": b.usable,
+                "unusable_reason": b.unusable_reason,
+            }
+            for b in built
+        ],
+        "computes": {
+            "path": str(COMPUTES.path()),
+            "state": computes.state,
+            "detail": computes.detail,
+            "entries": [
+                {k: v for k, v in dump(c).items() if k != "env" or c.name not in withheld}
+                for c in computes.entries
+            ],
+        },
+        "profiles": {
+            "path": str(PROFILES.path()),
+            "state": profiles.state,
+            "detail": profiles.detail,
+            "default": profiles.default,
+            "entries": [dump(p) for p in profiles.entries],
+        },
+        "withheld": withheld,
+    }

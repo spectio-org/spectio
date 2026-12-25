@@ -7,6 +7,9 @@
 set, so they are absent wherever the API is. `PUT` and `DELETE` need `If-Match` with the item's
 ETag (`*` is refused). Each write logs its route, the name and the old and new values.
 
+In central mode the lists and the launch read the caller's own runner instead
+(`runner_computes`), and the writes are refused: the server's files are nobody's.
+
 The first read of either file migrates `environments.toml` (`migrate`). `choose` is the launch's
 reading of a profile name: it resolves the profile and its compute into the run's snapshot.
 """
@@ -36,6 +39,7 @@ from spectio_server import authz
 from spectio_server.api import models
 from spectio_server.api.environments import Store, etag, if_match, offline
 from spectio_server.api.problems import Invalid, Problem
+from spectio_server.api.runner_computes import central, runner_files
 from spectio_server.files.pool import Stalled
 
 log = logging.getLogger(__name__)
@@ -103,34 +107,52 @@ def _create_once(entries: list[Any], default: str | None) -> Callable[[Any], Any
 # --- The two lists, built-ins first ----------------------------------------------------------
 
 
-def _usable(compute: Compute, settings: Settings) -> tuple[bool, str | None]:
-    if compute.executor == "slurm" and settings.executor != "slurm":
+def _usable(compute: Compute, executor: str) -> tuple[bool, str | None]:
+    if compute.executor == "slurm" and executor != "slurm":
         return False, NO_SLURM
     return True, None
 
 
 def computes_view(request: Request) -> tuple[envfile.File[Compute], list[CEntry]]:
     """The file and every compute listed: the built-ins, then the file's."""
+    runner = runner_files(request)
+    if runner is not None:
+        listed: list[CEntry] = [
+            (b.compute, True, b.usable, b.unusable_reason) for b in runner.builtins
+        ]
+        for c in runner.computes.entries:
+            if c.name in runner.withheld:
+                why = "its env names a secret, so the runner does not send it"
+                listed.append((c, False, False, why))
+            else:
+                listed.append((c, False, *_usable(c, runner.executor)))
+        return runner.computes, listed
     migrate(request)
     state = request.app.state
     found: envfile.File[Compute] = state.computes.read(state.settings, state.files)
     entries: list[CEntry] = [
         (b.compute, True, b.usable, b.unusable_reason) for b in builtins(state.settings)
     ]
-    return found, entries + [(c, False, *_usable(c, state.settings)) for c in found.entries]
+    executor = state.settings.executor
+    return found, entries + [(c, False, *_usable(c, executor)) for c in found.entries]
 
 
 def profiles_view(
     request: Request,
 ) -> tuple[envfile.File[ExecutionProfile], list[PEntry], str]:
     """The file, every profile listed (built-ins first) and the default: the file's, else the
-    built-in of the server's kind."""
-    migrate(request)
-    state = request.app.state
-    found: envfile.File[ExecutionProfile] = state.profiles.read(state.settings, state.files)
-    entries: list[PEntry] = [(b.profile, True) for b in builtins(state.settings)]
+    built-in of the server's kind (the runner's, in central mode)."""
+    runner = runner_files(request)
+    if runner is not None:
+        found, built, executor = runner.profiles, runner.builtins, runner.executor
+    else:
+        migrate(request)
+        state = request.app.state
+        found = state.profiles.read(state.settings, state.files)
+        built, executor = builtins(state.settings), state.settings.executor
+    entries: list[PEntry] = [(b.profile, True) for b in built]
     entries += [(p, False) for p in found.entries]
-    return found, entries, found.default or state.settings.executor
+    return found, entries, found.default or executor
 
 
 def _compute_item(entry: CEntry) -> dict[str, Any]:
@@ -154,8 +176,27 @@ def _profile_item(entry: PEntry, default: str) -> dict[str, Any]:
     }
 
 
-def _file(store: Store[Any], found: envfile.File[Any]) -> dict[str, Any]:
-    return {"path": str(store.path), "state": found.state, "detail": found.detail}
+def _file(request: Request, noun: Noun, found: envfile.File[Any]) -> dict[str, Any]:
+    runner = runner_files(request)
+    state = request.app.state
+    if noun == "compute":
+        path = runner.computes_path if runner else str(state.computes.path)
+    else:
+        path = runner.profiles_path if runner else str(state.profiles.path)
+    return {"path": path, "state": found.state, "detail": found.detail}
+
+
+def _writable(request: Request) -> None:
+    """The writes change this server's files, which central mode does not use (api §5.13)."""
+    if central(request):
+        detail = (
+            "Computes and execution profiles are your runner's files: edit computes.toml and "
+            "execution-profiles.toml where it runs."
+        )
+        raise Problem(409, "runner-files-read-only", "Read only here", detail)
+
+
+WRITE = [Depends(_writable)]
 
 
 def _words(noun: str) -> str:
@@ -223,7 +264,7 @@ def _write(
 
 def _check_compute(body: Compute, settings: Settings) -> None:
     _reserved(body.name)
-    if not _usable(body, settings)[0]:
+    if not _usable(body, settings.executor)[0]:
         raise Invalid("executor", NO_SLURM)
 
 
@@ -240,7 +281,7 @@ def list_computes(request: Request) -> dict[str, Any]:
     found, entries = computes_view(request)
     return {
         "items": [_compute_item(e) for e in entries],
-        "file": _file(request.app.state.computes, found),
+        "file": _file(request, "compute", found),
     }
 
 
@@ -251,7 +292,7 @@ def get_compute(request: Request, response: Response, name: str) -> dict[str, An
     return _compute_item(entry)
 
 
-@router.post("/computes", status_code=201, response_model=models.ComputeItem)
+@router.post("/computes", dependencies=WRITE, status_code=201, response_model=models.ComputeItem)
 def create_compute(body: Compute, request: Request, response: Response) -> dict[str, Any]:
     _check_compute(body, request.app.state.settings)
 
@@ -269,7 +310,7 @@ def create_compute(body: Compute, request: Request, response: Response) -> dict[
     return _compute_item(_compute_entry(request, body.name))
 
 
-@router.put("/computes/{name}", response_model=models.ComputeItem)
+@router.put("/computes/{name}", dependencies=WRITE, response_model=models.ComputeItem)
 def replace_compute(
     name: str, body: Compute, request: Request, response: Response
 ) -> dict[str, Any]:
@@ -288,7 +329,7 @@ def replace_compute(
     return _compute_item(_compute_entry(request, name))
 
 
-@router.delete("/computes/{name}", status_code=204)
+@router.delete("/computes/{name}", dependencies=WRITE, status_code=204)
 def delete_compute(name: str, request: Request) -> Response:
     _builtin(name, "compute")
     tags = if_match(request, "compute")
@@ -374,7 +415,7 @@ def list_profiles(request: Request) -> dict[str, Any]:
     return {
         "items": [_profile_item(e, default) for e in entries],
         "default": default,
-        "file": _file(request.app.state.profiles, found),
+        "file": _file(request, "execution-profile", found),
     }
 
 
@@ -385,7 +426,12 @@ def get_profile(request: Request, response: Response, name: str) -> dict[str, An
     return _profile_item(entry, default)
 
 
-@router.post("/execution-profiles", status_code=201, response_model=models.ExecutionProfileItem)
+@router.post(
+    "/execution-profiles",
+    dependencies=WRITE,
+    status_code=201,
+    response_model=models.ExecutionProfileItem,
+)
 def create_profile(body: ExecutionProfile, request: Request, response: Response) -> dict[str, Any]:
     _check_profile(body, request)
 
@@ -407,7 +453,9 @@ def create_profile(body: ExecutionProfile, request: Request, response: Response)
     return _profile_item(entry, default)
 
 
-@router.put("/execution-profiles/{name}", response_model=models.ExecutionProfileItem)
+@router.put(
+    "/execution-profiles/{name}", dependencies=WRITE, response_model=models.ExecutionProfileItem
+)
 def replace_profile(
     name: str, body: ExecutionProfile, request: Request, response: Response
 ) -> dict[str, Any]:
@@ -429,7 +477,7 @@ def replace_profile(
     return _profile_item(entry, default)
 
 
-@router.delete("/execution-profiles/{name}", status_code=204)
+@router.delete("/execution-profiles/{name}", dependencies=WRITE, status_code=204)
 def delete_profile(name: str, request: Request) -> Response:
     _builtin(name, "execution-profile")
     tags = if_match(request, "execution profile")

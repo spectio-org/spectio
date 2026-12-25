@@ -59,7 +59,10 @@ def _not_found(found: CatalogFile) -> Problem:
 
 
 def _check_profiles(request: Request, body: Entry) -> None:
-    """Each execution profile the entry names must exist (#408): the built-ins and the file's."""
+    """Each execution profile the entry names must exist (#408): the built-ins and the file's.
+    Not checked in central mode, where the names are each user's runner's (the launch checks)."""
+    if _tabled(request):
+        return
     known = {p.name for p, _ in profiles_view(request)[1]}
     for i, name in enumerate(body.profiles or []):
         if name not in known:
