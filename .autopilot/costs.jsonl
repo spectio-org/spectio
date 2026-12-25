@@ -448,3 +448,5 @@
 {"at": 1798229084.931092, "usd": 0.2857518, "kind": "lot", "step": "G4-R20-RUN"}
 {"at": 1798229633.864715, "usd": 1.2302086, "kind": "lot", "step": "G3-RED-TRIAGE"}
 {"at": 1798229918.440465, "usd": 1.7509898, "kind": "steer", "step": "steer"}
+{"at": 1798229979.174691, "usd": 0.23402499999999998, "kind": "lot", "step": "G4-OFFCATALOG-PLAN-GLOB"}
+{"at": 1798230564.317261, "usd": 1.3769448999999996, "kind": "lot", "step": "G3-ENGINE-PACKAGES"}

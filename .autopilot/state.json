@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-25T20:14:11Z",
+  "updated_at": "2026-12-25T20:18:48Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2443,6 +2443,24 @@
       "attempts": 0,
       "started_at": "2026-12-25T20:04:53Z",
       "finished_at": "2026-12-25T20:14:11Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-OFFCATALOG-PLAN-GLOB": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-25T20:18:46Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-ENGINE-PACKAGES": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-25T20:18:48Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
