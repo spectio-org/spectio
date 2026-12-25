@@ -1357,3 +1357,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-25 21:46 lot steer (opus): steer (every 4 lots), cost $1.7644042
 - 2026-12-25 21:56 lot G3-ROUND-DRIVER (refract): done, cost $0.5603256999999999
 - 2026-12-25 21:57 lot G6-PILOT-PATH (sonnet): done, cost $0.9885765
+- 2026-12-25 22:00 lot steer (opus): steer (nothing ready), cost $1.3121784
