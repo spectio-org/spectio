@@ -2288,3 +2288,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G4-OFFCATALOG-PLAN-GLOB, G3-ENGINE-PACKAGES, G3-R21-PLAN and G3-R22-PLAN, none of which needs the cluster. G4-R20-RERUN replaces G4-R20-RUN and waits for G3-SCRATCH-CLEAN; G4-ECLIP-RERUN is merged into it. Extra engine packages are pinned names only, installed once per set.
 - **Why.** `/scratch` holds 14.7 million files, so no round starts before Thomas answers inbox #263. Of 98 red pipelines, 69 have a setting to try and 5 need extra engine packages. `offcatalog.py`, G4's measure, stops since `red/plan.yaml` was added.
 - **Where.** [Steering review 2026-12-25 21:15](../reviews/steering-2026-12-25-2115.md).
+
+## 2026-12-25 — Steering 21:45: one launcher for the three waiting rounds, and the pilots' path (assumed: steering)
+
+- **Decided.** Admitted G3-ROUND-DRIVER and G6-PILOT-PATH. Rounds 20, 21 and 22 wait for the new launcher as well as for the `/scratch` clean-up. G3-RED-ENGPKG is merged into G3-RED-SMK, and Acanthophis moves from round 20 to round 22.
+- **Why.** The round 19 launcher silently drops launch values the new plans rely on, such as extra engine packages and overlay configs, so the old failures would repeat. The pilots are to be invited before 4 January, and the path of an ordinary user has not been checked.
+- **Where.** [Steering review 2026-12-25 21:45](../reviews/steering-2026-12-25-2145.md).

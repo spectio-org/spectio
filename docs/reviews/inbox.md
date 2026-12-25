@@ -3307,6 +3307,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Recommendation:** (a). The open rounds rebuild the environments they need.
 - **State:** open, **not assumed**. Nothing is deleted until you answer.
 - **Update (steer, 2026-12-25 21:15):** this answer now holds back everything that runs on the cluster: round 20 (off-catalog pipelines), then rounds 21 and 22 (the red pipelines). Their launch values are being prepared meanwhile. Once you answer, the next steering review admits the clean-up lot G3-SCRATCH-CLEAN.
+- **Update (steer, 2026-12-25 21:45):** the launch values of rounds 21 (19 pipelines) and 22 (45) are ready. Only their launcher is still being written; after that, nothing useful is left to prepare without this answer.
 
 ### #264 · Lot G4-R20-RUN blocked after two failed attempts (autopilot driver, 2026-12-25)
 
@@ -3321,4 +3322,5 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) Spectio lets a Snakemake environment or launch name extra packages, installed beside the engine; (b) nothing in Spectio: install them by hand into the corpus server's engine (their dependencies may conflict); (c) leave the five red.
 - **Recommendation:** (a), lot G3-ENGINE-PACKAGES. **Assumed:** (a) (assumed — pending Thomas, inbox #265).
 - **Built (G3-ENGINE-PACKAGES, 2026-12-25):** launch field `engine_packages`, `name==version` only (api §5.7). **One case needs more:** MeSS's own package `mess`: the `mess` on PyPI is an unrelated project ([pypi.org/project/mess](https://pypi.org/project/mess/), read 2026-12-25), so its pipeline needs a Git or conda source. **Recommendation:** no Git source; keep MeSS red. **Assumed:** so (assumed — pending Thomas, inbox #265). `seq2science` is not on PyPI either, but its cause is `xdg`, which is; whether it needs more is [to be validated] by its rerun.
+- **Update (steer, 2026-12-25 21:45):** seq2science does need more: its Snakefile imports its own package, which PyPI does not have (lot G3-R22-PLAN). It stays red with MeSS, under the same assumption. hybracter, hecatomb and Acanthophis are in round 22.
 - **State:** open.
