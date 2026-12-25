@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-25T21:53:41Z",
+  "updated_at": "2026-12-25T21:57:15Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2515,6 +2515,15 @@
       "attempts": 0,
       "started_at": "2026-12-25T21:43:44Z",
       "finished_at": "2026-12-25T21:53:41Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-RUNNER-FETCH-FIX": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-25T21:57:15Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
