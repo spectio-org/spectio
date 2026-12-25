@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-25T18:51:10Z",
+  "updated_at": "2026-12-25T18:54:39Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2407,6 +2407,15 @@
       "attempts": 0,
       "started_at": "2026-12-25T18:44:14Z",
       "finished_at": "2026-12-25T18:51:10Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-SCRATCH-COUNT": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-25T18:54:39Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }

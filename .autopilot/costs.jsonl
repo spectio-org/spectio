@@ -442,3 +442,4 @@
 {"at": 1798224542.482947, "usd": 0.4842704, "kind": "lot", "step": "G3-CONFIG-FLAT-REGISTRY"}
 {"at": 1798224550.036766, "usd": 0.9707906000000001, "kind": "lot", "step": "G3-AGREEMENT-OVERLAY-NAMED"}
 {"at": 1798224871.64896, "usd": 1.5494655999999998, "kind": "steer", "step": "steer"}
+{"at": 1798228368.0867982, "usd": 0.5021816, "kind": "lot", "step": "G3-SCRATCH-COUNT"}
