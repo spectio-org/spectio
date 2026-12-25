@@ -1349,3 +1349,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-25 21:04 lot G4-R20-RUN (sonnet): failed, cost $0.2857518; FAIL exit_check: 'test -s tests/pipelines/real/r20/results.jsonl && grep -q '### Round 20 results' docs/progress/T11-any-pipeline.md && grep -qF "$(uv run -q --no-project --with pyyaml python3 tests/pipelines/real/offcatalog.py | head -1)" docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261225T200332Z-G4-R20-RUN.check.log)
 - 2026-12-25 21:04 lot G4-R20-RUN (sonnet): track T1 paused, cost $0; two failed lots in this run
 - 2026-12-25 21:14 lot G3-RED-TRIAGE (sonnet): done, cost $1.2302086
+- 2026-12-25 21:18 lot steer (opus): steer (nothing ready), cost $1.7509898
