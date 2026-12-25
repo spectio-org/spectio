@@ -2306,3 +2306,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G6-RUNNER-FETCH-FIX, which continues the branch of G6-RUNNER-FETCH, and G6-RUNNER-FIRST-CONNECT. G6-RUNNER-COMPUTES and G6-PILOT-REHEARSAL now wait for the fix, and the rehearsal also for the first-connect lot. G6-RUNNER-PATH (a pipeline folder on the cluster) stays proposed.
 - **Why.** The fetch is built; its one failing test has a timing fault of its own. A first connect on a new account uses up the token and then fails, which every pilot would meet. A pilot can start from a Git pipeline, so the cluster folder can wait.
 - **Where.** [Steering review 2026-12-25 22:55](../reviews/steering-2026-12-25-2255.md), inbox #266 and #267.
+
+## 2026-12-26 — Steering 00:50: land the pilot rehearsal, then repeat it on Linux with SLURM (assumed: steering)
+
+- **Decided.** Admitted G6-PILOT-REHEARSAL-LAND (continues the branch of G6-PILOT-REHEARSAL), G6-RUNNER-LOGS and G6-RUNNER-SLURM-LIVE. G6-REHEARSAL-LINUX and G6-RUNNER-FIRST-LAUNCH are merged into them. The checks of the first and the last accept a failed run, reported as failed.
+- **Why.** No run launched from a central server has succeeded yet: a runner needs Linux and the rehearsal ran on a Mac. The Refract box cannot replace a Linux host, since it reaches only Refract. The run page must show the log before a pilot uses it.
+- **Where.** [Steering review 2026-12-26 00:50](../reviews/steering-2026-12-26-0050.md), inbox #266 and #270.

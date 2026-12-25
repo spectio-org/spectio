@@ -3334,6 +3334,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **State:** open.
 - **Update (steer, 2026-12-25 22:00):** *Assumed: steering:* (a). Four lots are admitted: G6-RUNNER-FETCH and G6-RUNNER-SETUP for the first three blockers, G6-RUNNER-COMPUTES for SLURM, and G6-PILOT-REHEARSAL, which walks the path once on one machine. SLURM follows the first fix and does not hold back the rehearsal. Left for you after that: an instance that runs the new build, one real sign-in without the admin role, then the invitation (before 4 January).
 - **Update (steer, 2026-12-25 22:55):** two of the four blockers are fixed: the Account page connects a runner, and a guide installs it from Git. The fix for Git launches is built but not merged (one test failed, see #267). SLURM and the rehearsal come after it.
+- **Update (steer, 2026-12-26 00:50):** the four blockers of the first reading are fixed in code. The rehearsal launched from the central server and reached the user's runner, but the run did not succeed: a runner needs Linux, and the test was on a Mac. It also found that the run page cannot show the log of such a run. Next: that log, then the same path on login1 with one small SLURM run. Hold the invitations until that run succeeds. Still left for you: an instance with the new build, and one real sign-in without the admin role.
 
 ### #267 · Lot G6-RUNNER-FETCH blocked after two failed attempts (autopilot driver, 2026-12-25)
 
@@ -3361,3 +3362,4 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'test -s dev/smoke/pilot-rehearsal.py && grep -Eq '^Rehearsal: [0-9]+/[0-9]+ steps, engine (nextflow|test engine), run succeeded' docs/research/pilot-path-2026-12-25.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261225T230928Z-G6-PILOT-REHEARSAL.check.log)
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **Update (steer, 2026-12-26 00:50):** *Assumed: steering:* (a). The work is good; the check asked for a run that succeeds, and a runner cannot follow a run on macOS. Lot G6-PILOT-REHEARSAL-LAND lands it with its real result (8 of 10 steps, run failed). Nothing to do on your side.
