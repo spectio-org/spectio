@@ -3333,9 +3333,11 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Recommendation:** (a). **Assumed:** (a) (assumed — pending Thomas, inbox #266): the two successor lots are proposed; nothing is sent to anyone. Send the invitation only after one real run by a non-admin account.
 - **State:** open.
 - **Update (steer, 2026-12-25 22:00):** *Assumed: steering:* (a). Four lots are admitted: G6-RUNNER-FETCH and G6-RUNNER-SETUP for the first three blockers, G6-RUNNER-COMPUTES for SLURM, and G6-PILOT-REHEARSAL, which walks the path once on one machine. SLURM follows the first fix and does not hold back the rehearsal. Left for you after that: an instance that runs the new build, one real sign-in without the admin role, then the invitation (before 4 January).
+- **Update (steer, 2026-12-25 22:55):** two of the four blockers are fixed: the Account page connects a runner, and a guide installs it from Git. The fix for Git launches is built but not merged (one test failed, see #267). SLURM and the rehearsal come after it.
 
 ### #267 · Lot G6-RUNNER-FETCH blocked after two failed attempts (autopilot driver, 2026-12-25)
 
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'uv run -q --locked pytest -q packages/spectio-server/tests/security/test_runner_fetch.py packages/spectio-server/tests/security/test_runner_binding.py' exited 1: =========================== short test summary info ============================ FAILED packages/spectio-server/tests/security/test_runner_binding.py::test_scripts_and_env_dumps_are_withheld_and_the_wrapper_is_redacted 1 failed, 38 passed in 45.25s  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autop
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **Update (steer, 2026-12-25 22:55):** *Assumed: steering:* (a). The failure comes from the test's own timing, read in the code: the test can ask for a file before its simulated runner has polled once. Lot G6-RUNNER-FETCH-FIX confirms it, repairs the test and lands the work. Nothing to do on your side.

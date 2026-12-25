@@ -2300,3 +2300,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G6-RUNNER-FETCH, G6-RUNNER-SETUP, G6-RUNNER-COMPUTES and G6-PILOT-REHEARSAL. The runner's default `allowed_locations` do not change.
 - **Why.** Read in the code, a launch from the central server to a user's own runner cannot finish, and the pilots are due from 4 January. The corpus rounds wait for inbox #263 only.
 - **Where.** [Steering review 2026-12-25 22:00](../reviews/steering-2026-12-25-2200.md), inbox #266.
+
+## 2026-12-25 — Steering 22:55: land the runner's Git fetch, then the rest of the pilots' path (assumed: steering)
+
+- **Decided.** Admitted G6-RUNNER-FETCH-FIX, which continues the branch of G6-RUNNER-FETCH, and G6-RUNNER-FIRST-CONNECT. G6-RUNNER-COMPUTES and G6-PILOT-REHEARSAL now wait for the fix, and the rehearsal also for the first-connect lot. G6-RUNNER-PATH (a pipeline folder on the cluster) stays proposed.
+- **Why.** The fetch is built; its one failing test has a timing fault of its own. A first connect on a new account uses up the token and then fails, which every pilot would meet. A pilot can start from a Git pipeline, so the cluster folder can wait.
+- **Where.** [Steering review 2026-12-25 22:55](../reviews/steering-2026-12-25-2255.md), inbox #266 and #267.
