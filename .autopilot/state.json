@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-25T21:43:37Z",
+  "updated_at": "2026-12-25T21:43:44Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2508,6 +2508,15 @@
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL exit_check: 'uv run -q --locked pytest -q packages/spectio-server/tests/security/test_runner_fetch.py packages/spectio-server/tests/security/test_runner_binding.py' exited 1: =========================== short test summary info ============================ FAILED packages/spectio-server/tests/security/test_runner_binding.py::test_scripts_and_env_dumps_are_withheld_and_the_wrapper_is_redacted 1 failed, 38 passed in 45.25s  (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autop"
+    },
+    "G6-RUNNER-SETUP": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-25T21:43:44Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
     }
   }
 }

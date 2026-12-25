@@ -457,3 +457,4 @@
 {"at": 1798232167.20466, "usd": 0.5603256999999999, "kind": "lot", "step": "G3-ROUND-DRIVER"}
 {"at": 1798232414.9941702, "usd": 1.3121784, "kind": "steer", "step": "steer"}
 {"at": 1798234949.125459, "usd": 1.8310847000000003, "kind": "lot", "step": "G6-RUNNER-FETCH"}
+{"at": 1798235556.896039, "usd": 1.1665306999999998, "kind": "lot", "step": "G6-RUNNER-SETUP"}
