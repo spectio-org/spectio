@@ -3312,3 +3312,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** the lot failed its shell checks twice: FAIL exit_check: 'test -s tests/pipelines/real/r20/results.jsonl && grep -q '### Round 20 results' docs/progress/T11-any-pipeline.md && grep -qF "$(uv run -q --no-project --with pyyaml python3 tests/pipelines/real/offcatalog.py | head -1)" docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261225T200332Z-G4-R20-RUN.check.log)
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+
+### #265 · Extra engine packages for five red Snakemake pipelines (G3-RED-TRIAGE, 2026-12-25)
+
+- **What:** hybracter, hecatomb, MeSS, Acanthophis and seq2science stop at `ModuleNotFoundError` in their Snakefile: the engine's environment lacks their own package or a helper (for example `natsort`, `xdg`). Causes and fixes of all red pipelines: `tests/pipelines/real/red/plan.yaml`. No green from them is certain: each may then hit a second blocker.
+- **Options:** (a) Spectio lets a Snakemake environment or launch name extra packages, installed beside the engine; (b) nothing in Spectio: install them by hand into the corpus server's engine (their dependencies may conflict); (c) leave the five red.
+- **Recommendation:** (a), lot G3-ENGINE-PACKAGES. **Assumed:** (a) (assumed — pending Thomas, inbox #265).
+- **State:** open.

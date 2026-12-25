@@ -1,0 +1,989 @@
+# Cause and fix of every whole pipeline of history.jsonl without a green (lot G3-RED-TRIAGE, 2026-12-25).
+# Read from the logs of each last run on login1 (read only) and the T1-corpus round tables. Nothing launched.
+# `cause` is quoted from the log or the round table; `...` marks a cut. `confidence` is about the fix.
+# Fixes marked [to be validated] are unverified. `fixable: settings` includes tools and engines on the server's side.
+# Left out, single modules (tried as a module, not a whole pipeline): nf-core/dupradar, flye, scdblfinder, spotiflow,
+# and the names of greens.py MODULES and ONE_RULE; CELSeq-pipeline and readsimulator (greens.py NO_JOB) too.
+# Left out, old short keys of a pipeline listed here: snakemake/ONT-AmpSeq, chipseq, dna-seq-gatk-variant-calling,
+# dna-seq-varlociraptor, rna-seq-kallisto-sleuth, snakemake-ms-proteomics.
+pipelines:
+- key: nextflow/Ebi-Metagenomics/miassembler
+  engine: nextflow
+  version: v3.2.1
+  last_run: run_01MA6Y8X9P99N5AYPZ6N89C84N
+  cause: Either --samplesheet or both --study_accession and --reads_accession are required.
+  family: launch-values
+  fix: Give the reads the pipeline's own tests use (--study_accession and --reads_accession, or their samplesheet).
+  fixable: settings
+  confidence: medium
+  batch: nf-2
+- key: nextflow/PGScatalog/pgsc_calc
+  engine: nextflow
+  version: v2.3.0
+  last_run: run_01MA7X79JKF4H3ZMXWX9GBY3RJ
+  cause: 'MATCH_VARIANTS: OSError: [Errno 16] Device or resource busy: ''matchtmp/tmpi7irodis'' -> ''0.ipc.zst'''
+  family: upstream
+  fix: 'config_file: process { withName: ''MATCH_VARIANTS'' { scratch = true } }, so the rename happens on node-local disk, not on the shared file system.'
+  fixable: settings
+  confidence: low
+  batch: nf-2
+- key: nextflow/ebi-pf-team/interproscan6
+  engine: nextflow
+  version: 6.0.3.0
+  last_run: run_01MA82RE3QG7QF2BHCBRW8HBVH
+  cause: '''--datadir <DATA-DIR>'' is required for the selected applications.'
+  family: data
+  fix: --datadir under /scratch/tweber with the data the pipeline downloads itself (count files first); apptainer.pullTimeout = '2h'.
+  fixable: settings
+  confidence: medium
+  batch: nf-2
+- key: nextflow/genomic-medicine-sweden/nallo
+  engine: nextflow
+  version: 0.13.0
+  last_run: run_01MA8BDM1PX1HJPJ10JFZWZC01
+  cause: String too long. The given string is 79185 Unicode code units long, but only a maximum of 65535 is allowed.
+  family: engine-version
+  fix: Run with an older Nextflow (a second engine wrapper on the corpus server).
+  fixable: settings
+  confidence: medium
+  batch: nf-2
+- key: nextflow/genomic-medicine-sweden/tomte
+  engine: nextflow
+  version: 4.2.0
+  last_run: run_01MAB6AVJVDE0R51VV0CJJQP2E
+  cause: 'Failed to pull singularity image ... drop:1.4.0_dev_hg19 status : 143 (current is "20m")'
+  family: image
+  fix: 'config_file: apptainer.pullTimeout = ''2h''; pre-pull the drop image once into the shared cache.'
+  fixable: settings
+  confidence: medium
+  batch: nf-1
+- key: nextflow/nf-core/airrflow
+  engine: nextflow
+  version: 5.1.2
+  last_run: run_01MAENFTVPQ905SBK5VFSPQ99T
+  cause: 'Nextflow 26.10.4: Cannot compare groovy.util.ConfigObject with value ''[:]'' and java.lang.Integer with value ''0'''
+  family: engine-version
+  fix: Run with an older Nextflow (a 25.x engine wrapper).
+  fixable: settings
+  confidence: medium
+  batch: nf-2
+- key: nextflow/nf-core/bacmodel
+  engine: nextflow
+  version: 1.0.1
+  last_run: run_01MAKVS720DNQSHJA8D3VCXZGA
+  cause: 'Failed to pull singularity image ... pandas:2.2.1 status : 143 (current is "20m")'
+  family: image
+  fix: 'config_file: apptainer.pullTimeout = ''2h'' (r19''s 60m file was written after this run).'
+  fixable: settings
+  confidence: high
+  batch: nf-1
+- key: nextflow/nf-core/bamtofastq
+  engine: nextflow
+  version: 2.2.1
+  last_run: run_01MAJQ6XR0SAYGC71KH7NR62Z2
+  cause: 'SAMTOOLS_FAIDX ([]) exit status 1: cut: .fai: No such file or directory'
+  family: upstream
+  fix: 'The test profile starts faidx without a FASTA: give --fasta from the pipeline''s test data, else an older Nextflow.'
+  fixable: settings
+  confidence: low
+  batch: nf-1
+- key: nextflow/nf-core/coproid
+  engine: nextflow
+  version: 2.0.1
+  last_run: run_01MAKVZG0PSKXMTWKN20Q12BA1
+  cause: 'Failed to pull singularity image ... damageprofiler:1.1 status : 143 (current is "20m")'
+  family: image
+  fix: 'config_file: apptainer.pullTimeout = ''2h''.'
+  fixable: settings
+  confidence: high
+  batch: nf-1
+- key: nextflow/nf-core/cutandrun
+  engine: nextflow
+  version: 3.2.2
+  last_run: run_01MAM3386XTEHS3Q9H2QKPF76B
+  cause: 'java.lang.NullPointerException: Cannot invoke method optional() on null object'
+  family: engine-version
+  fix: Run with an older Nextflow (a 25.x engine wrapper), parser v1.
+  fixable: settings
+  confidence: medium
+  batch: nf-2
+- key: nextflow/nf-core/demultiplex
+  engine: nextflow
+  version: 1.8.0
+  last_run: run_01MAK4NGXT0XQAW5ENN7TZE90T
+  cause: 'launch refused: the parameters are not valid under any of the given schemas'
+  family: spectio
+  fix: 'Rerun on current Spectio: G4-ONEOF-REQUIRED changed this launch rule.'
+  fixable: settings
+  confidence: medium
+  batch: nf-1
+- key: nextflow/nf-core/denovotranscript
+  engine: nextflow
+  version: 1.2.1
+  last_run: run_01MAKPEA7JGWG89YMGZJ13SF20
+  cause: 'Failed to pull singularity image ... spades:4.0.0 status : 143 (current is "20m")'
+  family: image
+  fix: 'config_file: apptainer.pullTimeout = ''2h''.'
+  fixable: settings
+  confidence: high
+  batch: nf-1
+- key: nextflow/nf-core/lsmquant
+  engine: nextflow
+  version: 1.0.3
+  last_run: run_01MAENGEAQQYXC3TPRM7DGXKRF
+  cause: 'NUMORPH_3DUNET: .command.sh: line 3: nvidia-smi: command not found'
+  family: gpu
+  fix: 'config_file: withName ''NUMORPH_3DUNET'' { queue = ''gpu-el10''; clusterOptions = ''--gres=gpu:1''; containerOptions = ''--nv'' }, time at most 4 h.'
+  fixable: settings
+  confidence: medium
+  batch: nf-1
+- key: nextflow/nf-core/molkart
+  engine: nextflow
+  version: 1.2.0
+  last_run: run_01M9VMH1W10Q9XV0SF8AJJXWW5
+  cause: 'URL fetch failure on https://deepcell-data.s3-us-west-1.amazonaws.com/saved-models/MultiplexSegmentation-9.tar.gz: 301 -- Moved Permanently'
+  family: upstream
+  fix: 'Needs a change upstream: a module image whose Mesmer model URL works (check: curl -I on that URL answers 301).'
+  fixable: 'no'
+  confidence: high
+  batch: nf-2
+- key: nextflow/nf-core/multiplesequencealign
+  engine: nextflow
+  version: 1.1.1
+  last_run: run_01MAB6YDQ9XW28ACWB4FMYSQBW
+  cause: 'Failed to pull singularity image ... felbecker/learnmsa:2.0.9 status : 255'
+  family: image
+  fix: 'config_file: apptainer.pullTimeout = ''2h''; pre-pull learnmsa alone, with the pull job''s memory, and read its FATAL line.'
+  fixable: settings
+  confidence: medium
+  batch: nf-1
+- key: nextflow/nf-core/nascent
+  engine: nextflow
+  version: 2.3.0
+  last_run: run_01MAKG17G1YPBTY54WWV9RSW76
+  cause: Failed to pull singularity image ... (current is "20m")
+  family: image
+  fix: 'config_file: apptainer.pullTimeout = ''2h''.'
+  fixable: settings
+  confidence: high
+  batch: nf-1
+- key: nextflow/nf-core/phaseimpute
+  engine: nextflow
+  version: 1.1.0
+  last_run: run_01MAKPPP3FAETTES97ZWSZR2YV
+  cause: 'java.lang.NullPointerException: Cannot invoke method toList() on null object'
+  family: engine-version
+  fix: Run with an older Nextflow (a 25.x engine wrapper).
+  fixable: settings
+  confidence: medium
+  batch: nf-2
+- key: nextflow/nf-core/proteinfamilies
+  engine: nextflow
+  version: 3.0.1
+  last_run: run_01MAKVNRZRFNAA30TDAJDCZJXD
+  cause: 'docker://nf-core/ubuntu:20.04: reading manifest 20.04 in docker.io/nf-core/ubuntu: requested access ... is denied'
+  family: image
+  fix: 'config_file: apptainer.registry = ''quay.io'' (and docker.registry).'
+  fixable: settings
+  confidence: medium
+  batch: nf-1
+- key: nextflow/nf-core/sarek
+  engine: nextflow
+  version: 3.10.0
+  last_run: run_01M9VZ6XXDV79MTM3BXV7HF4CB
+  cause: BWAMEM1_INDEX (genome.fasta) terminated for an unknown reason -- Likely it has been terminated by the external system
+  family: resources
+  fix: 'process_overrides: BWAMEM1_INDEX memory 4 GB.'
+  fixable: settings
+  confidence: high
+  batch: nf-1
+- key: nextflow/nf-core/seqinspector
+  engine: nextflow
+  version: 1.1.2
+  last_run: run_01MAKP1DP1P29HWS4YKGKHCVKD
+  cause: 'Failed to pull singularity image ... pip_pyyaml_xmltodict status : 143 (current is "20m")'
+  family: image
+  fix: 'config_file: apptainer.pullTimeout = ''2h''.'
+  fixable: settings
+  confidence: high
+  batch: nf-1
+- key: nextflow/sanger-tol/insdcdownload
+  engine: nextflow
+  version: 3.0.0
+  last_run: run_01MA7SA309MAFHF7FDNGT0KZC1
+  cause: 'NCBI_DOWNLOAD: Connecting to ftp.ncbi.nlm.nih.gov:443... connected. Unable to establish SSL connection.'
+  family: data
+  fix: 'First test the URL from a compute node and login1; if only login1 reaches NCBI, config_file: withName ''NCBI_DOWNLOAD'' { executor = ''local'' }.'
+  fixable: settings
+  confidence: low
+  batch: nf-2
+- key: nextflow/sanger-tol/readmapping
+  engine: nextflow
+  version: 2.1.3
+  last_run: run_01MA8BGH20F18PHPHFAVHRFH7Z
+  cause: SAMTOOLS_SPLITHEADER terminated for an unknown reason -- Likely it has been terminated by the external system (exit 137 retries, round 9)
+  family: resources
+  fix: 'process_overrides: more memory for SAMTOOLS_SPLITHEADER and SAMTOOLS_FAIDX (read sacct MaxRSS first).'
+  fixable: settings
+  confidence: low
+  batch: nf-1
+- key: nextflow/sanger-tol/treeval
+  engine: nextflow
+  version: 1.5.2
+  last_run: run_01MA7XPKSBF6R5GN10VB5Y06HG
+  cause: 'ERROR ~ No such file or directory: .../launch/busco/subset'
+  family: data
+  fix: Use the input YAML of the pipeline's own test profile with its documented data, with absolute paths.
+  fixable: settings
+  confidence: low
+  batch: nf-2
+- key: snakemake/DavideBrex/SpikeFlow
+  engine: snakemake
+  version: v1.3.2
+  last_run: run_01MA6XKP6FQQPR1S9CXJ4GA5M7
+  cause: 'CondaHTTPError: HTTP 000 CONNECTION FAILED for url <https://repo.anaconda.com/pkgs/main/linux-64/repodata.json>'
+  family: conda
+  fix: 'Rerun on current Spectio: its CONDARC maps default_channels to conda-forge.'
+  fixable: settings
+  confidence: medium
+  batch: smk-1
+- key: snakemake/EichlerLab/CDR-Finder
+  engine: snakemake
+  version: v1.0.5
+  last_run: run_01MAFJGEFBVEEWN3HZ51JH9RR8
+  cause: the clone needs git-lfs, which the server host does not have
+  family: node-tool
+  fix: Put git-lfs on the corpus server's PATH.
+  fixable: settings
+  confidence: medium
+  batch: smk-1
+- key: snakemake/IKIM-Essen/ERMA
+  engine: snakemake
+  version: v1.0.0
+  last_run: run_01MAHFB7Y3FVRSHHXZ9RGGJ3Q6
+  cause: cut at the driver's 3 h limit, 35 of 37 steps done
+  family: launch-values
+  fix: 'Test setting: driver wait of 8 h.'
+  fixable: settings
+  confidence: medium
+  batch: smk-2
+- key: snakemake/ImagoXV/NanoASV
+  engine: snakemake
+  version: v2.0.0
+  last_run: run_01MA8BK0BEH0WG3Y9MA0RN1902
+  cause: KeyError in workflow/snakefile line 4 (config key QUAL)
+  family: launch-values
+  fix: Launch parameters with the keys of the pipeline's default config.
+  fixable: settings
+  confidence: medium
+  batch: smk-2
+- key: snakemake/Javannio/aedes-variant-calling
+  engine: snakemake
+  version: v0.1.3
+  last_run: run_01MAH76TJRF4XPCXQ3QNAP8XTG
+  cause: MissingInputException in rule align_and_markdup (the BWA index of the test reference is not in the repository)
+  family: data
+  fix: 'Needs a change upstream: ship the index or add a rule that builds it.'
+  fixable: 'no'
+  confidence: medium
+  batch: smk-2
+- key: snakemake/MPUSP/snakemake-assembly-postprocessing
+  engine: snakemake
+  version: v1.5.0
+  last_run: run_01MAB6N9PXB9CX0WBK71N0GXJ5
+  cause: 'perl: error while loading shared libraries: libnsl.so.1: cannot open shared object file'
+  family: node-tool
+  fix: 'Add libnsl.so.1 to the server''s libcompat folder (inbox #252), or use the conda-apptainer environment.'
+  fixable: settings
+  confidence: high
+  batch: smk-1
+- key: snakemake/MPUSP/snakemake-bacterial-rnaseq-deseq
+  engine: snakemake
+  version: v2.2.3
+  last_run: run_01MABE9PWMSFTWZTK17EJW631K
+  cause: 'process_merge_counts: NotImplementedError: (str, array([... in its own script'
+  family: upstream
+  fix: 'Needs a change upstream: pin pandas in the environment file of that rule, or fix the script.'
+  fixable: 'no'
+  confidence: low
+  batch: smk-2
+- key: snakemake/MPUSP/snakemake-bacterial-rnaseq-processing
+  engine: snakemake
+  version: v2.1.0
+  last_run: run_01MA6VAFT8WTZX10PF6EFEGC5T
+  cause: 'FileNotFoundError: ''config/samplesheet/samples_neb_umi.tsv'''
+  family: launch-values
+  fix: Set the samplesheet launch parameter to a sheet that exists at the tag.
+  fixable: settings
+  confidence: medium
+  batch: smk-2
+- key: snakemake/MPUSP/snakemake-ms-proteomics
+  engine: snakemake
+  version: v1.1.1
+  last_run: run_01MABRVHY9HPAY1R63EZSVF7SS
+  cause: 'fragpipe_setup: wget: command not found'
+  family: node-tool
+  fix: 'Rerun: the server''s wrapper now carries wget (#252).'
+  fixable: settings
+  confidence: medium
+  batch: smk-1
+- key: snakemake/MPUSP/snakemake-ont-bacterial-variants
+  engine: snakemake
+  version: v1.1.1
+  last_run: run_01MA7STAMQ987ZAF45CAAFKR02
+  cause: 'multiqc: cp: cannot stat ''.../results/qc/multiqc/multiqc_report.html'': No such file or directory'
+  family: upstream
+  fix: 'Needs a change upstream: quality_control.smk copies a report MultiQC did not write (cause not isolated).'
+  fixable: 'no'
+  confidence: low
+  batch: smk-2
+- key: snakemake/MarieRiisgaard/snakemake_usearch_primertrim_and_subset
+  engine: snakemake
+  version: v1.2.0
+  last_run: run_01MAFBQWBK45JPPHK263NSXZ72
+  cause: 'subsample_reads: SLURM status is: ''TIMEOUT'' (no CPU used for 2 h)'
+  family: upstream
+  fix: 'Needs a change upstream: the rule hangs on its shell pipe.'
+  fixable: 'no'
+  confidence: low
+  batch: smk-2
+- key: snakemake/MathiasEskildsen/ONT-AmpSeq
+  engine: snakemake
+  version: v1.1.2
+  last_run: run_01MABE95BY49KE9EMC8Y8TBNKE
+  cause: 'fix_tax_blast: ModuleNotFoundError: No module named ''numpy._core._multiarray_umath'''
+  family: engine-package
+  fix: Engine with numpy < 2, so the pickled snakemake object loads in the rule's older environment.
+  fixable: settings
+  confidence: low
+  batch: smk-2
+- key: snakemake/PathoGenOmics-Lab/VIPERA
+  engine: snakemake
+  version: v1.3.1
+  last_run: run_01MA72BJNR4S7HWCW1BPNRCBBC
+  cause: 'KeyError: ''OUTPUT_NAME'' in core.smk'
+  family: launch-values
+  fix: Launch parameter OUTPUT_NAME (and the other keys of the default config).
+  fixable: settings
+  confidence: medium
+  batch: smk-2
+- key: snakemake/SchlossLab/mikropml-snakemake-workflow
+  engine: snakemake
+  version: v1.3.0
+  last_run: run_01MA8PQR4RPC831R28T218J7H6
+  cause: 'run_ml: Error in `inner_join()` (incompatible column types)'
+  family: upstream
+  fix: 'Needs a change upstream: pin dplyr, or cast the join columns.'
+  fixable: 'no'
+  confidence: medium
+  batch: smk-2
+- key: snakemake/The-Bevilacqua-Lab/variantfoldrna
+  engine: snakemake
+  version: v1.2.3
+  last_run: run_01MA8CVTFB977V9JN4ZJ87D1T7
+  cause: KeyError in workflow/Snakefile line 21 (config key out_dir)
+  family: launch-values
+  fix: Launch parameters out_dir and the other keys the pipeline documents.
+  fixable: settings
+  confidence: medium
+  batch: smk-2
+- key: snakemake/TurakhiaLab/ROADIES
+  engine: snakemake
+  version: v0.2.0
+  last_run: run_01MA7X991T4J9FYNJEFXHQPW9C
+  cause: IndexError in workflow/Snakefile line 14
+  family: launch-values
+  fix: Pass the config values run_roadies.py passes, as launch parameters.
+  fixable: settings
+  confidence: low
+  batch: smk-2
+- key: snakemake/akcorut/kGWASflow
+  engine: snakemake
+  version: v1.3.0
+  last_run: run_01MA8Z1VXYQ1084XA2C1C4Q7SX
+  cause: 'FileNotFoundError: ''test/config_ecoli/samples.tsv'''
+  family: data
+  fix: 'Needs a change upstream: configs name test/..., the data are at .test/ (no tag has test/).'
+  fixable: 'no'
+  confidence: high
+  batch: smk-2
+- key: snakemake/altintasali/GTFforge
+  engine: snakemake
+  version: v0.1.0
+  last_run: run_01MAHP2YGCAKPJQ6Y40ZCHRJS7
+  cause: TypeError in samples.smk line 110 (an empty cell of the sample sheet read as a number)
+  family: upstream
+  fix: 'Needs a change upstream: read the sample sheet as strings.'
+  fixable: 'no'
+  confidence: low
+  batch: smk-2
+- key: snakemake/aryazand/genome_browser_workflow
+  engine: snakemake
+  version: ee4a7ee504efc8f7d6598d3490b07f7e425695ef
+  last_run: run_01MAFVJBCD0PSVQ1V292Q5M274
+  cause: in the container a script cannot import snakemake from snakemake.script
+  family: engine-version
+  fix: Run with the conda environment only (ds-conda-el10, no apptainer).
+  fixable: settings
+  confidence: medium
+  batch: smk-1
+- key: snakemake/b-brankovics/bwa-gatk-fasttree-smkwf
+  engine: snakemake
+  version: bcb839f16b81c5b9334878bfa2b83b8e6bb06d45
+  last_run: run_01MAHWF33F1DNNPTH2YEGMG6W0
+  cause: 'genotype_gvcfs: SLURM status is: ''TIMEOUT'' (driver cut at 3 h, 36 of 50 steps)'
+  family: resources
+  fix: set_resources genotype_gvcfs time_min 240; driver wait 8 h.
+  fixable: settings
+  confidence: high
+  batch: smk-1
+- key: snakemake/baerlachlan/smk-rnaseq-counts
+  engine: snakemake
+  version: v1.3.9
+  last_run: run_01MA8Q20M1TD6XC7FD9TSKBEGP
+  cause: 'Error (GFaSeqGet): subsequence cannot be larger than 540'
+  family: data
+  fix: 'Needs a change upstream: ercc.gtf has an exon 1-1045, ercc.fa holds 540 bases.'
+  fixable: 'no'
+  confidence: high
+  batch: smk-2
+- key: snakemake/benson1231/snakemake-rnaseq
+  engine: snakemake
+  version: v1.4.0
+  last_run: run_01MAFHDTGMNBSFBPWPFV4SXBS1
+  cause: MissingInputException in rule run_kallisto
+  family: data
+  fix: 'Needs a change upstream: the input the rule asks for is neither shipped nor built.'
+  fixable: 'no'
+  confidence: medium
+  batch: smk-2
+- key: snakemake/bheimbu/annoSnake
+  engine: snakemake
+  version: v2.0.2
+  last_run: run_01MAB6AQ19DYCS3CGKN6R7QM4G
+  cause: 'LibMambaUnsatisfiableError: xz ==5.2.10 h5eee18b_1 does not exist'
+  family: conda
+  fix: 'Needs a change upstream: the environment file pins defaults-only builds; repo.anaconda.com is blocked.'
+  fixable: 'no'
+  confidence: high
+  batch: smk-2
+- key: snakemake/boulardlab/3t-seq
+  engine: snakemake
+  version: v2.0.0
+  last_run: run_01MA6Y7V0XS8W1RJQS18YZJTN4
+  cause: Clone succeeded, but checkout failed
+  family: node-tool
+  fix: Check whether the tag needs git-lfs; put git-lfs on the server's PATH.
+  fixable: settings
+  confidence: low
+  batch: smk-2
+- key: snakemake/cmc-aau/snakemake_project_template
+  engine: snakemake
+  version: d3cc59620cdcc231833c82d78d5f5dd8420eb0fb
+  last_run: run_01MAFBNJH0XP5YBP4CMVY080Z5
+  cause: KeyError in workflow/rules/map2db.smk line 12 (the test config has no db_path)
+  family: launch-values
+  fix: Launch parameter db_path, if the pipeline documents a test database.
+  fixable: settings
+  confidence: low
+  batch: smk-2
+- key: snakemake/dbespiatykh/RDscan
+  engine: snakemake
+  version: v1.0.5
+  last_run: run_01MAC1KSYWDHMYMRW2F11JVP90
+  cause: 'download_genome: CANCELLED DUE TO TIME LIMIT (limit 04:00:00, MaxRSS 166 MB)'
+  family: data
+  fix: 'Needs a change upstream: the download hangs; time and memory are not the limit.'
+  fixable: 'no'
+  confidence: medium
+  batch: smk-2
+- key: snakemake/dbespiatykh/TBvar
+  engine: snakemake
+  version: v1.1.5
+  last_run: run_01MA8YYCVDEVK7EB5ZQMQ4FJPW
+  cause: 'KeyError: ''L1.srt'''
+  family: upstream
+  fix: 'Needs a change upstream: wildcard_constraints so {sample} cannot match L1.srt.'
+  fixable: 'no'
+  confidence: medium
+  batch: smk-2
+- key: snakemake/deleopemipo001-yachty/snakemake-rnaseq-de
+  engine: snakemake
+  version: v1.0.0
+  last_run: run_01MAERAFJJG80122GHXSYCAWGQ
+  cause: SafetyError and post-link error in the shared conda package cache
+  family: conda
+  fix: 'Rerun on current Spectio (G4-CONDA-PKGS-JOBS: one package cache per job).'
+  fixable: settings
+  confidence: medium
+  batch: smk-1
+- key: snakemake/epigen/scrnaseq_processing_seurat
+  engine: snakemake
+  version: v3.0.9
+  last_run: run_01MA76CA538XMDFQGAQZTY0H05
+  cause: Standard resource specified with invalid type (mem_mb is the string '32000')
+  family: resources
+  fix: set_resources mem_mb (integer) on the rule that declares the string.
+  fixable: settings
+  confidence: medium
+  batch: smk-1
+- key: snakemake/friendsofstrandseq/mosaicatcher-pipeline
+  engine: snakemake
+  version: v2.5.6
+  last_run: run_01MABE6V6X9M6JXNMKC3AQKY6B
+  cause: MissingInputException in rule merge_blacklist_bins_for_norm (.tests/data_CHR17 not in the tree)
+  family: data
+  fix: Use the test data the pipeline documents; a green exists under the key snakemake/mosaicatcher-pipeline.
+  fixable: settings
+  confidence: medium
+  batch: smk-2
+- key: snakemake/fsu-schubert-battery/snakemake-ecell-workflow
+  engine: snakemake
+  version: v0.1.0
+  last_run: run_01MAFHFGZ56HZRTA5MFQ1TMX7F
+  cause: 'No such file or directory: ''/scratch/tweber/spectio-t1/battery-analyzer-tool/dist/battery_analyzer_tool-0.3.1.tar.gz'''
+  family: conda
+  fix: An environment without the shared conda prefix, so the relative pip path resolves from the workdir.
+  fixable: settings
+  confidence: medium
+  batch: smk-1
+- key: snakemake/gbouras13/hybracter
+  engine: snakemake
+  version: v0.14.1
+  last_run: run_01MA8BNXR68E563QYKGZ0DFREQ
+  cause: ModuleNotFoundError in hybrid.smk line 3 (the pipeline's own package)
+  family: engine-package
+  fix: 'Spectio: extra engine packages per environment or run; here hybracter at the same tag.'
+  fixable: spectio
+  confidence: high
+  batch: smk-1
+- key: snakemake/genomika-lt/qualigo
+  engine: snakemake
+  version: 9137971679358eadbd37add01d35fa2d3c78216c
+  last_run: run_01MAFE5X3VFA8QGK04440ADM8Q
+  cause: 'choreographer BrowserFailedError: The browser seemed to close immediately after starting'
+  family: node-tool
+  fix: Put a Chrome/Chromium and its libraries on the jobs' PATH (engine side), or the conda-apptainer environment.
+  fixable: settings
+  confidence: low
+  batch: smk-1
+- key: snakemake/hzi-bifo/snakemake-workflow-univec-removal
+  engine: snakemake
+  version: v1.0.0
+  last_run: run_01MAEY27B8YHCW29YVY27R5W8K
+  cause: MissingInputException in rule bwa_mem in workflow/rules/univec.smk line 37 (same on 9.16.1)
+  family: data
+  fix: 'Needs a change upstream: ship the input bwa_mem asks for, or add the rule that builds it.'
+  fixable: 'no'
+  confidence: medium
+  batch: smk-2
+- key: snakemake/isaacvock/PROseq_etal
+  engine: snakemake
+  version: v1.0.0
+  last_run: run_01MAEY461ZEWKWB5CNC4RRWD4R
+  cause: TypeError ... not Namedlist in align.smk
+  family: upstream
+  fix: 'Needs a change upstream: align.smk passes a wrong type.'
+  fixable: 'no'
+  confidence: low
+  batch: smk-2
+- key: snakemake/kdm9/Acanthophis
+  engine: snakemake
+  version: 1.1.0
+  last_run: run_01MA8CQ67JDFA85S5H0HKH2KC1
+  cause: ModuleNotFoundError in base.rules line 38 (natsort)
+  family: engine-package
+  fix: 'Spectio: extra engine packages per environment or run; natsort.'
+  fixable: spectio
+  confidence: high
+  batch: smk-1
+- key: snakemake/logsdon-lab/Snakemake-NucFlag
+  engine: snakemake
+  version: v0.2.3.1
+  last_run: run_01MAHAE2XZG00KBZ77TJE4NFEJ
+  cause: 'merge_asm_files: SLURM status is: ''TIMEOUT'' and Killed'
+  family: resources
+  fix: set_resources merge_asm_files time_min 240 and more mem_mb.
+  fixable: settings
+  confidence: high
+  batch: smk-1
+- key: snakemake/logsdon-lab/Snakemake-srf
+  engine: snakemake
+  version: 718567d15c2716dd35e81f87bc7a15f41dcb5692
+  last_run: run_01MAHA3TQTDX61V33B79VSK4N4
+  cause: 'srf.c:6:10: fatal error: zlib.h: No such file or directory'
+  family: node-tool
+  fix: Put zlib headers and libz on the jobs' CPATH and LIBRARY_PATH (libcompat).
+  fixable: settings
+  confidence: low
+  batch: smk-1
+- key: snakemake/magwenelab/WeavePop
+  engine: snakemake
+  version: v1.0.0
+  last_run: run_01MAB67SCG8XD4J63NQTHPYV33
+  cause: 'ValueError: zip() argument 2 is longer than argument 1'
+  family: upstream
+  fix: 'Needs a change upstream: its pandas code in mapping_and_variants.smk.'
+  fixable: 'no'
+  confidence: low
+  batch: smk-2
+- key: snakemake/majssssa/ParaChrSNP
+  engine: snakemake
+  version: v0.2.0
+  last_run: run_01MA8BFEPKWQ4347RFG1WGR075
+  cause: 'launch refused: the repository''s root Snakefile is a symlink (to Snakefile_1)'
+  family: launch-values
+  fix: main_script = Snakefile_1.
+  fixable: settings
+  confidence: medium
+  batch: smk-2
+- key: snakemake/mbilal-OU/PathogenPhyloFlow
+  engine: snakemake
+  version: v0.1.0
+  last_run: run_01MAHBP2H3J4R32NM0ZJ4KHHW6
+  cause: cut at the driver's 3 h limit, 22 of 26 steps done
+  family: launch-values
+  fix: 'Test setting: driver wait of 8 h.'
+  fixable: settings
+  confidence: medium
+  batch: smk-2
+- key: snakemake/metagenlab/MeSS
+  engine: snakemake
+  version: v0.12.0
+  last_run: run_01MA8C1HD24TKJJ0YWQWWJNRA9
+  cause: ModuleNotFoundError in preflight/config.smk line 2 (the pipeline's own package mess)
+  family: engine-package
+  fix: 'Spectio: extra engine packages per environment or run; mess at the same tag.'
+  fixable: spectio
+  confidence: high
+  batch: smk-1
+- key: snakemake/milesroberts-123/snake-mk
+  engine: snakemake
+  version: e332aec5d83dff9d2a5f8f49c2a06ce9d8d62300
+  last_run: run_01MAH9W5RAAYQ9EKRWM7Y7BK42
+  cause: 'degenotate: no CDS exon in the test annotation'
+  family: data
+  fix: 'Needs a change upstream: a test annotation with CDS.'
+  fixable: 'no'
+  confidence: medium
+  batch: smk-2
+- key: snakemake/mywanuo/snakemake-qiaseq-mirna
+  engine: snakemake
+  version: fa6eb2b80443d79fd8f50c25446f35aea6956e24
+  last_run: run_01MAHEY9RDC5WHTFGQRPE36J1A
+  cause: Error in rule get_pirna_sequences / get_mirna_sequences (download rules)
+  family: node-tool
+  fix: Read the rule log; rerun with the server's wget (#252).
+  fixable: settings
+  confidence: low
+  batch: smk-1
+- key: snakemake/niekwit/atac-seq
+  engine: snakemake
+  version: v0.4.0
+  last_run: run_01MA74M5NB5RATQ2HQ2M8WCKVX
+  cause: 'CondaHTTPError: HTTP 000 CONNECTION FAILED for url <https://repo.anaconda.com/...>'
+  family: conda
+  fix: 'Rerun on current Spectio: its CONDARC maps default_channels to conda-forge.'
+  fixable: settings
+  confidence: medium
+  batch: smk-1
+- key: snakemake/niekwit/cut_and_run
+  engine: snakemake
+  version: v0.7.0
+  last_run: run_01MA6ZT3TJ9WM8R6BMCTFQ1M96
+  cause: 'CondaHTTPError: HTTP 000 CONNECTION FAILED for url <https://repo.anaconda.com/...>'
+  family: conda
+  fix: 'Rerun on current Spectio: its CONDARC maps default_channels to conda-forge.'
+  fixable: settings
+  confidence: medium
+  batch: smk-1
+- key: snakemake/niekwit/eCLIP
+  engine: snakemake
+  version: v0.2.0
+  last_run: run_01MAB74GYSJ8DJK61Q4GJ8YA12
+  cause: 'CreateCondaEnvironmentException: No such file or directory: ''/tmp/spectio-conda.EsmYns/star-2.7.11b-h5814d7d_9.conda'''
+  family: conda
+  fix: Rerun on current Spectio (G4-CONDA-PKGS-JOBS).
+  fixable: settings
+  confidence: medium
+  batch: smk-1
+- key: snakemake/niekwit/rna-seq-star-tetranscripts
+  engine: snakemake
+  version: v0.9.0
+  last_run: run_01MAFVYT0JXEGKXENBRXZC3D79
+  cause: 'star_index: WARNING: Could not move Log.out file from ./Log.out into resources/test_113_index_star/Log.out'
+  family: engine-version
+  fix: Rerun on Snakemake 9.16.1 with libcompat and read the rule log; the declared Log.out may never appear.
+  fixable: settings
+  confidence: low
+  batch: smk-1
+- key: snakemake/plycrsk/rna-seq-star-deseq2
+  engine: snakemake
+  version: v1.2.1
+  last_run: run_01MAFGGQCXT3RQGW127094K036
+  cause: NotImplementedError in common.smk line 7 (remote providers removed in Snakemake 8)
+  family: engine-version
+  fix: 'Needs a change upstream: port to storage plugins (Snakemake 7 has no events Spectio reads [to be validated]).'
+  fixable: 'no'
+  confidence: medium
+  batch: smk-2
+- key: snakemake/rdenise/hhsuite_workflow
+  engine: snakemake
+  version: 0.1.6
+  last_run: run_01MAHPEWH4E5PGC4HEMV13JZ7E
+  cause: AttributeError in common.smk line 86 (same on 9.27.2)
+  family: upstream
+  fix: Needs a change upstream in common.smk.
+  fixable: 'no'
+  confidence: medium
+  batch: smk-2
+- key: snakemake/sanjaynagi/rna-seq-pop
+  engine: snakemake
+  version: v2.4.0
+  last_run: run_01MABB3QW9SQAA7J8TWM5GA10Q
+  cause: 'Error: package ‘GenomeInfoDb’ could not be loaded'
+  family: upstream
+  fix: 'Needs a change upstream: pin the R environment of differential_gene_expression.'
+  fixable: 'no'
+  confidence: low
+  batch: smk-2
+- key: snakemake/shandley/hecatomb
+  engine: snakemake
+  version: v.1.3.4
+  last_run: run_01MA8BR7K8QQFM5FXFSSZND8S9
+  cause: ModuleNotFoundError in Hecatomb.smk line 2 (its helpers metasnek, attrmap)
+  family: engine-package
+  fix: 'Spectio: extra engine packages per environment or run; hecatomb at the same tag.'
+  fixable: spectio
+  confidence: high
+  batch: smk-1
+- key: snakemake/snakemake-workflows/chipseq
+  engine: snakemake
+  version: 1345df8a53e59772486dcd9a6dde4437a97ae6ed
+  last_run: run_01MAEXA0SCZD2DTWVV12VCCMKW
+  cause: 'bwa_mem: ImportError: No module named __future__'
+  family: conda
+  fix: Read the wrapper environment's python; rerun with a fresh environment on 9.16.1.
+  fixable: settings
+  confidence: low
+  batch: smk-1
+- key: snakemake/snakemake-workflows/cyrcular-calling
+  engine: snakemake
+  version: v2.1.1
+  last_run: run_01MABAXSCZA384MNSJ8W21VWHS
+  cause: 'download_repeatmasker_annotation: HTTP request sent, awaiting response... 404 Not Found'
+  family: upstream
+  fix: 'Needs a change upstream: a RepeatMasker URL that exists.'
+  fixable: 'no'
+  confidence: high
+  batch: smk-2
+- key: snakemake/snakemake-workflows/dna-seq-benchmark
+  engine: snakemake
+  version: v1.17.0
+  last_run: run_01MA7SCJAWM5DG0J17XRBK69FA
+  cause: 'mosdepth: Detected 1 oom_kill event'
+  family: resources
+  fix: set_resources mosdepth mem_mb 8000.
+  fixable: settings
+  confidence: high
+  batch: smk-1
+- key: snakemake/snakemake-workflows/dna-seq-gatk-variant-calling
+  engine: snakemake
+  version: v2.1.1
+  last_run: run_01MAB7EWPYQFCBMP5NRXETW28C
+  cause: 'get_vep_cache: TypeError: unsupported operand type(s) for |: ''NoneType'' and ''type'''
+  family: engine-version
+  fix: Run on Snakemake 9.16.1, whose script preamble an older wrapper Python reads [to be validated].
+  fixable: settings
+  confidence: low
+  batch: smk-1
+- key: snakemake/snakemake-workflows/dna-seq-mtb
+  engine: snakemake
+  version: v1.15.0
+  last_run: run_01MA7X945HHQJS6KTCAT66JRRF
+  cause: 'perl: error while loading shared libraries: libcrypt.so.1: cannot open shared object file'
+  family: node-tool
+  fix: Rerun with libcompat (#252); then read process_revel_scores.
+  fixable: settings
+  confidence: medium
+  batch: smk-1
+- key: snakemake/snakemake-workflows/dna-seq-varlociraptor
+  engine: snakemake
+  version: v6.13.1
+  last_run: run_01MAFZFZJE55KVDMEXJ0BZ770V
+  cause: cut at 2 h in recalibrate_base_qualities and cancelled
+  family: resources
+  fix: set_resources time_min 240 on that rule; --cores 16; driver wait 8 h.
+  fixable: settings
+  confidence: medium
+  batch: smk-1
+- key: snakemake/snakemake-workflows/effect-size-estimation
+  engine: snakemake
+  version: v1.2.1
+  last_run: run_01MA83C2RS6DQAT20JRWVWVQW1
+  cause: 'LookupError: Error in lookup function with dpath: ''color_scheme''. Dpath not found.'
+  family: launch-values
+  fix: Launch parameter color_scheme.
+  fixable: settings
+  confidence: medium
+  batch: smk-2
+- key: snakemake/snakemake-workflows/microsatellite-instability-detection-with-msisensor-pro
+  engine: snakemake
+  version: v1.1.3
+  last_run: run_01MA6WJ3VZG2ARSMBSPH86ATJQ
+  cause: '/usr/bin/bash: line 1: wget: command not found'
+  family: node-tool
+  fix: 'Rerun: the server''s wrapper now carries wget (#252).'
+  fixable: settings
+  confidence: high
+  batch: smk-1
+- key: snakemake/snakemake-workflows/rna-longseq-de-isoform
+  engine: snakemake
+  version: v2.6.0
+  last_run: run_01MA70ZY9GNMXA2T8MYCKM9KWJ
+  cause: 'WorkflowError in commons.smk line 134: no valid samples found'
+  family: spectio
+  fix: Rerun on current Spectio (a workdir mirror of real directories, T1 issue 8); salmon unpinned may fail next.
+  fixable: settings
+  confidence: low
+  batch: smk-1
+- key: snakemake/snakemake-workflows/rna-seq-kallisto-sleuth
+  engine: snakemake
+  version: v4.1.1
+  last_run: run_01MA8ZCV4E6SP07CCEBPBJFFB0
+  cause: goatools_go_enrichment fails; statsmodels import error from an unpinned environment
+  family: upstream
+  fix: 'Needs a change upstream: pin statsmodels.'
+  fixable: 'no'
+  confidence: medium
+  batch: smk-2
+- key: snakemake/snakemake-workflows/rna-seq-star-deseq2
+  engine: snakemake
+  version: v3.1.2
+  last_run: run_01MA6RCKKAA15CY2GTDM612F8C
+  cause: 'star_index: *** JOB 323823 CANCELLED DUE TO TIME LIMIT *** (STAR Killed)'
+  family: resources
+  fix: set_resources star_index time_min 240 and mem_mb 16000.
+  fixable: settings
+  confidence: high
+  batch: smk-1
+- key: snakemake/snakemake-workflows/rna-seq-xengsort
+  engine: snakemake
+  version: v1.2.0
+  last_run: run_01MA7SRFZSF8R9JS6A62S99MXE
+  cause: 'xengsort_index: Detected 1 oom_kill event'
+  family: resources
+  fix: set_resources xengsort_index mem_mb 32000.
+  fixable: settings
+  confidence: high
+  batch: smk-1
+- key: snakemake/snakemake-workflows/species-quantification
+  engine: snakemake
+  version: v1.0.0
+  last_run: run_01MAB60JEWJ2N8SQKGJRZA3JJ9
+  cause: 'perl: error while loading shared libraries: libcrypt.so.1: cannot open shared object file'
+  family: node-tool
+  fix: 'Rerun: the server''s wrapper now carries libcrypt.so.1 (#252).'
+  fixable: settings
+  confidence: high
+  batch: smk-1
+- key: snakemake/sudmantlab/loco-pipe
+  engine: snakemake
+  version: v0.1.0
+  last_run: run_01MA8BCCYFHXYX4HA6CA0A9KFE
+  cause: 'No such file or directory: ''/path/to/loco-pipe/toyfish/docs/chr_table.tsv'''
+  family: launch-values
+  fix: Launch parameters with the real paths of the toyfish example.
+  fixable: settings
+  confidence: medium
+  batch: smk-2
+- key: snakemake/tbooth/pod5_by_pore
+  engine: snakemake
+  version: 1c5f7ef9fa96637e20083686c5624e9164c4c7f4
+  last_run: run_01MAH86K2MEGZZDR7910E1R805
+  cause: 'CondaEnvException: Pip failed (dependency conflict in envs/pod5.yaml)'
+  family: conda
+  fix: 'Needs a change upstream: pin the pip packages of envs/pod5.yaml.'
+  fixable: 'no'
+  confidence: medium
+  batch: smk-2
+- key: snakemake/tdayris/fair_bowtie2_mapping
+  engine: snakemake
+  version: 4.4.1
+  last_run: run_01MAFRZ43BJ76JGV21BJER6JFY
+  cause: Floating point exception(core dumped) sambamba sort
+  family: node-tool
+  fix: Run in the conda-apptainer environment, whose older libc sambamba was built for [to be validated].
+  fixable: settings
+  confidence: medium
+  batch: smk-1
+- key: snakemake/tdayris/fair_gatk_mutect2
+  engine: snakemake
+  version: 1.5.4
+  last_run: run_01MAFS06TKB24BATNGFS7FS4CE
+  cause: SyntaxError in fair_genome_indexer 3.8.1 bcftools_filter_dbsnp.smk line 81
+  family: engine-version
+  fix: An older Snakemake 9 that parses the rule file [to be validated].
+  fixable: settings
+  confidence: low
+  batch: smk-2
+- key: snakemake/tdayris/fair_macs2_calling
+  engine: snakemake
+  version: 3.2.2
+  last_run: run_01MAFS0B5ENG806N6GWMK38F27
+  cause: 'fair_bowtie2_mapping_sambamba_sort fails (sambamba: Floating point exception)'
+  family: node-tool
+  fix: Same as fair_bowtie2_mapping.
+  fixable: settings
+  confidence: medium
+  batch: smk-1
+- key: snakemake/tdayris/fair_rnaseq_salmon_quant
+  engine: snakemake
+  version: 1.3.1
+  last_run: run_01MAFRYGJ9VQJB91R54EJWBVM1
+  cause: SyntaxError in fair_genome_indexer 3.9.2 bcftools_filter_dbsnp.smk line 81
+  family: engine-version
+  fix: An older Snakemake 9 that parses the rule file [to be validated].
+  fixable: settings
+  confidence: low
+  batch: smk-2
+- key: snakemake/tdayris/fair_star_mapping
+  engine: snakemake
+  version: 1.3.3
+  last_run: run_01MAFK2QA58BE9HVPW5H9M54PT
+  cause: There is no rule named fair_bowtie2_mapping_sambamba_markdup.
+  family: upstream
+  fix: 'Needs a change upstream: ruleorder names a rule that does not exist.'
+  fixable: 'no'
+  confidence: high
+  batch: smk-2
+- key: snakemake/tucca-cellag/tucca-rna-seq
+  engine: snakemake
+  version: v1.0.1
+  last_run: run_01MA70YW1D696ESP69SVS0WH6M
+  cause: 'config schema: required keys missing from the test config (wald, harmonizome, ...)'
+  family: launch-values
+  fix: Launch parameters for the required keys, with the pipeline's documented defaults.
+  fixable: settings
+  confidence: medium
+  batch: smk-2
+- key: snakemake/vanheeringen-lab/seq2science
+  engine: snakemake
+  version: v1.2.6
+  last_run: run_01MA8CZ6P6E8PGSJFYNW5CAPFV
+  cause: ModuleNotFoundError in configuration_generic.smk line 15 (xdg)
+  family: engine-package
+  fix: 'Spectio: extra engine packages per environment or run; xdg and its other imports.'
+  fixable: spectio
+  confidence: high
+  batch: smk-1
+- key: snakemake/zjnolen/PopGLen
+  engine: snakemake
+  version: v0.4.4
+  last_run: run_01MA7SS3H9XWV3YR07A4JR26F7
+  cause: 'bam_clipoverlap: /usr/bin/bash: line 2: bam: command not found'
+  family: node-tool
+  fix: bamUtil on the jobs' PATH (engine side); then read the other failing rules.
+  fixable: settings
+  confidence: low
+  batch: smk-1

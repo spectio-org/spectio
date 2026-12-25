@@ -1,0 +1,18 @@
+lots:
+  - id: G3-ENGINE-PACKAGES
+    status: proposed
+    proposed_by: G3-RED-TRIAGE
+    track: T11
+    goal: G3
+    brief: lots/g3-engine-packages.md
+    route: sonnet
+    needs: []
+    exit_check: uv run -q pytest packages/spectio/tests/test_headscript.py -k engine_packages
+    max_usd: 8
+    max_turns: 150
+    writes:
+      - packages/spectio/
+      - packages/spectio-server/
+      - docs/specs/
+      - docs/reviews/inbox.md
+      - .autopilot/queue.d/G3-ENGINE-PACKAGES.yaml
