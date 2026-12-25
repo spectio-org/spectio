@@ -3308,6 +3308,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **State:** open, **not assumed**. Nothing is deleted until you answer.
 - **Update (steer, 2026-12-25 21:15):** this answer now holds back everything that runs on the cluster: round 20 (off-catalog pipelines), then rounds 21 and 22 (the red pipelines). Their launch values are being prepared meanwhile. Once you answer, the next steering review admits the clean-up lot G3-SCRATCH-CLEAN.
 - **Update (steer, 2026-12-25 21:45):** the launch values of rounds 21 (19 pipelines) and 22 (45) are ready. Only their launcher is still being written; after that, nothing useful is left to prepare without this answer.
+- **Update (steer, 2026-12-25 22:00):** the launcher is ready and tested without a server. Rounds 20, 21 and 22 now wait for this answer only.
 
 ### #264 · Lot G4-R20-RUN blocked after two failed attempts (autopilot driver, 2026-12-25)
 
@@ -3331,3 +3332,4 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) fix the first three blockers now, pilots run a tiny test pipeline on `local`, SLURM after; (b) fix all four before inviting, and move the window if needed; (c) pilots run their own `spectio serve` on a login node, no SSO.
 - **Recommendation:** (a). **Assumed:** (a) (assumed — pending Thomas, inbox #266): the two successor lots are proposed; nothing is sent to anyone. Send the invitation only after one real run by a non-admin account.
 - **State:** open.
+- **Update (steer, 2026-12-25 22:00):** *Assumed: steering:* (a). Four lots are admitted: G6-RUNNER-FETCH and G6-RUNNER-SETUP for the first three blockers, G6-RUNNER-COMPUTES for SLURM, and G6-PILOT-REHEARSAL, which walks the path once on one machine. SLURM follows the first fix and does not hold back the rehearsal. Left for you after that: an instance that runs the new build, one real sign-in without the admin role, then the invitation (before 4 January).

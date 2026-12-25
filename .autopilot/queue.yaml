@@ -560,3 +560,16 @@ lots:
   - {id: G3-RED-ENGPKG, status: rejected, reason: 'merged into G3-RED-SMK: three of its four rows are in r22/plan.yaml, and seq2science is not on PyPI', proposed_by: G3-ENGINE-PACKAGES, track: T1, goal: G3, brief: lots/g3-red-engpkg.md, route: sonnet, needs: [cluster], max_usd: 8, max_turns: 150,
      writes: [tests/pipelines/real/**],
      exit_check: "grep -q '^Round 23 greens:' docs/progress/T1-corpus.md"}
+  # steer 2026-12-25 22:00: the pilots' path (inbox #266), no cluster
+  - {id: G6-RUNNER-FETCH, status: admitted, proposed_by: G6-PILOT-PATH, track: T5, goal: G6, brief: lots/g6-runner-fetch.md, route: sonnet, needs: [], max_usd: 10, max_turns: 150,
+     writes: [packages/spectio/src/spectio/**, packages/spectio/tests/**, packages/spectio-server/src/spectio_server/**, packages/spectio-server/tests/**, docs/specs/api-and-data-model.md, .autopilot/queue.d/G6-RUNNER-FETCH.yaml],
+     exit_check: "uv run -q --locked pytest -q packages/spectio-server/tests/security/test_runner_fetch.py packages/spectio-server/tests/security/test_runner_binding.py"}
+  - {id: G6-RUNNER-SETUP, status: admitted, proposed_by: G6-PILOT-PATH, track: T5, goal: G6, brief: lots/g6-runner-setup.md, route: sonnet, needs: [], max_usd: 6, max_turns: 100,
+     writes: [web/src/profile/**, web/src/api.ts, docs/usage/connect-a-runner.md, mkdocs.yml, .autopilot/queue.d/G6-RUNNER-SETUP.yaml],
+     exit_check: "(test -e web/node_modules || ln -s ../../../spectio/web/node_modules web/node_modules) && grep -q 'register-token' web/src/api.ts && grep -qi 'connect a runner' web/src/profile/ProfilePage.test.tsx && (cd web && npx vitest run src/profile/ProfilePage.test.tsx) && test -f docs/usage/connect-a-runner.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G6-RUNNER-COMPUTES, status: admitted, proposed_by: steer, track: T5, goal: G6, brief: lots/g6-runner-computes.md, route: sonnet, needs: [], depends_on: [G6-RUNNER-FETCH], max_usd: 8, max_turns: 150,
+     writes: [packages/spectio/src/spectio/**, packages/spectio/tests/**, packages/spectio-server/src/spectio_server/**, packages/spectio-server/tests/**, docs/specs/api-and-data-model.md, .autopilot/queue.d/G6-RUNNER-COMPUTES.yaml],
+     exit_check: "uv run -q --locked pytest -q packages/spectio-server/tests/security/test_runner_computes.py packages/spectio-server/tests/security/test_runner_binding.py"}
+  - {id: G6-PILOT-REHEARSAL, status: admitted, proposed_by: steer, track: T5, goal: G6, brief: lots/g6-pilot-rehearsal.md, route: sonnet, needs: [], depends_on: [G6-RUNNER-FETCH, G6-RUNNER-SETUP], max_usd: 5, max_turns: 120,
+     writes: [dev/smoke/pilot-rehearsal.py, packages/spectio/src/spectio/**, packages/spectio-server/src/spectio_server/**, docs/research/pilot-path-2026-12-25.md, docs/usage/connect-a-runner.md, .autopilot/queue.d/G6-PILOT-REHEARSAL.yaml],
+     exit_check: "test -s dev/smoke/pilot-rehearsal.py && grep -Eq '^Rehearsal: [0-9]+/[0-9]+ steps, engine (nextflow|test engine), run succeeded' docs/research/pilot-path-2026-12-25.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

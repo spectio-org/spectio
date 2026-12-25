@@ -2294,3 +2294,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-ROUND-DRIVER and G6-PILOT-PATH. Rounds 20, 21 and 22 wait for the new launcher as well as for the `/scratch` clean-up. G3-RED-ENGPKG is merged into G3-RED-SMK, and Acanthophis moves from round 20 to round 22.
 - **Why.** The round 19 launcher silently drops launch values the new plans rely on, such as extra engine packages and overlay configs, so the old failures would repeat. The pilots are to be invited before 4 January, and the path of an ordinary user has not been checked.
 - **Where.** [Steering review 2026-12-25 21:45](../reviews/steering-2026-12-25-2145.md).
+
+## 2026-12-25 — Steering 22:00: repair the pilots' path before anyone is invited (assumed: steering)
+
+- **Decided.** Admitted G6-RUNNER-FETCH, G6-RUNNER-SETUP, G6-RUNNER-COMPUTES and G6-PILOT-REHEARSAL. The runner's default `allowed_locations` do not change.
+- **Why.** Read in the code, a launch from the central server to a user's own runner cannot finish, and the pilots are due from 4 January. The corpus rounds wait for inbox #263 only.
+- **Where.** [Steering review 2026-12-25 22:00](../reviews/steering-2026-12-25-2200.md), inbox #266.
