@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-25T20:04:53Z",
+  "updated_at": "2026-12-25T20:14:11Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2439,10 +2439,10 @@
     },
     "G3-RED-TRIAGE": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-25T20:04:53Z",
-      "finished_at": null,
+      "finished_at": "2026-12-25T20:14:11Z",
       "outputs": [],
       "notes": ""
     }
