@@ -100,8 +100,17 @@ class MergeTest(unittest.TestCase):
             e["params"], {"config_profile_contact": "none", "config_profile_url": "none"}
         )
 
-    def test_nf_env_cannot_be_sent_and_is_recorded(self):
-        self.assertIn("env:NXF_SYNTAX_PARSER", self.by_name("nextflow", "viralrecon")["unmapped"])
+    def test_row_sends_the_parser(self):
+        """A corpus row whose env sets NXF_SYNTAX_PARSER sends it in the launch body's workflow,
+        not as an unmapped token; a row without it (the demo) sends no such key."""
+        for name in ("viralrecon", "mikrokondo"):
+            e = self.by_name("nextflow", name)
+            self.assertEqual(e["nxf_syntax_parser"], "v1")
+            self.assertNotIn("env:NXF_SYNTAX_PARSER", e["unmapped"])
+            body = via_spectio.launch_body(e, e["software"][0], None, {})
+            self.assertEqual(body["workflow"]["nxf_syntax_parser"], "v1")
+        demo = via_spectio.launch_body(self.by_name("nextflow", "demo"), "docker", None, {})
+        self.assertNotIn("nxf_syntax_parser", demo["workflow"])
 
     def test_smk_configfile_and_leftovers(self):
         e = self.by_name("snakemake", "rna-seq-star-deseq2")

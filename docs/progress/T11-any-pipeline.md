@@ -110,4 +110,4 @@ Left out:
 - [Off-catalog pipelines](#off-catalog-pipelines): 26 are not green; 7 are planned in round 20, and 3 have a Spectio cause (ecell, eCLIP, ParaChrSNP).
 - The UI capability list, one row per engine in the catalog's Launch form, waits on a board.
 - The image-less Snakemake overlay rule (a pipeline whose every running rule declares `conda:` or `wrapper:` is `ready` with a note) is assumed, pending Thomas (inbox #197).
-- Zero-intrusion item 4 (`NXF_SYNTAX_PARSER`) stays open, justified in [cli §7.6](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit): neither the manifest heuristic nor `nextflow lint` finds the v1-only pipelines, so the value is set per catalog entry or per launch.
+- Zero-intrusion item 4 (`NXF_SYNTAX_PARSER`) is `done` since 2026-12-24 ([cli §7.6](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit)): the value is set per launch (`workflow.nxf_syntax_parser`), and the corpus driver sends it for the rows whose `env` sets it. No source sets it automatically.

@@ -38,6 +38,10 @@ nfcore:
   - {name: taxprofiler,           version: 2.0.1,  min_nf: 25.10.4, tier: nightly, class: taxa,              gate: "host fraction and contaminants"}
   - {name: mcmicro,               version: 2.0.0,  min_nf: 25.04.0, tier: manual,  class: imaging-cells,     gate: "segmentation QC per ROI"}
 
+# Nextflow pipelines outside nf-core, read only by via_spectio.py (run_corpus takes no such run).
+offcatalog:
+  - {name: mikrokondo, repo: phac-nml/mikrokondo, version: 0.10.5, software: apptainer, env: {NXF_SYNTAX_PARSER: v1}}  # round 10 showed it needs the v1 parser
+
 snakemake_catalog:
   # The two RNA-seq workflows query the Ensembl archive through biomaRt; --retries rides out short timeouts.
   - {repo: snakemake-workflows/rna-seq-star-deseq2,        tag: v3.1.2,  submodules: true,  directory: .test, args: "--sdm conda --cores 2 --retries 2 --configfile .test/config_basic/config.yaml", tier: nightly, class: bulk-groups, network: [ensembl]}

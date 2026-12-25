@@ -25,7 +25,7 @@ the proposal's conda/apptainer/singularity/docker; the Snakemake picks: conda). 
                 `workdir` (`.test`), `--configfile` as `workflow.params_file` and `main_script`
                 (a Snakefile such as `.test/Snakefile_1`) go into `workflow`. Tokens the 0.0.1
                 launch body cannot carry (--sdm, --cores, --all-temp, -n, env:KEY) are recorded
-                per row.
+                per row; env:NXF_SYNTAX_PARSER is carried, as workflow.nxf_syntax_parser.
   3. follow     GET /api/v1/runs/{id} every --poll seconds until succeeded, failed or cancelled;
                 at --timeout, POST /api/v1/runs/{id}:cancel and wait for the end state.
 
@@ -128,28 +128,40 @@ def smk_configfile(tokens: list[str]) -> tuple[str | None, list[str]]:
 
 def corpus_entries() -> list[dict]:
     """run_corpus.CORPUS, adapted to what a launch through Spectio sends: nf-core entries as Git
-    locations of their pinned releases, the catalog workflows as theirs."""
+    locations of their pinned releases, the catalog workflows as theirs, and corpus.yaml's
+    offcatalog section (Nextflow pipelines outside nf-core) with its own software."""
     rc = _corpus_module()
     out = []
-    for e in rc.CORPUS["nfcore"]:
+    # (the corpus row, its GitHub source, its software, its tier, its section): nf-core runs docker,
+    # as run_corpus launches `-profile test,docker`; an offcatalog row names its own software.
+    rows = [
+        (e, f"nf-core/{e['name']}", ["docker"], e["tier"], "corpus.yaml:nfcore")
+        for e in rc.CORPUS["nfcore"]
+    ] + [
+        (e, e["repo"], [e["software"]], "manual", "corpus.yaml:offcatalog")
+        for e in rc.CORPUS.get("offcatalog", [])
+    ]
+    for e, source, software, tier, origin in rows:
         params, unmapped = nf_params(str(e.get("args", "")).split())
         out.append(
             {
                 "engine": "nextflow",
                 "name": e["name"],
-                "location": f"https://github.com/nf-core/{e['name']}.git",
+                "location": f"https://github.com/{source}.git",
                 "revision": str(e["version"]),
-                "software": ["docker"],  # run_corpus launches `-profile test,docker`
+                "software": software,
                 "base_profiles": ["test"],
                 "params": params,
                 "params_file": None,
                 "workdir": None,
                 "main_script": None,
-                "unmapped": unmapped + [f"env:{k}" for k in e.get("env", {})],
-                "tier": e["tier"],
+                "unmapped": unmapped
+                + [f"env:{k}" for k in e.get("env", {}) if k != "NXF_SYNTAX_PARSER"],
+                "nxf_syntax_parser": e.get("env", {}).get("NXF_SYNTAX_PARSER"),
+                "tier": tier,
                 "class": e.get("class", ""),
                 "note": e.get("note", ""),
-                "from": "corpus.yaml:nfcore",
+                "from": origin,
             }
         )
     for e in rc.CORPUS["snakemake_catalog"]:
@@ -219,7 +231,8 @@ def proposal_entries() -> list[dict]:
 def validate_entries(entries: list[dict]) -> list[str]:
     """One message per invalid field of the merged entries, in run_corpus's words: the revision
     is pinned, the location an https URL of plain tokens ending .git, the params file a plain
-    path, the profiles and software plain names, the params plain tokens."""
+    path, the profiles and software plain names, the params plain tokens, the syntax parser
+    v1 or v2."""
     rc = _corpus_module()
     errs = []
     for e in entries:
@@ -250,6 +263,8 @@ def validate_entries(entries: list[dict]) -> list[str]:
                 errs.append(f"{n}: {key} {v!r} is not a plain path inside the pipeline")
         if e["engine"] == "nextflow" and (e["workdir"] or e["main_script"]):
             errs.append(f"{n}: workdir and main_script are for a Snakemake pipeline")
+        if e.get("nxf_syntax_parser") not in (None, "v1", "v2"):
+            errs.append(f"{n}: nxf_syntax_parser {e['nxf_syntax_parser']!r} is neither v1 nor v2")
         if not e["software"]:
             errs.append(f"{n}: no software profile named")
         for i, name in enumerate([*e["base_profiles"], *e["software"]]):
@@ -513,6 +528,9 @@ def launch_body(
     for key in ("workdir", "params_file", "main_script"):
         if entry.get(key):
             workflow[key] = entry[key]
+    # A Nextflow release the strict config parser rejects (corpus.yaml env NXF_SYNTAX_PARSER=v1).
+    if entry["engine"] == "nextflow" and entry.get("nxf_syntax_parser"):
+        workflow["nxf_syntax_parser"] = entry["nxf_syntax_parser"]
     body = {
         "workflow": workflow,
         "name": f"t1-{eng}-{entry['name'].lower()}-{software}",
