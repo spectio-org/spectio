@@ -1,0 +1,817 @@
+# Corpus round 22 (G3-R22-PLAN, 2026-12-25): launch values for the red Snakemake pipelines marked settings or spectio in red/plan.yaml. Plan only; nothing ran.
+# Keys of `r20/plan.yaml`, plus `confidence`, `red_key`, `engine_packages`, `set_resources`, `driver_timeout_s`. `config` is launch config; `$DATA` is a data folder of the run lot, `$CHECKOUT` the pipeline checkout.
+# Rows start from the pipeline's last row in an earlier round; `off_catalog` is copied. Order: confidence, then disagreements of `agreement.py --history` first.
+# What was read is in `why`; configfile, Snakefile and directory paths were checked against the tree at the tag. Values not read are marked [to be validated].
+server:
+- git-lfs on the corpus server PATH (CDR-Finder, 3t-seq)
+- zlib headers and libz on the jobs CPATH and LIBRARY_PATH, from libcompat (Snakemake-srf)
+- Chromium and its libraries on the jobs PATH, from a conda environment of the engine side (qualigo)
+- bamUtil (bioconda bamutil) on the jobs PATH (PopGLen)
+- a Snakemake 9.16.1 engine environment with numpy < 2 (ONT-AmpSeq) [to be validated]
+- a Snakemake 9.16.1 engine environment on Python 3.11 (fair_gatk_mutect2, fair_rnaseq_salmon_quant) [to be validated]
+- an environment whose conda prefix is <checkout>/.snakemake/conda, not the shared one (snakemake-ecell-workflow) [to be validated]
+- 'libcompat with libcrypt.so.1 and wget in the server wrapper (#252) [to be validated: present on the server]'
+- the server at a commit with `engine_packages` (hybracter, hecatomb, Acanthophis)
+- 'the driver sends `set_resources`, `engine_packages`, `config`, `environment`, `engine_version` and `needs_cores`, and waits `driver_timeout_s` seconds [to be validated: drive_plan.py of earlier rounds may not]'
+plan:
+- n: 18
+  wave: 22
+  slot: 1
+  kind: pipeline
+  engine: snakemake
+  location: gbouras13/hybracter
+  version: v0.14.1
+  confidence: high
+  red_key: snakemake/gbouras13/hybracter
+  off_catalog: true
+  software: conda
+  directory: .
+  args: --snakefile hybracter/workflow/test_hybrid.smk --configfile $DATA/hybracter/args.yaml --sdm conda --cores 2
+  snakefile: hybracter/workflow/test_hybrid.smk
+  default_mem_mib: 8192
+  engine_packages:
+  - hybracter==0.14.1
+  prepare:
+  - 'write $DATA/hybracter/args.yaml with an args: mapping holding output: hybracter_out, log: hybracter.log, threads: 2, min_length: 1000, min_quality: 9, skip_qc: false, medakaModel: r1041_e82_400bps_sup_v5.0.0, flyeModel: --nano-hq, databases: null, subsample_depth: 100, min_depth: 0, no_pypolca: false, contaminants: none, dnaapler_custom_db: none, no_medaka: false, auto: false, mac: false, medaka_override: false, extra_params_flye: "", circular_chromosome: false, logic: last, depth_filter: 0.25, configfile: config.yaml'
+  source: https://github.com/gbouras13/hybracter/tree/v0.14.1
+  why: 'Last run: ModuleNotFoundError in hybrid.smk line 3 (the pipeline''s own package). PyPI hybracter 0.14.1 matches the tag. hybracter test-hybrid runs workflow/test_hybrid.smk (__main__.py) on the reads in hybracter/test_data and writes an args block; the hybrid.smk of the earlier row needs databases. Defaults read in __main__.py in part; the other args values are assumed, and check_db of the test Plassembler DB may need a download [to be validated].'
+- n: 30
+  wave: 22
+  slot: 2
+  kind: pipeline
+  engine: snakemake
+  location: kdm9/Acanthophis
+  version: 1.1.0
+  confidence: high
+  red_key: snakemake/kdm9/Acanthophis
+  off_catalog: true
+  software: conda
+  directory: tests
+  args: --snakefile acanthophis/template/workflow/Snakefile --configfile tests/.config_quick.yml --sdm conda --cores 2
+  test_config: tests/.config_quick.yml
+  default_mem_mib: 8192
+  prepare:
+  - 'in tests/ of the run''s copy: snakemake -s Snakefile.generate-rawdata --sdm conda (downloads NCBI taxdump, the kaiju viruses and kraken viral databases; kraken is 376 MB, the others [to be validated])'
+  engine_packages:
+  - natsort==8.4.0
+  source: https://github.com/kdm9/Acanthophis/tree/1.1.0
+  why: 'Last run: ModuleNotFoundError in base.rules line 38 (natsort). base.rules line 38 imports natsort (8.4.0 is on PyPI; a later import may still be missing [to be validated]). This row replaces the r20 one, which has no engine_packages and has not run.'
+- n: 22
+  wave: 22
+  slot: 3
+  kind: pipeline
+  engine: snakemake
+  location: shandley/hecatomb
+  version: v.1.3.4
+  confidence: high
+  red_key: snakemake/shandley/hecatomb
+  off_catalog: true
+  software: conda
+  directory: .
+  args: --snakefile hecatomb/snakemake/workflow/Hecatomb.smk --configfile hecatomb/test_data/test_config.yaml --sdm conda --cores 2
+  test_config: hecatomb/test_data/test_config.yaml
+  snakefile: hecatomb/snakemake/workflow/Hecatomb.smk
+  default_mem_mib: 8192
+  engine_packages:
+  - hecatomb==1.3.4
+  config:
+    hecatomb:
+      args:
+        reads: $CHECKOUT/hecatomb/test_data
+  source: https://github.com/shandley/hecatomb/tree/v.1.3.4
+  why: 'Last run: ModuleNotFoundError in Hecatomb.smk line 2 (its helpers metasnek, attrmap). PyPI hecatomb 1.3.4 (tag v.1.3.4) requires metasnek and snaketool-utils. __main__.py `test` sets hecatomb.args.reads to test_data; the other args and the databases are [to be validated].'
+- n: 5
+  wave: 22
+  slot: 4
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/rna-seq-xengsort
+  version: v1.2.0
+  confidence: high
+  red_key: snakemake/snakemake-workflows/rna-seq-xengsort
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yaml (workflow default config/ relative to the directory .test)
+  set_resources:
+    xengsort_index:
+      mem_mib: 32000
+  source: https://github.com/snakemake-workflows/rna-seq-xengsort/tree/v1.2.0
+  why: 'Last run: xengsort_index: Detected 1 oom_kill event. workflow/rules/xengsort.smk: xengsort_index asks input.size_mb * 15.'
+- n: 244
+  wave: 22
+  slot: 5
+  kind: pipeline
+  engine: snakemake
+  location: b-brankovics/bwa-gatk-fasttree-smkwf
+  version: bcb839f16b81c5b9334878bfa2b83b8e6bb06d45
+  confidence: high
+  red_key: snakemake/b-brankovics/bwa-gatk-fasttree-smkwf
+  off_catalog: false
+  software: conda
+  directory: .test
+  engine_version: 9.27.2
+  args: --configfile .test/config/config.yaml
+  set_resources:
+    genotype_gvcfs:
+      time_min: 240
+  driver_timeout_s: 28800
+  source: https://github.com/b-brankovics/bwa-gatk-fasttree-smkwf/tree/bcb839f16b81c5b9334878bfa2b83b8e6bb06d45
+  why: 'Last run: genotype_gvcfs: SLURM status is: ''TIMEOUT'' (driver cut at 3 h, 36 of 50 steps). workflow/Snakefile line 174: rule genotype_gvcfs declares mem_mb=1024 and no runtime.'
+- n: 256
+  wave: 22
+  slot: 6
+  kind: pipeline
+  engine: snakemake
+  location: logsdon-lab/Snakemake-NucFlag
+  version: v0.2.3.1
+  confidence: high
+  red_key: snakemake/logsdon-lab/Snakemake-NucFlag
+  off_catalog: false
+  software: conda
+  directory: .
+  engine_version: 9.27.2
+  args: --configfile test/config.yaml
+  set_resources:
+    merge_asm_files:
+      mem_mib: 32000
+      time_min: 240
+  source: https://github.com/logsdon-lab/Snakemake-NucFlag/tree/v0.2.3.1
+  why: 'Last run: merge_asm_files: SLURM status is: ''TIMEOUT'' and Killed. merge_asm_files is in the imported logsdon-lab/Snakemake-Aligner v0.1.0 workflow/Snakefile line 35, with resources mem=8.'
+- n: 69
+  wave: 22
+  slot: 7
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/dna-seq-benchmark
+  version: v1.17.0
+  confidence: high
+  red_key: snakemake/snakemake-workflows/dna-seq-benchmark
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yaml (+ .test/config/limit-regions.bed)
+  set_resources:
+    mosdepth:
+      mem_mib: 8000
+  source: https://github.com/snakemake-workflows/dna-seq-benchmark/tree/v1.17.0
+  why: 'Last run: mosdepth: Detected 1 oom_kill event. workflow/rules/download.smk line 252: rule mosdepth has threads 4 and no memory in the lines read.'
+- n: 23
+  wave: 22
+  slot: 8
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/microsatellite-instability-detection-with-msisensor-pro
+  version: v1.1.3
+  confidence: high
+  red_key: snakemake/snakemake-workflows/microsatellite-instability-detection-with-msisensor-pro
+  software: conda
+  directory: .test/matched_normal
+  args: --sdm conda --cores 2 --configfile .test/matched_normal/config/config.yaml --snakefile .test/matched_normal/Snakefile
+  test_config: .test/matched_normal/config/config.yaml
+  source: https://github.com/snakemake-workflows/microsatellite-instability-detection-with-msisensor-pro/tree/v1.1.3
+  why: 'Last run: /usr/bin/bash: line 1: wget: command not found. Unchanged values of the earlier row; the repair is on the server side. wget is in the server wrapper (#252) [to be validated].'
+- n: 4
+  wave: 22
+  slot: 9
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/rna-seq-star-deseq2
+  version: v3.1.2
+  confidence: high
+  red_key: snakemake/snakemake-workflows/rna-seq-star-deseq2
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --retries 2 --configfile .test/config_basic/config.yaml
+  test_config: .test/config_basic/config.yaml
+  set_resources:
+    star_index:
+      mem_mib: 16000
+      time_min: 240
+  source: https://github.com/snakemake-workflows/rna-seq-star-deseq2/tree/v3.1.2
+  why: 'Last run: star_index: *** JOB 323823 CANCELLED DUE TO TIME LIMIT *** (STAR Killed). workflow/rules/ref.smk line 57: rule star_index, threads 4.'
+- n: 1
+  wave: 22
+  slot: 10
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/species-quantification
+  version: v1.0.0
+  confidence: high
+  red_key: snakemake/snakemake-workflows/species-quantification
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yaml
+  default_mem_mib: 8192
+  source: https://github.com/snakemake-workflows/species-quantification/tree/v1.0.0
+  why: 'Last run: perl: error while loading shared libraries: libcrypt.so.1: cannot open shared object file. Unchanged values of the earlier row; the repair is on the server side. libcrypt.so.1 is in the server wrapper (#252) [to be validated].'
+- n: 14
+  wave: 22
+  slot: 11
+  kind: pipeline
+  engine: snakemake
+  location: ImagoXV/NanoASV
+  version: v2.0.0
+  confidence: medium
+  red_key: snakemake/ImagoXV/NanoASV
+  off_catalog: true
+  software: conda
+  directory: .
+  args: --snakefile workflow/snakefile --sdm conda --cores 2
+  test_config: config/MOCK/metadata.csv
+  snakefile: workflow/snakefile
+  default_mem_mib: 8192
+  config:
+    QUAL: 8
+    MINL: 1300
+    MAXL: 1700
+    ID: 0.7
+    NUM_PROCESSES: 1
+    R_CLEANING: 1
+    MINAB: 5
+    SUBSAMPLING: 200000
+    TREE: 1
+    INPUT_DIR: $CHECKOUT/config/MOCK
+    OUT: nanoasv_out
+    METADATA: $CHECKOUT/config/MOCK
+    DATABASE: $CHECKOUT/config/MOCK/mock_references/complete-reference.fasta
+    NANOASV_PATH: $CHECKOUT
+    MOD: map-ont
+    FASTTREE_MOD: fastest
+    SAMQ: 0
+  source: https://github.com/ImagoXV/NanoASV/tree/v2.0.0
+  why: 'Last run: KeyError in workflow/snakefile line 4 (config key QUAL). bin/nanoasv run_snakemake passes these keys, with its DEFAULT_ values; SUBSAMPLING is 50000 reads x 4 lines. The wrapper also rewrites the reference headers before Snakemake; whether the mock reference needs it is [to be validated].'
+- n: 42
+  wave: 22
+  slot: 12
+  kind: pipeline
+  engine: snakemake
+  location: MPUSP/snakemake-bacterial-rnaseq-processing
+  version: v2.1.0
+  confidence: medium
+  red_key: snakemake/MPUSP/snakemake-bacterial-rnaseq-processing
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --configfile .test/config/config.yml
+  test_config: .test/config/config.yml (get_genome database ncbi, genomeSAindexNbases 9)
+  source: https://github.com/MPUSP/snakemake-bacterial-rnaseq-processing/tree/v2.1.0
+  why: 'Last run: FileNotFoundError: ''config/samplesheet/samples_neb_umi.tsv''. .test/config/config.yml names config/samplesheet/samples_neb_umi.tsv and the sheet data/..., both under .test; the earlier row ran in the repository root.'
+- n: 55
+  wave: 22
+  slot: 13
+  kind: pipeline
+  engine: snakemake
+  location: PathoGenOmics-Lab/VIPERA
+  version: v1.3.1
+  confidence: medium
+  red_key: snakemake/PathoGenOmics-Lab/VIPERA
+  software: conda
+  directory: .
+  args: --snakefile .test/Snakefile --configfile $DATA/vipera/config.yaml --sdm conda --cores 2 --keep-going --notemp
+  prepare:
+  - 'write $DATA/vipera/config.yaml: config/config.yaml, then overridden by the keys of .test/targets.yaml (OUTPUT_NAME: test among them)'
+  source: https://github.com/PathoGenOmics-Lab/VIPERA/tree/v1.3.1
+  why: 'Last run: KeyError: ''OUTPUT_NAME'' in core.smk. OUTPUT_NAME is in .test/targets.yaml, the second file of --configfile; the launch keeps one configfile (inferred from the driver), so the two are merged.'
+- n: 65
+  wave: 22
+  slot: 14
+  kind: pipeline
+  engine: snakemake
+  location: epigen/scrnaseq_processing_seurat
+  version: v3.0.9
+  confidence: medium
+  red_key: snakemake/epigen/scrnaseq_processing_seurat
+  software: conda
+  directory: .
+  args: --sdm conda --cores 2 --configfile test/config/Lee2020NatGenet/Lee2020NatGenet_scrnaseq_processing_seurat_config.yaml
+  test_config: test/config/Lee2020NatGenet/Lee2020NatGenet_scrnaseq_processing_seurat_config.yaml (data in test/data)
+  config:
+    mem: 32000
+  source: https://github.com/epigen/scrnaseq_processing_seurat/tree/v3.0.9
+  why: 'Last run: Standard resource specified with invalid type (mem_mb is the string ''32000''). The test config has mem: ''32000'' (a string) and the rules use config.get("mem"); an integer override fixes every such rule.'
+- n: 5
+  wave: 22
+  slot: 15
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/dna-seq-mtb
+  version: v1.15.0
+  confidence: medium
+  red_key: snakemake/snakemake-workflows/dna-seq-mtb
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp --configfile .test/config-tumor_normal/config.yaml
+  test_config: .test/config-tumor_normal/config.yaml
+  default_mem_mib: 8192
+  source: https://github.com/snakemake-workflows/dna-seq-mtb/tree/v1.15.0
+  why: 'Last run: perl: error while loading shared libraries: libcrypt.so.1: cannot open shared object file. Unchanged values of the earlier row; the repair is on the server side. libcrypt.so.1 (#252); then read process_revel_scores [to be validated].'
+- n: 44
+  wave: 22
+  slot: 16
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/effect-size-estimation
+  version: v1.2.1
+  confidence: medium
+  red_key: snakemake/snakemake-workflows/effect-size-estimation
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --configfile $DATA/effect-size/config.yaml
+  default_mem_mib: 8192
+  prepare:
+  - 'copy .test/config/config.yaml to $DATA/effect-size/config.yaml and append color_scheme: ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7"]'
+  source: https://github.com/snakemake-workflows/effect-size-estimation/tree/v1.2.1
+  why: 'Last run: LookupError: Error in lookup function with dpath: ''color_scheme''. Dpath not found.. plotting.smk line 45 looks up color_scheme; .test/config/config.yaml lacks it, config/config.yaml holds this value.'
+- n: 50
+  wave: 22
+  slot: 17
+  kind: pipeline
+  engine: snakemake
+  location: tucca-cellag/tucca-rna-seq
+  version: v1.0.1
+  confidence: medium
+  red_key: snakemake/tucca-cellag/tucca-rna-seq
+  software: conda
+  directory: .
+  args: --sdm conda --cores 2 --configfile $DATA/tucca/config.yaml
+  prepare:
+  - 'write $DATA/tucca/config.yaml: config/config.yaml with samples and units replaced by those of .test/local_reads/ensembl/config_basic/config.yaml'
+  source: https://github.com/tucca-cellag/tucca-rna-seq/tree/v1.0.1
+  why: 'Last run: config schema: required keys missing from the test config (wald, harmonizome, ...). The test config holds only samples and units; the schema requires diffexp and enrichment keys that config/config.yaml documents (that file was not read key by key [to be validated]). The whole workflow runs, not one rule.'
+- n: 45
+  wave: 22
+  slot: 18
+  kind: pipeline
+  engine: snakemake
+  location: DavideBrex/SpikeFlow
+  version: v1.3.2
+  confidence: medium
+  red_key: snakemake/DavideBrex/SpikeFlow
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp
+  test_config: .test/config/config.yaml (samples_sheet.csv, H3K4me3 EGF vs untreated, bowtie2)
+  source: https://github.com/DavideBrex/SpikeFlow/tree/v1.3.2
+  why: 'Last run: CondaHTTPError: HTTP 000 CONNECTION FAILED for url <https://repo.anaconda.com/pkgs/main/linux-64/repodata.json>. Unchanged values of the earlier row; the repair is on the server side. CONDARC maps default_channels to conda-forge [to be validated].'
+- n: 237
+  wave: 22
+  slot: 19
+  kind: pipeline
+  engine: snakemake
+  location: EichlerLab/CDR-Finder
+  version: v1.0.5
+  confidence: medium
+  red_key: snakemake/EichlerLab/CDR-Finder
+  off_catalog: false
+  software: conda
+  directory: .
+  engine_version: 9.27.2
+  args: --configfile test/config/config.yaml
+  source: https://github.com/EichlerLab/CDR-Finder/tree/v1.0.5
+  why: 'Last run: the clone needs git-lfs, which the server host does not have. Unchanged values of the earlier row; the repair is on the server side. Needs git-lfs on the server (server list).'
+- n: 263
+  wave: 22
+  slot: 20
+  kind: pipeline
+  engine: snakemake
+  location: IKIM-Essen/ERMA
+  version: v1.0.0
+  confidence: medium
+  red_key: snakemake/IKIM-Essen/ERMA
+  off_catalog: false
+  software: conda
+  directory: .
+  engine_version: 9.16.1
+  args: --configfile .github/test_config.yaml
+  driver_timeout_s: 28800
+  source: https://github.com/IKIM-Essen/ERMA/tree/v1.0.0
+  why: 'Last run: cut at the driver''s 3 h limit, 35 of 37 steps done. Cut at 3 h with 35 of 37 steps done; values unchanged.'
+- n: 295
+  wave: 22
+  slot: 21
+  kind: pipeline
+  engine: snakemake
+  location: MPUSP/snakemake-ms-proteomics
+  version: v1.1.1
+  confidence: medium
+  red_key: snakemake/MPUSP/snakemake-ms-proteomics
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --configfile .test/config/config.yml
+  source: https://github.com/MPUSP/snakemake-ms-proteomics/tree/v1.1.1
+  why: 'Last run: fragpipe_setup: wget: command not found. config.yml gives config/samplesheet.tsv and config/database.fasta relative to .test. Upstream CI is a dry run only, so a real run is untested upstream; wget is in the server wrapper (#252) [to be validated].'
+- n: 238
+  wave: 22
+  slot: 22
+  kind: pipeline
+  engine: snakemake
+  location: aryazand/genome_browser_workflow
+  version: ee4a7ee504efc8f7d6598d3490b07f7e425695ef
+  confidence: medium
+  red_key: snakemake/aryazand/genome_browser_workflow
+  off_catalog: false
+  software: conda
+  directory: .test
+  engine_version: 9.27.2
+  args: --configfile .test/config/config.yaml
+  environment: ds-conda-el10
+  source: https://github.com/aryazand/genome_browser_workflow/tree/ee4a7ee504efc8f7d6598d3490b07f7e425695ef
+  why: 'Last run: in the container a script cannot import snakemake from snakemake.script. Conda only: in the container a script cannot import snakemake.script.'
+- n: 206
+  wave: 22
+  slot: 23
+  kind: pipeline
+  engine: snakemake
+  location: deleopemipo001-yachty/snakemake-rnaseq-de
+  version: v1.0.0
+  confidence: medium
+  red_key: snakemake/deleopemipo001-yachty/snakemake-rnaseq-de
+  off_catalog: false
+  software: conda
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+  source: https://github.com/deleopemipo001-yachty/snakemake-rnaseq-de/tree/v1.0.0
+  why: 'Last run: SafetyError and post-link error in the shared conda package cache. Unchanged values of the earlier row; the repair is on the server side. One conda package cache per job (G4-CONDA-PKGS-JOBS) [to be validated].'
+- n: 236
+  wave: 22
+  slot: 24
+  kind: pipeline
+  engine: snakemake
+  location: fsu-schubert-battery/snakemake-ecell-workflow
+  version: v0.1.0
+  confidence: medium
+  red_key: snakemake/fsu-schubert-battery/snakemake-ecell-workflow
+  off_catalog: true
+  software: conda
+  directory: .test
+  engine_version: 9.27.2
+  args: --configfile .test/config/config.yaml
+  source: https://github.com/fsu-schubert-battery/snakemake-ecell-workflow/tree/v0.1.0
+  why: 'Last run: No such file or directory: ''/scratch/tweber/spectio-t1/battery-analyzer-tool/dist/battery_analyzer_tool-0.3.1.tar.gz''. workflow/envs/bat.yaml installs ../../battery-analyzer-tool/dist/...tar.gz, relative to the folder of the copied env file. It resolves only with the conda prefix two levels under the checkout (<checkout>/.snakemake/conda, server list) [to be validated].'
+- n: 258
+  wave: 22
+  slot: 25
+  kind: pipeline
+  engine: snakemake
+  location: mbilal-OU/PathogenPhyloFlow
+  version: v0.1.0
+  confidence: medium
+  red_key: snakemake/mbilal-OU/PathogenPhyloFlow
+  off_catalog: false
+  software: conda
+  directory: .
+  engine_version: 9.27.2
+  args: --configfile examples/ecoli_o157/ci_config.yaml
+  driver_timeout_s: 28800
+  source: https://github.com/mbilal-OU/PathogenPhyloFlow/tree/v0.1.0
+  why: 'Last run: cut at the driver''s 3 h limit, 22 of 26 steps done. Cut at 3 h with 22 of 26 steps done; values unchanged.'
+- n: 61
+  wave: 22
+  slot: 26
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/atac-seq
+  version: v0.4.0
+  confidence: medium
+  red_key: snakemake/niekwit/atac-seq
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --max-threads 1 --all-temp
+  test_config: .test/config/config.yaml (chr11 reads, Homo_sapiens.GRCh38.115_chr11.gtf.gz in .test/)
+  source: https://github.com/niekwit/atac-seq/tree/v0.4.0
+  why: 'Last run: CondaHTTPError: HTTP 000 CONNECTION FAILED for url <https://repo.anaconda.com/...>. Unchanged values of the earlier row; the repair is on the server side. CONDARC maps default_channels to conda-forge [to be validated].'
+- n: 39
+  wave: 22
+  slot: 27
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/cut_and_run
+  version: v0.7.0
+  confidence: medium
+  red_key: snakemake/niekwit/cut_and_run
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp
+  test_config: .test/config/config.yaml (genome dm6, E. coli spike-in MG1655, Ensembl 110)
+  source: https://github.com/niekwit/cut_and_run/tree/v0.7.0
+  why: 'Last run: CondaHTTPError: HTTP 000 CONNECTION FAILED for url <https://repo.anaconda.com/...>. Unchanged values of the earlier row; the repair is on the server side. CONDARC maps default_channels to conda-forge [to be validated].'
+- n: 105
+  wave: 22
+  slot: 28
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/eCLIP
+  version: v0.2.0
+  confidence: medium
+  red_key: snakemake/niekwit/eCLIP
+  off_catalog: true
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yaml
+  default_mem_mib: 8192
+  source: https://github.com/niekwit/eCLIP/tree/v0.2.0
+  why: 'Last run: CreateCondaEnvironmentException: No such file or directory: ''/tmp/spectio-conda.EsmYns/star-2.7.11b-h5814d7d_9.conda''. Unchanged values of the earlier row; the repair is on the server side. One conda package cache per job (G4-CONDA-PKGS-JOBS) [to be validated].'
+- n: 113
+  wave: 22
+  slot: 29
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/dna-seq-varlociraptor
+  version: v6.13.1
+  confidence: medium
+  red_key: snakemake/snakemake-workflows/dna-seq-varlociraptor
+  off_catalog: false
+  software: conda
+  directory: .test
+  args: --configfile .test/config-simple/config.yaml
+  needs_cores: 16
+  set_resources:
+    recalibrate_base_qualities:
+      time_min: 240
+  driver_timeout_s: 28800
+  source: https://github.com/snakemake-workflows/dna-seq-varlociraptor/tree/v6.13.1
+  why: 'Last run: cut at 2 h in recalibrate_base_qualities and cancelled. workflow/rules/mapping.smk line 194: the rule declares threads 8, mem_mb=1024, no runtime.'
+- n: 216
+  wave: 22
+  slot: 30
+  kind: pipeline
+  engine: snakemake
+  location: tdayris/fair_bowtie2_mapping
+  version: 4.4.1
+  confidence: medium
+  red_key: snakemake/tdayris/fair_bowtie2_mapping
+  off_catalog: false
+  software: conda
+  directory: .test
+  engine_version: 9.27.2
+  args: --configfile .test/config/config.yaml
+  environment: slurm-conda
+  source: https://github.com/tdayris/fair_bowtie2_mapping/tree/4.4.1
+  why: 'Last run: Floating point exception(core dumped) sambamba sort. The EL8 partition of the corpus server (older libc), as r20 uses it; the red plan proposed conda-apptainer, but no rule container was read [to be validated].'
+- n: 219
+  wave: 22
+  slot: 31
+  kind: pipeline
+  engine: snakemake
+  location: tdayris/fair_macs2_calling
+  version: 3.2.2
+  confidence: medium
+  red_key: snakemake/tdayris/fair_macs2_calling
+  off_catalog: false
+  software: conda
+  directory: .test
+  engine_version: 9.27.2
+  args: --configfile .test/config/config.yaml
+  environment: slurm-conda
+  source: https://github.com/tdayris/fair_macs2_calling/tree/3.2.2
+  why: 'Last run: fair_bowtie2_mapping_sambamba_sort fails (sambamba: Floating point exception). As fair_bowtie2_mapping: EL8 partition for sambamba [to be validated].'
+- n: 114
+  wave: 22
+  slot: 32
+  kind: pipeline
+  engine: snakemake
+  location: MathiasEskildsen/ONT-AmpSeq
+  version: v1.1.2
+  confidence: low
+  red_key: snakemake/MathiasEskildsen/ONT-AmpSeq
+  off_catalog: true
+  software: conda
+  default_mem_mib: 8192
+  directory: .test
+  args: --sdm conda --cores 3 --all-temp
+  test_config: .test/config/config.yaml
+  source: https://github.com/MathiasEskildsen/ONT-AmpSeq/tree/v1.1.2
+  why: 'Last run: fix_tax_blast: ModuleNotFoundError: No module named ''numpy._core._multiarray_umath''. Values unchanged; needs an engine with numpy < 2 (server list), since engine_packages cannot replace an engine package.'
+- n: 6
+  wave: 22
+  slot: 33
+  kind: pipeline
+  engine: snakemake
+  location: TurakhiaLab/ROADIES
+  version: v0.2.0
+  confidence: low
+  red_key: snakemake/TurakhiaLab/ROADIES
+  off_catalog: true
+  software: conda
+  directory: .
+  args: --snakefile workflow/Snakefile --configfile test/test_config.yaml --sdm conda --cores 2
+  test_config: test/test_config.yaml
+  snakefile: workflow/Snakefile
+  default_mem_mib: 8192
+  config:
+    config_path: test/test_config.yaml
+  prepare:
+  - download the 11 genomes of test/input_genome_links.txt into test/test_data of the run copy (UCSC Drosophila; size not read [to be validated])
+  source: https://github.com/TurakhiaLab/ROADIES/tree/v0.2.0
+  why: 'Last run: IndexError in workflow/Snakefile line 14. workflow/Snakefile reads config GENOMES, which test/test_config.yaml sets to test/test_data, empty in the tree (the IndexError); scripts/noconverge.py also passes config_path [to be validated].'
+- n: 222
+  wave: 22
+  slot: 34
+  kind: pipeline
+  engine: snakemake
+  location: cmc-aau/snakemake_project_template
+  version: d3cc59620cdcc231833c82d78d5f5dd8420eb0fb
+  confidence: low
+  red_key: snakemake/cmc-aau/snakemake_project_template
+  off_catalog: false
+  software: conda
+  directory: .test
+  engine_version: 9.27.2
+  args: --configfile .test/config/config.yaml
+  config:
+    db_path: db_sintax.fa
+  source: https://github.com/cmc-aau/snakemake_project_template/tree/d3cc59620cdcc231833c82d78d5f5dd8420eb0fb
+  why: 'Last run: KeyError in workflow/rules/map2db.smk line 12 (the test config has no db_path). workflow/rules/map2db.smk line 12 reads db_path; config/config.yaml has .test/db_sintax.fa, so db_sintax.fa from directory .test.'
+- n: 109
+  wave: 22
+  slot: 35
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/dna-seq-gatk-variant-calling
+  version: v2.1.1
+  confidence: low
+  red_key: snakemake/snakemake-workflows/dna-seq-gatk-variant-calling
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yaml
+  default_mem_mib: 8192
+  engine_version: 9.16.1
+  source: https://github.com/snakemake-workflows/dna-seq-gatk-variant-calling/tree/v2.1.1
+  why: 'Last run: get_vep_cache: TypeError: unsupported operand type(s) for |: ''NoneType'' and ''type''. Snakemake 9.16.1, for the script preamble of an older wrapper Python [to be validated].'
+- n: 218
+  wave: 22
+  slot: 36
+  kind: pipeline
+  engine: snakemake
+  location: tdayris/fair_gatk_mutect2
+  version: 1.5.4
+  confidence: low
+  red_key: snakemake/tdayris/fair_gatk_mutect2
+  off_catalog: false
+  software: conda
+  directory: .test
+  engine_version: 9.16.1
+  args: --configfile .test/config/config.yaml
+  source: https://github.com/tdayris/fair_gatk_mutect2/tree/1.5.4
+  why: 'Last run: SyntaxError in fair_genome_indexer 3.8.1 bcftools_filter_dbsnp.smk line 81. SyntaxError on 9.27.2 and on 9.16.1 alike (results of round 16). fair_genome_indexer uses an f-string in `wrapper:`; a Snakemake engine on Python 3.11 may parse it (server list) [to be validated].'
+- n: 215
+  wave: 22
+  slot: 37
+  kind: pipeline
+  engine: snakemake
+  location: tdayris/fair_rnaseq_salmon_quant
+  version: 1.3.1
+  confidence: low
+  red_key: snakemake/tdayris/fair_rnaseq_salmon_quant
+  off_catalog: false
+  software: conda
+  directory: .test
+  engine_version: 9.16.1
+  args: --configfile .test/config/config.yaml
+  source: https://github.com/tdayris/fair_rnaseq_salmon_quant/tree/1.3.1
+  why: 'Last run: SyntaxError in fair_genome_indexer 3.9.2 bcftools_filter_dbsnp.smk line 81. As fair_gatk_mutect2: same SyntaxError on 9.27.2 and 9.16.1; needs an engine on Python 3.11 (server list) [to be validated].'
+- n: 34
+  wave: 22
+  slot: 38
+  kind: pipeline
+  engine: snakemake
+  location: boulardlab/3t-seq
+  version: v2.0.0
+  confidence: low
+  red_key: snakemake/boulardlab/3t-seq
+  software: apptainer
+  directory: .tests/integration
+  args: --sdm apptainer --cores 2 --configfile configs/local-references.yaml --snakefile ../../workflow/Snakefile
+  test_config: .tests/integration/configs/local-references.yaml (references/GRCm38.primary_assembly.genome.chr19.fa, GSE130735 subset)
+  environment: ds-apptainer-el10
+  source: https://github.com/boulardlab/3t-seq/tree/v2.0.0
+  why: 'Last run: Clone succeeded, but checkout failed. .gitattributes keeps *.fa, *.fastq, *.gz and *.bam in Git LFS: needs git-lfs (server list).'
+- n: 228
+  wave: 22
+  slot: 39
+  kind: pipeline
+  engine: snakemake
+  location: genomika-lt/qualigo
+  version: 9137971679358eadbd37add01d35fa2d3c78216c
+  confidence: low
+  red_key: snakemake/genomika-lt/qualigo
+  off_catalog: true
+  software: conda
+  directory: .test
+  engine_version: 9.27.2
+  args: --configfile .test/config/config.yaml
+  source: https://github.com/genomika-lt/qualigo/tree/9137971679358eadbd37add01d35fa2d3c78216c
+  why: 'Last run: choreographer BrowserFailedError: The browser seemed to close immediately after starting. Values unchanged; needs Chromium on the jobs PATH (server list) [to be validated].'
+- n: 255
+  wave: 22
+  slot: 40
+  kind: pipeline
+  engine: snakemake
+  location: logsdon-lab/Snakemake-srf
+  version: 718567d15c2716dd35e81f87bc7a15f41dcb5692
+  confidence: low
+  red_key: snakemake/logsdon-lab/Snakemake-srf
+  off_catalog: false
+  software: conda
+  directory: .
+  engine_version: 9.27.2
+  args: --configfile test/config.yaml
+  source: https://github.com/logsdon-lab/Snakemake-srf/tree/718567d15c2716dd35e81f87bc7a15f41dcb5692
+  why: 'Last run: srf.c:6:10: fatal error: zlib.h: No such file or directory. Values unchanged; needs zlib headers and libz (server list).'
+- n: 262
+  wave: 22
+  slot: 41
+  kind: pipeline
+  engine: snakemake
+  location: mywanuo/snakemake-qiaseq-mirna
+  version: fa6eb2b80443d79fd8f50c25446f35aea6956e24
+  confidence: low
+  red_key: snakemake/mywanuo/snakemake-qiaseq-mirna
+  off_catalog: true
+  software: conda
+  directory: .test
+  engine_version: 9.16.1
+  args: --configfile .test/config.yaml
+  source: https://github.com/mywanuo/snakemake-qiaseq-mirna/tree/fa6eb2b80443d79fd8f50c25446f35aea6956e24
+  why: 'Last run: Error in rule get_pirna_sequences / get_mirna_sequences (download rules). Unchanged values of the earlier row; the repair is on the server side. wget is in the server wrapper; read the download rule log if it fails again [to be validated].'
+- n: 42
+  wave: 22
+  slot: 42
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/rna-seq-star-tetranscripts
+  version: v0.9.0
+  confidence: low
+  red_key: snakemake/niekwit/rna-seq-star-tetranscripts
+  off_catalog: false
+  software: conda
+  directory: .test
+  args: ''
+  engine_version: 9.16.1
+  source: https://github.com/niekwit/rna-seq-star-tetranscripts/tree/v0.9.0
+  why: 'Last run: star_index: WARNING: Could not move Log.out file from ./Log.out into resources/test_113_index_star/Log.out. Values unchanged (Snakemake 9.16.1 already); libcompat is on the server; read the star_index log [to be validated].'
+- n: 132
+  wave: 22
+  slot: 43
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/chipseq
+  version: 1345df8a53e59772486dcd9a6dde4437a97ae6ed
+  confidence: low
+  red_key: snakemake/snakemake-workflows/chipseq
+  off_catalog: false
+  software: conda
+  directory: .test
+  args: --configfile .test/config_single_end_reduced/config.yaml
+  engine_version: 9.16.1
+  source: https://github.com/snakemake-workflows/chipseq/tree/1345df8a53e59772486dcd9a6dde4437a97ae6ed
+  why: 'Last run: bwa_mem: ImportError: No module named __future__. Values unchanged; delete the cached wrapper environment of bwa_mem first [to be validated].'
+- n: 51
+  wave: 22
+  slot: 44
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/rna-longseq-de-isoform
+  version: v2.6.0
+  confidence: low
+  red_key: snakemake/snakemake-workflows/rna-longseq-de-isoform
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp --configfile .test/config-simple/config.yml --workflow-profile .test/profile
+  test_config: .test/config-simple/config.yml
+  source: https://github.com/snakemake-workflows/rna-longseq-de-isoform/tree/v2.6.0
+  why: 'Last run: WorkflowError in commons.smk line 134: no valid samples found. Unchanged values of the earlier row; the repair is on the server side. Workdir mirror of real directories (T1 issue 8); salmon unpinned may fail next [to be validated].'
+- n: 33
+  wave: 22
+  slot: 45
+  kind: pipeline
+  engine: snakemake
+  location: zjnolen/PopGLen
+  version: v0.4.4
+  confidence: low
+  red_key: snakemake/zjnolen/PopGLen
+  software: conda
+  directory: .test
+  args: --directory .test --configfile .test/config/config.yaml --sdm conda --cores 2 --default-resources mem_mb=1000
+  test_config: .test/config/config.yaml
+  source: https://github.com/zjnolen/PopGLen/tree/v0.4.4
+  why: 'Last run: bam_clipoverlap: /usr/bin/bash: line 2: bam: command not found. Values unchanged; needs bamUtil on the jobs PATH (server list).'
+left_out:
+- key: snakemake/metagenlab/MeSS
+  reason: 'the package `mess` the Snakefile imports is not on PyPI under that name (handoff G3-ENGINE-PACKAGES, inbox #265)'
+- key: snakemake/vanheeringen-lab/seq2science
+  reason: configuration_generic.smk line 25 imports the package seq2science itself, and pypi.org/pypi/seq2science/1.2.6 answers 404
+- key: snakemake/MPUSP/snakemake-assembly-postprocessing
+  reason: in round 20
+- key: snakemake/The-Bevilacqua-Lab/variantfoldrna
+  reason: in round 20
+- key: snakemake/sudmantlab/loco-pipe
+  reason: in round 20
+- key: snakemake/friendsofstrandseq/mosaicatcher-pipeline
+  reason: already green under snakemake/mosaicatcher-pipeline (round 7), and the earlier row already uses the CI config; a row adds nothing
+- key: snakemake/majssssa/ParaChrSNP
+  reason: config.test.yaml needs input_bam or raw_fastq (four SRA runs, Download.txt), a reference and ParaChrSNP.sif; the tree at v0.2.0 holds none of them
