@@ -107,10 +107,23 @@ _LIST_RULES = (
 # step before the engine, like the image pre-pull; a failure is logged and the engine starts anyway.
 CONDA_PREBUILD_S = 3600
 _CONDA_PREBUILD = (
-    "{timeout} --foreground {s} {command} ||\n"
-    "  echo 'spectio: snakemake --conda-create-envs-only failed (the jobs build their"
-    " environments)' >&2\n"
+    # tee through a process substitution, not a pipe: a conda child left by the time cap would
+    # hold a pipe open and the engine would never start.
+    "{timeout} --foreground {s} {command} > >({tee} {log}) 2>&1\n"
+    "spectio_rc=$?\n"
+    "if [ $spectio_rc != 0 ]; then\n"
+    '  spectio_why="exit $spectio_rc"; [ $spectio_rc = 124 ] && spectio_why="no end after {s} s"\n'
+    "  spectio_said=$({python} -c {said} {log})\n"
+    '  echo "spectio: snakemake --conda-create-envs-only failed (the jobs build their'
+    ' environments): $spectio_why: $spectio_said" >&2\n'
+    "fi\n"
+    "{rm} -f {log}\n"
     "[ -e {cancel} ] && exit 143\n"
+)
+# The last line of the pre-build's output, secrets masked, as for the image inspection.
+_LAST_SAID = (
+    "import pathlib, sys; from spectio.runner.prepull import last_said; "
+    "print(last_said(pathlib.Path(sys.argv[1])))"
 )
 # A Resume (P1 Task 30, dev-env §15.3 req. 16) runs in the parent's launch directory: the engine
 # starts only if `stat .` there gives the device and inode the runner checked, under umask 022.
@@ -136,6 +149,11 @@ _CONDA_PKGS = (
     "trap spectio_rm_pkgs EXIT\n"
     'export CONDA_PKGS_DIRS="$spectio_pkgs"\n'
 )
+# The SLURM jobs inherit the engine's variable, and several on one node would share one cache, in
+# which conda's concurrent downloads of one package lose each other's `.partial` file. conda
+# expands variables in this setting (24.7.1), so each job gets a directory of its own: the
+# literal `$SLURM_JOB_ID` is exported, not its value.
+_CONDA_PKGS_PER_JOB = """export CONDA_PKGS_DIRS="$spectio_pkgs"/'$SLURM_JOB_ID'\n"""
 # An environment file that lists `defaults` makes conda read `repo.anaconda.com`, which a login node
 # may not reach while `conda.anaconda.org` is open (round 12, rows 11, 35, 41, 43, 105, 109;
 # inbox #232, a). The head points `default_channels` at conda-forge, so `defaults` resolves there
@@ -954,7 +972,8 @@ def render_head_script(spec: LaunchSpec) -> str:
     exports = " ".join(f"{k}={shlex.quote(v)}" for k, v in engine_env(spec).items())
     command = " ".join([spec.engine_cmd, *map(shlex.quote, engine_args(spec))])
     tools = {
-        t: shlex.quote(shutil.which(t) or t) for t in ("timeout", "mv", "rm", "stat", "mktemp")
+        t: shlex.quote(shutil.which(t) or t)
+        for t in ("timeout", "mv", "rm", "stat", "mktemp", "tee")
     }
     own = str(_spectio(spec))
     # #378: conda's package cache is the head's own, per launch — unless the environment's env
@@ -1066,8 +1085,15 @@ def render_head_script(spec: LaunchSpec) -> str:
                 timeout=tools["timeout"],
                 s=CONDA_PREBUILD_S,
                 command=" ".join([spec.engine_cmd, *map(shlex.quote, prebuild)]),
+                tee=tools["tee"],
+                rm=tools["rm"],
+                log=shlex.quote(own + "/prebuild.log"),
+                python=shlex.quote(sys.executable),
+                said=shlex.quote(_LAST_SAID),
                 cancel=shlex.quote(own + "/cancel"),
             )
+        if conda_pkgs and spec.slurm is not None:  # for the engine and the jobs it submits
+            inner += _CONDA_PKGS_PER_JOB
     inner += _ENGINE.format(cancel=shlex.quote(own + "/cancel"), command=command)
     line = banner(spec)
     return _HEAD.format(

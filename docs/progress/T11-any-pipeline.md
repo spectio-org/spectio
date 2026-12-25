@@ -86,10 +86,12 @@ Causes read from the run logs on 2026-12-24: our plan 6, Spectio 3, engine envir
 | SMK | majssssa/ParaChrSNP | pipeline | Spectio: the root `Snakefile` is a symlink, refused by its contract (not a log: the launch is refused) | yes (under today's contract) |
 | SMK | metagenlab/MeSS | pipeline | engine environment: `attrmap` was not installed (installed since) | no (import); rest not known |
 | SMK | mywanuo/snakemake-qiaseq-mirna | env | data: the piRNA download returned a truncated file; the miRNA rule's log is empty | not known |
-| SMK | niekwit/eCLIP | env | Spectio (to be validated): environment builds in jobs fail moving `.partial` files in the per-launch `spectio-conda.*` package cache; why the pre-build failed is not logged | no |
+| SMK | niekwit/eCLIP | env | Spectio (fixed 2026-12-25, not rerun): jobs on one node shared the per-launch package cache; the pre-build had hit its 1 h cap | no |
 | SMK | shandley/hecatomb | pipeline | engine environment: `metasnek` was not installed (installed since) | no (import); rest not known |
 | SMK | sudmantlab/loco-pipe | pipeline | our plan: the config and `sample_table.tsv` hold a placeholder path | no |
 | SMK | vanheeringen-lab/seq2science | pipeline | engine environment: `xdg` was not installed (installed since); line 25 also imports `seq2science` itself, installable only with conda | not known |
+
+eCLIP cause: fixed. Round 13's run `run_01MAB74GYSJ8DJK61Q4GJ8YA12` (logs read 2026-12-25): four jobs on node `smeb07-3` started together with one `/tmp/spectio-conda.*` cache and failed renaming its `.partial` files; each SLURM job now gets its own ([api §the head script](../specs/api-and-data-model.md)). The pre-build, which should have spared the jobs, ran into its 1 h cap while installing `mapping.yaml` (inferred from the file times; the log did not say, and now does). A rerun has to confirm: jobs building the same environment prefix at once are not ruled out.
 
 ### Round 20 plan
 
@@ -99,7 +101,7 @@ Left out:
 
 - hecatomb: its databases are 55.4 GB (70 files listed in `dbFiles.yaml`, sizes from the S3 mirror on 2026-12-24).
 - hybracter and MeSS: each needs a config block that only its CLI writes, and hybracter a database install; not prepared.
-- ecell, eCLIP, ParaChrSNP: a Spectio cause, unchanged.
+- ecell, ParaChrSNP: a Spectio cause, unchanged; eCLIP: fixed after this plan.
 - deseq, ONT-AmpSeq, seq2science: the engine environment or the rule's environment has not changed.
 - NanoASV, ROADIES: no rule-level environment (NanoASV) or a genome download and an upstream wrapper (ROADIES, to be validated); not prepared.
 - pgsc_calc, nallo, readmapping, TBvar, qualigo, qiaseq: nothing has changed since the last run.
@@ -107,7 +109,7 @@ Left out:
 
 ## Next
 
-- [Off-catalog pipelines](#off-catalog-pipelines): 26 are not green; 7 are planned in round 20, and 3 have a Spectio cause (ecell, eCLIP, ParaChrSNP).
+- [Off-catalog pipelines](#off-catalog-pipelines): 26 are not green; 7 are planned in round 20, 2 have a Spectio cause (ecell, ParaChrSNP) and eCLIP's is fixed, not rerun.
 - The UI capability list, one row per engine in the catalog's Launch form, waits on a board.
 - The image-less Snakemake overlay rule (a pipeline whose every running rule declares `conda:` or `wrapper:` is `ready` with a note) is assumed, pending Thomas (inbox #197).
 - Zero-intrusion item 4 (`NXF_SYNTAX_PARSER`) is `done` since 2026-12-24 ([cli §7.6](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit)): the value is set per launch (`workflow.nxf_syntax_parser`), and the corpus driver sends it for the rows whose `env` sets it. No source sets it automatically.
