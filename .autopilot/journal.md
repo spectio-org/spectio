@@ -1339,3 +1339,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-24 18:23 lot G3-PREPULL-INSPECT (sonnet): done, cost $0.7019991999999999
 - 2026-12-24 18:26 lot steer (opus): steer (every 4 lots), cost $1.3708709999999997
 - 2026-12-25 19:42 lot G3-CHECK-CERTAIN-FAILURES (refract): done, cost $0.8096229
+- 2026-12-25 19:44 lot G4-NXF-PARSER-CORPUS (refract): done, cost $0.5040113
