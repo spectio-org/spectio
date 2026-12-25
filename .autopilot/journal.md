@@ -1341,3 +1341,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-25 19:42 lot G3-CHECK-CERTAIN-FAILURES (refract): done, cost $0.8096229
 - 2026-12-25 19:44 lot G4-NXF-PARSER-CORPUS (refract): done, cost $0.5040113
 - 2026-12-25 19:50 lot G3-AGREEMENT-OVERLAY-NAMED (sonnet): done, cost $0.9707906000000001
+- 2026-12-25 19:51 lot G3-CONFIG-FLAT-REGISTRY (sonnet): done, cost $0.4842704
