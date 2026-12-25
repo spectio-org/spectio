@@ -421,6 +421,8 @@ def serving(
     """`call()` in a thread, while this person's runner polls and answers like the real one."""
     box: dict[str, Any] = {}
     thread = threading.Thread(target=lambda: box.update(response=call()))
+    # The server marks a runner online on its first poll: `call` must not come before it.
+    assert person.poll()["requests"] == []
     thread.start()
     request: dict[str, Any] = {}
     for _ in range(100):

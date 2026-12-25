@@ -124,7 +124,8 @@ def command(conn: Connection, row: Row[Any], settings: Settings) -> dict[str, An
         launch_n=1,
         engine=row.engine,
         engine_cmd=cmd or row.engine,
-        location=Path(payload.location),
+        # a runner's own checkout (central mode) has no path here
+        location=Path("<pipeline checkout>" if payload.commit else payload.location),
         launch_dir=paths.launch_dir,
         work_dir=paths.work_dir,
         profiles=payload.profiles,

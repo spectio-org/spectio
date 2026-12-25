@@ -25,9 +25,7 @@ import json
 import os
 import re
 import secrets
-import selectors
 import shutil
-import signal
 import stat
 import subprocess
 import threading
@@ -43,9 +41,10 @@ import yaml
 from fastapi import APIRouter, Request
 
 from spectio import check as pipeline_check
-from spectio import envfile, locations
+from spectio import envfile, gitfetch, locations
 from spectio.config import Settings
 from spectio.environments import PROFILE
+from spectio.gitfetch import GIT_TIMEOUT_S, OutputTooLarge, run_capped
 from spectio.runner.engines import EngineError, check_engine
 from spectio.runner.rundir import MAIN_SCRIPT, private_dir
 from spectio_server.api import git_guard
@@ -56,7 +55,6 @@ from spectio_server.files.pool import READ_TIMEOUT_S, Stalled
 router = APIRouter()
 
 GIT_SCHEMES = locations.GIT_SCHEMES  # api §5; a test adds "file" for a local repo
-GIT_TIMEOUT_S = 300
 LS_REMOTE_TIMEOUT_S = 30  # `workflows:revisions` lists refs, it does not fetch objects
 REVISIONS_TTL_S = 300.0  # how long a repository's refs are kept
 REVISIONS_KEPT = 64  # repositories whose refs are kept; the oldest goes first
@@ -212,7 +210,7 @@ def head_commit(directory: Path, *, clean: bool) -> str | None:
     def git(*args: str) -> subprocess.CompletedProcess[str]:
         argv = ["git", "-c", "protocol.allow=never", "-c", "core.fsmonitor=false"]
         argv += ["-c", f"core.hooksPath={os.devnull}", "--no-optional-locks", "-C", str(directory)]
-        return _run_capped([*argv, *args], _git_env(True), COMMIT_TIMEOUT_S, MAX_GIT_LISTING)
+        return run_capped([*argv, *args], _git_env(True), COMMIT_TIMEOUT_S, MAX_GIT_LISTING)
 
     try:
         head = git("rev-parse", "--show-toplevel", "HEAD")
@@ -241,84 +239,9 @@ def head_commit(directory: Path, *, clean: bool) -> str | None:
         return None
 
 
-class OutputTooLarge(Exception):
-    """A git command printed more than its cap; its process group was killed."""
-
-
-def _kill_group(proc: subprocess.Popen[bytes] | subprocess.Popen[str]) -> None:
-    with contextlib.suppress(ProcessLookupError):
-        os.killpg(proc.pid, signal.SIGKILL)
-
-
-PROXY_VARS = ("http_proxy", "https_proxy", "all_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY")
-
-
 def _git_env(isolated: bool) -> dict[str, str]:
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-    if git_guard.GUARD is not None:  # a proxy resolves the host itself: the pin would not hold
-        for name in PROXY_VARS:
-            env.pop(name, None)
-    if not isolated:
-        env.setdefault("GIT_SSH_COMMAND", "ssh -o BatchMode=yes")
-        return env
-    # No user or system config (credential helpers, `url.*.insteadOf`), no ssh agent, and an ssh
-    # connect that gives up.
-    env.pop("SSH_AUTH_SOCK", None)
-    env["GIT_CONFIG_GLOBAL"] = os.devnull
-    env["GIT_CONFIG_NOSYSTEM"] = "1"
-    ssh = env.get("GIT_SSH_COMMAND", "ssh -o BatchMode=yes")
-    env["GIT_SSH_COMMAND"] = f"{ssh} -o ConnectTimeout=10"
-    return env
-
-
-def _run_capped(
-    argv: list[str], env: dict[str, str], timeout: float, max_out: int
-) -> subprocess.CompletedProcess[str]:
-    """Run git reading at most `max_out` bytes of standard output: more kills its process group
-    (`OutputTooLarge`); the deadline does too (exit code 124)."""
-    deadline = time.monotonic() + timeout
-    out, err = bytearray(), bytearray()
-    with subprocess.Popen(  # noqa: S603 - an argument list, no shell
-        argv,
-        env=env,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        start_new_session=True,
-    ) as proc:
-        assert proc.stdout is not None and proc.stderr is not None  # noqa: S101 - PIPEs
-        try:
-            with selectors.DefaultSelector() as pipes:
-                pipes.register(proc.stdout, selectors.EVENT_READ, out)
-                pipes.register(proc.stderr, selectors.EVENT_READ, err)
-                while pipes.get_map():
-                    left = deadline - time.monotonic()
-                    if left <= 0:
-                        raise TimeoutError
-                    for key, _ in pipes.select(left):
-                        chunk = os.read(key.fd, 65536)
-                        if not chunk:
-                            pipes.unregister(key.fileobj)
-                        elif key.data is out:
-                            out += chunk
-                            if len(out) > max_out:
-                                raise OutputTooLarge
-                        elif len(err) < 65536:  # the rest is drained, not kept
-                            err += chunk
-            proc.wait(timeout=max(deadline - time.monotonic(), 0.1))
-        except (TimeoutError, subprocess.TimeoutExpired):
-            _kill_group(proc)
-            proc.wait()
-            return subprocess.CompletedProcess(argv, 124, "", f"timed out after {timeout:g} s")
-        except BaseException:
-            _kill_group(proc)
-            raise
-    return subprocess.CompletedProcess(
-        argv,
-        proc.returncode,
-        out.decode("utf-8", "replace"),
-        err.decode("utf-8", "replace"),
-    )
+    # a proxy resolves the host itself: the guard's pin would not hold
+    return gitfetch.git_env(isolated, drop_proxy=git_guard.GUARD is not None)
 
 
 def run_git(
@@ -328,46 +251,9 @@ def run_git(
     max_out: int | None = None,
     isolated: bool = False,
 ) -> subprocess.CompletedProcess[str]:
-    """Run git with no terminal: it fails rather than ask for a password or a passphrase
-    [to be validated on the EMBL login nodes]. A timeout kills its whole process group. With
-    `max_out`, standard output is capped (`OutputTooLarge`); `isolated` drops the user's git
-    config and ssh agent."""
-    env = _git_env(isolated)
-    if max_out is not None:
-        return _run_capped(argv, env, timeout, max_out)
-    with subprocess.Popen(  # noqa: S603 - an argument list, no shell
-        argv,
-        env=env,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        start_new_session=True,
-    ) as proc:
-        try:
-            out, err = proc.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            _kill_group(proc)
-            proc.communicate()
-            return subprocess.CompletedProcess(argv, 124, "", f"timed out after {timeout:g} s")
-    return subprocess.CompletedProcess(argv, proc.returncode, out, err)
-
-
-def _failure_class(code: int, stderr: str) -> str:
-    """What a failed `ls-remote` says, as one class: git's own words can quote a URL, a path or a
-    host's banner, so they are never returned."""
-    if code == 124 or re.search(r"timed out|timeout", stderr, re.I):
-        return "timed out"
-    if re.search(
-        r"authentication failed|permission denied|could not read (username|password)"
-        r"|terminal prompts disabled|\b40[13]\b|forbidden|access denied",
-        stderr,
-        re.I,
-    ):
-        return "refused"
-    if re.search(r"not found|does not exist|does not appear to be a git repository", stderr, re.I):
-        return "not found"
-    return "unreachable"
+    """`gitfetch.run_git` under the server's environment; `isolated` drops the user's git config
+    and ssh agent."""
+    return gitfetch.run_git(argv, _git_env(isolated), timeout, max_out)
 
 
 def _git(
@@ -379,8 +265,7 @@ def _git(
 ) -> str:
     """Run git under the protocol allow-list and return its standard output. With `max_out`,
     git's own stderr is not returned: only a class (not found, unreachable, timed out, refused)."""
-    allow = [a for s in GIT_SCHEMES for a in ("-c", f"protocol.{s}.allow=always")]
-    argv = ["git", "-c", "protocol.allow=never", *allow, *args]
+    argv = ["git", *gitfetch.protocol_flags(GIT_SCHEMES), *args]
     options: dict[str, Any] = {}  # only what was asked for: a caller's fake takes no more
     if timeout is not None:
         options["timeout"] = timeout
@@ -396,7 +281,9 @@ def _git(
         raise NotFetched("location", f"git cannot run on this machine: {exc}") from None
     if out.returncode != 0:
         if max_out is not None:
-            raise NotFetched("location", f"not {did}: {_failure_class(out.returncode, out.stderr)}")
+            raise NotFetched(
+                "location", f"not {did}: {gitfetch.failure_class(out.returncode, out.stderr)}"
+            )
         said = " ".join(out.stderr.strip().splitlines()[-3:])[:500]
         field = "revision" if NO_REVISION.search(out.stderr) else "location"
         raise NotFetched(field, f"not {did}: {said or f'git exited {out.returncode}'}")
@@ -434,113 +321,13 @@ def _pins(url: str) -> list[str]:
         raise NotFetched("location", f"not fetched: {exc}") from None
 
 
-_SCP = re.compile(r"(?:[^@/:]+@)?([^/:]+):(?!//)(.+)")
-MAX_SUBMODULE_DEPTH = 4
-
-
-def _config_z(argv: list[str]) -> dict[str, str]:
-    """`git config -z --get-regexp` as {key: value}: NUL-separated records, the key up to the
-    first newline, so that a newline inside a value cannot forge a record."""
-    out = run_git(argv, isolated=True)
-    if out.returncode != 0:  # nothing matched
-        return {}
-    pairs = (r.partition("\n") for r in out.stdout.split("\0") if r)
-    return {key: value for key, _, value in pairs}
-
-
-def _submodule_urls(directory: Path) -> list[tuple[str, str]]:
-    """`(path, url)` of each submodule, the URL as git itself resolved it (`git submodule init`
-    writes it to the repository's config, a relative URL against the origin), then rewritten as
-    SUBMODULE_FLAGS rewrite it: `git@github.com:` and `ssh://` to https, the scp form to ssh."""
-    init = run_git(
-        ["git", *SUBMODULE_FLAGS, "-C", str(directory), "submodule", "init"], isolated=True
-    )
-    if init.returncode != 0:
-        raise NotFetched("location", "not fetched: the submodules could not be read")
-    regexp = r"^submodule\..*\.(path|url)$"
-    paths = _config_z(
-        ["git", "-C", str(directory), "config", "-z", "-f", ".gitmodules", "--get-regexp", regexp]
-    )
-    urls = _config_z(
-        ["git", "-C", str(directory), "config", "--local", "-z", "--get-regexp", regexp]
-    )
-    found = []
-    for key, url in urls.items():
-        if not key.endswith(".url"):
-            continue
-        if url.startswith("git@github.com:"):
-            url = "https://github.com/" + url.removeprefix("git@github.com:")
-        elif url.startswith("ssh://"):
-            url = "https://" + url.removeprefix("ssh://")
-        elif (scp := _SCP.fullmatch(url)) and "://" not in url:
-            url = f"ssh://{scp[1]}/{scp[2]}"  # scp form: ssh, allow-listed hosts only
-        name = key.removeprefix("submodule.").removesuffix(".url")
-        found.append((paths.get(f"submodule.{name}.path", name), url))
-    return found
-
-
-# The submodules' own git calls (T1 issue 7): the protocol allow-list of the checkout, plus
-# `file://` refused (a submodule of the pipeline is untrusted input too), and the two SSH forms
-# rewritten to https, so that a host without a key can fetch them.
-SUBMODULE_FLAGS = (
-    "-c",
-    "protocol.allow=never",
-    "-c",
-    "protocol.https.allow=always",
-    "-c",
-    "protocol.ssh.allow=always",
-    "-c",
-    "protocol.file.allow=never",
-    "-c",
-    "url.https://github.com/.insteadOf=git@github.com:",
-    "-c",
-    "url.https://.insteadOf=ssh://",
-)
-_SUBMODULE = re.compile(r"submodule path '([^']{1,200})'")
-MAX_SUBMODULE_NAME = 100
-
-
-def _submodules(directory: Path, depth: int = 0) -> None:
-    """The fetched repository's submodules (T1 issue 7): `git submodule update --init
-    --recursive` under SUBMODULE_FLAGS, so that a workdir's test data (rna-longseq-de-isoform's
-    `.test/ngs-test-data`, MosaiCatcher's `workflow/data` and `.tests`) is there with its
-    revision. A failure is a launch error that names the submodule (from git's own "submodule
-    path '<name>'"), never its text. In central mode every submodule URL goes through the fetch
-    guard first, one level at a time (a nested `.gitmodules` is read once its parent is there)."""
-    pins: list[str] = []
-    found: list[tuple[str, str]] = []
-    if git_guard.GUARD is not None:
-        found = _submodule_urls(directory)
-        if found and depth >= MAX_SUBMODULE_DEPTH:
-            raise NotFetched("location", "not fetched: submodules nest too deep")
-        opts: list[str] = []  # each `-c` value once
-        for _, sub in found:
-            opts += [o for o in _pins(sub)[1::2] if o not in opts]
-        pins = [a for o in opts for a in ("-c", o)]
-        if not found:
-            return
-    recursive = [] if git_guard.GUARD is not None else ["--recursive"]
-    base = ["git", *SUBMODULE_FLAGS, *pins, "-C", str(directory), "submodule", "update", "--init"]
-    # Shallow first: a whole nf-core/test-datasets (snakemake-workflows/chipseq's test data) did
-    # not clone within GIT_TIMEOUT_S (T1 round 7); a host that serves no single commit gets the
-    # plain update after it.
+def _submodules(directory: Path) -> None:
+    """`gitfetch.submodules`; in central mode every submodule URL goes through the fetch guard."""
+    guarded = git_guard.GUARD is not None
     try:
-        for argv in ([*base, "--depth", "1", *recursive], [*base, *recursive]):
-            out = run_git(
-                argv, **({"isolated": True} if git_guard.GUARD else {})
-            )  # a fake takes no more
-            if out.returncode == 0:
-                break
-    except OSError as exc:
-        raise NotFetched("location", f"git cannot run on this machine: {exc}") from None
-    if out.returncode != 0:
-        hit = _SUBMODULE.search(out.stderr)
-        name = "".join(c for c in hit[1] if c.isprintable())[:MAX_SUBMODULE_NAME] if hit else ""
-        what = f"the submodule {name!r}" if name else "a submodule"
-        said = _failure_class(out.returncode, out.stderr)
-        raise NotFetched("location", f"not fetched: {what} could not be checked out ({said})")
-    for path, _ in found:  # central mode: the next level, guarded the same way
-        _submodules(directory / path, depth + 1)
+        gitfetch.submodules(directory, run_git, _pins if guarded else None, isolated=guarded)
+    except gitfetch.FetchError as exc:
+        raise NotFetched(exc.field, exc.message) from None
 
 
 def fetch(data_dir: Path, url: str, parts: tuple[str, ...], revision: str) -> Path:
@@ -570,20 +357,8 @@ def fetch(data_dir: Path, url: str, parts: tuple[str, ...], revision: str) -> Pa
     tmp = parent / f".{target.name}.{secrets.token_hex(6)}"
     try:
         if COMMIT.fullmatch(revision):
-            _git("init", str(tmp))
-            _git(
-                *pins,
-                "-C",
-                str(tmp),
-                "fetch",
-                "--depth",
-                "1",
-                "--",
-                url,
-                revision,
-                isolated=git_guard.GUARD is not None,
-            )
-            _git("-C", str(tmp), "checkout", "--detach", "FETCH_HEAD")
+            isolated = git_guard.GUARD is not None
+            gitfetch.fetch_commit(_git, tmp, url, revision, pins, isolated=isolated)
         else:
             _git(
                 *pins,

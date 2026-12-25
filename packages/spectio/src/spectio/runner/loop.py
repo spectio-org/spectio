@@ -26,6 +26,7 @@ from typing import Annotated, Literal, TypeVar
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, JsonValue
 
+from spectio import locations
 from spectio.computes import snakemake_cmd
 from spectio.config import Settings, image_cache_dir, software_cache_dir
 from spectio.environments import (
@@ -42,6 +43,7 @@ from spectio.environments import (
     snapshot,
 )
 from spectio.loginshell import which
+from spectio.runner.checkout import checkout
 from spectio.runner.enginepkgs import check_packages
 from spectio.runner.engines import EngineError, EngineTooOld, check_engine
 from spectio.runner.local import checkable, same_process
@@ -139,6 +141,9 @@ class LaunchPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     location: str
+    # central mode, a Git pipeline (api §5.2): `location` is then its URL, and the runner fetches
+    # this commit itself (`runner.checkout`)
+    commit: Annotated[str, Field(pattern=r"^([0-9a-f]{40}|[0-9a-f]{64})$")] | None = None
     profiles: list[Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")]] = []
     params: dict[Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_.-]{0,127}$")], JsonValue] = {}
     resume_of: ResumePayload | None = None
@@ -186,11 +191,11 @@ def pinned_env(engine: str, version: str | None, installed: str) -> dict[str, st
 def location_allowed(location: str, allowed: list[str]) -> bool:
     """Whether `location` is under one of the runner's `allowed_locations`: a URL by prefix, a
     path by its resolved form (a link out of an allowed directory is outside)."""
+    if "://" in location:  # a URL is never under a path (`realpath` would put it in the cwd)
+        return any("://" in p and location.startswith(p) for p in allowed)
     real = os.path.realpath(location)
     return any(
-        location.startswith(prefix)
-        if "://" in prefix
-        else Path(real).is_relative_to(os.path.realpath(prefix))
+        "://" not in prefix and Path(real).is_relative_to(os.path.realpath(prefix))
         for prefix in allowed
     )
 
@@ -477,7 +482,9 @@ class RunnerLoop:
                     f"{payload.location!r} is outside this runner's allowed_locations "
                     "([runner] in spectio.toml): launch refused"
                 )
-            if not registry and not Path(payload.location).is_absolute():
+            if payload.commit is not None:
+                locations.git_url(payload.location, locations.GIT_SCHEMES)  # a URL, well formed
+            elif not registry and not Path(payload.location).is_absolute():
                 raise ValueError(f"{payload.location!r} is not an absolute path")
             environment = payload.environment or as_snapshot(
                 snapshot(server_builtin(self.settings).environment)
@@ -497,13 +504,16 @@ class RunnerLoop:
                 # nobody chose the software: only the tools this machine has (minikube, 2026-12-07)
                 found = which(*(SOFTWARE_COMMANDS[t] for t in fields["software"]))
                 fields["software"] = found_software(fields["software"], found)
+            location = Path(payload.location)
+            if payload.commit is not None:  # after the other checks: nothing fetched in vain
+                location = checkout(root, payload.location, payload.commit)
             spec = LaunchSpec(
                 run_id=ref.run_id,
                 launch_n=ref.launch_n,
                 engine=ref.engine,
                 engine_cmd=cmd or shlex.quote(info.path),
                 engine_version=info.version,
-                location=Path(payload.location),
+                location=location,
                 launch_dir=paths.launch_dir,
                 work_dir=paths.work_dir,
                 profiles=payload.profiles,

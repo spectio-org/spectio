@@ -3341,3 +3341,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
 - **Update (steer, 2026-12-25 22:55):** *Assumed: steering:* (a). The failure comes from the test's own timing, read in the code: the test can ask for a file before its simulated runner has polled once. Lot G6-RUNNER-FETCH-FIX confirms it, repairs the test and lands the work. Nothing to do on your side.
+
+### #268 · Submodules a runner fetches are not held to `allowed_locations` (G6-RUNNER-FETCH, 2026-12-25)
+
+- **What:** the runner checks the pipeline's Git URL against its `allowed_locations` before it fetches. The submodules of the resolved commit are then fetched over `https` or `ssh` only, without redirects, from whatever hosts `.gitmodules` names. The server checks them with its IP guard; a runner has none, so an allowed repository can point the runner at another host.
+- **Options:** (a) keep: the user allowed the repository, and pipelines often take submodules from other places; (b) hold each submodule URL to `allowed_locations` too, so users list every one of them.
+- **Recommendation:** (a). **Assumed:** (a) (assumed — pending Thomas, inbox #268).
+- **State:** open.

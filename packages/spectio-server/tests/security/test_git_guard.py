@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from spectio import gitfetch
 from spectio_server.api import git_guard, workflows
 from spectio_server.api.git_guard import Blocked, Guard
 
@@ -189,7 +190,7 @@ def test_submodule_urls_are_the_ones_git_resolves(tmp_path: Path) -> None:
         "inner",
         "gh",
     )
-    assert sorted(workflows._submodule_urls(repo)) == [
+    assert sorted(gitfetch._submodule_urls(workflows.run_git, repo)) == [
         ("data", "https://github.com/org/data.git"),
         ("gh", "https://github.com/o/gh.git"),
         ("inner", "ssh://gitlab.internal/grp/inner.git"),

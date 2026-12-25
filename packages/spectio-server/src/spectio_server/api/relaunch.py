@@ -52,7 +52,7 @@ from spectio_server.api.computes import profiles_view
 from spectio_server.api.extras import check_resources, read_kept
 from spectio_server.api.problems import Invalid, Problem, not_found
 from spectio_server.api.runs_read import context, read, refs_of, run_detail, run_row
-from spectio_server.api.runs_write import enforce_rules, extras_payload
+from spectio_server.api.runs_write import enforce_rules, extras_payload, payload_location
 from spectio_server.api.taskfiles import HEADERS, TEXT_CSP
 from spectio_server.api.workflows import (
     MAX_DEPTH,
@@ -352,8 +352,18 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         process_overrides=parent.process_overrides,
         external_refs=linked,
     )
+    pinned: dict[str, str] = {}
+    if directory is not None:  # a module has no checkout (api §5.10)
+        remote = request.app.state.auth_mode == authz.CENTRAL
+        try:
+            payload_at, pinned = payload_location(remote, resolved, commit)
+        except Invalid as exc:
+            raise exc.under("workflow") from None
+    else:
+        payload_at = location
     payload = {
-        "location": location,
+        "location": payload_at,
+        **pinned,
         "profiles": profiles,
         "params": params,
         "resume_of": {

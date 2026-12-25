@@ -745,6 +745,7 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
                 runs_root,
                 gate_plan,
                 commit,
+                app.state.auth_mode == authz.CENTRAL,
             )
         ).result()
     except NotFetched as exc:
@@ -804,6 +805,7 @@ def _finish(
     runs_root: Path,
     gate_plan: list[dict[str, Any]] | None = None,
     commit: str | None = None,
+    remote: bool = False,
 ) -> bool:
     """One writer transaction (api §5.16): the workflow version and name, the run's name, results
     directory and config file, its `launch` command, and `preparing` → `queued`. A run the user
@@ -853,16 +855,18 @@ def _finish(
         .order_by(launches.c.n.desc())
         .limit(1)
     ).scalar_one()
+    location, pinned = payload_location(remote, resolved, commit)
     payload = launch_payload(
         body,
         plan.workflow.model_copy(update={"main_script": main_script}),
-        str(resolved.directory),  # the runner launches the checkout (or the directory)
+        location,
         plan.environment,
         plan.resources,
         config_bytes,
         plan.target,
         plan.sheets,
     )
+    payload |= pinned
     if gate_plan:  # the first launch stops at the first gate
         payload["skip"] = gate_plan[0]["skip"]
         conn.execute(
@@ -1031,6 +1035,19 @@ def overrides_of(body: LaunchIn) -> dict[str, dict[str, Any] | None]:
         "set_resources": sent(body.set_resources),
         "process_overrides": sent(body.process_overrides),
     }
+
+
+def payload_location(
+    remote: bool, resolved: Resolved, commit: str | None
+) -> tuple[str, dict[str, str]]:
+    """Where the runner finds the pipeline: the checkout or the directory, on a file system it
+    shares with the server. In central mode (`remote`) a Git pipeline is its URL and the
+    resolved commit, which the runner fetches itself (api §5.2)."""
+    if not remote or resolved.source != "git":
+        return str(resolved.directory), {}
+    if commit is None:
+        raise NotFetched("location", "not fetched: the commit of the checkout cannot be read")
+    return resolved.location, {"commit": commit}
 
 
 def launch_payload(

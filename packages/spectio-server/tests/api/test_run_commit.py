@@ -147,14 +147,14 @@ def test_local_config_runs_nothing(git_repo: Path, tmp_path: Path, key: str) -> 
 def test_unreadable_commit(
     authed_client: TestClient, git_repo: Path, monkeypatch: pytest.MonkeyPatch, error: Exception
 ) -> None:
-    real = wf._run_capped
+    real = wf.run_capped
 
     def broken(argv: list[str], *args: Any) -> Any:
         if "rev-parse" in argv:
             raise error
         return real(argv, *args)
 
-    monkeypatch.setattr(wf, "_run_capped", broken)
+    monkeypatch.setattr(wf, "run_capped", broken)
     response = launch_settled(authed_client, str(git_repo), "nextflow")
     assert response.status_code == 201, response.text
     assert response.json()["workflow"]["commit"] is None

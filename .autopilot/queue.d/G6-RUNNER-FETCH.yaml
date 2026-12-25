@@ -1,0 +1,4 @@
+lots:
+  - {id: G6-RUNNER-PATH, status: proposed, proposed_by: G6-RUNNER-FETCH, track: T5, goal: G6, brief: lots/g6-runner-path.md, route: sonnet, needs: [], max_usd: 10, max_turns: 150,
+     writes: [packages/spectio/src/spectio/**, packages/spectio/tests/**, packages/spectio-server/src/spectio_server/**, packages/spectio-server/tests/**, docs/specs/api-and-data-model.md],
+     exit_check: "uv run -q --locked pytest -q packages/spectio-server/tests/security/test_runner_path.py packages/spectio-server/tests/security/test_runner_fetch.py"}

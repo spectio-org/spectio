@@ -17,6 +17,7 @@ import yaml
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from spectio import gitfetch
 from spectio.config import Settings
 from spectio.runner import loop
 from spectio.runner.engines import EngineInfo
@@ -632,7 +633,7 @@ def test_git_clone_argv(authed_client: TestClient, fake_git: FakeGit, settings: 
     assert Path(clone[-1]).parent == target  # a temporary name, renamed to the revision
     assert (target / "v2.1" / "main.nf").is_file()
     # T1 issue 7: the submodules are updated in the temporary clone, before the rename
-    assert submodules[: 1 + len(wf.SUBMODULE_FLAGS)] == ["git", *wf.SUBMODULE_FLAGS]
+    assert submodules[: 1 + len(gitfetch.SUBMODULE_FLAGS)] == ["git", *gitfetch.SUBMODULE_FLAGS]
     assert submodules[submodules.index("-C") + 1] == clone[-1]
     # shallow: nf-core/test-datasets, a submodule of snakemake-workflows/chipseq, did not clone
     # whole within GIT_TIMEOUT_S (T1 round 7)
@@ -649,7 +650,7 @@ def test_git_submodules_fetch_https_and_refuse_file(
     )
     assert response.status_code == 200, response.text
     (submodules,) = [c for c in fake_git.calls if "submodule" in c]
-    flags = submodules[1 : 1 + len(wf.SUBMODULE_FLAGS)]
+    flags = submodules[1 : 1 + len(gitfetch.SUBMODULE_FLAGS)]
     assert "protocol.file.allow=never" in flags
     assert "url.https://github.com/.insteadOf=git@github.com:" in flags
     assert "url.https://.insteadOf=ssh://" in flags
