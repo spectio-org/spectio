@@ -6,13 +6,15 @@ Generated 2026-12-23 by `tools/corpus/check_report.py` ([cli §7](../specs/cli-a
 
 **Entry script elsewhere (2026-12-24).** Seven Snakemake pipelines of this list keep their Snakefile outside `workflow/Snakefile` and `Snakefile`. Their rows were judged again with `spectio check --main-script` ([cli §7.1](../specs/cli-and-shared-libraries.md#71-the-command)) and the `--snakefile` path of `tests/pipelines/real/r10/plan.yaml`: loco-pipe, hybracter, hecatomb, MeSS, Acanthophis, variantfoldrna and seq2science. All seven are `overlay`. The other 65 verdicts are as read on 2026-12-23.
 
-**Ready with no overlay: 60 % (43 of 72).**
+**Two rows judged again (2026-12-25).** `check` gained two `unsupported` rules (symlinked Snakefile, `workflow.config_args`): ParaChrSNP and hhsuite_workflow go from `ready` to `unsupported`; fair_star_mapping and nallo were judged again and keep their verdicts ([note §10](../research/check-agreement-2026-12-21.md)). The other rows were not judged again.
+
+**Ready with no overlay: 57 % (41 of 72).**
 
 | Verdict | Pipelines |
 |---|---|
-| ready | 43 |
+| ready | 41 |
 | overlay | 29 |
-| unsupported | 0 |
+| unsupported | 2 |
 
 ## Overlay needed, by reason
 
@@ -39,7 +41,7 @@ Most common: a container image (no rule and no top-level `container:` names an i
 | PGScatalog/pgsc_calc | v2.3.0 | catalog | nextflow | ready |
 | TurakhiaLab/ROADIES | v0.2.0 | catalog | snakemake | overlay |
 | genomic-medicine-sweden/nallo | 0.13.0 | catalog | nextflow | ready |
-| majssssa/ParaChrSNP | v0.2.0 | catalog | snakemake | ready |
+| majssssa/ParaChrSNP | v0.2.0 | catalog | snakemake | unsupported |
 | sanger-tol/readmapping | 2.1.3 | catalog | nextflow | ready |
 | ImagoXV/NanoASV | v2.0.0 | catalog | snakemake | overlay |
 | sanger-tol/treeval | 1.5.2 | catalog | nextflow | ready |
@@ -88,7 +90,7 @@ Most common: a container image (no rule and no top-level `container:` names an i
 | Javannio/aedes-variant-calling | v0.1.3 | catalog | snakemake | overlay |
 | logsdon-lab/Snakemake-HumAS-HMMER | cdb127736ec24516920eecef2b640d5b45eca71d | catalog | snakemake | ready |
 | tbooth/pod5_by_pore | 1c5f7ef9fa96637e20083686c5624e9164c4c7f4 | catalog | snakemake | overlay |
-| rdenise/hhsuite_workflow | 0.1.6 | catalog | snakemake | ready |
+| rdenise/hhsuite_workflow | 0.1.6 | catalog | snakemake | unsupported |
 | isaacvock/THE_Aligner | v1.0.0 | catalog | snakemake | ready |
 | isaacvock/NRsim | c0e454c6a899485fa89eea9a20d29b253eca78f5 | catalog | snakemake | ready |
 | bethanyyk/DENV_simulations | ad21c9d4d68199b37579c41caf56f8c41a5f0f37 | catalog | snakemake | ready |

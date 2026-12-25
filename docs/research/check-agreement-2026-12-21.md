@@ -270,3 +270,23 @@ Check agreement without run-only failures: 80/118 (67.8 %)
 | One row each | nallo (string over 65535), ParaChrSNP (symlinked Snakefile), fair_star_mapping (`ruleorder`), hhsuite_workflow (removed engine API) |
 
 **Estimate:** all 16 judged `unsupported` with no new false alarm would give 96/118 (81.4 %) on the second figure. The module group needs care: `hybracter` and `hecatomb` are on PyPI (round 13 plan), so an overlay could supply them. The config-key rule already raised false alarms in §4.2.
+
+## 10. Certain failures: two rules kept, two dropped (2026-12-25)
+
+Lot G3-CHECK-CERTAIN-FAILURES, on the last row of §9.2. No run, no clone, no cluster.
+
+| Rule | Result |
+|---|---|
+| The entry Snakefile is a symbolic link | **kept** (ParaChrSNP) |
+| A Snakefile or rule file reads `workflow.config_args` | **kept** (hhsuite_workflow). `snakemake/workflow.py` names it at [v7.32.4](https://github.com/snakemake/snakemake/blob/v7.32.4/snakemake/workflow.py) and not at [v8.0.0](https://github.com/snakemake/snakemake/blob/v8.0.0/snakemake/workflow.py) |
+| `ruleorder` names a rule that no read file defines | **not written**. The rule must say nothing when a module is imported, and fair_star_mapping 1.3.3 imports modules (`workflow/rules/fair_*.smk`, two with `use rule *`), so it would be silent on its only case |
+| A Nextflow `workflow` block over 65535 bytes | **dropped** after one false alarm |
+
+**nallo's cause.** The `workflow NALLO` block of `workflows/nallo.nf` at 0.13.0 is 79205 bytes; the run reported 79185. Nextflow keeps a block's source text as a string constant ([`getSourceText`, v25.10.0](https://github.com/nextflow-io/nextflow/blob/v25.10.0/modules/nf-lang/src/main/java/nextflow/script/control/ScriptToGroovyVisitor.java)). That the 20-byte difference is how the text is cut is **[to be validated]**. But `workflows/ampliseq.nf` of nf-core/ampliseq 3.0.0, which ran green on Nextflow 26.04.0 ([T1](../progress/T1-corpus.md)), has a block of 69471 bytes by the same measure. So length alone does not prove a failure; why the two differ is **[to be validated]**.
+
+**False alarms.** The pipelines of `greens.py --names` were fetched as tarballs into a temporary folder, at the revision of the two report pages where they list the name, else at the default branch, then deleted. `check` ran on each with the three written rules. Nextflow: 52 read, one hit (ampliseq, the dropped rule). Snakemake: 48 of 50 read, no hit; `mosaicatcher-pipeline` and `rna-seq-star-deseq2` are listed without an owner and were not fetched.
+
+**Verdicts.** ParaChrSNP and hhsuite_workflow: `ready` → `unsupported`. fair_star_mapping stays `overlay`, nallo stays `ready`.
+
+`agreement.py --history`, static figure (without run-only failures): before 91/131 (69.5 %), after 93/131 (71.0 %).
+

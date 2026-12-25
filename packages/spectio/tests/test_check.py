@@ -528,3 +528,62 @@ def test_own_resources_in_an_smk_file_outside_rules_names_that_file(tmp_path):
     report = check(root)
     assert report["verdict"] == "unsupported"
     assert any("workflow/common/r.smk" in u for u in report["unsupported"])
+
+
+# --- A symlinked Snakefile, and `workflow.config_args` (cli §7.2) -----------------------------
+
+
+def test_symlinked_snakefile_is_unsupported(tmp_path):
+    root = _smk_with(tmp_path, "rule a:\n    conda: 'e.yaml'\n    shell: 'true'\n")
+    assert check(root)["unsupported"] == []  # a regular file is not flagged
+    (root / "workflow/real").write_text("rule b:\n    shell: 'true'\n")
+    (root / "workflow/Snakefile").unlink()
+    (root / "workflow/Snakefile").symlink_to(root / "workflow/real")
+    report = check(root)
+    assert report["verdict"] == "unsupported"
+    (why,) = report["unsupported"]
+    assert "symbolic link" in why and "workflow/Snakefile" in why
+    other = tmp_path / "linked"  # the same with --main-script
+    (other / "sub").mkdir(parents=True)
+    (other / "sub/real.smk").write_text("rule a:\n    shell: 'true'\n")
+    (other / "sub/Snakefile").symlink_to(other / "sub/real.smk")
+    report = check(other, main_script="sub/Snakefile")
+    assert report["verdict"] == "unsupported"
+    assert any("symbolic link" in u for u in report["unsupported"])
+
+
+def test_workflow_config_args_is_unsupported_from_snakemake_8(tmp_path):
+    root = _smk_with(
+        tmp_path,
+        "include: 'rules/c.smk'\nrule a:\n    conda: 'e.yaml'\n    shell: 'true'\n",
+        {"rules/c.smk": "args = workflow.config_args\n"},
+    )
+    report = check(root)
+    assert report["verdict"] == "unsupported"
+    (why,) = report["unsupported"]
+    assert "workflow/rules/c.smk" in why and "config_args" in why and "8.0" in why
+    (root / "workflow/rules/c.smk").unlink()  # the Snakefile itself reads it
+    (root / "workflow/Snakefile").write_text(
+        "args = workflow.config_args\nrule a:\n    conda: 'e.yaml'\n    shell: 'true'\n"
+    )
+    (why,) = check(root)["unsupported"]
+    assert "workflow/Snakefile" in why
+    old = check(root, engine_version="7.32.4")
+    assert old["unsupported"] == [] and any("config_args" in n for n in old["notes"])
+    assert check(root, engine_version="8.0.0")["verdict"] == "unsupported"
+    assert check(root)["verdict"] == "unsupported"  # no --engine-version named
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "args = 'workflow.config_args'\n",
+        "# workflow.config_args\n",
+        "DOC = '''\nworkflow.config_args\n'''\n",
+        "if hasattr(workflow, 'config_args'):\n    args = workflow.config_args\n",
+        "args = getattr(workflow, 'config_args', {})\n",
+    ],
+)
+def test_a_commented_quoted_or_guarded_config_args_is_not_flagged(tmp_path, text):
+    root = _smk_with(tmp_path, text + "rule a:\n    conda: 'e.yaml'\n    shell: 'true'\n")
+    assert check(root)["unsupported"] == []

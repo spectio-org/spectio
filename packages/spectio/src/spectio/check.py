@@ -418,6 +418,13 @@ OWN_RESOURCES = re.compile(
     r"(?:from\s+(?!snakemake\b)[\w.]+\s+import\b[^\n]*\bResources\b|class\s+Resources\b)"
 )
 
+# `workflow.config_args` is there in Snakemake 7.32.4 and gone in 8.0.0 (snakemake/workflow.py
+# at v7.32.4 vs v8.0.0). A file that guards the read with hasattr or getattr survives the
+# removal, so it is not flagged.
+CONFIG_ARGS = re.compile(r"\bworkflow\.config_args\b")
+CONFIG_ARGS_GUARD = re.compile(r"(?:has|get)attr\s*\(\s*workflow\s*,\s*['\"]config_args['\"]")
+CONFIG_ARGS_REMOVED = (8, 0)
+
 LITERAL = re.compile(r"\d+(?:_\d+)*")
 
 
@@ -644,6 +651,16 @@ def check_snakemake(root: Path, software: str, main_script: str | None = None) -
         ),
         None,
     )
+    config_args = next(
+        (
+            str(f.relative_to(root))
+            for f in code_files
+            if (text := _read(f))
+            and not CONFIG_ARGS_GUARD.search(text)
+            and any(CONFIG_ARGS.search(line) for line in _py_lines(text))
+        ),
+        None,
+    )
     lines = [
         line
         for f in code_files
@@ -723,6 +740,13 @@ def check_snakemake(root: Path, software: str, main_script: str | None = None) -
         )
     if snakefile is None:
         unsupported.append("no workflow/Snakefile or Snakefile")
+    elif snakefile.is_symlink():
+        # Spectio refuses a symlinked Snakefile (inbox #234); this rule goes if that refusal
+        # is relaxed.
+        unsupported.append(
+            f"the Snakefile {snakefile.relative_to(root)} is a symbolic link, "
+            "which Spectio refuses to launch"
+        )
     if any("workflow.cores" in line for line in lines):
         launch.append(
             _item(
@@ -776,6 +800,7 @@ def check_snakemake(root: Path, software: str, main_script: str | None = None) -
         "zero_thread_rules": zero_threads,
         "min_engine": _version(min_version),
         "own_resources": own_resources,
+        "config_args": config_args,
     }
 
 
@@ -864,6 +889,16 @@ def _check(
         )
         # With no engine named, the site's engine is likelier to be past the limit.
         if have is None or have > _LAST_OWN_RESOURCES:
+            found["unsupported"].append(why)
+        else:
+            found["notes"].append(why)
+    if config_args := found.pop("config_args", None):
+        why = (
+            f"{config_args} reads workflow.config_args, which Snakemake removed in "
+            f"{_dotted(CONFIG_ARGS_REMOVED)} (there in 7.32.4)"
+        )
+        # With no engine named, the site's engine is likelier to be past the removal.
+        if have is None or have >= CONFIG_ARGS_REMOVED:
             found["unsupported"].append(why)
         else:
             found["notes"].append(why)
