@@ -1,0 +1,57 @@
+---
+icon: material/connection
+---
+# Connect a runner
+
+On a shared (central) Spectio server, your pipelines run through a **runner**: a `spectio` process that you start on your own machine or cluster login node, under your own account. It only makes outgoing connections to the server. Single-user mode needs none of this.
+
+## 1. Install
+
+You need Python 3.11 or newer and Git on the runner's machine, plus the engines your pipelines use (Nextflow with Java, or Snakemake). Spectio is not on PyPI yet, so install it from Git:
+
+```sh
+python3 -m venv ~/spectio-venv
+ref="git+https://github.com/spectio-org/spectio.git@autopilot/integration"
+~/spectio-venv/bin/pip install \
+  "spectio-sdk @ $ref#subdirectory=packages/spectio-sdk" \
+  "spectio @ $ref#subdirectory=packages/spectio"
+```
+
+Give both packages in one command: `spectio` depends on `spectio-sdk`. The branch is `autopilot/integration` because `main` does not have `runner connect` yet.
+
+## 2. Connect
+
+1. Create Spectio's private folder. On an account that never ran Spectio, `runner connect` fails without it, after it has used up the token:
+
+    ```sh
+    mkdir -p -m 700 ~/.spectio
+    ```
+
+2. In the web page, open **Account** (the avatar at the top right), then **Connect a runner** → **Get the command**. The command is shown once. Its token works once and expires after 15 minutes.
+3. Start a tmux session, so the runner keeps running after you log out:
+
+    ```sh
+    tmux new -s spectio-runner
+    source ~/spectio-venv/bin/activate
+    ```
+
+4. Paste the command. It has this form:
+
+    ```sh
+    SPECTIO_RUNNER_TOKEN=<token> spectio runner connect https://<server>
+    ```
+
+    Your shell history may keep the line; the token is useless once used.
+
+5. Look for `connected as runner …`, then detach with `Ctrl-b d`. Come back with `tmux attach -t spectio-runner`.
+
+## Later
+
+- **Restart** (after a reboot, or `Ctrl-C`): run `spectio runner connect https://<server>` in tmux again. The credential kept by the first connect is used; no new token is needed.
+- **Allowed locations.** The first connect writes `[runner] allowed_locations` to your `spectio.toml` (your home directory, `https://github.com/` and one institute Git server). The runner refuses a launch from anywhere else; edit the list to change it.
+- **If the command is refused**, the token was already used or has expired. Reload the Account page and get a new one.
+
+## Known limits
+
+- A launch from a central server to your runner does not work yet for a pipeline from Git or from a folder on your machine: the server prepares a path on its own disk, or refuses a folder it cannot read.
+- Checked on one machine (macOS, a local test server, 2026-12-25): install, connect and tmux. Not checked on a cluster login node, and no run was launched.

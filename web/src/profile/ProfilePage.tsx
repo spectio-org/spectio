@@ -3,11 +3,11 @@ import "./profile.css";
 import { Button, type MantineColorScheme, Radio, useMantineColorScheme } from "@mantine/core";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useWho } from "../access";
-import { ApiError, type Me, deleteAvatar, putAvatar, signOut } from "../api";
+import { ApiError, type Me, deleteAvatar, putAvatar, registerRunnerToken, signOut } from "../api";
 import { nextSeq } from "../live";
 import { announceMeChanged, sharedMe } from "../shared";
 import { Icon, type IconName } from "../icons";
-import { copyText } from "../runs/CopyMenu";
+import { CopyButton, copyText } from "../runs/CopyMenu";
 import { Ago } from "../shell/Ago";
 import { usePageCrumb } from "../shell/crumb";
 import { usePhone } from "../shell/layout";
@@ -162,6 +162,50 @@ function Identity({ me, focus, onChanged }: { me: Me; focus: boolean; onChanged:
           </div>
         )}
       </dl>
+    </Card>
+  );
+}
+
+/** Central mode: the command that binds a runner to this account (P4 plan §3). Its token is kept in
+ * this page's memory only and the server cannot show it again, so it outlives a fold of the card. */
+function ConnectRunner() {
+  const [made, setMade] = useState<{ command: string; expires_at: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const get = () => {
+    setBusy(true);
+    setError("");
+    registerRunnerToken()
+      .then(setMade, (e: Error) => setError(e.message))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <Card id="prof-runner" icon="terminal" title="Connect a runner">
+      <p className="sp-sub">
+        A runner is a spectio process on your own machine or cluster login node that runs your pipelines for this server.
+        Install spectio there, then run the command and leave it running, for example in tmux.
+      </p>
+      {made ? (
+        <>
+          <p className="sp-sub" role="status" aria-label="Connect command" tabIndex={-1} ref={focusIt}>
+            Copy this command now: it is shown once, its token works once and expires 15 minutes after it was made.
+          </p>
+          <dl className="sp-prof-paths">
+            <div>
+              <dt>Command</dt>
+              <dd>
+                <code>{made.command}</code>
+                <CopyButton text={made.command} label="Copy" name="Copy the connect command" />
+              </dd>
+            </div>
+          </dl>
+        </>
+      ) : (
+        <Button size="sm" className="sp-prof-action" leftSection={<Icon name="terminal" />} loading={busy} onClick={get}>
+          Get the command
+        </Button>
+      )}
+      {error && <p role="alert" className="sp-photo-error">Could not get a command. {error}</p>}
     </Card>
   );
 }
@@ -335,6 +379,7 @@ export function AccountPage() {
             </dl>
           </Card>
           )}
+          {central && out !== "yes" && <ConnectRunner />}
           <Paths paths={me.paths} />
         </>
       )}

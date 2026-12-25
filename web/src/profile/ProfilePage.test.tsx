@@ -8,6 +8,11 @@ import { app, json, serve, stubStream, viewport } from "../testing";
 import { ago } from "../shell/Ago";
 import { THEME_KEY } from "../shell/theme";
 
+// Node 26 has its own `localStorage` global, undefined without --localstorage-file, which hides
+// jsdom's: give the page jsdom's again. A no-op on a Node without it.
+const dom = (globalThis as unknown as { jsdom?: { window: Window } }).jsdom;
+if (dom && !window.localStorage) Object.defineProperty(window, "localStorage", { configurable: true, value: dom.window.localStorage });
+
 const ME_URL = "/api/v1/me";
 const SIGN_OUT = "/api/v1/auth/session:sign-out";
 const ME = {
@@ -257,4 +262,40 @@ test("a central account without groups says None, and without a provider says Si
   expect(facts).toHaveTextContent("GroupsNone");
   expect(facts).toHaveTextContent("Sign-inSingle sign-on");
   expect(facts).toHaveTextContent("RoleUser");
+});
+
+test("Connect a runner: the command and its token are shown once, in central mode only", async () => {
+  const command = "SPECTIO_RUNNER_TOKEN=sprt_secret spectio runner connect https://spectio.example.org";
+  const mock = serve({
+    "/api/v1/auth/config": { mode: "central", methods: ["oidc"], providers: [] },
+    [ME_URL]: CENTRAL,
+    "/api/v1/runners:register-token": () =>
+      json(201, { token: "sprt_secret", runner_id: "rnr_1", expires_at: "2026-11-17T07:55:00+00:00", command }),
+  });
+  app("/account");
+  const card = (await screen.findByRole("heading", { name: "Connect a runner" })).closest("section")!;
+  expect(document.body).not.toHaveTextContent("sprt_secret");
+  await userEvent.click(within(card).getByRole("button", { name: "Get the command" }));
+  const shown = await within(card).findByText(command);
+  expect(screen.getAllByText(/sprt_secret/)).toEqual([shown]);
+  expect(within(card).queryByRole("button", { name: "Get the command" })).toBeNull();
+  expect(within(card).getByRole("button", { name: "Copy the connect command" })).toBeInTheDocument();
+  expect(within(card).getByRole("status", { name: "Connect command" })).toHaveFocus();
+  const posts = mock.mock.calls.filter(([input]) => String(input).includes("register-token"));
+  expect(posts).toHaveLength(1);
+  expect(posts[0][1]?.method).toBe("POST");
+  expect(mock.mock.calls.some(([input]) => String(input).includes("sprt_secret"))).toBe(false);
+  expect(JSON.stringify(window.localStorage)).not.toContain("sprt_secret");
+  // folding the card keeps the command: it cannot be read again from the server
+  const fold = within(card).getByRole("button", { name: "Connect a runner" });
+  await userEvent.click(fold);
+  await userEvent.click(fold);
+  expect(within(card).getByText(command)).toBeInTheDocument();
+});
+
+test("connect a runner is absent in single mode", async () => {
+  serve({ [ME_URL]: ME });
+  app("/account");
+  await screen.findByRole("heading", { name: "Config paths" });
+  expect(screen.queryByRole("heading", { name: "Connect a runner" })).toBeNull();
 });

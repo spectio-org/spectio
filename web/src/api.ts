@@ -1765,6 +1765,10 @@ export interface RunnerRow {
 }
 export const listRunners = (signal?: AbortSignal): Promise<{ runners: RunnerRow[] }> => call("/runners", { signal });
 export const revokeRunner = (id: string): Promise<null> => call(`/runners/${encodeURIComponent(id)}:revoke`, { method: "POST" });
+/** `POST /runners:register-token`: a one-time token for a new runner of the caller's, answered once
+ * inside the command to paste on the runner's machine. */
+export const registerRunnerToken = (): Promise<{ command: string; expires_at: string }> =>
+  call("/runners:register-token", sendJson("POST", {}));
 
 /** The users of the instance, invite-only (P4 §2, §4 `admin/users`). Contract assumed by the pages:
  * `GET /admin/users`, `POST /admin/users` with `{ email }`, `POST /admin/users/{id}:disable`. */

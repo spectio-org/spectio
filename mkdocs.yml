@@ -103,6 +103,7 @@ nav:
       - usage/index.md
       - Bring your pipeline: usage/bring-your-pipeline.md
       - Signing in: usage/sign-in.md
+      - Connect a runner: usage/connect-a-runner.md
       - Keeping the server running: usage/keep-the-server-running.md
       - Opening from your laptop: usage/open-from-your-laptop.md
       - Runs started from a terminal: usage/runs-from-a-terminal.md

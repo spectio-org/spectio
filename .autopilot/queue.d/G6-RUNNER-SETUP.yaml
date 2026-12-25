@@ -1,0 +1,4 @@
+lots:
+  - {id: G6-RUNNER-FIRST-CONNECT, status: proposed, proposed_by: G6-RUNNER-SETUP, track: T5, goal: G6, brief: lots/g6-runner-first-connect.md, route: sonnet, needs: [], max_usd: 4, max_turns: 60,
+     writes: [packages/spectio/src/spectio/runner/**, packages/spectio/tests/**, docs/usage/connect-a-runner.md],
+     exit_check: "uv run -q pytest -q packages/spectio/tests/test_runner_first_connect.py"}
