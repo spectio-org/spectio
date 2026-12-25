@@ -1,0 +1,382 @@
+# Run catalog of corpus round 21, Nextflow reds with `fixable: settings` (G3-R21-PLAN, 2026-12-25). Plan only; nothing ran.
+# Causes are red/plan.yaml's (logs of the last failed run). Values were read with `gh api` in each repository at the tag (`source`, `why`); others are marked [to be validated].
+# `config` is the full text of the overlay config file the run lot writes and passes as `config_file`; `second_try` is for the second rerun only.
+# `process_overrides`, `engine_version` and `params` are launch values (api-and-data-model.md). `$CHECKOUT` is the pipeline checkout. `data` is new test data.
+# Order: confidence high, medium, low. `off_catalog` is copied from the earlier row where it has one.
+server:
+- engine Nextflow 25.10.4 and 26.04.9 installed beside the default on the corpus server (cutandrun, phaseimpute, airrflow); that they are there is [to be validated]
+- the settings of rounds 18 and 19 (900 s shell limit, parser cases, local custom_config_base) stay; a Spectio with G4-ONEOF-REQUIRED (demultiplex) and G3-CONFIG-FLAT-REGISTRY (bacmodel, proteinfamilies)
+plan:
+- n: 287
+  wave: 21
+  slot: 1
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/bacmodel
+  version: 1.0.1
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  config: 'apptainer.pullTimeout = ''2h''
+
+    '
+  second_try:
+    config: 'apptainer.pullTimeout = ''2h''
+
+      apptainer.registry = ''quay.io''
+
+      docker.registry = ''quay.io''
+
+      '
+  confidence: high
+  red_key: nextflow/nf-core/bacmodel
+  source: https://github.com/nf-core/bacmodel/tree/1.0.1
+  why: 'Last run: the pull of pandas:2.2.1 was killed (status 143) at the 20m timeout. The pipeline''s nextflow.config sets no apptainer.pullTimeout for this profile (read at the tag), so the overlay value
+    applies. quay.io is already its registry default. First launch carries no registry setting of ours (steer, G3-CONFIG-FLAT-REGISTRY): read head.out and say whether an image was still asked from docker.io.'
+- n: 288
+  wave: 21
+  slot: 2
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/coproid
+  version: 2.0.1
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  config: 'apptainer.pullTimeout = ''2h''
+
+    '
+  confidence: high
+  red_key: nextflow/nf-core/coproid
+  source: https://github.com/nf-core/coproid/tree/2.0.1
+  why: 'Last run: the pull of damageprofiler:1.1 was killed (status 143) at the 20m timeout. The pipeline''s nextflow.config sets no apptainer.pullTimeout for this profile (read at the tag), so the overlay
+    value applies. quay.io is already its registry default.'
+- n: 283
+  wave: 21
+  slot: 3
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/denovotranscript
+  version: 1.2.1
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  config: 'apptainer.pullTimeout = ''2h''
+
+    '
+  confidence: high
+  red_key: nextflow/nf-core/denovotranscript
+  source: https://github.com/nf-core/denovotranscript/tree/1.2.1
+  why: 'Last run: the pull of spades:4.0.0 was killed (status 143) at the 20m timeout. The pipeline''s nextflow.config sets no apptainer.pullTimeout for this profile (read at the tag), so the overlay value
+    applies. quay.io is already its registry default.'
+- n: 278
+  wave: 21
+  slot: 4
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/nascent
+  version: 2.3.0
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  config: 'apptainer.pullTimeout = ''2h''
+
+    '
+  confidence: high
+  red_key: nextflow/nf-core/nascent
+  source: https://github.com/nf-core/nascent/tree/2.3.0
+  why: 'Last run: the pull of an image (name cut in the red plan) was killed (status 143) at the 20m timeout. The pipeline''s nextflow.config sets no apptainer.pullTimeout for this profile (read at the
+    tag), so the overlay value applies. quay.io is already its registry default.'
+- n: 282
+  wave: 21
+  slot: 5
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/seqinspector
+  version: 1.1.2
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  config: 'apptainer.pullTimeout = ''2h''
+
+    '
+  confidence: high
+  red_key: nextflow/nf-core/seqinspector
+  source: https://github.com/nf-core/seqinspector/tree/1.1.2
+  why: 'Last run: the pull of pip_pyyaml_xmltodict was killed (status 143) at the 20m timeout. The pipeline''s nextflow.config sets no apptainer.pullTimeout for this profile (read at the tag), so the overlay
+    value applies. quay.io is already its registry default.'
+- n: 294
+  wave: 21
+  slot: 6
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/sarek
+  version: 3.10.0
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  process_overrides:
+    BWAMEM1_INDEX:
+      mem_mib: 4096
+  confidence: high
+  red_key: nextflow/nf-core/sarek
+  source: https://github.com/nf-core/sarek/tree/3.10.0
+  why: 'Last run: BWAMEM1_INDEX killed by the system. It is BWA_INDEX included as BWAMEM1_INDEX (subworkflows/local/prepare_genome/main.nf); its own memory is 7.B * fasta.size() (modules/nf-core/bwa/index/main.nf),
+    far under what the job needs on a tiny FASTA. conf/test.config caps memory at 15.GB. No earlier plan row holds sarek, so n is new.'
+- n: 35
+  wave: 21
+  slot: 7
+  kind: pipeline
+  engine: nextflow
+  location: Ebi-Metagenomics/miassembler
+  version: v3.2.1
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  params:
+    samplesheet: $CHECKOUT/tests/samplesheet/test.csv
+    assembler: spades
+  data:
+    files: 10
+    bytes: 64015156
+  prepare:
+  - 'the reads are URLs of the main branch of the pipeline repository: nothing to copy'
+  confidence: medium
+  red_key: nextflow/Ebi-Metagenomics/miassembler
+  source: https://github.com/Ebi-Metagenomics/miassembler/tree/v3.2.1
+  why: 'Last run: neither --samplesheet nor the accession pair was given. tests/samplesheet/test.csv is the samplesheet of the pipeline''s own tests (tests/main.nf.test); it points at tests/test_reads on
+    GitHub (10 files, 64 MB). conf/test.config sets errorStrategy ''ignore'' and maxRetries 0: a green counts only after reading the task list (assembly tasks succeeded).'
+- n: 123
+  wave: 21
+  slot: 8
+  kind: pipeline
+  engine: nextflow
+  location: genomic-medicine-sweden/tomte
+  version: 4.2.0
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  env:
+    NXF_SYNTAX_PARSER: v1
+  config: 'apptainer.pullTimeout = ''2h''
+
+    '
+  prepare:
+  - pre-pull docker.io/clinicalgenomics/drop:1.4.0_dev_hg19 once into the shared cache (pull job, within the 3 pre-pulls)
+  confidence: medium
+  red_key: nextflow/genomic-medicine-sweden/tomte
+  source: https://github.com/genomic-medicine-sweden/tomte/tree/4.2.0
+  why: 'Last run: the pull of the drop image (hg19) hit the 20m timeout. conf/modules/analyse_transcripts.config names docker.io/clinicalgenomics/drop:1.4.0_dev_hg19 unless params.genome is hg38 or GRCh38.
+    NXF_SYNTAX_PARSER v1 as in the earlier row.'
+- n: 122
+  wave: 21
+  slot: 9
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/airrflow
+  version: 5.1.2
+  off_catalog: false
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  engine_version: 26.04.9
+  confidence: medium
+  red_key: nextflow/nf-core/airrflow
+  source: https://github.com/nf-core/airrflow/tree/5.1.2
+  why: 'Last run: Nextflow 26.10.4 failed comparing a ConfigObject with 0. The red plan says 25.x, but the manifest requires !>=26.04.1, so 25.x is refused: use 26.04 (that 26.04 avoids the error is [to
+    be validated]).'
+- n: 293
+  wave: 21
+  slot: 10
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/cutandrun
+  version: 3.2.2
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  engine_version: 25.10.4
+  env:
+    NXF_SYNTAX_PARSER: v1
+  confidence: medium
+  red_key: nextflow/nf-core/cutandrun
+  source: https://github.com/nf-core/cutandrun/tree/3.2.2
+  why: 'Last run: NullPointerException on optional() under Nextflow 26.10.4. The manifest asks !>=23.04.0, so 25.10.4 is allowed; that it avoids the error is [to be validated].'
+- n: 274
+  wave: 21
+  slot: 11
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/demultiplex
+  version: 1.8.0
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  confidence: medium
+  red_key: nextflow/nf-core/demultiplex
+  source: https://github.com/nf-core/demultiplex/tree/1.8.0
+  why: 'Last run: launch refused by the oneOf schema rule; G4-ONEOF-REQUIRED (in this repository''s history) changed it. No setting to add: conf/test.config gives the input. The corpus server must run a
+    Spectio that has that lot.'
+- n: 126
+  wave: 21
+  slot: 12
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/lsmquant
+  version: 1.0.3
+  off_catalog: false
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  config: "process {\n    withName: 'NUMORPH_3DUNET' {\n        queue = 'gpu-el10'\n        clusterOptions = '--gres=gpu:1'\n        containerOptions = '--nv'\n        time = '4h'\n    }\n}\n"
+  confidence: medium
+  red_key: nextflow/nf-core/lsmquant
+  source: https://github.com/nf-core/lsmquant/tree/1.0.3
+  why: 'Last run: nvidia-smi not found in NUMORPH_3DUNET. The process has label process_gpu (modules/nf-core/numorph/3dunet/main.nf); conf/test.config gives that label accelerator = 1. Partition gpu-el10,
+    one GPU, 4 h at most (red-rules.md). Whether accelerator plus --gres asks for one GPU on this site is [to be validated].'
+- n: 124
+  wave: 21
+  slot: 13
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/multiplesequencealign
+  version: 1.1.1
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  env:
+    NXF_SYNTAX_PARSER: v1
+  config: 'apptainer.pullTimeout = ''2h''
+
+    '
+  prepare:
+  - pre-pull registry.hub.docker.com/felbecker/learnmsa:2.0.9 alone, with the pull job memory, and read its FATAL line
+  confidence: medium
+  red_key: nextflow/nf-core/multiplesequencealign
+  source: https://github.com/nf-core/multiplesequencealign/tree/1.1.1
+  why: 'Last run: the pull of felbecker/learnmsa:2.0.9 failed (status 255). The module names registry.hub.docker.com/felbecker/learnmsa:2.0.9 (modules/nf-core/learnmsa/align/main.nf). The pipeline''s 120m
+    timeout is on its singularity profile, not apptainer. The cause of status 255 is unknown: read the FATAL line. NXF_SYNTAX_PARSER v1 as in the earlier row.'
+- n: 284
+  wave: 21
+  slot: 14
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/phaseimpute
+  version: 1.1.0
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  engine_version: 25.10.4
+  confidence: medium
+  red_key: nextflow/nf-core/phaseimpute
+  source: https://github.com/nf-core/phaseimpute/tree/1.1.0
+  why: 'Last run: NullPointerException on toList() under Nextflow 26.10.4. The manifest asks !>=25.04.0, so 25.10.4 is allowed; that it avoids the error is [to be validated].'
+- n: 286
+  wave: 21
+  slot: 15
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/proteinfamilies
+  version: 3.0.1
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  second_try:
+    config: 'apptainer.registry = ''quay.io''
+
+      docker.registry = ''quay.io''
+
+      '
+  confidence: medium
+  red_key: nextflow/nf-core/proteinfamilies
+  source: https://github.com/nf-core/proteinfamilies/tree/3.0.1
+  why: 'Last run: docker.io/nf-core/ubuntu:20.04 denied, though nextflow.config already sets apptainer.registry and docker.registry to quay.io. First launch carries no setting of ours, to test the merged
+    G3-CONFIG-FLAT-REGISTRY fix (steer): read head.out for docker.io. The manifest asks !>=26.04.0, so keep the default engine.'
+- n: 4
+  wave: 21
+  slot: 16
+  kind: pipeline
+  engine: nextflow
+  location: PGScatalog/pgsc_calc
+  version: v2.3.0
+  off_catalog: true
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  config: "process {\n    withName: 'MATCH_VARIANTS' {\n        scratch = true\n    }\n}\n"
+  confidence: low
+  red_key: nextflow/PGScatalog/pgsc_calc
+  source: https://github.com/PGScatalog/pgsc_calc/tree/v2.3.0
+  why: 'Last run: MATCH_VARIANTS OSError EBUSY renaming on the shared file system. The process is MATCH_VARIANTS (modules/local/match_variants.nf, included by subworkflows/local/match.nf). scratch = true
+    runs it on node-local disk; that the temporary files follow is [to be validated].'
+- n: 267
+  wave: 21
+  slot: 17
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/bamtofastq
+  version: 2.2.1
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  params:
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/genome/genome.fasta
+    fasta_fai: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/homo_sapiens/genome/genome.fasta.fai
+  data:
+    files: 2
+    bytes: 40695
+  confidence: low
+  red_key: nextflow/nf-core/bamtofastq
+  source: https://github.com/nf-core/bamtofastq/tree/2.2.1
+  why: 'Last run: SAMTOOLS_FAIDX started with no FASTA. conf/test.config sets none, while the pipeline''s own tests (tests/default.nf.test, tests/fai.nf.test) give the homo_sapiens genome.fasta of nf-core/test-datasets,
+    branch modules (40 KB, .fai 20 bytes).'
+- n: 27
+  wave: 21
+  slot: 18
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/insdcdownload
+  version: 3.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  config: "process {\n    withName: 'NCBI_DOWNLOAD' {\n        executor = 'local'\n    }\n}\n"
+  prepare:
+  - wget the accession URL of conf/test.config (GCA_927399515.1) from a compute node and from login1
+  - if the compute node works, drop the config; if both fail, do not launch and record it
+  confidence: low
+  red_key: nextflow/sanger-tol/insdcdownload
+  source: https://github.com/sanger-tol/insdcdownload/tree/3.0.0
+  why: 'Last run: NCBI_DOWNLOAD (modules/local/ncbi_download.nf) could not set up SSL to ftp.ncbi.nlm.nih.gov. Test the URL first: the override is only for the case where login1 reaches NCBI and compute
+    nodes do not. Where ''local'' runs (login node or head job) is [to be validated].'
+- n: 12
+  wave: 21
+  slot: 19
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/readmapping
+  version: 2.1.3
+  off_catalog: true
+  software: apptainer
+  test_profile: test,apptainer
+  rerun: false
+  process_overrides:
+    SAMTOOLS_SPLITHEADER:
+      mem_mib: 4096
+    SAMTOOLS_FAIDX:
+      mem_mib: 4096
+  prepare:
+  - read sacct MaxRSS of the last run's two processes and raise mem_mib if needed
+  confidence: low
+  red_key: nextflow/sanger-tol/readmapping
+  source: https://github.com/sanger-tol/readmapping/tree/2.1.3
+  why: 'Last run (round 9): SAMTOOLS_SPLITHEADER killed, exit 137 retries. Both processes are labelled process_single (modules/nf-core/samtools/{splitheader,faidx}/main.nf) and conf/base.config''s default
+    memory is 50.MB * task.attempt. 4096 MiB is a first guess: read sacct MaxRSS first [to be validated].'
+left_out:
+- key: nextflow/sanger-tol/treeval
+  reason: in round 20
+- key: nextflow/ebi-pf-team/interproscan6
+  reason: in round 20
+- key: nextflow/genomic-medicine-sweden/nallo
+  reason: 'the fix ''older Nextflow'' does not apply: nextflow.config of 0.13.0 sets manifest nextflowVersion ''!>=26.10.3'', so only 26.10.3 is older than the 26.10.4 that failed, and nothing read shows
+    it lacks the 65535-character string limit [to be validated]. Needs a change upstream or a source for another engine setting.'
