@@ -1,0 +1,7 @@
+lots:
+  - {id: G6-RUNNER-FETCH, status: proposed, proposed_by: G6-PILOT-PATH, track: T5, goal: G6, brief: lots/g6-runner-fetch.md, route: sonnet, needs: [], max_usd: 10, max_turns: 100,
+     writes: [packages/spectio/src/spectio/**, packages/spectio/tests/**, packages/spectio-server/src/spectio_server/**, packages/spectio-server/tests/**, docs/specs/api-and-data-model.md],
+     exit_check: "uv run -q pytest -q packages/spectio-server/tests/security/test_runner_fetch.py"}
+  - {id: G6-RUNNER-SETUP, status: proposed, proposed_by: G6-PILOT-PATH, track: T5, goal: G6, brief: lots/g6-runner-setup.md, route: sonnet, needs: [], max_usd: 6, max_turns: 80,
+     writes: [web/src/profile/**, web/src/api.ts, docs/usage/connect-a-runner.md, mkdocs.yml],
+     exit_check: "grep -rq 'register-token' web/src/api.ts && test -f docs/usage/connect-a-runner.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

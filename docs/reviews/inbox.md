@@ -3324,3 +3324,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Built (G3-ENGINE-PACKAGES, 2026-12-25):** launch field `engine_packages`, `name==version` only (api §5.7). **One case needs more:** MeSS's own package `mess`: the `mess` on PyPI is an unrelated project ([pypi.org/project/mess](https://pypi.org/project/mess/), read 2026-12-25), so its pipeline needs a Git or conda source. **Recommendation:** no Git source; keep MeSS red. **Assumed:** so (assumed — pending Thomas, inbox #265). `seq2science` is not on PyPI either, but its cause is `xdg`, which is; whether it needs more is [to be validated] by its rerun.
 - **Update (steer, 2026-12-25 21:45):** seq2science does need more: its Snakefile imports its own package, which PyPI does not have (lot G3-R22-PLAN). It stays red with MeSS, under the same assumption. hybracter, hecatomb and Acanthophis are in round 22.
 - **State:** open.
+
+### #266 · The central server cannot run a pilot's pipeline yet (G6-PILOT-PATH, 2026-12-25)
+
+- **What:** by reading the code, a launch from the central server to a user's own runner fails (server paths sent to the runner), the runner cannot be installed or registered from a screen, and there is no SLURM. Details: [pilot path](../research/pilot-path-2026-12-25.md). The pilot window is 04–10/01.
+- **Options:** (a) fix the first three blockers now, pilots run a tiny test pipeline on `local`, SLURM after; (b) fix all four before inviting, and move the window if needed; (c) pilots run their own `spectio serve` on a login node, no SSO.
+- **Recommendation:** (a). **Assumed:** (a) (assumed — pending Thomas, inbox #266): the two successor lots are proposed; nothing is sent to anyone. Send the invitation only after one real run by a non-admin account.
+- **State:** open.
