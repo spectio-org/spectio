@@ -59,6 +59,10 @@ These rules hold in every session, without being repeated. The hook and the sett
   - Never poll: wait for notifications. One until-loop in the background with a timeout is fine when a stop must be confirmed.
   - Keep command output short (`tail`, `grep`).
 - **Cluster (login1)** (Thomas, 2026-12-15). Open only inside a dated `cluster_ok: <from> → <to>` span in `docs/reviews/inbox.md` (now 2026-12-16 → 2027-01-12); outside a span, Thomas's OK on the day. Before each lot, shell checks: login-node load below the threshold, at most 5 Spectio runs and 3 pre-pulls (Thomas, 2026-12-19; was 3 and 2), `/scratch/tweber` only. Heavy batches at night and at weekends. Never touch his own jobs.
+- **`/scratch` files** (Thomas, 2026-12-25). The cluster mails anyone with more than 15 million files on `/scratch`, or 79 TB, every day until it is fixed; above 90 million files or 75 % full for everyone, it deletes what was not accessed for 3 months, without warning ([policy](https://wiki.embl.de/cluster/Env), read 2026-12-25). The number of files is the limit we meet.
+  - Before a corpus round, count them: `tools/corpus/scratch_inventory.py`, in a SLURM job, never on a login node. Above 10 million, clean first: no new round.
+  - After a round, once its results are in the repository, list what can go: the `work/` of its ended runs, and the conda environments and packages no open lot needs. Keep each run's `launch/` (logs, `.spectio/`), which later lots read, the image cache, and every run an open lot names.
+  - Delete only what Spectio made, by its full path, after Thomas's OK on the list, in a SLURM job. Never a wildcard on `/scratch/tweber`, never his own data.
 - **Decisions.** Ask with `AskUserQuestion`, giving concrete examples. When Thomas says « à discuter », write the options up and start nothing.
 
 ## Agents in `.claude/agents/`
