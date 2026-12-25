@@ -24,7 +24,7 @@ from functools import partial
 from pathlib import Path
 from typing import Annotated, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, JsonValue
 
 from spectio.computes import snakemake_cmd
 from spectio.config import Settings, image_cache_dir, software_cache_dir
@@ -42,6 +42,7 @@ from spectio.environments import (
     snapshot,
 )
 from spectio.loginshell import which
+from spectio.runner.enginepkgs import check_packages
 from spectio.runner.engines import EngineError, EngineTooOld, check_engine
 from spectio.runner.local import checkable, same_process
 from spectio.runner.observed import check_observed_launch_dir, end_pointer, scan_observed
@@ -153,6 +154,8 @@ class LaunchPayload(BaseModel):
     workflow_profile: InPipeline | None = None  # a test scenario (api §5.6, 2026-12-08)
     nxf_syntax_parser: Literal["v1", "v2"] | None = None  # this launch's (api §5.6)
     targets: Targets | None = None
+    # Snakemake: extra packages beside the engine (`runner.enginepkgs`, checked there)
+    engine_packages: Annotated[list[str], AfterValidator(check_packages)] = []
     samplesheets: dict[
         Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_.-]{0,127}$")], SamplesheetPayload
     ] = Field(default_factory=dict, max_length=8)
@@ -527,6 +530,7 @@ class RunnerLoop:
                 params_file=payload.params_file,
                 workflow_profile=payload.workflow_profile,
                 targets=tuple(payload.targets or ()),
+                engine_packages=tuple(payload.engine_packages),
                 skip=tuple(payload.skip),
                 # The shared cache of the software deployment (inbox #161): the conda
                 # environments and Apptainer images build once, off the home directory.

@@ -60,6 +60,7 @@ from spectio.environments import (
 )
 from spectio.fsmodes import write_file
 from spectio.refs import ExternalRefs
+from spectio.runner.enginepkgs import check_packages
 from spectio.runner.headscript import nextflow_config
 from spectio.runner.rundir import (
     MAX_TARGETS,
@@ -183,6 +184,8 @@ class LaunchIn(BaseModel):
     set_resources: SetResources | None = None  # a Snakemake rule's own values, api §5.7
     process_overrides: ProcessOverrides | None = None  # a Nextflow process's own, api §5.7
     config_file: str | None = None  # an absolute path, api §5.7
+    # Snakemake: `name==version` packages installed beside the engine (api §5.7)
+    engine_packages: list[str] = Field(default_factory=list)
     # The config layers this launch adds (api §5.14): a run settings variant of the catalog
     # entry on the profile's compute, and the launch's own text (at most 64 KiB).
     run_settings: Name | None = None
@@ -359,6 +362,7 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
     and answers `queued`."""
     _check(body)
     engine = body.workflow.engine
+    _check_engine_packages(body)
     if body.target is not None:
         require_flag(request.app.state.settings)
         if body.target.kind == "module":
@@ -370,6 +374,18 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
     sheets = _sheets(body)  # before the params are checked: each names its file
     plan = _plan(request, body, sheets)
     return _create_preparing(body, request, response, plan)
+
+
+def _check_engine_packages(body: LaunchIn) -> None:
+    """Pinned names on a Snakemake launch, else `422` (api §5.7); kept sorted, each once."""
+    if not body.engine_packages:
+        return
+    if body.workflow.engine != "snakemake":
+        raise Invalid("engine_packages", "Only a Snakemake launch takes engine packages")
+    try:
+        body.engine_packages = check_packages(body.engine_packages)
+    except ValueError as exc:
+        raise Invalid("engine_packages", str(exc)) from None
 
 
 @dataclass(frozen=True)
@@ -1044,6 +1060,8 @@ def launch_payload(
             payload[field] = value
     if sheets:  # next-wave T4
         payload["samplesheets"] = sheets
+    if body.engine_packages:
+        payload["engine_packages"] = body.engine_packages
     if body.engine_version is not None:  # next-wave T4
         payload["engine_version"] = body.engine_version
     if target is not None:

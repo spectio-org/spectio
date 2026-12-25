@@ -1,0 +1,17 @@
+lots:
+  - id: G3-RED-ENGPKG
+    status: proposed
+    proposed_by: G3-ENGINE-PACKAGES
+    track: T1
+    goal: G3
+    brief: lots/g3-red-engpkg.md
+    route: sonnet
+    needs: [cluster]
+    exit_check: grep -q "^Round 23 greens:" docs/progress/T1-corpus.md
+    max_usd: 8
+    max_turns: 150
+    writes:
+      - tests/pipelines/real/
+      - docs/progress/T1-corpus.md
+      - docs/reviews/inbox.md
+      - .autopilot/queue.d/G3-RED-ENGPKG.yaml

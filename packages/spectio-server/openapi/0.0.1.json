@@ -3854,6 +3854,13 @@
               }
             ]
           },
+          "engine_packages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Engine Packages",
+            "type": "array"
+          },
           "engine_version": {
             "anyOf": [
               {

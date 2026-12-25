@@ -371,6 +371,8 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         payload["main_script"] = parent.main_script
     if launched is not None and launched.engine_version is not None:  # the pin stays (T4)
         payload["engine_version"] = launched.engine_version
+    if launched is not None and launched.engine_packages:
+        payload["engine_packages"] = launched.engine_packages
     payload |= own_test
     if manifest.target is not None:  # Resume keeps the target (api §5.10 Relaunch)
         payload["target"] = manifest.target.model_dump(exclude_none=True)

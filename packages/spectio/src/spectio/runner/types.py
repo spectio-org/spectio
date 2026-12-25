@@ -173,6 +173,8 @@ class LaunchSpec:
     workdir: str | None = None
     params_file: str | None = None
     workflow_profile: str | None = None  # a test scenario (api §5.6, 2026-12-08)
+    # Snakemake: `name==version` packages installed beside the engine (`runner.enginepkgs`)
+    engine_packages: tuple[str, ...] = ()
     targets: tuple[str, ...] = ()
     software_cache: Path | None = None
     image_cache: Path | None = None  # the per-user Apptainer image cache

@@ -44,6 +44,7 @@ from spectio.environments import (
 from spectio.locations import check_params_file, check_pipeline_path
 from spectio.loginshell import KEEP
 from spectio.runner import retry
+from spectio.runner.enginepkgs import check_packages
 from spectio.runner.engines import SNAKEMAKE_LOGGER, bridge, nf_plugin_copy, unpack_nf_spectio
 from spectio.runner.rundir import MAIN_SCRIPT, MAX_TARGETS, RUN_ID, private_dir, write_file
 from spectio.runner.types import SHEET_FILE, ExtraFile, LaunchSpec
@@ -99,6 +100,16 @@ _LIST_RULES = (
     '    echo "spectio: snakemake --list-rules failed: ${{spectio_w:0:200}}'
     ' (stages from the rule files)" >&2; }}\n'
     "{rm} -f {err}\n"
+    "[ -e {cancel} ] && exit 143\n"
+)
+# The launch's extra engine packages (`engine_packages`, inbox #265): a Snakefile with no rule
+# tells which Python the engine runs on, then `runner.enginepkgs` installs for it, before the
+# first command that reads the pipeline's Snakefile.
+_PROBE = "import sys\nwith open({out!r}, 'w') as out:\n    out.write(sys.executable)\n"
+_ENGINE_PACKAGES = (
+    "printf %s {text} > {probe} &&\n"
+    "  {timeout} --foreground {s} {command} > /dev/null &&\n"
+    "  {python} -m spectio.runner.enginepkgs {out} {cache} {pylib} {uv} {packages} || exit 1\n"
     "[ -e {cancel} ] && exit 143\n"
 )
 # The Snakemake conda environments, built where the network is: the jobs run their own `snakemake`
@@ -1064,6 +1075,25 @@ def render_head_script(spec: LaunchSpec) -> str:
         if conda_rc:  # `defaults` resolves on conda-forge (#232)
             inner += _CONDARC.format(
                 text=shlex.quote(CONDARC_TEXT), path=shlex.quote(own + "/condarc")
+            )
+        if spec.engine_packages:
+            if spec.software_cache is None:
+                raise ValueError("engine_packages needs the software cache")
+            probe, out = own + "/python.smk", own + "/python.path"
+            asking = [spec.engine_cmd, "--snakefile", probe, "--directory", own + "/probe"]
+            inner += _ENGINE_PACKAGES.format(
+                text=shlex.quote(_PROBE.format(out=out)),
+                probe=shlex.quote(probe),
+                timeout=tools["timeout"],
+                s=LIST_RULES_S,
+                command=" ".join([asking[0], *map(shlex.quote, asking[1:]), "--list-rules"]),
+                python=shlex.quote(sys.executable),
+                out=shlex.quote(out),
+                cache=shlex.quote(str(spec.software_cache)),
+                pylib=pylib,
+                uv=shlex.quote(shutil.which("uv") or "uv"),
+                packages=" ".join(map(shlex.quote, check_packages(spec.engine_packages))),
+                cancel=shlex.quote(own + "/cancel"),
             )
         if spec.resume_of is not None and spec.resume_of.unlock:  # `cli.py:1226`, v9.27.1
             unlock = " ".join([spec.engine_cmd, *map(shlex.quote, _snakemake_base(spec))])
