@@ -3355,3 +3355,9 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) central mode: only an instance admin writes them (who also needs a connected runner); (b) keep them per user, in the runner's files or the database; (c) leave them open to every user.
 - **Recommendation:** (a) now, (b) when users ask for their own settings. **Assumed:** (a) (assumed — pending Thomas, inbox #269). Also assumed: a compute whose `env` names a secret is not sent by the runner and cannot be used from the central server. And, as the brief asks: a central launch needs a connected runner (`409`, or `503` when offline), so a run can no longer be queued ahead of it; the catalog no longer checks profile names on save in central mode, since each user's runner has its own.
 - **State:** open.
+
+### #270 · Lot G6-PILOT-REHEARSAL blocked after two failed attempts (autopilot driver, 2026-12-26)
+
+- **What:** the lot failed its shell checks twice: FAIL exit_check: 'test -s dev/smoke/pilot-rehearsal.py && grep -Eq '^Rehearsal: [0-9]+/[0-9]+ steps, engine (nextflow|test engine), run succeeded' docs/research/pilot-path-2026-12-25.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261225T230928Z-G6-PILOT-REHEARSAL.check.log)
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
