@@ -461,3 +461,4 @@
 {"at": 1798235827.548116, "usd": 1.5307020000000002, "kind": "steer", "step": "steer"}
 {"at": 1798236175.741699, "usd": 0.34076149999999994, "kind": "lot", "step": "G6-RUNNER-FETCH-FIX"}
 {"at": 1798239931.570409, "usd": 2.045654399999999, "kind": "lot", "step": "G6-RUNNER-COMPUTES"}
+{"at": 1798240141.831074, "usd": 0.4713763000000001, "kind": "lot", "step": "G6-RUNNER-FIRST-CONNECT"}
