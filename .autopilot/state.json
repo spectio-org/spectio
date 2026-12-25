@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-25T18:44:03Z",
+  "updated_at": "2026-12-25T18:44:14Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2389,6 +2389,24 @@
       "attempts": 0,
       "started_at": "2026-12-25T18:33:31Z",
       "finished_at": "2026-12-25T18:44:03Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-AGREEMENT-OVERLAY-NAMED": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-25T18:44:11Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-CONFIG-FLAT-REGISTRY": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-25T18:44:14Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
