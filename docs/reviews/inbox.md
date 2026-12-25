@@ -3282,3 +3282,10 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Recommendation:** (a), before the pilots are invited (before 4 January).
 - **State:** open, **not assumed**. Lot G6-RESTORE-SCRIPT only writes the script, with a dry run by default.
 - **Update (steer, 2026-12-24 18:25):** the script is ready, `dev/smoke/dev-internal-restore.sh`. It has never run against a real cluster. Without `--yes` it only lists its steps. Writes made between the backup and the stop are lost, and every user signs in again.
+
+### #262 · Which agreement figure the 90 % goal applies to, now that there is a third (G3-AGREEMENT-OVERLAY-NAMED, 2026-12-25)
+
+- **What:** on 2026-12-22 you set the 90 % goal on the second figure, without run-only failures (#244). `agreement.py --history` now prints a third one, which counts as right an `overlay` run that died on the module `check` named and the launch did not supply ([analysis §11](../research/check-agreement-2026-12-21.md)). Example: `check` says hecatomb needs the module `metasnek`, the run is launched without it and dies on `metasnek`. Today: first 66.9 %, second 71.0 %, third 69.5 % (built on the first). The same 4 rows on top of the second would give 74.0 %.
+- **Options:** (a) no change: the goal stays on the second figure; (b) the goal moves to the second figure with the named rows counted as right (74.0 % today; the script would print it); (c) the goal moves to the third figure as printed.
+- **Recommendation:** (a). The gain is 4 rows, and the runs never showed that they would succeed with the module supplied.
+- **State:** open, **not assumed**. Nothing changes until you answer.

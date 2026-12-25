@@ -1,0 +1,10 @@
+# `overlay` disagreements where the run failed on the very thing an overlay item of `check`
+# names, and the launch did not supply it. `agreement.py --history` counts a listed row as right
+# in the third figure only; the first two figures do not change. A module row is listed only when
+# the missing module of the run log is one `check` lists for the pipeline. An image item never
+# explains a config or path error. When unsure, do not list. `at` is the history.jsonl record of
+# the run: a later run is counted again. Source: docs/research/check-agreement-2026-12-21.md §11.
+- {engine: snakemake, pipeline: shandley/hecatomb, at: "2026-12-20T03:55:00+00:00", item: "Python module for the engine: metasnek", reason: "ModuleNotFoundError: metasnek (r10/results/results.jsonl n 22)"}
+- {engine: snakemake, pipeline: metagenlab/MeSS, at: "2026-12-20T03:55:00+00:00", item: "Python module for the engine: Bio, attrmap", reason: "ModuleNotFoundError: attrmap (r10/results/results.jsonl n 26)"}
+- {engine: snakemake, pipeline: kdm9/Acanthophis, at: "2026-12-20T03:55:00+00:00", item: "Python module for the engine: natsort", reason: "ModuleNotFoundError: natsort (r10/results/results.jsonl n 30)"}
+- {engine: snakemake, pipeline: vanheeringen-lab/seq2science, at: "2026-12-20T03:55:00+00:00", item: "Python module for the engine: filelock, pandas_schema, xdg", reason: "ModuleNotFoundError: xdg (r10/results/results.jsonl n 38)"}

@@ -17,6 +17,10 @@ disagreements listed in agreement-run-only.yaml (failures that only a run can sh
 row, agreeing or not, listed in agreement-other-engine.yaml (the counted run used another
 Snakemake version than the one `check` judged; --history only).
 
+A third figure, the named_* keys and one more line with --history, is the first one with the
+`overlay` disagreements of agreement-overlay-named.yaml counted as right: the run failed on
+what the overlay item names, and the launch did not supply it.
+
   ready / overlay + succeeded            agree        unsupported + failed      agree
   ready / overlay + failed (pipeline,
     spectio)                             disagree     unsupported + succeeded   disagree
@@ -135,8 +139,15 @@ def other_engine_keys() -> set[tuple[str, str, str]]:
     return {(e["engine"], e["pipeline"], e["at"]) for e in entries}
 
 
+def named_overlay_keys() -> set[tuple[str, str, str]]:
+    """(engine, pipeline, history record) keys listed in agreement-overlay-named.yaml."""
+    entries = yaml.safe_load((HERE / "agreement-overlay-named.yaml").read_text()) or []
+    return {(e["engine"], e["pipeline"], e["at"]) for e in entries}
+
+
 def summary(items: list[dict], run_only: set[tuple[str, str]] = frozenset(),
-            other_engine: set[tuple[str, str, str]] = frozenset()) -> dict:
+            other_engine: set[tuple[str, str, str]] = frozenset(),
+            named: set[tuple[str, str, str]] = frozenset()) -> dict:
     agree = sum(i["outcome"] == "agree" for i in items)
     counted = agree + sum(i["outcome"] == "disagree" for i in items)
     static, static_agree, other = counted, agree, 0
@@ -149,11 +160,15 @@ def summary(items: list[dict], run_only: set[tuple[str, str]] = frozenset(),
             static_agree -= i["outcome"] == "agree"
         elif i["outcome"] == "disagree" and (i["engine"], i["pipeline"]) in run_only:
             static -= 1
+    named_agree = agree + sum(i["outcome"] == "disagree" and i["verdict"] == "overlay"
+                              and (i["engine"], i["pipeline"], i.get("at")) in named for i in items)
     return {"agree": agree, "counted": counted, "excluded": sum(i["outcome"] == "excluded" for i in items),
             "no_class": sum(i["reason"] == "no failure class" for i in items),
             "percent": round(100 * agree / counted, 1) if counted else None,
             "static_agree": static_agree, "static_counted": static, "static_other_engine": other,
-            "static_percent": round(100 * static_agree / static, 1) if static else None}
+            "static_percent": round(100 * static_agree / static, 1) if static else None,
+            "named_agree": named_agree, "named_counted": counted,
+            "named_percent": round(100 * named_agree / counted, 1) if counted else None}
 
 
 def table(items: list[dict]) -> str:
@@ -186,7 +201,7 @@ def main(argv: list[str] | None = None) -> int:
                          second_text=args.second_report.read_text())
     else:
         items = evaluate(args.report.read_text(), load_rows(args.rounds))
-    s = summary(items, run_only_keys(), other_engine_keys())
+    s = summary(items, run_only_keys(), other_engine_keys(), named_overlay_keys())
     if args.json:
         print(json.dumps(s))
         return 0
@@ -196,6 +211,9 @@ def main(argv: list[str] | None = None) -> int:
     spct = f"{s['static_percent']} %" if s["static_percent"] is not None else "n/a"
     print(f"Check agreement without run-only failures: {s['static_agree']}/{s['static_counted']} ({spct})")
     if args.history is not None:
+        npct = f"{s['named_percent']} %" if s["named_percent"] is not None else "n/a"
+        print(f"Check agreement, named overlay not supplied counted as right: "
+              f"{s['named_agree']}/{s['named_counted']} ({npct})")
         other = s["static_other_engine"]
         print(f"Rows left out of the second figure for another engine version: {other}")
         print(f"Failed rows without a failure class (not counted): {s['no_class']}")

@@ -118,7 +118,9 @@ def test_summary_counts_and_cli(tmp_path, capsys):
                                                    "percent": 50.0,
                                                    "static_agree": 1, "static_counted": 2,
                                                    "static_other_engine": 0,
-                                                   "static_percent": 50.0}
+                                                   "static_percent": 50.0,
+                                                   "named_agree": 1, "named_counted": 2,
+                                                   "named_percent": 50.0}
 
 
 def test_listed_disagreement_leaves_the_second_figure_only():
@@ -243,3 +245,27 @@ def test_second_report(tmp_path, capsys):
                            str(tmp_path / "second.md"), "--history", str(history), "--json"]) == 0
     got = json.loads(capsys.readouterr().out)
     assert (got["agree"], got["counted"], got["excluded"]) == (2, 2, 0)
+
+
+def test_named_overlay_is_a_third_figure(tmp_path):
+    """A listed `overlay` disagreement counts as right in the third figure only."""
+    p = tmp_path / "history.jsonl"
+    p.write_text(json.dumps({"at": "t1", "rows": [
+        hrow("snakemake/org/b", "failed", "pipeline"),     # overlay, named
+        hrow("nextflow/nf-core/a", "failed", "pipeline"),  # ready: a listing changes nothing
+        hrow("nextflow/nf-core/c", "failed", "pipeline")]}) + "\n")
+    items = agreement.evaluate(REPORT, agreement.history_rows(p), history=True)
+    listed = {("snakemake", "org/b", "t1"), ("nextflow", "nf-core/a", "t1")}
+    before, s = agreement.summary(items), agreement.summary(items, named=listed)
+    assert (s["named_agree"], s["named_counted"], s["named_percent"]) == (2, 3, 66.7)
+    assert {k: v for k, v in s.items() if not k.startswith("named_")} == {
+        k: v for k, v in before.items() if not k.startswith("named_")}
+    assert (s["agree"], s["static_agree"]) == (1, 1)
+    later = agreement.summary(items, named={("snakemake", "org/b", "t0")})
+    assert later["named_agree"] == later["agree"]
+
+
+def test_named_overlay_yaml_entries_name_a_history_row():
+    here = Path(agreement.__file__).parent
+    rows = {(r["engine"], r["pipeline"], r["at"]) for r in agreement.history_rows(here / "history.jsonl")}
+    assert agreement.named_overlay_keys() and agreement.named_overlay_keys() <= rows

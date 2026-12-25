@@ -290,3 +290,58 @@ Lot G3-CHECK-CERTAIN-FAILURES, on the last row of §9.2. No run, no clone, no cl
 
 `agreement.py --history`, static figure (without run-only failures): before 91/131 (69.5 %), after 93/131 (71.0 %).
 
+
+## 11. `overlay` rows that failed on what `check` named (2026-12-25)
+
+Lot G3-AGREEMENT-OVERLAY-NAMED. No `check` rule and no verdict changed. No run and no cluster. `overlay` + failed still disagrees in the first two figures; this lot asks how many of those runs failed on the very thing the overlay item names, when the launch did not supply it.
+
+**Method.** The 26 `overlay` rows that disagree in `agreement.py --history`. Items come from the two report pages. The module names behind "a Python module for the engine" are not on the pages: `check` was run on shallow clones at the report's revision, with the round 10 `--main-script` (hybracter, hecatomb, MeSS, Acanthophis, seq2science; clones deleted afterwards). Causes come from the round tables of [T1](../progress/T1-corpus.md) and, for the module rows, from the run messages in `tests/pipelines/real/r10/results/results.jsonl`. **named** = the cause is a named item; **other** = another cause; **unsure** = not isolated. A module row is named only if the missing module is one `check` listed. An image item never explains a config or path error.
+
+| Pipeline | Item(s) `check` named | Cause of the counted run | Judgement |
+|---|---|---|---|
+| shandley/hecatomb | module: `metasnek` | `ModuleNotFoundError: metasnek` (r10 n 22) | **named** |
+| metagenlab/MeSS | module: `Bio`, `attrmap` | `ModuleNotFoundError: attrmap` (r10 n 26) | **named** |
+| kdm9/Acanthophis | module: `natsort`; image | `ModuleNotFoundError: natsort` (r10 n 30) | **named** |
+| vanheeringen-lab/seq2science | module: `filelock`, `pandas_schema`, `xdg`; image | `ModuleNotFoundError: xdg` (r10 n 38) | **named** |
+| gbouras13/hybracter | module: `Bio`; image | `ModuleNotFoundError: hybracter`, its own package, which `check` does not list (r10 n 18) | other |
+| niekwit/smallRNA-seq | module | `te_small` cannot open a BAM file (R16 row 29) **[to be validated]** | other |
+| plycrsk/rna-seq-star-deseq2 | `threads: 0` | `FTP.RemoteProvider()` at parse time (§7.1) | other |
+| sudmantlab/loco-pipe | image | placeholder paths in the config | other |
+| TurakhiaLab/ROADIES | image | `IndexError`: test data not in the tree | other |
+| ImagoXV/NanoASV | image | `KeyError: 'QUAL'` | other |
+| The-Bevilacqua-Lab/variantfoldrna | image | `KeyError: 'out_dir'` | other |
+| cmc-aau/snakemake_project_template | image | no `db_path` in the test config | other |
+| benson1231/snakemake-rnaseq | image | `MissingInputException` in `run_kallisto` | other |
+| Javannio/aedes-variant-calling | image | `MissingInputException`: BWA index not in the tree | other |
+| altintasali/GTFforge | image | `TypeError` in `samples.smk` **[to be validated]** | other |
+| milesroberts-123/snake-mk | image | no CDS exon in the test annotation | other |
+| epigen/scrnaseq_processing_seurat | image | `mem_mb` is a string | other |
+| MathiasEskildsen/ONT-AmpSeq | image | a conda environment lacks `pandas`, numpy fails to import | other |
+| magwenelab/WeavePop | image | `zip()` error in the pipeline's code (R13 row 41) | other |
+| bheimbu/annoSnake | image | an environment pins `defaults`-only builds | other |
+| snakemake-workflows/dna-seq-short-read-circle-map | image | cut at the 3 h limit (R17 row 266) **[to be validated]** | other |
+| tdayris/fair_star_mapping | image (`module`) | `ruleorder` names a missing rule | other |
+| tdayris/fair_rnaseq_salmon_quant | image (`module`) | `SyntaxError` in included rules (R16 row 215) **[to be validated]** | other |
+| tdayris/fair_gatk_mutect2 | image (`module`) | the same (R16 row 218) **[to be validated]** | other |
+| MPUSP/snakemake-ont-bacterial-variants | image | `multiqc` fails, not isolated (R8 row 56) | unsure |
+| snakemake-workflows/dna-seq-mtb | image (`module`) | `fastqc`, `process_revel_scores` fail, not isolated (R9 row 5) | unsure |
+
+Count: **named 4, other 20, unsure 2.** No image item explains a failure. All four named rows are Python modules, from round 10, launched with `--sdm conda` only; later rounds installed the module, and their results are not in the history record that `agreement.py` reads ([T11](../progress/T11-any-pipeline.md)). §9 and T1 row 634 give `mess` as MeSS's missing module; the run message says `attrmap`.
+
+### 11.1 The three figures
+
+`agreement.py --history` on 2026-12-25:
+
+```
+Check agreement: 103/154 (66.9 %)
+Check agreement without run-only failures: 93/131 (71.0 %)
+Check agreement, named overlay not supplied counted as right: 107/154 (69.5 %)
+```
+
+The third figure builds on the first. None of the four rows is run-only or from another engine, so applying them to the second figure as well would give 97/131 (74.0 %), counted by hand. The rows are listed in `tests/pipelines/real/agreement-overlay-named.yaml`, tied to their history record. The 90 % goal still applies to the second figure ([inbox #262](../reviews/inbox.md) asks whether to change that).
+
+### 11.2 What stays wrong
+
+- 22 `overlay` rows still disagree for another or an untraced cause. Most are path, config or code errors that the overlay item does not name (§9.2).
+- hybracter and MeSS also need their own package in the engine environment. `check` leaves a pipeline's own folders out of the module list, so it does not name it.
+- The third figure does not say that the run would have succeeded with the item supplied. It only says the first failure was the named one.
