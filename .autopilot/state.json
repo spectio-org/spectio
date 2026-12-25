@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-25T20:04:47Z",
+  "updated_at": "2026-12-25T20:04:53Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2436,6 +2436,15 @@
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL exit_check: 'test -s tests/pipelines/real/r20/results.jsonl && grep -q '### Round 20 results' docs/progress/T11-any-pipeline.md && grep -qF \"$(uv run -q --no-project --with pyyaml python3 tests/pipelines/real/offcatalog.py | head -1)\" docs/progress/T11-any-pipeline.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261225T200332Z-G4-R20-RUN.check.log)"
+    },
+    "G3-RED-TRIAGE": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-25T20:04:53Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
     }
   }
 }
