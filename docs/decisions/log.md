@@ -2276,3 +2276,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-CONFIG-FLAT-REGISTRY, G4-CONDA-PKGS-JOBS and G4-R20-RUN, in that order. Round 20 grows from 7 to 11 rows: ecell and eCLIP (off-catalog, a Spectio cause), demultiplex and nascent (two merged fixes to prove). G4-CONDA-PKGS-JOBS launches nothing; eCLIP reruns in the round.
 - **Why.** 14 of 40 off-catalog pipelines are green, and only 3 of the other 26 are traced to Spectio. One server update then tests all the fixes together.
 - **Where.** [Steering review 2026-12-24 18:25](../reviews/steering-2026-12-24-1825.md).
+
+## 2026-12-25 — Steering 20:00: count the `/scratch` files first, then the red pipelines (assumed: steering)
+
+- **Decided.** Admitted G3-SCRATCH-COUNT; round 20 and the two red rounds wait for it. G3-CONFIG-FLAT-RERUN is merged into G3-RED-NF. No new `check` rule for missing paths or config keys.
+- **Why.** No round may start above 10 million files or without a count (Thomas, 2026-12-25). `check` agrees with the run in 71.0 % of cases, and most remaining disagreements are failures a launch value or an engine package can repair, so `unsupported` would be a wrong verdict.
+- **Where.** [Steering review 2026-12-25 20:00](../reviews/steering-2026-12-25-2000.md).
