@@ -1,0 +1,4 @@
+lots:
+  - {id: G6-RUNNER-FIRST-LAUNCH, status: proposed, proposed_by: G6-RUNNER-FIRST-CONNECT, track: T5, goal: G6, brief: lots/g6-runner-first-launch.md, route: sonnet, needs: [], max_usd: 2, max_turns: 40,
+     exit_check: "uv run -q --locked pytest -q packages/spectio/tests/test_runner_first_launch.py",
+     writes: [packages/spectio/src/spectio/cli/runner.py, packages/spectio/src/spectio/runner/**, packages/spectio/tests/**, .autopilot/queue.d/G6-RUNNER-FIRST-LAUNCH.yaml]}

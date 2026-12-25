@@ -300,6 +300,21 @@ class Http:
         return json.loads(raw) if raw else None
 
 
+def _prepare(data_dir: Path) -> None:
+    """Make the data directory, 0700, or refuse the one that is there: before the token is
+    redeemed, since the server burns it whether or not the credential can then be kept."""
+    try:
+        try:
+            os.mkdir(data_dir, 0o700)
+        except FileExistsError:
+            pass
+        with private_dir(data_dir):
+            if not os.access(data_dir, os.W_OK | os.X_OK):
+                raise PermissionError("not writable")
+    except OSError as exc:
+        raise ChannelError(f"the data directory {data_dir} cannot be used: {exc}") from None
+
+
 def _store(data_dir: Path, record: dict[str, str]) -> None:
     with private_dir(data_dir) as fd:
         write_file(fd, CREDENTIAL_FILE, json.dumps(record).encode())
@@ -307,6 +322,7 @@ def _store(data_dir: Path, record: dict[str, str]) -> None:
 
 def load(data_dir: Path) -> dict[str, str] | None:
     """The stored `{server, runner_id, credential}`, or None when this runner never connected."""
+    _prepare(data_dir)
     with private_dir(data_dir) as fd:
         raw = read_small(fd, CREDENTIAL_FILE, cap=4096)
     if raw is None:
@@ -332,6 +348,7 @@ def connect(server: str, token: str, data_dir: Path, version: str) -> dict[str, 
     """Redeem the registration token and keep the credential it returns, 0600, replacing the
     previous one. The token is burned by the server whatever happens next."""
     http_ = Http(server)
+    _prepare(data_dir)
     answer = http_.call(
         "POST",
         "/runner/connect",

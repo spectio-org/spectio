@@ -21,21 +21,15 @@ Give both packages in one command: `spectio` depends on `spectio-sdk`. The branc
 
 ## 2. Connect
 
-1. Create Spectio's private folder. On an account that never ran Spectio, `runner connect` fails without it, after it has used up the token:
-
-    ```sh
-    mkdir -p -m 700 ~/.spectio
-    ```
-
-2. In the web page, open **Account** (the avatar at the top right), then **Connect a runner** → **Get the command**. The command is shown once. Its token works once and expires after 15 minutes.
-3. Start a tmux session, so the runner keeps running after you log out:
+1. In the web page, open **Account** (the avatar at the top right), then **Connect a runner** → **Get the command**. The command is shown once. Its token works once and expires after 15 minutes.
+2. Start a tmux session, so the runner keeps running after you log out:
 
     ```sh
     tmux new -s spectio-runner
     source ~/spectio-venv/bin/activate
     ```
 
-4. Paste the command. It has this form:
+3. Paste the command. It has this form:
 
     ```sh
     SPECTIO_RUNNER_TOKEN=<token> spectio runner connect https://<server>
@@ -43,7 +37,7 @@ Give both packages in one command: `spectio` depends on `spectio-sdk`. The branc
 
     Your shell history may keep the line; the token is useless once used.
 
-5. Look for `connected as runner …`, then detach with `Ctrl-b d`. Come back with `tmux attach -t spectio-runner`.
+4. Look for `connected as runner …`, then detach with `Ctrl-b d`. Come back with `tmux attach -t spectio-runner`.
 
 ## Later
 
