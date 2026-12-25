@@ -443,3 +443,4 @@
 {"at": 1798224550.036766, "usd": 0.9707906000000001, "kind": "lot", "step": "G3-AGREEMENT-OVERLAY-NAMED"}
 {"at": 1798224871.64896, "usd": 1.5494655999999998, "kind": "steer", "step": "steer"}
 {"at": 1798228368.0867982, "usd": 0.5021816, "kind": "lot", "step": "G3-SCRATCH-COUNT"}
+{"at": 1798228854.974368, "usd": 0.7789605999999999, "kind": "lot", "step": "G4-CONDA-PKGS-JOBS"}
