@@ -55,6 +55,14 @@ def test_unflagged_r15_pipeline_is_counted_unknown(tmp_path: Path) -> None:
     assert data["unknown"] == 1  # d/u1 only: d/u2 has an off_catalog value
 
 
+def test_red_plan_is_not_a_round(tmp_path: Path) -> None:
+    directory = fixture(tmp_path)
+    figures = oc.collect(directory)
+    (tmp_path / "red").mkdir()
+    (tmp_path / "red" / "plan.yaml").write_text(yaml.safe_dump({"pipelines": ["x"]}))
+    assert oc.collect(directory) == figures  # red/ is not a round: never read
+
+
 def test_first_line_format(tmp_path: Path) -> None:
     lines = oc.report(oc.collect(fixture(tmp_path))).splitlines()
     assert lines[0] == "Off-catalog: NF 1/2, SMK 0/2"

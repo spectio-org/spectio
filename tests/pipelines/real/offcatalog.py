@@ -22,7 +22,7 @@ UNKNOWN_ROUNDS = ("r15", "r16", "r17")
 
 
 def plan_rows(directory: Path):
-    for plan in sorted(directory.glob("r*/plan.yaml")):
+    for plan in sorted(directory.glob("r[0-9]*/plan.yaml")):
         yield from yaml.safe_load(plan.read_text())["plan"]
 
 
@@ -48,7 +48,7 @@ def collect(directory: Path = Path(__file__).parent) -> dict:
                        if k == key and r.get("result") == "failed"]
             data["not_green"].append([key, classes[-1] if classes else "none"])
     valued = {(r["engine"], r["location"]) for r in plan_rows(directory) if "off_catalog" in r}
-    late = {(r["engine"], r["location"]) for p in sorted(directory.glob("r*/plan.yaml"))
+    late = {(r["engine"], r["location"]) for p in sorted(directory.glob("r[0-9]*/plan.yaml"))
             if p.parent.name in UNKNOWN_ROUNDS for r in yaml.safe_load(p.read_text())["plan"]
             if r.get("kind") == "pipeline"}
     data["unknown"] = len(late - valued)
