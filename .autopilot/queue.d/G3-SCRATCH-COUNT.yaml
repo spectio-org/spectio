@@ -1,0 +1,4 @@
+lots:
+  - {id: G3-SCRATCH-CLEAN, status: proposed, proposed_by: G3-SCRATCH-COUNT, track: T11, goal: G3, brief: lots/g3-scratch-clean.md, route: sonnet, needs: [thomas, cluster], max_usd: 3, max_turns: 50,
+     writes: [tests/pipelines/real/red/scratch.yaml],
+     exit_check: "uv run -q --no-project --with pyyaml python3 -c \"import yaml,sys;d=yaml.safe_load(open('tests/pipelines/real/red/scratch.yaml'));sys.exit(not (d['launch']=='go' and d['entries']<=10000000 and d['job']!=643480))\""}

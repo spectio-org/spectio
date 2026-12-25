@@ -1,0 +1,8 @@
+# File count on /scratch before a corpus round (CLAUDE.md, "`/scratch` files"). From `tools/corpus/scratch_inventory.py`.
+at: '2026-12-25T20:09:00+01:00'
+entries: 14737733
+# Entries under the four spectio-* folders.
+spectio_entries: 13552821
+job: 643480
+# `go` at 10 million entries or fewer, else `stop`. A new round needs a new count after a cleaning (inbox #263).
+launch: stop

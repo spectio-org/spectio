@@ -3289,3 +3289,20 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) no change: the goal stays on the second figure; (b) the goal moves to the second figure with the named rows counted as right (74.0 % today; the script would print it); (c) the goal moves to the third figure as printed.
 - **Recommendation:** (a). The gain is 4 rows, and the runs never showed that they would succeed with the module supplied.
 - **State:** open, **not assumed**. Nothing changes until you answer.
+
+### #263 · Clean Spectio's files on `/scratch` before any new corpus round (G3-SCRATCH-COUNT, 2026-12-25)
+
+- **What:** the count of 2026-12-25 (job 643480) gives 14.7 million files under your scratch folder. The limit for a round is 10 million, and the cluster mails above 15 million. So rounds 20, 21 and 22 cannot start. Spectio's folders hold 13.6 million. No Spectio run is active.
+- **List:** `../scratch-clean-2026-12-25.md` (private), one path and count per line, 1394 paths, 13.2 million files:
+
+| What | Paths | Files | Cost of deleting |
+|---|---|---|---|
+| Conda environments of the engine cache | 743 | 12.45 million | the next run that needs one builds it again (slower; a build can now fail where it once worked) |
+| `work/` of ended runs | 568 | 0.35 million | those runs cannot be resumed |
+| Left-over image build folders | 82 | 0.30 million | none expected [to be validated] |
+| Software cache of a test server | 1 | 0.08 million | built again at its next use |
+
+- **Kept:** every run's `launch/` and `.spectio/`, the image cache, the test data.
+- **Options:** (a) delete the whole list, in a SLURM job: about 1.5 million files left; (b) only the conda environments: about 2.3 million left; (c) delete nothing: no corpus round starts.
+- **Recommendation:** (a). The open rounds rebuild the environments they need.
+- **State:** open, **not assumed**. Nothing is deleted until you answer.
