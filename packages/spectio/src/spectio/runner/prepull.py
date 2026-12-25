@@ -527,6 +527,8 @@ def main(argv: list[str]) -> int:
     to the engine, which pulls it only if a task of the run uses it (`inspect` names every
     process's image, T1 round 7).
 
+    A `<config.flat>` that is not there (the listing failed) pulls no image with no registry.
+
     `--job <out> <name> <sbatch option>... -- <the arguments above>`: the same as one SLURM job
     (`pull_job`); with no `sbatch` on PATH, on the head as before."""
     if len(argv) > 1 and argv[1] == "--job":
@@ -548,8 +550,16 @@ def main(argv: list[str]) -> int:
         print(f"spectio: pre-pull skipped: neither {BINARIES[0]} nor {BINARIES[1]} on PATH")
         return 0
     cache = Path(argv[2])
-    named = registry(Path(argv[3])) if len(argv) > 3 else None
-    images = [qualified(container, named) for container in containers(doc)]
+    flat = Path(argv[3]) if len(argv) > 3 else None
+    named = registry(flat)
+    images = []
+    for container in containers(doc):
+        # The head removes the file of a `config -flat` that failed: the registry is unknown,
+        # so an image the engine would put one before is not pulled (from docker.io).
+        if flat and not flat.exists() and qualified(container, "registry.unknown") != container:
+            print(f"spectio: no registry known, left to the engine: {container}")
+        else:
+            images.append(qualified(container, named))
     for n, image in enumerate(images, 1):
         pull(binary, image, cache, f"{n} of {len(images)}: ")
     return 0

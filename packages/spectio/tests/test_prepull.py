@@ -371,6 +371,33 @@ def test_prepull_pulls_under_the_engines_name_with_the_registry(
     assert (cache / "quay.io-biocontainers-salmon-1.10.3.img").exists()
 
 
+def test_failed_config_listing_pulls_no_unqualified_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Corpus round 19, row 287: `config -flat` ended with `Cannot read config file include:
+    https://raw.githubusercontent.com/nf-core/configs/master/nfcore_custom.config`
+    (SSLHandshakeException), the head removed its output, and an image with no registry was
+    pulled from docker.io (`manifest unknown`). It is left to the engine; the others are
+    pulled."""
+    fake_apptainer(tmp_path / "bin")
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    inspect = write_inspect(tmp_path / "inspect.json", [SALMON, MULTIQC])
+    flat = tmp_path / "config.flat"  # not there: the listing failed
+    done = subprocess.run(
+        [sys.executable, "-m", "spectio.runner.prepull", str(inspect), str(cache), str(flat)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    assert [e.name for e in entries(cache)] == [simple_name(MULTIQC)]
+    assert f"left to the engine: {SALMON}" in done.stdout
+    assert "image 1 of 1: " in done.stdout
+
+
 def test_prepull_tries_a_failed_pull_again(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """A pull that fails once (mksquashfs's "Failed to create thread" under load) is tried
     again and the run goes on; the first failure is not the end."""

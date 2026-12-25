@@ -565,6 +565,44 @@ def test_the_inspect_keeps_its_events_apart_and_the_registry_is_read(
     assert "/.spectio/inspect.json" in prepull and "/.spectio/config.flat" in prepull
 
 
+@pytest.mark.parametrize(("failures", "listed"), [(1, True), (2, False)])
+def test_a_failed_config_listing_is_tried_again(
+    home: Path, bridges: Path, failures: int, listed: bool
+) -> None:
+    """A passing network error must not lose the registry (corpus round 19): `config -flat`
+    runs again, and after a second failure its output goes and the head says so."""
+    engine = home / "bin" / "nextflow"
+    engine.parent.mkdir(parents=True, exist_ok=True)
+    tries = home / "tries"
+    engine.write_text(
+        f'#!/bin/sh\necho x >> "{tries}"\n'
+        f'[ "$(wc -l < "{tries}")" -gt {failures} ] || exit 1\n'
+        "echo \"apptainer.registry = 'quay.io'\"\n"
+    )
+    engine.chmod(0o755)
+    cache = home / "scratch" / "me" / ".spectio" / "images"
+    spec = make_spec(
+        home / "runs",
+        engine_cmd=shlex.quote(str(engine)),
+        image_cache=cache,
+        profiles=["apptainer"],
+    )
+    lines = render_head_script(spec).splitlines()
+    flat = next(line for line in lines if " config -flat " in line)
+    out = Path(shlex.split(flat.split(" > ")[1])[0])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    done = subprocess.run(
+        ["bash", "-c", flat],  # noqa: S607
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    assert len(tries.read_text().splitlines()) == 2
+    assert out.exists() is listed
+    assert ("left to the engine" in done.stdout) is not listed
+
+
 def test_a_slurm_launch_pulls_its_images_in_one_job(home: Path, bridges: Path) -> None:
     """On a SLURM environment the pre-pull is one job on a compute node (inbox #213, option C):
     named after the run, 4 CPUs, 8 GB, the environment's account and partition, its time limit

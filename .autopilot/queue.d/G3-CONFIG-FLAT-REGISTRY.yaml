@@ -1,0 +1,15 @@
+lots:
+  - id: G3-CONFIG-FLAT-RERUN
+    status: proposed
+    proposed_by: G3-CONFIG-FLAT-REGISTRY
+    track: T1
+    goal: G3
+    brief: lots/g3-config-flat-rerun.md
+    route: sonnet
+    needs: [cluster]
+    exit_check: "grep -q '^row 286: ' docs/research/config-flat-rerun.md && grep -q '^row 287: ' docs/research/config-flat-rerun.md"
+    max_usd: 3
+    max_turns: 60
+    writes:
+      - docs/research/config-flat-rerun.md
+      - .autopilot/queue.d/G3-CONFIG-FLAT-RERUN.yaml

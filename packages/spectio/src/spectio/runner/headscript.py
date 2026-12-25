@@ -1013,7 +1013,15 @@ def render_head_script(spec: LaunchSpec) -> str:
                     *map(shlex.quote, _config_args(spec)),
                 ]
             )
-            inner += f"{flat} > {config_flat} 2>> {inspect_err}\n"
+            # Tried twice (a remote `includeConfig` fails on a passing network error, corpus
+            # round 19). No file says the listing failed: prepull then pulls no image that has
+            # no registry, which would come from docker.io.
+            listing = f"{flat} > {config_flat} 2>> {inspect_err}"
+            unlisted = shlex.quote(
+                "spectio: `nextflow config -flat` failed twice: images with no registry are"
+                " left to the engine"
+            )
+            inner += f"{listing} || {listing} || {{ rm -f {config_flat}; echo {unlisted}; }}\n"
             # A failed inspection is no run failure: prepull skips on the JSON it cannot read,
             # and the engine pulls the images as before; so does an image whose pull failed.
             inner += (
