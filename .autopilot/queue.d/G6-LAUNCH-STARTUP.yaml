@@ -1,0 +1,4 @@
+lots:
+  - {id: G6-HEAD-STEP, status: proposed, proposed_by: G6-LAUNCH-STARTUP, track: T5, goal: G6, brief: lots/g6-head-step.md, route: sonnet, needs: [], depends_on: [G6-LAUNCH-STARTUP], max_usd: 5, max_turns: 100,
+     writes: [packages/spectio/**, web/src/runs/**, docs/specs/**],
+     exit_check: "uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

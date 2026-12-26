@@ -116,6 +116,29 @@ From the run's first file to the end of Nextflow: 13 min 51 s, of which the jobs
 
 The runner logged `spool of run_… refused; read again once it is private` once again; the run's state still reached the server.
 
+## Launch start-up
+
+2026-12-26, the same login node (one-minute load 16 to 23 on 128 cores). Each call ran alone, twice, one change at a time, on the pipeline checkout and `nf-spectio` of [the Git install](#git-install), with its Java and Nextflow 26.10.4 standalone distribution on the shared file system. `HOME` and temporary files were on the shared file system in every row. "Config" is `nextflow config -flat`.
+
+| Call | Change | First | Second | Against config as is (mean 218 s) |
+|---|---|---|---|---|
+| `java -version` | none | 9 s | 8 s | |
+| `nextflow -version` | none | 115 s | 98 s | |
+| config | none (the second call is the warm one) | 226 s | 209 s | |
+| config | `NXF_HOME` on the node's local disk | 209 s | 219 s | no change |
+| config | Nextflow distribution copied to the local disk | 187 s | 194 s | 13 % less |
+| config | `NXF_OFFLINE=true` | 134 s | 141 s | 37 % less |
+
+Launch start-up: not isolated (no change halves it), config 218 s -> 218 s
+
+What the logs of the config calls show (rows "none" and `NXF_OFFLINE`):
+
+- About 1 min 30 s to 1 min 45 s pass before Nextflow's first log line, with or without `NXF_OFFLINE`. `nextflow -version` takes about as long. Which part of the JVM's or Nextflow's start this is was not isolated **[to be validated]**.
+- As is, about 80 s then pass before Nextflow logs its online plugin repository. With `NXF_OFFLINE=true` that wait is gone and a local repository is logged instead. Whether the time is network or class loading was not isolated **[to be validated]**.
+- A warm second call does not help much.
+
+No code changed and no launch was made. `NXF_OFFLINE` is not set by Spectio: it does not halve the call, and it is not safe for every site. Nextflow documents that it stops the automatic download and update of remote projects and the version check ([environment variables, v26.10.4](https://github.com/nextflow-io/nextflow/blob/v26.10.4/docs/reference/env-vars.mdx)); in our log it also used a local plugin repository only, so a pipeline whose plugins are not already on disk would likely fail **[to be validated]**. Only `config` was timed with it, not `inspect` or `run`.
+
 ## Web pages
 
 2026-12-26, one Mac, `dev/smoke/pilot-web.py`: the rehearsal's central server with the built `web/dist`, an invited user's session cookie in a headless Chromium, and the real `runner connect` started from the command that the Account page shows. A step passes on what the page shows. On macOS the run stays queued ([rehearsal](#rehearsal)), so the pages are judged, not the run.
