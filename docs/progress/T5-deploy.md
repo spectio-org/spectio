@@ -23,6 +23,14 @@ This is [next-wave T5](../playbooks/next-wave.md): the central server, multi-use
 - On the test instance, one backup was made and then restored with the tenant's restore pod; the server started on the restored database.
 - Tests: `test_git_guard.py` (27), `test_backup.py`, and the workflow, launch, OIDC and central tests (400 passed). A scoped security pass found two submodule bypasses and the proxy gap; all were fixed, each with a test.
 
+## 2026-12-26 · Launch from the central server to your own runner
+
+The [pilot-path note](../research/pilot-path-2026-12-25.md) walked an invited user, without the admin role and with a session minted by the script, up to a finished run. On one Mac the rehearsal stopped at the run; on a Linux login node with real SLURM, and again with the runner installed from Git ([connect a runner](../usage/connect-a-runner.md)), a small Git pipeline ran to the end.
+
+- **What a user can now do.** Connect a runner from the Account page, launch a Git pipeline on SLURM, and read the run's log, task files and results list through the runner ([api §5](../specs/api-and-data-model.md); the note's runs checked the log, not task files or results). A central server offers the computes of the user's runner.
+- **Evidence, copied from the note.** `Rehearsal: 8/10 steps, engine nextflow, run failed` (on the Mac). `Real SLURM: run succeeded, 4 jobs`. `Git install: run succeeded, 4 jobs`.
+- **Not shown yet.** Real sign-in, the site's entry point, the web pages, Snakemake, a heavy pipeline. A launch is slow on that login node: each Nextflow call took minutes and the small run well over 15 minutes from launch to end; the cause was not isolated **[to be validated]**.
+
 ## Next
 
 - Site SSO: one OIDC client per instance, requested from IT.
