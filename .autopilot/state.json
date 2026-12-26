@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-26T01:52:04Z",
+  "updated_at": "2026-12-26T01:52:12Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2560,6 +2560,15 @@
       "attempts": 0,
       "started_at": "2026-12-26T01:48:56Z",
       "finished_at": "2026-12-26T01:52:04Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-RUNNER-LOGS": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-26T01:52:12Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
