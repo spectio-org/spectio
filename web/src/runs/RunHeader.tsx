@@ -291,10 +291,11 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
     </>
   );
   // a run that has not started has no progress and no duration: one "Not started", not "— · —";
-  // a `preparing` run (api §5.16) says the step its preparation is on
+  // a `preparing` run (api §5.16) says the step its preparation is on, and a started one, until
+  // its first task, the step its head is on
   const progress = (
     <>
-      {run.state === "preparing" ? (
+      {run.state === "preparing" || run.preparing_step ? (
         <span>{run.preparing_step ?? "Preparing the pipeline"}</span>
       ) : run.started_at || run.summary.tasks.total ? (
         <>

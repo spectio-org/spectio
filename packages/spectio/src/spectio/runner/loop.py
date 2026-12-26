@@ -92,7 +92,8 @@ HEAD_OUT = "head.out"  # the engine's output, as the head script copies it (head
 # launch-failed.json are named per run, so a later launch clears an earlier one's first. No file
 # is launch 1, as before P1 Task 30.
 OWNER = "launch"
-HEAD_FILES = ("head.pid", "head.exit", CANCEL, LAUNCH_FAILED)
+HEAD_STEP = "head.step"  # the head's current step, one code (headscript.py)
+HEAD_FILES = ("head.pid", "head.exit", HEAD_STEP, CANCEL, LAUNCH_FAILED)
 _OWNER_LINE = re.compile(r"([1-9][0-9]{0,8})\n")
 LAUNCH_CLASSES = frozenset({"launch_error", "engine_missing", "engine_version"})
 T = TypeVar("T")
@@ -661,6 +662,8 @@ class RunnerLoop:
                 # fail with no culprit task and no engine message (T1, 2026-12-08, bacass), and
                 # the server quotes the head's output only then: it goes with the report
                 report = replace(report, output_tail=self._head_output(ref))
+        if not report.ended and ref.terminal is None:
+            report = replace(report, step=self._head_step(ref))
         if self._last.get(ref.launch_id) == report:
             return
         self._last[ref.launch_id] = report
@@ -679,6 +682,15 @@ class RunnerLoop:
                 return engine_output_tail(data[-TAIL_READ:], ref.engine, len(data) > TAIL_READ)
         except (OSError, ValueError):
             return None
+
+    def _head_step(self, ref: LaunchRef) -> str | None:
+        """The code in the launch's `.spectio/head.step`, None when there is none to read."""
+        try:
+            with private_dir(self.settings.runs_root, ref.run_id, "launch", ".spectio") as fd:
+                raw = read_small(fd, HEAD_STEP, cap=32)
+        except (OSError, ValueError):
+            return None
+        return None if raw is None else raw.decode("ascii", "replace").strip() or None
 
     def _cancel_asked(self, ref: LaunchRef) -> bool:
         """Whether this launch's `.spectio/cancel` marker is there (never for a run started

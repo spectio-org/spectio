@@ -34,6 +34,8 @@ class Writer:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
         self.on_commit: Callable[[Changes], None] | None = None
+        # api §5.16: the step each run's head is on, in memory only, as its sinks record it
+        self.head_steps: dict[str, str] = {}
         self._jobs: queue.Queue[_Job | None] = queue.Queue()
         self._lock = threading.Lock()
         self._closed = False

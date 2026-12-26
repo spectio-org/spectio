@@ -28,6 +28,7 @@ from spectio.runner.types import (
     TerminalHead,
 )
 from spectio_server.files.pool import FilePool
+from spectio_server.preparing import HEAD_STEPS
 from spectio_server.projector.ingest import apply_head_report, ingest, load_cursor
 from spectio_server.projector.runs import ENGINE_ENDED, TERMINAL
 from spectio_server.stages.freeze import StageSources
@@ -39,7 +40,7 @@ from spectio_server.store.schema import (
     workflow_versions,
     workflows,
 )
-from spectio_server.store.writer import Writer
+from spectio_server.store.writer import Writer, note_change
 
 log = logging.getLogger(__name__)
 
@@ -131,8 +132,7 @@ class StoreSink:
 
     def head_report_for(self, owner: str, launch_id: str, report: HeadReport) -> None:
         def write(conn: Connection) -> None:
-            _own_launch(conn, owner, launch_id)
-            apply_head_report(conn, launch_id, report)
+            self._apply_head(conn, _own_launch(conn, owner, launch_id), launch_id, report)
 
         self._do(write)
 
@@ -170,7 +170,22 @@ class StoreSink:
         self._do(lambda conn: ingest(conn, launch_id, batch, self.sources, self.queue_watched))
 
     def head_report(self, launch_id: str, report: HeadReport) -> None:
-        self._do(lambda conn: apply_head_report(conn, launch_id, report))
+        def write(conn: Connection) -> None:
+            query = select(launches.c.run_id).where(launches.c.id == launch_id)
+            self._apply_head(conn, conn.execute(query).scalar_one(), launch_id, report)
+
+        self._do(write)
+
+    def _apply_head(
+        self, conn: Connection, run_id: str, launch_id: str, report: HeadReport
+    ) -> None:
+        apply_head_report(conn, launch_id, report)
+        step = HEAD_STEPS.get(report.step or "")
+        if report.ended:
+            self.writer.head_steps.pop(run_id, None)
+        elif step is not None and self.writer.head_steps.get(run_id) != step:
+            self.writer.head_steps[run_id] = step
+            note_change(conn, run_id)
 
     def add_observed(self, run: ObservedRun) -> bool:
         return self._do(lambda conn: self._add_observed(conn, run))

@@ -974,6 +974,12 @@ def _pull_job(spec: LaunchSpec) -> str:
     )
 
 
+def _mark(own: str, step: str) -> str:
+    """The head's current step, one code in `.spectio/head.step`: the runner sends it on its
+    head report and the run page names it until the first task (api §5.16)."""
+    return f"(umask 077; echo {step} > {shlex.quote(own + '/head.step')})\n"
+
+
 def render_head_script(spec: LaunchSpec) -> str:
     # Both go into a comment line of head.sh (CR-P3T09-10, SEC-P3T09-07).
     if not RUN_ID.fullmatch(spec.run_id):
@@ -1051,6 +1057,7 @@ def render_head_script(spec: LaunchSpec) -> str:
                 "spectio: `nextflow config -flat` failed twice: images with no registry are"
                 " left to the engine"
             )
+            inner += _mark(own, "config")
             inner += f"{listing} || {listing} || {{ rm -f {config_flat}; echo {unlisted}; }}\n"
             # A failed inspection is no run failure: prepull skips on the JSON it cannot read,
             # and the engine pulls the images as before; so does an image whose pull failed.
@@ -1058,7 +1065,9 @@ def render_head_script(spec: LaunchSpec) -> str:
                 "printf '%s\\n' 'report.enabled = false' 'timeline.enabled = false'"
                 f" 'trace.enabled = false' 'dag.enabled = false' > {inspect_config}\n"
             )
+            inner += _mark(own, "images")
             inner += f"{inspect} > {inspect_json} 2>> {inspect_err}\n"
+            inner += _mark(own, "pull")
             inner += (
                 f"{shlex.quote(sys.executable)} -m spectio.runner.prepull{_pull_job(spec)}"
                 f" {inspect_json} {shlex.quote(str(spec.image_cache))} {config_flat} || exit $?\n"
@@ -1079,6 +1088,7 @@ def render_head_script(spec: LaunchSpec) -> str:
         if spec.engine_packages:
             if spec.software_cache is None:
                 raise ValueError("engine_packages needs the software cache")
+            inner += _mark(own, "software")
             probe, out = own + "/python.smk", own + "/python.path"
             asking = [spec.engine_cmd, "--snakefile", probe, "--directory", own + "/probe"]
             inner += _ENGINE_PACKAGES.format(
@@ -1099,6 +1109,7 @@ def render_head_script(spec: LaunchSpec) -> str:
             unlock = " ".join([spec.engine_cmd, *map(shlex.quote, _snakemake_base(spec))])
             inner += f"{unlock} --unlock || exit $?\n"
         listing = " ".join([spec.engine_cmd, *map(shlex.quote, list_rules_args(spec))])
+        inner += _mark(own, "rules")
         inner += _LIST_RULES.format(
             s=LIST_RULES_S,
             command=listing,
@@ -1111,6 +1122,7 @@ def render_head_script(spec: LaunchSpec) -> str:
             cancel=shlex.quote(own + "/cancel"),
         )
         if (prebuild := _conda_prebuild_args(spec)) is not None:  # inbox #230, option (a)
+            inner += _mark(own, "software")
             inner += _CONDA_PREBUILD.format(
                 timeout=tools["timeout"],
                 s=CONDA_PREBUILD_S,
@@ -1124,6 +1136,7 @@ def render_head_script(spec: LaunchSpec) -> str:
             )
         if conda_pkgs and spec.slurm is not None:  # for the engine and the jobs it submits
             inner += _CONDA_PKGS_PER_JOB
+    inner += _mark(own, spec.engine)
     inner += _ENGINE.format(cancel=shlex.quote(own + "/cancel"), command=command)
     line = banner(spec)
     return _HEAD.format(

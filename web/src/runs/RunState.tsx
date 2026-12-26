@@ -124,9 +124,9 @@ export function shortFailure(message: string, pipelineRoot?: string | readonly s
 /** The context line under the state word in a table (ui-spec §3.1). */
 export function stateContext(run: Run): string {
   const { unit, units } = words(run.workflow.engine);
+  // api §5.16: the step of the preparation, or of the head before the first task
+  if (run.preparing_step) return run.preparing_step;
   switch (run.state) {
-    case "preparing": // api §5.16: the step the preparation is on, when the API names it
-      return run.preparing_step ?? "";
     case "queued":
       return run.head ? "head started" : "head not started yet";
     case "running": {

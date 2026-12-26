@@ -233,3 +233,9 @@ test("the Facts are label and value rows in their own grid, with no row for a fa
   for (const empty of ["Started", "Ended", "Duration", "Head session", "Exit code"]) expect(terms).not.toContain(empty);
   for (const value of within(list).getAllByRole("definition")) expect(value.textContent).not.toBe("");
 });
+
+test("a started run with no task names the step its head is on", async () => {
+  detail({ state: "running", preparing_step: "Listing images" });
+  app(`/runs/${ID}`);
+  expect(within(await header()).getByText("Listing images")).toBeInTheDocument();
+});

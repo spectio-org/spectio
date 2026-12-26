@@ -85,6 +85,7 @@ class HeadReport:
     ended: bool
     failure: Failure | None
     output_tail: str | None = None
+    step: str | None = None  # the head's current step, a code of `.spectio/head.step`
 
 
 Engine = Literal["nextflow", "snakemake"]

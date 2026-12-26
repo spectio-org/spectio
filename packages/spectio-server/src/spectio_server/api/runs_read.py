@@ -191,6 +191,16 @@ def _checkpoints(conn: Connection, rows: list[Row[Any]]) -> dict[str, tuple[list
     return found
 
 
+def _step(request: Request, row: Row[Any], preparing: dict[str, str]) -> str | None:
+    """The run's `preparing_step` (api §5.16): the server's preparation of a `preparing` run,
+    then, until the first task, the step its head is on."""
+    if row.state == "preparing":
+        return preparing.get(row.id)
+    if row.state in ("queued", "running") and not row.task_counts:
+        return request.app.state.writer.head_steps.get(row.id)  # type: ignore[no-any-return]
+    return None
+
+
 def run_json(
     row: Row[Any],
     profiles: list[str],
@@ -223,7 +233,7 @@ def run_json(
         "id": row.id,
         "name": row.name,
         "state": row.state,
-        # api §5.16: the step a `preparing` run is on, from the preparation's own pool
+        # api §5.16: the step of the preparation, then of the head, before the first task
         "preparing_step": preparing_step,
         "origin": row.origin,
         "created_at": _iso(row.created_at),
@@ -598,7 +608,7 @@ def list_runs(
             profiles.get(r.id, []),
             modes.get(r.id),
             marked[r.id],
-            steps.get(r.id),
+            _step(request, r, steps),
             links.get(r.id),
         )
         for r in rows[:limit]
@@ -639,8 +649,8 @@ def server_version(request: Request) -> dict[str, Any]:
 def get_run(request: Request, run_id: str) -> dict[str, Any]:
     with read(request) as conn:
         row = run_row(conn, run_id)
-        steps = request.app.state.preparing.steps([run_id]) if row.state == "preparing" else {}
-        detail = run_detail(conn, run_id, context(request), steps.get(run_id))
+        steps = request.app.state.preparing.steps([run_id])
+        detail = run_detail(conn, run_id, context(request), _step(request, row, steps))
     if request.app.state.central is not None and row.origin != "cli-observed":
         detail["head_logs"] = _runner_head_logs(request, run_id)
     return detail

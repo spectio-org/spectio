@@ -27,6 +27,16 @@ PREPARING_STEPS = (
     "reading its config",
     "checking the parameters",
 )
+# The head's steps, by the code its script writes (`runner.headscript`); another code is ignored
+HEAD_STEPS = {
+    "config": "Reading the configuration",
+    "images": "Listing images",
+    "pull": "Pulling images",
+    "rules": "Reading the workflow",
+    "software": "Preparing the software",
+    "nextflow": "Starting Nextflow",
+    "snakemake": "Starting Snakemake",
+}
 
 
 class Preparing:

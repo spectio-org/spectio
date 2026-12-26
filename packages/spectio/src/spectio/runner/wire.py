@@ -112,6 +112,7 @@ def report_to_json(report: HeadReport) -> dict[str, Any]:
         if failure is None
         else {"class": failure.class_, "message": failure.message, "task_id": failure.task_id},
         "output_tail": report.output_tail,
+        "step": report.step,
     }
 
 
@@ -136,6 +137,7 @@ def report_from_json(body: Any) -> HeadReport:
             ended=bool(body["ended"]),
             failure=failure,
             output_tail=None if tail is None else str(tail),
+            step=None if body.get("step") is None else str(body["step"]),
         )
     except (KeyError, TypeError, AttributeError) as exc:
         raise ValueError(f"not a head report: {exc!r}") from None
