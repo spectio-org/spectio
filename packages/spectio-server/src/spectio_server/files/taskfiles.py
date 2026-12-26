@@ -19,7 +19,7 @@ from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import BinaryIO, Literal
+from typing import BinaryIO, Literal, cast
 
 from spectio.runner.rundir import open_private, run_paths
 from spectio_server.files.confine import (
@@ -28,6 +28,7 @@ from spectio_server.files.confine import (
     Entry,
     NotAllowed,
     NotFound,
+    RemoteRoot,
     Root,
     open_confined,
     open_dir,
@@ -111,6 +112,8 @@ class AttemptFiles:
     outputs: tuple[str, ...] | None = None  # Snakemake: its `job_info` outputs (P1 Task 34)
     recorded_root: str | None = None  # the runs root the run was recorded under (FU-P3-81)
     observed: bool = False  # a run started from a terminal (origin `cli-observed`)
+    # central mode: the run's `launch` or `work` directory on its owner's runner
+    remote: Callable[[str], RemoteRoot] | None = None
 
 
 @dataclass(frozen=True)
@@ -149,7 +152,27 @@ def _under(base: Path, value: str) -> PurePosixPath | None:
 def task_work_rel(run_work_dir: Path, value: str) -> PurePosixPath | None:
     """The task work directory `value` relative to the run's, when it is `<2 hex>/<30 hex>`
     below it; None otherwise."""
-    rel = _under(run_work_dir, value)
+    return _task_dir(_under(run_work_dir, value))
+
+
+def runner_work_rel(run_id: str, value: str) -> PurePosixPath | None:
+    """`task_work_rel` for a runner's own path (central mode), whose runs root this server does
+    not know: `…/<run_id>/work/<2 hex>/<30 hex>`."""
+    return _task_dir(runner_rel(run_id, "work", value))
+
+
+def runner_rel(run_id: str, part: str, value: str) -> PurePosixPath | None:
+    """What follows `/<run_id>/<part>/` in a runner's absolute path, every part a plain name."""
+    _, found, rest = value.partition(f"/{run_id}/{part}/")
+    if not found or not value.startswith("/"):
+        return None
+    try:
+        return safe_rel(rest)
+    except NotAllowed:
+        return None
+
+
+def _task_dir(rel: PurePosixPath | None) -> PurePosixPath | None:
     if rel is None or len(rel.parts) != 2:
         return None
     if not all(p.fullmatch(part) for p, part in zip(_HASH, rel.parts, strict=True)):
@@ -157,11 +180,15 @@ def task_work_rel(run_work_dir: Path, value: str) -> PurePosixPath | None:
     return rel
 
 
-def launch_rel(launch_dir: Path, value: str) -> PurePosixPath | None:
+def launch_rel(
+    launch_dir: Path, value: str, runner_run_id: str | None = None
+) -> PurePosixPath | None:
     """A Snakemake log path (relative to the launch directory, or absolute in it) as a
     relative path, or None: outside the launch directory, or a `.spectio/` file not served."""
     if value.startswith("/"):
         rel = _under(launch_dir, value)
+        if rel is None and runner_run_id is not None:  # a path of the runner's machine
+            rel = runner_rel(runner_run_id, "launch", value)
     else:
         try:
             rel = safe_rel(value)
@@ -220,10 +247,19 @@ def run_root(
         os.close(fd)
 
 
-def head_logs(runs_root: Path, run_id: str) -> list[str]:
+def head_logs(
+    runs_root: Path, run_id: str, remote: Callable[[str], RemoteRoot] | None = None
+) -> list[str]:
     """The head sources whose file the run's `.spectio/` holds, a regular file of the user as
     the log route reads it (FU-P3-124: a head under tmux writes no `head.err`)."""
     found = []
+    if remote is not None:  # one listing, not one open a file
+        held = remote("launch").entries((".spectio",))[0]
+        return [
+            source
+            for source, name in HEAD_FILES.items()
+            if name in held and stat.S_ISREG(held[name].st_mode)
+        ]
     with run_root(runs_root, run_id, "launch") as launch:
         for source, name in HEAD_FILES.items():
             try:
@@ -256,6 +292,8 @@ def _check_recorded(runs_root: Path, recorded_root: str | None, tried: Path) -> 
 def attempt_dir(attempt: AttemptFiles) -> str | None:
     """The directory to show (and copy): the work directory, or the launch directory."""
     if attempt.engine == "snakemake":
+        if attempt.remote is not None:  # the runner's runs root is not known here
+            return None
         return str(run_paths(attempt.runs_root, attempt.run_id).launch_dir)
     return attempt.work_dir
 
@@ -265,6 +303,8 @@ def _work_rel(attempt: AttemptFiles) -> PurePosixPath | None:
     fit because the run was recorded under another runs root."""
     if attempt.work_dir is None:
         return None
+    if attempt.remote is not None:
+        return runner_work_rel(attempt.run_id, attempt.work_dir)
     work = run_paths(attempt.runs_root, attempt.run_id).work_dir
     rel = task_work_rel(work, attempt.work_dir)
     if rel is None:
@@ -273,7 +313,20 @@ def _work_rel(attempt: AttemptFiles) -> PurePosixPath | None:
 
 
 def _root(attempt: AttemptFiles, part: str) -> AbstractContextManager[Root]:
+    if attempt.remote is not None:
+        return _remote_root(attempt.remote, part)
     return run_root(attempt.runs_root, attempt.run_id, part, attempt.recorded_root)
+
+
+@contextmanager
+def _remote_root(remote: Callable[[str], RemoteRoot], part: str) -> Iterator[Root]:
+    root = remote(part)
+    try:
+        root.entries(())
+    except NotFound:
+        raise Cleaned(f"the run's {part} directory is gone from its runner") from None
+    # the readers of one attempt use only what a RemoteRoot does (stat, open)
+    yield cast(Root, root)
 
 
 # --- Listing ------------------------------------------------------------------------------

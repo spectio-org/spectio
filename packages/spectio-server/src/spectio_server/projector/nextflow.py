@@ -20,7 +20,7 @@ from spectio_sdk.events import (
     NextflowTask,
 )
 from spectio_server.failure import nf_request, trace_resources
-from spectio_server.files.taskfiles import native_id, task_work_rel
+from spectio_server.files.taskfiles import native_id, runner_work_rel, task_work_rel
 from spectio_server.ids import new_id
 from spectio_server.projector import targets
 from spectio_server.projector.runs import TERMINAL, Projection, failure_json
@@ -139,7 +139,10 @@ def _where(p: Projection, data: NextflowTask) -> dict[str, str]:
     workdir = data.workDir or (trace.workdir if trace else None)
     roots = p.roots()
     if isinstance(workdir, str) and roots is not None:
-        if task_work_rel(roots.work_dir, workdir) is not None:
+        remote = p.runner_run_id
+        if task_work_rel(roots.work_dir, workdir) is not None or (
+            remote is not None and runner_work_rel(remote, workdir) is not None
+        ):
             found["work_dir"] = workdir
         else:
             p.dropped["path_outside_run"] += 1

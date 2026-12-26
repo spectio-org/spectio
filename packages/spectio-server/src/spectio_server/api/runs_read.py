@@ -31,7 +31,8 @@ from spectio.runner.local import checkable
 from spectio.runner.rundir import RUN_ID
 from spectio_server import authz, efficiency, gates
 from spectio_server.api import models
-from spectio_server.api.problems import Invalid, not_found
+from spectio_server.api.problems import Invalid, Problem, not_found
+from spectio_server.api.runner_dirs import remote_dirs
 from spectio_server.failure import Context, build_failures, dir_run_id, task_resources
 from spectio_server.files.confine import NotAllowed, NotFound
 from spectio_server.files.pool import READ_TIMEOUT_S, Stalled
@@ -638,7 +639,20 @@ def get_run(request: Request, run_id: str) -> dict[str, Any]:
     with read(request) as conn:
         row = run_row(conn, run_id)
         steps = request.app.state.preparing.steps([run_id]) if row.state == "preparing" else {}
-        return run_detail(conn, run_id, context(request), steps.get(run_id))
+        detail = run_detail(conn, run_id, context(request), steps.get(run_id))
+    if request.app.state.central is not None and row.origin != "cli-observed":
+        detail["head_logs"] = _runner_head_logs(request, run_id)
+    return detail
+
+
+def _runner_head_logs(request: Request, run_id: str) -> list[str]:
+    """`_head_logs` in central mode: the files are on the owner's runner; none when it cannot
+    tell."""
+    runs_root = request.app.state.settings.runs_root
+    try:
+        return head_logs(runs_root, run_id, remote_dirs(request, run_id, run_id))
+    except (Problem, NotFound, NotAllowed):
+        return []
 
 
 @router.get("/runs/{run_id}/processes", response_model=models.ProcessList)

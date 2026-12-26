@@ -28,9 +28,10 @@ import os
 import posixpath
 import re
 import stat
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import BinaryIO, Literal
+from typing import Any, BinaryIO, Literal, NamedTuple, cast
 
 from spectio_server.files.redact import FORMAT_CHARS
 
@@ -72,6 +73,85 @@ class Entry:
 class Listing:
     entries: list[Entry]
     truncated: bool
+
+
+class Stat(NamedTuple):
+    """What a `RemoteRoot` knows of a file: the fields of `os.stat_result` the readers use."""
+
+    st_mode: int
+    st_size: int
+    st_mtime: float | None
+    st_uid: int
+
+
+class RemoteRoot:
+    """A root on the run owner's runner (central mode), for `stat_confined`, `open_confined`,
+    `size_of` and `read_at`. The runner confines every path under its own runs root and follows
+    no link. `read(parts, offset, length)` returns the bytes and the file's size; `list(parts)`
+    the runner's `list` answer. Both raise NotFound or NotAllowed. A directory is listed once."""
+
+    def __init__(
+        self,
+        read: Callable[[tuple[str, ...], int, int], tuple[bytes, int]],
+        list_: Callable[[tuple[str, ...]], dict[str, Any]],
+        base: tuple[str, ...] = (),
+    ) -> None:
+        self._read, self._list, self.base = read, list_, base
+        self._dirs: dict[tuple[str, ...], tuple[dict[str, Stat], bool]] = {}
+
+    def sub(self, parts: tuple[str, ...]) -> "RemoteRoot":
+        """The folder `parts` below this one, as a root of its own."""
+        return RemoteRoot(self._read, self._list, self.base + parts)
+
+    def read(self, parts: tuple[str, ...], offset: int, length: int) -> tuple[bytes, int]:
+        return self._read(self.base + parts, offset, length)
+
+    def entries(self, parts: tuple[str, ...]) -> tuple[dict[str, Stat], bool]:
+        """The entries of a directory by name, and whether the runner cut the listing."""
+        if parts not in self._dirs:
+            answer = self._list(self.base + parts)
+            found: dict[str, Stat] = {}
+            for e in answer.get("entries", []):
+                try:  # the runner's word is checked, not trusted
+                    kind = {"dir": stat.S_IFDIR, "file": stat.S_IFREG, "link": stat.S_IFLNK}[
+                        e["type"]
+                    ]
+                    found[str(e["name"])] = Stat(
+                        kind, int(e["size"] or 0), float(e["mtime"]), os.geteuid()
+                    )
+                except (KeyError, TypeError, ValueError):
+                    continue
+            self._dirs[parts] = found, bool(answer.get("truncated"))
+        return self._dirs[parts]
+
+    def stat(self, rel: PurePosixPath) -> Stat | None:
+        found, truncated = self.entries(rel.parts[:-1])
+        if rel.name in found or not truncated:
+            return found.get(rel.name)
+        try:  # past the runner's listing cap: a read still tells the size
+            return Stat(stat.S_IFREG, self.read(rel.parts, 0, 1)[1], None, os.geteuid())
+        except NotFound:
+            return None
+
+
+class RemoteFile:
+    """A regular file under a `RemoteRoot`."""
+
+    def __init__(self, root: RemoteRoot, parts: tuple[str, ...]) -> None:
+        self.root, self.parts = root, parts
+        self.size = root.read(parts, 0, 1)[1]  # NotFound, NotAllowed: as an open raises
+
+    def read_at(self, start: int, n: int) -> bytes:
+        return self.root.read(self.parts, start, n)[0][:n] if n > 0 else b""
+
+    def close(self) -> None:
+        pass
+
+    def __enter__(self) -> "RemoteFile":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        pass
 
 
 _UNSERVED = re.compile(rf"[\x00-\x1f\x7f-\x9f{FORMAT_CHARS}]")
@@ -199,17 +279,36 @@ def open_root(path: str) -> Root:
     return Root(fd, PurePosixPath(path))
 
 
-def open_confined(root: Root, rel: PurePosixPath, *, work: Root | None = None) -> BinaryIO:
+def open_confined(
+    root: Root | RemoteRoot, rel: PurePosixPath, *, work: Root | None = None
+) -> BinaryIO:
     """The regular file `rel` below `root`, walked as the module says; raises NotAllowed or
     NotFound. A last-component link is followed only into `work`."""
+    if isinstance(root, RemoteRoot):
+        return cast(BinaryIO, RemoteFile(root, safe_rel(str(rel)).parts))
     fd = _open_fd(root, safe_rel(str(rel)), work, follow=True)
     return os.fdopen(fd, "rb", buffering=0)
 
 
-def list_confined(root: Root, rel: PurePosixPath, cap: int, *, work: Root | None = None) -> Listing:
+def _remote_entry(name: str, found: Stat) -> Entry:
+    """A runner's entry as a listing's: it follows no link, so a link is never a file."""
+    if stat.S_ISLNK(found.st_mode):
+        return Entry(name, "link_outside", None, None)
+    if stat.S_ISDIR(found.st_mode):
+        return Entry(name, "dir", None, found.st_mtime)
+    return Entry(name, "file", found.st_size, found.st_mtime)
+
+
+def list_confined(
+    root: Root | RemoteRoot, rel: PurePosixPath, cap: int, *, work: Root | None = None
+) -> Listing:
     """The entries of the folder `rel` below `root` (`.` for the root), of the first `cap` read,
     in the order the file system gives them; `truncated` when there was one more."""
     parts = () if str(rel) == "." else safe_rel(str(rel)).parts
+    if isinstance(root, RemoteRoot):
+        held, cut = root.entries(parts)
+        found_there = [_remote_entry(n, s) for n, s in held.items()]
+        return Listing(found_there[:cap], cut or len(found_there) > cap)
     fd = _walk_dirs(root, parts)
     entries: list[Entry] = []
     truncated, read = False, 0
@@ -228,11 +327,16 @@ def list_confined(root: Root, rel: PurePosixPath, cap: int, *, work: Root | None
     return Listing(entries, truncated)
 
 
-def entry_confined(root: Root, rel: PurePosixPath, *, work: Root | None = None) -> Entry | None:
+def entry_confined(
+    root: Root | RemoteRoot, rel: PurePosixPath, *, work: Root | None = None
+) -> Entry | None:
     """The listing's entry for `rel` below `root`, None when a listing would not show it (no
     such entry, another owner's, a FIFO); raises NotAllowed or NotFound for a folder on the way,
     as a listing of its parent would."""
     rel = safe_rel(str(rel))
+    if isinstance(root, RemoteRoot):
+        held = root.stat(rel)
+        return None if held is None else _remote_entry(rel.name, held)
     dir_fd = _walk_dirs(root, rel.parts[:-1])
     try:
         return _entry(root, rel, dir_fd, work)
@@ -260,10 +364,12 @@ def _entry(root: Root, rel: PurePosixPath, dir_fd: int, work: Root | None) -> En
     return None  # a FIFO, a socket, a device: not shown
 
 
-def stat_confined(root: Root, rel: PurePosixPath) -> os.stat_result | None:
+def stat_confined(root: Root | RemoteRoot, rel: PurePosixPath) -> os.stat_result | Stat | None:
     """`fstatat(AT_SYMLINK_NOFOLLOW)` of `rel` below `root`, None when it is missing; raises
     NotAllowed when a folder on the way is refused, NotFound when one is missing."""
     rel = safe_rel(str(rel))
+    if isinstance(root, RemoteRoot):
+        return root.stat(rel)
     dir_fd = _walk_dirs(root, rel.parts[:-1])
     try:
         return os.stat(rel.name, dir_fd=dir_fd, follow_symlinks=False)
@@ -274,7 +380,7 @@ def stat_confined(root: Root, rel: PurePosixPath) -> os.stat_result | None:
 
 
 def size_of(f: BinaryIO) -> int:
-    return os.fstat(f.fileno()).st_size
+    return f.size if isinstance(f, RemoteFile) else os.fstat(f.fileno()).st_size
 
 
 def tail(f: BinaryIO, max_bytes: int = TAIL) -> bytes:
@@ -285,4 +391,6 @@ def tail(f: BinaryIO, max_bytes: int = TAIL) -> bytes:
 
 def read_at(f: BinaryIO, start: int, n: int) -> bytes:
     """At most `n` bytes (at most MAX_READ) from `start`."""
+    if isinstance(f, RemoteFile):
+        return f.read_at(start, min(n, MAX_READ))
     return os.pread(f.fileno(), min(n, MAX_READ), start)

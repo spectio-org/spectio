@@ -73,7 +73,7 @@ class StoreSink:
         self.runs_root = runs_root
         self._roots = runs_roots(runs_root)  # once: `_ref` runs on the writer (SEC-P3T25-01)
         # stage sources (P1 Task 27), read in the file pool when there is one (SEC-P3T27-03)
-        self.sources = StageSources(overlays, runs_root, data_dir, files)
+        self.sources = StageSources(overlays, runs_root, data_dir, files, central)
 
     def _do(self, fn: Callable[[Connection], T]) -> T:
         return self.writer.submit(fn).result()

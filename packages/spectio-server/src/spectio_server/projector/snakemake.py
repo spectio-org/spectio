@@ -262,7 +262,7 @@ def _logs(p: Projection, kept: list[dict[str, str]], paths: list[str]) -> list[d
         return found
     seen = {log["path"] for log in found}
     for path in paths:
-        rel = launch_rel(roots.launch_dir, path)
+        rel = launch_rel(roots.launch_dir, path, p.runner_run_id)
         if rel is None:
             p.dropped["path_outside_run"] += 1
         elif str(rel) in seen:
@@ -284,7 +284,7 @@ def _outputs(p: Projection, paths: list[str]) -> list[str] | None:
         return None
     found: list[str] = []
     for path in paths:
-        rel = TBD if path == TBD else launch_rel(roots.launch_dir, path)
+        rel = TBD if path == TBD else launch_rel(roots.launch_dir, path, p.runner_run_id)
         if rel is None:
             p.dropped["path_outside_run"] += 1
         elif str(rel) in found:
@@ -326,7 +326,7 @@ def _output_event(p: Projection, path: str, kind: str) -> None:
     roots = p.roots()
     if roots is None or kind not in ("temp_removed", "protected"):
         return
-    rel = launch_rel(roots.launch_dir, path)
+    rel = launch_rel(roots.launch_dir, path, p.runner_run_id)
     known = (
         (run_output_events.c.run_id == p.run_id)
         & (run_output_events.c.path == str(rel))

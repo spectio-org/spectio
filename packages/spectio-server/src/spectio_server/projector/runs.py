@@ -96,6 +96,12 @@ class Projection:
         """The run whose launch and work directories the engine used (P1 Task 30)."""
         return self.lineage_id or self.run_id
 
+    @property
+    def runner_run_id(self) -> str | None:
+        """Central mode: the run ID a runner's own paths are recognised by; None otherwise."""
+        central = self.sources is not None and self.sources.central
+        return self.dir_run_id if central else None
+
     def roots(self) -> RunPaths | None:
         """The directories the run's engine used, from the runs root and the run ID, its
         lineage root's for a Resume (req. 10), or None when the projection has no runs root:

@@ -1,0 +1,4 @@
+lots:
+  - {id: G6-RUNNER-RESULT-RAW, status: proposed, proposed_by: G6-RUNNER-TASK-READS, track: T5, goal: G6, brief: lots/g6-runner-result-raw.md, route: sonnet, needs: [], max_usd: 5, max_turns: 100,
+     exit_check: "uv run -q --locked pytest -q packages/spectio-server/tests/security/test_runner_result_raw.py packages/spectio-server/tests/security/test_runner_task_reads.py",
+     writes: [packages/spectio-server/src/spectio_server/**, packages/spectio-server/tests/security/**, packages/spectio/src/spectio/runner/**, docs/specs/api-and-data-model.md, .autopilot/queue.d/G6-RUNNER-RESULT-RAW.yaml]}

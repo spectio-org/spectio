@@ -31,11 +31,11 @@ import posixpath
 import stat
 import time
 from collections import Counter, deque
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import AbstractContextManager, ExitStack, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from spectio.runner.rundir import run_paths
 from spectio_server.files.confine import (
@@ -43,6 +43,7 @@ from spectio_server.files.confine import (
     Entry,
     NotAllowed,
     NotFound,
+    RemoteRoot,
     Root,
     entry_confined,
     list_confined,
@@ -91,9 +92,11 @@ class Where:
     runs_root: Path
     run_id: str
     results_dir: str
+    # central mode: the run's `launch` directory on its owner's runner (`stat`, listing, text)
+    remote: Callable[[str], RemoteRoot] | None = None
 
     def roots(self) -> AbstractContextManager[tuple[Root | None, Root | None]]:
-        return _roots(self)
+        return _roots(self) if self.remote is None else _remote_roots(self, self.remote)
 
     def shown(self, entry: Entry) -> bool:
         """Not an engine directory, and a name the raw route serves (SEC-P3T31-04)."""
@@ -218,6 +221,27 @@ def check_rel(path: str) -> PurePosixPath | None:
     if any(part.casefold() in ENGINE_DIRS for part in rel.parts):
         raise NotAllowed("not a results file: the engine's own directory")
     return rel
+
+
+@contextmanager
+def _remote_roots(
+    where: Where, remote: Callable[[str], RemoteRoot]
+) -> Iterator[tuple[Root | None, Root | None]]:
+    """`_roots` through the runner: only a results directory in the launch directory, which is
+    all the runner serves of one; no link is followed, so no work directory."""
+    launch_dir = str(run_paths(where.runs_root, where.run_id).launch_dir)
+    if not _holds(launch_dir, where.results_dir):
+        raise NotFound("results outside the launch directory are not read through a runner yet")
+    rel = where.results_dir[len(launch_dir) + 1 :]
+    top = remote("launch")
+    root: RemoteRoot | None = top.sub(safe_rel(rel).parts) if rel else top
+    try:
+        if root is not None:
+            root.entries(())
+    except NotFound:
+        root = None
+    # the readers of a results directory use only what a RemoteRoot does (list, stat, open)
+    yield cast("Root | None", root), None
 
 
 @contextmanager

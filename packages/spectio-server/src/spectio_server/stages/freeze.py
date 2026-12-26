@@ -91,6 +91,7 @@ class StageSources:
     runs_root: Path | None
     data_dir: Path | None = None
     pool: FilePool | None = None  # where the files are read; None: on the caller's thread
+    central: bool = False  # events carry paths of the users' runners, not of this server
 
 
 class _NoAliasLoader(yaml.SafeLoader):

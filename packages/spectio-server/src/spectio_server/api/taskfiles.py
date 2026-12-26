@@ -22,6 +22,7 @@ import errno
 import logging
 import re
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
@@ -34,6 +35,7 @@ from sqlalchemy import Connection, select
 from spectio_server import authz
 from spectio_server.api.models import TaskFiles
 from spectio_server.api.problems import Invalid, Problem, not_found
+from spectio_server.api.runner_dirs import remote_dirs
 from spectio_server.api.runs_read import read
 from spectio_server.files.confine import MAX_READ, TAIL, NotAllowed, NotFound
 from spectio_server.files.pool import READ_TIMEOUT_S, Stalled
@@ -120,9 +122,12 @@ def load_attempt(conn: Connection, task_id: str, n: int, runs_root: Path) -> Att
 def _attempt(request: Request, task_id: str, n: int) -> AttemptFiles:
     with read(request) as conn:
         found = load_attempt(conn, task_id, n, request.app.state.settings.runs_root)
+        run_id = conn.execute(select(tasks.c.run_id).where(tasks.c.id == task_id)).scalar()
     if found is None:
         raise not_found(f"no attempt {n} of task {task_id[:64]!r}")
-    return found
+    if request.app.state.central is None or found.observed:
+        return found
+    return replace(found, remote=remote_dirs(request, str(run_id), found.run_id))
 
 
 def _marks(request: Request, task_id: str, paths: tuple[str, ...]) -> dict[str, dict[str, Any]]:
@@ -150,7 +155,9 @@ def _outputs(request: Request, task_id: str, attempt: AttemptFiles) -> list[dict
     if attempt.outputs is None:
         return None
     marks = _marks(request, task_id, attempt.outputs) if attempt.outputs else {}
-    states = in_pool(request, lambda: output_states(attempt)) if attempt.outputs else {}
+    states = {}
+    if attempt.outputs:
+        states = in_pool(request, lambda: output_states(attempt), direct=attempt.remote is not None)
     found = []
     for path in attempt.outputs:
         mine = marks.get(path, {})
@@ -177,15 +184,20 @@ def in_pool(
     missing: str = "log-not-found",
     refused_missing: bool = False,
     on_done: Callable[[], None] | None = None,
+    direct: bool = False,
 ) -> Any:
-    """`job()` in the routes' file pool, its refusals mapped to problems (one mapping for every
-    file route: CR-P3T28-01 r4): `503 runner-offline`, `415 binary-file`, `410 log-cleaned`,
+    """`job()` in the routes' file pool (`direct`: on this thread, for a read through a runner,
+    which waits on the channel's own timeout, not on a mount), its refusals mapped to problems
+    (one mapping for every file route: CR-P3T28-01 r4): `503 runner-offline`, `415 binary-file`,
+    `410 log-cleaned`,
     `409 run-dir-unreachable`,
     `422 file-not-allowed` (`404 <missing>` with `refused_missing`, as a run log answers it),
     and `404 <missing>`. `on_done()` runs once the pool job is over (`FilePool.run`). Any
     other file system error is `503` for `EIO` and `ESTALE`, else
     `404`, with a fixed text, and is logged (CR-P3T28-02 r4)."""
     try:
+        if direct:
+            return job()
         return request.app.state.files.run(job, timeout_s or READ_TIMEOUT_S, on_done)
     except Stalled as exc:
         raise Problem(503, "runner-offline", "File system not answering", str(exc)) from None
@@ -217,7 +229,7 @@ def _iso(mtime: float | None) -> str | None:
 @router.get("/tasks/{task_id}/attempts/{n}/files", response_model=TaskFiles)
 def task_files(request: Request, task_id: str, n: int) -> Response:
     attempt = _attempt(request, task_id, n)
-    files = in_pool(request, lambda: list_task_files(attempt))
+    files = in_pool(request, lambda: list_task_files(attempt), direct=attempt.remote is not None)
     outputs = _outputs(request, task_id, attempt)
     body = TaskFiles.model_validate(
         {
@@ -268,6 +280,7 @@ def task_file(
     served = in_pool(
         request,
         lambda: read_task_file(attempt, name, max_bytes=tail, byte_range=byte_range),
+        direct=attempt.remote is not None,
     )
     headers = dict(HEADERS)
     if download:

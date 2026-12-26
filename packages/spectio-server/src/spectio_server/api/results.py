@@ -35,6 +35,7 @@ import logging
 import re
 import threading
 from collections.abc import Callable, Iterable, Iterator
+from dataclasses import replace
 from pathlib import PurePosixPath
 from typing import Annotated, Any
 from urllib.parse import quote
@@ -46,6 +47,7 @@ from starlette.types import Receive, Scope, Send
 from spectio_server import authz
 from spectio_server.api.models import Results, ResultStat
 from spectio_server.api.problems import Invalid, Problem, not_found
+from spectio_server.api.runner_dirs import remote_dirs
 from spectio_server.api.runs_read import read, results_of, run_row
 from spectio_server.api.taskfiles import (
     HEADERS,
@@ -98,6 +100,14 @@ def _where(request: Request, run_id: str) -> tuple[files.Where, bool]:
     return files.Where(runs_root, dir_run_id(row), found), row.state in TERMINAL
 
 
+def _on_runner(request: Request, run_id: str, where: files.Where) -> files.Where:
+    """`where` on the run owner's runner in central mode, for the reads that go through it:
+    the listing, `stat` and `text`. Raw files and the report search do not yet."""
+    if request.app.state.central is None:
+        return where
+    return replace(where, remote=remote_dirs(request, run_id, where.run_id))
+
+
 def _rel(path: str) -> Any:
     try:
         return files.check_rel(path)
@@ -122,11 +132,15 @@ def _survey(request: Request, run_id: str, where: files.Where, ended: bool) -> f
 @router.get("/runs/{run_id}/results", response_model=Results)
 def run_results(request: Request, run_id: str, path: str = "") -> Response:
     where, ended = _where(request, run_id)
+    where = _on_runner(request, run_id, where)
     rel = _rel(path)
     exists, entries, truncated = in_pool(
-        request, lambda: files.list_results(where, rel), missing="not-found"
+        request,
+        lambda: files.list_results(where, rel),
+        missing="not-found",
+        direct=where.remote is not None,
     )
-    found = _survey(request, run_id, where, ended) if exists else None
+    found = _survey(request, run_id, where, ended) if exists and where.remote is None else None
     reports = found.reports if found else []
     body = Results.model_validate(
         {
@@ -197,9 +211,14 @@ def _file_rel(path: str) -> Any:
 
 @router.get("/runs/{run_id}/results/stat/{path:path}", response_model=ResultStat)
 def result_stat(request: Request, run_id: str, path: str) -> Response:
-    where, _ = _where(request, run_id)
+    where = _on_runner(request, run_id, _where(request, run_id)[0])
     rel = _file_rel(path)
-    e = in_pool(request, lambda: files.stat_result(where, rel), missing="not-found")
+    e = in_pool(
+        request,
+        lambda: files.stat_result(where, rel),
+        missing="not-found",
+        direct=where.remote is not None,
+    )
     return stat_response(where.results_dir, path, e)
 
 
@@ -210,13 +229,14 @@ def result_text(
     path: str,
     tail: Annotated[int, Query(ge=1, le=MAX_READ)] = TAIL,
 ) -> Response:
-    where, _ = _where(request, run_id)
+    where = _on_runner(request, run_id, _where(request, run_id)[0])
     rel = _file_rel(path)
     byte_range = _byte_range(request.headers.get("range"))
     served = in_pool(
         request,
         lambda: files.read_result_text(where, rel, max_bytes=tail, byte_range=byte_range),
         missing="not-found",
+        direct=where.remote is not None,
     )
     return text_response(served, HEADERS)
 
