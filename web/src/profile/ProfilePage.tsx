@@ -3,7 +3,7 @@ import "./profile.css";
 import { Button, type MantineColorScheme, Radio, useMantineColorScheme } from "@mantine/core";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useWho } from "../access";
-import { ApiError, type Me, deleteAvatar, putAvatar, registerRunnerToken, signOut } from "../api";
+import { ApiError, type Me, type RunnerRow, deleteAvatar, listRunners, putAvatar, registerRunnerToken, signOut } from "../api";
 import { nextSeq } from "../live";
 import { announceMeChanged, sharedMe } from "../shared";
 import { Icon, type IconName } from "../icons";
@@ -166,6 +166,47 @@ function Identity({ me, focus, onChanged }: { me: Me; focus: boolean; onChanged:
   );
 }
 
+const RUNNERS_EVERY = 5000;
+
+/** The caller's own runners and whether each is connected, read again while the page is open: a plain
+ * user has no other place that says so (Administration → Runners is the admin's). */
+function MyRunners() {
+  const [runners, setRunners] = useState<RunnerRow[] | null>(null);
+  const [failed, setFailed] = useState("");
+  useEffect(() => {
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const read = () =>
+      listRunners()
+        .then(
+          (r) => live && (setRunners(r.runners.filter((x) => x.status !== "revoked")), setFailed("")),
+          (e: Error) => live && setFailed(e.message),
+        )
+        .finally(() => {
+          if (live) timer = setTimeout(read, RUNNERS_EVERY);
+        });
+    read();
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, []);
+  if (failed) return <p className="sp-sub">Your runners could not be read. {failed}</p>;
+  if (!runners) return null;
+  return (
+    <div role="status" aria-label="Your runners">
+      {runners.length === 0 && <p className="sp-sub">No runner has connected yet.</p>}
+      {runners.map((r) => (
+        <p key={r.id} className="sp-sub">
+          {r.online
+            ? `Runner on ${r.host ?? r.id}: online.`
+            : `Runner on ${r.host ?? r.id}: offline. Run spectio runner connect again on that machine.`}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 /** Central mode: the command that binds a runner to this account (P4 plan §3). Its token is kept in
  * this page's memory only and the server cannot show it again, so it outlives a fold of the card. */
 function ConnectRunner() {
@@ -206,6 +247,7 @@ function ConnectRunner() {
         </Button>
       )}
       {error && <p role="alert" className="sp-photo-error">Could not get a command. {error}</p>}
+      <MyRunners />
     </Card>
   );
 }

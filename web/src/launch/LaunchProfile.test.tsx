@@ -183,6 +183,7 @@ test("a list with nothing usable: a line with a link to Compute, and the summary
 test("the lists cannot be read: Retry, and Launch sends no profile", async () => {
   const posted = launchWith(() => json(500, { title: "boom", detail: "boom" }));
   expect(await screen.findByText("Profiles could not be read")).toBeInTheDocument();
+  expect(screen.getByText("boom")).toBeInTheDocument(); // the server's reason, such as an offline runner
   expect(screen.getByText("The server's default profile will be used")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   await load();

@@ -126,7 +126,7 @@ export function useLaunchForm({
   // The execution profiles and their computes (#408): the profile chosen is the one Launch sends
   const [profiles, setProfiles] = useState<ExecutionProfileList | null>(null);
   const [computes, setComputes] = useState<Compute[]>([]);
-  const [profilesFailed, setProfilesFailed] = useState(false);
+  const [profilesFailed, setProfilesFailed] = useState<boolean | string>(false); // the server's reason
   const [profileName, setProfileName] = useState<string | null>(null);
   // The catalog (ui-spec §4.7.1): the entry chosen in the picker, and the one the loaded pipeline came from
   const [catalog, setCatalog] = useState<CatalogList | null>(null);
@@ -179,7 +179,7 @@ export function useLaunchForm({
   const loadProfiles = () =>
     Promise.all([listExecutionProfiles(), listComputes()]).then(
       ([list, backends]) => (setProfiles(list), setComputes(backends.items), setProfilesFailed(false)),
-      () => setProfilesFailed(true),
+      (e: Error) => setProfilesFailed(e.message || true),
     );
   const loadCatalog = () =>
     listCatalog().then(

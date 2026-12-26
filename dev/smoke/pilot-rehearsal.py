@@ -33,7 +33,9 @@ import sys
 import tempfile
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -84,16 +86,37 @@ def build_bridges(out: Path, env: dict[str, str]) -> None:
     shutil.copytree(bridges / "snakemake-logger-plugin-spectio" / logger, out / logger)
 
 
-def rehearse(
-    root: Path, node: Path, compute: str, passed: list[str], spectio: Path | None
-) -> tuple[str, int]:
-    """The run's last state and its jobs; `passed` collects the steps that passed, as they do.
+@dataclass
+class Central:
+    """The started central server, its folders and the sessions minted in it."""
+
+    root: Path
+    node: Path
+    homes: dict[str, Path]
+    base_env: dict[str, str]
+    origin: str
+    admin_id: str
+    mint: Callable[[str], tuple[str, str]]
+    """A principal's session cookie (name, value): the only shortcut, where SSO would set it."""
+    browser: Callable[[str], Any]
+    """An API client signed in as a principal."""
+    clients: list[Any]
+
+    def invite(self, email: str) -> str:
+        admin = self.browser(self.admin_id)
+        invited = ok(admin.post("/api/v1/admin/users", json={"email": email}), 201).json()
+        assert invited["instance_role"] == "user", invited
+        return str(invited["principal_id"])
+
+
+@contextmanager
+def central_server(root: Path, node: Path, spectio: Path | None = None) -> Iterator[Central]:
+    """A central-mode server on 127.0.0.1 with its own folders under `root` and `node`.
     `node` is a folder on this machine's own disk: the database may not be on a network file
     system, and the head's tmux server is not the user's."""
     homes = {name: root / name for name in ("server-home", "runner-home", "data", "tmp")}
     for folder in homes.values():
         folder.mkdir(mode=0o700)
-    slurm = {n: v for n, v in os.environ.items() if n.startswith("SPECTIO_SLURM_")}
     os.environ.pop("TMUX", None)
     os.environ["TMUX_TMPDIR"] = str(node)
     port = free_port()
@@ -124,70 +147,107 @@ def rehearse(
     from spectio_server.store.schema import users
 
     origin = f"http://127.0.0.1:{port}"
+    clients: list[Any] = []
+    with started(Settings()) as server:
+        thread = threading.Thread(target=server.run, daemon=True)
+        thread.start()
+        app = server.uvicorn.config.app
+
+        def mint(principal: str) -> tuple[str, str]:
+            return cookie_name(f"127.0.0.1:{port}"), app.state.sessions.create(principal)
+
+        def browser(principal: str) -> Any:
+            client = httpx.Client(base_url=origin, headers={"Origin": origin}, timeout=30)
+            client.cookies.set(*mint(principal))
+            clients.append(client)
+            return client
+
+        try:
+            wait("server", 30, lambda: server.uvicorn.started)
+            with app.state.writer.engine.connect() as conn:
+                admin_id = conn.execute(
+                    select(users.c.principal_id).where(users.c.instance_role == "admin")
+                ).scalar_one()
+            yield Central(root, node, homes, base_env, origin, admin_id, mint, browser, clients)
+        finally:
+            for client in clients:
+                client.close()
+            # the runner's open long poll is cut at shutdown: its traceback says nothing
+            logging.getLogger("uvicorn.error").disabled = True
+            server.uvicorn.should_exit = True
+            server.stop.set()
+            thread.join(20)
+
+
+def start_runner(
+    server: Central, token: str, spectio: Path | None = None, extra: dict[str, str] | None = None
+) -> "subprocess.Popen[bytes]":
+    """The real `spectio runner connect`, with an empty home; its output is in `runner.log`."""
+    # engines come from the user's login shell (`bash -l`), as on a login node
+    tools = Path(str(shutil.which("nextflow"))).parent
+    home = server.homes["runner-home"]
+    (home / ".profile").write_text(f'export PATH="{tools}:$PATH"\n')
+    env = dict(
+        server.base_env,
+        **(extra or {}),
+        TMUX_TMPDIR=str(server.node),
+        HOME=str(home),
+        SPECTIO_RUNNER_TOKEN=token,
+    )
+    if spectio is None:
+        env["SPECTIO_BRIDGES_DIR"] = str(server.root / "bridges")
+    exe = spectio or Path(sys.prefix) / "bin" / "spectio"
+    if not exe.exists():  # an overlay environment (`uv run --with`) has no console script
+        exe = Path(__file__).resolve().parents[2] / ".venv" / "bin" / "spectio"
+    with (server.root / "runner.log").open("wb") as log:
+        return subprocess.Popen(
+            [str(exe), "runner", "connect", server.origin],
+            env=env,
+            cwd=home,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+
+
+def stop_runner(runner: "subprocess.Popen[bytes] | None") -> None:
+    if runner is not None and runner.poll() is None:
+        runner.send_signal(signal.SIGINT)
+        try:
+            runner.wait(20)
+        except subprocess.TimeoutExpired:
+            os.killpg(runner.pid, signal.SIGKILL)
+            runner.wait(10)
+
+
+def rehearse(
+    root: Path, node: Path, compute: str, passed: list[str], spectio: Path | None
+) -> tuple[str, int]:
+    """The run's last state and its jobs; `passed` collects the steps that passed, as they do."""
+    slurm = {n: v for n, v in os.environ.items() if n.startswith("SPECTIO_SLURM_")}
     runner: subprocess.Popen[bytes] | None = None
     runner_log = root / "runner.log"
     run_id = ""
     state = "not launched"
     jobs = 0
-    with started(Settings()) as server:
-        thread = threading.Thread(target=server.run, daemon=True)
-        thread.start()
-        app = server.uvicorn.config.app
-        clients = []
-
-        def browser(principal: str) -> Any:
-            """The only shortcut: a session minted here, where SSO would set it."""
-            client = httpx.Client(base_url=origin, headers={"Origin": origin}, timeout=30)
-            client.cookies.set(
-                cookie_name(f"127.0.0.1:{port}"), app.state.sessions.create(principal)
-            )
-            clients.append(client)
-            return client
+    with central_server(root, node, spectio) as server:
+        import httpx2 as httpx
 
         def step(n: int) -> None:
             passed.append(STEPS[n])
             print(f"ok   {STEPS[n]}", flush=True)
 
         try:
-            wait("server", 30, lambda: server.uvicorn.started)
             step(0)
-            with app.state.writer.engine.connect() as conn:
-                admin_id = conn.execute(
-                    select(users.c.principal_id).where(users.c.instance_role == "admin")
-                ).scalar_one()
-            admin = browser(admin_id)
-            invited = ok(admin.post("/api/v1/admin/users", json={"email": EMAIL}), 201).json()
+            principal = server.invite(EMAIL)
             step(1)
-            user = browser(invited["principal_id"])
-            assert invited["instance_role"] == "user", invited
+            user = server.browser(principal)
             ok(user.get("/api/v1/me"), 200)
             ok(user.get("/api/v1/admin/users"), 403)
             step(2)
             token = ok(user.post("/api/v1/runners:register-token", json={}), 201).json()["token"]
             step(3)
-
-            # engines come from the user's login shell (`bash -l`), as on a login node
-            tools = Path(str(shutil.which("nextflow"))).parent
-            (homes["runner-home"] / ".profile").write_text(f'export PATH="{tools}:$PATH"\n')
-            env = dict(
-                base_env,
-                **slurm,
-                TMUX_TMPDIR=str(node),
-                HOME=str(homes["runner-home"]),
-                SPECTIO_RUNNER_TOKEN=token,
-            )
-            if spectio is None:
-                env["SPECTIO_BRIDGES_DIR"] = str(root / "bridges")
-            exe = spectio or Path(sys.executable).parent / "spectio"
-            with runner_log.open("wb") as log:
-                runner = subprocess.Popen(
-                    [str(exe), "runner", "connect", origin],
-                    env=env,
-                    cwd=homes["runner-home"],
-                    stdout=log,
-                    stderr=subprocess.STDOUT,
-                    start_new_session=True,
-                )
+            runner = start_runner(server, token, spectio, slurm)
 
             def connected() -> bool:
                 assert runner is not None and runner.poll() is None, "the runner process ended"
@@ -260,7 +320,7 @@ def rehearse(
         finally:
             if run_id and state not in TERMINAL:  # so that no head outlives the runner
                 try:
-                    clients[-1].post(f"/api/v1/runs/{run_id}:cancel", json={})
+                    server.clients[-1].post(f"/api/v1/runs/{run_id}:cancel", json={})
                     time.sleep(10)
                 except httpx.HTTPError as exc:
                     print(f"     cancel failed: {exc}")
@@ -270,23 +330,10 @@ def rehearse(
                     capture_output=True,
                     timeout=10,
                 )
-            if runner is not None and runner.poll() is None:
-                runner.send_signal(signal.SIGINT)
-                try:
-                    runner.wait(20)
-                except subprocess.TimeoutExpired:
-                    os.killpg(runner.pid, signal.SIGKILL)
-                    runner.wait(10)
+            stop_runner(runner)
             if len(passed) < len(STEPS) and runner_log.exists():
                 print("--- runner log, last lines ---")
                 print("\n".join(runner_log.read_text(errors="replace").splitlines()[-25:]))
-            for client in clients:
-                client.close()
-            # the runner's open long poll is cut at shutdown: its traceback says nothing
-            logging.getLogger("uvicorn.error").disabled = True
-            server.uvicorn.should_exit = True
-            server.stop.set()
-            thread.join(20)
     return state, jobs
 
 

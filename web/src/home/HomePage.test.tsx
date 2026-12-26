@@ -356,7 +356,7 @@ test("a pipeline in the catalog marks step 2 done; a read that fails leaves its 
   expect(await within(steps[1]).findByText("1 pipeline in the Launchpad.")).toBeInTheDocument();
   expect(steps[1]).toHaveAttribute("data-state", "done");
   expect(within(steps[1]).getByRole("link", { name: "Open the Launchpad" })).toHaveAttribute("href", "/catalog");
-  expect(await within(steps[0]).findByText("The computes could not be read.")).toBeInTheDocument();
+  expect(await within(steps[0]).findByText(/^The computes could not be read\. \S/)).toBeInTheDocument();
   expect(steps[0]).toHaveAttribute("data-state", "unknown");
   expect(within(steps[0]).getByRole("link", { name: "Set up a compute" })).toHaveAttribute("href", "/compute");
   expect(screen.getByText("1 of 3 done")).toBeInTheDocument();

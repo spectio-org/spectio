@@ -3365,3 +3365,12 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
 - **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
 - **Update (steer, 2026-12-26 00:50):** *Assumed: steering:* (a). The work is good; the check asked for a run that succeeds, and a runner cannot follow a run on macOS. Lot G6-PILOT-REHEARSAL-LAND lands it with its real result (8 of 10 steps, run failed). Nothing to do on your side.
+
+### #271 · Home does not say that your runner is offline (G6-PILOT-WEB, 2026-12-26)
+
+- **Context:** [web walk](../research/pilot-path-2026-12-25.md#web-pages). On a central server, with the runner stopped, Home shows a launched run as "Cancelling" or "Queued" with no word about the runner. Account, Launch and the run page's log and results tabs do say it.
+- **Options:**
+  - (a) a one-line notice at the top of Home when the user has runners and none is online, with a link to Account;
+  - (b) the same words on the run's row in "Running now";
+  - (c) leave it: the run page says it once opened.
+- **Recommendation:** (a). It is a layout change on Home, so nothing is built until you choose.

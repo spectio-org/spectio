@@ -39,6 +39,8 @@ Give both packages in one command: `spectio` depends on `spectio-sdk`. The branc
 
 4. Look for `connected as runner …`, then detach with `Ctrl-b d`. Come back with `tmux attach -t spectio-runner`.
 
+5. The **Account** page, under **Connect a runner**, then says that the runner on your machine is online, or offline once it stops.
+
 ## Later
 
 - **Restart** (after a reboot, or `Ctrl-C`): run `spectio runner connect https://<server>` in tmux again. The credential kept by the first connect is used; no new token is needed.

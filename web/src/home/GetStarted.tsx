@@ -28,13 +28,13 @@ interface Step {
 /** `null` while loading, `false` when the read failed (the step then says so and keeps its link). */
 type Read<T> = T | null | false;
 
-function useRead<T>(read: (signal: AbortSignal) => Promise<T>): Read<T> {
+function useRead<T>(read: (signal: AbortSignal) => Promise<T>, onError?: (why: string) => void): Read<T> {
   const [value, setValue] = useState<Read<T>>(null);
   useEffect(() => {
     const controller = new AbortController();
     read(controller.signal)
       .then(setValue)
-      .catch(() => !controller.signal.aborted && setValue(false));
+      .catch((e: Error) => !controller.signal.aborted && (setValue(false), onError?.(e.message)));
     return () => controller.abort();
     // `read` is a module-level API function: one read per mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -113,7 +113,8 @@ function StepCard({ step, next }: { step: Step; next: boolean }) {
 /** The "Get started" card: a compute, a pipeline in the catalog, a first run. */
 export function GetStarted({ runs, total }: { runs: Run[]; total: number }) {
   const navigate = useNavigate();
-  const computes = useRead(listComputes);
+  const [computesWhy, setComputesWhy] = useState(""); // the server's reason, such as an offline runner
+  const computes = useRead(listComputes, setComputesWhy);
   const catalog = useRead(listCatalog);
 
   const usable = computes ? computes.items.filter((c) => c.usable) : [];
@@ -127,7 +128,7 @@ export function GetStarted({ runs, total }: { runs: Run[]; total: number }) {
       state: stateOf(computes, () => usable.length > 0),
       status:
         computes === false
-          ? "The computes could not be read."
+          ? `The computes could not be read. ${computesWhy}`.trim()
           : usable.length > 0
             ? `${usable.map((c) => c.label ?? c.name).slice(0, 2).join(" and ")} ${usable.length === 1 ? "is" : "are"} ready${usable.length > 2 ? `, and ${usable.length - 2} more` : ""}.`
             : "No compute is ready yet.",

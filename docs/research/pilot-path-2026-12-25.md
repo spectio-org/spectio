@@ -116,9 +116,32 @@ From the run's first file to the end of Nextflow: 13 min 51 s, of which the jobs
 
 The runner logged `spool of run_… refused; read again once it is private` once again; the run's state still reached the server.
 
+## Web pages
+
+2026-12-26, one Mac, `dev/smoke/pilot-web.py`: the rehearsal's central server with the built `web/dist`, an invited user's session cookie in a headless Chromium, and the real `runner connect` started from the command that the Account page shows. A step passes on what the page shows. On macOS the run stays queued ([rehearsal](#rehearsal)), so the pages are judged, not the run.
+
+Web path: 13/14 steps, 1 open
+
+| Step | Result | Cause |
+|---|---|---|
+| Home as a plain user | passed | |
+| Account gives the connect command | passed | |
+| The runner is listed online | passed, after a fix | no page listed a plain user's runners; the Account card now does |
+| Launch takes the Git URL of `nextflow-io/hello` | passed | the revision is required and typed by hand (`master`) |
+| The compute is offered | passed | both computes of the runner are shown |
+| The launch is accepted; the run page opens | passed | |
+| Log tab; task tab | passed | "This log is not written yet"; "No task matches these filters" |
+| Runner stopped: Home says it is offline | **open** | once a run exists, Home shows it as "Cancelling" and says nothing about the runner (inbox #271) |
+| Runner stopped: Account, the log tab and the results tab say so | passed | |
+| Runner stopped: Launch says so | passed, after a fix | it said "Profiles could not be read" without the server's reason; it now shows it |
+
+Home's "Get started" card, shown before any run, hid the same reason and now gives it (web test; not part of the walk).
+
+Not shown: real SSO, the ingress, a successful run, task rows. The walk also saw the built-in `slurm` compute offered as ready, and selected by default, on a runner machine without SLURM; what a launch there says was not tried **[to be validated]**.
+
 ## Not blockers, to check before inviting
 
-- One launch from the web page (the [Git install](#git-install) was done on a login node).
+- One launch from the web page on the pilots' instance (the [web walk](#web-pages) was on a Mac).
 - The instance the pilots use runs a build that has these fixes, and its OIDC secret is set **[to be validated]**.
 - The catalog is empty until an administrator publishes an entry.
 - One real sign-in by a second, non-admin account.

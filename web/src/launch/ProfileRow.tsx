@@ -21,7 +21,7 @@ interface Props {
   allProfiles: ExecutionProfile[];
   /** The lists were read. */
   loaded: boolean;
-  failed: boolean;
+  failed: boolean | string;
   chosen: Resolved | null;
   /** The catalog entry's name when its list of profiles limits the choice. */
   fromEntry: string | null;
@@ -134,6 +134,7 @@ export function ProfileRow({ offered, computes, allProfiles, loaded, failed, cho
     return (
       <div className="launch-env-state">
         <p className="sp-alert">Profiles could not be read</p>
+        {typeof failed === "string" && <p className="sp-muted">{failed}</p>}
         <Button variant="default" onClick={onRetry}>Retry</Button>
         <p className="sp-muted">The server's default profile will be used</p>
       </div>

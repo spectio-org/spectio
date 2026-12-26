@@ -299,3 +299,17 @@ test("connect a runner is absent in single mode", async () => {
   await screen.findByRole("heading", { name: "Config paths" });
   expect(screen.queryByRole("heading", { name: "Connect a runner" })).toBeNull();
 });
+
+test("Connect a runner: the caller's runners say whether they are connected; a revoked one is left out", async () => {
+  const runner = (id: string, online: boolean, status = "active") => ({ id, host: `${id}.example.org`, version: "0.0.1", status, online });
+  serve({
+    "/api/v1/auth/config": { mode: "central", methods: ["oidc"], providers: [] },
+    [ME_URL]: ME,
+    "/api/v1/runners": { runners: [runner("on", true), runner("off", false), runner("gone", false, "revoked")] },
+  });
+  app("/account");
+  const list = await screen.findByRole("status", { name: "Your runners" });
+  expect(list).toHaveTextContent("Runner on on.example.org: online.");
+  expect(list).toHaveTextContent("Runner on off.example.org: offline. Run spectio runner connect again on that machine.");
+  expect(list).not.toHaveTextContent("gone");
+});
