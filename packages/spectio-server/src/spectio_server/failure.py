@@ -25,7 +25,7 @@ import threading
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 
@@ -39,13 +39,22 @@ from spectio.runner.rundir import private_dir, read_small, run_paths, write_file
 from spectio.runner.sacct import BATCH, JOB_ID, SacctLimiter, SacctRow
 from spectio_sdk.events import NextflowTrace
 from spectio_server import efficiency
-from spectio_server.files.confine import NotAllowed, NotFound, open_confined, read_at, safe_rel
+from spectio_server.api.problems import Problem
+from spectio_server.files.confine import (
+    NotAllowed,
+    NotFound,
+    RemoteRoot,
+    open_confined,
+    read_at,
+    safe_rel,
+)
 from spectio_server.files.pool import FilePool, Stalled
 from spectio_server.files.taskfiles import (
     AttemptFiles,
     Binary,
     attempt_dir,
     read_task_file,
+    remote_log,
     run_root,
 )
 from spectio_server.projector.runs import TERMINAL as RUN_ENDED
@@ -725,6 +734,8 @@ class Context:
     measures: Measures
     stall: "StallWatch | None" = None  # the server's watch, when it has one (FU-P3-126)
     depictio: "Depictio | None" = None  # None: this server sends nothing to depictio
+    # central mode: (run, directories' run) to its `launch` and `work` on the owner's runner
+    remote: Callable[[str, str], Callable[[str], RemoteRoot]] | None = None
 
 
 def on_slurm(environment: dict[str, Any] | None, settings: Settings) -> bool:
@@ -761,7 +772,8 @@ def build_failures(
 ) -> tuple[list[dict[str, Any]], int]:
     """Each job whose last attempt failed, the first `limit` in the order their failed attempt
     started, and how many there are. The file reads (log tails, the run's sacct cache) run in
-    the file pool; a pool that does not answer in time leaves the tails null."""
+    the file pool; a pool that does not answer in time leaves the tails null. A central server's
+    tails are read through the owner's runner instead, and are null when it does not answer."""
     failed = tasks.c.run_id == run_id, tasks.c.state == "failed"
     total = conn.execute(select(func.count()).where(*failed)).scalar_one()
     rows = conn.execute(
@@ -785,21 +797,30 @@ def build_failures(
         .order_by(attempts.c.created_at, attempts.c.id)
         .limit(limit)
     ).all()
+    run = conn.execute(
+        select(
+            runs.c.created_at,
+            runs.c.started_at,
+            runs.c.ended_at,
+            runs.c.environment,
+            runs.c.origin,
+        ).where(runs.c.id == run_id)
+    ).one()
     files = [_files(ctx.runs_root, dirs, engine, r) for r in rows]
+    if ctx.remote is not None and run.origin != "cli-observed" and rows:
+        remote = ctx.remote(run_id, dirs)
+        files = [replace(f, remote=remote) for f in files]
 
     def read() -> list[str | None]:
         ctx.accounting.load(run_id)
-        return [_log_tail(f) for f in files]
+        return [None if f.remote else _log_tail(f) for f in files]
 
     try:
         tails = ctx.files.run(read, ctx.timeout_s)
     except Stalled:
         tails = [None] * len(rows)
-    run = conn.execute(
-        select(runs.c.created_at, runs.c.started_at, runs.c.ended_at, runs.c.environment).where(
-            runs.c.id == run_id
-        )
-    ).one()
+    if any(f.remote for f in files):  # on this thread: the channel has its own timeout
+        tails = _remote_tails(files, ctx.timeout_s)
     # Snakemake's state comes from its own message (§13.7); a run not on SLURM never asks
     if engine == "nextflow" and on_slurm(run.environment, ctx.settings):
         jobs = ((r.native_id, r.work_dir) for r in rows)
@@ -830,6 +851,22 @@ def build_failures(
             }
         )
     return found, total
+
+
+def _remote_tails(files: list[AttemptFiles], budget_s: float) -> list[str | None]:
+    """The log tails through the runner. Once it is offline or busy, or `budget_s` has gone, the
+    rest stay null: a run page never fails, nor waits for every job, because of its runner."""
+    tails: list[str | None] = [None] * len(files)
+    until = time.monotonic() + budget_s
+    for i, f in enumerate(files):
+        if time.monotonic() >= until:
+            break
+        try:
+            tails[i] = _log_tail(f)
+        except Problem as exc:
+            if exc.status != 502:  # 502: this file could not be read, the others may be
+                break
+    return tails
 
 
 # T1 issue 9: the job's own log, when SLURM killed it for using too much memory.
@@ -864,7 +901,8 @@ def _log_tail(attempt: AttemptFiles) -> str | None:
         names = [".command.log", ".command.err"]
     for name in names:
         try:
-            text = read_task_file(attempt, name).text
+            read = read_task_file if attempt.remote is None else remote_log
+            text = read(attempt, name).text
         except (NotFound, NotAllowed, Binary, OSError):
             continue
         tail = "\n".join(text.splitlines()[-LOG_TAIL_LINES:])

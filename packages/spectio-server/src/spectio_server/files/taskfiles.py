@@ -445,6 +445,10 @@ class TaskDir:
 
     attempt: AttemptFiles
 
+    @property
+    def remote(self) -> Callable[[str], RemoteRoot] | None:
+        return self.attempt.remote
+
     def roots(self) -> AbstractContextManager[tuple[Root | None, Root | None]]:
         return _task_roots(self.attempt)
 
@@ -475,19 +479,58 @@ def _task_roots(attempt: AttemptFiles) -> Iterator[tuple[Root | None, Root | Non
     rel = _work_rel(attempt)
     if rel is None:
         raise NotFound("no work directory recorded for this attempt")
+    if attempt.remote is not None:
+        yield _remote_task(attempt, attempt.remote, rel), None  # no link of `work/` is followed
+        return
     with _root(attempt, "work") as work:
         task: Root | None
         try:
             task = open_dir(work, rel)
         except NotFound:
-            if attempt.state not in OPEN_STATES:
-                raise Cleaned(f"the work directory was cleaned: tried {attempt.work_dir}") from None
+            _cleaned_if_ended(attempt)
             task = None  # not visible yet on a shared file system
         try:
             yield task, work
         finally:
             if task is not None:
                 os.close(task.fd)
+
+
+def _cleaned_if_ended(attempt: AttemptFiles) -> None:
+    if attempt.state not in OPEN_STATES:
+        raise Cleaned(f"the work directory was cleaned: tried {attempt.work_dir}")
+
+
+def _remote_task(
+    attempt: AttemptFiles, remote: Callable[[str], RemoteRoot], rel: PurePosixPath
+) -> Root | None:
+    """`_task_roots`' task directory on the run owner's runner."""
+    task = remote("work").sub(rel.parts)
+    try:
+        task.entries(())
+    except NotFound:
+        _cleaned_if_ended(attempt)
+        return None
+    # the readers of a work directory use only what a RemoteRoot does (list, stat, open)
+    return cast(Root, task)
+
+
+def remote_log(attempt: AttemptFiles, name: str) -> Served:
+    """The last TAIL bytes of the job's log `name` on its runner: one open and one read of the
+    file, where `read_task_file` also asks for the folders on the way. Not for `.command.run`,
+    which it does not hide. Raises NotAllowed, NotFound or Binary."""
+    check_name(attempt, name)
+    if attempt.remote is None:
+        raise NotFound("not a run of a runner")
+    if attempt.engine == "snakemake":
+        root, rel = attempt.remote("launch"), safe_rel(name)
+    else:
+        dir_rel = _work_rel(attempt)
+        if dir_rel is None:
+            raise NotFound("no work directory recorded for this attempt")
+        root, rel = attempt.remote("work"), dir_rel / name
+    with open_confined(root, rel) as f:
+        return read_text(f, name)
 
 
 # --- Reading --------------------------------------------------------------------------------

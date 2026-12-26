@@ -62,6 +62,7 @@ from spectio_server.files import images
 from spectio_server.files import results as files
 from spectio_server.files.confine import MAX_READ, TAIL, NotAllowed
 from spectio_server.files.pool import READ_TIMEOUT_S
+from spectio_server.files.taskfiles import TaskDir
 from spectio_server.projector.runs import TERMINAL
 
 log = logging.getLogger(__name__)
@@ -109,7 +110,7 @@ def _on_runner(request: Request, run_id: str, where: files.Where) -> files.Where
 
 
 def _remote(where: files.Tree) -> bool:
-    return isinstance(where, files.Where) and where.remote is not None
+    return isinstance(where, files.Where | TaskDir) and where.remote is not None
 
 
 def _rel(path: str) -> Any:

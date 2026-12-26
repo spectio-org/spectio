@@ -9,6 +9,8 @@ listing and refused by the others, so the job files are served only by the Job f
 work directory has no report viewer, so `.html` and `.htm` are attachments. Problems as the Job
 files routes: `404 not-found` (a Snakemake attempt, one of a run started from a terminal, no
 work directory recorded, no such file), `410 log-cleaned`, `409 run-dir-unreachable`.
+A central server reads through the run owner's runner (`503 runner-offline`), which follows no
+link in `work/`: there a link is listed as one that leaves, and refused.
 """
 
 from typing import Annotated, Any
@@ -62,7 +64,10 @@ def workdir(request: Request, task_id: str, n: int, path: str = "") -> Response:
     tree, root = _tree(request, task_id, n)
     rel = _rel(path, file=False)
     exists, entries, truncated = in_pool(
-        request, lambda: files.list_results(tree, rel), missing="not-found"
+        request,
+        lambda: files.list_results(tree, rel),
+        missing="not-found",
+        direct=tree.remote is not None,
     )
     body = WorkDir.model_validate(
         {
@@ -80,7 +85,12 @@ def workdir(request: Request, task_id: str, n: int, path: str = "") -> Response:
 def workdir_stat(request: Request, task_id: str, n: int, path: str) -> Response:
     tree, root = _tree(request, task_id, n)
     rel = _rel(path)
-    e = in_pool(request, lambda: files.stat_result(tree, rel), missing="not-found")
+    e = in_pool(
+        request,
+        lambda: files.stat_result(tree, rel),
+        missing="not-found",
+        direct=tree.remote is not None,
+    )
     return stat_response(root, path, e)
 
 
@@ -99,6 +109,7 @@ def workdir_text(
         request,
         lambda: files.read_result_text(tree, rel, max_bytes=tail, byte_range=byte_range),
         missing="not-found",
+        direct=tree.remote is not None,
     )
     return text_response(served, HEADERS)
 

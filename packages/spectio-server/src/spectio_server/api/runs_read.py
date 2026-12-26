@@ -321,6 +321,7 @@ def context(request: Request) -> Context:
         state.measures,
         state.stall,
         state.depictio,
+        None if state.central is None else lambda run_id, dirs: remote_dirs(request, run_id, dirs),
     )
 
 
