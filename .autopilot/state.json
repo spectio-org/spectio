@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-25T23:42:26Z",
+  "updated_at": "2026-12-26T01:48:56Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2553,6 +2553,15 @@
       "finished_at": null,
       "outputs": [],
       "notes": "FAIL exit_check: 'test -s dev/smoke/pilot-rehearsal.py && grep -Eq '^Rehearsal: [0-9]+/[0-9]+ steps, engine (nextflow|test engine), run succeeded' docs/research/pilot-path-2026-12-25.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261225T230928Z-G6-PILOT-REHEARSAL.check.log)"
+    },
+    "G6-PILOT-REHEARSAL-LAND": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-26T01:48:56Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
     }
   }
 }
