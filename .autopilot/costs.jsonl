@@ -469,3 +469,4 @@
 {"at": 1798250805.774836, "usd": 0.9110666, "kind": "lot", "step": "G6-RUNNER-LOGS"}
 {"at": 1798256474.6956182, "usd": 1.474786, "kind": "lot", "step": "G6-RUNNER-SLURM-LIVE"}
 {"at": 1798256714.402648, "usd": 1.2424384, "kind": "steer", "step": "steer"}
+{"at": 1798259900.122993, "usd": 0.6613267999999999, "kind": "lot", "step": "G6-PILOT-INSTALL"}
