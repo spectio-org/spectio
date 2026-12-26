@@ -3305,7 +3305,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Kept:** every run's `launch/` and `.spectio/`, the image cache, the test data.
 - **Options:** (a) delete the whole list, in a SLURM job: about 1.5 million files left; (b) only the conda environments: about 2.3 million left; (c) delete nothing: no corpus round starts.
 - **Recommendation:** (a). The open rounds rebuild the environments they need.
-- **State:** open, **not assumed**. Nothing is deleted until you answer.
+- **State:** decided (Thomas, 2026-12-26): a smaller list, `../scratch-clean-2026-12-26.md` (private): 1109 paths, 8.0 million files, about 6.7 million left. It keeps the 285 conda environments that the logs of the 50 green Snakemake pipelines name; the package list of the 458 others is saved first. Done by hand in SLURM jobs (record 660057, delete 660058), then a new count; the lot G3-SCRATCH-CLEAN is not needed.
 - **Update (steer, 2026-12-25 21:15):** this answer now holds back everything that runs on the cluster: round 20 (off-catalog pipelines), then rounds 21 and 22 (the red pipelines). Their launch values are being prepared meanwhile. Once you answer, the next steering review admits the clean-up lot G3-SCRATCH-CLEAN.
 - **Update (steer, 2026-12-25 21:45):** the launch values of rounds 21 (19 pipelines) and 22 (45) are ready. Only their launcher is still being written; after that, nothing useful is left to prepare without this answer.
 - **Update (steer, 2026-12-25 22:00):** the launcher is ready and tested without a server. Rounds 20, 21 and 22 now wait for this answer only.
