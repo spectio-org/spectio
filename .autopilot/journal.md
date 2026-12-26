@@ -1367,3 +1367,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-26 00:42 lot G6-PILOT-REHEARSAL (sonnet): failed, cost $1.2231825; FAIL exit_check: 'test -s dev/smoke/pilot-rehearsal.py && grep -Eq '^Rehearsal: [0-9]+/[0-9]+ steps, engine (nextflow|test engine), run succeeded' docs/research/pilot-path-2026-12-25.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261225T230928Z-G6-PILOT-REHEARSAL.check.log)
 - 2026-12-26 00:42 lot G6-PILOT-REHEARSAL (sonnet): track T5 paused, cost $0; two failed lots in this run
 - 2026-12-26 00:46 lot steer (opus): steer (nothing ready), cost $1.7149140000000003
+- 2026-12-26 02:18 lot steer (opus): steer (nothing ready), cost $0.7717262
