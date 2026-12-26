@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-26T03:45:22Z",
+  "updated_at": "2026-12-26T04:39:29Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2583,10 +2583,10 @@
     },
     "G6-PILOT-INSTALL": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-26T03:45:22Z",
-      "finished_at": null,
+      "finished_at": "2026-12-26T04:39:29Z",
       "outputs": [],
       "notes": ""
     }
