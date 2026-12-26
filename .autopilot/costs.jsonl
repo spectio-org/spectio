@@ -476,3 +476,4 @@
 {"at": 1798263348.568175, "usd": 1.5006996999999997, "kind": "lot", "step": "G6-PILOT-WEB"}
 {"at": 1798263962.4046369, "usd": 0.9097746000000001, "kind": "lot", "step": "G6-RUNNER-RESULT-RAW"}
 {"at": 1798266117.590368, "usd": 0.5521129, "kind": "lot", "step": "G6-LAUNCH-STARTUP"}
+{"at": 1798266399.478809, "usd": 1.3973258, "kind": "steer", "step": "steer"}
