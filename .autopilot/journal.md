@@ -1378,3 +1378,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-26 06:36 lot G6-PILOT-WEB (sonnet): done, cost $1.5006996999999997
 - 2026-12-26 06:37 lot T5-PROGRESS-RUNNER (refract): done, cost $0.29934170000000004
 - 2026-12-26 06:46 lot G6-RUNNER-RESULT-RAW (sonnet): done, cost $0.9097746000000001
+- 2026-12-26 07:23 lot G6-LAUNCH-STARTUP (sonnet): done, cost $0.5521129
