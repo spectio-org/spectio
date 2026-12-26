@@ -86,7 +86,7 @@ Seen and not fixed:
 - **A launch is slow here.** Each Nextflow call of the head (configuration, inspection, the run) took minutes, and `hello` needed well over 15 minutes from launch to end. The cause (the shared file system, the load of the login node, or both) was not isolated **[to be validated]**.
 - The runner logged `spool of run_… refused; read again once it is private` once in each launch that got past the engine check. The same folder read without fault afterwards, and the run's state still reached the server. The cause was not looked for.
 
-Not shown: real SSO, the ingress, an install from Git (the script built the engine plugins itself; since done, [Git install](#git-install)), the web screens, a heavy pipeline, Snakemake.
+Not shown: real SSO, the ingress, an install from Git (the script built the engine plugins itself; since done, [Git install](#git-install)), the web screens, a heavy pipeline, Snakemake (since run, [Snakemake](#snakemake)).
 
 ## Git install
 
@@ -115,6 +115,24 @@ Where the time went, on this one day. Times come from the install log, the run's
 From the run's first file to the end of Nextflow: 13 min 51 s, of which the jobs took 13 s. In each of the three Nextflow calls, about 1 min 40 s to 2 min passed before Nextflow wrote its first log line, and loading its plugins took about another 1 min 40 s to 2 min. Why the file system or node is that slow was not isolated **[to be validated]**.
 
 The runner logged `spool of run_… refused; read again once it is private` once again; the run's state still reached the server.
+
+## Snakemake
+
+2026-12-26, the same login node. [`snakemake-workflows/snakemake-workflow-template`](https://github.com/snakemake-workflows/snakemake-workflow-template) at `v1.3.0`, launched from the central server with `dev/smoke/pilot-rehearsal.py --compute slurm --keep --engine snakemake --workdir .test --params-file .test/config/config.yaml`. The runner was the [Git install](#git-install)'s `spectio`; Snakemake 9.27.2 with the SLURM executor plugin 2.8.0 and `conda` were on the runner's `PATH`. `SPECTIO_SOFTWARE_CACHE` pointed to conda environments that the test corpus had built, so neither launch built one.
+
+Snakemake central run: run succeeded, 9 jobs
+
+That is the second launch, with a time limit of 60 minutes per job (`--time-min 60`): all 10 steps passed, in 33 minutes from start to end. The first, with no limit set, failed (`Snakemake central run: run failed, 8 jobs`, 9 of 10 steps).
+
+| What failed | Why | Now |
+|---|---|---|
+| First launch: the four `fastqc` jobs ran out of time, and so did their retries | the built-in `slurm` compute sets no time limit, so each job got the site's default (5 minutes here); in the second launch each of these jobs took about 8 minutes | a limit set at launch avoids it; a default is not set (inbox #272) |
+
+Also seen:
+
+- Every job was slow to start working: the shortest took 2 min 19 s, for a pipeline on a few thousand simulated reads. The environments sit on the shared file system; how much of the time is their activation was not measured **[to be validated]**.
+- The runner warned that no `sacct` path was recorded (`spectio init` does that, and a runner machine does not run it), and logged `spool of run_… refused` once, as before. Neither stopped a run.
+- A launch from the web page was not tried; its Launch page has a time field **[to be validated]**.
 
 ## Launch start-up
 

@@ -3375,3 +3375,13 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
   - (b) the same words on the run's row in "Running now";
   - (c) leave it: the run page says it once opened.
 - **Recommendation:** (a). It is a layout change on Home, so nothing is built until you choose.
+
+### #272 · The built-in SLURM compute sets no time limit, so a job gets the site's default (G6-PILOT-SNAKEMAKE, 2026-12-26)
+
+A Snakemake launch from the central server on the built-in `slurm` compute failed: its jobs got the site's default limit (5 minutes on our cluster) and `fastqc` needs about 8. With 60 minutes set at launch it succeeded ([pilot path, Snakemake](../research/pilot-path-2026-12-25.md#snakemake)). A pilot who sets nothing meets this.
+
+- **(a)** A default time per job for a launch that sets none, on the built-in `slurm` compute only; 2 hours, the value the corpus environments use. A compute, the pipeline's own resources and the launch still win. A short partition would refuse or queue a 2-hour job **[to be validated]**.
+- **(b)** No default; the Launch page warns when no time is set.
+- **(c)** Leave it; the guide says it (done in this lot).
+
+**Recommendation:** (a). **Assumed** — pending Thomas: the successor G6-SLURM-DEFAULT-TIME builds it.

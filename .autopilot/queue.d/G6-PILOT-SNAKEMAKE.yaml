@@ -1,0 +1,4 @@
+lots:
+  - {id: G6-SLURM-DEFAULT-TIME, status: proposed, proposed_by: G6-PILOT-SNAKEMAKE, track: T5, goal: G6, brief: lots/g6-slurm-default-time.md, route: sonnet, needs: [], max_usd: 4, max_turns: 60,
+     writes: [packages/spectio/**, packages/spectio-server/**, docs/specs/api-and-data-model.md, docs/usage/connect-a-runner.md, .autopilot/queue.d/G6-SLURM-DEFAULT-TIME.yaml],
+     exit_check: "grep -q 'default time' docs/usage/connect-a-runner.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

@@ -2,7 +2,8 @@
 
 A central-mode server on 127.0.0.1 with its own folders; an invited user without the admin role;
 the real `spectio runner connect` as a separate process with an empty home; a launch of
-`nextflow-io/hello` on the compute of `--compute` (default `local`); the wait for its end; its log
+`nextflow-io/hello` (or the Git pipeline of `--pipeline`, `--revision` and `--engine`) on the
+compute of `--compute` (default `local`); the wait for its end; its log
 read through the runner.
 
 With `--compute slurm` the runner is set up for SLURM (its built-in compute, the site's default
@@ -17,7 +18,13 @@ wait has a time limit, it stops only the processes it started, and it deletes it
 `--runner-spectio PATH` starts another install's `spectio` as the runner (a Git install, say). The
 runner then uses the engine plugins of that install; the script builds none.
 
+`--time-min` sets the launch's time limit per job; without it the built-in SLURM compute sets none
+and the site's own default applies. `--workdir` and `--params-file` are a Snakemake pipeline's own
+test (api §5.6). The runner's login shell finds the engine, and `conda` if it is on `PATH`;
+`SPECTIO_SOFTWARE_CACHE` is passed on to it, to reuse environments already built.
+
     .venv/bin/python dev/smoke/pilot-rehearsal.py [--compute slurm] [--keep] [--runner-spectio PATH]
+        [--pipeline URL] [--revision REV] [--engine nextflow|snakemake] [--time-min N]
 """
 # a script of checks that starts its own processes
 # ruff: noqa: S101, S603, S607
@@ -180,11 +187,16 @@ def central_server(root: Path, node: Path, spectio: Path | None = None) -> Itera
 
 
 def start_runner(
-    server: Central, token: str, spectio: Path | None = None, extra: dict[str, str] | None = None
+    server: Central,
+    token: str,
+    spectio: Path | None = None,
+    extra: dict[str, str] | None = None,
+    engine: str = "nextflow",
 ) -> "subprocess.Popen[bytes]":
     """The real `spectio runner connect`, with an empty home; its output is in `runner.log`."""
     # engines come from the user's login shell (`bash -l`), as on a login node
-    tools = Path(str(shutil.which("nextflow"))).parent
+    found = [shutil.which(tool) for tool in (engine, "conda")]
+    tools = ":".join(dict.fromkeys(str(Path(path).parent) for path in found if path))
     home = server.homes["runner-home"]
     (home / ".profile").write_text(f'export PATH="{tools}:$PATH"\n')
     env = dict(
@@ -221,10 +233,17 @@ def stop_runner(runner: "subprocess.Popen[bytes] | None") -> None:
 
 
 def rehearse(
-    root: Path, node: Path, compute: str, passed: list[str], spectio: Path | None
+    root: Path,
+    node: Path,
+    compute: str,
+    passed: list[str],
+    spectio: Path | None,
+    workflow: dict[str, str],
+    time_min: int | None = None,
 ) -> tuple[str, int]:
     """The run's last state and its jobs; `passed` collects the steps that passed, as they do."""
-    slurm = {n: v for n, v in os.environ.items() if n.startswith("SPECTIO_SLURM_")}
+    keep = ("SPECTIO_SLURM_", "SPECTIO_SOFTWARE_CACHE")  # read before the server's clean-up
+    slurm = {n: v for n, v in os.environ.items() if n.startswith(keep)}
     runner: subprocess.Popen[bytes] | None = None
     runner_log = root / "runner.log"
     run_id = ""
@@ -247,7 +266,7 @@ def rehearse(
             step(2)
             token = ok(user.post("/api/v1/runners:register-token", json={}), 201).json()["token"]
             step(3)
-            runner = start_runner(server, token, spectio, slurm)
+            runner = start_runner(server, token, spectio, slurm, workflow["engine"])
 
             def connected() -> bool:
                 assert runner is not None and runner.poll() is None, "the runner process ended"
@@ -264,10 +283,9 @@ def rehearse(
             assert f'"{compute}"' in computes, computes[:600]
             step(5)
 
-            body = {
-                "workflow": {"location": PIPELINE, "revision": "master", "engine": "nextflow"},
-                "execution_profile": compute,
-            }
+            body: dict[str, Any] = {"workflow": workflow, "execution_profile": compute}
+            if time_min:
+                body["default_resources"] = {"time_min": time_min}
             run_id = ok(user.post("/api/v1/runs", json=body), 201, 202).json()["id"]
             step(6)
 
@@ -278,6 +296,8 @@ def rehearse(
                     state = run["state"]
                     print(f"     run {state}", flush=True)
                 return run if state in TERMINAL else None
+
+            greets = workflow["location"] == PIPELINE  # only `hello` has a greeting to look for
 
             try:  # a first launch: room for Nextflow to fetch what it needs
                 run = wait("run", 2400 if compute == "slurm" else 240, ended)
@@ -304,9 +324,10 @@ def rehearse(
                         and r.text
                     ),
                 )
-                assert state != "succeeded" or "world" in head, head[-600:]
+                assert state != "succeeded" or not greets or "world" in head, head[-600:]
                 step(8)
-                print(f"     head.out holds the pipeline's greeting: {'world' in head}")
+                if greets:
+                    print(f"     head.out holds the pipeline's greeting: {'world' in head}")
             except (AssertionError, TimeoutError) as exc:
                 print(f"FAIL {STEPS[8]}: {exc}", flush=True)
             page = user.get(f"/api/v1/runs/{run_id}/logs", params={"source": "head-out"})
@@ -342,18 +363,26 @@ def main() -> int:
     parser.add_argument("--compute", choices=("local", "slurm"), default="local")
     parser.add_argument("--keep", action="store_true", help="leave the folders")
     parser.add_argument("--runner-spectio", type=Path, help="the runner's `spectio` executable")
+    parser.add_argument("--pipeline", default=PIPELINE, help="the pipeline's Git URL")
+    parser.add_argument("--revision", default="master")
+    parser.add_argument("--engine", choices=("nextflow", "snakemake"), default="nextflow")
+    parser.add_argument("--workdir", help="Snakemake: the directory the launch directory mirrors")
+    parser.add_argument("--params-file", help="Snakemake: the pipeline's config file")
+    parser.add_argument("--time-min", type=int, help="the time limit per job, in minutes")
     args = parser.parse_args()
-    if shutil.which("nextflow") is None:
-        print("nextflow is not on PATH: this rehearsal runs a real Nextflow pipeline")
+    if shutil.which(args.engine) is None:
+        print(f"{args.engine} is not on PATH: this rehearsal runs a real pipeline")
         return 2
     root = Path(tempfile.mkdtemp(prefix="spectio-rehearsal-")).resolve()
     node = Path(tempfile.mkdtemp(prefix="spectio-node-", dir="/tmp")).resolve()
+    workflow = {"location": args.pipeline, "revision": args.revision, "engine": args.engine}
+    extras = {"workdir": args.workdir, "params_file": args.params_file}
+    workflow |= {name: value for name, value in extras.items() if value}
     passed: list[str] = []
     state, jobs = "not launched", 0
     try:
-        state, jobs = rehearse(
-            root, node, args.compute, passed, args.runner_spectio and args.runner_spectio.absolute()
-        )
+        spectio = args.runner_spectio and args.runner_spectio.absolute()
+        state, jobs = rehearse(root, node, args.compute, passed, spectio, workflow, args.time_min)
     finally:
         shutil.rmtree(node, ignore_errors=True)
         if args.keep:
@@ -361,9 +390,10 @@ def main() -> int:
         else:
             shutil.rmtree(root, ignore_errors=True)
         outcome = "succeeded" if state == "succeeded" else "failed"
-        print(f"Rehearsal: {len(passed)}/{len(STEPS)} steps, engine nextflow, run {outcome}")
+        print(f"Rehearsal: {len(passed)}/{len(STEPS)} steps, engine {args.engine}, run {outcome}")
         if args.compute == "slurm":
             print(f"Real SLURM: run {outcome}, {jobs} jobs")
+            print(f"{args.engine.title()} central run: run {outcome}, {jobs} jobs")
     return 0 if len(passed) == len(STEPS) else 1
 
 
