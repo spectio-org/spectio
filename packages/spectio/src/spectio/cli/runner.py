@@ -10,6 +10,7 @@ import getpass
 import logging
 import os
 import signal
+import sys
 import threading
 from functools import partial
 from importlib.metadata import version
@@ -20,6 +21,7 @@ from spectio.computes import runner_view
 from spectio.config import Settings, default_allowed_locations, write_config
 from spectio.runner import channel
 from spectio.runner.depictio import Sends
+from spectio.runner.engines import NF_SPECTIO_DIR, bridge_dir
 from spectio.runner.local import LocalLauncher
 from spectio.runner.loop import RunnerLoop
 from spectio.runner.tmux import TmuxLauncher
@@ -28,6 +30,11 @@ from spectio.runner.tmux import TmuxLauncher
 def run_connect(server: str, settings: Settings) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     token = os.environ.get("SPECTIO_RUNNER_TOKEN") or None
+    try:  # before the token is spent: a first launch needs the runs root (pilot rehearsal)
+        settings.runs_root.mkdir(mode=0o700, exist_ok=True)
+    except OSError as exc:
+        typer.echo(f"refused: the runs root {settings.runs_root} cannot be made: {exc}")
+        return 2
     try:
         if token is None and channel.load(settings.data_dir) is None:
             token = getpass.getpass("Registration token (from Profile): ").strip() or None
@@ -46,6 +53,13 @@ def run_connect(server: str, settings: Settings) -> int:
     except channel.ChannelError as exc:
         typer.echo(f"refused: {exc}")
         return 2
+    if sys.platform != "linux":
+        typer.echo("warning: a runner needs Linux (/proc): here a launch stays queued")
+    if not (bridge_dir() / NF_SPECTIO_DIR).is_dir():
+        typer.echo(
+            f"warning: no engine plugins in {bridge_dir()}: runs will fail. Reinstall with "
+            "Java and Nextflow on the PATH"
+        )
     if settings.runner.allowed_locations is None:
         settings.runner.allowed_locations = default_allowed_locations()
         write_config(settings)

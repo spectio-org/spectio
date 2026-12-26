@@ -1,0 +1,7 @@
+lots:
+  - {id: G6-RUNNER-LOGS, status: proposed, proposed_by: G6-PILOT-REHEARSAL, track: T5, goal: G6, brief: lots/g6-runner-logs.md, route: sonnet, needs: [], max_usd: 4, max_turns: 80,
+     exit_check: "uv run -q --locked pytest -q packages/spectio-server/tests/security/test_runner_logs.py",
+     writes: [packages/spectio-server/src/spectio_server/**, packages/spectio-server/tests/security/**, packages/spectio/src/spectio/runner/**, .autopilot/queue.d/G6-RUNNER-LOGS.yaml]}
+  - {id: G6-REHEARSAL-LINUX, status: proposed, proposed_by: G6-PILOT-REHEARSAL, track: T5, goal: G6, brief: lots/g6-rehearsal-linux.md, route: refract-box, needs: [], max_usd: 3, max_turns: 60,
+     exit_check: "grep -Eq '^Rehearsal: [0-9]+/[0-9]+ steps, engine nextflow, run succeeded' docs/research/pilot-path-2026-12-25.md",
+     writes: [dev/smoke/pilot-rehearsal.py, packages/spectio/src/spectio/**, packages/spectio-server/src/spectio_server/**, docs/research/pilot-path-2026-12-25.md, docs/usage/connect-a-runner.md, .autopilot/queue.d/G6-REHEARSAL-LINUX.yaml]}

@@ -2,9 +2,9 @@
 
 **Question.** What does an ordinary user (no admin role) of the central server need between the first site sign-in and a finished small run?
 
-**Method.** Read the code and the deploy manifests of the branch of 2026-12-25. Nothing was run: no sign-in, no runner, no cluster. **[to be validated]** marks what only a real attempt can show.
+**Method.** Read the code and the deploy manifests of the branch of 2026-12-25; that reading ran nothing. The [rehearsal](#rehearsal) of 2026-12-26 then ran part of the path on one Mac: no real SSO, no cluster. **[to be validated]** marks what only a real attempt can show.
 
-**Result.** Sign-in and invitation are there. **A launch from the central server to a user's own runner cannot finish as built.**
+**Result.** Sign-in and invitation are there. The first reading found that a launch from the central server to a user's own runner could not finish. The fetch, the install guide, the card and the computes have since been fixed. The [rehearsal](#rehearsal) below ran the path once: the launch now reaches the runner, but the run did not succeed on macOS, and the run page cannot show its log.
 
 ## The steps
 
@@ -25,25 +25,50 @@
 
 No group is needed to launch: a run is its owner's (`authz.py`, `can`).
 
-## Why step 8 fails
-
-The server fetches a Git location into its own data directory and sends that path to the runner (`runs_write.py:859`). The runner is on another machine. The path is not under its allowed locations (its home and two Git URL prefixes), and does not exist there. The runner has no fetch of its own. The tests of the channel share one file system, so they do not see this (`packages/spectio-server/tests/security/test_runner_binding.py:81`). Runs of a registry module or rule skip the path check (`loop.py:474`); whether they finish is **[to be validated]**.
+The table is the first reading, before the fixes of 2026-12-25 listed under Blockers.
 
 ## Blockers
 
-Pilot blockers: 4
+Pilot blockers: 1
 
-1. **A central launch gets a server path, or refuses a cluster path.** Fix: the runner fetches the Git revision itself (the payload carries URL and commit), and a cluster path is checked by the runner, not the server. Size: M to L, one or two lots.
-2. **No way to install the runner.** Fix: publish a pre-release, or document an install from Git, `spectio` with `spectio-sdk` (**[to be validated]** on a clean account, Snakemake logger included). Size: S.
-3. **No "Connect a runner" in the screens.** Fix: a card on Profile that calls `POST /runners:register-token` and shows the command once. Size: S.
-4. **No SLURM from the central server.** Tasks of a `local` run execute where the runner is, a login node, with no cap. Fix: in central mode the computes follow the runner's own set-up (the [P4 plan](../plans/P4-multi-user.md) says they are read through the channel; the code reads the server's files). Size: M. Until then, only a tiny test pipeline is acceptable.
+1. **The run page cannot show a central run's log (open).** `GET /runs/{id}/logs`, which the page calls (`web/src/api.ts`, `logUrl`), reads the server's own runs root (`api/logs.py`, `run_log`). The rehearsal got `410 log-cleaned` for a failed run and `404` for a queued one, while the same log was served by `/runs/{id}/runner-file`. Whether task logs and results pages fail the same way is **[to be validated]**.
+
+Fixed since the first reading:
+
+- The runner fetches the Git revision itself (seen in the rehearsal: Nextflow started from the runner's checkout).
+- The runner installs from Git ([connect a runner](../usage/connect-a-runner.md)); the Account page has "Connect a runner".
+- A central server offers the computes of the user's runner. Tested with a stand-in runner, not on SLURM.
+- A first launch on a fresh account failed because `~/spectio-runs` did not exist; `runner connect` now makes it.
+
+## Rehearsal
+
+2026-12-26, one Mac, `dev/smoke/pilot-rehearsal.py`: a central server on 127.0.0.1, an invited user without the admin role, `spectio runner connect` as a separate process with an empty home, `nextflow-io/hello` at `master` on `local`.
+
+Rehearsal: 8/10 steps, engine nextflow, run failed
+
+| Step | Result |
+|---|---|
+| Server starts; admin invites; user signed in (role `user`); registration token | passed |
+| Runner connects from an empty home; compute `local` offered; Git launch accepted | passed |
+| Run succeeds | **failed**: still `queued` after 240 s |
+| Log read through the runner | passed (the log of a failed Nextflow, not of a successful run) |
+| Log read as the run page reads it | **failed** (blocker 1) |
+
+Why the run failed, from the run's own files:
+
+- **The runner needs Linux.** The head script and the PID check read `/proc` (`runner/headscript.py`, `runner/local.py`). On macOS `head.pid` is unreadable, so the server never learns that the head started or ended. `runner connect` now warns.
+- Nextflow did start and then failed: `apptainer: command not found`, and `nf-spectio` refused its event spool ("no secure directory stream on this file system"). Both were seen on macOS only.
+- A runner needs the engine plugins in its install. A wheel built from Git carries them only if Java and Nextflow are there at install time (`packages/spectio/hatch_build.py`). The rehearsal builds them itself, because its checkout is an editable install.
+
+The rehearsal does not show: real SSO (the sessions were minted in the server's process), the ingress, SLURM, an install from Git, or a successful run.
 
 ## Not blockers, to check before inviting
 
+- One run that succeeds with a runner on Linux.
 - The instance the pilots use runs a build that has these fixes, and its OIDC secret is set **[to be validated]**.
 - The catalog is empty until an administrator publishes an entry.
 - One real sign-in by a second, non-admin account.
 
 ## Fallback
 
-A user can run their own `spectio serve --detach` on a login node ([sign-in](../usage/sign-in.md), [keeping the server running](../usage/keep-the-server-running.md)): SLURM and local paths work by design, with a link instead of SSO. It still needs blocker 2 fixed, with the web screens in the package, and it has not run on a real login node.
+A user can run their own `spectio serve --detach` on a login node ([sign-in](../usage/sign-in.md), [keeping the server running](../usage/keep-the-server-running.md)): SLURM and local paths work by design, with a link instead of SSO. It still needs the web screens in the package, and it has not run on a real login node.

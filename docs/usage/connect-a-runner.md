@@ -7,7 +7,7 @@ On a shared (central) Spectio server, your pipelines run through a **runner**: a
 
 ## 1. Install
 
-You need Python 3.11 or newer and Git on the runner's machine, plus the engines your pipelines use (Nextflow with Java, or Snakemake). Spectio is not on PyPI yet, so install it from Git:
+The runner's machine must run Linux. You need Python 3.11 or newer, Git and tmux, plus the engines your pipelines use (Nextflow with Java, or Snakemake). Have Java and Nextflow on your `PATH` **while installing**: the install builds Spectio's engine plugins with them, and without them `runner connect` warns that runs will fail. Spectio is not on PyPI yet, so install it from Git:
 
 ```sh
 python3 -m venv ~/spectio-venv
@@ -47,5 +47,6 @@ Give both packages in one command: `spectio` depends on `spectio-sdk`. The branc
 
 ## Known limits
 
-- A launch from a central server to your runner does not work yet for a pipeline from Git or from a folder on your machine: the server prepares a path on its own disk, or refuses a folder it cannot read.
-- Checked on one machine (macOS, a local test server, 2026-12-25): install, connect and tmux. Not checked on a cluster login node, and no run was launched.
+- **Linux only.** On macOS the runner connects, but a launch stays `queued`.
+- The run page does not yet show the log of a run on a central server.
+- Checked on one machine (macOS, a local test server, 2026-12-26): connect, a Git launch reaching the runner, and reading its log through the runner. No run has succeeded this way yet, and nothing was checked on a cluster login node ([rehearsal](../research/pilot-path-2026-12-25.md#rehearsal)).
