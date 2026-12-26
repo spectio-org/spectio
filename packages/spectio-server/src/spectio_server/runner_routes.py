@@ -354,6 +354,18 @@ def _not_served() -> Problem:
     return Problem(422, "file-not-allowed", "File not allowed", "not a file this server serves")
 
 
+def decoded(result: dict[str, Any]) -> tuple[bytes, int]:
+    """The bytes and the file's size of a runner's `read` answer, or 502: the runner's word is
+    not trusted."""
+    try:
+        data = base64.b64decode(str(result.get("data_b64", "")), validate=True)
+        return data, int(result.get("size", len(data)))
+    except (ValueError, TypeError):  # binascii.Error is a ValueError
+        raise Problem(
+            502, "runner-error", "Runner error", "The runner's answer is malformed."
+        ) from None
+
+
 @files_router.get("/runs/{run_id}/runner-files")
 def list_files(
     request: Request, run_id: str, root: Root = "launch", path: str = ""
@@ -403,13 +415,7 @@ def read_file(
             "length": MAX_READ if wrapper else length,
         },
     )
-    try:
-        data = base64.b64decode(str(result.get("data_b64", "")), validate=True)
-        size: Any = int(result.get("size", len(data)))
-    except (ValueError, TypeError):  # binascii.Error is a ValueError
-        raise Problem(
-            502, "runner-error", "Runner error", "The runner's answer is malformed."
-        ) from None
+    data, size = decoded(result)
     if wrapper:
         data = strip_escapes(redact_command_run(data.decode("utf-8", "replace"))).encode()
         size, data = len(data), data[offset : offset + length]

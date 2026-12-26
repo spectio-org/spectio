@@ -22,6 +22,12 @@ run-dir-unreachable`, which names the directory tried (FU-P3-81); a file system 
 answer is `503 runner-offline`. Escape
 sequences are removed from the text.
 
+In central mode the server mounts no cluster file system: the same files are read through the
+run owner's runner (`runner_routes`, `files.channel`), from the launch directory under the
+runner's runs root, with the same tail and escape removal. The path is one of the above, never
+the browser's. No runner online is `503 runner-offline`. A launch directory the runner does not
+find is `410 log-cleaned` (there is no `409`: the server does not know the runner's runs root).
+
 `?follow=true` streams the same file: its last 64 KiB, then each line appended, read once per
 `POLL_S` in the file pool, until the run has ended (api §5). At most `MAX_FOLLOWS` follow streams
 are open at once (dev-env §15.3 req. 14: "a session holds at most 4 follow streams of files");
@@ -32,9 +38,10 @@ so the cap is the server's, and a fifth is `429 rate-limited`.
 import asyncio
 import os
 import threading
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
+from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Any, Literal
 
@@ -45,7 +52,7 @@ from starlette.concurrency import run_in_threadpool
 
 from spectio.runner.observed import check_observed_launch_dir
 from spectio_server import authz
-from spectio_server.api.problems import Problem
+from spectio_server.api.problems import Problem, not_found
 from spectio_server.api.runs_read import read, run_row
 from spectio_server.api.taskfiles import HEADERS, in_pool
 from spectio_server.failure import dir_run_id
@@ -58,12 +65,14 @@ from spectio_server.files.confine import (
     list_confined,
     open_confined,
     read_at,
+    safe_rel,
     size_of,
 )
 from spectio_server.files.confine import tail as tail_of
 from spectio_server.files.redact import strip_escapes
 from spectio_server.files.taskfiles import HEAD_FILES, Cleaned, recorded_root, run_root
 from spectio_server.projector.runs import TERMINAL
+from spectio_server.runner_routes import LIST_MAX, decoded, owner_runner
 from spectio_server.store.schema import runs
 
 router = APIRouter(dependencies=[Depends(authz.check_run)])  # P4 §4: one check for the family
@@ -97,26 +106,47 @@ class Follows:
             self.open -= 1
 
 
-def _newest_log(launch: Root, since: datetime, until: datetime | None) -> PurePosixPath:
-    """The run's own Snakemake log (CR-P3T30-03): the newest regular `*.log` of
-    `.snakemake/log` last written between the run's creation and its head's exit; the runs of a
-    lineage share the directory. NotFound when there is none."""
-    found = list_confined(launch, SMK_LOGS, MAX_SMK_LOGS)
+def _newest(
+    entries: Iterable[tuple[str, float | None]], since: datetime, until: datetime | None
+) -> PurePosixPath:
+    """The run's own Snakemake log (CR-P3T30-03): of the regular files of `.snakemake/log`
+    (name, mtime), the newest `*.log` last written between the run's creation and its head's
+    exit; the runs of a lineage share the directory. NotFound when there is none."""
     low = since.timestamp() - MTIME_SLACK_S
     high = None if until is None else until.timestamp() + MTIME_SLACK_S
     logs = [
-        e
-        for e in found.entries
-        if e.type == "file"
-        and e.name.endswith(".log")
-        and e.mtime is not None
-        and e.mtime >= low
-        and (high is None or e.mtime <= high)
+        (mtime, name)
+        for name, mtime in entries
+        if name.endswith(".log")
+        and mtime is not None
+        and mtime >= low
+        and (high is None or mtime <= high)
     ]
     if not logs:
         raise NotFound("no Snakemake log of this run yet")
-    newest = max(logs, key=lambda e: (e.mtime or 0, e.name))
-    return SMK_LOGS / newest.name
+    return SMK_LOGS / max(logs)[1]
+
+
+def _until(row: Any) -> datetime | None:
+    """When the head exited, else when the run ended: the latest its Snakemake log was written."""
+    until: datetime | None = row.exited_at or row.ended_at
+    if until is None and row.state in TERMINAL:
+        raise NotFound("the run ended, but not when: its own log is not known")
+    return until
+
+
+def _not_launched(row: Any, owner: str) -> bool:
+    return row.state in ("preparing", "queued", "cancelling") and owner == row.id
+
+
+def _candidates(row: Any, source: str) -> list[PurePosixPath] | None:
+    """The files that may hold the log, in order; None for a Snakemake engine log, which is
+    found by listing `.snakemake/log`."""
+    if source in HEAD_FILES:
+        return [PurePosixPath(".spectio", HEAD_FILES[source])]
+    if row.engine != "nextflow":
+        return None
+    return [NEXTFLOW_LOG] if row.origin == "cli-observed" else [SPECTIO_LOG, NEXTFLOW_LOG]
 
 
 @contextmanager
@@ -133,7 +163,7 @@ def _launch_root(runs_root: Path, row: Any, source: str) -> Iterator[Root]:
             with run_root(runs_root, owner, "launch", recorded) as launch:
                 yield launch
         except Cleaned:
-            if row.state not in ("preparing", "queued", "cancelling") or owner != row.id:
+            if not _not_launched(row, owner):
                 raise
             raise NotFound(f"the run has not launched yet: no {source} log") from None
         return
@@ -160,18 +190,13 @@ def _launch_of(row: Any, source: str) -> str:
 
 def _read(runs_root: Path, row: Any, source: str) -> tuple[str, PurePosixPath, int]:
     """The log's tail, its path in the launch directory and its size."""
-    engine, origin = row.engine, row.origin
     with _launch_root(runs_root, row, source) as launch:
-        if source in HEAD_FILES:
-            candidates = [PurePosixPath(".spectio", HEAD_FILES[source])]
-        elif engine == "nextflow":
-            own = origin != "cli-observed"
-            candidates = [SPECTIO_LOG, NEXTFLOW_LOG] if own else [NEXTFLOW_LOG]
-        else:
-            until = row.exited_at or row.ended_at
-            if until is None and row.state in TERMINAL:
-                raise NotFound("the run ended, but not when: its own log is not known")
-            candidates = [_newest_log(launch, row.created_at, until)]
+        candidates = _candidates(row, source)
+        if candidates is None:
+            until = _until(row)
+            found = list_confined(launch, SMK_LOGS, MAX_SMK_LOGS)
+            files = [(e.name, e.mtime) for e in found.entries if e.type == "file"]
+            candidates = [_newest(files, row.created_at, until)]
         for i, rel in enumerate(candidates):
             try:
                 with open_confined(launch, rel) as f:
@@ -193,6 +218,99 @@ def _read_from(
         return start, read_at(f, start, MAX_READ)
 
 
+# through the owner's runner (central mode)
+
+
+def _ask(request: Request, row: Any, source: str, op: str, args: dict[str, Any]) -> dict[str, Any]:
+    """One request to the runner of the run's owner, about the launch directory that holds the
+    log."""
+    state = request.app.state
+    answer = state.channel.call(
+        owner_runner(state, row.id), _launch_of(row, source), op, {"root": "launch", **args}
+    )
+    if answer["ok"]:
+        return dict(answer["result"] or {})
+    if answer.get("error") == "not-found":
+        raise NotFound(f"no {source} log")
+    if answer.get("error") == "not-allowed":
+        raise NotAllowed("log not readable")
+    raise Problem(502, "runner-error", "Runner error", "The runner could not read that.")
+
+
+def _bytes(
+    request: Request, row: Any, source: str, rel: PurePosixPath, offset: int, length: int
+) -> tuple[bytes, int]:
+    args = {"path": list(rel.parts), "offset": offset, "length": length}
+    data, size = decoded(_ask(request, row, source, "read", args))
+    return data[:length], size
+
+
+def _runner_newest(request: Request, row: Any, source: str) -> PurePosixPath:
+    until = _until(row)
+    listing = _ask(request, row, source, "list", {"path": list(SMK_LOGS.parts), "cap": LIST_MAX})
+    files = []
+    for e in listing.get("entries", []):
+        try:
+            name, mtime = e["name"], float(e["mtime"])
+            if e["type"] != "file" or len(safe_rel(name).parts) != 1:
+                continue
+        except (KeyError, TypeError, ValueError, NotAllowed):
+            continue
+        files.append((name, mtime))
+    return _newest(files, row.created_at, until)
+
+
+def _runner_read(request: Request, row: Any, source: str) -> tuple[str, PurePosixPath, int]:
+    """`_read` through the runner: the tail, the file and where the tail ends in it."""
+    try:
+        candidates = _candidates(row, source) or [_runner_newest(request, row, source)]
+        for i, rel in enumerate(candidates):
+            try:
+                start = 0
+                data, size = _bytes(request, row, source, rel, start, TAIL)
+                if size > TAIL:
+                    start = size - TAIL
+                    data, size = _bytes(request, row, source, rel, start, TAIL)
+                return strip_escapes(data.decode("utf-8", "replace")), rel, start + len(data)
+            except NotFound:
+                if i == len(candidates) - 1:
+                    raise
+    except NotFound:
+        try:  # the file, or the whole launch directory?
+            _ask(request, row, source, "list", {"path": [], "cap": 1})
+        except NotFound:
+            if _not_launched(row, _launch_of(row, source)):
+                raise NotFound(f"the run has not launched yet: no {source} log") from None
+            raise Cleaned("the run's launch directory is gone from its runner") from None
+        raise
+    raise NotFound(source)  # not reached: there is always one candidate
+
+
+def _runner_read_from(
+    request: Request, row: Any, source: str, rel: PurePosixPath, at: int
+) -> tuple[int, bytes]:
+    data, size = _bytes(request, row, source, rel, at, MAX_READ)
+    if size >= at:
+        return at, data
+    return 0, _bytes(request, row, source, rel, 0, MAX_READ)[0]
+
+
+def _by_runner(job: Callable[[], Any]) -> Any:
+    """`job()`, its refusals mapped to the problems `in_pool` gives them for a run log."""
+    try:
+        return job()
+    except Cleaned as exc:
+        raise Problem(410, "log-cleaned", "Cleaned", str(exc)) from None
+    except (NotFound, NotAllowed) as exc:
+        raise not_found(str(exc), "log-not-found") from None
+
+
+def _central(request: Request, row: Any) -> bool:
+    """Whether the run's files are on its owner's runner, not on this server. A run started
+    from a terminal is not carried by the channel: it is one this server saw itself."""
+    return request.app.state.central is not None and row.origin != "cli-observed"
+
+
 def _ended(request: Request, run_id: str) -> bool:
     with read(request) as conn:
         state = conn.execute(select(runs.c.state).where(runs.c.id == run_id)).scalar()
@@ -208,9 +326,14 @@ async def _follow(
     while True:
         ended = await run_in_threadpool(_ended, request, row.id)
         try:
-            start, data = await run_in_threadpool(
-                in_pool, request, lambda at=at: _read_from(runs_root, row, source, rel, at)
-            )
+            if _central(request, row):
+                start, data = await run_in_threadpool(
+                    _by_runner, partial(_runner_read_from, request, row, source, rel, at)
+                )
+            else:
+                start, data = await run_in_threadpool(
+                    in_pool, request, lambda at=at: _read_from(runs_root, row, source, rel, at)
+                )
         except Problem:  # gone or not answering: the stream ends
             return
         pending, at = (b"" if start < at else pending) + data, start + len(data)
@@ -253,9 +376,12 @@ def run_log(
             429, "rate-limited", "Too many streams", f"At most {MAX_FOLLOWS} logs follow at once."
         )
     try:
-        text, rel, size = in_pool(
-            request, lambda: _read(runs_root, row, source), refused_missing=True
-        )
+        if _central(request, row):
+            text, rel, size = _by_runner(lambda: _runner_read(request, row, source))
+        else:
+            text, rel, size = in_pool(
+                request, lambda: _read(runs_root, row, source), refused_missing=True
+            )
     except BaseException:
         if follow:
             follows.give()
