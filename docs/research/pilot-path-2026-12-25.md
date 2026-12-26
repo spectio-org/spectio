@@ -4,7 +4,7 @@
 
 **Method.** Read the code and the deploy manifests of the branch of 2026-12-25; that reading ran nothing. The [rehearsal](#rehearsal) of 2026-12-26 then ran part of the path on one Mac: no real SSO, no cluster. **[to be validated]** marks what only a real attempt can show.
 
-**Result.** Sign-in and invitation are there. The first reading found that a launch from the central server to a user's own runner could not finish. The fetch, the install guide, the card and the computes have since been fixed. The [rehearsal](#rehearsal) below ran the path once: the launch now reaches the runner, but the run did not succeed on macOS, and the run page cannot show its log.
+**Result.** Sign-in and invitation are there. The first reading found that a launch from the central server to a user's own runner could not finish. The fetch, the install guide, the card, the computes and the run page's log have since been fixed. The [rehearsal](#rehearsal) on macOS did not succeed; on a Linux login node with [real SLURM](#real-slurm), a small run launched from a central server did.
 
 ## The steps
 
@@ -29,16 +29,18 @@ The table is the first reading, before the fixes of 2026-12-25 listed under Bloc
 
 ## Blockers
 
-Pilot blockers: 1
+Pilot blockers: 0
 
-1. **The run page cannot show a central run's log (open).** `GET /runs/{id}/logs`, which the page calls (`web/src/api.ts`, `logUrl`), reads the server's own runs root (`api/logs.py`, `run_log`). The rehearsal got `410 log-cleaned` for a failed run and `404` for a queued one, while the same log was served by `/runs/{id}/runner-file`. Whether task logs and results pages fail the same way is **[to be validated]**.
+None is open on the path as far as it was run. What was not run is listed below, under "Not blockers".
 
 Fixed since the first reading:
 
 - The runner fetches the Git revision itself (seen in the rehearsal: Nextflow started from the runner's checkout).
 - The runner installs from Git ([connect a runner](../usage/connect-a-runner.md)); the Account page has "Connect a runner".
-- A central server offers the computes of the user's runner. Tested with a stand-in runner, not on SLURM.
+- A central server offers the computes of the user's runner; `slurm` was used on [real SLURM](#real-slurm).
 - A first launch on a fresh account failed because `~/spectio-runs` did not exist; `runner connect` now makes it.
+- The run page showed no log for a central run; `GET /runs/{id}/logs` now reads through the runner (seen on real SLURM).
+- On a slow login node every launch failed with `engine_missing`: `nextflow -version` passed the 30 s limit. `runner connect` now allows 180 s ([real SLURM](#real-slurm)).
 
 ## Rehearsal
 
@@ -52,7 +54,7 @@ Rehearsal: 8/10 steps, engine nextflow, run failed
 | Runner connects from an empty home; compute `local` offered; Git launch accepted | passed |
 | Run succeeds | **failed**: still `queued` after 240 s |
 | Log read through the runner | passed (the log of a failed Nextflow, not of a successful run) |
-| Log read as the run page reads it | **failed** (blocker 1) |
+| Log read as the run page reads it | **failed** (since fixed) |
 
 Why the run failed, from the run's own files:
 
@@ -62,9 +64,33 @@ Why the run failed, from the run's own files:
 
 The rehearsal does not show: real SSO (the sessions were minted in the server's process), the ingress, SLURM, an install from Git, or a successful run.
 
+## Real SLURM
+
+2026-12-26, a cluster login node, `dev/smoke/pilot-rehearsal.py --compute slurm --keep`: the same path, with Spectio installed from a copy of this branch in its own venv on the shared file system, the server on 127.0.0.1, and `nextflow-io/hello` at `master`. The tasks ran as SLURM jobs on the default partition; the head ran in tmux on the login node.
+
+Real SLURM: run succeeded, 4 jobs
+
+All 10 steps of the script passed (`Rehearsal: 10/10 steps, engine nextflow, run succeeded`), and the log held the pipeline's greeting. `sacct` showed the four jobs of an earlier successful launch of the same day as `COMPLETED`.
+
+It took several launches. What failed before, and why:
+
+| Outcome | Cause | Now |
+|---|---|---|
+| Script stopped at once | the venv lacked `httpx2`, a development dependency of the repository | installed by hand; a pilot does not run the script |
+| 7/10, run failed (`engine_missing`) | `nextflow -version` passed the 30 s limit. Measured then: about 100 s; `java -version` alone 9 s | `runner connect` sets `SPECTIO_LOGIN_SHELL_TIMEOUT=180` unless the user set it |
+| 9/10, run still `running` after 900 s | the script's own wait was too short; it cancelled the run before any task | the script waits 2400 s on SLURM |
+| 8/10, run succeeded, `0 jobs` | the script counted jobs from a field that the task list does not have | it counts the tasks with SLURM data |
+
+Seen and not fixed:
+
+- **A launch is slow here.** Each Nextflow call of the head (configuration, inspection, the run) took minutes, and `hello` needed well over 15 minutes from launch to end. The cause (the shared file system, the load of the login node, or both) was not isolated **[to be validated]**.
+- The runner logged `spool of run_… refused; read again once it is private` once in each launch that got past the engine check. The same folder read without fault afterwards, and the run's state still reached the server. The cause was not looked for.
+
+Not shown: real SSO, the ingress, an install from Git (the script built the engine plugins itself), the web screens, a heavy pipeline, Snakemake.
+
 ## Not blockers, to check before inviting
 
-- One run that succeeds with a runner on Linux.
+- An install from Git on a login node, then one launch from the web page.
 - The instance the pilots use runs a build that has these fixes, and its OIDC secret is set **[to be validated]**.
 - The catalog is empty until an administrator publishes an entry.
 - One real sign-in by a second, non-admin account.

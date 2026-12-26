@@ -26,9 +26,13 @@ from spectio.runner.local import LocalLauncher
 from spectio.runner.loop import RunnerLoop
 from spectio.runner.tmux import TmuxLauncher
 
+LOGIN_SHELL_TIMEOUT_S = 180  # of the engine checks, unless the user has set the variable
+
 
 def run_connect(server: str, settings: Settings) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    # a cluster login node can take over 100 s for `nextflow -version` (measured on one, 2026-12-26)
+    os.environ.setdefault("SPECTIO_LOGIN_SHELL_TIMEOUT", str(LOGIN_SHELL_TIMEOUT_S))
     token = os.environ.get("SPECTIO_RUNNER_TOKEN") or None
     try:  # before the token is spent: a first launch needs the runs root (pilot rehearsal)
         settings.runs_root.mkdir(mode=0o700, exist_ok=True)

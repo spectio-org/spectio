@@ -1,0 +1,4 @@
+lots:
+  - {id: G6-PILOT-INSTALL, status: proposed, proposed_by: G6-RUNNER-SLURM-LIVE, track: T5, goal: G6, brief: lots/g6-pilot-install.md, route: sonnet, needs: [cluster], depends_on: [G6-RUNNER-SLURM-LIVE], max_usd: 5, max_turns: 100,
+     writes: [dev/smoke/**, docs/research/pilot-path-2026-12-25.md, docs/usage/connect-a-runner.md, packages/spectio/**],
+     exit_check: "grep -Eq '^Git install: run (succeeded|failed), [0-9]+ jobs' docs/research/pilot-path-2026-12-25.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

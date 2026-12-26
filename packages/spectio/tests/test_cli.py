@@ -40,6 +40,8 @@ def test_the_registration_token_is_never_an_argument(
 
     monkeypatch.setattr("spectio.cli.runner.getpass.getpass", getpass_stub)
     settings = Settings(data_dir=tmp_path, runs_root=tmp_path / "runs", executor="local")
+    monkeypatch.setenv("SPECTIO_LOGIN_SHELL_TIMEOUT", "")  # so that pytest restores it
+    monkeypatch.delenv("SPECTIO_LOGIN_SHELL_TIMEOUT")
     monkeypatch.setenv("SPECTIO_RUNNER_TOKEN", "from-env")
     assert cli_runner.run_connect("https://s.example", settings) == 2
     monkeypatch.delenv("SPECTIO_RUNNER_TOKEN")

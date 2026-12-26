@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from spectio import loginshell
 from spectio.cli import runner
 from spectio.config import Settings
 from spectio.runner import channel
@@ -34,6 +35,8 @@ def calls(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     for name in [n for n in os.environ if n.startswith("SPECTIO_")]:
         monkeypatch.delenv(name)
+    monkeypatch.setenv("SPECTIO_LOGIN_SHELL_TIMEOUT", "")  # so that pytest restores it
+    monkeypatch.delenv("SPECTIO_LOGIN_SHELL_TIMEOUT")
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
@@ -56,6 +59,16 @@ def test_a_fresh_home_gets_a_private_runs_root_that_takes_a_run(calls: list[str]
     assert calls == ["/runner/connect"]
     assert stat.S_IMODE(settings.runs_root.stat().st_mode) == 0o700
     assert make_run_dirs(settings.runs_root, "run_" + "0" * 26).launch_dir.is_dir()
+
+
+@pytest.mark.parametrize("given", [None, "45"])
+def test_the_engine_checks_get_longer_on_a_runner_unless_the_user_says(
+    calls: list[str], monkeypatch: pytest.MonkeyPatch, given: str | None
+) -> None:
+    if given:
+        monkeypatch.setenv("SPECTIO_LOGIN_SHELL_TIMEOUT", given)
+    assert connect(Settings()) == 0
+    assert loginshell.timeout_s() == float(given or 180)
 
 
 @pytest.mark.parametrize("fault", ["a-file", "no-parent"])

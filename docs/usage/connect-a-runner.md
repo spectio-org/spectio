@@ -48,5 +48,5 @@ Give both packages in one command: `spectio` depends on `spectio-sdk`. The branc
 ## Known limits
 
 - **Linux only.** On macOS the runner connects, but a launch stays `queued`.
-- The run page does not yet show the log of a run on a central server.
-- Checked on one machine (macOS, a local test server, 2026-12-26): connect, a Git launch reaching the runner, and reading its log through the runner. No run has succeeded this way yet, and nothing was checked on a cluster login node ([rehearsal](../research/pilot-path-2026-12-25.md#rehearsal)).
+- **A slow login node makes a slow launch.** On one cluster, `nextflow -version` took about 100 s and a four-task test pipeline took well over 15 minutes from launch to end. `runner connect` waits 180 s for an engine to answer; set `SPECTIO_LOGIN_SHELL_TIMEOUT` (in seconds) before it if your site needs more.
+- Checked once on a cluster (2026-12-26): connect, a Git launch on SLURM that succeeded, and its log on the server's API. It used a local test server, without real SSO or the web page, and not the Git install above ([real SLURM](../research/pilot-path-2026-12-25.md#real-slurm)).

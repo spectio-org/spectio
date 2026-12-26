@@ -2,18 +2,24 @@
 
 A central-mode server on 127.0.0.1 with its own folders; an invited user without the admin role;
 the real `spectio runner connect` as a separate process with an empty home; a launch of
-`nextflow-io/hello` on `local`; the wait for its end; its log read through the runner.
+`nextflow-io/hello` on the compute of `--compute` (default `local`); the wait for its end; its log
+read through the runner.
 
-It does not show real SSO (the sessions are minted in the server's process), the ingress or
-SLURM. It needs Linux (the runner reads `/proc`), `nextflow`, Java, tmux and the network. Every
+With `--compute slurm` the runner is set up for SLURM (its built-in compute, the site's default
+partition unless `SPECTIO_SLURM_PARTITION` or `SPECTIO_SLURM_ACCOUNT` say otherwise), and the last
+lines count the jobs. Run it then from a folder that the compute nodes see (`TMPDIR`).
+
+It does not show real SSO (the sessions are minted in the server's process) or the ingress.
+It needs Linux (the runner reads `/proc`), `nextflow`, Java, tmux and the network. Every
 wait has a time limit, it stops only the processes it started, and it deletes its folders
 (`--keep` leaves them).
 
-    .venv/bin/python dev/smoke/pilot-rehearsal.py
+    .venv/bin/python dev/smoke/pilot-rehearsal.py [--compute slurm] [--keep]
 """
 # a script of checks that starts its own processes
 # ruff: noqa: S101, S603, S607
 
+import argparse
 import logging
 import os
 import shutil
@@ -37,7 +43,7 @@ STEPS = (
     "invited user is signed in, without the admin role",
     "user gets a registration token",
     "runner connects from an empty home",
-    "compute `local` is offered",
+    "the compute is offered",
     "launch of a Git pipeline is accepted",
     "run succeeds",
     "log is read through the runner",
@@ -75,11 +81,16 @@ def build_bridges(out: Path, env: dict[str, str]) -> None:
     shutil.copytree(bridges / "snakemake-logger-plugin-spectio" / logger, out / logger)
 
 
-def rehearse(root: Path, passed: list[str]) -> str:
-    """The run's last state; `passed` collects the steps that passed, as they do."""
-    homes = {name: root / name for name in ("server-home", "runner-home", "data", "db", "tmp")}
+def rehearse(root: Path, node: Path, compute: str, passed: list[str]) -> tuple[str, int]:
+    """The run's last state and its jobs; `passed` collects the steps that passed, as they do.
+    `node` is a folder on this machine's own disk: the database may not be on a network file
+    system, and the head's tmux server is not the user's."""
+    homes = {name: root / name for name in ("server-home", "runner-home", "data", "tmp")}
     for folder in homes.values():
         folder.mkdir(mode=0o700)
+    slurm = {n: v for n, v in os.environ.items() if n.startswith("SPECTIO_SLURM_")}
+    os.environ.pop("TMUX", None)
+    os.environ["TMUX_TMPDIR"] = str(node)
     port = free_port()
     for name in [n for n in os.environ if n.startswith(("SPECTIO_", "NXF_"))]:
         del os.environ[name]
@@ -89,11 +100,12 @@ def rehearse(root: Path, passed: list[str]) -> str:
         SPECTIO_AUTH_MODE="central",
         SPECTIO_CONFIG=str(root / "server.toml"),
         SPECTIO_DATA_DIR=str(homes["data"]),
-        SPECTIO_DB_DIR=str(homes["db"]),
+        SPECTIO_DB_DIR=str(node / "db"),
         SPECTIO_RUNS_ROOT=str(root / "server-runs"),
         SPECTIO_PORT=str(port),
     )
     (root / "server-runs").mkdir(mode=0o700)
+    (node / "db").mkdir(mode=0o700)
     build_bridges(root / "bridges", base_env)
 
     # imported here: they read HOME and SPECTIO_*
@@ -110,6 +122,7 @@ def rehearse(root: Path, passed: list[str]) -> str:
     runner_log = root / "runner.log"
     run_id = ""
     state = "not launched"
+    jobs = 0
     with started(Settings()) as server:
         thread = threading.Thread(target=server.run, daemon=True)
         thread.start()
@@ -152,6 +165,8 @@ def rehearse(root: Path, passed: list[str]) -> str:
             (homes["runner-home"] / ".profile").write_text(f'export PATH="{tools}:$PATH"\n')
             env = dict(
                 base_env,
+                **slurm,
+                TMUX_TMPDIR=str(node),
                 HOME=str(homes["runner-home"]),
                 SPECTIO_RUNNER_TOKEN=token,
                 SPECTIO_BRIDGES_DIR=str(root / "bridges"),
@@ -178,10 +193,13 @@ def rehearse(root: Path, passed: list[str]) -> str:
                 30,
                 lambda: (r := user.get("/api/v1/computes")).status_code == 200 and r.text,
             )
-            assert '"local"' in computes, computes[:600]
+            assert f'"{compute}"' in computes, computes[:600]
             step(5)
 
-            body = {"workflow": {"location": PIPELINE, "revision": "master", "engine": "nextflow"}}
+            body = {
+                "workflow": {"location": PIPELINE, "revision": "master", "engine": "nextflow"},
+                "execution_profile": compute,
+            }
             run_id = ok(user.post("/api/v1/runs", json=body), 201, 202).json()["id"]
             step(6)
 
@@ -194,12 +212,15 @@ def rehearse(root: Path, passed: list[str]) -> str:
                 return run if state in TERMINAL else None
 
             try:  # a first launch: room for Nextflow to fetch what it needs
-                run = wait("run", 240, ended)
+                run = wait("run", 2400 if compute == "slurm" else 240, ended)
                 assert state == "succeeded", run.get("failure")
                 step(7)
             except (AssertionError, TimeoutError) as exc:
                 print(f"FAIL {STEPS[7]}: {state}: {exc}", flush=True)
 
+            if compute == "slurm":  # one SLURM job per task that has a SLURM panel
+                tasks = ok(user.get(f"/api/v1/runs/{run_id}/tasks?limit=200"), 200).json()
+                jobs = sum(1 for task in tasks["items"] if task["slurm"])
             try:
                 head = wait(
                     "head.out",
@@ -258,25 +279,33 @@ def rehearse(root: Path, passed: list[str]) -> str:
             server.uvicorn.should_exit = True
             server.stop.set()
             thread.join(20)
-    return state
+    return state, jobs
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--compute", choices=("local", "slurm"), default="local")
+    parser.add_argument("--keep", action="store_true", help="leave the folders")
+    args = parser.parse_args()
     if shutil.which("nextflow") is None:
         print("nextflow is not on PATH: this rehearsal runs a real Nextflow pipeline")
         return 2
     root = Path(tempfile.mkdtemp(prefix="spectio-rehearsal-")).resolve()
+    node = Path(tempfile.mkdtemp(prefix="spectio-node-", dir="/tmp")).resolve()
     passed: list[str] = []
-    state = "not launched"
+    state, jobs = "not launched", 0
     try:
-        state = rehearse(root, passed)
+        state, jobs = rehearse(root, node, args.compute, passed)
     finally:
-        if "--keep" in sys.argv:
+        shutil.rmtree(node, ignore_errors=True)
+        if args.keep:
             print(f"kept: {root}")
         else:
             shutil.rmtree(root, ignore_errors=True)
         outcome = "succeeded" if state == "succeeded" else "failed"
         print(f"Rehearsal: {len(passed)}/{len(STEPS)} steps, engine nextflow, run {outcome}")
+        if args.compute == "slurm":
+            print(f"Real SLURM: run {outcome}, {jobs} jobs")
     return 0 if len(passed) == len(STEPS) else 1
 
 
