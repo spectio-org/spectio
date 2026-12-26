@@ -1,0 +1,4 @@
+lots:
+  - {id: G6-LAUNCH-STARTUP, status: proposed, proposed_by: G6-PILOT-INSTALL, track: T5, goal: G6, brief: lots/g6-launch-startup.md, route: sonnet, needs: [cluster], depends_on: [G6-PILOT-INSTALL], max_usd: 5, max_turns: 100,
+     writes: [docs/research/pilot-path-2026-12-25.md, docs/usage/connect-a-runner.md, packages/spectio/**],
+     exit_check: "grep -Eq '^Launch start-up: .+, config [0-9]+ s -> [0-9]+ s' docs/research/pilot-path-2026-12-25.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}

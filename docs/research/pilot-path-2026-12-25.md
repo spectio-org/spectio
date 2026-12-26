@@ -86,11 +86,39 @@ Seen and not fixed:
 - **A launch is slow here.** Each Nextflow call of the head (configuration, inspection, the run) took minutes, and `hello` needed well over 15 minutes from launch to end. The cause (the shared file system, the load of the login node, or both) was not isolated **[to be validated]**.
 - The runner logged `spool of run_… refused; read again once it is private` once in each launch that got past the engine check. The same folder read without fault afterwards, and the run's state still reached the server. The cause was not looked for.
 
-Not shown: real SSO, the ingress, an install from Git (the script built the engine plugins itself), the web screens, a heavy pipeline, Snakemake.
+Not shown: real SSO, the ingress, an install from Git (the script built the engine plugins itself; since done, [Git install](#git-install)), the web screens, a heavy pipeline, Snakemake.
+
+## Git install
+
+2026-12-26, the same cluster login node. The two-package install of [connect a runner](../usage/connect-a-runner.md) §1, from `autopilot/integration`, in its own venv on the shared file system, with Java and Nextflow on `PATH`. Then `dev/smoke/pilot-rehearsal.py --compute slurm --keep --runner-spectio <venv>/bin/spectio`: the runner was that install's `spectio`, and the script built no engine plugin. The server and the script ran from a second venv holding the branch copy.
+
+Git install: run succeeded, 4 jobs
+
+The installed package carried `spectio/_bridges/` (`nf-spectio-0.0.1` and the Snakemake logger). All 10 steps passed, at the first launch.
+
+What differed from a pilot's own setup: Python 3.13 and Java from a test folder (the account's `python3` was 3.9.18, too old for the install); Nextflow 26.10.4 as the standalone distribution, linked as `nextflow`; `HOME`, the pip cache and temporary files redirected into one folder. An install with the ordinary Nextflow launcher was not tried **[to be validated]**.
+
+Where the time went, on this one day. Times come from the install log, the run's own files and `sacct`:
+
+| Stage | Start | End | Took |
+|---|---|---|---|
+| Install: `python3 -m venv` | 04:47:50 | 04:51:31 | 3 min 41 s |
+| Install: `pip install` of both packages | 04:51:31 | 05:10:22 | 18 min 51 s |
+| Server start, runner connect, engine check, checkout (not separated) | 05:16:02 | 05:19:18 | 3 min 16 s |
+| Head: `nextflow config` | 05:19:22 | 05:23:11 | 3 min 49 s |
+| Head: `nextflow inspect` | 05:23:12 | 05:27:30 | 4 min 18 s |
+| Image pre-pull job (29 s queued, 6 s run) | 05:27:36 | 05:28:11 | 35 s |
+| Head: `nextflow run`, up to the first job submitted | 05:28:11 | 05:32:46 | 4 min 35 s |
+| Four SLURM jobs (about 10 s queued, 1 to 3 s each) | 05:32:46 | 05:32:59 | 13 s |
+| Head: `nextflow run` ends | 05:32:59 | 05:33:09 | 10 s |
+
+From the run's first file to the end of Nextflow: 13 min 51 s, of which the jobs took 13 s. In each of the three Nextflow calls, about 1 min 40 s to 2 min passed before Nextflow wrote its first log line, and loading its plugins took about another 1 min 40 s to 2 min. Why the file system or node is that slow was not isolated **[to be validated]**.
+
+The runner logged `spool of run_… refused; read again once it is private` once again; the run's state still reached the server.
 
 ## Not blockers, to check before inviting
 
-- An install from Git on a login node, then one launch from the web page.
+- One launch from the web page (the [Git install](#git-install) was done on a login node).
 - The instance the pilots use runs a build that has these fixes, and its OIDC secret is set **[to be validated]**.
 - The catalog is empty until an administrator publishes an entry.
 - One real sign-in by a second, non-admin account.

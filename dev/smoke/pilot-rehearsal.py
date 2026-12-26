@@ -14,7 +14,10 @@ It needs Linux (the runner reads `/proc`), `nextflow`, Java, tmux and the networ
 wait has a time limit, it stops only the processes it started, and it deletes its folders
 (`--keep` leaves them).
 
-    .venv/bin/python dev/smoke/pilot-rehearsal.py [--compute slurm] [--keep]
+`--runner-spectio PATH` starts another install's `spectio` as the runner (a Git install, say). The
+runner then uses the engine plugins of that install; the script builds none.
+
+    .venv/bin/python dev/smoke/pilot-rehearsal.py [--compute slurm] [--keep] [--runner-spectio PATH]
 """
 # a script of checks that starts its own processes
 # ruff: noqa: S101, S603, S607
@@ -81,7 +84,9 @@ def build_bridges(out: Path, env: dict[str, str]) -> None:
     shutil.copytree(bridges / "snakemake-logger-plugin-spectio" / logger, out / logger)
 
 
-def rehearse(root: Path, node: Path, compute: str, passed: list[str]) -> tuple[str, int]:
+def rehearse(
+    root: Path, node: Path, compute: str, passed: list[str], spectio: Path | None
+) -> tuple[str, int]:
     """The run's last state and its jobs; `passed` collects the steps that passed, as they do.
     `node` is a folder on this machine's own disk: the database may not be on a network file
     system, and the head's tmux server is not the user's."""
@@ -106,7 +111,8 @@ def rehearse(root: Path, node: Path, compute: str, passed: list[str]) -> tuple[s
     )
     (root / "server-runs").mkdir(mode=0o700)
     (node / "db").mkdir(mode=0o700)
-    build_bridges(root / "bridges", base_env)
+    if spectio is None:  # else the runner's own install carries the engine plugins
+        build_bridges(root / "bridges", base_env)
 
     # imported here: they read HOME and SPECTIO_*
     import httpx2 as httpx
@@ -169,11 +175,13 @@ def rehearse(root: Path, node: Path, compute: str, passed: list[str]) -> tuple[s
                 TMUX_TMPDIR=str(node),
                 HOME=str(homes["runner-home"]),
                 SPECTIO_RUNNER_TOKEN=token,
-                SPECTIO_BRIDGES_DIR=str(root / "bridges"),
             )
+            if spectio is None:
+                env["SPECTIO_BRIDGES_DIR"] = str(root / "bridges")
+            exe = spectio or Path(sys.executable).parent / "spectio"
             with runner_log.open("wb") as log:
                 runner = subprocess.Popen(
-                    [str(Path(sys.executable).parent / "spectio"), "runner", "connect", origin],
+                    [str(exe), "runner", "connect", origin],
                     env=env,
                     cwd=homes["runner-home"],
                     stdout=log,
@@ -286,6 +294,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--compute", choices=("local", "slurm"), default="local")
     parser.add_argument("--keep", action="store_true", help="leave the folders")
+    parser.add_argument("--runner-spectio", type=Path, help="the runner's `spectio` executable")
     args = parser.parse_args()
     if shutil.which("nextflow") is None:
         print("nextflow is not on PATH: this rehearsal runs a real Nextflow pipeline")
@@ -295,7 +304,9 @@ def main() -> int:
     passed: list[str] = []
     state, jobs = "not launched", 0
     try:
-        state, jobs = rehearse(root, node, args.compute, passed)
+        state, jobs = rehearse(
+            root, node, args.compute, passed, args.runner_spectio and args.runner_spectio.absolute()
+        )
     finally:
         shutil.rmtree(node, ignore_errors=True)
         if args.keep:

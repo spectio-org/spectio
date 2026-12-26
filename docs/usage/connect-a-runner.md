@@ -7,7 +7,7 @@ On a shared (central) Spectio server, your pipelines run through a **runner**: a
 
 ## 1. Install
 
-The runner's machine must run Linux. You need Python 3.11 or newer, Git and tmux, plus the engines your pipelines use (Nextflow with Java, or Snakemake). Have Java and Nextflow on your `PATH` **while installing**: the install builds Spectio's engine plugins with them, and without them `runner connect` warns that runs will fail. Spectio is not on PyPI yet, so install it from Git:
+The runner's machine must run Linux. You need Python 3.11 or newer, Git and tmux, plus the engines your pipelines use (Nextflow with Java, or Snakemake). Have Java and Nextflow on your `PATH` **while installing**: the install builds Spectio's engine plugins with them, and without them `runner connect` warns that runs will fail. Spectio is not on PyPI yet, so install it from Git. If `python3 --version` is older than 3.11, call a newer Python by its full path in the first command. On a slow shared file system the install can take more than 20 minutes:
 
 ```sh
 python3 -m venv ~/spectio-venv
@@ -48,5 +48,5 @@ Give both packages in one command: `spectio` depends on `spectio-sdk`. The branc
 ## Known limits
 
 - **Linux only.** On macOS the runner connects, but a launch stays `queued`.
-- **A slow login node makes a slow launch.** On one cluster, `nextflow -version` took about 100 s and a four-task test pipeline took well over 15 minutes from launch to end. `runner connect` waits 180 s for an engine to answer; set `SPECTIO_LOGIN_SHELL_TIMEOUT` (in seconds) before it if your site needs more.
-- Checked once on a cluster (2026-12-26): connect, a Git launch on SLURM that succeeded, and its log on the server's API. It used a local test server, without real SSO or the web page, and not the Git install above ([real SLURM](../research/pilot-path-2026-12-25.md#real-slurm)).
+- **A slow login node makes a slow launch.** On one cluster, `nextflow -version` took about 100 s, and a four-task test pipeline took 14 to well over 15 minutes from launch to end, almost all of it in Nextflow's own start-ups ([measured](../research/pilot-path-2026-12-25.md#git-install)). `runner connect` waits 180 s for an engine to answer; set `SPECTIO_LOGIN_SHELL_TIMEOUT` (in seconds) before it if your site needs more.
+- Checked once on a cluster (2026-12-26): the Git install above, connect, a Git launch on SLURM that succeeded, and its log on the server's API. It used a local test server, without real SSO or the web page ([Git install](../research/pilot-path-2026-12-25.md#git-install)).
