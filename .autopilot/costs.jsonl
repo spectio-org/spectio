@@ -480,3 +480,4 @@
 {"at": 1798267821.8347452, "usd": 0.9050274, "kind": "lot", "step": "G6-RUNNER-WORKDIR-TAILS"}
 {"at": 1798269234.236758, "usd": 0.9961496000000001, "kind": "lot", "step": "G6-RUNNER-WORKDIR-TAILS"}
 {"at": 1798269482.3809369, "usd": 1.1383639999999997, "kind": "lot", "step": "G6-RUNNER-WORKDIR-TAILS"}
+{"at": 1798274763.999965, "usd": 1.0719002999999998, "kind": "lot", "step": "G6-PILOT-SNAKEMAKE"}
