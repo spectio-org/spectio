@@ -2318,3 +2318,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G6-PILOT-INSTALL and G6-RUNNER-TASK-READS. The invitations wait until an install from Git has worked once on a login node.
 - **Why.** A run launched from a central server succeeded on real SLURM, but with a copy of the code and engine plugins built by the test script. On such a run, the run page still cannot show task logs or results.
 - **Where.** [Steering review 2026-12-26 04:45](../reviews/steering-2026-12-26-0445.md), inbox #266.
+
+## 2026-12-26 — Steering 05:55: walk the pilots' path in the web pages before inviting (assumed: steering)
+
+- **Decided.** Admitted G6-PILOT-WEB, G6-RUNNER-RESULT-RAW, G6-LAUNCH-STARTUP and T5-PROGRESS-RUNNER. The invitations wait for one walk through the web pages. G6-RUNNER-PATH stays proposed.
+- **Why.** The install from Git and a launch from it worked on a login node, but only through the API; a pilot uses the pages. A report of a central run cannot be opened yet, and a four-task run took 14 minutes, of which the jobs took 13 seconds.
+- **Where.** [Steering review 2026-12-26 05:55](../reviews/steering-2026-12-26-0555.md), inbox #266.
