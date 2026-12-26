@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-26T04:52:58Z",
+  "updated_at": "2026-12-26T04:56:27Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2596,6 +2596,24 @@
       "attempts": 0,
       "started_at": "2026-12-26T04:39:38Z",
       "finished_at": "2026-12-26T04:52:58Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-PILOT-WEB": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-26T04:56:25Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "T5-PROGRESS-RUNNER": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-26T04:56:27Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
