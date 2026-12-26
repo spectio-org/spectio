@@ -1373,3 +1373,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-26 04:42 lot G6-RUNNER-SLURM-LIVE (sonnet): done, cost $1.474786
 - 2026-12-26 04:45 lot steer (opus): steer (nothing ready), cost $1.2424384
 - 2026-12-26 05:39 lot G6-PILOT-INSTALL (sonnet): done, cost $0.6613267999999999
+- 2026-12-26 05:52 lot G6-RUNNER-TASK-READS (sonnet): done, cost $1.6702997000000002
