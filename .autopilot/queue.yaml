@@ -614,3 +614,16 @@ lots:
   - {id: T5-PROGRESS-RUNNER, status: admitted, proposed_by: steer, track: T9, goal: G1, brief: lots/t5-progress-runner.md, route: refract-box, needs: [], max_usd: 1, max_turns: 24,
      writes: [docs/progress/T5-deploy.md],
      exit_check: "grep -q '^## 2026-12-26 · Launch from the central server' docs/progress/T5-deploy.md && grep -q 'Git install: run succeeded, 4 jobs' docs/progress/T5-deploy.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  # steer 2026-12-26 07:25: why a pilot's run failed, what a slow start is doing, Snakemake from the central server; one small runner fix on Refract
+  - {id: G6-RUNNER-WORKDIR-TAILS, status: admitted, proposed_by: G6-RUNNER-RESULT-RAW, track: T5, goal: G6, brief: lots/g6-runner-workdir-tails.md, route: sonnet, needs: [], max_usd: 5, max_turns: 100,
+     writes: [packages/spectio-server/src/spectio_server/**, packages/spectio-server/tests/security/**, packages/spectio/src/spectio/runner/**, docs/specs/api-and-data-model.md, .autopilot/queue.d/G6-RUNNER-WORKDIR-TAILS.yaml],
+     exit_check: "uv run -q --locked pytest -q packages/spectio-server/tests/security/test_runner_workdir.py packages/spectio-server/tests/security/test_runner_result_raw.py"}
+  - {id: G6-PILOT-SNAKEMAKE, status: admitted, proposed_by: steer, track: T5, goal: G6, brief: lots/g6-pilot-snakemake.md, route: sonnet, needs: [cluster], max_usd: 5, max_turns: 100,
+     writes: [dev/smoke/**, docs/research/pilot-path-2026-12-25.md, docs/usage/connect-a-runner.md, packages/spectio/src/spectio/runner/**, packages/spectio/tests/**, .autopilot/queue.d/G6-PILOT-SNAKEMAKE.yaml],
+     exit_check: "grep -Eq '^Snakemake central run: run (succeeded|failed), [0-9]+ jobs' docs/research/pilot-path-2026-12-25.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G6-HEAD-STEP, status: admitted, proposed_by: G6-LAUNCH-STARTUP, track: T5, goal: G6, brief: lots/g6-head-step.md, route: sonnet, needs: [], depends_on: [G6-LAUNCH-STARTUP], max_usd: 5, max_turns: 100,
+     writes: [packages/spectio/src/spectio/runner/**, packages/spectio-server/src/spectio_server/**, packages/spectio-server/tests/api/**, web/src/runs/**, docs/specs/**, .autopilot/queue.d/G6-HEAD-STEP.yaml],
+     exit_check: "uv run -q --locked pytest -q packages/spectio-server/tests/api/test_head_step.py"}
+  - {id: G6-RUNNER-NO-SLURM, status: admitted, proposed_by: steer, track: T9, goal: G6, brief: lots/g6-runner-no-slurm.md, route: refract-box, needs: [], max_usd: 2, max_turns: 60,
+     writes: [packages/spectio/src/spectio/computes.py, packages/spectio/tests/test_runner_view_slurm.py, docs/specs/api-and-data-model.md, .autopilot/queue.d/G6-RUNNER-NO-SLURM.yaml],
+     exit_check: "uv run -q --locked pytest -q packages/spectio/tests/test_runner_view_slurm.py packages/spectio/tests/test_computes.py"}
