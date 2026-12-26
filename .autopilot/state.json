@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-26T01:48:56Z",
+  "updated_at": "2026-12-26T01:52:04Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2556,10 +2556,10 @@
     },
     "G6-PILOT-REHEARSAL-LAND": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-26T01:48:56Z",
-      "finished_at": null,
+      "finished_at": "2026-12-26T01:52:04Z",
       "outputs": [],
       "notes": ""
     }

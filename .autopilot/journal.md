@@ -1368,3 +1368,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-26 00:42 lot G6-PILOT-REHEARSAL (sonnet): track T5 paused, cost $0; two failed lots in this run
 - 2026-12-26 00:46 lot steer (opus): steer (nothing ready), cost $1.7149140000000003
 - 2026-12-26 02:18 lot steer (opus): steer (nothing ready), cost $0.7717262
+- 2026-12-26 02:52 lot G6-PILOT-REHEARSAL-LAND (sonnet): done, cost $0.30536529999999995
