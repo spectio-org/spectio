@@ -12,6 +12,11 @@ A file request is read under this account and confined to one root of one run (`
 `list_confined`): the walk goes from the runs root's descriptor one component at a time with
 `O_NOFOLLOW`, refuses `..` and any name that is not one plain component, serves regular files of
 this user only, and caps a read at 8 MiB (the spike's `runner.py`, runner-channel-spike-2026-11-25).
+A `read` answers the file's identity too, so the server can tell a file replaced between two
+chunks. With `follow`, asked for results only, a link of the launch directory is followed into a
+task directory of the same run (a `publishDir` in `'symlink'` mode), as the server's own reads do
+(`files.confine`): the target is taken from its text and walked from the run's `work` directory,
+again with `O_NOFOLLOW`.
 
 The credential travels in an `Authorization` header: a server that is not `https` is refused,
 except on loopback.
@@ -24,6 +29,7 @@ import http.client
 import json
 import logging
 import os
+import re
 import socket
 import stat
 import threading
@@ -49,6 +55,7 @@ HTTP_TIMEOUT_S = 60
 NAME_MAX = 255
 LOOPBACK = frozenset({"127.0.0.1", "localhost", "::1"})
 ROOTS = ("launch", "work")
+_TASK_DIR = (re.compile(r"[0-9a-f]{2}"), re.compile(r"[0-9a-f]{30}"))
 
 _DIR = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
 _FILE = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_NOCTTY | os.O_CLOEXEC
@@ -128,24 +135,69 @@ def _open_dir(runs_root: Path, run_id: str, root: str, parts: Sequence[str]) -> 
         raise
 
 
+def _published(runs_root: Path, run_id: str, names: list[str], dir_fd: int) -> list[str]:
+    """The parts below `work` that the link `names` of `launch` points to: a file of a task
+    directory, `<2 hex>/<30 hex>/…`, with no part that starts with `.`; anything else is
+    refused."""
+    try:
+        st = os.stat(names[-1], dir_fd=dir_fd, follow_symlinks=False)
+        if not stat.S_ISLNK(st.st_mode) or st.st_uid != os.geteuid():
+            raise Refused("not-allowed")
+        target = os.readlink(names[-1], dir_fd=dir_fd)
+    except OSError:
+        raise Refused("not-allowed") from None
+    paths = run_paths(runs_root, run_id)
+    whole = os.path.normpath(os.path.join(paths.launch_dir, *names[:-1], target))
+    base = f"{os.path.normpath(paths.work_dir)}/"
+    if not whole.startswith(base):
+        raise Refused("not-allowed")
+    inside = _parts(whole[len(base) :].split("/"))
+    in_task = len(inside) > 2 and all(
+        p.fullmatch(part) for p, part in zip(_TASK_DIR, inside[:2], strict=True)
+    )
+    if not in_task or any(part.startswith(".") for part in inside[2:]):
+        raise Refused("not-allowed")
+    return inside
+
+
+def _open_file(runs_root: Path, run_id: str, root: str, names: list[str], follow: bool) -> int:
+    """A descriptor on the file `names` under the run's `root`; with `follow`, a link of the
+    launch directory is read at its task's file, where a second link is refused."""
+    dir_fd = _open_dir(runs_root, run_id, root, names[:-1])
+    try:
+        try:
+            return _step(dir_fd, names[-1], _FILE)
+        except Refused as exc:
+            if not (follow and root == "launch" and exc.code == "not-allowed"):
+                raise
+            inside = _published(runs_root, run_id, names, dir_fd)
+    finally:
+        os.close(dir_fd)
+    return _open_file(runs_root, run_id, "work", inside, follow=False)
+
+
 def read_confined(
-    runs_root: Path, run_id: str, root: str, parts: Any, offset: int, length: int
+    runs_root: Path,
+    run_id: str,
+    root: str,
+    parts: Any,
+    offset: int,
+    length: int,
+    *,
+    follow: bool = False,
 ) -> dict[str, Any]:
     """`length` bytes at `offset` of a regular file of this user under the run's `root`."""
     names = _parts(parts)
     if not names or offset < 0 or length < 1:
         raise Refused("not-allowed")
     length = min(length, READ_MAX)
-    dir_fd = _open_dir(runs_root, run_id, root, names[:-1])
-    try:
-        fd = _step(dir_fd, names[-1], _FILE)
-    finally:
-        os.close(dir_fd)
+    fd = _open_file(runs_root, run_id, root, names, follow)
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode) or st.st_uid != os.geteuid():
             raise Refused("not-allowed")
         data = os.pread(fd, length, offset)
+        st = os.fstat(fd)  # after the read: a write during it shows in the identity
     finally:
         os.close(fd)
     return {
@@ -153,13 +205,38 @@ def read_confined(
         "size": st.st_size,
         "offset": offset,
         "eof": offset + len(data) >= st.st_size,
+        "ident": [st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns],
     }
 
 
-def list_confined(runs_root: Path, run_id: str, root: str, parts: Any, cap: int) -> dict[str, Any]:
+def _linked_file(
+    runs_root: Path, run_id: str, root: str, names: list[str]
+) -> os.stat_result | None:
+    """The file a link of the launch directory publishes, or None when it is not followed."""
+    try:
+        fd = _open_file(runs_root, run_id, root, _parts(names), follow=True)
+    except Refused:
+        return None
+    try:
+        st = os.fstat(fd)
+    finally:
+        os.close(fd)
+    return st if stat.S_ISREG(st.st_mode) and st.st_uid == os.geteuid() else None
+
+
+def list_confined(
+    runs_root: Path,
+    run_id: str,
+    root: str,
+    parts: Any,
+    cap: int,
+    *,
+    follow: bool = False,
+) -> dict[str, Any]:
     """The entries of a directory under the run's `root`: files and folders; a link shows as
-    `link`, never followed."""
-    fd = _open_dir(runs_root, run_id, root, _parts(parts))
+    `link`, or with `follow` as the task's file it publishes (`_published`)."""
+    names = _parts(parts)
+    fd = _open_dir(runs_root, run_id, root, names)
     entries: list[dict[str, Any]] = []
     truncated = False
     try:
@@ -182,6 +259,10 @@ def list_confined(runs_root: Path, run_id: str, root: str, parts: Any, cap: int)
             )
             if kind is None or st.st_uid != os.geteuid():
                 continue
+            if kind == "link" and follow and root == "launch":
+                found = _linked_file(runs_root, run_id, root, [*names, name])
+                if found is not None:
+                    kind, st = "file", found
             entries.append(
                 {
                     "name": name.encode(errors="replace").decode(errors="replace"),
@@ -230,10 +311,16 @@ def answer_request(
                 args["path"],
                 int(args["offset"]),
                 int(args["length"]),
+                follow=args.get("follow") is True,
             )
         elif request["op"] == "list":
             result = list_confined(
-                runs_root, run_id, args["root"], args["path"], int(args.get("cap", LIST_MAX))
+                runs_root,
+                run_id,
+                args["root"],
+                args["path"],
+                int(args.get("cap", LIST_MAX)),
+                follow=args.get("follow") is True,
             )
         else:
             raise Refused("not-allowed")

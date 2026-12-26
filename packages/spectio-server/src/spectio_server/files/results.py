@@ -35,7 +35,7 @@ from collections.abc import Callable, Iterator, Mapping
 from contextlib import AbstractContextManager, ExitStack, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import Any, Protocol, cast
+from typing import Any, BinaryIO, Protocol, cast
 
 from spectio.runner.rundir import run_paths
 from spectio_server.files.confine import (
@@ -43,6 +43,7 @@ from spectio_server.files.confine import (
     Entry,
     NotAllowed,
     NotFound,
+    RemoteFile,
     RemoteRoot,
     Root,
     entry_confined,
@@ -92,7 +93,7 @@ class Where:
     runs_root: Path
     run_id: str
     results_dir: str
-    # central mode: the run's `launch` directory on its owner's runner (`stat`, listing, text)
+    # central mode: the run's `launch` directory on its owner's runner, for every read
     remote: Callable[[str], RemoteRoot] | None = None
 
     def roots(self) -> AbstractContextManager[tuple[Root | None, Root | None]]:
@@ -228,7 +229,8 @@ def _remote_roots(
     where: Where, remote: Callable[[str], RemoteRoot]
 ) -> Iterator[tuple[Root | None, Root | None]]:
     """`_roots` through the runner: only a results directory in the launch directory, which is
-    all the runner serves of one; no link is followed, so no work directory."""
+    all the runner serves of one. The runner follows the published links itself, so there is no
+    work directory here."""
     launch_dir = str(run_paths(where.runs_root, where.run_id).launch_dir)
     if not _holds(launch_dir, where.results_dir):
         raise NotFound("results outside the launch directory are not read through a runner yet")
@@ -360,8 +362,10 @@ def survey(where: Where) -> Survey:
     """The reports below the root, at most `MAX_REPORTS`, MultiQC's first, then by path (a
     folder's together); and the files counted, in all and by root folder."""
     walk = _Walk()
-    with _roots(where) as (root, work):
-        if root is not None:
+    with where.roots() as (root, work):
+        if isinstance(root, RemoteRoot):
+            walk.run_remote(root)
+        elif root is not None:
             walk.run(root, work)
     reports = sorted(walk.reports, key=lambda r: (not r.path.endswith(MULTIQC), r.path))
     folders = [
@@ -408,6 +412,37 @@ class _Walk:
                                 todo.append(folder / item.name)
             finally:
                 os.close(fd)
+
+    def run_remote(self, root: RemoteRoot) -> None:
+        """`run` through the runner, one listing per folder, under the same caps. A link the
+        runner did not follow is not counted; a name it sends is checked."""
+        start, visited = clock(), 0
+        todo: deque[PurePosixPath] = deque([PurePosixPath(".")])
+        while todo:
+            folder = todo.popleft()
+            if clock() - start > SEARCH_S:
+                self.partial = True
+                return
+            try:
+                found, cut = root.entries(folder.parts)
+            except (NotAllowed, NotFound):
+                continue
+            self.partial = self.partial or cut
+            for name, st in found.items():
+                visited += 1
+                if visited > SEARCH_ENTRIES:
+                    self.partial = True
+                    return
+                if name in ("", ".", "..") or "/" in name or not servable_name(name):
+                    continue
+                if name.casefold() in ENGINE_DIRS or stat.S_ISLNK(st.st_mode):
+                    continue
+                kind = "file"
+                if stat.S_ISDIR(st.st_mode):
+                    kind = "zarr" if name.lower().endswith(".zarr") else "dir"
+                self.visit(folder / name, kind, cast("os.stat_result", st))
+                if kind == "dir":
+                    todo.append(folder / name)
 
     def visit(self, rel: PurePosixPath, kind: str, st: os.stat_result | None) -> None:
         """Count `rel`: a folder at the root starts its own count, a `.zarr` folder counts as
@@ -467,7 +502,9 @@ class Raw:
     """A results file at its first opening: its size, its identity, and its first bytes."""
 
     size: int
-    ident: tuple[int, int]  # (st_dev, st_ino), compared on every later chunk
+    # (st_dev, st_ino), or through a runner its (dev, inode, size, mtime); compared on every
+    # later chunk
+    ident: tuple[int, ...]
     first: bytes  # at most `head` bytes from the start; empty for a file over the cap
 
 
@@ -483,14 +520,32 @@ def open_raw(where: Tree, rel: PurePosixPath, cap: int | None, head: int) -> Raw
         if root is None:
             raise NotFound(MISSING)
         with open_confined(root, rel, work=work) as f:
-            st = os.fstat(f.fileno())
-            small = cap is None or st.st_size <= cap
-            first = read_at(f, 0, min(st.st_size, head, CHUNK)) if small and head else b""
-            return Raw(st.st_size, (st.st_dev, st.st_ino), first)
+            if isinstance(f, RemoteFile):
+                if not f.ident:
+                    raise NotAllowed("the runner is too old to send files: update it")
+                size, ident = f.size, f.ident
+            else:
+                st = os.fstat(f.fileno())
+                size, ident = st.st_size, (st.st_dev, st.st_ino)
+            small = cap is None or size <= cap
+            want = min(size, head, CHUNK) if small and head else 0
+            return Raw(size, ident, _same(f, rel, 0, want, ident) if want else b"")
+
+
+def _same(f: BinaryIO, rel: PurePosixPath, start: int, n: int, ident: tuple[int, ...]) -> bytes:
+    """`n` bytes from `start`; raises Replaced when the file they came from is not `ident`."""
+    if isinstance(f, RemoteFile):  # each answer says which file its bytes are of
+        data, now = f.read_stamped(start, n)
+    else:
+        st = os.fstat(f.fileno())
+        data, now = read_at(f, start, n), (st.st_dev, st.st_ino)
+    if now != ident:
+        raise Replaced(f"{rel}: replaced while it was read")
+    return data
 
 
 def read_chunk(
-    where: Tree, rel: PurePosixPath, start: int, n: int, ident: tuple[int, int]
+    where: Tree, rel: PurePosixPath, start: int, n: int, ident: tuple[int, ...]
 ) -> bytes:
     """At most `n` bytes (at most `CHUNK`) of the file `rel` from `start`; raises Replaced when
     the file opened is not `ident`."""
@@ -498,10 +553,7 @@ def read_chunk(
         if root is None:
             raise NotFound(MISSING)
         with open_confined(root, rel, work=work) as f:
-            st = os.fstat(f.fileno())
-            if (st.st_dev, st.st_ino) != ident:
-                raise Replaced(f"{rel}: replaced while it was read")
-            return read_at(f, start, min(n, CHUNK))
+            return _same(f, rel, start, min(n, CHUNK), ident)
 
 
 def read_result_text(

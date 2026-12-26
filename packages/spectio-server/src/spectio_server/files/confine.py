@@ -87,12 +87,14 @@ class Stat(NamedTuple):
 class RemoteRoot:
     """A root on the run owner's runner (central mode), for `stat_confined`, `open_confined`,
     `size_of` and `read_at`. The runner confines every path under its own runs root and follows
-    no link. `read(parts, offset, length)` returns the bytes and the file's size; `list(parts)`
-    the runner's `list` answer. Both raise NotFound or NotAllowed. A directory is listed once."""
+    no link but, when asked for results, one into a task directory of the run. `read(parts,
+    offset, length)` returns the bytes, the file's size and its identity on the runner (empty
+    from an older runner); `list(parts)` the runner's `list` answer. Both raise NotFound or
+    NotAllowed. A directory is listed once."""
 
     def __init__(
         self,
-        read: Callable[[tuple[str, ...], int, int], tuple[bytes, int]],
+        read: Callable[[tuple[str, ...], int, int], tuple[bytes, int, tuple[int, ...]]],
         list_: Callable[[tuple[str, ...]], dict[str, Any]],
         base: tuple[str, ...] = (),
     ) -> None:
@@ -103,7 +105,9 @@ class RemoteRoot:
         """The folder `parts` below this one, as a root of its own."""
         return RemoteRoot(self._read, self._list, self.base + parts)
 
-    def read(self, parts: tuple[str, ...], offset: int, length: int) -> tuple[bytes, int]:
+    def read(
+        self, parts: tuple[str, ...], offset: int, length: int
+    ) -> tuple[bytes, int, tuple[int, ...]]:
         return self._read(self.base + parts, offset, length)
 
     def entries(self, parts: tuple[str, ...]) -> tuple[dict[str, Stat], bool]:
@@ -139,10 +143,17 @@ class RemoteFile:
 
     def __init__(self, root: RemoteRoot, parts: tuple[str, ...]) -> None:
         self.root, self.parts = root, parts
-        self.size = root.read(parts, 0, 1)[1]  # NotFound, NotAllowed: as an open raises
+        _, self.size, self.ident = root.read(parts, 0, 1)  # NotFound, NotAllowed: as an open
 
     def read_at(self, start: int, n: int) -> bytes:
-        return self.root.read(self.parts, start, n)[0][:n] if n > 0 else b""
+        return self.read_stamped(start, n)[0]
+
+    def read_stamped(self, start: int, n: int) -> tuple[bytes, tuple[int, ...]]:
+        """`read_at`, with the identity of the file these bytes came from."""
+        if n <= 0:
+            return b"", self.ident
+        data, _, ident = self.root.read(self.parts, start, n)
+        return data[:n], ident
 
     def close(self) -> None:
         pass

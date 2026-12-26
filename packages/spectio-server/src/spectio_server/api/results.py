@@ -101,11 +101,15 @@ def _where(request: Request, run_id: str) -> tuple[files.Where, bool]:
 
 
 def _on_runner(request: Request, run_id: str, where: files.Where) -> files.Where:
-    """`where` on the run owner's runner in central mode, for the reads that go through it:
-    the listing, `stat` and `text`. Raw files and the report search do not yet."""
+    """`where` on the run owner's runner in central mode: every read of the results goes
+    through it."""
     if request.app.state.central is None:
         return where
-    return replace(where, remote=remote_dirs(request, run_id, where.run_id))
+    return replace(where, remote=remote_dirs(request, run_id, where.run_id, follow=True))
+
+
+def _remote(where: files.Tree) -> bool:
+    return isinstance(where, files.Where) and where.remote is not None
 
 
 def _rel(path: str) -> Any:
@@ -120,7 +124,10 @@ def _survey(request: Request, run_id: str, where: files.Where, ended: bool) -> f
     if run_id in kept:
         return kept[run_id]
     found: files.Survey = in_pool(
-        request, lambda: files.survey(where), files.SEARCH_S + READ_TIMEOUT_S
+        request,
+        lambda: files.survey(where),
+        files.SEARCH_S + READ_TIMEOUT_S,
+        direct=_remote(where),
     )
     if ended:  # nothing is written to it any more (req. 14, SEC-157)
         if len(kept) >= KEPT_SEARCHES:
@@ -138,9 +145,9 @@ def run_results(request: Request, run_id: str, path: str = "") -> Response:
         request,
         lambda: files.list_results(where, rel),
         missing="not-found",
-        direct=where.remote is not None,
+        direct=_remote(where),
     )
-    found = _survey(request, run_id, where, ended) if exists and where.remote is None else None
+    found = _survey(request, run_id, where, ended) if exists else None
     reports = found.reports if found else []
     body = Results.model_validate(
         {
@@ -217,7 +224,7 @@ def result_stat(request: Request, run_id: str, path: str) -> Response:
         request,
         lambda: files.stat_result(where, rel),
         missing="not-found",
-        direct=where.remote is not None,
+        direct=_remote(where),
     )
     return stat_response(where.results_dir, path, e)
 
@@ -236,7 +243,7 @@ def result_text(
         request,
         lambda: files.read_result_text(where, rel, max_bytes=tail, byte_range=byte_range),
         missing="not-found",
-        direct=where.remote is not None,
+        direct=_remote(where),
     )
     return text_response(served, HEADERS)
 
@@ -279,7 +286,7 @@ def result_file(
     range_: RangeHeader = None,
 ) -> Response:
     refuse_script(request)
-    where, _ = _where(request, run_id)
+    where = _on_runner(request, run_id, _where(request, run_id)[0])
     return raw_response(request, where, _file_rel(path), download, as_, range_, reports=True)
 
 
@@ -311,7 +318,10 @@ def raw_response(
     if as_ in ("tiff", "zarr") and not download and fetched:
         return _imaging(request, where, rel, as_, range_)
     raw = in_pool(
-        request, lambda: files.open_raw(where, rel, MAX_RAW, files.CHUNK), missing="not-found"
+        request,
+        lambda: files.open_raw(where, rel, MAX_RAW, files.CHUNK),
+        missing="not-found",
+        direct=_remote(where),
     )
     if raw.size > MAX_RAW:
         raise Problem(413, "file-too-large", "File too large", f"more than {MAX_RAW} bytes")
@@ -518,6 +528,8 @@ def _chunks(
                 request,
                 lambda at=start: files.read_chunk(where, rel, at, end - at, raw.ident),
                 on_done=None if slot is None else slot.take(),
+                # an imaging read keeps to the pool, whose end of job gives its slot back
+                direct=slot is None and _remote(where),
             )
         except Problem as exc:
             log.warning("%s cut at %d: %s", request.url.path, start, exc)
