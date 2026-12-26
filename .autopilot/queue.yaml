@@ -594,3 +594,10 @@ lots:
      exit_check: "grep -Eq '^Rehearsal: [0-9]+/[0-9]+ steps, engine nextflow, run succeeded' docs/research/pilot-path-2026-12-25.md"}
   - {id: G6-RUNNER-FIRST-LAUNCH, status: rejected, reason: 'fixed on lot/G6-PILOT-REHEARSAL; its test is part of G6-PILOT-REHEARSAL-LAND', proposed_by: G6-RUNNER-FIRST-CONNECT, track: T5, goal: G6, brief: lots/g6-runner-first-launch.md, route: sonnet, needs: [],
      exit_check: "uv run -q --locked pytest -q packages/spectio/tests/test_runner_first_launch.py"}
+  # steer 2026-12-26 04:45: the pilot's own install from Git, then the rest of the run page on a central run
+  - {id: G6-PILOT-INSTALL, status: admitted, proposed_by: G6-RUNNER-SLURM-LIVE, track: T5, goal: G6, brief: lots/g6-pilot-install.md, route: sonnet, needs: [cluster], depends_on: [G6-RUNNER-SLURM-LIVE], max_usd: 5, max_turns: 100,
+     writes: [dev/smoke/**, docs/research/pilot-path-2026-12-25.md, docs/usage/connect-a-runner.md, packages/spectio/**, .autopilot/queue.d/G6-PILOT-INSTALL.yaml],
+     exit_check: "grep -Eq '^Git install: run (succeeded|failed), [0-9]+ jobs' docs/research/pilot-path-2026-12-25.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G6-RUNNER-TASK-READS, status: admitted, proposed_by: G6-RUNNER-LOGS, track: T5, goal: G6, brief: lots/g6-runner-task-reads.md, route: sonnet, needs: [], max_usd: 5, max_turns: 100,
+     writes: [packages/spectio-server/src/spectio_server/**, packages/spectio-server/tests/security/**, packages/spectio/src/spectio/runner/**, docs/specs/api-and-data-model.md, .autopilot/queue.d/G6-RUNNER-TASK-READS.yaml],
+     exit_check: "uv run -q --locked pytest -q packages/spectio-server/tests/security/test_runner_task_reads.py packages/spectio-server/tests/security/test_runner_logs.py"}

@@ -2312,3 +2312,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G6-PILOT-REHEARSAL-LAND (continues the branch of G6-PILOT-REHEARSAL), G6-RUNNER-LOGS and G6-RUNNER-SLURM-LIVE. G6-REHEARSAL-LINUX and G6-RUNNER-FIRST-LAUNCH are merged into them. The checks of the first and the last accept a failed run, reported as failed.
 - **Why.** No run launched from a central server has succeeded yet: a runner needs Linux and the rehearsal ran on a Mac. The Refract box cannot replace a Linux host, since it reaches only Refract. The run page must show the log before a pilot uses it.
 - **Where.** [Steering review 2026-12-26 00:50](../reviews/steering-2026-12-26-0050.md), inbox #266 and #270.
+
+## 2026-12-26 — Steering 04:45: try the pilot's own install, then show task logs and results of a central run (assumed: steering)
+
+- **Decided.** Admitted G6-PILOT-INSTALL and G6-RUNNER-TASK-READS. The invitations wait until an install from Git has worked once on a login node.
+- **Why.** A run launched from a central server succeeded on real SLURM, but with a copy of the code and engine plugins built by the test script. On such a run, the run page still cannot show task logs or results.
+- **Where.** [Steering review 2026-12-26 04:45](../reviews/steering-2026-12-26-0445.md), inbox #266.
