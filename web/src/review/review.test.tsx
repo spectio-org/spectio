@@ -171,7 +171,12 @@ test("on the phone the queue is one card per gate, the whole card its link (UX-1
   expect(screen.queryByRole("table")).not.toBeInTheDocument();
   const card = within(list).getByRole("link");
   for (const words of ["Are the scenes clear enough?", "landsat-ndvi-1987", "1 / 2 pass · 1 failing", "Waiting 2 h 14 min"]) expect(card).toHaveTextContent(words);
-  await userEvent.click(card);
+  const search = screen.getByRole("searchbox", { name: "Search gate, run, workflow" });
+  await userEvent.type(search, "zzz");
+  expect(screen.getByText("No gate matches this search.")).toBeInTheDocument();
+  await userEvent.clear(search);
+  await userEvent.type(search, "LANDSAT");
+  await userEvent.click(within(list).getByRole("link"));
   await waitFor(() => expect(router.state.location.pathname).toBe("/review/gate_1"));
 });
 
