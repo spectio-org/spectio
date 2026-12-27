@@ -109,6 +109,12 @@ body {
   --sp-page-fill: var(--sp-violet-600);
   --sp-page-fill-hover: var(--sp-violet-700);
 }
+:root[data-mantine-color-scheme][data-page-section="performance"] {
+  --sp-page: var(--sp-section-performance);
+  --sp-page-bg: var(--sp-section-performance-bg);
+  --sp-page-fill: var(--sp-section-performance-fill);
+  --sp-page-fill-hover: var(--sp-section-performance-fill-hover);
+}
 :root[data-mantine-color-scheme][data-page-section="environments"] {
   --sp-page: var(--sp-section-environments);
   --sp-page-bg: var(--sp-section-environments-bg);
@@ -480,6 +486,10 @@ body {
   color: var(--sp-section-home);
   background: var(--sp-section-home-bg);
 }
+.sp-compact-tile[data-section="performance"] {
+  color: var(--sp-section-performance);
+  background: var(--sp-section-performance-bg);
+}
 .sp-compact-tile[data-section="runs"] {
   color: var(--sp-section-runs);
   background: var(--sp-section-runs-bg);
@@ -728,6 +738,10 @@ body {
 .sp-tab[data-section="launch"][aria-current="page"] svg {
   color: var(--sp-section-launch);
 }
+.sp-nav-item[data-section="performance"] svg,
+.sp-tab[data-section="performance"][aria-current="page"] svg {
+  color: var(--sp-section-performance);
+}
 .sp-nav-item[data-section="environments"] svg,
 .sp-tab[data-section="environments"][aria-current="page"] svg {
   color: var(--sp-section-environments);
@@ -751,6 +765,9 @@ body {
 }
 [data-section="launch"][aria-current="page"] {
   background: var(--sp-section-launch-bg);
+}
+[data-section="performance"][aria-current="page"] {
+  background: var(--sp-section-performance-bg);
 }
 [data-section="environments"][aria-current="page"] {
   background: var(--sp-section-environments-bg);
@@ -861,7 +878,7 @@ body {
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-xs);
-  padding: 0 var(--mantine-spacing-md);
+  padding: 0 var(--mantine-spacing-sm);
 }
 .sp-mtopbar .sp-home {
   min-height: 44px;
@@ -954,6 +971,25 @@ body {
   }
 }
 
+button.sp-tab {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+button.sp-tab[aria-current="page"] {
+  background: var(--sp-surface-subtle);
+  color: var(--sp-text-primary);
+}
+.sp-more {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-more .sp-nav-item {
+  min-height: 2.75rem;
+}
+
 /* Shared rules for the screens of Task 20. */
 
 /* A page or run title that can be long (UX-G3a-06): it wraps, never an ellipsis, so the whole
@@ -1011,6 +1047,10 @@ body {
 .sp-head-tile[data-section="home"] {
   color: var(--sp-section-home);
   background: var(--sp-section-home-bg);
+}
+.sp-head-tile[data-section="performance"] {
+  color: var(--sp-section-performance);
+  background: var(--sp-section-performance-bg);
 }
 .sp-head-tile[data-section="runs"] {
   color: var(--sp-section-runs);
@@ -1220,13 +1260,18 @@ body {
   color: var(--sp-text-primary);
 }
 
-/* Touch targets of at least 44 × 44 px (UX-PAR-09). Mantine sizes its buttons and inputs from
-   these variables, also in its dialogs, which sit outside the shell. */
+/* Touch targets of at least 44 × 44 px (UX-PAR-09), also in Mantine's dialogs, which sit outside the
+   shell. Mantine sets its size variables on each control, so :root cannot change them: set the size. */
 @media (max-width: 767.98px) {
-  :root:root {
-    --button-height-xs: 44px;
-    --button-height-sm: 44px;
-    --input-height-sm: 44px;
+  :root .mantine-Button-root,
+  :root input.mantine-Input-input,
+  :root select.mantine-Input-input,
+  :root button.mantine-Input-input {
+    min-height: 44px;
+  }
+  :root .mantine-ActionIcon-root {
+    min-width: 44px;
+    min-height: 44px;
   }
   .sp-shell .mantine-Tabs-tab {
     min-height: 44px;
@@ -1392,9 +1437,9 @@ body {
   padding: 0 var(--mantine-spacing-xs);
   box-sizing: border-box;
   border-radius: var(--mantine-radius-xl);
-  background: var(--sp-accent);
-  /* The accent has no paired text token: white reads on the light scheme's violet (5.4:1), and the
-     dark scheme's lighter violet takes the darkest ink (6.5:1) — bold and centred (#161, Thomas). */
+  /* The accent's text shade, not its fill: white on a light fill (Launchpad's amber) reads at 1.9:1.
+     White in the light scheme, the darkest ink in the dark one; bold and centred (#161, Thomas). */
+  background: var(--sp-accent-fg);
   color: var(--mantine-color-white);
   font-size: var(--mantine-font-size-xs);
   font-weight: 700;
@@ -1781,7 +1826,7 @@ body {
   height: 32px;
   border-radius: 50%;
   background: var(--sp-accent-subtle);
-  color: var(--sp-accent);
+  color: var(--sp-accent-fg);
   font-size: var(--mantine-font-size-xs);
   font-weight: 700;
 }

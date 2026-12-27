@@ -293,6 +293,7 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
   // a run that has not started has no progress and no duration: one "Not started", not "— · —";
   // a `preparing` run (api §5.16) says the step its preparation is on, and a started one, until
   // its first task, the step its head is on
+  // one line of figures over the segmented bar; on the phone without "ended", which Facts has
   const progress = (
     <>
       {run.state === "preparing" || run.preparing_step ? (
@@ -312,7 +313,7 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
       ) : (
         <span>Not started</span>
       )}
-      {ended ? <span>ended <Ago iso={run.ended_at} /></span> : <LiveStatus />}
+      {!ended ? <LiveStatus /> : !phone && <span>ended <Ago iso={run.ended_at} /></span>}
     </>
   );
   // the legend of the progress bar: the counts by state, each one a button to its tasks (P3-parD)
@@ -364,6 +365,8 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
       <header className="sp-card sp-run-head" data-tone={tone(run.state)}>
         {/* The phone: the name and state line in the top bar, with the way back (MLiteRunDetail; UX-PAR-08). */}
         <PhoneTitle title={runName(run)} sub={state} back={{ to: "/runs", label: "Runs" }} titleRef={titleRef} />
+        {/* the phone: the name is in the top bar, so the target comes first, the card's full width */}
+        {phone && run.target && <TargetLine target={run.target} />}
         <div ref={top} className="sp-run-top">
           {markFor(w.engine, w.name) && (
             <span className="sp-mark-tile">
@@ -374,13 +377,11 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
             <div className="sp-grow">
               <strong className="sp-run-pipeline">{pipeline}</strong>
               <span className="sp-muted">{[engine, ...run.profiles].join(" · ")}</span>
-              {run.target && <TargetLine target={run.target} />}
               <SharedWith shares={shares} />
               <p className="sp-sub">
                 <span>
                   Run <span className="sp-mono">{shortId(run.id)}</span>
                 </span>
-                {progress}
               </p>
             </div>
           ) : (
@@ -440,8 +441,8 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
           </div>
         </div>
         {phone && primary && <div className="sp-run-bar">{primary}</div>}
-        <StageProgress run={run} stages={stages} headline={phone ? undefined : progress} legend={legend} />
-        <KpiStrip run={run} processes={processes} />
+        <StageProgress run={run} stages={stages} headline={progress} legend={legend} />
+        {!phone && <KpiStrip run={run} processes={processes} />}
         {ended && (
           <DeleteRuns
             runs={[run]}

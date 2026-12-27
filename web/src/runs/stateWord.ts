@@ -199,9 +199,12 @@ export const executorLabel = (executor: string): string => EXECUTORS[executor] ?
 export type Shown = { rows: Task[]; next: string | null };
 
 /** A refresh: the fresh first page, then the rows Load more added past it, and their cursor. */
-export function refresh(shown: Shown | null, page: Page<Task>): Shown {
+export function refresh(shown: Shown | null, page: Page<Task>, sorted = false): Shown {
   const fresh = page.items ?? [];
   const last = fresh[fresh.length - 1];
-  const tail = shown && last && page.next ? shown.rows.filter((t) => t.id > last.id) : [];
+  // a sorted list is not in id order: the tail is what stood below the first page
+  const ids = new Set(sorted ? fresh.map((t) => t.id) : []);
+  const after = (rows: Task[]) => (sorted ? rows.slice(fresh.length).filter((t) => !ids.has(t.id)) : rows.filter((t) => t.id > last!.id));
+  const tail = shown && last && page.next ? after(shown.rows) : [];
   return tail.length ? { rows: [...fresh, ...tail], next: shown!.next } : { rows: fresh, next: page.next ?? null };
 }

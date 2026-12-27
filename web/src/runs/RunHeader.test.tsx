@@ -239,3 +239,13 @@ test("a started run with no task names the step its head is on", async () => {
   app(`/runs/${ID}`);
   expect(within(await header()).getByText("Listing images")).toBeInTheDocument();
 });
+
+test("on the phone one line of figures sits over the segmented bar and its legend, with no figures strip", async () => {
+  viewport(390);
+  detail({ state: "failed", ...ENDED, summary: { tasks: { done: 29, total: 32, failed: 1, cached: 0 }, last_failure: null, stage_mode: "quarters" }, task_counts: { succeeded: 29, failed: 1, not_scheduled: 2 } });
+  app(`/runs/${ID}`);
+  const line = (await screen.findByRole("list", { name: "Tasks by state" })).closest(".sp-stageprog")!;
+  expect(line.querySelector(".sp-run-progress")).toHaveTextContent("29 / 32 tasks · 1 failed");
+  expect(line.querySelector(".sp-run-progress")).not.toHaveTextContent("ended");
+  expect(screen.queryByRole("list", { name: "Key figures" })).toBeNull();
+});

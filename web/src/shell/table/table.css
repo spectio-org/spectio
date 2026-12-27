@@ -66,6 +66,10 @@
 .sp-atable-detail td {
   background: var(--sp-surface-sunken);
 }
+/* a table inside a detail shows the detail's ground */
+.sp-atable-detail .sp-atable td {
+  background: none;
+}
 .sp-sortheader {
   display: inline-flex;
   align-items: center;
@@ -147,8 +151,11 @@
 .sp-atable-bare .sp-atable-frame tbody tr {
   border-bottom-color: var(--sp-line-divider);
 }
-.sp-atable-bare .sp-atable-frame tbody tr:last-child {
-  border-bottom: 0;
+@media (min-width: 768px) {
+  /* on the phone each row is a card, with its own border */
+  .sp-atable-bare .sp-atable-frame tbody tr:last-child {
+    border-bottom: 0;
+  }
 }
 /* The panel look (depictio's Projects page): a pill search field, the table in a rounded panel with
    a soft grey pill for its header row. Opt in with className="sp-atable-panel". */
@@ -202,4 +209,76 @@
 }
 .sp-atable-filterrow .mantine-NativeSelect-input {
   min-width: 6.5rem;
+}
+
+@media (max-width: 767.98px) {
+  .sp-sortheader {
+    min-height: 44px;
+  }
+}
+
+/* The phone's cards (AdminTable `cards`): each row is a card, its first cell the card's title, the
+   others a line under it, the fold at the top right. An open row and its detail are one card. A table
+   inside a detail stays a table. */
+.sp-atable-cards > .sp-atable-frame {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.sp-atable-cards > .sp-atable-frame > table,
+.sp-atable-cards > .sp-atable-frame > table > tbody {
+  display: block;
+}
+.sp-atable-cards > .sp-atable-frame > table > thead,
+.sp-atable-cards > .sp-atable-frame > table > tbody > tr > .sp-atable-check,
+.sp-atable-cards > .sp-atable-frame > table > tbody > tr[data-expandable] > .sp-atable-actions {
+  display: none;
+}
+.sp-atable-cards > .sp-atable-frame > table > tbody > tr {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin-bottom: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm);
+  border: 1px solid var(--sp-line-border);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+}
+.sp-atable-cards > .sp-atable-frame > table > tbody > tr > * {
+  width: auto;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+.sp-atable-cards > .sp-atable-frame > table > tbody > tr > [data-primary] {
+  flex: 1 1 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.sp-atable-cards > .sp-atable-frame > table > tbody > tr[data-expandable] > [data-primary] {
+  padding-right: 44px;
+}
+.sp-atable-cards > .sp-atable-frame > table > tbody > tr[data-expandable] > .sp-atable-fixed:not(.sp-atable-check) {
+  position: absolute;
+  top: var(--mantine-spacing-sm);
+  right: var(--mantine-spacing-xs);
+}
+.sp-atable-cards > .sp-atable-frame > table > tbody > tr[data-open] {
+  margin-bottom: 0;
+  border-bottom: 0;
+  border-radius: var(--mantine-radius-lg) var(--mantine-radius-lg) 0 0;
+}
+.sp-atable-cards > .sp-atable-frame > table > tbody > tr.sp-atable-detail {
+  display: block;
+  border-top: 0;
+  border-radius: 0 0 var(--mantine-radius-lg) var(--mantine-radius-lg);
+}
+.sp-atable-cards > .sp-atable-frame > table > tbody > tr.sp-atable-detail > td {
+  display: block;
+  background: none;
 }

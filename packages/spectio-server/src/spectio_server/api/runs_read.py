@@ -21,7 +21,7 @@ from importlib.metadata import version
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import Connection, Float, Row, Select, and_, func, literal, or_, select
+from sqlalchemy import Connection, Float, Row, Select, and_, case, func, literal, or_, select
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.sql.functions import FunctionElement
 
@@ -37,6 +37,7 @@ from spectio_server.failure import Context, build_failures, dir_run_id, task_res
 from spectio_server.files.confine import NotAllowed, NotFound
 from spectio_server.files.pool import READ_TIMEOUT_S, Stalled
 from spectio_server.files.taskfiles import head_logs
+from spectio_server.metrics import newest_attempt
 from spectio_server.resume import command, resume_refusal, resumed_as
 from spectio_server.stages.freeze import FROZEN as STAGES_FROZEN
 from spectio_server.stages.state import RunFacts, checkpoint_open, process_status
@@ -45,6 +46,7 @@ from spectio_server.store.runs import FLOOR_EVENT
 from spectio_server.store.schema import (
     RUN_STATES,
     TASK_STATES,
+    attempt_metrics,
     attempts,
     events,
     external_refs,
@@ -687,23 +689,7 @@ def process_items(
     jobs of `task_resources` they were computed from, by task ID."""
     run_id = run.id
     mine = tasks.c.run_id == run_id
-    known = conn.execute(
-        select(
-            run_processes.c.name,
-            run_processes.c.stage_id,
-            run_processes.c.ended,
-            run_processes.c.jobs_planned,
-            run_processes.c.is_checkpoint,
-        )
-        .where(run_processes.c.run_id == run_id)
-        .order_by(run_processes.c.position)
-    ).all()
-    from_tasks = conn.execute(
-        select(tasks.c.process_or_rule, func.max(tasks.c.stage_id))
-        .where(mine)
-        .group_by(tasks.c.process_or_rule)
-        .order_by(func.min(tasks.c.id))
-    ).all()
+    graphs, order, ranks, rows = process_order(conn, run)
     counts = conn.execute(
         select(tasks.c.process_or_rule, tasks.c.state, func.count())
         .where(mine)
@@ -717,7 +703,6 @@ def process_items(
             .group_by(tasks.c.process_or_rule)
         ).all()
     )
-    graphs = _rulegraphs(conn, run)
     facts = _run_facts(conn, run, graphs[-1] if graphs else {})
     jobs = task_resources(conn, run.id, dir_run_id(run), run.engine, None, ctx)
     by_process: dict[str, dict[str, int]] = {}
@@ -726,15 +711,6 @@ def process_items(
     of_process: dict[str, list[dict[str, Any]]] = {}
     for job in jobs.values():
         of_process.setdefault(job["process"], []).append(job)
-    rows = {r.name: r for r in known}
-    task_stage: dict[str, str | None] = dict(from_tasks)  # in first task's order
-    # Snakemake's rules recorded at the freeze are not seen yet: first-seen is the first job
-    seen = list(task_stage) if run.engine == "snakemake" else []
-    order: dict[str, str | None] = {}
-    for name in [*seen, *rows, *task_stage]:
-        order.setdefault(name, rows[name].stage_id if name in rows else task_stage[name])
-    pipeline = _pipeline_order(list(order), graphs, set(seen))
-    ranks = {name: n for n, name in enumerate(pipeline)}
     items = []
     for process, stage_id in order.items():
         r = rows.get(process)
@@ -758,6 +734,40 @@ def process_items(
             }
         )
     return items, jobs
+
+
+def process_order(
+    conn: Connection, run: Row[Any]
+) -> tuple[list[dict[str, Any]], dict[str, str | None], dict[str, int], dict[str, Any]]:
+    """The run's rule graphs; its processes or rules in first-seen order, each with its stage;
+    their `pipeline_order`; and the rows of `run_processes`, by name."""
+    known = conn.execute(
+        select(
+            run_processes.c.name,
+            run_processes.c.stage_id,
+            run_processes.c.ended,
+            run_processes.c.jobs_planned,
+            run_processes.c.is_checkpoint,
+        )
+        .where(run_processes.c.run_id == run.id)
+        .order_by(run_processes.c.position)
+    ).all()
+    from_tasks = conn.execute(
+        select(tasks.c.process_or_rule, func.max(tasks.c.stage_id))
+        .where(tasks.c.run_id == run.id)
+        .group_by(tasks.c.process_or_rule)
+        .order_by(func.min(tasks.c.id))
+    ).all()
+    graphs = _rulegraphs(conn, run)
+    rows: dict[str, Any] = {r.name: r for r in known}
+    task_stage: dict[str, str | None] = dict(from_tasks)  # in first task's order
+    # Snakemake's rules recorded at the freeze are not seen yet: first-seen is the first job
+    seen = list(task_stage) if run.engine == "snakemake" else []
+    order: dict[str, str | None] = {}
+    for name in [*seen, *rows, *task_stage]:
+        order.setdefault(name, rows[name].stage_id if name in rows else task_stage[name])
+    pipeline = _pipeline_order(list(order), graphs, set(seen))
+    return graphs, order, {name: n for n, name in enumerate(pipeline)}, rows
 
 
 def _pipeline_order(names: list[str], graphs: list[dict[str, Any]], seen: set[str]) -> list[str]:
@@ -898,9 +908,12 @@ def list_tasks(
     task: Annotated[str | None, Query(max_length=64)] = None,
     limit: Limit = 50,
     cursor: Cursor = None,
+    sort: Literal["mem_eff", "cpu_eff"] | None = None,
 ) -> dict[str, Any]:
-    """The run's tasks in first-seen order (by ID). `task`: that one task, whose SLURM panel
-    is open, so its ended job is asked of `sacct` while the run is live (CON-SLURM-POLL-01)."""
+    """The run's tasks in first-seen order (by ID), or by the efficiency of each task's last
+    attempt, lowest first, tasks with no measure last (`sort=`, api §5.5). `task`: that one task,
+    whose SLURM panel is open, so its ended job is asked of `sacct` while the run is live
+    (CON-SLURM-POLL-01)."""
     states = _states(state, TASK_STATES)
     query = select(tasks).where(tasks.c.run_id == run_id)
     if task is not None:
@@ -909,9 +922,14 @@ def list_tasks(
         query = query.where(tasks.c.state.in_(states))
     if process is not None:
         query = query.where(tasks.c.process_or_rule == process)
-    if cursor is not None:  # the task's ID is its sort key: the cursor is that ID
-        query = query.where(tasks.c.id > _decode_id(cursor))
-    query = query.order_by(tasks.c.id).limit(limit + 1)
+    if sort is not None:
+        query, keys = _by_measure(query, sort, cursor, limit)
+    else:
+        if cursor is not None:  # the task's ID is its sort key: the cursor is that ID
+            if ":" in cursor:  # a sorted page's
+                raise Invalid("cursor", "not a cursor of this sort")
+            query = query.where(tasks.c.id > _decode_id(cursor))
+        query = query.order_by(tasks.c.id).limit(limit + 1)
     with read(request) as conn:
         run = run_row(conn, run_id)
         rows = conn.execute(query).all()
@@ -935,5 +953,46 @@ def list_tasks(
         }
         for r in rows[:limit]
     ]
-    next_ = _encode(rows[limit - 1].id) if len(rows) > limit else None
+    next_ = None
+    if len(rows) > limit:
+        last = rows[limit - 1]
+        next_ = _encode(last.id) if sort is None else f"{sort}:{_cursor_of(last, keys)}"
     return {"items": items, "next": next_}
+
+
+def measure_keys(column: Any, descending: bool, row_id: Any) -> list[tuple[Any, bool, str]]:
+    """The keyset of a sort on a measure: the rows with none last, in either direction."""
+    return [
+        (case((column.is_(None), 1), else_=0), False, "number"),
+        (func.coalesce(column, 0), descending, "number"),
+        (row_id, False, "text"),
+    ]
+
+
+def sorted_page(
+    query: Select[Any],
+    sort: str,
+    keys: list[tuple[Any, bool, str]],
+    cursor: str | None,
+    limit: int,
+) -> Select[Any]:
+    """`_keyset` with a cursor that names its sort (`<sort>:<values>`), and the keys selected
+    as the row's last columns, as `_cursor_of` reads them."""
+    if cursor is not None:
+        made_for, _, cursor = cursor.partition(":")
+        if made_for != sort:
+            raise Invalid("cursor", "not a cursor of this sort")
+    query = query.add_columns(*(key.label(f"_key{i}") for i, (key, _, _) in enumerate(keys)))
+    return _keyset(query, keys, cursor, limit)
+
+
+def _by_measure(
+    query: Select[Any], sort: str, cursor: str | None, limit: int
+) -> tuple[Select[Any], list[tuple[Any, bool, str]]]:
+    """The tasks by `attempt_metrics`' value of their last attempt."""
+    column = {"mem_eff": attempt_metrics.c.mem_eff, "cpu_eff": attempt_metrics.c.cpu_eff}[sort]
+    keys = measure_keys(column, False, tasks.c.id)
+    query = query.select_from(tasks).outerjoin(
+        attempt_metrics, attempt_metrics.c.attempt_id == newest_attempt(tasks.c.id)
+    )
+    return sorted_page(query, sort, keys, cursor, limit), keys

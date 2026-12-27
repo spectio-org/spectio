@@ -22,6 +22,7 @@ import { HomeCard } from "./HomeCard";
 import { activity, needsAttention, quickLaunch } from "./homeData";
 import { NeedsAttention } from "./NeedsAttention";
 import { QuickLaunch } from "./QuickLaunch";
+import { RunnerNotice } from "./RunnerNotice";
 import { RunningNow } from "./RunningNow";
 
 /** Home's three KPIs, always the same three in the same place (Thomas, 2026-12-01): every active
@@ -172,6 +173,7 @@ export function HomePage() {
           )
         }
       />
+      <RunnerNotice />
       {error && (
         <div role="alert" className="sp-empty">
           <p>The runs could not be read: {error}</p>

@@ -27,7 +27,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const user = () => userEvent.setup({ applyAccept: false });
-const card = async () => (await screen.findByRole("heading", { name: "Your account" })).closest("section")!;
+const card = async () => (await screen.findByRole("heading", { name: "Account", level: 3 })).closest("section")!;
 
 test("the picture shows in the sidebar, the top bar and the account card", async () => {
   serve({ ...CENTRAL, [ME_URL]: me(PROVIDER) });
@@ -65,6 +65,8 @@ test("a chosen file is previewed, then saved with its own type, and every avatar
   expect(put?.[1]?.method).toBe("PUT");
   expect((put?.[1]?.headers as Record<string, string>)["Content-Type"]).toBe("image/png");
   await waitFor(() => expect(document.querySelectorAll(`img[src="${UPLOAD.avatar_url}"]`).length).toBe(3));
+  expect(within(where).getByRole("status")).toHaveTextContent("Photo saved.");
+  expect(within(where).getByRole("button", { name: "Change photo" })).toHaveFocus();
   expect(within(where).getByRole("button", { name: "Use my sign-in photo" })).toBeInTheDocument();
 });
 
@@ -75,6 +77,7 @@ test("Cancel drops the preview and sends nothing", async () => {
   await user().upload(within(where).getByLabelText("Photo file"), png());
   await user().click(within(where).getByRole("button", { name: "Cancel" }));
   expect(where.querySelector("img")).toBeNull();
+  expect(within(where).getByRole("button", { name: "Change photo" })).toHaveFocus();
   expect(mock.mock.calls.some(([u]) => String(u).endsWith(AVATAR))).toBe(false);
 });
 
@@ -124,6 +127,7 @@ test("Use my sign-in photo removes the upload", async () => {
   expect(del?.[1]?.method).toBe("DELETE");
   await waitFor(() => expect(within(where).queryByRole("button", { name: "Use my sign-in photo" })).toBeNull());
   expect(where.querySelector("img")).toHaveAttribute("src", PROVIDER.avatar_url);
+  expect(within(where).getByRole("status")).toHaveTextContent("Photo removed.");
 });
 
 test("with no provider picture the button says Remove photo", async () => {

@@ -7,6 +7,8 @@ import { defineConfig } from "vite";
 export default defineConfig({
   root: resolve(__dirname),
   plugins: [react()],
+  // about/build.ts reads them (see ../vite.config.ts)
+  define: { __SPECTIO_COMMIT__: JSON.stringify("demo"), __SPECTIO_BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)) },
   base: "./",
   // the imaging decoder worker stays a separate file: the imaging viewer is not part of this demo
   worker: { format: "es" },

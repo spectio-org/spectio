@@ -4,7 +4,7 @@ import { type AuditEntry, listAudit } from "../api";
 import { Ago } from "../shell/Ago";
 import { AdminTable, type AdminTableColumn } from "../shell/table/AdminTable";
 import { EmptyState, ErrorPanel, SkeletonRows } from "../shell/States";
-import { AdminPage, AdminPanel } from "./AdminPage";
+import { AdminPage } from "./AdminPage";
 import { Facts } from "./Facts";
 import { useDirectory } from "./useDirectory";
 
@@ -63,8 +63,7 @@ export function AuditPage() {
     setFilter({ actor: people.idOf(draft.actor), action: draft.action.trim() });
   };
   return (
-    <AdminPage title="Audit" sub="Who did what on this instance, newest first">
-      <AdminPanel label="Audit">
+    <AdminPage title="Audit log" sub="Who did what on this instance, newest first" icon="history">
         <form className="sp-admin-form" onSubmit={apply} role="search" aria-label="Filter the audit log">
           <TextInput label="Actor (email or user ID)" value={draft.actor} onChange={(e) => setDraft({ ...draft, actor: e.currentTarget.value })} />
           <TextInput label="Action" placeholder="group.created" value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.currentTarget.value })} />
@@ -79,6 +78,8 @@ export function AuditPage() {
         ) : (
           <>
             <AdminTable
+              bare
+              cards
               label="Audit log"
               rows={rows}
               rowKey={(r) => r.id}
@@ -109,7 +110,6 @@ export function AuditPage() {
             )}
           </>
         )}
-      </AdminPanel>
     </AdminPage>
   );
 }

@@ -20,14 +20,14 @@ export function ago(iso: string | null, now = new Date()): string {
 
 /** A date in a cell: `ago`'s words, the exact time in `<time datetime>` and in its accessible
  * name when the words are not it already. */
-export function Ago({ iso }: { iso: string | null }) {
+export function Ago({ iso, dateOnly }: { iso: string | null; /** An exact date drops its time, which stays in the accessible name. */ dateOnly?: boolean }) {
   if (!iso) return <>—</>;
   const text = ago(iso);
   // ago() of a date a week back is that exact time already
   const exact = ago(iso, new Date(new Date(iso).getTime() + 7 * 86400000));
   return (
     <time dateTime={iso} aria-label={text === exact ? text : `${text}, ${exact}`}>
-      {text}
+      {dateOnly ? text.replace(/^(\d{4}-\d\d-\d\d) .*/, "$1") : text}
     </time>
   );
 }

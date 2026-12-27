@@ -21,6 +21,7 @@ else `/` stays this plain page and says why (`static`), behind the session too.
 import os
 import pwd
 import shutil
+import time
 from datetime import timedelta
 from functools import partial
 from importlib.metadata import version
@@ -37,10 +38,11 @@ from spectio.config import Settings
 from spectio.configlayers import ENGINE_SETTINGS, RULES, RUN_SETTINGS
 from spectio.envfile import environments_path
 from spectio.runner.depictio import ingest
-from spectio_server import authz, health, runner_routes, static, targets
+from spectio_server import authz, health, metrics, runner_routes, static, targets
 from spectio_server.api import (
     admin_audit,
     admin_groups,
+    admin_health,
     admin_users,
     browse_paths,
     browser,
@@ -61,6 +63,8 @@ from spectio_server.api import (
     me,
     me_avatar,
     notifications,
+    performance,
+    performance_across,
     problems,
     provenance,
     refs,
@@ -176,6 +180,8 @@ def create_app(
         openapi_url=None,
     )
     app.state.settings = settings
+    app.state.started = time.monotonic()  # admin §3.5: the runners' grace after a start
+    app.state.health_pools = {}  # admin §3.5: one per check that may hang
     app.state.writer = writer
     # api §5.16: the background preparations of the runs `POST /runs` answered `202` for
     app.state.preparing = Preparing(writer)
@@ -199,6 +205,10 @@ def create_app(
     app.state.imaging_slots = results.ImagingSlots(results.IMAGING_SLOTS)  # api §5.3.1
     # dev-env §15.3 req. 15: its thread starts on the first job asked
     app.state.accounting = Accounting.from_settings(settings) if accounting is None else accounting
+    # api §5.5: what `sacct` answers is also kept with the attempt's measures
+    app.state.accounting.on_rows = lambda run_id, rows: writer.submit(
+        partial(metrics.apply_sacct, run_id=run_id, found=rows)
+    )
 
     def notify_page(run_id: str) -> None:
         if stream := getattr(app.state, "stream", None):  # made later, on the socket only
@@ -222,6 +232,7 @@ def create_app(
             settings.depictio, beside, partial(refs.save_refs, app.state), notify_page
         )
     app.state.measures = Measures()  # benchmarks of ended attempts, read once (CR-P3T34-01)
+    app.state.perf_slots = performance_across.Slots()  # api §5.5: the across-runs queries at once
     app.state.engine_versions = workflows.EngineVersions(settings)
     app.state.target_engine = targets.login_engine(settings)  # api §5.10; replaced in tests
     app.state.server_key = server_key or ServerKey.new()
@@ -314,6 +325,8 @@ def create_app(
             runs_manage,
             relaunch,
             runs_read,
+            performance,  # api §5.5
+            performance_across,  # api §5.5, across runs
             logs,
             taskfiles,
             results,
@@ -334,6 +347,7 @@ def create_app(
             admin_groups,
             admin_audit,
             admin_users,
+            admin_health,
             cluster,
             targets,
             me,

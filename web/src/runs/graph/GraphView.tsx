@@ -319,7 +319,7 @@ function NodeBox({ data }: NodeProps<Node<NodeData>>) {
           <span className="sp-gnode-kind">
             <Icon name={kindIcon(node.kind)} size="mark" />
           </span>
-          {data.label}
+          <span className="sp-gnode-label">{data.label}</span>
         </span>
         <span className="sp-gnode-meta">{data.meta}</span>
         {data.bar && (
@@ -903,11 +903,57 @@ function Map_({ settings, decor, shown, onOpen, onToggle, onCode, onEdge, onPane
 }
 
 function List({ shown, settings, onOpen, decor }: { shown: Shown; settings: GraphSettings; onOpen: (n: ViewNode) => void; decor: Decor }) {
+  const phone = usePhone();
   const { view, status, matches, crit } = shown;
   const order = topoOrder(view);
   const byId = new Map(view.nodes.map((n) => [n.id, n]));
   const rows = order.map((id) => byId.get(id)!).filter((n) => !settings.q.trim() || matches.has(n.id)).filter((n) => !decor.lineage || decor.lineage.has(n.id));
   if (rows.length === 0) return <p className="sp-empty">Nothing in the graph matches “{settings.q}”.</p>;
+  const cells = (n: ViewNode) => {
+    const s = status.get(n.id) ?? null;
+    const { done, total } = progress(n.counts);
+    const badge = diffWord(decor.diff?.get(n.id));
+    return {
+      done,
+      total,
+      after: view.edges.filter((e) => e.target === n.id).map((e) => linkText(byId.get(e.source)?.label ?? e.source, e.conditions)),
+      time: durationOf(n) ? formatSeconds(durationOf(n)) : null,
+      state: (
+        <span className="sp-state" data-tone={statusTone(s)}>
+          {statusWord(s)}
+        </span>
+      ),
+      name: (
+        <>
+          <button type="button" className="sp-link-button" aria-label={`Open ${kindWord(n.kind)} ${n.label}`} onClick={() => onOpen(n)}>
+            {n.label}
+          </button>
+          {crit?.nodes.has(n.id) && <span className="sp-gtag">critical path</span>}
+          {badge && <span className="sp-gtag">{badge}</span>}
+        </>
+      ),
+    };
+  };
+  // the phone: two lines per step, as the Summary's process cards
+  if (phone) {
+    return (
+      <ul className="sp-cards-list sp-glist" aria-label="Graph as a list">
+        {rows.map((n) => {
+          const c = cells(n);
+          const facts = [c.total ? `${c.done} of ${c.total} jobs` : null, c.time, c.after.length ? `after ${c.after.join(", ")}` : null];
+          return (
+            <li key={n.id} className="sp-row-card" data-rail="" data-tone={statusTone(status.get(n.id) ?? null)} data-selected={decor.selected === n.id || undefined}>
+              <span className="sp-row-card-top">
+                <span className="sp-glist-name">{c.name}</span>
+                {c.state}
+              </span>
+              <span className="sp-muted">{facts.filter(Boolean).join(" · ") || "—"}</span>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
   return (
     <div className="sp-table-wrap">
       <table className="sp-table" aria-label="Graph as a list">
@@ -924,29 +970,16 @@ function List({ shown, settings, onOpen, decor }: { shown: Shown; settings: Grap
         </thead>
         <tbody>
           {rows.map((n) => {
-            const s = status.get(n.id) ?? null;
-            const { done, total } = progress(n.counts);
-            const after = view.edges.filter((e) => e.target === n.id).map((e) => linkText(byId.get(e.source)?.label ?? e.source, e.conditions));
-            const badge = diffWord(decor.diff?.get(n.id));
+            const c = cells(n);
             return (
               <tr key={n.id} data-selected={decor.selected === n.id || undefined}>
-                <td>
-                  <button type="button" className="sp-link-button" aria-label={`Open ${kindWord(n.kind)} ${n.label}`} onClick={() => onOpen(n)}>
-                    {n.label}
-                  </button>
-                  {crit?.nodes.has(n.id) && <span className="sp-gtag">critical path</span>}
-                  {badge && <span className="sp-gtag">{badge}</span>}
-                </td>
+                <td>{c.name}</td>
                 <td>{kindWord(n.kind)}</td>
                 <td>{n.laneLabel ?? "—"}</td>
-                <td>
-                  <span className="sp-state" data-tone={statusTone(s)}>
-                    {statusWord(s)}
-                  </span>
-                </td>
-                <td>{total ? `${done} of ${total}` : "—"}</td>
-                <td>{durationOf(n) ? formatSeconds(durationOf(n)) : "—"}</td>
-                <td>{after.length ? after.join(", ") : "—"}</td>
+                <td>{c.state}</td>
+                <td>{c.total ? `${c.done} of ${c.total}` : "—"}</td>
+                <td>{c.time ?? "—"}</td>
+                <td>{c.after.length ? c.after.join(", ") : "—"}</td>
               </tr>
             );
           })}

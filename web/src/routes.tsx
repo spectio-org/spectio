@@ -15,7 +15,7 @@ import { type WorkRoot, getExecutionProfile, listComputes, listGates } from "./a
 import { AboutPage } from "./about/AboutPage";
 import { AuditPage } from "./admin/AuditPage";
 import { GroupsPage } from "./admin/GroupsPage";
-import { RunnersPage } from "./admin/RunnersPage";
+import { HealthPage } from "./admin/HealthPage";
 import { UsersPage } from "./admin/UsersPage";
 import { CatalogEntryPage, CatalogPage, useToList } from "./catalog/CatalogPage";
 import { PipelinePage, pipelineSearch } from "./catalog/PipelinePage";
@@ -34,6 +34,8 @@ import { ReviewPage, reviewSearch } from "./review/ReviewPage";
 import { FilePreview } from "./runs/FilePreview";
 import { ReportViewer, reportSearch } from "./runs/ReportViewer";
 import { ResultsBrowser, resultsSearch } from "./runs/ResultsBrowser";
+import { PerformancePage } from "./performance/PerformancePage";
+import { performanceSearch } from "./performance/across";
 import { NotFound, RUN_ID, RunDetailPage, runSearch } from "./runs/RunDetailPage";
 import { RunsPage, runsSearch } from "./runs/RunsPage";
 import { AppShell } from "./shell/AppShell";
@@ -246,6 +248,7 @@ const root = createRootRoute({ component: AppShell, notFoundComponent: NotFoundR
 const routes = [
   createRoute({ getParentRoute: () => root, path: "/", component: HomePage }),
   createRoute({ getParentRoute: () => root, path: "/runs", component: RunsPage, validateSearch: runsSearch }),
+  createRoute({ getParentRoute: () => root, path: "/performance", component: PerformancePage, validateSearch: performanceSearch }),
   // `/review?run=<id>` (the bell, Home): the gate that run waits at, else the queue
   createRoute({
     getParentRoute: () => root,
@@ -370,7 +373,14 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: "/admin/users", component: UsersPage }),
   createRoute({ getParentRoute: () => root, path: "/admin/groups", component: GroupsPage }),
   createRoute({ getParentRoute: () => root, path: "/admin/audit", component: AuditPage }),
-  createRoute({ getParentRoute: () => root, path: "/admin/runners", component: RunnersPage }),
+  createRoute({ getParentRoute: () => root, path: "/admin/health", component: HealthPage }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/admin/runners",
+    beforeLoad: () => {
+      throw redirect({ to: "/admin/health", hash: "runners" });
+    },
+  }),
 ];
 
 const routeTree = root.addChildren(routes);

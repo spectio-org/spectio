@@ -40,31 +40,31 @@ test('the empty list reads "No runs yet." with a link to launch', async () => {
   expect(screen.getByRole("heading", { level: 1, name: "Runs" })).toBeInTheDocument();
 });
 
-test("the table shows each run with its state word, a row label and its origin", async () => {
+test("the table shows each run with its state Tag and line, a row label, and a terminal run's Tag and host", async () => {
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), observed, failed], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
   const header = within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim());
-  expect(header).toEqual(["", "Run", "State", "Workflow", "Origin", "Progress", "Started", "Duration"]);
+  expect(header).toEqual(["", "Pinned", "Run", "State", "Pipeline", "Progress", "Where", "Started", "Duration", "Open or copy", "Cancel or delete"]);
   // the API's order, newest first: no header is sorted until one is pressed (FU-P3-115b)
   expect(within(table).getByRole("columnheader", { name: "Run" })).toHaveAttribute("aria-sort", "none");
   const open = within(table).getByRole("link", { name: "Open run rnaseq-a" });
   expect(open).toHaveAttribute("href", "/runs/run_01JBC6Q4ZK7M8N2P3R5S7T9V1W");
   const row = open.closest('[role="row"]') as HTMLElement;
   expect(within(row).getByText("Running")).toBeInTheDocument();
-  expect(within(row).getByText("24 / 32 tasks")).toBeInTheDocument(); // one format, the unit inline (#385)
+  expect(row.querySelector(".sp-done")).toHaveTextContent("24 / 32 tasks"); // one format, the unit inline (#385)
   expect(within(row).getByText("7T9V1W")).toBeInTheDocument();
   const hand = within(table).getByRole("link", { name: "Open run pilot-hand" }).closest('[role="row"]') as HTMLElement;
-  // Origin: an icon and a word, not a tag in the name
-  expect(within(hand).getByText("Terminal")).toBeInTheDocument();
-  expect(within(hand).queryByText("From a terminal")).toBeNull();
-  expect(within(row).getByText("UI")).toBeInTheDocument();
+  // a run from a terminal: its Tag, and in Where its head's host
+  expect(within(hand).getByText("From a terminal")).toHaveClass("sp-tag");
+  expect(within(hand).getByText("login1")).toBeInTheDocument();
+  expect(within(hand).getByText("no environment")).toBeInTheDocument();
   const bad = within(table).getByRole("link", { name: "Open run sarek-c" }).closest('[role="row"]') as HTMLElement;
   expect(within(bad).getByText("Failed")).toBeInTheDocument();
-  // #161 (inbox Thomas): the State cell is the icon and the word on one line — why it failed is
-  // the run's page, not a second line under the word
+  // one Tag and one short line under it: what failed
   const state = within(bad).getByText("Failed").closest('[role="gridcell"]') as HTMLElement;
-  expect(state.textContent).toBe("Failed");
+  expect(within(bad).getByText("Failed")).toHaveClass("sp-tag");
+  expect(state.textContent).toBe("FailedTask failed");
 });
 
 test("#161: the state filter's items are radios with their icon and their count; the name filter asks for a prefix", async () => {
@@ -186,13 +186,14 @@ test("UX-PAR-01, inbox #91 (b): each row shows its pipeline's mark: nf-core for 
   expect(Number(mark.getAttribute("width"))).toBeGreaterThanOrEqual(16);
   expect(Number(mark.getAttribute("width"))).toBeLessThanOrEqual(24);
   // The version sits on the name's line (UX-PAR-17), Nextflow's running total is "known so far".
-  expect(within(nf).getByText("nf-core/rnaseq").parentElement).toHaveTextContent("nf-core/rnaseq 3.27.0");
+  expect(within(nf).getByText("nf-core/rnaseq").parentElement).toHaveTextContent("3.27.0nf-core/rnaseq");
   expect(within(nf).getByText("known so far")).toBeInTheDocument();
   const sm = within(table).getByRole("link", { name: "Open run plate-qc-a" }).closest('[role="row"]') as HTMLElement;
   expect(within(sm).getByRole("img", { name: "Snakemake" }).getAttribute("src")).toMatch(/logo-snakemake/);
-  expect(within(sm).getByText(/\d+ \/ \d+ jobs$/)).toBeInTheDocument(); // UX-PAR-20, the unit inline (#385)
-  // the "3 jobs running" context left the table with the State column's second line (#161, inbox Thomas)
-  expect(within(sm).queryByText("3 jobs running")).toBeNull();
+  expect(sm.querySelector(".sp-done")).toHaveTextContent(/^\d+ \/ \d+ jobs$/); // UX-PAR-20, the unit inline (#385)
+  // a path gives way to the pipeline's name; the state's line says what runs
+  expect(within(sm).getByText("plate-qc")).toHaveClass("sp-place");
+  expect(within(sm).getByText("3 jobs running")).toBeInTheDocument();
 });
 
 test("UX-PAR-12: the state filter lives in the URL, so Home's cards can link to it", async () => {
@@ -243,43 +244,41 @@ test("UX-PAR-18: the footer counts the rows shown against the filter's total", a
   expect(screen.getByRole("searchbox", { name: "Filter by run name" })).toBeInTheDocument();
 });
 
-test("every Progress cell is the same bar then its count, with an empty bar and a dash when no task is known", async () => {
+test("every Progress cell is the same count then its bar, with an empty bar and a dash when no task is known", async () => {
   const empty = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V6A", name: "just-queued", state: "queued", summary: { tasks: { done: 0, total: 0, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" } });
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), failed, empty], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
   const cells = [...table.querySelectorAll(".sp-prog-cell")];
   expect(cells).toHaveLength(3);
-  // the bar is the first thing in each cell, whatever the cell says after it
-  for (const cell of cells) expect(cell.firstElementChild).toHaveClass("sp-bar");
+  // the bar is the last thing in each cell, whatever the cell says before it
+  for (const cell of cells) expect(cell.lastElementChild).toHaveClass("sp-bar");
   expect(cells[2]).toHaveTextContent("—");
   expect(cells[2]).toHaveAttribute("data-empty");
   // the column head follows the cell: left, not right-aligned
   expect(within(table).getByRole("columnheader", { name: "Progress" })).not.toHaveClass("ag-right-aligned-header");
 });
 
-test("column filters: the funnel shows a field per filterable column; State and Origin choose, Workflow searches the rows held", async () => {
+test("column filters: Filters shows a field per filterable column; State and Started choose, Pipeline searches the rows held", async () => {
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), observed, failed], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
-  const funnel = screen.getByRole("button", { name: "Column filters" });
+  const funnel = screen.getByRole("button", { name: "Filters" });
   expect(funnel).toHaveAttribute("aria-pressed", "false");
   expect(screen.queryByRole("combobox", { name: "Filter State" })).toBeNull();
   await userEvent.click(funnel);
   expect(funnel).toHaveAttribute("aria-pressed", "true");
-  for (const column of ["State", "Origin", "Started"]) expect(await screen.findByRole("combobox", { name: `Filter ${column}` })).toBeInTheDocument();
-  expect(screen.getByRole("textbox", { name: "Filter Workflow" })).toBeInTheDocument();
+  for (const column of ["State", "Started"]) expect(await screen.findByRole("combobox", { name: `Filter ${column}` })).toBeInTheDocument();
   // a choice among the states the rows have
   await userEvent.selectOptions(screen.getByRole("combobox", { name: "Filter State" }), "Failed");
   await waitFor(() => expect(within(table).queryByRole("link", { name: "Open run rnaseq-a" })).toBeNull());
   expect(within(table).getByRole("link", { name: "Open run sarek-c" })).toBeInTheDocument();
   expect(screen.getByText(/1 of 3 loaded runs match the column filters/)).toBeInTheDocument();
-  // and the origin: nothing is both Failed and from a terminal here
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Filter Origin" }), "Terminal");
+  // nothing matches: the panel says so and clears every filter
+  await userEvent.type(screen.getByRole("textbox", { name: "Filter Pipeline" }), "nothing");
   expect(await screen.findByText("No run matches these filters.")).toBeInTheDocument();
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Filter State" }), "All");
-  await waitFor(() => expect(within(table).getByRole("link", { name: "Open run pilot-hand" })).toBeInTheDocument());
-  expect(within(table).queryByRole("link", { name: "Open run rnaseq-a" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Clear the filters" }));
+  await waitFor(() => expect(within(table).getByRole("link", { name: "Open run rnaseq-a" })).toBeInTheDocument());
 });
 
 test("UX-G3a-05: below 1100 px the grid drops Started", async () => {
@@ -289,7 +288,7 @@ test("UX-G3a-05: below 1100 px the grid drops Started", async () => {
   const table = await screen.findByRole("grid", { name: "Runs" });
   // the media query is read in an effect: the grid first renders wide, then drops Started
   await waitFor(() =>
-    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim())).toEqual(["", "Run", "State", "Workflow", "Origin", "Progress", "Duration"]),
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim())).toEqual(["", "Pinned", "Run", "State", "Pipeline", "Progress", "Where", "Duration", "Open or copy", "Cancel or delete"]),
   );
 });
 
@@ -341,7 +340,7 @@ const moduleRun = run({
   },
 });
 
-test("#161: the Scope column names each run's scope in plain text, and the Scope radios filter, kept in the URL", async () => {
+test("#161: a module or rule run carries its Tag, and the Scope radios under Filters filter, kept in the URL", async () => {
   const ruleRun = run({
     id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V5Z",
     name: "qc-one",
@@ -355,15 +354,13 @@ test("#161: the Scope column names each run's scope in plain text, and the Scope
   const mock = serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [moduleRun, ruleRun, changed, run()], next: null } });
   const router = app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
-  expect(within(table).getByRole("columnheader", { name: "Scope" })).toBeInTheDocument();
   const rowOf = (name: string) => within(table).getByRole("link", { name: `Open run ${name}` }).closest("[role=row]") as HTMLElement;
-  // plain muted text (#161, inbox Thomas): a step run is "Single step", the whole pipeline "Pipeline"
-  expect(within(rowOf("fastqc-one")).getByText("Single step")).toBeInTheDocument();
-  expect(within(rowOf("qc-one")).getByText("Single step")).toBeInTheDocument();
-  expect(within(rowOf("rnaseq-a")).getByText("Pipeline")).toBeInTheDocument();
-  // the rule follows the pipeline in "What ran", named for a screen reader as the target
-  expect(within(rowOf("qc-one")).getByText("qc_report").closest(".sp-target-to")).toHaveTextContent("→ target qc_report");
+  expect(within(rowOf("fastqc-one")).getByText("nf-core/").parentElement).toHaveTextContent("Module · nf-core/fastqc");
+  expect(within(rowOf("qc-one")).getByText("qc_report", { exact: false, selector: ".sp-tag" })).toHaveTextContent("Rule · qc_report");
+  expect(within(rowOf("qc-one")).getByText("qc_report", { exact: false, selector: ".sp-tag" })).toHaveAttribute("data-tone", "sky");
   expect(within(rowOf("fastqc-two")).getByText("checksum changed")).toBeInTheDocument();
+  expect(screen.queryByRole("radiogroup", { name: "Scope" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Filters" }));
   const scope = screen.getByRole("radiogroup", { name: "Scope" });
   expect(within(scope).getAllByRole("radio").map((r) => r.getAttribute("value"))).toEqual(["all", "none", "any"]);
   expect(within(scope).getByRole("radio", { name: "Any scope" })).toBeChecked();
@@ -377,17 +374,19 @@ test("#161: the Scope column names each run's scope in plain text, and the Scope
   await waitFor(() => expect(router.state.location.search).toEqual({}));
 });
 
-test("#161: with the flag off and no target run, there is no Scope column or filter", async () => {
+test("#161: with the flag off and no target run, there is no Scope filter", async () => {
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
-  expect(within(table).queryByRole("columnheader", { name: "Scope" })).toBeNull();
+  expect(table).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Filters" }));
   expect(screen.queryByRole("radiogroup", { name: "Scope" })).toBeNull();
 });
 
 test("#161: an unknown ?target= is dropped", async () => {
   const mock = serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [moduleRun], next: null } });
   app("/runs?target=bogus&state=failed");
+  await userEvent.click(await screen.findByRole("button", { name: "Filters" }));
   const scope = await screen.findByRole("radiogroup", { name: "Scope" });
   await waitFor(() => expect(fetched(mock)).toContain("/api/v1/runs?state=failed&limit=50"));
   expect(within(scope).getByRole("radio", { name: "Any scope" })).toBeChecked();
@@ -517,7 +516,7 @@ test("FU-P3-115b: a header sorts on the server, lives in the URL, and the footer
   expect(name).toHaveAttribute("aria-sort", "ascending");
   expect(await screen.findByText("2 of 2 runs · by name")).toBeInTheDocument();
   // the server's order stays: the grid does not sort the rows itself
-  const links = within(table).getAllByRole("link").map((a) => a.textContent);
+  const links = within(table).getAllByRole("link", { name: /^Open run / }).map((a) => a.textContent);
   expect(links).toEqual(["rnaseq-a", "sarek-c"]);
   await userEvent.keyboard("{Enter}");
   await waitFor(() => expect(fetched(mock)).toContain("/api/v1/runs?sort=-name&limit=50"));
@@ -556,7 +555,7 @@ test("FU-P3-115b: from the keyboard, Space on a Select cell ticks its box and on
   const table = await screen.findByRole("grid", { name: "Runs" });
   const head = screen.getByRole("checkbox", { name: "Select all runs on this page" }).closest('[role="columnheader"]') as HTMLElement;
   act(() => within(table).getByRole("columnheader", { name: "Run" }).focus());
-  await userEvent.keyboard("{ArrowDown}{ArrowLeft}");
+  await userEvent.keyboard("{ArrowDown}{ArrowLeft}{ArrowLeft}");
   await waitFor(() => expect(document.activeElement).toHaveAttribute("aria-colindex", "1"));
   await userEvent.keyboard(" ");
   expect(screen.getByRole("checkbox", { name: "Select run rnaseq-a" })).toBeChecked();
@@ -770,16 +769,61 @@ test("UX-P3FU115B-11: what a delete said goes once the list is filtered or a run
   expect(screen.queryByText("1 run deleted")).toBeNull();
 });
 
-test("UI-08: the search and the state filter share the toolbar row of ui-spec §12.6", async () => {
+test("UI-08: the search and its tray share the toolbar row; the state filter heads the panel", async () => {
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
   app("/runs");
   const bar = await screen.findByRole("group", { name: "Filter runs" });
-  expect(bar).toHaveClass("sp-toolbar");
   expect(within(bar).getByRole("searchbox", { name: "Filter by run name" })).toBeInTheDocument();
-  expect(within(bar).getByRole("radiogroup", { name: "Show runs" })).toBeInTheDocument();
+  expect(within(bar).getByRole("button", { name: "Filters" })).toBeInTheDocument();
+  expect(within(bar).getByRole("button", { name: "Copy link to this list" })).toBeInTheDocument();
+  const panel = (await screen.findByRole("radiogroup", { name: "Show runs" })).closest(".sp-runs-panel") as HTMLElement;
+  expect(within(panel).getByRole("button", { name: "Table display" })).toBeInTheDocument();
 });
 
-test("UI-08: Started is a §12.8 date in a <time>, the exact time in its name; the pin has its own slot", async () => {
+test("a live row opens its logs and cancels after asking; an ended one is copied or deleted", async () => {
+  const posted: string[] = [];
+  const done = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V7Q", name: "atac-e", state: "succeeded", ended_at: "2026-10-31T09:00:00+00:00" });
+  serve({
+    "/api/v1/runs:summary": SUMMARY,
+    "/api/v1/runs/": (url: URL, init?: RequestInit) => (posted.push(`${init?.method} ${url.pathname}`), json(202, run({ state: "cancelling" }))),
+    "/api/v1/runs": { items: [run(), done], next: null },
+  });
+  app("/runs");
+  await screen.findByRole("grid", { name: "Runs" });
+  expect(screen.getByRole("link", { name: "Logs rnaseq-a" })).toHaveAttribute("href", `/runs/${run().id}?tab=logs`);
+  expect(screen.getByRole("link", { name: "Copy to a new launch atac-e" })).toHaveAttribute("href", `/launch?from=${done.id}`);
+  expect(screen.queryByRole("button", { name: "Cancel atac-e" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Cancel rnaseq-a" }));
+  const ask = await screen.findByRole("dialog", { name: "Cancel this run?" });
+  expect(posted).toEqual([]);
+  await userEvent.click(within(ask).getByRole("button", { name: "Cancel the run" }));
+  await waitFor(() => expect(posted).toEqual([`POST /api/v1/runs/${run().id}:cancel`]));
+  expect(await screen.findByText("Cancelling rnaseq-a")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Delete atac-e" }));
+  expect(await screen.findByRole("dialog", { name: "Delete 1 run?" })).toBeInTheDocument();
+});
+
+test("Where is the environment's label over its partition", async () => {
+  const on = run({ environment: { name: "slurm", label: "EMBL SLURM", executor: "slurm", slurm: { partition: "htc", account: null, time_min: null, mem_mib: null }, local: null, software: null, apptainer_args: null, compute: null, execution_profile: null, state: "recorded" } });
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [on], next: null } });
+  app("/runs");
+  const table = await screen.findByRole("grid", { name: "Runs" });
+  expect(within(table).getByText("EMBL SLURM")).toBeInTheDocument();
+  expect(within(table).getByText("htc")).toBeInTheDocument();
+});
+
+test("on a phone, Filters opens a bottom sheet with the sort, kept in the URL", async () => {
+  viewport(360);
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
+  const router = app("/runs");
+  await userEvent.click(await screen.findByRole("button", { name: "Filters" }));
+  const sheet = await screen.findByRole("dialog", { name: "Filters" });
+  await userEvent.selectOptions(within(sheet).getByRole("combobox", { name: "Sort" }), "name");
+  await waitFor(() => expect(router.state.location.search).toEqual({ sort: "name" }));
+  expect(within(sheet).getByRole("button", { name: "Show 2 runs" })).toBeInTheDocument();
+});
+
+test("UI-08: Started is a §12.8 date in a <time>, the exact time in its name; the pin has its own column", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-10-31T09:40:05+00:00"));
   try {
@@ -791,9 +835,9 @@ test("UI-08: Started is a §12.8 date in a <time>, the exact time in its name; t
     expect(at.tagName).toBe("TIME");
     expect(at).toHaveAttribute("datetime", "2026-10-31T07:40:05+00:00");
     expect(at.getAttribute("aria-label")).toMatch(/^2 h ago, 2026-10-31 \d\d:40$/);
-    // the name and its pin sit in two slots, so the pin lines up from row to row (§12.8)
+    // the pin is a star in its own column, so it lines up from row to row (§12.8)
     const pin = within(row).getByRole("button", { name: "Pin run rnaseq-a" });
-    expect(pin.closest(".sp-run-cell")?.lastElementChild).toBe(pin);
+    expect(pin.closest('[role="gridcell"]')).toHaveAttribute("col-id", "pin");
     expect(within(row).getByRole("link", { name: "Open run rnaseq-a" }).parentElement).toHaveClass("sp-run-name");
   } finally {
     vi.useRealTimers();
@@ -844,12 +888,13 @@ test("CR-01 (#385): a checkpoint run's progress reads in full in its cell, in a 
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [open], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
-  const cell = within(table).getByText("242 / at least 347 tasks").closest('[role="gridcell"]') as HTMLElement;
-  expect(cell.querySelector(".sp-bar")).not.toBeNull(); // the bar, then the count
+  const cell = within(table).getByText("242 / at least 347").closest('[role="gridcell"]') as HTMLElement;
+  expect(cell.querySelector(".sp-done")).toHaveTextContent("242 / at least 347 tasks");
+  expect(cell.querySelector(".sp-bar")).not.toBeNull(); // the count, then the bar
   // the widths are written on the cells and headers: with margin for the longest text, not just the shortest
-  expect(parseInt(cell.style.width, 10)).toBeGreaterThanOrEqual(230);
+  expect(parseInt(cell.style.width, 10)).toBeGreaterThanOrEqual(110); // "242 / at least 347" on one line, the unit under it
   const started = within(table).getByRole("columnheader", { name: "Started" });
-  expect(parseInt(started.style.width, 10)).toBeGreaterThanOrEqual(150); // "2026-11-24 02:27" and its padding
+  expect(parseInt(started.style.width, 10)).toBeGreaterThanOrEqual(92); // "2 h ago", or a date and time on two lines
 });
 
 test("#353: the arrow keys to a Workflow or a Run cell open its tooltip; the cell's name says it whole, the chip stays in it", async () => {
@@ -860,25 +905,25 @@ test("#353: the arrow keys to a Workflow or a Run cell open its tooltip; the cel
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [changed], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
-  const text = "nf-core/rnaseq 3.27.0 · → rule qc_report · checksum changed";
+  const text = "nf-core/rnaseq 3.27.0 · rule qc_report · checksum changed";
   const cell = (col: string) => table.querySelector(`.ag-row [col-id="${col}"]`) as HTMLElement;
   // the clamp is CSS only: the cell's text holds all of it, and the warning stays visible in the cell
   for (const part of ["nf-core/rnaseq", "3.27.0", "qc_report", "checksum changed"]) expect(cell("workflow")).toHaveTextContent(part);
-  expect(within(cell("workflow")).getAllByText("checksum changed").some((el) => el.classList.contains("sp-chip"))).toBe(true);
+  expect(within(cell("workflow")).getByText("checksum changed")).toHaveClass("sp-tag");
   // from the State cell, as a user: the arrow keys (AG Grid never focuses a cell's own link or text)
   await userEvent.click(cell("state"));
-  await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+  await userEvent.keyboard("{ArrowRight}");
   expect(document.activeElement).toBe(cell("workflow"));
   expect(await screen.findByRole("tooltip")).toHaveTextContent(text);
   await userEvent.keyboard("{Escape}"); // dismissable (WCAG 1.4.13), the cell keeps its focus
   await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
   expect(document.activeElement).toBe(cell("workflow"));
-  await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}");
+  await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
   expect(document.activeElement).toBe(cell("name"));
   await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("fastqc-two"));
 });
 
-test("#353: every row has the one height, sized for the worst cell as runs.css lays it out (one line a row, 51 px)", async () => {
+test("#353: every row has the one height, sized for the worst cell as runs.css lays it out (two lines of Tags, 63 px)", async () => {
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), observed], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
@@ -895,11 +940,11 @@ test("#353: every row has the one height, sized for the worst cell as runs.css l
   expect(rule("./runs.css", ".sp-run-name .sp-run-link")).toContain("-webkit-line-clamp: 1;");
   expect(rule("./runs.css", ".sp-grid-runs .sp-pipeline > span:last-child")).toContain("-webkit-line-clamp: 1;");
   expect(rule("../app.css", ".sp-grid-runs .ag-cell")).toContain("line-height: 1.45;");
-  // the Workflow cell of a run with a target: a name (14 px line) over a chip line (12 px line + 2 px),
-  // no gap, the cell's padding (xs = 4 px twice) and 3 px of borders; the padding and borders are
-  // literals here, tests/e2e/rowheight.spec.ts is the real guard on the sum (no cell scrolls, in Chromium)
-  const lines = 14 * 1.45 + (12 * 1.45 + 2);
-  expect(ROW_HEIGHT).toBe(Math.ceil(lines + 2 * 4 + 3));
+  // the Pipeline cell of a run with a target: two lines of 24 px Tags, 4 px between, the cell's
+  // padding (xs = 4 px twice) and 3 px of borders
+  expect(rule("../shell/ui/ui.css", ".sp-tag")).toContain("height: 24px;");
+  expect(rule("./runs.css", ".sp-grid-runs .sp-what-ran")).toContain("gap: var(--mantine-spacing-xs);");
+  expect(ROW_HEIGHT).toBe(24 + 4 + 24 + 2 * 4 + 3);
 });
 
 test("CR-07 (#385): a run card has no empty context line when its state has no context", async () => {
@@ -909,7 +954,7 @@ test("CR-07 (#385): a run card has no empty context line when its state has no c
   app("/runs");
   const list = await screen.findByRole("list", { name: "Runs" });
   const card = within(list).getByRole("link", { name: "Open run wgs-done" }).closest("li") as HTMLElement;
-  expect([...card.querySelectorAll("span")].filter((s) => s.children.length === 0 && s.textContent === "")).toEqual([]);
+  expect([...card.querySelectorAll("span")].filter((s) => s.children.length === 0 && s.textContent === "" && !s.closest(".sp-bar"))).toEqual([]);
 });
 
 const headers = (table: HTMLElement) => within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim());
@@ -919,34 +964,35 @@ test("the column picker hides and shows columns of the list, and the choice is r
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), observed], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
-  expect(headers(table)).toContain("Origin");
+  expect(headers(table)).toContain("Where");
   await userEvent.click(screen.getByRole("button", { name: "Table display" }));
   // the Run column cannot be hidden
   expect(await screen.findByRole("menuitem", { name: /^Run, always shown/ })).toHaveAttribute("disabled");
-  await userEvent.click(screen.getByRole("menuitem", { name: /^Origin, shown/ }));
-  await waitFor(() => expect(headers(table)).not.toContain("Origin"));
-  expect(JSON.parse(window.localStorage.getItem("spectio.runs.columns.v1")!)).not.toContain("origin");
-  await userEvent.click(screen.getByRole("menuitem", { name: /^Origin, hidden/ }));
-  await waitFor(() => expect(headers(table)).toContain("Origin"));
+  await userEvent.click(screen.getByRole("menuitem", { name: /^Where, shown/ }));
+  await waitFor(() => expect(headers(table)).not.toContain("Where"));
+  expect(JSON.parse(window.localStorage.getItem("spectio.runs.columns.v1")!)).not.toContain("where");
+  await userEvent.click(screen.getByRole("menuitem", { name: /^Where, hidden/ }));
+  await waitFor(() => expect(headers(table)).toContain("Where"));
   window.localStorage.removeItem("spectio.runs.columns.v1");
 });
 
 test("a column hidden in an earlier visit stays hidden", async () => {
   window.localStorage.setItem("spectio.runs.columns.v1", JSON.stringify(["name", "state", "workflow", "progress", "started_at", "duration"]));
+  window.localStorage.setItem("spectio.runs.columns.where.v1", "1"); // offered already
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
-  expect(headers(table)).toEqual(["", "Run", "State", "Workflow", "Progress", "Started", "Duration"]);
+  expect(headers(table)).toEqual(["", "Pinned", "Run", "State", "Pipeline", "Progress", "Started", "Duration", "Open or copy", "Cancel or delete"]);
   window.localStorage.removeItem("spectio.runs.columns.v1");
 });
 
 test("the columns follow the order saved for this browser", async () => {
-  window.localStorage.setItem("spectio.runs.columnOrder.v1", JSON.stringify(["state", "name", "origin"]));
+  window.localStorage.setItem("spectio.runs.columnOrder.v1", JSON.stringify(["state", "name", "where"]));
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
-  // the Select box stays first; the saved ones follow in their order, the rest after them
-  expect(headers(table).slice(0, 4)).toEqual(["", "State", "Run", "Origin"]);
+  // the Select box and the pin stay first; the saved ones follow in their order, the rest after them
+  expect(headers(table).slice(0, 5)).toEqual(["", "Pinned", "State", "Run", "Where"]);
   window.localStorage.removeItem("spectio.runs.columnOrder.v1");
 });
 
@@ -962,4 +1008,13 @@ test("the compact density gives the rows a shorter height, remembered too", asyn
   await waitFor(() => expect(row().style.height).toBe(`${ROW_HEIGHT_COMPACT}px`));
   expect(window.localStorage.getItem("spectio.runs.tableDensity.v1")).toBe("compact");
   window.localStorage.removeItem("spectio.runs.tableDensity.v1");
+});
+
+test("#161: the Single steps scope with no such run says so, and Any scope leads back", async () => {
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [], next: null } });
+  const router = app("/runs?target=any");
+  expect(await screen.findByText("No run targets one step")).toBeInTheDocument();
+  expect(screen.queryByText("No run matches these filters.")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Any scope" }));
+  await waitFor(() => expect(router.state.location.search).toEqual({}));
 });

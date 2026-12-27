@@ -52,8 +52,8 @@ test("the bell names and shows the unread count", async () => {
 test("#161 (inbox Thomas): the badge's count is bold, centred, and readable in both schemes", () => {
   const css = readFileSync("src/shell/shell.css", "utf8");
   const rule = (selector: string) => css.match(new RegExp(`\\n${selector.replace(/\./g, "\\.")} \\{([^}]*)\\}`))?.[1] ?? "";
-  expect(rule(".sp-bell-count")).toMatch(/background: var\(--sp-accent\)/);
-  // white on the light scheme's violet; the dark scheme's lighter violet takes the darkest ink
+  expect(rule(".sp-bell-count")).toMatch(/background: var\(--sp-accent-fg\)/);
+  // the accent's text shade: white on it in the light scheme, the darkest ink in the dark one
   expect(rule(".sp-bell-count")).toMatch(/color: var\(--mantine-color-white\)/);
   expect(rule(".sp-bell-count")).toMatch(/font-weight: 700/);
   expect(rule(".sp-bell-count")).toMatch(/text-align: center/);

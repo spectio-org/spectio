@@ -870,7 +870,7 @@ test('resume a real failed run: the child caches the tasks that succeeded', asyn
   expect((await (await request.get(`/api/v1/runs/${failed}`)).json()).state).toBe('failed'); // the parent stays Failed
 });
 
-test('the profile names the account and Sign out ends this session', async ({ browser, request }) => {
+test('the Account page names the account and Sign out ends this session', async ({ browser, request }) => {
   test.skip(!isLocal(target.url), NEEDS_LOCAL);
   // its own session, from its own link: signing out must not end the one the other tests share
   const context = await bare(browser);
@@ -880,15 +880,16 @@ test('the profile names the account and Sign out ends this session', async ({ br
     await expect(page).toHaveURL(new URL('/', target.url).href);
     const me = await (await context.request.get('/api/v1/me')).json();
 
-    await page.goto('/profile');
-    await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Who the server runs as' })).toContainText(me.principal.user);
-    const paths = page.getByRole('region', { name: 'Config paths' });
-    await expect(paths).toContainText(me.paths.config_file);
-    await expect(paths).toContainText(me.paths.data_dir);
-    await expect(paths.getByRole('button', { name: 'Copy the config file path' })).toBeVisible();
+    await page.goto('/account');
+    await expect(page.getByRole('heading', { level: 1, name: 'Account' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Account', exact: true })).toContainText(me.principal.user);
+    const server = page.getByRole('region', { name: 'Server' });
+    await server.getByRole('button', { name: 'Server' }).click(); // folded at first
+    await expect(server).toContainText(me.paths.config_file);
+    await expect(server).toContainText(me.paths.data_dir);
+    await expect(server.getByRole('button', { name: 'Copy the config file path' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Sign out of this session' }).click();
+    await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Signed out of this session.' })).toBeVisible();
     expect((await context.cookies()).map((c) => c.name)).not.toContain(sessionCookie(target.url));
     // the next request meets the sign-in answer, not the app

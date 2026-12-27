@@ -1,5 +1,6 @@
-import { Button } from "@mantine/core";
+import { ActionIcon, Button } from "@mantine/core";
 import { useEffect, useState } from "react";
+import { Icon } from "../icons";
 
 // What the run header's More actions menu can copy (LiteRunActions B; ui-spec §4.4 run tools,
 // §12.4 Copy): each item copies its text, and a polite status says what was copied, for 4 s.
@@ -30,8 +31,9 @@ export function useCopyStatus(): [string | null, (item: CopyItem) => void] {
   return [said, copy];
 }
 
-/** One Copy button for `text`; a status line beside it says it was copied, or why not. */
-export function CopyButton({ text, label, name }: { text: string; label: string; name: string }) {
+/** One Copy button for `text`, icon-only without a `label`; a status line beside it says it was
+ * copied, or why not. */
+export function CopyButton({ text, label, name }: { text: string; label?: string; name: string }) {
   const [said, setSaid] = useState<string | null>(null);
   const copy = () =>
     copyText(text)
@@ -39,9 +41,15 @@ export function CopyButton({ text, label, name }: { text: string; label: string;
       .catch(() => setSaid("Could not copy: select the text instead"));
   return (
     <span className="sp-actions">
-      <Button variant="light" size="xs" aria-label={name} onClick={copy}>
-        {label}
-      </Button>
+      {label ? (
+        <Button variant="light" size="xs" aria-label={name} onClick={copy}>
+          {label}
+        </Button>
+      ) : (
+        <ActionIcon variant="subtle" aria-label={name} onClick={copy}>
+          <Icon name="copy" />
+        </ActionIcon>
+      )}
       <span role="status" className="sp-muted">
         {said}
       </span>

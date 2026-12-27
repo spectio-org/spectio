@@ -20,11 +20,9 @@ function QuickRow({ item }: { item: QuickPipeline }) {
         {entry ? <EngineMark engine={entry.engine} size={22} /> : <PipelineMark engine={run.workflow.engine} name={run.workflow.name} size={22} />}
       </span>
       <span className="sp-quick-text">
-        <span className="sp-quick-title">
-          <strong>{label}</strong>
-          {entry ? <Version revision={entry.revision} /> : run.workflow.version && <span className="sp-version">{run.workflow.version}</span>}
-        </span>
+        <strong className="sp-quick-title">{label}</strong>
         <span className="sp-quick-sub">
+          {entry ? <Version revision={entry.revision} /> : run.workflow.version && <span className="sp-version">{run.workflow.version}</span>}
           <Source location={location} />
           {run && (
             <span className="sp-muted">

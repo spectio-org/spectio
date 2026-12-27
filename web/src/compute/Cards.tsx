@@ -50,7 +50,7 @@ export const ComputeState = ({ compute }: { compute: Pick<Compute, "usable"> }) 
 export const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
 /** A compute in the grid of computes: its head is the link to its page, its foot the row's actions. */
-export function ComputeTile({ compute, profiles, waitsFor, onDelete }: { compute: Compute; profiles: number | null; waitsFor?: string; onDelete: (c: Compute) => void }) {
+export function ComputeTile({ compute, profiles, idle, waitsFor, onDelete }: { compute: Compute; profiles: number | null; idle?: ReactNode; waitsFor?: string; onDelete: (c: Compute) => void }) {
   return (
     <div className="sp-tile">
       <span className="sp-tile-head">
@@ -67,6 +67,7 @@ export function ComputeTile({ compute, profiles, waitsFor, onDelete }: { compute
           <Fact key={s} icon={SOFTWARE[s]?.icon ?? "box"}>{SOFTWARE[s]?.word ?? s}</Fact>
         ))}
       </span>
+      {idle && <span className="sp-tile-facts">Idle nodes now {idle}</span>}
       {!compute.usable && compute.unusable_reason && <span className="sp-tile-why">{compute.unusable_reason}</span>}
       <span className="sp-tile-foot">
         <ComputeState compute={compute} />

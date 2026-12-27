@@ -1,4 +1,6 @@
 import type { RunTarget } from "../api";
+import { Icon } from "../icons";
+import { Tag, type TagTone } from "../shell/ui";
 import { CopyButton } from "./CopyMenu";
 import { plural } from "./stateWord";
 
@@ -19,53 +21,32 @@ export function targetText(t: RunTarget): string {
   return `${t.kind} ${t.name}${more}${own(FLAG, t.flag ?? "target") ?? ` (${t.flag})`}`;
 }
 
-const SCOPES = {
-  pipeline: { label: "Pipeline", cells: [false, false, false] },
-  module: { label: "Module", cells: [true] },
-  rule: { label: "Rule", cells: [false, true] },
-  file: { label: "File", cells: [false, true] },
+/** The scope colours and cells (ui-spec §4.15): three cells for a pipeline, one for a module, the
+ * second of two lit for a rule or a file. */
+const SCOPES: Record<string, { label: string; tone: TagTone; cells: boolean[] }> = {
+  pipeline: { label: "Pipeline", tone: "neutral", cells: [false, false, false] },
+  module: { label: "Module", tone: "brand", cells: [true] },
+  rule: { label: "Rule", tone: "sky", cells: [false, true] },
+  file: { label: "File", tone: "sky", cells: [false, true] },
 };
 
-/** The runs list's Scope badge (ui-spec §4.15): a whole pipeline, or the one module, rule or file
- * the run was limited to. The cells repeat what the colour says: three for a pipeline, one lit for
- * a single step. */
-export function Scope({ target }: { target: RunTarget | null | undefined }) {
-  const kind = target?.kind ?? "pipeline";
-  const { label, cells } = own(SCOPES, kind) ?? { label: String(kind), cells: [] };
-  return (
-    <span className="sp-scope" data-scope={kind}>
-      <span className="sp-scope-cells" aria-hidden="true">
-        {cells.map((on, i) => (
-          <i key={i} data-on={on || undefined} />
-        ))}
-      </span>
-      {label}
-    </span>
-  );
-}
-
-/** The runs list's Scope cell as plain muted text (#161, inbox Thomas): "Pipeline" or "Single
- * step", the same size as the other cells — the badge stays on the phone's card. */
-export function ScopeText({ target }: { target: RunTarget | null | undefined }) {
-  return <span className="sp-scope-text">{target ? "Single step" : "Pipeline"}</span>;
-}
-
-/** The runs list's "What ran" (ui-spec §4.15): a rule run names its rule after the pipeline, and a
- * changed checksum shows without opening the run. */
+/** The runs list's target (ui-spec §4.15): the module or rule the run was limited to, and a
+ * changed checksum, as Tags so both show without opening the run. */
 export function TargetTail({ target }: { target: RunTarget | null | undefined }) {
   if (!target) return null;
+  const scope = own(SCOPES, target.kind);
+  const kind = scope?.label ?? String(target.kind);
   const more = target.more > 0 ? ` + ${target.more}` : "";
+  // a module reads by its last segment (`fastqc`); its namespace stays in the text
+  const cut = target.kind === "module" ? target.name.lastIndexOf("/") + 1 : 0;
   return (
     <>
-      {target.kind !== "module" && (
-        <span className="sp-target-to">
-          <span aria-hidden="true">→ </span>
-          <span className="sp-sr">target </span>
-          {target.name}
-          {more}
-        </span>
-      )}
-      {target.checksum_changed && <span className="sp-chip sp-chip-warn">checksum changed</span>}
+      <Tag tone={scope?.tone} icon="step">
+        {`${kind} · `}
+        {cut > 0 && <span className="sp-sr">{target.name.slice(0, cut)}</span>}
+        {`${target.name.slice(cut)}${more}`}
+      </Tag>
+      {target.checksum_changed && <Tag tone="warn">checksum changed</Tag>}
     </>
   );
 }
@@ -74,34 +55,45 @@ export function TargetTail({ target }: { target: RunTarget | null | undefined })
  * module's checksum), then a changed checksum as a warning with what it means. */
 export function TargetLine({ target }: { target: RunTarget }) {
   const registry = target.kind === "module" && target.source === "registry";
-  const kind = own(SCOPES, target.kind)?.label ?? String(target.kind);
+  const scope = own(SCOPES, target.kind);
+  const kind = scope?.label ?? String(target.kind);
   return (
     <span className="sp-lines sp-target">
-      <span className="sp-target-badge" aria-label={`Target: ${targetText(target)}`} role="group">
-        <span className="sp-target-kind" data-scope={target.kind}>
+      <span className="sp-target-tags" aria-label={`Target: ${targetText(target)}`} role="group">
+        <Tag tone={scope?.tone}>
+          {scope && (
+            <span className="sp-cells" aria-hidden="true">
+              {scope.cells.map((lit, i) => (
+                <i key={i} data-lit={lit || undefined} />
+              ))}
+            </span>
+          )}
           {kind}
-        </span>
-        <span className="sp-mono">{target.name}</span>
-        {target.kind === "module" && <span className="sp-mono">{target.version ?? "no version"}</span>}
-        {target.source === "local" && <span>local</span>}
-        {target.more > 0 && <span>+ {plural(target.more, "more target", "more targets")}</span>}
-        {target.flag && target.flag !== "target" && <span className="sp-mono">{own(FLAG, target.flag)?.trim() ?? target.flag}</span>}
+        </Tag>
+        <span className="sp-mono sp-target-name">{target.name}</span>
+        {target.kind === "module" && <Tag className="sp-mono">{target.version ?? "no version"}</Tag>}
+        {target.source === "local" && <Tag>local</Tag>}
+        {target.more > 0 && <Tag>+ {plural(target.more, "more target", "more targets")}</Tag>}
+        {target.flag && target.flag !== "target" && <Tag className="sp-mono">{own(FLAG, target.flag)?.trim() ?? target.flag}</Tag>}
         {registry &&
           (target.hash && /^[0-9a-f]{64}$/i.test(target.hash) ? (
-            <span className="sp-copy-line">
+            <span className="sp-target-checksum">
               <span className="sp-mono sp-muted">checksum {target.hash.slice(0, 8)}…</span>
-              <CopyButton text={target.hash} label="Copy" name="Copy the module checksum" />
+              <CopyButton text={target.hash} name="Copy the module checksum" />
             </span>
           ) : (
-            <span className="sp-muted">{target.hash ? "checksum: not valid" : "checksum: after install"}</span>
+            <span className="sp-mono sp-muted">{target.hash ? "checksum: not valid" : "checksum: after install"}</span>
           ))}
       </span>
       {registry && target.checksum_changed && (
         <span role="status" className="sp-target-warn">
-          <strong>Same version, different content</strong>
+          <Icon name="alert" />
           <span>
-            This version's checksum differs from an earlier run of {target.name} {target.version}: the registry served
-            other files, so results may not match.
+            <strong>Same version, different content</strong>
+            <span>
+              This version's checksum differs from an earlier run of {target.name} {target.version}: the registry served
+              other files, so results may not match.
+            </span>
           </span>
         </span>
       )}

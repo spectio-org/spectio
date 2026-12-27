@@ -214,6 +214,41 @@
 .launch-sum-tags .sp-engine-mark {
   margin-right: 2px;
 }
+/* the phone: the summary folded to one line, opened as a bottom sheet; its links are 44 px */
+.launch-sum-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  min-height: 44px;
+  padding: 0 var(--mantine-spacing-md);
+  border: 0;
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+  box-shadow: var(--sp-shadow);
+  font: inherit;
+  font-weight: 600;
+  color: var(--sp-text-primary);
+  cursor: pointer;
+}
+@media (max-width: 767.98px) {
+  .launch-sum-edit {
+    min-width: 44px;
+    min-height: 44px;
+    margin: calc(-1 * var(--mantine-spacing-md)) 0;
+    text-align: right;
+  }
+  .launch-sum-sheet .launch-warn-toggle,
+  .launch-sum-sheet .launch-missing a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .launch-sum-sheet .mantine-Drawer-close {
+    width: 44px;
+    height: 44px;
+  }
+}
 /* What Launch waits for: the blockers as links, a count for the warnings */
 .launch-missing {
   margin-top: var(--mantine-spacing-xs);
@@ -245,6 +280,32 @@
 }
 .launch-missing ul[hidden] {
   display: none;
+}
+
+/* cli §7.5: the check report's advice, one line under Before Launch; never a blocker */
+.launch-check {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin: var(--mantine-spacing-xs) 0 0;
+  color: var(--sp-text-secondary);
+}
+.launch-check svg {
+  flex: none;
+  color: var(--sp-state-review-fg);
+}
+.launch-check[data-tone="danger"] svg {
+  color: var(--sp-state-failed-fg);
+}
+.launch-check a {
+  color: var(--sp-accent-fg);
+}
+@media (max-width: 767.98px) {
+  .launch-check a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 /* Step 1: the chosen pipeline as one card, the path field, the engine as two large cards */
@@ -610,12 +671,13 @@
   white-space: nowrap;
   color: var(--sp-text-secondary);
 }
-.launch-pick-fact[data-unset] {
-  color: var(--sp-text-faint);
-}
 .launch-pick-fact svg {
   flex: none;
   color: var(--sp-accent-fg);
+}
+/* unset: said in words ("GPU none"), its icon muted; the text keeps 4.5:1 */
+.launch-pick-fact[data-unset] svg {
+  color: var(--sp-text-muted);
 }
 .launch-pick-line {
   margin: 0;

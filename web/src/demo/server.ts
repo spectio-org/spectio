@@ -1,6 +1,8 @@
 // The demo's server (issue #160): `fetch` and `EventSource` answered in the browser, with the routes
 // the Runs list, Run detail and its Graph tab read. Two Nextflow runs of the demo pipeline (one
 // live, one finished for the diff) and one failed Snakemake run. Nothing leaves the page.
+import { type DemoJob, demoPerformance } from "./performance";
+import { type DemoHistory, demoAttempts, demoFacets, demoSummary } from "./performanceAcross";
 import type { GraphDocument } from "../runs/graph/types";
 import { configPreview, formatText, lintText } from "./config";
 import { PARAMS, ROOT, STEPS } from "./pipeline";
@@ -37,6 +39,20 @@ export const isPaused = () => state.paused;
 
 const sims = (): Record<string, Sim> => ({ [LIVE]: state.live, [DONE]: state.done });
 
+/** The environment a demo run was launched in: a SLURM partition, or the server's own machine. */
+const environment = (partition: string | null) => ({
+  name: partition ? "embl-slurm" : "local",
+  label: partition ? "EMBL SLURM" : "This machine",
+  executor: partition ? "slurm" : "local",
+  slurm: partition ? { partition, account: null, time_min: null, mem_mib: null } : null,
+  local: null,
+  software: null,
+  apptainer_args: null,
+  compute: null,
+  execution_profile: null,
+  state: "recorded",
+});
+
 function runOf(id: string): Record<string, unknown> | null {
   if (id === SMK) return SMK_RUN;
   if (EARLIER[id]) return earlierRun(id);
@@ -49,6 +65,8 @@ function runOf(id: string): Record<string, unknown> | null {
     name: id === LIVE ? "rnaseq-ko-vs-wt" : "rnaseq-ko-vs-wt-previous",
     state: end === null ? "running" : "succeeded",
     origin: "ui",
+    environment: environment("htc-el8"),
+    pinned: id === LIVE,
     created_at: iso(sim, -5),
     started_at: iso(sim, 0),
     ended_at: end === null ? null : iso(sim, end),
@@ -84,6 +102,7 @@ function detailOf(id: string): Record<string, unknown> | null {
   return {
     ...run,
     ...DETAIL,
+    ...(run.stages_note ? { stages_note: run.stages_note } : {}),
     ...(id === SMK ? { failures: SMK_FAILURES, failures_total: SMK_FAILURES.length } : {}),
     params: id === SMK ? { samples: "config/samples.tsv", ref: "data/genome.fa" } : PARAMS,
     actions: { resume: running ? { allowed: false, reason: "running" } : { allowed: false, reason: "demo" } },
@@ -109,6 +128,42 @@ function tasksOf(id: string, process: string | null, wanted: string | null) {
       efficiency: t.state === "succeeded" ? efficiencyOf(t.id, t.step.seconds * slow(t.sample)) : undefined,
       slurm: null,
     }));
+}
+
+/** The ended jobs of a demo run. Nextflow: every one measured by its trace. Snakemake: the rules
+ * with a `benchmark:` only, so two of them have no measure. */
+function performanceJobs(id: string): DemoJob[] {
+  if (id === SMK)
+    return SMK_JOBS.filter((j) => j.state !== "not_scheduled").map((j) => ({
+      id: j.id,
+      process: j.rule.id,
+      tag: j.key || null,
+      seconds: j.rule.seconds * slow(j.key),
+      source: j.rule.id === "multiqc" || j.rule.id === "fastqc" ? null : ("benchmark" as const),
+    }));
+  return (sims()[id]?.tasks ?? [])
+    .filter((t) => t.state === "succeeded" || t.state === "cached")
+    .map((t) => ({ id: t.id, process: t.step.id, tag: t.sample, seconds: t.step.seconds * slow(t.sample), source: "trace" as const, cached: t.state === "cached" }));
+}
+
+/** The runs the Performance page reads: the demo's Nextflow and Snakemake runs with ended jobs. */
+function histories(): DemoHistory[] {
+  if (EMPTY) return [];
+  return [DONE, SMK].map((id) => {
+    const run = runOf(id)!;
+    const workflow = run.workflow as { name: string; version: string | null; engine: "nextflow" | "snakemake" };
+    return { runId: id, runName: String(run.name), pipeline: workflow.name, version: workflow.version ?? "main", engine: workflow.engine, environment: "standard", jobs: performanceJobs(id).filter((j) => !j.cached) };
+  });
+}
+
+/** `sort=` of the tasks (api §5.5): lowest efficiency first, tasks with none last. */
+function sortedTasks(id: string, process: string | null, state: string | null, sort: string | null) {
+  const tasks = tasksOf(id, process, state);
+  if (sort !== "mem_eff" && sort !== "cpu_eff") return tasks;
+  // by the values the rows show
+  const ratio = (used: number | null, asked: number | null) => (used === null || !asked ? Infinity : used / asked);
+  const value = ({ resources: r }: (typeof tasks)[number]) => (sort === "mem_eff" ? ratio(r.peak_rss_bytes, r.memory_bytes) : ratio(r.cpu_percent, r.cpus === null ? null : r.cpus * 100));
+  return [...tasks].sort((a, b) => value(a) - value(b));
 }
 
 function outputsOf(id: string, process: string) {
@@ -162,23 +217,46 @@ const CATALOG = [
 ];
 
 /** Earlier runs of catalog pipelines, so the Launchpad's "Launch again" and Last run have something to show. */
-const EARLIER: Record<string, { name: string; hours: number; state: string; engine: string; location: string; wname: string | null; version: string }> = {
-  run_01JCDE7M0RN5Q2P3R5S7T9V1W4: { name: "tumour-normal-batch2", hours: 30, state: "succeeded", engine: "nextflow", location: "https://github.com/nf-core/sarek", wname: "nf-core/sarek", version: "3.4.2" },
-  run_01JCDE7M0RN5Q2P3R5S7T9V1W5: { name: "strandseq-rpe1", hours: 52, state: "failed", engine: "snakemake", location: "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", wname: "mosaicatcher-pipeline", version: "v2.3.1" },
-  run_01JCDE7M0RN5Q2P3R5S7T9V1W6: { name: "methyl-pilot", hours: 200, state: "succeeded", engine: "nextflow", location: "nf-core/methylseq", wname: "nf-core/methylseq", version: "2.6.0" },
+const EARLIER: Record<string, { name: string; hours: number; state: string; engine: string; location: string; wname: string | null; version: string; partition: string | null; target?: Record<string, unknown> }> = {
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W4: { name: "tumour-normal-batch2", hours: 30, state: "succeeded", engine: "nextflow", location: "https://github.com/nf-core/sarek", wname: "nf-core/sarek", version: "3.4.2", partition: "bigmem" },
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W5: { name: "strandseq-rpe1", hours: 52, state: "failed", engine: "snakemake", location: "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", wname: "mosaicatcher-pipeline", version: "v2.3.1", partition: null, target: { kind: "rule", name: "qc_report", version: null, hash: null, source: null, path: null, flag: "target", more: 0, checksum_changed: null } },
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W6: { name: "methyl-pilot", hours: 200, state: "succeeded", engine: "nextflow", location: "nf-core/methylseq", wname: "nf-core/methylseq", version: "2.6.0", partition: "htc-el8", target: { kind: "module", name: "nf-core/fastqc", version: "0.0.0-6d1763b", hash: "b64b18ed5f3a9c2e7d104b8a6f0c3e9d2a7b5c1f8e4d6a0b9c3f7e2d1a5b8c40", source: "registry", path: null, flag: null, more: 0, checksum_changed: true } },
+};
+/** The processes of the two single-step runs (ui-spec §4.15): [name, its jobs by state, status]. */
+const step = (rows: [string, Record<string, number>, string][]) => {
+  const counts: Record<string, number> = {};
+  for (const [, c] of rows) for (const [k, n] of Object.entries(c)) counts[k] = (counts[k] ?? 0) + n;
+  return {
+    counts,
+    done: counts.succeeded ?? 0,
+    total: Object.values(counts).reduce((a, b) => a + b, 0),
+    items: rows.map(([process, c, status], i) => ({ process, stage_id: null, counts: c, retries: 0, status, pipeline_order: i })),
+  };
+};
+const TARGET_JOBS: Record<string, ReturnType<typeof step>> = {
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W5: step([
+    ["fastp", { succeeded: 4 }, "done"],
+    ["bwa_map", { succeeded: 4 }, "done"],
+    ["qc_report", { failed: 1 }, "failed"],
+    ["split_regions", {}, "not_needed"],
+    ["call_variants", {}, "not_needed"],
+  ]),
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W6: step([["FASTQC", { succeeded: 1 }, "done"]]),
 };
 function earlierRun(id: string): Record<string, unknown> | null {
   const e = EARLIER[id];
   if (!e) return null;
   const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+  const steps = TARGET_JOBS[id];
   return {
-    id, name: e.name, state: e.state, origin: "ui", created_at: at(e.hours), started_at: at(e.hours), ended_at: at(e.hours - 1),
+    ...(e.target ? { stages_note: `This run targets ${e.target.kind === "module" ? "one module" : `${e.target.kind} ${e.target.name}`}` } : {}),
+    id, name: e.name, state: e.state, origin: "ui", environment: environment(e.partition), target: e.target ?? null, created_at: at(e.hours), started_at: at(e.hours), ended_at: at(e.hours - 1),
     workflow: { engine: e.engine, engine_version: e.engine === "nextflow" ? "26.10.4" : "9.27.1", location: e.location, name: e.wname, version: e.version },
     profiles: e.engine === "nextflow" ? ["singularity"] : [],
-    failure: e.state === "failed" ? { kind: "task", detail: "A rule failed (exit 1)." } : null,
+    failure: e.state === "failed" ? { class: "oom", message: "A rule ran out of memory (exit 137)." } : null,
     head: { session: null, node: "login1", alive: false, exit_code: e.state === "failed" ? 1 : 0, checked: true },
-    task_counts: { succeeded: 12 },
-    summary: { tasks: { done: 12, total: 12, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" },
+    task_counts: steps?.counts ?? { succeeded: 12 },
+    summary: { tasks: { done: steps?.done ?? 12, total: steps?.total ?? 12, failed: steps?.counts.failed ?? 0, cached: 0 }, last_failure: null, stage_mode: "quarters" },
   };
 }
 
@@ -258,10 +336,70 @@ function inspected(location: string, revision: string | null): Record<string, un
     schema_source: snakemake ? "config.schema.yaml" : "nextflow_schema.json",
     profiles: snakemake ? ["slurm", "local"] : ["test", "docker", "singularity"],
     params_file: null,
+    check: snakemake ? SMK_CHECK : NF_CHECK,
     samplesheets: { input: SAMPLESHEET },
     readme: `# ${name}\n\n**${name}** analyses sequencing data of samples against a reference genome. It takes a samplesheet and FASTQ files, runs read QC, trimming and alignment, and writes one MultiQC report.\n\n## Usage\n\n1. Write a samplesheet (see the Inputs tab).\n2. Launch with \`-profile test\` first.\n\n\`\`\`\nnextflow run ${name} --input samplesheet.csv --outdir results\n\`\`\`\n`,
   };
 }
+
+/** `check` as packages/spectio/src/spectio/check.py returns it (cli §7.4), made up for the demo:
+ * a Nextflow pipeline that is ready, a Snakemake one that needs an overlay. */
+const NF_CHECK = {
+  schema: 1,
+  engine: "nextflow",
+  capabilities: {
+    name: "nf-core/rnaseq",
+    version: "3.27.0",
+    parameter_schema: { file: "nextflow_schema.json", dialect: "https://json-schema.org/draft/2020-12/schema", groups: 5, parameters: 14, required: ["input", "outdir"] },
+    profiles: ["conda", "docker", "singularity", "test", "test_full"],
+    test_profiles: ["test", "test_full"],
+    configfile: "params file (-params-file), checked against the schema",
+    containers: 82,
+    conda: 85,
+    modules: { "modules/nf-core": 71, "modules/local": 14, "subworkflows/nf-core": 9, "subworkflows/local": 4 },
+    entry_scripts: ["main.nf"],
+    checkpoints: null,
+    min_engine: "!>=25.04.0",
+    plugins: ["nf-schema@2.4.2"],
+    syntax: "not determined statically",
+  },
+  launch_values: [{ what: "apptainer.enabled = true", why: "the pipeline has no 'apptainer' profile ('singularity' is there)" }],
+  overlay: [],
+  unsupported: [],
+  notes: ["3 of 85 modules declare no container: they run in the task's default environment (or need Wave)"],
+  verdict: "ready",
+};
+const SMK_CHECK = {
+  schema: 1,
+  engine: "snakemake",
+  capabilities: {
+    parameter_schema: ["config.schema.yaml", "samples.schema.yaml"],
+    validated: true,
+    profiles: ["profiles/slurm"],
+    test_configs: [".test/config/config.yaml"],
+    configfile: "config/config.yaml",
+    conda_envs: 6,
+    conda_directives: 11,
+    rule_containers: 0,
+    global_container: false,
+    wrappers: 0,
+    entry_scripts: ["workflow/Snakefile"],
+    rules: 14,
+    checkpoints: 1,
+    min_engine: "9.0.0",
+    smk_files: 4,
+    engine_modules: ["pandas"],
+  },
+  launch_values: [
+    { what: "--cores N beside --jobs", why: "a rule reads workflow.cores, which Snakemake leaves empty on SLURM without --cores (T1 issue 26)" },
+    { what: "--directory .test (or .tests)", why: "the pipeline's test runs from its test directory, with paths relative to it (T1 issue 1)" },
+  ],
+  overlay: [{ what: "a container image", why: "no rule and no top-level `container:` names an image, and conda does not cover it: a rule that runs without `conda:` or `wrapper:`", detail: "collect_metrics in qc.smk" }],
+  unsupported: [],
+  notes: ["the engine environment needs: pandas (a rule file imports them at the top level; Snakemake runs that file itself, so `conda:` does not supply them)"],
+  zero_thread_rules: [],
+  verdict: "overlay",
+};
 
 /** The demo's samplesheet schema, as nf-core's assets/schema_input.json. */
 const SAMPLESHEET = {
@@ -304,6 +442,23 @@ const AUDIT = [
   ["user.disabled", "usr_ada", "user", "usr_ines"],
 ].map(([action, principal_id, object_type, object_id], i) => ({ id: `aud_${i}`, principal_id, action, object_type, object_id, diff: null, ip: null, created_at: `2026-11-2${i}T10:00:00Z` }));
 
+const RUNNERS = [
+  ["rnr_1", "login1", "0.0.2", true, "usr_ada"],
+  ["rnr_2", "login2", "0.0.1", false, "usr_test"],
+  ["rnr_3", "gpu-01", "0.0.2", true, "usr_lena"],
+].map(([id, host, version, online, owner_principal_id]) => ({ id, host, version, status: "connected", online, owner_principal_id }));
+
+// one warning and one unknown, as `GET /admin/health` answers
+const HEALTH = [
+  ["database", "Database", "ok", "Answered in 3 ms; its schema is supported.", null],
+  ["background-threads", "Background threads", "ok", "The writer and 3 other threads are running.", null],
+  ["database-disk", "Database disk", "ok", "41.2 GiB free of 100.0 GiB.", null],
+  ["data-disk", "Data directory", "ok", "212.5 GiB free of 500.0 GiB.", null],
+  ["runs-disk", "Runs directory", "ok", "1.4 TiB free of 2.0 TiB.", null],
+  ["runners", "Runners", "warning", "1 of 3 runners offline.", "Ask each owner to start their runner, or revoke it."],
+  ["accounting", "SLURM accounting", "unknown", "sacct has not been asked since the server started.", "It is asked when a SLURM run's tasks are read; check again after one."],
+];
+
 /** `?photo` gives the admin demo's person a picture (a drawn portrait, so the demo needs no image file). */
 const PHOTO = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("photo");
 const PORTRAIT =
@@ -312,14 +467,51 @@ const PORTRAIT =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#cfe0f5"/><circle cx="32" cy="25" r="11" fill="#e6b998"/><path d="M10 64c2-17 12-23 22-23s20 6 22 23z" fill="#3b6ea5"/><path d="M20 24c0-9 6-14 12-14s12 5 12 14c-3-5-7-7-12-7s-9 2-12 7z" fill="#5a3a2a"/></svg>',
   );
 
+const daysFromNow = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+const demoToken = (id: string, name: string, over: Record<string, unknown> = {}) => ({
+  ...{ id, name, scopes: ["runs:read"], created_at: daysFromNow(-20), expires_at: daysFromNow(200) },
+  ...{ revoked_at: null as string | null, last_used_at: null as string | null, last_ip: null as string | null },
+  ...over,
+});
+let TOKENS = [
+  demoToken("tok_1", "Nightly script", { scopes: ["runs:launch", "runs:read"], last_used_at: daysFromNow(-0.1), last_ip: "192.0.2.14" }),
+  demoToken("tok_2", "Team display", { expires_at: daysFromNow(3.5), last_used_at: daysFromNow(-0.003), last_ip: "192.0.2.30" }),
+  demoToken("tok_3", "Laptop", { created_at: daysFromNow(-5) }),
+  demoToken("tok_4", "Old laptop", { expires_at: daysFromNow(-15) }),
+  demoToken("tok_5", "First test", { revoked_at: daysFromNow(-37) }),
+];
+
+/** `GET /me` and the access tokens, one user or several (`?admin`). The secret is a fixed, fake text. */
+function accountAnswer(path: string, method: string, body?: string): Response | null {
+  if (path === "/me" && method === "GET") {
+    const who = ADMIN_DEMO
+      ? { user: "ada", uid: 1, id: "usr_ada", email: "ada@example.com", display_name: "Ada Lovelace", role: "admin", groups: [{ id: "grp_1", name: "Imaging", role: "member" }, { id: "grp_2", name: "Teaching", role: "tutor" }], avatar_url: PHOTO ? PORTRAIT : null, avatar_source: PHOTO ? "provider" : null, avatar_has_provider: PHOTO }
+      : { user: "ada", uid: 1000, role: "admin", groups: [], avatar_url: null, avatar_source: null, avatar_has_provider: false };
+    const paths = ADMIN_DEMO ? null : { config_file: "/home/ada/.spectio/spectio.toml", data_dir: "/home/ada/.spectio", db_dir: "/home/ada/.spectio/db", observed_dir: "/home/ada/.spectio/observed" };
+    return json(200, { principal: who, session: { started_at: daysFromNow(-0.1), expires_at: daysFromNow(7) }, paths });
+  }
+  if (path === "/tokens" && method === "GET") return json(200, { items: TOKENS });
+  if (path === "/tokens" && method === "POST") {
+    const asked = JSON.parse(body ?? "{}");
+    const made = demoToken(`tok_${TOKENS.length + 1}`, asked.name, { scopes: asked.scopes, created_at: daysFromNow(0), expires_at: daysFromNow(asked.expires_in_days) });
+    TOKENS = [...TOKENS, made];
+    return json(201, { ...made, token: "spt_EXAMPLE-NOT-A-REAL-TOKEN" });
+  }
+  if (path.startsWith("/tokens/") && method === "DELETE") {
+    TOKENS = TOKENS.map((t) => (path === `/tokens/${t.id}` ? { ...t, revoked_at: daysFromNow(0) } : t));
+    return json(200, null);
+  }
+  return null;
+}
+
 function adminAnswer(path: string): Response | null {
   if (path === "/auth/config") return json(200, { mode: "central", methods: ["oidc"], providers: [{ id: "embl", label: "EMBL" }] });
-  if (path === "/me")
-    return json(200, { principal: { user: "ada", uid: 1, id: "usr_ada", email: "ada@example.com", display_name: "Ada Lovelace", role: "admin", groups: [], avatar_url: PHOTO ? PORTRAIT : null, avatar_source: PHOTO ? "provider" : null, avatar_has_provider: PHOTO }, session: { started_at: null, expires_at: null }, paths: { config_file: "", data_dir: "", db_dir: "", observed_dir: "" } });
   if (path === "/admin/users") return json(200, { items: PEOPLE });
   if (path === "/admin/groups") return json(200, { items: GROUPS });
   if (path === "/admin/audit") return json(200, { items: AUDIT, next: null });
   if (path === "/runners") return json(200, { runners: [{ id: "rnr_1", host: "login1", version: "0.0.2", status: "connected", online: true }] });
+  if (path === "/admin/runners") return json(200, { runners: RUNNERS });
+  if (path === "/admin/health") return json(200, { checks: HEALTH.map(([id, name, state, summary, action]) => ({ id, name, state, summary, action, checked_at: new Date().toISOString() })) });
   return null;
 }
 const compute = (name: string, over: Record<string, unknown>) => ({
@@ -359,6 +551,25 @@ const PROFILES = [
   profile("gpu-a100", { label: "One A100 per job", compute: "embl-gpu", resources: { ...NO_RES, partition: "gpu-el8", gres: "gpu:A100:1", time_min: 1440, mem_mib: 65536, cpus: 8 } }),
   profile("box-gpu", { label: "Whole workstation", compute: "gpu-box", resources: { ...NO_RES, mem_mib: 131072, cpus: 16 }, software: ["conda"] }),
 ];
+
+// `GET /cluster/facts`: the partitions the demo's profiles name, the first one SLURM's default, and two
+// none of them asks for.
+const asked = (name: string) => String(PROFILES.find((p) => p.name === name)!.resources.partition);
+const nodes = (count: number, idle: number, cpus: number, memGib: number, gpu?: [string, number]) => ({ nodes: count, idle, cpus, mem_mib: memGib * 1024, features: [], gpus: gpu ? [{ type: gpu[0], count: gpu[1] }] : [] });
+const partition = (name: string, days: number, group: ReturnType<typeof nodes>, over: Record<string, unknown> = {}) => ({ name, default: false, allowed: true, max_time_min: days * 1440, groups: [group], ...over });
+const clusterFacts = () => ({
+  scheduler: "slurm",
+  fetched_at: new Date(Date.now() - 4 * 60_000).toISOString(),
+  accounts: ["demo-lab"],
+  partitions: [
+    partition(asked("standard"), 7, nodes(61, 22, 64, 500), { default: true }),
+    partition(asked("bigmem"), 3, nodes(8, 2, 128, 3072)),
+    partition(asked("gpu-h100"), 2, nodes(12, 0, 48, 384, ["H100", 4])),
+    partition(asked("gpu-a100"), 2, nodes(6, 1, 48, 384, ["A100", 4]), { allowed: false }),
+    partition("interactive", 1, nodes(4, 4, 32, 128)),
+    partition("long", 28, nodes(10, 3, 64, 500)),
+  ],
+});
 
 // Config layers (api §5.14) on the EMBL cluster: Nextflow engine settings as text, Snakemake's as a
 // lab file on the cluster; two run settings variants of rnaseq; the cluster's rules. Kept in memory,
@@ -434,6 +645,52 @@ function layerAnswer(path: string, q: URLSearchParams, method: string, body?: st
   return json(200, { ...(LAYERS[key] ?? EMPTY_LAYER[kind]), etag: `"${key}-${layerRounds[key] ?? 1}"` });
 }
 
+/** Two open gates of a Landsat time series (not an omics example, ui-canon §3), for the Review pages. */
+const SCENES = [81, 12, 9, 4, 18, 22, 27, 3, 15];
+function demoGates() {
+  const one = (id: string, title: string, name: string, workflow: string, engine: string, mine: boolean, minutes: number) => ({
+    id,
+    key: "scene-quality",
+    title,
+    state: "open",
+    opened_at: new Date(Date.now() - minutes * 60_000).toISOString(),
+    run: { id: SMK, name, state: "awaiting_review", engine, workflow },
+    stage: { id: "mask", name: "Cloud mask" },
+    summary: { pass: 1, warn: 0, fail: 1 },
+    checks: [
+      { id: "cloud_cover", source: "table:scenes.tsv#scene:cloud", min: null, max: 30, severity: "block", status: "fail", items: 9, passed: 8, failed: 1, unread: 0, worst: 81, message: null },
+      { id: "valid_pixels", source: "table:scenes.tsv#scene:valid", min: 80, max: null, severity: "warn", status: "pass", items: 9, passed: 9, failed: 0, unread: 0, worst: 88, message: null },
+    ],
+    notes: [],
+    decider: { id: "usr_a", name: "Anna Ruiz" },
+    can_decide: mine,
+    resolution: null,
+    position: 2,
+    stages: 4,
+    next_stages: ["Zonal statistics", "Trend"],
+    etag: `"${id}"`,
+  });
+  return [
+    one("gate_1", "Are the scenes clear enough?", "landsat-ndvi-1987", "ndvi-timeseries", "nextflow", true, 134),
+    one("gate_2", "Is the model fit good?", "sst-forecast-1998", "sst-forecast", "snakemake", false, 38),
+  ];
+}
+
+function gateAnswer(path: string, q: URLSearchParams): Response | null {
+  const m = /^\/gates(?:\/([^/]+)(\/checks)?)?$/.exec(path);
+  if (!m) return null;
+  const gates = EMPTY ? [] : demoGates();
+  if (!m[1]) {
+    const items = q.get("state") === "decided" ? [] : gates;
+    return json(200, { items, total: items.length });
+  }
+  const gate = gates.find((g) => g.id === m[1]);
+  if (!gate) return missing("This gate");
+  if (!m[2]) return json(200, gate);
+  const items = SCENES.map((value, i) => ({ check_key: "cloud_cover", item_key: `LT05_0${614 + i * 16}`, value, verdict: value > 30 ? "fail" : "pass", severity: "block", file: "scenes.tsv", message: null }));
+  return json(200, { items, total: items.length });
+}
+
 /** Answers one request of the app, by path; the demo has no writes but the config preview, which only reads. */
 export function answer(url: URL, method = "GET", body?: string): Response {
   const path = decodeURIComponent(url.pathname.slice(API.length));
@@ -450,10 +707,20 @@ export function answer(url: URL, method = "GET", body?: string): Response {
     const asked = JSON.parse(body ?? "{}");
     return json(200, path === "/config:format" ? formatText(asked.engine, asked.text ?? "") : lintText(asked.text ?? ""));
   }
+  const gate = method === "GET" ? gateAnswer(path, q) : null;
+  if (gate) return gate;
   const layer = layerAnswer(path, q, method, body);
   if (layer) return layer;
+  const account = accountAnswer(path, method, body);
+  if (account) return account;
   if (method !== "GET") return json(403, { type: "/problems/forbidden", title: "Read-only demo", detail: "This demo does not launch, stop or change runs." });
+  if (path === "/performance:summary") return json(200, demoSummary(histories(), q));
+  if (path === "/performance/attempts") return json(200, demoAttempts(histories(), q));
+  if (path === "/performance/facets") return json(200, demoFacets(histories(), q));
   if (path === "/version") return json(200, { version: "0.0.2-demo", node: "login1", runs_root: "/scratch/demo/spectio-runs", account: "demo", executor: "slurm" });
+  if (path === "/cluster/facts") return json(200, clusterFacts());
+  // one user: the server's own checks say the free space of the runs folder's disk
+  if (path === "/admin/health") return json(200, { checks: [{ id: "runs-disk", name: "Runs directory", state: "ok", summary: "1.4 TiB free of 2.0 TiB.", action: null, checked_at: new Date().toISOString() }] });
   if (path === "/features") return json(200, { features: ["graph_view"] });
   if (path === "/paths") return demoPath(q.get("path") ?? "");
   if (path === "/catalog") return json(200, { items: EMPTY ? [] : CATALOG, file: { path: "~/.spectio/catalog.toml", state: "ok", detail: null } });
@@ -499,7 +766,9 @@ export function answer(url: URL, method = "GET", body?: string): Response {
   if (rest === "") return json(200, detail);
   if (rest === "/graph") return json(200, graphFor(id));
   if (rest === "/stages") return json(200, { items: [] });
-  if (rest === "/tasks") return json(200, { items: tasksOf(id, q.get("process"), q.get("state")), next: null });
+  if (rest === "/performance") return json(200, demoPerformance(id, performanceJobs(id), q));
+  if (rest === "/tasks") return json(200, { items: sortedTasks(id, q.get("process"), q.get("state"), q.get("sort")), next: null });
+  if (rest === "/processes" && TARGET_JOBS[id]) return json(200, { items: TARGET_JOBS[id].items });
   if (rest === "/processes") {
     // a demo run without a graph (the earlier Launchpad runs) has no processes to list
     const nodes = graphFor(id)?.nodes ?? [];

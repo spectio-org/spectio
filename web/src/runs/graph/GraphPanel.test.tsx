@@ -56,6 +56,7 @@ test("with the flag, the Graph tab draws every step as a button that says its st
   await userEvent.click(await screen.findByRole("tab", { name: "Graph" }));
   const bwa = await screen.findByRole("button", { name: "BWA, process, Running, 2 of 4 jobs done", hidden: true });
   expect(bwa.tagName).toBe("BUTTON");
+  expect(bwa.querySelector(".sp-gnode-label")).toHaveTextContent("BWA"); // its own box, for the ellipsis
   expect(screen.getByRole("button", { name: "QC gate, QC gate, Not run yet", hidden: true })).toBeInTheDocument();
   expect(fetched(mock)).toContain(`${URL_}/graph`);
   expect(screen.getByRole("group", { name: "Graph view" })).toBeInTheDocument();
@@ -176,7 +177,12 @@ test("on the phone the Graph tab opens on the List", async () => {
   viewport(390);
   mocks();
   app(`/runs/${ID}?tab=graph`);
-  expect(await listView()).toBeInTheDocument();
+  // one card per step: its name and state word, then jobs, duration and what it runs after
+  const list = await screen.findByRole("list", { name: "Graph as a list" });
+  expect(screen.queryByRole("table")).toBeNull();
+  const bwa = within(list).getByRole("button", { name: "Open process BWA" }).closest("li")!;
+  expect(bwa).toHaveTextContent("Running");
+  expect(bwa).toHaveTextContent(/2 of 4 jobs.* · after /);
   expect(screen.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
 });
 

@@ -160,7 +160,7 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-/* A compact table (the Tasks list, By process; ui-spec §12.8): tighter rows, the header and the
+/* A compact table (the Tasks list, the Performance tables; ui-spec §12.8): tighter rows, the header and the
    name column stay in view while the table scrolls inside its wrapper. */
 .sp-table[data-density="compact"] {
   /* separate borders, so the sticky header and first column keep theirs while they stay in view */
@@ -669,13 +669,14 @@
   grid-template-columns: 1fr;
   gap: var(--mantine-spacing-xs);
 }
-.sp-facts-rows > div {
+/* two classes: compute.css stacks `.sp-facts > div`, and loads after this sheet once Compute was seen */
+.sp-facts.sp-facts-rows > div {
   display: grid;
   grid-template-columns: 9rem minmax(0, 1fr);
   align-items: baseline;
   gap: var(--mantine-spacing-md);
 }
-.sp-facts-rows dd {
+.sp-facts.sp-facts-rows dd {
   margin: 0;
   font-size: var(--mantine-font-size-sm);
 }
@@ -728,8 +729,9 @@
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--sp-code-text);
-  background: var(--sp-surface-code);
+  border: 1px solid var(--sp-line-border);
+  color: var(--sp-text-primary);
+  background: var(--sp-surface-raised);
 }
 .sp-params {
   display: grid;
@@ -847,13 +849,17 @@
   font-size: var(--mantine-font-size-sm);
   color: var(--sp-text-primary);
 }
-.sp-log span[data-tone="failed"],
-.sp-log-tail span[data-tone="failed"] {
+.sp-log span[data-tone="failed"] {
   color: var(--sp-code-failed);
 }
-.sp-log span[data-tone="review"],
-.sp-log-tail span[data-tone="review"] {
+.sp-log-tail span[data-tone="failed"] {
+  color: var(--sp-state-failed-fg);
+}
+.sp-log span[data-tone="review"] {
   color: var(--sp-code-review);
+}
+.sp-log-tail span[data-tone="review"] {
+  color: var(--sp-state-review-fg);
 }
 .sp-note {
   padding: var(--mantine-spacing-md) var(--mantine-spacing-md);
@@ -1166,13 +1172,17 @@
   flex-shrink: 0;
   margin-top: var(--mantine-spacing-xs);
 }
-.sp-log span[data-tone="ok"],
-.sp-log-tail span[data-tone="ok"] {
+.sp-log span[data-tone="ok"] {
   color: var(--sp-code-ok);
 }
-.sp-log span[data-tone="progress"],
-.sp-log-tail span[data-tone="progress"] {
+.sp-log-tail span[data-tone="ok"] {
+  color: var(--sp-state-succeeded-fg);
+}
+.sp-log span[data-tone="progress"] {
   color: var(--sp-code-progress);
+}
+.sp-log-tail span[data-tone="progress"] {
+  color: var(--sp-state-running-fg);
 }
 
 /* UI parity D (P3-parD): stages, processes and tasks open a detail sheet; count chips and the
@@ -2186,7 +2196,7 @@
   border-radius: var(--mantine-radius-lg) var(--mantine-radius-lg) 0 0;
 }
 
-/* P1 Task 35: process and rule states, checkpoints, the By process view and efficiency
+/* P1 Task 35: process and rule states, checkpoints and efficiency
    (LiteRunDetailSnakemake, LiteRunTasks, LiteRunEfficiency and their phone twins). */
 .sp-bar[data-lower] {
   /* the part past the known jobs may still come: hatched, never animated (ui-spec §5.2) */
@@ -2228,25 +2238,6 @@
   background: var(--sp-key);
   box-shadow: var(--sp-shadow-key);
 }
-.sp-order {
-  /* By process: Pipeline order / A to Z (ui-spec §4.4 note 2026-11-08) */
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-lg);
-  font-size: var(--mantine-font-size-md);
-  color: var(--sp-text-secondary);
-}
-.sp-order label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  min-height: 32px;
-  cursor: pointer;
-}
-.sp-order input:focus-visible {
-  outline: 2px solid var(--sp-indigo-500);
-  outline-offset: 2px;
-}
 .sp-sort {
   padding: 0;
   border: 0;
@@ -2265,12 +2256,6 @@
   font-size: var(--mantine-font-size-sm);
   overflow-wrap: anywhere;
 }
-.sp-card-facts {
-  /* the phone's process card: one label and value row per fact (MLiteRunEfficiency) */
-  grid-template-columns: 1fr;
-  gap: 0;
-}
-
 /* FU-P3-85c: the preview of one results file (ui-spec §4.4.1; boards LiteFilePreview,
    MLiteFilePreview, LiteFilePreviewStates). Line numbers sit in a gutter that is not selected;
    with Wrap on, each line is a grid row of number and text. */
@@ -2519,19 +2504,6 @@
 .sp-said p {
   margin: 0;
 }
-.sp-run-cell {
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-}
-.sp-run-cell-main {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-  line-height: 1.25;
-}
 .sp-pin {
   display: inline-flex;
   /* a 25 px hit target around its 15 px icon, over WCAG 2.5.8's 24 px (UX-P3FU115B-05) */
@@ -2670,10 +2642,6 @@
 .sp-grid-runs .ag-cell {
   white-space: normal;
 }
-.sp-grid-runs .sp-run-cell {
-  width: 100%;
-  min-width: 0;
-}
 .sp-run-name {
   flex: 0 1 auto;
   min-width: 0;
@@ -2682,15 +2650,14 @@
 .sp-grid-runs .sp-run-cell .sp-chip {
   flex: none;
 }
-/* the pin ends the cell, so the pins of the rows line up in one column; muted until pressed */
+/* the pin: a star in its own column, amber once pinned */
 .sp-grid-runs .sp-pin {
-  flex: none;
-  margin-left: auto;
   color: var(--sp-text-faint);
 }
 .sp-grid-runs .sp-pin:hover,
-.sp-grid-runs .sp-pin[aria-pressed="true"] {
-  color: var(--sp-accent);
+.sp-grid-runs .sp-pin[aria-pressed="true"],
+.sp-run-card .sp-pin[aria-pressed="true"] {
+  color: var(--sp-section-catalog);
 }
 .sp-grid-runs .sp-chip {
   margin: 0;
@@ -2716,50 +2683,6 @@
   overflow-wrap: anywhere;
 }
 
-/* The runs list's Scope badge (ui-spec §4.15): grey for a whole pipeline, the accent for a module,
-   the environments' sky for a rule or file; the cells repeat the colour's meaning. */
-.sp-scope {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  border-radius: var(--mantine-radius-sm);
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--sp-text-secondary);
-  background: var(--sp-surface-sunken);
-}
-.sp-scope[data-scope="module"] {
-  color: var(--sp-accent);
-  background: var(--sp-accent-subtle);
-}
-.sp-scope[data-scope="rule"],
-.sp-scope[data-scope="file"] {
-  color: var(--sp-section-environments);
-  background: color-mix(in srgb, var(--sp-section-environments) 14%, transparent);
-}
-.sp-scope-cells {
-  display: inline-flex;
-  gap: var(--mantine-spacing-xs);
-}
-.sp-scope-cells i {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--mantine-radius-xs);
-  background: currentColor;
-  opacity: 0.3;
-}
-.sp-scope-cells i[data-on] {
-  opacity: 1;
-}
-/* #161 (inbox Thomas): the table's Scope cell is plain muted text, the other cells' size — the
-   badge above stays on the phone's card. */
-.sp-scope-text {
-  color: var(--sp-text-muted);
-}
 /* The Workflow cell's content, its tooltip's anchor: the pipeline, then the target line. */
 .sp-what-ran {
   display: flex;
@@ -2779,73 +2702,57 @@
 .sp-what-ran-tail > * {
   flex: none;
 }
-.sp-what-ran-tail > .sp-target-to {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sp-target-to {
-  font-family: var(--sp-font-mono);
-  font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
-  color: var(--sp-section-environments);
-  overflow-wrap: anywhere;
-}
 .sp-chip.sp-chip-warn {
   color: var(--sp-state-review-fg);
   background: var(--sp-state-review-bg);
 }
 
-/* The run header's target badge (ui-spec §4.15): its parts side by side, the kind first in the
-   Scope colours; a changed checksum is a warning box under it. */
-.sp-target-badge {
-  display: inline-flex;
-  align-self: flex-start;
-  width: fit-content;
+/* The run header's target (ui-spec §4.15): a named group of kit Tags, the kind first in its scope
+   colour; a changed checksum is a warning box under it. */
+.sp-target-tags {
+  display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
-  max-width: 100%;
-  border: 1px solid var(--sp-line-border);
-  border-radius: var(--mantine-radius-sm);
-  overflow: hidden;
-  font-size: var(--mantine-font-size-sm);
-}
-.sp-target-badge > span {
-  display: inline-flex;
   align-items: center;
   gap: var(--mantine-spacing-sm);
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  border-left: 1px solid var(--sp-line-divider);
+}
+.sp-target-name {
   min-width: 0;
-  overflow-wrap: anywhere;
+  font-weight: 650;
 }
-.sp-target-badge > span:first-child {
-  border-left: 0;
+.sp-target-checksum {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
 }
-.sp-target-kind {
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--sp-accent);
-  background: var(--sp-accent-subtle);
+.sp-cells {
+  display: inline-flex;
+  gap: var(--mantine-spacing-xs);
 }
-.sp-target-kind[data-scope="rule"],
-.sp-target-kind[data-scope="file"] {
-  color: var(--sp-section-environments);
-  background: color-mix(in srgb, var(--sp-section-environments) 14%, transparent);
+.sp-cells > i {
+  width: 6px;
+  height: 6px;
+  border-radius: calc(var(--mantine-radius-xs) / 2);
+  background: currentColor;
+  opacity: 0.3;
+}
+.sp-cells > i[data-lit] {
+  opacity: 1;
 }
 .sp-target-warn {
   display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-xs);
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
   margin-top: var(--mantine-spacing-sm);
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
   border-radius: var(--mantine-radius-sm);
   color: var(--sp-state-review-fg);
   background: var(--sp-state-review-bg);
+}
+.sp-target-warn > svg {
+  flex: none;
+}
+.sp-target-warn strong {
+  display: block;
 }
 /* A Snakemake target run's steps (ui-spec §4.15): the chain, then the rules it does not need. */
 .sp-target-steps {
@@ -2858,10 +2765,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: var(--mantine-spacing-sm) var(--sp-space-2xl);
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-xl);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+/* the gutter keeps the arrow of a wrapped row inside the card */
+ol.sp-steps {
+  padding-left: var(--mantine-spacing-xl);
 }
 .sp-steps > li {
   position: relative;
@@ -2877,7 +2788,7 @@
 ol.sp-steps > li + li::before {
   content: "→" / "";
   position: absolute;
-  left: -20px;
+  left: -18px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--sp-text-faint);
@@ -2897,13 +2808,41 @@ ol.sp-steps > li + li::before {
 .sp-steps > li[data-target] {
   border-width: 2px;
 }
-.sp-steps-out {
-  gap: var(--mantine-spacing-sm);
+.sp-steps > li[data-target]:not([data-tone="succeeded"], [data-tone="running"], [data-tone="failed"]) {
+  border-color: var(--sp-text-secondary);
 }
-.sp-steps-out > li {
-  border-style: dashed;
-  background: none;
-  opacity: 0.6;
+/* the rules the target does not need: one line of dashed names */
+.sp-steps-out {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}
+.sp-steps-out > ul {
+  display: contents;
+}
+.sp-steps-out li {
+  list-style: none;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border: 1px dashed var(--sp-line-border);
+  border-radius: var(--mantine-radius-xl);
+  font-size: var(--mantine-font-size-xs);
+}
+/* the phone: the chain runs top to bottom */
+@media (max-width: 767.98px) {
+  ol.sp-steps {
+    flex-direction: column;
+    gap: var(--mantine-spacing-xl);
+    padding-left: 0;
+  }
+  ol.sp-steps > li + li::before {
+    content: "↓" / "";
+    left: 50%;
+    top: -18px;
+    transform: translateX(-50%);
+  }
 }
 .sp-step-count {
   font-size: var(--mantine-font-size-xs);
@@ -3108,18 +3047,6 @@ ol.sp-steps > li + li::before {
 .sp-done[data-empty] {
   color: var(--sp-text-faint);
 }
-/* the list's toolbar: the search at a readable width, the filters beside it on the same row */
-@media (min-width: 768px) {
-  .sp-runs > .sp-toolbar {
-    flex-wrap: wrap;
-    gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-  }
-  .sp-runs > .sp-toolbar .sp-toolbar-search {
-    flex: 0 1 320px;
-    min-width: 200px;
-  }
-}
-
 /* A job or rule name that opens its sheet reads as a link: no underline until hover or focus */
 .sp-link-button.sp-open {
   text-decoration: none;
@@ -3252,4 +3179,114 @@ ol.sp-steps > li + li::before {
   .sp-kpis[data-ended] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* The runs list's cells and cards (board Proposal-Runs-A). Pipeline: logo, version Tag, location. */
+.sp-grid-runs .sp-pipeline,
+.sp-run-card .sp-pipeline {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+.sp-pipeline > img {
+  flex: none;
+}
+.sp-pipeline > .sp-ver {
+  flex: none;
+  font-family: var(--sp-font-mono);
+}
+.sp-place {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-grid-runs .sp-what-ran {
+  gap: var(--mantine-spacing-xs);
+}
+.sp-grid-runs .sp-what-ran-tail {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+/* Progress: the count, then the bar in the state's colour; a failed run's finished part is grey
+   and its failed part red. */
+.sp-grid-runs .sp-prog-cell {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--mantine-spacing-xs);
+  width: 100%;
+}
+.sp-grid-runs .sp-prog-text {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--mantine-spacing-xs);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.sp-grid-runs .sp-prog-text .sp-done {
+  display: inline;
+}
+.sp-grid-runs .sp-prog-cell .sp-bar,
+.sp-run-card .sp-bar {
+  display: flex;
+  width: 100%;
+}
+.sp-grid-runs .sp-prog-cell .sp-bar > span,
+.sp-run-card .sp-bar > span {
+  flex: none;
+  background: var(--tone);
+}
+.sp-grid-runs .sp-prog-cell[data-tone="failed"] .sp-bar > span,
+.sp-run-card[data-tone="failed"] .sp-bar > span {
+  background: var(--sp-text-faint);
+}
+.sp-grid-runs .sp-prog-cell[data-tone="failed"] .sp-bar > .sp-bar-failed,
+.sp-run-card[data-tone="failed"] .sp-bar > .sp-bar-failed,
+.sp-bar > .sp-bar-failed {
+  min-width: 2px;
+  background: var(--sp-state-failed);
+}
+/* The phone's card: the box, the run, the pin. */
+.sp-run-card {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-run-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+.sp-pipeline > .sp-ver {
+  height: 20px;
+  padding-inline: var(--mantine-spacing-xs);
+}
+.sp-grid-runs .sp-bar,
+.sp-run-card .sp-bar {
+  flex: none;
+}
+/* the card's name is one line, its link 44 px high */
+.sp-run-card .sp-run-name .sp-run-link {
+  display: block;
+  overflow: hidden;
+  line-height: 44px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-run-card-body > .sp-run-name {
+  align-self: stretch;
+}
+.sp-grid-runs .sp-what-ran-tail {
+  column-gap: var(--mantine-spacing-xs);
+}
+.sp-grid-runs .sp-what-ran-tail .sp-tag {
+  padding-inline: var(--mantine-spacing-xs);
+  font-size: calc(var(--mantine-font-size-xs) * 0.92);
 }

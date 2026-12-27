@@ -7,8 +7,8 @@ Both are GET-only, outside the API prefix (`app.API`), and a platform, not a bro
 them: the session, cross-site and write checks stand aside on their paths (`PATHS`, the one
 list `auth.middleware`, `api.browser` and `api.writes` read), while the Host allow-list
 (`auth.host`) still runs. Every answer carries `Cache-Control: no-store`, and a 503 reason is
-one of the fixed sentences below: no path, no secret, no stack trace. No all-checks `/health`
-and no `/metrics` yet.
+one of the fixed sentences below: no path, no secret, no stack trace. The checks an admin reads are
+`api.admin_health`; no `/metrics` yet.
 
 A release only adds (admin-and-operations.md §4.3, "Expand and contract"), so a revision at
 least as new as this release's head stays readable while a Helm pre-upgrade hook migrates

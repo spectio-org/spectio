@@ -1,3 +1,4 @@
+import type { Task } from "../api";
 import { expect, test } from "vitest";
 import type { Stage } from "../api";
 import {
@@ -9,8 +10,7 @@ import {
   runWord,
   shortId,
   stageWord,
-  stagesLine,
-} from "./stateWord";
+  stagesLine, refresh } from "./stateWord";
 
 test("run states read as the words of ui-spec §3.1", () => {
   expect(runWord("queued")).toBe("Queued");
@@ -139,4 +139,10 @@ test("UX-PAR-33: one label for the server's executor", async () => {
   expect(executorLabel("slurm")).toBe("SLURM");
   expect(executorLabel("local")).toBe("Local");
   expect(executorLabel("pbs")).toBe("PBS");
+});
+
+test("a sorted list keeps the rows loaded below the first page, whatever their ids", () => {
+  const rows = (...ids: string[]) => ids.map((id) => ({ id }) as Task);
+  const merged = refresh({ rows: rows("c", "a", "b"), next: "n2" }, { items: rows("a", "c"), next: "n1" }, true);
+  expect(merged).toEqual({ rows: rows("a", "c", "b"), next: "n2" });
 });

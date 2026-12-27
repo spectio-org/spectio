@@ -14,12 +14,12 @@ export interface RowAction {
   /** The id of the text that says why the action waits (a file that cannot be changed): the action stays
    * focusable, does nothing and is described by it. */
   waitsFor?: string;
+  /** Delete and its like: red, and in the "…" menu drawn last, after a divider. */
+  destructive?: boolean;
 }
 
 /** A line of the row's "…" menu. A destructive one is drawn last, after a divider, in red. */
-export interface RowMenuItem extends RowAction {
-  destructive?: boolean;
-}
+export type RowMenuItem = RowAction;
 
 export interface RowActionsProps {
   /** The row's name; it completes every label ("Launch nf-core/rnaseq", "Actions for nf-core/rnaseq"). */
@@ -43,6 +43,7 @@ function IconAction({ action, name, variant }: { action: RowAction; name: string
     <Tooltip label={action.label} events={EVENTS}>
       <ActionIcon
         variant={variant}
+        color={action.destructive ? "failed" : undefined}
         aria-label={`${action.label} ${name}`}
         onClick={waits ? undefined : action.onClick}
         renderRoot={waits ? undefined : action.renderRoot}

@@ -187,8 +187,26 @@ test("on the phone the stepper is one line, Step 3 of 5, and the summary comes a
   expect(within(bar).getByText("Step 3 of 5")).toBeInTheDocument();
   expect(within(bar).queryByRole("button")).toBeNull();
   const input = await screen.findByRole("textbox", { name: /^input/ });
-  const summary = screen.getByRole("heading", { name: "Summary" });
+  const summary = screen.getByRole("button", { name: /^Summary · / });
   expect(input.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test("on the phone the summary folds to one line, and opens as a sheet that gives the focus back (UX-20)", async () => {
+  viewport(390);
+  serve(answers);
+  const router = app("/launch/parameters?location=%2Fdata%2Frnaseq");
+  await screen.findByRole("textbox", { name: /^input/ });
+  const fold = screen.getByRole("button", { name: /^Summary · \d+ to fix$/ });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  await userEvent.click(fold);
+  const sheet = await screen.findByRole("dialog", { name: "Summary" });
+  expect(sheet).toHaveAttribute("aria-modal", "true");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(fold).toHaveFocus());
+  await userEvent.click(fold);
+  await userEvent.click(within(await screen.findByRole("dialog", { name: "Summary" })).getByRole("button", { name: "Edit Inputs" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/launch/inputs"));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 });
 
 test("a samplesheet parameter shows its expected columns under the field, the table and an example one fold away", async () => {

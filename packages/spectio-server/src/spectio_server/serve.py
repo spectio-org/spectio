@@ -68,6 +68,7 @@ from spectio_server.auth.secrets import ServerKey
 from spectio_server.bootstrap import ensure_tenancy
 from spectio_server.files.pool import READ_TIMEOUT_S, FilePool
 from spectio_server.gates import Keeper
+from spectio_server.metrics_fill import Filler
 from spectio_server.rebuild import Rebuilt, rebuild_index
 from spectio_server.sink import StoreSink
 from spectio_server.stages.freeze import FREEZE_WORKERS
@@ -420,6 +421,12 @@ def started(
         gate_thread = threading.Thread(target=keeper.run, args=(server.stop,), name="spectio-gates")
         gate_thread.start()  # T12: it opens the gate of each launch that stopped at one
         stack.callback(gate_thread.join)
+        # api §5.5: past runs' performance measures, then each run's once it has ended
+        filler = Filler(booted.writer, settings.runs_root, booted.files)
+        fill_thread = threading.Thread(target=filler.run, args=(server.stop,), name="spectio-fill")
+        fill_thread.start()
+        stack.callback(fill_thread.join)
+        api.state.threads = [thread, gate_thread, fill_thread]  # admin §3.5
         stack.callback(server.stop.set)
         yield server
 

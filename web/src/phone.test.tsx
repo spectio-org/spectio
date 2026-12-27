@@ -90,7 +90,7 @@ test("UX-PAR-10: the runs list is one card per run, not a table", async () => {
   const card = within(list).getByRole("link", { name: "Open run rnaseq-a" }).closest("li")!;
   expect(card).toHaveAttribute("data-tone", "running");
   expect(within(card).getByText("Running")).toBeInTheDocument();
-  expect(card).toHaveTextContent("nf-core/rnaseq 3.27.0");
+  expect(card).toHaveTextContent("3.27.0nf-core/rnaseq"); // logo, version Tag, location
   expect(card).toHaveTextContent("24 / 32 tasks");
   expect(card).toHaveTextContent("3 tasks running");
   expect(screen.queryByRole("table")).toBeNull();

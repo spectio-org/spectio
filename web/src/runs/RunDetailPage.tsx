@@ -6,6 +6,7 @@ import {
   type LogSource,
   type Page,
   type Process,
+  type Run,
   type RunDetail,
   type ServerVersion,
   type Stage,
@@ -16,6 +17,7 @@ import {
   listProcesses,
   listStages,
   listTasks,
+  type TaskSort,
   logUrl,
 } from "../api";
 import { Icon, type IconName } from "../icons";
@@ -31,11 +33,11 @@ import { HistoryPanel } from "./RunSharing";
 import { usePageCrumb } from "../shell/crumb";
 import { FoldSection } from "../shell/FoldSection";
 import { usePhone } from "../shell/layout";
-import { EmptyState, ErrorPanel } from "../shell/States";
+import { EmptyState, ErrorPanel, SkeletonRows } from "../shell/States";
+import { EngineMark } from "../shell/EngineMark";
 import { Toolbar } from "../shell/Toolbar";
 import { useAccountingReads } from "./accounting";
 import { IconChip } from "../shell/ui";
-import { PillTabs } from "./RunVisuals";
 import { ProcessFocus, ProcessRows, noneText, selectedProcess } from "./ProcessMaster";
 import { CopyButton, useCopyStatus } from "./CopyMenu";
 import { TASK_ID, taskSearch } from "./explorer";
@@ -44,7 +46,8 @@ import { GateNotice } from "../review/GateNotice";
 import { FailureBanner, failureCulprit } from "./FailureBanner";
 import { type Detail, JobPanel } from "./JobPanel";
 import { LogLines, LogViewer, ToolButton } from "./LogViewer";
-import { ByProcess } from "./ByProcess";
+import { PerformanceTab } from "./PerformanceTab";
+import { PERF_TABS, type PerfTab } from "./performance";
 import { ResourcesCell, problemOf } from "./ResourceBars";
 import { IdentityCells, IdentityHeads, identityColumns } from "./TaskIdentity";
 import { isLow, isNear, percent, resourcesLine } from "./resources";
@@ -82,18 +85,20 @@ const LOGS: { source: LogSource; label: string }[] = [
 /** The run's log sources: Head errors only when its head wrote head.err (FU-P3-124). */
 const logsOf = (run: RunDetail) => LOGS.filter((l) => l.source !== "head-err" || run.head_logs.includes("head-err"));
 
-const TABS = ["summary", "results", "tasks", "parameters", "logs", "graph", "history"] as const;
+const TABS = ["summary", "results", "tasks", "performance", "parameters", "logs", "graph", "history"] as const;
 type Tab = (typeof TABS)[number];
 
-type RunSearch = { tab?: Tab; source?: LogSource; from?: "summary"; process?: string; p?: string; t?: string; task?: string; attempt?: number } & GraphSearch;
+type RunSearch = { tab?: Tab; source?: LogSource; from?: "summary"; process?: string; p?: string; t?: string; task?: string; attempt?: number; metric?: PerfTab; sort?: TaskSort } & GraphSearch;
 
 /** The run's URL keeps its tab, the log source on Logs (?tab=logs&source=engine, with &from=summary
  * when the Summary's last lines opened it: Logs then shows Back to Summary) and the process
- * on Tasks (?tab=tasks&process=ALIGN), so a view can be linked and reloaded; anything else falls
+ * on Tasks (?tab=tasks&process=ALIGN, with &sort=mem_eff or cpu_eff when a waste line asked for
+ * the lowest first), so a view can be linked and reloaded; anything else falls
  * back to the Summary, the engine log and every process. The Summary keeps its process (`?p=ALIGN`)
  * and, when a job is open in its right panel, that job (`&t=<task id>`). `&task=<id>&attempt=<n>`
  * opens that job on that attempt (ui-spec §4.4.1, Back to the job). The Graph tab keeps its view
- * (?tab=graph&level=&layout=&overlay=&show=&q=&node=, graph/settings.ts). */
+ * (?tab=graph&level=&layout=&overlay=&show=&q=&node=, graph/settings.ts). Performance keeps its
+ * metric (?tab=performance&metric=memory). */
 export function runSearch(search: Record<string, unknown>): RunSearch {
   return { ...tabSearch(search), ...taskSearch(search) };
 }
@@ -111,9 +116,14 @@ function tabSearch(search: Record<string, unknown>): RunSearch {
   if (tab === "tasks") {
     const process = typeof search.process === "string" && search.process !== "" ? { process: search.process } : {};
     const t = typeof search.t === "string" && TASK_ID.test(search.t) ? { t: search.t } : {};
-    return { tab, ...process, ...t };
+    const sort = search.sort === "mem_eff" || search.sort === "cpu_eff" ? { sort: search.sort as TaskSort } : {};
+    return { tab, ...process, ...sort, ...t };
   }
   if (tab === "graph") return { tab, ...graphSearch(search) };
+  if (tab === "performance") {
+    const metric = PERF_TABS.find((m) => m === search.metric);
+    return metric ? { tab, metric } : { tab };
+  }
   if (tab !== "logs") return tab ? { tab } : {};
   const source = LOGS.find((l) => l.source === search.source)?.source ?? "engine";
   return search.from === "summary" ? { tab, source, from: "summary" } : { tab, source };
@@ -154,6 +164,16 @@ function ProcessCards({ processes, ended, open, label, w, onOpen }: Rows) {
         const all = total(p.counts);
         const done = sum(p.counts, "succeeded", "cached", "stored");
         const { state, word } = processState(p, ended, open);
+        const notes = [
+          [sum(p.counts, "running"), "running"],
+          [sum(p.counts, "submitted"), "queued"],
+          [sum(p.counts, "pending"), "pending"],
+          [sum(p.counts, "failed"), "failed"],
+          [p.retries, "retried"],
+        ]
+          .filter(([n]) => n)
+          .map(([n, name]) => `${n} ${name}`)
+          .join(" · ");
         return (
           <li key={p.process} className="sp-row-card" data-rail="" data-tone={tone(state)} data-quiet={p.status === "not_needed" || undefined}>
             <span className="sp-row-card-top">
@@ -162,11 +182,8 @@ function ProcessCards({ processes, ended, open, label, w, onOpen }: Rows) {
               </span>
               <Word state={state} word={word} />
             </span>
-            {all ? <Progress bar done={done} total={all} lower={p.lower_bound} unit={w.units} /> : <span className="sp-done">{noneText(p, w)}</span>}
-            <span className="sp-muted">
-              {sum(p.counts, "running")} running · {sum(p.counts, "submitted")} queued · {sum(p.counts, "pending")} pending ·{" "}
-              {sum(p.counts, "failed")} failed · {p.retries} retried
-            </span>
+            {all ? <Progress bar done={done} total={all} lower={p.lower_bound} unit={w.units} /> : <span className="sp-done">{noneText(p, w, ended)}</span>}
+            {notes && <span className="sp-muted">{notes}</span>}
           </li>
         );
       })}
@@ -209,14 +226,16 @@ function TargetSteps({ run, steps, outside, ended, open }: { run: RunDetail; ste
           })}
       </ol>
       {outside.length > 0 && (
-        <ul className="sp-steps sp-steps-out" aria-label="Rules outside the target">
-          {outside.map((r) => (
-            <li key={r} className="sp-step">
-              <span className="sp-mono">{r}</span>
-              <span className="sp-step-count">not needed</span>
-            </li>
-          ))}
-        </ul>
+        <div className="sp-steps-out">
+          <span>Not needed:</span>
+          <ul aria-label="Rules outside the target">
+            {outside.map((r) => (
+              <li key={r} className="sp-mono">
+                {r}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
@@ -235,10 +254,15 @@ function StagesOrProcesses({
   onTasks,
   onTasksOf,
   onOpen,
+  unread,
+  onRetry,
 }: {
   run: RunDetail;
   stages: Stage[];
   processes: Process[];
+  /** A target run whose processes are not read yet: loading, or why the read failed. */
+  unread: { error: string | null } | null;
+  onRetry: () => void;
   /** The process shown at the right (`?p=`), and the choice of another. */
   selected: string | undefined;
   onSelect: (process: string) => void;
@@ -273,7 +297,8 @@ function StagesOrProcesses({
           {`Memory floor: ${n}`}
         </p>
       ))}
-      {run.stages_note && (
+      {/* a target run's note is the line under the card's title */}
+      {run.stages_note && !(run.target && !stages.length) && (
         <p role="note" className="sp-muted">
           {run.stages_note}
         </p>
@@ -358,16 +383,43 @@ function StagesOrProcesses({
       </div>
     );
   const pick = { selected: focus?.process, onSelect };
-  if (!stages.length) {
+  const oneRule = !!run.target && run.target.kind !== "module";
+  const chain = oneRule && listed.length > 0 && <TargetSteps run={run} steps={listed} outside={outside} ended={ended} open={open} />;
+  if (unread || !stages.length) {
     return (
-      <FoldSection id="processes" screen="run" icon="list" title={w.Groups} summary={plural(processes.length, w.group, w.groups)} card>
-        {note}
-        {!run.target && <p className="sp-muted">No stages for this pipeline: {w.groups} as the engine reports them.</p>}
-        {run.target && run.target.kind !== "module" && listed.length > 0 && (
-          <TargetSteps run={run} steps={listed} outside={outside} ended={ended} open={open} />
+      <FoldSection
+        id="processes"
+        screen="run"
+        icon="list"
+        title={w.Groups}
+        summary={unread ? undefined : plural(processes.length, w.group, w.groups)}
+        sub={run.target ? (run.stages_note ?? undefined) : undefined}
+        card
+      >
+        {unread ? (
+          unread.error ? (
+            <ErrorPanel onRetry={onRetry}>
+              The {w.groups} could not be loaded: {unread.error}
+            </ErrorPanel>
+          ) : (
+            <SkeletonRows label={`Loading the ${w.groups}…`} />
+          )
+        ) : oneRule && !processes.length ? (
+          <>
+            {note}
+            <EmptyState icon={<EngineMark engine={run.workflow.engine} size={28} />}>
+              No {w.unit} started.{!ended && ` The steps appear once ${engine} plans the ${w.units}.`}
+            </EmptyState>
+          </>
+        ) : (
+          <>
+            {note}
+            {!run.target && <p className="sp-muted">No stages for this pipeline: {w.groups} as the engine reports them.</p>}
+            {chain}
+            {master(<ProcessTable processes={listed} ended={ended} open={open} label={w.Groups} w={w} onOpen={onOpen} {...pick} />)}
+            {legendBox}
+          </>
         )}
-        {master(<ProcessTable processes={listed} ended={ended} open={open} label={w.Groups} w={w} onOpen={onOpen} {...pick} />)}
-        {legendBox}
       </FoldSection>
     );
   }
@@ -376,6 +428,7 @@ function StagesOrProcesses({
   return (
     <FoldSection id="stages" screen="run" icon="layers" title="Stages" summary={`${plural(stages.length, "stage", "stages")} · ${running} running`} card>
       {note}
+      {chain}
       {master(
       <div className="sp-stage-list">
       <p className="sp-intro">
@@ -565,23 +618,6 @@ function efficiencyLine(t: Task): string | null {
   return `CPU eff. ${percent(e.cpu)}${flag(e.cpu, false)} · Mem eff. ${percent(e.mem)}${flag(e.mem, true)}`;
 }
 
-/** The Tasks tab's two views (ui-spec §4.4 note 2026-11-07): the list, and By process (By rule), as
- * an icon pill tab bar (Run C). */
-function ViewTabs({ view, setView, w }: { view: "list" | "process"; setView: (v: "list" | "process") => void; w: Words }) {
-  return (
-    <PillTabs
-      id="view"
-      label={`${w.Units} view`}
-      value={view}
-      onChange={setView}
-      tabs={[
-        { key: "list", label: `${w.Unit} list`, icon: "list" },
-        { key: "process", label: `By ${w.group}`, icon: "process" },
-      ]}
-    />
-  );
-}
-
 /** A task's process (rule) and, on a second dimmed line, its tag (wildcards) as the button that opens
  * its detail; the label names the row, whole (#385). */
 function OpenTask({ task, w, onOpen }: { task: Task; w: Words; onOpen: (d: Detail) => void }) {
@@ -620,6 +656,8 @@ function TasksPanel({
   setFilter,
   process,
   setProcess,
+  sort,
+  onUnsort,
   onOpen,
 }: {
   run: RunDetail;
@@ -628,13 +666,14 @@ function TasksPanel({
   setFilter: (i: number) => void;
   process: string;
   setProcess: (process: string) => void;
+  sort?: TaskSort;
+  onUnsort: () => void;
   onOpen: (d: Detail) => void;
 }) {
   const id = run.id;
   const w = words(run.workflow.engine);
   const phone = usePhone();
   const effSource = useId();
-  const [view, setView] = useState<"list" | "process">("list");
   const [shown, setShown] = useState<Shown | null>(null);
   const [error, setError] = useState<string | null>(null);
   const states = TASK_FILTERS[filter].states?.join(",") ?? "";
@@ -643,15 +682,15 @@ function TasksPanel({
   const load = useCallback(
     (merge: boolean) => {
       const mine = ++loads.current;
-      listTasks(id, { state: states, process, limit: 50 })
+      listTasks(id, { state: states, process, sort, limit: 50 })
         .then((page) => {
           if (mine !== loads.current) return;
-          setShown((s) => (merge ? refresh(s, page) : { rows: page.items ?? [], next: page.next ?? null }));
+          setShown((s) => (merge ? refresh(s, page, !!sort) : { rows: page.items ?? [], next: page.next ?? null }));
           setError(null);
         })
         .catch((e: Error) => mine === loads.current && setError(e.message));
     },
-    [id, states, process],
+    [id, states, process, sort],
   );
   useEffect(() => {
     setShown(null);
@@ -662,7 +701,7 @@ function TasksPanel({
 
   const more = () => {
     const mine = loads.current;
-    listTasks(id, { state: states, process, limit: 50, cursor: shown?.next })
+    listTasks(id, { state: states, process, sort, limit: 50, cursor: shown?.next })
       .then((page) => {
         if (mine !== loads.current) return;
         setShown((s) => ({ rows: [...(s?.rows ?? []), ...(page.items ?? [])], next: page.next ?? null }));
@@ -676,8 +715,7 @@ function TasksPanel({
   const identity = identityColumns(tasks ?? [], w);
   // the scale of a duration with no time limit: the longest of the tasks shown
   const longest = Math.max(0, ...(tasks ?? []).map((t) => t.resources.realtime_s ?? 0)) || null;
-  // the task list's toolbar (ui-spec §12.6); By process has its order in its own head, with no
-  // empty toolbar band above it (Thomas, 2026-12-07)
+  // the task list's toolbar (ui-spec §12.6)
   const toolbar = (
     <Toolbar
       label={`${w.Units} tools`}
@@ -709,48 +747,31 @@ function TasksPanel({
       }
       caption={
         <>
-          In the order {engineName(run.workflow.engine)} first reported them
+          {sort ? (
+            <>
+              Sorted by {sort === "mem_eff" ? "memory" : "CPU"} efficiency, lowest first{" "}
+              <button type="button" className="sp-link-button" onClick={onUnsort}>
+                Back to the order {engineName(run.workflow.engine)} reported them
+              </button>
+            </>
+          ) : (
+            <>In the order {engineName(run.workflow.engine)} first reported them</>
+          )}
           {active && <LiveStatus />}
         </>
       }
     />
   );
-  // the board puts the view switcher in the panel header, at the right
-  const head = (
-    <header className="sp-panel-head">
-      <span className="sp-panel-title">
-        <IconChip icon="list" size="sm" section="runs" />
-        <h3>{w.Units}</h3>
-      </span>
-      <ViewTabs view={view} setView={setView} w={w} />
-    </header>
-  );
-  if (view === "process") {
-    return (
-      <section className="sp-runs" aria-label={w.Units}>
-        {head}
-        <div role="tabpanel" id="view-panel-list" aria-labelledby="view-list" hidden />
-        <div role="tabpanel" id="view-panel-process" aria-labelledby="view-process">
-          <ByProcess
-            runId={id}
-            ended={!active}
-            processes={processes}
-            w={w}
-            onShow={(name) => {
-              setView("list");
-              setProcess(name);
-            }}
-          />
-        </div>
-      </section>
-    );
-  }
   return (
     <section className="sp-runs" aria-label={w.Units}>
-      {head}
+      <header className="sp-panel-head">
+        <span className="sp-panel-title">
+          <IconChip icon="list" size="sm" section="runs" />
+          <h3>{w.Units}</h3>
+        </span>
+      </header>
       {toolbar}
-      <div role="tabpanel" id="view-panel-process" aria-labelledby="view-process" hidden />
-      <div role="tabpanel" id="view-panel-list" aria-labelledby="view-list" className="sp-runs">
+      <div className="sp-runs">
         {error && <p role="alert">The {w.units} could not be read: {error}</p>}
         {tasks === null && !error && <p className="sp-muted">Loading the {w.units}…</p>}
         {tasks?.length === 0 && <p className="sp-empty">No {w.unit} matches these filters.</p>}
@@ -979,7 +1000,7 @@ export function NotFound({ run = true }: { run?: boolean }) {
 }
 
 /** Cancel's confirm (LiteCancelDialog; UX-PAR-29): what stops, and how, for this server's executor. */
-function CancelDialog({ run, server, opened, onClose, onConfirm }: { run: RunDetail; server: ServerVersion | null; opened: boolean; onClose: () => void; onConfirm: () => void }) {
+export function CancelDialog({ run, server, opened, onClose, onConfirm }: { run: Run; server: ServerVersion | null; opened: boolean; onClose: () => void; onConfirm: () => void }) {
   const local = server?.executor === "local";
   const w = words(run.workflow.engine);
   const running = sum(run.task_counts, "running");
@@ -1061,6 +1082,7 @@ export function RunDetailPage({ id }: { id: string }) {
   const [run, setRun] = useState<RunDetail | null>(null);
   const [processes, setProcesses] = useState<Process[]>([]);
   const [stages, setStages] = useState<Stage[]>([]);
+  const [unread, setUnread] = useState<{ error: string | null } | null>({ error: null });
   const [missing, setMissing] = useState(!valid);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -1083,9 +1105,9 @@ export function RunDetailPage({ id }: { id: string }) {
   if (tab === "logs") lastSource.current = logSource;
   // each view is a history entry: Back and Forward step through them (FU-P3-109)
   const go = useCallback(
-    (to: Tab, opts: { source?: LogSource; process?: string; from?: "summary" } = {}) => {
+    (to: Tab, opts: { source?: LogSource; process?: string; from?: "summary"; sort?: TaskSort } = {}) => {
       if (to === "logs") lastSource.current = opts.source ?? lastSource.current;
-      return navigate({ search: runSearch({ tab: to, source: lastSource.current, process: opts.process, from: opts.from }) });
+      return navigate({ search: runSearch({ tab: to, source: lastSource.current, process: opts.process, from: opts.from, sort: opts.sort }) });
     },
     [navigate],
   );
@@ -1119,12 +1141,28 @@ export function RunDetailPage({ id }: { id: string }) {
 
   const load = useCallback(() => {
     if (!valid) return;
-    Promise.all([getRun(id), listProcesses(id), listStages(id)])
-      .then(([r, p, s]) => {
-        setRun(r);
-        setProcesses(p.items ?? []);
-        setStages(s.items ?? []);
-        setError(null);
+    const read = listProcesses(id);
+    read.catch(() => {}); // awaited below, once the run says whether it has a target
+    Promise.all([getRun(id), listStages(id)])
+      .then(async ([r, s]) => {
+        const show = () => {
+          setRun(r);
+          setStages(s.items ?? []);
+          setError(null);
+        };
+        // a target run's header shows before its processes are read, or when they cannot be
+        // (ui-spec §4.15); any other run shows both together
+        if (r.target) show();
+        try {
+          const p = await read;
+          setProcesses(p.items ?? []);
+          setUnread(null);
+        } catch (e) {
+          if (!r.target) throw e;
+          setUnread((u) => u && { error: (e as ApiError).message });
+          return;
+        }
+        if (!r.target) show();
       })
       .catch((e: ApiError) => (e.status === 404 ? setMissing(true) : setError(e.message)));
   }, [id, valid]);
@@ -1181,10 +1219,10 @@ export function RunDetailPage({ id }: { id: string }) {
     go("summary");
   };
   // Open in Tasks: the Tasks tab on that process, every state.
-  const showProcess = (process: string) => {
+  const showProcess = (process: string, sort?: TaskSort) => {
     setTaskFilter(0);
     focusTasks(process);
-    go("tasks", { process });
+    go("tasks", { process, sort });
   };
   // A process or a job opens where it was pressed when that tab can show it: on Tasks a process
   // filters the list and a job opens in the tab (?tab=tasks&t=). Elsewhere (the Summary, the
@@ -1192,7 +1230,7 @@ export function RunDetailPage({ id }: { id: string }) {
   const openDetail = (view: Detail) => {
     if (view.kind === "process") return tab === "tasks" ? showProcess(view.name) : navigate({ search: runSearch({ tab: "summary", p: view.name }) });
     setJob({ task: view.task, attempt: view.attempt });
-    const where = tab === "tasks" ? { tab: "tasks", process: search.process } : { tab: "summary", p: view.task.process };
+    const where = tab === "tasks" ? { tab: "tasks", process: search.process, sort: search.sort } : { tab: "summary", p: view.task.process };
     return navigate({ search: runSearch({ ...where, t: view.task.id }) });
   };
   const w = words(run.workflow.engine);
@@ -1221,13 +1259,14 @@ export function RunDetailPage({ id }: { id: string }) {
         <div className="sp-run-tabs-bar">
           <Tabs.List>
             {resultsTab && <RunTab value="results" icon="folder" label="Results" meta="Files and reports" />}
-            <RunTab value="summary" icon="pulse" label="Summary" meta={plural(processes.length, w.group, w.groups)} />
+            <RunTab value="summary" icon="pulse" label="Summary" meta={unread ? w.Groups : plural(processes.length, w.group, w.groups)} />
             <RunTab
               value="tasks"
               icon="list"
               label={w.Units}
               meta={`${run.summary.tasks.total} ${w.units}${run.summary.tasks.failed > 0 ? ` · ${run.summary.tasks.failed} failed` : ""}`}
             />
+            <RunTab value="performance" icon="chart" label="Performance" meta="Time and memory" />
             <RunTab value="parameters" icon="sliders" label="Parameters" meta={`${Object.keys(run.params).length} set`} />
             <RunTab value="logs" icon="terminal" label="Logs" meta={plural(logsOf(run).length, "source", "sources")} />
             {graphOn && <RunTab value="graph" icon="route" label="Graph" meta={`${w.Groups} and their links`} />}
@@ -1258,6 +1297,11 @@ export function RunDetailPage({ id }: { id: string }) {
                 run={run}
                 stages={stages}
                 processes={processes}
+                unread={unread}
+                onRetry={() => {
+                  setUnread({ error: null });
+                  load();
+                }}
                 selected={search.p ?? openJob?.task.process ?? (run.state === "failed" ? failureCulprit(run)?.process : undefined)}
                 onSelect={(p) => navigate({ search: (prev) => runSearch({ ...prev, p, t: undefined, task: undefined, attempt: undefined }), replace: true, resetScroll: false })}
                 job={openJob}
@@ -1274,7 +1318,7 @@ export function RunDetailPage({ id }: { id: string }) {
         <Tabs.Panel value="tasks" pt="md" ref={panels.tasks} tabIndex={-1}>
           {openJob && tab === "tasks" ? (
             <div className="sp-runs">
-              <button type="button" className="sp-link-button sp-logs-back" onClick={() => (focusPanel.current = true, go("tasks", { process: search.process }))}>
+              <button type="button" className="sp-link-button sp-logs-back" onClick={() => (focusPanel.current = true, go("tasks", { process: search.process, sort: search.sort }))}>
                 <Icon name="chevronLeft" /> All {w.units}
               </button>
               <JobPanel run={run} stages={stages} processes={processes} task={openJob.task} attempt={openJob.attempt} onProcess={showProcess} />
@@ -1286,10 +1330,25 @@ export function RunDetailPage({ id }: { id: string }) {
             filter={filter}
             setFilter={setTaskFilter}
             process={search.process ?? ""}
-            setProcess={(process) => go("tasks", { process })}
+            setProcess={(process) => go("tasks", { process, sort: search.sort })}
+            sort={search.sort}
+            onUnsort={() => go("tasks", { process: search.process })}
             onOpen={openDetail}
           />
           )}
+        </Tabs.Panel>
+        <Tabs.Panel value="performance" pt="md">
+          <PerformanceTab
+            run={run}
+            accounting={processes.reduce((n, p) => n + (p.efficiency?.pending_accounting ?? 0), 0)}
+            metric={search.metric}
+            onMetric={(metric) => navigate({ search: runSearch({ tab: "performance", metric }), resetScroll: false })}
+            onShow={showProcess}
+            onJob={(process, t) => {
+              setTaskFilter(0);
+              navigate({ search: runSearch({ tab: "tasks", process, t }) });
+            }}
+          />
         </Tabs.Panel>
         <Tabs.Panel value="parameters" pt="md">
           <ParamsPanel run={run} />

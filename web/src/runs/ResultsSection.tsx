@@ -3,6 +3,7 @@ import type { ApiError, Provenance, ProvenanceSample, Results, RunDetail } from 
 import { getProvenance, listResults } from "../api";
 import { FoldSection } from "../shell/FoldSection";
 import { CopyButton } from "./CopyMenu";
+import { Disclosure } from "./Disclosure";
 import { FolderGrid, ReportGrid, ResultsHeader } from "./ResultsCards";
 import { type ExplorerTarget, ResultsExplorer } from "./ResultsExplorer";
 
@@ -111,11 +112,14 @@ function Parts({ run, results, provenance, explorer, target, onFolder }: { run: 
       <FoldSection id="results-reports" screen="run" icon="chart" title="Reports" summary={plural(results.reports.length, "report")} card>
         <div className="sp-results-part">
           <ReportGrid run={run} reports={results.reports} missing={missing} onFolder={onFolder} />
-          <p className="sp-muted">
-            Reports open in Spectio's sandboxed report viewer, where they cannot reach Spectio.
-            {multiqc &&
-              " MultiQC's scripts stop there: its tables show, its plots and toolbox do not. To see all of a report you trust, use Download in the viewer: the report then runs outside Spectio's sandbox."}
-          </p>
+          {multiqc && <p className="sp-muted">Plots need Download</p>}
+          <Disclosure label="About the report viewer">
+            <p className="sp-muted">
+              Reports open in Spectio's sandboxed report viewer, where they cannot reach Spectio.
+              {multiqc &&
+                " MultiQC's scripts stop there: its tables show, its plots and toolbox do not. To see all of a report you trust, use Download in the viewer: the report then runs outside Spectio's sandbox."}
+            </p>
+          </Disclosure>
         </div>
       </FoldSection>
       <FoldSection id="results-folders" screen="run" icon="folder" title="Output folders" summary={plural(nFolders, "folder")} card>

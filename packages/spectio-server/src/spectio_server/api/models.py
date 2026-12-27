@@ -483,6 +483,21 @@ class AdminUserList(BaseModel):
     items: list[AdminUser]
 
 
+class HealthCheck(BaseModel):
+    """One check of the server about itself (admin §3.5). `unknown`: it could not be made."""
+
+    id: str
+    name: str
+    state: Literal["ok", "warning", "error", "unknown"]
+    summary: str
+    action: str | None  # what to do; null when `ok`
+    checked_at: str
+
+
+class AdminHealth(BaseModel):
+    checks: list[HealthCheck]
+
+
 class AuditEntry(BaseModel):
     """One row of the audit log (P4 §1): who did what to which object, when. The diff is
     redacted data — names, IDs, counts — never a secret."""
@@ -923,7 +938,7 @@ class Me(BaseModel):
 
     principal: Principal
     session: MeSession
-    paths: MePaths
+    paths: MePaths | None = None  # null with several users: the server's folders are not theirs
 
 
 class GpuKind(BaseModel):
@@ -1041,6 +1056,192 @@ class Process(BaseModel):
 
 class ProcessList(BaseModel):
     items: list[Process]
+
+
+class PerfTask(BaseModel):
+    task_id: str
+    tag: str | None
+
+
+class PerfStats(BaseModel):
+    """One metric over the measured attempts of a process or rule (api §5.5)."""
+
+    n: int
+    min: float
+    q1: float
+    median: float
+    q3: float
+    max: float
+    mean: float
+    min_task: PerfTask
+    max_task: PerfTask
+
+
+class PerfWaste(BaseModel):
+    metric: Literal["cpu_eff", "mem_eff"]
+    below: float
+    jobs: int
+
+
+class PerfProcess(BaseModel):
+    process_or_rule: str
+    stage_id: str | None
+    pipeline_order: int
+    n: int  # the attempts counted here
+    measured: int
+    jobs: JobCount
+    sources: dict[str, int]
+    requested: Requested
+    stats: dict[str, PerfStats | None]  # the metrics asked for
+    waste: list[PerfWaste]
+
+
+class PerfPoint(BaseModel):
+    """One attempt: the metrics asked for, the others left out."""
+
+    task_id: str
+    attempt: int
+    process_or_rule: str
+    tag: str | None
+    partition: str | None
+    source: Literal["trace", "benchmark", "sacct"] | None
+    cpu_percent: float | None = None
+    cpu_eff: float | None = None
+    peak_rss_bytes: int | None = None
+    peak_vmem_bytes: int | None = None
+    mem_eff: float | None = None
+    realtime_s: float | None = None
+    time_eff: float | None = None
+    wait_s: float | None = None
+    rchar_bytes: int | None = None
+    wchar_bytes: int | None = None
+    read_bytes: int | None = None
+    write_bytes: int | None = None
+
+
+class PerfPoints(BaseModel):
+    items: list[PerfPoint]
+    truncated: bool
+    stride: int
+
+
+class RunPerformance(BaseModel):
+    """`GET /runs/{id}/performance` (api §5.5)."""
+
+    run_id: str
+    measured: int
+    total: int
+    cached: int
+    pending_accounting: int
+    processes_truncated: bool
+    processes: list[PerfProcess]
+    points: PerfPoints | None = None  # left out with `points=false`
+
+
+class PerfRunTask(PerfTask):
+    run_id: str
+
+
+class PerfAcrossStats(PerfStats):
+    min_task: PerfRunTask
+    max_task: PerfRunTask
+
+
+class PerfKey(BaseModel):
+    """The `group_by` keys asked for, the others left out."""
+
+    process_or_rule: str | None = None
+    partition: str | None = None
+    pipeline: str | None = None
+    run_id: str | None = None
+    run_name: str | None = None
+    period_start: str | None = None
+
+
+class PerfGroup(BaseModel):
+    key: PerfKey
+    runs: int
+    n: int
+    pipeline_order: int | None
+    sources: dict[str, int]
+    stats: dict[str, PerfAcrossStats | None]
+
+
+class PerfTotals(BaseModel):
+    jobs: int
+    runs: int
+
+
+class PerfSummary(BaseModel):
+    """`GET /performance:summary` (api §5.5)."""
+
+    totals: PerfTotals
+    groups: list[PerfGroup]
+    truncated: bool
+    scanned: int
+
+
+class PerfAttempt(BaseModel):
+    attempt_id: str
+    run_id: str
+    run_name: str | None
+    task_id: str
+    attempt: int
+    tag: str | None
+    process_or_rule: str
+    engine: str | None
+    pipeline: str | None
+    pipeline_version: str | None
+    environment: str | None
+    state: str
+    run_state: str
+    submitted_at: str | None
+    started_at: str | None
+    ended_at: str | None
+    partition: str | None
+    source: Literal["trace", "benchmark", "sacct"] | None
+    cpus: int | None
+    mem_bytes: int | None
+    time_limit_s: int | None
+    cpu_percent: float | None
+    cpu_eff: float | None
+    peak_rss_bytes: int | None
+    peak_vmem_bytes: int | None
+    mem_eff: float | None
+    realtime_s: float | None
+    time_eff: float | None
+    wait_s: float | None
+    rchar_bytes: int | None
+    wchar_bytes: int | None
+    read_bytes: int | None
+    write_bytes: int | None
+
+
+class PerfAttemptList(BaseModel):
+    items: list[PerfAttempt]
+    next: str | None
+
+
+class FacetValue(BaseModel):
+    value: str
+    n: int
+
+
+class FacetEnvironment(BaseModel):
+    name: str
+    n: int
+
+
+class PerfFacets(BaseModel):
+    """`GET /performance/facets` (api §5.5): per value, the jobs it would keep."""
+
+    pipeline: list[FacetValue]
+    pipeline_version: list[FacetValue]
+    process_or_rule: list[FacetValue]
+    partition: list[FacetValue]
+    environment: list[FacetEnvironment]
+    engine: list[FacetValue]
+    truncated: bool
 
 
 class Stage(BaseModel):

@@ -95,6 +95,12 @@ test("below 768 px the tab bar replaces the sidebar", async () => {
   expect(tabs).toHaveAttribute("data-shell", "tabbar");
   expect(within(tabs).getByRole("link", { name: "Launch" })).toHaveAttribute("aria-current", "page");
   expect(within(tabs).getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
+  // Performance and Compute are in the More sheet (ui-spec §4.12).
+  expect(within(tabs).queryByRole("link", { name: "Compute" })).toBeNull();
+  await userEvent.click(within(tabs).getByRole("button", { name: "More" }));
+  const more = await screen.findByRole("navigation", { name: "More" });
+  expect(within(more).getAllByRole("link").map((l) => l.textContent)).toEqual(["Performance", "Compute"]);
+  await userEvent.keyboard("{Escape}");
   // The phone top bar names the server's node.
   expect(await screen.findByRole("img", { name: "Server on login1, online" })).toBeInTheDocument();
 });

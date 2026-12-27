@@ -2644,7 +2644,8 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) A, a restyle of `web/src/runs/RunsPage.tsx`, about half a web lot, no new API; (b) B, about 1½ web lots plus a server lot (a "needs you" filter on `GET /runs`, `stall` on list items, per-section counts).
 - **Side questions:** should Pin become a star? Should the Scope filter (pipelines or single steps) move into the column filters, and into the Filters sheet on the phone? The no-permission wording is [to be validated].
 - **Recommendation:** (a). The canon names depictio's Projects page as the model for lists, #161 asked for a simpler list, and Home H already shows what needs attention.
-- **State:** open (UI board choice, never assumed). The build lot G7-BUILD-RUNS waits on it (`needs: thomas`).
+- **State:** decided (Thomas, 2026-12-27): layout A, one table, as drawn: Pin is a star, and the Scope filter sits behind the Filters icon. Built by the UI redesign session on `feat/ui-redesign`, one PR per page; steering does not admit the queued lot.
+- board chosen: G7-BUILD-RUNS (layout A)
 
 ### #181 · Driver: a landing lot cannot reuse a branch that is checked out in another worktree (steer, 2026-12-15)
 
@@ -2742,7 +2743,8 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) A: no spec edit, about 2 web lots on top of the server routes of api §5.5; (b) B: needs a ui-spec §4.12 edit (controls per tile, filters as a side panel) and about 2½ web lots.
 - **Side questions:** teal `#12808A` as `--sp-section-performance`? A Performance item in ProposalSidebar? The boards found what api §5.5 does not serve yet: no `pipeline_order` and no `sources` in the summary groups, no `run_id` on `min_task`/`max_task`, no `sort=mem_eff|cpu_eff` on `GET /runs/{id}/tasks`, and no counts on the facets.
 - **Recommendation:** (a). §4.12 puts one metric in the URL for the whole view, so one bar above every card is honest, while tabs on each tile suggest the charts can differ. A also gives the box plot the full width that long Nextflow names need, and it reuses the Runs list filter row and the Run C tabs.
-- **State:** open (UI board choice, never assumed). The build lot G7-BUILD-PERFORMANCE waits on it (`needs: thomas`). Inbox numbers have collided between branches before (#176), so check that #194 is still unique when this merges.
+- **State:** decided (Thomas, 2026-12-27): layout A, one card stack. It needs the server routes of api §5.5 first. Built by the UI redesign session on `feat/ui-redesign`, one PR per page; steering does not admit the queued lot.
+- board chosen: G7-BUILD-PERFORMANCE (layout A)
 
 ### #195 · Runs that target one module or one rule (ui-spec §4.15): pick option A or B (lot G7-BOARD-TARGET, 2026-12-16)
 
@@ -2750,7 +2752,8 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **Options:** (a) A: no spec edit, about a third of a web lot (a restyle of the built screen); (b) B: needs a ui-spec §4.15 edit (Run header and Snakemake target run), cheaper to build.
 - **Side questions:** a sky tone on the kit Tag for the rule/file scope colour (today local in `runs.css`)? §4.15 still says the Runs table shows a Scope badge while the build shows plain text "Single step" (#161): update the spec line to the build? A 24 px left gutter so a wrapped chain's arrow stays inside the card?
 - **Recommendation:** (a). It keeps the design agreed on 2026-11-11 with no spec edit and fixes the built screen's canon misses (a second badge style, a text Copy button, the kind in capitals). B pushes a changed checksum one card lower and drops the chain that Launch's dry-run preview draws.
-- **State:** open (UI board choice, never assumed). The build lot G7-BUILD-TARGET waits on it (`needs: thomas`). Check that #195 is still unique when this merges (#176).
+- **State:** decided (Thomas, 2026-12-27): layout A, kit tags with the chain kept. The Runs list follows board Runs A (#180), so it has no Scope column. Built by the UI redesign session on `feat/ui-redesign`, one PR per page; steering does not admit the queued lot.
+- board chosen: G7-BUILD-TARGET (layout A)
 
 ### #196 · Docker's image store returns I/O errors: the Refract box and every container lot are down (steer, 2026-12-16)
 
@@ -2869,7 +2872,8 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
   - (A) catalog workflow detail (ui-spec §4.7): a collapsible SectionCard "Can it run here?" with the engine's capability list and the three lists (set at launch, needs an overlay, cannot run here), each `{what, why}`; Launch links to it. ~1 build lot.
   - (B) Launch form, step 1 (ui-spec §4.6): the lists join the "Before Launch" list once a pipeline is picked; capabilities behind "See the detail". ~1.5 build lots.
 - **Recommendation:** A. The report belongs to a pipeline version, not to a launch; B's blockers can later feed Before Launch with no new layout. States and phone are drawn for A.
-- **State:** open, **not assumed** (a UI board choice is Thomas's). Answer with a `board chosen: A|B` line; build lot G4-BUILD-CAPABILITIES waits on it.
+- **State:** decided (Thomas, 2026-12-27): layout A, the card "Can it run here?" on the pipeline's page. Built by the UI redesign session on `feat/ui-redesign`, one PR per page; steering does not admit the queued lot.
+- board chosen: G4-BUILD-CAPABILITIES (layout A)
 
 ### #208 · Lot G4-BOARD-CAPABILITIES blocked after two failed attempts (autopilot driver, 2026-12-17)
 
@@ -3249,7 +3253,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 - **What:** 6 of 15 pages are built from a chosen board, as at the last review, with 20 days left. Three pages have two boards drawn and wait for a pick: Runs (#180), Performance (#194), Target (#195). A rule of the steering says to pause a track that drifts twice.
 - **Options:** (a) Thomas picks the three layouts, and their build lots start; (b) lower the goal for this period, for example the pages the pilots will use; (c) keep drawing boards without picks.
 - **Recommendation:** (a). The recommended option is A in #194 and #195; #180 has its own.
-- **State:** open. *Assumed: steering:* no new T3 lot until a pick. G7-BOARD-ADMIN, admitted this morning, still runs. No layout is assumed.
+- **State:** decided (Thomas, 2026-12-27): (a), the layouts are picked (#180, #194, #195, and #208, #259). The UI redesign session builds them; track T3 stays paused for the autopilot.
 
 ### #258 · What "100 % of the off-catalog pipelines run" should mean in G4 (steer, 2026-12-23)
 
@@ -3266,7 +3270,8 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
   - (B) List and detail side by side: Users and Groups stay as built, Runners changes. Size: about ⅓ web lot, no API change; Health about ¾ web lot plus the same server lot. Logs and Audit log are too wide for it, and admin-and-operations §2.1 needs an edit.
 - **Recommendation:** A. It is what depictio's Users and Projects pages do and what admin-and-operations §2.1 describes, and one rule fits every list. B is better only if editing the members of many groups in a row is the main use. States and phone are drawn for A.
 - **API gaps either way** (dashed underline on the boards): `GET /admin/users` has no sign-in source, last login, tokens or projects; `GET /runners` lists only the caller's own runners, without owner or last heartbeat; there is no `GET /admin/health`, no runner diagnostics call and no source for the nav badges.
-- **State:** open, **not assumed** (a UI board choice is Thomas's). To answer, add a line `board chosen: G7-BUILD-ADMIN (layout A)`, or `(layout B)`; build lot G7-BUILD-ADMIN waits on it.
+- **State:** decided (Thomas, 2026-12-27): layout A, detail under the row. Built by the UI redesign session on `feat/ui-redesign`, one PR per page; steering does not admit the queued lot.
+- board chosen: G7-BUILD-ADMIN (layout A)
 
 ### #260 · Corpus server on a slow `/scratch`: three settings changed (G3-R18-RUN, 2026-12-24)
 
@@ -3375,6 +3380,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
   - (b) the same words on the run's row in "Running now";
   - (c) leave it: the run page says it once opened.
 - **Recommendation:** (a). It is a layout change on Home, so nothing is built until you choose.
+- **State:** decided (Thomas, 2026-12-27): (a), a one-line notice at the top of Home. Built by the UI redesign session on `feat/ui-redesign`.
 
 ### #272 · The built-in SLURM compute sets no time limit, so a job gets the site's default (G6-PILOT-SNAKEMAKE, 2026-12-26)
 
@@ -3428,3 +3434,30 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Options:** (a) a standing OK until 12 January, only for what Spectio's own rounds made: after each round, once its results are in the repository, a SLURM job deletes by full path the `work/` of its ended runs and the conda environments that no queued round needs. The list is saved first; `launch/`, the image cache and the test data stay. (b) You approve one list after each round; a round waits for your answer when there is no room. (c) Raise our own limit from 10 to 13 million; the cluster mails above 15 million.
 - **Recommendation:** (a). The cost: a pipeline run again later builds its environments again.
 - **State:** open, **not assumed**: deleting is yours to allow. Until then, each round launches only the rows that keep the total under 10 million. Answering (a) or (b) also settles #275.
+
+### #278 · UI redesign: four phone layouts, and how later layouts are picked (UI redesign session, 2026-12-27)
+
+- **What:** one `ux-reviewer` pass over the six built pages found no blocker, 9 majors and 15 minors. Twenty are fixed as they are. Four change a layout on the phone.
+- **State:** decided (Thomas, 2026-12-27):
+  - Run detail: one line of figures, the segmented bar and its legend; the figures strip goes.
+  - Review queue: one card per gate, the whole card a link.
+  - Graph as a list: two lines per step (name and state, then jobs, duration and what comes before).
+  - Launch: the summary folds to one line, "Summary · 2 to fix", and opens as a bottom sheet.
+- **Later layouts of this redesign:** Thomas, the same day: follow the recommendation and go on without asking. The session applies it and writes each one here, so that he can reverse it.
+
+### #279 · Choices the UI redesign session made on its own recommendation (2026-12-27)
+
+- **What:** as asked in #278, the session applied its recommendation and lists each choice here. Each can be reversed.
+- **Environments (ui-spec §4.8):** the built Compute screen owns the section; the `Env*` boards only give content. Layout A of `Proposal-Environments`: a compute's Overview gains its runner, the idle nodes of the partitions its profiles use, and its last 7 days. "Connect a runner" moves from Account to Compute. The other option, B, is a Runners tab beside Computes.
+- **Account (§4.10):** layout A of `Proposal-Profile`: the page stays one column and gains access tokens; the server's folders go last and only a one-user server shows them. The other option, B, is a profile card with tabs.
+- **Performance (§4.12):** "By process" leaves the Tasks tab, replaced by the run's Performance tab. On the phone, a More key holds Performance and Compute, so Compute loses its own key. Plain tables, not AG Grid.
+- **Health (§4.9):** the runners are a section of Health; `/admin/runners` leads there. Free disk space: warning under 10 GiB, error under 1 GiB.
+- **"Can it run here?" (§4.7):** it never disables Launch, even with a blocker, because the report is advice.
+- **State:** assumed, applied.
+
+### #280 · The in-page demo and some docs name one site's partitions, account and folders (UI redesign session, 2026-12-27)
+
+- **What:** the repository is public and site details belong in the site overlays. `web/src/demo/server.ts` and `web/src/demo/config.ts` carry a real site's name, partition names, an account name and folder paths; some tests and research notes carry the partition names. They were there before this redesign, so they are already in the public history.
+- **Options:** (a) replace them with neutral names in the demo and the tests, and leave the dated notes and the history; (b) leave everything.
+- **Recommendation:** (a), one small lot, no behaviour change.
+- **State:** open.

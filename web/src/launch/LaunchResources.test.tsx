@@ -82,7 +82,7 @@ function launchWith(over: { environments?: unknown; inspected?: unknown; answer?
  * these tests render the whole Launch page, and typing kept them near vitest's 5 s timeout). */
 const fill = (input: HTMLElement, text: string) => fireEvent.change(input, { target: { value: text } });
 async function load(at = "/data/rnaseq") {
-  await screen.findByRole("button", { name: "Edit Pipeline" });
+  await screen.findByRole("button", { name: /^(Edit Pipeline|Summary · )/ });
   await go("Pipeline");
   fill(await pathField(), at);
   await userEvent.click(screen.getByRole("button", { name: "Load" }));
@@ -92,7 +92,12 @@ async function load(at = "/data/rnaseq") {
 const where = () => screen.getByRole("region", { name: "Where it runs" });
 const row = (name: RegExp) => within(where()).getByRole("button", { name });
 const go = async (title: string) => {
-  if (!screen.queryByRole("group", { name: title })) await userEvent.click(screen.getByRole("button", { name: `${title === "Review & launch" ? "Open" : "Edit"} ${title}` }));
+  if (screen.queryByRole("group", { name: title })) return;
+  // on the phone the summary's links are in its sheet (UX-20)
+  const fold = screen.queryByRole("button", { name: /^Summary · / });
+  if (fold) await userEvent.click(fold);
+  await userEvent.click(await screen.findByRole("button", { name: `${title === "Review & launch" ? "Open" : "Edit"} ${title}` }));
+  if (fold) await waitFor(() => expect(screen.queryByRole("dialog", { name: "Summary" })).not.toBeInTheDocument());
 };
 const launchButton = async () => {
   await go("Review & launch");

@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { readFileSync } from "node:fs";
 // One syntax highlighting for every code text (Thomas, 2026-12-07: "code avec syntax highlight
 // correct"): the stream modes, Nextflow's and Snakemake's words, one set of token classes.
 import { render, screen } from "@testing-library/react";
@@ -82,4 +84,8 @@ test("CodeBlock: read-only, highlighted, no editor; a problem's line button show
   await userEvent.click(screen.getByRole("button", { name: "Line 2" }));
   expect(pre.querySelector('[data-line="2"]')).toHaveAttribute("data-current", "true");
   expect(pre).toHaveFocus();
+});
+
+test("the read-only code view's styles are its own: .sp-code alone is the runs' log tails", () => {
+  expect(readFileSync("src/shell/code/code.css", "utf8")).not.toMatch(/\.sp-code[\s,:{]/);
 });

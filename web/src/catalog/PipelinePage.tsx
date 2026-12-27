@@ -19,6 +19,7 @@ import { EmptyState, ErrorPanel, SkeletonRows } from "../shell/States";
 import { RowActions, SectionCard, Tag } from "../shell/ui";
 import { duration, formatDuration, plural, runWord, shortId, tone } from "../runs/stateWord";
 import { DeleteAsk } from "./CatalogList";
+import { CheckCard } from "./CheckCard";
 import { Source, StateDot, Version } from "./CatalogTable";
 import { ENGINES, entryLabel, mergeScopes, runsWith, sourceOf } from "./entry";
 import { RunSettingsTab } from "./RunSettingsTab";
@@ -45,7 +46,7 @@ export const handoff: { say: string; focusEdit: boolean } = { say: "", focusEdit
 const RUNS_READ = 50;
 const GITHUB = "https://github.com/";
 
-type Read = { state: "loading" } | { state: "ok"; data: Inspected } | { state: "failed"; text: string };
+export type Read = { state: "loading" } | { state: "ok"; data: Inspected } | { state: "failed"; text: string };
 
 interface Props {
   name: string;
@@ -234,6 +235,7 @@ export function PipelinePage({ name, tab, onTab, onDeleted }: Props) {
           "overview",
           <div className="sp-pl-grid">
             <div className="sp-pl-main">
+              <CheckCard read={read} location={item.location} revision={item.revision} onRetry={() => setReads((n) => n + 1)} />
               <SectionCard title="Run history" icon="chart" section="catalog" description={`${plural(mine.length, "run", "runs")} on this pipeline, newest first`} actions={mine.length > 5 && <Button variant="default" onClick={() => onTab("runs")}>{`All ${mine.length}`}</Button>}>
                 {!loadingRuns && !runsFailed && <RunHistory runs={mine} successRate={stats.successRate} />}
                 {loadingRuns ? (

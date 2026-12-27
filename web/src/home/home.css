@@ -37,21 +37,13 @@
   border-radius: 0;
   box-shadow: inset 0 -1px 0 var(--sp-line-divider);
 }
+/* the name takes up to two lines; the version is with the source, under it */
 .sp-quick-title {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  min-width: 0;
-}
-.sp-quick-title > :not(strong) {
-  flex: none;
-}
-.sp-quick-title strong {
-  min-width: 0;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 /* Where your runs go, drawn: server, its head, the executor, with the run directory under them. */
@@ -429,11 +421,6 @@
 
 /* ---- Proposal Home H (design/ui-canvas/Proposal-Home-H.dc.html) -------------------------------- */
 
-/* compute.css draws a green dot before every .sp-state (its Online pill); a run's state has its icon */
-.sp-homepage .sp-state::before {
-  content: none;
-}
-
 /* Nothing running: one quiet line, not an empty card */
 .sp-home-quiet {
   display: flex;
@@ -654,18 +641,19 @@
 .sp-home-table th {
   white-space: nowrap;
 }
-/* the run and its pipeline give way first, cut with an ellipsis; an exact date may wrap */
-.sp-home-table tbody th,
+/* the run and its pipeline give way first, cut with an ellipsis */
+.sp-home-table tbody th {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .sp-home-table .sp-home-pipe {
-  max-width: 10rem;
+  max-width: 8rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .sp-home-table .sp-home-pipe {
   color: var(--sp-text-secondary);
-}
-.sp-home-table td:last-child {
-  white-space: normal;
 }
 .sp-home-table tbody th {
   font-size: var(--mantine-font-size-sm);
@@ -682,4 +670,26 @@
   gap: 0 var(--mantine-spacing-sm);
   min-width: 0;
   font-size: var(--mantine-font-size-xs);
+}
+
+/* The runner-offline line: its words and its link share one row, and wrap on a phone. */
+.sp-homepage > [role="status"]:empty {
+  position: absolute; /* no gap while empty, still announced (display: none would not be) */
+}
+.sp-runner-notice .mantine-Alert-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+}
+.sp-runner-notice a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}
+@media (max-width: 767px) {
+  .sp-runner-notice a {
+    min-height: 44px;
+  }
 }

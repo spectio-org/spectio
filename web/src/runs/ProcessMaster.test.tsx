@@ -2,7 +2,7 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { DETAIL, NO_RESOURCES, app, fetched, run, serve, stubStream } from "../testing";
+import { DETAIL, NO_RESOURCES, app, fetched, run, serve, stubStream, viewport } from "../testing";
 
 beforeEach(stubStream);
 afterEach(() => vi.unstubAllGlobals());
@@ -226,4 +226,23 @@ test("a finished process shows its summary: shortest, median and longest, peak m
   expect(within(p).queryByRole("grid")).toBeNull();
   await userEvent.click(within(p).getByRole("button", { name: "See the 3 tasks" }));
   await waitFor(() => expect(router.state.location.search).toEqual({ tab: "tasks", process: "NF:ALIGN" }));
+});
+
+test("once the run has ended the panel lists failed tasks, and a process with no job reads 0, not 0 yet", async () => {
+  served([proc("NF:ALIGN", { failed: 1, succeeded: 1 }), proc("NF:MERGE", {})], { [URL_]: { ...DETAIL, ...run({ state: "failed", ended_at: "2026-10-25T10:00:00Z" }), params: {} } });
+  app(`/runs/${ID}`);
+  const align = await panel("ALIGN");
+  expect(within(align).getByRole("heading", { level: 4, name: "Failed tasks" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Show process NF:MERGE" }).closest("li")).toHaveTextContent(/0 tasks(?! yet)/);
+});
+
+test("on the phone a process card counts only what is not zero", async () => {
+  viewport(390);
+  served([proc("NF:ALIGN", { failed: 1, succeeded: 1 }), proc("NF:SORT", { succeeded: 2 })]);
+  app(`/runs/${ID}`);
+  const cards = await screen.findByRole("list", { name: /processes/i });
+  const [align, sort] = ["ALIGN", "SORT"].map((n) => within(cards).getByRole("button", { name: `Open process NF:${n}` }).closest("li")!);
+  expect(align).toHaveTextContent("1 failed");
+  expect(align).not.toHaveTextContent(/running|queued|pending|retried/);
+  expect(sort).not.toHaveTextContent(/running|failed/);
 });

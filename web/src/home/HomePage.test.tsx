@@ -380,3 +380,39 @@ test("each page load asks /me, /me/notifications and /runs:summary once, though 
   FakeEventSource.last!.frame({ run_id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V3Y" });
   await waitFor(() => expect(paths.map(count)).toEqual([1, 2, 2]));
 });
+
+const RUNNER = { id: "rnr_1", host: "login1", version: "0.0.2", status: "active", online: false };
+
+test("Home says that the caller's runner is offline, with the way to reconnect it", async () => {
+  home({ "/api/v1/runners": { runners: [RUNNER, { ...RUNNER, id: "rnr_0", host: "old", status: "revoked" }] } });
+  app("/");
+  const notice = await screen.findByText("Your runner on login1 is offline.");
+  const region = notice.closest<HTMLElement>("[role=status]")!;
+  expect(within(region).getByRole("link", { name: "See how to reconnect" })).toHaveAttribute("href", "/compute");
+});
+
+test.each([
+  ["one runner of two is online", [RUNNER, { ...RUNNER, id: "rnr_2", online: true }]],
+  ["the caller has no runner", []],
+  ["the only runner is revoked", [{ ...RUNNER, status: "revoked" }]],
+])("Home has no runner notice when %s", async (_, runners) => {
+  const mock = home({ "/api/v1/runners": { runners } });
+  app("/");
+  await screen.findByRole("list", { name: "Runs by state" });
+  await vi.waitFor(() => expect(mock.mock.calls.some(([u]) => String(u).includes("/runners"))).toBe(true));
+  await new Promise((r) => setTimeout(r, 0));
+  expect(screen.queryByText(/offline/)).toBeNull();
+});
+
+test("an old finished run shows its date only, the time in the accessible name; Quick launch keeps the version with the source", async () => {
+  const old = { ...ended, started_at: "2026-01-05T08:00:00", ended_at: "2026-01-05T09:30:00", workflow: { ...ended.workflow, version: "2.1.0" } };
+  home({ ended: [old], recent: [old] });
+  app("/");
+  const finished = await screen.findByRole("region", { name: "Finished recently" });
+  const when = finished.querySelector("time")!;
+  expect(when).toHaveTextContent(/^2026-01-05$/);
+  expect(when).toHaveAttribute("aria-label", "2026-01-05 09:30");
+  const quick = await screen.findByRole("region", { name: "Quick launch" });
+  const version = await within(quick).findByText("2.1.0");
+  expect(version.closest(".sp-quick-sub")).not.toBeNull();
+});
