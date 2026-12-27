@@ -2330,3 +2330,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G6-RUNNER-WORKDIR-TAILS, G6-PILOT-SNAKEMAKE, G6-HEAD-STEP (with a new exit check) and G6-RUNNER-NO-SLURM. The invitations no longer wait for a lot: they wait for an instance with the new build and one real sign-in without the admin role. G6-RUNNER-PATH stays proposed.
 - **Why.** The web walk passed 13 of 14 steps, and the open one would not stop a pilot. A failed central run still shows no log tail, a slow start looks like a hang, and Snakemake has never been launched from a central server.
 - **Where.** [Steering review 2026-12-26 07:25](../reviews/steering-2026-12-26-0725.md), inbox #266 and #271.
+
+## 2026-12-27 — Steering 03:45: repair the queue, open rounds 21 and 22, fix the conda builds first (assumed: steering)
+
+- **Decided.** Repaired `.autopilot/queue.d/G4-R20-RERUN.yaml`. G3-RED-NF no longer depends on the state entry of G4-R20-RERUN, which is merged (`d206cc2b`). G3-RED-SMK now waits for G4-ENV-PREFIX-JOBS. Admitted G6-RUNNER-NO-SLURM-LAND (continues the branch of G6-RUNNER-NO-SLURM), T17-QUEUE-GUARD, G4-ENV-PREFIX-JOBS, G6-SLURM-DEFAULT-TIME and G6-DEFAULT-USABLE-PROFILE. G4-R20-LEFT stays proposed.
+- **Why.** One malformed file stopped the whole queue. In round 20, parallel jobs broke a conda environment by building it at the same time; round 22 has 45 Snakemake pipelines, and 458 environments were deleted on 26 December.
+- **Where.** [Steering review 2026-12-27 03:45](../reviews/steering-2026-12-27-0345.md), inbox #272 and #274.

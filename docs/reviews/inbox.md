@@ -3385,6 +3385,7 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **(c)** Leave it; the guide says it (done in this lot).
 
 **Recommendation:** (a). **Assumed** — pending Thomas: the successor G6-SLURM-DEFAULT-TIME builds it.
+**Update (steer, 2026-12-27):** that lot is admitted, with tests as its check. *Assumed: steering:* (a).
 
 ### #273 · Added engine packages are not found by a Snakefile that looks next to `snakemake` (G4-R20-RERUN, 2026-12-27)
 
@@ -3395,3 +3396,11 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **(c)** Let an administrator declare a second Snakemake command that already holds the package, chosen at launch.
 
 **Recommendation:** (a) for now: one known pipeline needs it. **Assumed** — pending Thomas; nothing is built.
+
+### #274 · Two finished tasks still show as "running" in the autopilot state (steer, 2026-12-27)
+
+- **What:** round 20 merged a queue file with a syntax fault (an unquoted `: `). Until this review repaired it, the driver could read no lot: it could not record that G4-R20-RERUN is done (merged, `d206cc2b`), and it refused G6-RUNNER-NO-SLURM, whose own check passed in its session, with "no exit_check found". Both still read `running` in `.autopilot/state.json`, which a steering review may not edit.
+- **Options:** (a) you, or a session you open, run in `wt/autopilot-driver`: `uv run -q --with pyyaml python3 tools/autopilot/ready.py --mark G4-R20-RERUN --status done`; (b) leave it: only the counts are wrong.
+- **Recommendation:** (a), when convenient. Nothing waits for it: round 21 no longer depends on that entry, because the merge is in the history, and the second task continues as G6-RUNNER-NO-SLURM-LAND. *Assumed: steering:* (b) until then.
+- **Prevention:** lot T17-QUEUE-GUARD makes the driver skip a broken file and refuse it before the merge.
+- **State:** open.
