@@ -1,11 +1,12 @@
 import { ActionIcon, Button } from "@mantine/core";
-import { useMemo, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { type AdminRunnerRow, listAllRunners, revokeRunner } from "../api";
 import { Icon } from "../icons";
 import { AdminTable, type AdminTableColumn } from "../shell/table/AdminTable";
 import { EmptyState, ErrorPanel, SkeletonRows } from "../shell/States";
-import { Tag } from "../shell/ui";
-import { AdminPage } from "./AdminPage";
+import { usePhone } from "../shell/layout";
+import { SectionCard, Tag } from "../shell/ui";
 import { BulkActionModal } from "./BulkActionModal";
 import { ConfirmModal } from "./ConfirmModal";
 import { Facts } from "./Facts";
@@ -22,10 +23,17 @@ const connectionTag = (r: AdminRunnerRow) => <Tag tone={r.online ? "ok" : "dange
 
 const canRevoke = (r: AdminRunnerRow) => r.status !== "revoked";
 
-/** Runners (P4 §3): every user's runner (`GET /admin/runners`), with its owner and state. Revoke ends a
- * runner's credential; it connects again only with a new registration token from its owner's Profile. */
-export function RunnersPage() {
+/** Health's Runners section (P4 §3): every user's runner (`GET /admin/runners`), with its owner and state.
+ * Revoke ends a runner's credential; it connects again only with a new registration token from its owner's Profile. */
+export function RunnersCard() {
   const { data, error, load } = useLoad(read);
+  const phone = usePhone();
+  const here = useRouterState({ select: (s) => s.location.hash === "runners" });
+  const top = useRef<HTMLDivElement>(null);
+  // `/admin/health#runners` (the nav, and the old `/admin/runners`) lands on this section
+  useEffect(() => {
+    if (here) top.current?.scrollIntoView?.();
+  }, [here]);
   const { nameOf: ownerOf } = useDirectory();
   const columns = useMemo<AdminTableColumn<AdminRunnerRow, Col>[]>(
     () => [
@@ -65,7 +73,8 @@ export function RunnersPage() {
     [],
   );
   return (
-    <AdminPage title="Runners" sub={data?.length ? `${data.filter((r) => r.online).length} of ${data.length} online` : "Where runs launch: a runner is one user's login node"} icon="terminal">
+    <div ref={top}>
+    <SectionCard id="runners" title="Runners" description={data?.length ? `${data.filter((r) => r.online).length} of ${data.length} online` : "Where runs launch: a runner is one user's login node"} icon="terminal" section="home" collapsible={!phone}>
       {error ? (
         <ErrorPanel onRetry={load}>The runners could not be read. {error}</ErrorPanel>
       ) : !data ? (
@@ -131,6 +140,7 @@ export function RunnersPage() {
         onDone={load}
         onClose={() => setBulk(null)}
       />
-    </AdminPage>
+    </SectionCard>
+    </div>
   );
 }
