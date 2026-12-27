@@ -323,6 +323,7 @@ const OPTIONAL: Record<string, string[]> = {
   Run: ["preparing_step"],
   RunDetail: ["owner_principal_id", "preparing_step"],
   RunEnvironment: ["config_layers"],
+  Me: ["paths"],
   TemplateWorkflow: ["nxf_syntax_parser", "params_file", "targets", "workdir", "workflow_profile"],
 };
 

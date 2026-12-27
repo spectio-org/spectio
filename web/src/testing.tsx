@@ -30,7 +30,7 @@ type Answer = unknown | ((url: URL, init?: RequestInit) => Response | Promise<Re
 /** `fetch` answered by the first key that the request's path and query start with; 404
  * otherwise. Returns the mock, whose calls hold each URL. */
 export function serve(answers: Record<string, Answer>) {
-  const all: Record<string, Answer> = { "/api/v1/version": VERSION, "/api/v1/catalog": NO_CATALOG, ...answers };
+  const all: Record<string, Answer> = { "/api/v1/version": VERSION, "/api/v1/catalog": NO_CATALOG, "/api/v1/tokens": { items: [] }, ...answers };
   const mock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), "http://127.0.0.1");
     const key = Object.keys(all)

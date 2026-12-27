@@ -669,13 +669,14 @@
   grid-template-columns: 1fr;
   gap: var(--mantine-spacing-xs);
 }
-.sp-facts-rows > div {
+/* two classes: compute.css stacks `.sp-facts > div`, and loads after this sheet once Compute was seen */
+.sp-facts.sp-facts-rows > div {
   display: grid;
   grid-template-columns: 9rem minmax(0, 1fr);
   align-items: baseline;
   gap: var(--mantine-spacing-md);
 }
-.sp-facts-rows dd {
+.sp-facts.sp-facts-rows dd {
   margin: 0;
   font-size: var(--mantine-font-size-sm);
 }

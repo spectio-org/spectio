@@ -3,8 +3,10 @@ Profile page (ui-spec §4.10.1, api §5.8; FU-P3-112).
 
 Single-user mode: the principal is the Unix user the server runs as. Behind the session, as
 every route; it answers paths only, never a secret, a token or a file's contents, and
-`Cache-Control: no-store`. `expires_at` is when the session ends if it is not used again: its idle
-time, or its absolute lifetime when that comes first (#375).
+`Cache-Control: no-store`. With several users (central mode) the server's folders are not the
+caller's: `paths` is null for everyone, admins included (Health names what an admin needs).
+`expires_at` is when the session ends if it is not used again: its idle time, or its absolute
+lifetime when that comes first (#375).
 
 P4 §4: `principal` also names who the caller is in multi-user mode — id, email, display name,
 instance role and the groups the caller belongs to, the ones a run can be shared with. Single
@@ -80,10 +82,14 @@ def me(request: Request, response: Response) -> dict[str, Any]:
             "started_at": None if span is None else span[0].isoformat(),
             "expires_at": None if span is None else span[1].isoformat(),
         },
-        "paths": {
-            "config_file": str(config_path()),
-            "data_dir": str(state.settings.data_dir),
-            "db_dir": str(Path(state.writer.engine.url.database).parent),
-            "observed_dir": str(Path.home() / ".spectio" / "observed"),
-        },
+        "paths": None if state.central is not None else _paths(state),
+    }
+
+
+def _paths(state: Any) -> dict[str, str]:
+    return {
+        "config_file": str(config_path()),
+        "data_dir": str(state.settings.data_dir),
+        "db_dir": str(Path(state.writer.engine.url.database).parent),
+        "observed_dir": str(Path.home() / ".spectio" / "observed"),
     }

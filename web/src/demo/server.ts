@@ -467,10 +467,45 @@ const PORTRAIT =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#cfe0f5"/><circle cx="32" cy="25" r="11" fill="#e6b998"/><path d="M10 64c2-17 12-23 22-23s20 6 22 23z" fill="#3b6ea5"/><path d="M20 24c0-9 6-14 12-14s12 5 12 14c-3-5-7-7-12-7s-9 2-12 7z" fill="#5a3a2a"/></svg>',
   );
 
+const daysFromNow = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+const demoToken = (id: string, name: string, over: Record<string, unknown> = {}) => ({
+  ...{ id, name, scopes: ["runs:read"], created_at: daysFromNow(-20), expires_at: daysFromNow(200) },
+  ...{ revoked_at: null as string | null, last_used_at: null as string | null, last_ip: null as string | null },
+  ...over,
+});
+let TOKENS = [
+  demoToken("tok_1", "Nightly script", { scopes: ["runs:launch", "runs:read"], last_used_at: daysFromNow(-0.1), last_ip: "192.0.2.14" }),
+  demoToken("tok_2", "Team display", { expires_at: daysFromNow(3.5), last_used_at: daysFromNow(-0.003), last_ip: "192.0.2.30" }),
+  demoToken("tok_3", "Laptop", { created_at: daysFromNow(-5) }),
+  demoToken("tok_4", "Old laptop", { expires_at: daysFromNow(-15) }),
+  demoToken("tok_5", "First test", { revoked_at: daysFromNow(-37) }),
+];
+
+/** `GET /me` and the access tokens, one user or several (`?admin`). The secret is a fixed, fake text. */
+function accountAnswer(path: string, method: string, body?: string): Response | null {
+  if (path === "/me" && method === "GET") {
+    const who = ADMIN_DEMO
+      ? { user: "ada", uid: 1, id: "usr_ada", email: "ada@example.com", display_name: "Ada Lovelace", role: "admin", groups: [{ id: "grp_1", name: "Imaging", role: "member" }, { id: "grp_2", name: "Teaching", role: "tutor" }], avatar_url: PHOTO ? PORTRAIT : null, avatar_source: PHOTO ? "provider" : null, avatar_has_provider: PHOTO }
+      : { user: "ada", uid: 1000, role: "admin", groups: [], avatar_url: null, avatar_source: null, avatar_has_provider: false };
+    const paths = ADMIN_DEMO ? null : { config_file: "/home/ada/.spectio/spectio.toml", data_dir: "/home/ada/.spectio", db_dir: "/home/ada/.spectio/db", observed_dir: "/home/ada/.spectio/observed" };
+    return json(200, { principal: who, session: { started_at: daysFromNow(-0.1), expires_at: daysFromNow(7) }, paths });
+  }
+  if (path === "/tokens" && method === "GET") return json(200, { items: TOKENS });
+  if (path === "/tokens" && method === "POST") {
+    const asked = JSON.parse(body ?? "{}");
+    const made = demoToken(`tok_${TOKENS.length + 1}`, asked.name, { scopes: asked.scopes, created_at: daysFromNow(0), expires_at: daysFromNow(asked.expires_in_days) });
+    TOKENS = [...TOKENS, made];
+    return json(201, { ...made, token: "spt_EXAMPLE-NOT-A-REAL-TOKEN" });
+  }
+  if (path.startsWith("/tokens/") && method === "DELETE") {
+    TOKENS = TOKENS.map((t) => (path === `/tokens/${t.id}` ? { ...t, revoked_at: daysFromNow(0) } : t));
+    return json(200, null);
+  }
+  return null;
+}
+
 function adminAnswer(path: string): Response | null {
   if (path === "/auth/config") return json(200, { mode: "central", methods: ["oidc"], providers: [{ id: "embl", label: "EMBL" }] });
-  if (path === "/me")
-    return json(200, { principal: { user: "ada", uid: 1, id: "usr_ada", email: "ada@example.com", display_name: "Ada Lovelace", role: "admin", groups: [], avatar_url: PHOTO ? PORTRAIT : null, avatar_source: PHOTO ? "provider" : null, avatar_has_provider: PHOTO }, session: { started_at: null, expires_at: null }, paths: { config_file: "", data_dir: "", db_dir: "", observed_dir: "" } });
   if (path === "/admin/users") return json(200, { items: PEOPLE });
   if (path === "/admin/groups") return json(200, { items: GROUPS });
   if (path === "/admin/audit") return json(200, { items: AUDIT, next: null });
@@ -676,6 +711,8 @@ export function answer(url: URL, method = "GET", body?: string): Response {
   if (gate) return gate;
   const layer = layerAnswer(path, q, method, body);
   if (layer) return layer;
+  const account = accountAnswer(path, method, body);
+  if (account) return account;
   if (method !== "GET") return json(403, { type: "/problems/forbidden", title: "Read-only demo", detail: "This demo does not launch, stop or change runs." });
   if (path === "/performance:summary") return json(200, demoSummary(histories(), q));
   if (path === "/performance/attempts") return json(200, demoAttempts(histories(), q));
