@@ -312,7 +312,15 @@ def queue_lots(f: pathlib.Path) -> list[dict]:
     lots = (data.get("lots") or []) if isinstance(data, dict) else None
     if not isinstance(lots, list) or not all(isinstance(l, dict) and isinstance(l.get("id"), str) for l in lots):
         raise ValueError("lots is not a list of mappings with an id")
+    if f.parent.name == "queue.d":  # queue.yaml keeps a rejected lot that has none
+        for lot in lots:
+            require(lot, "track")
     return lots
+
+
+def require(lot: dict, key: str) -> None:
+    if not isinstance(lot.get(key), str) or not lot[key].strip():
+        raise ValueError(f"{lot['id']}: no {key}")
 
 
 def check_queue(f: pathlib.Path) -> int:
@@ -322,9 +330,8 @@ def check_queue(f: pathlib.Path) -> int:
             needs = lot.get("needs") or []
             if lot.get("status") != "proposed":
                 raise ValueError(f"{lot['id']}: status is not 'proposed'")
-            for key in ("brief", "exit_check"):
-                if not isinstance(lot.get(key), str) or not lot[key].strip():
-                    raise ValueError(f"{lot['id']}: no {key}")
+            for key in ("track", "brief", "exit_check"):
+                require(lot, key)
             if not isinstance(needs, list) or not all(n in NEEDS for n in needs):
                 raise ValueError(f"{lot['id']}: needs {needs!r} is not a list of {', '.join(NEEDS)}")
     except ValueError as e:

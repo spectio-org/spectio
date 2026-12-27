@@ -2342,3 +2342,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** The candidate lists and the module plan go before the two G6 lots, and G3-RED-SMK (round 22) also waits for G3-MODULE-PREP. G3-RED-NF-REST and G4-R20-LEFT are merged into G3-RED-SMK, whose cap becomes $11; the learnMSA build is dropped. Admitted T17-QUEUE-TRACK. The tracks of G3 and G4 are not paused, although both drift for the second review in a row.
 - **Why.** Thomas asked today for 100 whole pipelines per engine before 4 January; Nextflow is at 66 and Snakemake at 52. The rounds run one at a time, so small cluster lots cost a slot each. A queued lot with no track still stops the driver.
 - **Where.** [Steering review 2026-12-27 12:52](../reviews/steering-2026-12-27-1252.md), inbox #276.
+
+## 2026-12-27 — Steering 13:35: write the plans of the next rounds while the cluster is out of reach (assumed: steering)
+
+- **Decided.** Admitted G3-R23-PLAN (rounds 23 and 26), G3-R24-PLAN (rounds 24 and 27), G3-CLASSIFY-KIND and G6-PILOT-DEFAULT-TIME. Rounds 23, 24 and 25 wait for the lot that prepares them. New corpus pipelines are not flagged `off_catalog` in the plans. Each Snakemake round adds up its files before launching and stays under 10 million.
+- **Why.** The VPN is down, so no round can start; plans written now save cluster time. The flag would have changed the total that G4 is measured on. The new Snakemake environments could exceed the room left on `/scratch`; deleting is Thomas's decision.
+- **Where.** [Steering review 2026-12-27 13:35](../reviews/steering-2026-12-27-1335.md), inbox #276 and #277.

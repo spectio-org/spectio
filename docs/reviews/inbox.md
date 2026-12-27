@@ -2569,7 +2569,7 @@ From the [spikes round](spikes.md): the differences that T2, T3, T4 and T7 measu
 ### #168 · Decided: login1 span for the four-week goals (Thomas, 2026-12-15)
 
 - **What:** the span that opens `needs: cluster` lots for autopilot v2 ([decision log 2026-12-15](../decisions/log.md)).
-- cluster_ok: 2026-12-16 → 2027-01-12 (≤5 runs, ≤3 pre-pulls since 2026-12-19, Thomas; was ≤3 and ≤2; /scratch/tweber only)
+- cluster_ok: 2026-12-16 → 2027-01-12 (≤10 runs until 2027-01-04, then ≤5 again, Thomas 2026-12-27; ≤5 runs, ≤3 pre-pulls since 2026-12-19, Thomas; was ≤3 and ≤2; /scratch/tweber only)
 - **State:** decided.
 
 ### #169 · Assumed: tracks the loop leaves alone while a manual session owns them (T17, 2026-12-15)
@@ -3392,6 +3392,7 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 
 **Recommendation:** (a). **Assumed** — pending Thomas: the successor G6-SLURM-DEFAULT-TIME builds it.
 **Update (steer, 2026-12-27):** that lot is admitted, with tests as its check. *Assumed: steering:* (a).
+**Update (steer, 2026-12-27 13:35):** built (`cd2bc4b0`), tested in code only. Side effect: a Nextflow launch with no error strategy of its own now also gets one retry, with twice the memory and time. G6-PILOT-DEFAULT-TIME will try it on the cluster.
 
 ### #273 · Added engine packages are not found by a Snakefile that looks next to `snakemake` (G4-R20-RERUN, 2026-12-27)
 
@@ -3423,5 +3424,13 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **What:** Nextflow is at 66 and Snakemake at 52. The queued rounds hold about 50 new Nextflow pipelines for the 34 missing, and about 105 Snakemake ones (45 of them red today) for the 48 missing. Round 21 turned 12 of 19 green in about nine hours. At that rate Nextflow comes close and Snakemake probably falls short. A round starts only while the Mac reaches `login1`, and round 21 lost its last result when it did not.
 - **Options:** (a) keep the six rounds in their order, keep the VPN up day and night, and report the real figure on 4 January; (b) run the single modules (round 25) last, so that whole pipelines get the days first; (c) move the date to 12 January, the end of the period.
 - **Recommendation:** (a), and (b) if round 22 ends after 30 December. *Assumed: steering:* (a).
+- **Update (steer, 2026-12-27 13:35):** the VPN is down, so round 22 has not started. The candidate lists are ready (61 Nextflow, 48 Snakemake) and the launch plans are being written meanwhile. The room for files on `/scratch` is a second limit: #277.
 - **Also assumed:** G3 and G4 are drifting for the second review in a row, and the steering rule would pause their tracks. They go on, because you queued these rounds yourself today.
 - **State:** open.
+
+### #277 · May the corpus rounds clean up after themselves on `/scratch`? (steer, 2026-12-27)
+
+- **What:** about 7.4 million files today, and no round starts above 10 million. One conda environment holds about 16 800 files. The 48 new Snakemake pipelines name 242 environment files (up to about 4.1 million files) and the 92 Snakemake modules up to about 1.5 million more, besides round 22. These are upper bounds, but the Snakemake rounds will probably stop partway for lack of room. Every deletion needs your OK today, and the rounds also run at night.
+- **Options:** (a) a standing OK until 12 January, only for what Spectio's own rounds made: after each round, once its results are in the repository, a SLURM job deletes by full path the `work/` of its ended runs and the conda environments that no queued round needs. The list is saved first; `launch/`, the image cache and the test data stay. (b) You approve one list after each round; a round waits for your answer when there is no room. (c) Raise our own limit from 10 to 13 million; the cluster mails above 15 million.
+- **Recommendation:** (a). The cost: a pipeline run again later builds its environments again.
+- **State:** open, **not assumed**: deleting is yours to allow. Until then, each round launches only the rows that keep the total under 10 million. Answering (a) or (b) also settles #275.

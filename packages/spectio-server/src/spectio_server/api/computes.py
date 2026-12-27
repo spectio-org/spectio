@@ -141,7 +141,8 @@ def profiles_view(
     request: Request,
 ) -> tuple[envfile.File[ExecutionProfile], list[PEntry], str]:
     """The file, every profile listed (built-ins first) and the default: the file's, else the
-    built-in of the server's kind (the runner's, in central mode)."""
+    first usable built-in: that of the server's kind (the runner's, in central mode), or `local`
+    where its `slurm` is not usable."""
     runner = runner_files(request)
     if runner is not None:
         found, built, executor = runner.profiles, runner.builtins, runner.executor
@@ -152,7 +153,8 @@ def profiles_view(
         built, executor = builtins(state.settings), state.settings.executor
     entries: list[PEntry] = [(b.profile, True) for b in built]
     entries += [(p, False) for p in found.entries]
-    return found, entries, found.default or executor
+    usable = next((b.profile.name for b in built if b.usable), executor)
+    return found, entries, found.default or usable
 
 
 def _compute_item(entry: CEntry) -> dict[str, Any]:
