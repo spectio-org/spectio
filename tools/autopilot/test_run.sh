@@ -75,7 +75,7 @@ case "$prompt" in
     [ "$mode" = slow ] && { sleep 6; exit 0; }
     echo "out of $id" > out.txt
     mkdir -p .autopilot/queue.d
-    printf 'lots:\n  - id: %s-NEXT\n    status: proposed\n    proposed_by: %s\n' "$id" "$id" > ".autopilot/queue.d/$id.yaml"
+    printf 'lots:\n  - id: %s-NEXT\n    status: proposed\n    brief: lots/next.md\n    exit_check: "true"\n    proposed_by: %s\n' "$id" "$id" > ".autopilot/queue.d/$id.yaml"
     git add -A && git commit -q -m "work for $id"
     [ "$mode" = nohandoff ] || printf '# Did %s\nsecond line\n' "$id" > "$SPECTIO_BRIEFS/handoffs/handoff-$id.md"
     result "All done.\\nsuccessors: queued";;
@@ -127,7 +127,7 @@ setup
 mkfix() { # mkfix name: a passing fixture worktree + stream for lot A1
   FX="$T/fx/$1"; mkdir -p "$FX/.autopilot/queue.d"
   echo x > "$FX/out.txt"
-  printf 'lots:\n  - id: A1-NEXT\n    proposed_by: A1\n' > "$FX/.autopilot/queue.d/A1.yaml"
+  printf 'lots:\n  - id: A1-NEXT\n    status: proposed\n    brief: lots/next.md\n    exit_check: "true"\n    proposed_by: A1\n' > "$FX/.autopilot/queue.d/A1.yaml"
   printf '# Did A1\nline\n' > "$T/briefs/handoffs/handoff-A1.md"
   printf '{"type":"result","is_error":false,"result":"All done.\\nsuccessors: queued","total_cost_usd":0.1}\n' > "$FX/stream.jsonl"
 }
@@ -151,7 +151,7 @@ mkfix f; rm "$FX/.autopilot/queue.d/A1.yaml"; printf '# Did A1\nsuccessors: none
 check "lotcheck: 'successors: none —' passes" test "$LCRC" -eq 0
 mkfix t; printf '\033]0;claude · lot\007{"type":"system","subtype":"hook_started"}\n{"type":"result","is_error":false,"result":"All done.","total_cost_usd":0.1}\n' > "$FX/stream.jsonl"; lc
 check "lotcheck: a terminal title escape before the first JSON line is ignored" test "$LCRC" -eq 0
-mkfix u; printf 'lots:\n  - {id: A1-NEXT, status: proposed, proposed_by: A1, track: T3}\n' > "$FX/.autopilot/queue.d/A1.yaml"; lc
+mkfix u; printf 'lots:\n  - {id: A1-NEXT, status: proposed, proposed_by: A1, track: T3, brief: lots/next.md, exit_check: "true"}\n' > "$FX/.autopilot/queue.d/A1.yaml"; lc
 check "lotcheck: successors in flow-style YAML pass" test "$LCRC" -eq 0
 mkfix w; printf 'lots: []\n' > "$FX/.autopilot/queue.d/A1.yaml"; lc
 check "lotcheck: an empty queue file passes" test "$LCRC" -eq 0

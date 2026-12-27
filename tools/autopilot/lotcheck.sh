@@ -11,6 +11,8 @@
 #   successors   <worktree>/.autopilot/queue.d/<lot>.yaml exists (even `lots: []`: the lot decided it has
 #                no successor), or the handoff has a line "successors: none…" (any case, optional leading
 #                "- " and "**", e.g. "**Successors:** none.")
+#                An existing queue file must also pass `ready.py --check-queue`: it parses, each lot has id,
+#                status: proposed, brief, exit_check, and needs holds only names ready.py knows
 #   question     the last non-empty line of the final result text does not end with "?"
 #   is_error     the stream has a result line and it is not is_error
 #   docs         when the lot changed docs/ or mkdocs*.yml: `mkdocs build --strict -f mkdocs.dev.yml` passes
@@ -72,7 +74,9 @@ fi
 qfile="$wt/.autopilot/queue.d/$id.yaml"
 # An existing queue file is the decision, even with `lots: []`; else a "successors: none" line in the handoff.
 if [ -f "$qfile" ]; then
-  :
+  # A faulty file must fail here, before the merge (inbox #274).
+  why=$(uv run -q --with pyyaml python3 "$HERE/ready.py" --check-queue "$qfile" 2>&1) ||
+    f successors "$(printf '%s' "$why" | tail -n 1 | cut -c1-300)"
 elif [ -f "$handoff" ] && grep -Eqi '^[-*[:space:]]*successors:\**[[:space:]]*none' "$handoff"; then
   :
 else

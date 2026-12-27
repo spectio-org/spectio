@@ -13,6 +13,7 @@ Autopilot v2 (docs/research/autopilot-v2-2026-12-15.md, contract briefs/t17-inte
   ready.py --auto [--json | --dry-run] [--slots N] [--only ID,ID]
   ready.py --lot ID --json          exit 0 ready, 3 not ready, 2 unknown
   ready.py --mark ID --status S [--note TEXT]
+  ready.py --check-queue FILE       exit 1 and one reason line when a lot's successor file is faulty
 Env overrides: AUTOPILOT_ROOT, AUTOPILOT_LOCKS, AUTOPILOT_TODAY, AUTOPILOT_K8S=up|down,
 AUTOPILOT_VPN=up|down, SPECTIO_BRIEFS. Without --auto/--lot/--mark the legacy behaviour is unchanged
 and `kind: lot` steps are ignored.
@@ -147,6 +148,7 @@ def legacy(args) -> int:
 MODELS = {"opus": "opus", "sonnet": "sonnet", "refract-box": "sonnet"}  # refract-box: the skill dispatches
 STATUSES = ("pending", "running", "done", "failed", "blocked", "waiting_human", "skipped")
 DONE = ("done", "skipped")
+NEEDS = ("cluster", "box", "k8s", "vpn", "thomas")  # what need_reasons knows
 LINE = r"(?m)^[\s>*`\-]*"  # an inbox line, possibly a list item or quoted
 
 
@@ -298,18 +300,62 @@ def lot_fields(raw: dict, source: str, wave: str) -> dict:
             "model": MODELS.get(raw.get("route", "sonnet"), "sonnet"), "source": source, "wave": wave}
 
 
-def load_lots(pipeline: dict) -> list[dict]:
-    """Pipeline order, then queue order; the first definition of an id wins."""
+def queue_lots(f: pathlib.Path) -> list[dict]:
+    """The lots of one queue file; ValueError with a one-line reason when the file is malformed."""
+    try:
+        data = yaml.safe_load(f.read_text())
+    except (yaml.YAMLError, ValueError) as e:
+        mark = getattr(e, "problem_mark", None)
+        raise ValueError("does not parse" + (f" (line {mark.line + 1})" if mark else "")) from None
+    if data is None:
+        return []
+    lots = (data.get("lots") or []) if isinstance(data, dict) else None
+    if not isinstance(lots, list) or not all(isinstance(l, dict) and isinstance(l.get("id"), str) for l in lots):
+        raise ValueError("lots is not a list of mappings with an id")
+    return lots
+
+
+def check_queue(f: pathlib.Path) -> int:
+    """What lotcheck.sh asks of a lot's own successor file, before the merge."""
+    try:
+        for lot in queue_lots(f):
+            needs = lot.get("needs") or []
+            if lot.get("status") != "proposed":
+                raise ValueError(f"{lot['id']}: status is not 'proposed'")
+            for key in ("brief", "exit_check"):
+                if not isinstance(lot.get(key), str) or not lot[key].strip():
+                    raise ValueError(f"{lot['id']}: no {key}")
+            if not isinstance(needs, list) or not all(n in NEEDS for n in needs):
+                raise ValueError(f"{lot['id']}: needs {needs!r} is not a list of {', '.join(NEEDS)}")
+    except ValueError as e:
+        print(f"{f.name}: {e}")
+        return 1
+    return 0
+
+
+def load_lots(pipeline: dict, skipped: list | None = None) -> list[dict]:
+    """Pipeline order, then queue order; the first definition of an id wins.
+    A malformed queue.d file is named on stderr, added to `skipped` and left out."""
     lots = {}
     for wave in pipeline["waves"]:
         for step in wave["steps"]:
             if step["kind"] == "lot":
                 lots.setdefault(step["id"], lot_fields(step, "pipeline", wave["id"]))
-    queue_files = [ROOT / ".autopilot/queue.yaml", *sorted((ROOT / ".autopilot/queue.d").glob("*.yaml"))]
-    for f in queue_files:
-        if f.is_file():
-            for raw in (yaml.safe_load(f.read_text()) or {}).get("lots") or []:
-                lots.setdefault(raw["id"], lot_fields(raw, "queue", "queue"))
+    main_queue = ROOT / ".autopilot/queue.yaml"
+    for f in [main_queue, *sorted((ROOT / ".autopilot/queue.d").glob("*.yaml"))]:
+        if not f.is_file():
+            continue
+        try:
+            found = queue_lots(f)
+        except ValueError as e:
+            if f == main_queue:
+                raise
+            print(f"skipped queue file {f.relative_to(ROOT)}: {e}", file=sys.stderr)
+            if skipped is not None:
+                skipped.append(f)
+            continue
+        for raw in found:
+            lots.setdefault(raw["id"], lot_fields(raw, "queue", "queue"))
     return list(lots.values())
 
 
@@ -349,7 +395,8 @@ def auto(args) -> int:
     retries = pipeline.get("defaults", {}).get("retries", 2)
     ctx = make_ctx(main_checkout())
     only = set(args.only.split(",")) if args.only else None
-    lots = [l for l in load_lots(pipeline) if not only or l["id"] in only]
+    skipped = []
+    lots = [l for l in load_lots(pipeline, skipped) if not only or l["id"] in only]
 
     ready, blocked, counts = [], [], {"done": 0, "running": 0}
     for lot in lots:
@@ -370,7 +417,8 @@ def auto(args) -> int:
     paused = sorted({p.name[len("paused-"):] for p in ctx.locks.glob("paused-*")} if ctx.locks.is_dir() else [])
 
     line = (f"AUTOPILOT v2  lots: ready={len(ready)} blocked={len(blocked)} done={counts['done']} "
-            f"running={counts['running']}" + budget_suffix())
+            f"running={counts['running']}" + (f" skipped_queue_files={len(skipped)}" if skipped else "")
+            + budget_suffix())
     if args.json:
         print(json.dumps({"status_line": line, "batch": batch, "ready": ready,
                           "blocked": [{"id": b["id"], "reasons": b["reasons"]} for b in blocked],
@@ -448,7 +496,10 @@ def main() -> int:
     ap.add_argument("--mark", metavar="ID", help="v2: record a lot's status")
     ap.add_argument("--status", choices=STATUSES)
     ap.add_argument("--note", default="")
+    ap.add_argument("--check-queue", metavar="FILE", type=pathlib.Path, help="v2: validate a successor file")
     args = ap.parse_args()
+    if args.check_queue:
+        return check_queue(args.check_queue)
     if args.mark:
         if not args.status:
             ap.error("--mark needs --status")
