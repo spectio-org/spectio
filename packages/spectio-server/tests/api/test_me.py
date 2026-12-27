@@ -87,6 +87,14 @@ def test_me_names_the_caller_in_central_mode(central: SimpleNamespace) -> None:
     assert dave["id"] == central.ids["dave"] and dave["role"] == "admin"
 
 
+def test_me_keeps_the_server_folders_with_several_users(central: SimpleNamespace) -> None:
+    """ui-spec §4.10: the folders are the server's, not the caller's; an admin (dave) gets none."""
+    for name in ("alice", "dave"):
+        answer = central.clients[name].get(ME)
+        assert answer.json()["paths"] is None
+        assert str(central.settings.data_dir) not in answer.text
+
+
 def test_me_reports_the_group_role(central: SimpleNamespace) -> None:
     """`principal.groups[].role` is the caller's role in each group: the smoke's role-tutor step
     keys on it (decision 2026-12-09, `tutor` is a group role)."""

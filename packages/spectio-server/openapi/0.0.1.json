@@ -4338,7 +4338,14 @@
         "description": "`GET /me` in 0.0.1 (api \u00a75.8): paths only, never a secret or a file's contents.",
         "properties": {
           "paths": {
-            "$ref": "#/components/schemas/MePaths"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MePaths"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "principal": {
             "$ref": "#/components/schemas/Principal"
@@ -4349,8 +4356,7 @@
         },
         "required": [
           "principal",
-          "session",
-          "paths"
+          "session"
         ],
         "title": "Me",
         "type": "object"

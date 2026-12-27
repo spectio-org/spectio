@@ -938,7 +938,7 @@ class Me(BaseModel):
 
     principal: Principal
     session: MeSession
-    paths: MePaths
+    paths: MePaths | None = None  # null with several users: the server's folders are not theirs
 
 
 class GpuKind(BaseModel):

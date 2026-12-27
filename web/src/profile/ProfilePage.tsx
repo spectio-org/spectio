@@ -30,7 +30,7 @@ const SUB_CENTRAL = "Your account on this server";
 const SIGNED_OUT =
   "Signed out of this session. To sign in again, open the link that spectio serve printed, or run spectio login --print-link.";
 
-const PATHS: { key: keyof Me["paths"]; label: string; what: string }[] = [
+const PATHS: { key: keyof NonNullable<Me["paths"]>; label: string; what: string }[] = [
   { key: "config_file", label: "Config file", what: "the config file path" },
   { key: "data_dir", label: "Data directory", what: "the data directory path" },
   { key: "db_dir", label: "Database directory", what: "the database directory path" },
@@ -167,7 +167,7 @@ function Identity({ me, focus, onChanged }: { me: Me; focus: boolean; onChanged:
   );
 }
 
-function Paths({ paths }: { paths: Me["paths"] }) {
+function Paths({ paths }: { paths: NonNullable<Me["paths"]> }) {
   const phone = usePhone();
   const [said, setSaid] = useState("");
   const [copied, setCopied] = useState("");
@@ -343,7 +343,7 @@ export function AccountPage() {
             </p>
           </Card>
           )}
-          <Paths paths={me.paths} />
+          {me.paths && <Paths paths={me.paths} />}
         </>
       )}
       <Theme />
