@@ -1,4 +1,4 @@
-/* The admin pages: a section nav, then paper panels (master-detail for Users and Groups). */
+/* The admin pages: a section nav, then the section's card, its table opening each row in place. */
 .sp-admin {
   max-width: 1360px;
 }
@@ -60,61 +60,6 @@
   outline-offset: 2px;
 }
 
-/* The paper panels every section is drawn on */
-.sp-admin-panel {
-  min-width: 0;
-  padding: var(--mantine-spacing-md);
-  border-radius: var(--mantine-radius-lg);
-  background: var(--sp-surface-raised);
-  box-shadow: var(--sp-shadow);
-}
-.sp-admin-panel .sp-atable-frame {
-  border: 1px solid var(--sp-line-hairline);
-  box-shadow: none;
-  background: none;
-}
-.sp-admin-panel .sp-atable-embedded .sp-atable-frame {
-  border: 0;
-}
-.sp-admin-split {
-  display: grid;
-  grid-template-columns: minmax(380px, 1fr) minmax(0, 1fr);
-  gap: var(--mantine-spacing-md);
-  align-items: stretch;
-}
-.sp-admin-master,
-.sp-admin-detail {
-  min-height: 420px;
-}
-.sp-admin-pick {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mantine-spacing-xs);
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--sp-text-primary);
-  font: inherit;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-  overflow-wrap: break-word;
-}
-.sp-admin-pick .sp-icon,
-.sp-admin-who .sp-icon {
-  flex: none;
-  color: var(--sp-text-muted);
-}
-.sp-admin-pick:focus-visible {
-  outline: 2px solid var(--sp-line-focus);
-  outline-offset: 2px;
-}
-.sp-admin-pick-empty {
-  margin: var(--mantine-spacing-xl) 0;
-  text-align: center;
-  color: var(--sp-text-faint);
-}
 .sp-admin-who {
   display: inline-flex;
   align-items: center;
@@ -123,102 +68,90 @@
   color: inherit;
 }
 
-/* The open item: its head, its facts, its sections */
-.sp-admin-dhead {
+/* The open row: its facts, its sections, its actions */
+.sp-admin-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-xs) 0;
+}
+.sp-admin-shead {
+  margin: 0 0 var(--mantine-spacing-xs);
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+.sp-admin-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-admin-grouplink {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.sp-admin-acts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--mantine-spacing-sm);
-  margin-bottom: var(--mantine-spacing-md);
-}
-.sp-admin-chip {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--mantine-radius-md);
-  background: var(--sp-well);
-  color: var(--sp-text-muted);
-}
-.sp-admin-dtitle {
-  min-width: 0;
-  margin: 0;
-  font-family: var(--sp-font-display);
-  font-size: var(--mantine-font-size-xl);
-  overflow-wrap: anywhere;
-}
-.sp-admin-dend {
-  margin-left: auto;
-}
-.sp-admin-count {
-  padding: 0 var(--mantine-spacing-xs);
-  border: 1px solid var(--sp-line-hairline);
-  border-radius: var(--mantine-radius-sm);
-  color: var(--sp-text-secondary);
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.sp-admin-section {
-  margin-top: var(--mantine-spacing-md);
-  padding-top: var(--mantine-spacing-md);
-  border-top: 1px solid var(--sp-line-hairline);
-}
-.sp-admin-shead {
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-xs);
-  margin: 0 0 var(--mantine-spacing-sm);
-  font-size: var(--mantine-font-size-md);
-  color: var(--sp-text-primary);
-}
-.sp-admin-shead .sp-icon {
-  color: var(--sp-text-muted);
 }
 .sp-admin-addrow {
   display: flex;
   flex-wrap: wrap;
   gap: var(--mantine-spacing-sm);
-  margin-top: var(--mantine-spacing-md);
+  margin-top: var(--mantine-spacing-sm);
 }
 .sp-admin-addrow > .mantine-InputWrapper-root {
   flex: 1 1 14rem;
 }
-.sp-admin-note {
-  margin: var(--mantine-spacing-md) 0 0;
+.sp-admin-foot {
+  margin: var(--mantine-spacing-sm) 0 0;
   font-size: var(--mantine-font-size-sm);
 }
 
-/* The phone: the nav is a strip above the section, the panels stack */
+/* The phone: the nav is one button that opens a sheet; a user's card says role and state only */
 @media (max-width: 767.98px) {
   .sp-admin-layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--mantine-spacing-md);
+    gap: var(--mantine-spacing-sm);
   }
   .sp-admin-nav {
     position: static;
-    flex-direction: row;
-    gap: var(--mantine-spacing-xs);
-    overflow-x: auto;
-  }
-  .sp-admin-navgroup {
-    flex-direction: row;
-    gap: var(--mantine-spacing-xs);
-  }
-  .sp-admin-navhead {
-    display: none;
   }
   .sp-admin-link {
-    flex: none;
-    white-space: nowrap;
+    min-height: 44px;
   }
-  .sp-admin-split {
-    grid-template-columns: minmax(0, 1fr);
+  .sp-admin-grouplink {
+    min-width: 44px;
+    min-height: 44px;
   }
-  .sp-admin-master,
-  .sp-admin-detail {
-    min-height: 0;
+  .sp-admin .sp-sc {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .sp-admin .sp-sc-head {
+    display: none;
+  }
+  /* the state filter takes its own line, so the button keeps its words */
+  .sp-admin .sp-toolbar-end {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .sp-admin .sp-atable-cards [data-col="groups"],
+  .sp-admin .sp-atable-cards [data-col="added"],
+  .sp-admin .sp-atable-cards [data-col="created"] {
+    display: none;
+  }
+  .sp-admin-acts > .mantine-Button-root {
+    flex: 1 1 100%;
   }
 }
 .sp-admin-form {
@@ -230,19 +163,6 @@
 }
 .sp-admin-form > .mantine-InputWrapper-root {
   flex: 1 1 14rem;
-}
-.sp-admin-members {
-  margin: var(--mantine-spacing-sm) 0;
-  padding: 0;
-  list-style: none;
-}
-.sp-admin-members li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mantine-spacing-sm);
-  padding: var(--mantine-spacing-xs) 0;
-  overflow-wrap: anywhere;
 }
 .sp-admin-diff {
   overflow-wrap: anywhere;
@@ -266,6 +186,26 @@
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+/* the open row's facts, four to a line (its own class: runs and compute style `.sp-facts` too) */
+.sp-admin-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+  margin: 0;
+}
+.sp-admin-facts dt {
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-admin-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767.98px) {
+  .sp-admin-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .sp-admin-problem {

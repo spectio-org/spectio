@@ -6,16 +6,20 @@ export interface Fact {
   value: ReactNode;
 }
 
-/** The detail lines of an expanded row, as a definition list: muted terms beside their values. */
-export function Facts({ items }: { items: Fact[] }) {
+/** The detail lines of an expanded row, as a definition list: muted terms beside their values, or
+ * (`across`) over them, four to a line. */
+export function Facts({ items, across }: { items: Fact[]; across?: boolean }) {
   return (
-    <dl className="sp-facts">
-      {items.map((f) => (
-        <Fragment key={f.label}>
-          <dt>{f.label}</dt>
-          <dd>{f.value}</dd>
-        </Fragment>
-      ))}
+    <dl className={across ? "sp-admin-facts" : "sp-facts"}>
+      {items.map((f) => {
+        const pair = (
+          <>
+            <dt>{f.label}</dt>
+            <dd>{f.value}</dd>
+          </>
+        );
+        return across ? <div key={f.label}>{pair}</div> : <Fragment key={f.label}>{pair}</Fragment>;
+      })}
     </dl>
   );
 }

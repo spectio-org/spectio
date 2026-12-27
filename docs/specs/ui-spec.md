@@ -691,6 +691,13 @@ An environment = a runner + compute + storage + software deployment. List of env
 ### 4.9 Administration (formerly Settings)
 Same structure as depictio's Administration page.
 - **Layout.** The header "Administration" (shield tile), then a 208 px section nav inside the content area. Labels are 11 px uppercase: People / Content / Activity / Instance. The active item is tinted, and badges show failed background tasks and offline runners *(assumed — pending Thomas, inbox #29)*.
+- **A page (layout A, `Proposal-Admin-A`, inbox #259).** One collapsible SectionCard with one full-width table. A row opens in place on its facts and actions; several can be open. There is no side panel. `?u=` (Users) and `?g=` (Groups) name the row opened last, so a link or a reload opens it.
+- **Phone.** The section nav is one button that opens a bottom sheet with the same groups. Rows are cards; an open card holds the actions, and bulk selection is left out.
+- **Built (2026-12-27).** The nav lists only the pages that exist: People (Users, Groups), Activity (Runners, Audit log).
+  - Users: email, role, status, groups, added, and a filter All / Active / Disabled with counts.
+  - Groups: group, members, created; the open row holds the members and their roles.
+  - Runners: every user's runner (`GET /admin/runners`) with its owner; a page of its own until Health is built.
+  - Not shown, because the API does not serve them: sign-in source, last login, tokens, projects, heartbeat, diagnostics, nav badges. No "CLI equivalent" yet: the CLI has no `user`, `group` or `runner list` command.
 - **CLI equivalent.** Every page ends with a collapsible "CLI equivalent".
 - **Access.** Admins only. Activity, Backups and Maintenance are hidden on public or demo instances, as in depictio.
 - **Boards.** Users, Groups, Service accounts, Projects, Background tasks *(assumed — pending Thomas, inbox #29)*, Logs, Health (with the runner registry) (Administration → Runners opens Health at its Runners section, `/admin/health#runners`), Branding, Plugins, AI & agents, Backups, Restore wizard, Maintenance, and a phone Administration screen. Behaviour and fields are in [`admin-and-operations.md`](admin-and-operations.md). Events & webhooks, Audit log, Notifications and Settings have no board yet ([`admin-and-operations.md`](admin-and-operations.md) §6).

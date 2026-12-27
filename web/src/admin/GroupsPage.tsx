@@ -3,9 +3,10 @@ import { type FormEvent, useId, useMemo, useState } from "react";
 import { type AdminGroup, type AdminGroupMember, addGroupMember, deleteGroup, listAdminGroups, removeGroupMember } from "../api";
 import { Icon } from "../icons";
 import { Ago } from "../shell/Ago";
+import { usePhone } from "../shell/layout";
 import { AdminTable, type AdminTableColumn } from "../shell/table/AdminTable";
 import { ErrorPanel, SkeletonRows } from "../shell/States";
-import { AdminPage, AdminPanel, AdminSplit } from "./AdminPage";
+import { AdminPage } from "./AdminPage";
 import { BulkActionModal } from "./BulkActionModal";
 import { ConfirmModal } from "./ConfirmModal";
 import { CreateGroupModal } from "./CreateGroupModal";
@@ -14,12 +15,12 @@ import { useDirectory } from "./useDirectory";
 import { useLoad } from "./useLoad";
 import { useSelected } from "./useSelected";
 
-// Adapted from depictio depictio/viewer/src/admin/groups/GroupsWorkspace.tsx and GroupDetailPanel.tsx
-// (MIT, same author): the groups list at the left, the open group's members at the right.
+// Adapted from depictio depictio/viewer/src/admin/groups/GroupDetailPanel.tsx (MIT, same author): a
+// group's members and roles, here under its row.
 
 type Directory = ReturnType<typeof useDirectory>;
 
-/** The detail of one group: its members, each removable, and a field to add one by email or user ID. */
+/** The open row of one group: its members, each removable, and a field to add one by email or user ID. */
 function GroupDetail({ group, people, onChange, onProblem, onDelete }: { group: AdminGroup; people: Directory; onChange: () => void; onProblem: (p: string | null) => void; onDelete: () => void }) {
   const [who, setWho] = useState("");
   const listId = useId();
@@ -52,30 +53,17 @@ function GroupDetail({ group, people, onChange, onProblem, onDelete }: { group: 
   );
   const open = new Set(group.members.map((m) => m.principal_id));
   return (
-    <AdminPanel label={`Group ${group.name}`} className="sp-admin-detail">
-      <header className="sp-admin-dhead">
-        <span className="sp-admin-chip" aria-hidden="true">
-          <Icon name="group" size="nav" />
-        </span>
-        <h2 className="sp-admin-dtitle">{group.name}</h2>
-        <span className="sp-admin-count">{group.members.length === 1 ? "1 member" : `${group.members.length} members`}</span>
-        <Button className="sp-admin-dend" variant="light" color="red" leftSection={<Icon name="trash" />} onClick={onDelete} aria-label={`Delete group ${group.name}`}>
-          Delete group
-        </Button>
-      </header>
+    <div role="group" aria-label={`Group ${group.name}`} className="sp-admin-open">
       <Facts
+        across
         items={[
           { label: "Group ID", value: <span className="sp-mono">{group.id}</span> },
           { label: "Source", value: group.source },
-          { label: "Created", value: <Ago iso={group.created_at} /> },
+          { label: "Created", value: <Ago iso={group.created_at} dateOnly /> },
         ]}
       />
-      <div className="sp-admin-section">
-        <h3 className="sp-admin-shead">
-          <Icon name="group" />
-          Members
-          <span className="sp-admin-count">{group.members.length}</span>
-        </h3>
+      <div>
+        <h4 className="sp-admin-shead">Members</h4>
         <AdminTable
           embedded
           label={`Members of ${group.name}`}
@@ -116,7 +104,12 @@ function GroupDetail({ group, people, onChange, onProblem, onDelete }: { group: 
           Add member
         </Button>
       </form>
-    </AdminPanel>
+      <div className="sp-admin-acts">
+        <Button variant="light" color="failed" leftSection={<Icon name="trash" />} onClick={onDelete} aria-label={`Delete group ${group.name}`}>
+          Delete group
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -125,12 +118,13 @@ export function GroupsPage() {
   const { data, error, load } = useLoad(listAdminGroups);
   const people = useDirectory();
   const [openId, open] = useSelected("g");
+  const phone = usePhone();
   const [creating, setCreating] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [asking, setAsking] = useState<AdminGroup | null>(null);
   const [bulk, setBulk] = useState<AdminGroup[] | null>(null);
   const bulkItems = useMemo(() => (bulk ?? []).map((g) => ({ id: g.id, label: g.name })), [bulk]);
-  const columns = useMemo<AdminTableColumn<AdminGroup, "name" | "members">[]>(
+  const columns = useMemo<AdminTableColumn<AdminGroup, "name" | "members" | "created">[]>(
     () => [
       {
         key: "name",
@@ -138,15 +132,17 @@ export function GroupsPage() {
         alwaysVisible: true,
         sortValue: (g) => g.name,
         render: (g) => (
-          <button type="button" className="sp-admin-pick" aria-current={g.id === openId || undefined} onClick={() => open(g.id)}>
+          <span className="sp-admin-who">
             <Icon name="group" />
             {g.name}
-          </button>
+          </span>
         ),
       },
-      { key: "members", label: "Members", sortValue: (g) => g.members.length, render: (g) => g.members.length },
+      // a card has no header to say what the number counts
+      { key: "members", label: "Members", sortValue: (g) => g.members.length, render: (g) => (phone ? `${g.members.length} ${g.members.length === 1 ? "member" : "members"}` : g.members.length) },
+      { key: "created", label: "Created", sortValue: (g) => Date.parse(g.created_at), render: (g) => <Ago iso={g.created_at} dateOnly /> },
     ],
-    [openId, open],
+    [phone],
   );
   const selection = useMemo(
     () => ({
@@ -159,59 +155,49 @@ export function GroupsPage() {
     }),
     [],
   );
-  const group = data?.items.find((g) => g.id === openId) ?? null;
   return (
-    <AdminPage title="Groups" sub="A run is shared with a group its owner belongs to">
+    <AdminPage title="Groups" sub="A run is shared with a group its owner belongs to" icon="group">
       {problem && (
         <p role="alert" className="sp-admin-problem">
           {problem}
         </p>
       )}
       {error ? (
-        <AdminPanel>
-          <ErrorPanel onRetry={load}>The groups could not be read. {error}</ErrorPanel>
-        </AdminPanel>
+        <ErrorPanel onRetry={load}>The groups could not be read. {error}</ErrorPanel>
       ) : !data ? (
-        <AdminPanel>
-          <SkeletonRows />
-        </AdminPanel>
+        <SkeletonRows />
       ) : (
-        <AdminSplit
-          list={
-            <AdminPanel label="Groups" className="sp-admin-master">
-              <AdminTable
-                embedded
-                label="Groups"
-                rows={data.items}
-                rowKey={(g) => g.id}
-                rowLabel={(g) => g.name}
-                columns={columns}
-                storageKey="spectio.admin.groups.columns.v2"
-                defaultSort={{ key: "name" }}
-                searchText={(g) => `${g.name} ${g.source} ${g.members.map((m) => `${m.principal_id} ${people.nameOf(m.principal_id)}`).join(" ")}`}
-                searchPlaceholder="Search groups"
-                emptyLabel="No group yet. Use New group."
-                toolbarExtra={
-                  <Button size="sm" variant="light" leftSection={<Icon name="plus" />} onClick={() => setCreating(true)}>
-                    New group
-                  </Button>
-                }
-                selection={selection}
-                onRowClick={(g) => open(g.id)}
-                isActive={(g) => g.id === openId}
-              />
-            </AdminPanel>
-          }
-          detail={
-            group ? (
-              <GroupDetail key={group.id} group={group} people={people} onChange={load} onProblem={setProblem} onDelete={() => setAsking(group)} />
-            ) : (
-              <AdminPanel className="sp-admin-detail">
-                <p className="sp-admin-pick-empty">{openId ? "This group no longer exists." : "Select a group to see its members."}</p>
-              </AdminPanel>
-            )
-          }
-        />
+        <>
+          {openId && !data.items.some((g) => g.id === openId) && <p role="status">This group no longer exists.</p>}
+          <AdminTable
+            bare
+            cards
+            label="Groups"
+            rows={data.items}
+            rowKey={(g) => g.id}
+            rowLabel={(g) => g.name}
+            columns={columns}
+            storageKey="spectio.admin.groups.columns.v3"
+            defaultSort={{ key: "name" }}
+            searchText={(g) => `${g.name} ${g.source} ${g.members.map((m) => `${m.principal_id} ${people.nameOf(m.principal_id)}`).join(" ")}`}
+            searchPlaceholder="Search groups"
+            emptyLabel="No group yet. Use New group."
+            toolbarExtra={
+              <Button size="sm" variant="light" leftSection={<Icon name="plus" />} onClick={() => setCreating(true)}>
+                New group
+              </Button>
+            }
+            selection={selection}
+            rowActions={(g) => (
+              <ActionIcon variant="subtle" color="gray" onClick={() => setAsking(g)} aria-label={`Delete ${g.name}`}>
+                <Icon name="trash" />
+              </ActionIcon>
+            )}
+            renderDetail={(g) => <GroupDetail group={g} people={people} onChange={load} onProblem={setProblem} onDelete={() => setAsking(g)} />}
+            initialOpen={openId}
+            onToggleRow={(id, opening) => (opening ? open(id) : id === openId && open(null))}
+          />
+        </>
       )}
       <CreateGroupModal opened={creating} onClose={() => setCreating(false)} onCreated={() => (setCreating(false), setProblem(null), load())} />
       <ConfirmModal

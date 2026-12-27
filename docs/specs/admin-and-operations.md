@@ -88,9 +88,9 @@ Source for every depictio reference: a code audit of depictio `main` at `0d1aa0a
 
 ### 2.2 Groups (mirrors depictio `GroupsWorkspace`)
 
-- **One component, two scopes.** The same master–detail screen serves Administration → Groups (every group) and the Profile → My groups view (the caller's groups, editable where the caller is a group admin).
-- **Left panel:** search, Create, and a list showing group and members.
-- **Right panel:** name, description, and the P.I. block.
+- **One component, two scopes.** The same screen serves Administration → Groups (every group) and the Profile → My groups view (the caller's groups, editable where the caller is a group admin).
+- **The table:** search, Create, and one row per group with its members.
+- **The open row** (under it, [`ui-spec.md`](ui-spec.md) §4.9): name, description, and the P.I. block.
   - Pending state: "P.I. pending — `<email>` becomes P.I. and group admin at their first sign-in".
   - Members grid: Member, Name, Group admin, P.I., remove.
   - Add-member picker.

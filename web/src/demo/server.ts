@@ -320,6 +320,12 @@ const AUDIT = [
   ["user.disabled", "usr_ada", "user", "usr_ines"],
 ].map(([action, principal_id, object_type, object_id], i) => ({ id: `aud_${i}`, principal_id, action, object_type, object_id, diff: null, ip: null, created_at: `2026-11-2${i}T10:00:00Z` }));
 
+const RUNNERS = [
+  ["rnr_1", "login1", "0.0.2", true, "usr_ada"],
+  ["rnr_2", "login2", "0.0.1", false, "usr_test"],
+  ["rnr_3", "gpu-01", "0.0.2", true, "usr_lena"],
+].map(([id, host, version, online, owner_principal_id]) => ({ id, host, version, status: "connected", online, owner_principal_id }));
+
 /** `?photo` gives the admin demo's person a picture (a drawn portrait, so the demo needs no image file). */
 const PHOTO = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("photo");
 const PORTRAIT =
@@ -336,6 +342,7 @@ function adminAnswer(path: string): Response | null {
   if (path === "/admin/groups") return json(200, { items: GROUPS });
   if (path === "/admin/audit") return json(200, { items: AUDIT, next: null });
   if (path === "/runners") return json(200, { runners: [{ id: "rnr_1", host: "login1", version: "0.0.2", status: "connected", online: true }] });
+  if (path === "/admin/runners") return json(200, { runners: RUNNERS });
   return null;
 }
 const compute = (name: string, over: Record<string, unknown>) => ({

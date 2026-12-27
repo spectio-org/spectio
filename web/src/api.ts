@@ -1767,6 +1767,11 @@ export interface RunnerRow {
   online: boolean;
 }
 export const listRunners = (signal?: AbortSignal): Promise<{ runners: RunnerRow[] }> => call("/runners", { signal });
+/** Every user's runner, each with its owner (`GET /admin/runners`, an instance admin's). */
+export interface AdminRunnerRow extends RunnerRow {
+  owner_principal_id: string;
+}
+export const listAllRunners = (): Promise<{ runners: AdminRunnerRow[] }> => call("/admin/runners");
 export const revokeRunner = (id: string): Promise<null> => call(`/runners/${encodeURIComponent(id)}:revoke`, { method: "POST" });
 /** `POST /runners:register-token`: a one-time token for a new runner of the caller's, answered once
  * inside the command to paste on the runner's machine. */

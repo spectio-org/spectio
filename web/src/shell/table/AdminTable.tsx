@@ -4,6 +4,7 @@ import { ActionIcon, Button, Checkbox, Table, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { Fragment, type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Icon, type IconName } from "../../icons";
+import { usePhone } from "../layout";
 import { Toolbar } from "../Toolbar";
 import { ColumnFilterField, FilterToggle, matchesFilter } from "./ColumnFilters";
 import { SortHeader, type SortDir } from "./SortHeader";
@@ -76,6 +77,12 @@ export interface AdminTableProps<T, K extends string> {
   searchPlaceholder: string;
   /** The expandable body under a row; without it the rows do not expand. */
   renderDetail?: (row: T) => ReactNode;
+  /** The row open at first (a link that names one), and the report of each open or close. */
+  initialOpen?: string | null;
+  onToggleRow?: (key: string, open: boolean) => void;
+  /** The phone draws each row as a card: no header, no selection, and an expandable row's actions are
+   * those of its open card. */
+  cards?: boolean;
   /** Extra toolbar content, before the display menu (an "Invite user" button). */
   toolbarExtra?: ReactNode;
   /** Per-row actions in a narrow last column outside the column picker. */
@@ -149,7 +156,11 @@ export function AdminTable<T, K extends string>({
   bare,
   hideToolbar,
   filtersOpen,
+  initialOpen,
+  onToggleRow,
+  cards,
 }: AdminTableProps<T, K>) {
+  const asCards = usePhone() && !!cards;
   const columnState = useTableColumns<K>(storageKey, columns);
   const { isVisible } = columnState;
   // `columnState.visibleColumns` carries the picker metadata only; keep the full column
@@ -179,7 +190,7 @@ export function AdminTable<T, K extends string>({
   const valueOf = useCallback((col: AdminTableColumn<T, K>, row: T) => String(col.filterValue?.(row) ?? col.sortValue?.(row) ?? ""), []);
   const activeFilters = useMemo(() => filterable.filter((c) => isVisible(c.key) && (filters[c.key] ?? "") !== ""), [filterable, filters, isVisible]);
   const setFilter = (key: K, value: string) => setFilters((prev) => ({ ...prev, [key]: value }));
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(initialOpen ? [initialOpen] : []));
   // the details toggle, the selection box, the visible columns and the actions
   const totalColumns = visibleColumns.length + (renderDetail ? 1 : 0) + (selection ? 1 : 0) + (rowActions ? 1 : 0);
 
@@ -195,12 +206,14 @@ export function AdminTable<T, K extends string>({
       setSortDir("asc");
     }
   };
-  const toggleRow = (key: string) =>
+  const toggleRow = (key: string) => {
+    onToggleRow?.(key, !expanded.has(key));
     setExpanded((prev) => {
       const next = new Set(prev);
       if (!next.delete(key)) next.add(key);
       return next;
     });
+  };
 
   const shown = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
@@ -239,7 +252,7 @@ export function AdminTable<T, K extends string>({
     });
 
   return (
-    <div className={["sp-atable", embedded && "sp-atable-embedded", bare && "sp-atable-bare", className].filter(Boolean).join(" ")} data-density={density}>
+    <div className={["sp-atable", embedded && "sp-atable-embedded", bare && "sp-atable-bare", asCards && "sp-atable-cards", className].filter(Boolean).join(" ")} data-density={density}>
       {!hideToolbar && <Toolbar
         label={`${label}: search and display`}
         search={
@@ -264,7 +277,7 @@ export function AdminTable<T, K extends string>({
           <>
             {toolbarExtra}
             {filterable.length > 0 && <FilterToggle shown={filtersShown} active={activeFilters.length > 0} onToggle={() => setFiltersShown((v) => !v)} />}
-            {!embedded && <TableDisplayMenu columns={columnState} density={density} defaultDensity={DEFAULT_DENSITY} onDensityChange={setDensity} />}
+            {!embedded && !asCards && <TableDisplayMenu columns={columnState} density={density} defaultDensity={DEFAULT_DENSITY} onDensityChange={setDensity} />}
           </>
         }
       />}
@@ -280,7 +293,7 @@ export function AdminTable<T, K extends string>({
         </div>
       )}
       <div className="sp-atable-frame">
-        <Table verticalSpacing={compact ? 4 : "sm"} highlightOnHover miw={embedded ? 0 : bare ? visibleColumns.length * 100 : Math.max(600, visibleColumns.length * 150)}>
+        <Table verticalSpacing={compact ? 4 : "sm"} highlightOnHover miw={embedded || asCards ? 0 : bare ? visibleColumns.length * 100 : Math.max(600, visibleColumns.length * 150)}>
           <Table.Caption className="sp-sr">{label}</Table.Caption>
           <Table.Thead>
             <Table.Tr>
@@ -357,7 +370,7 @@ export function AdminTable<T, K extends string>({
                     }
                   >
                     {selection && (
-                      <Table.Td className="sp-atable-fixed">
+                      <Table.Td className="sp-atable-fixed sp-atable-check">
                         <Checkbox checked={selectable && selected.has(selection.getId(row))} disabled={!selectable} onChange={() => toggleOne(selection.getId(row))} aria-label={`Select ${name}`} />
                       </Table.Td>
                     )}
