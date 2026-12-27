@@ -62,6 +62,7 @@ const EXCEPTIONS: Record<string, string> = {
 // no <Icon path=…> and no path string outside a d= attribute.
 const DRAWINGS: Record<string, string> = {
   "./demo/server.ts": "a demo image (a bar chart SVG) served as a run's output file",
+  "./performance/cards.tsx": "the trend chart's lines and grid (ui-spec §4.12)",
   "./runs/graph/GraphView.tsx": "the graph legend's two link samples, drawn as the map draws links (#160)",
   "./runs/graph/export.ts": "the workflow graph's SVG export: nodes, links and the arrow marker (#160)",
 };
