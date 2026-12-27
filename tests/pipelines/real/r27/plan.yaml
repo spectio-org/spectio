@@ -1,0 +1,260 @@
+# Corpus round 27 (G3-R24-PLAN, 2026-12-27): launch values for Snakemake pipelines never tried
+# (r24/candidates.yaml, the rest, same order). Plan only; nothing ran or was cloned.
+# Keys of r22/plan.yaml. The number of environments of a row ends its `why`, to add up the files on /scratch.
+plan:
+- n: 421
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: aryazand/rnaseq_to_genome_annotation
+  version: 03fb34f9
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/aryazand/rnaseq_to_genome_annotation/tree/03fb34f9
+  why: CI runs the whole workflow on .test; 2 MB of data; 80 of 80 dependencies pinned. No recent CI run. 4 environments.
+- n: 422
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: biodiversitydata-se/amplicon-multi-cutadapt
+  version: v1.0.1
+  software: conda
+  directory: tests
+  args: --sdm conda --cores 4
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/biodiversitydata-se/amplicon-multi-cutadapt/tree/v1.0.1
+  why: CI runs the whole workflow in tests/; 6 MB of data; two pinned environments (cutadapt, fastqc). No recent CI run. 2 environments.
+- n: 423
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: metagenome-atlas/metagenome_instrain
+  version: 56a20fcd
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --configfile .test/config/config.yml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/metagenome-atlas/metagenome_instrain/tree/56a20fcd
+  why: CI runs the whole workflow on .test; reads simulated from a small public genome; all 5 dependencies pinned. No recent CI run. 3 environments.
+- n: 424
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: ajjackson/abins-qpt-convergence
+  version: v1.0
+  software: conda
+  directory: .
+  args: --sdm conda --cores 1
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/ajjackson/abins-qpt-convergence/tree/v1.0
+  why: CI runs the whole workflow; 0.4 MB of input; one pinned environment (mantid is large). No recent CI run. 1 environment.
+- n: 425
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: AntonieV/NodeRAD
+  version: latest
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 4 --configfile .test/config/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/AntonieV/NodeRAD/tree/latest
+  why: CI runs the whole workflow on .test; 22 MB of data; all 16 dependencies pinned. No recent CI run. 5 environments.
+- n: 426
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: pdishuck/GAVISUNK
+  version: v1.0.0
+  software: conda
+  directory: .
+  args: --sdm conda --cores 8 --configfile .test/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/pdishuck/GAVISUNK/tree/v1.0.0
+  why: CI runs the whole workflow on .test; 107 MB of data in the repo; 17 of 19 pins. No recent CI run. 1 environment.
+- n: 427
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/rip-seq
+  version: 6f052e81
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 4 --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/niekwit/rip-seq/tree/6f052e81
+  why: CI runs the whole workflow on .test; data in the repo; all 21 dependencies pinned. No recent CI run. 3 environments.
+- n: 428
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: JakeLehle/scRNA-seq
+  version: ecdc1c86
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 4 --configfile .test/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/JakeLehle/scRNA-seq/tree/ecdc1c86
+  why: CI runs the whole workflow on .test; 5 MB of data; all 30 dependencies pinned. No recent CI run. 4 environments.
+- n: 429
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: rimjhimroy/SnakeGATK
+  version: de28f00c
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 4 --configfile .test/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/rimjhimroy/SnakeGATK/tree/de28f00c
+  prepare:
+  - 'as the CI stagein, in .test of the run''s copy (data is a submodule): bwa index data/ref/genome.chr21.fa, samtools faidx and gatk CreateSequenceDictionary on it (env with bwa, samtools, gatk4)'
+  why: CI runs the whole workflow on .test; 4 MB of data; 16 of 17 pins; wrappers. No recent CI run. 9 environments.
+- n: 430
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: mpitz123/RNA_seq_alignment
+  version: c2d8a50d
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 4 --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/mpitz123/RNA_seq_alignment/tree/c2d8a50d
+  why: CI runs the whole workflow on .test; 6 MB of data; six of eight pins. No recent CI run. 7 environments.
+- n: 431
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: pauloluniyi/VGEA
+  version: v1.1
+  software: conda
+  directory: .
+  args: --sdm conda --cores 4 --configfile .tests/integration/test_config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/pauloluniyi/VGEA/tree/v1.1
+  why: CI runs the whole workflow on the integration config; 3 MB of data; 10 of 11 pins. The iva environment is old. No recent CI run. 5 environments.
+- n: 432
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: leightonpayne/mmseqs-cluster
+  version: v0.0.1
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --configfile .test/config/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/leightonpayne/mmseqs-cluster/tree/v0.0.1
+  why: CI deploys .test/ and runs the whole workflow there; .test holds config, samples and sequences; wrappers and mmseqs2. Loose pins. No recent CI run. 3 environments.
+- n: 433
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: cuspuk/workflow_cgMLST_outbreaks
+  version: v1.8.1
+  software: conda
+  directory: .tests
+  args: --sdm conda --cores 2 --configfile .tests/config/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/cuspuk/workflow_cgMLST_outbreaks/tree/v1.8.1
+  why: CI runs the whole workflow on .tests; 0.6 MB of data; 21 of 26 pins. Rules download the chewBBACA schemas with curl. No recent CI run. 9 environments.
+- n: 434
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: mtinti/myBarcode-Seq
+  version: v0.1
+  software: conda
+  directory: .
+  args: --sdm conda --cores 4 --configfile test_data/test_oe/config_test.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/mtinti/myBarcode-Seq/tree/v0.1
+  why: CI runs the whole workflow on two test configs; 12 MB of data; one environment with loose pins. No recent CI run. 1 environment.
+- n: 435
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: jsimonas/parts-seq
+  version: 5b2e5824
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 4 --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/jsimonas/parts-seq/tree/5b2e5824
+  why: 'CI runs the whole workflow on .test (passed this month); 24 of 27 pins. 230 MB of test data and 13 environments: many files. 13 environments.'
+- n: 436
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: sanjaynagi/AmpSeeker
+  version: v0.8.0
+  software: conda
+  directory: tests/snakemake
+  args: --sdm conda --cores 8 --configfile tests/snakemake/config/config_fastqmetadata.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/sanjaynagi/AmpSeeker/tree/v0.8.0
+  prepare:
+  - 'as the CI stagein, from the root of the run''s copy: bash resources/copy-resources-for-testing.sh (downloads the AgamP4 genome from Ensembl Metazoa)'
+  - CI sets conda channel_priority flexible
+  why: CI runs the whole workflow on tests/ data (passed this month); 95 MB of data in the repo. Loose pins in part. The CI preparation also downloads the AgamP4 genome. 7 environments.
+- n: 437
+  wave: 27
+  kind: pipeline
+  engine: snakemake
+  location: suvrathaprasad/dN-dS-Snakemake-pipeline
+  version: ff5a2fb9
+  software: conda
+  directory: .
+  args: --sdm conda --cores 2 --configfile test/config_test.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/suvrathaprasad/dN-dS-Snakemake-pipeline/tree/ff5a2fb9
+  why: CI runs the whole workflow on test data (passed 2026-08); 0.1 MB; 15 of 17 pins. All eight environments use the defaults channel. 8 environments.
+left_out:
+- location: elsamah/ExomeSeq
+  reason: Rules of the default target (MuTect1, Sequenza) use module load (site modules).
+- location: cbp44/snakemake-workflow-rna-seq
+  reason: No rule builds the STAR index under resources/homo_sapiens; it must exist before the run.
+- location: camlab-bioml/steinbock_snakemake
+  reason: Rules use a named conda environment (steinbock-snakemake) and a model under /opt/keras/models.
+- location: yousra291987/PCHiC_workflow
+  reason: 'The FASTQ files under data/ are not in the tree; the end-to-end step of CI is disabled (if: false).'
+- location: NBISweden/aMeta
+  reason: CI first builds a KrakenUniq database, updates the Krona taxonomy with sudo and patches the memory of MALT inside its environment.
+- location: mtinti/myRna-seq
+  reason: The test sample table has 6 ftp rows served by an FTP server on localhost.
