@@ -154,3 +154,66 @@ plan:
   - 'in tests/ of the run''s copy: snakemake -s Snakefile.generate-rawdata --sdm conda (downloads NCBI taxdump, the kaiju viruses and kraken viral databases; kraken is 376 MB, the others [to be validated])'
   source: https://github.com/kdm9/Acanthophis/tree/1.1.0
   why: 'Last run (2026-12-20 01:13): No module named natsort. natsort and acanthophis were installed in the corpus engine at 23:58 that day. The test data is generated, see tests/Snakefile.generate-rawdata.'
+# The four rows below were added by lot G4-R20-RERUN, with the values of their last run.
+- n: 236
+  wave: 20
+  slot: 8
+  kind: pipeline
+  engine: snakemake
+  engine_version: '9.27.2'
+  location: fsu-schubert-battery/snakemake-ecell-workflow
+  version: v0.1.0
+  off_catalog: true
+  software: conda
+  images: 0
+  images_total: 0
+  rerun: true
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  default_mem_mib: 8192
+  why: 'Round 16 values. Its relative pip path is thought to break under the shared conda prefix [to be validated]; --conda-prefix cannot be a launch value, so it was set in [engines] extra_args for this row only: .snakemake/conda, then ../.snakemake/conda.'
+- n: 105
+  wave: 20
+  slot: 9
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/eCLIP
+  version: v0.2.0
+  off_catalog: true
+  software: conda
+  images: 0
+  images_total: 0
+  rerun: true
+  directory: .test
+  args: --sdm conda --cores 2
+  test_config: .test/config/config.yaml
+  default_mem_mib: 8192
+  why: 'Round 13 values. Tests G4-CONDA-PKGS-JOBS.'
+- n: 274
+  wave: 20
+  slot: 10
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/demultiplex
+  version: 1.8.0
+  off_catalog: false
+  software: apptainer
+  images: to be counted
+  images_total: to be counted
+  rerun: true
+  test_profile: test,apptainer
+  why: 'Round 19 values. Tests G4-ONEOF-REQUIRED.'
+- n: 278
+  wave: 20
+  slot: 11
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/nascent
+  version: 2.3.0
+  off_catalog: false
+  software: apptainer
+  images: to be counted
+  images_total: to be counted
+  rerun: true
+  test_profile: test,apptainer
+  why: 'Round 19 values, pullTimeout not raised. Tests G3-PREPULL-INSPECT.'

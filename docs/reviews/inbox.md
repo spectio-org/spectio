@@ -3385,3 +3385,13 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **(c)** Leave it; the guide says it (done in this lot).
 
 **Recommendation:** (a). **Assumed** — pending Thomas: the successor G6-SLURM-DEFAULT-TIME builds it.
+
+### #273 · Added engine packages are not found by a Snakefile that looks next to `snakemake` (G4-R20-RERUN, 2026-12-27)
+
+`The-Bevilacqua-Lab/variantfoldrna` `v1.2.3` builds its environment-file paths as `snakemake/../variantfoldrna/…`. With `engine_packages: ["variantfoldrna==1.2.3"]` Spectio installs the package in its own folder ([api §5](../specs/api-and-data-model.md)), so the run still ends with `FileNotFoundError` (round 20, run `run_01MASZANMCP152015EKT7JSRZM`).
+
+- **(a)** Keep the side folder and record the pipeline as not supported this way.
+- **(b)** When a launch names `engine_packages`, build one environment per engine and package set that holds Snakemake and the packages together. It costs one full engine install per set.
+- **(c)** Let an administrator declare a second Snakemake command that already holds the package, chosen at launch.
+
+**Recommendation:** (a) for now: one known pipeline needs it. **Assumed** — pending Thomas; nothing is built.

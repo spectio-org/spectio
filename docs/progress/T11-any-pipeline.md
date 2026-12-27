@@ -50,48 +50,46 @@ Unsupported: 10 pipelines written in DSL1, which Nextflow 22.12 and later cannot
 
 ## Off-catalog pipelines
 
-Counted on 2026-12-24 by `python3 tests/pipelines/real/offcatalog.py` (needs `pyyaml`), from the plan rows flagged `off_catalog: true` of rounds 9 to 17 and `history.jsonl`. Only whole pipelines count.
+Counted on 2026-12-27 by `python3 tests/pipelines/real/offcatalog.py` (needs `pyyaml`), from the plan rows flagged `off_catalog: true` of rounds 9 to 20 and `history.jsonl`. Only whole pipelines count.
 
-Off-catalog: NF 5/10, SMK 9/30
+Off-catalog: NF 7/10, SMK 11/30
 
-G4 asks for 100 % with no change to the repository, so 26 are left. Their last failure is `pipeline` for 15, `data` for 4, `env` for 6, `spectio` for none; one (`CELSeq-pipeline`) has no failed run but ran no job, so it does not count as green.
+G4 asks for 100 % with no change to the repository, so 22 are left. Their last failure is `pipeline` for 13, `env` for 6, `data` for 2, `spectio` for 1.
 
 The sample grew by 8 Snakemake pipelines, from 32 to 40, when rounds 15 to 17 were flagged: the figure was NF 5/10, SMK 5/22 before. 4 of the 8 ended green. The catalog is `data.json` of `snakemake/snakemake-workflow-catalog` at commit `534ef89bf6` ([inbox #227](../reviews/inbox.md)); Nextflow pipelines are off-catalog when outside the nf-core organisation.
 
 "Cause" and "Repository change needed" come from the logs of each row's last failed run (for `CELSeq-pipeline`, its last run), read on login1. "Last class" is the classifier's, not the cause. Each cause starts with its kind: our plan (a missing or wrong value), Spectio, engine environment (a Python package in the engine), pipeline (its own files), data, or not known.
 
-Causes read from the run logs on 2026-12-24: our plan 6, Spectio 3, engine environment 6, pipeline 3, data 5, not known 3 (26 rows).
+Causes read from the run logs on 2026-12-24, and on 2026-12-27 for the round 20 rows: our plan 2, Spectio 2, engine environment 7, pipeline 4, data 4, not known 3 (22 rows).
 
 | Engine | Pipeline | Last class | Cause | Repository change needed |
 |---|---|---|---|---|
 | NF | PGScatalog/pgsc_calc | pipeline | not known: `MATCH_VARIANTS`, `OSError: [Errno 16] Device or resource busy` on a rename in its temporary folder; tool or shared filesystem is not shown | not known |
-| NF | ebi-pf-team/interproscan6 | data | our plan: no `--datadir` | no |
 | NF | genomic-medicine-sweden/nallo | pipeline | pipeline: compile error `String too long` (79185 characters, limit 65535) in its own code | not known |
 | NF | sanger-tol/readmapping | env | not known: earlier tasks exit 137; the last job (`SAMTOOLS_SPLITHEADER`, 50M requested) ended `NODE_FAIL` | not known |
-| NF | sanger-tol/treeval | data | our plan: the input YAML gives `busco/subset/` as a relative path and the BUSCO set was not downloaded | no |
 | SMK | ImagoXV/NanoASV | pipeline | our plan: the config keys its wrapper `bin/nanoasv` writes were not passed (`KeyError: QUAL`); no rule declares an environment | not known |
-| SMK | MPUSP/snakemake-assembly-postprocessing | env | our plan (to be validated): run on EL10, where `paftools_vcf` finds no `libnsl.so.1` | no |
 | SMK | MPUSP/snakemake-bacterial-rnaseq-deseq | pipeline | engine environment (to be validated): the rule's pandas cannot unpickle the `snakemake` object made with the engine's (`NotImplementedError`) | no |
 | SMK | MathiasEskildsen/ONT-AmpSeq | pipeline | pipeline: the env of `fix_tax_blast` has no pandas; the job takes the engine's and fails on numpy | not known |
-| SMK | The-Bevilacqua-Lab/variantfoldrna | pipeline | our plan: the config keys its CLI writes from `snk.yaml` were not passed (`KeyError: out_dir`) | no |
+| SMK | The-Bevilacqua-Lab/variantfoldrna | env | engine environment: it looks for its package next to `snakemake`, and `engine_packages` installs beside the engine ([inbox #273](../reviews/inbox.md)) | no |
 | SMK | TurakhiaLab/ROADIES | pipeline | data: the genomes of `GENOMES: test/test_data` are not in the repository, only links to them (`IndexError`) | not known |
-| SMK | WEHISCORE/CELSeq-pipeline | none | data: `.test/download_test_data.sh` was not run, so no job ran | no |
+| SMK | WEHISCORE/CELSeq-pipeline | env | pipeline: its unpinned `multiqc` environment takes a Python without `pkg_resources`, and `multiQC` fails | yes |
 | SMK | akcorut/kGWASflow | data | data: its configs name a `test/` directory that no tag has | yes (for its own test) |
 | SMK | baerlachlan/smk-rnaseq-counts | data | data: its own test GTF and FASTA disagree (`subsequence cannot be larger than 540`) | yes (for its own test) |
 | SMK | dbespiatykh/TBvar | pipeline | pipeline: `KeyError: 'L1.srt'` in its `get_fastq`; wildcard ambiguity (to be validated) | not known |
-| SMK | fsu-schubert-battery/snakemake-ecell-workflow | env | Spectio (to be validated): its relative `pip` path resolves under the shared `--conda-prefix` Spectio sets; the archive is in the repository | no |
+| SMK | fsu-schubert-battery/snakemake-ecell-workflow | spectio | Spectio: the pre-build hit its 1 h cap and parallel jobs then built one environment into the same prefix (`prefix already exists`, `bat: command not found`) | no |
 | SMK | gbouras13/hybracter | pipeline | engine environment: its own package was not installed (installed since) | no (import); rest not known |
 | SMK | genomika-lt/qualigo | env | not known: `multiqc` plot export starts a browser (kaleido) that closes at once | not known |
 | SMK | kdm9/Acanthophis | pipeline | engine environment: `natsort` was not installed (installed since) | no |
 | SMK | majssssa/ParaChrSNP | pipeline | Spectio: the root `Snakefile` is a symlink, refused by its contract (not a log: the launch is refused) | yes (under today's contract) |
 | SMK | metagenlab/MeSS | pipeline | engine environment: `attrmap` was not installed (installed since) | no (import); rest not known |
 | SMK | mywanuo/snakemake-qiaseq-mirna | env | data: the piRNA download returned a truncated file; the miRNA rule's log is empty | not known |
-| SMK | niekwit/eCLIP | env | Spectio (fixed 2026-12-25, not rerun): jobs on one node shared the per-launch package cache; the pre-build had hit its 1 h cap | no |
 | SMK | shandley/hecatomb | pipeline | engine environment: `metasnek` was not installed (installed since) | no (import); rest not known |
-| SMK | sudmantlab/loco-pipe | pipeline | our plan: the config and `sample_table.tsv` hold a placeholder path | no |
+| SMK | sudmantlab/loco-pipe | env | our plan: a rule uses the named conda environment `pcangsd_lcpipe`, which was not created (`pcangsd: command not found`) | no |
 | SMK | vanheeringen-lab/seq2science | pipeline | engine environment: `xdg` was not installed (installed since); line 25 also imports `seq2science` itself, installable only with conda | not known |
 
-eCLIP cause: fixed. Round 13's run `run_01MAB74GYSJ8DJK61Q4GJ8YA12` (logs read 2026-12-25): four jobs on node `smeb07-3` started together with one `/tmp/spectio-conda.*` cache and failed renaming its `.partial` files; each SLURM job now gets its own ([api §the head script](../specs/api-and-data-model.md)). The pre-build, which should have spared the jobs, ran into its 1 h cap while installing `mapping.yaml` (inferred from the file times; the log did not say, and now does). A rerun has to confirm: jobs building the same environment prefix at once are not ruled out.
+eCLIP cause: fixed. Round 13's run `run_01MAB74GYSJ8DJK61Q4GJ8YA12` (logs read 2026-12-25): four jobs on node `smeb07-3` started together with one `/tmp/spectio-conda.*` cache and failed renaming its `.partial` files; each SLURM job now gets its own ([api §the head script](../specs/api-and-data-model.md)). The pre-build, which should have spared the jobs, ran into its 1 h cap while installing `mapping.yaml` (inferred from the file times; the log did not say, and now does). Round 20 reran it (below). Jobs building the same environment prefix at once still happens: see ecell in round 20.
+
+eCLIP rerun: `run_01MASZCSPYCQZMW5XXRJF2EK0Y` succeeded (130 jobs) on the second try. The pre-build hit its 1 h cap again, and no job log shows a failed rename of a `.partial` file.
 
 ### Round 20 plan
 
@@ -107,9 +105,29 @@ Left out:
 - pgsc_calc, nallo, readmapping, TBvar, qualigo, qiaseq: nothing has changed since the last run.
 - kGWASflow, smk-rnaseq-counts: their own test files block them.
 
+### Round 20 results
+
+Run on 2026-12-26 and 27 by lot G4-R20-RERUN on `login1`, with the server installed from commit `2b38ff0a` (database migrations 0027 to 0029 applied at restart) and the Nextflow parser set to `v1`. Every line of each try is in `tests/pipelines/real/r20/results.jsonl`. Six of 10 rows ended `succeeded`; kdm9/Acanthophis waits for round 22.
+
+| n | Pipeline | Tries | End | Last run | Note |
+|---|---|---|---|---|---|
+| 16 | sanger-tol/treeval | 1 | succeeded, 93 tasks | `run_01MASD6GWFVR44MTGXNXA7G6K8` | BUSCO set downloaded first |
+| 36 | ebi-pf-team/interproscan6 | 3 | succeeded, 19 tasks | `run_01MAT0SX134G1WEZKG3VWEPFSM` | parser `v2` for its typed `params` block; `custom_config_base` removed, which `v2` refuses when undeclared |
+| 102 | MPUSP/snakemake-assembly-postprocessing | 2 | succeeded, 14 jobs | `run_01MASZC68AY49WSSHCJSCX711Y` | first try stopped at the driver's 5 h limit while building environments |
+| 105 | niekwit/eCLIP | 2 | succeeded, 130 jobs | `run_01MASZCSPYCQZMW5XXRJF2EK0Y` | same as above for the first try |
+| 274 | nf-core/demultiplex | 2 | succeeded, 7 tasks | `run_01MASZPAG3AFJDXBB0KCBQ6PGN` | first try: our driver's config folder was missing |
+| 278 | nf-core/nascent | 1 | succeeded, 145 tasks | `run_01MASG2N2XBMSPEQHFFGPXK50W` | |
+| 2 | sudmantlab/loco-pipe | 4 | failed | `run_01MAT8R4FRY0J80WXFABQFEPM4` | config passed as launch parameters, table paths made relative, index files touched (older than their FASTA after the clone) |
+| 34 | The-Bevilacqua-Lab/variantfoldrna | 2 | failed | `run_01MASZANMCP152015EKT7JSRZM` | second try with `engine_packages` |
+| 236 | fsu-schubert-battery/snakemake-ecell-workflow | 2 | failed | `run_01MATG84Y86WYV8MP5MSJV3B9Z` | see below |
+| 261 | WEHISCORE/CELSeq-pipeline | 2 | failed | `run_01MAT184ZSG8X7RZB604Y55FAD` | launched from a checkout holding its test data; `time_min` 120 set on its rules, whose `runtime` the engine cannot parse |
+
+- **Pre-pull.** The heads of the treeval, interproscan6, nascent and demultiplex runs submitted a pull job.
+- **ecell.** `--conda-prefix` is not a launch value, so it was set in the server's `[engines] extra_args` for this row only and removed after. With `.snakemake/conda` the relative `pip` path pointed inside `.test/` and `pip` failed. With `../.snakemake/conda` the pre-build reached its 1 h cap during `bat.yaml`; whether the `pip` step works from that prefix is **[to be validated]**.
+
 ## Next
 
-- [Off-catalog pipelines](#off-catalog-pipelines): 26 are not green; 7 are planned in round 20, 2 have a Spectio cause (ecell, ParaChrSNP) and eCLIP's is fixed, not rerun.
+- [Off-catalog pipelines](#off-catalog-pipelines): 22 are not green. Two have a Spectio cause (ecell, ParaChrSNP); Acanthophis runs in round 22.
 - The UI capability list, one row per engine in the catalog's Launch form, waits on a board.
 - The image-less Snakemake overlay rule (a pipeline whose every running rule declares `conda:` or `wrapper:` is `ready` with a note) is assumed, pending Thomas (inbox #197).
 - Zero-intrusion item 4 (`NXF_SYNTAX_PARSER`) is `done` since 2026-12-24 ([cli §7.6](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit)): the value is set per launch (`workflow.nxf_syntax_parser`), and the corpus driver sends it for the rows whose `env` sets it. No source sets it automatically.
