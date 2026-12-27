@@ -495,3 +495,5 @@
 {"at": 1798374282.4154181, "usd": 1.2525024000000005, "kind": "lot", "step": "G3-MODULE-PREP"}
 {"at": 1798374668.207405, "usd": 0.8026385, "kind": "lot", "step": "G6-SLURM-DEFAULT-TIME"}
 {"at": 1798374991.2151942, "usd": 1.8170475999999998, "kind": "steer", "step": "steer"}
+{"at": 1798375203.16382, "usd": 0.4204502, "kind": "lot", "step": "G6-DEFAULT-USABLE-PROFILE"}
+{"at": 1798375369.408768, "usd": 0.36722420000000006, "kind": "lot", "step": "T17-QUEUE-TRACK"}
