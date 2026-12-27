@@ -533,6 +533,11 @@
   padding: 0 var(--mantine-spacing-xs);
   font-size: var(--mantine-font-size-xs);
 }
+@media (max-width: 767.98px) {
+  .sp-ctabs button {
+    min-height: 44px;
+  }
+}
 .sp-ctab-panel {
   display: flex;
   flex-direction: column;

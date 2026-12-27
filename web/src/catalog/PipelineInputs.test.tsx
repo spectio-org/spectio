@@ -144,7 +144,7 @@ test("Overview: the run history chart with the success rate, the last success's 
   expect(within(outputs).getByRole("link", { name: "rna-GOOD" })).toHaveAttribute("href", "/runs/run_GOOD"); // the last success, not the newer failed run
   expect(within(outputs).getByRole("link", { name: "Open its results" })).toHaveAttribute("href", "/runs/run_GOOD?tab=results");
   await waitFor(() => expect(outputs).toHaveTextContent("1,284"));
-  expect(outputs).toHaveTextContent("212.0 GB");
+  expect(outputs).toHaveTextContent("212 GiB");
   expect(within(outputs).getByRole("link", { name: "MultiQC report" })).toHaveAttribute("href", "/runs/run_GOOD/report?path=multiqc%2Fstar_salmon%2Fmultiqc_report.html");
   expect(within(outputs).getByRole("link", { name: "star_salmon/" })).toHaveAttribute("href", "/runs/run_GOOD/results?path=star_salmon");
   expect(within(within(outputs).getByRole("list", { name: "File types" })).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["bam 96", "tsv 312"]);

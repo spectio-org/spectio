@@ -192,6 +192,13 @@ a.sp-lp-last:hover {
   .sp-lp-meta {
     display: block;
   }
+  /* links take their row's height: 44 px targets */
+  .sp-lp-table .sp-cat-name,
+  .sp-lp-again a.sp-lp-last {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
   .sp-lp-mark-lg {
     width: 40px;
     height: 40px;
