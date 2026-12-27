@@ -1,0 +1,1590 @@
+# Round 23 Nextflow candidates: new whole pipelines, most likely green first (lot G3-NF-CAND-100).
+# Read with `gh api` and the registries' APIs only, on 2026-12-27: nothing was cloned or run.
+# Image tags and test-data URLs were checked by request where they could be extracted from the sources; a runtime download can still fail.
+# Server default: Nextflow 26.10.4. `nxf_syntax_parser` is the launch value `workflow.nxf_syntax_parser` (set where the config defines check_max).
+candidates:
+- engine: nextflow
+  location: phac-nml/typingQC
+  version: 1.0.3
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/phac-nml/typingQC/blob/1.0.3/conf/test.config
+  - https://github.com/phac-nml/typingQC/blob/1.0.3/nextflow.config
+  why: 7 processes, 2 images, samplesheet in the repository, 1 GB cap
+  off_catalog: true
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: phac-nml/arboratornf
+  version: 0.9.2
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/phac-nml/arboratornf/blob/0.9.2/conf/test.config
+  - https://github.com/phac-nml/arboratornf/blob/0.9.2/nextflow.config
+  why: tiny profile tables in the repository, 1 GB cap
+  off_catalog: true
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: phac-nml/gasnomenclature
+  version: 0.9.2
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/phac-nml/gasnomenclature/blob/0.9.2/conf/test.config
+  - https://github.com/phac-nml/gasnomenclature/blob/0.9.2/nextflow.config
+  why: small typing tables in the repository, 2 GB cap
+  off_catalog: true
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: phac-nml/fastmatchirida
+  version: 0.6.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/phac-nml/fastmatchirida/blob/0.6.0/conf/test.config
+  - https://github.com/phac-nml/fastmatchirida/blob/0.6.0/nextflow.config
+  why: profile matching on tables in the repository, 1 GB cap
+  off_catalog: true
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: phac-nml/metadatatransformation
+  version: 1.4.2
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/phac-nml/metadatatransformation/blob/1.4.2/conf/test.config
+  - https://github.com/phac-nml/metadatatransformation/blob/1.4.2/nextflow.config
+  why: metadata table work only, 2 images, 1 GB cap
+  off_catalog: true
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: phac-nml/speciesabundance
+  version: 2.3.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/phac-nml/speciesabundance/blob/2.3.0/conf/test.config
+  - https://github.com/phac-nml/speciesabundance/blob/2.3.0/nextflow.config
+  why: a mini Kraken database is in the repository, 2 GB cap
+  off_catalog: true
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: phac-nml/staramrnf
+  version: 0.4.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/phac-nml/staramrnf/blob/0.4.1/conf/test.config
+  - https://github.com/phac-nml/staramrnf/blob/0.4.1/nextflow.config
+  why: 4 processes on small assemblies in the repository
+  off_catalog: true
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: qbic-pipelines/vcftocounts
+  version: 2.1.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/qbic-pipelines/vcftocounts/blob/2.1.0/conf/test.config
+  - https://github.com/qbic-pipelines/vcftocounts/blob/2.1.0/nextflow.config
+  why: VCFs in the repository, limit 4 CPU, 8 GB, 1 h
+  off_catalog: true
+- engine: nextflow
+  location: qbic-pipelines/variantconsensus
+  version: 1.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/qbic-pipelines/variantconsensus/blob/1.0.0/conf/test.config
+  - https://github.com/qbic-pipelines/variantconsensus/blob/1.0.0/nextflow.config
+  why: 4 processes on VCFs in the repository, 8 GB, 1 h
+  off_catalog: true
+- engine: nextflow
+  location: qbic-pipelines/vcftomaf
+  version: 1.2.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/qbic-pipelines/vcftomaf/blob/1.2.1/conf/test.config
+  - https://github.com/qbic-pipelines/vcftomaf/blob/1.2.1/nextflow.config
+  why: small genome from nf-core modules test data, 1 h cap
+  off_catalog: true
+- engine: nextflow
+  location: phac-nml/cditoxins
+  version: v0.1.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/phac-nml/cditoxins/blob/v0.1.0/conf/test.config
+  - https://github.com/phac-nml/cditoxins/blob/v0.1.0/nextflow.config
+  why: 3 processes, inputs in the repository, 1 GB cap
+  off_catalog: true
+- engine: nextflow
+  location: sanger-tol/nfmicrofinder
+  version: 1.0.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/sanger-tol/nfmicrofinder/blob/1.0.1/conf/test.config
+  - https://github.com/sanger-tol/nfmicrofinder/blob/1.0.1/nextflow.config
+  why: 6 processes on a viral-sized genome
+  off_catalog: true
+- engine: nextflow
+  location: sanger-tol/variantcomposition
+  version: 1.0.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/sanger-tol/variantcomposition/blob/1.0.1/conf/test.config
+  - https://github.com/sanger-tol/variantcomposition/blob/1.0.1/nextflow.config
+  why: 12 processes, samplesheet in the repository
+  off_catalog: true
+- engine: nextflow
+  location: nf-core/funcprofiler
+  version: 1.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/funcprofiler/blob/1.0.0/conf/test.config
+  - https://github.com/nf-core/funcprofiler/blob/1.0.0/nextflow.config
+  why: recent template, small reads, images present
+- engine: nextflow
+  location: nf-core/rnastructurome
+  version: 1.1.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/rnastructurome/blob/1.1.0/conf/test.config
+  - https://github.com/nf-core/rnastructurome/blob/1.1.0/nextflow.config
+  why: recent template, tiny genome, normalisation skipped by the test
+- engine: nextflow
+  location: nf-core/proteinannotator
+  version: 1.2.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/proteinannotator/blob/1.2.0/conf/test.config
+  - https://github.com/nf-core/proteinannotator/blob/1.2.0/nextflow.config
+  why: 9 images, sarscov2-sized databases from test-datasets
+- engine: nextflow
+  location: nf-core/variantbenchmarking
+  version: 1.6.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/variantbenchmarking/blob/1.6.1/conf/test.config
+  - https://github.com/nf-core/variantbenchmarking/blob/1.6.1/nextflow.config
+  why: samplesheet in the repository, 4 CPU, 15 GB, 1 h
+- engine: nextflow
+  location: nf-core/diseasemodulediscovery
+  version: 1.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/diseasemodulediscovery/blob/1.0.0/conf/test.config
+  - https://github.com/nf-core/diseasemodulediscovery/blob/1.0.0/nextflow.config
+  why: network analysis on small tables, heavy tools skipped by the test
+- engine: nextflow
+  location: nf-core/createtaxdb
+  version: 3.2.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/createtaxdb/blob/3.2.0/conf/test.config
+  - https://github.com/nf-core/createtaxdb/blob/3.2.0/nextflow.config
+  why: small reference database build on test-datasets files
+- engine: nextflow
+  location: nf-core/viralmetagenome
+  version: 1.2.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/viralmetagenome/blob/1.2.0/conf/test.config
+  - https://github.com/nf-core/viralmetagenome/blob/1.2.0/nextflow.config
+  why: small viral databases from test-datasets
+- engine: nextflow
+  location: nf-core/longraredisease
+  version: 1.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/longraredisease/blob/1.0.0/conf/test.config
+  - https://github.com/nf-core/longraredisease/blob/1.0.0/nextflow.config
+  why: chromosome 22 test data, resources capped
+- engine: nextflow
+  location: nf-core/genomeassembler
+  version: 2.0.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/genomeassembler/blob/2.0.1/conf/test.config
+  - https://github.com/nf-core/genomeassembler/blob/2.0.1/nextflow.config
+  why: 2 Mb Arabidopsis subset
+- engine: nextflow
+  location: nf-core/variantprioritization
+  version: 1.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/variantprioritization/blob/1.0.0/conf/test.config
+  - https://github.com/nf-core/variantprioritization/blob/1.0.0/nextflow.config
+  why: chromosome 22 VEP cache and PCGR data in test-datasets
+- engine: nextflow
+  location: nf-core/tumourevo
+  version: 1.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/tumourevo/blob/1.0.0/conf/test.config
+  - https://github.com/nf-core/tumourevo/blob/1.0.0/nextflow.config
+  why: chr17 reference and a small VEP cache
+- engine: nextflow
+  location: nf-core/hadge
+  version: 1.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/hadge/blob/1.0.0/conf/test.config
+  - https://github.com/nf-core/hadge/blob/1.0.0/nextflow.config
+  why: hashing demultiplexing on a small single-cell set
+- engine: nextflow
+  location: nf-core/references
+  version: '0.1'
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/references/blob/0.1/conf/test.config
+  - https://github.com/nf-core/references/blob/0.1/nextflow.config
+  why: builds references for chr21 only
+- engine: nextflow
+  location: nf-core/rnadnavar
+  version: 1.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/rnadnavar/blob/1.0.0/conf/test.config
+  - https://github.com/nf-core/rnadnavar/blob/1.0.0/nextflow.config
+  why: chr7 reference and FASTQ triplet; many steps
+- engine: nextflow
+  location: nf-core/drop
+  version: 1.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/drop/blob/1.0.0/conf/test.config
+  - https://github.com/nf-core/drop/blob/1.0.0/nextflow.config
+  why: chr21 demo data hosted by the authors; R-heavy, 2 h cap
+- engine: nextflow
+  location: nf-core/rangeland
+  version: 1.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/rangeland/blob/1.0.0/conf/test.config
+  - https://github.com/nf-core/rangeland/blob/1.0.0/nextflow.config
+  why: 13 processes, 4 images; public satellite tiles
+- engine: nextflow
+  location: nf-core/raredisease
+  version: 4.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/raredisease/blob/4.0.0/conf/test.config
+  - https://github.com/nf-core/raredisease/blob/4.0.0/nextflow.config
+  why: sliced 226 kb reference; Sentieon steps are optional and left off; many steps
+- engine: nextflow
+  location: nf-core/viralintegration
+  version: 0.1.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/viralintegration/blob/0.1.1/conf/test.config
+  - https://github.com/nf-core/viralintegration/blob/0.1.1/nextflow.config
+  why: chr18 reference and HPV16; STAR index built in the run
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: nf-core/circdna
+  version: 1.1.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/circdna/blob/1.1.0/conf/test.config
+  - https://github.com/nf-core/circdna/blob/1.1.0/nextflow.config
+  why: small genome and FASTQ, older template
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: nf-core/hgtseq
+  version: 1.1.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/hgtseq/blob/1.1.0/conf/test.config
+  - https://github.com/nf-core/hgtseq/blob/1.1.0/nextflow.config
+  why: sarscov2 Kraken database, small human reference
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: nf-core/hicar
+  version: 1.0.0
+  profiles:
+  - test
+  - singularity
+  args: --outdir results
+  evidence:
+  - https://github.com/nf-core/hicar/blob/1.0.0/conf/test.config
+  - https://github.com/nf-core/hicar/blob/1.0.0/nextflow.config
+  why: chr22-scale test data, older template, long chain
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: phac-nml/legiovue
+  version: 0.4.2
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/phac-nml/legiovue/blob/0.4.2/conf/test.config
+  - https://github.com/phac-nml/legiovue/blob/0.4.2/nextflow.config
+  why: reads and Kraken database in the repository, plotting skipped
+  off_catalog: true
+- engine: nextflow
+  location: phac-nml/vira
+  version: 2.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/phac-nml/vira/blob/2.0.0/conf/test.config
+  - https://github.com/phac-nml/vira/blob/2.0.0/nextflow.config
+  why: reads, model and reference in the repository; many steps
+  off_catalog: true
+- engine: nextflow
+  location: sanger-tol/busco
+  version: 0.3.5
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/sanger-tol/busco/blob/0.3.5/conf/test.config
+  - https://github.com/sanger-tol/busco/blob/0.3.5/nextflow.config
+  why: 5 processes on one public assembly; downloads BUSCO lineages
+  off_catalog: true
+- engine: nextflow
+  location: sanger-tol/sequencecomposition
+  version: 1.3.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/sanger-tol/sequencecomposition/blob/1.3.0/conf/test.config
+  - https://github.com/sanger-tol/sequencecomposition/blob/1.3.0/nextflow.config
+  why: 4 processes on one public assembly from NCBI
+  off_catalog: true
+- engine: nextflow
+  location: sanger-tol/ensembldownload
+  version: 3.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/sanger-tol/ensembldownload/blob/3.0.0/conf/test.config
+  - https://github.com/sanger-tol/ensembldownload/blob/3.0.0/nextflow.config
+  why: 4 processes; downloads small files from Ensembl
+  off_catalog: true
+- engine: nextflow
+  location: genomic-medicine-sweden/nallorefs
+  version: 0.5.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/genomic-medicine-sweden/nallorefs/blob/0.5.1/conf/test.config
+  - https://github.com/genomic-medicine-sweden/nallorefs/blob/0.5.1/nextflow.config
+  why: reference preparation on viral-sized data
+  off_catalog: true
+- engine: nextflow
+  location: genomic-medicine-sweden/metaval
+  version: 1.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/genomic-medicine-sweden/metaval/blob/1.0.0/conf/test.config
+  - https://github.com/genomic-medicine-sweden/metaval/blob/1.0.0/nextflow.config
+  why: small BLAST databases from the test branch
+  off_catalog: true
+- engine: nextflow
+  location: rki-mf1/omnifluss
+  version: v0.4.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/rki-mf1/omnifluss/blob/v0.4.1/conf/test.config
+  - https://github.com/rki-mf1/omnifluss/blob/v0.4.1/nextflow.config
+  why: influenza test data, 4 CPU, 15 GB, 1 h
+  off_catalog: true
+- engine: nextflow
+  location: rki-mf1/omnifluss_downstream
+  version: v0.3.3
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/rki-mf1/omnifluss_downstream/blob/v0.3.3/conf/test.config
+  - https://github.com/rki-mf1/omnifluss_downstream/blob/v0.3.3/nextflow.config
+  why: small viral data from test-datasets; needs Nextflow below 26.04.6
+  off_catalog: true
+  engine_version: 25.10.4
+- engine: nextflow
+  location: CDCgov/mva
+  version: v2.5.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/CDCgov/mva/blob/v2.5.0/conf/test.config
+  - https://github.com/CDCgov/mva/blob/v2.5.0/nextflow.config
+  why: test samplesheet on the test-data branch, preset tools
+  off_catalog: true
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: CDCgov/mycosnp-nf
+  version: v1.6.3
+  profiles:
+  - test
+  - singularity
+  args: --outdir results
+  evidence:
+  - https://github.com/CDCgov/mycosnp-nf/blob/v1.6.3/conf/test.config
+  - https://github.com/CDCgov/mycosnp-nf/blob/v1.6.3/nextflow.config
+  why: bacterial-sized reference, 6 GB cap; older template
+  off_catalog: true
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: CDCgov/tick_surveillance
+  version: v2.0.15
+  profiles:
+  - test
+  - singularity
+  args: --outdir results
+  evidence:
+  - https://github.com/CDCgov/tick_surveillance/blob/v2.0.15/conf/test.config
+  - https://github.com/CDCgov/tick_surveillance/blob/v2.0.15/nextflow.config
+  why: FASTQ in the repository; older pipeline
+  off_catalog: true
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: UPHL-BioNGS/walkercreek
+  version: v.4.1.0
+  profiles:
+  - test
+  - singularity
+  args: --outdir results
+  evidence:
+  - https://github.com/UPHL-BioNGS/walkercreek/blob/v.4.1.0/conf/test.config
+  - https://github.com/UPHL-BioNGS/walkercreek/blob/v.4.1.0/nextflow.config
+  why: influenza reads, Kraken, scrubber, VADR and SnpEff skipped by the test
+  off_catalog: true
+- engine: nextflow
+  location: qbic-pipelines/createpanelofnormals
+  version: 1.1.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/qbic-pipelines/createpanelofnormals/blob/1.1.0/conf/test.config
+  - https://github.com/qbic-pipelines/createpanelofnormals/blob/1.1.0/nextflow.config
+  why: Mutect2 on a small genome from test data, 6 GB cap
+  off_catalog: true
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: qbic-pipelines/rnadeseq
+  version: '2.6'
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/qbic-pipelines/rnadeseq/blob/2.6/conf/test.config
+  - https://github.com/qbic-pipelines/rnadeseq/blob/2.6/nextflow.config
+  why: DESeq2 report from a counts table; 3 processes, older template
+  off_catalog: true
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: sanger-tol/ear
+  version: 0.8.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/sanger-tol/ear/blob/0.8.0/conf/test.config
+  - https://github.com/sanger-tol/ear/blob/0.8.0/nextflow.config
+  why: 8 processes on test files; runs other sanger-tol pipelines inside
+  off_catalog: true
+- engine: nextflow
+  location: sanger-tol/curationpretext
+  version: 1.6.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/sanger-tol/curationpretext/blob/1.6.1/conf/test.config
+  - https://github.com/sanger-tol/curationpretext/blob/1.6.1/nextflow.config
+  why: subset CRAM and reads from the Sanger test store, 1 h cap
+  off_catalog: true
+- engine: nextflow
+  location: sanger-tol/genomenote
+  version: 3.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/sanger-tol/genomenote/blob/3.0.0/conf/test.config
+  - https://github.com/sanger-tol/genomenote/blob/3.0.0/nextflow.config
+  why: public assembly; reads BlobToolKit and other web APIs at run time
+  off_catalog: true
+- engine: nextflow
+  location: sanger-tol/blobtoolkit
+  version: 0.11.3
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/sanger-tol/blobtoolkit/blob/0.11.3/conf/test.config
+  - https://github.com/sanger-tol/blobtoolkit/blob/0.11.3/nextflow.config
+  why: subset assembly; downloads the NCBI taxdump
+  off_catalog: true
+- engine: nextflow
+  location: sanger-tol/genomeassembly
+  version: 1.2.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/sanger-tol/genomeassembly/blob/1.2.1/conf/test.config
+  - https://github.com/sanger-tol/genomeassembly/blob/1.2.1/nextflow.config
+  why: small beetle test set, 15 GB, 6 h cap; long
+  off_catalog: true
+- engine: nextflow
+  location: sanger-tol/metagenomeassembly
+  version: 2.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/sanger-tol/metagenomeassembly/blob/2.0.0/conf/test.config
+  - https://github.com/sanger-tol/metagenomeassembly/blob/2.0.0/nextflow.config
+  why: test databases from the Sanger store; long
+  off_catalog: true
+- engine: nextflow
+  location: EBI-Metagenomics/raw-reads-analysis-pipeline
+  version: v6.0.0
+  profiles:
+  - test
+  - singularity
+  args: --outdir results
+  evidence:
+  - https://github.com/EBI-Metagenomics/raw-reads-analysis-pipeline/blob/v6.0.0/conf/test.config
+  - https://github.com/EBI-Metagenomics/raw-reads-analysis-pipeline/blob/v6.0.0/nextflow.config
+  why: mini databases are in the repository; FIRE secrets only for private data
+  off_catalog: true
+- engine: nextflow
+  location: EBI-Metagenomics/mgnifams
+  version: 4.0.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/EBI-Metagenomics/mgnifams/blob/4.0.0/conf/test.config
+  - https://github.com/EBI-Metagenomics/mgnifams/blob/4.0.0/nextflow.config
+  why: 60 processes on a small FASTA; needs up to 30 GB
+  off_catalog: true
+  set_resources:
+    memory: 32 GB
+- engine: nextflow
+  location: CCBR/CHAMPAGNE
+  version: v0.7.2
+  profiles:
+  - test
+  - singularity
+  args: ''
+  evidence:
+  - https://github.com/CCBR/CHAMPAGNE/blob/v0.7.2/conf/test.config
+  - https://github.com/CCBR/CHAMPAGNE/blob/v0.7.2/nextflow.config
+  why: yeast ChIP-seq test data; public nciccbr images
+  off_catalog: true
+- engine: nextflow
+  location: Plant-Food-Research-Open/genepal
+  version: 1.0.1
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/Plant-Food-Research-Open/genepal/blob/1.0.1/conf/test.config
+  - https://github.com/Plant-Food-Research-Open/genepal/blob/1.0.1/nextflow.config
+  why: minimal assembly, BUSCO skipped; BRAKER is heavy
+  off_catalog: true
+- engine: nextflow
+  location: phac-nml/fetchdatairidanext
+  version: 1.3.4
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/phac-nml/fetchdatairidanext/blob/1.3.4/conf/test.config
+  - https://github.com/phac-nml/fetchdatairidanext/blob/1.3.4/nextflow.config
+  why: small utility that downloads public reads at run time
+  off_catalog: true
+  nxf_syntax_parser: v1
+- engine: nextflow
+  location: CDCgov/ngsqi-spores
+  version: v1.2.0
+  profiles:
+  - test
+  - apptainer
+  args: --outdir results
+  evidence:
+  - https://github.com/CDCgov/ngsqi-spores/blob/v1.2.0/conf/test.config
+  - https://github.com/CDCgov/ngsqi-spores/blob/v1.2.0/nextflow.config
+  why: local mode on files in the repository; NCBI key placeholder may stop it
+  off_catalog: true
+  nxf_syntax_parser: v1
+rejected:
+- engine: nextflow
+  location: nf-core/tools
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: nf-core/configs
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/cageseq
+  reason: DSL1, does not run on the server Nextflow
+- engine: nextflow
+  location: nf-core/bactmap
+  reason: test reference URL answers 404
+- engine: nextflow
+  location: nf-core/mnaseseq
+  reason: DSL1, does not run on the server Nextflow
+- engine: nextflow
+  location: nf-core/kmermaid
+  reason: DSL1, does not run on the server Nextflow
+- engine: nextflow
+  location: nf-core/imcyto
+  reason: DSL1, does not run on the server Nextflow
+- engine: nextflow
+  location: nf-core/diaproteomics
+  reason: DSL1, does not run on the server Nextflow
+- engine: nextflow
+  location: nf-core/gwas
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/dualrnaseq
+  reason: DSL1, does not run on the server Nextflow
+- engine: nextflow
+  location: nf-core/testpipeline
+  reason: template pipeline, no real analysis
+- engine: nextflow
+  location: nf-core/clipseq
+  reason: DSL1, does not run on the server Nextflow
+- engine: nextflow
+  location: nf-core/proteogenomicsdb
+  reason: DSL1, does not run on the server Nextflow
+- engine: nextflow
+  location: nf-core/circrna
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/marsseq
+  reason: test builds from the full mm10 iGenomes reference, over 5 GB [to be validated]
+- engine: nextflow
+  location: nf-core/metapep
+  reason: a module requires NCBI_EMAIL and NCBI_KEY secrets (a login)
+- engine: nextflow
+  location: nf-core/spatialvi
+  reason: test samplesheet URL answers 404
+- engine: nextflow
+  location: nf-core/genomeskim
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/sammyseq
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/radseq
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/variantcatalogue
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/actions-runners
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/spinningjenny
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/omicsgenetraitassociation
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/meerpipe
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/phageannotator
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/datasync
+  reason: test samplesheet URL answers 404
+- engine: nextflow
+  location: nf-core/setup-nf-test
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: nf-core/tfactivity
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/deepmodeloptim
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/spatialaxe
+  reason: needs Xenium Ranger (10x licence)
+- engine: nextflow
+  location: nf-core/tbanalyzer
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/scdownstream
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/troughgraph
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/stats
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/methylarray
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/hackathon
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/modules-template
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: nf-core/references-datasheets
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/plasmodiumdrugres
+  reason: test files answer 404
+- engine: nextflow
+  location: nf-core/evexplorer
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/mitodetect
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/genephylo
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/rarevariantburden
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/proposals
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/nf-core-utils
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: nf-core/cellpainting
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/alleleexpression
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/panoramaseq
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/sangerseq
+  reason: no main.nf at its tag
+- engine: nextflow
+  location: nf-core/megatest-seqerakit
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/moleculardynamics
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/pacsomatic
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/tandemrepeat
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/mspepid
+  reason: unreleased (working tag) and a template image YOUR-TOOL-HERE
+- engine: nextflow
+  location: nf-core/strict-syntax-health
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/genomicrelatedness
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/ncrnannotator
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/genephylomodeler
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/msproteomics
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/r-nf-core-utils
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: nf-core/dartseq
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/gwasgeneassocationtesting
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/newsletter
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/stampseq
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/daamicrobiome
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/pathogenepidemiology
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/eupathpopgen
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/captnseq
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/genomeannotation
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/popgenetics
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/histopathology
+  reason: no release or tag
+- engine: nextflow
+  location: nf-core/lrmetaepigenomics
+  reason: no release or tag
+- engine: nextflow
+  location: sanger-tol/nf-core-modules
+  reason: no release or tag
+- engine: nextflow
+  location: sanger-tol/tollongc
+  reason: no release or tag
+- engine: nextflow
+  location: sanger-tol/tiara_fcsgx_analysis
+  reason: no release or tag
+- engine: nextflow
+  location: sanger-tol/genomeprofiling
+  reason: no release or tag
+- engine: nextflow
+  location: epi2me-labs/wf-template
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/wf-alignment
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/wf-bacterial-genomes
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/wf-metagenomics
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/wf-clone-validation
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/pychopper
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: epi2me-labs/wf-human-variation
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/ezcharts
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: epi2me-labs/wf-transcriptomes
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/wf-flu
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/wf-single-cell
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/wf-basecalling
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/pore-c-py
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: epi2me-labs/wf-somatic-variation
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/wf-pore-c
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/wf-amplicon
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/wf-16s
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/wf-aav-qc
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/wf-teloseq
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: epi2me-labs/wf-trio
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: genomic-medicine-sweden/jasen
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: genomic-medicine-sweden/TRANA
+  reason: test samplesheet URL as written answers 404 [to be validated]
+- engine: nextflow
+  location: genomic-medicine-sweden/autoseq
+  reason: no release or tag
+- engine: nextflow
+  location: genomic-medicine-sweden/rarediseaserefs
+  reason: no release or tag
+- engine: nextflow
+  location: genomic-medicine-sweden/nf-core-modules
+  reason: no release or tag
+- engine: nextflow
+  location: EBI-Metagenomics/iseq-prof-workflow
+  reason: no release or tag
+- engine: nextflow
+  location: EBI-Metagenomics/iseq-prof-chlamydia
+  reason: no release or tag
+- engine: nextflow
+  location: EBI-Metagenomics/genomes-generation
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: EBI-Metagenomics/amplicon-analysis-pipeline
+  reason: test profile gives no input or databases; one image not public
+- engine: nextflow
+  location: EBI-Metagenomics/reference-databases-preprocessing-pipeline
+  reason: no release or tag
+- engine: nextflow
+  location: EBI-Metagenomics/miniqc-pipeline
+  reason: test profile gives no input
+- engine: nextflow
+  location: EBI-Metagenomics/microeuks-gene-benchmarker
+  reason: no release or tag
+- engine: nextflow
+  location: EBI-Metagenomics/envIdent
+  reason: test profile sets resources only, no input [to be validated]
+- engine: nextflow
+  location: EBI-Metagenomics/datagrabber
+  reason: no release or tag
+- engine: nextflow
+  location: EBI-Metagenomics/nextflow-in-an-hour
+  reason: no release or tag
+- engine: nextflow
+  location: EBI-Metagenomics/genecalling-pipeline
+  reason: no release or tag
+- engine: nextflow
+  location: EBI-Metagenomics/wdp
+  reason: no release or tag
+- engine: nextflow
+  location: bigbio/quantms
+  reason: needs DIA-NN, licensed; one image path is local to EBI
+- engine: nextflow
+  location: bigbio/spectrafuse
+  reason: no release or tag
+- engine: nextflow
+  location: bigbio/nf-modules
+  reason: no release or tag
+- engine: nextflow
+  location: bigbio/relink
+  reason: no release or tag
+- engine: nextflow
+  location: bigbio/quantmsdiann
+  reason: needs DIA-NN, licensed; images private or local
+- engine: nextflow
+  location: bigbio/quantmsandes
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/Maggie
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/MAAPster
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/Tools
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/HERVx
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/CHARLIE
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/rNA
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/CCBR_tobias
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/CCBR_SnakemakeTemplate
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/CCBR_circRNA_AmpliconSeq
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/ASPEN
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/METRO
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/ASCENT
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/RENEE
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/CARLISLE
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/CCBR-1144
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/HowTos
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/parkit
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/XAVIER
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/CRISPRSeq_Screens
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/LOGAN
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: CCBR/TRANQUIL
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/saloura_laboratory
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/MAPLE
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/ccbr1238
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/SINCLAIR
+  reason: needs Cell Ranger (10x licence) image
+- engine: nextflow
+  location: CCBR/spacesavers2
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/TaskManagement
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/.github
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/CCBR_NextflowTemplate
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/SharanLab
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/nf-sandbox
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/CRISPIN
+  reason: test samplesheet points at the NIH Biowulf file system
+- engine: nextflow
+  location: CCBR/nf-modules
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/MOSuite
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/ccbr1271_ERVpipeline
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/CPTR_5_DSP_Krug
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/CCBR-1326_SCLC
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/ClusterProfiler
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/DSP_Analysis
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/nf_gdc
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/CPTR-9-Weigert-DSP-Analysis
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/SCOT
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/build-renee-refs
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/actions
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/CPTR-10-Tosato-Mouse-WTA-DSP-Analysis
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/CPTR-11-Beck-Canine-OsteoSarcoma-DSP-Analysis
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/Dockers2
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/CPTR-12-Wang-DSP-Analysis
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/Rodrigues-TLX3-MutIL7R-Leukemia
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/hTLX3_mutIL7R_leukemia_Rodrigues
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/SpITR-CPTR--15-DSP-Analysis-Deborah-Citrin
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/shiny-example
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/MOSuite-Galaxy
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/MOSuite-Nextflow
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/CCBR-1432-A-bispecific-antibody-targeting-a-non-shed-epitope-of-mesothelin-redirects-T-cells
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/Interactive-Module-Scorer
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/RENEE_NF
+  reason: alpha release; needs a full hg38 reference
+- engine: nextflow
+  location: CCBR/functracer
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/syncweaver
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/MOObject
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/vscode-ghcopilot-superpowers
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/quarto-version-selector
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: CCBR/vscode-ghcopilot-ponytail
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/CCBR-951-Post-Transplant-Cyclophosphamide-Causes-Transient-DNA-Damage-scRNA-
+  reason: no release or tag
+- engine: nextflow
+  location: CCBR/CCBR-951-Post-Transplant-Cyclophosphamide-Causes-Transient-DNA-Damage-bulkRNA
+  reason: no release or tag
+- engine: nextflow
+  location: Clinical-Genomics/snippet_dev
+  reason: no release or tag
+- engine: nextflow
+  location: Clinical-Genomics/rna-fx
+  reason: no release or tag
+- engine: nextflow
+  location: Clinical-Genomics/oncorefiner
+  reason: no release or tag
+- engine: nextflow
+  location: Clinical-Genomics/oncoflow
+  reason: no release or tag
+- engine: nextflow
+  location: Plant-Food-Research-Open/HEImiRA-pipeline
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: phac-nml/iridanextexample
+  reason: python:3.10 is missing from quay.io, the pipeline's registry
+- engine: nextflow
+  location: phac-nml/nf-sequenoscope
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: phac-nml/fastmatch-in
+  reason: no release or tag
+- engine: nextflow
+  location: phac-nml/submitdatairidanext
+  reason: python:3.10 is missing from quay.io, the pipeline's registry
+- engine: nextflow
+  location: phac-nml/nf-ViralMutations
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: phac-nml/measeq
+  reason: one image is missing from quay.io, the pipeline's registry
+- engine: nextflow
+  location: phac-nml/iridanextexample2
+  reason: example pipeline, no real analysis
+- engine: nextflow
+  location: phac-nml/specid-nf
+  reason: no release or tag
+- engine: nextflow
+  location: rki-mf1/clean
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: rki-mf1/VLQ-nf
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: rki-mf1/CoVpipe2
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: rki-mf1/cievad
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: rki-mf1/inv-update-segment-db
+  reason: no release or tag
+- engine: nextflow
+  location: rki-mf1/ont-methylation
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: rki-mf1/GARI
+  reason: no test configuration
+- engine: nextflow
+  location: rki-mf1/AMRFlow
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: rki-mf1/LARRI
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: rki-mf1/ont-qc
+  reason: no release or tag
+- engine: nextflow
+  location: rki-mf1/MISSion_analyses_public
+  reason: no release or tag
+- engine: nextflow
+  location: CDCgov/aquascope
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: CDCgov/bpertussis-ciwgs
+  reason: no test configuration
+- engine: nextflow
+  location: CDCgov/WDPB_CryptoSSU
+  reason: an image is a local .sif that the repository does not hold
+- engine: nextflow
+  location: CDCgov/ONT-Seq-analysis
+  reason: no release or tag
+- engine: nextflow
+  location: CDCgov/ngsqi-astro
+  reason: test needs a taxonomy database path that is not provided
+- engine: nextflow
+  location: CDCgov/Mpox_AmpSeq
+  reason: no release or tag
+- engine: nextflow
+  location: CDCgov/MycoID
+  reason: no release or tag
+- engine: nextflow
+  location: CDCgov/neissflow
+  reason: test samplesheet URL answers 404
+- engine: nextflow
+  location: CDCgov/mycogene-nf
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: CDCgov/oamd-bio-tb-varpipe
+  reason: no release or tag
+- engine: nextflow
+  location: CDCgov/CAMPneu
+  reason: no release or tag
+- engine: nextflow
+  location: UPHL-BioNGS/Cecret
+  reason: an image tag (staphb/freyja) is missing from its registry
+- engine: nextflow
+  location: UPHL-BioNGS/Grandeur
+  reason: a test image tag (sourmash) is missing from quay.io
+- engine: nextflow
+  location: UPHL-BioNGS/Donut_Falls
+  reason: images in a private AWS registry
+- engine: nextflow
+  location: qbic-pipelines/variantmtb
+  reason: test uses the whole GRCh37 genome
+- engine: nextflow
+  location: qbic-pipelines/neuromriprep
+  reason: no release or tag
+- engine: nextflow
+  location: qbic-pipelines/nidavellir
+  reason: no release or tag
+- engine: nextflow
+  location: qbic-pipelines/metagenomeannotation
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: qbic-pipelines/spatial-lattice
+  reason: no release or tag
+- engine: nextflow
+  location: qbic-pipelines/nextflow-modules
+  reason: no release or tag
+- engine: nextflow
+  location: qbic-pipelines/vcfconcord
+  reason: no release or tag
+- engine: nextflow
+  location: qbic-pipelines/spatialstack
+  reason: no release or tag
+- engine: nextflow
+  location: TRON-Bioinformatics/tronflow-alignment
+  reason: test profile gives no input and no container
+- engine: nextflow
+  location: TRON-Bioinformatics/tronflow-mutect2
+  reason: test profile gives no input and no container
+- engine: nextflow
+  location: TRON-Bioinformatics/tronflow-bam-preprocessing
+  reason: test profile gives no input and no container
+- engine: nextflow
+  location: TRON-Bioinformatics/covigator-ngs-pipeline
+  reason: test profile gives no input and no container
+- engine: nextflow
+  location: TRON-Bioinformatics/tronflow-haplotype-caller
+  reason: test profile gives no input and no container
+- engine: nextflow
+  location: TRON-Bioinformatics/tronflow-copy-number-calling
+  reason: test profile gives no input and no container
+- engine: nextflow
+  location: TRON-Bioinformatics/tronflow-strelka2
+  reason: test profile gives no input and no container
+- engine: nextflow
+  location: TRON-Bioinformatics/tronflow-hla-hd
+  reason: test profile gives no input and no container
+- engine: nextflow
+  location: TRON-Bioinformatics/nf-template
+  reason: no release or tag
+- engine: nextflow
+  location: TRON-Bioinformatics/qualibam
+  reason: an image (rocker/tidyverse:4.5) is missing from its set registry
+- engine: nextflow
+  location: TRON-Bioinformatics/qcpanda
+  reason: test databases answer 404
+- engine: nextflow
+  location: sanger-pathogens/nano-rave
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/nextflow-commons
+  reason: no release or tag
+- engine: nextflow
+  location: sanger-pathogens/BaGPipe
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/ONTAP
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/assorted-sub-workflows
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: sanger-pathogens/TpRNAseq
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/generate_mags
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/abundance_estimation
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/assembly_unicycler_short_read
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/assembly_flye_long_read
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/rvi-viral-metagenomics-pipeline
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/rvi_toolbox
+  reason: no release or tag
+- engine: nextflow
+  location: sanger-pathogens/rvi-viral-lens
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/mapping-helminth
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/annotate-bakta
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/nanopore_basecalling
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/qc_mags
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/qc_isolates
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/mags_maker
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: sanger-pathogens/qc-short-read
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: BU-ISCIII/pikavirus
+  reason: no release or tag
+- engine: nextflow
+  location: nextflow-io/patterns
+  reason: no main.nf (not a whole pipeline)
+- engine: nextflow
+  location: nextflow-io/blast-example
+  reason: no release or tag
+- engine: nextflow
+  location: nextflow-io/nf-stress
+  reason: no release or tag
+- engine: nextflow
+  location: nextflow-io/training
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: nextflow-io/hyperopt
+  reason: toy example without containers
+- engine: nextflow
+  location: nextflow-io/socks
+  reason: no release or tag
+- engine: nextflow
+  location: nextflow-io/summit
+  reason: no release or tag
+- engine: nextflow
+  location: nextflow-io/doom
+  reason: no release or tag
+- engine: nextflow
+  location: nextflow-io/test-hello
+  reason: no release or tag
+- engine: nextflow
+  location: nextflow-io/run-until
+  reason: no release or tag
+- engine: nextflow
+  location: WEHI-ResearchComputing/nf-template
+  reason: no release or tag
+- engine: nextflow
+  location: WEHI-ResearchComputing/nextflow-config
+  reason: no release or tag
+- engine: nextflow
+  location: icgc-argo-workflows/dna-seq-processing-wfs
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: icgc-argo-workflows/icgc-argo-mutational-signatures
+  reason: no main.nf; images not found
+- engine: nextflow
+  location: icgc-argo-workflows/germlinevar
+  reason: no release or tag
+- engine: nextflow
+  location: icgc-argo-workflows/dnaaln
+  reason: no release or tag
+- engine: nextflow
+  location: dhslab/nf-core-wgsnano
+  reason: test data in a private bucket, images missing
+- engine: nextflow
+  location: dhslab/nf-core-hic
+  reason: test uses the whole hg38 genome, over 5 GB
+- engine: nextflow
+  location: dhslab/nf-chicago
+  reason: no test profile in nextflow.config
+- engine: nextflow
+  location: dhslab/dragenflow
+  reason: no release or tag
+- engine: nextflow
+  location: dhslab/nf-chromhmm
+  reason: no release or tag
