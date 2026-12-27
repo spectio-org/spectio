@@ -30,7 +30,7 @@ UNTIL = datetime.date(2027, 1, 12)
 ROOT = re.compile(r"/scratch/[a-z0-9_]+/spectio-[A-Za-z0-9_-]+")
 RUN = re.compile(r"run_[0-9A-Z]{26}")
 ENV = re.compile(r"software-cache/conda/([0-9a-f]{32}_)")
-LIVE_H = 48  # a run without an exit file, touched in this many hours, may still be running
+LIVE_H = 48  # hours without a sign of life after which a run with no exit file is over
 
 
 def name(location):
@@ -62,11 +62,22 @@ def ended(run):
     return os.path.isfile(run + "/launch/.spectio/head.exit")
 
 
-def live(run):
-    if ended(run):
+def started(run):
+    """The time in the run's id: a ULID, whose first ten characters are milliseconds."""
+    ms = 0
+    for c in os.path.basename(run)[4:14]:
+        ms = ms * 32 + "0123456789ABCDEFGHJKMNPQRSTVWXYZ".index(c)
+    return ms / 1000
+
+
+def live(run, recorded):
+    """May still be running: no exit file, no result in the repository, and a recent sign of life.
+    The folder's own date is no such sign: a clean-up changes it."""
+    if ended(run) or os.path.basename(run) in recorded:
         return False
-    seen = [run, run + "/launch/.spectio", run + "/launch/.spectio/head.out"]
-    return time.time() - max(os.path.getmtime(p) for p in seen if os.path.exists(p)) < LIVE_H * 3600
+    out = run + "/launch/.spectio/head.out"
+    last = max(started(run), os.path.getmtime(out) if os.path.exists(out) else 0)
+    return time.time() - last < LIVE_H * 3600
 
 
 def envs_named(run):
@@ -86,7 +97,7 @@ def choose(root, m):
     """(work folders, environments) that may go, and the live runs."""
     protected = set(m["green"]) | set(m["keep"])
     runs = [r for r in sorted(glob.glob(root + "/runs/run_*")) if RUN.fullmatch(os.path.basename(r))]
-    active = [os.path.basename(r) for r in runs if live(r)]
+    active = [os.path.basename(r) for r in runs if live(r, m["runs"])]
     work = [r + "/work" for r in runs if ended(r) and os.path.basename(r) in m["runs"] and os.path.isdir(r + "/work")]
     with ThreadPoolExecutor(12) as ex:
         used = dict(zip(runs, ex.map(envs_named, runs)))
