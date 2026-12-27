@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-27T12:43:10Z",
+  "updated_at": "2026-12-27T12:43:26Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2763,10 +2763,10 @@
     },
     "T17-QUEUE-TRACK": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-27T12:36:39Z",
-      "finished_at": null,
+      "finished_at": "2026-12-27T12:43:26Z",
       "outputs": [],
       "notes": ""
     }
