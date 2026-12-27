@@ -3477,3 +3477,12 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
   5. access tokens and sign-out behind the identity provider and the ingress;
   6. both Performance screens with hundreds of jobs: speed and length.
 - **State:** open (the list).
+
+### #282 · UI redesign, lot 2: the UX review of the pages of 2026-12-27, and what was not applied (2026-12-27)
+
+- **Review:** `ux-reviewer`, one pass: no blocker, 8 majors, 14 minors. Applied: UX-G7-01 to 05, 07 to 12, 15, 16, 18 to 22, the alignment of 14 and the order of 17 (with the panel of the other lists).
+- **UX-G7-06, not applied (assumed):** a failed run whose Resume is refused would make Copy to a new launch the main button. ui-spec §4.4 keeps Resume primary, disabled with its reason, and tests hold it. Recommendation: keep the spec; if the dead button on the phone bothers you, say so and the phone bar alone changes.
+- **UX-G7-13, 14, not applied:** the colours of the rule bars on a rule-target run on the phone, and dropping the rule cards under the steps chain there. Recommendation: a small lot with a look at the screen.
+- **Users cannot be enabled again (yours):** the API has `:disable` only, and inviting the same email answers 409. The dialogs now say it, and your own row has no Disable. Recommendation: build `POST /admin/users/{id}:enable` (one small lot). *Assumed:* not built in this redesign.
+- **State:** assumed, applied.
+

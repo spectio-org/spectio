@@ -109,7 +109,7 @@ export function ComputePage() {
   const idleColumn = items.some((i) => i.executor === "slurm") ? (idle ?? (() => null)) : undefined;
   const host = mine_.runners?.find((r) => r.online);
   const q = query.trim().toLowerCase();
-  const shown = items.filter((i) => !q || [i.name, i.label ?? "", i.executor].some((t) => t.toLowerCase().includes(q)));
+  const shown = items.filter((i) => !q || [i.name, i.label ?? "", i.executor].some((t) => t.toLowerCase().includes(q))).sort((a, b) => (a.label ?? a.name).localeCompare(b.label ?? b.name));
   const countOf = (name: string) => (pData ? allProfiles.filter((p) => p.compute === name).length : null);
   // A new profile from here starts on the compute the server runs on, else the first one that works
   const first = items.find((c) => c.usable && c.name === server?.executor) ?? items.find((c) => c.usable) ?? items[0];

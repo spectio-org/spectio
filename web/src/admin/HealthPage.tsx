@@ -83,7 +83,7 @@ export function HealthPage() {
             <div className="sp-health-line" data-state={ORDER.find((s) => data.checks.some((c) => c.state === s)) ?? "unknown"}>
               <Verdict checks={data.checks} />
               <Checked at={data.at} />
-              <Button variant="default" leftSection={<Icon name="history" />} loading={loading} onClick={load}>
+              <Button variant="default" leftSection={<Icon name="reload" />} loading={loading} onClick={load}>
                 Refresh
               </Button>
             </div>

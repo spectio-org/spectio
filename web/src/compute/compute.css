@@ -607,26 +607,19 @@
   display: inline-flex;
   flex-direction: column;
 }
-/* the reason a compute is not usable: in the tooltip on a wide table, written under the state on a narrow one */
+/* the reason a compute is not usable, written under the state */
 .sp-state-why {
-  position: absolute;
-  width: 1px;
-  height: 1px;
+  display: block;
+  max-width: 28ch;
   overflow: hidden;
-  clip-path: inset(50%);
   white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--sp-down-fg);
+  font-size: var(--mantine-font-size-xs);
 }
 @media (max-width: 1199.98px) {
   .sp-state-why {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
     white-space: normal;
-    max-width: 22ch;
-    color: var(--sp-down-fg);
-    font-size: var(--mantine-font-size-xs);
   }
 }
 .sp-countlink,

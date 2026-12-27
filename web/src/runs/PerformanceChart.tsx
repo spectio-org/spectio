@@ -96,7 +96,7 @@ export function PerformanceChart({
                   {s && bar(p)}
                   {s && (
                     <span className="sp-perf-count">
-                      median {f(s.median)} · Q1–Q3 {f(s.q1)}–{f(s.q3)} · min–max {f(s.min)}–{f(s.max)}
+                      min–max {f(s.min)}–{f(s.max)}
                       {request !== null && ` · request ${f(request)}`}
                     </span>
                   )}

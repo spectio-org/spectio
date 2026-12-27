@@ -854,6 +854,8 @@ A separate, simpler layout below 768 px (depictio's phone model), not a squeezed
 
 **Boards** (before the screens' code, FU-P3-105f): LiteRunPerformance and MLiteRunPerformance; LitePerformance and MLitePerformance; LiteRunPerformanceStates (no measures yet, ended with none, a resume with many cached tasks, `pending_accounting`, mixed sources, points sampled, the chart chunk failing); LitePerformanceStates; a chart card in Table view; the phone filter sheet with Apply and the custom-range sheet; LiteRunDetail's tab strip; MLiteTabbar with the More sheet; one dark-mode chart board; the Performance item of LiteSidebar. LiteRunEfficiency and MLiteRunEfficiency are retired. Phone boards at 390×844, 360 and 320 px; plotly is drawn as HTML stand-ins on boards.
 
+*Note 2026-12-27 (UX review):* on the phone a chart lists 8 processes before "Show all", the jobs load 8 at a time, and a bar is followed by its min–max (and the request), the median being above it and the quartiles in the table.
+
 ### 4.13 Tables in AG Grid
 
 *Added 2026-11-10, FU-P3-101a (Thomas, 2026-11-09: "Il faut utiliser ag grid pour display les tables", [inbox #134](../reviews/inbox.md#134-decided-and-assumed-tables-in-ag-grid-tiff-ome-tiff-and-ome-zarr-viewers-fu-p3-101-fu-p3-102), [decision log](../decisions/log.md) 2026-11-09); the rest assumed — standing rule (unattended mode), [autopilot §10](../playbooks/autopilot.md#10-unattended-mode-thomas-2026-10-30). Code: `web/src/runs/DataGrid.tsx`. This section owns the table rule.*

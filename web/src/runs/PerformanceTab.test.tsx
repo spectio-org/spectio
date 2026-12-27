@@ -178,7 +178,7 @@ test("on the phone: a block per process with its values in words, and cards for 
   served();
   app(`/runs/${ID}?tab=performance`);
   const chart = await screen.findByRole("list", { name: "Peak memory per process" });
-  expect(within(chart).getAllByRole("listitem")[1].textContent).toContain("median 2.0 GB · Q1–Q3 1.6 GB–2.2 GB · min–max 1.0 GB–3.0 GB · request 36.0 GB");
+  expect(within(chart).getAllByRole("listitem")[1].textContent).toContain("min–max 1.0 GB–3.0 GB · request 36.0 GB");
   const cards = screen.getByRole("list", { name: "Processes" });
   expect(cards.textContent).toContain("Memory efficiency, median6 %Peak memory, max3.0 GB");
   expect(within(cards).queryByText("Requested")).toBeNull();

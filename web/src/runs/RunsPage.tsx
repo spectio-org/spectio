@@ -31,7 +31,7 @@ import { CancelDialog } from "./RunDetailPage";
 import { copyText } from "./CopyMenu";
 
 /** A run's start as ui-spec §12.8 dates it ("2 h ago", then "2026-10-28 07:01"). */
-const Started = ({ run }: { run: Run }) => <Ago iso={run.started_at ?? run.created_at} />;
+const Started = ({ run, dateOnly }: { run: Run; dateOnly?: boolean }) => <Ago iso={run.started_at ?? run.created_at} dateOnly={dateOnly} />;
 
 /** The state filters; `key` is the `?state=` of the URL, so Home's cards link to one (UX-PAR-12).
  * Each item's icon is the one its states' words wear (`TONE_ICONS`, #161, inbox Thomas). */
@@ -182,7 +182,7 @@ function TasksCell({ run }: { run: Run }) {
           <b>{progressText(t.done, t.total, t.lower_bound)}</b>
           {t.total ? ` ${words(run.workflow.engine).units}` : ""}
         </span>
-        {t.failed > 0 && <span className="sp-bad-inline">· {t.failed} failed</span>}
+        {t.failed > 0 && <span className="sp-bad-inline">{t.failed} failed</span>}
         {knownSoFar(run) && <span className="sp-prog-note">known so far</span>}
       </span>
       <TaskBar run={run} />
@@ -203,7 +203,7 @@ function StateTag({ run }: { run: Run }) {
 }
 
 /** The one short line under the state (ui-spec §4.3): what runs, what failed, how far it got. */
-function stateLine(run: Run): string {
+function stateLine(run: Run, count = true): string {
   const t = run.summary.tasks;
   const { unit, units } = words(run.workflow.engine);
   if (run.state === "succeeded") return "completed";
@@ -211,7 +211,7 @@ function stateLine(run: Run): string {
   if (run.state === "failed") {
     const kind = typeof run.failure?.class === "string" ? classWord(run.failure.class) : "";
     if (!kind) return failureText(run);
-    return `${kind[0].toUpperCase()}${kind.slice(1)}${t.failed > 0 ? `, ${plural(t.failed, unit, units)}` : ""}`;
+    return `${kind[0].toUpperCase()}${kind.slice(1)}${count && t.failed > 0 ? `, ${plural(t.failed, unit, units)}` : ""}`;
   }
   return stateContext(run);
 }
@@ -326,14 +326,14 @@ const WorkflowCell = ({ run }: { run: Run }) => (
     <PipelineLine run={run} />
     {run.target && (
       <span className="sp-what-ran-tail">
-        <TargetTail target={run.target} />
+        <TargetTail target={run.target} compact />
       </span>
     )}
   </CellTip>
 );
 
 const StateCell = ({ run }: { run: Run }) => {
-  const line = stateLine(run);
+  const line = stateLine(run, false);
   return (
     <span className="sp-two">
       <span>
@@ -524,7 +524,7 @@ const COLUMNS: ColDef<Run>[] = [
   },
   { headerName: "Where", colId: "where", flex: 0, width: 122, cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <Where run={run} /> },
   // Duration reads left, as board Proposal-Runs-A draws it
-  { headerName: "Started", colId: "started_at", flex: 0, width: 92, cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <Started run={run} /> },
+  { headerName: "Started", colId: "started_at", flex: 0, width: 92, cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <span style={{ whiteSpace: "nowrap" }}><Started run={run} dateOnly /></span> },
   {
     headerName: "Duration",
     colId: "duration",

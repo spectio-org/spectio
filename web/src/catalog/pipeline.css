@@ -569,6 +569,11 @@
   .sp-pl-runs li .sp-mono {
     display: none;
   }
+  .sp-pl-runs li > :last-child {
+    grid-column: 1 / -1;
+    justify-self: start;
+    text-align: left;
+  }
   /* links take their row's height: 44 px targets */
   .sp-pl-runs li {
     padding: 0;

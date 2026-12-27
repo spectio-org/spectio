@@ -289,10 +289,10 @@
   box-shadow: var(--sp-shadow-key);
 }
 .sp-pilltabs button[aria-selected="true"] > svg {
-  color: var(--sp-section-runs);
+  color: var(--sp-perf-color, var(--sp-section-runs));
 }
 .sp-segments.sp-pilltabs button[aria-pressed="true"] > svg {
-  color: var(--tone, var(--sp-section-runs));
+  color: var(--tone, var(--sp-perf-color, var(--sp-section-runs)));
 }
 .sp-segments.sp-pilltabs .sp-count {
   margin-left: 0;

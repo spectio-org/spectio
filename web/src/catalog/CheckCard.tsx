@@ -175,10 +175,18 @@ function Report({ check }: { check: CheckReport }) {
       <div className="sp-ck-col">
         <h4>Spectio sets at launch</h4>
         {sets}
-        <h4>Needs an overlay</h4>
-        {overlay}
-        <h4>Cannot run here</h4>
-        {blocked}
+        {check.overlay.length > 0 && (
+          <>
+            <h4>Needs an overlay</h4>
+            {overlay}
+          </>
+        )}
+        {check.unsupported.length > 0 && (
+          <>
+            <h4>Cannot run here</h4>
+            {blocked}
+          </>
+        )}
         {notes}
       </div>
     </div>
@@ -198,7 +206,7 @@ export function CheckCard({ read, location, revision, onRetry }: { read: Read; l
   const counts: [number, string, "ok" | "warn" | "danger"][] = check
     ? [
         [check.launch_values.length, "set at launch", "ok"],
-        [check.overlay.length, "overlay", "warn"],
+        [check.overlay.length, check.overlay.length === 1 ? "overlay" : "overlays", "warn"],
         [check.unsupported.length, check.unsupported.length === 1 ? "blocker" : "blockers", "danger"],
       ]
     : [];
@@ -210,7 +218,14 @@ export function CheckCard({ read, location, revision, onRetry }: { read: Read; l
         section="catalog"
         className="sp-ck"
         collapsible
-        actions={check && counts.map(([n, word, tone]) => <Tag key={word} tone={n ? tone : "neutral"}>{`${n} ${word}`}</Tag>)}
+        actions={
+          check && (
+            <>
+              {check.overlay.length + check.unsupported.length === 0 && <Tag tone="ok">No blocker found</Tag>}
+              {counts.filter(([n]) => n > 0).map(([n, word, tone]) => <Tag key={word} tone={tone}>{`${n} ${word}`}</Tag>)}
+            </>
+          )
+        }
       >
         {read.state === "loading" ? (
           <SkeletonRows rows={3} height={24} label="Loading the check report" />
