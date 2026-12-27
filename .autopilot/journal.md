@@ -1387,3 +1387,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-27 03:44 lot G6-RUNNER-NO-SLURM (refract): failed, cost $0.4943128; FAIL exit_check: no exit_check found for lot G6-RUNNER-NO-SLURM
 - 2026-12-27 03:49 lot steer (opus): steer (nothing ready), cost $1.9007008
 - 2026-12-27 03:52 lot G6-RUNNER-NO-SLURM-LAND (sonnet): done, cost $0.23994169999999998
+- 2026-12-27 03:52 lot T17-QUEUE-GUARD (sonnet): done, cost $0.4228764
