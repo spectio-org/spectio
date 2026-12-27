@@ -2,7 +2,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useWho } from "../../access";
-import type { Me } from "../../api";
+import { ApiError, type Me } from "../../api";
 import { ME_CHANGED, sharedMe } from "../../shared";
 import { Avatar } from "./Avatar";
 
@@ -15,7 +15,8 @@ export function useMe(): Me | null {
     const load = (since = 0) =>
       sharedMe(since).then(
         (m) => current && setMe(m),
-        () => {},
+        // signed out: the name and picture go; any other failure keeps what was read
+        (e: Error) => current && e instanceof ApiError && e.status === 401 && setMe(null),
       );
     const changed = (event: Event) => load((event as CustomEvent<number>).detail);
     load();

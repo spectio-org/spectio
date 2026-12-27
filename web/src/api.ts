@@ -264,7 +264,8 @@ export interface Me {
     email?: string | null;
     display_name?: string | null;
     role?: "admin" | "user";
-    groups?: { id: string; name: string }[];
+    /** `role`: the caller's role in that group. */
+    groups?: { id: string; name: string; role?: "member" | "admin" | "tutor" }[];
     /** The sign-in provider's label, when the server names it; the page says "Single sign-on" otherwise. */
     provider?: string | null;
     /** The picture shown: the upload, else the sign-in provider's, else null (initials). A URL of this server. */
@@ -839,6 +840,25 @@ export const putAvatar = (image: Blob): Promise<Pick<Me["principal"], "avatar_ur
 export const deleteAvatar = (): Promise<null> => call("/me/avatar", { method: "DELETE" });
 /** Ends this session only (api §5.8); the cookie is cleared. */
 export const signOut = (): Promise<null> => call("/auth/session:sign-out", { method: "POST" });
+
+/** A personal access token's metadata (schema `TokenItem`, auth §3.2): never its secret. */
+export interface AccessToken {
+  id: string;
+  name: string;
+  scopes: string[];
+  created_at: string;
+  expires_at: string;
+  revoked_at: string | null;
+  last_used_at: string | null;
+  last_ip: string | null;
+}
+/** The caller's own tokens, the ended ones included. */
+export const listTokens = (): Promise<{ items: AccessToken[] }> => call("/tokens");
+/** The answer holds the secret (`token`), which no later read gives again: keep it out of anything
+ * but the dialog that shows it. */
+export const createToken = (body: { name: string; scopes: string[]; expires_in_days: number }): Promise<AccessToken & { token: string }> =>
+  call("/tokens", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export const revokeToken = (id: string): Promise<null> => call(`/tokens/${encodeURIComponent(id)}`, { method: "DELETE" });
 
 export function inspect(
   location: string,

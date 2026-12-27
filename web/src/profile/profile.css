@@ -1,103 +1,56 @@
-/* The Profile page (FU-P3-112; boards LiteProfile, MLiteProfile): one column of cards, at most
-   760 px wide; paths wrap anywhere, so nothing overflows at 320 px. */
+/* The Account page (ui-spec §4.10; board Proposal-Profile-A): one column of kit SectionCards, at
+   most 920 px wide; paths and tokens wrap anywhere, so nothing overflows at 320 px. */
 .sp-prof {
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-md);
-  max-width: 760px;
+  max-width: 920px;
 }
-/* UI-16 (ui-spec §12.7): one card look, padding 16 (12 on the phone), radius md, a 1 px border. */
-.sp-prof-card {
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg) var(--mantine-spacing-md);
-  border: 1px solid var(--sp-line-border);
-  border-radius: var(--mantine-radius-lg);
-  box-shadow: none;
-}
-.sp-prof-body {
-  margin-top: var(--mantine-spacing-xs);
-}
-.sp-prof-card .sp-sub {
+.sp-prof .sp-sub {
   margin: var(--mantine-spacing-xs) 0 0;
 }
-.sp-prof-paths {
-  display: grid;
-  gap: var(--mantine-spacing-sm);
+.sp-prof .sp-sub:empty {
   margin: 0;
 }
-.sp-prof-paths dt {
-  font-size: var(--mantine-font-size-xs);
-  color: var(--sp-text-muted);
-}
-.sp-prof-paths dd {
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  margin: var(--mantine-spacing-xs) 0 0;
-}
-.sp-prof-paths code {
-  flex: 1;
-  min-width: 0;
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  border-radius: var(--mantine-radius-sm);
-  font-family: var(--sp-font-mono);
-  font-size: var(--mantine-font-size-sm);
-  background: var(--sp-surface-subtle);
-  overflow-wrap: anywhere;
-}
-.sp-prof-themes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-sm) var(--mantine-spacing-xl);
-}
-.sp-prof-themes .mantine-Radio-root {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-}
-.sp-prof-theme {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mantine-spacing-xs);
-}
-.sp-prof-theme .sp-icon {
-  color: var(--sp-text-muted);
-}
-.sp-prof-action {
-  margin-top: var(--mantine-spacing-sm);
-}
-/* On the phone (MLiteProfile, ui-spec §4.10.1): Copy keys are 44 px (ActionIcon xl), the card buttons are
-   full width. */
-@media (max-width: 767.98px) {
-  .sp-prof-card {
-    padding: var(--mantine-spacing-xs) var(--mantine-spacing-md) var(--mantine-spacing-md);
-  }
-  .sp-prof .sp-facts-rows > div {
-    grid-template-columns: 7rem minmax(0, 1fr);
-  }
-  .sp-prof-action {
-    width: 100%;
-  }
-}
-/* The profile card: the avatar beside the name, the role and the photo buttons, then the facts. */
+
+/* Account: the avatar, the name, the photo buttons at the right, then the facts in a grid. */
 .sp-photo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--mantine-spacing-md);
-  margin-bottom: var(--mantine-spacing-sm);
+  column-gap: var(--mantine-spacing-md);
+  margin-bottom: var(--mantine-spacing-md);
 }
-.sp-photo-side {
+.sp-photo-who {
+  flex: 1 1 8rem;
   min-width: 0;
 }
 .sp-photo-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--mantine-spacing-xs);
-  margin-top: var(--mantine-spacing-xs);
 }
 .sp-photo-error {
+  flex-basis: 100%;
   margin: var(--mantine-spacing-xs) 0 0;
   font-size: var(--mantine-font-size-sm);
   color: var(--sp-down-fg);
+}
+.sp-photo-done {
+  flex-basis: 100%;
+}
+.sp-photo-done:empty {
+  display: none;
+}
+/* a line that says what was just done */
+.sp-acct-done {
+  margin: var(--mantine-spacing-xs) 0 0;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--sp-state-succeeded-fg);
+  background: var(--sp-state-succeeded-bg);
 }
 .sp-prof-name {
   margin: 0;
@@ -109,4 +62,241 @@
   margin: 0;
   font-size: var(--mantine-font-size-sm);
   color: var(--sp-text-muted);
+}
+.sp-acct-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--mantine-spacing-md);
+  margin: 0;
+}
+.sp-acct-facts dt {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  color: var(--sp-text-muted);
+}
+.sp-acct-facts dd {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.sp-acct-grole {
+  color: var(--sp-text-muted);
+}
+
+/* Access tokens */
+.sp-tok {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-tok .sp-acct-done {
+  margin: 0;
+}
+.sp-tok-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.sp-tok-name strong {
+  font-weight: 600;
+}
+.sp-tok-rights {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-tok-soon {
+  color: var(--sp-state-review-fg);
+}
+.sp-tok-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-tok-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) 0;
+  border-top: 1px solid var(--sp-line-divider);
+}
+.sp-tok-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+.sp-tok-form .sp-dialog-foot {
+  margin-top: 0;
+}
+.sp-tok-form .mantine-Checkbox-root {
+  margin-top: var(--mantine-spacing-xs);
+}
+.sp-tok-note {
+  display: block;
+  margin-top: var(--mantine-spacing-sm);
+  color: var(--sp-text-muted);
+}
+.sp-tok-once {
+  margin: 0;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-state-review-fg);
+  background: var(--sp-state-review-bg);
+}
+.sp-tok-try {
+  margin: var(--mantine-spacing-md) 0 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+.sp-tok-secret,
+.sp-acct-cmd {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-subtle);
+}
+.sp-tok-secret > code,
+.sp-acct-cmd > code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sp-acct-out p {
+  margin: 0 0 var(--mantine-spacing-xs);
+}
+
+/* Preferences: a row a setting */
+.sp-pref {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-xs) 0;
+}
+.sp-pref + .sp-pref {
+  border-top: 1px solid var(--sp-line-divider);
+}
+.sp-pref-name {
+  min-width: 10rem;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+.sp-pref-what {
+  flex: 1;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-prof-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+/* Server: label, path, Copy */
+.sp-prof-paths {
+  margin: 0;
+}
+.sp-prof-paths > div {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) 0;
+}
+.sp-prof-paths > div + div {
+  border-top: 1px solid var(--sp-line-divider);
+}
+.sp-prof-paths dt {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}
+.sp-prof-paths dd {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+}
+.sp-prof-paths code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--sp-font-mono);
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+/* On the phone: 44 px targets, the facts in two columns, the photo buttons on their own line. */
+@media (max-width: 767.98px) {
+  .sp-prof button,
+  .sp-tok-sheet button,
+  .sp-tok-sheet input:not([type="checkbox"]),
+  .sp-tok-sheet select,
+  .sp-prof input[type="text"] {
+    min-height: 44px;
+  }
+  .sp-prof .mantine-ActionIcon-root,
+  .sp-tok-sheet .mantine-ActionIcon-root,
+  .sp-tok-sheet .mantine-CloseButton-root {
+    min-width: 44px;
+  }
+  .sp-prof .mantine-SegmentedControl-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .sp-tok-sheet .mantine-Checkbox-body {
+    align-items: center;
+    min-height: 44px;
+  }
+  .sp-tok-sheet .mantine-Checkbox-labelWrapper label {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: 0.25em;
+  }
+  .sp-tok-copy .sp-actions,
+  .sp-tok-copy button {
+    width: 100%;
+    color: var(--mantine-color-white);
+    background: var(--mantine-primary-color-filled);
+    border-radius: var(--mantine-radius-xl);
+  }
+  .sp-tok-copy {
+    margin-top: var(--mantine-spacing-sm);
+  }
+  .sp-acct-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sp-photo-actions {
+    flex-basis: 100%;
+    margin-top: var(--mantine-spacing-xs);
+  }
+  .sp-photo-actions button {
+    flex: 1;
+  }
+  .sp-pref-name,
+  .sp-pref-what,
+  .sp-pref-act {
+    flex-basis: 100%;
+  }
+  .sp-prof .mantine-SegmentedControl-root {
+    flex: 1;
+  }
+  .sp-prof-paths > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
 }

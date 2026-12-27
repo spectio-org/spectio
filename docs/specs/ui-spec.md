@@ -734,6 +734,16 @@ Lists: model endpoints (kind, where it runs, data policy, state), connected agen
 ### 4.10 User profile
 From the avatar in the top bar (depictio model): identity header with stats; **CLI & API tokens** generated in the UI (scopes, created, last used, expiry, revoke) with copyable `spectio login` / `SPECTIO_TOKEN` / Nextflow and Snakemake snippets; account (auth mode, time zone, default environment and landing page); notifications matrix (event × in-app / email / Slack), stored as the user's subscriptions (`GET/PUT /me/subscriptions`) *(assumed — pending Thomas, inbox #17)*; personal agents; groups and projects (phase 2); recent activity.
 
+*Note 2026-12-27, assumed ([inbox #279](../reviews/inbox.md#279-choices-the-ui-redesign-session-made-on-its-own-recommendation-2026-12-27)), layout A of the Account proposal, built (`web/src/profile/`). It replaces the card list of §4.10.1.*
+
+- **One column**, at most 920 px, of kit cards: **Account**, **Access tokens**, **Preferences**, and on a one-user server **Server**. **Sign out** is in the page head, last on the phone.
+- **Account**: photo (a line confirms a change), name, role; Email, Sign-in, Signed in, Session ends; with several users the groups with your role in each, with one user the Unix user.
+- **Access tokens** ([auth §3.2](authentication-and-access.md#32-personal-access-tokens-in-00x)): name and creation day, rights (See runs, Launch runs), last used and from which address, expiry (a warning in the last 7 days). Ended tokens are behind "Show n ended"; a search box appears above 10 live ones. **New token** asks a name, the rights and 7, 30, 90 or 365 days. The secret is shown once, in a dialog that only Done closes; it is kept nowhere else. **Revoke** asks first. On the phone: a list, and bottom sheets.
+- **Preferences**: theme (Light, Dark, System) and Forget remembered views.
+- **Server**: the four folders, read only, each with Copy; folded at first. With several users `GET /me` does not send them.
+- **Sign out** with one user says how to get a new link; with several it opens the sign-in page. A line under the page sends to Compute (§4.8) for the runner.
+- **Waits for a server route**: the sign-in provider's name, notification choices, other sessions, defaults (compute, start page, time zone), counts and recent activity, projects and agents, further token rights, and `spectio login` with a token.
+
 #### 4.10.1 Profile in 0.0.1
 
 *Note 2026-11-10 (FU-P3-112, assumed — [inbox #146](../reviews/inbox.md#146-assumed-thomass-ui-feedback-of-2026-11-09-fu-p3-109-to-fu-p3-113) item 7, Thomas, 2026-11-09: "a Profile page in single-user mode too (who the server runs as, the session, the config paths, the theme)"):* the 0.0.1 Profile, at `/profile`, reached from the avatar of the top bar, which is a link named "Profile" on the desktop and the phone (it was a disabled "Account" placeholder). Profile has no `NAV` item and no tab, so nothing in the sidebar or the tab bar is marked; the crumbs read Home › Profile. Its data is `GET /me` and its one action `POST /auth/session:sign-out`, both owned by [api §5.8](api-and-data-model.md#58-me-and-sign-out-001). The full Profile of §4.10 above (tokens, notifications, agents) stays the full product's. One column of cards, at most 760 px wide:
