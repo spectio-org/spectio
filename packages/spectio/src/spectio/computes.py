@@ -14,6 +14,7 @@ compute and one profile, so the head script and every reader of `runs.environmen
 
 import re
 from dataclasses import dataclass
+from functools import cache
 from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
@@ -36,6 +37,7 @@ from spectio.environments import (
     Snapshot,
     Software,
 )
+from spectio.loginshell import run_login
 
 COMPUTES_FILE = "computes.toml"
 PROFILES_FILE = "execution-profiles.toml"
@@ -258,6 +260,15 @@ def builtins(settings: Settings) -> list[Builtin]:
     ]
 
 
+@cache
+def _sbatch_found() -> bool:
+    """Whether the login shell (the head runs engines through `bash -l`) finds `sbatch`: the
+    built-in slurm compute is usable only on a machine SLURM is on (api §5.13). `run_login`
+    returns 1 when `type -P` finds nothing; any other code (0, the 124 of a timeout, ...) keeps
+    the built-in usable. Looked up once per process."""
+    return run_login("type -P sbatch").returncode != 1
+
+
 def runner_view(settings: Settings) -> dict[str, Any]:
     """What a runner tells the central server of its computes and profiles (api §5.13): its
     built-ins and its two files, only ever read. Nothing else of its settings goes, and the
@@ -267,6 +278,18 @@ def runner_view(settings: Settings) -> dict[str, Any]:
         # unset stays unset: `resolve` reads whether `software` was chosen
         return model.model_dump(mode="json", exclude_unset=True)
 
+    def offered(b: Builtin) -> dict[str, Any]:
+        # a slurm built-in needs `sbatch` on the machine; `local` never looks it up
+        usable, reason = b.usable, b.unusable_reason
+        if usable and b.compute.executor == "slurm" and not _sbatch_found():
+            usable, reason = False, "SLURM's `sbatch` was not found on the runner's machine"
+        return {
+            "compute": dump(b.compute),
+            "profile": dump(b.profile),
+            "usable": usable,
+            "unusable_reason": reason,
+        }
+
     built = builtins(settings)
     names = [b.compute.name for b in built]
     computes = envfile.read_kind(COMPUTES, COMPUTES.path(), [], None)
@@ -274,15 +297,7 @@ def runner_view(settings: Settings) -> dict[str, Any]:
     withheld = [c.name for c in computes.entries if any(map(SECRET_ENV.search, c.env))]
     return {
         "executor": settings.executor,
-        "builtins": [
-            {
-                "compute": dump(b.compute),
-                "profile": dump(b.profile),
-                "usable": b.usable,
-                "unusable_reason": b.unusable_reason,
-            }
-            for b in built
-        ],
+        "builtins": [offered(b) for b in built],
         "computes": {
             "path": str(COMPUTES.path()),
             "state": computes.state,

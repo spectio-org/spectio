@@ -1,0 +1,17 @@
+lots:
+  - id: G6-DEFAULT-USABLE-PROFILE
+    status: proposed
+    proposed_by: G6-RUNNER-NO-SLURM
+    track: T9
+    goal: G6
+    brief: lots/g6-default-usable-profile.md
+    route: refract-box
+    needs: []
+    exit_check: uv run -q --locked pytest -q packages/spectio-server/tests/security/test_runner_computes.py
+    max_usd: 2
+    max_turns: 60
+    writes:
+      - packages/spectio-server/src/spectio_server/api/computes.py
+      - packages/spectio-server/tests/security/test_runner_computes.py
+      - docs/specs/api-and-data-model.md
+      - .autopilot/queue.d/G6-DEFAULT-USABLE-PROFILE.yaml

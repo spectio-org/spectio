@@ -23,8 +23,14 @@ executor = "local"
 
 
 @pytest.fixture
-def two(central: SimpleNamespace, settings: Settings) -> Iterator[SimpleNamespace]:  # noqa: F811
+def two(
+    central: SimpleNamespace,  # noqa: F811
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[SimpleNamespace]:
     """Alice's runner: SLURM and a compute of her own file. Bob's: local only, his own file."""
+    # the test machine stands for a runner on a cluster: it has `sbatch`
+    monkeypatch.setattr("spectio.computes._sbatch_found", lambda: True)
     path = COMPUTES.path()
     views = {}
     executors: tuple[tuple[str, Literal["slurm", "local"]], ...] = (
