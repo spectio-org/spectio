@@ -34,6 +34,8 @@ import { ReviewPage, reviewSearch } from "./review/ReviewPage";
 import { FilePreview } from "./runs/FilePreview";
 import { ReportViewer, reportSearch } from "./runs/ReportViewer";
 import { ResultsBrowser, resultsSearch } from "./runs/ResultsBrowser";
+import { PerformancePage } from "./performance/PerformancePage";
+import { performanceSearch } from "./performance/across";
 import { NotFound, RUN_ID, RunDetailPage, runSearch } from "./runs/RunDetailPage";
 import { RunsPage, runsSearch } from "./runs/RunsPage";
 import { AppShell } from "./shell/AppShell";
@@ -246,6 +248,7 @@ const root = createRootRoute({ component: AppShell, notFoundComponent: NotFoundR
 const routes = [
   createRoute({ getParentRoute: () => root, path: "/", component: HomePage }),
   createRoute({ getParentRoute: () => root, path: "/runs", component: RunsPage, validateSearch: runsSearch }),
+  createRoute({ getParentRoute: () => root, path: "/performance", component: PerformancePage, validateSearch: performanceSearch }),
   // `/review?run=<id>` (the bell, Home): the gate that run waits at, else the queue
   createRoute({
     getParentRoute: () => root,

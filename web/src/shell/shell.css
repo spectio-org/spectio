@@ -109,6 +109,12 @@ body {
   --sp-page-fill: var(--sp-violet-600);
   --sp-page-fill-hover: var(--sp-violet-700);
 }
+:root[data-mantine-color-scheme][data-page-section="performance"] {
+  --sp-page: var(--sp-section-performance);
+  --sp-page-bg: var(--sp-section-performance-bg);
+  --sp-page-fill: var(--sp-section-performance-fill);
+  --sp-page-fill-hover: var(--sp-section-performance-fill-hover);
+}
 :root[data-mantine-color-scheme][data-page-section="environments"] {
   --sp-page: var(--sp-section-environments);
   --sp-page-bg: var(--sp-section-environments-bg);
@@ -480,6 +486,10 @@ body {
   color: var(--sp-section-home);
   background: var(--sp-section-home-bg);
 }
+.sp-compact-tile[data-section="performance"] {
+  color: var(--sp-section-performance);
+  background: var(--sp-section-performance-bg);
+}
 .sp-compact-tile[data-section="runs"] {
   color: var(--sp-section-runs);
   background: var(--sp-section-runs-bg);
@@ -728,6 +738,10 @@ body {
 .sp-tab[data-section="launch"][aria-current="page"] svg {
   color: var(--sp-section-launch);
 }
+.sp-nav-item[data-section="performance"] svg,
+.sp-tab[data-section="performance"][aria-current="page"] svg {
+  color: var(--sp-section-performance);
+}
 .sp-nav-item[data-section="environments"] svg,
 .sp-tab[data-section="environments"][aria-current="page"] svg {
   color: var(--sp-section-environments);
@@ -751,6 +765,9 @@ body {
 }
 [data-section="launch"][aria-current="page"] {
   background: var(--sp-section-launch-bg);
+}
+[data-section="performance"][aria-current="page"] {
+  background: var(--sp-section-performance-bg);
 }
 [data-section="environments"][aria-current="page"] {
   background: var(--sp-section-environments-bg);
@@ -954,6 +971,25 @@ body {
   }
 }
 
+button.sp-tab {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+button.sp-tab[aria-current="page"] {
+  background: var(--sp-surface-subtle);
+  color: var(--sp-text-primary);
+}
+.sp-more {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-more .sp-nav-item {
+  min-height: 2.75rem;
+}
+
 /* Shared rules for the screens of Task 20. */
 
 /* A page or run title that can be long (UX-G3a-06): it wraps, never an ellipsis, so the whole
@@ -1011,6 +1047,10 @@ body {
 .sp-head-tile[data-section="home"] {
   color: var(--sp-section-home);
   background: var(--sp-section-home-bg);
+}
+.sp-head-tile[data-section="performance"] {
+  color: var(--sp-section-performance);
+  background: var(--sp-section-performance-bg);
 }
 .sp-head-tile[data-section="runs"] {
   color: var(--sp-section-runs);

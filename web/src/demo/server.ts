@@ -2,6 +2,7 @@
 // the Runs list, Run detail and its Graph tab read. Two Nextflow runs of the demo pipeline (one
 // live, one finished for the diff) and one failed Snakemake run. Nothing leaves the page.
 import { type DemoJob, demoPerformance } from "./performance";
+import { type DemoHistory, demoAttempts, demoFacets, demoSummary } from "./performanceAcross";
 import type { GraphDocument } from "../runs/graph/types";
 import { configPreview, formatText, lintText } from "./config";
 import { PARAMS, ROOT, STEPS } from "./pipeline";
@@ -143,6 +144,26 @@ function performanceJobs(id: string): DemoJob[] {
   return (sims()[id]?.tasks ?? [])
     .filter((t) => t.state === "succeeded" || t.state === "cached")
     .map((t) => ({ id: t.id, process: t.step.id, tag: t.sample, seconds: t.step.seconds * slow(t.sample), source: "trace" as const, cached: t.state === "cached" }));
+}
+
+/** The runs the Performance page reads: the demo's Nextflow and Snakemake runs with ended jobs. */
+function histories(): DemoHistory[] {
+  if (EMPTY) return [];
+  return [DONE, SMK].map((id) => {
+    const run = runOf(id)!;
+    const workflow = run.workflow as { name: string; version: string | null; engine: "nextflow" | "snakemake" };
+    return { runId: id, runName: String(run.name), pipeline: workflow.name, version: workflow.version ?? "main", engine: workflow.engine, environment: "cluster", jobs: performanceJobs(id).filter((j) => !j.cached) };
+  });
+}
+
+/** `sort=` of the tasks (api §5.5): lowest efficiency first, tasks with none last. */
+function sortedTasks(id: string, process: string | null, state: string | null, sort: string | null) {
+  const tasks = tasksOf(id, process, state);
+  if (sort !== "mem_eff" && sort !== "cpu_eff") return tasks;
+  // by the values the rows show
+  const ratio = (used: number | null, asked: number | null) => (used === null || !asked ? Infinity : used / asked);
+  const value = ({ resources: r }: (typeof tasks)[number]) => (sort === "mem_eff" ? ratio(r.peak_rss_bytes, r.memory_bytes) : ratio(r.cpu_percent, r.cpus === null ? null : r.cpus * 100));
+  return [...tasks].sort((a, b) => value(a) - value(b));
 }
 
 function outputsOf(id: string, process: string) {
@@ -625,6 +646,9 @@ export function answer(url: URL, method = "GET", body?: string): Response {
   const layer = layerAnswer(path, q, method, body);
   if (layer) return layer;
   if (method !== "GET") return json(403, { type: "/problems/forbidden", title: "Read-only demo", detail: "This demo does not launch, stop or change runs." });
+  if (path === "/performance:summary") return json(200, demoSummary(histories(), q));
+  if (path === "/performance/attempts") return json(200, demoAttempts(histories(), q));
+  if (path === "/performance/facets") return json(200, demoFacets(histories(), q));
   if (path === "/version") return json(200, { version: "0.0.2-demo", node: "login1", runs_root: "/scratch/demo/spectio-runs", account: "demo", executor: "slurm" });
   if (path === "/features") return json(200, { features: ["graph_view"] });
   if (path === "/paths") return demoPath(q.get("path") ?? "");
@@ -672,7 +696,7 @@ export function answer(url: URL, method = "GET", body?: string): Response {
   if (rest === "/graph") return json(200, graphFor(id));
   if (rest === "/stages") return json(200, { items: [] });
   if (rest === "/performance") return json(200, demoPerformance(id, performanceJobs(id), q));
-  if (rest === "/tasks") return json(200, { items: tasksOf(id, q.get("process"), q.get("state")), next: null });
+  if (rest === "/tasks") return json(200, { items: sortedTasks(id, q.get("process"), q.get("state"), q.get("sort")), next: null });
   if (rest === "/processes" && TARGET_JOBS[id]) return json(200, { items: TARGET_JOBS[id].items });
   if (rest === "/processes") {
     // a demo run without a graph (the earlier Launchpad runs) has no processes to list

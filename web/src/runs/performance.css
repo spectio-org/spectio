@@ -43,7 +43,7 @@
   cursor: pointer;
 }
 .sp-perf-radios input {
-  accent-color: var(--sp-section-runs);
+  accent-color: var(--sp-perf-color, var(--sp-section-runs));
 }
 .sp-perf-radios:disabled label,
 .sp-perf-radios label:has(input:disabled) {
@@ -120,22 +120,22 @@
 .sp-perf-whisker {
   top: 0.4375rem;
   height: 0.625rem;
-  border-inline: 1px solid var(--sp-section-runs);
-  background: linear-gradient(var(--sp-section-runs), var(--sp-section-runs)) center / 100% 1px no-repeat;
+  border-inline: 1px solid var(--sp-perf-color, var(--sp-section-runs));
+  background: linear-gradient(var(--sp-perf-color, var(--sp-section-runs)), var(--sp-perf-color, var(--sp-section-runs))) center / 100% 1px no-repeat;
 }
 .sp-perf-box {
   top: 0.375rem;
   height: 0.75rem;
-  border: 1px solid var(--sp-section-runs);
+  border: 1px solid var(--sp-perf-color, var(--sp-section-runs));
   border-radius: var(--mantine-radius-xs);
-  background: color-mix(in srgb, var(--sp-section-runs) 30%, var(--sp-surface-raised));
+  background: color-mix(in srgb, var(--sp-perf-color, var(--sp-section-runs)) 30%, var(--sp-surface-raised));
 }
 .sp-perf-med {
   top: 0.25rem;
   width: 0.125rem;
   height: 1rem;
   margin-left: -0.0625rem;
-  background: var(--sp-section-runs);
+  background: var(--sp-perf-color, var(--sp-section-runs));
 }
 .sp-perf-mean,
 .sp-perf-key-mean {
@@ -155,7 +155,7 @@
   height: 0.25rem;
   margin-left: -0.125rem;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--sp-section-runs) 60%, transparent);
+  background: color-mix(in srgb, var(--sp-perf-color, var(--sp-section-runs)) 60%, transparent);
 }
 .sp-perf-dot[data-row="1"] {
   top: 1.125rem;
@@ -211,8 +211,8 @@
 .sp-perf-key-box {
   width: 1.125rem;
   height: 0.625rem;
-  border: 1px solid var(--sp-section-runs);
-  background: color-mix(in srgb, var(--sp-section-runs) 30%, var(--sp-surface-raised));
+  border: 1px solid var(--sp-perf-color, var(--sp-section-runs));
+  background: color-mix(in srgb, var(--sp-perf-color, var(--sp-section-runs)) 30%, var(--sp-surface-raised));
 }
 .sp-perf-key-request {
   height: 0.875rem;
@@ -288,7 +288,9 @@
   .sp-perf-waste li {
     flex-wrap: wrap;
   }
+  /* the fold stays beside the title; the actions take their own row below */
   .sp-perf .sp-sc-actions {
+    order: 1;
     flex: 1 1 100%;
     flex-wrap: wrap;
     min-width: 0;

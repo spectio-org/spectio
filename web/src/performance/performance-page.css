@@ -1,0 +1,318 @@
+/* The Performance page (ui-spec §4.12), on the run tab's rules (runs/performance.css). */
+.sp-perf-page {
+  --sp-perf-color: var(--sp-section-performance);
+}
+.sp-pf-card {
+  padding: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+  box-shadow: var(--sp-shadow);
+}
+.sp-pf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+}
+.sp-pf > .sp-perf-radios,
+.sp-pf-custom {
+  flex: 1 1 100%;
+}
+.sp-pf-custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+}
+.sp-pf-field {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--sp-text-secondary);
+}
+.sp-pf-input {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 9rem;
+  height: 2.25rem;
+  padding: 0 var(--mantine-spacing-sm);
+  border: 1px solid var(--sp-line-input);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-raised);
+  color: var(--sp-text-primary);
+  font: inherit;
+  font-weight: 400;
+}
+.sp-pf-error {
+  color: var(--sp-state-failed-fg);
+}
+.sp-pf-checks {
+  position: relative;
+  font-weight: 400;
+}
+.sp-pf-checks summary {
+  display: flex;
+  align-items: center;
+  max-width: 16rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.sp-pf-checks fieldset {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+  min-width: 100%;
+  width: max-content;
+  max-width: min(24rem, 80vw);
+  max-height: 18rem;
+  overflow-y: auto;
+  margin: var(--mantine-spacing-xs) 0 0;
+  padding: var(--mantine-spacing-sm);
+  border: 0;
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-raised);
+  box-shadow: var(--sp-shadow);
+}
+.sp-pf-checks label {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 2rem;
+  overflow-wrap: anywhere;
+}
+.sp-pf-checks label span:last-child {
+  margin-left: auto;
+}
+.sp-pf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+}
+.sp-perf-page .sp-perf-row[data-pick] {
+  cursor: pointer;
+}
+.sp-pf-scroll {
+  max-height: 32rem;
+  overflow: auto;
+}
+.sp-pf-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* the trend: values left, lines in the middle, each line's name at its end */
+.sp-pf-trend {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) minmax(8rem, 14rem);
+  grid-template-rows: 14rem 1.25rem;
+  column-gap: var(--mantine-spacing-sm);
+  padding-top: var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.sp-pf-yaxis,
+.sp-pf-area,
+.sp-pf-ends,
+.sp-pf-xaxis {
+  position: relative;
+}
+.sp-pf-yaxis {
+  min-width: 4rem;
+}
+.sp-pf-yaxis span {
+  position: absolute;
+  right: 0;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+.sp-pf-area svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.sp-pf-area polyline,
+.sp-pf-grid {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.sp-pf-area polyline {
+  stroke: var(--series);
+  stroke-width: 2;
+}
+.sp-pf-grid {
+  stroke: var(--sp-line-divider);
+}
+.sp-pf-trend [data-series] {
+  --series: var(--sp-viz-1);
+}
+.sp-pf-trend [data-series="1"] {
+  --series: var(--sp-viz-2);
+}
+.sp-pf-trend [data-series="2"] {
+  --series: var(--sp-viz-3);
+}
+.sp-pf-trend [data-series="3"] {
+  --series: var(--sp-viz-4);
+}
+.sp-pf-trend [data-series="4"] {
+  --series: var(--sp-viz-5);
+}
+.sp-pf-trend [data-series="5"] {
+  --series: var(--sp-viz-6);
+}
+.sp-pf-trend [data-series="6"] {
+  --series: var(--sp-viz-7);
+}
+.sp-pf-trend [data-series="7"] {
+  --series: var(--sp-viz-8);
+}
+.sp-pf-mark {
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--series);
+  border-radius: 50%;
+}
+.sp-pf-area .sp-pf-mark {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.sp-pf-mark[data-series="1"],
+.sp-pf-mark[data-series="5"] {
+  border-radius: 0;
+}
+.sp-pf-mark[data-series="2"],
+.sp-pf-mark[data-series="6"] {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.sp-pf-mark[data-series="3"],
+.sp-pf-mark[data-series="7"] {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.sp-pf-ends > span {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--sp-text-primary);
+  transform: translateY(-50%);
+}
+.sp-pf-ends i {
+  flex: none;
+}
+.sp-pf-xaxis {
+  grid-column: 2;
+}
+.sp-pf-xaxis span {
+  position: absolute;
+  top: var(--mantine-spacing-xs);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.sp-pf-xaxis span:first-child {
+  transform: none;
+}
+
+.sp-pf-bars,
+.sp-pf-parts,
+.sp-pf-parts ul {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-pf-parts {
+  gap: var(--mantine-spacing-md);
+}
+.sp-pf-bars li {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-pf-parts ul li {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr) 11rem;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+.sp-pf-track {
+  display: block;
+  height: 0.75rem;
+  background: var(--sp-surface-subtle);
+}
+.sp-pf-track > span {
+  display: block;
+  height: 100%;
+  background: var(--sp-section-performance);
+}
+.sp-pf-track > span[data-kind="mem_eff"] {
+  background: repeating-linear-gradient(45deg, var(--sp-section-performance) 0 3px, transparent 3px 6px);
+  box-shadow: inset 0 0 0 1px var(--sp-section-performance);
+}
+
+@media (max-width: 767px) {
+  .sp-pf,
+  .sp-pf-custom,
+  .sp-pf > .sp-pf-field,
+  .sp-pf-custom > .sp-pf-field {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sp-pf-input,
+  .sp-pf-checks summary,
+  .sp-pf-checks label,
+  .sp-pf .sp-perf-radios label,
+  .sp-pf .mantine-Button-root,
+  .sp-pf-actions .mantine-Button-root,
+  .sp-perf-page .mantine-Button-root {
+    min-height: 2.75rem;
+  }
+  .sp-pf-input {
+    width: 100%;
+  }
+  .sp-pf-checks summary {
+    max-width: none;
+  }
+  .sp-pf-checks fieldset {
+    position: static;
+    width: auto;
+    max-width: none;
+  }
+  .sp-pf-actions > * {
+    flex: 1;
+  }
+  .sp-pf-parts ul li {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .sp-pf-parts ul li .sp-pf-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .sp-pf-bars li {
+    grid-template-columns: 4.5rem minmax(0, 1fr) max-content;
+  }
+}

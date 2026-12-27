@@ -9,15 +9,18 @@ import { sharedSummary } from "../shared";
 import { ProfileBadge } from "./account/ProfileBadge";
 import { ServerStatus } from "./account/ServerStatus";
 
-/** The 0.0.1 sections (Launchpad, the catalog, between Launch and Compute; Compute, with the execution profiles on it: ui-spec §4.8.1, FU-P3-86f, #408), with the icons and section colours of LiteSidebar and MLiteTabbar (G1).
+/** `more`: on the phone the entry is in the More sheet of the tab bar, not on the bar.
+ *
+ * The 0.0.1 sections (Launchpad, the catalog, between Launch and Compute; Compute, with the execution profiles on it: ui-spec §4.8.1, FU-P3-86f, #408), with the icons and section colours of LiteSidebar and MLiteTabbar (G1).
  * Home is active on `/` only; Runs, Launch and Launchpad also on the pages under them (UX-PAR-06). */
 export const NAV = [
   { to: "/", label: "Home", section: "home", icon: "home", exact: true },
   { to: "/runs", label: "Runs", section: "runs", icon: "runs", exact: false },
+  { to: "/performance", label: "Performance", section: "performance", icon: "chart", exact: false, more: true },
   { to: "/review", label: "Review", section: "review", icon: "flag", exact: false },
   { to: "/launch", label: "Launch", section: "launch", icon: "launch", exact: false },
   { to: "/catalog", label: "Launchpad", section: "catalog", icon: "catalog", exact: false },
-  { to: "/compute", label: "Compute", section: "environments", icon: "server", exact: false },
+  { to: "/compute", label: "Compute", section: "environments", icon: "server", exact: false, more: true },
 ] as const;
 
 /** The props that mark a link as current on a page outside its path (Admin), as the router does for its active link. */

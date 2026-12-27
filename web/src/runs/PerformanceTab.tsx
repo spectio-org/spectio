@@ -1,21 +1,23 @@
 import { Button } from "@mantine/core";
 import { useEffect, useId, useRef, useState } from "react";
+import { Disclosure } from "./Disclosure";
 import { type PerfMetric, type PerfProcess, type PerfTask, type RunDetail, type RunPerformance, getPerformance } from "../api";
-import { Icon, type IconName } from "../icons";
+import { Icon } from "../icons";
 import { useFrames } from "../live";
 import { usePhone } from "../shell/layout";
 import { EmptyState, ErrorPanel, SkeletonRows } from "../shell/States";
 import { SectionCard } from "../shell/ui";
 import { PerformanceChart, StatsTable } from "./PerformanceChart";
+import { type Attempts, Facts, MetricControls, Radios, download } from "./PerformanceControls";
 import {
   METRIC_CHUNKS,
   METRIC_WORDS,
   OF_REQUEST,
   PERF_TABS,
   type PerfTab,
-  SUB_CHOICES,
   type Scale,
   TAB_METRICS,
+  chosenMetric,
   formatMetric,
   hasMetric,
   mergeStats,
@@ -34,19 +36,10 @@ import "./performance.css";
 // table. The values are `GET /runs/{id}/performance`'s (api §5.5).
 
 type Words = ReturnType<typeof words>;
-type Attempts = "last" | "all";
 
 /** A live run is read again at most this often (ui-spec §4.12). */
 export const PERF_READ_MS = 30_000;
 const WASTE_SHOWN = 3;
-
-const TABS: Record<PerfTab, { label: string; icon: IconName }> = {
-  cpu: { label: "CPU", icon: "cpu" },
-  memory: { label: "Memory", icon: "memory" },
-  time: { label: "Time", icon: "clock" },
-  wait: { label: "Wait", icon: "history" },
-  io: { label: "I/O", icon: "sortBoth" },
-};
 
 type Stats = Omit<RunPerformance, "points">;
 
@@ -93,29 +86,8 @@ function Updated({ at }: { at: number }) {
   return <span className="sp-muted">Updated {Math.max(0, Math.round((now - at) / 1000))} s ago</span>;
 }
 
-function Radios<K extends string>({ legend, value, options, onChange, disabled, why }: { legend: string; value: K; options: { key: K; label: string; off?: boolean }[]; onChange: (k: K) => void; disabled?: boolean; why?: string }) {
-  const name = useId();
-  const reason = useId();
-  return (
-    <fieldset className="sp-perf-radios" disabled={disabled} aria-describedby={why ? reason : undefined}>
-      <legend>{legend}</legend>
-      {options.map((o) => (
-        <label key={o.key}>
-          <input type="radio" name={name} checked={value === o.key} disabled={o.off} onChange={() => onChange(o.key)} />
-          {o.label}
-        </label>
-      ))}
-      {why && (
-        <span id={reason} className="sp-muted">
-          {why}
-        </span>
-      )}
-    </fieldset>
-  );
-}
-
 /** "48 tasks of FASTQC used under 25 % of their memory", once each, above the chart. */
-function Waste({ processes, w, attempts, onShow }: { processes: PerfProcess[]; w: Words; attempts: Attempts; onShow: (process: string) => void }) {
+function Waste({ processes, w, attempts, onShow }: { processes: PerfProcess[]; w: Words; attempts: Attempts; onShow: (process: string, sort: "mem_eff" | "cpu_eff") => void }) {
   const [all, setAll] = useState(false);
   const list = useId();
   const lines = processes.flatMap((p) => p.waste.map((line) => ({ p, ...line })));
@@ -142,7 +114,7 @@ function Waste({ processes, w, attempts, onShow }: { processes: PerfProcess[]; w
                 used under {Math.round(below * 100)} % of {jobs === 1 ? "its" : "their"} {what}
                 {median ? <span className="sp-perf-median"> · {median}</span> : null}
               </span>
-              <Button variant="default" size="xs" aria-label={`Show ${w.units} of ${p.process_or_rule}, low ${what} use`} onClick={() => onShow(p.process_or_rule)}>
+              <Button variant="default" size="xs" aria-label={`Show ${w.units} of ${p.process_or_rule}, low ${what} use`} onClick={() => onShow(p.process_or_rule, metric)}>
                 Show {w.units}
               </Button>
             </li>
@@ -180,16 +152,7 @@ function asked(r: PerfProcess["requested"]): string {
   return parts.length ? `${parts.join(" · ")}${r.varies ? " · vary" : ""}` : "—";
 }
 
-function download(name: string, csv: string) {
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-function ProcessesCard({ runId, processes, metric, w, onShow, onJob }: { runId: string; processes: PerfProcess[]; metric: PerfMetric; w: Words; onShow: (process: string) => void; onJob: (process: string, taskId: string) => void }) {
+function ProcessesCard({ runId, processes, metric, used, w, onShow, onJob }: { runId: string; processes: PerfProcess[]; metric: PerfMetric; used: PerfMetric; w: Words; onShow: (process: string) => void; onJob: (process: string, taskId: string) => void }) {
   const phone = usePhone();
   const [order, setOrder] = useState<"pipeline" | "name">("pipeline");
   const rows = [...processes].sort((a, b) => (order === "name" ? lastSegment(a.process_or_rule).localeCompare(lastSegment(b.process_or_rule)) : a.pipeline_order - b.pipeline_order));
@@ -236,27 +199,31 @@ function ProcessesCard({ runId, processes, metric, w, onShow, onJob }: { runId: 
     >
       {phone ? (
         <ul className="sp-cards-list" aria-label={w.Groups}>
-          {rows.map((p) => (
-            <li key={p.process_or_rule} className="sp-row-card">
-              {name(p)}
-              <dl className="sp-perf-facts">
-                {(
-                  [
+          {rows.map((p) => {
+            const efficiency = OF_REQUEST[used];
+            return (
+              <li key={p.process_or_rule} className="sp-row-card">
+                {name(p)}
+                <Facts
+                  rows={[
                     [`${w.Units} measured`, `${p.measured} / ${p.jobs.total}`],
-                    ["Source", sourceWords(p.sources)],
-                    ["Requested", asked(p.requested)],
-                    ...COLUMNS.map((m) => [header(m), pair(p, m)]),
-                    [`Lowest · highest, ${METRIC_WORDS[metric].toLowerCase()}`, extremes(p)],
-                  ] as const
-                ).map(([k, v]) => (
-                  <div key={k as string}>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </li>
-          ))}
+                    ...(efficiency ? [[`${METRIC_WORDS[efficiency]}, median`, formatMetric(efficiency, p.stats[efficiency]?.median)] as const] : []),
+                    [`${METRIC_WORDS[used]}, max`, formatMetric(used, p.stats[used]?.max)],
+                  ]}
+                />
+                <Disclosure label="All measures" name={`All measures of ${p.process_or_rule}`}>
+                  <Facts
+                    rows={[
+                      ["Source", sourceWords(p.sources)],
+                      ["Requested", asked(p.requested)],
+                      ...COLUMNS.map((m) => [header(m), pair(p, m)] as const),
+                      [`Lowest · highest, ${METRIC_WORDS[metric].toLowerCase()}`, extremes(p)],
+                    ]}
+                  />
+                </Disclosure>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <div className="sp-table-wrap">
@@ -323,8 +290,8 @@ export function PerformanceTab({
   accounting: number;
   metric?: PerfTab;
   onMetric: (tab: PerfTab) => void;
-  /** The Tasks tab on one process. */
-  onShow: (process: string) => void;
+  /** The Tasks tab on one process; from a waste line, lowest efficiency first. */
+  onShow: (process: string, sort?: "mem_eff" | "cpu_eff") => void;
   /** One job, opened in the Tasks tab. */
   onJob: (process: string, taskId: string) => void;
 }) {
@@ -343,11 +310,8 @@ export function PerformanceTab({
   const processes = stats?.processes ?? [];
   const shown = PERF_TABS.filter((t) => TAB_METRICS[t].some((m) => hasMetric(processes, m)));
   const tab = [asked_, "memory" as const, shown[0]].find((t) => t && shown.includes(t)) ?? null;
-  const choice = tab ? SUB_CHOICES[tab] : undefined;
-  const used = tab ? (choice ? (choice.options.find((o) => o.metric === sub[tab] && hasMetric(processes, o.metric)) ?? choice.options.find((o) => hasMetric(processes, o.metric)) ?? choice.options[0]).metric : TAB_METRICS[tab][0]) : null;
-  const ofRequest = used ? OF_REQUEST[used] : undefined;
-  const percentOff = !ofRequest || !hasMetric(processes, ofRequest);
-  const metric = used ? (scale === "request" && !percentOff ? ofRequest! : used) : null;
+  const choice = tab ? chosenMetric(tab, sub[tab], scale, (m) => hasMetric(processes, m)) : null;
+  const metric = choice?.metric ?? null;
   useEffect(() => setDrawn(metric), [metric]);
 
   // a live run: a frame reads again, at most every PERF_READ_MS and only while the page is seen
@@ -405,7 +369,7 @@ export function PerformanceTab({
       {run.origin === "cli-observed" && <p className="sp-note">Started from a terminal: Spectio has only the engine's own measures.</p>}
     </>
   );
-  if (!tab || !metric || !used) {
+  if (!tab || !metric || !choice) {
     return (
       <div className="sp-runs">
         {unreadable}
@@ -420,37 +384,17 @@ export function PerformanceTab({
   return (
     <div className="sp-runs sp-perf">
       {unreadable}
-      <div className="sp-perf-controls">
-        <PillTabs id="perf-metric" label="Metric" value={tab} onChange={onMetric} tabs={shown.map((t) => ({ key: t, ...TABS[t] }))} />
-        {choice && (
-          <Radios
-            legend={choice.legend}
-            value={used}
-            options={choice.options.map((o) => ({ key: o.metric, label: o.label, off: !hasMetric(processes, o.metric) }))}
-            onChange={(m) => setSub({ ...sub, [tab]: m })}
-          />
-        )}
-        <Radios
-          legend="Show"
-          value={metric === used ? "used" : "request"}
-          options={[
-            { key: "used", label: "Used" },
-            { key: "request", label: "% of request" },
-          ]}
-          onChange={setScale}
-          disabled={percentOff}
-          why={percentOff ? "No request for this metric" : undefined}
-        />
-        <Radios
-          legend="Count"
-          value={attempts}
-          options={[
-            { key: "last", label: "Last attempt" },
-            { key: "all", label: "Every attempt" },
-          ]}
-          onChange={setAttempts}
-        />
-      </div>
+      <MetricControls
+        tab={tab}
+        shown={shown}
+        choice={choice}
+        has={(m) => hasMetric(processes, m)}
+        onTab={onMetric}
+        onSub={(m) => setSub({ ...sub, [tab]: m })}
+        onScale={setScale}
+        attempts={attempts}
+        onAttempts={setAttempts}
+      />
       <div className="sp-perf-status">
         <span role="status">
           {stats.measured} of {stats.total} {unit} measured
@@ -492,7 +436,7 @@ export function PerformanceTab({
             {view === "table" && <StatsTable processes={processes} metric={metric} w={w} />}
           </div>
         </SectionCard>
-        <ProcessesCard runId={run.id} processes={processes} metric={metric} w={w} onShow={onShow} onJob={onJob} />
+        <ProcessesCard runId={run.id} processes={processes} metric={metric} used={choice.used} w={w} onShow={onShow} onJob={onJob} />
       </div>
     </div>
   );
