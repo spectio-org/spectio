@@ -1,13 +1,14 @@
 import "../runs/runs.css";
 import "./profile.css";
+import { Link } from "@tanstack/react-router";
 import { Button, type MantineColorScheme, Radio, useMantineColorScheme } from "@mantine/core";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useWho } from "../access";
-import { ApiError, type Me, type RunnerRow, deleteAvatar, listRunners, putAvatar, registerRunnerToken, signOut } from "../api";
+import { ApiError, type Me, deleteAvatar, putAvatar, signOut } from "../api";
 import { nextSeq } from "../live";
 import { announceMeChanged, sharedMe } from "../shared";
 import { Icon, type IconName } from "../icons";
-import { CopyButton, copyText } from "../runs/CopyMenu";
+import { copyText } from "../runs/CopyMenu";
 import { Ago } from "../shell/Ago";
 import { usePageCrumb } from "../shell/crumb";
 import { usePhone } from "../shell/layout";
@@ -162,92 +163,6 @@ function Identity({ me, focus, onChanged }: { me: Me; focus: boolean; onChanged:
           </div>
         )}
       </dl>
-    </Card>
-  );
-}
-
-const RUNNERS_EVERY = 5000;
-
-/** The caller's own runners and whether each is connected, read again while the page is open: a plain
- * user has no other place that says so (Administration → Runners is the admin's). */
-function MyRunners() {
-  const [runners, setRunners] = useState<RunnerRow[] | null>(null);
-  const [failed, setFailed] = useState("");
-  useEffect(() => {
-    let live = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const read = () =>
-      listRunners()
-        .then(
-          (r) => live && (setRunners(r.runners.filter((x) => x.status !== "revoked")), setFailed("")),
-          (e: Error) => live && setFailed(e.message),
-        )
-        .finally(() => {
-          if (live) timer = setTimeout(read, RUNNERS_EVERY);
-        });
-    read();
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, []);
-  if (failed) return <p className="sp-sub">Your runners could not be read. {failed}</p>;
-  if (!runners) return null;
-  return (
-    <div role="status" aria-label="Your runners">
-      {runners.length === 0 && <p className="sp-sub">No runner has connected yet.</p>}
-      {runners.map((r) => (
-        <p key={r.id} className="sp-sub">
-          {r.online
-            ? `Runner on ${r.host ?? r.id}: online.`
-            : `Runner on ${r.host ?? r.id}: offline. Run spectio runner connect again on that machine.`}
-        </p>
-      ))}
-    </div>
-  );
-}
-
-/** Central mode: the command that binds a runner to this account (P4 plan §3). Its token is kept in
- * this page's memory only and the server cannot show it again, so it outlives a fold of the card. */
-function ConnectRunner() {
-  const [made, setMade] = useState<{ command: string; expires_at: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const get = () => {
-    setBusy(true);
-    setError("");
-    registerRunnerToken()
-      .then(setMade, (e: Error) => setError(e.message))
-      .finally(() => setBusy(false));
-  };
-  return (
-    <Card id="prof-runner" icon="terminal" title="Connect a runner">
-      <p className="sp-sub">
-        A runner is a spectio process on your own machine or cluster login node that runs your pipelines for this server.
-        Install spectio there, then run the command and leave it running, for example in tmux.
-      </p>
-      {made ? (
-        <>
-          <p className="sp-sub" role="status" aria-label="Connect command" tabIndex={-1} ref={focusIt}>
-            Copy this command now: it is shown once, its token works once and expires 15 minutes after it was made.
-          </p>
-          <dl className="sp-prof-paths">
-            <div>
-              <dt>Command</dt>
-              <dd>
-                <code>{made.command}</code>
-                <CopyButton text={made.command} label="Copy" name="Copy the connect command" />
-              </dd>
-            </div>
-          </dl>
-        </>
-      ) : (
-        <Button size="sm" className="sp-prof-action" leftSection={<Icon name="terminal" />} loading={busy} onClick={get}>
-          Get the command
-        </Button>
-      )}
-      {error && <p role="alert" className="sp-photo-error">Could not get a command. {error}</p>}
-      <MyRunners />
     </Card>
   );
 }
@@ -421,7 +336,13 @@ export function AccountPage() {
             </dl>
           </Card>
           )}
-          {central && out !== "yes" && <ConnectRunner />}
+          {central && out !== "yes" && (
+          <Card id="prof-runner" icon="terminal" title="Your runner">
+            <p className="sp-sub">
+              Connect a runner and see its state on <Link to="/compute">Compute</Link>.
+            </p>
+          </Card>
+          )}
           <Paths paths={me.paths} />
         </>
       )}

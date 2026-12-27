@@ -3,6 +3,7 @@ import "./compute.css";
 import { Button, Drawer, Modal } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { Fragment, type ReactElement, type ReactNode, useEffect, useState } from "react";
+import { useWho } from "../access";
 import { ApiError } from "../api";
 import { type PageCrumbParent, usePageCrumb } from "../shell/crumb";
 import { usePhone } from "../shell/layout";
@@ -162,6 +163,8 @@ export function ManagedItem<T extends Item>({ kind, name, from, parents, belongs
   leave: (how: Leaving, item: T | null) => void;
 }) {
   const phone = usePhone();
+  // several users: the files are the runner's, the server saves none of them
+  const { central } = useWho();
   const [item, setItem] = useState<T | null>(null);
   const [taken, setTaken] = useState<string[]>([]);
   const [failed, setFailed] = useState<{ missing: boolean; text: string } | null>(null);
@@ -212,7 +215,7 @@ export function ManagedItem<T extends Item>({ kind, name, from, parents, belongs
   const cancel = () => go("cancelled", "", itemId(kind, wanted ?? ""), null, opener);
   // Duplicate here does not wait while the file is not usable (§4.8.1, inbox #141): this page does
   // not read the file's state; the create form's Save then gets 409 `...-file-unusable`.
-  const more = phone && name && item && (
+  const more = phone && !central && name && item && (
     <div role="group" aria-labelledby="env-more" className="sp-env-more">
       <h2 id="env-more">More for this {kind.noun}</h2>
       <Button component={Link} to={duplicateLink as string} variant="default" fullWidth>{duplicateWords(item)} {kind.tag}{name}</Button>
@@ -222,7 +225,7 @@ export function ManagedItem<T extends Item>({ kind, name, from, parents, belongs
   );
   const secondary = [
     <Button key="back" variant="default" leftSection={<Icon name="chevronLeft" />} onClick={cancel}>Back</Button>,
-    ...(builtin && !phone ? [<Button key="dup" component={Link} to={duplicateLink as string} variant="default" aria-label={rowLabel(kind, "Duplicate to edit", name as string)}>Duplicate to edit</Button>] : []),
+    ...(builtin && !phone && !central ? [<Button key="dup" component={Link} to={duplicateLink as string} variant="default" aria-label={rowLabel(kind, "Duplicate to edit", name as string)}>Duplicate to edit</Button>] : []),
   ] as [ReactElement] | [ReactElement, ReactElement];
   return (
     <div className="sp-page">
@@ -238,7 +241,7 @@ export function ManagedItem<T extends Item>({ kind, name, from, parents, belongs
         item,
         duplicate,
         etag: name ? (item?.etag ?? null) : null,
-        readOnly: builtin,
+        readOnly: builtin || central,
         onSaved: (saved) => go("saved", `Saved ${saved.name}`, itemId(kind, saved.name), saved),
         onCancel: cancel,
         onReload: reload,

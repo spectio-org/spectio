@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useWho } from "../access";
 import type { Compute, ExecutionProfile } from "../api";
 import { RowActions } from "../shell/ui";
 import { duplicateWords } from "./Managed";
@@ -7,8 +8,11 @@ import { computeTo, newComputeTo, newProfileTo, profileTo } from "./search";
 // The one row pattern of the Compute pages (shell/ui/RowActions): Edit as an icon, Duplicate and
 // Delete in the "…" menu. A built-in has no Edit and no Delete, only its "Duplicate to edit". While
 // the file cannot be changed the actions wait, described by `waitsFor` (the id of the line saying why).
+// With several users the files are each user's runner's and the server refuses every write (409
+// runner-files-read-only): no action is offered.
 
 export function ComputeRowActions({ compute, waitsFor, onDelete }: { compute: Compute; waitsFor?: string; onDelete: (c: Compute) => void }) {
+  if (useWho().central) return null;
   return (
     <RowActions
       name={compute.name}
@@ -22,6 +26,7 @@ export function ComputeRowActions({ compute, waitsFor, onDelete }: { compute: Co
 }
 
 export function ProfileRowActions({ profile, waitsFor, onDelete }: { profile: ExecutionProfile; waitsFor?: string; onDelete: (p: ExecutionProfile) => void }) {
+  if (useWho().central) return null;
   return (
     <RowActions
       name={`profile ${profile.name}`}

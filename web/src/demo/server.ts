@@ -152,7 +152,7 @@ function histories(): DemoHistory[] {
   return [DONE, SMK].map((id) => {
     const run = runOf(id)!;
     const workflow = run.workflow as { name: string; version: string | null; engine: "nextflow" | "snakemake" };
-    return { runId: id, runName: String(run.name), pipeline: workflow.name, version: workflow.version ?? "main", engine: workflow.engine, environment: "cluster", jobs: performanceJobs(id).filter((j) => !j.cached) };
+    return { runId: id, runName: String(run.name), pipeline: workflow.name, version: workflow.version ?? "main", engine: workflow.engine, environment: "standard", jobs: performanceJobs(id).filter((j) => !j.cached) };
   });
 }
 
@@ -517,6 +517,25 @@ const PROFILES = [
   profile("box-gpu", { label: "Whole workstation", compute: "gpu-box", resources: { ...NO_RES, mem_mib: 131072, cpus: 16 }, software: ["conda"] }),
 ];
 
+// `GET /cluster/facts`: the partitions the demo's profiles name, the first one SLURM's default, and two
+// none of them asks for.
+const asked = (name: string) => String(PROFILES.find((p) => p.name === name)!.resources.partition);
+const nodes = (count: number, idle: number, cpus: number, memGib: number, gpu?: [string, number]) => ({ nodes: count, idle, cpus, mem_mib: memGib * 1024, features: [], gpus: gpu ? [{ type: gpu[0], count: gpu[1] }] : [] });
+const partition = (name: string, days: number, group: ReturnType<typeof nodes>, over: Record<string, unknown> = {}) => ({ name, default: false, allowed: true, max_time_min: days * 1440, groups: [group], ...over });
+const clusterFacts = () => ({
+  scheduler: "slurm",
+  fetched_at: new Date(Date.now() - 4 * 60_000).toISOString(),
+  accounts: ["demo-lab"],
+  partitions: [
+    partition(asked("standard"), 7, nodes(61, 22, 64, 500), { default: true }),
+    partition(asked("bigmem"), 3, nodes(8, 2, 128, 3072)),
+    partition(asked("gpu-h100"), 2, nodes(12, 0, 48, 384, ["H100", 4])),
+    partition(asked("gpu-a100"), 2, nodes(6, 1, 48, 384, ["A100", 4]), { allowed: false }),
+    partition("interactive", 1, nodes(4, 4, 32, 128)),
+    partition("long", 28, nodes(10, 3, 64, 500)),
+  ],
+});
+
 // Config layers (api §5.14) on the EMBL cluster: Nextflow engine settings as text, Snakemake's as a
 // lab file on the cluster; two run settings variants of rnaseq; the cluster's rules. Kept in memory,
 // so Save works until the page reloads; anything not stored answers the empty default, as the server.
@@ -662,6 +681,9 @@ export function answer(url: URL, method = "GET", body?: string): Response {
   if (path === "/performance/attempts") return json(200, demoAttempts(histories(), q));
   if (path === "/performance/facets") return json(200, demoFacets(histories(), q));
   if (path === "/version") return json(200, { version: "0.0.2-demo", node: "login1", runs_root: "/scratch/demo/spectio-runs", account: "demo", executor: "slurm" });
+  if (path === "/cluster/facts") return json(200, clusterFacts());
+  // one user: the server's own checks say the free space of the runs folder's disk
+  if (path === "/admin/health") return json(200, { checks: [{ id: "runs-disk", name: "Runs directory", state: "ok", summary: "1.4 TiB free of 2.0 TiB.", action: null, checked_at: new Date().toISOString() }] });
   if (path === "/features") return json(200, { features: ["graph_view"] });
   if (path === "/paths") return demoPath(q.get("path") ?? "");
   if (path === "/catalog") return json(200, { items: EMPTY ? [] : CATALOG, file: { path: "~/.spectio/catalog.toml", state: "ok", detail: null } });

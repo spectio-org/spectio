@@ -1,0 +1,127 @@
+/* Partitions, their node meter and the runner (ui-spec §4.8.2; board Proposal-Environments-A). */
+.sp-idle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--mantine-spacing-md);
+}
+.sp-idle > span {
+  white-space: nowrap;
+}
+.sp-parts {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-parts th,
+.sp-parts td {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--sp-line-divider);
+}
+.sp-parts thead th {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.sp-meter {
+  display: block;
+  width: 100%;
+  min-width: 80px;
+  max-width: 160px;
+  height: 6px;
+  margin-bottom: 4px;
+  border-radius: 3px;
+  background: var(--sp-line-divider);
+  overflow: hidden;
+}
+.sp-meter i {
+  display: block;
+  height: 100%;
+  background: var(--mantine-color-ok-6, #2f9e44);
+}
+.sp-parts-asked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--mantine-spacing-sm);
+}
+.sp-perf-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin-top: var(--mantine-spacing-sm);
+}
+.sp-runner-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 44px;
+}
+.sp-runner-row > :last-child {
+  margin-left: auto;
+}
+.sp-runner-cmd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  margin: var(--mantine-spacing-sm) 0;
+}
+.sp-runner-cmd code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sp-runner-steps {
+  margin: 0 0 var(--mantine-spacing-md);
+  padding-left: 1.2rem;
+}
+@media (max-width: 760px) {
+  .sp-parts thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sp-parts,
+  .sp-parts tbody,
+  .sp-parts tr,
+  .sp-parts th {
+    display: block;
+  }
+  .sp-parts tr {
+    padding: var(--mantine-spacing-sm) 0;
+    border-bottom: 1px solid var(--sp-line-divider);
+  }
+  .sp-parts th,
+  .sp-parts td {
+    padding: 2px 0;
+    border: 0;
+  }
+  .sp-parts td {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: center;
+  }
+  .sp-parts td::before {
+    content: attr(data-label);
+    color: var(--sp-text-muted);
+    grid-row: span 2;
+  }
+  .sp-parts .sp-meter {
+    margin: 0;
+  }
+  .sp-parts-asked a,
+  .sp-perf-link,
+  .sp-touch,
+  .sp-runner-cmd button,
+  .sp-runner-row button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .sp-parts-asked a {
+    display: inline-flex;
+    align-items: center;
+  }
+}
