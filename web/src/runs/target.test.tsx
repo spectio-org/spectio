@@ -31,7 +31,7 @@ const show = (t: RunTarget) =>
 test("a registry module shows its checksum, or that it comes after install", () => {
   const { unmount } = show({ ...fastqc, hash: "b64b18ed0123456789abcdef0123456789abcdef0123456789abcdef01234567" });
   const badge = screen.getByRole("group", { name: "Target: module nf-core/fastqc 0.0.0-6d1763b" });
-  expect(badge).toHaveTextContent(/^Modulenf-core\/fastqc0\.0\.0-6d1763bchecksum b64b18ed…Copy$/);
+  expect(badge).toHaveTextContent(/^Modulenf-core\/fastqc0\.0\.0-6d1763bchecksum b64b18ed…$/);
   expect(screen.getByText("checksum b64b18ed…")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Copy the module checksum" })).toBeInTheDocument();
   expect(screen.queryByText(/checksum differs/)).not.toBeInTheDocument();

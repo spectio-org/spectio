@@ -365,6 +365,8 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
       <header className="sp-card sp-run-head" data-tone={tone(run.state)}>
         {/* The phone: the name and state line in the top bar, with the way back (MLiteRunDetail; UX-PAR-08). */}
         <PhoneTitle title={runName(run)} sub={state} back={{ to: "/runs", label: "Runs" }} titleRef={titleRef} />
+        {/* the phone: the name is in the top bar, so the target comes first, the card's full width */}
+        {phone && run.target && <TargetLine target={run.target} />}
         <div ref={top} className="sp-run-top">
           {markFor(w.engine, w.name) && (
             <span className="sp-mark-tile">
@@ -375,7 +377,6 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
             <div className="sp-grow">
               <strong className="sp-run-pipeline">{pipeline}</strong>
               <span className="sp-muted">{[engine, ...run.profiles].join(" · ")}</span>
-              {run.target && <TargetLine target={run.target} />}
               <SharedWith shares={shares} />
               <p className="sp-sub">
                 <span>

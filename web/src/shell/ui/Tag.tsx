@@ -3,8 +3,8 @@ import { Icon, type IconName } from "../../icons";
 import "./ui.css";
 
 /** brand and neutral are for facts (a mode, a version, a kind); info, ok, warn, danger and paused
- * borrow the run-state tints and say a state. */
-export type TagTone = "neutral" | "brand" | "info" | "ok" | "warn" | "danger" | "paused";
+ * borrow the run-state tints and say a state; sky is the rule or file scope (ui-spec §4.15). */
+export type TagTone = "neutral" | "brand" | "info" | "ok" | "warn" | "danger" | "paused" | "sky";
 
 export interface TagProps {
   tone?: TagTone;

@@ -100,6 +100,7 @@ function detailOf(id: string): Record<string, unknown> | null {
   return {
     ...run,
     ...DETAIL,
+    ...(run.stages_note ? { stages_note: run.stages_note } : {}),
     ...(id === SMK ? { failures: SMK_FAILURES, failures_total: SMK_FAILURES.length } : {}),
     params: id === SMK ? { samples: "config/samples.tsv", ref: "data/genome.fa" } : PARAMS,
     actions: { resume: running ? { allowed: false, reason: "running" } : { allowed: false, reason: "demo" } },
@@ -181,20 +182,43 @@ const CATALOG = [
 const EARLIER: Record<string, { name: string; hours: number; state: string; engine: string; location: string; wname: string | null; version: string; partition: string | null; target?: Record<string, unknown> }> = {
   run_01JCDE7M0RN5Q2P3R5S7T9V1W4: { name: "tumour-normal-batch2", hours: 30, state: "succeeded", engine: "nextflow", location: "https://github.com/nf-core/sarek", wname: "nf-core/sarek", version: "3.4.2", partition: "bigmem" },
   run_01JCDE7M0RN5Q2P3R5S7T9V1W5: { name: "strandseq-rpe1", hours: 52, state: "failed", engine: "snakemake", location: "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", wname: "mosaicatcher-pipeline", version: "v2.3.1", partition: null, target: { kind: "rule", name: "qc_report", version: null, hash: null, source: null, path: null, flag: "target", more: 0, checksum_changed: null } },
-  run_01JCDE7M0RN5Q2P3R5S7T9V1W6: { name: "methyl-pilot", hours: 200, state: "succeeded", engine: "nextflow", location: "nf-core/methylseq", wname: "nf-core/methylseq", version: "2.6.0", partition: "htc-el8", target: { kind: "module", name: "nf-core/fastqc", version: "0.0.0-6d1763b", hash: null, source: "registry", path: null, flag: null, more: 0, checksum_changed: true } },
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W6: { name: "methyl-pilot", hours: 200, state: "succeeded", engine: "nextflow", location: "nf-core/methylseq", wname: "nf-core/methylseq", version: "2.6.0", partition: "htc-el8", target: { kind: "module", name: "nf-core/fastqc", version: "0.0.0-6d1763b", hash: "b64b18ed5f3a9c2e7d104b8a6f0c3e9d2a7b5c1f8e4d6a0b9c3f7e2d1a5b8c40", source: "registry", path: null, flag: null, more: 0, checksum_changed: true } },
+};
+/** The processes of the two single-step runs (ui-spec §4.15): [name, its jobs by state, status]. */
+const step = (rows: [string, Record<string, number>, string][]) => {
+  const counts: Record<string, number> = {};
+  for (const [, c] of rows) for (const [k, n] of Object.entries(c)) counts[k] = (counts[k] ?? 0) + n;
+  return {
+    counts,
+    done: counts.succeeded ?? 0,
+    total: Object.values(counts).reduce((a, b) => a + b, 0),
+    items: rows.map(([process, c, status], i) => ({ process, stage_id: null, counts: c, retries: 0, status, pipeline_order: i })),
+  };
+};
+const TARGET_JOBS: Record<string, ReturnType<typeof step>> = {
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W5: step([
+    ["fastp", { succeeded: 4 }, "done"],
+    ["bwa_map", { succeeded: 4 }, "done"],
+    ["qc_report", { failed: 1 }, "failed"],
+    ["split_regions", {}, "not_needed"],
+    ["call_variants", {}, "not_needed"],
+  ]),
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W6: step([["FASTQC", { succeeded: 1 }, "done"]]),
 };
 function earlierRun(id: string): Record<string, unknown> | null {
   const e = EARLIER[id];
   if (!e) return null;
   const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+  const steps = TARGET_JOBS[id];
   return {
+    ...(e.target ? { stages_note: `This run targets ${e.target.kind === "module" ? "one module" : `${e.target.kind} ${e.target.name}`}` } : {}),
     id, name: e.name, state: e.state, origin: "ui", environment: environment(e.partition), target: e.target ?? null, created_at: at(e.hours), started_at: at(e.hours), ended_at: at(e.hours - 1),
     workflow: { engine: e.engine, engine_version: e.engine === "nextflow" ? "26.10.4" : "9.27.1", location: e.location, name: e.wname, version: e.version },
     profiles: e.engine === "nextflow" ? ["singularity"] : [],
     failure: e.state === "failed" ? { class: "oom", message: "A rule ran out of memory (exit 137)." } : null,
     head: { session: null, node: "login1", alive: false, exit_code: e.state === "failed" ? 1 : 0, checked: true },
-    task_counts: { succeeded: 12 },
-    summary: { tasks: { done: 12, total: 12, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" },
+    task_counts: steps?.counts ?? { succeeded: 12 },
+    summary: { tasks: { done: steps?.done ?? 12, total: steps?.total ?? 12, failed: steps?.counts.failed ?? 0, cached: 0 }, last_failure: null, stage_mode: "quarters" },
   };
 }
 
@@ -571,6 +595,7 @@ export function answer(url: URL, method = "GET", body?: string): Response {
   if (rest === "/graph") return json(200, graphFor(id));
   if (rest === "/stages") return json(200, { items: [] });
   if (rest === "/tasks") return json(200, { items: tasksOf(id, q.get("process"), q.get("state")), next: null });
+  if (rest === "/processes" && TARGET_JOBS[id]) return json(200, { items: TARGET_JOBS[id].items });
   if (rest === "/processes") {
     // a demo run without a graph (the earlier Launchpad runs) has no processes to list
     const nodes = graphFor(id)?.nodes ?? [];

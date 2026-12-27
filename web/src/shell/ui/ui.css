@@ -111,6 +111,11 @@
   --tag-bg: var(--sp-state-paused-bg);
   --tag-fg: var(--sp-state-paused-fg);
 }
+.sp-tag[data-tone="sky"] {
+  --tag-bg: var(--sp-section-environments-bg);
+  /* toward the text colour: 4.5:1 on the tint, in light and in dark */
+  --tag-fg: color-mix(in srgb, var(--sp-section-environments) 80%, var(--sp-text-primary));
+}
 
 /* RowActions: the main action, Edit and the "…" menu, on one line that never wraps. */
 .sp-rowactions {

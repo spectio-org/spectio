@@ -1001,7 +1001,7 @@ test("#161: a rule target run shows its steps to the target, and the rules it do
     "qc_reportSucceeded 1 / 1 · target",
   ]);
   const list = screen.getByRole("list", { name: "Rules outside the target" });
-  expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["mergenot needed", "alignnot needed"]);
+  expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["merge", "align"]);
   // the legend waits behind its button (inbox #161)
   await userEvent.click(screen.getByRole("button", { name: "What the states mean" }));
   expect(screen.getByText(/Outside the target: the rule is not needed to make the target\./)).toBeInTheDocument();
@@ -1022,7 +1022,7 @@ test("#161: a module run names its module and version, and says it publishes no 
   expect(within(header).getByRole("group", { name: "Target: module nf-core/fastqc 0.0.0-6d1763b" })).toBeInTheDocument();
   expect(within(header).getByText("checksum: after install")).toBeInTheDocument();
   // a registry module has no directory to copy; the facts name the module
-  expect(within(header).getAllByText("Module")).toHaveLength(2); // the badge and the facts
+  expect(within(header).getAllByText("Module")).toHaveLength(2); // the target tag and the facts
   expect(within(header).queryByText("Pipeline directory")).toBeNull();
   expect(await screen.findByText("This run targets one module")).toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Stages" })).toBeNull();
@@ -1376,4 +1376,24 @@ test("T2: a running run has no Results tab and opens on the Summary, with its Re
   expect(await screen.findByRole("tab", { name: "Summary" })).toHaveAttribute("aria-selected", "true");
   expect(screen.queryByRole("tab", { name: "Results" })).toBeNull();
   expect(await screen.findByRole("region", { name: "Results and reports" })).toBeInTheDocument();
+});
+
+test("#161: a target run keeps its header while the rules load, fail, then are retried into an empty state", async () => {
+  let answers = 0;
+  detail(
+    {},
+    {
+      [`${URL_}/processes`]: () =>
+        ++answers === 1 ? json(502, { type: "/problems/bad-gateway", title: "The server did not answer", status: 502 }) : json(200, { items: [] }),
+      [URL_]: { ...DETAIL, ...run({ workflow: SNAKEMAKE, target: RULE_TARGET, state: "queued" }), stages_note: "This run targets rule qc_report" },
+    },
+  );
+  app(`/runs/${ID}`);
+  const header = await runHeader();
+  expect(within(header).getByRole("group", { name: "Target: rule qc_report" })).toBeInTheDocument();
+  expect(await screen.findByText(/^The rules could not be loaded:/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(await screen.findByText(/^No job started\. The steps appear once Snakemake plans the jobs\./)).toBeInTheDocument();
+  expect(screen.getByText("This run targets rule qc_report")).toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: "Steps to the target" })).toBeNull();
 });
