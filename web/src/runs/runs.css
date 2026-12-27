@@ -728,8 +728,9 @@
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--sp-code-text);
-  background: var(--sp-surface-code);
+  border: 1px solid var(--sp-line-border);
+  color: var(--sp-text-primary);
+  background: var(--sp-surface-raised);
 }
 .sp-params {
   display: grid;
@@ -847,13 +848,17 @@
   font-size: var(--mantine-font-size-sm);
   color: var(--sp-text-primary);
 }
-.sp-log span[data-tone="failed"],
-.sp-log-tail span[data-tone="failed"] {
+.sp-log span[data-tone="failed"] {
   color: var(--sp-code-failed);
 }
-.sp-log span[data-tone="review"],
-.sp-log-tail span[data-tone="review"] {
+.sp-log-tail span[data-tone="failed"] {
+  color: var(--sp-state-failed-fg);
+}
+.sp-log span[data-tone="review"] {
   color: var(--sp-code-review);
+}
+.sp-log-tail span[data-tone="review"] {
+  color: var(--sp-state-review-fg);
 }
 .sp-note {
   padding: var(--mantine-spacing-md) var(--mantine-spacing-md);
@@ -1166,13 +1171,17 @@
   flex-shrink: 0;
   margin-top: var(--mantine-spacing-xs);
 }
-.sp-log span[data-tone="ok"],
-.sp-log-tail span[data-tone="ok"] {
+.sp-log span[data-tone="ok"] {
   color: var(--sp-code-ok);
 }
-.sp-log span[data-tone="progress"],
-.sp-log-tail span[data-tone="progress"] {
+.sp-log-tail span[data-tone="ok"] {
+  color: var(--sp-state-succeeded-fg);
+}
+.sp-log span[data-tone="progress"] {
   color: var(--sp-code-progress);
+}
+.sp-log-tail span[data-tone="progress"] {
+  color: var(--sp-state-running-fg);
 }
 
 /* UI parity D (P3-parD): stages, processes and tasks open a detail sheet; count chips and the

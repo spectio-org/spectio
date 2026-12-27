@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { Process, RunDetail, Stage } from "../api";
 import { bytes, percent } from "./resources";
-import { Bar } from "./RunState";
 import { SegBar } from "./RunVisuals";
 import { duration, isTerminal, sum, tone, words } from "./stateWord";
 
@@ -10,30 +9,16 @@ import { duration, isTerminal, sum, tone, words } from "./stateWord";
 // tasks' counts and the processes' efficiency. The API has no estimate of the time left, so
 // there is no ETA.
 
-/** The run's progress block (Run C): on a desktop the headline the header builds ("24 / 32 tasks",
- * the time, live), one segmented bar of every task state, the legend (the state chips, each one a
- * button to its tasks) and the stages as segments; on the phone the sentence "12 of 40 tasks done ·
- * elapsed 4 min" over the plain bar. The text says the values; the bars and tones are decoration. */
-export function StageProgress({ run, stages, headline, legend }: { run: RunDetail; stages: Stage[]; headline?: ReactNode; legend?: ReactNode }) {
-  const { done, total, lower_bound: lower } = run.summary.tasks;
-  const { units } = words(run.workflow.engine);
-  const ended = run.ended_at !== null;
+/** The run's progress block (Run C), the same on the phone: the headline the header builds
+ * ("24 / 32 tasks", the time), one segmented bar of every task state, the legend (the state chips,
+ * each one a button to its tasks) and the stages as segments. The text says the values; the bars
+ * and tones are decoration. */
+export function StageProgress({ run, stages, headline, legend }: { run: RunDetail; stages: Stage[]; headline: ReactNode; legend?: ReactNode }) {
+  const { lower_bound: lower } = run.summary.tasks;
   return (
     <div className="sp-stageprog">
-      {headline ? (
-        <div className="sp-stageprog-line sp-run-progress">{headline}</div>
-      ) : (
-        <div className="sp-stageprog-line">
-          <Bar done={done} all={total} lower={lower} />
-          <span className="sp-done">
-            {total ? `${done} of ${total}${lower ? "+" : ""} ${units} done` : `No ${units} yet`}
-          </span>
-          <span className="sp-muted">
-            {ended ? "took" : "elapsed"} {duration(run.started_at, run.ended_at)}
-          </span>
-        </div>
-      )}
-      {headline && <SegBar counts={run.task_counts} lower={lower} size="lg" />}
+      <div className="sp-stageprog-line sp-run-progress">{headline}</div>
+      <SegBar counts={run.task_counts} lower={lower} size="lg" />
       {legend}
       {stages.length > 0 && (
         <ol className="sp-stageprog-stages" aria-label="Stages">

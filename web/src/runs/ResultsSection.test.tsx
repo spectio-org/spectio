@@ -1,6 +1,6 @@
 // The Summary's "Results and reports" section and the results browser (P1 Task 32 part two;
 // ui-spec §4.4 run tools note; boards LiteRunDetail and LiteResults; api §5, Task 31's routes).
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { DETAIL, app, fetched, json, run, serve, stubStream } from "../testing";
@@ -144,6 +144,10 @@ test("the sandbox note does not promise working reports: MultiQC's scripts stop 
   const part = await reports();
   await within(part).findByRole("link", { name: "Open the MultiQC report" });
   expect(within(part).queryByText(/their scripts run/)).toBeNull();
+  // one short line; the rest behind a disclosure
+  expect(within(part).getByText("Plots need Download")).toBeInTheDocument();
+  expect(within(part).queryByText(/sandboxed report viewer/)).toBeNull();
+  await userEvent.click(within(part).getByRole("button", { name: "About the report viewer" }));
   expect(
     within(part).getByText(
       "Reports open in Spectio's sandboxed report viewer, where they cannot reach Spectio. MultiQC's scripts stop there: its tables show, its plots and toolbox do not. To see all of a report you trust, use Download in the viewer: the report then runs outside Spectio's sandbox.",
@@ -156,6 +160,7 @@ test("with no MultiQC report listed, the note says nothing of MultiQC or Downloa
   app(`/runs/${ID}`);
   const part = await reports();
   await within(part).findByRole("link", { name: "Open the report Execution report" });
+  await userEvent.click(within(part).getByRole("button", { name: "About the report viewer" }));
   expect(within(part).getByText("Reports open in Spectio's sandboxed report viewer, where they cannot reach Spectio.")).toBeInTheDocument();
   expect(within(part).queryByText(/MultiQC's scripts/)).toBeNull();
   expect(within(part).queryByText(/Download/)).toBeNull();
@@ -195,13 +200,13 @@ test("output folders are cards: counts, size, main types and first names; in the
   const crumbs = within(explorer).getByRole("navigation", { name: "Folder" });
   expect(await within(crumbs).findByText("fastqc")).toHaveAttribute("aria-current", "page");
   expect(fetched(mock)).toContain(`${URL_}/results?path=fastqc`);
-  const table = await within(explorer).findByRole("table", { name: "fastqc" });
+  const table = await within(explorer).findByRole("grid", { name: "fastqc" });
   expect(within(table).getByRole("link", { name: "counts.tsv" }).getAttribute("href")).toBe(`/runs/${ID}/results/file?path=${encodeURIComponent("fastqc/counts.tsv")}`);
   expect(within(explorer).getByText(`${ROOT}/fastqc`)).toBeInTheDocument();
   await waitFor(() => expect(document.activeElement).toBe(within(explorer).getByRole("button", { name: "Browse all results" })));
   // the breadcrumb goes back up, in place
   await user.click(within(crumbs).getByRole("button", { name: "results" }));
-  expect(await within(explorer).findByRole("table", { name: "results" })).toBeInTheDocument();
+  expect(await within(explorer).findByRole("grid", { name: "results" })).toBeInTheDocument();
 });
 
 test("the explorer: a folder row opens in place, the type filter and the column sort", async () => {
@@ -209,19 +214,21 @@ test("the explorer: a folder row opens in place, the type filter and the column 
   detail();
   app(`/runs/${ID}`);
   const explorer = await browser();
-  const table = await within(explorer).findByRole("table", { name: "results" });
-  const names = () => within(explorer).getAllByRole("rowheader").map((th) => th.textContent);
-  expect(names()).toEqual(["fastqc", "multiqc", "pipeline_info", "notes.txt"]);
+  const table = await within(explorer).findByRole("grid", { name: "results" });
+  // the grid's Name cells, in row order (AG Grid, ui-spec §4.13)
+  const names = () => Array.from(table.querySelectorAll('[role="gridcell"][col-id="name"]'), (c) => c.textContent);
+  await waitFor(() => expect(names()).toEqual(["fastqc", "multiqc", "pipeline_info", "notes.txt"]));
   const types = within(explorer).getByRole("group", { name: "Filter by type" });
   await user.click(within(types).getByRole("button", { name: /^Text/ }));
   expect(within(types).getByRole("button", { name: /^Text/ })).toHaveAttribute("aria-pressed", "true");
   expect(names()).toEqual(["notes.txt"]);
   await user.click(within(types).getByRole("button", { name: /^All/ }));
-  await user.click(within(table).getByRole("button", { name: "Name" }));
-  expect(within(table).getByRole("columnheader", { name: "Name" })).toHaveAttribute("aria-sort", "descending");
-  expect(names()).toEqual(["pipeline_info", "multiqc", "fastqc", "notes.txt"]);
+  act(() => within(table).getByRole("columnheader", { name: "Name" }).focus());
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(within(table).getByRole("columnheader", { name: "Name" })).toHaveAttribute("aria-sort", "descending"));
+  await waitFor(() => expect(names()).toEqual(["pipeline_info", "multiqc", "fastqc", "notes.txt"]));
   await user.click(within(table).getByRole("button", { name: "fastqc" }));
-  expect(await within(explorer).findByRole("table", { name: "fastqc" })).toBeInTheDocument();
+  expect(await within(explorer).findByRole("grid", { name: "fastqc" })).toBeInTheDocument();
 });
 
 test("Browse all results opens the explorer at the root and moves the focus there", async () => {
@@ -232,7 +239,7 @@ test("Browse all results opens the explorer at the root and moves the focus ther
   await user.click(within(results).getByRole("button", { name: "Browse all results" }));
   const explorer = await browser();
   await waitFor(() => expect(document.activeElement).toBe(within(explorer).getByRole("button", { name: "Browse all results" })));
-  expect(within(explorer).getByRole("table", { name: "results" })).toBeInTheDocument();
+  expect(within(explorer).getByRole("grid", { name: "results" })).toBeInTheDocument();
 });
 
 test("before a run has succeeded, the Summary's section links to the results page instead", async () => {
@@ -293,7 +300,7 @@ test("the results browser shows one folder: path bar, Copy path, and each kind o
   expect(within(bar).getByText("fastqc")).toHaveAttribute("aria-current", "page");
   expect(screen.getByText(`${ROOT}/fastqc`)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Copy path" })).toBeInTheDocument();
-  const table = screen.getByRole("table", { name: "fastqc" });
+  const table = await screen.findByRole("grid", { name: "fastqc" });
   expect(within(table).getByRole("link", { name: "zips" }).getAttribute("href")).toBe(`/runs/${ID}/results?path=${encodeURIComponent("fastqc/zips")}`);
   expect(within(table).getByRole("link", { name: "S01_fastqc.html" }).getAttribute("href")).toBe(
     `/runs/${ID}/report?path=${encodeURIComponent("fastqc/S01_fastqc.html")}&from=results`,
@@ -354,7 +361,7 @@ test("Back from the browser goes to the run's Summary", async () => {
   app(`/runs/${ID}/results`);
   const back = await screen.findByRole("link", { name: /rnaseq-2026-10-25 · Summary/ });
   expect(back.getAttribute("href")).toBe(`/runs/${ID}`);
-  const folder = within(screen.getByRole("table", { name: "results" })).getByRole("link", { name: "fastqc" });
+  const folder = await within(await screen.findByRole("grid", { name: "results" })).findByRole("link", { name: "fastqc" });
   expect(folder.getAttribute("href")).toBe(`/runs/${ID}/results?path=fastqc`);
 });
 

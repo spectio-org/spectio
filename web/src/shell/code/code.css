@@ -29,7 +29,7 @@
 }
 
 /* a read-only code text: line numbers in a gutter that is not selected, so not copied */
-.sp-code {
+.sp-codeblock {
   margin: 0;
   max-height: 32rem;
   overflow: auto;
@@ -44,7 +44,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.sp-code:focus-visible {
+.sp-codeblock:focus-visible {
   outline: 2px solid var(--sp-line-focus);
   outline-offset: 2px;
 }

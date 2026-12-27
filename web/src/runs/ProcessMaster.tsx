@@ -27,8 +27,10 @@ const CHECKPOINT_LINE =
 
 const QUIET = new Set(["not_needed", "up_to_date", "no_tasks"]); // states with no job to come
 
-/** "0 jobs yet", or "0 jobs" for a state with no job to come: the cell of a process with no job. */
-export const noneText = (p: Process, w: Words): string => (QUIET.has(p.status ?? "") ? `0 ${w.units}` : `0 ${w.units} yet`);
+/** "0 jobs yet", or "0 jobs" once no job is to come (the run has ended, or the process's state says
+ * so): the cell of a process with no job. */
+export const noneText = (p: Process, w: Words, ended: boolean): string =>
+  ended || QUIET.has(p.status ?? "") ? `0 ${w.units}` : `0 ${w.units} yet`;
 
 /** The process shown: the chosen one if the run has it, else the first running, else the first
  * failed, else the first listed. */
@@ -111,7 +113,7 @@ export function ProcessRows({
               </span>
               {all > 0 ? <SegBar counts={p.counts} lower={p.lower_bound} /> : <span />}
               <span className="sp-prow-count">
-                {all ? <Progress done={done} total={all} lower={p.lower_bound} /> : <span className="sp-done">{noneText(p, w)}</span>}
+                {all ? <Progress done={done} total={all} lower={p.lower_bound} /> : <span className="sp-done">{noneText(p, w, ended)}</span>}
               </span>
               <span id={described} className="sp-sr">
                 {word}
@@ -351,7 +353,7 @@ export function ProcessFocus({
   const running = sum(p.counts, "running");
   const queued = sum(p.counts, "submitted");
   const failed = sum(p.counts, "failed");
-  const live = running + queued + failed > 0; // else the process is done, or has not begun
+  const live = (ended ? failed : running + queued + failed) > 0; // else the process is done, or has not begun
   const e = p.efficiency;
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -385,7 +387,7 @@ export function ProcessFocus({
       <div className="sp-focus-bar">
         <SegBar counts={p.counts} lower={p.lower_bound} size="lg" />
         <div className="sp-focus-legend">
-          <span className="sp-focus-done">{all ? <><Progress done={done} total={all} lower={p.lower_bound} /> done</> : `0 ${w.units} yet`}</span>
+          <span className="sp-focus-done">{all ? <><Progress done={done} total={all} lower={p.lower_bound} /> done</> : noneText(p, w, ended)}</span>
           <SegLegend counts={p.counts} label={`${name} ${w.units} by state`} />
         </div>
       </div>
@@ -401,7 +403,13 @@ export function ProcessFocus({
         {live ? (
           <>
             <h4 className="sp-focus-h">
-              In flight <span className="sp-muted">running, queued and failed</span>
+              {ended ? (
+                `Failed ${w.units}`
+              ) : (
+                <>
+                  In flight <span className="sp-muted">running, queued and failed</span>
+                </>
+              )}
             </h4>
             <InFlight run={run} p={p} w={w} onOpen={onOpenTask} />
           </>
