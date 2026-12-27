@@ -58,6 +58,7 @@ def _ratio(part: float | None, whole: float | None) -> float | None:
 def measures(source: str, values: dict[str, Any]) -> dict[str, Any]:
     """The measured columns from a job's `resources` as the Nextflow trace (`trace`) or a
     Snakemake benchmark (`benchmark`, over the request) gives them."""
+    values = efficiency.sampled(values)
     found = efficiency.engine_measure(source, values)
     wall = values.get("realtime_s")
     percent = values.get("cpu_percent")
