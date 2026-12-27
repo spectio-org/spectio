@@ -18,6 +18,29 @@ export interface InspectedDefault {
   source: "schema" | "config" | "profile" | "params_file";
 }
 
+/** An overlay or a launch value of the `check` report (`spectio/check.py` `_item`). */
+export interface CheckItem {
+  what: string;
+  why: string;
+  /** The rule or file behind it. */
+  detail?: string;
+}
+
+/** `Inspected.check` (cli §7.4): `spectio check --json` without `location`, `rev` and `path`. */
+export interface CheckReport {
+  schema: number;
+  engine: Engine | null;
+  /** Keys differ per engine; a new one may appear without a new schema number. */
+  capabilities: Record<string, unknown>;
+  launch_values: CheckItem[];
+  overlay: CheckItem[];
+  unsupported: string[];
+  notes: string[];
+  /** Snakemake only. */
+  zero_thread_rules?: string[];
+  verdict: "ready" | "overlay" | "unsupported";
+}
+
 /** `GET /api/v1/workflows:inspect` */
 export interface Inspected {
   location: string;
@@ -64,6 +87,8 @@ export interface Inspected {
   tests?: Scenario[];
   /** The software `.snakemake-workflow-catalog.yml` says the pipeline works with; null unknown. */
   software?: ("conda" | "apptainer" | "apptainer+conda")[] | null;
+  /** cli §7.5: advice, never a refusal; null when unread, absent from an older server. */
+  check?: CheckReport | null;
 }
 
 /** A pipeline's own test, as Launch sends it (`workflow.*` of `POST /runs`, api §5.6). */
