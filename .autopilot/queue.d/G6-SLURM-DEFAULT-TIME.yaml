@@ -1,0 +1,4 @@
+lots:
+  - {id: G6-PILOT-DEFAULT-TIME, status: proposed, proposed_by: G6-SLURM-DEFAULT-TIME, track: T5, goal: G6, brief: lots/g6-pilot-default-time.md, route: sonnet, needs: [cluster], max_usd: 4, max_turns: 60,
+     writes: [docs/research/pilot-path-2026-12-25.md, docs/usage/connect-a-runner.md, .autopilot/queue.d/G6-PILOT-DEFAULT-TIME.yaml],
+     exit_check: "grep -q 'nothing set at launch: succeeded' docs/research/pilot-path-2026-12-25.md"}

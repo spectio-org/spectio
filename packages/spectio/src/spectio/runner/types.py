@@ -152,6 +152,7 @@ class LaunchSpec:
     environment: str | None = None
     slurm: SlurmValues | None = None
     local: LocalValues | None = None
+    default_time_min: int | None = None  # used only where nothing else sets a time (§5.4)
     env: dict[str, str] = field(default_factory=dict)
     nxf_opts: str | None = None
     # [engines] nextflow_task_metrics: on, the head script exports nothing; off, it exports

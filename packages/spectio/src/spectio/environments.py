@@ -390,6 +390,11 @@ def as_snapshot(column: dict[str, Any]) -> Snapshot:
     return Snapshot.model_validate({k: v for k, v in column.items() if k != "state"})
 
 
+# The time per job of a launch on the built-in `slurm` compute that sets none (inbox #272): a
+# site's own default can be minutes, which ends an ordinary job.
+DEFAULT_TIME_MIN = 120
+
+
 def launch_fields(env: Snapshot) -> dict[str, Any]:
     """`LaunchSpec`'s `environment`, `slurm` and `local` from a run's snapshot (FU-P3-86c), with
     the software its Snakemake launches deploy with (inbox #161) and its config layers (§5.14)."""
@@ -397,6 +402,10 @@ def launch_fields(env: Snapshot) -> dict[str, Any]:
     return {
         "environment": env.name,
         "slurm": slurm,
+        # `compute` is None on the snapshot of an older run, whose name is then the built-in's
+        "default_time_min": (
+            DEFAULT_TIME_MIN if slurm is not None and (env.compute or env.name) == "slurm" else None
+        ),
         "local": env.local if slurm is None else None,
         "software": list(env.software),
         "apptainer_args": env.apptainer_args,

@@ -451,6 +451,8 @@ def engine_args(spec: LaunchSpec) -> list[str]:
             args += _profile_args(spec)
             if spec.slurm is not None:
                 resources = _slurm_resources(spec.slurm, run)
+                if (time := _default_time(spec)) is not None:
+                    resources.append(f"runtime={time}")
                 if resources:
                     args += ["--default-resources", *resources]
             args += _set_resources(spec)
@@ -562,6 +564,11 @@ def _retries(spec: LaunchSpec) -> bool:
         return False
     if any(arg.split("=", 1)[0] in _OWN_RETRY_ARGS for arg in spec.extra_args):
         return False
+    return not any(_OWN_RETRY.search(text) for text in _smk_config_texts(spec))
+
+
+def _smk_config_texts(spec: LaunchSpec) -> list[str]:
+    """The layers and the pipeline's own profile files a Snakemake launch reads."""
     texts = [_layer_text(layer) for layer in _layers(spec)]
     dirs = [spec.location / "profiles/default", spec.location / "workflow/profiles/default"]
     if spec.workflow_profile is not None:
@@ -569,7 +576,41 @@ def _retries(spec: LaunchSpec) -> bool:
     for directory in dirs:
         for path in sorted(directory.glob("config*.yaml")):
             texts.append(path.read_text(errors="replace"))
-    return not any(_OWN_RETRY.search(text) for text in texts)
+    return texts
+
+
+# A config line that sets a process's time: `time =`, `process.time =`, not `max_time =`
+_NF_OWN_TIME = re.compile(r"(?<!\w)time\s*=(?!=)")
+
+
+def _default_time(spec: LaunchSpec) -> int | None:
+    """`spec.default_time_min` where nothing else sets a time (api §5.4): not the launch, the
+    compute or the profile, and not the pipeline, whose values ours would replace. A rule's
+    `runtime` and a process's `time` directive win by the engine's own precedence."""
+    if spec.default_time_min is None or spec.slurm is None:
+        return None
+    if spec.slurm.time_min is not None or "time_min" in _run(spec):
+        return None
+    if spec.engine == "nextflow":
+        if spec.location == Path():  # the server's preview: the pipeline is not at hand
+            return None
+        configs = [spec.location / "nextflow.config", *sorted(spec.location.glob("conf/*.config"))]
+        texts = [path.read_text(errors="replace") for path in configs if path.is_file()]
+        if spec.config_file is not None:  # Spectio's file comes after it in `-c` and would win
+            texts.append(spec.config_file.text or "")
+        if any(_NF_OWN_TIME.search(text) for text in texts):
+            return None
+    else:
+        texts = _smk_config_texts(spec)
+        own = [text for text in texts if "default-resources" in text]
+        # `--default-resources` replaces a profile's whole list: added only when it has no
+        # `runtime`, and the launch sends that flag anyway
+        if own and (
+            any(re.search(r"\bruntime\b", text) for text in own)
+            or not _slurm_resources(spec.slurm, _run(spec))
+        ):
+            return None
+    return _int(spec.default_time_min, *TIME_MIN)
 
 
 def _set_resources(spec: LaunchSpec) -> list[str]:
@@ -594,7 +635,7 @@ def _set_resources(spec: LaunchSpec) -> list[str]:
         mem = run.get("mem_mib", spec.slurm.mem_mib)
         defaults = (
             None if mem is None else _floor(spec, mem),
-            run.get("time_min", spec.slurm.time_min),
+            run.get("time_min", spec.slurm.time_min or _default_time(spec)),
         )
         for rule, own in literal_resources(spec.location).items():
             if not re.fullmatch(RULE_NAME, rule):
@@ -1254,7 +1295,7 @@ def nextflow_config(spec: LaunchSpec, caps: tuple[int | None, int | None] = (Non
     if (mem := run.get("mem_mib", own.mem_mib)) is not None:
         mem = _int(mem, *MEM_MIB)
         mem = _floor(spec, mem)
-    if (time := run.get("time_min", own.time_min)) is not None:
+    if (time := run.get("time_min", own.time_min or _default_time(spec))) is not None:
         time = _int(time, *TIME_MIN)
     retrying = (mem is not None or time is not None) and _nextflow_retries(spec)
     if mem is not None:
