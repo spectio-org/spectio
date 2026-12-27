@@ -11,6 +11,7 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     Boolean,
     CheckConstraint,
     Column,
@@ -279,6 +280,8 @@ runs = Table(
     # P4 T5 Lot 1: the owner, the only one who launches, cancels, resumes, deletes or shares the
     # run (plan §1); backfilled to `created_by`, which stays the audit trail of creation.
     Column("owner_principal_id", String, ForeignKey("principals.id")),
+    # Set once the backfill has given an ended run its `attempt_metrics` (api §5.5)
+    Column("metrics_filled", Boolean, nullable=False, server_default="0"),
     _check("runs", "state", RUN_STATES),
     _check("runs", "origin", RUN_ORIGINS, nullable=True),
     Index("ix_runs_project_created", "project_id", "created_at"),
@@ -397,6 +400,51 @@ attempts = Table(
     _check("attempts", "state", ATTEMPT_STATES),
     _check("attempts", "failure_class", FAILURE_CLASSES, nullable=True),
     UniqueConstraint("task_id", "launch_n", "n", name="uq_attempts_key"),  # api §8.2
+)
+
+# api §5.5 (migration 0030): one row per ended attempt, its identity copied from the run so
+# that the across-runs filters read one indexed table. Never a path, host, account, QOS or command.
+METRIC_INTEGERS = (
+    "peak_rss_bytes",
+    "peak_vmem_bytes",
+    "rchar_bytes",
+    "wchar_bytes",
+    "read_bytes",
+    "write_bytes",
+)
+METRIC_FLOATS = ("cpu_percent", "cpu_eff", "mem_eff", "realtime_s", "time_eff", "wait_s")
+attempt_metrics = Table(
+    "attempt_metrics",
+    metadata,
+    Column("attempt_id", String, ForeignKey("attempts.id"), primary_key=True),
+    Column("run_id", String, ForeignKey("runs.id"), nullable=False),
+    Column("task_id", String, ForeignKey("tasks.id"), nullable=False),
+    Column("attempt", Integer, nullable=False),
+    Column("tag", String),
+    Column("process_or_rule", String, nullable=False),
+    Column("engine", String),
+    Column("pipeline", String),
+    Column("pipeline_version", String),
+    Column("environment_id", String),
+    Column("project_id", String, nullable=False),
+    Column("owner_id", String),
+    Column("run_state", String, nullable=False),
+    Column("state", String, nullable=False),
+    Column("submitted_at", UTCDateTime()),
+    Column("started_at", UTCDateTime()),
+    Column("ended_at", UTCDateTime()),
+    Column("partition", String),
+    Column("source", String),
+    Column("cpus", Integer),
+    Column("mem_bytes", BigInteger),
+    Column("time_limit_s", BigInteger),
+    *(Column(name, BigInteger) for name in METRIC_INTEGERS),
+    *(Column(name, Float) for name in METRIC_FLOATS),
+    Index("ix_attempt_metrics_ended", "project_id", "ended_at"),
+    Index("ix_attempt_metrics_process", "project_id", "process_or_rule", "ended_at"),
+    Index("ix_attempt_metrics_pipeline", "project_id", "pipeline", "process_or_rule", "ended_at"),
+    Index("ix_attempt_metrics_partition", "project_id", "partition", "ended_at"),
+    Index("ix_attempt_metrics_run", "run_id"),
 )
 
 events = Table(

@@ -216,6 +216,7 @@ READ_TOKEN_ROUTES = {
     ("GET", "/api/v1/runs/{run_id}/graph"),
     ("GET", "/api/v1/runs/{run_id}/history"),
     ("GET", "/api/v1/runs/{run_id}/logs"),
+    ("GET", "/api/v1/runs/{run_id}/performance"),
     ("GET", "/api/v1/runs/{run_id}/processes"),
     ("GET", "/api/v1/runs/{run_id}/processes/{name}/outputs"),
     ("GET", "/api/v1/runs/{run_id}/processes/{name}/outputs:head"),

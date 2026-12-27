@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import Connection, func, insert, select, update
 
 from spectio.runner.rundir import RunPaths, run_paths
+from spectio_server import metrics
 from spectio_server.ids import new_id
 from spectio_server.store.schema import attempts, events, launches, run_processes, runs, tasks
 from spectio_server.store.writer import note_change
@@ -171,6 +172,7 @@ class Projection:
         if failure is not None:
             values["failure"] = failure
         self.conn.execute(update(runs).where(runs.c.id == self.run_id).values(**values))
+        metrics.sync_run(self.conn, self.run_id)
         payload = {"from": self.state, "to": to}
         self.log("spectio.run.state_changed", payload, **{"source": "projector", **columns})
         self.state = to
@@ -285,6 +287,7 @@ class Projection:
         for i in range(0, len(ids), IN_CHUNK):
             chunk = tasks.c.id.in_(ids[i : i + IN_CHUNK])
             self.conn.execute(update(tasks).where(chunk, last.is_not(None)).values(state=last))
+        metrics.record(self.conn, ids, self.event_time or self.now)
 
     def set_launch(self, **values: Any) -> None:
         if values:

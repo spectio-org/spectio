@@ -4745,6 +4745,412 @@
         "title": "PathWritable",
         "type": "object"
       },
+      "PerfPoint": {
+        "description": "One attempt: the metrics asked for, the others left out.",
+        "properties": {
+          "attempt": {
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "cpu_eff": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Eff"
+          },
+          "cpu_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Percent"
+          },
+          "mem_eff": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mem Eff"
+          },
+          "partition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partition"
+          },
+          "peak_rss_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Rss Bytes"
+          },
+          "peak_vmem_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Vmem Bytes"
+          },
+          "process_or_rule": {
+            "title": "Process Or Rule",
+            "type": "string"
+          },
+          "rchar_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rchar Bytes"
+          },
+          "read_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read Bytes"
+          },
+          "realtime_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realtime S"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "trace",
+                  "benchmark",
+                  "sacct"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "time_eff": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Eff"
+          },
+          "wait_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wait S"
+          },
+          "wchar_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wchar Bytes"
+          },
+          "write_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Write Bytes"
+          }
+        },
+        "required": [
+          "task_id",
+          "attempt",
+          "process_or_rule",
+          "tag",
+          "partition",
+          "source"
+        ],
+        "title": "PerfPoint",
+        "type": "object"
+      },
+      "PerfPoints": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PerfPoint"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "stride": {
+            "title": "Stride",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "truncated",
+          "stride"
+        ],
+        "title": "PerfPoints",
+        "type": "object"
+      },
+      "PerfProcess": {
+        "properties": {
+          "jobs": {
+            "$ref": "#/components/schemas/JobCount"
+          },
+          "measured": {
+            "title": "Measured",
+            "type": "integer"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "pipeline_order": {
+            "title": "Pipeline Order",
+            "type": "integer"
+          },
+          "process_or_rule": {
+            "title": "Process Or Rule",
+            "type": "string"
+          },
+          "requested": {
+            "$ref": "#/components/schemas/Requested"
+          },
+          "sources": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Sources",
+            "type": "object"
+          },
+          "stage_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Id"
+          },
+          "stats": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PerfStats"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Stats",
+            "type": "object"
+          },
+          "waste": {
+            "items": {
+              "$ref": "#/components/schemas/PerfWaste"
+            },
+            "title": "Waste",
+            "type": "array"
+          }
+        },
+        "required": [
+          "process_or_rule",
+          "stage_id",
+          "pipeline_order",
+          "n",
+          "measured",
+          "jobs",
+          "sources",
+          "requested",
+          "stats",
+          "waste"
+        ],
+        "title": "PerfProcess",
+        "type": "object"
+      },
+      "PerfStats": {
+        "description": "One metric over the measured attempts of a process or rule (api \u00a75.5).",
+        "properties": {
+          "max": {
+            "title": "Max",
+            "type": "number"
+          },
+          "max_task": {
+            "$ref": "#/components/schemas/PerfTask"
+          },
+          "mean": {
+            "title": "Mean",
+            "type": "number"
+          },
+          "median": {
+            "title": "Median",
+            "type": "number"
+          },
+          "min": {
+            "title": "Min",
+            "type": "number"
+          },
+          "min_task": {
+            "$ref": "#/components/schemas/PerfTask"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "q1": {
+            "title": "Q1",
+            "type": "number"
+          },
+          "q3": {
+            "title": "Q3",
+            "type": "number"
+          }
+        },
+        "required": [
+          "n",
+          "min",
+          "q1",
+          "median",
+          "q3",
+          "max",
+          "mean",
+          "min_task",
+          "max_task"
+        ],
+        "title": "PerfStats",
+        "type": "object"
+      },
+      "PerfTask": {
+        "properties": {
+          "tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "tag"
+        ],
+        "title": "PerfTask",
+        "type": "object"
+      },
+      "PerfWaste": {
+        "properties": {
+          "below": {
+            "title": "Below",
+            "type": "number"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          },
+          "metric": {
+            "enum": [
+              "cpu_eff",
+              "mem_eff"
+            ],
+            "title": "Metric",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric",
+          "below",
+          "jobs"
+        ],
+        "title": "PerfWaste",
+        "type": "object"
+      },
       "PinIn": {
         "additionalProperties": false,
         "properties": {
@@ -7985,6 +8391,63 @@
           "next"
         ],
         "title": "RunList",
+        "type": "object"
+      },
+      "RunPerformance": {
+        "description": "`GET /runs/{id}/performance` (api \u00a75.5).",
+        "properties": {
+          "cached": {
+            "title": "Cached",
+            "type": "integer"
+          },
+          "measured": {
+            "title": "Measured",
+            "type": "integer"
+          },
+          "pending_accounting": {
+            "title": "Pending Accounting",
+            "type": "integer"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PerfPoints"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "processes": {
+            "items": {
+              "$ref": "#/components/schemas/PerfProcess"
+            },
+            "title": "Processes",
+            "type": "array"
+          },
+          "processes_truncated": {
+            "title": "Processes Truncated",
+            "type": "boolean"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "measured",
+          "total",
+          "cached",
+          "pending_accounting",
+          "processes_truncated",
+          "processes"
+        ],
+        "title": "RunPerformance",
         "type": "object"
       },
       "RunRef": {
@@ -12969,6 +13432,107 @@
           }
         },
         "summary": "Run Log"
+      }
+    },
+    "/api/v1/runs/{run_id}/performance": {
+      "get": {
+        "operationId": "run_performance_api_v1_runs__run_id__performance_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "process",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Process"
+            }
+          },
+          {
+            "in": "query",
+            "name": "metrics",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Metrics"
+            }
+          },
+          {
+            "in": "query",
+            "name": "points",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Points",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "attempts",
+            "required": false,
+            "schema": {
+              "default": "last",
+              "enum": [
+                "last",
+                "all"
+              ],
+              "title": "Attempts",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunPerformance"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Performance"
       }
     },
     "/api/v1/runs/{run_id}/processes": {

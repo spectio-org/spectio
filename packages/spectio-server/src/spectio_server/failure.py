@@ -171,6 +171,14 @@ def trace_resources(trace: NextflowTrace | None) -> dict[str, Any]:
         "realtime_s": _seconds(trace.realtime, 0.001),
         "cpu_percent": _number(trace.pct_cpu),
         "peak_rss_bytes": _whole(trace.peak_rss),
+        # for the performance measures (schedulers §3.7); `submit` and `start` are epoch ms
+        "peak_vmem_bytes": _whole(trace.peak_vmem),
+        "rchar_bytes": _whole(trace.rchar),
+        "wchar_bytes": _whole(trace.wchar),
+        "read_bytes": _whole(trace.read_bytes),
+        "write_bytes": _whole(trace.write_bytes),
+        "submit_ms": _whole(trace.submit),
+        "start_ms": _whole(trace.start),
     }
     return {k: v for k, v in found.items() if v is not None}
 
@@ -350,6 +358,8 @@ class Accounting:
         self._wake = threading.Event()
         self._start_thread = start_thread
         self._thread: threading.Thread | None = None
+        # told each run's rows as they are answered (the performance measures, api §5.5)
+        self.on_rows: Callable[[str, dict[str, SacctRow | None]], None] | None = None
         self.pollers: list[Poller] = []  # stepped with the limiter, on the thread (FU-P3-126)
 
     @classmethod
@@ -513,16 +523,7 @@ class Accounting:
         with self._lock:
             if run_id in self._loaded:
                 return
-        found: dict[str, SacctRow | None] = {}
-        try:
-            with private_dir(self.runs_root, run_id, ".spectio") as fd:
-                data = read_small(fd, CACHE_FILE, MAX_CACHE_BYTES)
-            found = _parse_cache(data) if data is not None else {}
-        except FileNotFoundError:
-            pass
-        except (OSError, ValueError, RecursionError) as exc:  # a symlink, another owner, too
-            # large, not JSON, nested past the parser's depth (SEC-P3T29-02)
-            log.warning("%s of %s not read: %s", CACHE_FILE, run_id, exc)
+        found = read_cache(self.runs_root, run_id)
         with self._lock:
             mine = self._rows.setdefault(run_id, {})
             for job, row in found.items():
@@ -594,6 +595,8 @@ class Accounting:
                         self._final((run_id, job))
         for run_id, rows in touched.items():
             self._save(run_id, rows)
+            if self.on_rows is not None:
+                self.on_rows(run_id, rows)
         return True
 
     def _final(self, key: tuple[str, str]) -> None:
@@ -664,6 +667,20 @@ def _launched(created_at: Any, started_at: Any) -> float:
     """The run's launch, epoch seconds: the earlier of its row's creation and the engine's
     start (a run started from a terminal is created after its first jobs)."""
     return float(min(t for t in (created_at, started_at) if t is not None).timestamp())
+
+
+def read_cache(runs_root: Path, run_id: str) -> dict[str, SacctRow | None]:
+    """The run's `sacct.json`; a missing or refused file reads as empty."""
+    try:
+        with private_dir(runs_root, run_id, ".spectio") as fd:
+            data = read_small(fd, CACHE_FILE, MAX_CACHE_BYTES)
+        return _parse_cache(data) if data is not None else {}
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, RecursionError) as exc:  # a symlink, another owner, too
+        # large, not JSON, nested past the parser's depth (SEC-P3T29-02)
+        log.warning("%s of %s not read: %s", CACHE_FILE, run_id, exc)
+        return {}
 
 
 def _parse_cache(data: bytes) -> dict[str, SacctRow | None]:
@@ -1114,13 +1131,17 @@ def task_resources(
 
 
 def _benchmark(ctx: Context, dir_run: str, path: str) -> dict[str, Any] | None:
+    return benchmark(ctx.runs_root, dir_run, path)
+
+
+def benchmark(runs_root: Path, dir_run: str, path: str) -> dict[str, Any] | None:
     """The last row of a Snakemake benchmark file, `s` (wall seconds), `max_rss` (MiB),
     `mean_load` (CPU %) and `cpu_time` (seconds) (`snakemake/benchmark.py`, [to be validated]);
     None when it cannot be read. Read in the launch directory with no link followed, as a job
     file is."""
     try:
         with (
-            run_root(ctx.runs_root, dir_run, "launch") as root,
+            run_root(runs_root, dir_run, "launch") as root,
             open_confined(root, safe_rel(path)) as f,
         ):
             text = read_at(f, 0, MAX_BENCHMARK_BYTES).decode("utf-8", "replace")

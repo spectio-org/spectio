@@ -37,7 +37,7 @@ from spectio.config import Settings
 from spectio.configlayers import ENGINE_SETTINGS, RULES, RUN_SETTINGS
 from spectio.envfile import environments_path
 from spectio.runner.depictio import ingest
-from spectio_server import authz, health, runner_routes, static, targets
+from spectio_server import authz, health, metrics, runner_routes, static, targets
 from spectio_server.api import (
     admin_audit,
     admin_groups,
@@ -61,6 +61,7 @@ from spectio_server.api import (
     me,
     me_avatar,
     notifications,
+    performance,
     problems,
     provenance,
     refs,
@@ -199,6 +200,10 @@ def create_app(
     app.state.imaging_slots = results.ImagingSlots(results.IMAGING_SLOTS)  # api §5.3.1
     # dev-env §15.3 req. 15: its thread starts on the first job asked
     app.state.accounting = Accounting.from_settings(settings) if accounting is None else accounting
+    # api §5.5: what `sacct` answers is also kept with the attempt's measures
+    app.state.accounting.on_rows = lambda run_id, rows: writer.submit(
+        partial(metrics.apply_sacct, run_id=run_id, found=rows)
+    )
 
     def notify_page(run_id: str) -> None:
         if stream := getattr(app.state, "stream", None):  # made later, on the socket only
@@ -314,6 +319,7 @@ def create_app(
             runs_manage,
             relaunch,
             runs_read,
+            performance,  # api §5.5
             logs,
             taskfiles,
             results,

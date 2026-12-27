@@ -1043,6 +1043,86 @@ class ProcessList(BaseModel):
     items: list[Process]
 
 
+class PerfTask(BaseModel):
+    task_id: str
+    tag: str | None
+
+
+class PerfStats(BaseModel):
+    """One metric over the measured attempts of a process or rule (api §5.5)."""
+
+    n: int
+    min: float
+    q1: float
+    median: float
+    q3: float
+    max: float
+    mean: float
+    min_task: PerfTask
+    max_task: PerfTask
+
+
+class PerfWaste(BaseModel):
+    metric: Literal["cpu_eff", "mem_eff"]
+    below: float
+    jobs: int
+
+
+class PerfProcess(BaseModel):
+    process_or_rule: str
+    stage_id: str | None
+    pipeline_order: int
+    n: int  # the attempts counted here
+    measured: int
+    jobs: JobCount
+    sources: dict[str, int]
+    requested: Requested
+    stats: dict[str, PerfStats | None]  # the metrics asked for
+    waste: list[PerfWaste]
+
+
+class PerfPoint(BaseModel):
+    """One attempt: the metrics asked for, the others left out."""
+
+    task_id: str
+    attempt: int
+    process_or_rule: str
+    tag: str | None
+    partition: str | None
+    source: Literal["trace", "benchmark", "sacct"] | None
+    cpu_percent: float | None = None
+    cpu_eff: float | None = None
+    peak_rss_bytes: int | None = None
+    peak_vmem_bytes: int | None = None
+    mem_eff: float | None = None
+    realtime_s: float | None = None
+    time_eff: float | None = None
+    wait_s: float | None = None
+    rchar_bytes: int | None = None
+    wchar_bytes: int | None = None
+    read_bytes: int | None = None
+    write_bytes: int | None = None
+
+
+class PerfPoints(BaseModel):
+    items: list[PerfPoint]
+    truncated: bool
+    stride: int
+
+
+class RunPerformance(BaseModel):
+    """`GET /runs/{id}/performance` (api §5.5)."""
+
+    run_id: str
+    measured: int
+    total: int
+    cached: int
+    pending_accounting: int
+    processes_truncated: bool
+    processes: list[PerfProcess]
+    points: PerfPoints | None = None  # left out with `points=false`
+
+
 class Stage(BaseModel):
     id: str
     position: int
