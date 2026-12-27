@@ -115,18 +115,22 @@ _ENGINE_PACKAGES = (
 # The Snakemake conda environments, built where the network is: the jobs run their own `snakemake`
 # with the same `--conda-prefix` (spawn_jobs.py:320-331, v9.27.2) and would otherwise build each
 # environment on a compute node, which has no route to the channel (inbox #230, a). One bounded
-# step before the engine, like the image pre-pull; a failure is logged and the engine starts anyway.
+# step before the engine, like the image pre-pull; a failure is logged and the engine starts anyway,
+# and builds what is missing itself before it submits a job (`workflow.py:1328-1339`, v9.21.0).
+# Snakemake builds with no lock, so at the cap `runner.capped` stops the pre-build's `conda` too:
+# left running, it wrote into the prefix the engine was building again, and the jobs found the
+# environment broken.
 CONDA_PREBUILD_S = 3600
 _CONDA_PREBUILD = (
     # tee through a process substitution, not a pipe: a conda child left by the time cap would
     # hold a pipe open and the engine would never start.
-    "{timeout} --foreground {s} {command} > >({tee} {log}) 2>&1\n"
+    "{python} -I -m spectio.runner.capped {s} {command} > >({tee} {log}) 2>&1\n"
     "spectio_rc=$?\n"
     "if [ $spectio_rc != 0 ]; then\n"
     '  spectio_why="exit $spectio_rc"; [ $spectio_rc = 124 ] && spectio_why="no end after {s} s"\n'
     "  spectio_said=$({python} -c {said} {log})\n"
-    '  echo "spectio: snakemake --conda-create-envs-only failed (the jobs build their'
-    ' environments): $spectio_why: $spectio_said" >&2\n'
+    '  echo "spectio: snakemake --conda-create-envs-only failed (the engine builds what'
+    ' is missing): $spectio_why: $spectio_said" >&2\n'
     "fi\n"
     "{rm} -f {log}\n"
     "[ -e {cancel} ] && exit 143\n"
@@ -1124,7 +1128,6 @@ def render_head_script(spec: LaunchSpec) -> str:
         if (prebuild := _conda_prebuild_args(spec)) is not None:  # inbox #230, option (a)
             inner += _mark(own, "software")
             inner += _CONDA_PREBUILD.format(
-                timeout=tools["timeout"],
                 s=CONDA_PREBUILD_S,
                 command=" ".join([spec.engine_cmd, *map(shlex.quote, prebuild)]),
                 tee=tools["tee"],
