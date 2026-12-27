@@ -3,6 +3,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type AdminRunnerRow, listAllRunners, revokeRunner } from "../api";
 import { Icon } from "../icons";
+import { Ago } from "../shell/Ago";
 import { AdminTable, type AdminTableColumn } from "../shell/table/AdminTable";
 import { EmptyState, ErrorPanel, SkeletonRows } from "../shell/States";
 import { usePhone } from "../shell/layout";
@@ -15,7 +16,7 @@ import { useLoad } from "./useLoad";
 
 const read = () => listAllRunners().then((r) => r.runners);
 
-type Col = "host" | "version" | "connection" | "owner";
+type Col = "host" | "version" | "connection" | "seen" | "owner";
 
 const nameOf = (r: AdminRunnerRow) => r.host ?? r.id;
 const connection = (r: AdminRunnerRow) => (r.online ? "Online" : "Offline");
@@ -53,6 +54,7 @@ export function RunnersCard() {
       },
       { key: "version", label: "Version", sortValue: (r) => r.version, render: (r) => r.version ?? "—" },
       { key: "connection", label: "Connection", sortValue: connection, render: connectionTag },
+      { key: "seen", label: "Last contact", sortValue: (r) => r.last_seen_at ?? "", render: (r) => (r.last_seen_at ? <Ago iso={r.last_seen_at} /> : "—") },
       { key: "owner", label: "Owner", sortValue: (r) => ownerOf(r.owner_principal_id), render: (r) => ownerOf(r.owner_principal_id) },
     ],
     [ownerOf],
@@ -102,6 +104,7 @@ export function RunnersCard() {
                 items={[
                   { label: "Runner ID", value: <span className="sp-mono">{r.id}</span> },
                   { label: "Version", value: r.version ?? "—" },
+                  { label: "Last contact", value: r.last_seen_at ? <Ago iso={r.last_seen_at} /> : "—" },
                   { label: "Registration", value: r.status },
                   { label: "Connection", value: connection(r) },
                   { label: "Owner", value: ownerOf(r.owner_principal_id) },

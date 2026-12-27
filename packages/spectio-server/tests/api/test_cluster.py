@@ -11,9 +11,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from spectio import cluster
+from spectio.cluster import Facts, assemble, parse_gres, parse_sinfo
 from spectio.config import Settings, SlurmOpts
-from spectio_server import cluster
-from spectio_server.cluster import Facts, assemble, parse_gres, parse_sinfo
 
 FACTS = "/api/v1/cluster/facts"
 SINFO = """\

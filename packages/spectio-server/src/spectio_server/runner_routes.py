@@ -16,6 +16,7 @@ again by the runner, which walks them without following a link.
 
 import base64
 import time
+from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -243,6 +244,11 @@ def register_token(request: Request, body: RegisterToken, response: Response) ->
     }
 
 
+def _stamp(at: datetime | None) -> str | None:
+    """A runner's last contact, written at most every minute (`runner_credentials`)."""
+    return None if at is None else at.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 @api_router.get("/runners")
 def list_runners(request: Request) -> dict[str, Any]:
     """The caller's own runners."""
@@ -260,6 +266,7 @@ def list_runners(request: Request) -> dict[str, Any]:
                 "version": r.version,
                 "status": r.status,
                 "online": channel.online(r.id),
+                "last_seen_at": _stamp(r.last_heartbeat_at),
             }
             for r in rows
         ]
@@ -294,6 +301,7 @@ def list_all_runners(request: Request) -> dict[str, Any]:
                 "version": r.version,
                 "status": r.status,
                 "online": channel.online(r.id),
+                "last_seen_at": _stamp(r.last_heartbeat_at),
                 "owner_principal_id": r.owner_principal_id,
             }
             for r in rows
