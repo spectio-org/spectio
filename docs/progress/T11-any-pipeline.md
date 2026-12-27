@@ -131,3 +131,7 @@ Run on 2026-12-26 and 27 by lot G4-R20-RERUN on `login1`, with the server instal
 - The UI capability list, one row per engine in the catalog's Launch form, waits on a board.
 - The image-less Snakemake overlay rule (a pipeline whose every running rule declares `conda:` or `wrapper:` is `ready` with a note) is assumed, pending Thomas (inbox #197).
 - Zero-intrusion item 4 (`NXF_SYNTAX_PARSER`) is `done` since 2026-12-24 ([cli §7.6](../specs/cli-and-shared-libraries.md#76-the-zero-intrusion-audit)): the value is set per launch (`workflow.nxf_syntax_parser`), and the corpus driver sends it for the rows whose `env` sets it. No source sets it automatically.
+
+### Round 22 and the off-catalog count
+
+Read on 2026-12-27 by lot `G3-RED-SMK`, while the round was still running: `offcatalog.py` went from `Off-catalog: NF 8/10, SMK 11/30` to `Off-catalog: NF 8/10, SMK 12/30` (`hybracter`). Details and the rows not yet read: [T1, round 22](T1-corpus.md#round-22-results). `loco-pipe` was not launched: one of its two named environments could not be downloaded.

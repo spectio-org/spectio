@@ -1,0 +1,416 @@
+# Launch plan of corpus round 23, new whole Nextflow pipelines (G3-R23-PLAN, 2026-12-27). Plan only; nothing ran.
+# Rows are r23/candidates.yaml in order (first 30). `config` is the overlay the driver writes and passes as `config_file`.
+# Image tags were asked of each registry's API on 2026-12-27 for every container line of the modules that main.nf includes (a superset of the test path).
+plan:
+- n: 301
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: phac-nml/typingQC
+  version: 1.0.3
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  params:
+    max_memory: 4.GB
+    max_time: 2.h
+  source: https://github.com/phac-nml/typingQC/blob/1.0.3/conf/test.config
+  why: 7 processes, 2 images, samplesheet in the repository, 1 GB cap; off-catalog. Test cap 1 GB / 1 h raised through params
+- n: 302
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: phac-nml/arboratornf
+  version: 0.9.2
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  params:
+    max_memory: 4.GB
+    max_time: 2.h
+  source: https://github.com/phac-nml/arboratornf/blob/0.9.2/conf/test.config
+  why: tiny profile tables in the repository, 1 GB cap; off-catalog. Test cap 1 GB / 1 h raised through params
+- n: 303
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: phac-nml/gasnomenclature
+  version: 0.9.2
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  params:
+    max_memory: 4.GB
+    max_time: 2.h
+  source: https://github.com/phac-nml/gasnomenclature/blob/0.9.2/conf/test.config
+  why: small typing tables in the repository, 2 GB cap; off-catalog. Test cap 2 GB / 1 h raised through params
+- n: 304
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: phac-nml/fastmatchirida
+  version: 0.6.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  params:
+    max_memory: 4.GB
+    max_time: 2.h
+  source: https://github.com/phac-nml/fastmatchirida/blob/0.6.0/conf/test.config
+  why: profile matching on tables in the repository, 1 GB cap; off-catalog. Test cap 1 GB / 1 h raised through params
+- n: 305
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: phac-nml/metadatatransformation
+  version: 1.4.2
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  params:
+    max_memory: 4.GB
+    max_time: 2.h
+  source: https://github.com/phac-nml/metadatatransformation/blob/1.4.2/conf/test.config
+  why: metadata table work only, 2 images, 1 GB cap; off-catalog. Test cap 1 GB / 1 h raised through params
+- n: 306
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: phac-nml/speciesabundance
+  version: 2.3.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  params:
+    max_memory: 4.GB
+    max_time: 2.h
+  source: https://github.com/phac-nml/speciesabundance/blob/2.3.0/conf/test.config
+  why: a mini Kraken database is in the repository, 2 GB cap; off-catalog. Test cap 2 GB / 1 h raised through params
+- n: 307
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: phac-nml/staramrnf
+  version: 0.4.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/phac-nml/staramrnf/blob/0.4.1/conf/test.config
+  why: 4 processes on small assemblies in the repository; off-catalog
+- n: 308
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: qbic-pipelines/vcftocounts
+  version: 2.1.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 8.GB, time: 2.h ]
+  source: https://github.com/qbic-pipelines/vcftocounts/blob/2.1.0/conf/test.config
+  why: VCFs in the repository, limit 4 CPU, 8 GB, 1 h; off-catalog. Test cap 8 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 309
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: qbic-pipelines/variantconsensus
+  version: 1.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 8.GB, time: 2.h ]
+  source: https://github.com/qbic-pipelines/variantconsensus/blob/1.0.0/conf/test.config
+  why: 4 processes on VCFs in the repository, 8 GB, 1 h; off-catalog. Test cap 8 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 310
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: qbic-pipelines/vcftomaf
+  version: 1.2.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/qbic-pipelines/vcftomaf/blob/1.2.1/conf/test.config
+  why: small genome from nf-core modules test data, 1 h cap; off-catalog. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 311
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: phac-nml/cditoxins
+  version: v0.1.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 2, memory: 4.GB, time: 2.h ]
+  source: https://github.com/phac-nml/cditoxins/blob/v0.1.0/conf/test.config
+  why: 3 processes, inputs in the repository, 1 GB cap; off-catalog. Test cap 1 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 312
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/nfmicrofinder
+  version: 1.0.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/sanger-tol/nfmicrofinder/blob/1.0.1/conf/test.config
+  why: 6 processes on a viral-sized genome; off-catalog. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 313
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/variantcomposition
+  version: 1.0.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/sanger-tol/variantcomposition/blob/1.0.1/conf/test.config
+  why: 12 processes, samplesheet in the repository; off-catalog. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 314
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/funcprofiler
+  version: 1.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/nf-core/funcprofiler/blob/1.0.0/conf/test.config
+  why: recent template, small reads, images present. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 315
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/rnastructurome
+  version: 1.1.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/nf-core/rnastructurome/blob/1.1.0/conf/test.config
+  why: recent template, tiny genome, normalisation skipped by the test. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 316
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/proteinannotator
+  version: 1.2.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/nf-core/proteinannotator/blob/1.2.0/conf/test.config
+  why: 9 images, sarscov2-sized databases from test-datasets. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 317
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/variantbenchmarking
+  version: 1.6.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/nf-core/variantbenchmarking/blob/1.6.1/conf/test.config
+  why: samplesheet in the repository, 4 CPU, 15 GB, 1 h. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 318
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/diseasemodulediscovery
+  version: 1.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 2, memory: 6.GB, time: 2.h ]
+  source: https://github.com/nf-core/diseasemodulediscovery/blob/1.0.0/conf/test.config
+  why: network analysis on small tables, heavy tools skipped by the test. Test cap 6 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 319
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/createtaxdb
+  version: 3.2.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/nf-core/createtaxdb/blob/3.2.0/conf/test.config
+  why: small reference database build on test-datasets files. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 320
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/viralmetagenome
+  version: 1.2.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/nf-core/viralmetagenome/blob/1.2.0/conf/test.config
+  why: small viral databases from test-datasets. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 321
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/longraredisease
+  version: 1.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  source: https://github.com/nf-core/longraredisease/blob/1.0.0/conf/test.config
+  why: chromosome 22 test data, resources capped. No time cap found in conf/test.config
+- n: 322
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/genomeassembler
+  version: 2.0.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/nf-core/genomeassembler/blob/2.0.1/conf/test.config
+  why: 2 Mb Arabidopsis subset. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 323
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/variantprioritization
+  version: 1.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/nf-core/variantprioritization/blob/1.0.0/conf/test.config
+  why: chromosome 22 VEP cache and PCGR data in test-datasets. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 324
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/tumourevo
+  version: 1.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/nf-core/tumourevo/blob/1.0.0/conf/test.config
+  why: chr17 reference and a small VEP cache. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 325
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/hadge
+  version: 1.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/nf-core/hadge/blob/1.0.0/conf/test.config
+  why: hashing demultiplexing on a small single-cell set. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 326
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/references
+  version: '0.1'
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/nf-core/references/blob/0.1/conf/test.config
+  why: builds references for chr21 only. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 327
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/rnadnavar
+  version: 1.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  source: https://github.com/nf-core/rnadnavar/blob/1.0.0/conf/test.config
+  why: chr7 reference and FASTQ triplet; many steps
+- n: 328
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/drop
+  version: 1.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  source: https://github.com/nf-core/drop/blob/1.0.0/conf/test.config
+  why: chr21 demo data hosted by the authors; R-heavy, 2 h cap
+- n: 329
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/rangeland
+  version: 1.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/nf-core/rangeland/blob/1.0.0/conf/test.config
+  why: 13 processes, 4 images; public satellite tiles. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 330
+  wave: 23
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/raredisease
+  version: 4.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  source: https://github.com/nf-core/raredisease/blob/4.0.0/conf/test.config
+  why: sliced 226 kb reference; Sentieon steps are optional and left off; many steps
+left_out: []

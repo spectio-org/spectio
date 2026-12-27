@@ -2348,3 +2348,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-R23-PLAN (rounds 23 and 26), G3-R24-PLAN (rounds 24 and 27), G3-CLASSIFY-KIND and G6-PILOT-DEFAULT-TIME. Rounds 23, 24 and 25 wait for the lot that prepares them. New corpus pipelines are not flagged `off_catalog` in the plans. Each Snakemake round adds up its files before launching and stays under 10 million.
 - **Why.** The VPN is down, so no round can start; plans written now save cluster time. The flag would have changed the total that G4 is measured on. The new Snakemake environments could exceed the room left on `/scratch`; deleting is Thomas's decision.
 - **Where.** [Steering review 2026-12-27 13:35](../reviews/steering-2026-12-27-1335.md), inbox #276 and #277.
+
+## 2026-12-27 — Steering 20:40: `login1` is back; round 23 starts once the driver counts every run (assumed: steering)
+
+- **Decided.** Admitted G3-DRIVER-COUNT, G3-R22-READ and G3-AGREEMENT-R22. Round 23 waits for the first; round 22's remaining rows run next to it, and are read before round 25. Five page builds are rejected as already built by the UI redesign session.
+- **Why.** Two drivers on one server do not see each other's runs, which took round 22 over the limit for ten minutes. Snakemake has the larger gap (55 of 100), so its remaining rows keep their slots.
+- **Where.** [Steering review 2026-12-27 20:40](../reviews/steering-2026-12-27-2040.md), inbox #276 and #277.

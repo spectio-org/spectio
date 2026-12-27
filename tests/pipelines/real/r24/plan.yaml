@@ -1,0 +1,362 @@
+# Corpus round 24 (G3-R24-PLAN, 2026-12-27): launch values for Snakemake pipelines never tried
+# (r24/candidates.yaml, first 25, same order). Plan only; nothing ran or was cloned.
+# Keys of r22/plan.yaml. The number of environments of a row ends its `why`, to add up the files on /scratch.
+server:
+- the server at a commit with `engine_packages` (introgression-slim, agentic_clinical_ai, amr-ml)
+plan:
+- n: 381
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: alba-pintado/decont-srna-pipeline
+  version: 39bb166a
+  software: conda
+  directory: .
+  args: --sdm conda --cores 2 --configfile .test/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/alba-pintado/decont-srna-pipeline/tree/39bb166a
+  why: CI ran the whole workflow on .test (passed this month); 80 kB of data in the repo; 10 conda rules, default memory. 5 environments.
+- n: 382
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: alba-pintado/wes-variant-calling
+  version: ea0b16c1
+  software: conda
+  directory: .
+  args: --sdm conda --cores 2 --configfile config/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/alba-pintado/wes-variant-calling/tree/ea0b16c1
+  why: CI runs the whole default target with conda (passed this month); 3 MB of test data in the repo; three pinned environments. 3 environments.
+- n: 383
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: cuspuk/workflow_reads
+  version: v3.7.0
+  software: conda
+  directory: .tests
+  args: --sdm conda --cores 2 --configfile .tests/config/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/cuspuk/workflow_reads/tree/v3.7.0
+  why: CI runs the whole workflow on .tests twice (passed 2026-09); 2 MB of data in the repo; three environments. 3 environments.
+- n: 384
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: CompGenomeLab/xr-ds-seq-snakemake
+  version: '64665686'
+  software: conda
+  directory: .
+  args: --sdm conda --cores 4 --configfile .tests/integration/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/CompGenomeLab/xr-ds-seq-snakemake/tree/64665686
+  prepare:
+  - 'as prepare() of .tests/integration/test_integration.py, in the run''s copy: gunzip .tests/integration/data/genome.fa.gz and mappability.bed.gz to resources/ref_genomes/<build>/genome_<build>.fa and mappability_<build>.bed (<build> = genome.build of the config)'
+  - 'for each meta name of the config, under resources/samples/: xr_* gets data/xr.fastq.gz as <name>.fastq.gz; layout single gets ds_1.fastq.gz as <name>.fastq.gz; ds_pe_off gets ds_1 and ds_2 as <name>_R1/_R2.fastq.gz; else <name>_1/_2.fastq.gz'
+  - input_1 and input_2 to resources/input/input_pe_1.fastq.gz and input_pe_2.fastq.gz; input_1 also to resources/input/input_se.fastq.gz
+  why: CI has a full-run integration test with conda (pytest .tests/integration, passed this month); 2 MB of data; all 19 dependencies pinned. The test lays out its inputs itself (prepare). 8 environments.
+- n: 385
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: katkah/snakemake-ont-sv
+  version: 96c65524
+  software: conda
+  directory: .
+  args: --sdm conda --cores 4 --configfile config/config.mini.yaml
+  config:
+    sv_caller: sniffles2
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/katkah/snakemake-ont-sv/tree/96c65524
+  why: CI runs the whole workflow on config.mini.yaml, once per SV caller (sniffles2, nanovar, cutesv; passed 2026-09); data in test/mini; all 17 dependencies pinned. 8 environments.
+- n: 386
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: andrewgull/MGERT2
+  version: v0.5.0
+  software: conda
+  directory: tests/integration
+  args: --sdm conda --cores 2 --configfile tests/integration/config/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/andrewgull/MGERT2/tree/v0.5.0
+  why: CI integration job runs the whole workflow with conda (passed 2026-07); 1.5 MB of data; all 20 dependencies pinned. 9 environments.
+- n: 387
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: karel-brinda/MiniPhy
+  version: v0.4.0
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 4 --configfile .test/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/karel-brinda/MiniPhy/tree/v0.4.0
+  why: CI runs `make test`, the whole workflow on .test, over several Snakemake versions (passed 2026-06); 11 MB of data; all 11 dependencies pinned; 54 stars. 5 environments.
+- n: 388
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: RasmussenLab/pimms
+  version: v0.5.2
+  software: conda
+  directory: project
+  args: --sdm conda --cores 4 --keep-going --snakefile project/workflow/Snakefile --configfile project/config/single_dev_dataset/example/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/RasmussenLab/pimms/tree/v0.5.2
+  why: CI runs the whole imputation workflow on the example data set (passed 2026-07); 1.4 MB of data; two environments. 2 environments.
+- n: 389
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: westerdijk-wm/smkwf-bwa-gatk-snpeff
+  version: d2ae936e
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/westerdijk-wm/smkwf-bwa-gatk-snpeff/tree/d2ae936e
+  why: CI runs the whole workflow on .test with conda (passed this month); 11 MB of data, the genome comes from NCBI datasets. Most pins are loose. 5 environments.
+- n: 390
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: Juanj053/pep-admet-engine
+  version: v0.2.0
+  software: conda
+  directory: .
+  args: --sdm conda --cores 2 --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/Juanj053/pep-admet-engine/tree/v0.2.0
+  why: CI runs the whole workflow on .test with uv, not conda (passed 2026-11); tiny data; all 7 dependencies pinned. The 5 rule environments hold plain python (reporting adds matplotlib and numpy) and the package needs the standard library only; never run with conda in CI. 5 environments.
+- n: 391
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/single-cell-counts-preprocessing
+  version: 2c0bd921
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 4 --snakefile .test/Snakefile --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/snakemake-workflows/single-cell-counts-preprocessing/tree/2c0bd921
+  why: Standard workflow; CI runs it whole on .test with conda (passed 2026-10); the .test Snakefile fetches public test data; three environments. 3 environments.
+- n: 392
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: daikitag/introgression-slim
+  version: 4013545e
+  software: conda
+  directory: .
+  args: --sdm conda --cores 2 --configfile .test/config_basic/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/daikitag/introgression-slim/tree/4013545e
+  engine_packages:
+  - numpy==2.2.6
+  why: CI runs the whole workflow on a basic config; SLiM simulates the data, so nothing to download; all 7 dependencies pinned. The Snakefile imports numpy (engine package, pin [to be validated]). 2 environments.
+- n: 393
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/partridge-workflow
+  version: c1981db5
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 4 --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/niekwit/partridge-workflow/tree/c1981db5
+  why: CI runs the whole workflow on .test (passed 2026-06); a yeast genome from NCBI; wrappers and pinned environments. 6 environments.
+- n: 394
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: mtariqi/agentic_clinical_ai
+  version: v0.1.0
+  software: conda
+  directory: .
+  args: --sdm conda --cores 2
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/mtariqi/agentic_clinical_ai/tree/v0.1.0
+  engine_packages:
+  - numpy==2.2.6
+  - pandas==2.2.3
+  - scipy==1.15.3
+  - scikit-learn==1.6.1
+  - matplotlib==3.10.3
+  why: CI runs the whole workflow with no secret (passed this month); tiny data. Rules have no conda directive and run in the engine environment with PYTHONPATH=src (engine packages, pins [to be validated]); anthropic is an optional extra, no key. 1 environment.
+- n: 395
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: mobashirrahman/bacdive-ai-workflow
+  version: v1.0.0
+  software: conda
+  directory: .
+  args: --sdm conda --cores 2
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/mobashirrahman/bacdive-ai-workflow/tree/v1.0.0
+  prepare:
+  - 'in the run''s copy: python -m bacdive_workflow.models --archive Archiv.zip --model-dir models'
+  why: CI runs the whole workflow and checks a result (passed 2026-10); 0.7 MB of data; pinned environments; 8 GB rule. CI first installs the package (`pip install -e .[workflow]`), which may have to be an engine package. The samples table gives the annotation files, so InterProScan does not run. 3 environments.
+- n: 396
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: EnisDaimon/amr-ml
+  version: 0f43d586
+  software: conda
+  directory: .
+  args: --sdm conda --cores 1 --workflow-profile workflow/profiles/test
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/EnisDaimon/amr-ml/tree/0f43d586
+  engine_packages:
+  - numpy==2.2.6
+  - pandas==2.2.3
+  - scipy==1.15.3
+  - scikit-learn==1.6.1
+  - matplotlib==3.10.3
+  - tabulate==0.9.0
+  why: CI runs the whole test profile (passed today); data in the repo. The Snakefile finds its own src/, so the pip install of CI is not needed. Rules run with the python of the engine (engine packages, pins [to be validated]); the test config simulates its genomes. 2 environments.
+- n: 397
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: cademirch/wolb-cov-workflow
+  version: v0.0.1
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --configfile .test/config/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/cademirch/wolb-cov-workflow/tree/v0.0.1
+  why: CI runs the whole workflow on .test; test genome and reads in the repo; one environment, all 7 pins. No recent CI run. 1 environment.
+- n: 398
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: cuspuk/workflow_mapping
+  version: v4.0.1
+  software: conda
+  directory: .tests
+  args: --sdm conda --cores 2 --configfile .tests/config/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/cuspuk/workflow_mapping/tree/v4.0.1
+  config:
+    assembly__classification__blast:
+      db_dir: test_data/blast/18S_fungal_sequences/23-12-12
+  why: CI runs the whole workflow on .tests; 1 MB of data; all 8 dependencies pinned, wrappers. Same family as workflow_reads, which is green in CI; no recent full run of this one. The default db_dir is under /data, not writable on the cluster. 5 environments.
+- n: 399
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: cuspuk/workflow_variants
+  version: v2.3.5
+  software: conda
+  directory: .tests
+  args: --sdm conda --cores 2 --configfile .tests/config/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/cuspuk/workflow_variants/tree/v2.3.5
+  why: CI runs the whole workflow on .tests; 1 MB of data; three environments. No recent CI run. 3 environments.
+- n: 400
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: cuspuk/workflow_assembly
+  version: v2.1.5
+  software: conda
+  directory: .tests
+  args: --sdm conda --cores 2 --configfile .tests/config/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/cuspuk/workflow_assembly/tree/v2.1.5
+  config:
+    assembly__classification__blast:
+      db_dir: test_data/blast/18S_fungal_sequences/23-12-12
+  why: CI runs the whole workflow on .tests; 2 MB of data; all 8 dependencies pinned. No recent CI run. The default db_dir is under /data, not writable on the cluster. 5 environments.
+- n: 401
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: cuspuk/workflow_wastewater_covid
+  version: v3.1.1
+  software: conda
+  directory: .tests
+  args: --sdm conda --cores 2 --configfile .tests/config/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/cuspuk/workflow_wastewater_covid/tree/v3.1.1
+  why: CI runs the whole workflow on .tests; 3 MB of data; four environments. No recent CI run. 4 environments.
+- n: 402
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: cuspuk/workflow_covid_patient
+  version: v3.3.1
+  software: conda
+  directory: .tests
+  args: --sdm conda --cores 2 --configfile .tests/config/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/cuspuk/workflow_covid_patient/tree/v3.3.1
+  why: CI runs the whole workflow on .tests; 1 MB of data; 11 of 13 pins. The config downloads the nextclade, pangolin and kraken data when missing. No recent CI run. 8 environments.
+- n: 403
+  wave: 24
+  kind: pipeline
+  engine: snakemake
+  location: NBISweden/snakemake_best_practice
+  version: 464693ac
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 4 --configfile .test/config/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/NBISweden/snakemake_best_practice/tree/464693ac
+  why: CI runs the whole workflow on .test; FASTQ in the repo; all 9 dependencies pinned; small rules. No recent CI run. 5 environments.
+left_out:
+- location: siplab-gt/control-of-latent-dynamics
+  reason: CI only plans (snakemake -n); the config trains on cuda and fits on gpu; the default target is the parameter sweeps of the paper, not a test.
+- location: qmmyz/gmx-snakemake
+  reason: The Snakefile imports its own package gromacs_md_ops in the engine environment (not on PyPI) and needs GMXFLOW_CONFIG; CI only lints.

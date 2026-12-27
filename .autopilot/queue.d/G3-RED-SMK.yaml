@@ -1,0 +1,4 @@
+lots:
+  - {id: G3-R22-READ, status: proposed, proposed_by: G3-RED-SMK, track: T1, goal: G3, brief: lots/g3-r22-read.md, route: sonnet, needs: [cluster], max_usd: 8, max_turns: 180,
+     writes: ["tests/pipelines/real/r20/**", "tests/pipelines/real/r22/**", "tests/pipelines/real/red/plan.yaml", "tests/pipelines/real/history.jsonl", "docs/progress/T1-corpus.md", "docs/progress/T11-any-pipeline.md", "docs/reviews/inbox.md", ".autopilot/queue.d/G3-R22-READ.yaml"],
+     exit_check: "grep -q '^### Round 22 results, second reading' docs/progress/T1-corpus.md && grep -q \"Round 22 final greens: $(python3 tests/pipelines/real/greens.py)\" docs/progress/T1-corpus.md"}

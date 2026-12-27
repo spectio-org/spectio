@@ -3425,6 +3425,7 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Options:** (a) keep the six rounds in their order, keep the VPN up day and night, and report the real figure on 4 January; (b) run the single modules (round 25) last, so that whole pipelines get the days first; (c) move the date to 12 January, the end of the period.
 - **Recommendation:** (a), and (b) if round 22 ends after 30 December. *Assumed: steering:* (a).
 - **Update (steer, 2026-12-27 13:35):** the VPN is down, so round 22 has not started. The candidate lists are ready (61 Nextflow, 48 Snakemake) and the launch plans are being written meanwhile. The room for files on `/scratch` is a second limit: #277.
+- **Update (steer, 2026-12-27 20:40):** `login1` answers again. Nextflow is at 67, Snakemake at 55, with part of round 22 still running. Missing: 33 and 45. 61 new Nextflow pipelines are ready to launch; the Snakemake side has 48 new ones and what is left of round 22, so 100 is unlikely there by 4 January.
 - **Also assumed:** G3 and G4 are drifting for the second review in a row, and the steering rule would pause their tracks. They go on, because you queued these rounds yourself today.
 - **State:** open.
 
@@ -3434,6 +3435,7 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Options:** (a) a standing OK until 12 January, only for what Spectio's own rounds made: after each round, once its results are in the repository, a SLURM job deletes by full path the `work/` of its ended runs and the conda environments that no queued round needs. The list is saved first; `launch/`, the image cache and the test data stay. (b) You approve one list after each round; a round waits for your answer when there is no room. (c) Raise our own limit from 10 to 13 million; the cluster mails above 15 million.
 - **Recommendation:** (a). The cost: a pipeline run again later builds its environments again.
 - **State:** open, **not assumed**: deleting is yours to allow. Until then, each round launches only the rows that keep the total under 10 million. Answering (a) or (b) also settles #275.
+- **Update (steer, 2026-12-27 20:40):** 7.92 million files halfway through round 22, half a million more than before it. About 2 million are left for the rest of it and all the Snakemake rounds. Lot G3-R22-READ will add the list of what can go.
 
 ### #278 · UI redesign: four phone layouts, and how later layouts are picked (UI redesign session, 2026-12-27)
 

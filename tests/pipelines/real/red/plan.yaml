@@ -228,8 +228,8 @@ pipelines:
   engine: nextflow
   version: 3.0.0
   last_run: run_01MAV7ZSEM4KMW8CFKX2A3YNYM
-  result: not read
-  cause: "First launch: NCBI_DOWNLOAD fails from compute nodes (SSL). Rerun with NCBI_DOWNLOAD on the local executor got past the download; small-memory tasks were being retried; its end was not read."
+  result: succeeded
+  cause: "Green on the round 21 rerun (NCBI_DOWNLOAD on the local executor, from the login node); 4 h. Read on 2026-12-27."
   family: data
   fix: 'First test the URL from a compute node and login1; if only login1 reaches NCBI, config_file: withName ''NCBI_DOWNLOAD'' { executor = ''local'' }.'
   fixable: settings
@@ -259,8 +259,9 @@ pipelines:
 - key: snakemake/DavideBrex/SpikeFlow
   engine: snakemake
   version: v1.3.2
-  last_run: run_01MA6XKP6FQQPR1S9CXJ4GA5M7
-  cause: 'CondaHTTPError: HTTP 000 CONNECTION FAILED for url <https://repo.anaconda.com/pkgs/main/linux-64/repodata.json>'
+  last_run: run_01MAW4EXRSBW7DJWDZ52VVVYKX
+  result: failed
+  cause: "fastqc: 'unrecognized arguments: -o' from fastqc 0.13.0 in their unpinned environment. Needs a change upstream: pin fastqc below 0.13."
   family: conda
   fix: 'Rerun on current Spectio: its CONDARC maps default_channels to conda-forge.'
   fixable: settings
@@ -289,8 +290,9 @@ pipelines:
 - key: snakemake/ImagoXV/NanoASV
   engine: snakemake
   version: v2.0.0
-  last_run: run_01MA8BK0BEH0WG3Y9MA0RN1902
-  cause: KeyError in workflow/snakefile line 4 (config key QUAL)
+  last_run: run_01MAVVQA572JNCVEH27JZZ7JM8
+  result: failed
+  cause: "'minimap2: command not found': the rules have no conda environment. Needs their environment.yml on the engine's side."
   family: launch-values
   fix: Launch parameters with the keys of the pipeline's default config.
   fixable: settings
@@ -329,8 +331,9 @@ pipelines:
 - key: snakemake/MPUSP/snakemake-bacterial-rnaseq-processing
   engine: snakemake
   version: v2.1.0
-  last_run: run_01MA6VAFT8WTZX10PF6EFEGC5T
-  cause: 'FileNotFoundError: ''config/samplesheet/samples_neb_umi.tsv'''
+  last_run: run_01MAVVVFQEH4VTKQE7Z39PSPCS
+  result: failed
+  cause: "merge_counts: NotImplementedError from a newer pandas in an unpinned environment (57 of 62 jobs done). Needs a change upstream: pin pandas."
   family: launch-values
   fix: Set the samplesheet launch parameter to a sheet that exists at the tag.
   fixable: settings
@@ -379,8 +382,9 @@ pipelines:
 - key: snakemake/PathoGenOmics-Lab/VIPERA
   engine: snakemake
   version: v1.3.1
-  last_run: run_01MA72BJNR4S7HWCW1BPNRCBBC
-  cause: 'KeyError: ''OUTPUT_NAME'' in core.smk'
+  last_run: run_01MAVYGPAT3J39FCDNPWK0YB4S
+  result: failed
+  cause: "freyja demix: Clarabel 'unrecognized solver setting max_threads'; pangolin_report: gofasta 'unknown shorthand flag: t'. Needs a change upstream: pin the two environments."
   family: launch-values
   fix: Launch parameter OUTPUT_NAME (and the other keys of the default config).
   fixable: settings
@@ -439,8 +443,9 @@ pipelines:
 - key: snakemake/aryazand/genome_browser_workflow
   engine: snakemake
   version: ee4a7ee504efc8f7d6598d3490b07f7e425695ef
-  last_run: run_01MAFVJBCD0PSVQ1V292Q5M274
-  cause: in the container a script cannot import snakemake from snakemake.script
+  last_run: run_01MAWEPDKP46VBRRPM8Q8FEJ3W
+  result: failed
+  cause: "get_chrom_sizes: 'faSize: command not found'; needs faSize (UCSC) on the engine's side, or an environment on the rule upstream."
   family: engine-version
   fix: Run with the conda environment only (ds-conda-el10, no apptainer).
   fixable: settings
@@ -449,8 +454,9 @@ pipelines:
 - key: snakemake/b-brankovics/bwa-gatk-fasttree-smkwf
   engine: snakemake
   version: bcb839f16b81c5b9334878bfa2b83b8e6bb06d45
-  last_run: run_01MAHWF33F1DNNPTH2YEGMG6W0
-  cause: 'genotype_gvcfs: SLURM status is: ''TIMEOUT'' (driver cut at 3 h, 36 of 50 steps)'
+  last_run: run_01MAW5X0DYNX9BTD1R24Z6GAMX
+  result: failed
+  cause: "First try: fastp out of memory with no default_mem_mib. With 8192: 35 jobs done, then genomics_db_import passed its time limit twice. Next: set-resources runtime 240 and mem 4000 on genomics_db_import."
   family: resources
   fix: set_resources genotype_gvcfs time_min 240; driver wait 8 h.
   fixable: settings
@@ -539,8 +545,9 @@ pipelines:
 - key: snakemake/epigen/scrnaseq_processing_seurat
   engine: snakemake
   version: v3.0.9
-  last_run: run_01MA76CA538XMDFQGAQZTY0H05
-  cause: Standard resource specified with invalid type (mem_mb is the string '32000')
+  last_run: run_01MAVXMGYBYYQQGTVK74MRCF3Q
+  result: failed
+  cause: "Their test config names test/data/gene_lists/*.txt, which are not in the repository. Needs a change upstream: commit them."
   family: resources
   fix: set_resources mem_mb (integer) on the rule that declares the string.
   fixable: settings
@@ -569,8 +576,9 @@ pipelines:
 - key: snakemake/gbouras13/hybracter
   engine: snakemake
   version: v0.14.1
-  last_run: run_01MA8BNXR68E563QYKGZ0DFREQ
-  cause: ModuleNotFoundError in hybrid.smk line 3 (the pipeline's own package)
+  last_run: run_01MAVX316MZA8N7VCQ1F60F4BZ
+  result: succeeded
+  cause: "none: green in round 22 with engine_packages hybracter==0.14.1 and the args block given as launch parameters."
   family: engine-package
   fix: 'Spectio: extra engine packages per environment or run; here hybracter at the same tag.'
   fixable: spectio
@@ -619,8 +627,9 @@ pipelines:
 - key: snakemake/logsdon-lab/Snakemake-NucFlag
   engine: snakemake
   version: v0.2.3.1
-  last_run: run_01MAHAE2XZG00KBZ77TJE4NFEJ
-  cause: 'merge_asm_files: SLURM status is: ''TIMEOUT'' and Killed'
+  last_run: run_01MAVSN34GT3F3E39RCE0SK4SJ
+  result: failed
+  cause: "The test FASTA files are 0 bytes in their repository. Needs a change upstream: commit the data."
   family: resources
   fix: set_resources merge_asm_files time_min 240 and more mem_mb.
   fixable: settings
@@ -769,8 +778,9 @@ pipelines:
 - key: snakemake/shandley/hecatomb
   engine: snakemake
   version: v.1.3.4
-  last_run: run_01MA8BR7K8QQFM5FXFSSZND8S9
-  cause: ModuleNotFoundError in Hecatomb.smk line 2 (its helpers metasnek, attrmap)
+  last_run: run_01MAVSJ15NYW8CDBWX5C1DF3KT
+  result: failed
+  cause: "--list-rules: TypeError in Hecatomb.smk line 30, config['args']['host'] is None; their launcher fills these values and needs its databases. engine_packages installed."
   family: engine-package
   fix: 'Spectio: extra engine packages per environment or run; hecatomb at the same tag.'
   fixable: spectio
@@ -799,8 +809,9 @@ pipelines:
 - key: snakemake/snakemake-workflows/dna-seq-benchmark
   engine: snakemake
   version: v1.17.0
-  last_run: run_01MA7SCJAWM5DG0J17XRBK69FA
-  cause: 'mosdepth: Detected 1 oom_kill event'
+  last_run: run_01MAVSN801X87TE1PSYSY287R0
+  result: failed
+  cause: "rtg java killed (memory, no default_mem_mib) after 135 jobs; a rerun with 8192 is queued, not read."
   family: resources
   fix: set_resources mosdepth mem_mb 8000.
   fixable: settings
@@ -819,8 +830,9 @@ pipelines:
 - key: snakemake/snakemake-workflows/dna-seq-mtb
   engine: snakemake
   version: v1.15.0
-  last_run: run_01MA7X945HHQJS6KTCAT66JRRF
-  cause: 'perl: error while loading shared libraries: libcrypt.so.1: cannot open shared object file'
+  last_run: run_01MAVYTHPK3G62AWHY87SYMAFP
+  result: failed
+  cause: "process_revel_scores: REVEL annotation only for GRCh37 or GRCh38, not the test genome (31 jobs done, the libcrypt failure is gone). Next: turn REVEL off in the launch parameters."
   family: node-tool
   fix: Rerun with libcompat (#252); then read process_revel_scores.
   fixable: settings
@@ -839,8 +851,9 @@ pipelines:
 - key: snakemake/snakemake-workflows/effect-size-estimation
   engine: snakemake
   version: v1.2.1
-  last_run: run_01MA83C2RS6DQAT20JRWVWVQW1
-  cause: 'LookupError: Error in lookup function with dpath: ''color_scheme''. Dpath not found.'
+  last_run: run_01MAW3984Y6MY3G4W7JYV5EYXP
+  result: failed
+  cause: "plot_dists_and_effects: TypeError 'Object does not have a .read() method' after 500 jobs. Needs a change upstream: script and unpinned package disagree."
   family: launch-values
   fix: Launch parameter color_scheme.
   fixable: settings
@@ -849,8 +862,9 @@ pipelines:
 - key: snakemake/snakemake-workflows/microsatellite-instability-detection-with-msisensor-pro
   engine: snakemake
   version: v1.1.3
-  last_run: run_01MA6WJ3VZG2ARSMBSPH86ATJQ
-  cause: '/usr/bin/bash: line 1: wget: command not found'
+  last_run: run_01MAVSR2NWABYKR9NE9Y70X0ZP
+  result: succeeded
+  cause: "none: green in round 22."
   family: node-tool
   fix: 'Rerun: the server''s wrapper now carries wget (#252).'
   fixable: settings
@@ -879,8 +893,9 @@ pipelines:
 - key: snakemake/snakemake-workflows/rna-seq-star-deseq2
   engine: snakemake
   version: v3.1.2
-  last_run: run_01MA6RCKKAA15CY2GTDM612F8C
-  cause: 'star_index: *** JOB 323823 CANCELLED DUE TO TIME LIMIT *** (STAR Killed)'
+  last_run: run_01MAVW7DZPJKWD7H20EJQQBT3J
+  result: succeeded
+  cause: "none: green in round 22 with default_mem_mib 8192."
   family: resources
   fix: set_resources star_index time_min 240 and mem_mb 16000.
   fixable: settings
@@ -889,8 +904,9 @@ pipelines:
 - key: snakemake/snakemake-workflows/rna-seq-xengsort
   engine: snakemake
   version: v1.2.0
-  last_run: run_01MA7SRFZSF8R9JS6A62S99MXE
-  cause: 'xengsort_index: Detected 1 oom_kill event'
+  last_run: run_01MAVXNDJMGX5WZ70V0WGM069R
+  result: failed
+  cause: "MissingOutputException: the pinned xengsort 2.2.2 writes none of the '-sites' outputs the rules declare. Needs a change upstream: another pin, or drop the outputs."
   family: resources
   fix: set_resources xengsort_index mem_mb 32000.
   fixable: settings
@@ -899,8 +915,9 @@ pipelines:
 - key: snakemake/snakemake-workflows/species-quantification
   engine: snakemake
   version: v1.0.0
-  last_run: run_01MAB60JEWJ2N8SQKGJRZA3JJ9
-  cause: 'perl: error while loading shared libraries: libcrypt.so.1: cannot open shared object file'
+  last_run: run_01MAVVHNGF30NSQ4MPR05PQE37
+  result: failed
+  cause: "kraken2_build: rsync from NCBI fails on the compute nodes ('error in socket IO'). Needs a route to NCBI rsync, or a local rule."
   family: node-tool
   fix: 'Rerun: the server''s wrapper now carries libcrypt.so.1 (#252).'
   fixable: settings
@@ -979,8 +996,9 @@ pipelines:
 - key: snakemake/tucca-cellag/tucca-rna-seq
   engine: snakemake
   version: v1.0.1
-  last_run: run_01MA70YW1D696ESP69SVS0WH6M
-  cause: 'config schema: required keys missing from the test config (wald, harmonizome, ...)'
+  last_run: run_01MAVYP7XYWEFYTXTEZEXKR6EC
+  result: failed
+  cause: "validate_checksum needs a .md5 file next to each test read; the test data has none. Needs a change upstream: ship them or make them optional."
   family: launch-values
   fix: Launch parameters for the required keys, with the pipeline's documented defaults.
   fixable: settings

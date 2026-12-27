@@ -1,0 +1,427 @@
+# Launch plan of corpus round 26, new whole Nextflow pipelines (G3-R23-PLAN, 2026-12-27). Plan only; nothing ran.
+# Rows are r23/candidates.yaml in order (rows 31 to 61). `config` is the overlay the driver writes and passes as `config_file`.
+# Image tags were asked of each registry's API on 2026-12-27 for every container line of the modules that main.nf includes (a superset of the test path).
+server:
+- engine Nextflow 25.10.4 installed beside the default on the corpus server; that it is there is [to be validated]
+plan:
+- n: 341
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/viralintegration
+  version: 0.1.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/nf-core/viralintegration/blob/0.1.1/conf/test.config
+  why: chr18 reference and HPV16; STAR index built in the run
+- n: 342
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/circdna
+  version: 1.1.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/nf-core/circdna/blob/1.1.0/conf/test.config
+  why: small genome and FASTQ, older template
+- n: 343
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/hgtseq
+  version: 1.1.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    apptainer.registry = 'quay.io'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/nf-core/hgtseq/blob/1.1.0/conf/test.config
+  why: sarscov2 Kraken database, small human reference. Unqualified docker names have no apptainer.registry at the tag and are missing on docker.io; quay.io holds them
+- n: 344
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/hicar
+  version: 1.0.0
+  software: apptainer
+  test_profile: test,singularity
+  config: |
+    apptainer.pullTimeout = '2h'
+    singularity.pullTimeout = '2h'
+    process { withName: '.*GUNZIP.*' { container = 'https://depot.galaxyproject.org/singularity/ubuntu:20.04' } }
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/nf-core/hicar/blob/1.0.0/conf/test.config
+  why: 'chr22-scale test data, older template, long chain. containers.biocontainers.pro has an expired certificate (2026-12-27): GUNZIP gets the depot ubuntu image instead'
+- n: 345
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: phac-nml/legiovue
+  version: 0.4.2
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  source: https://github.com/phac-nml/legiovue/blob/0.4.2/conf/test.config
+  why: reads and Kraken database in the repository, plotting skipped; off-catalog
+- n: 346
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: phac-nml/vira
+  version: 2.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 2, memory: 8.GB, time: 2.h ]
+  source: https://github.com/phac-nml/vira/blob/2.0.0/conf/test.config
+  why: reads, model and reference in the repository; many steps; off-catalog. Test cap 8 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 347
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/busco
+  version: 0.3.5
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/sanger-tol/busco/blob/0.3.5/conf/test.config
+  why: 5 processes on one public assembly; downloads BUSCO lineages; off-catalog. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 348
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/sequencecomposition
+  version: 1.3.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/sanger-tol/sequencecomposition/blob/1.3.0/conf/test.config
+  why: 4 processes on one public assembly from NCBI; off-catalog. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 349
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/ensembldownload
+  version: 3.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/sanger-tol/ensembldownload/blob/3.0.0/conf/test.config
+  why: 4 processes; downloads small files from Ensembl; off-catalog. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 350
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: genomic-medicine-sweden/nallorefs
+  version: 0.5.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/genomic-medicine-sweden/nallorefs/blob/0.5.1/conf/test.config
+  why: reference preparation on viral-sized data; off-catalog. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 351
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: genomic-medicine-sweden/metaval
+  version: 1.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/genomic-medicine-sweden/metaval/blob/1.0.0/conf/test.config
+  why: small BLAST databases from the test branch; off-catalog. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 352
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: rki-mf1/omnifluss
+  version: v0.4.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/rki-mf1/omnifluss/blob/v0.4.1/conf/test.config
+  why: influenza test data, 4 CPU, 15 GB, 1 h; off-catalog. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 353
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: rki-mf1/omnifluss_downstream
+  version: v0.3.3
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+    process { withName: '.*NEXTCLADE_POSTPROCESSING.*' { container = 'quay.io/biocontainers/pandas:2.2.1' } }
+  engine_version: 25.10.4
+  source: https://github.com/rki-mf1/omnifluss_downstream/blob/v0.3.3/conf/test.config
+  why: 'small viral data from test-datasets; needs Nextflow below 26.04.6; off-catalog. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated]). community.wave.seqera.io/library/pandas:2.2.1 does not exist (404, 2026-12-27): replaced by the biocontainers tag'
+- n: 354
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: CDCgov/mva
+  version: v2.5.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/CDCgov/mva/blob/v2.5.0/conf/test.config
+  why: test samplesheet on the test-data branch, preset tools; off-catalog. No time cap found in conf/test.config
+- n: 355
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: CDCgov/mycosnp-nf
+  version: v1.6.3
+  software: apptainer
+  test_profile: test,singularity
+  config: |
+    apptainer.pullTimeout = '2h'
+    singularity.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/CDCgov/mycosnp-nf/blob/v1.6.3/conf/test.config
+  why: bacterial-sized reference, 6 GB cap; older template; off-catalog
+- n: 356
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: CDCgov/tick_surveillance
+  version: v2.0.15
+  software: apptainer
+  test_profile: test,singularity
+  config: |
+    apptainer.pullTimeout = '2h'
+    singularity.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/CDCgov/tick_surveillance/blob/v2.0.15/conf/test.config
+  why: FASTQ in the repository; older pipeline; off-catalog. No time cap found in conf/test.config
+- n: 357
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: UPHL-BioNGS/walkercreek
+  version: v.4.1.0
+  software: apptainer
+  test_profile: test,singularity
+  config: |
+    apptainer.pullTimeout = '2h'
+    singularity.pullTimeout = '2h'
+  source: https://github.com/UPHL-BioNGS/walkercreek/blob/v.4.1.0/conf/test.config
+  why: influenza reads, Kraken, scrubber, VADR and SnpEff skipped by the test; off-catalog
+- n: 358
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: qbic-pipelines/createpanelofnormals
+  version: 1.1.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/qbic-pipelines/createpanelofnormals/blob/1.1.0/conf/test.config
+  why: Mutect2 on a small genome from test data, 6 GB cap; off-catalog
+- n: 359
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: qbic-pipelines/rnadeseq
+  version: '2.6'
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/qbic-pipelines/rnadeseq/blob/2.6/conf/test.config
+  why: DESeq2 report from a counts table; 3 processes, older template; off-catalog
+- n: 360
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/ear
+  version: 0.8.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 10.GB, time: 2.h ]
+  source: https://github.com/sanger-tol/ear/blob/0.8.0/conf/test.config
+  why: 8 processes on test files; runs other sanger-tol pipelines inside; off-catalog. Test cap 10 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 361
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/curationpretext
+  version: 1.6.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 10.GB, time: 2.h ]
+  source: https://github.com/sanger-tol/curationpretext/blob/1.6.1/conf/test.config
+  why: subset CRAM and reads from the Sanger test store, 1 h cap; off-catalog. Test cap 10 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 362
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/genomenote
+  version: 3.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  source: https://github.com/sanger-tol/genomenote/blob/3.0.0/conf/test.config
+  why: public assembly; reads BlobToolKit and other web APIs at run time; off-catalog
+- n: 363
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/blobtoolkit
+  version: 0.11.3
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  source: https://github.com/sanger-tol/blobtoolkit/blob/0.11.3/conf/test.config
+  why: subset assembly; downloads the NCBI taxdump; off-catalog
+- n: 364
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/genomeassembly
+  version: 1.2.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  source: https://github.com/sanger-tol/genomeassembly/blob/1.2.1/conf/test.config
+  why: small beetle test set, 15 GB, 6 h cap; long; off-catalog
+- n: 365
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/metagenomeassembly
+  version: 2.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/sanger-tol/metagenomeassembly/blob/2.0.0/conf/test.config
+  why: test databases from the Sanger store; long; off-catalog. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 366
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: EBI-Metagenomics/raw-reads-analysis-pipeline
+  version: v6.0.0
+  software: apptainer
+  test_profile: test,singularity
+  config: |
+    apptainer.pullTimeout = '2h'
+    singularity.pullTimeout = '2h'
+  source: https://github.com/EBI-Metagenomics/raw-reads-analysis-pipeline/blob/v6.0.0/conf/test.config
+  why: mini databases are in the repository; FIRE secrets only for private data; off-catalog. No time cap found in conf/test.config
+- n: 367
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: EBI-Metagenomics/mgnifams
+  version: 4.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 32.GB, time: 2.h ]
+  source: https://github.com/EBI-Metagenomics/mgnifams/blob/4.0.0/conf/test.config
+  why: 60 processes on a small FASTA; needs up to 30 GB; off-catalog
+- n: 368
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: CCBR/CHAMPAGNE
+  version: v0.7.2
+  software: apptainer
+  test_profile: test,singularity
+  config: |
+    apptainer.pullTimeout = '2h'
+    singularity.pullTimeout = '2h'
+  source: https://github.com/CCBR/CHAMPAGNE/blob/v0.7.2/conf/test.config
+  why: yeast ChIP-seq test data; public nciccbr images; off-catalog. No time cap found in conf/test.config
+- n: 369
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: Plant-Food-Research-Open/genepal
+  version: 1.0.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/Plant-Food-Research-Open/genepal/blob/1.0.1/conf/test.config
+  why: minimal assembly, BUSCO skipped; BRAKER is heavy; off-catalog. Test cap 15 GB / 1 h raised in the overlay (that the overlay wins over the profile is [to be validated])
+- n: 370
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: phac-nml/fetchdatairidanext
+  version: 1.3.4
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  params:
+    max_memory: 4.GB
+    max_time: 2.h
+  source: https://github.com/phac-nml/fetchdatairidanext/blob/1.3.4/conf/test.config
+  why: small utility that downloads public reads at run time; off-catalog. Test cap 1 GB / 1 h raised through params
+- n: 371
+  wave: 26
+  kind: pipeline
+  engine: nextflow
+  location: CDCgov/ngsqi-spores
+  version: v1.2.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/CDCgov/ngsqi-spores/blob/v1.2.0/conf/test.config
+  why: local mode on files in the repository; NCBI key placeholder may stop it; off-catalog
+left_out: []

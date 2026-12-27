@@ -1374,3 +1374,57 @@ Round 19 greens: NF 52, SMK 50
 - `results.jsonl` of this round is transcribed from the run logs and the driver's output, not the driver's own file: `login1` was unreachable when the files were to be copied.
 
 Round 21 greens: NF 66, SMK 52
+
+### Round 21 follow-up
+
+Read on 2026-12-27 by lot `G3-RED-SMK`. `run_01MAV7ZSEM4KMW8CFKX2A3YNYM` (insdcdownload 3.0.0, row 27) ended `succeeded` after 244 min. It did its work: 13 processes, from `NCBI_DOWNLOAD` to the masked and unmasked FASTA indexes. The setting is `NCBI_DOWNLOAD` on the local executor, so it downloads from the login node. `r21/results.jsonl` is now the driver's own files (31 entries, `try` added). The `multiplesequencealign` item of that follow-up was left out.
+
+Round 21 follow-up greens: NF 67, SMK 52
+
+### Round 22 results
+
+!!! info "2026-12-27 · `login1`, partition `htc-el10`, account `datasci` · server updated from `2b38ff0a` to `7bb8ca6b` (it has `G4-ENV-PREFIX-JOBS`) · Snakemake 9.27 · rows from `r22/plan.yaml` · read while the round was still running"
+    Snakemake pipelines only. `mem 8192` is `default_mem_mib`. `git-lfs`, `libz` with its headers, `wget` and `libcrypt.so.1` were added on the engine's side. Every try is in `tests/pipelines/real/r22/results.jsonl`, built from the driver's files and the server's API. Jobs ok counts the jobs that succeeded in the last run.
+
+| n | pipeline | settings (last try) | tries | result | min | jobs ok | last run |
+|---|---|---|---|---|---|---|---|
+| 1 | species-quantification  | 9.27; mem 8192 | 1 | failed | 17 | 0 | `run_01MAVVHNGF30NSQ4MPR05PQE37` |
+| 4 | rna-seq-star-deseq2 v3.1.2 | 9.27; mem 8192; resources: star_index | 2 | **succeeded** | 24 | 51 | `run_01MAVW7DZPJKWD7H20EJQQBT3J` |
+| 5 | rna-seq-xengsort v1.2.0 | 9.27; mem 8192; resources: xengsort_index, xengsort_classify_paired, xengsort_classify_single | 3 | failed | 13 | 6 | `run_01MAVXNDJMGX5WZ70V0WGM069R` |
+| 5 | dna-seq-mtb v1.15.0 | 9.27; mem 8192 | 1 | failed | 239 | 31 | `run_01MAVYTHPK3G62AWHY87SYMAFP` |
+| 14 | NanoASV  | 9.27; mem 8192; launch config: QUAL, MINL, MAXL, ID | 1 | failed | 8 | 2 | `run_01MAVVQA572JNCVEH27JZZ7JM8` |
+| 18 | hybracter v0.14.1 | 9.27; mem 8192; `hybracter==0.14.1`; launch config: args | 2 | **succeeded** | 154 | 87 | `run_01MAVX316MZA8N7VCQ1F60F4BZ` |
+| 22 | hecatomb v.1.3.4 | 9.27; mem 8192; `hecatomb==1.3.4`; launch config: hecatomb | 1 | failed | 3 | 0 | `run_01MAVSJ15NYW8CDBWX5C1DF3KT` |
+| 23 | microsatellite-instability-detection-with-msisensor-pro v1.1.3 | 9.27 | 1 | **succeeded** | 22 | 9 | `run_01MAVSR2NWABYKR9NE9Y70X0ZP` |
+| 42 | snakemake-bacterial-rnaseq-processing  | 9.27 | 1 | failed | 129 | 57 | `run_01MAVVVFQEH4VTKQE7Z39PSPCS` |
+| 44 | effect-size-estimation v1.2.1 | 9.27; mem 8192; launch config: color_scheme, min_fold_change | 3 | failed | 71 | 500 | `run_01MAW3984Y6MY3G4W7JYV5EYXP` |
+| 45 | SpikeFlow v1.3.2 | 9.27; mem 8192 | 1 | failed | 162 | 19 | `run_01MAW4EXRSBW7DJWDZ52VVVYKX` |
+| 50 | tucca-rna-seq v1.0.1 | 9.27; mem 8192; launch config: ref_assembly, api_keys, params, diffexp | 2 | failed | 2 | 0 | `run_01MAVYP7XYWEFYTXTEZEXKR6EC` |
+| 55 | VIPERA v1.3.1 | 9.27; mem 8192; launch config: ALIGNMENT_REFERENCE, PROBLEMATIC_VCF, GENETIC_CODE_JSON, TREE_MODEL | 2 | failed | 282 | 13 | `run_01MAVYGPAT3J39FCDNPWK0YB4S` |
+| 65 | scrnaseq_processing_seurat v3.0.9 | 9.27; mem 8192; launch config: mem | 1 | failed | 2 | 0 | `run_01MAVXMGYBYYQQGTVK74MRCF3Q` |
+| 69 | dna-seq-benchmark  | 9.27; resources: mosdepth | 1 | failed | 188 | 135 | `run_01MAVSN801X87TE1PSYSY287R0` |
+| 238 | genome_browser_workflow ee4a7ee504efc8f7d6598d3490b07f7e425695ef | 9.27.2; mem 8192 | 1 | failed | 6 | 1 | `run_01MAWEPDKP46VBRRPM8Q8FEJ3W` |
+| 244 | bwa-gatk-fasttree-smkwf bcb839f16b81c5b9334878bfa2b83b8e6bb06d45 | 9.27.2; mem 8192; resources: genotype_gvcfs | 2 | failed | 162 | 35 | `run_01MAW5X0DYNX9BTD1R24Z6GAMX` |
+| 256 | Snakemake-NucFlag v0.2.3.1 | 9.27.2; resources: merge_asm_files | 1 | failed | 38 | 0 | `run_01MAVSN34GT3F3E39RCE0SK4SJ` |
+
+**Greens.** Three new: `rna-seq-star-deseq2` (51 jobs), `hybracter` (87 jobs) and `msisensor-pro` (9 jobs). Off-catalog: from NF 8/10, SMK 11/30 to NF 8/10, SMK 12/30 (`offcatalog.py`). `agreement.py --history`, second figure (without run-only failures): from 110/141 (78.0 %) to 113/141 (80.1 %).
+
+**Engine packages.** `hybracter==0.14.1` and `hecatomb==1.3.4` installed; `natsort==8.4.0` (Acanthophis) was not launched.
+
+**Why the others failed.**
+
+- **Needs a change upstream** (not counted): `Snakemake-NucFlag`, commit the test FASTA files (0 bytes today). `rna-seq-xengsort`, pin a xengsort that writes the `-sites` outputs (which version does is [to be validated]) or drop them. `effect-size-estimation`, pin the plotting package to one whose API the script uses. `tucca-rna-seq`, ship the `.md5` files or make them optional. `VIPERA`, pin the `freyja`/`clarabel` and `pangolin`/`gofasta` environments. `scrnaseq_processing_seurat`, commit `test/data/gene_lists/`. `SpikeFlow`, pin `fastqc` below 0.13. `snakemake-bacterial-rnaseq-processing`, pin `pandas`.
+- **Settings or the engine's side, next try:** `genome_browser_workflow`, `faSize` is not found; `bwa-gatk-fasttree`, `genomics_db_import` passed its time limit (give it `runtime` 240); `dna-seq-mtb`, turn REVEL off (test genome is not GRCh37 or GRCh38). `NanoASV`, its `environment.yml` on the engine's side. `hecatomb`, the values its launcher fills, which need its databases.
+- **Site:** `species-quantification`, NCBI rsync does not work from the compute nodes.
+- **My own config mistakes**, each fixed in a later try: `tucca-rna-seq`, `VIPERA` and `effect-size-estimation` got a partial or templated config the first time.
+
+**Not read.**
+
+- Still running at 20:35: `CDR-Finder` (237), `ERMA` (263), `snakemake-ms-proteomics` (295), `snakemake-rnaseq-de` (206), `PathogenPhyloFlow` (258).
+- Queued in the drivers (`r22/results-5.jsonl` and `results-7.jsonl` on the cluster): 61, 39, 105, 113, 216, 219, 222, 109, 34, 255, 262, 42 (`rna-seq-star-tetranscripts`), 132, 51, 33, and the rerun of 69.
+- Not launched: `Acanthophis` (30, its checkout is prepared), `snakemake-ecell-workflow` (236, needs a server restart with no run active), `ROADIES` (6), `ONT-AmpSeq` (114), `fair_gatk_mutect2` (218), `fair_rnaseq_salmon_quant` (215), `qualigo` (228), and `seq2science` (its own package is not on PyPI).
+- `loco-pipe`: `pcangsd_lcpipe` was built; `lostruct_lcpipe` was not, because conda downloads came back empty four times (`ChecksumMismatchError`).
+
+**Limits.** For about ten minutes the server had 8 runs, above the limit of 5: two drivers counted only heads, and a run that prepares its environments has none. The three newest were cancelled and relaunched, and the driver now counts active runs from the API. Files on `/scratch`: 7,429,121 before the first launch and 7,921,692 halfway, both under 10 million.
+
+Round 22 greens: NF 67, SMK 55
