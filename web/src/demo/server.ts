@@ -1,6 +1,7 @@
 // The demo's server (issue #160): `fetch` and `EventSource` answered in the browser, with the routes
 // the Runs list, Run detail and its Graph tab read. Two Nextflow runs of the demo pipeline (one
 // live, one finished for the diff) and one failed Snakemake run. Nothing leaves the page.
+import { type DemoJob, demoPerformance } from "./performance";
 import type { GraphDocument } from "../runs/graph/types";
 import { configPreview, formatText, lintText } from "./config";
 import { PARAMS, ROOT, STEPS } from "./pipeline";
@@ -126,6 +127,22 @@ function tasksOf(id: string, process: string | null, wanted: string | null) {
       efficiency: t.state === "succeeded" ? efficiencyOf(t.id, t.step.seconds * slow(t.sample)) : undefined,
       slurm: null,
     }));
+}
+
+/** The ended jobs of a demo run. Nextflow: every one measured by its trace. Snakemake: the rules
+ * with a `benchmark:` only, so two of them have no measure. */
+function performanceJobs(id: string): DemoJob[] {
+  if (id === SMK)
+    return SMK_JOBS.filter((j) => j.state !== "not_scheduled").map((j) => ({
+      id: j.id,
+      process: j.rule.id,
+      tag: j.key || null,
+      seconds: j.rule.seconds * slow(j.key),
+      source: j.rule.id === "multiqc" || j.rule.id === "fastqc" ? null : ("benchmark" as const),
+    }));
+  return (sims()[id]?.tasks ?? [])
+    .filter((t) => t.state === "succeeded" || t.state === "cached")
+    .map((t) => ({ id: t.id, process: t.step.id, tag: t.sample, seconds: t.step.seconds * slow(t.sample), source: "trace" as const, cached: t.state === "cached" }));
 }
 
 function outputsOf(id: string, process: string) {
@@ -654,6 +671,7 @@ export function answer(url: URL, method = "GET", body?: string): Response {
   if (rest === "") return json(200, detail);
   if (rest === "/graph") return json(200, graphFor(id));
   if (rest === "/stages") return json(200, { items: [] });
+  if (rest === "/performance") return json(200, demoPerformance(id, performanceJobs(id), q));
   if (rest === "/tasks") return json(200, { items: tasksOf(id, q.get("process"), q.get("state")), next: null });
   if (rest === "/processes" && TARGET_JOBS[id]) return json(200, { items: TARGET_JOBS[id].items });
   if (rest === "/processes") {

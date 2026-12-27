@@ -160,7 +160,7 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-/* A compact table (the Tasks list, By process; ui-spec §12.8): tighter rows, the header and the
+/* A compact table (the Tasks list, the Performance tables; ui-spec §12.8): tighter rows, the header and the
    name column stay in view while the table scrolls inside its wrapper. */
 .sp-table[data-density="compact"] {
   /* separate borders, so the sticky header and first column keep theirs while they stay in view */
@@ -2195,7 +2195,7 @@
   border-radius: var(--mantine-radius-lg) var(--mantine-radius-lg) 0 0;
 }
 
-/* P1 Task 35: process and rule states, checkpoints, the By process view and efficiency
+/* P1 Task 35: process and rule states, checkpoints and efficiency
    (LiteRunDetailSnakemake, LiteRunTasks, LiteRunEfficiency and their phone twins). */
 .sp-bar[data-lower] {
   /* the part past the known jobs may still come: hatched, never animated (ui-spec §5.2) */
@@ -2237,25 +2237,6 @@
   background: var(--sp-key);
   box-shadow: var(--sp-shadow-key);
 }
-.sp-order {
-  /* By process: Pipeline order / A to Z (ui-spec §4.4 note 2026-11-08) */
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-lg);
-  font-size: var(--mantine-font-size-md);
-  color: var(--sp-text-secondary);
-}
-.sp-order label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  min-height: 32px;
-  cursor: pointer;
-}
-.sp-order input:focus-visible {
-  outline: 2px solid var(--sp-indigo-500);
-  outline-offset: 2px;
-}
 .sp-sort {
   padding: 0;
   border: 0;
@@ -2274,12 +2255,6 @@
   font-size: var(--mantine-font-size-sm);
   overflow-wrap: anywhere;
 }
-.sp-card-facts {
-  /* the phone's process card: one label and value row per fact (MLiteRunEfficiency) */
-  grid-template-columns: 1fr;
-  gap: 0;
-}
-
 /* FU-P3-85c: the preview of one results file (ui-spec §4.4.1; boards LiteFilePreview,
    MLiteFilePreview, LiteFilePreviewStates). Line numbers sit in a gutter that is not selected;
    with Wrap on, each line is a grid row of number and text. */

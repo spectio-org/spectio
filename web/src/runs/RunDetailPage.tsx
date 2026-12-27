@@ -37,7 +37,6 @@ import { EngineMark } from "../shell/EngineMark";
 import { Toolbar } from "../shell/Toolbar";
 import { useAccountingReads } from "./accounting";
 import { IconChip } from "../shell/ui";
-import { PillTabs } from "./RunVisuals";
 import { ProcessFocus, ProcessRows, noneText, selectedProcess } from "./ProcessMaster";
 import { CopyButton, useCopyStatus } from "./CopyMenu";
 import { TASK_ID, taskSearch } from "./explorer";
@@ -46,7 +45,8 @@ import { GateNotice } from "../review/GateNotice";
 import { FailureBanner, failureCulprit } from "./FailureBanner";
 import { type Detail, JobPanel } from "./JobPanel";
 import { LogLines, LogViewer, ToolButton } from "./LogViewer";
-import { ByProcess } from "./ByProcess";
+import { PerformanceTab } from "./PerformanceTab";
+import { PERF_TABS, type PerfTab } from "./performance";
 import { ResourcesCell, problemOf } from "./ResourceBars";
 import { IdentityCells, IdentityHeads, identityColumns } from "./TaskIdentity";
 import { isLow, isNear, percent, resourcesLine } from "./resources";
@@ -84,10 +84,10 @@ const LOGS: { source: LogSource; label: string }[] = [
 /** The run's log sources: Head errors only when its head wrote head.err (FU-P3-124). */
 const logsOf = (run: RunDetail) => LOGS.filter((l) => l.source !== "head-err" || run.head_logs.includes("head-err"));
 
-const TABS = ["summary", "results", "tasks", "parameters", "logs", "graph", "history"] as const;
+const TABS = ["summary", "results", "tasks", "performance", "parameters", "logs", "graph", "history"] as const;
 type Tab = (typeof TABS)[number];
 
-type RunSearch = { tab?: Tab; source?: LogSource; from?: "summary"; process?: string; p?: string; t?: string; task?: string; attempt?: number } & GraphSearch;
+type RunSearch = { tab?: Tab; source?: LogSource; from?: "summary"; process?: string; p?: string; t?: string; task?: string; attempt?: number; metric?: PerfTab } & GraphSearch;
 
 /** The run's URL keeps its tab, the log source on Logs (?tab=logs&source=engine, with &from=summary
  * when the Summary's last lines opened it: Logs then shows Back to Summary) and the process
@@ -95,7 +95,8 @@ type RunSearch = { tab?: Tab; source?: LogSource; from?: "summary"; process?: st
  * back to the Summary, the engine log and every process. The Summary keeps its process (`?p=ALIGN`)
  * and, when a job is open in its right panel, that job (`&t=<task id>`). `&task=<id>&attempt=<n>`
  * opens that job on that attempt (ui-spec §4.4.1, Back to the job). The Graph tab keeps its view
- * (?tab=graph&level=&layout=&overlay=&show=&q=&node=, graph/settings.ts). */
+ * (?tab=graph&level=&layout=&overlay=&show=&q=&node=, graph/settings.ts). Performance keeps its
+ * metric (?tab=performance&metric=memory). */
 export function runSearch(search: Record<string, unknown>): RunSearch {
   return { ...tabSearch(search), ...taskSearch(search) };
 }
@@ -116,6 +117,10 @@ function tabSearch(search: Record<string, unknown>): RunSearch {
     return { tab, ...process, ...t };
   }
   if (tab === "graph") return { tab, ...graphSearch(search) };
+  if (tab === "performance") {
+    const metric = PERF_TABS.find((m) => m === search.metric);
+    return metric ? { tab, metric } : { tab };
+  }
   if (tab !== "logs") return tab ? { tab } : {};
   const source = LOGS.find((l) => l.source === search.source)?.source ?? "engine";
   return search.from === "summary" ? { tab, source, from: "summary" } : { tab, source };
@@ -610,23 +615,6 @@ function efficiencyLine(t: Task): string | null {
   return `CPU eff. ${percent(e.cpu)}${flag(e.cpu, false)} · Mem eff. ${percent(e.mem)}${flag(e.mem, true)}`;
 }
 
-/** The Tasks tab's two views (ui-spec §4.4 note 2026-11-07): the list, and By process (By rule), as
- * an icon pill tab bar (Run C). */
-function ViewTabs({ view, setView, w }: { view: "list" | "process"; setView: (v: "list" | "process") => void; w: Words }) {
-  return (
-    <PillTabs
-      id="view"
-      label={`${w.Units} view`}
-      value={view}
-      onChange={setView}
-      tabs={[
-        { key: "list", label: `${w.Unit} list`, icon: "list" },
-        { key: "process", label: `By ${w.group}`, icon: "process" },
-      ]}
-    />
-  );
-}
-
 /** A task's process (rule) and, on a second dimmed line, its tag (wildcards) as the button that opens
  * its detail; the label names the row, whole (#385). */
 function OpenTask({ task, w, onOpen }: { task: Task; w: Words; onOpen: (d: Detail) => void }) {
@@ -679,7 +667,6 @@ function TasksPanel({
   const w = words(run.workflow.engine);
   const phone = usePhone();
   const effSource = useId();
-  const [view, setView] = useState<"list" | "process">("list");
   const [shown, setShown] = useState<Shown | null>(null);
   const [error, setError] = useState<string | null>(null);
   const states = TASK_FILTERS[filter].states?.join(",") ?? "";
@@ -721,8 +708,7 @@ function TasksPanel({
   const identity = identityColumns(tasks ?? [], w);
   // the scale of a duration with no time limit: the longest of the tasks shown
   const longest = Math.max(0, ...(tasks ?? []).map((t) => t.resources.realtime_s ?? 0)) || null;
-  // the task list's toolbar (ui-spec §12.6); By process has its order in its own head, with no
-  // empty toolbar band above it (Thomas, 2026-12-07)
+  // the task list's toolbar (ui-spec §12.6)
   const toolbar = (
     <Toolbar
       label={`${w.Units} tools`}
@@ -760,42 +746,16 @@ function TasksPanel({
       }
     />
   );
-  // the board puts the view switcher in the panel header, at the right
-  const head = (
-    <header className="sp-panel-head">
-      <span className="sp-panel-title">
-        <IconChip icon="list" size="sm" section="runs" />
-        <h3>{w.Units}</h3>
-      </span>
-      <ViewTabs view={view} setView={setView} w={w} />
-    </header>
-  );
-  if (view === "process") {
-    return (
-      <section className="sp-runs" aria-label={w.Units}>
-        {head}
-        <div role="tabpanel" id="view-panel-list" aria-labelledby="view-list" hidden />
-        <div role="tabpanel" id="view-panel-process" aria-labelledby="view-process">
-          <ByProcess
-            runId={id}
-            ended={!active}
-            processes={processes}
-            w={w}
-            onShow={(name) => {
-              setView("list");
-              setProcess(name);
-            }}
-          />
-        </div>
-      </section>
-    );
-  }
   return (
     <section className="sp-runs" aria-label={w.Units}>
-      {head}
+      <header className="sp-panel-head">
+        <span className="sp-panel-title">
+          <IconChip icon="list" size="sm" section="runs" />
+          <h3>{w.Units}</h3>
+        </span>
+      </header>
       {toolbar}
-      <div role="tabpanel" id="view-panel-process" aria-labelledby="view-process" hidden />
-      <div role="tabpanel" id="view-panel-list" aria-labelledby="view-list" className="sp-runs">
+      <div className="sp-runs">
         {error && <p role="alert">The {w.units} could not be read: {error}</p>}
         {tasks === null && !error && <p className="sp-muted">Loading the {w.units}…</p>}
         {tasks?.length === 0 && <p className="sp-empty">No {w.unit} matches these filters.</p>}
@@ -1290,6 +1250,7 @@ export function RunDetailPage({ id }: { id: string }) {
               label={w.Units}
               meta={`${run.summary.tasks.total} ${w.units}${run.summary.tasks.failed > 0 ? ` · ${run.summary.tasks.failed} failed` : ""}`}
             />
+            <RunTab value="performance" icon="chart" label="Performance" meta="Time and memory" />
             <RunTab value="parameters" icon="sliders" label="Parameters" meta={`${Object.keys(run.params).length} set`} />
             <RunTab value="logs" icon="terminal" label="Logs" meta={plural(logsOf(run).length, "source", "sources")} />
             {graphOn && <RunTab value="graph" icon="route" label="Graph" meta={`${w.Groups} and their links`} />}
@@ -1357,6 +1318,19 @@ export function RunDetailPage({ id }: { id: string }) {
             onOpen={openDetail}
           />
           )}
+        </Tabs.Panel>
+        <Tabs.Panel value="performance" pt="md">
+          <PerformanceTab
+            run={run}
+            accounting={processes.reduce((n, p) => n + (p.efficiency?.pending_accounting ?? 0), 0)}
+            metric={search.metric}
+            onMetric={(metric) => navigate({ search: runSearch({ tab: "performance", metric }), resetScroll: false })}
+            onShow={showProcess}
+            onJob={(process, t) => {
+              setTaskFilter(0);
+              navigate({ search: runSearch({ tab: "tasks", process, t }) });
+            }}
+          />
         </Tabs.Panel>
         <Tabs.Panel value="parameters" pt="md">
           <ParamsPanel run={run} />

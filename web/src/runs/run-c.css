@@ -42,10 +42,6 @@
 .sp-segbar > [data-seg="failed"] {
   background: var(--sp-state-failed);
 }
-/* By process: the tasks done after a retry, carved out of the done ones (board Proposal-Run-I) */
-.sp-segbar > [data-seg="retried"] {
-  background: var(--sp-state-review);
-}
 .sp-segbar[data-lower] {
   background: repeating-linear-gradient(135deg, var(--sp-well) 0 3px, var(--sp-line-border) 3px 5px);
 }
@@ -1006,7 +1002,7 @@
 .sp-focus-tasks > .sp-focus-h {
   margin: 0;
 }
-/* Tasks and By process at a desktop width without a sideways scroll: tighter cells, headers that
+/* The Tasks table at a desktop width without a sideways scroll: tighter cells, headers that
    wrap, a name that truncates (its tooltip has the full name), the Files button as its icon. */
 .sp-run-c .sp-table[data-density="compact"] {
   --sp-cell-px: var(--mantine-spacing-sm);
@@ -1229,8 +1225,7 @@
 }
 
 /* ---- resources drawn (Thomas, 2026-12-07; board Proposal-Run-I): a task's memory, CPU and
-   duration as thin bars against what it asked, the end line the limit; a process's tasks as
-   ranges. The colour is the tone: violet well sized, amber near the limit, red at it, grey low. -- */
+   duration as thin bars against what it asked, the end line the limit. The colour is the tone: violet well sized, amber near the limit, red at it, grey low. -- */
 .sp-res-bars {
   display: inline-flex;
   align-items: center;
@@ -1256,8 +1251,7 @@
   border-radius: inherit;
   background: var(--sp-section-runs);
 }
-.sp-rbar[data-limit]::after,
-.sp-rrange[data-limit]::after {
+.sp-rbar[data-limit]::after {
   content: "";
   position: absolute;
   top: -0.1875rem;
@@ -1273,13 +1267,13 @@
   font-variant-numeric: tabular-nums;
   color: var(--sp-text-secondary);
 }
-:is(.sp-rbar, .sp-rrange)[data-tone="near"] > i {
+.sp-rbar[data-tone="near"] > i {
   background: var(--sp-state-review);
 }
-:is(.sp-rbar, .sp-rrange)[data-tone="over"] > i {
+.sp-rbar[data-tone="over"] > i {
   background: var(--sp-state-failed);
 }
-:is(.sp-rbar, .sp-rrange)[data-tone="low"] > i {
+.sp-rbar[data-tone="low"] > i {
   background: var(--sp-text-disabled);
 }
 .sp-rbar[data-tone="live"] > i {
@@ -1301,97 +1295,4 @@
 .sp-near[data-problem] {
   color: var(--sp-state-failed-fg);
   background: var(--sp-state-failed-bg);
-}
-
-/* By process: one row per process, its state bar, then three ranges */
-.sp-bp-name {
-  display: grid;
-  gap: calc(var(--mantine-spacing-xs) / 2);
-}
-.sp-bp-asked {
-  font-size: var(--mantine-font-size-xs);
-  color: var(--sp-text-muted);
-  white-space: nowrap;
-}
-.sp-bp-cell {
-  display: grid;
-  gap: calc(var(--mantine-spacing-xs) / 2);
-  min-width: 9rem;
-}
-.sp-bp-words {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 var(--mantine-spacing-sm);
-  font-size: var(--mantine-font-size-xs);
-  font-variant-numeric: tabular-nums;
-  color: var(--sp-text-secondary);
-  white-space: nowrap;
-}
-.sp-bp-words[data-start] {
-  justify-content: flex-start;
-}
-.sp-bp-words b {
-  font-weight: 600;
-  color: var(--sp-text-primary);
-}
-.sp-bp-words [data-tone="near"],
-.sp-bp-words [data-tone="over"] {
-  font-weight: 600;
-  color: var(--sp-state-review-fg);
-}
-.sp-rrange {
-  position: relative;
-  display: block;
-  height: 0.875rem;
-}
-.sp-rrange::before {
-  content: "";
-  position: absolute;
-  inset: 0.375rem 0 auto;
-  height: 0.125rem;
-  border-radius: var(--mantine-radius-xl);
-  background: var(--sp-well);
-}
-.sp-rrange > .sp-rrange-span {
-  position: absolute;
-  top: 0.25rem;
-  height: 0.375rem;
-  min-width: 0.25rem;
-  border-radius: var(--mantine-radius-xl);
-  background: color-mix(in srgb, var(--sp-section-runs) 45%, transparent);
-}
-.sp-rrange > .sp-rrange-mid {
-  position: absolute;
-  top: 0;
-  width: 0.1875rem;
-  height: 0.875rem;
-  margin-left: -0.09375rem;
-  border-radius: var(--mantine-radius-xs);
-  background: var(--sp-section-runs);
-}
-.sp-rrange[data-tone="near"] > .sp-rrange-span {
-  background: color-mix(in srgb, var(--sp-state-review) 45%, transparent);
-}
-.sp-rrange[data-tone="over"] > .sp-rrange-span {
-  background: color-mix(in srgb, var(--sp-state-failed) 45%, transparent);
-}
-.sp-rrange[data-tone="low"] > .sp-rrange-span {
-  background: var(--sp-line-border);
-}
-.sp-rrange[data-tone="near"] > .sp-rrange-mid {
-  background: var(--sp-state-review);
-}
-.sp-rrange[data-tone="over"] > .sp-rrange-mid {
-  background: var(--sp-state-failed);
-}
-.sp-rrange[data-tone="low"] > .sp-rrange-mid {
-  background: var(--sp-text-faint);
-}
-.sp-bp-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
 }

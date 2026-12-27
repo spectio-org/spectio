@@ -1,0 +1,308 @@
+/* The Performance tab (ui-spec §4.12). Colours are the --sp-* tokens, so light and dark share
+   these rules; spacing, radius and font sizes are the theme's tokens or rem. */
+.sp-perf-controls,
+.sp-perf-status,
+.sp-perf-refresh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+}
+.sp-perf-status {
+  justify-content: space-between;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}
+.sp-perf-controls .sp-pilltabs {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.sp-perf-radios {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+}
+.sp-perf-radios legend {
+  float: left;
+  margin-right: var(--mantine-spacing-md);
+  padding: 0;
+  font-weight: 600;
+}
+.sp-perf-radios label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-height: 2rem;
+  cursor: pointer;
+}
+.sp-perf-radios input {
+  accent-color: var(--sp-section-runs);
+}
+.sp-perf-radios:disabled label,
+.sp-perf-radios label:has(input:disabled) {
+  color: var(--sp-text-disabled);
+  cursor: default;
+}
+
+.sp-perf-waste {
+  display: grid;
+  justify-items: start;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-perf-waste ul {
+  display: grid;
+  justify-self: stretch;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-perf-waste li {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  color: var(--sp-state-review-fg);
+  background: var(--sp-state-review-bg);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-perf-waste li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sp-perf-chart {
+  min-width: 0;
+  margin: 0;
+}
+.sp-perf-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 15rem) minmax(0, 1fr) 13rem;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  min-height: 1.75rem;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+.sp-perf-row:nth-child(odd) .sp-perf-plot {
+  background: var(--sp-surface-subtle);
+}
+.sp-perf-name {
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-perf-value {
+  color: var(--sp-text-muted);
+  white-space: nowrap;
+}
+.sp-perf-value b {
+  color: var(--sp-text-primary);
+}
+.sp-perf-plot {
+  position: relative;
+  display: block;
+  height: 1.5rem;
+}
+.sp-perf-plot > span {
+  position: absolute;
+}
+.sp-perf-whisker {
+  top: 0.4375rem;
+  height: 0.625rem;
+  border-inline: 1px solid var(--sp-section-runs);
+  background: linear-gradient(var(--sp-section-runs), var(--sp-section-runs)) center / 100% 1px no-repeat;
+}
+.sp-perf-box {
+  top: 0.375rem;
+  height: 0.75rem;
+  border: 1px solid var(--sp-section-runs);
+  border-radius: var(--mantine-radius-xs);
+  background: color-mix(in srgb, var(--sp-section-runs) 30%, var(--sp-surface-raised));
+}
+.sp-perf-med {
+  top: 0.25rem;
+  width: 0.125rem;
+  height: 1rem;
+  margin-left: -0.0625rem;
+  background: var(--sp-section-runs);
+}
+.sp-perf-mean,
+.sp-perf-key-mean {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1px solid var(--sp-text-primary);
+  background: var(--sp-surface-raised);
+  transform: rotate(45deg);
+}
+.sp-perf-mean {
+  top: 0.5rem;
+  margin-left: -0.25rem;
+}
+.sp-perf-dot {
+  top: 0.125rem;
+  width: 0.25rem;
+  height: 0.25rem;
+  margin-left: -0.125rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sp-section-runs) 60%, transparent);
+}
+.sp-perf-dot[data-row="1"] {
+  top: 1.125rem;
+}
+.sp-perf-dot[data-row="2"] {
+  top: 0;
+}
+.sp-perf-request {
+  top: 0;
+  height: 100%;
+  border-left: 2px dashed var(--sp-text-secondary);
+}
+.sp-perf-axis .sp-perf-plot,
+.sp-perf-ticks {
+  position: relative;
+  display: block;
+  height: 1.25rem;
+}
+.sp-perf-axis {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.sp-perf-ticks > span {
+  position: absolute;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.sp-perf-ticks > span:first-child {
+  transform: none;
+}
+.sp-perf-ticks > span:last-child {
+  transform: translateX(-100%);
+}
+.sp-perf-chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+  margin-top: var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+}
+.sp-perf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-lg);
+  margin-left: auto;
+}
+.sp-perf-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-perf-key-box {
+  width: 1.125rem;
+  height: 0.625rem;
+  border: 1px solid var(--sp-section-runs);
+  background: color-mix(in srgb, var(--sp-section-runs) 30%, var(--sp-surface-raised));
+}
+.sp-perf-key-request {
+  height: 0.875rem;
+  border-left: 2px dashed var(--sp-text-secondary);
+}
+.sp-perf-table th,
+.sp-perf-table td {
+  white-space: nowrap;
+}
+.sp-perf-extremes {
+  white-space: nowrap;
+}
+
+/* the phone: one block per process or rule, 44 px targets; its card is one label and value row
+   per measure */
+.sp-perf-facts {
+  margin: 0;
+}
+.sp-perf-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+}
+.sp-perf-facts dt {
+  min-width: 0;
+  color: var(--sp-text-muted);
+}
+.sp-perf-facts dd {
+  margin: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.sp-perf-scale,
+.sp-perf-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+}
+.sp-perf-scale {
+  margin: 0;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.sp-perf-cards {
+  display: grid;
+  gap: var(--mantine-spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-perf-cards li {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sp-perf-count {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+@media (max-width: 767px) {
+  .sp-perf-controls .sp-pilltabs button,
+  .sp-perf-radios label,
+  .sp-perf .sp-pilltabs button,
+  .sp-perf .mantine-Button-root,
+  .sp-perf .sp-link-button {
+    min-height: 2.75rem;
+  }
+  .sp-perf .sp-sc-fold {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .sp-perf-waste li {
+    flex-wrap: wrap;
+  }
+  .sp-perf .sp-sc-actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .sp-perf-controls .sp-pilltabs {
+    width: 100%;
+    gap: 0;
+  }
+  .sp-perf-controls .sp-pilltabs button {
+    flex: 1;
+    justify-content: center;
+    padding: 0 var(--mantine-spacing-xs);
+  }
+  .sp-perf-controls .sp-pilltabs button > svg {
+    display: none;
+  }
+}

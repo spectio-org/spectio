@@ -950,6 +950,79 @@ export function listTasks(
   return call(`${run(id)}/tasks${query({ ...params })}`, { signal });
 }
 
+/** The measures of `GET /runs/{id}/performance` (api §5.5). */
+export const PERF_METRICS = [
+  "cpu_percent",
+  "cpu_eff",
+  "peak_rss_bytes",
+  "peak_vmem_bytes",
+  "mem_eff",
+  "realtime_s",
+  "time_eff",
+  "wait_s",
+  "rchar_bytes",
+  "wchar_bytes",
+  "read_bytes",
+  "write_bytes",
+] as const;
+export type PerfMetric = (typeof PERF_METRICS)[number];
+export type PerfSource = "trace" | "benchmark" | "sacct";
+export interface PerfTask {
+  task_id: string;
+  tag: string | null;
+}
+/** One metric over the measured attempts of a process or rule. */
+export interface PerfStats {
+  n: number;
+  min: number;
+  q1: number;
+  median: number;
+  q3: number;
+  max: number;
+  mean: number;
+  min_task: PerfTask;
+  max_task: PerfTask;
+}
+export interface PerfProcess {
+  process_or_rule: string;
+  stage_id: string | null;
+  pipeline_order: number;
+  n: number;
+  measured: number;
+  jobs: { done: number; total: number };
+  sources: Partial<Record<PerfSource, number>>;
+  requested: ProcessEfficiency["requested"];
+  stats: Partial<Record<PerfMetric, PerfStats | null>>;
+  waste: { metric: "cpu_eff" | "mem_eff"; below: number; jobs: number }[];
+}
+export type PerfPoint = {
+  task_id: string;
+  attempt: number;
+  process_or_rule: string;
+  tag: string | null;
+  partition: string | null;
+  source: PerfSource | null;
+} & Partial<Record<PerfMetric, number | null>>;
+export interface RunPerformance {
+  run_id: string;
+  measured: number;
+  total: number;
+  cached: number;
+  pending_accounting: number;
+  processes_truncated: boolean;
+  processes: PerfProcess[];
+  /** Left out with `points=false`. */
+  points?: { items: PerfPoint[]; truncated: boolean; stride: number };
+}
+
+export function getPerformance(
+  id: string,
+  params: { metrics: PerfMetric[]; points: boolean; attempts: "last" | "all" },
+  signal?: AbortSignal,
+): Promise<RunPerformance> {
+  return call(`${run(id)}/performance${query({ metrics: params.metrics.join(","), points: String(params.points), attempts: params.attempts })}`, { signal });
+}
+
 export function cancelRun(id: string): Promise<RunDetail> {
   return call(`${run(id)}:cancel`, { method: "POST" });
 }
