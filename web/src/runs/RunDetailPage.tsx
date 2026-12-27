@@ -375,8 +375,9 @@ function StagesOrProcesses({
       </div>
     );
   const pick = { selected: focus?.process, onSelect };
+  const oneRule = !!run.target && run.target.kind !== "module";
+  const chain = oneRule && listed.length > 0 && <TargetSteps run={run} steps={listed} outside={outside} ended={ended} open={open} />;
   if (unread || !stages.length) {
-    const oneRule = !!run.target && run.target.kind !== "module";
     return (
       <FoldSection
         id="processes"
@@ -406,7 +407,7 @@ function StagesOrProcesses({
           <>
             {note}
             {!run.target && <p className="sp-muted">No stages for this pipeline: {w.groups} as the engine reports them.</p>}
-            {oneRule && listed.length > 0 && <TargetSteps run={run} steps={listed} outside={outside} ended={ended} open={open} />}
+            {chain}
             {master(<ProcessTable processes={listed} ended={ended} open={open} label={w.Groups} w={w} onOpen={onOpen} {...pick} />)}
             {legendBox}
           </>
@@ -419,6 +420,7 @@ function StagesOrProcesses({
   return (
     <FoldSection id="stages" screen="run" icon="layers" title="Stages" summary={`${plural(stages.length, "stage", "stages")} · ${running} running`} card>
       {note}
+      {chain}
       {master(
       <div className="sp-stage-list">
       <p className="sp-intro">

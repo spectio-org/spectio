@@ -1397,3 +1397,20 @@ test("#161: a target run keeps its header while the rules load, fail, then are r
   expect(screen.getByText("This run targets rule qc_report")).toBeInTheDocument();
   expect(screen.queryByRole("list", { name: "Steps to the target" })).toBeNull();
 });
+
+test("#195: a rule target run whose pipeline has stages shows the chain in its Stages card", async () => {
+  const rule = (process: string, stage_id: string, order: number) => ({ process, stage_id, pipeline_order: order, counts: { succeeded: 1 }, retries: 0, status: "done" });
+  const stage = (id: string, position: number) => ({ id, position, name: id, source: "detected", state: "completed", task_counts: { succeeded: 1 } });
+  detail(
+    { workflow: SNAKEMAKE, target: RULE_TARGET },
+    {
+      [`${URL_}/stages`]: { items: [stage("reads", 1), stage("report", 2)] },
+      [`${URL_}/processes`]: { items: [rule("qc_report", "report", 2), rule("make_reads", "reads", 1), { process: "merge", stage_id: "report", counts: {}, retries: 0, status: "not_needed" }] },
+    },
+  );
+  app(`/runs/${ID}`);
+  const card = await screen.findByRole("region", { name: "Stages" });
+  const steps = within(card).getByRole("list", { name: "Steps to the target" });
+  expect(within(steps).getAllByRole("listitem").map((li) => li.getAttribute("data-target") ?? "")).toEqual(["", "true"]);
+  expect(within(within(card).getByRole("list", { name: "Rules outside the target" })).getByText("merge")).toBeInTheDocument();
+});
