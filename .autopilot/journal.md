@@ -1384,3 +1384,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-26 09:48 lot G6-PILOT-SNAKEMAKE (sonnet): done, cost $1.0719002999999998
 - 2026-12-26 10:02 lot G6-HEAD-STEP (sonnet): done, cost $1.1161088
 - 2026-12-27 03:44 lot G4-R20-RERUN (sonnet): done, cost $3.8557063000000023
+- 2026-12-27 03:44 lot G6-RUNNER-NO-SLURM (refract): failed, cost $0.4943128; FAIL exit_check: no exit_check found for lot G6-RUNNER-NO-SLURM
