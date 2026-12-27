@@ -51,7 +51,7 @@ main > *{flex-shrink:0}
   </header>
 
   <div style="display: flex; align-items: center; gap: 18px; font-size: 13.5px; color: var(--mut);">
-    <span style="display: inline-flex; align-items: center; gap: 8px;"><span style="width: 18px; height: 18px; border-radius: 6px; box-shadow: 0 0 0 2px #2F9E44;"></span>Chosen by Thomas, 2026-12-01 to 2026-12-27</span>
+    <span style="display: inline-flex; align-items: center; gap: 8px;"><span style="width: 18px; height: 18px; border-radius: 6px; box-shadow: 0 0 0 2px #2F9E44;"></span>Chosen by Thomas, 2026-12-01 to 2026-12-27 (Environments: by the session, inbox #279)</span>
     <span>Section colours follow the sidebar: Home indigo, Launchpad amber, Runs violet, Compute sky, Administration blue.</span>
   </div>
 
@@ -88,7 +88,7 @@ main > *{flex-shrink:0}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
 class Component extends DCLogic {
 renderVals() {
-  const chosen = ['Launchpad-B', 'Launch-A', 'Compute-B', 'Home-A', 'Pipeline-C', 'Run-C', 'Runs-A', 'Performance-A', 'Target-A', 'Admin-A', 'Review-A'];
+  const chosen = ['Launchpad-B', 'Launch-A', 'Compute-B', 'Home-A', 'Pipeline-C', 'Run-C', 'Runs-A', 'Performance-A', 'Target-A', 'Admin-A', 'Review-A', 'Environments-A'];
   const O = (letter, page, title, trade) => { const c = chosen.includes(page + '-' + letter); return { title: letter + ', ' + title, href: `Proposal-${page}-${letter}.dc.html`, file: `Proposal-${page}-${letter}`, trade, rec: c ? 'true' : 'false', recLabel: c ? 'Chosen' : '' }; };
   const pages = [
     { name: 'Launchpad', note: 'the catalog home', color: '#C2710C', tint: '#FDF1E3', icon: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M16.5 13.5v6 M13.5 16.5h6', opts: [

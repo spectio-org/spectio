@@ -7,7 +7,7 @@ import { Icon } from "../icons";
 const EVERY = 30_000;
 
 /** One line at the top of Home when the caller has runners and none is online (Thomas, 2026-12-27,
- * inbox #271): without it a run stays "Queued" with no reason. Read again while Home is open, because
+ * inbox #271): the server refuses a launch meanwhile (503). Read again while Home is open, because
  * no event says that a runner came or went. A failed read says nothing: Account shows it. */
 export function RunnerNotice() {
   const [offline, setOffline] = useState<RunnerRow[]>([]);
@@ -34,7 +34,7 @@ export function RunnerNotice() {
         <Alert className="sp-runner-notice" color="review" variant="light" radius="md" icon={<Icon name="warn" />}>
           <span>
             <strong>{offline.length === 1 ? `Your runner on ${offline[0].host ?? offline[0].id} is offline.` : `Your ${offline.length} runners are offline.`}</strong>{" "}
-            New runs wait until {offline.length === 1 ? "it reconnects" : "one reconnects"}.
+            You can launch again once {offline.length === 1 ? "it reconnects" : "one reconnects"}.
           </span>
           <Link to="/account">See how to reconnect</Link>
         </Alert>
