@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-27T19:34:19Z",
+  "updated_at": "2026-12-27T19:39:12Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2785,6 +2785,24 @@
       "attempts": 0,
       "started_at": "2026-12-27T12:43:36Z",
       "finished_at": "2026-12-27T19:34:19Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-DRIVER-COUNT": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-27T19:39:10Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R24-PLAN": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-27T19:39:12Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
