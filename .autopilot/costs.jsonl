@@ -482,3 +482,5 @@
 {"at": 1798269482.3809369, "usd": 1.1383639999999997, "kind": "lot", "step": "G6-RUNNER-WORKDIR-TAILS"}
 {"at": 1798274763.999965, "usd": 1.0719002999999998, "kind": "lot", "step": "G6-PILOT-SNAKEMAKE"}
 {"at": 1798275726.212897, "usd": 1.1161088, "kind": "lot", "step": "G6-HEAD-STEP"}
+{"at": 1798295957.557496, "usd": 0.4943128, "kind": "lot", "step": "G6-RUNNER-NO-SLURM"}
+{"at": 1798339428.594045, "usd": 3.8557063000000023, "kind": "lot", "step": "G4-R20-RERUN"}
