@@ -40,9 +40,9 @@ export function ColumnFilterField({
 }
 
 /** The toolbar's funnel: pressed while the filter row shows, lit while a filter is set. */
-export function FilterToggle({ shown, active, onToggle }: { shown: boolean; active: boolean; onToggle: () => void }) {
+export function FilterToggle({ shown, active, onToggle, label = "Column filters" }: { shown: boolean; active: boolean; onToggle: () => void; label?: string }) {
   return (
-    <ActionIcon variant={shown || active ? "light" : "default"} size="lg" aria-label="Column filters" aria-pressed={shown} onClick={onToggle}>
+    <ActionIcon variant={shown || active ? "light" : "default"} size="lg" aria-label={label} aria-pressed={shown} onClick={onToggle}>
       <Icon name="filter" />
     </ActionIcon>
   );

@@ -997,13 +997,6 @@
   gap: var(--mantine-spacing-sm);
 }
 
-/* compute.css draws a green dot before every .sp-state (its Online pill); on the run page the state
-   already has its icon, so the dot goes (the sheet is in a portal, outside .sp-run-c) */
-.sp-run-c .sp-state::before,
-.sp-sheet .sp-state::before {
-  content: none;
-}
-
 /* ---- the process panel's lower part, and tables that fit the page ------------------------------ */
 .sp-focus-tasks {
   display: flex;

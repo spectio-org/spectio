@@ -1,79 +1,236 @@
-/* The runs list in depictio's Projects look (the Launchpad table's, shell/table/table.css
-   .sp-atable-panel): a pill search, the list in a rounded panel, its header row one soft grey pill.
-   The list is AG Grid, so the panel and the pill are drawn on its host and its header. */
-.sp-atable-panel > .sp-toolbar {
-  align-items: center;
+/* The runs list (ui-spec §4.3; board Proposal-Runs-A), cut like depictio's Projects: a pill search
+   with an icon tray, then one panel that holds the state filter, the column and density menu, the
+   grid with its header row as one soft grey pill, and the footer. */
+.sp-runs-list > .sp-toolbar {
+  flex-wrap: nowrap;
 }
-.sp-atable-panel .sp-grid-runs {
-  padding: var(--mantine-spacing-sm);
+.sp-runs-list > .sp-toolbar .sp-toolbar-search {
+  flex: 1 1 0;
+  --input-radius: var(--mantine-radius-xl);
+}
+.sp-runs-list > .sp-toolbar .sp-toolbar-search input {
+  height: 46px;
+  border-radius: var(--mantine-radius-xl);
+}
+.sp-tray {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--mantine-radius-lg);
   background: var(--sp-surface-raised);
-  box-shadow: var(--sp-shadow), inset 0 0 0 1px var(--sp-line-hairline);
+  box-shadow: var(--sp-shadow), 0 0 0 1px var(--sp-line-hairline);
+}
+.sp-tray .mantine-ActionIcon-root[data-variant="default"] {
+  border-color: transparent;
+}
+.sp-runs-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+}
+.sp-runs-ptop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-runs-ptop .sp-seg {
+  border-radius: var(--mantine-radius-xl);
+  --sc-radius: var(--mantine-radius-xl);
+}
+/* the column and density menu ends the first line; the Scope buttons, when shown, take the next */
+.sp-runs-ptop > .mantine-ActionIcon-root {
+  margin-left: auto;
+}
+.sp-runs-ptop > .sp-scope-seg {
+  order: 1;
+  flex: 0 0 auto;
+  margin-right: 100%;
+}
+.sp-runs-rows[data-stale] {
+  opacity: 0.55;
+}
+.sp-runs-rows:empty {
+  display: none;
+}
+.sp-runs-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: 0 var(--mantine-spacing-xs);
+}
+.sp-runs-foot .sp-foot-line {
+  margin: 0;
+}
+.sp-runs-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xl);
+  text-align: center;
+}
+.sp-runs-empty p {
+  margin: 0;
+  color: var(--sp-text-muted);
+}
+.sp-runs-empty .sp-runs-empty-title {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  color: var(--sp-text-primary);
+}
+
+.sp-runs-panel .sp-grid-runs {
+  --sp-cell-px: var(--mantine-spacing-sm);
+  border-radius: 0;
+  box-shadow: none;
   --ag-header-background-color: var(--sp-well);
   --ag-header-column-separator-display: none;
 }
-.sp-atable-panel .sp-grid-runs .ag-root-wrapper {
+.sp-runs-panel .sp-grid-runs .ag-root-wrapper {
   background: none;
 }
-.sp-atable-panel .sp-grid-runs .ag-header {
+.sp-runs-panel .sp-grid-runs .ag-header {
   overflow: hidden;
   border-bottom: 0;
   border-radius: var(--mantine-radius-xl);
 }
-/* the first header cell holds the select box: it keeps the pill's round end clear of it */
-.sp-atable-panel .sp-grid-runs .ag-header-cell:first-child {
-  padding-left: var(--mantine-spacing-md);
-}
-.sp-atable-panel .sp-grid-runs .ag-row {
+.sp-runs-panel .sp-grid-runs .ag-row {
   border-bottom-color: var(--sp-line-divider);
 }
-.sp-atable-panel .sp-grid-runs .ag-row-last {
+.sp-runs-panel .sp-grid-runs .ag-row-last {
   border-bottom: 0;
 }
+/* one control a column (pin, row actions): little padding, and a header only a screen reader reads */
+.sp-runs-panel .sp-grid-runs .ag-header-cell.sp-tight-cell,
+.sp-runs-panel .sp-grid-runs .ag-cell.sp-tight-cell {
+  padding-inline: 4px;
+}
+.sp-runs-panel .sp-grid-runs .ag-header-cell.sp-head-sr .ag-header-cell-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 
-/* the Origin cell: the icon, then the word */
-.sp-origin {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  color: var(--sp-text-secondary);
-}
-.sp-origin > svg {
-  flex: none;
-  color: var(--sp-text-faint);
-}
-
-/* Compact rows: one line each, so the Workflow cell puts its target beside the pipeline */
-.sp-atable-panel[data-density="compact"] .sp-what-ran {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  flex-wrap: nowrap;
-}
-.sp-atable-panel[data-density="compact"] .sp-what-ran > .sp-pipeline {
-  flex: 0 1 auto;
+/* a cell's two lines */
+.sp-two {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
   min-width: 0;
 }
-.sp-atable-panel[data-density="compact"] .sp-what-ran-tail {
-  flex: 0 1 auto;
-  flex-wrap: nowrap;
-  min-width: 0;
+.sp-one {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.sp-atable-panel[data-density="compact"] .sp-prog-text {
-  flex-direction: row;
+.sp-state-line {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--sp-text-muted);
+}
+.sp-state-line.sp-bad-inline {
+  color: var(--sp-state-failed-fg);
+}
+.sp-run-sub {
+  display: flex;
   align-items: center;
   gap: var(--mantine-spacing-sm);
+  max-width: 100%;
+  overflow: hidden;
+}
+.sp-run-sub .sp-tag {
+  height: 20px;
+  padding-inline: var(--mantine-spacing-xs);
+  font-size: calc(var(--mantine-font-size-xs) * 0.92);
 }
 
 /* The column filters: a row of small fields under the header pill (AdminTable's filter row) */
-.sp-atable-panel .sp-grid-runs .ag-header {
+.sp-runs-panel .sp-grid-runs .ag-header {
   border-radius: var(--mantine-radius-lg);
 }
-.sp-atable-panel .sp-grid-runs .ag-header-row-floating-filter {
+.sp-runs-panel .sp-grid-runs .ag-header-row-floating-filter {
   background: var(--sp-surface-raised);
 }
-.sp-atable-panel .sp-grid-runs .ag-floating-filter {
+.sp-runs-panel .sp-grid-runs .ag-floating-filter {
   padding-inline: var(--sp-cell-px);
 }
-.sp-atable-panel .sp-grid-runs .ag-floating-filter-body {
+.sp-runs-panel .sp-grid-runs .ag-floating-filter-body {
   width: 100%;
+}
+
+/* Compact rows: one line a cell; the state's line and the ID are left to the roomier density */
+.sp-runs-list[data-density="compact"] .sp-grid-runs :is(.sp-two, .sp-what-ran) {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-runs-list[data-density="compact"] .sp-grid-runs :is(.sp-state-line, .sp-id) {
+  display: none;
+}
+.sp-runs-list[data-density="compact"] .sp-grid-runs .sp-prog-cell {
+  flex-direction: row;
+  align-items: center;
+}
+.sp-runs-list[data-density="compact"] .sp-grid-runs .sp-prog-cell .sp-bar {
+  width: 3rem;
+  flex: none;
+}
+
+@media (min-width: 768px) {
+  .sp-runs-panel {
+    padding: var(--mantine-spacing-sm);
+    border-radius: var(--mantine-radius-lg);
+    background: var(--sp-surface-raised);
+    box-shadow: var(--sp-shadow), inset 0 0 0 1px var(--sp-line-hairline);
+  }
+}
+
+/* The phone: 44 px targets, the panel is the page, the other filters in a bottom sheet */
+@media (max-width: 767.98px) {
+  .sp-runs-list > .sp-toolbar .sp-toolbar-search input {
+    height: 46px;
+  }
+  .sp-runs-list .sp-tray {
+    padding: 1px;
+  }
+  .sp-runs-list .sp-tray .mantine-ActionIcon-root {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .sp-runs-list :is(.sp-runs-foot, .sp-runs-empty, .sp-errorpanel) .mantine-Button-root,
+  .sp-runs-sheet .mantine-Button-root {
+    min-height: 44px;
+  }
+  .sp-runs-sheet .mantine-Drawer-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-lg);
+  }
+  .sp-runs-sheet .sp-scope-seg {
+    flex: none;
+    mask-image: none;
+  }
+  .sp-runs-sheet .sp-scope-seg .mantine-SegmentedControl-label {
+    display: flex;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .sp-runs-sheet select {
+    height: 44px;
+  }
+  .sp-runs-sheet .mantine-Drawer-close {
+    width: 44px;
+    height: 44px;
+  }
 }

@@ -1,4 +1,5 @@
 import type { RunTarget } from "../api";
+import { Tag } from "../shell/ui";
 import { CopyButton } from "./CopyMenu";
 import { plural } from "./stateWord";
 
@@ -20,52 +21,28 @@ export function targetText(t: RunTarget): string {
 }
 
 const SCOPES = {
-  pipeline: { label: "Pipeline", cells: [false, false, false] },
-  module: { label: "Module", cells: [true] },
-  rule: { label: "Rule", cells: [false, true] },
-  file: { label: "File", cells: [false, true] },
+  pipeline: { label: "Pipeline" },
+  module: { label: "Module" },
+  rule: { label: "Rule" },
+  file: { label: "File" },
 };
 
-/** The runs list's Scope badge (ui-spec §4.15): a whole pipeline, or the one module, rule or file
- * the run was limited to. The cells repeat what the colour says: three for a pipeline, one lit for
- * a single step. */
-export function Scope({ target }: { target: RunTarget | null | undefined }) {
-  const kind = target?.kind ?? "pipeline";
-  const { label, cells } = own(SCOPES, kind) ?? { label: String(kind), cells: [] };
-  return (
-    <span className="sp-scope" data-scope={kind}>
-      <span className="sp-scope-cells" aria-hidden="true">
-        {cells.map((on, i) => (
-          <i key={i} data-on={on || undefined} />
-        ))}
-      </span>
-      {label}
-    </span>
-  );
-}
-
-/** The runs list's Scope cell as plain muted text (#161, inbox Thomas): "Pipeline" or "Single
- * step", the same size as the other cells — the badge stays on the phone's card. */
-export function ScopeText({ target }: { target: RunTarget | null | undefined }) {
-  return <span className="sp-scope-text">{target ? "Single step" : "Pipeline"}</span>;
-}
-
-/** The runs list's "What ran" (ui-spec §4.15): a rule run names its rule after the pipeline, and a
- * changed checksum shows without opening the run. */
+/** The runs list's target (ui-spec §4.15): the module or rule the run was limited to, and a
+ * changed checksum, as Tags so both show without opening the run. */
 export function TargetTail({ target }: { target: RunTarget | null | undefined }) {
   if (!target) return null;
+  const kind = own(SCOPES, target.kind)?.label ?? String(target.kind);
   const more = target.more > 0 ? ` + ${target.more}` : "";
+  // a module reads by its last segment (`fastqc`); its namespace stays in the text
+  const cut = target.kind === "module" ? target.name.lastIndexOf("/") + 1 : 0;
   return (
     <>
-      {target.kind !== "module" && (
-        <span className="sp-target-to">
-          <span aria-hidden="true">→ </span>
-          <span className="sp-sr">target </span>
-          {target.name}
-          {more}
-        </span>
-      )}
-      {target.checksum_changed && <span className="sp-chip sp-chip-warn">checksum changed</span>}
+      <Tag tone="brand" icon="step">
+        {`${kind} · `}
+        {cut > 0 && <span className="sp-sr">{target.name.slice(0, cut)}</span>}
+        {`${target.name.slice(cut)}${more}`}
+      </Tag>
+      {target.checksum_changed && <Tag tone="warn">checksum changed</Tag>}
     </>
   );
 }

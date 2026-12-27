@@ -429,11 +429,6 @@
 
 /* ---- Proposal Home H (design/ui-canvas/Proposal-Home-H.dc.html) -------------------------------- */
 
-/* compute.css draws a green dot before every .sp-state (its Online pill); a run's state has its icon */
-.sp-homepage .sp-state::before {
-  content: none;
-}
-
 /* Nothing running: one quiet line, not an empty card */
 .sp-home-quiet {
   display: flex;
@@ -693,7 +688,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 16px;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
 }
 .sp-runner-notice a {
   display: inline-flex;
