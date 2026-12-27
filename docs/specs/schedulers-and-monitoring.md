@@ -215,6 +215,8 @@ Added 2026-11-07 (Thomas, 2026-11-07, "je veux voir efficiency + params slurm pa
 | Nextflow trace | `%cpu` / (100 × `cpus`); `%cpu` is "relative to a single CPU" ([`trace` config](https://docs.seqera.io/nextflow/reference/config/trace)) | `peak_rss` / `memory` | at `onTaskComplete` |
 | Snakemake benchmark | `cpu_time` / (`s` × `threads`) | `max_rss` (MiB) / `mem_mb` | when the job has ended and its benchmark file is read (`benchmark.py:28-40`, Snakemake 9.27.1) |
 
+*Note 2026-12-27 (seen on Nextflow 26.10.4, local tasks of under 0.1 s):* a task that ends before the trace samples it has a `peak_rss` of 0, sometimes a `%cpu` of 0 too. No process uses no memory, so a `peak_rss` of 0 reads as not measured (memory and virtual memory), and a `%cpu` of 0 beside it too; a `%cpu` above 0 is kept.
+
 - `TotalCPU` "may not include CPU time of child processes" for steps stopped by a signal, a time-out or `scancel` ([`sacct(1)`](https://slurm.schedmd.com/sacct.html)): a timed-out job's CPU efficiency is marked "may be low (stopped job)".
 - `ReqMem` is "only from the job allocation, not the step" (same page); a Snakemake job with `mem_mb_per_cpu` has its request per CPU.
 - The `batch` and `extern` rows count in the sum, as `seff` does; the SLURM plugin's own report drops them (`efficiency_report.py`, 2.8.0). On a job that runs its tool in the batch step (Nextflow, Snakemake's job step) the values match **[to be validated]** on `slurm-mini`.

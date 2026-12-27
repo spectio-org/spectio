@@ -3462,3 +3462,18 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Options:** (a) replace them with neutral names in the demo and the tests, and leave the dated notes and the history; (b) leave everything.
 - **Recommendation:** (a), one small lot, no behaviour change.
 - **State:** open.
+
+### #281 · UI redesign, lot 1: what a real local server showed, and what only a deployment can show (2026-12-27)
+
+- **How:** local mode needs Linux (inbox #73), so `spectio serve` ran in a throwaway Linux container on the Mac, from the worktree's code, with four tiny Nextflow and Snakemake runs; container and data removed after. No image was pulled. **Assumed:** this is "a local run" of the brief.
+- **Fixed:** a reload or a link to `/performance` or `/admin/health` answered 404; a task too short to be sampled showed "0 B" of memory (schedulers §3.6, note of 2026-12-27).
+- **Checked:** migration `0030` on a new database, the measures of a Nextflow run, both Performance screens, Compute, access tokens (read-only token refused a launch, revoked token refused), sign-out, Health (the server's own checks; only the multi-user mode was faked in the browser).
+- **Seen, not changed (assumed: expected):** a Snakemake run on a local compute has no measured job without a `benchmark:`; Health has no page on a one-user server, though `GET /admin/health` answers there.
+- **Only a deployment can show** (yours: nothing was deployed):
+  1. migration `0030` on the existing database, with its backfill of older runs;
+  2. Health and Administration with real sign-in: the runners section, a runner offline;
+  3. measures of jobs on SLURM, and their partitions in both Performance screens;
+  4. "Partitions its profiles use" and "idle nodes" on a SLURM compute, and "Can it run here?" against it;
+  5. access tokens and sign-out behind the identity provider and the ingress;
+  6. both Performance screens with hundreds of jobs: speed and length.
+- **State:** open (the list).

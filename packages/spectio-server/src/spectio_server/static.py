@@ -77,6 +77,7 @@ ROUTES = (
     "/review",  # T12: the gates' queue, and one gate
     "/review/{gate_id}",
     "/runs",
+    "/performance",  # G7: the figures across runs
     "/launch",
     "/launch/{step}",  # the wizard steps: pipeline, parameters, where, review
     "/runs/{run_id}",
@@ -110,6 +111,7 @@ ROUTES = (
     "/admin/users",
     "/admin/groups",
     "/admin/audit",
+    "/admin/health",
     "/admin/runners",
 )
 ASSET = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,199}")
