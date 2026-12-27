@@ -1,0 +1,77 @@
+import datetime
+import os
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent))
+import scratch_clean as s  # noqa: E402
+
+DAY = datetime.date(2026, 12, 28)
+A, B, C, D = (c * 32 + "_" for c in "abcd")
+RUNS = {k: "run_" + k * 26 for k in "GRUL"}  # green, red, unknown, live
+
+
+@pytest.fixture
+def root(tmp_path, monkeypatch):
+    root = os.path.realpath(str(tmp_path / "spectio-t1"))
+    monkeypatch.setattr(s, "ROOT", re.compile(re.escape(root)))
+    for k, envs in {"G": [A], "R": [A, B], "U": [C]}.items():
+        d = f"{root}/runs/{RUNS[k]}"
+        os.makedirs(d + "/launch/.spectio"), os.makedirs(d + "/work/x")
+        with open(d + "/launch/.spectio/head.out", "w") as f:
+            f.writelines(f"Environment created (location: ../software-cache/conda/{e})\n" for e in envs)
+        open(d + "/launch/.spectio/head.exit", "w").close()
+    for e in (A, B, C, D):
+        os.makedirs(f"{root}/software-cache/conda/{e}/conda-meta")
+        open(f"{root}/software-cache/conda/{e}.env_setup_done", "w").close()
+    return root
+
+
+M = {"runs": {RUNS["G"]: "good", RUNS["R"]: "bad"}, "green": ["good"], "keep": []}
+
+
+def left(root):
+    return sorted(e for e in os.listdir(root + "/software-cache/conda") if e.endswith("_"))
+
+
+def test_only_the_red_pipelines_own_environment_goes(root):
+    assert s.clean(root, M, True, DAY) == 0
+    assert left(root) == [A, C, D]  # shared with a green, of an unknown run, named by nobody
+    assert not os.path.exists(f"{root}/software-cache/conda/{B}.env_setup_done")
+    assert not os.path.exists(f"{root}/runs/{RUNS['R']}/work") and os.path.exists(f"{root}/runs/{RUNS['U']}/work")
+    assert os.path.exists(f"{root}/runs/{RUNS['R']}/launch/.spectio/head.out")
+    assert any(f.startswith("env-packages-") for f in os.listdir(root))
+
+
+def test_without_apply_nothing_goes(root):
+    s.clean(root, M, False, DAY)
+    assert left(root) == [A, B, C, D] and os.path.exists(f"{root}/runs/{RUNS['R']}/work")
+
+
+def test_a_kept_pipeline_keeps_its_environment(root):
+    s.clean(root, dict(M, keep=["bad"]), True, DAY)
+    assert B in left(root)
+
+
+def test_a_live_run_protects_every_environment(root):
+    os.makedirs(f"{root}/runs/{RUNS['L']}/work")
+    s.clean(root, M, True, DAY)
+    assert left(root) == [A, B, C, D] and os.path.exists(f"{root}/runs/{RUNS['L']}/work")
+
+
+def test_a_link_stops_everything(root, tmp_path):
+    os.makedirs(tmp_path / "mine"), os.rename(f"{root}/runs/{RUNS['R']}/work", f"{root}/old")
+    os.symlink(tmp_path / "mine", f"{root}/runs/{RUNS['R']}/work")
+    with pytest.raises(SystemExit):
+        s.clean(root, M, True, DAY)
+    assert left(root) == [A, B, C, D] and os.path.exists(f"{root}/runs/{RUNS['G']}/work")
+
+
+def test_other_folders_and_late_dates_are_refused(root, tmp_path):
+    for args in ((str(tmp_path), M, True, DAY), (root, M, True, datetime.date(2027, 1, 13))):
+        with pytest.raises(SystemExit):
+            s.clean(*args)
+    assert not s.re.compile(r"/scratch/[a-z0-9_]+/spectio-[A-Za-z0-9_-]+").fullmatch("/scratch/me")
