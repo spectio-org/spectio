@@ -1,0 +1,3008 @@
+# Run catalog of corpus round 25 (G3-MODULE-PREP, 2026-12-27): single modules, counted apart from whole pipelines (greens.py --modules).
+# Plan only; nothing ran. 92 nf-core modules (nf-core/modules, each at the registry's latest version) and 92 snakemake-wrappers at v9.20.1 (762b50d5b306), one per tool, alternating, best chance first.
+# Run with rounds/drive_plan.py (kind: module; its docstring says what each row becomes). The server needs:
+#   SPECTIO_FEATURES_SINGLE_TARGET=true (Nextflow module runs);
+#   SPECTIO_ENGINES_EXTRA_ARGS_SNAKEMAKE="--wrapper-prefix file://<dir>/", where <dir>/master is a checkout of snakemake-wrappers at v9.20.1
+#   (the test Snakefiles say `master/<wrapper>`; without it Snakemake reads wrapper code from the master branch) [to be validated by a run].
+# history.jsonl rows of this round carry "kind": "module"; a Snakemake one is keyed snakemake/snakemake/snakemake-wrappers/<wrapper> (the result line's `module`).
+# Not proved without a run [to be validated]: the image tags and the conda solves; outputs written beside linked test data; a module that needs memory or time beyond the launch values.
+plan:
+- n: 1
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/survivor/bedpetovcf
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    bedpe: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/bed/test.bedpe
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/survivor/bedpetovcf
+  why: 'Its own nf-test (''sarscov2 - bedpe'') runs it on these inputs alone: no setup step, no ext.args config. 1 kB of public test data (HEAD checked), one image.'
+- n: 2
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/clustalo/test
+  args: --snakefile bio/clustalo/test/Snakefile
+  targets:
+  - test.msa.fa
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/clustalo
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 3
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/goleft/indexsplit
+  version: 0.0.0-04f6a7b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    bai: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.single_end.sorted.bam.bai
+    meta2:
+      id: sarscov2
+    fai: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta.fai
+    split: 10
+  source: https://github.com/nf-core/modules/tree/04f6a7b/modules/nf-core/goleft/indexsplit
+  why: 'Its own nf-test (''test-goleft-indexsplit'') runs it on these inputs alone: no setup step, no ext.args config. 1 kB of public test data (HEAD checked), one image.'
+- n: 4
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/sickle/se/test
+  args: --snakefile bio/sickle/se/test/Snakefile
+  targets:
+  - a.1.fastq
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/sickle/se
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 5
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/paraclu
+  version: 0.0.0-04f6a7b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    bed: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/bed/test.bed
+    min_cluster: 1
+  source: https://github.com/nf-core/modules/tree/04f6a7b/modules/nf-core/paraclu
+  why: 'Its own nf-test (''sarscov2'') runs it on these inputs alone: no setup step, no ext.args config. 1 kB of public test data (HEAD checked), one image.'
+- n: 6
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/purge_dups/split_fa/test
+  args: --snakefile bio/purge_dups/split_fa/test/Snakefile
+  targets:
+  - out/genome.split
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/purge_dups/split_fa
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 7
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/fasttree
+  version: 0.0.0-c60f105
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    alignment: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/alignment/informative_sites.fas
+  source: https://github.com/nf-core/modules/tree/c60f105/modules/nf-core/fasttree
+  why: 'Its own nf-test (''test-fasttree'') runs it on these inputs alone: no setup step, no ext.args config. 1 kB of public test data (HEAD checked), one image.'
+- n: 8
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/paladin/prepare/test
+  args: --snakefile bio/paladin/prepare/test/Snakefile
+  targets:
+  - uniprot_sprot.fasta.gz
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/paladin/prepare
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 9
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/rapidnj
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    alignment:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/alignment/informative_sites.fas
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/rapidnj
+  why: 'Its own nf-test (''sarscov2-fasta'') runs it on these inputs alone: no setup step, no ext.args config. 1 kB of public test data (HEAD checked), one image.'
+- n: 10
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/fgbio/setmateinformation/test
+  args: --snakefile bio/fgbio/setmateinformation/test/Snakefile
+  targets:
+  - mapped/a.mi.bam
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/fgbio/setmateinformation
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 11
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/raxmlng/moose
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    alignment: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/alignment/informative_sites.fas
+    data_type: DNA
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/raxmlng/moose
+  why: 'Its own nf-test (''sarscov2 - model selection'') runs it on these inputs alone: no setup step, no ext.args config. 1 kB of public test data (HEAD checked), one image.'
+- n: 12
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/bwa-mem2/index/test
+  args: --snakefile bio/bwa-mem2/index/test/Snakefile
+  targets:
+  - genome.fasta.amb
+  - genome.fasta.ann
+  - genome.fasta.0123
+  - genome.fasta.bwt.2bit.64
+  - genome.fasta.pac
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/bwa-mem2/index
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 13
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/snpdists
+  version: 0.0.0-550a039
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    alignment: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/alignment/informative_sites.fas
+  source: https://github.com/nf-core/modules/tree/550a039/modules/nf-core/snpdists
+  why: 'Its own nf-test (''test-snpdists'') runs it on these inputs alone: no setup step, no ext.args config. 1 kB of public test data (HEAD checked), one image.'
+- n: 14
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/ucsc/twoBitToFa/test
+  args: --snakefile bio/ucsc/twoBitToFa/test/Snakefile
+  targets:
+  - genome.fa
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/ucsc/twoBitToFa
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 15
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/deeptools/plotheatmap
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    matrix: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/deeptools/test.computeMatrix.mat.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/deeptools/plotheatmap
+  why: 'Its own nf-test (''sarscov2 - mat'') runs it on these inputs alone: no setup step, no ext.args config. 1 kB of public test data (HEAD checked), one image.'
+- n: 16
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/sexdeterrmine/test
+  args: --snakefile bio/sexdeterrmine/test/Snakefile
+  targets:
+  - results.tsv
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/sexdeterrmine
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 17
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/taxpasta/standardise
+  version: 0.0.0-550a039
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    profile: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/metagenome/test_1.kraken2.report.txt
+    profiler: kraken2
+    format: tsv
+    taxonomy: []
+  source: https://github.com/nf-core/modules/tree/550a039/modules/nf-core/taxpasta/standardise
+  why: 'Its own nf-test (''sarscov2 - metagenome - kraken report'') runs it on these inputs alone: no setup step, no ext.args config. 1 kB of public test data (HEAD checked), one image.'
+- n: 18
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/star/index/test
+  args: --snakefile bio/star/index/test/Snakefile
+  targets:
+  - genome
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/star/index
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 19
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/bio2zarr/vcf2zarrconvert
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    vcf: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/vcf/test.vcf.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/bio2zarr/vcf2zarrconvert
+  why: 'Its own nf-test (''sarscov2 - vcf.gz - vcz'') runs it on these inputs alone: no setup step, no ext.args config. 1 kB of public test data (HEAD checked), one image.'
+- n: 20
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/dada2/dereplicate-fastq/test
+  args: --snakefile bio/dada2/dereplicate-fastq/test/Snakefile
+  targets:
+  - uniques/a.1.RDS
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/dada2/dereplicate-fastq
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 21
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/vcfexpress
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    vcf: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/vcf/test.vcf.gz
+    prelude: []
+    extension: vcf.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/vcfexpress
+  why: 'Its own nf-test (''vcfexpress - vcf'') runs it on these inputs alone: no setup step, no ext.args config. 1 kB of public test data (HEAD checked), one image.'
+- n: 22
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/cutadapt/se/test
+  args: --snakefile bio/cutadapt/se/test/Snakefile
+  targets:
+  - trimmed/a.fastq
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/cutadapt/se
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 23
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/vt/decompose
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    vcf: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/vcf/test.vcf.gz
+    intervals: []
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/vt/decompose
+  why: 'Its own nf-test (''test-vt-decompose'') runs it on these inputs alone: no setup step, no ext.args config. 1 kB of public test data (HEAD checked), one image.'
+- n: 24
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/homer/mergePeaks/test
+  args: --snakefile bio/homer/mergePeaks/test/Snakefile
+  targets:
+  - merged/a_b.peaks
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/homer/mergePeaks
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 25
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/vcflib/vcfuniq
+  version: 0.0.0-c87ca93
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    vcf: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/vcf/test.vcf.gz
+    tbi: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/vcf/test.vcf.gz.tbi
+  source: https://github.com/nf-core/modules/tree/c87ca93/modules/nf-core/vcflib/vcfuniq
+  why: 'Its own nf-test (''test-vcflib-vcfuniq'') runs it on these inputs alone: no setup step, no ext.args config. 1 kB of public test data (HEAD checked), one image.'
+- n: 26
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/art/profiler_illumina/test
+  args: --snakefile bio/art/profiler_illumina/test/Snakefile
+  targets:
+  - profiles/a.1.txt
+  - profiles/a.2.txt
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/art/profiler_illumina
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 27
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/ucsc/wigtobigwig
+  version: 0.0.0-2632114
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    wig: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/wig/test.wig.gz
+    sizes: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.sizes
+  source: https://github.com/nf-core/modules/tree/2632114/modules/nf-core/ucsc/wigtobigwig
+  why: 'Its own nf-test (''test-ucsc-wigtobigwig'') runs it on these inputs alone: no setup step, no ext.args config. 1 kB of public test data (HEAD checked), one image.'
+- n: 28
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/bamtools/stats/test
+  args: --snakefile bio/bamtools/stats/test/Snakefile
+  targets:
+  - a.bamstats
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/bamtools/stats
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 29
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/graphtyper/vcfconcatenate
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test_all
+    vcf:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/vcf/test.vcf.gz
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/vcf/test2.vcf.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/graphtyper/vcfconcatenate
+  why: 'Its own nf-test (''test-graphtyper-vcfconcatenate'') runs it on these inputs alone: no setup step, no ext.args config. 2 kB of public test data (HEAD checked), one image.'
+- n: 30
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/filtlong/test
+  args: --snakefile bio/filtlong/test/Snakefile
+  targets:
+  - reads.filtered.fastq
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/filtlong
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 31
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/agat/sqstatbasic
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    gff: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.gff3
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/agat/sqstatbasic
+  why: 'Its own nf-test (''sarscov2 - genome [gff3]'') runs it on these inputs alone: no setup step, no ext.args config. 2 kB of public test data (HEAD checked), one image.'
+- n: 32
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/sambamba/sort/test
+  args: --snakefile bio/sambamba/sort/test/Snakefile
+  targets:
+  - mapped/A.sorted.bam
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/sambamba/sort
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 33
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/lofreq/filter
+  version: 0.0.0-c87ca93
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: testvcf
+    vcf: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/vcf/test.vcf
+  source: https://github.com/nf-core/modules/tree/c87ca93/modules/nf-core/lofreq/filter
+  why: 'Its own nf-test (''sarscov2 - vcf'') runs it on these inputs alone: no setup step, no ext.args config. 3 kB of public test data (HEAD checked), one image.'
+- n: 34
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/rasusa/test
+  args: --snakefile bio/rasusa/test/Snakefile
+  targets:
+  - a.subsampled.r1.fq
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/rasusa
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 35
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/rbt/vcfsplit
+  version: 0.0.0-b6403fd
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    vcf: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/vcf/test.vcf
+    numchunks: 6
+  source: https://github.com/nf-core/modules/tree/b6403fd/modules/nf-core/rbt/vcfsplit
+  why: 'Its own nf-test (''sarscov2 - vcf'') runs it on these inputs alone: no setup step, no ext.args config. 3 kB of public test data (HEAD checked), one image.'
+- n: 36
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/emu/collapse-taxonomy/test
+  args: --snakefile bio/emu/collapse-taxonomy/test/Snakefile
+  targets:
+  - full_length_rel-abundance_collapsed.tsv
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/emu/collapse-taxonomy
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 37
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/grabix/check
+  version: 0.0.0-04f6a7b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    input:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta.gz
+  source: https://github.com/nf-core/modules/tree/04f6a7b/modules/nf-core/grabix/check
+  why: 'Its own nf-test (''sarscov2'') runs it on these inputs alone: no setup step, no ext.args config. 8 kB of public test data (HEAD checked), one image.'
+- n: 38
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/samtools/index/test
+  args: --snakefile bio/samtools/index/test/Snakefile
+  targets:
+  - mapped/a.sorted.bam.bai
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/samtools/index
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 39
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/skani/sketch
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/skani/sketch
+  why: 'Its own nf-test (''fasta.gz'') runs it on these inputs alone: no setup step, no ext.args config. 8 kB of public test data (HEAD checked), one image.'
+- n: 40
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/dragmap/build/test
+  args: --snakefile bio/dragmap/build/test/Snakefile
+  targets:
+  - genome/hash_table.cfg
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/dragmap/build
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 41
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/khmer/trimlowabund
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    seq_file: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_2.fastq.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/khmer/trimlowabund
+  why: 'Its own nf-test (''sarscov2 - fastq.gz'') runs it on these inputs alone: no setup step, no ext.args config. 9 kB of public test data (HEAD checked), one image.'
+- n: 42
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/tabix/query/test
+  args: --snakefile bio/tabix/query/test/Snakefile
+  targets:
+  - A.output.bed
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/tabix/query
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 43
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/any2fasta
+  version: 0.0.0-8d443b8
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: true
+    sequence: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz
+  source: https://github.com/nf-core/modules/tree/8d443b8/modules/nf-core/any2fasta
+  why: 'Its own nf-test (''sarscov2 - fastq.gz'') runs it on these inputs alone: no setup step, no ext.args config. 9 kB of public test data (HEAD checked), one image.'
+- n: 44
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/vembrane/filter/test
+  args: --snakefile bio/vembrane/filter/test/Snakefile
+  targets:
+  - filtered/out.vcf
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/vembrane/filter
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 45
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/eautils/fastqstats
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fastq: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/eautils/fastqstats
+  why: 'Its own nf-test (''sarscov2 - fastq'') runs it on these inputs alone: no setup step, no ext.args config. 9 kB of public test data (HEAD checked), one image.'
+- n: 46
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/snp-mutator/test
+  args: --snakefile bio/snp-mutator/test/Snakefile
+  targets:
+  - test_mutated_1.fasta
+  - test_mutated_2.fasta
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/snp-mutator
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 47
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/fastqscan
+  version: 0.0.0-04f6a7b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: true
+    reads: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz
+  source: https://github.com/nf-core/modules/tree/04f6a7b/modules/nf-core/fastqscan
+  why: 'Its own nf-test (''Should run without failures'') runs it on these inputs alone: no setup step, no ext.args config. 9 kB of public test data (HEAD checked), one image.'
+- n: 48
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/razers3/test
+  args: --snakefile bio/razers3/test/Snakefile
+  targets:
+  - mapped/a.bam
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/razers3
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 49
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/seqfu/check
+  version: 0.0.0-1b655c6
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: true
+    reads: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz
+  source: https://github.com/nf-core/modules/tree/1b655c6/modules/nf-core/seqfu/check
+  why: 'Its own nf-test (''sarscov2 - fastq - single-end'') runs it on these inputs alone: no setup step, no ext.args config. 9 kB of public test data (HEAD checked), one image.'
+- n: 50
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/bwa/aln/test
+  args: --snakefile bio/bwa/aln/test/Snakefile
+  targets:
+  - sai/a.1.sai
+  - sai/a.2.sai
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/bwa/aln
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 51
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/slimfastq
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: true
+    fastq: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/slimfastq
+  why: 'Its own nf-test (''test-slimfastq-single-end'') runs it on these inputs alone: no setup step, no ext.args config. 9 kB of public test data (HEAD checked), one image.'
+- n: 52
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/microphaser/build_reference/test
+  args: --snakefile bio/microphaser/build_reference/test/Snakefile
+  targets:
+  - out/peptides.bin
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/microphaser/build_reference
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 53
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/spring/compress
+  version: 0.0.0-c87ca93
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: true
+    fastq1: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz
+    fastq2: []
+  source: https://github.com/nf-core/modules/tree/c87ca93/modules/nf-core/spring/compress
+  why: 'Its own nf-test (''test-spring-compress-single-end'') runs it on these inputs alone: no setup step, no ext.args config. 9 kB of public test data (HEAD checked), one image.'
+- n: 54
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/cooltools/genome/binnify/test
+  args: --snakefile bio/cooltools/genome/binnify/test/Snakefile
+  targets:
+  - hg38_1000000_bins.bed
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/cooltools/genome/binnify
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 55
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/yak/count
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: true
+    fastq: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/yak/count
+  why: 'Its own nf-test (''sarscov2 - Illumina - se'') runs it on these inputs alone: no setup step, no ext.args config. 9 kB of public test data (HEAD checked), one image.'
+- n: 56
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/genefuse/test
+  args: --snakefile bio/genefuse/test/Snakefile
+  targets:
+  - a_fusions.txt
+  - a_genefuse_report.html
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/genefuse
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 57
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/mtnucratio
+  version: 0.0.0-070dd87
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.single_end.sorted.bam
+    mt_id: mt_id
+  source: https://github.com/nf-core/modules/tree/070dd87/modules/nf-core/mtnucratio
+  why: 'Its own nf-test (''test-mtnucratio'') runs it on these inputs alone: no setup step, no ext.args config. 10 kB of public test data (HEAD checked), one image.'
+- n: 58
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/hmmer/jackhmmer/test
+  args: --snakefile bio/hmmer/jackhmmer/test/Snakefile
+  targets:
+  - test-prot-tbl.txt
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/hmmer/jackhmmer
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 59
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/last/split
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: sarscov.contigs.genome
+    maf: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/alignment/last/contigs.genome.maf.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/last/split
+  why: 'Its own nf-test (''sarscov2 - contigs_genome'') runs it on these inputs alone: no setup step, no ext.args config. 10 kB of public test data (HEAD checked), one image.'
+- n: 60
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/deeptools/plotpca/test
+  args: --snakefile bio/deeptools/plotpca/test/Snakefile
+  targets:
+  - pca.svg
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/deeptools/plotpca
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 61
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/bamstats/generalstats
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.single_end.bam
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/bamstats/generalstats
+  why: 'Its own nf-test (''sarscov2 - bam'') runs it on these inputs alone: no setup step, no ext.args config. 10 kB of public test data (HEAD checked), one image.'
+- n: 62
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/rseqc/infer_experiment/test
+  args: --snakefile bio/rseqc/infer_experiment/test/Snakefile
+  targets:
+  - a.experiment.txt
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/rseqc/infer_experiment
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 63
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/wisecondorx/convert
+  version: 0.0.0-b5e7d87
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.single_end.sorted.bam
+    bai: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.single_end.sorted.bam.bai
+    meta2: {}
+    fasta: []
+    meta3: {}
+    fasta_fai: []
+  source: https://github.com/nf-core/modules/tree/b5e7d87/modules/nf-core/wisecondorx/convert
+  why: 'Its own nf-test (''sarscov2 - bam, bai, [], []'') runs it on these inputs alone: no setup step, no ext.args config. 10 kB of public test data (HEAD checked), one image.'
+- n: 64
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/mtnucratio/test
+  args: --snakefile bio/mtnucratio/test/Snakefile
+  targets:
+  - ratio.txt
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/mtnucratio
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 65
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/find/unpigz
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: true
+    files_in:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.gff3.gz
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/alignment/last/contigs.genome.maf.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/find/unpigz
+  why: 'Its own nf-test (''test_unpigz_success'') runs it on these inputs alone: no setup step, no ext.args config. 11 kB of public test data (HEAD checked), one image.'
+- n: 66
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/ragtag/correction/test
+  args: --snakefile bio/ragtag/correction/test/Snakefile
+  targets:
+  - query_corrected_reference/ragtag.correct.fasta
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/ragtag/correction
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 67
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/purgedups/pbcstat
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    paf_alignment: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.paf
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/purgedups/pbcstat
+  why: 'Its own nf-test (''purgedups-pbcstat'') runs it on these inputs alone: no setup step, no ext.args config. 11 kB of public test data (HEAD checked), one image.'
+- n: 68
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/hap.py/pre.py/test
+  args: --snakefile bio/hap.py/pre.py/test/Snakefile
+  targets:
+  - normalized/variants.vcf
+  - normalized/variants.vcf.gz
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/hap.py/pre.py
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 69
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/minia
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    reads:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_interleaved.fastq.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/minia
+  why: 'Its own nf-test (''sarscov2 - fastq - se'') runs it on these inputs alone: no setup step, no ext.args config. 16 kB of public test data (HEAD checked), one image.'
+- n: 70
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/pandora/index/test
+  args: --snakefile bio/pandora/index/test/Snakefile
+  targets:
+  - rpsL/prg.fa.k15.w14.idx
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/pandora/index
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 71
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/ragtag/patch
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    target: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta.gz
+    meta2: {}
+    query: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta.gz
+    meta3: {}
+    exclude: []
+    meta4: {}
+    skip: []
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/ragtag/patch
+  why: 'Its own nf-test (''A. thaliana Col-0 test data - ragtag - patch'') runs it on these inputs alone: no setup step, no ext.args config. 17 kB of public test data (HEAD checked), one image.'
+- n: 72
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/vcf2maf/vcf2maf/test
+  args: --snakefile bio/vcf2maf/vcf2maf/test/Snakefile
+  targets:
+  - small.maf
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/vcf2maf/vcf2maf
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 73
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/s4pred/runmodel
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/proteome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/s4pred/runmodel
+  why: 'Its own nf-test (''sarscov2 - proteome - fasta'') runs it on these inputs alone: no setup step, no ext.args config. 18 kB of public test data (HEAD checked), one image.'
+- n: 74
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/strelka/germline/test
+  args: --snakefile bio/strelka/germline/test/Snakefile
+  targets:
+  - strelka/a.vcf.gz
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/strelka/germline
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 75
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/kaiju/mkfmi
+  version: 0.0.0-5eae6c7
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: true
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/proteome.fasta
+    nodes_dmp: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/delete_me/kaiju/nodes.dmp
+    names_dmp: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/delete_me/kaiju/names.dmp
+    keep_intermediate: false
+  source: https://github.com/nf-core/modules/tree/5eae6c7/modules/nf-core/kaiju/mkfmi
+  why: 'Its own nf-test (''sarscov2 - proteome - fasta'') runs it on these inputs alone: no setup step, no ext.args config. 18 kB of public test data (HEAD checked), one image.'
+- n: 76
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/fasttree/test
+  args: --snakefile bio/fasttree/test/Snakefile
+  targets:
+  - test-proteins.nwk
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/fasttree
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 77
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/abyss/abysspe
+  version: 0.0.0-b4734e6
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    reads:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_2.fastq.gz
+    merged: []
+    kmersize: 21
+  source: https://github.com/nf-core/modules/tree/b4734e6/modules/nf-core/abyss/abysspe
+  why: 'Its own nf-test (''sarscov2 - fastq - pe only'') runs it on these inputs alone: no setup step, no ext.args config. 18 kB of public test data (HEAD checked), one image.'
+- n: 78
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/ngsbits/sampleancestry/test
+  args: --snakefile bio/ngsbits/sampleancestry/test/Snakefile
+  targets:
+  - ancestry.tsv
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/ngsbits/sampleancestry
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 79
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/fairy/sketch
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    reads:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_2.fastq.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/fairy/sketch
+  why: 'Its own nf-test (''sarscov2 - illumina paired-end [fastq_gz] - bcsp sketch'') runs it on these inputs alone: no setup step, no ext.args config. 18 kB of public test data (HEAD checked), one image.'
+- n: 80
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/ngs-disambiguate/test
+  args: --snakefile bio/ngs-disambiguate/test/Snakefile
+  targets:
+  - disambiguate/s1.graft.ambiguous.bam
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/ngs-disambiguate
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 81
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/kmergenie
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    reads:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_2.fastq.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/kmergenie
+  why: 'Its own nf-test (''test-kmergenie-sarscov2-illumina'') runs it on these inputs alone: no setup step, no ext.args config. 18 kB of public test data (HEAD checked), one image.'
+- n: 82
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/kallisto/index/test
+  args: --snakefile bio/kallisto/index/test/Snakefile
+  targets:
+  - transcriptome.idx
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/kallisto/index
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 83
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/mash/sketch
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    reads:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_2.fastq.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/mash/sketch
+  why: 'Its own nf-test (''sarscov2 - illumina - fastq_gz'') runs it on these inputs alone: no setup step, no ext.args config. 18 kB of public test data (HEAD checked), one image.'
+- n: 84
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/pyroe/idtoname/test
+  args: --snakefile bio/pyroe/idtoname/test/Snakefile
+  targets:
+  - id2name.gtf.tsv
+  - id2name.gff3.tsv
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/pyroe/idtoname
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 85
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/ngmerge
+  version: 0.0.0-04f6a7b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    reads:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_2.fastq.gz
+  source: https://github.com/nf-core/modules/tree/04f6a7b/modules/nf-core/ngmerge
+  why: 'Its own nf-test (''test-ngmerge'') runs it on these inputs alone: no setup step, no ext.args config. 18 kB of public test data (HEAD checked), one image.'
+- n: 86
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/salsa2/test
+  args: --snakefile bio/salsa2/test/Snakefile
+  targets:
+  - out/a.agp
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/salsa2
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 87
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/pear
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    reads:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_2.fastq.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/pear
+  why: 'Its own nf-test (''sarscov2 - [fastq_gz_1, fastq_gz_2]'') runs it on these inputs alone: no setup step, no ext.args config. 18 kB of public test data (HEAD checked), one image.'
+- n: 88
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/vcftools/filter/test
+  args: --snakefile bio/vcftools/filter/test/Snakefile
+  targets:
+  - sample.filtered.vcf
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/vcftools/filter
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 89
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/shasum
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    files:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_2.fastq.gz
+    as_separate_files: true
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/shasum
+  why: 'Its own nf-test (''test-shasum, separate'') runs it on these inputs alone: no setup step, no ext.args config. 18 kB of public test data (HEAD checked), one image.'
+- n: 90
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/barrnap/test
+  args: --snakefile bio/barrnap/test/Snakefile
+  targets:
+  - mitochondria.gff
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/barrnap
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 91
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/seqkit/head
+  version: 0.0.0-1b655c6
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fastqs:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test2_1.fastq.gz
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test2_2.fastq.gz
+    seq_count: 100
+  source: https://github.com/nf-core/modules/tree/1b655c6/modules/nf-core/seqkit/head
+  why: 'Its own nf-test (''sarscov2 - paired fastq.gz'') runs it on these inputs alone: no setup step, no ext.args config. 18 kB of public test data (HEAD checked), one image.'
+- n: 92
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/bgzip/test
+  args: --snakefile bio/bgzip/test/Snakefile
+  targets:
+  - test.vcf.gz
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/bgzip
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 2 kB of test data in the repository.
+- n: 93
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/tobias/scorebigwig
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    signal: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bigwig/test.bigwig
+    regions: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bed/test.bed
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/tobias/scorebigwig
+  why: 'Its own nf-test (''sarscov2 - bigwig'') runs it on these inputs alone: no setup step, no ext.args config. 19 kB of public test data (HEAD checked), one image.'
+- n: 94
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/wgsim/test
+  args: --snakefile bio/wgsim/test/Snakefile
+  targets:
+  - reads/1.fq
+  - reads/2.fq
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/wgsim
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 2 kB of test data in the repository.
+- n: 95
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/variantbam
+  version: 0.0.0-550a039
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam
+  source: https://github.com/nf-core/modules/tree/550a039/modules/nf-core/variantbam
+  why: 'Its own nf-test (''sarscov2 - bam'') runs it on these inputs alone: no setup step, no ext.args config. 19 kB of public test data (HEAD checked), one image.'
+- n: 96
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/mageckflute/fluterra/test
+  args: --snakefile bio/mageckflute/fluterra/test/Snakefile
+  targets:
+  - test_mageck_flute_rra
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/mageckflute/fluterra
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 2 kB of test data in the repository.
+- n: 97
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/fastcov
+  version: 0.0.0-04f6a7b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    bam:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data//genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam
+    index:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data//genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam.bai
+    file_ext: png
+  source: https://github.com/nf-core/modules/tree/04f6a7b/modules/nf-core/fastcov
+  why: 'Its own nf-test (''sarscov2 - bam'') runs it on these inputs alone: no setup step, no ext.args config. 19 kB of public test data (HEAD checked), one image.'
+- n: 98
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/subread/featurecounts/test
+  args: --snakefile bio/subread/featurecounts/test/Snakefile
+  targets:
+  - results/a.featureCounts
+  - results/a.featureCounts.summary
+  - results/a.featureCounts.jcounts
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/subread/featurecounts
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 2 kB of test data in the repository.
+- n: 99
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/metabat2/jgisummarizebamcontigdepths
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam
+    bai: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam.bai
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/metabat2/jgisummarizebamcontigdepths
+  why: 'Its own nf-test (''test-metabat2-jgisummarizebamcontigdepths'') runs it on these inputs alone: no setup step, no ext.args config. 19 kB of public test data (HEAD checked), one image.'
+- n: 100
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/nonpareil/plot/test
+  args: --snakefile bio/nonpareil/plot/test/Snakefile
+  targets:
+  - results/a.pdf
+  - results/b.pdf
+  - results/c.pdf
+  - results/d.pdf
+  - results/a.nomodel.pdf
+  - results/b.nomodel.pdf
+  - results/c.nomodel.pdf
+  - results/d.nomodel.pdf
+  - results/samples.pdf
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/nonpareil/plot
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 7 kB of test data in the repository.
+- n: 101
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/telomerehunter2
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam
+    bai: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam.bai
+    banding_file: []
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/telomerehunter2
+  why: 'Its own nf-test (''sarscov2 - bam'') runs it on these inputs alone: no setup step, no ext.args config. 19 kB of public test data (HEAD checked), one image.'
+- n: 102
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/galah/test
+  args: --snakefile bio/galah/test/Snakefile
+  targets:
+  - results.fas.tsv
+  - results.fas.list
+  - results.fas_list.tsv
+  - results.fas_list.list
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/galah
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 11 kB of test data in the repository.
+- n: 103
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/umitools/prepareforrsem
+  version: 0.0.0-c87ca93
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam
+    bai: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam.bai
+  source: https://github.com/nf-core/modules/tree/c87ca93/modules/nf-core/umitools/prepareforrsem
+  why: 'Its own nf-test (''sarscov2 - bam'') runs it on these inputs alone: no setup step, no ext.args config. 19 kB of public test data (HEAD checked), one image.'
+- n: 104
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/prosolo/control-fdr/test
+  args: --snakefile bio/prosolo/control-fdr/test/Snakefile
+  targets:
+  - fdr_control/single_cell.bulk.prosolo.fdr.bcf
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/prosolo/control-fdr
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 12 kB of test data in the repository.
+- n: 105
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/bamclipper
+  version: 0.0.0-f3a7fb3
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: MT192765.1
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam
+    bai: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam.bai
+    bedpe: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/bed/test.bedpe
+  source: https://github.com/nf-core/modules/tree/f3a7fb3/modules/nf-core/bamclipper
+  why: 'Its own nf-test (''SarsCov2 - [BAM, BEDPE]'') runs it on these inputs alone: no setup step, no ext.args config. 19 kB of public test data (HEAD checked), one image.'
+- n: 106
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/genomescope/test
+  args: --snakefile bio/genomescope/test/Snakefile
+  targets:
+  - a/model.txt
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/genomescope
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 14 kB of test data in the repository.
+- n: 107
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/ivar/trim
+  version: 0.0.0-3c23b0c
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam
+    bai: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam.bai
+    bed: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/bed/test.bed
+  source: https://github.com/nf-core/modules/tree/3c23b0c/modules/nf-core/ivar/trim
+  why: 'Its own nf-test (''test-ivar-trim'') runs it on these inputs alone: no setup step, no ext.args config. 20 kB of public test data (HEAD checked), one image.'
+- n: 108
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/rbt/csvreport/test
+  args: --snakefile bio/rbt/csvreport/test/Snakefile
+  targets:
+  - qc_data
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/rbt/csvreport
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 16 kB of test data in the repository.
+- n: 109
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/bamtools/stats
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.bam
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/bamtools/stats
+  why: 'Its own nf-test (''test-bamtools-stats'') runs it on these inputs alone: no setup step, no ext.args config. 20 kB of public test data (HEAD checked), one image.'
+- n: 110
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/cnvkit/antitarget/test
+  args: --snakefile bio/cnvkit/antitarget/test/Snakefile
+  targets:
+  - test.antitarget.bed
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/cnvkit/antitarget
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 43 kB of test data in the repository.
+- n: 111
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/bamutil/trimbam
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.bam
+    trim_left: 2
+    trim_right: 2
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/bamutil/trimbam
+  why: 'Its own nf-test (''test-bamutil-trimbam'') runs it on these inputs alone: no setup step, no ext.args config. 20 kB of public test data (HEAD checked), one image.'
+- n: 112
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/biobambam2/bamsormadup/test
+  args: --snakefile bio/biobambam2/bamsormadup/test/Snakefile
+  targets:
+  - dedup/a.bam
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/biobambam2/bamsormadup
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 65 kB of test data in the repository.
+- n: 113
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/biobambam/bammarkduplicates2
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.bam
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/biobambam/bammarkduplicates2
+  why: 'Its own nf-test (''test-biobambam-bammarkduplicates2'') runs it on these inputs alone: no setup step, no ext.args config. 20 kB of public test data (HEAD checked), one image.'
+- n: 114
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/whatshap/haplotag/test
+  args: --snakefile bio/whatshap/haplotag/test/Snakefile
+  targets:
+  - alignment.phased.bam
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/whatshap/haplotag
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 119 kB of test data in the repository.
+- n: 115
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/gatk4/revertsam
+  version: 0.0.0-5eae6c7
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.bam
+  source: https://github.com/nf-core/modules/tree/5eae6c7/modules/nf-core/gatk4/revertsam
+  why: 'Its own nf-test (''test-gatk4-revertsam'') runs it on these inputs alone: no setup step, no ext.args config. 20 kB of public test data (HEAD checked), one image.'
+- n: 116
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/pcaexplorer/pcaplot/test
+  args: --snakefile bio/pcaexplorer/pcaplot/test/Snakefile
+  targets:
+  - pca.svg
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/pcaexplorer/pcaplot
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 180 kB of test data in the repository.
+- n: 117
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/preseq/ccurve
+  version: 0.0.0-070dd87
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.bam
+  source: https://github.com/nf-core/modules/tree/070dd87/modules/nf-core/preseq/ccurve
+  why: 'Its own nf-test (''test-preseq-ccurve-single-end'') runs it on these inputs alone: no setup step, no ext.args config. 20 kB of public test data (HEAD checked), one image.'
+- n: 118
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/infernal/cmpress/test
+  args: --snakefile bio/infernal/cmpress/test/Snakefile
+  targets:
+  - test-covariance-model.cm.i1f
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/infernal/cmpress
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 182 kB of test data in the repository.
+- n: 119
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/sambamba/markdup
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.bam
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/sambamba/markdup
+  why: 'Its own nf-test (''test-sambamba-markdup'') runs it on these inputs alone: no setup step, no ext.args config. 20 kB of public test data (HEAD checked), one image.'
+- n: 120
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/mofaflex/training/test
+  args: --snakefile bio/mofaflex/training/test/Snakefile
+  targets:
+  - shrunk_data.h5
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/mofaflex/training
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 202 kB of test data in the repository.
+- n: 121
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/cmseq/polymut
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    bam: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam
+    bai: []
+    gff: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.gff3
+    fasta: []
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/cmseq/polymut
+  why: 'Its own nf-test (''test-cmseq-polymut-1'') runs it on these inputs alone: no setup step, no ext.args config. 22 kB of public test data (HEAD checked), one image.'
+- n: 122
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/rubic/test
+  args: --snakefile bio/rubic/test/Snakefile
+  targets:
+  - out/BRCA/gains.txt
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/rubic
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 252 kB of test data in the repository.
+- n: 123
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/pypolca/run
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    contigs: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta.gz
+    reads:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_1.fastq.gz
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/fastq/test_2.fastq.gz
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/pypolca/run
+  why: 'Its own nf-test (''sarscov2 - fastq,fasta'') runs it on these inputs alone: no setup step, no ext.args config. 27 kB of public test data (HEAD checked), one image.'
+- n: 124
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/bustools/count/test
+  args: --snakefile bio/bustools/count/test/Snakefile
+  targets:
+  - buscount.mtx
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/bustools/count
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 298 kB of test data in the repository.
+- n: 125
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/hgtsite/call
+  version: 0.0.0-5eae6c7
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    alignment: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.bam
+    index: []
+    meta2:
+      id: test
+    classifications: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/metagenome/test_1.kraken2.reads.txt
+    host_taxid: 9606
+    save_bed: true
+    save_vcf: true
+    save_multiqc: true
+  source: https://github.com/nf-core/modules/tree/5eae6c7/modules/nf-core/hgtsite/call
+  why: 'Its own nf-test (''sarscov2 - bam - classifications'') runs it on these inputs alone: no setup step, no ext.args config. 27 kB of public test data (HEAD checked), one image.'
+- n: 126
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/optitype/test
+  args: --snakefile bio/optitype/test/Snakefile
+  targets:
+  - optitype/a_result.tsv
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/optitype
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 352 kB of test data in the repository.
+- n: 127
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/samtools/cat
+  version: 0.0.0-f3a7fb3
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    input_files:
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.paired_end.bam
+    - https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/illumina/bam/test.unaligned.bam
+  source: https://github.com/nf-core/modules/tree/f3a7fb3/modules/nf-core/samtools/cat
+  why: 'Its own nf-test (''bams'') runs it on these inputs alone: no setup step, no ext.args config. 28 kB of public test data (HEAD checked), one image.'
+- n: 128
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/transdecoder/longorfs/test
+  args: --snakefile bio/transdecoder/longorfs/test/Snakefile
+  targets:
+  - test.fa.transdecoder_dir/longest_orfs.pep
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/transdecoder/longorfs
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 384 kB of test data in the repository.
+- n: 129
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/bowtie/build
+  version: 0.0.0-5eae6c7
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: sarscov2
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/5eae6c7/modules/nf-core/bowtie/build
+  why: 'Its own nf-test (''sarscov2 - fasta'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 130
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/pretext/graph/test
+  args: --snakefile bio/pretext/graph/test/Snakefile
+  targets:
+  - a.pretext
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/pretext/graph
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 566 kB of test data in the repository.
+- n: 131
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/bowtie2/build
+  version: 0.0.0-5eae6c7
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/5eae6c7/modules/nf-core/bowtie2/build
+  why: 'Its own nf-test (''Should run without failures'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 132
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/pear/test
+  args: --snakefile bio/pear/test/Snakefile
+  targets:
+  - pear/reads_pear_assembled.fq.gz
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/pear
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 2524 kB of test data in the repository.
+- n: 133
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/brewery/index
+  version: 0.0.0-9fae1b2
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/9fae1b2/modules/nf-core/brewery/index
+  why: 'Its own nf-test (''sarscov2 - fasta'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 134
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/strling/extract/test
+  args: --snakefile bio/strling/extract/test/Snakefile
+  targets:
+  - extract/A.bin
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/strling/extract
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 3158 kB of test data in the repository.
+- n: 135
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/chromap/index
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/chromap/index
+  why: 'Its own nf-test (''sarscov2 - fasta'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 136
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/liftoff/test
+  args: --snakefile bio/liftoff/test/Snakefile
+  targets:
+  - genome_annotation_genome.gff3
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/liftoff
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 5316 kB of test data in the repository.
+- n: 137
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/circularmapper/circulargenerator
+  version: 0.0.0-b6403fd
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    reference: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+    meta2:
+      id: test
+    elongation_factor: 500
+    meta3:
+      id: test
+    target: MT192765.1
+  source: https://github.com/nf-core/modules/tree/b6403fd/modules/nf-core/circularmapper/circulargenerator
+  why: 'Its own nf-test (''sarscov2 - genome_fasta'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 138
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/shovill/test
+  args: --snakefile bio/shovill/test/Snakefile
+  targets:
+  - assembly/input.spades.assembly.fa
+  - assembly/input.spades.contigs.fa
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/shovill
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 6163 kB of test data in the repository.
+- n: 139
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/cobs/classicconstruct
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    input: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/cobs/classicconstruct
+  why: 'Its own nf-test (''sarscov2 - genome - fasta'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 140
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/trim_galore/se/test
+  args: --snakefile bio/trim_galore/se/test/Snakefile
+  targets:
+  - trimmed/a_trimmed.fq.gz
+  - trimmed/a_trimmed.fastq
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/trim_galore/se
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 141
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/coptr/index
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: indexNameExample
+    indexfasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/coptr/index
+  why: 'Its own nf-test (''coptr index with single fastq'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 142
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/bowtie2/build/test
+  args: --snakefile bio/bowtie2/build/test/Snakefile
+  targets:
+  - genome.1.bt2
+  - genome.1.bt2l
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/bowtie2/build
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 143
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/crabz/compress
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    file: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/crabz/compress
+  why: 'Its own nf-test (''sarscov2 - genome - fasta'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 144
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/blast/makeblastdb/test
+  args: --snakefile bio/blast/makeblastdb/test/Snakefile
+  targets:
+  - results/genome.fasta.ndb
+  - results/genome.fasta.nhr
+  - results/genome.fasta.nin
+  - results/genome.fasta.not
+  - results/genome.fasta.nsq
+  - results/genome.fasta.ntf
+  - results/genome.fasta.nto
+  - results/protein.fasta.pdb
+  - results/protein.fasta.phr
+  - results/protein.fasta.pin
+  - results/protein.fasta.pot
+  - results/protein.fasta.psq
+  - results/protein.fasta.ptf
+  - results/protein.fasta.pto
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/blast/makeblastdb
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 145
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/deacon/index
+  version: 0.0.0-59322e9
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/59322e9/modules/nf-core/deacon/index
+  why: 'Its own nf-test (''sarscov2 - fasta'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 146
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/vardict/test
+  args: --snakefile bio/vardict/test/Snakefile
+  targets:
+  - vcf/a.s.vcf
+  - vcf/a.tn.vcf
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/vardict
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 147
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/dragmap/hashtable
+  version: 0.0.0-a98c322
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/a98c322/modules/nf-core/dragmap/hashtable
+  why: 'Its own nf-test (''sarscov2 - fasta'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 148
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/benchmark/chm-eval/test
+  args: --snakefile bio/benchmark/chm-eval/test/Snakefile
+  targets:
+  - chm-eval/calls.summary
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/benchmark/chm-eval
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 4 kB of test data in the repository.
+- n: 149
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/elprep/fastatoelfasta
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/elprep/fastatoelfasta
+  why: 'Its own nf-test (''sarscov2 - fasta'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 150
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/gffread/test
+  args: --snakefile bio/gffread/test/Snakefile
+  targets:
+  - transcripts.fa
+  - proteins.fa
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/gffread
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 4 kB of test data in the repository.
+- n: 151
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/emmtyper
+  version: 0.0.0-04f6a7b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/04f6a7b/modules/nf-core/emmtyper
+  why: 'Its own nf-test (''test-emmtyper'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 152
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/last/lastdb/test
+  args: --snakefile bio/last/lastdb/test/Snakefile
+  targets:
+  - test-transcript.fa.prj
+  - test-protein.fa.prj
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/last/lastdb
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 8 kB of test data in the repository.
+- n: 153
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/falint
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/falint
+  why: 'Its own nf-test (''sarscov2-fasta-valid'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 154
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/preseq/lc_extrap/test
+  args: --snakefile bio/preseq/lc_extrap/test/Snakefile
+  targets:
+  - test_bam/a.lc_extrap
+  - test_bed/a.lc_extrap
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/preseq/lc_extrap
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 24 kB of test data in the repository.
+- n: 155
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/fastawindows
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/fastawindows
+  why: 'Its own nf-test (''test-fastawindows'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 156
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/ptrimmer/test
+  args: --snakefile bio/ptrimmer/test/Snakefile
+  targets:
+  - ptrimmer_se
+  - ptrimmer_pe
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/ptrimmer
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1902 kB of test data in the repository.
+- n: 157
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/gem2/gemindexer
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/gem2/gemindexer
+  why: 'Its own nf-test (''test_gem2_gemindexer'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 158
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/plass/test
+  args: --snakefile bio/plass/test/Snakefile
+  targets:
+  - plass/prot.fasta
+  - plass/prot_single.fasta
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/plass
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 5051 kB of test data in the repository.
+- n: 159
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/gem3/gem3indexer
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/gem3/gem3indexer
+  why: 'Its own nf-test (''GEM3 INDEX'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 160
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/pbmarkdup/test
+  args: --snakefile bio/pbmarkdup/test/Snakefile
+  targets:
+  - pbmarkdup1.fastq.gz
+  - pbmarkdup2.fastq.gz
+  - pbmarkdup3.fastq.gz
+  - dedup.fastq.gz
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/pbmarkdup
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 161
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/genmap/index
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/genmap/index
+  why: 'Its own nf-test (''test-genmap-index'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 162
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/sequali/test
+  args: --snakefile bio/sequali/test/Snakefile
+  targets:
+  - report/se/a.html
+  - report/se/a.json
+  - report/se/a.adapter.html
+  - report/se/a.adapter.json
+  - report/pe/a.images.html
+  - report/pe/a.images.json
+  - report/pe/a.zip
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/sequali
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 163
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/gfastats
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    assembly: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+    out_fmt: gfa
+    genome_size: ''
+    target: ''
+    meta2: {}
+    agpfile: []
+    meta3: {}
+    include_bed: []
+    meta4: {}
+    exclude_bed: []
+    meta5: {}
+    instructions: []
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/gfastats
+  why: 'Its own nf-test (''test_gfastats_fasta_gfa'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 164
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/enhancedvolcano/test
+  args: --snakefile bio/enhancedvolcano/test/Snakefile
+  targets:
+  - volcano_tsv.png
+  - volcano_csv.svg
+  - volcano_rds.svg
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/enhancedvolcano
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 165
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/graphmap2/index
+  version: 0.0.0-3c23b0c
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/3c23b0c/modules/nf-core/graphmap2/index
+  why: 'Its own nf-test (''test-graphmap2-index'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 166
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/fastp/test
+  args: --snakefile bio/fastp/test/Snakefile
+  targets:
+  - trimmed/se/a.fastq
+  - report/se/a.html
+  - report/se/a.json
+  - trimmed/pe/a.1.fastq
+  - trimmed/pe/a.2.fastq
+  - report/pe/a.html
+  - report/pe/a.json
+  - report/pe_wo_trimming/a.html
+  - report/pe_wo_trimming/a.json
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/fastp
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 1 kB of test data in the repository.
+- n: 167
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/hmmcopy/gccounter
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/hmmcopy/gccounter
+  why: 'Its own nf-test (''sarscov2'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 168
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/sortmerna/test
+  args: --snakefile bio/sortmerna/test/Snakefile
+  targets:
+  - aligned_1.fastq.gz
+  - aligned_interleaved.fastq.gz
+  - unpaired.fastq
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/sortmerna
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 6431 kB of test data in the repository.
+- n: 169
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/jellyfish/count
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+    kmer_length: 7
+    size: 100M
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/jellyfish/count
+  why: 'Its own nf-test (''sarscov2 - fasta'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 170
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/fastaguard/test
+  args: --snakefile bio/fastaguard/test/Snakefile
+  targets:
+  - pass/fastaguard.json
+  - warn/fastaguard.json
+  - fail/fastaguard.json
+  - invalid/fastaguard.json
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/fastaguard
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 2 kB of test data in the repository.
+- n: 171
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/kma/index
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: MT192765.1
+      single_end: false
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/kma/index
+  why: 'Its own nf-test (''sarscov2 - fasta'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 172
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/methyldackel/extract/test
+  args: --snakefile bio/methyldackel/extract/test/Snakefile
+  targets:
+  - cpg.meth.bg
+  - cpg.count.bg
+  - cpg.logit.bg
+  - report.tsv
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/methyldackel/extract
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 21 kB of test data in the repository.
+- n: 173
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/legsta
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+      single_end: false
+    seqs: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/legsta
+  why: 'Its own nf-test (''test-legsta'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 174
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/mapdamage2/test
+  args: --snakefile bio/mapdamage2/test/Snakefile
+  targets:
+  - results/rescale/a.bam
+  - results/all/a.bam
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/mapdamage2
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 69 kB of test data in the repository.
+- n: 175
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/mapad/index
+  version: 0.0.0-070dd87
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/070dd87/modules/nf-core/mapad/index
+  why: 'Its own nf-test (''MAPAD index'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 176
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/gseapy/gsea/test
+  args: --snakefile bio/gseapy/gsea/test/Snakefile
+  targets:
+  - out/enrichr/KEGG_2016
+  - out/gsea/results.csv
+  - out/ssgsea/results.csv
+  - out/prerank/results.csv
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/gseapy/gsea
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 3 kB of test data in the repository.
+- n: 177
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/mcroni
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/mcroni
+  why: 'Its own nf-test (''test-mcroni'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 178
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/ngsderive/test
+  args: --snakefile bio/ngsderive/test/Snakefile
+  targets:
+  - A.readlen.tsv
+  - A.instrument.tsv
+  - A.strandedness.tsv
+  - A.encoding.tsv
+  - A.junctions.tsv
+  - results/junctions/A.rg.bam.junctions.tsv
+  - A.endedness.tsv
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/ngsderive
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 3 kB of test data in the repository.
+- n: 179
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/mdust
+  version: 0.0.0-04f6a7b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/04f6a7b/modules/nf-core/mdust
+  why: 'Its own nf-test (''sarscov2 - fasta'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 180
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/gfatools/test
+  args: --snakefile bio/gfatools/test/Snakefile
+  targets:
+  - a.stat
+  - a.fas
+  - a.bed
+  - a.blacklist
+  - a.bubble
+  - a.asm
+  - a.sql
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/gfatools
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 5349 kB of test data in the repository.
+- n: 181
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/meningotype
+  version: 0.0.0-a89d2ca
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/a89d2ca/modules/nf-core/meningotype
+  why: 'Its own nf-test (''test-meningotype'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 182
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/taxonkit/test
+  args: --snakefile bio/taxonkit/test/Snakefile
+  targets:
+  - out/list/a.txt
+  - out/list/a.json
+  - out/lineage/a.txt
+  - out/reformat/a.txt
+  - out/name2taxid/a.txt
+  - out/filter/a.txt
+  - out/lca/a.txt
+  - out/create-taxdump/a/taxid.map
+  - out/profile2cami/a.txt
+  - out/cami_filter/a.tsv
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/taxonkit
+  why: Upstream's test_wrappers.py runs this test with these targets. 1 conda package(s), 62 kB of test data in the repository.
+- n: 183
+  wave: 25
+  kind: module
+  engine: nextflow
+  location: nf-core/minibwa/index
+  version: 0.0.0-6d1763b
+  software: apptainer
+  default_mem_mib: 4096
+  images: 1
+  params:
+    meta:
+      id: test
+    fasta: https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta
+  source: https://github.com/nf-core/modules/tree/6d1763b/modules/nf-core/minibwa/index
+  why: 'Its own nf-test (''sarscov2 - fasta'') runs it on these inputs alone: no setup step, no ext.args config. 30 kB of public test data (HEAD checked), one image.'
+- n: 184
+  wave: 25
+  kind: module
+  engine: snakemake
+  location: snakemake/snakemake-wrappers
+  version: v9.20.1
+  software: conda
+  engine_version: 9.27.2
+  default_mem_mib: 4096
+  directory: bio/pyfastaq/replace_bases/test
+  args: --snakefile bio/pyfastaq/replace_bases/test/Snakefile
+  targets:
+  - sample1.dna.fa
+  source: https://github.com/snakemake/snakemake-wrappers/tree/v9.20.1/bio/pyfastaq/replace_bases
+  why: Upstream's test_wrappers.py runs this test with these targets. 2 conda package(s), 1 kB of test data in the repository.

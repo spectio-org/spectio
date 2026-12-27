@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive the launch values of the corpus round plans (r20, r21, r22) through POST /runs.
+"""Drive the launch values of the corpus round plans (r20 and later) through POST /runs.
 
   python3 drive_plan.py --plan tests/pipelines/real/r22/plan.yaml --socket /tmp/spectio-NNN/spectio.sock \
       --key-file /tmp/spectio-NNN/server.key --out rounds/r22.jsonl --workers 5 --stop-after-h 8 \
@@ -23,6 +23,19 @@ Every row becomes one launch body (api-and-data-model.md §5.6, §5.7, §5.14):
     `engine_packages` as sent; `args`: --snakefile -> workflow.main_script,
     --configfile -> workflow.params_file, --workflow-profile -> workflow.workflow_profile,
     --directory and the `directory` key -> workflow.workdir (`.` and "" omitted).
+  - `kind: module`, Nextflow: `location` is the registry name (nf-core/samtools/sort) and `version`
+    the registry version; the body has `target: {kind: module, version}` and the row's `params`
+    only (no outdir, no custom_config_base: a module run takes no config file, api §5.10). The
+    server needs [features] single_target.
+  - `kind: module`, Snakemake: a wrapper's own test, launched as a pipeline from the wrapper
+    repository (`location` snakemake/snakemake-wrappers, `version` a release tag): args
+    --snakefile <wrapper>/test/Snakefile, `directory` <wrapper>/test, `targets` ->
+    workflow.targets (the files upstream's test_wrappers.py asks for). The test Snakefiles say
+    `wrapper: "master/<wrapper>"`: to run the release's wrapper code, the server needs
+    SPECTIO_ENGINES_EXTRA_ARGS_SNAKEMAKE="--wrapper-prefix file://<dir>/", <dir>/master being a
+    checkout of `version` (as test_wrappers.py does) [to be validated by a run].
+  - A module's result line carries `module` (the registry name or the wrapper path):
+    history.jsonl keys it so, with `"kind": "module"` (greens.py).
   - Both engines: `environment` -> execution_profile (else ds-<software>-el10), `engine_version` as sent,
     `default_mem_mib` -> default_resources.mem_mib, after an args
     `--default-resources mem_mb=<n>` and before the --default-mem-mib fallback.
@@ -82,7 +95,7 @@ LAUNCH_KEYS = frozenset(
         "n", "wave", "kind", "engine", "location", "version", "software", "args", "directory",
         "test_profile", "params", "config", "env", "engine_version", "engine_packages",
         "environment", "default_mem_mib", "set_resources", "process_overrides",
-        "driver_timeout_s", "second_try", "needs_cores",
+        "driver_timeout_s", "second_try", "needs_cores", "targets",
     }
 )
 # args flags mapped to workflow fields; --default-resources mem_mb=<n> maps to default_resources.
@@ -170,8 +183,18 @@ def rows_of(
     return out
 
 
+def module_of(e: dict) -> str:
+    """What a module row runs: the registry name (Nextflow) or the wrapper path (Snakemake)."""
+    if e["engine"] == "nextflow":
+        return e["location"]
+    return str(e.get("directory", "")).removesuffix("/test")
+
+
 def name_of(e: dict) -> str:
-    return f"r{e['wave']}-{e['n']:02d}-{e['location'].rsplit('/', 1)[-1]}"[:60]
+    last = e["location"].rsplit("/", 1)[-1]
+    if e.get("kind") == "module":  # samtools/sort and picard/sort are two modules
+        last = "-".join(module_of(e).split("/")[1:]) or last
+    return f"r{e['wave']}-{e['n']:02d}-{last}"[:60]
 
 
 def config_path(e: dict, config_dir: str | None) -> Path:
@@ -196,6 +219,8 @@ def row_timeout(e: dict, timeout_h: float) -> float:
 def body_of(e: dict, mem_mib: int = 0, config_dir: str | None = None) -> dict:
     """The POST /runs body of one plan row (api §5.6, §5.7, §5.14); $DATA/$CHECKOUT are already
     replaced in `e` by rows_of."""
+    if e.get("kind") == "module" and e["engine"] == "nextflow":
+        return _module_body(e, mem_mib)
     wf: dict = {
         "location": f"https://github.com/{e['location']}.git",
         "revision": e["version"],
@@ -230,9 +255,27 @@ def body_of(e: dict, mem_mib: int = 0, config_dir: str | None = None) -> dict:
         ):
             if (val := option(args, flag)) is not None:
                 wf[field] = val
+        if e.get("targets"):
+            wf["targets"] = e["targets"]
         params = dict(e.get("config") or {})  # api §5.6: the mapping is launch config
         params.update(e.get("params") or {})
         body["params"] = params
+    return _launch_values(e, body, args, mem_mib)
+
+
+def _module_body(e: dict, mem_mib: int) -> dict:
+    """A Nextflow module run (api §5.10): the registry name and version, the module's inputs."""
+    body = {
+        "name": name_of(e),
+        "workflow": {"location": e["location"], "engine": "nextflow"},
+        "target": {"kind": "module", "version": e["version"]},
+        "params": e.get("params") or {},
+    }
+    return _launch_values(e, body, "", mem_mib)
+
+
+def _launch_values(e: dict, body: dict, args: str, mem_mib: int) -> dict:
+    """The values every body takes: compute, engine version, resources."""
     # as round 19: the profile follows the row's software unless the row names one
     body["execution_profile"] = e.get("environment") or f"ds-{e['software']}-el10"
     if e.get("engine_version"):
@@ -296,9 +339,13 @@ def problems(rows: list[dict]) -> list[str]:
         for key in e:
             if key not in LAUNCH_KEYS and key not in NOTE_KEYS:
                 errs.append(f"{where}: key {key!r} is not mapped")
-        if e.get("kind") not in (None, "pipeline"):
-            errs.append(f"{where}: kind {e.get('kind')!r} is not mapped (only 'pipeline')")
         engine = e.get("engine")
+        if e.get("kind") not in (None, "pipeline", "module"):
+            errs.append(f"{where}: kind {e.get('kind')!r} is not mapped (only 'pipeline', 'module')")
+        if e.get("kind") == "module" and engine == "nextflow":
+            for key in ("test_profile", "config", "env", "args", "directory", "targets"):
+                if e.get(key):
+                    errs.append(f"{where}: key {key!r} is not mapped on a Nextflow module")
         if engine not in (None, "nextflow", "snakemake"):
             errs.append(f"{where}: engine {engine!r} is not mapped")
         if (cfg := e.get("config")) is not None:
@@ -337,6 +384,8 @@ def run_row(api: v.Api, e: dict, timeout: float, out: Path, lock: threading.Lock
            "location": e["location"], "version": e["version"],
            "engine_version": e.get("engine_version"), "run_id": None,
            "state": "launch-refused", "failure": None}
+    if e["kind"] == "module":
+        row["module"] = module_of(e)
     status, doc, _ = api.call("POST", f"{v.PROBLEMS}/runs", body, timeout=v.SLOW_S)
     if status in (201, 202) and isinstance(doc, dict):
         row["run_id"] = str(doc.get("id"))

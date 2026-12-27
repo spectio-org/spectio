@@ -21,7 +21,7 @@ import drive_plan as d  # noqa: E402
 from spectio_server.api.runs_write import LaunchIn  # noqa: E402
 
 PLANS = {name: HERE / name / "plan.yaml" for name in ("r20", "r21", "r22")}
-COUNTS = {"r20": 7, "r21": 19, "r22": 45}
+COUNTS = {"r20": 11, "r21": 19, "r22": 45}
 
 
 def smk(**over) -> dict:
@@ -240,6 +240,7 @@ def test_unmappable_flag_or_value_stops():
     assert d.problems([smk(config="full text, not a mapping")])
     assert d.problems([nf(config={"not": "text"})])
     assert d.problems([smk(kind="rule")])
+    assert d.problems([nf(kind="module", test_profile="test")])
 
 
 def test_sdm_must_agree_with_the_rows_software():
@@ -280,3 +281,31 @@ def test_execution_profile_follows_software_unless_the_row_names_one():
     row = {"n": 1, "wave": 1, "engine": "snakemake", "location": "a/b", "version": "1", "software": "conda"}
     assert d.body_of(row)["execution_profile"] == "ds-conda-el10"
     assert d.body_of({**row, "environment": "slurm-conda"})["execution_profile"] == "slurm-conda"
+
+
+def test_nextflow_module_row_runs_the_registry_module():
+    row = {"n": 3, "wave": 25, "kind": "module", "engine": "nextflow", "software": "apptainer",
+           "location": "nf-core/samtools/sort", "version": "0.0.0-abc1234",
+           "params": {"meta": {"id": "test"}, "bam": "https://example.org/a.bam"}}
+    assert d.problems([row]) == []
+    body = d.body_of(row)
+    LaunchIn.model_validate(body)
+    assert body["workflow"] == {"location": "nf-core/samtools/sort", "engine": "nextflow"}
+    assert body["target"] == {"kind": "module", "version": "0.0.0-abc1234"}
+    assert body["params"] == row["params"]  # no outdir, no custom_config_base
+    assert body["name"] == "r25-03-samtools-sort"
+
+
+def test_snakemake_module_row_runs_the_wrapper_test():
+    row = smk(kind="module", location="snakemake/snakemake-wrappers", version="v9.20.1",
+              directory="bio/samtools/sort/test", targets=["mapped/a.sorted.bam"],
+              args="--snakefile bio/samtools/sort/test/Snakefile")
+    assert d.problems([row]) == []
+    body = d.body_of(row)
+    LaunchIn.model_validate(body)
+    wf = body["workflow"]
+    assert wf["main_script"] == "bio/samtools/sort/test/Snakefile"
+    assert wf["workdir"] == "bio/samtools/sort/test"
+    assert wf["targets"] == ["mapped/a.sorted.bam"]
+    assert body["name"] == "r22-01-samtools-sort"
+    assert d.module_of(row) == "bio/samtools/sort"
