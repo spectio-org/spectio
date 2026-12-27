@@ -21,6 +21,7 @@ else `/` stays this plain page and says why (`static`), behind the session too.
 import os
 import pwd
 import shutil
+import time
 from datetime import timedelta
 from functools import partial
 from importlib.metadata import version
@@ -41,6 +42,7 @@ from spectio_server import authz, health, metrics, runner_routes, static, target
 from spectio_server.api import (
     admin_audit,
     admin_groups,
+    admin_health,
     admin_users,
     browse_paths,
     browser,
@@ -178,6 +180,8 @@ def create_app(
         openapi_url=None,
     )
     app.state.settings = settings
+    app.state.started = time.monotonic()  # admin §3.5: the runners' grace after a start
+    app.state.health_pools = {}  # admin §3.5: one per check that may hang
     app.state.writer = writer
     # api §5.16: the background preparations of the runs `POST /runs` answered `202` for
     app.state.preparing = Preparing(writer)
@@ -343,6 +347,7 @@ def create_app(
             admin_groups,
             admin_audit,
             admin_users,
+            admin_health,
             cluster,
             targets,
             me,

@@ -483,6 +483,21 @@ class AdminUserList(BaseModel):
     items: list[AdminUser]
 
 
+class HealthCheck(BaseModel):
+    """One check of the server about itself (admin §3.5). `unknown`: it could not be made."""
+
+    id: str
+    name: str
+    state: Literal["ok", "warning", "error", "unknown"]
+    summary: str
+    action: str | None  # what to do; null when `ok`
+    checked_at: str
+
+
+class AdminHealth(BaseModel):
+    checks: list[HealthCheck]
+
+
 class AuditEntry(BaseModel):
     """One row of the audit log (P4 §1): who did what to which object, when. The diff is
     redacted data — names, IDs, counts — never a secret."""

@@ -44,6 +44,11 @@ class Writer:
         )
         self._thread.start()
 
+    @property
+    def alive(self) -> bool:
+        """The writer thread still takes jobs (admin §3.5)."""
+        return self._thread.is_alive()
+
     def submit(self, fn: Callable[[Connection], T]) -> "Future[T]":
         """Run `fn(conn)` in one transaction on the writer thread; commit unless it raises."""
         future: Future[T] = Future()

@@ -426,6 +426,7 @@ def started(
         fill_thread = threading.Thread(target=filler.run, args=(server.stop,), name="spectio-fill")
         fill_thread.start()
         stack.callback(fill_thread.join)
+        api.state.threads = [thread, gate_thread, fill_thread]  # admin §3.5
         stack.callback(server.stop.set)
         yield server
 

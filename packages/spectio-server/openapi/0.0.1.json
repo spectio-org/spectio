@@ -89,6 +89,22 @@
         "title": "AdminGroupMember",
         "type": "object"
       },
+      "AdminHealth": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/HealthCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "checks"
+        ],
+        "title": "AdminHealth",
+        "type": "object"
+      },
       "AdminRule": {
         "description": "One rule of layer 4: Free, Bounded (a maximum, an allowed list or both) or Locked.",
         "properties": {
@@ -3751,6 +3767,58 @@
           "checked"
         ],
         "title": "Head",
+        "type": "object"
+      },
+      "HealthCheck": {
+        "description": "One check of the server about itself (admin \u00a73.5). `unknown`: it could not be made.",
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "checked_at": {
+            "title": "Checked At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "warning",
+              "error",
+              "unknown"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state",
+          "summary",
+          "action",
+          "checked_at"
+        ],
+        "title": "HealthCheck",
         "type": "object"
       },
       "InspectIn": {
@@ -11844,6 +11912,24 @@
           }
         },
         "summary": "Add Member"
+      }
+    },
+    "/api/v1/admin/health": {
+      "get": {
+        "operationId": "admin_health_api_v1_admin_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminHealth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Health"
       }
     },
     "/api/v1/admin/users": {
