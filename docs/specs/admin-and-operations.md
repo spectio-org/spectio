@@ -207,10 +207,23 @@ This section owns the ledger's columns and its screen; [`architecture-plugins-an
   - `/health/live`: the process is up;
   - `/health/ready`: database reachable and its schema revision within the range this release supports (not "at head": during a Helm pre-upgrade hook the old pods see a newer revision and would all turn unready at once, §4.3);
   - `/metrics`: Prometheus format.
-- `/health/live` and `/health/ready` are built (2026-11-25): unauthenticated, GET-only, outside the API prefix, `Cache-Control: no-store`, exempt from the session, cross-site and write checks but not the Host allow-list; the all-checks `/health` and `/metrics` are not. The Host allow-list stays on, so a platform probe sends `Host: 127.0.0.1` (or a host the site allows) until the server is served on a non-loopback address.
+- `/health/live` and `/health/ready` are built (2026-11-25): unauthenticated, GET-only, outside the API prefix, `Cache-Control: no-store`, exempt from the session, cross-site and write checks but not the Host allow-list; `/metrics` is not (the all-checks view is `GET /admin/health`, below). The Host allow-list stays on, so a platform probe sends `Host: 127.0.0.1` (or a host the site allows) until the server is served on a non-loopback address.
 - **Metrics** (`/metrics`, Prometheus format): runs by state; gate wait time; background task queue depth and age of the oldest queued task; outbox lag; runner heartbeats (age of the last one per runner); request latency per route template, not per raw path, so label cardinality stays bounded. The Helm chart has an optional `ServiceMonitor`. depictio has no Prometheus, OpenTelemetry or Sentry code and no ServiceMonitor (R8b DEP-T-029). *(decided — Thomas, 2026-10-27, inbox #26)*
 - **Tracing.** The server propagates W3C `traceparent` and its `request_id` on runner commands, and runners log them, so one request can be followed from the API to the runner. *(decided — Thomas, 2026-10-27, inbox #26)*
 - **What depictio checks.** Its Health pane only checks Celery workers and the broker.
+
+**As built (2026-12-27).** `GET {root}/api/v1/admin/health`, instance admins only, and the Health page ([`ui-spec.md`](ui-spec.md) §4.9). It reports only what the server can tell from what it holds. Each check has a fixed `id`, `name`, `state` (`ok`, `warning`, `error`, `unknown`), `summary`, `action` (null when `ok`) and `checked_at`. Checks run beside each other in threads, never on the event loop or as writer jobs; one that reads the database or a file system answers `unknown` after 2 s. No engine or scheduler command is run.
+
+| `id` | Answers | Not `ok` |
+|---|---|---|
+| `database` | time to read the schema revision | error: not readable, not migrated, or older than this release |
+| `background-threads` | the writer and the threads of `spectio serve` | error: one stopped; unknown: the server was not started by `spectio serve` |
+| `database-disk`, `data-disk`, `runs-disk` | free and total space of the file system; quotas are not read | warning under 10 GiB free, error under 1 GiB *(assumed)*; unknown: cannot be read |
+| `runners` (central mode) | runners offline, revoked and never connected ones left out | warning: some; error: all; unknown: some in the 90 s after a start *(assumed)* |
+| `accounting` (only where `sacct` is on) | whether the last `sacct` call of this process answered | warning: it did not; unknown: none since the start |
+
+- **What an admin can read:** the three directory paths (in the check about each, to know where to free space), sizes, runner counts and thread names. No host, secret, connection string, variable or file content.
+- **Not built:** WAL size, database connections and file-system kind (refused at start when unsafe), file-store quota, task backend, pub/sub, identity providers, plugins, runner version skew and clock offset, backup age, TLS certificate, outbox, engine bridges. None of them is shown.
 
 ## 4. Instance
 

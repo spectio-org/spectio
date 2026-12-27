@@ -448,6 +448,17 @@ const RUNNERS = [
   ["rnr_3", "gpu-01", "0.0.2", true, "usr_lena"],
 ].map(([id, host, version, online, owner_principal_id]) => ({ id, host, version, status: "connected", online, owner_principal_id }));
 
+// one warning and one unknown, as `GET /admin/health` answers
+const HEALTH = [
+  ["database", "Database", "ok", "Answered in 3 ms; its schema is supported.", null],
+  ["background-threads", "Background threads", "ok", "The writer and 3 other threads are running.", null],
+  ["database-disk", "Database disk", "ok", "41.2 GiB free of 100.0 GiB.", null],
+  ["data-disk", "Data directory", "ok", "212.5 GiB free of 500.0 GiB.", null],
+  ["runs-disk", "Runs directory", "ok", "1.4 TiB free of 2.0 TiB.", null],
+  ["runners", "Runners", "warning", "1 of 3 runners offline.", "Ask each owner to start their runner, or revoke it."],
+  ["accounting", "SLURM accounting", "unknown", "sacct has not been asked since the server started.", "It is asked when a SLURM run's tasks are read; check again after one."],
+];
+
 /** `?photo` gives the admin demo's person a picture (a drawn portrait, so the demo needs no image file). */
 const PHOTO = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("photo");
 const PORTRAIT =
@@ -465,6 +476,7 @@ function adminAnswer(path: string): Response | null {
   if (path === "/admin/audit") return json(200, { items: AUDIT, next: null });
   if (path === "/runners") return json(200, { runners: [{ id: "rnr_1", host: "login1", version: "0.0.2", status: "connected", online: true }] });
   if (path === "/admin/runners") return json(200, { runners: RUNNERS });
+  if (path === "/admin/health") return json(200, { checks: HEALTH.map(([id, name, state, summary, action]) => ({ id, name, state, summary, action, checked_at: new Date().toISOString() })) });
   return null;
 }
 const compute = (name: string, over: Record<string, unknown>) => ({

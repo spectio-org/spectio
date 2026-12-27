@@ -655,3 +655,10 @@ def test_rebuilt_queued_run_is_never_launched(settings: Settings, writer: Writer
     assert StoreSink(writer, root).lease_commands() == []
     commands = writer.submit(lambda c: c.execute(select(runner_commands)).all()).result()
     assert commands == []
+
+
+def test_serve_tells_health_its_threads(settings: Settings) -> None:
+    with started(settings) as server:
+        threads = server.uvicorn.config.app.state.threads  # type: ignore[union-attr]
+        assert [t.name for t in threads] == ["spectio-runner", "spectio-gates", "spectio-fill"]
+        assert all(t.is_alive() for t in threads)

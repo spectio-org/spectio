@@ -1942,6 +1942,16 @@ export interface AdminRunnerRow extends RunnerRow {
   owner_principal_id: string;
 }
 export const listAllRunners = (): Promise<{ runners: AdminRunnerRow[] }> => call("/admin/runners");
+/** `GET /admin/health` (admin §3.5): the checks the server can make about itself. */
+export interface HealthCheck {
+  id: string;
+  name: string;
+  state: "ok" | "warning" | "error" | "unknown";
+  summary: string;
+  action: string | null;
+  checked_at: string;
+}
+export const getHealth = (): Promise<{ checks: HealthCheck[] }> => call("/admin/health");
 export const revokeRunner = (id: string): Promise<null> => call(`/runners/${encodeURIComponent(id)}:revoke`, { method: "POST" });
 /** `POST /runners:register-token`: a one-time token for a new runner of the caller's, answered once
  * inside the command to paste on the runner's machine. */

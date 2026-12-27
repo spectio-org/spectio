@@ -359,6 +359,8 @@ class Accounting:
         self._start_thread = start_thread
         self._thread: threading.Thread | None = None
         # told each run's rows as they are answered (the performance measures, api §5.5)
+        # when the last `sacct` call ended and whether it answered (admin §3.5)
+        self.last_call: tuple[float, bool] | None = None
         self.on_rows: Callable[[str, dict[str, SacctRow | None]], None] | None = None
         self.pollers: list[Poller] = []  # stepped with the limiter, on the thread (FU-P3-126)
 
@@ -546,6 +548,7 @@ class Accounting:
         if done is None:
             return False
         ids, found = done
+        self.last_call = time.time(), isinstance(found, dict)
         touched: dict[str, dict[str, SacctRow | None]] = {}
         with self._lock:
             called, self._called = self._called, {}

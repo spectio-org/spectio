@@ -43,7 +43,7 @@ test("an admin sees the Admin link, which opens Users", async () => {
   expect(screen.getByRole("region", { name: "Users" })).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/admin/users");
   const nav = screen.getByRole("navigation", { name: "Administration" });
-  expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Users", "Groups", "Runners", "Audit log"]);
+  expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Users", "Groups", "Runners", "Health", "Audit log"]);
   expect(within(nav).getAllByRole("group")).toHaveLength(2);
   expect(within(nav).getByRole("group", { name: "People" })).toHaveTextContent("UsersGroups");
   expect(within(nav).getByRole("link", { name: "Users" })).toHaveAttribute("aria-current", "page");
@@ -310,13 +310,20 @@ test("Runners: every user's runner with its owner's email, revoked after confirm
       return new Response(null, { status: 204 });
     },
     "/api/v1/admin/runners": () => json(200, { runners }),
+    "/api/v1/admin/health": { checks: [] },
   });
-  app("/admin/runners");
+  const router = app("/admin/runners");
   const user = userEvent.setup();
   const table = await screen.findByRole("table", { name: "Runners" });
   expect(within(table).getByText("Offline")).toBeInTheDocument();
   expect(await within(table).findByText("alice@embl.de")).toBeInTheDocument();
   expect(screen.getByText("0 of 1 online")).toBeInTheDocument();
+  // the old address opens Health at its Runners section, and the nav marks that entry alone
+  expect(router.state.location.pathname).toBe("/admin/health");
+  expect(router.state.location.hash).toBe("runners");
+  const nav = screen.getByRole("navigation", { name: "Administration" });
+  expect(within(nav).getByRole("link", { name: "Runners" })).toHaveAttribute("aria-current", "page");
+  expect(within(nav).getByRole("link", { name: "Health" })).not.toHaveAttribute("aria-current");
   await user.click(screen.getByRole("button", { name: "Revoke login1" }));
   const dialog = await screen.findByRole("dialog", { name: "Revoke this runner?" });
   await user.click(within(dialog).getByRole("button", { name: "Revoke" }));
@@ -348,4 +355,49 @@ test("a revoked runner has nothing left to revoke", async () => {
   const table = await screen.findByRole("table", { name: "Runners" });
   expect(within(table).getByRole("button", { name: "Revoke login1" })).toBeInTheDocument();
   expect(within(table).queryByRole("button", { name: "Revoke old" })).toBeNull();
+});
+
+const CHECK = (id: string, name: string, state: string, summary: string, action: string | null = null) => ({ id, name, state, summary, action, checked_at: "2026-12-27T10:00:00+00:00" });
+const health = (answer: unknown) => admin({ "/api/v1/admin/health": answer, "/api/v1/admin/runners": { runners: [] }, "/api/v1/admin/users": { items: [] } });
+
+test("Health: the overall line, the worst checks first, what to do under the row, Refresh reads again", async () => {
+  const mock = health({
+    checks: [
+      CHECK("database", "Database", "ok", "Answered in 2 ms; its schema is supported."),
+      CHECK("accounting", "SLURM accounting", "unknown", "sacct has not been asked since the server started.", "Check again after one."),
+      CHECK("runs-disk", "Runs directory", "warning", "8.0 GiB free of 1.0 TiB.", "Free space on the file system of /srv/runs."),
+    ],
+  });
+  app("/admin/health");
+  const user = userEvent.setup();
+  const table = await screen.findByRole("table", { name: "Components" });
+  expect(screen.getByText("1 warning, 1 unknown")).toBeInTheDocument();
+  expect(screen.getByText("3 checks · 1 healthy")).toBeInTheDocument();
+  expect(screen.getByText(/^Checked \d+ s ago$/)).toBeInTheDocument();
+  expect(within(table).getAllByRole("rowheader").map((c) => c.textContent)).toEqual(["Runs directory", "SLURM accounting", "Database"]);
+  for (const word of ["Warning", "Unknown", "Healthy"]) expect(within(table).getByText(word)).toBeInTheDocument();
+  expect(screen.queryByText("Free space on the file system of /srv/runs.")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Show details of Runs directory" }));
+  expect(screen.getByText("Free space on the file system of /srv/runs.")).toBeInTheDocument();
+  const reads = () => fetched(mock).filter((u) => u === "/api/v1/admin/health").length;
+  expect(reads()).toBe(1);
+  await user.click(screen.getByRole("button", { name: "Refresh" }));
+  await waitFor(() => expect(reads()).toBe(2));
+});
+
+test("Health: all healthy says so", async () => {
+  health({ checks: [CHECK("database", "Database", "ok", "Answered.")] });
+  app("/admin/health");
+  expect(await screen.findByText("All 1 checks are healthy")).toBeInTheDocument();
+});
+
+test("Health: a failed read says why and is retried", async () => {
+  let fail = true;
+  health(() => (fail ? json(502, { detail: "no answer" }) : json(200, { checks: [CHECK("database", "Database", "error", "The database cannot be read.")] })));
+  app("/admin/health");
+  const user = userEvent.setup();
+  expect(await screen.findByText(/The health checks could not be read\. no answer/)).toBeInTheDocument();
+  fail = false;
+  await user.click(screen.getByRole("button", { name: "Retry" }));
+  expect(await screen.findByText("1 failing")).toBeInTheDocument();
 });

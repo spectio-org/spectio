@@ -17,7 +17,7 @@ import { SectionCard } from "../shell/ui";
 
 // Adapted from depictio depictio/viewer/src/admin/AdminApp.tsx (MIT, same author): the section nav
 // in headed groups, the open section beside it.
-export const ADMIN_GROUPS: { heading: string; pages: { to: string; label: string; icon: IconName }[] }[] = [
+export const ADMIN_GROUPS: { heading: string; pages: { to: string; hash?: string; label: string; icon: IconName }[] }[] = [
   {
     heading: "People",
     pages: [
@@ -28,7 +28,9 @@ export const ADMIN_GROUPS: { heading: string; pages: { to: string; label: string
   {
     heading: "Activity",
     pages: [
-      { to: "/admin/runners", label: "Runners", icon: "terminal" },
+      // ui-spec §4.9: the runners are a section of Health
+      { to: "/admin/health", hash: "runners", label: "Runners", icon: "terminal" },
+      { to: "/admin/health", label: "Health", icon: "pulse" },
       { to: "/admin/audit", label: "Audit log", icon: "history" },
     ],
   },
@@ -45,7 +47,7 @@ function AdminLinks({ onPick }: { onPick?: () => void }) {
             {group.heading}
           </span>
           {group.pages.map((page) => (
-            <Link key={page.to} to={page.to} className="sp-admin-link" onClick={onPick} activeProps={{ "aria-current": "page", "data-status": "active" }}>
+            <Link key={page.label} to={page.to} hash={page.hash} activeOptions={{ includeHash: true }} className="sp-admin-link" onClick={onPick} activeProps={{ "aria-current": "page", "data-status": "active" }}>
               <Icon name={page.icon} />
               {page.label}
             </Link>
@@ -60,9 +62,10 @@ function AdminLinks({ onPick }: { onPick?: () => void }) {
 function AdminNav() {
   const phone = usePhone();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const hash = useRouterState({ select: (s) => s.location.hash });
   const [open, setOpen] = useState(false);
   if (!phone) return <AdminLinks />;
-  const here = ADMIN_GROUPS.flatMap((g) => g.pages.map((p) => ({ ...p, heading: g.heading }))).find((p) => p.to === path);
+  const here = ADMIN_GROUPS.flatMap((g) => g.pages.map((p) => ({ ...p, heading: g.heading }))).find((p) => p.to === path && (p.hash ?? "") === hash);
   return (
     <>
       <Button variant="default" fullWidth justify="space-between" className="sp-admin-navbutton" rightSection={<Icon name="chevronDown" />} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
@@ -77,8 +80,8 @@ function AdminNav() {
 
 const SUB = "People, activity and runners of this instance";
 
-/** The shell, and the one card of the section: its title names the page in the crumbs and the tab. */
-export function AdminPage({ title, sub, icon, children }: { title: string; sub: string; icon: IconName; children: ReactNode }) {
+/** The shell, and the one card of the section (or the page's own `cards`): its title names the page in the crumbs and the tab. */
+export function AdminPage({ title, sub, icon, cards, children }: { title: string; sub?: string; icon: IconName; /** The page draws its own cards. */ cards?: boolean; children: ReactNode }) {
   const { ready } = useWho();
   const admin = useIsAdmin();
   const phone = usePhone();
@@ -97,9 +100,13 @@ export function AdminPage({ title, sub, icon, children }: { title: string; sub: 
         <div className="sp-admin-layout">
           <AdminNav />
           <div className="sp-admin-body">
-            <SectionCard title={title} description={sub} icon={icon} section="home" collapsible={!phone}>
-              {children}
-            </SectionCard>
+            {cards ? (
+              children
+            ) : (
+              <SectionCard title={title} description={sub} icon={icon} section="home" collapsible={!phone}>
+                {children}
+              </SectionCard>
+            )}
           </div>
         </div>
       )}

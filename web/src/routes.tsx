@@ -15,7 +15,7 @@ import { type WorkRoot, getExecutionProfile, listComputes, listGates } from "./a
 import { AboutPage } from "./about/AboutPage";
 import { AuditPage } from "./admin/AuditPage";
 import { GroupsPage } from "./admin/GroupsPage";
-import { RunnersPage } from "./admin/RunnersPage";
+import { HealthPage } from "./admin/HealthPage";
 import { UsersPage } from "./admin/UsersPage";
 import { CatalogEntryPage, CatalogPage, useToList } from "./catalog/CatalogPage";
 import { PipelinePage, pipelineSearch } from "./catalog/PipelinePage";
@@ -373,7 +373,14 @@ const routes = [
   createRoute({ getParentRoute: () => root, path: "/admin/users", component: UsersPage }),
   createRoute({ getParentRoute: () => root, path: "/admin/groups", component: GroupsPage }),
   createRoute({ getParentRoute: () => root, path: "/admin/audit", component: AuditPage }),
-  createRoute({ getParentRoute: () => root, path: "/admin/runners", component: RunnersPage }),
+  createRoute({ getParentRoute: () => root, path: "/admin/health", component: HealthPage }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/admin/runners",
+    beforeLoad: () => {
+      throw redirect({ to: "/admin/health", hash: "runners" });
+    },
+  }),
 ];
 
 const routeTree = root.addChildren(routes);

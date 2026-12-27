@@ -154,6 +154,54 @@
     flex: 1 1 100%;
   }
 }
+/* Health: the overall line, then its cards */
+.sp-health {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+.sp-health-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-well);
+}
+.sp-health-line[data-state="ok"] {
+  background: var(--sp-state-succeeded-bg);
+  color: var(--sp-state-succeeded-fg);
+}
+.sp-health-line[data-state="warning"] {
+  background: var(--sp-state-review-bg);
+  color: var(--sp-state-review-fg);
+}
+.sp-health-line[data-state="error"] {
+  background: var(--sp-state-failed-bg);
+  color: var(--sp-state-failed-fg);
+}
+.sp-health-verdict {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+.sp-health-verdict strong {
+  display: block;
+}
+.sp-health-see {
+  align-self: flex-start;
+}
+.sp-health-checked {
+  font-size: var(--mantine-font-size-sm);
+}
+@media (max-width: 767.98px) {
+  .sp-admin .sp-health .sp-sc-head {
+    display: flex;
+  }
+  .sp-health-line > .mantine-Button-root {
+    min-height: 44px;
+  }
+}
 .sp-admin-form {
   display: flex;
   flex-wrap: wrap;
