@@ -6,6 +6,7 @@ import {
   type LogSource,
   type Page,
   type Process,
+  type Run,
   type RunDetail,
   type ServerVersion,
   type Stage,
@@ -979,7 +980,7 @@ export function NotFound({ run = true }: { run?: boolean }) {
 }
 
 /** Cancel's confirm (LiteCancelDialog; UX-PAR-29): what stops, and how, for this server's executor. */
-function CancelDialog({ run, server, opened, onClose, onConfirm }: { run: RunDetail; server: ServerVersion | null; opened: boolean; onClose: () => void; onConfirm: () => void }) {
+export function CancelDialog({ run, server, opened, onClose, onConfirm }: { run: Run; server: ServerVersion | null; opened: boolean; onClose: () => void; onConfirm: () => void }) {
   const local = server?.executor === "local";
   const w = words(run.workflow.engine);
   const running = sum(run.task_counts, "running");

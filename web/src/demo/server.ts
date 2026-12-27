@@ -37,6 +37,20 @@ export const isPaused = () => state.paused;
 
 const sims = (): Record<string, Sim> => ({ [LIVE]: state.live, [DONE]: state.done });
 
+/** The environment a demo run was launched in: a SLURM partition, or the server's own machine. */
+const environment = (partition: string | null) => ({
+  name: partition ? "embl-slurm" : "local",
+  label: partition ? "EMBL SLURM" : "This machine",
+  executor: partition ? "slurm" : "local",
+  slurm: partition ? { partition, account: null, time_min: null, mem_mib: null } : null,
+  local: null,
+  software: null,
+  apptainer_args: null,
+  compute: null,
+  execution_profile: null,
+  state: "recorded",
+});
+
 function runOf(id: string): Record<string, unknown> | null {
   if (id === SMK) return SMK_RUN;
   if (EARLIER[id]) return earlierRun(id);
@@ -49,6 +63,8 @@ function runOf(id: string): Record<string, unknown> | null {
     name: id === LIVE ? "rnaseq-ko-vs-wt" : "rnaseq-ko-vs-wt-previous",
     state: end === null ? "running" : "succeeded",
     origin: "ui",
+    environment: environment("htc-el8"),
+    pinned: id === LIVE,
     created_at: iso(sim, -5),
     started_at: iso(sim, 0),
     ended_at: end === null ? null : iso(sim, end),
@@ -162,20 +178,20 @@ const CATALOG = [
 ];
 
 /** Earlier runs of catalog pipelines, so the Launchpad's "Launch again" and Last run have something to show. */
-const EARLIER: Record<string, { name: string; hours: number; state: string; engine: string; location: string; wname: string | null; version: string }> = {
-  run_01JCDE7M0RN5Q2P3R5S7T9V1W4: { name: "tumour-normal-batch2", hours: 30, state: "succeeded", engine: "nextflow", location: "https://github.com/nf-core/sarek", wname: "nf-core/sarek", version: "3.4.2" },
-  run_01JCDE7M0RN5Q2P3R5S7T9V1W5: { name: "strandseq-rpe1", hours: 52, state: "failed", engine: "snakemake", location: "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", wname: "mosaicatcher-pipeline", version: "v2.3.1" },
-  run_01JCDE7M0RN5Q2P3R5S7T9V1W6: { name: "methyl-pilot", hours: 200, state: "succeeded", engine: "nextflow", location: "nf-core/methylseq", wname: "nf-core/methylseq", version: "2.6.0" },
+const EARLIER: Record<string, { name: string; hours: number; state: string; engine: string; location: string; wname: string | null; version: string; partition: string | null; target?: Record<string, unknown> }> = {
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W4: { name: "tumour-normal-batch2", hours: 30, state: "succeeded", engine: "nextflow", location: "https://github.com/nf-core/sarek", wname: "nf-core/sarek", version: "3.4.2", partition: "bigmem" },
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W5: { name: "strandseq-rpe1", hours: 52, state: "failed", engine: "snakemake", location: "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", wname: "mosaicatcher-pipeline", version: "v2.3.1", partition: null, target: { kind: "rule", name: "qc_report", version: null, hash: null, source: null, path: null, flag: "target", more: 0, checksum_changed: null } },
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W6: { name: "methyl-pilot", hours: 200, state: "succeeded", engine: "nextflow", location: "nf-core/methylseq", wname: "nf-core/methylseq", version: "2.6.0", partition: "htc-el8", target: { kind: "module", name: "nf-core/fastqc", version: "0.0.0-6d1763b", hash: null, source: "registry", path: null, flag: null, more: 0, checksum_changed: true } },
 };
 function earlierRun(id: string): Record<string, unknown> | null {
   const e = EARLIER[id];
   if (!e) return null;
   const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
   return {
-    id, name: e.name, state: e.state, origin: "ui", created_at: at(e.hours), started_at: at(e.hours), ended_at: at(e.hours - 1),
+    id, name: e.name, state: e.state, origin: "ui", environment: environment(e.partition), target: e.target ?? null, created_at: at(e.hours), started_at: at(e.hours), ended_at: at(e.hours - 1),
     workflow: { engine: e.engine, engine_version: e.engine === "nextflow" ? "26.10.4" : "9.27.1", location: e.location, name: e.wname, version: e.version },
     profiles: e.engine === "nextflow" ? ["singularity"] : [],
-    failure: e.state === "failed" ? { kind: "task", detail: "A rule failed (exit 1)." } : null,
+    failure: e.state === "failed" ? { class: "oom", message: "A rule ran out of memory (exit 137)." } : null,
     head: { session: null, node: "login1", alive: false, exit_code: e.state === "failed" ? 1 : 0, checked: true },
     task_counts: { succeeded: 12 },
     summary: { tasks: { done: 12, total: 12, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" },
