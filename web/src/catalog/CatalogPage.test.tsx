@@ -24,7 +24,7 @@ const entry = (name: string, over: Record<string, unknown> = {}) => ({
 });
 const list = (items: unknown[], state = "ok", detail: string | null = null) => ({ items, file: { path: PATH, state, detail } });
 const ITEMS = [
-  entry("liver-qc", { label: "Liver time course QC", engine: "snakemake", location: "/g/demo-lab/pipelines/liver-tc-qc", revision: null, profile: "slurm", params_file: "config/liver.yaml" }),
+  entry("liver-qc", { label: "Liver time course QC", engine: "snakemake", location: "/shared/demo-lab/pipelines/liver-tc-qc", revision: null, profile: "slurm", params_file: "config/liver.yaml" }),
   entry("rnaseq-test", { profile: "test", params_file: "conf/test.yaml" }),
   entry("strandseq-qc", { label: "Strand-seq QC", engine: "snakemake", location: "ssh://git@git.demo-lab.org/mylab/strandseq-qc.git", revision: "v1.4.0" }),
 ];
@@ -96,7 +96,7 @@ test("each source is shown short, with its icon; a version is a Tag, a path has 
 
 test("Launch again: the last three distinct pipelines of the runs, each opens the review of its run; the table has a Last run", async () => {
   const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
-  const smk = { engine: "snakemake", engine_version: "9.27.1", location: "/g/demo-lab/pipelines/liver-tc-qc", name: null, version: null, main_script: null };
+  const smk = { engine: "snakemake", engine_version: "9.27.1", location: "/shared/demo-lab/pipelines/liver-tc-qc", name: null, version: null, main_script: null };
   const runs = [
     run("run_AAAAAA", { created_at: at(1) }),
     run("run_BBBBBB", { created_at: at(2), state: "failed", workflow: smk }),
@@ -271,7 +271,7 @@ test("a typed name is kept: the location no longer renames it; the read-as line 
   await userEvent.type(where, "ssh://git@git.demo-lab.org/mylab/qc.git");
   expect(screen.getByText("Read as Git repository")).toBeInTheDocument();
   await userEvent.clear(where);
-  await userEvent.type(where, "/g/demo-lab/pipelines/qc");
+  await userEvent.type(where, "/shared/demo-lab/pipelines/qc");
   expect(screen.getByText("Read as Local path")).toBeInTheDocument();
   expect(screen.queryByLabelText(/^Revision/)).toBeNull();
 });
@@ -288,7 +288,7 @@ test("the form's rules: a path takes no revision, a bad params file, and a serve
   expect(screen.getByText("new is a reserved name")).toBeInTheDocument();
   await userEvent.clear(screen.getByLabelText("Name"));
   await userEvent.type(screen.getByLabelText("Name"), "liver-qc");
-  await userEvent.type(screen.getByLabelText("Pipeline"), "/g/demo-lab/pipelines/liver-tc-qc");
+  await userEvent.type(screen.getByLabelText("Pipeline"), "/shared/demo-lab/pipelines/liver-tc-qc");
   expect(screen.queryByLabelText(/^Revision/)).toBeNull();
   await userEvent.type(screen.getByLabelText("Params file (optional)"), "../x.txt");
   expect(screen.getByText(/A path inside the pipeline: no '\.\.' and no leading '\/'/)).toBeInTheDocument();

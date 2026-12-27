@@ -24,7 +24,7 @@ const entry = (name: string, over: Record<string, unknown> = {}) => ({
 });
 const list = (items: unknown[], state = "ok", detail: string | null = null) => ({ items, file: { path: PATH, state, detail } });
 const RNASEQ = entry("rnaseq-test");
-const LIVER = entry("liver-qc", { label: "Liver QC", engine: "snakemake", location: "/g/demo-lab/pipelines/liver", revision: null, profile: null, params_file: null });
+const LIVER = entry("liver-qc", { label: "Liver QC", engine: "snakemake", location: "/shared/demo-lab/pipelines/liver", revision: null, profile: null, params_file: null });
 const INSPECTED = {
   location: "https://github.com/nf-core/rnaseq",
   revision: "3.27.0",
@@ -227,10 +227,10 @@ test("the entry's profile not in the pipeline, the execution profile's is: the l
 test("an entry whose pipeline is gone: the error names the entry, and the picker keeps it", async () => {
   launchWith(list([LIVER]), {
     "/api/v1/workflows:inspect": () =>
-      json(422, { title: "Validation failed", errors: [{ field: "location", message: "/g/demo-lab/pipelines/liver is not a directory this account can read." }] }),
+      json(422, { title: "Validation failed", errors: [{ field: "location", message: "/shared/demo-lab/pipelines/liver is not a directory this account can read." }] }),
   });
   await pick("Liver QC");
-  expect(await screen.findByText("/g/demo-lab/pipelines/liver is not a directory this account can read. From your Launchpad pipeline liver-qc: edit it in the Launchpad.")).toBeInTheDocument();
+  expect(await screen.findByText("/shared/demo-lab/pipelines/liver is not a directory this account can read. From your Launchpad pipeline liver-qc: edit it in the Launchpad.")).toBeInTheDocument();
   expect(section()).toHaveTextContent("Liver QC"); // the entry stays chosen
 });
 
@@ -244,7 +244,7 @@ test("reset rules: editing Pipeline unchooses the entry; another entry replaces 
   await pick("Liver QC"); // another entry replaces the form
   expect(section()).toHaveTextContent("Liver QC");
   expect(section()).toHaveTextContent("Snakemake");
-  expect(await pathField()).toHaveValue("/g/demo-lab/pipelines/liver");
+  expect(await pathField()).toHaveValue("/shared/demo-lab/pipelines/liver");
   await userEvent.click(screen.getByRole("button", { name: "Clear and start empty" }));
   expect(await pathField()).toHaveValue("");
   expect(await gallery()).toBeInTheDocument();
@@ -411,7 +411,7 @@ test("Save to the Launchpad waits while the catalog cannot be read", async () =>
 
 test("Try a test pipeline leaves out a location already in the catalog", async () => {
   const at = (location: string, name: string) => run({ id: `run_${name}`, workflow: { ...run().workflow, name, location } });
-  launchWith(list([LIVER]), { "/api/v1/runs?": { items: [at("/g/demo-lab/pipelines/liver", "liver"), at("/p/a", "a")], next: null } });
+  launchWith(list([LIVER]), { "/api/v1/runs?": { items: [at("/shared/demo-lab/pipelines/liver", "liver"), at("/p/a", "a")], next: null } });
   await gallery();
   await pathField();
   const group = await screen.findByRole("group", { name: "Try a test pipeline" });

@@ -32,7 +32,7 @@ const INSPECTED = {
   profiles: ["singularity"],
 };
 const COMPUTES = {
-  items: [{ name: "embl", label: "EMBL cluster", executor: "slurm", slurm: { account: "demo-lab" }, local: null, software: ["apptainer"], apptainer_args: "", builtin: false, usable: true, unusable_reason: null, etag: '"c"' }],
+  items: [{ name: "embl", label: "HPC cluster", executor: "slurm", slurm: { account: "demo-lab" }, local: null, software: ["apptainer"], apptainer_args: "", builtin: false, usable: true, unusable_reason: null, etag: '"c"' }],
   file: { path: "~/.spectio/computes.toml", state: "ok", detail: null },
 };
 const NOTHING = { partition: null, constraint: null, gres: null, time_min: null, mem_mib: null, cpus: null };
@@ -55,7 +55,7 @@ function launchWith(preview?: (url: URL, init?: RequestInit) => Response) {
     "/api/v1/launch:config-preview": (url: URL, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body));
       asked.push(body);
-      return preview ? preview(url, init) : json(200, configPreview(body, "EMBL cluster"));
+      return preview ? preview(url, init) : json(200, configPreview(body, "HPC cluster"));
     },
     "/api/v1/config:format": (_url: URL, init?: RequestInit) => {
       const { engine, text } = JSON.parse(String(init?.body));
@@ -179,8 +179,8 @@ test("(d) a rule broken: the banner quotes it, the line is struck, Next and Laun
   typeOver(editor, "process { queue = 'gpu' }\n");
   await userEvent.click(within(card).getByRole("button", { name: "Save" }));
   const banner = await within(card).findByRole("alert");
-  expect(banner).toHaveTextContent("Launch blocked. Your text asks for partition gpu, which EMBL cluster does not allow.");
-  expect(banner).toHaveTextContent("Allowed: htc-el8 or bigmem.");
+  expect(banner).toHaveTextContent("Launch blocked. Your text asks for partition gpu, which HPC cluster does not allow.");
+  expect(banner).toHaveTextContent("Allowed: standard or bigmem.");
   expect(within(card).getByRole("group", { name: "The line that breaks the rule" })).toHaveTextContent("not allowed");
   const next = screen.getByRole("button", { name: /^Next: review/ });
   expect(next).toHaveAttribute("aria-disabled", "true");

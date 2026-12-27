@@ -13,7 +13,7 @@ afterEach(() => vi.unstubAllGlobals());
 const ID = "run_01JBC6Q4ZK7M8N2P3R5S7T9V1W";
 const URL_ = `/api/v1/runs/${ID}`;
 const GIB = 1024 ** 3;
-const WORK = "/scratch/amartin/spectio-runs/run_01JBC6Q4ZK7M8N2P3R5S7T9V1W/work/9d/77c2140f";
+const WORK = "/scratch/alice/spectio-runs/run_01JBC6Q4ZK7M8N2P3R5S7T9V1W/work/9d/77c2140f";
 const SCHEDULER = {
   state: "OUT_OF_MEMORY",
   reason: "Step 0: OutOfMemory",
@@ -117,7 +117,7 @@ test("Snakemake: the state from the plugin's message, usage unavailable, Copy la
     process: "bwa_mem",
     tag: "sample=WGS-07",
     message: null,
-    work_dir: "/scratch/amartin/spectio-runs/x/launch",
+    work_dir: "/scratch/alice/spectio-runs/x/launch",
     scheduler: { ...SCHEDULER, state_source: "engine_message", max_rss_bytes: null, elapsed_s: null, usage_source: null, accounting: "unavailable" },
   };
   failed({

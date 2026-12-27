@@ -51,7 +51,7 @@ const profile = (name: string, over: Record<string, unknown> = {}) => ({
 });
 const SLURM_P = profile("slurm", { label: "SLURM (from spectio init)", builtin: true });
 const LOCAL_P = profile("local", { label: "Login node", compute: "local", builtin: true });
-const GPU = profile("gpu-h100", { label: "One H100", resources: { ...NOTHING, partition: "gpu-el10", gres: "gpu:H100:1", time_min: 240 } });
+const GPU = profile("gpu-h100", { label: "One H100", resources: { ...NOTHING, partition: "gpu-new", gres: "gpu:H100:1", time_min: 240 } });
 const list = (items: unknown[], fallback: string | undefined = "slurm") => ({ items, ...(fallback ? { default: fallback } : {}), file: FILE() });
 const entry = (over: Record<string, unknown> = {}) => ({
   ...{ name: "rnaseq", label: null, engine: "nextflow", location: "/data/rnaseq", revision: null, profile: null, params_file: null },
@@ -127,8 +127,8 @@ test("compute and profile cards for the usable computes; the server's default is
   await load();
   expect(await tasksRow()).toHaveTextContent("sent to SLURM by Nextflow");
   await choose("One H100"); // the step was left and entered again
-  expect(screen.getByText(/Compute slurm, SLURM · partition gpu-el10 · GRES gpu:H100:1 · 4 h per job/)).toBeInTheDocument();
-  expect(await tasksRow()).toHaveTextContent("sent to SLURM by Nextflow · partition gpu-el10 · GRES gpu:H100:1");
+  expect(screen.getByText(/Compute slurm, SLURM · partition gpu-new · GRES gpu:H100:1 · 4 h per job/)).toBeInTheDocument();
+  expect(await tasksRow()).toHaveTextContent("sent to SLURM by Nextflow · partition gpu-new · GRES gpu:H100:1");
   // the summary names the profile, its compute and its resources
   const summary = within(screen.getByRole("region", { name: "Where & resources summary" }));
   expect(summary.getByText("One H100")).toBeInTheDocument();

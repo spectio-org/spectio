@@ -3461,7 +3461,7 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **What:** the repository is public and site details belong in the site overlays. `web/src/demo/server.ts` and `web/src/demo/config.ts` carry a real site's name, partition names, an account name and folder paths; some tests and research notes carry the partition names. They were there before this redesign, so they are already in the public history.
 - **Options:** (a) replace them with neutral names in the demo and the tests, and leave the dated notes and the history; (b) leave everything.
 - **Recommendation:** (a), one small lot, no behaviour change.
-- **State:** open.
+- **State:** decided (Thomas, 2026-12-27: « suis tes reco »): (a), done the same day for the demo and the tests. Kept: the About page's attribution, dated audit comments in server tests, and the history.
 
 ### #281 · UI redesign, lot 1: what a real local server showed, and what only a deployment can show (2026-12-27)
 
@@ -3485,4 +3485,11 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **UX-G7-13, 14, not applied:** the colours of the rule bars on a rule-target run on the phone, and dropping the rule cards under the steps chain there. Recommendation: a small lot with a look at the screen.
 - **Users cannot be enabled again (yours):** the API has `:disable` only, and inviting the same email answers 409. The dialogs now say it, and your own row has no Disable. Recommendation: build `POST /admin/users/{id}:enable` (one small lot). *Assumed:* not built in this redesign.
 - **State:** assumed, applied.
+
+### #283 · UI redesign, server lots and names: what stays to check (2026-12-27)
+
+- **End-of-run `sacct` sweep:** built (lot 4, schedulers §3.7 note); never run against a real `slurmdbd`, which only a deployment on a SLURM site can show.
+- **`tests/e2e/skeleton.spec.ts`:** edited for the Account page and the neutral names, **not run**: it needs a local server (Linux, #73) and the e2e packages on one machine. The next milestone run of `e2e-local` is the first to run it. **Assumed:** acceptable until then.
+- **CI on integration PRs:** `lint` (three long lines in `headscript.py` and two tests), `pr-body` and the three security jobs are red on #545 to #549 alike; the promotion to `main` will need them green.
+- **State:** open (nothing to decide now).
 

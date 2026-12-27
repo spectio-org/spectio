@@ -9,12 +9,12 @@ import { VERSION, app, json, serve, stubStream, viewport } from "../testing";
 beforeEach(stubStream);
 afterEach(() => vi.unstubAllGlobals());
 
-const COMPUTE = { name: "embl", label: "EMBL cluster", executor: "slurm", slurm: { account: "demo-lab" }, local: null, software: ["apptainer"], apptainer_args: "", builtin: false, usable: true, unusable_reason: null, etag: '"c"' };
-const CENTRAL = { mode: "central", methods: ["oidc"], providers: [{ id: "embl", label: "EMBL" }] };
+const COMPUTE = { name: "embl", label: "HPC cluster", executor: "slurm", slurm: { account: "demo-lab" }, local: null, software: ["apptainer"], apptainer_args: "", builtin: false, usable: true, unusable_reason: null, etag: '"c"' };
+const CENTRAL = { mode: "central", methods: ["oidc"], providers: [{ id: "sso", label: "Institute" }] };
 const me = (role: "admin" | "user") => ({ principal: { user: "ada", uid: 1, id: "usr_ada", role, groups: [] }, session: { started_at: null, expires_at: null }, paths: {} });
 const rule = (key: string, label: string, engine_key: string, mode: string, more: Record<string, unknown> = {}) => ({ key, label, engine_key, mode, value: null, max: null, allowed: null, ...more });
 const STORED = {
-  rules: [rule("parallel-jobs", "Parallel jobs", "executor.queueSize", "locked", { value: 100 }), rule("partition", "Partition", "process.queue", "bounded", { allowed: ["htc-el8", "bigmem"] })],
+  rules: [rule("parallel-jobs", "Parallel jobs", "executor.queueSize", "locked", { value: 100 }), rule("partition", "Partition", "process.queue", "bounded", { allowed: ["standard", "bigmem"] })],
   etag: '"r-1"',
 };
 const ROUTE = "/api/v1/computes/embl/rules";
@@ -41,7 +41,7 @@ function page({ role = "admin", stored = STORED as unknown, put }: { role?: "adm
   return puts;
 }
 
-const table = () => screen.findByRole("table", { name: "Nextflow rules of EMBL cluster" });
+const table = () => screen.findByRole("table", { name: "Nextflow rules of HPC cluster" });
 const rowOf = async (name: string) => (await screen.findByRole("rowheader", { name: new RegExp(`^${name}`) })).closest("tr")!;
 
 test("only an instance admin has the Rules tab; a user's ?tab=rules shows the Overview", async () => {
@@ -69,7 +69,7 @@ test("load: the six Nextflow presets with their engine keys, the stored ones in 
   const jobs = await rowOf("Parallel jobs");
   expect(within(jobs).getByRole("radio", { name: "Locked for Parallel jobs" })).toBeChecked();
   expect(within(jobs).getByRole("textbox", { name: "Value of Parallel jobs" })).toHaveValue("100");
-  expect(within(await rowOf("Partition")).getByRole("textbox", { name: "Allowed values of Partition, separated by commas" })).toHaveValue("htc-el8, bigmem");
+  expect(within(await rowOf("Partition")).getByRole("textbox", { name: "Allowed values of Partition, separated by commas" })).toHaveValue("standard, bigmem");
   expect(within(await rowOf("Memory per task")).getByRole("radio", { name: "Free for Memory per task" })).toBeChecked();
   expect(screen.getByText(/SLURM QOS remains the hard limit/)).toBeInTheDocument();
 });
@@ -77,7 +77,7 @@ test("load: the six Nextflow presets with their engine keys, the stored ones in 
 test("Snakemake has its own keys", async () => {
   page({ stored: { rules: [], etag: '"e"' } });
   app("/compute/embl?tab=rules&engine=snakemake");
-  const t = await screen.findByRole("table", { name: "Snakemake rules of EMBL cluster" });
+  const t = await screen.findByRole("table", { name: "Snakemake rules of HPC cluster" });
   expect(within(t).getAllByRole("rowheader").map((h) => h.querySelector(".sp-mono")?.textContent)).toEqual(["jobs", "max-jobs-per-timespan", "slurm_partition", "mem_mb", "runtime", "slurm_extra"]);
 });
 
@@ -95,7 +95,7 @@ test("save: every row goes over If-Match, a figure as a number, a list split; an
   expect(puts[0].ifMatch).toBe('"r-1"');
   expect(puts[0].body.rules).toHaveLength(6);
   expect(puts[0].body.rules[0]).toEqual(rule("parallel-jobs", "Parallel jobs", "executor.queueSize", "locked", { value: 100 }));
-  expect(puts[0].body.rules[2]).toEqual(rule("partition", "Partition", "process.queue", "bounded", { allowed: ["htc-el8", "bigmem"] }));
+  expect(puts[0].body.rules[2]).toEqual(rule("partition", "Partition", "process.queue", "bounded", { allowed: ["standard", "bigmem"] }));
   expect(puts[0].body.rules[3]).toEqual(rule("memory", "Memory per task", "process.memory", "bounded", { max: "512.GB" }));
   expect(puts[0].body.rules[4]).toEqual(rule("time", "Time per task", "process.time", "free"));
   expect(await screen.findByText("Saved the Nextflow rules")).toBeInTheDocument();

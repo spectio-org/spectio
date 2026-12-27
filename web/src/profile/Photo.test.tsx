@@ -10,7 +10,7 @@ const ME_URL = "/api/v1/me";
 const AVATAR = "/api/v1/me/avatar";
 const PATHS = { config_file: "/c", data_dir: "/d", db_dir: "/b", observed_dir: "/o" };
 const SESSION = { started_at: "2026-11-10T07:40:00+00:00", expires_at: null };
-const PERSON = { user: "svc", uid: 1000, id: "usr_1", email: "anna.martin@embl.de", display_name: "Anna Martin", role: "user", groups: [] };
+const PERSON = { user: "svc", uid: 1000, id: "usr_1", email: "anna.martin@example.org", display_name: "Anna Martin", role: "user", groups: [] };
 const me = (extra: Record<string, unknown>) => ({ principal: { ...PERSON, ...extra }, session: SESSION, paths: PATHS });
 const NONE = { avatar_url: null, avatar_source: null, avatar_has_provider: false };
 const PROVIDER = { avatar_url: "/api/v1/users/usr_1/avatar?v=0", avatar_source: "provider", avatar_has_provider: true };
