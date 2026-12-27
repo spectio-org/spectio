@@ -23,11 +23,12 @@
 /* the three levels' chips (on the one Tag) and their order */
 .cfg-level.cfg-level-cluster {
   --tag-bg: var(--sp-section-environments-bg);
-  --tag-fg: var(--sp-section-environments);
+  /* mixed with the text colour: 4.5:1 on the tint in both schemes */
+  --tag-fg: color-mix(in srgb, var(--sp-section-environments) 75%, var(--sp-text-primary));
 }
 .cfg-level.cfg-level-pipeline {
   --tag-bg: var(--sp-section-catalog-bg);
-  --tag-fg: var(--sp-section-catalog);
+  --tag-fg: color-mix(in srgb, var(--sp-section-catalog) 75%, var(--sp-text-primary));
 }
 .cfg-level.cfg-level-run {
   --tag-bg: var(--sp-section-launch-bg);

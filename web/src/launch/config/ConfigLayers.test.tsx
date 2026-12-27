@@ -136,6 +136,8 @@ test("(f) Files is remembered; this run's editor saves, the preview is asked aga
   const { asked, posted } = launchWith();
   await load();
   const card = await config();
+  // UX-19: the promise about files is said where the files are
+  expect(within(card).queryByText(/Spectio never edits a file it does not own/)).not.toBeInTheDocument();
   await userEvent.click(within(card).getByRole("tab", { name: "Files" }));
   expect(within(card).getByRole("tab", { name: "Files" })).toHaveAttribute("aria-selected", "true");
   expect(window.localStorage.getItem("spectio-config-view")).toBe("files");
