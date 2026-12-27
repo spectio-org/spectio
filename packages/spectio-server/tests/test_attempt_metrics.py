@@ -3,7 +3,7 @@
 
 import json
 import threading
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -307,3 +307,43 @@ def test_perf_sacct_answer_reaches_the_rows(
     writer.submit(lambda c: None).result()  # the rows are written after the step
     (row,) = stored(writer)
     assert (row["source"], row["cpu_eff"]) == ("sacct", 0.4)
+
+
+@pytest.mark.parametrize("engine", ["nextflow", "snakemake"])
+def test_perf_sweep_at_run_end(settings: Settings, writer: Writer, engine: str) -> None:
+    """schedulers §3.7: an ended SLURM run nobody opened is asked once, its accounting values
+    reach the rows, and a run with no new end asks nothing."""
+    from functools import partial
+
+    from .api.test_failure import Fake, accounting
+
+    fake = Fake(settings.runs_root.parent)
+    gate = accounting(settings, fake)
+    gate.on_rows = lambda run_id, rows: writer.submit(
+        partial(metrics.apply_sacct, run_id=run_id, found=rows)
+    )
+    run = Run(settings, writer, engine, slurm=True)
+    where = submit(run, engine)
+    finish(run, engine)
+    run.end()
+    fake.at(NATIVE, where)
+    task = Filler(writer, settings.runs_root, FilePool(), gate, settings)
+
+    def ended(at: datetime) -> None:
+        def change(conn: Any) -> None:
+            conn.execute(update(runs).values(ended_at=at, metrics_filled=False))
+
+        writer.submit(change).result()
+
+    ended(datetime.now(UTC) - timedelta(days=2))  # history: an upgraded server asks nothing
+    assert task.step() is True
+    assert gate.step() is False
+
+    ended(datetime.now(UTC))
+    assert task.step() is True
+    assert gate.step() is True
+    writer.submit(lambda c: None).result()
+    (row,) = stored(writer)
+    assert (row["source"], row["cpu_eff"], row["wait_s"]) == ("sacct", 0.4, 0)
+    assert fake.ids() == [NATIVE]
+    assert gate.step() is False  # one call for the run

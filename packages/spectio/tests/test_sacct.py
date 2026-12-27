@@ -38,7 +38,7 @@ delimiter = [a for a in sys.argv if a.startswith("--delimiter=")][0].split("=", 
 sys.stdout.write(open(os.path.join(here, "out.txt")).read().replace("{{D}}", delimiter))
 """
 
-# What `sacct --parsable2 --noheader --delimiter=<D> --format=JobID,State,…,WorkDir,Submit`
+# What `sacct --parsable2 --noheader --delimiter=<D> --format=JobID,State,…,WorkDir,Submit,Start`
 # prints (the shape of the T3 probes, tests/fixtures/slurm/slurm-26.05.5/sacct-probes.json, with
 # the efficiency fields of P1 Task 34 and Submit of FU-P3-53; real fields, WorkDir among them,
 # and a 16-character delimiter, [to be validated] on slurm-mini). The fake prints `out.txt` with
@@ -179,7 +179,7 @@ def test_req15_argv_and_id_check(fakebin: Fake) -> None:
         "-E",
         "now",
         "--format=JobID,State,ExitCode,Reason,MaxRSS,Elapsed,ReqMem,Timelimit,TotalCPU,NCPUS,"
-        "NNodes,Partition,Account,QOS,AllocTRES,WorkDir,Submit",
+        "NNodes,Partition,Account,QOS,AllocTRES,WorkDir,Submit,Start",
     ]
     assert "--duplicates" not in call["argv"] and "-D" not in call["argv"]  # CON-PRE-15
     assert found is not None and set(found) == {"8812477", "8812345_3"}
@@ -548,7 +548,7 @@ def test_req15_eff_fields(fakebin: Fake) -> None:
     found = sacct_jobs({**ASKED, "8812999": {"/w": LAUNCH}}, sacct=fakebin.path)
     assert found is not None and set(found) == {"8812477", "8812345_3"}
     assert fakebin.calls()[0]["argv"][-1] == f"--format={sacct.FORMAT}"
-    assert sacct.FORMAT.endswith(",WorkDir,Submit") and sacct.FORMAT.count(",") == 16
+    assert sacct.FORMAT.endswith(",WorkDir,Submit,Start") and sacct.FORMAT.count(",") == 17
 
 
 def test_sacct_output_capped(fakebin: Fake) -> None:
