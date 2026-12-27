@@ -104,12 +104,6 @@
   gap: var(--mantine-spacing-md);
   min-width: 0;
 }
-.sp-rv-table th[scope="row"] {
-  font-weight: 500;
-}
-.sp-rv-table tr[data-active] {
-  background: var(--sp-section-review-bg);
-}
 .sp-rv-pick {
   padding: 4px 0;
   border: 0;
@@ -123,6 +117,24 @@
 .sp-rv-pick:hover,
 .sp-rv-pick:focus-visible {
   text-decoration: underline;
+}
+.sp-rv-under {
+  display: block;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+  color: var(--sp-text-muted);
+}
+/* the phone's gate card (runs.css .sp-run-card), the whole of it a link */
+.sp-rv-card {
+  color: var(--sp-text-secondary);
+  text-decoration: none;
+}
+.sp-rv-card:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+.sp-rv-card .sp-rv-title {
+  font-size: var(--mantine-font-size-lg);
 }
 .sp-rv-why {
   margin: 0 0 4px;
@@ -283,5 +295,9 @@
   }
   .sp-rv-checks {
     flex-wrap: wrap;
+  }
+  .sp-rv-pick {
+    min-width: 44px;
+    min-height: 44px;
   }
 }

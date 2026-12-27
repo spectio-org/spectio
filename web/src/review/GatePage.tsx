@@ -1,5 +1,5 @@
-import { ActionIcon, Alert, Button, Modal, Table, Tabs, TextInput, Textarea } from "@mantine/core";
-import { Link } from "@tanstack/react-router";
+import { ActionIcon, Alert, Button, Modal, Tabs, TextInput, Textarea } from "@mantine/core";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError, type CheckResult, type Gate, type GateCheck, type GateDetail, decideGate, getGate, listGateChecks, listGates } from "../api";
 import { Icon } from "../icons";
@@ -48,9 +48,24 @@ function QueueNav({ id }: { id: string }) {
     };
   }, [id]);
   const at = queue.findIndex((g) => g.id === id);
+  // J and K walk the queue (ui-spec §4.5): never while typing, in a dialog or with a modifier
+  const navigate = useNavigate();
+  const next = at < 0 ? undefined : queue[at + 1]?.id;
+  const previous = queue[at - 1]?.id;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return;
+      if ((e.target as Element).closest?.("input, textarea, select, [contenteditable]") || document.querySelector('[role="dialog"]')) return;
+      const key = e.key.toLowerCase();
+      const to = key === "j" ? next : key === "k" ? previous : undefined;
+      if (to) void navigate({ to: "/review/$id", params: { id: to } });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [next, previous, navigate]);
   const step = (word: "Previous" | "Next", gate: Gate | undefined) =>
     gate ? (
-      <ActionIcon variant="default" size="lg" renderRoot={(props) => <Link to="/review/$id" params={{ id: gate.id }} {...props} />} aria-label={`${word} gate: ${gate.title}, ${gate.run.name}`}>
+      <ActionIcon variant="default" size="lg" renderRoot={(props) => <Link to="/review/$id" params={{ id: gate.id }} {...props} />} aria-label={`${word} gate: ${gate.title}, ${gate.run.name}`} aria-keyshortcuts={word === "Next" ? "j" : "k"}>
         <Icon name={word === "Previous" ? "arrowUp" : "arrowDown"} />
       </ActionIcon>
     ) : (
@@ -106,6 +121,43 @@ function Head({ gate }: { gate: GateDetail }) {
   );
 }
 
+// The two short tables of the Summary: the kit's header, no toolbar.
+const FLAGGED_COLUMNS: AdminTableColumn<CheckResult, "item" | "check" | "value">[] = [
+  { key: "item", label: "Item", alwaysVisible: true, render: (r) => <span className="sp-mono">{r.item_key ?? "The whole check"}</span> },
+  { key: "check", label: "Check", alwaysVisible: true, render: (r) => <span className="sp-mono">{r.check_key}</span> },
+  {
+    key: "value",
+    label: "Value",
+    alwaysVisible: true,
+    render: (r) => (
+      <Tag tone={tone(r)} icon={r.severity === "warn" ? "warn" : "cross"}>
+        {said(r)}
+      </Tag>
+    ),
+  },
+];
+
+type CheckKey = "check" | "threshold" | "worst" | "verdict";
+/** The checks' columns; on the phone the threshold and the worst value go under the check's name. */
+function checkColumns(phone: boolean, picked: string | undefined, pick: (id: string) => void): AdminTableColumn<GateCheck, CheckKey>[] {
+  const name: AdminTableColumn<GateCheck, CheckKey> = {
+    key: "check",
+    label: "Check",
+    alwaysVisible: true,
+    render: (c) => (
+      <>
+        <button type="button" className="sp-rv-pick" aria-pressed={c.id === picked} aria-label={`Show the values of ${c.id}`} onClick={() => pick(c.id)}>
+          {c.id}
+        </button>
+        {phone && <span className="sp-rv-under">{`${threshold(c)} · worst ${num(c.worst)}`}</span>}
+      </>
+    ),
+  };
+  const verdict: AdminTableColumn<GateCheck, CheckKey> = { key: "verdict", label: "Verdict", alwaysVisible: true, align: phone ? "right" : undefined, render: (c) => <CheckTag check={c} /> };
+  if (phone) return [name, verdict];
+  return [name, { key: "threshold", label: "Threshold", alwaysVisible: true, render: threshold }, { key: "worst", label: "Worst", alwaysVisible: true, render: (c) => num(c.worst) }, verdict];
+}
+
 type ItemKey = "item" | "check" | "value" | "verdict" | "file";
 const ITEM_COLUMNS: AdminTableColumn<CheckResult, ItemKey>[] = [
   { key: "item", label: "Item", alwaysVisible: true, sortValue: (r) => r.item_key, render: (r) => <span className="sp-mono">{r.item_key ?? "—"}</span> },
@@ -130,6 +182,8 @@ function Summary({ gate, results, total, onItems }: { gate: GateDetail; results:
   const [picked, setPicked] = useState<string | null>(null);
   const check = gate.checks.find((c) => c.id === picked) ?? gate.checks.find((c) => c.status === "fail") ?? gate.checks.find((c) => c.status === "warn") ?? gate.checks[0];
   const flagged = results.filter(wrong);
+  const phone = usePhone();
+  const columns = useMemo(() => checkColumns(phone, check?.id, setPicked), [phone, check?.id]);
   if (!check) {
     return (
       <SectionCard title="Gate checks" icon="check" section="review">
@@ -163,60 +217,37 @@ function Summary({ gate, results, total, onItems }: { gate: GateDetail; results:
               )
             }
           >
-            <Table className="sp-rv-table" aria-label="Flagged items">
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Item</Table.Th>
-                  <Table.Th>Check</Table.Th>
-                  <Table.Th>Value</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {flagged.slice(0, FLAGGED).map((r, i) => (
-                  <Table.Tr key={`${r.check_key}:${r.item_key}:${i}`}>
-                    <Table.Th scope="row" className="sp-mono">
-                      {r.item_key ?? "The whole check"}
-                    </Table.Th>
-                    <Table.Td className="sp-mono">{r.check_key}</Table.Td>
-                    <Table.Td>
-                      <Tag tone={tone(r)} icon={r.severity === "warn" ? "warn" : "cross"}>
-                        {said(r)}
-                      </Tag>
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
+            <AdminTable
+              bare
+              hideToolbar
+              label="Flagged items"
+              rows={flagged.slice(0, FLAGGED)}
+              rowKey={(r) => `${r.check_key}:${r.file}:${r.item_key}`}
+              rowLabel={(r) => `${r.item_key ?? "the check"}, ${r.check_key}`}
+              columns={FLAGGED_COLUMNS}
+              storageKey="spectio.review.flagged.columns.v1"
+              defaultSort={{ key: "item" }}
+              searchText={(r) => `${r.item_key}`}
+              searchPlaceholder="Search item"
+            />
           </SectionCard>
         )}
       </div>
       <SectionCard title="Gate checks" icon="check" section="review" description="From spectio.yml" collapsible>
-        <Table className="sp-rv-table" aria-label="Gate checks">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Check</Table.Th>
-              <Table.Th>Threshold</Table.Th>
-              <Table.Th>Worst</Table.Th>
-              <Table.Th>Verdict</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {gate.checks.map((c) => (
-              <Table.Tr key={c.id} data-active={c.id === check.id || undefined}>
-                <Table.Th scope="row">
-                  <button type="button" className="sp-rv-pick" aria-pressed={c.id === check.id} aria-label={`Show the values of ${c.id}`} onClick={() => setPicked(c.id)}>
-                    {c.id}
-                  </button>
-                </Table.Th>
-                <Table.Td>{threshold(c)}</Table.Td>
-                <Table.Td>{num(c.worst)}</Table.Td>
-                <Table.Td>
-                  <CheckTag check={c} />
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+        <AdminTable
+          bare
+          hideToolbar
+          label="Gate checks"
+          rows={gate.checks}
+          rowKey={(c) => c.id}
+          rowLabel={(c) => c.id}
+          columns={columns}
+          storageKey="spectio.review.checks.columns.v1"
+          defaultSort={{ key: "check" }}
+          searchText={(c) => c.id}
+          searchPlaceholder="Search check"
+          isActive={(c) => c.id === check.id}
+        />
       </SectionCard>
     </div>
   );
@@ -383,6 +414,7 @@ export function GatePage({ id }: { id: string }) {
   return (
     <div className="sp-page sp-rv sp-rv-gate" data-phone={phone || undefined}>
       <QueueNav id={id} />
+      {error && <ErrorPanel onRetry={() => void load()}>{`Not updated: ${error.message}`}</ErrorPanel>}
       <Head gate={gate} />
       <ChecksBar summary={gate.summary} large />
       {refused && (

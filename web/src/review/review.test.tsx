@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import type { CheckResult, Gate, GateDetail } from "../api";
-import { app, json, serve, stubStream } from "../testing";
+import { FakeEventSource, app, json, serve, stubStream, viewport } from "../testing";
 import { binsOf } from "./Distribution";
 import { checkWords, threshold, verdictWords, waited } from "./gateWords";
 
@@ -161,4 +161,69 @@ test("the bell's link lands on the gate the run waits at", async () => {
   app("/review?run=run_01MAERPR2AWAPW025PZJAD5DD1");
   expect(await screen.findByRole("heading", { level: 1, name: "Are the scenes clear enough?" })).toBeInTheDocument();
   await waitFor(() => expect(screen.getByText("1 of 1")).toBeInTheDocument());
+});
+
+test("on the phone the queue is one card per gate, the whole card its link (UX-12)", async () => {
+  viewport(390);
+  serve(answers(gate()));
+  const router = app("/review");
+  const list = await screen.findByRole("list", { name: "Open gates" });
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  const card = within(list).getByRole("link");
+  for (const words of ["Are the scenes clear enough?", "landsat-ndvi-1987", "1 / 2 pass · 1 failing", "Waiting 2 h 14 min"]) expect(card).toHaveTextContent(words);
+  await userEvent.click(card);
+  await waitFor(() => expect(router.state.location.pathname).toBe("/review/gate_1"));
+});
+
+test("the phone's checks have the threshold and the worst value under the name (UX-13)", async () => {
+  viewport(390);
+  serve(answers(gate()));
+  app("/review/gate_1");
+  const table = await screen.findByRole("table", { name: "Gate checks" });
+  expect(within(table).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Check", "Verdict"]);
+  expect(within(table).getByRole("rowheader", { name: /cloud_cover/ })).toHaveTextContent("≤ 30 · worst 81");
+});
+
+test("a failed refresh says so above what is shown, with Retry (UX-15)", async () => {
+  let down = false;
+  const or = (body: unknown) => () => (down ? json(502, { detail: "the server did not answer" }) : json(200, body));
+  serve({ "/api/v1/gates": or({ items: [gate()], total: 1 }) });
+  app("/review");
+  await screen.findByRole("table", { name: "Open gates" });
+  down = true;
+  FakeEventSource.last!.open();
+  FakeEventSource.last!.frame({ run_id: gate().run.id });
+  expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("Not updated: the server did not answer");
+  expect(screen.getByRole("table", { name: "Open gates" })).toBeInTheDocument();
+  cleanup();
+  stubStream();
+  down = false;
+  serve({ "/api/v1/gates/gate_1/checks": or(RESULTS), "/api/v1/gates/gate_1": or(gate()), "/api/v1/gates": or({ items: [gate()], total: 1 }) });
+  app("/review/gate_1");
+  await screen.findByRole("heading", { level: 1 });
+  down = true;
+  FakeEventSource.last!.open();
+  FakeEventSource.last!.frame({ run_id: gate().run.id });
+  expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("Not updated: the server did not answer");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Are the scenes clear enough?");
+  down = false;
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+});
+
+test("J and K walk the queue, not while typing nor with a modifier; no key approves (UX-16)", async () => {
+  const two = gate({ id: "gate_2", title: "Is the model fit good?" });
+  const mock = serve({ ...answers(gate(), [gate(), two]), "/api/v1/gates/gate_2": two, "/api/v1/gates/gate_2/checks": RESULTS });
+  const router = app("/review/gate_1");
+  await screen.findByText("1 of 2");
+  await userEvent.type(screen.getByRole("textbox", { name: "Comment (optional)" }), "jk");
+  await userEvent.click(screen.getByRole("heading", { level: 1 }));
+  await userEvent.keyboard("{Control>}j{/Control}{Meta>}j{/Meta}ka{Enter}");
+  expect(router.state.location.pathname).toBe("/review/gate_1");
+  await userEvent.keyboard("j");
+  await screen.findByRole("heading", { level: 1, name: "Is the model fit good?" });
+  await screen.findByText("2 of 2");
+  await userEvent.keyboard("k");
+  await waitFor(() => expect(router.state.location.pathname).toBe("/review/gate_1"));
+  expect(sent(mock)).toHaveLength(0);
 });
