@@ -59,7 +59,7 @@ function mockRun(over: object = {}) {
   return {
     id: RUN, name: 'rnaseq-mock', state: 'running', origin: 'ui',
     created_at: '2026-10-31T07:40:00+00:00', started_at: '2026-10-31T07:40:05+00:00', ended_at: null,
-    workflow: { engine: 'nextflow', engine_version: '26.10.4', location: '/g/demo-lab/pipelines/rnaseq', name: 'nf-core/rnaseq', version: '3.27.0' },
+    workflow: { engine: 'nextflow', engine_version: '26.10.4', location: '/shared/demo-lab/pipelines/rnaseq', name: 'nf-core/rnaseq', version: '3.27.0' },
     profiles: ['test'], failure: null,
     head: { session: `spectio-${RUN}`, node: 'login1', alive: true, exit_code: null },
     task_counts: { succeeded: 24, running: 3 },
@@ -121,13 +121,13 @@ test('home at / shows the count cards, the active runs and the runs that ended',
   await expect(cards.getByText('Succeeded')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Active runs' }).getByRole('link', { name: 'Open run rnaseq-mock' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Finished recently' }).getByRole('link', { name: 'Open run fetch-geo' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Your pipelines' })).toContainText('/g/demo-lab/pipelines/rnaseq');
+  await expect(page.getByRole('region', { name: 'Your pipelines' })).toContainText('/shared/demo-lab/pipelines/rnaseq');
 });
 
 test('FU-P3-109: Home\'s Your pipelines and Where your runs go keep long paths inside the page, shown whole', async ({ page }, info) => {
   if (info.project.name === 'desktop') await page.setViewportSize({ width: 1440, height: 1180 });
-  const long = '/g/demo-lab/' + 'a-very-long-directory-name-without-any-break/'.repeat(4) + 'rnaseq';
-  const root = '/scratch/amartin/' + 'spectio-runs-on-a-long-shared-scratch-volume/'.repeat(3) + 'runs';
+  const long = '/shared/demo-lab/' + 'a-very-long-directory-name-without-any-break/'.repeat(4) + 'rnaseq';
+  const root = '/scratch/alice/' + 'spectio-runs-on-a-long-shared-scratch-volume/'.repeat(3) + 'runs';
   const server = await (await page.request.get('/api/v1/version')).json();
   await page.route('**/api/v1/version', (r) => r.fulfill(json({ ...server, runs_root: root })));
   await page.route('**/api/v1/runs:summary*', (r) => r.fulfill(json({ groups: [{ key: 'succeeded', count: 1 }] })));
@@ -385,7 +385,7 @@ test('a malformed run id shows not-found inside the shell', async ({ page }) => 
 // resources, answered by route mocks (the shapes of packages/spectio-server/openapi/0.0.1.json).
 const GIB = 1024 ** 3;
 const PROC = 'NFCORE:RNASEQ:SUBREAD_FEATURECOUNTS';
-const WORKDIR = `/scratch/amartin/spectio-runs/${RUN}/work/9d/77c2140f5be3a1c96e04d2b88a7f13`;
+const WORKDIR = `/scratch/alice/spectio-runs/${RUN}/work/9d/77c2140f5be3a1c96e04d2b88a7f13`;
 const FAILED_TASK = {
   id: 'tsk_19', process: PROC, tag: 'S19', name: 'SUBREAD_FEATURECOUNTS (S19)', state: 'failed', stage_id: null, attempt_n: 1,
   resources: { cpus: 6, memory_bytes: 8 * GIB, time_s: 8 * 3600, realtime_s: 360, cpu_percent: 412, peak_rss_bytes: 8 * GIB, source: 'trace' },
@@ -418,7 +418,7 @@ async function mockFailed(page: Page, over: object = {}) {
     r.fulfill(json({ items: [{ process: PROC, stage_id: null, counts: { succeeded: 24, failed: 1 }, retries: 0 }] })));
   await page.route(`**/api/v1/runs/${RUN}/tasks?*`, (r) => r.fulfill(json({ items: [FAILED_TASK], next: null })));
   await page.route(`**/api/v1/runs/${RUN}/logs?*`, (r) => r.fulfill({ status: 200, contentType: 'text/plain', body: 'Error executing process\n' }));
-  await page.route('**/api/v1/version', (r) => r.fulfill(json({ version: '0.0.1', node: 'login1', runs_root: '/scratch/amartin/spectio-runs', account: 'amartin', executor: 'slurm' })));
+  await page.route('**/api/v1/version', (r) => r.fulfill(json({ version: '0.0.1', node: 'login1', runs_root: '/scratch/alice/spectio-runs', account: 'amartin', executor: 'slurm' })));
   await page.route('**/api/v1/tasks/tsk_19/attempts/1/files', (r) => r.fulfill(json({
     task_id: 'tsk_19', attempt: 1, work_dir: WORKDIR, native_id: '8812477',
     files: [
@@ -500,7 +500,7 @@ const SLURM_TASK = {
   ...FAILED_TASK,
   slurm: {
     request: { partition: 'htc', account: null, qos: null, cpus: 6, mem_bytes: 8 * GIB, mem_per_cpu_bytes: null, time_limit_s: 8 * 3600, gres: null, constraint: null, nodes: null, tasks: null },
-    allocated: { partition: 'htc-el8', account: 'demo', qos: 'normal', ncpus: 6, req_mem_bytes: 8 * GIB, time_limit_s: 8 * 3600, alloc_tres: 'cpu=6,mem=8G,node=1', nnodes: 1 },
+    allocated: { partition: 'standard', account: 'demo', qos: 'normal', ncpus: 6, req_mem_bytes: 8 * GIB, time_limit_s: 8 * 3600, alloc_tres: 'cpu=6,mem=8G,node=1', nnodes: 1 },
     custom_options: true,
   },
   efficiency: { cpu: 0.69, mem: 1.0, elapsed_s: 360, peak_rss_bytes: 8 * GIB, state: 'available', source: 'sacct', reason: null },
@@ -643,14 +643,14 @@ test('a refused Resume stays visible, aria-disabled, with its reason as text', a
 test('Copy to a new launch opens the form prefilled with the non-default values listed', async ({ page }) => {
   await mockFailed(page);
   await page.route(`**/api/v1/runs/${RUN}:launch-template`, (r) => r.fulfill(json({
-    workflow: { location: '/g/demo-lab/pipelines/rnaseq', revision: null, engine: 'nextflow', main_script: null },
+    workflow: { location: '/shared/demo-lab/pipelines/rnaseq', revision: null, engine: 'nextflow', main_script: null },
     profiles: ['test'],
-    params: { input: 'samplesheet.csv', outdir: '/g/demo-lab/rnaseq/a', depth: 3, custom_config_base: '/g/shared/configs' },
+    params: { input: 'samplesheet.csv', outdir: '/shared/demo-lab/rnaseq/a', depth: 3, custom_config_base: '/g/shared/configs' },
     non_default: ['input', 'outdir', 'custom_config_base'],
     code_loading: [{ field: 'params.custom_config_base', value: '/g/shared/configs', writable_by_others: true }],
   })));
   await page.route('**/api/v1/workflows:inspect*', (r) => r.fulfill(json({
-    location: '/g/demo-lab/pipelines/rnaseq', revision: null, engine: 'nextflow', engine_files: ['main.nf'], main_scripts: ['main.nf'], name: 'rnaseq', version: '3.27.0',
+    location: '/shared/demo-lab/pipelines/rnaseq', revision: null, engine: 'nextflow', engine_files: ['main.nf'], main_scripts: ['main.nf'], name: 'rnaseq', version: '3.27.0',
     engine_version: '26.10.4', engine_versions: { nextflow: '26.10.4' }, schema_source: 'nextflow_schema.json', profiles: ['test'],
     schema: { type: 'object', required: ['input'], properties: {
       input: { type: 'string' }, outdir: { type: 'string', default: 'results' }, depth: { type: 'integer', default: 3 },
@@ -664,7 +664,7 @@ test('Copy to a new launch opens the form prefilled with the non-default values 
   await expect(page.getByText(
     "Prefilled from rnaseq-mock (7T9V1W): 3 values differ from the pipeline's defaults: input, outdir, custom_config_base.",
   )).toBeVisible();
-  await expect(page.getByRole('textbox', { name: /^Pipeline/ })).toHaveValue('/g/demo-lab/pipelines/rnaseq');
+  await expect(page.getByRole('textbox', { name: /^Pipeline/ })).toHaveValue('/shared/demo-lab/pipelines/rnaseq');
   await expect(page.getByRole('textbox', { name: 'input (required)' })).toHaveValue('samplesheet.csv');
   await expect(page.getByRole('combobox', { name: 'Profile' })).toHaveValue('test');
   await expect(page.getByText("Warning: same as rnaseq-mock. Change it to keep the two runs' results apart.")).toBeVisible();
@@ -674,7 +674,7 @@ test('Copy to a new launch opens the form prefilled with the non-default values 
   await expect(page.getByRole('textbox', { name: /^Pipeline/ })).toHaveValue('');
 });
 
-const RESULTS = '/g/demo-lab/rnaseq/2026-10-25';
+const RESULTS = '/shared/demo-lab/rnaseq/2026-10-25';
 const MQC = 'multiqc/multiqc_report.html';
 
 async function mockResults(page: Page) {

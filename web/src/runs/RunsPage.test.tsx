@@ -174,7 +174,7 @@ test("UX-PAR-01, inbox #91 (b): each row shows its pipeline's mark: nf-core for 
   const snake = run({
     id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V4Z",
     name: "plate-qc-a",
-    workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/g/demo-lab/pipelines/plate-qc", name: "plate-qc", version: null },
+    workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/shared/demo-lab/pipelines/plate-qc", name: "plate-qc", version: null },
     summary: { tasks: { done: 31, total: 96, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" },
   });
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), snake], next: null } });
@@ -453,7 +453,7 @@ test("FU-P3-115b: the Delete sheet lists the runs and sends directories only whe
   const again = await screen.findByRole("dialog", { name: "Delete 1 run?" });
   // one run: the sheet's words are singular (FU-P3-116)
   expect(again).toHaveTextContent("Spectio forgets this run: it leaves the list, the counts and Home. Its files stay where they are.");
-  expect(again).toHaveTextContent("Removes /scratch/amartin/spectio-runs/<run ID> of the run:");
+  expect(again).toHaveTextContent("Removes /scratch/alice/spectio-runs/<run ID> of the run:");
   expect(again).not.toHaveTextContent(/these runs|each run/);
   await userEvent.click(within(again).getByRole("checkbox", { name: "Also delete its run directory" }));
   await userEvent.click(within(again).getByRole("button", { name: "Delete" }));
@@ -804,11 +804,11 @@ test("a live row opens its logs and cancels after asking; an ended one is copied
 });
 
 test("Where is the environment's label over its partition", async () => {
-  const on = run({ environment: { name: "slurm", label: "EMBL SLURM", executor: "slurm", slurm: { partition: "htc", account: null, time_min: null, mem_mib: null }, local: null, software: null, apptainer_args: null, compute: null, execution_profile: null, state: "recorded" } });
+  const on = run({ environment: { name: "slurm", label: "HPC SLURM", executor: "slurm", slurm: { partition: "htc", account: null, time_min: null, mem_mib: null }, local: null, software: null, apptainer_args: null, compute: null, execution_profile: null, state: "recorded" } });
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [on], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
-  expect(within(table).getByText("EMBL SLURM")).toBeInTheDocument();
+  expect(within(table).getByText("HPC SLURM")).toBeInTheDocument();
   expect(within(table).getByText("htc")).toBeInTheDocument();
 });
 

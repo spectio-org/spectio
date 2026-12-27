@@ -11,7 +11,7 @@ afterEach(() => vi.unstubAllGlobals());
 const ID = "run_01JBC6Q4ZK7M8N2P3R5S7T9V1W";
 const URL_ = `/api/v1/runs/${ID}`;
 const INSPECTED = {
-  location: "/g/demo-lab/pipelines/rnaseq",
+  location: "/shared/demo-lab/pipelines/rnaseq",
   revision: null,
   engine: "nextflow",
   engine_files: ["main.nf"],
@@ -35,12 +35,12 @@ const INSPECTED = {
   profiles: ["docker", "test"],
 };
 const TEMPLATE = {
-  workflow: { location: "/g/demo-lab/pipelines/rnaseq", revision: null, engine: "nextflow" },
+  workflow: { location: "/shared/demo-lab/pipelines/rnaseq", revision: null, engine: "nextflow" },
   profiles: ["test"],
   params: { input: "samplesheet.csv", outdir: "/g/out/a", depth: 3, skip_qc: true, custom_config_base: "/g/shared/configs", legacy: "x" },
   non_default: ["input", "outdir", "skip_qc", "custom_config_base", "legacy"],
   code_loading: [
-    { field: "workflow.location", value: "/g/demo-lab/pipelines/rnaseq", writable_by_others: false },
+    { field: "workflow.location", value: "/shared/demo-lab/pipelines/rnaseq", writable_by_others: false },
     { field: "params.custom_config_base", value: "/g/shared/configs", writable_by_others: true },
   ],
 };
@@ -81,7 +81,7 @@ test("the form opens prefilled, with the banner naming exactly the values that d
   // a key the form does not have is named, not sent silently
   expect(screen.getByText("Not in this pipeline's form, and not sent: legacy.")).toBeInTheDocument();
   await go("Pipeline");
-  expect(await pathField()).toHaveValue("/g/demo-lab/pipelines/rnaseq");
+  expect(await pathField()).toHaveValue("/shared/demo-lab/pipelines/rnaseq");
 });
 
 test("outdir warns while it is the run's own; a value that loads code says so, and writable by others", async () => {
@@ -170,7 +170,7 @@ test("a copy of a Snakemake file-target run opens as a Snakemake step, not a Nex
     "/api/v1/version": { ...VERSION, features: { single_target: true } },
     [`${URL_}:launch-template`]: {
       ...TEMPLATE,
-      workflow: { location: "/g/demo-lab/pipelines/synth-qc", revision: null, engine: "snakemake" },
+      workflow: { location: "/shared/demo-lab/pipelines/synth-qc", revision: null, engine: "snakemake" },
       profiles: [],
       params: {},
       non_default: [],
@@ -178,7 +178,7 @@ test("a copy of a Snakemake file-target run opens as a Snakemake step, not a Nex
       target: { kind: "file", name: "results/x.txt" },
     },
     [URL_]: { ...DETAIL, ...run({ state: "succeeded", name: "synth" }) },
-    "/api/v1/workflows:inspect": { ...INSPECTED, location: "/g/demo-lab/pipelines/synth-qc", engine: "snakemake", engine_files: ["Snakefile"], main_scripts: [], schema: null, schema_source: "none", profiles: [] },
+    "/api/v1/workflows:inspect": { ...INSPECTED, location: "/shared/demo-lab/pipelines/synth-qc", engine: "snakemake", engine_files: ["Snakefile"], main_scripts: [], schema: null, schema_source: "none", profiles: [] },
     "/api/v1/targets:inspect": { kind: "rule", rules: ["all", "qc_report"], plan: null },
     "/api/v1/runs?": { items: [], next: null },
   });

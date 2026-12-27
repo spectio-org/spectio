@@ -19,7 +19,7 @@ const KINDS: { kind: Kind; label: string; unit: string }[] = [
 ];
 const LOCKED_WHY = "Set by your cluster admin";
 
-/** What a bounded rule allows, in words: "up to 512 GB", "htc-el8 or bigmem"; "any" when free. */
+/** What a bounded rule allows, in words: "up to 512 GB", "standard or bigmem"; "any" when free. */
 function limitWords(kind: Kind, rule: ConfigRule | undefined): string {
   if (!rule || rule.mode === "free") return "any";
   if (rule.allowed?.length) return rule.allowed.join(" or ");

@@ -28,7 +28,7 @@ const TASK = {
   resources: RESOURCES,
   slurm: {
     request: REQUEST,
-    allocated: { partition: "htc-el8", account: "demo", qos: "normal", ncpus: 6, req_mem_bytes: 8 * GIB, time_limit_s: 8 * 3600, alloc_tres: "cpu=6,mem=8G,node=1", nnodes: 1 },
+    allocated: { partition: "standard", account: "demo", qos: "normal", ncpus: 6, req_mem_bytes: 8 * GIB, time_limit_s: 8 * 3600, alloc_tres: "cpu=6,mem=8G,node=1", nnodes: 1 },
     custom_options: true,
   },
   efficiency: { cpu: 0.69, mem: 1.0, elapsed_s: 360, peak_rss_bytes: 8 * GIB, state: "available", source: "sacct", reason: null },
@@ -65,7 +65,7 @@ test("SLURM facts show the request, 'Custom sbatch options set' without text, an
     ["CPUs", "6"],
     ["Memory", "8.0 GB"],
     ["Time limit", "8 h"],
-    ["Allocated", "htc-el8 · demo · normal · 6 CPUs · 8.0 GB · 8 h · cpu=6,mem=8G,node=1 differs from the request"],
+    ["Allocated", "standard · demo · normal · 6 CPUs · 8.0 GB · 8 h · cpu=6,mem=8G,node=1 differs from the request"],
     ["Custom sbatch options set", "yes"],
   ]);
   expect(drawer.textContent).not.toMatch(/slurm_extra|clusterOptions|--/);

@@ -12,7 +12,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const ENTRY = { name: "rnaseq", label: "RNA-seq", engine: "nextflow", location: "nf-core/rnaseq", revision: "3.14.0", profile: null, params_file: null, etag: '"e"' };
 const compute = (name: string, label: string) => ({ name, label, executor: "slurm", slurm: { account: "lab" }, local: null, software: ["apptainer"], apptainer_args: "", builtin: false, usable: true, unusable_reason: null, etag: `"${name}"` });
-const COMPUTES = { items: [compute("embl", "EMBL cluster"), compute("gpu", "GPU box")], file: { path: "~/.spectio/computes.toml", state: "ok", detail: null } };
+const COMPUTES = { items: [compute("embl", "HPC cluster"), compute("gpu", "GPU box")], file: { path: "~/.spectio/computes.toml", state: "ok", detail: null } };
 const variant = (name: string, label: string | null, text: string, dflt = false) => ({ name, label, text, default: dflt });
 const TWO = { variants: [variant("default", "Standard", "process.memory = 8.GB\n", true), variant("large-references", "Large references", "process.queue = 'bigmem'\n")], etag: '"rs-1"' };
 const EMPTY = { variants: [variant("default", null, "", true)], etag: '"rs-0"' };
@@ -46,7 +46,7 @@ const rowOf = async (region: HTMLElement, name: string) => (await within(region)
 /** Opens a row's "…" menu, once the last one has closed. */
 const menuOf = async (row: HTMLElement, name: string) => {
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-  await userEvent.click(within(row).getByRole("button", { name: `Actions for variant ${name} on EMBL cluster` }));
+  await userEvent.click(within(row).getByRole("button", { name: `Actions for variant ${name} on HPC cluster` }));
 };
 function typeOver(box: HTMLElement, text: string) {
   const view = EditorView.findFromDOM(box)!;
@@ -58,8 +58,8 @@ test("load: the Run settings tab, the level line, a section per compute with its
   app("/catalog/rnaseq");
   await userEvent.click(await screen.findByRole("tab", { name: "Run settings" }));
   expect(await screen.findByText(/level: overrides the cluster's Engine settings for this pipeline/)).toBeInTheDocument();
-  const embl = await section("EMBL cluster");
-  expect(await within(embl).findByRole("table", { name: "Run settings variants on EMBL cluster" })).toBeInTheDocument();
+  const embl = await section("HPC cluster");
+  expect(await within(embl).findByRole("table", { name: "Run settings variants on HPC cluster" })).toBeInTheDocument();
   const first = await rowOf(embl, "default");
   expect(within(first).getByText("Standard")).toBeInTheDocument();
   expect(within(first).getByText("Default")).toBeInTheDocument();
@@ -74,35 +74,35 @@ test("load: the Run settings tab, the level line, a section per compute with its
 test("edit and save: the whole list goes over If-Match for that compute", async () => {
   const puts = page();
   app("/catalog/rnaseq?tab=run-settings");
-  const embl = await section("EMBL cluster");
-  await userEvent.click(within(await rowOf(embl, "large-references")).getByRole("button", { name: "Edit variant large-references on EMBL cluster" }));
-  const form = await within(embl).findByRole("form", { name: "Edit large-references on EMBL cluster" });
-  const box = await within(form).findByRole("textbox", { name: "Run settings large-references on EMBL cluster, Nextflow" });
+  const embl = await section("HPC cluster");
+  await userEvent.click(within(await rowOf(embl, "large-references")).getByRole("button", { name: "Edit variant large-references on HPC cluster" }));
+  const form = await within(embl).findByRole("form", { name: "Edit large-references on HPC cluster" });
+  const box = await within(form).findByRole("textbox", { name: "Run settings large-references on HPC cluster, Nextflow" });
   await waitFor(() => expect(EditorView.findFromDOM(box)).toBeTruthy());
-  typeOver(box, "process.queue = 'htc-el8'\n");
+  typeOver(box, "process.queue = 'standard'\n");
   await userEvent.clear(within(form).getByRole("textbox", { name: "Label" }));
   await userEvent.click(within(form).getByRole("button", { name: "Save variant" }));
   await waitFor(() => expect(puts).toHaveLength(1));
   expect(puts[0]).toEqual({
     compute: "embl",
     ifMatch: '"rs-1"',
-    body: { variants: [TWO.variants[0], variant("large-references", null, "process.queue = 'htc-el8'\n")] },
+    body: { variants: [TWO.variants[0], variant("large-references", null, "process.queue = 'standard'\n")] },
   });
-  expect(await screen.findByText("Saved large-references on EMBL cluster")).toBeInTheDocument();
+  expect(await screen.findByText("Saved large-references on HPC cluster")).toBeInTheDocument();
   expect(within(embl).queryByRole("form")).toBeNull();
 });
 
 test("make default and duplicate", async () => {
   const puts = page();
   app("/catalog/rnaseq?tab=run-settings");
-  const embl = await section("EMBL cluster");
+  const embl = await section("HPC cluster");
   await menuOf(await rowOf(embl, "large-references"), "large-references");
   await userEvent.click(await screen.findByRole("menuitem", { name: "Make default" }));
   await waitFor(() => expect(puts).toHaveLength(1));
   expect(puts[0].body.variants.map((v) => [v.name, v.default])).toEqual([["default", false], ["large-references", true]]);
   await menuOf(await rowOf(embl, "default"), "default");
   await userEvent.click(await screen.findByRole("menuitem", { name: "Duplicate" }));
-  const form = await within(embl).findByRole("form", { name: "New variant on EMBL cluster" });
+  const form = await within(embl).findByRole("form", { name: "New variant on HPC cluster" });
   expect(within(form).getByRole("textbox", { name: "Name" })).toHaveValue("default-copy");
   await userEvent.click(within(form).getByRole("button", { name: "Save variant" }));
   await waitFor(() => expect(puts).toHaveLength(2));
@@ -113,10 +113,10 @@ test("make default and duplicate", async () => {
 test("delete asks first, then writes the list without it; the default has no Delete", async () => {
   const puts = page();
   app("/catalog/rnaseq?tab=run-settings");
-  const embl = await section("EMBL cluster");
+  const embl = await section("HPC cluster");
   await menuOf(await rowOf(embl, "default"), "default");
   expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
-  await userEvent.click(within(await rowOf(embl, "default")).getByRole("button", { name: "Actions for variant default on EMBL cluster" }));
+  await userEvent.click(within(await rowOf(embl, "default")).getByRole("button", { name: "Actions for variant default on HPC cluster" }));
   await menuOf(await rowOf(embl, "large-references"), "large-references");
   await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
   const dialog = await screen.findByRole("dialog", { name: "Delete large-references?" });
@@ -129,9 +129,9 @@ test("Add variant at five: it waits and says why, and so does Duplicate", async 
   const five = { variants: ["default", "a", "b", "c", "d"].map((n, i) => variant(n, null, "", i === 0)), etag: '"five"' };
   const puts = page({ embl: five });
   app("/catalog/rnaseq?tab=run-settings");
-  const embl = await section("EMBL cluster");
+  const embl = await section("HPC cluster");
   await rowOf(embl, "d");
-  const add = within(embl).getByRole("button", { name: "Add variant on EMBL cluster" });
+  const add = within(embl).getByRole("button", { name: "Add variant on HPC cluster" });
   expect(add).toHaveAttribute("aria-disabled", "true");
   expect(within(embl).getByText("At most 5 variants: delete one to add another")).toBeVisible();
   expect(add).toHaveAccessibleDescription("At most 5 variants: delete one to add another");
@@ -145,10 +145,10 @@ test("Add variant at five: it waits and says why, and so does Duplicate", async 
 test("Add variant below five: a new one, its name checked before it is sent", async () => {
   const puts = page();
   app("/catalog/rnaseq?tab=run-settings");
-  const again = await section("EMBL cluster");
+  const again = await section("HPC cluster");
   await rowOf(again, "default");
-  await userEvent.click(within(again).getByRole("button", { name: "Add variant on EMBL cluster" }));
-  const form = await within(again).findByRole("form", { name: "New variant on EMBL cluster" });
+  await userEvent.click(within(again).getByRole("button", { name: "Add variant on HPC cluster" }));
+  const form = await within(again).findByRole("form", { name: "New variant on HPC cluster" });
   await userEvent.click(within(form).getByRole("button", { name: "Save variant" }));
   expect(within(form).getByText("Give the variant a name")).toBeInTheDocument();
   await userEvent.type(within(form).getByRole("textbox", { name: "Name" }), "default");
@@ -160,9 +160,9 @@ test("a read that fails has Retry", async () => {
   let fail = true;
   page({ embl: () => (fail ? json(500, { title: "Boom", detail: "boom" }) : json(200, TWO)) });
   app("/catalog/rnaseq?tab=run-settings");
-  const embl = await section("EMBL cluster");
+  const embl = await section("HPC cluster");
   const alert = await within(embl).findByRole("alert");
-  expect(alert).toHaveTextContent("The run settings on EMBL cluster could not be read. boom");
+  expect(alert).toHaveTextContent("The run settings on HPC cluster could not be read. boom");
   fail = false;
   await userEvent.click(within(alert).getByRole("button", { name: "Retry" }));
   expect(await rowOf(embl, "default")).toBeInTheDocument();
@@ -171,7 +171,7 @@ test("a read that fails has Retry", async () => {
 test("a stale ETag (412) says someone changed it, and Reload reads the list again", async () => {
   page({ put: () => json(412, { type: "/problems/etag-mismatch", title: "ETag mismatch", detail: "The run settings changed since they were read: read them again." }) });
   app("/catalog/rnaseq?tab=run-settings");
-  const embl = await section("EMBL cluster");
+  const embl = await section("HPC cluster");
   await menuOf(await rowOf(embl, "large-references"), "large-references");
   await userEvent.click(await screen.findByRole("menuitem", { name: "Make default" }));
   const alert = await within(embl).findByRole("alert");
@@ -183,9 +183,9 @@ test("a stale ETag (412) says someone changed it, and Reload reads the list agai
 test("a 422 on the edited variant lands on its field", async () => {
   page({ put: () => json(422, { type: "/problems/validation-failed", title: "Validation failed", errors: [{ field: "variants.1.label", message: "a label is 1 to 80 characters, with no control or format character" }] }) });
   app("/catalog/rnaseq?tab=run-settings");
-  const embl = await section("EMBL cluster");
-  await userEvent.click(within(await rowOf(embl, "large-references")).getByRole("button", { name: "Edit variant large-references on EMBL cluster" }));
-  const form = await within(embl).findByRole("form", { name: "Edit large-references on EMBL cluster" });
+  const embl = await section("HPC cluster");
+  await userEvent.click(within(await rowOf(embl, "large-references")).getByRole("button", { name: "Edit variant large-references on HPC cluster" }));
+  const form = await within(embl).findByRole("form", { name: "Edit large-references on HPC cluster" });
   await userEvent.click(within(form).getByRole("button", { name: "Save variant" }));
   expect(await within(form).findByText("a label is 1 to 80 characters, with no control or format character")).toBeInTheDocument();
   expect(within(form).getByRole("textbox", { name: "Label" })).toHaveAttribute("aria-invalid", "true");

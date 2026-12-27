@@ -91,7 +91,7 @@ test("the page: logo, name, version, source, Launch as the primary and Edit; Edi
 });
 
 test("a directory or another Git host has no repository link", async () => {
-  serve({ ...ANSWERS, [`${API}/liver-qc`]: entry("liver-qc", { label: "Liver QC", engine: "snakemake", location: "/g/demo-lab/pipelines/liver", revision: null, profile: null, params_file: null }) });
+  serve({ ...ANSWERS, [`${API}/liver-qc`]: entry("liver-qc", { label: "Liver QC", engine: "snakemake", location: "/shared/demo-lab/pipelines/liver", revision: null, profile: null, params_file: null }) });
   app("/catalog/liver-qc");
   const h1 = await screen.findByRole("heading", { level: 1, name: "Liver QC" });
   expect(within(h1.closest("header")!).queryByRole("link", { name: /pipelines\/liver/ })).toBeNull();

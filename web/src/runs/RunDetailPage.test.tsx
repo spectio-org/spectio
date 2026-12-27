@@ -275,7 +275,7 @@ test("UX-PAR-26: the Tasks tab filters by pressed state buttons and refreshes on
 
 test("UX-PAR-20/21/22: a Snakemake run reads jobs and rules; facts sit in the header with the engine mark", async () => {
   detail({
-    workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/g/demo-lab/pipelines/wgs", name: "wgs-germline", version: null },
+    workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/shared/demo-lab/pipelines/wgs", name: "wgs-germline", version: null },
   });
   app(`/runs/${ID}`);
   const header = await runHeader();
@@ -284,7 +284,7 @@ test("UX-PAR-20/21/22: a Snakemake run reads jobs and rules; facts sit in the he
   expect(within(header).getByText("Snakemake 9.27.1 · test")).toBeInTheDocument();
   expect(within(header).getByText("wgs-germline (no version declared)")).toBeInTheDocument();
   expect(within(header).getAllByRole("img", { name: "Snakemake" }).length).toBeGreaterThan(0);
-  expect(within(header).getByText(`/scratch/amartin/spectio-runs/${ID}`)).toBeInTheDocument();
+  expect(within(header).getByText(`/scratch/alice/spectio-runs/${ID}`)).toBeInTheDocument();
   const chips = within(header).getByRole("list", { name: "Jobs by state" }); // CR-P3PARA-07
   expect(within(chips).getByText("0 failed").closest("[data-tone]")).toHaveAttribute("data-tone", "failed");
   expect(within(chips).getByText("1 retried")).toBeInTheDocument();
@@ -520,7 +520,7 @@ test("P3-parC: Copy's items in More actions: config, run directory and run ID; a
 
   await userEvent.click(more);
   await userEvent.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Copy run directory" }));
-  expect(await navigator.clipboard.readText()).toBe(`/scratch/amartin/spectio-runs/${ID}`);
+  expect(await navigator.clipboard.readText()).toBe(`/scratch/alice/spectio-runs/${ID}`);
   expect(screen.getByText("Copied the run directory")).toHaveAttribute("role", "status");
   await waitFor(() => expect(more).toHaveFocus());
   await userEvent.click(more);
@@ -531,7 +531,7 @@ test("P3-parC: Copy's items in More actions: config, run directory and run ID; a
 test("P3-parC: a Snakemake run copies its config as config.yaml; a run from a terminal has no run directory to copy", async () => {
   detail({
     origin: "cli-observed",
-    workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/g/demo-lab/pipelines/wgs", name: "wgs-germline", version: null },
+    workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/shared/demo-lab/pipelines/wgs", name: "wgs-germline", version: null },
   });
   app(`/runs/${ID}`);
   await userEvent.click(await within(await runHeader()).findByRole("button", { name: "More actions" }));
@@ -679,15 +679,15 @@ test("P3-parC: the log's file on the server, with Copy; an Open raw link to the 
   detail({}, { [`${URL_}/logs?source=head-out`]: () => new Response("hello\n") });
   app(`/runs/${ID}?tab=logs&source=engine`);
   const file = await screen.findByLabelText("File");
-  expect(file).toHaveTextContent(`/scratch/amartin/spectio-runs/${ID}/launch/.nextflow.log`);
+  expect(file).toHaveTextContent(`/scratch/alice/spectio-runs/${ID}/launch/.nextflow.log`);
   await userEvent.click(screen.getByRole("button", { name: "Copy the engine log path" }));
-  expect(await navigator.clipboard.readText()).toBe(`/scratch/amartin/spectio-runs/${ID}/launch/.nextflow.log`);
+  expect(await navigator.clipboard.readText()).toBe(`/scratch/alice/spectio-runs/${ID}/launch/.nextflow.log`);
   const raw = screen.getByRole("link", { name: /^Open raw/ });
   expect(raw).toHaveAttribute("href", `/api/v1/runs/${ID}/logs?source=engine`);
   expect(raw).toHaveAttribute("target", "_blank");
   expect(raw).toHaveAttribute("rel", expect.stringContaining("noopener"));
   await userEvent.click(screen.getByRole("radio", { name: "Head output" }));
-  expect(screen.getByLabelText("File")).toHaveTextContent(`/scratch/amartin/spectio-runs/${ID}/launch/.spectio/head.out`);
+  expect(screen.getByLabelText("File")).toHaveTextContent(`/scratch/alice/spectio-runs/${ID}/launch/.spectio/head.out`);
   expect(screen.getByRole("link", { name: /^Open raw/ })).toHaveAttribute("href", `/api/v1/runs/${ID}/logs?source=head-out`);
 });
 
@@ -696,7 +696,7 @@ test("P3-parC: Snakemake's engine log is the newest file of a directory", async 
     workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/g/wgs", name: "wgs", version: null },
   });
   app(`/runs/${ID}?tab=logs&source=engine`);
-  expect(await screen.findByLabelText("File")).toHaveTextContent(`/scratch/amartin/spectio-runs/${ID}/launch/.snakemake/log/`);
+  expect(await screen.findByLabelText("File")).toHaveTextContent(`/scratch/alice/spectio-runs/${ID}/launch/.snakemake/log/`);
   expect(screen.getByText(/the newest \.log there/)).toBeInTheDocument();
 });
 
@@ -778,7 +778,7 @@ test("P3-parD: the Facts' pipeline directory has a Copy button", async () => {
   await runHeader();
   await openFacts();
   await userEvent.click(screen.getByRole("button", { name: "Copy the pipeline directory" }));
-  expect(await navigator.clipboard.readText()).toBe("/g/demo-lab/pipelines/rnaseq");
+  expect(await navigator.clipboard.readText()).toBe("/shared/demo-lab/pipelines/rnaseq");
 });
 
 const FAILED_ALIGN = {
@@ -859,7 +859,7 @@ test("P3-parD: a count chip on the Tasks tab already shown focuses its panel; th
 
 // Process and rule states, checkpoints and "at least" (P1 Task 35; ui-spec §5.2; boards
 // LiteRunDetailSnakemake, LiteRunDetail, MLiteRunDetail).
-const SNAKEMAKE = { engine: "snakemake", engine_version: "9.5.1", location: "/g/demo-lab/mosaicatcher", name: "mosaicatcher-pipeline", version: "2.5.1" };
+const SNAKEMAKE = { engine: "snakemake", engine_version: "9.5.1", location: "/shared/demo-lab/mosaicatcher", name: "mosaicatcher-pipeline", version: "2.5.1" };
 const RULES = {
   items: [
     { process: "segmentation", stage_id: null, counts: { running: 1 }, retries: 0, status: "running", is_checkpoint: true, lower_bound: false },

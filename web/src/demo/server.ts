@@ -41,8 +41,8 @@ const sims = (): Record<string, Sim> => ({ [LIVE]: state.live, [DONE]: state.don
 
 /** The environment a demo run was launched in: a SLURM partition, or the server's own machine. */
 const environment = (partition: string | null) => ({
-  name: partition ? "embl-slurm" : "local",
-  label: partition ? "EMBL SLURM" : "This machine",
+  name: partition ? "hpc-slurm" : "local",
+  label: partition ? "HPC SLURM" : "This machine",
   executor: partition ? "slurm" : "local",
   slurm: partition ? { partition, account: null, time_min: null, mem_mib: null } : null,
   local: null,
@@ -65,7 +65,7 @@ function runOf(id: string): Record<string, unknown> | null {
     name: id === LIVE ? "rnaseq-ko-vs-wt" : "rnaseq-ko-vs-wt-previous",
     state: end === null ? "running" : "succeeded",
     origin: "ui",
-    environment: environment("htc-el8"),
+    environment: environment("standard"),
     pinned: id === LIVE,
     created_at: iso(sim, -5),
     started_at: iso(sim, 0),
@@ -212,7 +212,7 @@ const CATALOG = [
   entry("scrnaseq", "nextflow", "nf-core/scrnaseq", "2.7.1", { label: "Single-cell RNA-seq", scope: "shared" }),
   entry("mosaicatcher", "snakemake", "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", "v2.3.1", { label: "MosaiCatcher", scope: "mine", profiles: ["standard", "bigmem"], default_profile: "bigmem" }),
   entry("breakpointr", "snakemake", "daewoooo/BreakpointR", "v1.2.0", { label: "BreakpointR", scope: "shared" }),
-  entry("liver-qc", "snakemake", "/g/demo-lab/pipelines/liver-tc-qc", null, { label: "Liver time course QC", params_file: "config/liver.yaml", scope: "mine" }),
+  entry("liver-qc", "snakemake", "/shared/demo-lab/pipelines/liver-tc-qc", null, { label: "Liver time course QC", params_file: "config/liver.yaml", scope: "mine" }),
   entry("strandseq-qc", "snakemake", "ssh://git@git.demo-lab.org/mylab/strandseq-qc.git", "v1.4.0", { label: "Strand-seq QC", scope: "shared" }),
 ];
 
@@ -220,7 +220,7 @@ const CATALOG = [
 const EARLIER: Record<string, { name: string; hours: number; state: string; engine: string; location: string; wname: string | null; version: string; partition: string | null; target?: Record<string, unknown> }> = {
   run_01JCDE7M0RN5Q2P3R5S7T9V1W4: { name: "tumour-normal-batch2", hours: 30, state: "succeeded", engine: "nextflow", location: "https://github.com/nf-core/sarek", wname: "nf-core/sarek", version: "3.4.2", partition: "bigmem" },
   run_01JCDE7M0RN5Q2P3R5S7T9V1W5: { name: "strandseq-rpe1", hours: 52, state: "failed", engine: "snakemake", location: "https://github.com/friendsofstrandseq/mosaicatcher-pipeline", wname: "mosaicatcher-pipeline", version: "v2.3.1", partition: null, target: { kind: "rule", name: "qc_report", version: null, hash: null, source: null, path: null, flag: "target", more: 0, checksum_changed: null } },
-  run_01JCDE7M0RN5Q2P3R5S7T9V1W6: { name: "methyl-pilot", hours: 200, state: "succeeded", engine: "nextflow", location: "nf-core/methylseq", wname: "nf-core/methylseq", version: "2.6.0", partition: "htc-el8", target: { kind: "module", name: "nf-core/fastqc", version: "0.0.0-6d1763b", hash: "b64b18ed5f3a9c2e7d104b8a6f0c3e9d2a7b5c1f8e4d6a0b9c3f7e2d1a5b8c40", source: "registry", path: null, flag: null, more: 0, checksum_changed: true } },
+  run_01JCDE7M0RN5Q2P3R5S7T9V1W6: { name: "methyl-pilot", hours: 200, state: "succeeded", engine: "nextflow", location: "nf-core/methylseq", wname: "nf-core/methylseq", version: "2.6.0", partition: "standard", target: { kind: "module", name: "nf-core/fastqc", version: "0.0.0-6d1763b", hash: "b64b18ed5f3a9c2e7d104b8a6f0c3e9d2a7b5c1f8e4d6a0b9c3f7e2d1a5b8c40", source: "registry", path: null, flag: null, more: 0, checksum_changed: true } },
 };
 /** The processes of the two single-step runs (ui-spec §4.15): [name, its jobs by state, status]. */
 const step = (rows: [string, Record<string, number>, string][]) => {
@@ -429,16 +429,16 @@ const PEOPLE = [
 ].map(([principal_id, email, instance_role], i) => ({ principal_id, email, instance_role, disabled_at: i === 4 ? "2026-11-20T09:00:00Z" : null, created_at: `2026-10-0${i + 1}T08:00:00Z` }));
 const GROUPS = [
   ["grp_admin", "admin", ["usr_ada"]],
-  ["grp_huber", "huber-lab", []],
+  ["grp_biostat", "biostat-lab", []],
   ["grp_imaging", "imaging-core", []],
-  ["grp_korbel", "korbel-lab", ["usr_ada", "usr_test"]],
+  ["grp_genomics", "genomics-lab", ["usr_ada", "usr_test"]],
   ["grp_users", "users", ["usr_lena", "usr_omar"]],
-  ["grp_zeller", "zeller-lab", []],
+  ["grp_microbio", "microbio-lab", []],
 ].map(([id, name, members]) => ({ id, name, source: "admin", members: (members as string[]).map((principal_id) => ({ principal_id, role: "member" })), created_at: "2026-10-12T10:00:00Z" }));
 const AUDIT = [
-  ["group.member_added", "usr_ada", "group", "grp_korbel"],
+  ["group.member_added", "usr_ada", "group", "grp_genomics"],
   ["user.invited", "usr_ada", "user", "usr_ines"],
-  ["group.created", "usr_ada", "group", "grp_zeller"],
+  ["group.created", "usr_ada", "group", "grp_microbio"],
   ["user.disabled", "usr_ada", "user", "usr_ines"],
 ].map(([action, principal_id, object_type, object_id], i) => ({ id: `aud_${i}`, principal_id, action, object_type, object_id, diff: null, ip: null, created_at: `2026-11-2${i}T10:00:00Z` }));
 
@@ -505,7 +505,7 @@ function accountAnswer(path: string, method: string, body?: string): Response | 
 }
 
 function adminAnswer(path: string): Response | null {
-  if (path === "/auth/config") return json(200, { mode: "central", methods: ["oidc"], providers: [{ id: "embl", label: "EMBL" }] });
+  if (path === "/auth/config") return json(200, { mode: "central", methods: ["oidc"], providers: [{ id: "sso", label: "Institute" }] });
   if (path === "/admin/users") return json(200, { items: PEOPLE });
   if (path === "/admin/groups") return json(200, { items: GROUPS });
   if (path === "/admin/audit") return json(200, { items: AUDIT, next: null });
@@ -522,33 +522,33 @@ const compute = (name: string, over: Record<string, unknown>) => ({
 const COMPUTES = [
   compute("slurm", { label: "SLURM (from spectio init)", slurm: { account: null }, builtin: true }),
   compute("local", { label: "Login node", executor: "local", slurm: null, local: { cpus: 2, mem_mib: 8192 }, builtin: true }),
-  compute("embl-slurm", { label: "EMBL cluster", software: ["apptainer"], apptainer_args: "--bind /g" }),
+  compute("hpc-slurm", { label: "HPC cluster", software: ["apptainer"], apptainer_args: "--bind /g" }),
   compute("gpu-box", { label: "GPU workstation", executor: "local", slurm: null, local: { cpus: 16, mem_mib: 131072 } }),
-  compute("embl-gpu", { label: "EMBL GPU", slurm: { account: "korbel" }, usable: false, unusable_reason: "Account korbel has no access to partition gpu-el8" }),
+  compute("hpc-gpu", { label: "HPC GPU", slurm: { account: "genomics" }, usable: false, unusable_reason: "Account genomics has no access to partition gpu" }),
 ];
 const NO_RES = { partition: null, constraint: null, gres: null, time_min: null, mem_mib: null, cpus: null };
 const profile = (name: string, over: Record<string, unknown>) => ({
-  ...{ name, label: null, compute: "embl-slurm", resources: NO_RES, software: ["apptainer"], engine_profiles: { nextflow: null, snakemake: null } },
+  ...{ name, label: null, compute: "hpc-slurm", resources: NO_RES, software: ["apptainer"], engine_profiles: { nextflow: null, snakemake: null } },
   ...{ builtin: false, etag: `"p-${name}"` },
   ...over,
 });
 const PROFILES = [
   profile("slurm", { label: "SLURM (from spectio init)", compute: "slurm", software: ["conda", "apptainer"], builtin: true }),
   profile("local", { label: "Login node", compute: "local", software: ["conda", "apptainer"], builtin: true }),
-  profile("cpu-small", { label: "Small CPU job", resources: { ...NO_RES, partition: "htc-el8", time_min: 120, mem_mib: 8192, cpus: 2 }, software: ["conda", "apptainer"] }),
+  profile("cpu-small", { label: "Small CPU job", resources: { ...NO_RES, partition: "standard", time_min: 120, mem_mib: 8192, cpus: 2 }, software: ["conda", "apptainer"] }),
   profile("standard", {
     label: "Standard, most pipelines",
-    resources: { ...NO_RES, partition: "htc-el8", time_min: 720, mem_mib: 32768, cpus: 8 },
+    resources: { ...NO_RES, partition: "standard", time_min: 720, mem_mib: 32768, cpus: 8 },
     software: ["conda", "apptainer"],
     engine_profiles: { nextflow: "singularity", snakemake: "slurm-std" },
   }),
   profile("bigmem", { label: "Large references", resources: { ...NO_RES, partition: "bigmem", time_min: 2880, mem_mib: 262144, cpus: 16 }, engine_profiles: { nextflow: "singularity", snakemake: null } }),
   profile("gpu-h100", {
     label: "One H100 per job",
-    resources: { ...NO_RES, partition: "gpu-el10", gres: "gpu:H100:1", time_min: 240, mem_mib: 65536, cpus: 8 },
+    resources: { ...NO_RES, partition: "gpu-new", gres: "gpu:H100:1", time_min: 240, mem_mib: 65536, cpus: 8 },
     engine_profiles: { nextflow: "singularity", snakemake: "slurm-prof" },
   }),
-  profile("gpu-a100", { label: "One A100 per job", compute: "embl-gpu", resources: { ...NO_RES, partition: "gpu-el8", gres: "gpu:A100:1", time_min: 1440, mem_mib: 65536, cpus: 8 } }),
+  profile("gpu-a100", { label: "One A100 per job", compute: "hpc-gpu", resources: { ...NO_RES, partition: "gpu", gres: "gpu:A100:1", time_min: 1440, mem_mib: 65536, cpus: 8 } }),
   profile("box-gpu", { label: "Whole workstation", compute: "gpu-box", resources: { ...NO_RES, mem_mib: 131072, cpus: 16 }, software: ["conda"] }),
 ];
 
@@ -571,13 +571,13 @@ const clusterFacts = () => ({
   ],
 });
 
-// Config layers (api §5.14) on the EMBL cluster: Nextflow engine settings as text, Snakemake's as a
+// Config layers (api §5.14) on the HPC cluster: Nextflow engine settings as text, Snakemake's as a
 // lab file on the cluster; two run settings variants of rnaseq; the cluster's rules. Kept in memory,
 // so Save works until the page reloads; anything not stored answers the empty default, as the server.
-const NF_ENGINE = `// Engine settings of the EMBL cluster: every Nextflow run here
+const NF_ENGINE = `// Engine settings of the HPC cluster: every Nextflow run here
 process {
     executor       = 'slurm'
-    queue          = 'htc-el8'
+    queue          = 'standard'
     clusterOptions = '--account=demo-lab'
     errorStrategy  = 'retry'
     maxRetries     = 2
@@ -599,25 +599,25 @@ process {
 `;
 const demoRule = (key: string, label: string, engine_key: string, mode: string, more: Record<string, unknown> = {}) => ({ key, label, engine_key, mode, value: null, max: null, allowed: null, ...more });
 const LAYERS: Record<string, Record<string, unknown>> = {
-  "engine/embl-slurm/nextflow": { mode: "text", text: NF_ENGINE, path: null, snapshot_sha: null, snapshot_at: null },
-  "engine/embl-slurm/snakemake": {
+  "engine/hpc-slurm/nextflow": { mode: "text", text: NF_ENGINE, path: null, snapshot_sha: null, snapshot_at: null },
+  "engine/hpc-slurm/snakemake": {
     mode: "path",
     text: "",
-    path: "/g/demo-lab/smk/embl-profile/config.yaml",
+    path: "/shared/demo-lab/smk/hpc-profile/config.yaml",
     snapshot_sha: "3f2a91c07e4b81d059c07e43f2a91b81d059c07e43f2a91b81d059c07e43f2a9",
     snapshot_at: "2026-12-01T16:42:00Z",
   },
-  "run/rnaseq/embl-slurm": {
+  "run/rnaseq/hpc-slurm": {
     variants: [
       { name: "default", label: "Standard references", text: "process {\n    withLabel: 'process_high' { memory = 64.GB }\n}\n", default: true },
       { name: "large-references", label: "Large references", text: RNASEQ_LARGE, default: false },
     ],
   },
-  "rules/embl-slurm/nextflow": {
+  "rules/hpc-slurm/nextflow": {
     rules: [
       demoRule("parallel-jobs", "Parallel jobs", "executor.queueSize", "locked", { value: 100 }),
       demoRule("submit-rate", "Submit rate", "executor.submitRateLimit", "locked", { value: "10/1s" }),
-      demoRule("partition", "Partition", "process.queue", "bounded", { allowed: ["htc-el8", "bigmem"] }),
+      demoRule("partition", "Partition", "process.queue", "bounded", { allowed: ["standard", "bigmem"] }),
       demoRule("memory", "Memory per task", "process.memory", "free"),
       demoRule("time", "Time per task", "process.time", "free"),
       demoRule("sbatch-options", "sbatch options", "process.clusterOptions", "free"),
@@ -1064,7 +1064,7 @@ const SMK_RUN = {
   created_at: "2026-11-10T14:00:00Z",
   started_at: "2026-11-10T14:00:04Z",
   ended_at: "2026-11-10T14:23:10Z",
-  workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/g/demo-lab/pipelines/variant-calling", name: "variant-calling", version: null },
+  workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/shared/demo-lab/pipelines/variant-calling", name: "variant-calling", version: null },
   profiles: [],
   failure: { class: "tool_error", message: "Error in rule call_variants: bcftools mpileup failed on sample C, chrom chr2 (exit 1)", task_id: SMK_FAILED_ID, attempt_n: 1 },
   head: { session: null, node: "login1", alive: false, exit_code: 1, checked: true },

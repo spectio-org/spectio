@@ -107,7 +107,7 @@ export function KitShowcase() {
           </Chip.Group>
         </Row>
         <Row label="Fields">
-          <Select aria-label="Compute" data={["This machine", "EMBL SLURM"]} defaultValue="This machine" w={200} />
+          <Select aria-label="Compute" data={["This machine", "HPC SLURM"]} defaultValue="This machine" w={200} />
           <TextInput aria-label="Run name" placeholder="Run name" w={200} />
           <NumberInput aria-label="CPUs" defaultValue={8} w={100} />
           <TextInput aria-label="Name" label="With a field error" defaultValue="rna seq" error="Use letters, digits and dashes." w={240} />

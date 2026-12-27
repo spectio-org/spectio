@@ -17,7 +17,7 @@ const at = (location: string, name: string | null, engine = "nextflow", n = 0) =
   });
 
 const INSPECTED = {
-  location: "/g/demo-lab/pipelines/synthetic",
+  location: "/shared/demo-lab/pipelines/synthetic",
   revision: null,
   engine: "nextflow",
   engine_files: ["main.nf"],
@@ -47,7 +47,7 @@ test("recentPipelines: distinct locations, newest first, at most five", () => {
 test("Launch lists the pipelines this server ran; one click fills the field and loads it", async () => {
   const mock = serve({
     "/api/v1/runs": {
-      items: [at("/g/demo-lab/pipelines/nf-core-demo", "nf-core/demo"), at("/g/demo-lab/pipelines/synthetic-smk", "synthetic-smk", "snakemake")],
+      items: [at("/shared/demo-lab/pipelines/nf-core-demo", "nf-core/demo"), at("/shared/demo-lab/pipelines/synthetic-smk", "synthetic-smk", "snakemake")],
       next: null,
     },
     "/api/v1/workflows:inspect": INSPECTED,
@@ -55,14 +55,14 @@ test("Launch lists the pipelines this server ran; one click fills the field and 
   app("/launch");
   await pathField(); // the test pipelines are under the path card
   const group = await screen.findByRole("group", { name: "Try a test pipeline" });
-  const demo = await within(group).findByRole("button", { name: "Use nf-core/demo, /g/demo-lab/pipelines/nf-core-demo" });
+  const demo = await within(group).findByRole("button", { name: "Use nf-core/demo, /shared/demo-lab/pipelines/nf-core-demo" });
   expect(within(demo).getByRole("img", { name: "nf-core" })).toBeInTheDocument();
-  const smk = within(group).getByRole("button", { name: "Use synthetic-smk, /g/demo-lab/pipelines/synthetic-smk" });
+  const smk = within(group).getByRole("button", { name: "Use synthetic-smk, /shared/demo-lab/pipelines/synthetic-smk" });
   expect(within(smk).getByRole("img", { name: "Snakemake" })).toBeInTheDocument();
   await userEvent.click(demo);
-  expect(screen.getByRole("textbox", { name: /^Pipeline/ })).toHaveValue("/g/demo-lab/pipelines/nf-core-demo");
+  expect(screen.getByRole("textbox", { name: /^Pipeline/ })).toHaveValue("/shared/demo-lab/pipelines/nf-core-demo");
   expect(await screen.findByText("Loaded")).toBeInTheDocument();
-  expect(fetched(mock)).toContain("/api/v1/workflows:inspect?location=/g/demo-lab/pipelines/nf-core-demo");
+  expect(fetched(mock)).toContain("/api/v1/workflows:inspect?location=/shared/demo-lab/pipelines/nf-core-demo");
   expect(fetched(mock)).toContain("/api/v1/runs?limit=50");
 });
 
@@ -72,7 +72,7 @@ test("FU-P3-109: the synthetic pipelines are named 'Test pipeline', and one line
       items: [
         at("/opt/spectio/tests/pipelines/synthetic/nextflow", "spectio/synthetic-scenarios", "nextflow", 1),
         at("/opt/spectio/tests/pipelines/synthetic/snakemake", null, "snakemake", 2),
-        at("/g/demo-lab/pipelines/nf-core-demo", "nf-core/demo", "nextflow", 3),
+        at("/shared/demo-lab/pipelines/nf-core-demo", "nf-core/demo", "nextflow", 3),
       ],
       next: null,
     },
@@ -83,7 +83,7 @@ test("FU-P3-109: the synthetic pipelines are named 'Test pipeline', and one line
   const nf = within(group).getByRole("button", { name: "Use Test pipeline (Nextflow), /opt/spectio/tests/pipelines/synthetic/nextflow" });
   expect(within(nf).getByText("Test pipeline")).toBeInTheDocument();
   within(group).getByRole("button", { name: "Use Test pipeline (Snakemake), /opt/spectio/tests/pipelines/synthetic/snakemake" });
-  within(group).getByRole("button", { name: "Use nf-core/demo, /g/demo-lab/pipelines/nf-core-demo" });
+  within(group).getByRole("button", { name: "Use nf-core/demo, /shared/demo-lab/pipelines/nf-core-demo" });
   expect(within(group).getByText("Test pipelines are synthetic pipelines shipped with Spectio for trying it.")).toBeInTheDocument();
   expect(group.textContent).not.toMatch(/scenario/i);
 });
@@ -100,12 +100,12 @@ test("with no run on this server, Launch says how to get a test pipeline", async
 
 test("/launch?location= opens Launch on that pipeline, loads it and lands on Inputs", async () => {
   const mock = serve({ "/api/v1/runs": { items: [], next: null }, "/api/v1/workflows:inspect": INSPECTED });
-  const router = app("/launch?location=%2Fg%2Fdemo-lab%2Fpipelines%2Fsynthetic");
+  const router = app("/launch?location=%2Fshared%2Fdemo-lab%2Fpipelines%2Fsynthetic");
   expect(await screen.findByRole("button", { name: /^Step 1: Pipeline, spectio\/synthetic-scenarios/ })).toBeInTheDocument();
   expect(router.state.location.pathname).toBe("/launch/inputs");
   await userEvent.click(screen.getByRole("button", { name: "Edit Pipeline" }));
-  expect(await pathField()).toHaveValue("/g/demo-lab/pipelines/synthetic");
-  await waitFor(() => expect(fetched(mock)).toContain("/api/v1/workflows:inspect?location=/g/demo-lab/pipelines/synthetic"));
+  expect(await pathField()).toHaveValue("/shared/demo-lab/pipelines/synthetic");
+  await waitFor(() => expect(fetched(mock)).toContain("/api/v1/workflows:inspect?location=/shared/demo-lab/pipelines/synthetic"));
 });
 
 test("a repository from the list fills the field and asks for its revision, without loading", async () => {

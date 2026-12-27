@@ -29,7 +29,7 @@ export const PRESETS: Record<Engine, Preset[]> = {
   nextflow: [
     { key: "parallel-jobs", label: "Parallel jobs", engine_key: "executor.queueSize", bound: "max", example: "100" },
     { key: "submit-rate", label: "Submit rate", engine_key: "executor.submitRateLimit", bound: "max", example: "10/1s" },
-    { key: "partition", label: "Partition", engine_key: "process.queue", bound: "allowed", example: "htc-el8, bigmem" },
+    { key: "partition", label: "Partition", engine_key: "process.queue", bound: "allowed", example: "standard, bigmem" },
     { key: "memory", label: "Memory per task", engine_key: "process.memory", bound: "max", example: "512.GB" },
     { key: "time", label: "Time per task", engine_key: "process.time", bound: "max", example: "7d" },
     { key: "sbatch-options", label: "sbatch options", engine_key: "process.clusterOptions", bound: "allowed", example: "--qos=normal" },
@@ -37,7 +37,7 @@ export const PRESETS: Record<Engine, Preset[]> = {
   snakemake: [
     { key: "parallel-jobs", label: "Parallel jobs", engine_key: "jobs", bound: "max", example: "100" },
     { key: "submit-rate", label: "Submit rate", engine_key: "max-jobs-per-timespan", bound: "max", example: "10/1s" },
-    { key: "partition", label: "Partition", engine_key: "slurm_partition", bound: "allowed", example: "htc-el8, bigmem" },
+    { key: "partition", label: "Partition", engine_key: "slurm_partition", bound: "allowed", example: "standard, bigmem" },
     { key: "memory", label: "Memory per task", engine_key: "mem_mb", bound: "max", example: "524288" },
     { key: "time", label: "Time per task", engine_key: "runtime", bound: "max", example: "10080" },
     { key: "sbatch-options", label: "sbatch options", engine_key: "slurm_extra", bound: "allowed", example: "--qos=normal" },

@@ -10,7 +10,7 @@ import { THEME_KEY, providerProps } from "./theme";
 const VERSION = {
   version: "0.0.1",
   node: "login1",
-  runs_root: "/scratch/amartin/spectio-runs",
+  runs_root: "/scratch/alice/spectio-runs",
   account: "amartin",
   executor: "slurm",
 };
@@ -136,7 +136,7 @@ test.each([
 
 test("CR-P3FU104-01: a file page's breadcrumb ends with the name the server answered for, not the URL's", async () => {
   const id = "run_01JBC6Q4ZK7M8N2P3R5S7T9V1W";
-  const stat = { root: "/g/demo-lab/rnaseq", path: "tables/counts.tsv", name: "counts.tsv", type: "file", size: 12, mtime: "2026-11-10T09:00:00Z" };
+  const stat = { root: "/shared/demo-lab/rnaseq", path: "tables/counts.tsv", name: "counts.tsv", type: "file", size: 12, mtime: "2026-11-10T09:00:00Z" };
   serve({ [`/api/v1/runs/${id}`]: { ...run(), ...DETAIL }, [`/api/v1/runs/${id}/`]: () => json(404, { title: "Not found" }), [`/api/v1/runs/${id}/results/stat/`]: stat });
   app(`/runs/${id}/results/file?path=tables/counts.tsv`);
   const crumbs = await screen.findByRole("navigation", { name: "Breadcrumb" });

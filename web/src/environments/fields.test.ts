@@ -53,7 +53,7 @@ const profile = (over: Partial<ExecutionProfile> = {}): ExecutionProfile => ({
   name: "gpu",
   label: null,
   compute: "mylab",
-  resources: { partition: "gpu-el10", constraint: null, gres: "gpu:H100:1", time_min: 240, mem_mib: 65536, cpus: 8 },
+  resources: { partition: "gpu-new", constraint: null, gres: "gpu:H100:1", time_min: 240, mem_mib: 65536, cpus: 8 },
   software: ["apptainer"],
   engine_profiles: { nextflow: "slurm", snakemake: null },
   builtin: false,
@@ -65,7 +65,7 @@ test("a profile resolves on its compute: the account and binds are the compute's
   const r = resolve(profile(), compute());
   expect(r).toMatchObject({
     ...{ name: "gpu", compute: "mylab", executor: "slurm", local: null, software: ["apptainer"], apptainer_args: "--bind /g" },
-    slurm: { partition: "gpu-el10", account: "lab-a", time_min: 240, mem_mib: 65536, gres: "gpu:H100:1", cpus: 8 },
+    slurm: { partition: "gpu-new", account: "lab-a", time_min: 240, mem_mib: 65536, gres: "gpu:H100:1", cpus: 8 },
     profiles: { nextflow: "slurm", snakemake: null },
   });
 });

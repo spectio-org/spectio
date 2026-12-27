@@ -12,7 +12,7 @@ import { providerProps } from "./shell/theme";
 export const VERSION = {
   version: "0.0.1",
   node: "login1",
-  runs_root: "/scratch/amartin/spectio-runs",
+  runs_root: "/scratch/alice/spectio-runs",
   account: "amartin",
   executor: "local",
 };
@@ -140,7 +140,7 @@ export function run(over: Record<string, unknown> = {}) {
     workflow: {
       engine: "nextflow",
       engine_version: "26.10.4",
-      location: "/g/demo-lab/pipelines/rnaseq",
+      location: "/shared/demo-lab/pipelines/rnaseq",
       name: "nf-core/rnaseq",
       version: "3.27.0",
       main_script: null,

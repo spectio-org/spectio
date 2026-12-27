@@ -13,9 +13,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 const ID = "run_01JBC6Q4ZK7M8N2P3R5S7T9V1W";
 const URL_ = `/api/v1/runs/${ID}`;
-const CENTRAL = { mode: "central", methods: ["oidc"], providers: [{ id: "embl", label: "EMBL" }] };
+const CENTRAL = { mode: "central", methods: ["oidc"], providers: [{ id: "sso", label: "Institute" }] };
 const me = (id: string) => ({
-  principal: { user: "alice", uid: 1, id, role: "user", groups: [{ id: "grp_a", name: "genecore" }, { id: "grp_b", name: "sauer-lab" }] },
+  principal: { user: "alice", uid: 1, id, role: "user", groups: [{ id: "grp_a", name: "seqcore" }, { id: "grp_b", name: "new-lab" }] },
   session: { started_at: null, expires_at: null },
   paths: { config_file: "", data_dir: "", db_dir: "", observed_dir: "" },
 });
@@ -45,7 +45,7 @@ test("the owner shares with a group from the dialog, and the chip names it", asy
   const mock = central("usr_alice", [], {
     [`${URL_}/shares`]: (_url: URL, init?: RequestInit) => {
       if (init?.method === "PUT") {
-        shared = [{ id: "grp_a", name: "genecore" }];
+        shared = [{ id: "grp_a", name: "seqcore" }];
         return json(200, { group: shared[0], shared_by: "usr_alice", created_at: "x" });
       }
       return json(200, { items: shared.map((group) => ({ group, shared_by: "usr_alice", created_at: "x" })) });
@@ -57,32 +57,32 @@ test("the owner shares with a group from the dialog, and the chip names it", asy
   await user.click(share);
   const dialog = await screen.findByRole("dialog", { name: "Share this run" });
   expect(dialog).toHaveAttribute("aria-modal", "true");
-  const box = within(dialog).getByRole("checkbox", { name: "genecore" });
-  expect(within(dialog).getByRole("checkbox", { name: "sauer-lab" })).not.toBeChecked();
+  const box = within(dialog).getByRole("checkbox", { name: "seqcore" });
+  expect(within(dialog).getByRole("checkbox", { name: "new-lab" })).not.toBeChecked();
   await user.click(box);
   await waitFor(() => expect(box).toBeChecked());
   expect(mock).toHaveBeenCalledWith(`${URL_}/shares/grp_a`, expect.objectContaining({ method: "PUT" }));
   await user.click(within(dialog).getByRole("button", { name: "Done" }));
-  expect(await screen.findByText("Shared with genecore")).toBeInTheDocument();
+  expect(await screen.findByText("Shared with seqcore")).toBeInTheDocument();
   await waitFor(() => expect(share).toHaveFocus());
 });
 
 test("unticking removes the share", async () => {
-  const mock = central("usr_alice", [{ id: "grp_a", name: "genecore" }], {
+  const mock = central("usr_alice", [{ id: "grp_a", name: "seqcore" }], {
     [`${URL_}/shares/grp_a`]: () => new Response(null, { status: 204 }),
   });
   app(`/runs/${ID}`);
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Share" }));
-  await user.click(await screen.findByRole("checkbox", { name: "genecore" }));
+  await user.click(await screen.findByRole("checkbox", { name: "seqcore" }));
   await waitFor(() => expect(fetched(mock)).toContain(`/api/v1/runs/${ID}/shares/grp_a`));
   expect(mock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(true);
 });
 
 test("a reader who is not the owner sees the chip and no Share control", async () => {
-  central("usr_carol", [{ id: "grp_a", name: "genecore" }]);
+  central("usr_carol", [{ id: "grp_a", name: "seqcore" }]);
   app(`/runs/${ID}`);
-  expect(await screen.findByText("Shared with genecore")).toBeInTheDocument();
+  expect(await screen.findByText("Shared with seqcore")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
 });
 

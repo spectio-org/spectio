@@ -19,7 +19,7 @@ afterEach(() => (vi.unstubAllGlobals(), vi.restoreAllMocks()));
 
 const ID = "run_01JBC6Q4ZK7M8N2P3R5S7T9V1W";
 const RUN = `/api/v1/runs/${ID}`;
-const ROOT = "/g/demo-lab/rnaseq/2026-10-25";
+const ROOT = "/shared/demo-lab/rnaseq/2026-10-25";
 const T = "2026-10-31T09:02:00+00:00";
 const KIB = 1024;
 
@@ -413,7 +413,7 @@ test.each([
   [500, "The file could not be read", true],
 ])("a stat answered %i says '%s'", async (status, words, retry) => {
   serve({
-    [`${RUN}/results/stat/x.txt`]: () => json(status, { title: "No", detail: "/g/demo-lab is not reachable from login1" }),
+    [`${RUN}/results/stat/x.txt`]: () => json(status, { title: "No", detail: "/shared/demo-lab is not reachable from login1" }),
     [RUN]: { ...DETAIL, ...run({ state: "succeeded" }), results_dir: ROOT },
   });
   open("x.txt");

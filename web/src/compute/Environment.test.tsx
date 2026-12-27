@@ -60,7 +60,7 @@ test("a compute's page: its runner, runs folder and disk, its partitions, and th
   const details = await card("Details");
   await waitFor(() => expect(details).toHaveTextContent("Free on that disk1.9 TiB of 4.0 TiB"));
   expect(details).toHaveTextContent("Runnerlogin1 · built into this server Online");
-  expect(details).toHaveTextContent("Runs folder/scratch/amartin/spectio-runs");
+  expect(details).toHaveTextContent("Runs folder/scratch/alice/spectio-runs");
   const parts = await card("Partitions its profiles use");
   const table = await within(parts).findByRole("table", { name: "Partitions" });
   expect(parts).toHaveTextContent("Asked from SLURM 4 min ago");
