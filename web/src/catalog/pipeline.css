@@ -596,3 +596,136 @@
 [data-mantine-color-scheme="dark"] .sp-pl-okind .sp-engine-mark {
   padding: 0.0625rem;
 }
+
+/* "Can it run here?" (board Proposal-CheckCapabilities): capabilities left, the lists right */
+.sp-ck-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+}
+.sp-ck-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  align-items: stretch;
+  min-width: 0;
+}
+.sp-ck-col > .mantine-Button-root {
+  align-self: flex-start;
+}
+.sp-ck-col h4 {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-secondary);
+}
+.sp-ck-col p {
+  margin: 0;
+}
+.sp-ck-none {
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-ck-caps {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-ck-caps > div {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) 0;
+}
+.sp-ck-caps dt {
+  color: var(--sp-text-muted);
+}
+.sp-ck-caps dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sp-ck-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-ck-list li {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-well);
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+.sp-ck-list li > span {
+  min-width: 0;
+}
+.sp-ck-list li > svg {
+  flex: none;
+}
+.sp-ck-list li[data-tone="ok"] {
+  background: var(--sp-state-succeeded-bg);
+}
+.sp-ck-list li[data-tone="ok"] > svg {
+  color: var(--sp-state-succeeded-fg);
+}
+.sp-ck-list li[data-tone="warn"] {
+  background: var(--sp-state-review-bg);
+}
+.sp-ck-list li[data-tone="warn"] > svg {
+  color: var(--sp-state-review-fg);
+}
+.sp-ck-list li[data-tone="danger"] {
+  background: var(--sp-state-failed-bg);
+}
+.sp-ck-list li[data-tone="danger"] > svg {
+  color: var(--sp-state-failed-fg);
+}
+.sp-ck-list strong {
+  display: block;
+}
+.sp-ck-why {
+  display: block;
+  color: var(--sp-text-secondary);
+}
+.sp-ck-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.sp-ck-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.sp-ck-fold[open] > summary > svg:first-child {
+  transform: rotate(90deg);
+}
+.sp-ck-fold[open] > summary {
+  margin-bottom: var(--mantine-spacing-sm);
+}
+@media (max-width: 767.98px) {
+  /* the three counts on their own line, under the title and its fold */
+  .sp-ck .sp-sc-actions {
+    order: 1;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+  .sp-ck-fold > summary {
+    min-height: 44px;
+  }
+  .sp-ck .sp-sc-fold {
+    width: 44px;
+    height: 44px;
+  }
+  .sp-ck .mantine-Button-root {
+    min-height: 44px;
+  }
+}

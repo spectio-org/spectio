@@ -298,10 +298,70 @@ function inspected(location: string, revision: string | null): Record<string, un
     schema_source: snakemake ? "config.schema.yaml" : "nextflow_schema.json",
     profiles: snakemake ? ["slurm", "local"] : ["test", "docker", "singularity"],
     params_file: null,
+    check: snakemake ? SMK_CHECK : NF_CHECK,
     samplesheets: { input: SAMPLESHEET },
     readme: `# ${name}\n\n**${name}** analyses sequencing data of samples against a reference genome. It takes a samplesheet and FASTQ files, runs read QC, trimming and alignment, and writes one MultiQC report.\n\n## Usage\n\n1. Write a samplesheet (see the Inputs tab).\n2. Launch with \`-profile test\` first.\n\n\`\`\`\nnextflow run ${name} --input samplesheet.csv --outdir results\n\`\`\`\n`,
   };
 }
+
+/** `check` as packages/spectio/src/spectio/check.py returns it (cli §7.4), made up for the demo:
+ * a Nextflow pipeline that is ready, a Snakemake one that needs an overlay. */
+const NF_CHECK = {
+  schema: 1,
+  engine: "nextflow",
+  capabilities: {
+    name: "nf-core/rnaseq",
+    version: "3.27.0",
+    parameter_schema: { file: "nextflow_schema.json", dialect: "https://json-schema.org/draft/2020-12/schema", groups: 5, parameters: 14, required: ["input", "outdir"] },
+    profiles: ["conda", "docker", "singularity", "test", "test_full"],
+    test_profiles: ["test", "test_full"],
+    configfile: "params file (-params-file), checked against the schema",
+    containers: 82,
+    conda: 85,
+    modules: { "modules/nf-core": 71, "modules/local": 14, "subworkflows/nf-core": 9, "subworkflows/local": 4 },
+    entry_scripts: ["main.nf"],
+    checkpoints: null,
+    min_engine: "!>=25.04.0",
+    plugins: ["nf-schema@2.4.2"],
+    syntax: "not determined statically",
+  },
+  launch_values: [{ what: "apptainer.enabled = true", why: "the pipeline has no 'apptainer' profile ('singularity' is there)" }],
+  overlay: [],
+  unsupported: [],
+  notes: ["3 of 85 modules declare no container: they run in the task's default environment (or need Wave)"],
+  verdict: "ready",
+};
+const SMK_CHECK = {
+  schema: 1,
+  engine: "snakemake",
+  capabilities: {
+    parameter_schema: ["config.schema.yaml", "samples.schema.yaml"],
+    validated: true,
+    profiles: ["profiles/slurm"],
+    test_configs: [".test/config/config.yaml"],
+    configfile: "config/config.yaml",
+    conda_envs: 6,
+    conda_directives: 11,
+    rule_containers: 0,
+    global_container: false,
+    wrappers: 0,
+    entry_scripts: ["workflow/Snakefile"],
+    rules: 14,
+    checkpoints: 1,
+    min_engine: "9.0.0",
+    smk_files: 4,
+    engine_modules: ["pandas"],
+  },
+  launch_values: [
+    { what: "--cores N beside --jobs", why: "a rule reads workflow.cores, which Snakemake leaves empty on SLURM without --cores (T1 issue 26)" },
+    { what: "--directory .test (or .tests)", why: "the pipeline's test runs from its test directory, with paths relative to it (T1 issue 1)" },
+  ],
+  overlay: [{ what: "a container image", why: "no rule and no top-level `container:` names an image, and conda does not cover it: a rule that runs without `conda:` or `wrapper:`", detail: "collect_metrics in qc.smk" }],
+  unsupported: [],
+  notes: ["the engine environment needs: pandas (a rule file imports them at the top level; Snakemake runs that file itself, so `conda:` does not supply them)"],
+  zero_thread_rules: [],
+  verdict: "overlay",
+};
 
 /** The demo's samplesheet schema, as nf-core's assets/schema_input.json. */
 const SAMPLESHEET = {

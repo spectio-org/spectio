@@ -6,6 +6,7 @@ import { engineName, plural } from "../../runs/stateWord";
 import { EngineMark } from "../../shell/EngineMark";
 import { IconChip, SectionCard, Tag } from "../../shell/ui";
 import { inputLine, stepState } from "./status";
+import { CheckLine } from "./CheckLine";
 import { STEPS, type StepId } from "./steps";
 import { targetId } from "./formModel";
 import type { LaunchForm } from "./useLaunchForm";
@@ -117,6 +118,7 @@ export function SummaryCard({ form, onLeave }: { form: LaunchForm; onLeave?: () 
               </ul>
             </>
           )}
+          <CheckLine check={loaded?.check} entry={form.fromEntry?.name} onLeave={onLeave} />
         </div>
       </Block>
     </div>

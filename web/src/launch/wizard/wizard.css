@@ -282,6 +282,32 @@
   display: none;
 }
 
+/* cli §7.5: the check report's advice, one line under Before Launch; never a blocker */
+.launch-check {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  margin: var(--mantine-spacing-xs) 0 0;
+  color: var(--sp-text-secondary);
+}
+.launch-check svg {
+  flex: none;
+  color: var(--sp-state-review-fg);
+}
+.launch-check[data-tone="danger"] svg {
+  color: var(--sp-state-failed-fg);
+}
+.launch-check a {
+  color: var(--sp-accent-fg);
+}
+@media (max-width: 767.98px) {
+  .launch-check a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 /* Step 1: the chosen pipeline as one card, the path field, the engine as two large cards */
 .launch-picked {
   display: flex;
