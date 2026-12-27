@@ -110,6 +110,7 @@ The public landing page is owned by [documentation-system §2](documentation-sys
 - Active runs with stage gauge.
 - Environments: runners online / offline, queue depth. A "Runner offline" card links to the runner page (§4.8).
 - Recent activity feed (launches, decisions, failures).
+- *(2026-12-27, Thomas, inbox #271)* **Runner offline.** When the caller has runners and none is online, one line at the top of Home says so, with a link to Account, where the connect command is. No line without a runner, or when `GET /runners` cannot be read (`web/src/home/RunnerNotice.tsx`).
 
 *Note 2026-10-31, the 0.0.1 Home as built ([P3 Task 20](../progress/W5/P3-M4.md#task-20-runs-list-run-detail-cancel-and-the-playwright-smoke), `web/src/home/HomePage.tsx`; assumed — pending Thomas, [inbox #90](../reviews/inbox.md#90-assumed-the-001-runs-screens-cancel-and-the-playwright-smoke-in-the-local-only-order) rules 5 and 6):* a greeting as the page head, with Launch a workflow on the right; count cards by state from `GET /runs:summary?group_by=state` (states with no run are not shown); **Active runs** (up to 20) and **Finished recently** (the five that ended last, `sort=-ended_at`), each row with its state word and icon, the run name, the pipeline and a time; **Your pipelines**, up to six distinct locations of the last 50 runs, as text (launching from one with the form prefilled waits for Copy to a new launch, §4.6) *(superseded for the link by the UI parity D note below)*. With no run, the empty state of §11 ("No runs yet." and Launch a workflow).
 

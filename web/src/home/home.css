@@ -683,3 +683,25 @@
   min-width: 0;
   font-size: var(--mantine-font-size-xs);
 }
+
+/* The runner-offline line: its words and its link share one row, and wrap on a phone. */
+.sp-homepage > [role="status"]:empty {
+  position: absolute; /* no gap while empty, still announced (display: none would not be) */
+}
+.sp-runner-notice .mantine-Alert-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.sp-runner-notice a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}
+@media (max-width: 767px) {
+  .sp-runner-notice a {
+    min-height: 44px;
+  }
+}
