@@ -1389,3 +1389,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-27 03:52 lot G6-RUNNER-NO-SLURM-LAND (sonnet): done, cost $0.23994169999999998
 - 2026-12-27 03:52 lot T17-QUEUE-GUARD (sonnet): done, cost $0.4228764
 - 2026-12-27 12:50 lot G4-ENV-PREFIX-JOBS (sonnet): done, cost $0.8254134
+- 2026-12-27 12:51 lot G3-RED-NF (sonnet): done, cost $3.346010899999999
