@@ -293,6 +293,7 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
   // a run that has not started has no progress and no duration: one "Not started", not "— · —";
   // a `preparing` run (api §5.16) says the step its preparation is on, and a started one, until
   // its first task, the step its head is on
+  // one line of figures over the segmented bar; on the phone without "ended", which Facts has
   const progress = (
     <>
       {run.state === "preparing" || run.preparing_step ? (
@@ -312,7 +313,7 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
       ) : (
         <span>Not started</span>
       )}
-      {ended ? <span>ended <Ago iso={run.ended_at} /></span> : <LiveStatus />}
+      {!ended ? <LiveStatus /> : !phone && <span>ended <Ago iso={run.ended_at} /></span>}
     </>
   );
   // the legend of the progress bar: the counts by state, each one a button to its tasks (P3-parD)
@@ -380,7 +381,6 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
                 <span>
                   Run <span className="sp-mono">{shortId(run.id)}</span>
                 </span>
-                {progress}
               </p>
             </div>
           ) : (
@@ -440,8 +440,8 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
           </div>
         </div>
         {phone && primary && <div className="sp-run-bar">{primary}</div>}
-        <StageProgress run={run} stages={stages} headline={phone ? undefined : progress} legend={legend} />
-        <KpiStrip run={run} processes={processes} />
+        <StageProgress run={run} stages={stages} headline={progress} legend={legend} />
+        {!phone && <KpiStrip run={run} processes={processes} />}
         {ended && (
           <DeleteRuns
             runs={[run]}

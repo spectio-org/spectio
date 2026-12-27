@@ -73,7 +73,7 @@ export function FinishedTable({ runs, phone }: { runs: Run[]; phone: boolean }) 
                     </Table.Td>
                     <Table.Td data-align="right">{duration(run.started_at, run.ended_at)}</Table.Td>
                     <Table.Td data-align="right">
-                      <Ago iso={run.ended_at} />
+                      <Ago iso={run.ended_at} dateOnly />
                     </Table.Td>
                   </Table.Tr>
                 );

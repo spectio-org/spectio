@@ -155,6 +155,16 @@ function ProcessCards({ processes, ended, open, label, w, onOpen }: Rows) {
         const all = total(p.counts);
         const done = sum(p.counts, "succeeded", "cached", "stored");
         const { state, word } = processState(p, ended, open);
+        const notes = [
+          [sum(p.counts, "running"), "running"],
+          [sum(p.counts, "submitted"), "queued"],
+          [sum(p.counts, "pending"), "pending"],
+          [sum(p.counts, "failed"), "failed"],
+          [p.retries, "retried"],
+        ]
+          .filter(([n]) => n)
+          .map(([n, name]) => `${n} ${name}`)
+          .join(" · ");
         return (
           <li key={p.process} className="sp-row-card" data-rail="" data-tone={tone(state)} data-quiet={p.status === "not_needed" || undefined}>
             <span className="sp-row-card-top">
@@ -163,11 +173,8 @@ function ProcessCards({ processes, ended, open, label, w, onOpen }: Rows) {
               </span>
               <Word state={state} word={word} />
             </span>
-            {all ? <Progress bar done={done} total={all} lower={p.lower_bound} unit={w.units} /> : <span className="sp-done">{noneText(p, w)}</span>}
-            <span className="sp-muted">
-              {sum(p.counts, "running")} running · {sum(p.counts, "submitted")} queued · {sum(p.counts, "pending")} pending ·{" "}
-              {sum(p.counts, "failed")} failed · {p.retries} retried
-            </span>
+            {all ? <Progress bar done={done} total={all} lower={p.lower_bound} unit={w.units} /> : <span className="sp-done">{noneText(p, w, ended)}</span>}
+            {notes && <span className="sp-muted">{notes}</span>}
           </li>
         );
       })}

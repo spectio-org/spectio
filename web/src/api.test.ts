@@ -189,6 +189,9 @@ const SAMPLES: Record<string, object> = {
     default_resources: null,
     config_file: null,
     head_logs: ["head-out", "head-err"],
+    set_resources: null,
+    process_overrides: null,
+    resource_notes: [],
   } satisfies RunDetail,
   RunDefaultResources: { cpus: null, mem_mib: null, time_min: null, state: "recorded" } satisfies RunDefaultResources,
   RunConfigFile: {
@@ -220,6 +223,8 @@ const SAMPLES: Record<string, object> = {
     default_resources: null,
     config_file: null,
     samplesheets: {},
+    set_resources: null,
+    process_overrides: null,
   } satisfies LaunchTemplate,
   TemplateWorkflow: {
     location: "",
@@ -314,7 +319,7 @@ const OPTIONAL: Record<string, string[]> = {
   EnvironmentSlurm: ["constraint", "gres"],
   Principal: ["avatar_has_provider", "avatar_source", "avatar_url", "display_name", "email", "groups", "id", "role"],
   Failure: ["stopped_with_head"],
-  LaunchTemplate: ["samplesheets"],
+  LaunchTemplate: ["process_overrides", "samplesheets", "set_resources"],
   Run: ["preparing_step"],
   RunDetail: ["owner_principal_id", "preparing_step"],
   RunEnvironment: ["config_layers"],

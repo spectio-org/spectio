@@ -553,6 +553,9 @@ export interface LaunchTemplate {
   config_file: string | null;
   /** The sheets the form edited (a table, a typed list of IDs), by parameter: Copy sends them again (2026-12-08). */
   samplesheets?: { [key: string]: string };
+  /** The values set for one rule (Snakemake) or process (Nextflow), kept by the copy (api §5.7). */
+  set_resources?: { [rule: string]: { mem_mib?: number; time_min?: number } } | null;
+  process_overrides?: { [selector: string]: { cpus?: number; mem_mib?: number; time_min?: number } } | null;
 }
 
 /** Why Resume is refused (`actions.resume.reason`, and the `reason` of a `409`). */

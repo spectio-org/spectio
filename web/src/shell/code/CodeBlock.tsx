@@ -31,7 +31,7 @@ export function CodeBlock({ text, lang, label, notes = [], focusLine }: { text: 
 
   return (
     <div className="cfg-cm">
-      <pre ref={pre} className="sp-code" aria-label={label} tabIndex={0} data-lang={lang ?? undefined}>
+      <pre ref={pre} className="sp-code sp-codeblock" aria-label={label} tabIndex={0} data-lang={lang ?? undefined}>
         {lines.map((line, i) => (
           <span key={i} className="sp-code-line" data-line={i + 1} data-severity={severity.get(i + 1)} data-current={current === i + 1 || undefined}>
             <span className="sp-code-n" aria-hidden="true">

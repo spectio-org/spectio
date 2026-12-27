@@ -452,7 +452,14 @@
   background: color-mix(in srgb, var(--tone) 14%, transparent);
 }
 .sp-gnode-name {
-  max-width: calc(100% - 22px);
+  max-width: 100%;
+}
+/* the ellipsis is the label's own: a flex box does not cut its text */
+.sp-gnode-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sp-gnode-bar {
   display: block;
@@ -1661,4 +1668,21 @@
 .react-flow__node-sp:hover,
 .react-flow__node-sp:focus-within {
   z-index: 1000 !important;
+}
+
+/* the List on the phone: a card per step; its name is a 44 px target */
+.sp-glist-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sp-glist-name .sp-link-button {
+  min-height: 44px;
+  text-align: left;
+}
+.sp-glist .sp-row-card[data-selected] {
+  background: var(--sp-accent-subtle);
 }

@@ -50,11 +50,11 @@ test("the folder page: h1, back link to the task sheet, 'work directory' crumb, 
   expect(within(bar).getByText("work directory")).toHaveAttribute("aria-current", "page");
   expect(await screen.findByRole("heading", { level: 3, name: "Work directory" })).toBeInTheDocument();
   expect(screen.getByText(`${WORK}/`)).toBeInTheDocument(); // the path bar, as the results root
-  const t = screen.getByRole("table", { name: "work directory" });
+  const t = await screen.findByRole("grid", { name: "work directory" });
   const html = within(t).getByRole("link", { name: "S19.featureCounts.html" });
   expect(pathOf(html)).toBe(`/runs/${ID}/workdir/file`); // the preview page, never the report viewer
   expect(query(html)).toEqual({ path: "S19.featureCounts.html", task: "tsk_19", attempt: "2" });
-  expect(html.closest("tr")!.querySelector("[data-kind]")).toHaveTextContent("HTML (not opened)");
+  expect(html.closest('[role="row"]')!.querySelector("[data-kind]")).toHaveTextContent("HTML (not opened)");
   const folder = within(t).getByRole("link", { name: "S19_featurecounts" });
   expect(pathOf(folder)).toBe(`/runs/${ID}/workdir`);
   expect(query(folder)).toEqual({ path: "S19_featurecounts", task: "tsk_19", attempt: "2" });

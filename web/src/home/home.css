@@ -37,21 +37,13 @@
   border-radius: 0;
   box-shadow: inset 0 -1px 0 var(--sp-line-divider);
 }
+/* the name takes up to two lines; the version is with the source, under it */
 .sp-quick-title {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  min-width: 0;
-}
-.sp-quick-title > :not(strong) {
-  flex: none;
-}
-.sp-quick-title strong {
-  min-width: 0;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 /* Where your runs go, drawn: server, its head, the executor, with the run directory under them. */
@@ -649,18 +641,19 @@
 .sp-home-table th {
   white-space: nowrap;
 }
-/* the run and its pipeline give way first, cut with an ellipsis; an exact date may wrap */
-.sp-home-table tbody th,
+/* the run and its pipeline give way first, cut with an ellipsis */
+.sp-home-table tbody th {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .sp-home-table .sp-home-pipe {
-  max-width: 10rem;
+  max-width: 8rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .sp-home-table .sp-home-pipe {
   color: var(--sp-text-secondary);
-}
-.sp-home-table td:last-child {
-  white-space: normal;
 }
 .sp-home-table tbody th {
   font-size: var(--mantine-font-size-sm);

@@ -14,13 +14,12 @@ export function RunnerNotice() {
   useEffect(() => {
     let live = true;
     const read = () =>
-      listRunners().then(
-        (r) => {
+      listRunners()
+        .then((r) => {
           const mine = r.runners.filter((x) => x.status !== "revoked");
           if (live) setOffline(mine.some((x) => x.online) ? [] : mine);
-        },
-        () => {},
-      );
+        })
+        .catch(() => {});
     read();
     const timer = setInterval(read, EVERY);
     return () => {

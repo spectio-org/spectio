@@ -403,3 +403,16 @@ test.each([
   await new Promise((r) => setTimeout(r, 0));
   expect(screen.queryByText(/offline/)).toBeNull();
 });
+
+test("an old finished run shows its date only, the time in the accessible name; Quick launch keeps the version with the source", async () => {
+  const old = { ...ended, started_at: "2026-01-05T08:00:00", ended_at: "2026-01-05T09:30:00", workflow: { ...ended.workflow, version: "2.1.0" } };
+  home({ ended: [old], recent: [old] });
+  app("/");
+  const finished = await screen.findByRole("region", { name: "Finished recently" });
+  const when = finished.querySelector("time")!;
+  expect(when).toHaveTextContent(/^2026-01-05$/);
+  expect(when).toHaveAttribute("aria-label", "2026-01-05 09:30");
+  const quick = await screen.findByRole("region", { name: "Quick launch" });
+  const version = await within(quick).findByText("2.1.0");
+  expect(version.closest(".sp-quick-sub")).not.toBeNull();
+});
