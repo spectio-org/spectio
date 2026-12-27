@@ -20,6 +20,8 @@ const nameOf = (r: AdminRunnerRow) => r.host ?? r.id;
 const connection = (r: AdminRunnerRow) => (r.online ? "Online" : "Offline");
 const connectionTag = (r: AdminRunnerRow) => <Tag tone={r.online ? "ok" : "danger"}>{connection(r)}</Tag>;
 
+const canRevoke = (r: AdminRunnerRow) => r.status !== "revoked";
+
 /** Runners (P4 §3): every user's runner (`GET /admin/runners`), with its owner and state. Revoke ends a
  * runner's credential; it connects again only with a new registration token from its owner's Profile. */
 export function RunnersPage() {
@@ -53,6 +55,7 @@ export function RunnersPage() {
   const selection = useMemo(
     () => ({
       getId: (r: AdminRunnerRow) => r.id,
+      isSelectable: canRevoke,
       actions: (selected: AdminRunnerRow[]) => (
         <Button variant="default" size="xs" onClick={() => setBulk(selected)}>
           Revoke {selected.length}
@@ -95,19 +98,23 @@ export function RunnersPage() {
                   { label: "Owner", value: ownerOf(r.owner_principal_id) },
                 ]}
               />
-              <div className="sp-admin-acts">
-                <Button variant="light" color="failed" leftSection={<Icon name="cross" />} onClick={() => setAsking(r)}>
-                  Revoke
-                </Button>
-                <span className="sp-muted">Ends its credential; the owner registers it again.</span>
-              </div>
+              {canRevoke(r) && (
+                <div className="sp-admin-acts">
+                  <Button variant="light" color="failed" leftSection={<Icon name="cross" />} onClick={() => setAsking(r)}>
+                    Revoke
+                  </Button>
+                  <span className="sp-muted">Ends its credential; the owner registers it again.</span>
+                </div>
+              )}
             </div>
           )}
-          rowActions={(r) => (
-            <ActionIcon variant="subtle" color="gray" onClick={() => setAsking(r)} aria-label={`Revoke ${nameOf(r)}`}>
-              <Icon name="cross" />
-            </ActionIcon>
-          )}
+          rowActions={(r) =>
+            canRevoke(r) && (
+              <ActionIcon variant="subtle" color="gray" onClick={() => setAsking(r)} aria-label={`Revoke ${nameOf(r)}`}>
+                <Icon name="cross" />
+              </ActionIcon>
+            )
+          }
         />
       )}
       <ConfirmModal title="Revoke this runner?" confirm="Revoke" opened={asking !== null} onClose={() => setAsking(null)} onConfirm={() => revokeRunner(asking!.id).then(load)}>

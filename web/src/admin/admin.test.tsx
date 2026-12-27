@@ -340,3 +340,12 @@ test("phone: the nav is one button that opens a sheet, and the rows are cards", 
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Administration" })).toBeNull());
   await waitFor(() => expect(button).toHaveFocus());
 });
+
+test("a revoked runner has nothing left to revoke", async () => {
+  const row = { version: "0.0.1", online: false, owner_principal_id: "usr_x" };
+  admin({ "/api/v1/admin/runners": { runners: [{ ...row, id: "rnr_1", host: "login1", status: "connected" }, { ...row, id: "rnr_2", host: "old", status: "revoked" }] } });
+  app("/admin/runners");
+  const table = await screen.findByRole("table", { name: "Runners" });
+  expect(within(table).getByRole("button", { name: "Revoke login1" })).toBeInTheDocument();
+  expect(within(table).queryByRole("button", { name: "Revoke old" })).toBeNull();
+});
