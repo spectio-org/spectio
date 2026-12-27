@@ -1398,3 +1398,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-27 13:36 lot steer (opus): steer (every 4 lots), cost $1.8170475999999998
 - 2026-12-27 13:43 lot G6-DEFAULT-USABLE-PROFILE (refract→sonnet: vpn down): done, cost $0.4204502
 - 2026-12-27 13:43 lot T17-QUEUE-TRACK (refract→sonnet: vpn down): done, cost $0.36722420000000006
+- 2026-12-27 20:34 lot G3-RED-SMK (sonnet): done, cost $4.442137300000001
