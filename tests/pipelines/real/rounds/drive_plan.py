@@ -57,7 +57,7 @@ Every row becomes one launch body (api-and-data-model.md §5.6, §5.7, §5.14):
     stay distinct.
 
 Live runs: one worker thread per live run, at most --workers at once (others_live counts the
-heads of the user's other Spectio servers; login1's limit of 5 is shared), no row started after
+heads of the user's other Spectio servers, which share the same limit), no row started after
 --stop-after-h hours (rows already running are followed to their end), a STOP file next to this
 script stops new rows, and every finished row is appended to --out as one JSON line (wave, n,
 kind, engine, location, version, engine_version, run_id, state, failure, seconds).
@@ -468,7 +468,7 @@ def main() -> int:
                 green = out.read_text().count('"state": "succeeded"') if out.exists() else 0
                 if not queue or (a.stop_greens and green >= a.stop_greens):
                     return
-                e = None if live[0] + others_live() >= 5 else queue.pop(0)
+                e = None if live[0] + others_live() >= a.workers else queue.pop(0)
                 live[0] += e is not None
             if e is None:  # the login node is full
                 time.sleep(60)
