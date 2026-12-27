@@ -1,5 +1,7 @@
 """The background task behind `attempt_metrics` (api §5.5): past runs, and what the run's files
-add to an ended run (`sacct.json`, Snakemake's benchmark files). No `sacct` call.
+add to an ended run (`sacct.json`, Snakemake's benchmark files). A run on SLURM that has just
+ended also gets its one `sacct` sweep from here (schedulers §3.7), through the server's
+`Accounting`, so that a run nobody opens has its accounting values too.
 
 Run by run, newest first, in batches of BATCH attempts, one writer transaction each, so that the
 events of live runs are written in between. `runs.metrics_filled` marks an ended run done, so a
@@ -9,17 +11,37 @@ not answer is left for the next start.
 
 import logging
 import threading
+import time
+from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 from typing import Any
 
 from sqlalchemy import Connection, select, update
 
+from spectio.config import Settings
+from spectio.runner.rundir import run_paths
 from spectio_server import metrics
-from spectio_server.failure import benchmark, dir_run_id, read_cache
+from spectio_server.failure import (
+    ENDED,
+    GIVE_UP_S,
+    MAX_RESOLVE,
+    Accounting,
+    benchmark,
+    dir_run_id,
+    on_slurm,
+    read_cache,
+)
 from spectio_server.files.pool import READ_TIMEOUT_S, FilePool, Stalled
 from spectio_server.projector.runs import TERMINAL
-from spectio_server.store.schema import attempt_metrics, attempts, runs, tasks
+from spectio_server.store.schema import (
+    attempt_metrics,
+    attempts,
+    runs,
+    tasks,
+    workflow_versions,
+    workflows,
+)
 from spectio_server.store.writer import Writer
 
 log = logging.getLogger(__name__)
@@ -30,7 +52,16 @@ IDLE_S = 30.0  # between two looks for runs that have ended since
 
 
 class Filler:
-    def __init__(self, writer: Writer, runs_root: Path, files: FilePool) -> None:
+    def __init__(
+        self,
+        writer: Writer,
+        runs_root: Path,
+        files: FilePool,
+        accounting: Accounting | None = None,
+        settings: Settings | None = None,
+    ) -> None:
+        self.accounting = accounting
+        self.settings = settings
         self.writer = writer
         self.runs_root = runs_root
         self.files = files
@@ -60,7 +91,18 @@ class Filler:
         """Fill the next ended runs that are not marked; False when there was none."""
         stop = stop or threading.Event()
         query = (
-            select(runs.c.id, runs.c.lineage_id)
+            select(
+                runs.c.id,
+                runs.c.lineage_id,
+                workflows.c.engine,
+                runs.c.environment,
+                runs.c.origin,
+                runs.c.created_at,
+                runs.c.started_at,
+                runs.c.ended_at,
+            )
+            .join(workflow_versions, workflow_versions.c.id == runs.c.workflow_version_id)
+            .join(workflows, workflows.c.id == workflow_versions.c.workflow_id)
             .where(
                 runs.c.metrics_filled.is_(False),
                 runs.c.state.in_(TERMINAL),
@@ -106,6 +148,47 @@ class Filler:
             conn.execute(update(runs).where(runs.c.id == run.id).values(metrics_filled=True))
 
         self.writer.submit(done).result()
+        self._sweep(run)
+
+    def _sweep(self, run: Any) -> None:
+        """The run's one `sacct` sweep at its end (schedulers §3.7). The limiter keeps its own
+        pace and asks a job without an answer once more 10 min later; the answers reach the rows
+        through `Accounting.on_rows`. Only a run that ended less than GIVE_UP_S ago is asked, so
+        an upgraded server asks nothing of its history; a run from a terminal never is (no
+        launch window)."""
+        accounting, settings = self.accounting, self.settings
+        if accounting is None or settings is None or not accounting.enabled:
+            return
+        if run.origin == "cli-observed" or not on_slurm(run.environment, settings):
+            return
+        ended = None if run.ended_at is None else run.ended_at.timestamp()
+        if ended is None or time.time() - ended > GIVE_UP_S:
+            return
+        query = (
+            select(attempts.c.native_id, attempts.c.work_dir)
+            .join(tasks, tasks.c.id == attempts.c.task_id)
+            .where(tasks.c.run_id == run.id, attempts.c.state.in_(ENDED))
+        )
+        with self.writer.engine.connect() as conn:
+            found = conn.execute(query).all()
+        # a Snakemake job is submitted from the launch directory, a Nextflow one from its own
+        launch = str(run_paths(self.runs_root, dir_run_id(run)).launch_dir)
+        jobs = [(r.native_id, launch if run.engine == "snakemake" else r.work_dir) for r in found]
+        if not jobs:
+            return
+        self.files.run(partial(accounting.load, run.id), READ_TIMEOUT_S)
+        since = min(t for t in (run.created_at, run.started_at) if t is not None).timestamp()
+
+        def in_pool(job: Callable[[], None]) -> bool:
+            try:
+                self.files.run(job, READ_TIMEOUT_S)
+            except Stalled:
+                return False
+            return True
+
+        # each call resolves MAX_RESOLVE directories more and queues the jobs resolved so far
+        for _ in range(0, len(jobs), MAX_RESOLVE):
+            accounting.want(run.id, jobs, since, in_pool, ended=ended)
 
     def _benchmarks(self, run_id: str, dirs: str, stop: threading.Event) -> None:
         query = (

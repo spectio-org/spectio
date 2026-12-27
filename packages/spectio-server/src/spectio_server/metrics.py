@@ -221,6 +221,8 @@ def _from_sacct(row: SacctRow) -> dict[str, Any]:
         "realtime_s": elapsed,
         "time_eff": _ratio(elapsed, row.time_limit_s),
     }
+    if row.wait_s is not None:
+        values["wait_s"] = row.wait_s
     if row.partition is not None and _PARTITION.fullmatch(row.partition):
         values["partition"] = row.partition
     return values

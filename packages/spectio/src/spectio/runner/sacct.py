@@ -61,7 +61,7 @@ log = logging.getLogger(__name__)
 JOB_ID = re.compile(r"[0-9]{1,12}(_[0-9]{1,8})?")
 FORMAT = (
     "JobID,State,ExitCode,Reason,MaxRSS,Elapsed,ReqMem,Timelimit,TotalCPU,NCPUS,NNodes,"
-    "Partition,Account,QOS,AllocTRES,WorkDir,Submit"
+    "Partition,Account,QOS,AllocTRES,WorkDir,Submit,Start"
 )  # WorkDir not last: a newline in it leaves two fragments, neither with every field
 _FIELDS = FORMAT.count(",") + 1
 TIMEOUT_S = 30.0
@@ -136,6 +136,7 @@ class SacctRow:
     account: str | None = None
     qos: str | None = None
     alloc_tres: str | None = None
+    wait_s: int | None = None  # Start - Submit (schedulers §3.7)
 
 
 # Job ID → {normalised WorkDir it may have: the run's launch time, epoch seconds}.
@@ -386,7 +387,7 @@ def parse_sacct(
             current = None
             continue
         job, state, exit_code, reason, max_rss, elapsed, req_mem, time_limit = parts[:8]
-        total_cpu, ncpus, nnodes, partition, account, qos, tres, work_dir, submit = parts[8:]
+        total_cpu, ncpus, nnodes, partition, account, qos, tres, work_dir, submit, start = parts[8:]
         base, _, step = job.partition(".")
         if step:
             if current is not None and current[0] == base:
@@ -407,6 +408,8 @@ def parse_sacct(
         if submitted is None or submitted < dirs[where] - SUBMIT_SKEW_S:
             continue
         cpus, nodes = _count(ncpus), _count(nnodes)
+        started = _submit(start)
+        wait = None if started is None or started < submitted else int(started - submitted)
         row = SacctRow(
             state=_state(state),
             exit_code=_exit(exit_code),
@@ -423,6 +426,7 @@ def parse_sacct(
             account=_text(account, _NAME),
             qos=_text(qos, _NAME),
             alloc_tres=_text(tres, _TRES),
+            wait_s=wait,
         )
         candidate = _Candidate(row, _memory(max_rss))
         found.setdefault((base, where), []).append(candidate)
