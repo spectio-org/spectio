@@ -924,6 +924,8 @@ export function RunsPage() {
   const columnFiltered = activeFilters.length > 0;
   const nothing = runs?.length === 0;
   const firstUse = nothing && !filtered && !columnFiltered;
+  // only the Scope filter is on, and it finds no single-step run (ui-spec §4.15)
+  const noStep = nothing && target === "any" && filter === 0 && q === "" && !columnFiltered;
   const scopeControl = scoped && (
     <SegmentedControl
       className="sp-seg sp-scope-seg"
@@ -1041,7 +1043,23 @@ export function RunsPage() {
         )}
         {runs === null && !error && <SkeletonRows rows={5} label="Loading the runs…" />}
         {firstUse && <NoRuns />}
-        {nothing && !firstUse && (
+        {noStep && (
+          <div className="sp-runs-empty">
+            <p className="sp-runs-empty-title">No run targets one step</p>
+            <p>Runs of one Nextflow module or one Snakemake rule appear here.</p>
+            <div className="sp-actions">
+              <Button variant="default" onClick={() => setSearch({ target: undefined })}>
+                Any scope
+              </Button>
+              {server?.features?.single_target && (
+                <Button component={Link} to="/launch">
+                  Launch one step
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+        {nothing && !firstUse && !noStep && (
           <div className="sp-runs-empty">
             <p className="sp-runs-empty-title">No run matches these filters.</p>
             <Button variant="default" onClick={clearFilters}>

@@ -32,7 +32,8 @@ import { HistoryPanel } from "./RunSharing";
 import { usePageCrumb } from "../shell/crumb";
 import { FoldSection } from "../shell/FoldSection";
 import { usePhone } from "../shell/layout";
-import { EmptyState, ErrorPanel } from "../shell/States";
+import { EmptyState, ErrorPanel, SkeletonRows } from "../shell/States";
+import { EngineMark } from "../shell/EngineMark";
 import { Toolbar } from "../shell/Toolbar";
 import { useAccountingReads } from "./accounting";
 import { IconChip } from "../shell/ui";
@@ -217,14 +218,16 @@ function TargetSteps({ run, steps, outside, ended, open }: { run: RunDetail; ste
           })}
       </ol>
       {outside.length > 0 && (
-        <ul className="sp-steps sp-steps-out" aria-label="Rules outside the target">
-          {outside.map((r) => (
-            <li key={r} className="sp-step">
-              <span className="sp-mono">{r}</span>
-              <span className="sp-step-count">not needed</span>
-            </li>
-          ))}
-        </ul>
+        <div className="sp-steps-out">
+          <span>Not needed:</span>
+          <ul aria-label="Rules outside the target">
+            {outside.map((r) => (
+              <li key={r} className="sp-mono">
+                {r}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
@@ -243,10 +246,15 @@ function StagesOrProcesses({
   onTasks,
   onTasksOf,
   onOpen,
+  unread,
+  onRetry,
 }: {
   run: RunDetail;
   stages: Stage[];
   processes: Process[];
+  /** A target run whose processes are not read yet: loading, or why the read failed. */
+  unread: { error: string | null } | null;
+  onRetry: () => void;
   /** The process shown at the right (`?p=`), and the choice of another. */
   selected: string | undefined;
   onSelect: (process: string) => void;
@@ -281,7 +289,8 @@ function StagesOrProcesses({
           {`Memory floor: ${n}`}
         </p>
       ))}
-      {run.stages_note && (
+      {/* a target run's note is the line under the card's title */}
+      {run.stages_note && !(run.target && !stages.length) && (
         <p role="note" className="sp-muted">
           {run.stages_note}
         </p>
@@ -366,16 +375,43 @@ function StagesOrProcesses({
       </div>
     );
   const pick = { selected: focus?.process, onSelect };
-  if (!stages.length) {
+  const oneRule = !!run.target && run.target.kind !== "module";
+  const chain = oneRule && listed.length > 0 && <TargetSteps run={run} steps={listed} outside={outside} ended={ended} open={open} />;
+  if (unread || !stages.length) {
     return (
-      <FoldSection id="processes" screen="run" icon="list" title={w.Groups} summary={plural(processes.length, w.group, w.groups)} card>
-        {note}
-        {!run.target && <p className="sp-muted">No stages for this pipeline: {w.groups} as the engine reports them.</p>}
-        {run.target && run.target.kind !== "module" && listed.length > 0 && (
-          <TargetSteps run={run} steps={listed} outside={outside} ended={ended} open={open} />
+      <FoldSection
+        id="processes"
+        screen="run"
+        icon="list"
+        title={w.Groups}
+        summary={unread ? undefined : plural(processes.length, w.group, w.groups)}
+        sub={run.target ? (run.stages_note ?? undefined) : undefined}
+        card
+      >
+        {unread ? (
+          unread.error ? (
+            <ErrorPanel onRetry={onRetry}>
+              The {w.groups} could not be loaded: {unread.error}
+            </ErrorPanel>
+          ) : (
+            <SkeletonRows label={`Loading the ${w.groups}…`} />
+          )
+        ) : oneRule && !processes.length ? (
+          <>
+            {note}
+            <EmptyState icon={<EngineMark engine={run.workflow.engine} size={28} />}>
+              No {w.unit} started.{!ended && ` The steps appear once ${engine} plans the ${w.units}.`}
+            </EmptyState>
+          </>
+        ) : (
+          <>
+            {note}
+            {!run.target && <p className="sp-muted">No stages for this pipeline: {w.groups} as the engine reports them.</p>}
+            {chain}
+            {master(<ProcessTable processes={listed} ended={ended} open={open} label={w.Groups} w={w} onOpen={onOpen} {...pick} />)}
+            {legendBox}
+          </>
         )}
-        {master(<ProcessTable processes={listed} ended={ended} open={open} label={w.Groups} w={w} onOpen={onOpen} {...pick} />)}
-        {legendBox}
       </FoldSection>
     );
   }
@@ -384,6 +420,7 @@ function StagesOrProcesses({
   return (
     <FoldSection id="stages" screen="run" icon="layers" title="Stages" summary={`${plural(stages.length, "stage", "stages")} · ${running} running`} card>
       {note}
+      {chain}
       {master(
       <div className="sp-stage-list">
       <p className="sp-intro">
@@ -1069,6 +1106,7 @@ export function RunDetailPage({ id }: { id: string }) {
   const [run, setRun] = useState<RunDetail | null>(null);
   const [processes, setProcesses] = useState<Process[]>([]);
   const [stages, setStages] = useState<Stage[]>([]);
+  const [unread, setUnread] = useState<{ error: string | null } | null>({ error: null });
   const [missing, setMissing] = useState(!valid);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -1127,12 +1165,28 @@ export function RunDetailPage({ id }: { id: string }) {
 
   const load = useCallback(() => {
     if (!valid) return;
-    Promise.all([getRun(id), listProcesses(id), listStages(id)])
-      .then(([r, p, s]) => {
-        setRun(r);
-        setProcesses(p.items ?? []);
-        setStages(s.items ?? []);
-        setError(null);
+    const read = listProcesses(id);
+    read.catch(() => {}); // awaited below, once the run says whether it has a target
+    Promise.all([getRun(id), listStages(id)])
+      .then(async ([r, s]) => {
+        const show = () => {
+          setRun(r);
+          setStages(s.items ?? []);
+          setError(null);
+        };
+        // a target run's header shows before its processes are read, or when they cannot be
+        // (ui-spec §4.15); any other run shows both together
+        if (r.target) show();
+        try {
+          const p = await read;
+          setProcesses(p.items ?? []);
+          setUnread(null);
+        } catch (e) {
+          if (!r.target) throw e;
+          setUnread((u) => u && { error: (e as ApiError).message });
+          return;
+        }
+        if (!r.target) show();
       })
       .catch((e: ApiError) => (e.status === 404 ? setMissing(true) : setError(e.message)));
   }, [id, valid]);
@@ -1229,7 +1283,7 @@ export function RunDetailPage({ id }: { id: string }) {
         <div className="sp-run-tabs-bar">
           <Tabs.List>
             {resultsTab && <RunTab value="results" icon="folder" label="Results" meta="Files and reports" />}
-            <RunTab value="summary" icon="pulse" label="Summary" meta={plural(processes.length, w.group, w.groups)} />
+            <RunTab value="summary" icon="pulse" label="Summary" meta={unread ? w.Groups : plural(processes.length, w.group, w.groups)} />
             <RunTab
               value="tasks"
               icon="list"
@@ -1266,6 +1320,11 @@ export function RunDetailPage({ id }: { id: string }) {
                 run={run}
                 stages={stages}
                 processes={processes}
+                unread={unread}
+                onRetry={() => {
+                  setUnread({ error: null });
+                  load();
+                }}
                 selected={search.p ?? openJob?.task.process ?? (run.state === "failed" ? failureCulprit(run)?.process : undefined)}
                 onSelect={(p) => navigate({ search: (prev) => runSearch({ ...prev, p, t: undefined, task: undefined, attempt: undefined }), replace: true, resetScroll: false })}
                 job={openJob}

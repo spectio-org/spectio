@@ -357,6 +357,7 @@ test("#161: a module or rule run carries its Tag, and the Scope radios under Fil
   const rowOf = (name: string) => within(table).getByRole("link", { name: `Open run ${name}` }).closest("[role=row]") as HTMLElement;
   expect(within(rowOf("fastqc-one")).getByText("nf-core/").parentElement).toHaveTextContent("Module · nf-core/fastqc");
   expect(within(rowOf("qc-one")).getByText("qc_report", { exact: false, selector: ".sp-tag" })).toHaveTextContent("Rule · qc_report");
+  expect(within(rowOf("qc-one")).getByText("qc_report", { exact: false, selector: ".sp-tag" })).toHaveAttribute("data-tone", "sky");
   expect(within(rowOf("fastqc-two")).getByText("checksum changed")).toBeInTheDocument();
   expect(screen.queryByRole("radiogroup", { name: "Scope" })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Filters" }));
@@ -1007,4 +1008,13 @@ test("the compact density gives the rows a shorter height, remembered too", asyn
   await waitFor(() => expect(row().style.height).toBe(`${ROW_HEIGHT_COMPACT}px`));
   expect(window.localStorage.getItem("spectio.runs.tableDensity.v1")).toBe("compact");
   window.localStorage.removeItem("spectio.runs.tableDensity.v1");
+});
+
+test("#161: the Single steps scope with no such run says so, and Any scope leads back", async () => {
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [], next: null } });
+  const router = app("/runs?target=any");
+  expect(await screen.findByText("No run targets one step")).toBeInTheDocument();
+  expect(screen.queryByText("No run matches these filters.")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Any scope" }));
+  await waitFor(() => expect(router.state.location.search).toEqual({}));
 });

@@ -2731,54 +2731,52 @@
   background: var(--sp-state-review-bg);
 }
 
-/* The run header's target badge (ui-spec §4.15): its parts side by side, the kind first in the
-   Scope colours; a changed checksum is a warning box under it. */
-.sp-target-badge {
-  display: inline-flex;
-  align-self: flex-start;
-  width: fit-content;
+/* The run header's target (ui-spec §4.15): a named group of kit Tags, the kind first in its scope
+   colour; a changed checksum is a warning box under it. */
+.sp-target-tags {
+  display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
-  max-width: 100%;
-  border: 1px solid var(--sp-line-border);
-  border-radius: var(--mantine-radius-sm);
-  overflow: hidden;
-  font-size: var(--mantine-font-size-sm);
-}
-.sp-target-badge > span {
-  display: inline-flex;
   align-items: center;
   gap: var(--mantine-spacing-sm);
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  border-left: 1px solid var(--sp-line-divider);
+}
+.sp-target-name {
   min-width: 0;
-  overflow-wrap: anywhere;
+  font-weight: 650;
 }
-.sp-target-badge > span:first-child {
-  border-left: 0;
+.sp-target-checksum {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
 }
-.sp-target-kind {
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--sp-accent);
-  background: var(--sp-accent-subtle);
+.sp-cells {
+  display: inline-flex;
+  gap: var(--mantine-spacing-xs);
 }
-.sp-target-kind[data-scope="rule"],
-.sp-target-kind[data-scope="file"] {
-  color: var(--sp-section-environments);
-  background: color-mix(in srgb, var(--sp-section-environments) 14%, transparent);
+.sp-cells > i {
+  width: 6px;
+  height: 6px;
+  border-radius: calc(var(--mantine-radius-xs) / 2);
+  background: currentColor;
+  opacity: 0.3;
+}
+.sp-cells > i[data-lit] {
+  opacity: 1;
 }
 .sp-target-warn {
   display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-xs);
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
   margin-top: var(--mantine-spacing-sm);
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
   border-radius: var(--mantine-radius-sm);
   color: var(--sp-state-review-fg);
   background: var(--sp-state-review-bg);
+}
+.sp-target-warn > svg {
+  flex: none;
+}
+.sp-target-warn strong {
+  display: block;
 }
 /* A Snakemake target run's steps (ui-spec §4.15): the chain, then the rules it does not need. */
 .sp-target-steps {
@@ -2791,10 +2789,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: var(--mantine-spacing-sm) var(--sp-space-2xl);
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-xl);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+/* the gutter keeps the arrow of a wrapped row inside the card */
+ol.sp-steps {
+  padding-left: var(--mantine-spacing-xl);
 }
 .sp-steps > li {
   position: relative;
@@ -2810,7 +2812,7 @@
 ol.sp-steps > li + li::before {
   content: "→" / "";
   position: absolute;
-  left: -20px;
+  left: -18px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--sp-text-faint);
@@ -2830,13 +2832,41 @@ ol.sp-steps > li + li::before {
 .sp-steps > li[data-target] {
   border-width: 2px;
 }
-.sp-steps-out {
-  gap: var(--mantine-spacing-sm);
+.sp-steps > li[data-target]:not([data-tone="succeeded"], [data-tone="running"], [data-tone="failed"]) {
+  border-color: var(--sp-text-secondary);
 }
-.sp-steps-out > li {
-  border-style: dashed;
-  background: none;
-  opacity: 0.6;
+/* the rules the target does not need: one line of dashed names */
+.sp-steps-out {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+}
+.sp-steps-out > ul {
+  display: contents;
+}
+.sp-steps-out li {
+  list-style: none;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border: 1px dashed var(--sp-line-border);
+  border-radius: var(--mantine-radius-xl);
+  font-size: var(--mantine-font-size-xs);
+}
+/* the phone: the chain runs top to bottom */
+@media (max-width: 767.98px) {
+  ol.sp-steps {
+    flex-direction: column;
+    gap: var(--mantine-spacing-xl);
+    padding-left: 0;
+  }
+  ol.sp-steps > li + li::before {
+    content: "↓" / "";
+    left: 50%;
+    top: -18px;
+    transform: translateX(-50%);
+  }
 }
 .sp-step-count {
   font-size: var(--mantine-font-size-xs);

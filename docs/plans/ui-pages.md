@@ -22,7 +22,7 @@ How to read the columns.
 | 4.12 | Performance (0.0.2) | `Proposal-Performance-A`, `-B` | A (inbox #194, Thomas 2026-12-27) | no: no route and no `web/src` file for it | build A (UI redesign session); server routes first |
 | 4.13 | Tables in AG Grid | none (no board; the spec is the contract) | — | partly: `ag-grid` is in `web/package.json`; shared `web/src/runs/DataGrid.tsx`, `LazyGrid.tsx` | 4 grids use AG Grid; 15 plain `<table>` elements and 6 Mantine `Table` uses (one of them the shared `AdminTable`, 13 instances) do not: see § Tables not in AG Grid; the conversion waits for the 4.13 milestone or a board |
 | 4.14 | Workflow graph (0.0.2, flag `graph_view`) | `RunGraph`, `MRunGraph`, `Proposal-Run-I` | not recorded | yes: `web/src/runs/graph/` (`GraphPanel`, `Code.tsx`), `3089e6ae` (graph takes the stage, legend in the toolbar) | `ux-reviewer` 2026-12-27, findings fixed |
-| 4.15 | Runs that target one module or one rule (0.0.2) | `Proposal-Target-A`, `-B` | A (inbox #195, Thomas 2026-12-27) | partly: `web/src/runs/graph/target.tsx`, `target.test.tsx` | build A (UI redesign session) |
+| 4.15 | Runs that target one module or one rule (0.0.2) | `Proposal-Target-A`, `-B` | A (inbox #195, Thomas 2026-12-27) | yes, run page on A: `web/src/runs/target.tsx`, `RunHeader.tsx`, `TargetSteps` in `RunDetailPage.tsx`; with stages, the chain opens the Stages card | `ux-reviewer` once, against A |
 
 **Pages on canon: 6 / 15** (4.2, 4.4, 4.5, 4.6, 4.7, 4.14 are built from a board; recounted 2026-12-23). 6 / 15 are reviewed against the canon (those six, 2026-12-27, findings fixed).
 
