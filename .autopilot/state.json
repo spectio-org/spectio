@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-26T14:37:03Z",
+  "updated_at": "2026-12-27T02:49:26Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2676,6 +2676,24 @@
       "status": "running",
       "attempts": 0,
       "started_at": "2026-12-26T14:37:03Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-RUNNER-NO-SLURM-LAND": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-27T02:49:24Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "T17-QUEUE-GUARD": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-27T02:49:26Z",
       "finished_at": null,
       "outputs": [],
       "notes": ""

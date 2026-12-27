@@ -485,3 +485,5 @@
 {"at": 1798295957.557496, "usd": 0.4943128, "kind": "lot", "step": "G6-RUNNER-NO-SLURM"}
 {"at": 1798339428.594045, "usd": 3.8557063000000023, "kind": "lot", "step": "G4-R20-RERUN"}
 {"at": 1798339758.041246, "usd": 1.9007008, "kind": "steer", "step": "steer"}
+{"at": 1798339809.262878, "usd": 0.23994169999999998, "kind": "lot", "step": "G6-RUNNER-NO-SLURM-LAND"}
+{"at": 1798339928.925676, "usd": 0.4228764, "kind": "lot", "step": "T17-QUEUE-GUARD"}
