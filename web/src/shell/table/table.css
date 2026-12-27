@@ -151,8 +151,11 @@
 .sp-atable-bare .sp-atable-frame tbody tr {
   border-bottom-color: var(--sp-line-divider);
 }
-.sp-atable-bare .sp-atable-frame tbody tr:last-child {
-  border-bottom: 0;
+@media (min-width: 768px) {
+  /* on the phone each row is a card, with its own border */
+  .sp-atable-bare .sp-atable-frame tbody tr:last-child {
+    border-bottom: 0;
+  }
 }
 /* The panel look (depictio's Projects page): a pill search field, the table in a rounded panel with
    a soft grey pill for its header row. Opt in with className="sp-atable-panel". */
