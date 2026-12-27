@@ -743,7 +743,7 @@
         "type": "object"
       },
       "ClusterFacts": {
-        "description": "`GET /cluster/facts` (#401): what SLURM says of its partitions, nodes and the user's\naccounts, for the environment form. `scheduler` is null when this host has no SLURM.",
+        "description": "`GET /cluster/facts` (#401): what SLURM says of its partitions, nodes and the user's\naccounts, for the environment form. `scheduler` is null when this host has no SLURM. With\nseveral users they are the facts of the caller's runner, which `runner` names, and `runs`\nis its runs folder; both are null with one user.",
         "properties": {
           "accounts": {
             "items": {
@@ -769,6 +769,26 @@
             },
             "title": "Partitions",
             "type": "array"
+          },
+          "runner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunnerRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunsFolder"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "scheduler": {
             "anyOf": [
@@ -9703,6 +9723,72 @@
           "default"
         ],
         "title": "RunVariant",
+        "type": "object"
+      },
+      "RunnerRef": {
+        "properties": {
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "host"
+        ],
+        "title": "RunnerRef",
+        "type": "object"
+      },
+      "RunsFolder": {
+        "description": "A runner's runs folder and the free space of its disk (api \u00a75.13).",
+        "properties": {
+          "free_bytes": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Bytes"
+          },
+          "path": {
+            "maxLength": 4096,
+            "title": "Path",
+            "type": "string"
+          },
+          "total_bytes": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Bytes"
+          }
+        },
+        "required": [
+          "path",
+          "free_bytes",
+          "total_bytes"
+        ],
+        "title": "RunsFolder",
         "type": "object"
       },
       "Scheduler": {

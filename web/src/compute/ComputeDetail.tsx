@@ -16,7 +16,7 @@ import { SectionCard, Tag } from "../shell/ui";
 import { ComputeState, executorOf, figures, plural } from "./Cards";
 import { ComputeForm } from "./ComputeForm";
 import { EngineSettingsTab } from "./EngineSettingsTab";
-import { LastWeekCard, PartitionsCard, useClusterFacts, useFreeDisk } from "./Environment";
+import { LastWeekCard, PartitionsCard, freeOf, useClusterFacts, useFreeDisk } from "./Environment";
 import { ProfileTable, ViewToggle } from "./ComputeTables";
 import { EMPTY_COMPUTE, computeFromItem } from "./fields";
 import { type Item, type Kind, DeleteAsk, FILE_LINES, WAITS, Waiting, duplicateWords, focusAfter, itemId, setNext, takeNext } from "./Managed";
@@ -69,7 +69,7 @@ export function ComputeDetailPage({ name }: { name: string }) {
   const who = useWho();
   const { central } = who;
   const runners = useMyRunners(central);
-  const online = runners.runners?.some((r) => r.online);
+  const online = !!runners.runners?.some((r) => r.online);
   const [said, setSaid] = useState("");
   const [asking, setAsking] = useState<{ kind: Pick<Kind<Item>, "noun" | "remove" | "deleteNote">; item: Item; compute: boolean } | null>(null);
   const [query, setQuery] = useState("");
@@ -94,9 +94,9 @@ export function ComputeDetailPage({ name }: { name: string }) {
     was.current = online;
   }, [online, load]);
   const compute = data?.compute ?? null;
-  // one user: the server is where the runs start, so it can say its cluster and its disk
+  // where the runs start says its cluster and its disk: the server with one user, else the runner
   const oneUser = who.ready && !central;
-  const cluster = useClusterFacts(oneUser && compute?.executor === "slurm");
+  const cluster = useClusterFacts(who.ready && (oneUser ? compute?.executor === "slurm" : online));
   const free = useFreeDisk(oneUser);
   usePageCrumb(compute ? label(compute) : "…");
   const go = (patch: Parameters<typeof withDetail>[0], replace = false) => navigate({ to: "/compute/$name", params: { name }, search: withDetail(patch), replace });
@@ -143,7 +143,11 @@ export function ComputeDetailPage({ name }: { name: string }) {
   const myRunner = runners.runners?.find((r) => r.online) ?? runners.runners?.[0];
   const where: { key: string; icon: IconName; value: ReactNode }[] = central
     ? myRunner
-      ? [{ key: "Runner", icon: "terminal", value: <span>{runnerName(myRunner)} <RunnerState online={myRunner.online} /> {!online && "Launches are refused until it reconnects."}</span> }]
+      ? [
+          { key: "Runner", icon: "terminal", value: <span>{runnerName(myRunner)} <RunnerState online={myRunner.online} /> {!online && "Launches are refused until it reconnects."}</span> },
+          ...(cluster.facts?.runs ? [{ key: "Runs folder", icon: "folder" as IconName, value: <span className="sp-mono">{cluster.facts.runs.path}</span> }] : []),
+          ...(freeOf(cluster.facts?.runs) ? [{ key: "Free on that disk", icon: "rack" as IconName, value: freeOf(cluster.facts?.runs) }] : []),
+        ]
       : []
     : who.ready && server
       ? [
@@ -242,7 +246,7 @@ export function ComputeDetailPage({ name }: { name: string }) {
               ))}
             </dl>
           </SectionCard>
-          {oneUser && compute.executor === "slurm" && <PartitionsCard cluster={cluster} profiles={mine} />}
+          {(oneUser || (central && online)) && compute.executor === "slurm" && <PartitionsCard cluster={cluster} profiles={mine} />}
           {pData && mine.length > 0 && (
             <SectionCard
               title="Profiles"

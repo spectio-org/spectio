@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { type RunnerRow, listRunners, registerRunnerToken, revokeRunner } from "../api";
 import { Icon } from "../icons";
 import { CopyButton } from "../runs/CopyMenu";
+import { Ago } from "../shell/Ago";
 import { ErrorPanel, SkeletonRows } from "../shell/States";
 import { SectionCard, Tag } from "../shell/ui";
 
@@ -147,6 +148,7 @@ export function YourRunner({ mine, onRetry }: { mine: MyRunners; /** Reads the p
             <Icon name="terminal" />
             <strong>{runnerName(r)}</strong>
             <RunnerState online={r.online} />
+            {!r.online && r.last_seen_at && <span className="sp-env-hint">last heard <Ago iso={r.last_seen_at} /></span>}
             {r.version && <span className="sp-env-hint">version {r.version}</span>}
             <ActionIcon variant="subtle" color="failed" aria-label={`Revoke ${runnerName(r)}`} onClick={() => setAsking(r)}>
               <Icon name="cross" />

@@ -58,6 +58,7 @@ class Person:
         self.run_id = ""
         self.central = central
         self.view: dict[str, Any] | None = None  # what this runner says of its computes
+        self.cluster: dict[str, Any] | None = None  # and of its cluster; None: an old runner
 
     @contextmanager
     def answering(self) -> Iterator[None]:
@@ -69,8 +70,13 @@ class Person:
             while not stop.is_set():
                 channel_.seen(self.runner_id)
                 for request in channel_.take(self.runner_id):
-                    view = self.view or runner_view(self.central.settings)
-                    channel_.answer(self.runner_id, request.id, {"ok": True, "result": view})
+                    answer: dict[str, Any] = {"ok": False, "error": "not-allowed"}
+                    if request.op == "computes":
+                        view = self.view or runner_view(self.central.settings)
+                        answer = {"ok": True, "result": view}
+                    elif request.op == "cluster" and self.cluster is not None:
+                        answer = {"ok": True, "result": self.cluster}
+                    channel_.answer(self.runner_id, request.id, answer)
                 stop.wait(0.01)
 
         channel_.seen(self.runner_id)
