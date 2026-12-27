@@ -104,6 +104,27 @@ def test_a_user_without_slurm_cannot_launch_on_it(two: SimpleNamespace) -> None:
     assert response.status_code == 422, response.text
 
 
+def test_default_is_the_first_usable_profile(
+    two: SimpleNamespace, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("spectio.computes._sbatch_found", lambda: False)
+    runner = settings.model_copy(deep=True)
+    runner.executor = "slurm"
+    runner.slurm.partition = "htc"
+    two.alice.view = runner_view(runner)
+    with two.alice.answering():
+        listed = two.alice.browser.get(f"{API}/execution-profiles").json()
+    assert listed["default"] == "local"
+    assert [p["name"] for p in listed["items"] if p["default"]] == ["local"]
+
+    body = {"workflow": {"location": str(SYNTHETIC / "nextflow"), "engine": "nextflow"}}
+    with two.alice.answering():
+        response = settled(two.alice.browser, two.alice.browser.post(RUNS, json=body))
+    assert response.status_code == 201, response.text
+    environment = command_of(two, response.json()["id"]).payload["environment"]
+    assert environment["executor"] == "local"
+
+
 @pytest.mark.parametrize("route", ["computes", "execution-profiles"])
 def test_an_offline_runner_is_503(two: SimpleNamespace, route: str) -> None:
     two.app.state.channel._seen.clear()
