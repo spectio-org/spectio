@@ -655,10 +655,13 @@ lots:
   - {id: G6-DEFAULT-USABLE-PROFILE, status: admitted, proposed_by: G6-RUNNER-NO-SLURM, track: T9, goal: G6, brief: lots/g6-default-usable-profile.md, route: refract-box, needs: [], depends_on: [G6-RUNNER-NO-SLURM-LAND], max_usd: 2, max_turns: 60,
      writes: [packages/spectio-server/src/spectio_server/api/computes.py, packages/spectio-server/tests/security/test_runner_computes.py, docs/specs/api-and-data-model.md, .autopilot/queue.d/G6-DEFAULT-USABLE-PROFILE.yaml],
      exit_check: "grep -q 'def test_default_is_the_first_usable_profile' packages/spectio-server/tests/security/test_runner_computes.py && uv run -q --locked pytest -q packages/spectio-server/tests/security/test_runner_computes.py"}
-  - {id: G3-R23-RUN, status: admitted, proposed_by: thomas-2026-12-27, track: T1, goal: G3, brief: lots/g3-hundred-run.md, route: sonnet, needs: [cluster], depends_on: [G3-NF-CAND-100, G3-RED-SMK, G3-R23-PLAN], max_usd: 9, max_turns: 250,
+  - {id: G3-DRIVER-COUNT, status: admitted, proposed_by: steer, track: T9, goal: G3, brief: lots/g3-driver-count.md, route: refract-box, needs: [], max_usd: 1.5, max_turns: 50,
+     writes: [tests/pipelines/real/rounds/drive_plan.py, tests/pipelines/real/test_drive_plan.py, .autopilot/queue.d/G3-DRIVER-COUNT.yaml],
+     exit_check: "grep -q 'def test_runs_of_another_driver_on_the_server_count' tests/pipelines/real/test_drive_plan.py && uv run -q --locked pytest -q tests/pipelines/real/test_drive_plan.py"}
+  - {id: G3-R23-RUN, status: admitted, proposed_by: thomas-2026-12-27, track: T1, goal: G3, brief: lots/g3-hundred-run.md, route: sonnet, needs: [cluster], depends_on: [G3-NF-CAND-100, G3-RED-SMK, G3-R23-PLAN, G3-DRIVER-COUNT], max_usd: 9, max_turns: 250,
      writes: [tests/pipelines/real/r23/**, tests/pipelines/real/history.jsonl, tests/pipelines/real/greens.py, docs/progress/T1-corpus.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-R23-RUN.yaml],
      exit_check: "test -s tests/pipelines/real/r23/results.jsonl && grep -q '### Round 23 results' docs/progress/T1-corpus.md && grep -q \"Round 23 greens: $(python3 tests/pipelines/real/greens.py)\" docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
-  - {id: G3-R25-RUN, status: admitted, proposed_by: thomas-2026-12-27, track: T1, goal: G3, brief: lots/g3-r25-run.md, route: sonnet, needs: [cluster], depends_on: [G3-MODULE-PREP, G3-R23-RUN, G3-CLASSIFY-KIND], max_usd: 9, max_turns: 250,
+  - {id: G3-R25-RUN, status: admitted, proposed_by: thomas-2026-12-27, track: T1, goal: G3, brief: lots/g3-r25-run.md, route: sonnet, needs: [cluster], depends_on: [G3-MODULE-PREP, G3-R23-RUN, G3-R22-READ, G3-CLASSIFY-KIND], max_usd: 9, max_turns: 250,
      writes: [tests/pipelines/real/r25/**, tests/pipelines/real/history.jsonl, tests/pipelines/real/greens.py, docs/progress/T1-corpus.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-R25-RUN.yaml],
      exit_check: "test -s tests/pipelines/real/r25/results.jsonl && grep -q '### Round 25 results' docs/progress/T1-corpus.md && grep -q \"Round 25 modules: $(python3 tests/pipelines/real/greens.py --modules)\" docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
   - {id: G3-R24-RUN, status: admitted, proposed_by: thomas-2026-12-27, track: T1, goal: G3, brief: lots/g3-hundred-run.md, route: sonnet, needs: [cluster], depends_on: [G3-SMK-CAND-100, G3-R25-RUN, G3-R24-PLAN], max_usd: 9, max_turns: 250,
@@ -693,3 +696,25 @@ lots:
   - {id: G6-PILOT-DEFAULT-TIME, status: admitted, proposed_by: G6-SLURM-DEFAULT-TIME, track: T5, goal: G6, brief: lots/g6-pilot-default-time.md, route: sonnet, needs: [cluster], max_usd: 4, max_turns: 60,
      writes: [docs/research/pilot-path-2026-12-25.md, docs/usage/connect-a-runner.md, .autopilot/queue.d/G6-PILOT-DEFAULT-TIME.yaml],
      exit_check: "grep -Eq '^Default time: nothing set at launch: (succeeded|failed)' docs/research/pilot-path-2026-12-25.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  # steer, 2026-12-27 20:40: login1 is back
+  - {id: G3-R22-READ, status: admitted, proposed_by: G3-RED-SMK, track: T1, goal: G3, brief: lots/g3-r22-read.md, route: sonnet, needs: [cluster], depends_on: [G3-R23-RUN], max_usd: 8, max_turns: 180,
+     writes: [tests/pipelines/real/r20/**, tests/pipelines/real/r22/**, tests/pipelines/real/red/plan.yaml, tests/pipelines/real/history.jsonl, docs/progress/T1-corpus.md, docs/progress/T11-any-pipeline.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-R22-READ.yaml],
+     exit_check: "grep -q '^### Round 22 results, second reading' docs/progress/T1-corpus.md && grep -q \"Round 22 final greens: $(python3 tests/pipelines/real/greens.py)\" docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G3-AGREEMENT-R22, status: admitted, proposed_by: steer, track: T11, goal: G3, brief: lots/g3-agreement-r22.md, route: sonnet, needs: [], max_usd: 3, max_turns: 80,
+     writes: [docs/research/check-agreement-2026-12-21.md, tests/pipelines/real/agreement-run-only.yaml, .autopilot/queue.d/G3-AGREEMENT-R22.yaml],
+     exit_check: "grep -Eq '^## .*Disagreements after round 22' docs/research/check-agreement-2026-12-21.md && grep -qF \"$(uv run -q --no-project --with pyyaml python3 tests/pipelines/real/agreement.py --history | grep 'without run-only')\" docs/research/check-agreement-2026-12-21.md && uv run -q --locked pytest -q tests/pipelines/real/test_agreement.py && uv run -q --no-project --with pyyaml python3 tools/docs/check.py"}
+  - {id: G7-BUILD-ADMIN, status: rejected, reason: 'built by the UI redesign session on 2026-12-27 (ea3d02bb)', proposed_by: G7-BOARD-ADMIN, track: T3, goal: G7, brief: lots/g7-build-admin.md, route: sonnet, needs: [], max_usd: 1, max_turns: 10,
+     writes: [web/**],
+     exit_check: "false"}
+  - {id: G7-BUILD-PERFORMANCE, status: rejected, reason: 'built by the UI redesign session on 2026-12-27 (5784cce0, 1bf80ef1)', proposed_by: G7-BOARD-PERFORMANCE, track: T3, goal: G7, brief: lots/g7-build-performance.md, route: sonnet, needs: [], max_usd: 1, max_turns: 10,
+     writes: [web/**],
+     exit_check: "false"}
+  - {id: G7-BUILD-RUNS, status: rejected, reason: 'built by the UI redesign session on 2026-12-27 (426a4790)', proposed_by: G7-BOARD-RUNS, track: T3, goal: G7, brief: lots/g7-build-runs.md, route: sonnet, needs: [], max_usd: 1, max_turns: 10,
+     writes: [web/**],
+     exit_check: "false"}
+  - {id: G7-BUILD-TARGET, status: rejected, reason: 'built by the UI redesign session on 2026-12-27 (fc60ce00)', proposed_by: G7-BOARD-TARGET, track: T3, goal: G7, brief: lots/g7-build-target.md, route: sonnet, needs: [], max_usd: 1, max_turns: 10,
+     writes: [web/**],
+     exit_check: "false"}
+  - {id: G4-BUILD-CAPABILITIES, status: rejected, reason: 'built by the UI redesign session on 2026-12-27 (89f532de)', proposed_by: G4-BOARD-CAPABILITIES, track: T3, goal: G4, brief: lots/g4-build-capabilities.md, route: sonnet, needs: [], max_usd: 1, max_turns: 10,
+     writes: [web/**],
+     exit_check: "false"}
