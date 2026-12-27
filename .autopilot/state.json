@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-27T12:17:01Z",
+  "updated_at": "2026-12-27T12:17:10Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2731,6 +2731,24 @@
       "attempts": 0,
       "started_at": "2026-12-27T11:56:58Z",
       "finished_at": "2026-12-27T12:17:01Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-MODULE-PREP": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-27T12:17:08Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-SLURM-DEFAULT-TIME": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-27T12:17:10Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
