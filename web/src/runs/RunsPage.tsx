@@ -532,8 +532,8 @@ const COLUMNS: ColDef<Run>[] = [
     width: 96,
     valueGetter: ({ data: run }) => (run ? duration(run.started_at, run.ended_at) : ""),
   },
-  { ...ONE_CONTROL, colId: "act_main", headerName: "Open or copy", lockPosition: "right", cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <RunAction run={run} slot="main" /> },
-  { ...ONE_CONTROL, colId: "act_end", headerName: "Cancel or delete", lockPosition: "right", cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <RunAction run={run} slot="end" /> },
+  { ...ONE_CONTROL, width: 44, minWidth: 44, colId: "act_main", headerName: "Open or copy", lockPosition: "right", cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <RunAction run={run} slot="main" /> },
+  { ...ONE_CONTROL, width: 44, minWidth: 44, colId: "act_end", headerName: "Cancel or delete", lockPosition: "right", cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <RunAction run={run} slot="end" /> },
 ];
 /** The columns that are always there and keep their place, at the start and at the end. */
 const FIXED_START = ["select", "pin"];

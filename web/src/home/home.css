@@ -688,7 +688,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 16px;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
 }
 .sp-runner-notice a {
   display: inline-flex;
