@@ -60,7 +60,7 @@ export function demoPerformance(runId: string, jobs: DemoJob[], query: URLSearch
     const asked = { cpus: 2 + (hash(name) % 3) * 5, mem_bytes: (8 + (hash(name) % 4) * 12) * GIB, time_limit_s: 3600 };
     const values = mine.map((j) => ({ j, v: j.source ? measures(j, asked) : null }));
     for (const { j, v } of values)
-      points.push({ task_id: j.id, attempt: 1, process_or_rule: name, tag: j.tag, partition: j.source ? "htc-el8" : null, source: j.source, ...Object.fromEntries(wanted.map((m) => [m, v?.[m] ?? null])) });
+      points.push({ task_id: j.id, attempt: 1, process_or_rule: name, tag: j.tag, partition: j.source ? "batch" : null, source: j.source, ...Object.fromEntries(wanted.map((m) => [m, v?.[m] ?? null])) });
     const stats = (metric: PerfMetric): PerfStats | null => {
       const found = values.flatMap(({ j, v }) => (v?.[metric] == null ? [] : [{ j, value: v[metric] }])).sort((a, b) => a.value - b.value);
       if (!found.length) return null;
@@ -81,7 +81,11 @@ export function demoPerformance(runId: string, jobs: DemoJob[], query: URLSearch
     const sources: PerfProcess["sources"] = {};
     for (const j of mine) if (j.source) sources[j.source] = (sources[j.source] ?? 0) + 1;
     const measured = values.filter((x) => x.v).length;
-    const low = (metric: "cpu_eff" | "mem_eff") => (measured > 0 && values.every(({ v }) => !v || (v[metric] ?? 1) < 0.25) ? [{ metric, below: 0.25, jobs: measured }] : []);
+    // as the server: a line from 3 jobs under 25 %
+    const low = (metric: "cpu_eff" | "mem_eff") => {
+      const jobs = values.filter(({ v }) => (v?.[metric] ?? 1) < 0.25).length;
+      return jobs >= 3 ? [{ metric, below: 0.25, jobs }] : [];
+    };
     return {
       process_or_rule: name,
       stage_id: null,
