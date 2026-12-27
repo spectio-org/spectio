@@ -805,6 +805,8 @@ export class ApiError extends Error {
     readonly reason: string | null = null,
     /** The problem's `type` slug, such as `environment-exists` (api §5.4). */
     readonly slug: string | null = null,
+    /** `Retry-After` in seconds (a 429), null without one. */
+    readonly retryAfter: number | null = null,
   ) {
     super(message);
   }
@@ -819,7 +821,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     const detail = body?.detail ?? body?.title ?? `HTTP ${response.status}`;
     const reason = typeof body?.reason === "string" ? body.reason : null;
     const slug = typeof body?.type === "string" ? body.type.replace("/problems/", "") : null;
-    throw new ApiError(response.status, detail, Array.isArray(body?.errors) ? body.errors : [], reason, slug);
+    const after = response.headers.get("retry-after");
+    throw new ApiError(response.status, detail, Array.isArray(body?.errors) ? body.errors : [], reason, slug, after === null ? null : Number(after));
   }
   return body as T;
 }
@@ -942,9 +945,12 @@ export function listStages(id: string, signal?: AbortSignal): Promise<{ items: S
   return call(`${run(id)}/stages`, { signal });
 }
 
+/** `sort=` of the tasks: lowest efficiency first (api §5.5); absent, the engine's order. */
+export type TaskSort = "mem_eff" | "cpu_eff";
+
 export function listTasks(
   id: string,
-  params: { state?: string; process?: string; task?: string; cursor?: string | null; limit?: number },
+  params: { state?: string; process?: string; task?: string; sort?: TaskSort; cursor?: string | null; limit?: number },
   signal?: AbortSignal,
 ): Promise<Page<Task>> {
   return call(`${run(id)}/tasks${query({ ...params })}`, { signal });
@@ -1022,6 +1028,72 @@ export function getPerformance(
 ): Promise<RunPerformance> {
   return call(`${run(id)}/performance${query({ metrics: params.metrics.join(","), points: String(params.points), attempts: params.attempts })}`, { signal });
 }
+
+// ---- Performance across runs (api §5.5) -----------------------------------------------------------
+
+export interface PerfRunTask extends PerfTask {
+  run_id: string;
+}
+export type PerfAcrossStats = Omit<PerfStats, "min_task" | "max_task"> & { min_task: PerfRunTask; max_task: PerfRunTask };
+export interface PerfGroup {
+  /** Only the `group_by` keys asked for. */
+  key: { process_or_rule?: string | null; partition?: string | null; period_start?: string };
+  runs: number;
+  n: number;
+  pipeline_order: number | null;
+  sources: Partial<Record<PerfSource, number>>;
+  stats: Partial<Record<PerfMetric, PerfAcrossStats | null>>;
+}
+export interface PerfSummary {
+  totals: { jobs: number; runs: number };
+  groups: PerfGroup[];
+  truncated: boolean;
+  scanned: number;
+}
+export type PerfAttempt = {
+  attempt_id: string;
+  run_id: string;
+  run_name: string | null;
+  task_id: string;
+  attempt: number;
+  tag: string | null;
+  process_or_rule: string;
+  pipeline: string | null;
+  pipeline_version: string | null;
+  environment: string | null;
+  state: string;
+  ended_at: string | null;
+  partition: string | null;
+  source: PerfSource | null;
+  cpus: number | null;
+  mem_bytes: number | null;
+  time_limit_s: number | null;
+} & Record<PerfMetric, number | null>;
+export interface PerfFacetValue {
+  value: string;
+  n: number;
+}
+export interface PerfFacets {
+  pipeline: PerfFacetValue[];
+  pipeline_version: PerfFacetValue[];
+  process_or_rule: PerfFacetValue[];
+  partition: PerfFacetValue[];
+  environment: { name: string; n: number }[];
+  engine: PerfFacetValue[];
+  truncated: boolean;
+}
+
+/** A query with repeatable parameters: a list sends its name once per value. */
+function repeated(params: Record<string, string | string[] | undefined>): string {
+  const found = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) for (const v of [value ?? []].flat()) if (v !== "") found.append(key, v);
+  const text = found.toString();
+  return text ? `?${text}` : "";
+}
+type PerfParams = Record<string, string | string[] | undefined>;
+export const getPerfSummary = (params: PerfParams): Promise<PerfSummary> => call(`/performance:summary${repeated(params)}`);
+export const listPerfAttempts = (params: PerfParams): Promise<{ items: PerfAttempt[]; next: string | null }> => call(`/performance/attempts${repeated(params)}`);
+export const getPerfFacets = (params: PerfParams): Promise<PerfFacets> => call(`/performance/facets${repeated(params)}`);
 
 export function cancelRun(id: string): Promise<RunDetail> {
   return call(`${run(id)}:cancel`, { method: "POST" });

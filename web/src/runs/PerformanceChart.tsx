@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { PerfMetric, PerfProcess, RunPerformance } from "../api";
 import { METRIC_WORDS, axisOf, formatMetric, requestOf } from "./performance";
 import { ProcessName } from "./RunState";
@@ -15,14 +16,33 @@ type Points = NonNullable<RunPerformance["points"]>;
 /** Above this many jobs a process shows its box only. */
 export const POINTS_SHOWN = 200;
 
-export function PerformanceChart({ processes, metric, points, w, phone }: { processes: PerfProcess[]; metric: PerfMetric; points: Points | null; w: Words; phone: boolean }) {
+export function PerformanceChart({
+  processes,
+  metric,
+  points,
+  w,
+  phone,
+  onPick,
+  across,
+}: {
+  processes: PerfProcess[];
+  metric: PerfMetric;
+  points: Points | null;
+  w: Words;
+  phone: boolean;
+  /** A box pressed (pointer only on the drawing; the Table carries the keyboard's button). */
+  onPick?: (process: string) => void;
+  /** Over runs: no request line, and the job count beside the median in place of the mean. */
+  across?: boolean;
+}) {
+  const requestFor = (p: PerfProcess) => (across ? null : requestOf(metric, p.requested));
   const highest = Math.max(0, ...processes.flatMap((p) => [p.stats[metric]?.max ?? 0, p.stats[metric] ? (requestOf(metric, p.requested) ?? 0) : 0]));
   const axis = axisOf(metric, highest);
   const at = (v: number) => `${Math.min(100, Math.max(0, (v / axis.max) * 100))}%`;
   const width = (from: number, to: number) => `${Math.max(0, ((to - from) / axis.max) * 100)}%`;
   const f = (v: number) => formatMetric(metric, v);
   const top = processes.reduce<PerfProcess | null>((best, p) => ((p.stats[metric]?.median ?? -1) > (best?.stats[metric]?.median ?? -1) ? p : best), null);
-  const hasRequest = processes.some((p) => p.stats[metric] && requestOf(metric, p.requested) !== null);
+  const hasRequest = processes.some((p) => p.stats[metric] && requestFor(p) !== null);
   const dots = new Map<string, number[]>();
   for (const item of points?.items ?? []) {
     const v = item[metric];
@@ -33,7 +53,7 @@ export function PerformanceChart({ processes, metric, points, w, phone }: { proc
   }
   const bar = (p: PerfProcess) => {
     const s = p.stats[metric]!;
-    const request = requestOf(metric, p.requested);
+    const request = requestFor(p);
     return (
       <span className="sp-perf-plot" aria-hidden="true">
         <span className="sp-perf-whisker" style={{ left: at(s.min), width: width(s.min, s.max) }} />
@@ -57,12 +77,19 @@ export function PerformanceChart({ processes, metric, points, w, phone }: { proc
           <ul className="sp-perf-cards" aria-label={`${METRIC_WORDS[metric]} per ${w.group}`}>
             {processes.map((p) => {
               const s = p.stats[metric];
-              const request = requestOf(metric, p.requested);
+              const request = requestFor(p);
               return (
                 <li key={p.process_or_rule}>
                   <span className="sp-perf-card-head">
                     <span>
-                      <ProcessName name={p.process_or_rule} /> <span className="sp-perf-count">{plural(p.n, w.unit, w.units)}</span>
+                      {onPick ? (
+                        <button type="button" className="sp-link-button" aria-label={`Filter on ${p.process_or_rule}`} onClick={() => onPick(p.process_or_rule)}>
+                          <ProcessName name={p.process_or_rule} />
+                        </button>
+                      ) : (
+                        <ProcessName name={p.process_or_rule} />
+                      )}{" "}
+                      <span className="sp-perf-count">{plural(p.n, w.unit, w.units)}</span>
                     </span>
                     <b>{s ? f(s.median) : "not measured"}</b>
                   </span>
@@ -83,7 +110,7 @@ export function PerformanceChart({ processes, metric, points, w, phone }: { proc
           {processes.map((p) => {
             const s = p.stats[metric];
             return (
-              <div key={p.process_or_rule} className="sp-perf-row">
+              <div key={p.process_or_rule} className="sp-perf-row" data-pick={onPick ? "" : undefined} onClick={onPick && (() => onPick(p.process_or_rule))}>
                 <span className="sp-perf-name" title={p.process_or_rule}>
                   <span className="sp-mono">{lastSegment(p.process_or_rule)}</span>
                 </span>
@@ -91,7 +118,7 @@ export function PerformanceChart({ processes, metric, points, w, phone }: { proc
                 <span className="sp-perf-value">
                   {s ? (
                     <>
-                      <b>{f(s.median)}</b> · mean {f(s.mean)}
+                      <b>{f(s.median)}</b> · {across ? plural(s.n, w.unit, w.units) : `mean ${f(s.mean)}`}
                     </>
                   ) : (
                     "not measured"
@@ -109,7 +136,7 @@ export function PerformanceChart({ processes, metric, points, w, phone }: { proc
                 </span>
               ))}
             </span>
-            <span>median · mean</span>
+            <span>median · {across ? w.units : "mean"}</span>
           </div>
         </div>
       )}
@@ -155,13 +182,25 @@ export function PerformanceChart({ processes, metric, points, w, phone }: { proc
 }
 
 /** The chart's numbers: one row per process or rule. */
-export function StatsTable({ processes, metric, w }: { processes: PerfProcess[]; metric: PerfMetric; w: Words }) {
+export function StatsTable({
+  processes,
+  metric,
+  w,
+  name = (p) => <ProcessName name={p.process_or_rule} />,
+  extra = [],
+}: {
+  processes: PerfProcess[];
+  metric: PerfMetric;
+  w: Words;
+  name?: (p: PerfProcess) => ReactNode;
+  extra?: { head: string; cell: (p: PerfProcess) => ReactNode }[];
+}) {
   return (
     <div className="sp-table-wrap">
       <table className="sp-table" data-density="compact" aria-label={`${METRIC_WORDS[metric]} per ${w.group}`}>
         <thead>
           <tr>
-            {[w.Group, "n", "Min", "Q1", "Median", "Q3", "Max", "Mean"].map((h) => (
+            {[w.Group, "n", "Min", "Q1", "Median", "Q3", "Max", "Mean", ...extra.map((e) => e.head)].map((h) => (
               <th key={h} scope="col">
                 {h}
               </th>
@@ -173,12 +212,13 @@ export function StatsTable({ processes, metric, w }: { processes: PerfProcess[];
             const s = p.stats[metric];
             return (
               <tr key={p.process_or_rule}>
-                <td>
-                  <ProcessName name={p.process_or_rule} />
-                </td>
+                <td>{name(p)}</td>
                 <td>{s ? s.n : 0}</td>
                 {(["min", "q1", "median", "q3", "max", "mean"] as const).map((k) => (
                   <td key={k}>{formatMetric(metric, s?.[k])}</td>
+                ))}
+                {extra.map((e) => (
+                  <td key={e.head}>{e.cell(p)}</td>
                 ))}
               </tr>
             );

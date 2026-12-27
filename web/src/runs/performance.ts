@@ -35,6 +35,18 @@ export const SUB_CHOICES: Partial<Record<PerfTab, { legend: string; options: { m
   },
 };
 
+/** The metric a tab, its sub-choice and Used | % of request stand for. */
+export function chosenMetric(tab: PerfTab, sub: PerfMetric | undefined, scale: Scale, has: (metric: PerfMetric) => boolean = () => true) {
+  const options = SUB_CHOICES[tab]?.options;
+  const used: PerfMetric = options
+    ? (options.find((o) => o.metric === sub && has(o.metric)) ?? options.find((o) => has(o.metric)) ?? options[0]).metric
+    : TAB_METRICS[tab][0];
+  const ofRequest = OF_REQUEST[used];
+  const percentOff = !ofRequest || !has(ofRequest);
+  const metric: PerfMetric = scale === "request" && !percentOff ? ofRequest! : used;
+  return { used, metric, percentOff };
+}
+
 /** The "% of request" metric of a "used" one; none for wait, I/O and virtual memory. */
 export const OF_REQUEST: Partial<Record<PerfMetric, PerfMetric>> = { cpu_percent: "cpu_eff", peak_rss_bytes: "mem_eff", realtime_s: "time_eff" };
 
@@ -123,7 +135,7 @@ export const hasMetric = (processes: PerfProcess[], metric: PerfMetric): boolean
 export const METRIC_CHUNKS: PerfMetric[][] = [PERF_METRICS.slice(0, 4), PERF_METRICS.slice(4, 8), PERF_METRICS.slice(8, 12)];
 
 /** A CSV cell: a text that a spreadsheet would read as a formula gets a leading quote (ui-spec §4.12). */
-function cell(value: string | number | null): string {
+export function cell(value: string | number | null): string {
   if (value === null) return "";
   if (typeof value === "number") return String(value);
   const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;

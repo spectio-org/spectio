@@ -47,7 +47,7 @@
   --sp-state-cached:#8A8F98;    --sp-state-cached-fg:#4F5462;    --sp-state-cached-bg:#F1F2F4;
 
   /* Section colours (sidebar icon + active tint, depictio pattern) */
-  --sp-section-overview:var(--sp-indigo-500); --sp-section-runs:var(--sp-violet-600); --sp-section-review:var(--sp-state-review);
+  --sp-section-overview:var(--sp-indigo-500); --sp-section-runs:var(--sp-violet-600); --sp-section-performance:#0F6E76; --sp-section-review:var(--sp-state-review);
   --sp-section-launch:var(--sp-coral-500);    --sp-section-workflows:var(--sp-coral-700); --sp-section-environments:var(--sp-sky-600);
   --sp-section-settings:var(--sp-ink-500);    /* workflows: coral 700, kept apart from depictio Dashboards orange */
 
@@ -86,7 +86,7 @@
   --sp-state-failed:#EE5A5A;    --sp-state-failed-fg:#F59A9A;    --sp-state-failed-bg:#3A1A1F;
   --sp-state-cancelled:#6E7287; --sp-state-cancelled-fg:#9A9EB0; --sp-state-cancelled-bg:#1C1F33;
   --sp-state-cached:#8E92A8;    --sp-state-cached-fg:#B5B8C6;    --sp-state-cached-bg:#22253A;
-  --sp-section-overview:var(--sp-indigo-400); --sp-section-runs:var(--sp-violet-400); --sp-section-launch:var(--sp-coral-400);
+  --sp-section-overview:var(--sp-indigo-400); --sp-section-runs:var(--sp-violet-400); --sp-section-performance:#4FC3CC; --sp-section-launch:var(--sp-coral-400);
   --sp-section-workflows:var(--sp-coral-300); --sp-section-environments:var(--sp-sky-400); --sp-section-settings:var(--sp-ink-300);
   --sp-actor-person-bg:var(--sp-violet-900); --sp-actor-person-fg:var(--sp-violet-200);
   --sp-actor-robot-bg:var(--sp-sky-900);     --sp-actor-robot-fg:var(--sp-sky-300);

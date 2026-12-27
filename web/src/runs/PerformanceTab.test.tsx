@@ -121,7 +121,17 @@ test("a waste line shows the tasks of its process", async () => {
   const waste = await screen.findByRole("list", { name: "Waste" });
   expect(waste.textContent).toContain("4 tasks of FASTQC used under 25 % of their memory · median 2.0 GB of 36.0 GB");
   await userEvent.click(within(waste).getByRole("button", { name: "Show tasks of NF:FASTQC, low memory use" }));
-  expect(router.state.location.search).toMatchObject({ tab: "tasks", process: "NF:FASTQC" });
+  expect(router.state.location.search).toMatchObject({ tab: "tasks", process: "NF:FASTQC", sort: "mem_eff" });
+});
+
+test("the Tasks tab says the list is sorted, asks the route for it, and goes back", async () => {
+  const mock = served();
+  const router = app(`/runs/${ID}?tab=tasks&sort=cpu_eff`);
+  expect(await screen.findByText(/Sorted by CPU efficiency, lowest first/)).toBeInTheDocument();
+  await waitFor(() => expect(fetched(mock).some((u) => u.includes("/tasks?sort=cpu_eff&limit=50"))).toBe(true));
+  await userEvent.click(screen.getByRole("button", { name: "Back to the order Nextflow reported them" }));
+  expect(router.state.location.search).not.toHaveProperty("sort");
+  expect(await screen.findByText(/In the order Nextflow first reported them/)).toBeInTheDocument();
 });
 
 test("partly measured, pending, truncated and sampled are said in words; a missing measure is never 0", async () => {
@@ -169,7 +179,11 @@ test("on the phone: a block per process with its values in words, and cards for 
   app(`/runs/${ID}?tab=performance`);
   const chart = await screen.findByRole("list", { name: "Peak memory per process" });
   expect(within(chart).getAllByRole("listitem")[1].textContent).toContain("median 2.0 GB · Q1–Q3 1.6 GB–2.2 GB · min–max 1.0 GB–3.0 GB · request 36.0 GB");
-  expect(screen.getByRole("list", { name: "Processes" })).toBeInTheDocument();
+  const cards = screen.getByRole("list", { name: "Processes" });
+  expect(cards.textContent).toContain("Memory efficiency, median6 %Peak memory, max3.0 GB");
+  expect(within(cards).queryByText("Requested")).toBeNull();
+  await userEvent.click(within(cards).getByRole("button", { name: "All measures of NF:FASTQC" }));
+  expect(within(cards).getByText("Requested")).toBeInTheDocument();
   expect(screen.queryByRole("table", { name: "Processes of the run" })).toBeNull();
 });
 

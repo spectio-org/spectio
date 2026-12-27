@@ -17,6 +17,7 @@ import {
   listProcesses,
   listStages,
   listTasks,
+  type TaskSort,
   logUrl,
 } from "../api";
 import { Icon, type IconName } from "../icons";
@@ -87,11 +88,12 @@ const logsOf = (run: RunDetail) => LOGS.filter((l) => l.source !== "head-err" ||
 const TABS = ["summary", "results", "tasks", "performance", "parameters", "logs", "graph", "history"] as const;
 type Tab = (typeof TABS)[number];
 
-type RunSearch = { tab?: Tab; source?: LogSource; from?: "summary"; process?: string; p?: string; t?: string; task?: string; attempt?: number; metric?: PerfTab } & GraphSearch;
+type RunSearch = { tab?: Tab; source?: LogSource; from?: "summary"; process?: string; p?: string; t?: string; task?: string; attempt?: number; metric?: PerfTab; sort?: TaskSort } & GraphSearch;
 
 /** The run's URL keeps its tab, the log source on Logs (?tab=logs&source=engine, with &from=summary
  * when the Summary's last lines opened it: Logs then shows Back to Summary) and the process
- * on Tasks (?tab=tasks&process=ALIGN), so a view can be linked and reloaded; anything else falls
+ * on Tasks (?tab=tasks&process=ALIGN, with &sort=mem_eff or cpu_eff when a waste line asked for
+ * the lowest first), so a view can be linked and reloaded; anything else falls
  * back to the Summary, the engine log and every process. The Summary keeps its process (`?p=ALIGN`)
  * and, when a job is open in its right panel, that job (`&t=<task id>`). `&task=<id>&attempt=<n>`
  * opens that job on that attempt (ui-spec §4.4.1, Back to the job). The Graph tab keeps its view
@@ -114,7 +116,8 @@ function tabSearch(search: Record<string, unknown>): RunSearch {
   if (tab === "tasks") {
     const process = typeof search.process === "string" && search.process !== "" ? { process: search.process } : {};
     const t = typeof search.t === "string" && TASK_ID.test(search.t) ? { t: search.t } : {};
-    return { tab, ...process, ...t };
+    const sort = search.sort === "mem_eff" || search.sort === "cpu_eff" ? { sort: search.sort as TaskSort } : {};
+    return { tab, ...process, ...sort, ...t };
   }
   if (tab === "graph") return { tab, ...graphSearch(search) };
   if (tab === "performance") {
@@ -653,6 +656,8 @@ function TasksPanel({
   setFilter,
   process,
   setProcess,
+  sort,
+  onUnsort,
   onOpen,
 }: {
   run: RunDetail;
@@ -661,6 +666,8 @@ function TasksPanel({
   setFilter: (i: number) => void;
   process: string;
   setProcess: (process: string) => void;
+  sort?: TaskSort;
+  onUnsort: () => void;
   onOpen: (d: Detail) => void;
 }) {
   const id = run.id;
@@ -675,15 +682,15 @@ function TasksPanel({
   const load = useCallback(
     (merge: boolean) => {
       const mine = ++loads.current;
-      listTasks(id, { state: states, process, limit: 50 })
+      listTasks(id, { state: states, process, sort, limit: 50 })
         .then((page) => {
           if (mine !== loads.current) return;
-          setShown((s) => (merge ? refresh(s, page) : { rows: page.items ?? [], next: page.next ?? null }));
+          setShown((s) => (merge ? refresh(s, page, !!sort) : { rows: page.items ?? [], next: page.next ?? null }));
           setError(null);
         })
         .catch((e: Error) => mine === loads.current && setError(e.message));
     },
-    [id, states, process],
+    [id, states, process, sort],
   );
   useEffect(() => {
     setShown(null);
@@ -694,7 +701,7 @@ function TasksPanel({
 
   const more = () => {
     const mine = loads.current;
-    listTasks(id, { state: states, process, limit: 50, cursor: shown?.next })
+    listTasks(id, { state: states, process, sort, limit: 50, cursor: shown?.next })
       .then((page) => {
         if (mine !== loads.current) return;
         setShown((s) => ({ rows: [...(s?.rows ?? []), ...(page.items ?? [])], next: page.next ?? null }));
@@ -740,7 +747,16 @@ function TasksPanel({
       }
       caption={
         <>
-          In the order {engineName(run.workflow.engine)} first reported them
+          {sort ? (
+            <>
+              Sorted by {sort === "mem_eff" ? "memory" : "CPU"} efficiency, lowest first{" "}
+              <button type="button" className="sp-link-button" onClick={onUnsort}>
+                Back to the order {engineName(run.workflow.engine)} reported them
+              </button>
+            </>
+          ) : (
+            <>In the order {engineName(run.workflow.engine)} first reported them</>
+          )}
           {active && <LiveStatus />}
         </>
       }
@@ -1089,9 +1105,9 @@ export function RunDetailPage({ id }: { id: string }) {
   if (tab === "logs") lastSource.current = logSource;
   // each view is a history entry: Back and Forward step through them (FU-P3-109)
   const go = useCallback(
-    (to: Tab, opts: { source?: LogSource; process?: string; from?: "summary" } = {}) => {
+    (to: Tab, opts: { source?: LogSource; process?: string; from?: "summary"; sort?: TaskSort } = {}) => {
       if (to === "logs") lastSource.current = opts.source ?? lastSource.current;
-      return navigate({ search: runSearch({ tab: to, source: lastSource.current, process: opts.process, from: opts.from }) });
+      return navigate({ search: runSearch({ tab: to, source: lastSource.current, process: opts.process, from: opts.from, sort: opts.sort }) });
     },
     [navigate],
   );
@@ -1203,10 +1219,10 @@ export function RunDetailPage({ id }: { id: string }) {
     go("summary");
   };
   // Open in Tasks: the Tasks tab on that process, every state.
-  const showProcess = (process: string) => {
+  const showProcess = (process: string, sort?: TaskSort) => {
     setTaskFilter(0);
     focusTasks(process);
-    go("tasks", { process });
+    go("tasks", { process, sort });
   };
   // A process or a job opens where it was pressed when that tab can show it: on Tasks a process
   // filters the list and a job opens in the tab (?tab=tasks&t=). Elsewhere (the Summary, the
@@ -1214,7 +1230,7 @@ export function RunDetailPage({ id }: { id: string }) {
   const openDetail = (view: Detail) => {
     if (view.kind === "process") return tab === "tasks" ? showProcess(view.name) : navigate({ search: runSearch({ tab: "summary", p: view.name }) });
     setJob({ task: view.task, attempt: view.attempt });
-    const where = tab === "tasks" ? { tab: "tasks", process: search.process } : { tab: "summary", p: view.task.process };
+    const where = tab === "tasks" ? { tab: "tasks", process: search.process, sort: search.sort } : { tab: "summary", p: view.task.process };
     return navigate({ search: runSearch({ ...where, t: view.task.id }) });
   };
   const w = words(run.workflow.engine);
@@ -1302,7 +1318,7 @@ export function RunDetailPage({ id }: { id: string }) {
         <Tabs.Panel value="tasks" pt="md" ref={panels.tasks} tabIndex={-1}>
           {openJob && tab === "tasks" ? (
             <div className="sp-runs">
-              <button type="button" className="sp-link-button sp-logs-back" onClick={() => (focusPanel.current = true, go("tasks", { process: search.process }))}>
+              <button type="button" className="sp-link-button sp-logs-back" onClick={() => (focusPanel.current = true, go("tasks", { process: search.process, sort: search.sort }))}>
                 <Icon name="chevronLeft" /> All {w.units}
               </button>
               <JobPanel run={run} stages={stages} processes={processes} task={openJob.task} attempt={openJob.attempt} onProcess={showProcess} />
@@ -1314,7 +1330,9 @@ export function RunDetailPage({ id }: { id: string }) {
             filter={filter}
             setFilter={setTaskFilter}
             process={search.process ?? ""}
-            setProcess={(process) => go("tasks", { process })}
+            setProcess={(process) => go("tasks", { process, sort: search.sort })}
+            sort={search.sort}
+            onUnsort={() => go("tasks", { process: search.process })}
             onOpen={openDetail}
           />
           )}
