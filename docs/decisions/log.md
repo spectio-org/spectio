@@ -2336,3 +2336,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Repaired `.autopilot/queue.d/G4-R20-RERUN.yaml`. G3-RED-NF no longer depends on the state entry of G4-R20-RERUN, which is merged (`d206cc2b`). G3-RED-SMK now waits for G4-ENV-PREFIX-JOBS. Admitted G6-RUNNER-NO-SLURM-LAND (continues the branch of G6-RUNNER-NO-SLURM), T17-QUEUE-GUARD, G4-ENV-PREFIX-JOBS, G6-SLURM-DEFAULT-TIME and G6-DEFAULT-USABLE-PROFILE. G4-R20-LEFT stays proposed.
 - **Why.** One malformed file stopped the whole queue. In round 20, parallel jobs broke a conda environment by building it at the same time; round 22 has 45 Snakemake pipelines, and 458 environments were deleted on 26 December.
 - **Where.** [Steering review 2026-12-27 03:45](../reviews/steering-2026-12-27-0345.md), inbox #272 and #274.
+
+## 2026-12-27 — Steering 12:52: prepare the rounds first, merge two leftovers into round 22 (assumed: steering)
+
+- **Decided.** The candidate lists and the module plan go before the two G6 lots, and G3-RED-SMK (round 22) also waits for G3-MODULE-PREP. G3-RED-NF-REST and G4-R20-LEFT are merged into G3-RED-SMK, whose cap becomes $11; the learnMSA build is dropped. Admitted T17-QUEUE-TRACK. The tracks of G3 and G4 are not paused, although both drift for the second review in a row.
+- **Why.** Thomas asked today for 100 whole pipelines per engine before 4 January; Nextflow is at 66 and Snakemake at 52. The rounds run one at a time, so small cluster lots cost a slot each. A queued lot with no track still stops the driver.
+- **Where.** [Steering review 2026-12-27 12:52](../reviews/steering-2026-12-27-1252.md), inbox #276.

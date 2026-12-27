@@ -3411,3 +3411,11 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Options:** (a) you allow their deletion, by full path, in a SLURM job; (b) keep them until the next inventory asks for room (7.4 M entries today, limit 10 M).
 - **Recommendation:** (b): nothing is short yet, and a later lot reads the failed runs. *Assumed:* (b); nothing deleted.
 - **State:** assumed.
+
+### #276 · 100 green pipelines per engine before 4 January: the pace, and the VPN (steer, 2026-12-27)
+
+- **What:** Nextflow is at 66 and Snakemake at 52. The queued rounds hold about 50 new Nextflow pipelines for the 34 missing, and about 105 Snakemake ones (45 of them red today) for the 48 missing. Round 21 turned 12 of 19 green in about nine hours. At that rate Nextflow comes close and Snakemake probably falls short. A round starts only while the Mac reaches `login1`, and round 21 lost its last result when it did not.
+- **Options:** (a) keep the six rounds in their order, keep the VPN up day and night, and report the real figure on 4 January; (b) run the single modules (round 25) last, so that whole pipelines get the days first; (c) move the date to 12 January, the end of the period.
+- **Recommendation:** (a), and (b) if round 22 ends after 30 December. *Assumed: steering:* (a).
+- **Also assumed:** G3 and G4 are drifting for the second review in a row, and the steering rule would pause their tracks. They go on, because you queued these rounds yourself today.
+- **State:** open.
