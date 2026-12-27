@@ -21,7 +21,7 @@ from importlib.metadata import version
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import Connection, Float, Row, Select, and_, func, literal, or_, select
+from sqlalchemy import Connection, Float, Row, Select, and_, case, func, literal, or_, select
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.sql.functions import FunctionElement
 
@@ -37,6 +37,7 @@ from spectio_server.failure import Context, build_failures, dir_run_id, task_res
 from spectio_server.files.confine import NotAllowed, NotFound
 from spectio_server.files.pool import READ_TIMEOUT_S, Stalled
 from spectio_server.files.taskfiles import head_logs
+from spectio_server.metrics import newest_attempt
 from spectio_server.resume import command, resume_refusal, resumed_as
 from spectio_server.stages.freeze import FROZEN as STAGES_FROZEN
 from spectio_server.stages.state import RunFacts, checkpoint_open, process_status
@@ -45,6 +46,7 @@ from spectio_server.store.runs import FLOOR_EVENT
 from spectio_server.store.schema import (
     RUN_STATES,
     TASK_STATES,
+    attempt_metrics,
     attempts,
     events,
     external_refs,
@@ -906,9 +908,12 @@ def list_tasks(
     task: Annotated[str | None, Query(max_length=64)] = None,
     limit: Limit = 50,
     cursor: Cursor = None,
+    sort: Literal["mem_eff", "cpu_eff"] | None = None,
 ) -> dict[str, Any]:
-    """The run's tasks in first-seen order (by ID). `task`: that one task, whose SLURM panel
-    is open, so its ended job is asked of `sacct` while the run is live (CON-SLURM-POLL-01)."""
+    """The run's tasks in first-seen order (by ID), or by the efficiency of each task's last
+    attempt, lowest first, tasks with no measure last (`sort=`, api §5.5). `task`: that one task,
+    whose SLURM panel is open, so its ended job is asked of `sacct` while the run is live
+    (CON-SLURM-POLL-01)."""
     states = _states(state, TASK_STATES)
     query = select(tasks).where(tasks.c.run_id == run_id)
     if task is not None:
@@ -917,9 +922,14 @@ def list_tasks(
         query = query.where(tasks.c.state.in_(states))
     if process is not None:
         query = query.where(tasks.c.process_or_rule == process)
-    if cursor is not None:  # the task's ID is its sort key: the cursor is that ID
-        query = query.where(tasks.c.id > _decode_id(cursor))
-    query = query.order_by(tasks.c.id).limit(limit + 1)
+    if sort is not None:
+        query, keys = _by_measure(query, sort, cursor, limit)
+    else:
+        if cursor is not None:  # the task's ID is its sort key: the cursor is that ID
+            if ":" in cursor:  # a sorted page's
+                raise Invalid("cursor", "not a cursor of this sort")
+            query = query.where(tasks.c.id > _decode_id(cursor))
+        query = query.order_by(tasks.c.id).limit(limit + 1)
     with read(request) as conn:
         run = run_row(conn, run_id)
         rows = conn.execute(query).all()
@@ -943,5 +953,46 @@ def list_tasks(
         }
         for r in rows[:limit]
     ]
-    next_ = _encode(rows[limit - 1].id) if len(rows) > limit else None
+    next_ = None
+    if len(rows) > limit:
+        last = rows[limit - 1]
+        next_ = _encode(last.id) if sort is None else f"{sort}:{_cursor_of(last, keys)}"
     return {"items": items, "next": next_}
+
+
+def measure_keys(column: Any, descending: bool, row_id: Any) -> list[tuple[Any, bool, str]]:
+    """The keyset of a sort on a measure: the rows with none last, in either direction."""
+    return [
+        (case((column.is_(None), 1), else_=0), False, "number"),
+        (func.coalesce(column, 0), descending, "number"),
+        (row_id, False, "text"),
+    ]
+
+
+def sorted_page(
+    query: Select[Any],
+    sort: str,
+    keys: list[tuple[Any, bool, str]],
+    cursor: str | None,
+    limit: int,
+) -> Select[Any]:
+    """`_keyset` with a cursor that names its sort (`<sort>:<values>`), and the keys selected
+    as the row's last columns, as `_cursor_of` reads them."""
+    if cursor is not None:
+        made_for, _, cursor = cursor.partition(":")
+        if made_for != sort:
+            raise Invalid("cursor", "not a cursor of this sort")
+    query = query.add_columns(*(key.label(f"_key{i}") for i, (key, _, _) in enumerate(keys)))
+    return _keyset(query, keys, cursor, limit)
+
+
+def _by_measure(
+    query: Select[Any], sort: str, cursor: str | None, limit: int
+) -> tuple[Select[Any], list[tuple[Any, bool, str]]]:
+    """The tasks by `attempt_metrics`' value of their last attempt."""
+    column = {"mem_eff": attempt_metrics.c.mem_eff, "cpu_eff": attempt_metrics.c.cpu_eff}[sort]
+    keys = measure_keys(column, False, tasks.c.id)
+    query = query.select_from(tasks).outerjoin(
+        attempt_metrics, attempt_metrics.c.attempt_id == newest_attempt(tasks.c.id)
+    )
+    return sorted_page(query, sort, keys, cursor, limit), keys

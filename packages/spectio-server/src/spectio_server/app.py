@@ -62,6 +62,7 @@ from spectio_server.api import (
     me_avatar,
     notifications,
     performance,
+    performance_across,
     problems,
     provenance,
     refs,
@@ -227,6 +228,7 @@ def create_app(
             settings.depictio, beside, partial(refs.save_refs, app.state), notify_page
         )
     app.state.measures = Measures()  # benchmarks of ended attempts, read once (CR-P3T34-01)
+    app.state.perf_slots = performance_across.Slots()  # api §5.5: the across-runs queries at once
     app.state.engine_versions = workflows.EngineVersions(settings)
     app.state.target_engine = targets.login_engine(settings)  # api §5.10; replaced in tests
     app.state.server_key = server_key or ServerKey.new()
@@ -320,6 +322,7 @@ def create_app(
             relaunch,
             runs_read,
             performance,  # api §5.5
+            performance_across,  # api §5.5, across runs
             logs,
             taskfiles,
             results,
