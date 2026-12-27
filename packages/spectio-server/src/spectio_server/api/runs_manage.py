@@ -23,7 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from sqlalchemy import Connection, Row, or_, select, update
 
 from spectio.runner.rundir import RUN_ID, private_dir, run_paths
-from spectio_server import authz
+from spectio_server import authz, metrics
 from spectio_server.api import models
 from spectio_server.api.problems import Problem, not_found
 from spectio_server.api.runs_read import context, read, run_detail, run_row
@@ -154,6 +154,7 @@ def _mark(conn: Connection, body: DeleteIn, runs_root: Path, owner: str | None) 
                 refused,
             )
     conn.execute(update(runs).where(runs.c.id.in_(body.ids)).values(deleted_at=datetime.now(UTC)))
+    metrics.delete_runs(conn, body.ids)
     for run_id in body.ids:
         note_change(conn, run_id)
     if not body.directories:

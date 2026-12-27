@@ -14,6 +14,7 @@ from spectio.runner.sacct import SacctRow
 OPEN = ("pending", "submitted", "running")
 REUSED = ("cached", "stored")  # a job that did not run: no value (schedulers §3.6)
 DONE = ("succeeded", *REUSED)
+WASTE_BELOW, WASTE_JOBS = 0.25, 3  # the waste lines (schedulers §3.6)
 
 
 def ratio(part: float | None, whole: float | None) -> float | None:
@@ -99,6 +100,26 @@ def _mean(values: list[float]) -> float | None:
     return round(sum(values) / len(values), 4) if values else None
 
 
+def requested(asked: list[dict[str, Any]]) -> dict[str, Any]:
+    """The most common requested CPUs, memory and time of the jobs, `varies` when they differ."""
+    found: dict[str, Any] = {}
+    varies = False
+    for key in ("cpus", "mem_bytes", "time_limit_s"):
+        found[key], differ = _common([a.get(key) for a in asked])
+        varies = varies or differ
+    return {**found, "varies": varies}
+
+
+def waste(cpu: list[float | None], mem: list[float | None]) -> list[dict[str, Any]]:
+    """The waste lines of a process's jobs: at least WASTE_JOBS under WASTE_BELOW."""
+    found = []
+    for metric, values in (("mem_eff", mem), ("cpu_eff", cpu)):
+        jobs = sum(v is not None and v < WASTE_BELOW for v in values)
+        if jobs >= WASTE_JOBS:
+            found.append({"metric": metric, "below": WASTE_BELOW, "jobs": jobs})
+    return found
+
+
 def aggregate(jobs: list[dict[str, Any]], planned: int | None) -> dict[str, Any]:
     """A process's or rule's `efficiency` over its tasks' last attempts: each job is
     {state (the task's), requested {cpus, mem_bytes, time_limit_s}, efficiency}. `planned` is
@@ -107,11 +128,6 @@ def aggregate(jobs: list[dict[str, Any]], planned: int | None) -> dict[str, Any]
     measured = [e for e in measured if e["cpu"] is not None or e["mem"] is not None]
     cpu = [e["cpu"] for e in measured if e["cpu"] is not None]
     mem = [e["mem"] for e in measured if e["mem"] is not None]
-    requested: dict[str, Any] = {}
-    varies = False
-    for key in ("cpus", "mem_bytes", "time_limit_s"):
-        requested[key], differ = _common([j["requested"].get(key) for j in jobs])
-        varies = varies or differ
     peaks = [e["peak_rss_bytes"] for e in measured if e["peak_rss_bytes"] is not None]
     walls = [e["elapsed_s"] for e in measured if e["elapsed_s"] is not None]
     return {
@@ -126,7 +142,7 @@ def aggregate(jobs: list[dict[str, Any]], planned: int | None) -> dict[str, Any]
         "cpu_max": max(cpu, default=None),
         "mem_mean": _mean(mem),
         "mem_max": max(mem, default=None),
-        "requested": {**requested, "varies": varies},
+        "requested": requested([j["requested"] for j in jobs]),
         "used": {
             "peak_rss_bytes_max": max(peaks, default=None),
             "elapsed_s_max": max(walls, default=None),
