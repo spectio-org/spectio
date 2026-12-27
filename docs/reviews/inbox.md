@@ -3453,3 +3453,10 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Health (§4.9):** the runners are a section of Health; `/admin/runners` leads there. Free disk space: warning under 10 GiB, error under 1 GiB.
 - **"Can it run here?" (§4.7):** it never disables Launch, even with a blocker, because the report is advice.
 - **State:** assumed, applied.
+
+### #280 · The in-page demo and some docs name one site's partitions, account and folders (UI redesign session, 2026-12-27)
+
+- **What:** the repository is public and site details belong in the site overlays. `web/src/demo/server.ts` and `web/src/demo/config.ts` carry a real site's name, partition names, an account name and folder paths; some tests and research notes carry the partition names. They were there before this redesign, so they are already in the public history.
+- **Options:** (a) replace them with neutral names in the demo and the tests, and leave the dated notes and the history; (b) leave everything.
+- **Recommendation:** (a), one small lot, no behaviour change.
+- **State:** open.
