@@ -3434,3 +3434,13 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Options:** (a) a standing OK until 12 January, only for what Spectio's own rounds made: after each round, once its results are in the repository, a SLURM job deletes by full path the `work/` of its ended runs and the conda environments that no queued round needs. The list is saved first; `launch/`, the image cache and the test data stay. (b) You approve one list after each round; a round waits for your answer when there is no room. (c) Raise our own limit from 10 to 13 million; the cluster mails above 15 million.
 - **Recommendation:** (a). The cost: a pipeline run again later builds its environments again.
 - **State:** open, **not assumed**: deleting is yours to allow. Until then, each round launches only the rows that keep the total under 10 million. Answering (a) or (b) also settles #275.
+
+### #278 · UI redesign: four phone layouts, and how later layouts are picked (UI redesign session, 2026-12-27)
+
+- **What:** one `ux-reviewer` pass over the six built pages found no blocker, 9 majors and 15 minors. Twenty are fixed as they are. Four change a layout on the phone.
+- **State:** decided (Thomas, 2026-12-27):
+  - Run detail: one line of figures, the segmented bar and its legend; the figures strip goes.
+  - Review queue: one card per gate, the whole card a link.
+  - Graph as a list: two lines per step (name and state, then jobs, duration and what comes before).
+  - Launch: the summary folds to one line, "Summary · 2 to fix", and opens as a bottom sheet.
+- **Later layouts of this redesign:** Thomas, the same day: follow the recommendation and go on without asking. The session applies it and writes each one here, so that he can reverse it.

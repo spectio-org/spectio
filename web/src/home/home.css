@@ -429,11 +429,6 @@
 
 /* ---- Proposal Home H (design/ui-canvas/Proposal-Home-H.dc.html) -------------------------------- */
 
-/* compute.css draws a green dot before every .sp-state (its Online pill); a run's state has its icon */
-.sp-homepage .sp-state::before {
-  content: none;
-}
-
 /* Nothing running: one quiet line, not an empty card */
 .sp-home-quiet {
   display: flex;

@@ -291,15 +291,16 @@
   padding-top: var(--mantine-spacing-sm);
   border-top: 1px solid var(--sp-line-divider);
 }
-/* Ready or Not usable: a coloured dot and the word */
-.sp-state {
+/* Ready or Not usable: a coloured dot and the word. Only a compute has these two states: a run's
+   .sp-state (runs.css) has an icon and no dot. */
+.sp-state:is([data-state="ready"], [data-state="down"]) {
   display: inline-flex;
   align-items: center;
   gap: var(--mantine-spacing-xs);
   font-size: var(--mantine-font-size-sm);
   font-weight: 600;
 }
-.sp-state::before {
+.sp-state:is([data-state="ready"], [data-state="down"])::before {
   content: "";
   width: 10px;
   height: 10px;
