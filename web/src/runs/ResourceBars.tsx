@@ -1,12 +1,10 @@
-import type { CSSProperties } from "react";
-import type { Counts, Process, Task } from "../api";
+import type { Task } from "../api";
 import { Icon, type IconName } from "../icons";
-import { bytes, measuredSeconds, usedOf } from "./resources";
-import { formatDuration, sum } from "./stateWord";
+import { bytes, usedOf } from "./resources";
+import { formatDuration } from "./stateWord";
 
 // Resources drawn, not listed (Thomas, 2026-12-07; board Proposal-Run-I): a task's memory, CPU and
-// duration as three thin bars against what it asked, and a process's tasks as three ranges (lowest,
-// median, highest) against its limit. The colour says "low" (under 25 %), "near" the limit (above
+// duration as three thin bars against what it asked. The colour says "low" (under 25 %), "near" the limit (above
 // 90 %) and "over" (at or above it); the words of every value are the cell's accessible text, and
 // the task's panel (JobPanel) keeps asked and used side by side.
 
@@ -130,95 +128,6 @@ export function ResourcesCell({ task, longest }: { task: Task; longest: number |
         <Bar icon="cpu" f={f.cpu} />
         <Bar icon="clock" f={f.time} />
       </span>
-    </span>
-  );
-}
-
-// ---- By process ------------------------------------------------------------------------------
-
-/** The lowest, middle and highest of some values, `mid` the median (or, from the API's aggregate
- * when the tasks were not read, the mean). */
-export interface Spread {
-  min: number;
-  mid: number;
-  max: number;
-  mean?: boolean;
-}
-
-export function spreadOf(values: (number | null)[]): Spread | null {
-  const v = values.filter((x): x is number => x !== null).sort((a, b) => a - b);
-  if (!v.length) return null;
-  const at = Math.floor(v.length / 2);
-  return { min: v[0], mid: v.length % 2 ? v[at] : (v[at - 1] + v[at]) / 2, max: v[v.length - 1] };
-}
-
-/** A process's tasks as three spreads: duration (s), peak memory (bytes) and CPU used of asked. */
-export interface ProcessSpreads {
-  duration: Spread | null;
-  memory: Spread | null;
-  cpu: Spread | null;
-}
-
-export function processSpreads(tasks: Task[]): ProcessSpreads {
-  const used = tasks.map((t) => ({ t, u: usedOf(t.resources) }));
-  return {
-    duration: spreadOf(used.map(({ u }) => u.realtime)),
-    memory: spreadOf(used.map(({ u }) => u.peak)),
-    cpu: spreadOf(used.map(({ t, u }) => cpuRatio(t, u.cpuPercent))),
-  };
-}
-
-/** The spreads from the API's aggregate alone, for a process whose tasks were not read: the
- * highest, and the mean as the middle tick where there is one. A process that recorded nothing
- * (all zero) has none. */
-export function aggregateSpreads(p: Process): ProcessSpreads {
-  const e = p.efficiency;
-  if (!e) return { duration: null, memory: null, cpu: null };
-  const one = (max: number | null, mean: number | null): Spread | null => {
-    if (!max) return null;
-    const mid = Math.min(mean ?? max, max);
-    return { min: mid, mid, max, mean: mean !== null };
-  };
-  const memMean = e.mem_mean !== null && e.requested.mem_bytes ? e.mem_mean * e.requested.mem_bytes : null;
-  // with no CPU measured, a duration that rounds to 0 s was not measured either (usedOf)
-  const elapsed = e.cpu_max ? e.used.elapsed_s_max : measuredSeconds(e.used.elapsed_s_max);
-  return { duration: one(elapsed, null), memory: one(e.used.peak_rss_bytes_max, memMean), cpu: one(e.cpu_max, e.cpu_mean) };
-}
-
-/** One range: the line from the lowest to the highest, the tick at the middle, on a scale up to
- * `limit` (marked at the end) or, without one, up to `scale` (the column's highest, so the rows
- * compare) or its own highest. */
-export function RangeBar({ s, limit, scale: fallback, tone }: { s: Spread; limit: number | null; scale?: number | null; tone: Tone | null }) {
-  const scale = limit ?? fallback ?? s.max;
-  const at = (v: number) => (scale > 0 ? Math.min(100, (v / scale) * 100) : 0);
-  return (
-    <span className="sp-rrange" data-tone={tone ?? undefined} data-limit={limit !== null || undefined} aria-hidden="true">
-      <i className="sp-rrange-span" style={{ left: `${at(s.min)}%`, width: `${Math.max(0, at(s.max) - at(s.min))}%` }} />
-      <i className="sp-rrange-mid" style={{ left: `${at(s.mid)}%` } as CSSProperties} />
-    </span>
-  );
-}
-
-/** A process's tasks by state, retried carved out of the done ones: done, retried, cached,
- * running, queued, failed. */
-export function processSegments(p: Process): { key: string; n: number }[] {
-  const succeeded = sum(p.counts, "succeeded");
-  const retried = Math.min(p.retries, succeeded);
-  return [
-    { key: "succeeded", n: succeeded - retried },
-    { key: "retried", n: retried },
-    { key: "cached", n: sum(p.counts, "cached", "stored") },
-    { key: "running", n: sum(p.counts, "running") },
-    { key: "queued", n: sum(p.counts, "submitted") },
-    { key: "failed", n: sum(p.counts, "failed") },
-  ];
-}
-
-export function StateBar({ counts, segments }: { counts: Counts; segments: { key: string; n: number }[] }) {
-  const all = Object.values(counts).reduce((a, b) => a + b, 0);
-  return (
-    <span className="sp-segbar" aria-hidden="true">
-      {all > 0 && segments.map(({ key, n }) => (n > 0 ? <i key={key} data-seg={key} style={{ width: `${(n / all) * 100}%` }} /> : null))}
     </span>
   );
 }

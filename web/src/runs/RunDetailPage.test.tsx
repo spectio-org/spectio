@@ -1094,14 +1094,13 @@ test("FU-P3-119: an ended run whose jobs sacct has not measured yet is read agai
   }
 });
 
-test("UI-10: the Tasks tab starts with one toolbar: the view, the state filters and the Process select", async () => {
+test("UI-10: the Tasks tab starts with one toolbar: the state filters and the Process select", async () => {
   detail();
   app(`/runs/${ID}`);
   await userEvent.click(await screen.findByRole("tab", { name: "Tasks" }));
   const tools = screen.getByRole("group", { name: "Tasks tools" });
-  // the board puts the view switcher in the panel's head, at the right, not in the toolbar
-  expect(within(tools).queryByRole("tablist", { name: "Tasks view" })).toBeNull();
-  expect(within(screen.getByRole("region", { name: "Tasks" }).querySelector(".sp-panel-head") as HTMLElement).getByRole("tablist", { name: "Tasks view" })).toBeInTheDocument();
+  // By process moved to the Performance tab (ui-spec §4.12): the Tasks tab has one view
+  expect(screen.queryByRole("tablist", { name: "Tasks view" })).toBeNull();
   expect(within(tools).getByRole("group", { name: "Show tasks" })).toBeInTheDocument();
   expect(within(tools).getByRole("textbox", { name: "Process" })).toBeInTheDocument();
   expect(document.querySelector("select")).toBeNull();
@@ -1296,7 +1295,7 @@ test("#385: a task waiting in the scheduler is Queued, in its own chip, filter a
   await waitFor(() => expect(fetched(mock)).toContain(`${URL_}/tasks?state=pending&limit=50`));
 });
 
-test("#385: the header says the failed count with the progress, and the table headers say the same thing as By process", async () => {
+test("#385: the header says the failed count with the progress, and the table headers say the same thing", async () => {
   detail({
     state: "failed",
     ended_at: "2026-10-31T08:00:00+00:00",
@@ -1311,7 +1310,7 @@ test("#385: the header says the failed count with the progress, and the table he
   await userEvent.click(await screen.findByRole("tab", { name: "Tasks" }));
   const table = await screen.findByRole("table", { name: "Tasks" });
   expect(table).toHaveAttribute("data-density", "compact");
-  // one Resources cell for what each task asked and used (board Proposal-Run-I), as By process draws it
+  // one Resources cell for what each task asked and used (board Proposal-Run-I)
   const heads = within(table).getAllByRole("columnheader").map((h) => h.textContent);
   expect(heads).toEqual(expect.arrayContaining(["State", "Attempt", "Resources"]));
   for (const gone of ["CPUs asked", "Memory asked", "Peak memory", "Time limit", "CPU eff.", "Mem eff."]) expect(heads).not.toContain(gone);
