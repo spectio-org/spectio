@@ -18,6 +18,7 @@ from spectio_server.api import models
 from spectio_server.api.problems import Invalid, Problem
 from spectio_server.api.runs_read import process_order, read, run_row
 from spectio_server.failure import on_slurm
+from spectio_server.metrics import newest_attempt
 from spectio_server.projector.runs import TERMINAL
 from spectio_server.store.schema import attempt_metrics as metrics
 from spectio_server.store.schema import attempts, runs, tasks
@@ -89,14 +90,15 @@ def _wanted(given: list[str] | None) -> list[str]:
 
 
 @contextmanager
-def _budget(conn: Connection) -> Iterator[None]:
-    """The connection's queries within BUDGET_S, else `422 range-too-wide` (SQLite)."""
+def _budget(conn: Connection) -> Iterator[float]:
+    """The connection's queries within BUDGET_S, else `422 range-too-wide` (SQLite). Yields the
+    deadline (`time.monotonic`), for the work done in Python between the queries."""
     raw = conn.connection.driver_connection
     assert raw is not None  # noqa: S101 - a live pysqlite connection
     until = time.monotonic() + BUDGET_S
     raw.set_progress_handler(lambda: time.monotonic() > until, 10_000)
     try:
-        yield
+        yield until
     except OperationalError as exc:
         if "interrupted" not in str(exc.orig):
             raise
@@ -144,15 +146,7 @@ def _rows(
         .order_by(metrics.c.task_id, attempts.c.launch_n, attempts.c.n)
     )
     if last:  # api §7.2: the last attempt, ended or not
-        other = attempts.alias("newest")
-        newest = (
-            select(other.c.id)
-            .where(other.c.task_id == metrics.c.task_id)
-            .correlate(metrics)
-            .order_by(other.c.launch_n.desc(), other.c.n.desc())
-            .limit(1)
-        )
-        query = query.where(metrics.c.attempt_id == newest.scalar_subquery())
+        query = query.where(metrics.c.attempt_id == newest_attempt(metrics.c.task_id))
     return list(conn.execute(query))
 
 
@@ -238,7 +232,15 @@ def _stats(rows: list[Row[Any]], metric: str) -> dict[str, Any] | None:
     )
     if not found:
         return None
-    values = [value for value, _ in found]
+    return {
+        **_distribution([value for value, _ in found]),
+        "min_task": {"task_id": found[0][1].task_id, "tag": found[0][1].tag},
+        "max_task": {"task_id": found[-1][1].task_id, "tag": found[-1][1].tag},
+    }
+
+
+def _distribution(values: list[float]) -> dict[str, Any]:
+    """The statistics of sorted, non-empty `values`."""
     return {
         "n": len(values),
         "min": values[0],
@@ -247,8 +249,6 @@ def _stats(rows: list[Row[Any]], metric: str) -> dict[str, Any] | None:
         "q3": round(_quantile(values, 0.75), 4),
         "max": values[-1],
         "mean": round(sum(values) / len(values), 4),
-        "min_task": {"task_id": found[0][1].task_id, "tag": found[0][1].tag},
-        "max_task": {"task_id": found[-1][1].task_id, "tag": found[-1][1].tag},
     }
 
 

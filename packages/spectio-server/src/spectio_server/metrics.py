@@ -12,7 +12,7 @@ from collections.abc import Collection, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Connection, delete, insert, select, update
+from sqlalchemy import ColumnElement, Connection, delete, insert, select, update
 
 from spectio.environments import executor_of
 from spectio.runner.sacct import SacctRow
@@ -34,6 +34,20 @@ ENGINE_MEASURED = ("realtime_s", "cpu_percent", "peak_rss_bytes")
 _PARTITION = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 MAX_RATIO = 1_000_000  # a ratio above is null (schedulers §3.7)
 SKEW = timedelta(minutes=5)  # around the run's window, for the trace's submit and start
+
+
+def newest_attempt(task_id: ColumnElement[str]) -> Any:
+    """The ID of a task's last attempt, ended or not (api §7.2), as a subquery correlated with
+    `task_id`'s table; one lookup in the unique key of `attempts`."""
+    other = attempts.alias("newest")
+    return (
+        select(other.c.id)
+        .where(other.c.task_id == task_id)
+        .correlate(task_id.table)
+        .order_by(other.c.launch_n.desc(), other.c.n.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
 
 
 def _ratio(part: float | None, whole: float | None) -> float | None:

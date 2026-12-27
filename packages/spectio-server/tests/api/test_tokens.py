@@ -204,10 +204,14 @@ def test_a_disabled_owner_loses_the_token(central: SimpleNamespace) -> None:
     assert bearer(c["alice"], secret).get(RUNS).status_code == 401
 
 
-# What a `runs:read` token reaches: the GETs under `/api/v1/runs`. A new route there is readable
+# What a `runs:read` token reaches: the GETs under `/api/v1/runs` and the across-runs performance
+# reads (api §5.5). A new route there is readable
 # by every read token at once (`auth.tokens.needed` is a prefix rule), so adding one must show up
 # here, reviewed, not silently (G5 milestone review, finding 1).
 READ_TOKEN_ROUTES = {
+    ("GET", "/api/v1/performance:summary"),
+    ("GET", "/api/v1/performance/attempts"),
+    ("GET", "/api/v1/performance/facets"),
     ("GET", "/api/v1/runs"),
     ("GET", "/api/v1/runs:summary"),
     ("GET", "/api/v1/runs/{run_id}:launch-template"),
@@ -234,7 +238,7 @@ READ_TOKEN_ROUTES = {
 
 def test_the_routes_a_read_token_reaches_are_pinned(authed_client: TestClient) -> None:
     """Every (method, path template) of the app that `runs:read` grants, against a reviewed list
-    (only routes under `/api/v1/runs` can be in it; `HEAD` is the same set as `GET`)."""
+    (`HEAD` is the same set as `GET`)."""
     reached = {
         (method, ctx.path)
         for ctx in iter_route_contexts(authed_client.app.routes)  # type: ignore[attr-defined]

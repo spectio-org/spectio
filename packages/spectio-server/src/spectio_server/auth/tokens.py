@@ -22,6 +22,7 @@ from spectio_server.store.schema import personal_access_tokens as pats
 PREFIX = "spt_"
 READ, LAUNCH = "runs:read", "runs:launch"
 RUNS = "/api/v1/runs"
+PERFORMANCE = ("/api/v1/performance:", "/api/v1/performance/")
 LAST_USED_EVERY = timedelta(minutes=1)  # §3.2: at most one write a minute per token
 
 
@@ -41,12 +42,11 @@ def digest(secret: str) -> bytes:
 
 
 def needed(method: str, path: str) -> str | None:
-    """The scope a request needs, or None when no scope grants it (everything but the runs API,
-    and any write of it but the launch)."""
-    if (
-        method in ("GET", "HEAD")
-        and path.startswith(RUNS)
-        and path[len(RUNS) :][:1] in ("", "/", ":")
+    """The scope a request needs, or None when no scope grants it (everything but the runs API
+    and the across-runs performance reads, api §5.5, and any write but the launch)."""
+    if method in ("GET", "HEAD") and (
+        (path.startswith(RUNS) and path[len(RUNS) :][:1] in ("", "/", ":"))
+        or path.startswith(PERFORMANCE)
     ):
         return READ
     if method == "POST" and path == RUNS:
