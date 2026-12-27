@@ -47,6 +47,8 @@ import { FailureBanner, failureCulprit } from "./FailureBanner";
 import { type Detail, JobPanel } from "./JobPanel";
 import { LogLines, LogViewer, ToolButton } from "./LogViewer";
 import { ByProcess } from "./ByProcess";
+import { PerformanceTab } from "./PerformanceTab";
+import { PERF_TABS, type PerfTab } from "./performance";
 import { ResourcesCell, problemOf } from "./ResourceBars";
 import { IdentityCells, IdentityHeads, identityColumns } from "./TaskIdentity";
 import { isLow, isNear, percent, resourcesLine } from "./resources";
@@ -84,10 +86,10 @@ const LOGS: { source: LogSource; label: string }[] = [
 /** The run's log sources: Head errors only when its head wrote head.err (FU-P3-124). */
 const logsOf = (run: RunDetail) => LOGS.filter((l) => l.source !== "head-err" || run.head_logs.includes("head-err"));
 
-const TABS = ["summary", "results", "tasks", "parameters", "logs", "graph", "history"] as const;
+const TABS = ["summary", "results", "tasks", "performance", "parameters", "logs", "graph", "history"] as const;
 type Tab = (typeof TABS)[number];
 
-type RunSearch = { tab?: Tab; source?: LogSource; from?: "summary"; process?: string; p?: string; t?: string; task?: string; attempt?: number } & GraphSearch;
+type RunSearch = { tab?: Tab; source?: LogSource; from?: "summary"; process?: string; p?: string; t?: string; task?: string; attempt?: number; metric?: PerfTab } & GraphSearch;
 
 /** The run's URL keeps its tab, the log source on Logs (?tab=logs&source=engine, with &from=summary
  * when the Summary's last lines opened it: Logs then shows Back to Summary) and the process
@@ -95,7 +97,8 @@ type RunSearch = { tab?: Tab; source?: LogSource; from?: "summary"; process?: st
  * back to the Summary, the engine log and every process. The Summary keeps its process (`?p=ALIGN`)
  * and, when a job is open in its right panel, that job (`&t=<task id>`). `&task=<id>&attempt=<n>`
  * opens that job on that attempt (ui-spec §4.4.1, Back to the job). The Graph tab keeps its view
- * (?tab=graph&level=&layout=&overlay=&show=&q=&node=, graph/settings.ts). */
+ * (?tab=graph&level=&layout=&overlay=&show=&q=&node=, graph/settings.ts). Performance keeps its
+ * metric (?tab=performance&metric=memory). */
 export function runSearch(search: Record<string, unknown>): RunSearch {
   return { ...tabSearch(search), ...taskSearch(search) };
 }
@@ -116,6 +119,10 @@ function tabSearch(search: Record<string, unknown>): RunSearch {
     return { tab, ...process, ...t };
   }
   if (tab === "graph") return { tab, ...graphSearch(search) };
+  if (tab === "performance") {
+    const metric = PERF_TABS.find((m) => m === search.metric);
+    return metric ? { tab, metric } : { tab };
+  }
   if (tab !== "logs") return tab ? { tab } : {};
   const source = LOGS.find((l) => l.source === search.source)?.source ?? "engine";
   return search.from === "summary" ? { tab, source, from: "summary" } : { tab, source };
@@ -1290,6 +1297,7 @@ export function RunDetailPage({ id }: { id: string }) {
               label={w.Units}
               meta={`${run.summary.tasks.total} ${w.units}${run.summary.tasks.failed > 0 ? ` · ${run.summary.tasks.failed} failed` : ""}`}
             />
+            <RunTab value="performance" icon="chart" label="Performance" meta="Time and memory" />
             <RunTab value="parameters" icon="sliders" label="Parameters" meta={`${Object.keys(run.params).length} set`} />
             <RunTab value="logs" icon="terminal" label="Logs" meta={plural(logsOf(run).length, "source", "sources")} />
             {graphOn && <RunTab value="graph" icon="route" label="Graph" meta={`${w.Groups} and their links`} />}
@@ -1357,6 +1365,19 @@ export function RunDetailPage({ id }: { id: string }) {
             onOpen={openDetail}
           />
           )}
+        </Tabs.Panel>
+        <Tabs.Panel value="performance" pt="md">
+          <PerformanceTab
+            run={run}
+            accounting={processes.reduce((n, p) => n + (p.efficiency?.pending_accounting ?? 0), 0)}
+            metric={search.metric}
+            onMetric={(metric) => navigate({ search: runSearch({ tab: "performance", metric }), resetScroll: false })}
+            onShow={showProcess}
+            onJob={(process, t) => {
+              setTaskFilter(0);
+              navigate({ search: runSearch({ tab: "tasks", process, t }) });
+            }}
+          />
         </Tabs.Panel>
         <Tabs.Panel value="parameters" pt="md">
           <ParamsPanel run={run} />
