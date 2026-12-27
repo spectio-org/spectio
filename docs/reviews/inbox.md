@@ -3404,3 +3404,10 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Recommendation:** (a), when convenient. Nothing waits for it: round 21 no longer depends on that entry, because the merge is in the history, and the second task continues as G6-RUNNER-NO-SLURM-LAND. *Assumed: steering:* (b) until then.
 - **Prevention:** lot T17-QUEUE-GUARD makes the driver skip a broken file and refuse it before the merge.
 - **State:** open.
+
+### #275 · Round 21 leftovers on `/scratch`, to delete (G3-RED-NF, 2026-12-27)
+
+- **What:** round 21 is in the repository (`docs/progress/T1-corpus.md`). Under `/scratch/tweber/spectio-t1`, Spectio made: `r21/img/` (an unfinished image build and its cache) and the `work/` folders of the round's ended runs (run ids in `tests/pipelines/real/r21/results.jsonl`). The run `run_01MAV7ZSEM4KMW8CFKX2A3YNYM` (insdcdownload) was not read to its end: keep it.
+- **Options:** (a) you allow their deletion, by full path, in a SLURM job; (b) keep them until the next inventory asks for room (7.4 M entries today, limit 10 M).
+- **Recommendation:** (b): nothing is short yet, and a later lot reads the failed runs. *Assumed:* (b); nothing deleted.
+- **State:** assumed.

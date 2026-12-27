@@ -1,0 +1,4 @@
+lots:
+  - {id: G3-RED-NF-REST, status: proposed, proposed_by: G3-RED-NF, track: G3, goal: G3, brief: lots/g3-red-nf-rest.md, route: sonnet, needs: [cluster], max_usd: 5, max_turns: 60,
+     writes: ["tests/pipelines/real/r21/**", "tests/pipelines/real/red/plan.yaml", "tests/pipelines/real/history.jsonl", "docs/progress/T1-corpus.md", "docs/reviews/inbox.md"],
+     exit_check: "grep -q '^### Round 21 follow-up' docs/progress/T1-corpus.md && grep -q \"Round 21 follow-up greens: $(python3 tests/pipelines/real/greens.py)\" docs/progress/T1-corpus.md"}

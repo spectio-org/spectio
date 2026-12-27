@@ -1336,3 +1336,41 @@ Round 18 greens: NF 42, SMK 50
 - bamtofastq (row 267) was not rerun: its empty input is not explained.
 
 Round 19 greens: NF 52, SMK 50
+
+### Round 21 results
+
+!!! info "2026-12-27 · `login1`, partition `htc-el10`, account `datasci` · server at commit `2b38ff0a` (the round 20 server, restarted that night), settings of rounds 18 and 19 kept (900 s shell limit, the same parser cases, local `custom_config_base`, `apptainer.pullTimeout`) · Nextflow 26.10.4 unless a row says otherwise · the 19 rows of `r21/plan.yaml`, driver `rounds/drive_plan.py`"
+    Red Nextflow pipelines only. 19 rows: 17 launched at the first try, 2 were refused at launch and launched on the second. At most 5 runs on `login1`. File count before the round: 7,392,860 entries under `/scratch/tweber`.
+
+| n | pipeline | result | min | last run | setting of the last run; note |
+|---|---|---|---|---|---|
+| 4 | pgsc_calc v2.3.0 | failed | 26 | `run_01MATWM7W3WAJTESF0QSBB1WG9` | `scratch = true` on `MATCH_VARIANTS`; same `OSError [Errno 16]` on node-local disk: stopped |
+| 12 | sanger-tol/readmapping 2.1.3 | **succeeded** | 40 | `run_01MAV81KPE8JBW1TQ1KW8EJX0K` | rerun: memory 4 GB and time 2 h on all processes (tasks at 50 MB ran to the 1 h limit) |
+| 27 | insdcdownload 3.0.0 | not read | | `run_01MAV7ZSEM4KMW8CFKX2A3YNYM` | rerun: `NCBI_DOWNLOAD` on the local executor; the download passed, the end was not read (`login1` became unreachable) |
+| 35 | miassembler v3.2.1 | **succeeded** | 25 | `run_01MAV3CBYH04KH57E4KWPEJ1RC` | rerun: their test samplesheet, `assembler=spades`, no `custom_config_base` (their schema refuses it) |
+| 122 | airrflow 5.1.2 | failed | 20 | `run_01MAV31C23T68RXQBTQZAMTQWX` | Nextflow 26.04.9; `Cannot compare ConfigObject with 0` as with 26.10.4: stopped |
+| 123 | tomte 4.2.0 | failed | 207 | `run_01MATSTWJSXV7C8Z5VMYD91CC5` | parser `v1`, pull limit 2 h, drop image pre-pulled; DROP's QC rule: `counts matrix should be numeric` |
+| 124 | multiplesequencealign 1.1.1 | failed | 23 | `run_01MAV81RNEZKSR1C1XTGJ4MD5G` | parser `v1`, `LEARNMSA_ALIGN` on biocontainers 2.0.10 (tag 2.0.9 is gone); 2.0.10 refuses `--sequence_weights` |
+| 126 | lsmquant | **succeeded** | 43 | `run_01MATTZDM8DAQDXZ9GXTEJ6ZVM` | GPU overlay |
+| 267 | bamtofastq | **succeeded** | 24 | `run_01MATXF9N3118BVHYE775BK3ZR` | `fasta` and `fai` parameters |
+| 274 | demultiplex | **succeeded** | 31 | `run_01MATTTHRB9SCBJGWA10X5V4PN` | plan values |
+| 278 | nascent 2.3.0 | **succeeded** | 47 | `run_01MATR3B8NFN6FD2DBS6HCWW6G` | pull limit 2 h |
+| 282 | seqinspector 1.1.2 | **succeeded** | 44 | `run_01MATRE4ANSW983BHJMWTDK14F` | pull limit 2 h |
+| 283 | denovotranscript 1.2.1 | failed | 57 | `run_01MAV02N59J7X8PNP5S8PSNM8N` | pull limit 2 h; BUSCO cannot download: `busco-data.ezlab.org` times out from `login1` and a compute node |
+| 284 | phaseimpute 1.1.0 | **succeeded** | 45 | `run_01MATWJZXT4S0FQ55WZXG3S3RQ` | Nextflow 25.10.4 |
+| 286 | proteinfamilies 3.0.1 | **succeeded** | 25 | `run_01MAV7XYHAVMMHGH5G353DS1K0` | rerun: memory 8 GB and time 2 h on all processes (`SEQFU_STATS_BEFORE` timed out at 20 MB); no registry setting |
+| 287 | bacmodel 1.0.1 | **succeeded** | 18 | `run_01MAV7YJ2FDZ1R2D4YRD8F5S6J` | rerun: `containerOptions = '--home $PWD'`; no registry setting. 2 tasks (`PROKKA`, summary): the test profile skips the other tools |
+| 288 | coproid 2.0.1 | **succeeded** | 39 | `run_01MAV06ATXPJWKKY7P7VZ570XZ` | pull limit 2 h |
+| 293 | cutandrun 3.2.2 | failed | 19 | `run_01MAV352S5EG860E2BTJPM7NNM` | parser `v1`, Nextflow 25.10.4; same `optional() on null object`: stopped |
+| 294 | sarek 3.10.0 | **succeeded** | 57 | `run_01MATSC4MQPPW9WYQB1N175BF7` | `mem_mib` 4096 on `BWAMEM1_INDEX` |
+
+**What the round shows.**
+
+- 12 of the 19 rows ended `succeeded`, 6 failed, and the end of one was not read. None of the 12 ran only `MultiQC`. Nextflow whole-pipeline greens go from 56 to 66.
+- **Images from `docker.io` (G3-CONFIG-FLAT-REGISTRY).** Neither `proteinfamilies` nor `bacmodel` asked `docker.io` for an image, with no registry setting: no mention of it in `head.out`, `nextflow.log` or `pull.out` of the green runs. The second try with a registry setting was not needed.
+- **Faults of the round's own setup**, each rerun once: config files writable by group (`umask 002`), missing per-pipeline files under `custom_config_base`, two engine versions the compute did not offer, and `custom_config_base` refused by `miassembler`.
+- **Engine versions.** Nextflow 25.10.4 and 26.04.9 were added on the server's side (`engine_versions` of the compute, the engine wrapper selects by `NXF_VER`).
+- **A missing image tag keeps a run waiting.** With `learnmsa:2.0.9` gone, the pre-pull gave up and the engine's own pull was still pending after three hours; the run was cancelled.
+- `results.jsonl` of this round is transcribed from the run logs and the driver's output, not the driver's own file: `login1` was unreachable when the files were to be copied.
+
+Round 21 greens: NF 66, SMK 52
