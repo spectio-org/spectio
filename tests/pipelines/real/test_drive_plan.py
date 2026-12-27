@@ -10,7 +10,9 @@ from __future__ import annotations
 import builtins
 import json
 import sys
+import threading
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
@@ -18,6 +20,7 @@ from pydantic import ValidationError
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE / "rounds"), str(HERE)]
 import drive_plan as d  # noqa: E402
+import via_spectio as vs  # noqa: E402
 from spectio_server.api.runs_write import LaunchIn  # noqa: E402
 
 PLANS = {name: HERE / name / "plan.yaml" for name in ("r20", "r21", "r22")}
@@ -309,3 +312,81 @@ def test_snakemake_module_row_runs_the_wrapper_test():
     assert wf["targets"] == ["mapped/a.sorted.bam"]
     assert body["name"] == "r22-01-samtools-sort"
     assert d.module_of(row) == "bio/samtools/sort"
+
+
+# --- the live runs of the server, whoever launched them ----------------------------------
+
+
+class FakeApi:
+    """The server's answers, one (status, doc) per call, in order; a call with no answer left
+    raises ApiError, as the real Api does when the transport fails."""
+
+    def __init__(self, answers):
+        self.answers = list(answers)
+        self.paths = []
+
+    def call(self, method, path, body=None, headers=None, timeout=30.0):
+        self.paths.append(path)
+        if not self.answers:
+            raise vs.ApiError(f"{method} {path}: the server does not answer")
+        status, doc = self.answers.pop(0)
+        return status, doc, {}
+
+
+def test_runs_of_another_driver_on_the_server_count():
+    api = FakeApi([
+        (200, {"items": [{"id": "r1", "state": "running"},
+                         {"id": "r2", "state": "preparing"}], "next": "cur+1="}),
+        (200, {"items": [{"id": "r3", "state": "queued"}], "next": None}),
+    ])
+    assert d.server_live(api) == 3  # both pages count, whoever launched the runs
+    assert api.paths[0] == f"{vs.PROBLEMS}/runs?limit=200&state={','.join(d.LIVE_STATES)}"
+    assert "cursor=cur%2B1%3D" in api.paths[1]  # the opaque cursor is URL-encoded
+
+
+def test_a_row_with_no_run_id_yet_counts_toward_the_limit():
+    page = (200, {"items": [{"id": "r1", "state": "running"}] * 4, "next": None})
+    api = FakeApi([page, page])
+    assert d.may_start(api, 0, 1, 6) is True  # 4 on the server, 1 other head, none taken
+    assert d.may_start(api, 1, 1, 6) is False  # + this driver's row with no run id yet
+
+
+def test_a_failed_read_raises_and_never_counts_as_zero():
+    gone = FakeApi([])  # the transport fails before the first page
+    with pytest.raises(vs.ApiError):
+        d.server_live(gone)
+    with pytest.raises(vs.ApiError):
+        d.may_start(gone, 0, 0, 6)
+    for status, doc in [
+        (500, {"detail": "the store is closed"}),
+        (200, {"next": None}),  # no items at all
+        (200, {"items": {"id": "r1"}, "next": None}),  # items is not a list
+        (200, {"items": [{"id": "r1"}], "next": None}),  # a run of the list without a state
+    ]:
+        with pytest.raises(vs.ApiError):
+            d.server_live(FakeApi([(status, doc)]))
+
+
+def test_run_row_stops_counting_the_row_once_the_launch_is_answered(monkeypatch, tmp_path):
+    at_follow = []
+
+    def fake_follow(api, run_id, name, timeout, poll):
+        at_follow.append(set(taken))
+        return {"state": "succeeded"}, "succeeded"
+
+    monkeypatch.setattr(vs, "follow", fake_follow)
+    a = SimpleNamespace(default_mem_mib=0, config_dir=None)  # the two keys run_row reads
+    e = smk()
+    taken = {id(e)}
+    api = FakeApi([(201, {"id": "run-1"})])
+    d.run_row(api, e, 60.0, tmp_path / "a.jsonl", threading.Lock(), a, taken,
+              threading.Lock())
+    assert id(e) not in taken  # the server's own count has the run from its run id on
+    assert id(e) not in at_follow[0]  # and already while it is followed, not only after
+    refused = smk(n=2)
+    taken = {id(refused)}
+    api = FakeApi([(422, {"detail": "no"})])
+    d.run_row(api, refused, 60.0, tmp_path / "b.jsonl", threading.Lock(), a, taken,
+              threading.Lock())
+    assert id(refused) not in taken  # a refused launch is live nowhere, the driver's count too
+    assert json.loads((tmp_path / "a.jsonl").read_text())["run_id"] == "run-1"

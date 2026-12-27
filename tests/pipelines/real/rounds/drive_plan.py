@@ -56,11 +56,14 @@ Every row becomes one launch body (api-and-data-model.md §5.6, §5.7, §5.14):
     select every row with that n, and the run name carries the location so two runs of one n
     stay distinct.
 
-Live runs: one worker thread per live run, at most --workers at once (others_live counts the
-heads of the user's other Spectio servers, which share the same limit), no row started after
---stop-after-h hours (rows already running are followed to their end), a STOP file next to this
-script stops new rows, and every finished row is appended to --out as one JSON line (wave, n,
-kind, engine, location, version, engine_version, run_id, state, failure, seconds).
+Live runs: one worker thread per live run, at most --workers at once. Before a row starts, the
+driver counts the live runs of the server itself (server_live: every page of GET /runs, whoever
+launched them), its own rows already taken that have no run id yet, and the heads of the user's
+other Spectio servers (others_live: they share the same limit); a count that cannot be read
+starts nothing and is tried again after the same 60 s wait. No row starts after --stop-after-h
+hours (rows already running are followed to their end), a STOP file next to this script stops
+new rows, and every finished row is appended to --out as one JSON line (wave, n, kind, engine,
+location, version, engine_version, run_id, state, failure, seconds).
 """
 
 from __future__ import annotations
@@ -74,6 +77,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from urllib.parse import quote
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
@@ -364,10 +368,48 @@ def problems(rows: list[dict]) -> list[str]:
 
 
 def others_live() -> int:
-    """Live run heads of the other Spectio servers of this user (all share the limit of 5 on login1)."""
+    """Live run heads of the other Spectio servers of this user (all share the --workers limit)."""
     ps = subprocess.run(["ps", "-u", str(os.getuid()), "-o", "args="], capture_output=True, text=True, check=True)
     heads = {l for l in ps.stdout.splitlines() if l.endswith("/.spectio/head.sh") and "spectio-t1/" not in l}
     return len(heads)
+
+
+# The server's live run states (packages/spectio-server, store/schema.py RUN_STATES): every
+# state that is not an end state (v.ENDED: succeeded, failed, cancelled) is live.
+LIVE_STATES = ("preparing", "queued", "running", "pausing", "paused", "awaiting_review",
+               "cancelling")
+
+
+def server_live(api: v.Api) -> int:
+    """The runs of the server that are not in an end state, every page of GET /runs read,
+    whoever launched them. A transport error, a status other than 200 or an unexpected body
+    raises ApiError: a read that fails never counts as an empty server."""
+    live, cursor, seen = 0, None, set()
+    while True:
+        path = f"{v.PROBLEMS}/runs?limit=200&state={','.join(LIVE_STATES)}"
+        if cursor is not None:
+            path += f"&cursor={quote(cursor)}"
+        status, doc, _ = api.call("GET", path)
+        items = doc.get("items") if isinstance(doc, dict) else None
+        if status != 200 or not isinstance(items, list):
+            raise v.ApiError(f"GET {path}: {v.problem_summary(status, doc)}")
+        for it in items:
+            if not isinstance(it, dict) or not isinstance(it.get("state"), str):
+                raise v.ApiError(f"GET {path}: a run of the list has no state: {it!r}")
+            live += it["state"] not in v.ENDED
+        cursor = doc.get("next")
+        if cursor is None:
+            return live
+        if not isinstance(cursor, str) or cursor in seen:
+            raise v.ApiError(f"GET {path}: page cursor {cursor!r} is not a new one")
+        seen.add(cursor)
+
+
+def may_start(api: v.Api, taken: int, others: int, workers: int) -> bool:
+    """A row may start when the server's live runs plus this driver's rows already taken that
+    have no run id yet plus the other servers' live heads stay under --workers. Reading the
+    server can raise ApiError: the caller then starts nothing and retries."""
+    return server_live(api) + taken + others < workers
 
 
 def ensure_config_base() -> None:
@@ -375,7 +417,8 @@ def ensure_config_base() -> None:
     (CONFIG_BASE / "nfcore_custom.config").touch()
 
 
-def run_row(api: v.Api, e: dict, timeout: float, out: Path, lock: threading.Lock, a) -> None:
+def run_row(api: v.Api, e: dict, timeout: float, out: Path, lock: threading.Lock, a,
+            taken: set, qlock: threading.Lock) -> None:
     if e["engine"] == "nextflow" and e.get("config"):
         write_config(e, a.config_dir)
     body = body_of(e, a.default_mem_mib, a.config_dir)
@@ -387,6 +430,8 @@ def run_row(api: v.Api, e: dict, timeout: float, out: Path, lock: threading.Lock
     if e["kind"] == "module":
         row["module"] = module_of(e)
     status, doc, _ = api.call("POST", f"{v.PROBLEMS}/runs", body, timeout=v.SLOW_S)
+    with qlock:  # the launch was answered, run id or refusal: the server's count has the row
+        taken.discard(id(e))
     if status in (201, 202) and isinstance(doc, dict):
         row["run_id"] = str(doc.get("id"))
         detail, how = v.follow(api, row["run_id"], body["name"], timeout, 20.0)
@@ -458,7 +503,7 @@ def main() -> int:
     out, lock, deadline = Path(a.out), threading.Lock(), time.monotonic() + a.stop_after_h * 3600
     queue, qlock = list(todo), threading.Lock()
 
-    live = [0]
+    taken: set[int] = set()  # this driver's rows already taken that have no run id yet
 
     def worker() -> None:
         while time.monotonic() < deadline:
@@ -468,17 +513,23 @@ def main() -> int:
                 green = out.read_text().count('"state": "succeeded"') if out.exists() else 0
                 if not queue or (a.stop_greens and green >= a.stop_greens):
                     return
-                e = None if live[0] + others_live() >= a.workers else queue.pop(0)
-                live[0] += e is not None
-            if e is None:  # the login node is full
+                try:
+                    start = may_start(api, len(taken), others_live(), a.workers)
+                except Exception as exc:  # a failed count starts nothing; this worker lives on
+                    start = None
+                    print(f"live runs could not be counted: {exc!r}", flush=True)
+                e = queue.pop(0) if start else None
+                if e is not None:
+                    taken.add(id(e))
+            if e is None:  # the login node is full, or the live count could not be read
                 time.sleep(60)
                 continue
             try:
-                run_row(api, e, row_timeout(e, a.timeout_h), out, lock, a)
+                run_row(api, e, row_timeout(e, a.timeout_h), out, lock, a, taken, qlock)
             except Exception as exc:  # one row never stops the others
+                with qlock:
+                    taken.discard(id(e))
                 print(f"ERROR n={e['n']} {e['location']}: {exc!r}", flush=True)
-            with qlock:
-                live[0] -= 1
             time.sleep(15)  # launches are spread, so pulls do not start in one second
 
     threads = [threading.Thread(target=worker) for _ in range(a.workers)]
