@@ -3449,6 +3449,7 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 
 - **What:** as asked in #278, the session applied its recommendation and lists each choice here. Each can be reversed.
 - **Environments (ui-spec §4.8):** the built Compute screen owns the section; the `Env*` boards only give content. Layout A of `Proposal-Environments`: a compute's Overview gains its runner, the idle nodes of the partitions its profiles use, and its last 7 days. "Connect a runner" moves from Account to Compute. The other option, B, is a Runners tab beside Computes.
+- **Account (§4.10):** layout A of `Proposal-Profile`: the page stays one column and gains access tokens; the server's folders go last and only a one-user server shows them. The other option, B, is a profile card with tabs.
 - **Performance (§4.12):** "By process" leaves the Tasks tab, replaced by the run's Performance tab. On the phone, a More key holds Performance and Compute, so Compute loses its own key. Plain tables, not AG Grid.
 - **Health (§4.9):** the runners are a section of Health; `/admin/runners` leads there. Free disk space: warning under 10 GiB, error under 1 GiB.
 - **"Can it run here?" (§4.7):** it never disables Launch, even with a blocker, because the report is advice.
