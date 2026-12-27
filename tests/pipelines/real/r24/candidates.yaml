@@ -1,0 +1,807 @@
+# Round 24 Snakemake candidates, best chance first (lot G3-SMK-CAND-100).
+# Read with `gh api` only: nothing was cloned or run. [to be validated] marks what was not read.
+# `version` is the latest release tag, else the commit of the default branch on 2026-12-27.
+# `environments` counts the environment files in the tree, an upper bound of what a test builds.
+# "passed <date>" in `why` is the last successful run of a test workflow, which may be on a later commit than `version`.
+# "No recent CI run": GitHub lists no successful run of that workflow in the last year [to be validated].
+candidates:
+- engine: snakemake
+  location: alba-pintado/decont-srna-pipeline
+  version: 39bb166a
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 2 --configfile .test/config.yaml
+  configfile: .test/config.yaml
+  evidence:
+  - https://github.com/alba-pintado/decont-srna-pipeline/blob/39bb166a/.github/workflows/ci.yml
+  - https://github.com/alba-pintado/decont-srna-pipeline/blob/39bb166a/.test/config.yaml
+  - https://github.com/alba-pintado/decont-srna-pipeline/blob/39bb166a/workflow/Snakefile
+  why: CI ran the whole workflow on .test (passed this month); 80 kB of data in the repo; 10 conda rules, default memory.
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 5
+- engine: snakemake
+  location: alba-pintado/wes-variant-calling
+  version: ea0b16c1
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 2 --configfile config/config.yaml
+  configfile: config/config.yaml
+  evidence:
+  - https://github.com/alba-pintado/wes-variant-calling/blob/ea0b16c1/.github/workflows/ci.yml
+  - https://github.com/alba-pintado/wes-variant-calling/blob/ea0b16c1/config/config.yaml
+  - https://github.com/alba-pintado/wes-variant-calling/blob/ea0b16c1/workflow/Snakefile
+  why: CI runs the whole default target with conda (passed this month); 3 MB of test data in the repo; three pinned environments.
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 3
+- engine: snakemake
+  location: cuspuk/workflow_reads
+  version: v3.7.0
+  software: conda
+  directory: .tests
+  args: --software-deployment-method conda --cores 2 --configfile .tests/config/config.yaml
+  configfile: .tests/config/config.yaml
+  evidence:
+  - https://github.com/cuspuk/workflow_reads/blob/v3.7.0/.github/workflows/main.yml
+  - https://github.com/cuspuk/workflow_reads/blob/v3.7.0/.tests/config/config.yaml
+  - https://github.com/cuspuk/workflow_reads/blob/v3.7.0/workflow/Snakefile
+  why: CI runs the whole workflow on .tests twice (passed 2026-09); 2 MB of data in the repo; three environments.
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 3
+- engine: snakemake
+  location: CompGenomeLab/xr-ds-seq-snakemake
+  version: '64665686'
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 4 --configfile .tests/integration
+  configfile: .tests/integration
+  evidence:
+  - https://github.com/CompGenomeLab/xr-ds-seq-snakemake/blob/64665686/.github/workflows/tests.yml
+  - https://github.com/CompGenomeLab/xr-ds-seq-snakemake/blob/64665686/.tests/integration
+  - https://github.com/CompGenomeLab/xr-ds-seq-snakemake/blob/64665686/workflow/Snakefile
+  why: CI has a full-run integration test with conda (pytest .tests/integration, passed this month); 2 MB of data; all 19 dependencies pinned. Take the config the integration test writes [to be validated].
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 8
+- engine: snakemake
+  location: katkah/snakemake-ont-sv
+  version: 96c65524
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 4 --config sv_caller=sniffles --configfile config/config.mini.yaml
+  configfile: config/config.mini.yaml
+  evidence:
+  - https://github.com/katkah/snakemake-ont-sv/blob/96c65524/.github/workflows/test.yml
+  - https://github.com/katkah/snakemake-ont-sv/blob/96c65524/config/config.mini.yaml
+  - https://github.com/katkah/snakemake-ont-sv/blob/96c65524/workflow/Snakefile
+  why: CI runs the whole workflow on config.mini.yaml, once per SV caller (passed 2026-09); all 17 dependencies pinned. The value `sniffles` is one of the CI matrix [to be validated].
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 8
+- engine: snakemake
+  location: andrewgull/MGERT2
+  version: v0.5.0
+  software: conda
+  directory: tests/integration
+  args: --software-deployment-method conda --cores 2 --configfile tests/integration/config/config.yaml
+  configfile: tests/integration/config/config.yaml
+  evidence:
+  - https://github.com/andrewgull/MGERT2/blob/v0.5.0/.github/workflows/integration.yml
+  - https://github.com/andrewgull/MGERT2/blob/v0.5.0/tests/integration/config/config.yaml
+  - https://github.com/andrewgull/MGERT2/blob/v0.5.0/workflow/Snakefile
+  why: CI integration job runs the whole workflow with conda (passed 2026-07); 1.5 MB of data; all 20 dependencies pinned.
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 9
+- engine: snakemake
+  location: karel-brinda/MiniPhy
+  version: v0.4.0
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 4 --configfile .test/config.yaml
+  configfile: .test/config.yaml
+  evidence:
+  - https://github.com/karel-brinda/MiniPhy/blob/v0.4.0/.github/workflows/main.yaml
+  - https://github.com/karel-brinda/MiniPhy/blob/v0.4.0/.test/config.yaml
+  - https://github.com/karel-brinda/MiniPhy/blob/v0.4.0/workflow/Snakefile
+  why: CI runs `make test`, the whole workflow on .test, over several Snakemake versions (passed 2026-06); 11 MB of data; all 11 dependencies pinned; 54 stars.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 5
+- engine: snakemake
+  location: RasmussenLab/pimms
+  version: v0.5.2
+  software: conda
+  directory: project
+  args: --software-deployment-method conda --cores 4 -k --snakefile project/workflow/Snakefile --configfile project/config/single_dev_dataset/example/config.yaml
+  configfile: project/config/single_dev_dataset/example/config.yaml
+  evidence:
+  - https://github.com/RasmussenLab/pimms/blob/v0.5.2/.github/workflows/ci.yaml
+  - https://github.com/RasmussenLab/pimms/blob/v0.5.2/project/config/single_dev_dataset/example/config.yaml
+  - https://github.com/RasmussenLab/pimms/blob/v0.5.2/project/workflow/Snakefile
+  why: CI runs the whole imputation workflow on the example data set (passed 2026-07); 1.4 MB of data; two environments.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 2
+- engine: snakemake
+  location: westerdijk-wm/smkwf-bwa-gatk-snpeff
+  version: d2ae936e
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 2 --configfile .test/config/config.yaml
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/westerdijk-wm/smkwf-bwa-gatk-snpeff/blob/d2ae936e/.github/workflows/main.yaml
+  - https://github.com/westerdijk-wm/smkwf-bwa-gatk-snpeff/blob/d2ae936e/.test/config/config.yaml
+  - https://github.com/westerdijk-wm/smkwf-bwa-gatk-snpeff/blob/d2ae936e/workflow/Snakefile
+  why: CI runs the whole workflow on .test with conda (passed this month); 11 MB of data, the genome comes from NCBI datasets. Most pins are loose.
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 5
+- engine: snakemake
+  location: Juanj053/pep-admet-engine
+  version: v0.2.0
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 2 --configfile .test/config/config.yaml
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/Juanj053/pep-admet-engine/blob/v0.2.0/.github/workflows/snakemake_ci.yml
+  - https://github.com/Juanj053/pep-admet-engine/blob/v0.2.0/.test/config/config.yaml
+  - https://github.com/Juanj053/pep-admet-engine/blob/v0.2.0/workflow/Snakefile
+  why: CI runs the whole workflow on .test (passed 2026-11); tiny data; all 7 dependencies pinned. CI does not use conda, so the rule environments are [to be validated].
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 5
+- engine: snakemake
+  location: snakemake-workflows/single-cell-counts-preprocessing
+  version: 2c0bd921
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 4 --snakefile .test/Snakefile --configfile .test/config/config.yaml
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/snakemake-workflows/single-cell-counts-preprocessing/blob/2c0bd921/.github/workflows/main.yaml
+  - https://github.com/snakemake-workflows/single-cell-counts-preprocessing/blob/2c0bd921/.test/config/config.yaml
+  - https://github.com/snakemake-workflows/single-cell-counts-preprocessing/blob/2c0bd921/.test/Snakefile
+  why: Standard workflow; CI runs it whole on .test with conda (passed 2026-10); the .test Snakefile fetches public test data; three environments.
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 3
+- engine: snakemake
+  location: daikitag/introgression-slim
+  version: 4013545e
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 2 --configfile .test/config_basic/config.yaml
+  configfile: .test/config_basic/config.yaml
+  evidence:
+  - https://github.com/daikitag/introgression-slim/blob/4013545e/.github/workflows/main.yaml
+  - https://github.com/daikitag/introgression-slim/blob/4013545e/.test/config_basic/config.yaml
+  - https://github.com/daikitag/introgression-slim/blob/4013545e/workflow/Snakefile
+  why: CI runs the whole workflow on a basic config; SLiM simulates the data, so nothing to download; all 7 dependencies pinned.
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 2
+- engine: snakemake
+  location: siplab-gt/control-of-latent-dynamics
+  version: biorxiv-v1
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 2 --configfile config/testconfig.yaml
+  configfile: config/testconfig.yaml
+  evidence:
+  - https://github.com/siplab-gt/control-of-latent-dynamics/blob/biorxiv-v1/.github/workflows/main.yml
+  - https://github.com/siplab-gt/control-of-latent-dynamics/blob/biorxiv-v1/config/testconfig.yaml
+  - https://github.com/siplab-gt/control-of-latent-dynamics/blob/biorxiv-v1/workflow/Snakefile
+  why: 'CI runs the whole test config (passed this month, snakemake 9.16.2); no data to download; two environments, exported pins. Rules mention a GPU: CPU test config [to be validated].'
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 2
+- engine: snakemake
+  location: niekwit/partridge-workflow
+  version: c1981db5
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 4 --configfile .test/config/config.yaml
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/niekwit/partridge-workflow/blob/c1981db5/.github/workflows/main.yaml
+  - https://github.com/niekwit/partridge-workflow/blob/c1981db5/.test/config/config.yaml
+  - https://github.com/niekwit/partridge-workflow/blob/c1981db5/workflow/Snakefile
+  why: CI runs the whole workflow on .test (passed 2026-06); a yeast genome from NCBI; wrappers and pinned environments.
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 6
+- engine: snakemake
+  location: mtariqi/agentic_clinical_ai
+  version: v0.1.0
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 2
+  evidence:
+  - https://github.com/mtariqi/agentic_clinical_ai/blob/v0.1.0/.github/workflows/ci.yml
+  - https://github.com/mtariqi/agentic_clinical_ai/blob/v0.1.0/Snakefile
+  why: CI runs the whole workflow with no secret (passed this month); tiny data; one environment. The `anthropic` package is installed, a key should not be needed [to be validated]. CI also runs `pip install -e .`, which may have to be an engine package.
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 1
+- engine: snakemake
+  location: qmmyz/gmx-snakemake
+  version: 84b3ac4c
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 4 --configfile config/config.example.yaml
+  configfile: config/config.example.yaml
+  evidence:
+  - https://github.com/qmmyz/gmx-snakemake/blob/84b3ac4c/.github/workflows/ci.yaml
+  - https://github.com/qmmyz/gmx-snakemake/blob/84b3ac4c/config/config.example.yaml
+  - https://github.com/qmmyz/gmx-snakemake/blob/84b3ac4c/workflow/Snakefile
+  why: CI runs the whole example config (passed 2026-08); gromacs from a pinned environment; small structures in the repo. CI uses uv and may not use conda [to be validated]; CPU run [to be validated].
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 1
+- engine: snakemake
+  location: mobashirrahman/bacdive-ai-workflow
+  version: v1.0.0
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 2
+  evidence:
+  - https://github.com/mobashirrahman/bacdive-ai-workflow/blob/v1.0.0/.github/workflows/ci.yml
+  - https://github.com/mobashirrahman/bacdive-ai-workflow/blob/v1.0.0/Snakefile
+  why: CI runs the whole workflow and checks a result (passed 2026-10); 0.7 MB of data; pinned environments; 8 GB rule. CI first installs the package (`pip install -e .[workflow]`), which may have to be an engine package.
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 3
+- engine: snakemake
+  location: EnisDaimon/amr-ml
+  version: 0f43d586
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 1 --workflow-profile workflow/profiles/test
+  evidence:
+  - https://github.com/EnisDaimon/amr-ml/blob/0f43d586/.github/workflows/ci.yml
+  - https://github.com/EnisDaimon/amr-ml/blob/0f43d586/Snakefile
+  why: CI runs the whole test profile (passed today); data in the repo. CI first installs the package with pip, which would be an engine package.
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 2
+- engine: snakemake
+  location: cademirch/wolb-cov-workflow
+  version: v0.0.1
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 2 --configfile .test/config/config.yaml
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/cademirch/wolb-cov-workflow/blob/v0.0.1/.github/workflows/main.yaml
+  - https://github.com/cademirch/wolb-cov-workflow/blob/v0.0.1/.test/config/config.yaml
+  - https://github.com/cademirch/wolb-cov-workflow/blob/v0.0.1/workflow/Snakefile
+  why: CI runs the whole workflow on .test; test genome and reads in the repo; one environment, all 7 pins. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 1
+- engine: snakemake
+  location: cuspuk/workflow_mapping
+  version: v4.0.1
+  software: conda
+  directory: .tests
+  args: --software-deployment-method conda --cores 2 --configfile .tests/config/config.yaml
+  configfile: .tests/config/config.yaml
+  evidence:
+  - https://github.com/cuspuk/workflow_mapping/blob/v4.0.1/.github/workflows/main.yml
+  - https://github.com/cuspuk/workflow_mapping/blob/v4.0.1/.tests/config/config.yaml
+  - https://github.com/cuspuk/workflow_mapping/blob/v4.0.1/workflow/Snakefile
+  why: CI runs the whole workflow on .tests; 1 MB of data; all 8 dependencies pinned, wrappers. Same family as workflow_reads, which is green in CI; no recent full run of this one.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 5
+- engine: snakemake
+  location: cuspuk/workflow_variants
+  version: v2.3.5
+  software: conda
+  directory: .tests
+  args: --software-deployment-method conda --cores 2 --configfile .tests/config/config.yaml
+  configfile: .tests/config/config.yaml
+  evidence:
+  - https://github.com/cuspuk/workflow_variants/blob/v2.3.5/.github/workflows/main.yml
+  - https://github.com/cuspuk/workflow_variants/blob/v2.3.5/.tests/config/config.yaml
+  - https://github.com/cuspuk/workflow_variants/blob/v2.3.5/workflow/Snakefile
+  why: CI runs the whole workflow on .tests; 1 MB of data; three environments. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 3
+- engine: snakemake
+  location: cuspuk/workflow_assembly
+  version: v2.1.5
+  software: conda
+  directory: .tests
+  args: --software-deployment-method conda --cores 2 --configfile .tests/config/config.yaml
+  configfile: .tests/config/config.yaml
+  evidence:
+  - https://github.com/cuspuk/workflow_assembly/blob/v2.1.5/.github/workflows/main.yml
+  - https://github.com/cuspuk/workflow_assembly/blob/v2.1.5/.tests/config/config.yaml
+  - https://github.com/cuspuk/workflow_assembly/blob/v2.1.5/workflow/Snakefile
+  why: CI runs the whole workflow on .tests; 2 MB of data; all 8 dependencies pinned. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 5
+- engine: snakemake
+  location: cuspuk/workflow_wastewater_covid
+  version: v3.1.1
+  software: conda
+  directory: .tests
+  args: --software-deployment-method conda --cores 2 --configfile .tests/config/config.yaml
+  configfile: .tests/config/config.yaml
+  evidence:
+  - https://github.com/cuspuk/workflow_wastewater_covid/blob/v3.1.1/.github/workflows/main.yml
+  - https://github.com/cuspuk/workflow_wastewater_covid/blob/v3.1.1/.tests/config/config.yaml
+  - https://github.com/cuspuk/workflow_wastewater_covid/blob/v3.1.1/workflow/Snakefile
+  why: CI runs the whole workflow on .tests; 3 MB of data; four environments. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 4
+- engine: snakemake
+  location: cuspuk/workflow_covid_patient
+  version: v3.3.1
+  software: conda
+  directory: .tests
+  args: --software-deployment-method conda --cores 2 --configfile .tests/config/config.yaml
+  configfile: .tests/config/config.yaml
+  evidence:
+  - https://github.com/cuspuk/workflow_covid_patient/blob/v3.3.1/.github/workflows/main.yml
+  - https://github.com/cuspuk/workflow_covid_patient/blob/v3.3.1/.tests/config/config.yaml
+  - https://github.com/cuspuk/workflow_covid_patient/blob/v3.3.1/workflow/Snakefile
+  why: CI runs the whole workflow on .tests; 1 MB of data; 11 of 13 pins. Nextclade may fetch a data set [to be validated]. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 8
+- engine: snakemake
+  location: NBISweden/snakemake_best_practice
+  version: 464693ac
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 4 --configfile .test/config/config.yaml
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/NBISweden/snakemake_best_practice/blob/464693ac/.github/workflows/main.yaml
+  - https://github.com/NBISweden/snakemake_best_practice/blob/464693ac/.test/config/config.yaml
+  - https://github.com/NBISweden/snakemake_best_practice/blob/464693ac/workflow/Snakefile
+  why: CI runs the whole workflow on .test; FASTQ in the repo; all 9 dependencies pinned; small rules. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 5
+- engine: snakemake
+  location: aryazand/rnaseq_to_genome_annotation
+  version: 03fb34f9
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 2 --configfile .test/config/config.yaml
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/aryazand/rnaseq_to_genome_annotation/blob/03fb34f9/.github/workflows/main.yaml
+  - https://github.com/aryazand/rnaseq_to_genome_annotation/blob/03fb34f9/.test/config/config.yaml
+  - https://github.com/aryazand/rnaseq_to_genome_annotation/blob/03fb34f9/workflow/Snakefile
+  why: CI runs the whole workflow on .test; 2 MB of data; 80 of 80 dependencies pinned. No recent CI run.
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 4
+- engine: snakemake
+  location: biodiversitydata-se/amplicon-multi-cutadapt
+  version: v1.0.1
+  software: conda
+  directory: tests
+  args: --software-deployment-method conda --cores 4
+  evidence:
+  - https://github.com/biodiversitydata-se/amplicon-multi-cutadapt/blob/v1.0.1/.github/workflows/main.yml
+  - https://github.com/biodiversitydata-se/amplicon-multi-cutadapt/blob/v1.0.1/workflow/Snakefile
+  why: CI runs the whole workflow in tests/; 6 MB of data; two pinned environments (cutadapt, fastqc). No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 2
+- engine: snakemake
+  location: metagenome-atlas/metagenome_instrain
+  version: 56a20fcd
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 2 --configfile .test/config/config.yml
+  configfile: .test/config/config.yml
+  evidence:
+  - https://github.com/metagenome-atlas/metagenome_instrain/blob/56a20fcd/.github/workflows/main.yml
+  - https://github.com/metagenome-atlas/metagenome_instrain/blob/56a20fcd/.test/config/config.yml
+  - https://github.com/metagenome-atlas/metagenome_instrain/blob/56a20fcd/workflow/Snakefile
+  why: CI runs the whole workflow on .test; reads simulated from a small public genome; all 5 dependencies pinned. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 3
+- engine: snakemake
+  location: ajjackson/abins-qpt-convergence
+  version: v1.0
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 1
+  evidence:
+  - https://github.com/ajjackson/abins-qpt-convergence/blob/v1.0/.github/workflows/main.yml
+  - https://github.com/ajjackson/abins-qpt-convergence/blob/v1.0/workflow/Snakefile
+  why: CI runs the whole workflow; 0.4 MB of input; one pinned environment (mantid is large). No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 1
+- engine: snakemake
+  location: AntonieV/NodeRAD
+  version: latest
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 4 --configfile .test/config/config.yaml
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/AntonieV/NodeRAD/blob/latest/.github/workflows/main.yaml
+  - https://github.com/AntonieV/NodeRAD/blob/latest/.test/config/config.yaml
+  - https://github.com/AntonieV/NodeRAD/blob/latest/workflow/Snakefile
+  why: CI runs the whole workflow on .test; 22 MB of data; all 16 dependencies pinned. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 5
+- engine: snakemake
+  location: pdishuck/GAVISUNK
+  version: v1.0.0
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 8 --configfile .test/config.yaml
+  configfile: .test/config.yaml
+  evidence:
+  - https://github.com/pdishuck/GAVISUNK/blob/v1.0.0/.github/workflows/main.yml
+  - https://github.com/pdishuck/GAVISUNK/blob/v1.0.0/.test/config.yaml
+  - https://github.com/pdishuck/GAVISUNK/blob/v1.0.0/workflow/Snakefile
+  why: CI runs the whole workflow on .test; 107 MB of data in the repo; 17 of 19 pins. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 1
+- engine: snakemake
+  location: niekwit/rip-seq
+  version: 6f052e81
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 4 --set-threads hisat2_align=1 filter_bam=1 sort_bam=1 --configfile .test/config/config.yaml
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/niekwit/rip-seq/blob/6f052e81/.github/workflows/main.yml
+  - https://github.com/niekwit/rip-seq/blob/6f052e81/.test/config/config.yaml
+  - https://github.com/niekwit/rip-seq/blob/6f052e81/workflow/Snakefile
+  why: CI runs the whole workflow on .test; data in the repo; all 21 dependencies pinned. No recent CI run.
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 3
+- engine: snakemake
+  location: JakeLehle/scRNA-seq
+  version: ecdc1c86
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 4 --configfile .test/config.yaml
+  configfile: .test/config.yaml
+  evidence:
+  - https://github.com/JakeLehle/scRNA-seq/blob/ecdc1c86/.github/workflows/main.yml
+  - https://github.com/JakeLehle/scRNA-seq/blob/ecdc1c86/.test/config.yaml
+  - https://github.com/JakeLehle/scRNA-seq/blob/ecdc1c86/Snakefile
+  why: CI runs the whole workflow on .test; 5 MB of data; all 30 dependencies pinned. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 4
+- engine: snakemake
+  location: rimjhimroy/SnakeGATK
+  version: de28f00c
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 4 --configfile .test/config.yaml
+  configfile: .test/config.yaml
+  evidence:
+  - https://github.com/rimjhimroy/SnakeGATK/blob/de28f00c/.github/workflows/main.yml
+  - https://github.com/rimjhimroy/SnakeGATK/blob/de28f00c/.test/config.yaml
+  - https://github.com/rimjhimroy/SnakeGATK/blob/de28f00c/Snakefile
+  why: CI runs the whole workflow on .test; 4 MB of data; 16 of 17 pins; wrappers. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 9
+- engine: snakemake
+  location: mpitz123/RNA_seq_alignment
+  version: c2d8a50d
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 4 --configfile .test/config/config.yaml
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/mpitz123/RNA_seq_alignment/blob/c2d8a50d/.github/workflows/main.yaml
+  - https://github.com/mpitz123/RNA_seq_alignment/blob/c2d8a50d/.test/config/config.yaml
+  - https://github.com/mpitz123/RNA_seq_alignment/blob/c2d8a50d/workflow/Snakefile
+  why: CI runs the whole workflow on .test; 6 MB of data; six of eight pins. No recent CI run.
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 7
+- engine: snakemake
+  location: pauloluniyi/VGEA
+  version: v1.1
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 4 --configfile .tests/integration/test_config.yaml
+  configfile: .tests/integration/test_config.yaml
+  evidence:
+  - https://github.com/pauloluniyi/VGEA/blob/v1.1/.github/workflows/main.yml
+  - https://github.com/pauloluniyi/VGEA/blob/v1.1/.tests/integration/test_config.yaml
+  - https://github.com/pauloluniyi/VGEA/blob/v1.1/workflow/Snakefile
+  why: CI runs the whole workflow on the integration config; 3 MB of data; 10 of 11 pins. The iva environment is old. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 5
+- engine: snakemake
+  location: leightonpayne/mmseqs-cluster
+  version: v0.0.1
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 2
+  evidence:
+  - https://github.com/leightonpayne/mmseqs-cluster/blob/v0.0.1/.github/workflows/ci-test-snakedeploy.yaml
+  - https://github.com/leightonpayne/mmseqs-cluster/blob/v0.0.1/workflow/Snakefile
+  why: CI deploys and runs the whole workflow; small data; wrappers and one tool (mmseqs2). Loose pins; deploy layout [to be validated]. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 3
+- engine: snakemake
+  location: elsamah/ExomeSeq
+  version: 148f3193
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 4 --configfile .test/config/config.yaml
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/elsamah/ExomeSeq/blob/148f3193/.github/workflows/main.yml
+  - https://github.com/elsamah/ExomeSeq/blob/148f3193/.test/config/config.yaml
+  - https://github.com/elsamah/ExomeSeq/blob/148f3193/workflow/Snakefile
+  why: CI runs the whole exome workflow on .test; 17 MB of data. VEP may fetch a cache [to be validated]. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 8
+- engine: snakemake
+  location: cbp44/snakemake-workflow-rna-seq
+  version: 68500fbd
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 8 --configfile .test/config/config.yaml
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/cbp44/snakemake-workflow-rna-seq/blob/68500fbd/.github/workflows/main.yaml
+  - https://github.com/cbp44/snakemake-workflow-rna-seq/blob/68500fbd/.test/config/config.yaml
+  - https://github.com/cbp44/snakemake-workflow-rna-seq/blob/68500fbd/workflow/Snakefile
+  why: 'CI runs the whole workflow on .test with all cores; 7 MB of data; all 22 dependencies pinned. 14 environments; no recent CI run. Trimming rules ask 64000 MB for test reads: lowered.'
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 14
+  set_resources:
+    Trim_Adapters_PE:
+      mem_mib: 8192
+    Trim_Adapters_SE:
+      mem_mib: 8192
+- engine: snakemake
+  location: cuspuk/workflow_cgMLST_outbreaks
+  version: v1.8.1
+  software: conda
+  directory: .tests
+  args: --software-deployment-method conda --cores 2 --latency-wait 15 --configfile .tests/config/config.yaml
+  configfile: .tests/config/config.yaml
+  evidence:
+  - https://github.com/cuspuk/workflow_cgMLST_outbreaks/blob/v1.8.1/.github/workflows/main.yml
+  - https://github.com/cuspuk/workflow_cgMLST_outbreaks/blob/v1.8.1/.tests/config/config.yaml
+  - https://github.com/cuspuk/workflow_cgMLST_outbreaks/blob/v1.8.1/workflow/Snakefile
+  why: CI runs the whole workflow on .tests; 0.6 MB of data; 21 of 26 pins. chewBBACA may fetch a schema [to be validated]. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 9
+- engine: snakemake
+  location: mtinti/myBarcode-Seq
+  version: v0.1
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 4 --configfile test_data/test_oe/config_test.yaml
+  configfile: test_data/test_oe/config_test.yaml
+  evidence:
+  - https://github.com/mtinti/myBarcode-Seq/blob/v0.1/.github/workflows/pull-request-tests.yml
+  - https://github.com/mtinti/myBarcode-Seq/blob/v0.1/test_data/test_oe/config_test.yaml
+  - https://github.com/mtinti/myBarcode-Seq/blob/v0.1/Snakefile
+  why: CI runs the whole workflow on two test configs; 12 MB of data; one environment with loose pins. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 1
+- engine: snakemake
+  location: camlab-bioml/steinbock_snakemake
+  version: 08e8c655
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 4 --configfile tests/test_mcd/config.yaml
+  configfile: tests/test_mcd/config.yaml
+  evidence:
+  - https://github.com/camlab-bioml/steinbock_snakemake/blob/08e8c655/.github/workflows/main.yml
+  - https://github.com/camlab-bioml/steinbock_snakemake/blob/08e8c655/tests/test_mcd/config.yaml
+  - https://github.com/camlab-bioml/steinbock_snakemake/blob/08e8c655/workflow/Snakefile
+  why: CI runs the whole workflow on two test sets; 49 MB of data; a fully exported environment. CI reads data/test_mcd, which the tree does not hold at that path [to be validated]. No recent CI run.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 1
+- engine: snakemake
+  location: jsimonas/parts-seq
+  version: 5b2e5824
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 4 --configfile .test/config/config.yaml
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/jsimonas/parts-seq/blob/5b2e5824/.github/workflows/main.yml
+  - https://github.com/jsimonas/parts-seq/blob/5b2e5824/.test/config/config.yaml
+  - https://github.com/jsimonas/parts-seq/blob/5b2e5824/workflow/Snakefile
+  why: 'CI runs the whole workflow on .test (passed this month); 24 of 27 pins. 230 MB of test data and 13 environments: many files.'
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 13
+- engine: snakemake
+  location: sanjaynagi/AmpSeeker
+  version: v0.8.0
+  software: conda
+  directory: tests/snakemake
+  args: --software-deployment-method conda --cores 8 --configfile tests/snakemake/config/config_fastqmetadata.yaml
+  configfile: tests/snakemake/config/config_fastqmetadata.yaml
+  evidence:
+  - https://github.com/sanjaynagi/AmpSeeker/blob/v0.8.0/.github/workflows/github-action-ampseq.yml
+  - https://github.com/sanjaynagi/AmpSeeker/blob/v0.8.0/tests/snakemake/config/config_fastqmetadata.yaml
+  - https://github.com/sanjaynagi/AmpSeeker/blob/v0.8.0/workflow/Snakefile
+  why: CI runs the whole workflow on tests/ data (passed this month); 95 MB of data in the repo. Loose pins in part.
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 7
+- engine: snakemake
+  location: suvrathaprasad/dN-dS-Snakemake-pipeline
+  version: ff5a2fb9
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 2 --rerun-incomplete --configfile test/config_test.yaml
+  configfile: test/config_test.yaml
+  evidence:
+  - https://github.com/suvrathaprasad/dN-dS-Snakemake-pipeline/blob/ff5a2fb9/.github/workflows/test.yml
+  - https://github.com/suvrathaprasad/dN-dS-Snakemake-pipeline/blob/ff5a2fb9/test/config_test.yaml
+  - https://github.com/suvrathaprasad/dN-dS-Snakemake-pipeline/blob/ff5a2fb9/workflow/Snakefile
+  why: CI runs the whole workflow on test data (passed 2026-08); 0.1 MB; 15 of 17 pins. All eight environments use the defaults channel.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 8
+- engine: snakemake
+  location: yousra291987/PCHiC_workflow
+  version: 55a0a493
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 2 --configfile config/config-ci.yaml
+  configfile: config/config-ci.yaml
+  evidence:
+  - https://github.com/yousra291987/PCHiC_workflow/blob/55a0a493/.github/workflows/snakemake-check.yaml
+  - https://github.com/yousra291987/PCHiC_workflow/blob/55a0a493/config/config-ci.yaml
+  - https://github.com/yousra291987/PCHiC_workflow/blob/55a0a493/Snakefile
+  why: CI runs the workflow with conda after a dry run (passed 2026-11); tiny data. The CI config and the whole target are [to be validated]; very loose pins.
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 3
+- engine: snakemake
+  location: NBISweden/aMeta
+  version: v1.2.0
+  software: conda
+  directory: .test
+  args: --software-deployment-method conda --cores 10
+  evidence:
+  - https://github.com/NBISweden/aMeta/blob/v1.2.0/.github/workflows/main.v8.yaml
+  - https://github.com/NBISweden/aMeta/blob/v1.2.0/workflow/Snakefile
+  why: 'CI runs the whole workflow on .test (passed 2026-06); 10 MB of data; 34 stars. 13 environments, KrakenUniq and MALT: heavier.'
+  engine_version: 9.16.1
+  engine_why: older workflow (old min_version or old pins); 9.16.1 avoids the 9.27.2 import breaks seen in round 16
+  environments: 13
+- engine: snakemake
+  location: mtinti/myRna-seq
+  version: v0.2
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 4
+  evidence:
+  - https://github.com/mtinti/myRna-seq/blob/v0.2/.github/workflows/test-PR.yml
+  - https://github.com/mtinti/myRna-seq/blob/v0.2/Snakefile
+  why: CI runs the whole workflow on test data given by --config (passed this month); tiny data. 14 environments with the defaults channel; copy the CI --config values [to be validated].
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 14
+rejected:
+- location: logsdon-lab/CenMAP
+  reason: git-lfs
+- location: koisland/CDR-Finder
+  reason: git-lfs
+- location: bihealth/snappy-pipeline
+  reason: git-lfs
+- location: imallona/rhapsodist
+  reason: git-lfs
+- location: mikecuoco/sz_slavseq
+  reason: git-lfs
+- location: thebharathkumar/gcf-virome
+  reason: CI builds only one validation report, not the whole pipeline
+- location: arjunbioinfo/longread-hifi-ont-benchmark
+  reason: CI builds only named targets, not the whole pipeline
+- location: SchlossLab/ori_mikropml_snakemake_workflow
+  reason: CI builds only the graph figures target
+- location: one-datum/pipeline
+  reason: CI builds only a noise-model test target
+- location: vollgerlab/Rhodonite
+  reason: CI builds one target per job, not the whole pipeline
+- location: swarbricklab/bulk-rna-preprocessing
+  reason: rules name only a container
+- location: vlachosg37/promis
+  reason: CI installs the package and generates its test BAM with a script before the run
+- location: PyPSA/technology-data
+  reason: no rule has a conda environment; the tools come from a pixi environment
+- location: koesterlab/locosopa
+  reason: builds a web catalog from the GitHub API, needs a token
+- location: metagenome-atlas/metagenome-assembly
+  reason: the CI test directories hold no configuration in the tree
+- location: petroskilp/clustromics
+  reason: one rule asks 369000 MB and most pins are loose
+- location: snakemake-workflows/dna-seq-neoantigen-prediction
+  reason: HLA typing reference likely over 5 GB [to be validated], rules with 60 threads
+- location: snakemake-workflows/rad-seq-stacks
+  reason: min_version 5.29 and remote providers that Snakemake 8 removed
+- location: NBISweden/assemblyeval-smk
+  reason: plots need geckodriver and a browser
+- location: supermaxiste/ARPEGGIO
+  reason: written for Snakemake 5.20
+- location: RasmussenLab/vamb
+  reason: its daily Snakemake CI fails
+- location: EichlerLab/ONT_pipelines
+  reason: loose pins with the defaults channel and no recent CI run
+- location: SilasK/Metagenome-QC
+  reason: needs a Kraken2 database
+- location: mrvollger/sd-divergence
+  reason: loose pins (4 of 38) and no recent CI run
+- location: mrvollger/mutyper_workflow
+  reason: loose pins (7 of 39) and no recent CI run
+- location: mrvollger/PhaseONT
+  reason: loose pins and assembly rules with 30 threads, no recent CI run
+- location: vollgerlab/fastCN-smk
+  reason: loose pins (3 of 15) and no recent CI run
+- location: zifornd/memeth
+  reason: loose pins (3 of 28) and no recent CI run
+- location: zifornd/shrnaseq
+  reason: 500 MB of test data and loose pins
+- location: xsitarcik/reads
+  reason: same code family as cuspuk/workflow_reads, which is listed
+- location: xsitarcik/assembly
+  reason: same code family as cuspuk/workflow_assembly, which is listed
+- location: arog-bioinfo/MeeW-Binning
+  reason: CI only dry-runs
+- location: NorbertSzala/tAIpipe
+  reason: CI only dry-runs
+- location: r1cheu/imputation
+  reason: CI only lints
+- location: IKIM-Essen/ResMAG
+  reason: CI only lints
+- location: nate-d-olson/q100-variant-benchmark-paper
+  reason: CI only lints and dry-runs
+- location: TRON-Bioinformatics/tronmake-kmer-pipeline
+  reason: CI only lints
+- location: NingyuSUN/dioscorea-tenuipes-genomics
+  reason: CI only dry-runs
+- location: 1534415556-sketch/amplicon-workflow
+  reason: CI only dry-runs
+- location: drbmanna/AmpliPub
+  reason: whether its pytest runs the whole workflow was not established
+- location: Arcadia-Science/ProteinCartography
+  reason: CI only creates the environments; the demo calls web services
+- location: kavonrtep/busco2aster
+  reason: CI only tests a container image
+- location: rababerladuseladim/proteodudes-evaluation
+  reason: rules with up to 256 threads and the defaults channel
+- location: semenko/serpent-methylation-pipeline
+  reason: rules ask 64 to 128 GB and CI dry-runs
+- location: koesterlab/rossi-ips-dmr
+  reason: human references and 22 environments, no test data in the tree
