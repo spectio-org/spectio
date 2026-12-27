@@ -32,7 +32,7 @@ const SCOPES: Record<string, { label: string; tone: TagTone; cells: boolean[] }>
 
 /** The runs list's target (ui-spec §4.15): the module or rule the run was limited to, and a
  * changed checksum, as Tags so both show without opening the run. */
-export function TargetTail({ target }: { target: RunTarget | null | undefined }) {
+export function TargetTail({ target, compact = false }: { target: RunTarget | null | undefined; /** The grid's cell: the warning is its icon, the words for a screen reader. */ compact?: boolean }) {
   if (!target) return null;
   const scope = own(SCOPES, target.kind);
   const kind = scope?.label ?? String(target.kind);
@@ -46,7 +46,11 @@ export function TargetTail({ target }: { target: RunTarget | null | undefined })
         {cut > 0 && <span className="sp-sr">{target.name.slice(0, cut)}</span>}
         {`${target.name.slice(cut)}${more}`}
       </Tag>
-      {target.checksum_changed && <Tag tone="warn">checksum changed</Tag>}
+      {target.checksum_changed && (
+        <Tag tone="warn" icon={compact ? "warn" : undefined}>
+          {compact ? <span className="sp-sr">checksum changed</span> : "checksum changed"}
+        </Tag>
+      )}
     </>
   );
 }

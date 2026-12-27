@@ -140,7 +140,7 @@ test("on the phone the filters are a sheet with Apply, and a job's card is folde
   expect(within(jobs).queryByText("Requested")).toBeNull();
   await userEvent.click(within(jobs).getByRole("button", { name: "All measures of NF:STAR a of weekly" }));
   expect(within(jobs).getByText("Requested")).toBeInTheDocument();
-  expect(perf(mock).some((u) => u.includes("limit=20"))).toBe(true);
+  expect(perf(mock).some((u) => u.includes("limit=8"))).toBe(true);
 });
 
 test("the URL keeps only what the routes take; hours up to two days, weeks past sixty", () => {

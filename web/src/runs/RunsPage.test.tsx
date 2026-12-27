@@ -909,7 +909,7 @@ test("#353: the arrow keys to a Workflow or a Run cell open its tooltip; the cel
   const cell = (col: string) => table.querySelector(`.ag-row [col-id="${col}"]`) as HTMLElement;
   // the clamp is CSS only: the cell's text holds all of it, and the warning stays visible in the cell
   for (const part of ["nf-core/rnaseq", "3.27.0", "qc_report", "checksum changed"]) expect(cell("workflow")).toHaveTextContent(part);
-  expect(within(cell("workflow")).getByText("checksum changed")).toHaveClass("sp-tag");
+  expect(within(cell("workflow")).getByText("checksum changed").closest(".sp-tag")).not.toBeNull();
   // from the State cell, as a user: the arrow keys (AG Grid never focuses a cell's own link or text)
   await userEvent.click(cell("state"));
   await userEvent.keyboard("{ArrowRight}");

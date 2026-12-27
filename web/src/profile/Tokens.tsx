@@ -247,8 +247,8 @@ function PhoneList({ label, tokens, onRevoke }: { label: string; tokens: AccessT
             )}
           </span>
           {onRevoke && (
-            <ActionIcon variant="subtle" color="failed" aria-label={`Revoke ${t.name}`} onClick={() => onRevoke(t)}>
-              <Icon name="cross" />
+            <ActionIcon variant="subtle" color="gray" aria-label={`Revoke ${t.name}`} onClick={() => onRevoke(t)}>
+              <Icon name="trash" />
             </ActionIcon>
           )}
         </li>
@@ -362,7 +362,7 @@ export function Tokens() {
                 searchPlaceholder="Search tokens"
                 embedded
                 hideToolbar={live.length <= SEARCH_ABOVE}
-                rowActions={(t) => <RowActions name={t.name} main={{ label: "Revoke", icon: "cross", destructive: true, onClick: () => ask(t) }} />}
+                rowActions={(t) => <RowActions name={t.name} main={{ label: "Revoke", icon: "trash", destructive: true, onClick: () => ask(t) }} />}
               />
             )}
             {showEnded && ended.length > 0 &&

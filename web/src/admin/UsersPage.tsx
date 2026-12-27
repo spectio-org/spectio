@@ -67,14 +67,14 @@ export function UsersPage() {
   const selection = useMemo(
     () => ({
       getId: (u: AdminUser) => u.principal_id,
-      isSelectable: (u: AdminUser) => !u.disabled_at,
+      isSelectable: (u: AdminUser) => !u.disabled_at && u.principal_id !== me,
       actions: (selected: AdminUser[]) => (
         <Button variant="default" size="xs" onClick={() => setBulk(selected)}>
           Disable {selected.length}
         </Button>
       ),
     }),
-    [],
+    [me],
   );
   const items = data?.items ?? [];
   const disabled = items.filter((u) => u.disabled_at).length;
@@ -109,7 +109,7 @@ export function UsersPage() {
             <p className="sp-muted">{groups ? "Not in a group." : "The groups could not be read."}</p>
           )}
         </div>
-        {!u.disabled_at && (
+        {!u.disabled_at && u.principal_id !== me && (
           <div className="sp-admin-acts">
             <Button variant="light" color="failed" leftSection={<Icon name="power" />} onClick={() => setAsking(u)}>
               Disable
@@ -172,7 +172,7 @@ export function UsersPage() {
             }
             selection={selection}
             rowActions={(u) =>
-              !u.disabled_at && (
+              !u.disabled_at && u.principal_id !== me && (
                 <ActionIcon variant="subtle" color="gray" onClick={() => setAsking(u)} aria-label={`Disable ${nameOf(u)}`}>
                   <Icon name="power" />
                 </ActionIcon>
@@ -195,7 +195,7 @@ export function UsersPage() {
         onClose={() => setAsking(null)}
         onConfirm={() => disableUser(asking!.principal_id).then(load)}
       >
-        {asking && nameOf(asking)} will be signed out and cannot sign in again until an admin lets them back in. Their runs stay.
+        {asking && nameOf(asking)} will be signed out and cannot sign in again. Spectio has no way to undo this yet. Their runs stay.
       </ConfirmModal>
       <BulkActionModal
         opened={bulk !== null}
@@ -203,7 +203,7 @@ export function UsersPage() {
         noun="users"
         nounSingular="user"
         items={bulkItems}
-        note="They are signed out and cannot sign in again until an admin lets them back in. Their runs stay."
+        note="They are signed out and cannot sign in again; Spectio has no way to undo this yet. Their runs stay."
         onRun={disableUser}
         onDone={load}
         onClose={() => setBulk(null)}

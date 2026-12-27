@@ -196,6 +196,7 @@ test("Groups: create a group in a dialog, add and remove a member, delete after 
   const remove = await screen.findByRole("button", { name: "Remove bob@embl.de from genecore" });
   expect(fetched(mock)).toContain("/api/v1/admin/groups/grp_a/members/usr_bob");
   await user.click(remove);
+  await user.click(within(await screen.findByRole("dialog", { name: "Remove this member?" })).getByRole("button", { name: "Remove" }));
   await waitFor(() => expect(screen.queryByRole("button", { name: "Remove bob@embl.de from genecore" })).toBeNull());
   expect(screen.getByRole("button", { name: "Remove alice@embl.de from genecore" })).toBeInTheDocument();
 

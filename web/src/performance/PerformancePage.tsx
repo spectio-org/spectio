@@ -21,7 +21,7 @@ import "./performance-page.css";
 
 /** Attempts read at a time: the route's most, fewer cards on the phone. */
 const PAGE = 200;
-const PHONE_PAGE = 20;
+const PHONE_PAGE = 8;
 
 const tooWide = (e?: Error) => e instanceof ApiError && e.slug === "range-too-wide";
 

@@ -21,13 +21,15 @@ import { useSelected } from "./useSelected";
 type Directory = ReturnType<typeof useDirectory>;
 
 /** The open row of one group: its members, each removable, and a field to add one by email or user ID. */
-function GroupDetail({ group, people, onChange, onProblem, onDelete }: { group: AdminGroup; people: Directory; onChange: () => void; onProblem: (p: string | null) => void; onDelete: () => void }) {
+function GroupDetail({ group, people, onChange, onDelete }: { group: AdminGroup; people: Directory; onChange: () => void; onDelete: () => void }) {
   const [who, setWho] = useState("");
+  const [removing, setRemoving] = useState<AdminGroupMember | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const listId = useId();
   const act = (what: string, call: Promise<unknown>) =>
     call.then(
-      () => (onProblem(null), onChange(), true),
-      (e: Error) => (onProblem(`${what} failed. ${e.message}`), false),
+      () => (setProblem(null), onChange(), true),
+      (e: Error) => (setProblem(`${what} failed. ${e.message}`), false),
     );
   const add = (e: FormEvent) => {
     e.preventDefault();
@@ -77,7 +79,7 @@ function GroupDetail({ group, people, onChange, onProblem, onDelete }: { group: 
           searchPlaceholder="Filter members"
           emptyLabel="No members yet."
           rowActions={(m) => (
-            <ActionIcon variant="subtle" color="red" onClick={() => void act("Removing the member", removeGroupMember(group.id, m.principal_id))} aria-label={`Remove ${people.nameOf(m.principal_id)} from ${group.name}`}>
+            <ActionIcon variant="subtle" color="red" onClick={() => setRemoving(m)} aria-label={`Remove ${people.nameOf(m.principal_id)} from ${group.name}`}>
               <Icon name="trash" />
             </ActionIcon>
           )}
@@ -90,6 +92,7 @@ function GroupDetail({ group, people, onChange, onProblem, onDelete }: { group: 
           list={listId}
           leftSection={<Icon name="userPlus" />}
           required
+          error={problem}
           value={who}
           onChange={(e) => setWho(e.currentTarget.value)}
         />
@@ -104,6 +107,15 @@ function GroupDetail({ group, people, onChange, onProblem, onDelete }: { group: 
           Add member
         </Button>
       </form>
+      <ConfirmModal
+        title="Remove this member?"
+        confirm="Remove"
+        opened={removing !== null}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => removeGroupMember(group.id, removing!.principal_id).then(() => onChange())}
+      >
+        {removing && people.nameOf(removing.principal_id)} leaves {group.name} and loses the runs shared with it.
+      </ConfirmModal>
       <div className="sp-admin-acts">
         <Button variant="light" color="failed" leftSection={<Icon name="trash" />} onClick={onDelete} aria-label={`Delete group ${group.name}`}>
           Delete group
@@ -120,7 +132,6 @@ export function GroupsPage() {
   const [openId, open] = useSelected("g");
   const phone = usePhone();
   const [creating, setCreating] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
   const [asking, setAsking] = useState<AdminGroup | null>(null);
   const [bulk, setBulk] = useState<AdminGroup[] | null>(null);
   const bulkItems = useMemo(() => (bulk ?? []).map((g) => ({ id: g.id, label: g.name })), [bulk]);
@@ -157,11 +168,6 @@ export function GroupsPage() {
   );
   return (
     <AdminPage title="Groups" sub="A run is shared with a group its owner belongs to" icon="group">
-      {problem && (
-        <p role="alert" className="sp-admin-problem">
-          {problem}
-        </p>
-      )}
       {error ? (
         <ErrorPanel onRetry={load}>The groups could not be read. {error}</ErrorPanel>
       ) : !data ? (
@@ -193,13 +199,13 @@ export function GroupsPage() {
                 <Icon name="trash" />
               </ActionIcon>
             )}
-            renderDetail={(g) => <GroupDetail group={g} people={people} onChange={load} onProblem={setProblem} onDelete={() => setAsking(g)} />}
+            renderDetail={(g) => <GroupDetail group={g} people={people} onChange={load} onDelete={() => setAsking(g)} />}
             initialOpen={openId}
             onToggleRow={(id, opening) => (opening ? open(id) : id === openId && open(null))}
           />
         </>
       )}
-      <CreateGroupModal opened={creating} onClose={() => setCreating(false)} onCreated={() => (setCreating(false), setProblem(null), load())} />
+      <CreateGroupModal opened={creating} onClose={() => setCreating(false)} onCreated={() => (setCreating(false), load())} />
       <ConfirmModal
         title="Delete this group?"
         confirm="Delete group"
