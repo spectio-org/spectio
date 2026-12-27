@@ -114,34 +114,36 @@ export function ConfigSection({ config, compute }: { config: ConfigState; comput
         )}
         {error && <p className="sp-alert">{`Not checked again: ${error}`}</p>}
         {view === "files" ? (
-          <FilesView
-            preview={preview}
-            selected={selected ?? runLayer?.id ?? preview.layers[preview.layers.length - 1].id}
-            onSelect={(id) => (setSelected(id), setFocusLine(null))}
-            focusLine={focusLine}
-            saved={config.text}
-            draft={draft}
-            onDraft={setDraft}
-            onSave={() => config.setText(draft)}
-            onHelper={() => setHelper(true)}
-            focusKey={editNow}
-          />
+          <>
+            <FilesView
+              preview={preview}
+              selected={selected ?? runLayer?.id ?? preview.layers[preview.layers.length - 1].id}
+              onSelect={(id) => (setSelected(id), setFocusLine(null))}
+              focusLine={focusLine}
+              saved={config.text}
+              draft={draft}
+              onDraft={setDraft}
+              onSave={() => config.setText(draft)}
+              onHelper={() => setHelper(true)}
+              focusKey={editNow}
+            />
+            <p className="cfg-note" data-tone="ok">
+              <strong>Spectio never edits a file it does not own:</strong> the pipeline's, yours on the cluster or your home config. It adds its own layers on top
+              {runLayer ? (
+                <>
+                  {", such as "}
+                  <Token kind="file">{runLayer.file}</Token>.
+                </>
+              ) : (
+                "."
+              )}
+            </p>
+          </>
         ) : detail ? (
           <Detail preview={preview} onBack={() => setDetail(false)} headRef={detailHead} />
         ) : (
           <Result preview={preview} onChange={changeForRun} onDetail={() => setDetail(true)} />
         )}
-        <p className="cfg-note" data-tone="ok">
-          <strong>Spectio never edits a file it does not own:</strong> the pipeline's, yours on the cluster or your home config. It adds its own layers on top
-          {runLayer ? (
-            <>
-              {", such as "}
-              <Token kind="file">{runLayer.file}</Token>.
-            </>
-          ) : (
-            "."
-          )}
-        </p>
       </div>
     );
   }

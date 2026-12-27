@@ -1,4 +1,4 @@
-import { Button, Paper, Stack, Text } from "@mantine/core";
+import { Button, Drawer, Paper, Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
 import type { Run } from "../../api";
 import { Icon } from "../../icons";
@@ -42,6 +42,8 @@ interface Props {
 export function LaunchWizard({ onLaunched, recent = null, start, step, onStep, onClear, onCancel }: Props) {
   const phone = usePhone();
   const [own, setOwn] = useState<StepId>("pipeline");
+  // the phone's Summary sheet: `back` false when a link of it takes the focus somewhere else
+  const [sheet, setSheet] = useState({ open: false, back: true });
   const current = step ?? own;
   const form = useLaunchForm({
     onLaunched,
@@ -184,7 +186,29 @@ export function LaunchWizard({ onLaunched, recent = null, start, step, onStep, o
           {nav}
         </Stack>
         <Stack className="launch-aside" gap="lg" component="aside" aria-label="Launch">
-          <SummaryCard form={form} />
+          {phone ? (
+            <>
+              <button type="button" className="launch-sum-fold" aria-haspopup="dialog" aria-expanded={sheet.open} onClick={() => setSheet({ open: true, back: true })}>
+                <span>{`Summary · ${missing.length ? `${missing.length} to fix` : "nothing missing"}`}</span>
+                <Icon name="chevronDown" />
+              </button>
+              {/* kept mounted: Launch is described by its "Before Launch" list */}
+              <Drawer
+                opened={sheet.open}
+                onClose={() => setSheet({ open: false, back: true })}
+                position="bottom"
+                title="Summary"
+                keepMounted
+                returnFocus={sheet.back}
+                closeButtonProps={{ "aria-label": "Close the summary" }}
+                classNames={{ content: "sp-bottom-sheet launch-sum-sheet", title: "sp-sheet-title" }}
+              >
+                <SummaryCard form={form} onLeave={() => setSheet({ open: false, back: false })} />
+              </Drawer>
+            </>
+          ) : (
+            <SummaryCard form={form} />
+          )}
         </Stack>
       </div>
     </Stack>

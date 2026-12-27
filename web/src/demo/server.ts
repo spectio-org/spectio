@@ -450,6 +450,52 @@ function layerAnswer(path: string, q: URLSearchParams, method: string, body?: st
   return json(200, { ...(LAYERS[key] ?? EMPTY_LAYER[kind]), etag: `"${key}-${layerRounds[key] ?? 1}"` });
 }
 
+/** Two open gates of a Landsat time series (not an omics example, ui-canon §3), for the Review pages. */
+const SCENES = [81, 12, 9, 4, 18, 22, 27, 3, 15];
+function demoGates() {
+  const one = (id: string, title: string, name: string, workflow: string, engine: string, mine: boolean, minutes: number) => ({
+    id,
+    key: "scene-quality",
+    title,
+    state: "open",
+    opened_at: new Date(Date.now() - minutes * 60_000).toISOString(),
+    run: { id: SMK, name, state: "awaiting_review", engine, workflow },
+    stage: { id: "mask", name: "Cloud mask" },
+    summary: { pass: 1, warn: 0, fail: 1 },
+    checks: [
+      { id: "cloud_cover", source: "table:scenes.tsv#scene:cloud", min: null, max: 30, severity: "block", status: "fail", items: 9, passed: 8, failed: 1, unread: 0, worst: 81, message: null },
+      { id: "valid_pixels", source: "table:scenes.tsv#scene:valid", min: 80, max: null, severity: "warn", status: "pass", items: 9, passed: 9, failed: 0, unread: 0, worst: 88, message: null },
+    ],
+    notes: [],
+    decider: { id: "usr_a", name: "Anna Ruiz" },
+    can_decide: mine,
+    resolution: null,
+    position: 2,
+    stages: 4,
+    next_stages: ["Zonal statistics", "Trend"],
+    etag: `"${id}"`,
+  });
+  return [
+    one("gate_1", "Are the scenes clear enough?", "landsat-ndvi-1987", "ndvi-timeseries", "nextflow", true, 134),
+    one("gate_2", "Is the model fit good?", "sst-forecast-1998", "sst-forecast", "snakemake", false, 38),
+  ];
+}
+
+function gateAnswer(path: string, q: URLSearchParams): Response | null {
+  const m = /^\/gates(?:\/([^/]+)(\/checks)?)?$/.exec(path);
+  if (!m) return null;
+  const gates = EMPTY ? [] : demoGates();
+  if (!m[1]) {
+    const items = q.get("state") === "decided" ? [] : gates;
+    return json(200, { items, total: items.length });
+  }
+  const gate = gates.find((g) => g.id === m[1]);
+  if (!gate) return missing("This gate");
+  if (!m[2]) return json(200, gate);
+  const items = SCENES.map((value, i) => ({ check_key: "cloud_cover", item_key: `LT05_0${614 + i * 16}`, value, verdict: value > 30 ? "fail" : "pass", severity: "block", file: "scenes.tsv", message: null }));
+  return json(200, { items, total: items.length });
+}
+
 /** Answers one request of the app, by path; the demo has no writes but the config preview, which only reads. */
 export function answer(url: URL, method = "GET", body?: string): Response {
   const path = decodeURIComponent(url.pathname.slice(API.length));
@@ -466,6 +512,8 @@ export function answer(url: URL, method = "GET", body?: string): Response {
     const asked = JSON.parse(body ?? "{}");
     return json(200, path === "/config:format" ? formatText(asked.engine, asked.text ?? "") : lintText(asked.text ?? ""));
   }
+  const gate = method === "GET" ? gateAnswer(path, q) : null;
+  if (gate) return gate;
   const layer = layerAnswer(path, q, method, body);
   if (layer) return layer;
   if (method !== "GET") return json(403, { type: "/problems/forbidden", title: "Read-only demo", detail: "This demo does not launch, stop or change runs." });

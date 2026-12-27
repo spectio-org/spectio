@@ -59,7 +59,12 @@ function page(onLaunched = vi.fn(), phone = false) {
 
 /** The Launch beside the form (the aside's, or the phone's pinned bar); the page head has one too. */
 const go = async (title: string) => {
-  if (!screen.queryByRole("group", { name: title })) await userEvent.click(screen.getByRole("button", { name: `${title === "Review & launch" ? "Open" : "Edit"} ${title}` }));
+  if (screen.queryByRole("group", { name: title })) return;
+  // on the phone the summary's links are in its sheet (UX-20)
+  const fold = screen.queryByRole("button", { name: /^Summary · / });
+  if (fold) await userEvent.click(fold);
+  await userEvent.click(await screen.findByRole("button", { name: `${title === "Review & launch" ? "Open" : "Edit"} ${title}` }));
+  if (fold) await waitFor(() => expect(screen.queryByRole("dialog", { name: "Summary" })).not.toBeInTheDocument());
 };
 /** Launch is on the last step: opens it, then gives the button. */
 const launch = async () => {
@@ -631,7 +636,7 @@ test("FU-P3-86h: on the phone the summary comes after Parameters", async () => {
   page(vi.fn(), true);
   await loadP();
   const params = screen.getByRole("region", { name: "Parameters" });
-  const summary = screen.getByRole("region", { name: "Summary" });
+  const summary = screen.getByRole("button", { name: /^Summary · / });
   expect(params.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 

@@ -5,7 +5,7 @@ import { type Results, type Run, listResults } from "../api";
 import { Ago } from "../shell/Ago";
 import { EmptyState, SkeletonRows } from "../shell/States";
 import { SectionCard, Tag } from "../shell/ui";
-import { bytes } from "../runs/resources";
+import { size } from "../runs/preview";
 import { formatDuration, plural, runWord, shortId, tone } from "../runs/stateWord";
 import { reportTitle } from "../runs/ReportViewer";
 import { ReportMark, reportKind, reportWord } from "../runs/ResultsCards";
@@ -90,7 +90,7 @@ export function Outputs({ runs }: { runs: Run[] }) {
       section="catalog"
       description={
         <>
-          Last success: <Link to="/runs/$id" params={{ id: last.id }}>{name}</Link>
+          Last success: <Link to="/runs/$id" params={{ id: last.id }} className="sp-pl-lastrun">{name}</Link>
         </>
       }
       actions={
@@ -127,7 +127,7 @@ function OutputSummary({ id, engine, data }: { id: string; engine: string | null
           </div>
           <div>
             <dt>Size</dt>
-            <dd>{bytes(summary.size)}</dd>
+            <dd>{size(summary.size)}</dd>
           </div>
           <div>
             <dt>Reports</dt>
@@ -158,7 +158,7 @@ function OutputSummary({ id, engine, data }: { id: string; engine: string | null
               <Link to="/runs/$id/results" params={{ id }} search={{ path: f.name.replace(/\/$/, "") }} className="sp-mono">
                 {f.name.endsWith("/") ? f.name : `${f.name}/`}
               </Link>
-              {f.files !== null && <span className="sp-muted">{`${plural(f.files, "file", "files")} · ${bytes(f.size)}`}</span>}
+              {f.files !== null && <span className="sp-muted">{`${plural(f.files, "file", "files")} · ${size(f.size ?? 0)}`}</span>}
             </li>
           ))}
         </ul>

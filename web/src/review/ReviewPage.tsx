@@ -5,9 +5,11 @@ import { type Gate, type GateList, listGates } from "../api";
 import { useFrames } from "../live";
 import { Ago } from "../shell/Ago";
 import { PipelineMark } from "../shell/EngineMark";
+import { usePhone } from "../shell/layout";
 import { PageHead } from "../shell/PageHead";
 import { EmptyState, ErrorPanel, SkeletonRows } from "../shell/States";
 import { AdminTable, type AdminTableColumn } from "../shell/table/AdminTable";
+import { ToolbarSearch } from "../shell/Toolbar";
 import { Tag } from "../shell/ui";
 import { RUN_ID } from "../runs/RunDetailPage";
 import { ChecksBar } from "./ChecksBar";
@@ -35,6 +37,50 @@ function OpenButton({ gate }: { gate: Gate }) {
     </Button>
   );
 }
+
+function Decision({ gate }: { gate: Gate }) {
+  const rejected = gate.resolution?.verdict === "rejected";
+  return (
+    <span className="sp-rv-verdict">
+      <Tag tone={rejected ? "danger" : "ok"} icon={rejected ? "cross" : "check"}>
+        {rejected ? "Rejected" : "Approved"}
+      </Tag>
+      <span className="sp-muted">{gate.resolution?.actor_kind === "service" ? "Spectio, checks passed" : (gate.resolution?.name ?? "")}</span>
+    </span>
+  );
+}
+
+/** A gate as a card, for the phone, after the Runs list's cards: the whole card is its link. */
+function GateCard({ gate }: { gate: Gate }) {
+  const open = gate.state === "open";
+  return (
+    <li>
+      <Link to="/review/$id" params={{ id: gate.id }} className="sp-run-card sp-rv-card" data-rail="" data-tone={open ? "review" : gate.resolution?.verdict === "rejected" ? "failed" : "succeeded"}>
+        <span className="sp-run-card-body">
+          <span className="sp-rv-who">
+            <PipelineMark engine={gate.run.engine} name={gate.run.workflow} size={22} />
+            <span className="sp-rv-title">{gate.title}</span>
+          </span>
+          <span>
+            <span className="sp-mono">{gate.run.name}</span> · after {gate.stage.name}
+          </span>
+          <ChecksBar summary={gate.summary} />
+          {open ? (
+            <span className="sp-rv-wait" data-long={isLong(gate.opened_at) || undefined}>{`Waiting ${waited(gate.opened_at)}`}</span>
+          ) : (
+            <>
+              <Decision gate={gate} />
+              <Ago iso={gate.resolution?.decided_at ?? null} />
+            </>
+          )}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+const SEARCH = "Search gate, run, workflow";
+const searchText = (g: Gate) => [g.title, g.run.name, g.run.workflow, g.stage.name, g.id].join(" ");
 
 type Key = "gate" | "checks" | "decider" | "when";
 const NAME: AdminTableColumn<Gate, Key> = {
@@ -85,25 +131,20 @@ const DECIDED: AdminTableColumn<Gate, Key>[] = [
     key: "decider",
     label: "Decision",
     sortValue: (g) => g.resolution?.verdict ?? "",
-    render: (g) => (
-      <span className="sp-rv-verdict">
-        <Tag tone={g.resolution?.verdict === "rejected" ? "danger" : "ok"} icon={g.resolution?.verdict === "rejected" ? "cross" : "check"}>
-          {g.resolution?.verdict === "rejected" ? "Rejected" : "Approved"}
-        </Tag>
-        <span className="sp-muted">{g.resolution?.actor_kind === "service" ? "Spectio, checks passed" : (g.resolution?.name ?? "")}</span>
-      </span>
-    ),
+    render: (g) => <Decision gate={g} />,
   },
   { key: "when", label: "Decided", sortValue: (g) => -new Date(g.resolution?.decided_at ?? g.opened_at).getTime(), render: (g) => <Ago iso={g.resolution?.decided_at ?? null} /> },
 ];
 
 export function ReviewPage() {
+  const phone = usePhone();
   const search = reviewSearch(useSearch({ strict: false }) as Record<string, unknown>);
   const scope: Scope = search.show ?? "mine";
   const navigate = useNavigate();
   const [open, setOpen] = useState<GateList | null>(null);
   const [decided, setDecided] = useState<GateList | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState(""); // the phone's cards; the table has its own
   const load = useCallback(() => {
     Promise.all([listGates({ state: "open" }), listGates({ state: "decided" })]).then(
       ([o, d]) => {
@@ -119,6 +160,10 @@ export function ReviewPage() {
 
   const mine = useMemo(() => (open?.items ?? []).filter((g) => g.can_decide), [open]);
   const rows = scope === "mine" ? mine : scope === "all" ? (open?.items ?? []) : (decided?.items ?? []);
+  // the cards' order is the table's default: the longest waiting first, the last decided first
+  const time = (g: Gate) => new Date(g.resolution?.decided_at ?? g.opened_at).getTime();
+  const found = rows.filter((g) => searchText(g).toLowerCase().includes(query.trim().toLowerCase()));
+  const cards = phone ? found.sort((a, b) => (scope === "decided" ? time(b) - time(a) : time(a) - time(b))) : [];
   const count = (n: number | undefined) => (n === undefined ? "" : ` ${n}`);
   return (
     <div className="sp-page sp-rv">
@@ -134,6 +179,7 @@ export function ReviewPage() {
           { value: "decided", label: `Decided${count(decided?.total)}` },
         ]}
       />
+      {error && open && <ErrorPanel onRetry={load}>{`Not updated: ${error}`}</ErrorPanel>}
       {error && !open ? (
         <ErrorPanel onRetry={load}>{`The gates could not be loaded: ${error}`}</ErrorPanel>
       ) : !open ? (
@@ -151,6 +197,20 @@ export function ReviewPage() {
         >
           {scope === "decided" ? "No gate was decided yet." : "Nothing waits for you. A gate appears here when a run reaches a stage that its pipeline's spectio.yml declares as a gate."}
         </EmptyState>
+      ) : phone ? (
+        <>
+          <ToolbarSearch label={SEARCH} value={query} onChange={setQuery} />
+          <ul className="sp-run-cards" aria-label={scope === "decided" ? "Decided gates" : "Open gates"}>
+            {cards.map((g) => (
+              <GateCard key={g.id} gate={g} />
+            ))}
+          </ul>
+          {cards.length === 0 && (
+            <p role="status" className="sp-muted">
+              No gate matches this search.
+            </p>
+          )}
+        </>
       ) : (
         <AdminTable
           key={scope}
@@ -161,8 +221,8 @@ export function ReviewPage() {
           columns={scope === "decided" ? DECIDED : OPEN}
           storageKey={`spectio.review.${scope === "decided" ? "decided" : "open"}.columns.v1`}
           defaultSort={{ key: "when", dir: "asc" }}
-          searchText={(g) => [g.title, g.run.name, g.run.workflow, g.stage.name, g.id].join(" ")}
-          searchPlaceholder="Search gate, run, workflow"
+          searchText={searchText}
+          searchPlaceholder={SEARCH}
           rowActions={(g) => <OpenButton gate={g} />}
           onRowClick={(g) => navigate({ to: "/review/$id", params: { id: g.id } })}
         />

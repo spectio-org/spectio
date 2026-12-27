@@ -99,6 +99,8 @@ export interface AdminTableProps<T, K extends string> {
   hideCount?: boolean;
   /** Draws no surface of its own: the table sits in a panel but keeps its display menu. */
   bare?: boolean;
+  /** No toolbar (search, display menu): a short table inside a card, with the kit's header. */
+  hideToolbar?: boolean;
   /** The column filters (a funnel in the toolbar shows or hides their row); true: shown at first. */
   filtersOpen?: boolean;
 }
@@ -145,6 +147,7 @@ export function AdminTable<T, K extends string>({
   onQueryChange,
   hideCount,
   bare,
+  hideToolbar,
   filtersOpen,
 }: AdminTableProps<T, K>) {
   const columnState = useTableColumns<K>(storageKey, columns);
@@ -237,7 +240,7 @@ export function AdminTable<T, K extends string>({
 
   return (
     <div className={["sp-atable", embedded && "sp-atable-embedded", bare && "sp-atable-bare", className].filter(Boolean).join(" ")} data-density={density}>
-      <Toolbar
+      {!hideToolbar && <Toolbar
         label={`${label}: search and display`}
         search={
           <TextInput
@@ -264,7 +267,7 @@ export function AdminTable<T, K extends string>({
             {!embedded && <TableDisplayMenu columns={columnState} density={density} defaultDensity={DEFAULT_DENSITY} onDensityChange={setDensity} />}
           </>
         }
-      />
+      />}
       {selection && selectedRows.length > 0 && (
         <div className="sp-atable-bulk" role="group" aria-label="Selected rows">
           <span>{selectedRows.length} selected</span>

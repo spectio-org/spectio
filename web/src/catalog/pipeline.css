@@ -569,6 +569,24 @@
   .sp-pl-runs li .sp-mono {
     display: none;
   }
+  /* links take their row's height: 44 px targets */
+  .sp-pl-runs li {
+    padding: 0;
+  }
+  .sp-pl-runs .sp-pl-run-name {
+    line-height: 44px;
+  }
+  .sp-pl a.sp-pl-link,
+  .sp-pl a.sp-lp-last,
+  .sp-pl-olist a,
+  .sp-pl-table tbody a,
+  .sp-pl-note a,
+  .sp-pl a.sp-pl-lastrun {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
   .sp-pl-ofigs {
     grid-template-columns: minmax(0, 1fr);
   }

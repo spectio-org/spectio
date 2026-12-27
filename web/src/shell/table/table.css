@@ -203,3 +203,9 @@
 .sp-atable-filterrow .mantine-NativeSelect-input {
   min-width: 6.5rem;
 }
+
+@media (max-width: 767.98px) {
+  .sp-sortheader {
+    min-height: 44px;
+  }
+}
