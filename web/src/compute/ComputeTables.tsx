@@ -51,12 +51,14 @@ const Figure = ({ value, unit }: { value: string; unit: string }) => (
 
 // ---- computes
 
-type ComputeCol = "name" | "executor" | "software" | "state" | "profiles";
+type ComputeCol = "name" | "executor" | "software" | "state" | "idle" | "profiles";
 
-export function ComputeTable({ computes, profileCount, waitsFor, query, onQuery, toolbarExtra, onDelete }: {
+export function ComputeTable({ computes, profileCount, idle, waitsFor, query, onQuery, toolbarExtra, onDelete }: {
   computes: Compute[];
   /** Profiles on a compute, or null when the profiles could not be read. */
   profileCount: (name: string) => number | null;
+  /** The idle nodes of a compute, null when not known; absent, the column is not shown. */
+  idle?: (c: Compute) => ReactNode;
   /** The id of the line saying why the file cannot be changed, or undefined. */
   waitsFor?: string;
   query: string;
@@ -66,8 +68,9 @@ export function ComputeTable({ computes, profileCount, waitsFor, query, onQuery,
 }) {
   const navigate = useNavigate();
   // the columns must be stable; what changes between renders is read through a ref
-  const live = useRef({ profileCount });
-  live.current = { profileCount };
+  const live = useRef({ profileCount, idle });
+  live.current = { profileCount, idle };
+  const withIdle = !!idle;
   const columns = useMemo<AdminTableColumn<Compute, ComputeCol>[]>(
     () => [
       {
@@ -115,6 +118,7 @@ export function ComputeTable({ computes, profileCount, waitsFor, query, onQuery,
           </span>
         ),
       },
+      ...(withIdle ? [{ key: "idle" as const, label: "Idle nodes now", render: (c: Compute) => live.current.idle?.(c) ?? <Dash /> }] : []),
       {
         key: "profiles",
         label: "Profiles",
@@ -133,7 +137,7 @@ export function ComputeTable({ computes, profileCount, waitsFor, query, onQuery,
         },
       },
     ],
-    [],
+    [withIdle],
   );
   return (
     <AdminTable

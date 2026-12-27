@@ -2,8 +2,8 @@ import "../runs/runs.css";
 import "./compute.css";
 import { Button } from "@mantine/core";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { useIsAdmin } from "../access";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { useIsAdmin, useWho } from "../access";
 import { ApiError, type Compute, type ExecutionProfile, type StoreFile, deleteCompute, getCompute, listComputes, listExecutionProfiles } from "../api";
 import { label, memWords } from "../environments/fields";
 import { type IconName, Icon } from "../icons";
@@ -16,11 +16,13 @@ import { SectionCard, Tag } from "../shell/ui";
 import { ComputeState, executorOf, figures, plural } from "./Cards";
 import { ComputeForm } from "./ComputeForm";
 import { EngineSettingsTab } from "./EngineSettingsTab";
+import { LastWeekCard, PartitionsCard, useClusterFacts, useFreeDisk } from "./Environment";
 import { ProfileTable, ViewToggle } from "./ComputeTables";
 import { EMPTY_COMPUTE, computeFromItem } from "./fields";
 import { type Item, type Kind, DeleteAsk, FILE_LINES, WAITS, Waiting, duplicateWords, focusAfter, itemId, setNext, takeNext } from "./Managed";
 import { PROFILE_KIND, ProfileCards } from "./ProfilesPage";
 import { RulesTab } from "./RulesTab";
+import { RunnerState, YourRunner, runnerName, useMyRunners } from "./Runner";
 import { type Tab, computeTo, detailSearch, profileTo, tabOf, withDetail } from "./search";
 import { Tabs, tabIds } from "./Tabs";
 
@@ -63,7 +65,11 @@ export function ComputeDetailPage({ name }: { name: string }) {
   const tab = asked === "rules" && !admin ? "overview" : asked;
   const engine = search.engine ?? "nextflow";
   const [data, setData] = useState<Data | null>(null);
-  const [failed, setFailed] = useState<{ missing: boolean; text: string } | null>(null);
+  const [failed, setFailed] = useState<{ missing: boolean; text: string; slug?: string | null } | null>(null);
+  const who = useWho();
+  const { central } = who;
+  const runners = useMyRunners(central);
+  const online = runners.runners?.some((r) => r.online);
   const [said, setSaid] = useState("");
   const [asking, setAsking] = useState<{ kind: Pick<Kind<Item>, "noun" | "remove" | "deleteNote">; item: Item; compute: boolean } | null>(null);
   const [query, setQuery] = useState("");
@@ -71,7 +77,7 @@ export function ComputeDetailPage({ name }: { name: string }) {
     () =>
       Promise.all([getCompute(name), listComputes().then((l) => l.file, () => null), listExecutionProfiles().catch((e: Error) => e.message)]).then(
         ([compute, file, profiles]) => (setData({ compute, file, profiles }), setFailed(null)),
-        (e: Error) => setFailed(e instanceof ApiError && e.status === 404 ? { missing: true, text: `No compute named ${name}` } : { missing: false, text: e.message }),
+        (e: Error) => setFailed(e instanceof ApiError && e.status === 404 ? { missing: true, text: `No compute named ${name}` } : { missing: false, text: e.message, slug: e instanceof ApiError ? e.slug : null }),
       ),
     [name],
   );
@@ -81,7 +87,17 @@ export function ComputeDetailPage({ name }: { name: string }) {
       if (n) (setSaid(n.say), focusAfter(n.focus, n.opener));
     });
   }, [load]);
+  // the runner came back: read again what only it can answer
+  const was = useRef(online);
+  useEffect(() => {
+    if (was.current === false && online) load();
+    was.current = online;
+  }, [online, load]);
   const compute = data?.compute ?? null;
+  // one user: the server is where the runs start, so it can say its cluster and its disk
+  const oneUser = who.ready && !central;
+  const cluster = useClusterFacts(oneUser && compute?.executor === "slurm");
+  const free = useFreeDisk(oneUser);
   usePageCrumb(compute ? label(compute) : "…");
   const go = (patch: Parameters<typeof withDetail>[0], replace = false) => navigate({ to: "/compute/$name", params: { name }, search: withDetail(patch), replace });
 
@@ -90,6 +106,14 @@ export function ComputeDetailPage({ name }: { name: string }) {
       <div className="sp-page">
         <h1 className="sp-page-title" tabIndex={-1}>{failed.text}</h1>
         <p>It may have been deleted in another tab. <Link to="/compute">All computes</Link></p>
+      </div>
+    );
+  }
+  if (failed && (failed.slug === "no-runner-connected" || (failed.slug === "runner-offline" && central && !online))) {
+    return (
+      <div className="sp-page">
+        <PageHead section="environments" title={name} />
+        <YourRunner mine={runners} onRetry={load} />
       </div>
     );
   }
@@ -115,8 +139,21 @@ export function ComputeDetailPage({ name }: { name: string }) {
   const mine = (pData?.items ?? []).filter((p) => p.compute === name);
   const cards = phone || search.view === "cards";
   const node = server?.executor === "slurm" ? (server.node ?? "the server") : "this machine";
+  const serverRuns = server?.runs_root;
+  const myRunner = runners.runners?.find((r) => r.online) ?? runners.runners?.[0];
+  const where: { key: string; icon: IconName; value: ReactNode }[] = central
+    ? myRunner
+      ? [{ key: "Runner", icon: "terminal", value: <span>{runnerName(myRunner)} <RunnerState online={myRunner.online} /> {!online && "Launches are refused until it reconnects."}</span> }]
+      : []
+    : who.ready && server
+      ? [
+          { key: "Runner", icon: "terminal", value: <span>{server.node} · built into this server <RunnerState online /></span> },
+          { key: "Runs folder", icon: "folder", value: <span className="sp-mono">{serverRuns}</span> },
+          ...(free ? [{ key: "Free on that disk", icon: "rack" as IconName, value: free }] : []),
+        ]
+      : [];
   const duplicateTo = `/compute/new?from=${encodeURIComponent(name)}`;
-  const noProfiles = `No profile uses ${label(compute)} yet. New profile saves the CPUs, memory, time and GPU a pipeline asks for here.`;
+  const noProfiles = `No profile uses ${label(compute)} yet.${central ? "" : " New profile saves the CPUs, memory, time and GPU a pipeline asks for here."}`;
   const removedProfile = (item: Item) => {
     const i = mine.findIndex((e) => e.name === item.name);
     const after = mine[i + 1] ?? mine[i - 1];
@@ -133,7 +170,7 @@ export function ComputeDetailPage({ name }: { name: string }) {
     go({ tab: "overview" }, true);
   };
 
-  const newProfile = <Waiting why={pWhy} to={`/compute/${encodeURIComponent(name)}/profiles/new`} primary icon="plus" id="env-new-profile">New profile</Waiting>;
+  const newProfile = central ? undefined : <Waiting why={pWhy} to={`/compute/${encodeURIComponent(name)}/profiles/new`} primary icon="plus" id="env-new-profile">New profile</Waiting>;
   const tabs = [
     { key: "overview", label: "Overview", icon: "info" },
     { key: "profiles", label: "Profiles", icon: "sliders", count: pData ? mine.length : null },
@@ -163,9 +200,9 @@ export function ComputeDetailPage({ name }: { name: string }) {
           </span>
         }
         primary={tab === "profiles" ? newProfile : undefined}
-        secondary={compute.builtin ? [<Button key="dup" component={Link} to={duplicateTo} variant="default" leftSection={<Icon name="copy" />} aria-label={`Duplicate to edit ${name}`}>{duplicateWords(compute)}</Button>] : undefined}
+        secondary={compute.builtin && !central ? [<Button key="dup" component={Link} to={duplicateTo} variant="default" leftSection={<Icon name="copy" />} aria-label={`Duplicate to edit ${name}`}>{duplicateWords(compute)}</Button>] : undefined}
         more={
-          compute.builtin
+          compute.builtin || central
             ? undefined
             : [
                 { label: "Duplicate", icon: "copy", onClick: () => navigate({ to: "/compute/new", search: { from: name } }) },
@@ -192,6 +229,7 @@ export function ComputeDetailPage({ name }: { name: string }) {
             <dl className="sp-facts">
               {[
                 ...facts(compute, node),
+                ...where,
                 { key: "Profiles", icon: "sliders" as IconName, value: pData ? <Link {...computeTo(name, "profiles")}>{mine.length === 0 ? "No profile yet" : plural(mine.length, "profile")}</Link> : "Could not be read" },
               ].map((f) => (
                 <div key={f.key}>
@@ -204,6 +242,7 @@ export function ComputeDetailPage({ name }: { name: string }) {
               ))}
             </dl>
           </SectionCard>
+          {oneUser && compute.executor === "slurm" && <PartitionsCard cluster={cluster} profiles={mine} />}
           {pData && mine.length > 0 && (
             <SectionCard
               title="Profiles"
@@ -222,6 +261,7 @@ export function ComputeDetailPage({ name }: { name: string }) {
               </ul>
             </SectionCard>
           )}
+          {pData && mine.length > 0 && <LastWeekCard profiles={mine.map((p) => p.name)} />}
           </>,
         )}
 
@@ -258,7 +298,7 @@ export function ComputeDetailPage({ name }: { name: string }) {
       {tab === "settings" &&
         panel(
           "settings",
-          <ComputeForm key={compute.etag} initial={{ ...EMPTY_COMPUTE, ...computeFromItem(compute) }} etag={compute.etag} readOnly={compute.builtin} onSaved={saved} onCancel={() => go({ tab: "overview" }, true)} onReload={load} />,
+          <ComputeForm key={compute.etag} initial={{ ...EMPTY_COMPUTE, ...computeFromItem(compute) }} etag={compute.etag} readOnly={compute.builtin || central} onSaved={saved} onCancel={() => go({ tab: "overview" }, true)} onReload={load} />,
         )}
 
       <DeleteAsk

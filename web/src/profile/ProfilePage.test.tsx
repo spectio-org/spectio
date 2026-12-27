@@ -264,52 +264,18 @@ test("a central account without groups says None, and without a provider says Si
   expect(facts).toHaveTextContent("RoleUser");
 });
 
-test("Connect a runner: the command and its token are shown once, in central mode only", async () => {
-  const command = "SPECTIO_RUNNER_TOKEN=sprt_secret spectio runner connect https://spectio.example.org";
-  const mock = serve({
-    "/api/v1/auth/config": { mode: "central", methods: ["oidc"], providers: [] },
-    [ME_URL]: CENTRAL,
-    "/api/v1/runners:register-token": () =>
-      json(201, { token: "sprt_secret", runner_id: "rnr_1", expires_at: "2026-11-17T07:55:00+00:00", command }),
-  });
+test("with several users Account sends to Compute for the runner, and connects none itself", async () => {
+  serve({ "/api/v1/auth/config": { mode: "central", methods: ["oidc"], providers: [] }, [ME_URL]: CENTRAL });
   app("/account");
-  const card = (await screen.findByRole("heading", { name: "Connect a runner" })).closest("section")!;
-  expect(document.body).not.toHaveTextContent("sprt_secret");
-  await userEvent.click(within(card).getByRole("button", { name: "Get the command" }));
-  const shown = await within(card).findByText(command);
-  expect(screen.getAllByText(/sprt_secret/)).toEqual([shown]);
-  expect(within(card).queryByRole("button", { name: "Get the command" })).toBeNull();
-  expect(within(card).getByRole("button", { name: "Copy the connect command" })).toBeInTheDocument();
-  expect(within(card).getByRole("status", { name: "Connect command" })).toHaveFocus();
-  const posts = mock.mock.calls.filter(([input]) => String(input).includes("register-token"));
-  expect(posts).toHaveLength(1);
-  expect(posts[0][1]?.method).toBe("POST");
-  expect(mock.mock.calls.some(([input]) => String(input).includes("sprt_secret"))).toBe(false);
-  expect(JSON.stringify(window.localStorage)).not.toContain("sprt_secret");
-  // folding the card keeps the command: it cannot be read again from the server
-  const fold = within(card).getByRole("button", { name: "Connect a runner" });
-  await userEvent.click(fold);
-  await userEvent.click(fold);
-  expect(within(card).getByText(command)).toBeInTheDocument();
+  const card = (await screen.findByRole("heading", { name: "Your runner" })).closest("section")!;
+  expect(within(card).getByRole("link", { name: "Compute" })).toHaveAttribute("href", "/compute");
+  expect(screen.queryByRole("button", { name: "Get the command" })).toBeNull();
 });
 
 test("connect a runner is absent in single mode", async () => {
   serve({ [ME_URL]: ME });
   app("/account");
   await screen.findByRole("heading", { name: "Config paths" });
-  expect(screen.queryByRole("heading", { name: "Connect a runner" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Your runner" })).toBeNull();
 });
 
-test("Connect a runner: the caller's runners say whether they are connected; a revoked one is left out", async () => {
-  const runner = (id: string, online: boolean, status = "active") => ({ id, host: `${id}.example.org`, version: "0.0.1", status, online });
-  serve({
-    "/api/v1/auth/config": { mode: "central", methods: ["oidc"], providers: [] },
-    [ME_URL]: ME,
-    "/api/v1/runners": { runners: [runner("on", true), runner("off", false), runner("gone", false, "revoked")] },
-  });
-  app("/account");
-  const list = await screen.findByRole("status", { name: "Your runners" });
-  expect(list).toHaveTextContent("Runner on on.example.org: online.");
-  expect(list).toHaveTextContent("Runner on off.example.org: offline. Run spectio runner connect again on that machine.");
-  expect(list).not.toHaveTextContent("gone");
-});

@@ -2,8 +2,9 @@ import "../runs/runs.css";
 import "./compute.css";
 import { Button } from "@mantine/core";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
-import { type Compute, type ExecutionProfile, type StoreFile, deleteCompute, getCompute, listComputes, listExecutionProfiles } from "../api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useWho } from "../access";
+import { ApiError, type Compute, type ExecutionProfile, type StoreFile, deleteCompute, getCompute, listComputes, listExecutionProfiles } from "../api";
 import { usePhone } from "../shell/layout";
 import { useServer } from "../server";
 import { PageHead } from "../shell/PageHead";
@@ -11,12 +12,14 @@ import { ErrorPanel, SkeletonRows } from "../shell/States";
 import { Toolbar, ToolbarSearch } from "../shell/Toolbar";
 import { ComputeTile } from "./Cards";
 import { ComputeForm } from "./ComputeForm";
+import { idleNow, useClusterFacts } from "./Environment";
 import { ComputeTable, ProfileTable, ViewToggle } from "./ComputeTables";
 import { EMPTY_COMPUTE, computeFromItem } from "./fields";
 import { type Item, type Kind, type Leaving, DeleteAsk, FILE_LINES, ManagedItem, WAITS, Waiting, focusAfter, itemId, takeNext } from "./Managed";
 import { PROFILE_KIND, ProfileCards } from "./ProfilesPage";
 import { computeSearch, computeTo } from "./search";
 import { useBack } from "./back";
+import { YourRunner, runnerName, useMyRunners } from "./Runner";
 import { Tabs, tabIds } from "./Tabs";
 
 // The Compute page (#408; ui-spec §4.8.1; Thomas 2026-12-01): the computes as one table (or cards,
@@ -55,14 +58,18 @@ export function ComputePage() {
   const all = search.show === "profiles";
   // The profiles are read with the computes but fail on their own: the list of computes still works
   const [data, setData] = useState<{ computes: { items: Compute[]; file: StoreFile }; profiles: { items: ExecutionProfile[]; file: StoreFile; default?: string } | string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const who = useWho();
+  const { central } = who;
+  const mine_ = useMyRunners(central);
+  const online = mine_.runners?.some((r) => r.online);
   const [said, setSaid] = useState("");
   const [query, setQuery] = useState("");
   const [asking, setAsking] = useState<{ kind: Pick<Kind<Item>, "noun" | "remove" | "deleteNote">; item: Item; compute: boolean } | null>(null);
   const load = useCallback(
     () => Promise.all([listComputes(), listExecutionProfiles().catch((e: Error) => e.message)]).then(
         ([computes, profiles]) => (setData({ computes, profiles }), setError(null)),
-        (e: Error) => setError(e.message),
+        (e: Error) => setError(e),
       ),
     [],
   );
@@ -72,25 +79,33 @@ export function ComputePage() {
       if (n) (setSaid(n.say), focusAfter(n.focus, n.opener));
     });
   }, [load]);
+  // the runner came back: read again what only it can answer
+  const was = useRef(online);
+  useEffect(() => {
+    if (was.current === false && online) load();
+    was.current = online;
+  }, [online, load]);
+  const items = data?.computes.items ?? [];
+  // the facts are the server's own cluster's: asked only with one user, and only for a SLURM compute
+  const cluster = useClusterFacts(who.ready && !central && items.some((i) => i.executor === "slurm"));
   // Every change of the page's search keeps the rest of it: the view and the segment
   const go = (patch: { view?: "table" | "cards"; show?: "profiles" }, replace = false) =>
     navigate({ to: "/compute", search: (prev: Record<string, unknown>) => Object.fromEntries(Object.entries({ ...computeSearch(prev), c: undefined, on: undefined, ...patch }).filter(([, v]) => v !== undefined)), replace });
 
-  if (error) {
-    return (
-      <div className="sp-page">
-        <PageHead section="environments" title="Compute" />
-        <ErrorPanel onRetry={() => (setError(null), load())}>Compute could not be read. {error}</ErrorPanel>
-      </div>
-    );
-  }
-  const items = data?.computes.items ?? [];
+  // no runner yet, or an offline one: the runner's card says so, not an error panel
+  const slug = error instanceof ApiError ? error.slug : null;
+  const noRunner = slug === "no-runner-connected" || (slug === "runner-offline" && central && !online);
   const cWhy = WAITS[data?.computes.file.state ?? "ok"] ?? null;
   const pData = data && typeof data.profiles !== "string" ? data.profiles : null;
   const pWhy = WAITS[pData?.file.state ?? "ok"] ?? null;
   const allProfiles = pData?.items ?? [];
   const cards = phone || search.view === "cards";
   const mine = items.filter((i) => !i.builtin).length;
+  const profilesOf = (name: string) => allProfiles.filter((p) => p.compute === name);
+  const idle = cluster.facts && pData ? (c: Compute) => (c.executor === "slurm" ? idleNow(cluster.facts, profilesOf(c.name)) : null) : undefined;
+  // the column shows from the start where it can be filled, a dash until the facts are known
+  const idleColumn = who.ready && !central && items.some((i) => i.executor === "slurm") ? (idle ?? (() => null)) : undefined;
+  const host = mine_.runners?.find((r) => r.online);
   const q = query.trim().toLowerCase();
   const shown = items.filter((i) => !q || [i.name, i.label ?? "", i.executor].some((t) => t.toLowerCase().includes(q)));
   const countOf = (name: string) => (pData ? allProfiles.filter((p) => p.compute === name).length : null);
@@ -117,11 +132,18 @@ export function ComputePage() {
 
   return (
     <div className="sp-page sp-ws-page">
-      <PageHead section="environments" title="Compute" sub={data && KIND.sub} primary={data ? primary : undefined} />
+      <PageHead section="environments" title="Compute" sub={(data || noRunner) && KIND.sub} primary={data && !central ? primary : undefined} />
       <p role="status" className="sp-sr">{said}</p>
-      {data === null && <SkeletonRows rows={2} height={120} label="Loading computes…" />}
+      {central && <YourRunner mine={mine_} onRetry={load} />}
+      {error && !noRunner && <ErrorPanel onRetry={() => (setError(null), load())}>Compute could not be read. {error.message}</ErrorPanel>}
+      {data === null && !error && <SkeletonRows rows={2} height={120} label="Loading computes…" />}
       {data && (
         <>
+          {central && (
+            <p className="sp-env-hint">
+              Read from {host ? runnerName(host) : "your runner"}. To change them, edit <code>{all ? (pData?.file.path ?? "execution-profiles.toml") : data.computes.file.path}</code> there.
+            </p>
+          )}
           <Tabs
             label="Show"
             base="computes"
@@ -155,7 +177,7 @@ export function ComputePage() {
                       <ul className="sp-tiles" aria-label="All computes">
                         {shown.map((item) => (
                           <li key={item.name}>
-                            <ComputeTile compute={item} profiles={countOf(item.name)} waitsFor={cWhy ? "env-waits" : undefined} onDelete={(c) => setAsking({ kind: KIND, item: c, compute: true })} />
+                            <ComputeTile compute={item} profiles={countOf(item.name)} idle={idle?.(item)} waitsFor={cWhy ? "env-waits" : undefined} onDelete={(c) => setAsking({ kind: KIND, item: c, compute: true })} />
                           </li>
                         ))}
                       </ul>
@@ -165,6 +187,7 @@ export function ComputePage() {
                   <ComputeTable
                     computes={items}
                     profileCount={countOf}
+                    idle={idleColumn}
                     waitsFor={cWhy ? "env-waits" : undefined}
                     query={query}
                     onQuery={setQuery}
@@ -172,7 +195,7 @@ export function ComputePage() {
                     onDelete={(c) => setAsking({ kind: KIND, item: c, compute: true })}
                   />
                 )}
-                {mine === 0 && !fileNote(data.computes.file, "computes") && (
+                {mine === 0 && !central && !fileNote(data.computes.file, "computes") && (
                   <p className="sp-env-hint sp-ws-none">Only the built-in computes so far. New compute adds your own; its profiles say what a run asks for on it.</p>
                 )}
               </>
@@ -184,14 +207,14 @@ export function ComputePage() {
                 {pData === null ? (
                   <ErrorPanel onRetry={load}>{`Profiles could not be read. ${data.profiles as string}`}</ErrorPanel>
                 ) : cards ? (
-                  <ProfileCards profiles={allProfiles} computes={items} query={query} onQuery={setQuery} toggle={toggle} defaultName={pData.default} waitsFor={pWhy ? "env-waits-p" : undefined} empty="No profile yet. A profile lives on a compute: open one and use New profile." onDelete={(p) => setAsking({ kind: PROFILE_KIND, item: p, compute: false })} />
+                  <ProfileCards profiles={allProfiles} computes={items} query={query} onQuery={setQuery} toggle={toggle} defaultName={pData.default} waitsFor={pWhy ? "env-waits-p" : undefined} empty={central ? "No profile yet." : "No profile yet. A profile lives on a compute: open one and use New profile."} onDelete={(p) => setAsking({ kind: PROFILE_KIND, item: p, compute: false })} />
                 ) : (
                   <ProfileTable
                     profiles={allProfiles}
                     computes={items}
                     defaultName={pData.default}
                     showCompute
-                    emptyLabel="No profile yet. A profile lives on a compute: open one and use New profile."
+                    emptyLabel={central ? "No profile yet." : "No profile yet. A profile lives on a compute: open one and use New profile."}
                     waitsFor={pWhy ? "env-waits-p" : undefined}
                     query={query}
                     onQuery={setQuery}

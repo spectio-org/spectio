@@ -388,7 +388,7 @@ test("Home says that the caller's runner is offline, with the way to reconnect i
   app("/");
   const notice = await screen.findByText("Your runner on login1 is offline.");
   const region = notice.closest<HTMLElement>("[role=status]")!;
-  expect(within(region).getByRole("link", { name: "See how to reconnect" })).toHaveAttribute("href", "/account");
+  expect(within(region).getByRole("link", { name: "See how to reconnect" })).toHaveAttribute("href", "/compute");
 });
 
 test.each([
