@@ -77,7 +77,7 @@ def lotcheck(tmp_path, text):
 
 
 def successor(**kw):
-    return yaml.safe_dump({"lots": [{"id": "NEXT", "status": "proposed", "brief": "lots/next.md",
+    return yaml.safe_dump({"lots": [{"id": "NEXT", "status": "proposed", "track": "T1", "brief": "lots/next.md",
                                      "exit_check": "true", **kw}]})
 
 
@@ -98,3 +98,18 @@ def test_lotcheck_fails_a_faulty_successor(tmp_path, text, reason):
 @pytest.mark.parametrize("text", [successor(needs=["cluster", "box", "k8s", "vpn", "thomas"]), successor(), "lots: []\n"])
 def test_lotcheck_passes_a_valid_or_empty_file(tmp_path, text):
     assert lotcheck(tmp_path, text) == []
+
+
+def test_a_lot_without_a_track_is_refused(mk, tmp_path):
+    bare = {k: v for k, v in admitted("BARE").items() if k != "track"}
+    for track in ({}, {"track": " "}, {"track": 3}):
+        lines = lotcheck(tmp_path / str(len(str(track))), yaml.safe_dump(
+            {"lots": [{**bare, **track, "status": "proposed"}]}))
+        assert len(lines) == 1 and "BARE: no track" in lines[0], lines
+    repo = mk()
+    repo.queue([admitted("GOOD")])
+    bad_file(repo, yaml.safe_dump({"lots": [bare]}))
+    p = repo.run("--auto", "--dry-run")
+    assert p.returncode == 0, p.stderr
+    assert "GOOD" in p.stdout and "skipped_queue_files=1" in p.stdout.splitlines()[0]
+    assert "BAD.yaml: BARE: no track" in p.stderr
