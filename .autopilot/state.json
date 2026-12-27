@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-27T02:52:43Z",
+  "updated_at": "2026-12-27T02:52:53Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2695,6 +2695,24 @@
       "attempts": 0,
       "started_at": "2026-12-27T02:49:26Z",
       "finished_at": "2026-12-27T02:52:43Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-ENV-PREFIX-JOBS": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-27T02:52:52Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-RED-NF": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-27T02:52:53Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }

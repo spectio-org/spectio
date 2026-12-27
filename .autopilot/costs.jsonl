@@ -487,3 +487,5 @@
 {"at": 1798339758.041246, "usd": 1.9007008, "kind": "steer", "step": "steer"}
 {"at": 1798339809.262878, "usd": 0.23994169999999998, "kind": "lot", "step": "G6-RUNNER-NO-SLURM-LAND"}
 {"at": 1798339928.925676, "usd": 0.4228764, "kind": "lot", "step": "T17-QUEUE-GUARD"}
+{"at": 1798340476.641958, "usd": 0.8254134, "kind": "lot", "step": "G4-ENV-PREFIX-JOBS"}
+{"at": 1798372201.6996999, "usd": 3.346010899999999, "kind": "lot", "step": "G3-RED-NF"}
