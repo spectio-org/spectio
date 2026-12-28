@@ -1422,3 +1422,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-28 17:09 lot G3-ROUNDS-SETUP (sonnet): done, cost $1.9234093
 - 2026-12-28 17:51 lot G6-RUNNER-PATH (sonnet): done, cost $2.4901850000000008
 - 2026-12-28 17:57 lot G3-SMK-VERSION-PROPOSAL (sonnet): done, cost $0.8083492999999998
+- 2026-12-28 18:01 lot steer (opus): steer (nothing ready), cost $1.9765862000000003
