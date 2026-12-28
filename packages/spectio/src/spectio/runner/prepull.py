@@ -209,6 +209,12 @@ def touch_used(cache: Path, name: str) -> None:
         (marks / name).touch()
 
 
+def _cached(target: Path) -> bool:
+    """An entry the engine skips: a directory, or a file with bytes — a cached file of
+    size 0 (a pull interrupted before its move, say) is no image and counts as absent."""
+    return target.is_dir() or (target.is_file() and target.stat().st_size > 0)
+
+
 def pull(binary: str, container: str, cache: Path, position: str) -> bool:
     """Pull one image into the cache, one at a time: True once it is there. Nextflow pulls
     every URL with `pull --name <file> <url>` and then moves the file; a string with no scheme
@@ -217,14 +223,14 @@ def pull(binary: str, container: str, cache: Path, position: str) -> bool:
     own, under `$TMPDIR` (else under the cache), removed whatever the outcome. `position` is
     "n of m ", for the line printed before the image."""
     target = cache / simple_name(container)
-    cached = target.exists()  # Nextflow skips an image whose file is in the cache
+    cached = _cached(target)  # Nextflow skips an image whose file is in the cache
     print(f"spectio: image {position}{container}", flush=True)
     if cached:
         touch_used(cache, target.name)
         print(f"spectio: image cached: {container}", flush=True)
         return True
     with image_lock(cache, target.name):
-        if target.exists():  # another run pulled it while this one waited
+        if _cached(target):  # another run pulled it while this one waited
             print(f"spectio: image cached: {container}", flush=True)
             return True
         return pull_locked(binary, container, cache, target)
