@@ -135,3 +135,5 @@ Run on 2026-12-26 and 27 by lot G4-R20-RERUN on `login1`, with the server instal
 ### Round 22 and the off-catalog count
 
 Read on 2026-12-27 by lot `G3-RED-SMK`, while the round was still running: `offcatalog.py` went from `Off-catalog: NF 8/10, SMK 11/30` to `Off-catalog: NF 8/10, SMK 12/30` (`hybracter`). Details and the rows not yet read: [T1, round 22](T1-corpus.md#round-22-results). `loco-pipe` was not launched: one of its two named environments could not be downloaded.
+
+Second reading, 2026-12-28 (lot `G3-R22-READ`): `Off-catalog: NF 8/10, SMK 12/30`, unchanged. `Acanthophis`, run from its checkout, failed before any job. `loco-pipe` and `snakemake-ecell-workflow` are not launched. Details: [T1, second reading](T1-corpus.md#round-22-results-second-reading).

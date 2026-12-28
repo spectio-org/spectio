@@ -3418,6 +3418,8 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Options:** (a) you allow their deletion, by full path, in a SLURM job; (b) keep them until the next inventory asks for room (7.4 M entries today, limit 10 M).
 - **Recommendation:** (b): nothing is short yet, and a later lot reads the failed runs. *Assumed:* (b); nothing deleted.
 - **State:** assumed.
+- **Update (G3-R22-READ, 2026-12-28): round 22 leftovers, listed only, nothing deleted.** Under `/scratch/tweber/spectio-t1`, made by Spectio (entries, size): `r22tools/` (61, 44 M), `r22z/` (9, 390 K), `r22envs/` (16 284, 1.3 G), `r22src/` (6 334, 5.4 G), `r22acenv/` (23 146, 476 M), and the `work/` of the round's ended runs (run ids in `tests/pipelines/real/r22/results.jsonl`). `work/` and conda environments go by `scratch_clean.py`; the other folders wait for your OK. The clean-up did not run: `run_01MAWTBX0J8TS6EXX3QE189Z5C` (`PopGLen`) was still active. Last count: 11 383 659 entries under `/scratch/tweber` (2026-12-28, job 705770).
+- **Also seen:** your shared conda package cache `/g/korbel2/weber/conda_pkgs` holds a corrupted `r-bh-1.87.0_1-r43hc72bb7e_0`; conda environments of three round 22 pipelines failed to build (link [to be validated]). Not touched.
 
 ### #276 · 100 green pipelines per engine before 4 January: the pace, and the VPN (steer, 2026-12-27)
 

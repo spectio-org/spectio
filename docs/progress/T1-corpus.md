@@ -1429,6 +1429,51 @@ Round 21 follow-up greens: NF 67, SMK 52
 
 Round 22 greens: NF 67, SMK 55
 
+### Round 22 results, second reading
+
+!!! info "2026-12-28 · `login1`, partition `htc-el10` · Snakemake 9.27.2 · the rows the drivers ran after the first reading"
+    Read from the drivers' `results-*.jsonl`, the server's API and each run's engine log. Every try is in `tests/pipelines/real/r22/results.jsonl`; the cause of each red is in `tests/pipelines/real/red/plan.yaml`.
+
+| n | pipeline | try | result | min | jobs ok | last run |
+|---|---|---|---|---|---|---|
+| 34 | 3t-seq | 1 | failed | 1 | 0 | `run_01MAWMWTPZ0AA835JDPP6078XX` |
+| 34 | 3t-seq | 2 | failed | 0 | 0 | `run_01MAWR7HWZZ7PFPGM8AZA8C0PC` |
+| 34 | 3t-seq | 3 | failed | 0 | 0 | `run_01MAWRT904ZP96XDVKDJ9GG2BN` |
+| 39 | cut_and_run | 1 | failed | 114 | 0 | `run_01MAWKV2JA0T85G6TPJCF97B8C` |
+| 42 | rna-seq-star-tetranscripts | 1 | failed | 147 | 18 | `run_01MAWNFKN31C4N1RR96QZHDC2K` |
+| 51 | rna-longseq-de-isoform | 1 | failed | 3 | 0 | `run_01MAWRT9E2SM8YBZ01FGEMZMX3` |
+| 61 | atac-seq | 1 | **succeeded** | 266 | 335 | `run_01MAWKTH6ASDTC165H5YHKY0X2` |
+| 69 | dna-seq-benchmark | 2 | **succeeded** | 79 | 333 | `run_01MAWVDKK062RNB4MP8N6HZ69Z` |
+| 105 | eCLIP | 1 | **succeeded** | 57 | 130 | `run_01MAWKYPPYPGFX5FEG6X1JCBQ0` |
+| 109 | dna-seq-gatk-variant-calling | 1 | failed | 147 | 8 | `run_01MAWM9KE37NRE27P7JA8TA4WG` |
+| 113 | dna-seq-varlociraptor | 1 | failed | 100 | 0 | `run_01MAWM04KZR2ZYYVYQSWZXYQA3` |
+| 132 | chipseq | 1 | failed | 175 | 23 | `run_01MAWR7RTRXDWVMRE7RE65MBSG` |
+| 206 | snakemake-rnaseq-de | 1 | failed | 84 | 0 | `run_01MAWF2D9RWEB407EPAXNV8HGG` |
+| 216 | fair_bowtie2_mapping | 1 | failed | 3 | 0 | `run_01MAWM41G4S3Q01AD2ETKTAKJ1` |
+| 219 | fair_macs2_calling | 1 | failed | 2 | 0 | `run_01MAWM60NEM56QR0YENTHVQX2E` |
+| 222 | snakemake_project_template | 1 | **succeeded** | 9 | 7 | `run_01MAWHMYS7H6VJP56V4Q7Y5B94` |
+| 237 | CDR-Finder | 2 | failed | 281 | 0 | `run_01MAW7D59D96H89NTC9DE59DZ4` |
+| 255 | Snakemake-srf | 1 | **succeeded** | 11 | 8 | `run_01MAWHNJ6YY9K3XBT3DK0F9257` |
+| 262 | snakemake-qiaseq-mirna | 1 | failed | 18 | 9 | `run_01MAWHPSRJMJXME0TE1PTHV711` |
+| 263 | ERMA | 1 | **succeeded** | 100 | 35 | `run_01MAWCHZQMA9GTEW3GXDR1HNQM` |
+| 295 | snakemake-ms-proteomics | 1 | failed | 88 | 4 | `run_01MAWDSAEH4WF601KN3T4VC41Q` |
+
+**Greens.** `ERMA` (35 steps), `snakemake_project_template` (7), `Snakemake-srf` (8), `atac-seq` (335), `eCLIP` (130) and `dna-seq-benchmark` (333). In each, the engine log shows every step done and real analysis rules, not a report alone.
+
+**Why the others failed.**
+
+- **Needs a change upstream** (not counted): `dna-seq-gatk-variant-calling`, pin `pandas` below 2. `fair_bowtie2_mapping` and `fair_macs2_calling`, they use `snakemake.io.Wildcards`, absent from 9.27, and the compute refuses 9.16.1.
+- **Settings, next try:** `dna-seq-varlociraptor`, more than 8 cores for its pipe group. `CDR-Finder`, a longer runtime for two rules. `3t-seq`, our launch values (two reruns used, stopped).
+- **Software or data:** `cut_and_run`, `snakemake-rnaseq-de` and `rna-seq-star-tetranscripts`, a conda environment does not build. The shared package cache on the cluster holds a corrupted `r-bh` (a header of size 0); whether this is the cause is [to be validated]. `chipseq`, a job's Python cannot import `__future__`. `rna-longseq-de-isoform`, no test reads in the checkout. `ms-proteomics`, the FragPipe setup step fails. `qiaseq-mirna`, its download URLs give nothing from a compute node. `rna-seq-star-tetranscripts` also misses a declared `Log.out` of STAR.
+
+Launched or ended later the same night: `PathogenPhyloFlow` failed (`prokka_sample` passed its time limit). `Acanthophis`, run from its checkout with `natsort`, failed before any job: `base.rules` calls `int()` on a Snakemake 9 resource (needs a change upstream). `loco-pipe` was not launched: its `lostruct_lcpipe` environment failed twice on empty conda downloads.
+
+`dna-seq-mtb`, third and last try with REVEL off, got past the REVEL step and failed: `recalibrate_base_qualities` (tumour and normal) hit its 2 h SLURM limit twice, after 30 of 1944 steps. The logs stopped growing long before the limit, so a longer one may not help [to be validated].
+
+Not read: `PopGLen` was still running, with its `repeatmodeler` job (7 days asked) pending behind a maintenance reservation; the driver cancels it after 12 hours and writes its row to `r22/results-9.jsonl`. `snakemake-ecell-workflow` was not launched: it needs a server restart, which a running run forbids.
+
+Round 22 final greens: NF 90, SMK 60
+
 ### Round 23 results
 
 !!! info "2026-12-27 to 2026-12-28 · `login1`, partition `htc-el10`, account `datasci` · server at commit `7bb8ca6b` · Nextflow 26.10.4 · the 30 rows of `r23/plan.yaml`, driver `rounds/drive_plan.py`, at most 10 runs at once"
