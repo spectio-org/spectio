@@ -30,7 +30,7 @@ from sqlalchemy import Connection, Row, select
 from spectio.config import Settings
 from spectio.runner.rundir import run_paths
 from spectio_server import authz
-from spectio_server.api import models
+from spectio_server.api import models, remote_pipeline
 from spectio_server.api.problems import Problem, not_found
 from spectio_server.api.runs_read import (
     RULEGRAPH,
@@ -590,6 +590,7 @@ def workflow_graph(
 ) -> dict[str, Any]:
     require_graph(request)
     settings: Settings = request.app.state.settings
+    remote_pipeline.refuse(request, location, "location")
     resolved = resolve(settings.data_dir, location, revision)
     found = inspect_dir(
         resolved.directory,
@@ -631,6 +632,7 @@ def workflow_source(
     settings: Settings = request.app.state.settings
     if len(name) > 512:
         raise not_found("no such process or rule in the pipeline's code")
+    remote_pipeline.refuse(request, location, "location")
     resolved = resolve(settings.data_dir, location, revision)
     found = inspect_dir(
         resolved.directory,

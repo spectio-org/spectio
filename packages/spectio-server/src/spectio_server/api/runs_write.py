@@ -422,8 +422,6 @@ class Plan:
 def _check_runner_path(request: Request, body: LaunchIn, plan: Plan) -> None:
     """A central launch of a folder (api §5.2): what only the server's own disk could answer is
     refused, then the caller's runner checks the folder (`503 runner-offline`, `422`)."""
-    if body.config_file is not None:
-        raise Invalid("config_file", "not supported for a folder that your runner reads")
     check_runner_rules(
         request, plan.workflow.engine, plan.chosen.profile.compute, "workflow.location"
     )
@@ -450,6 +448,8 @@ def _plan(request: Request, body: LaunchIn, sheets: dict[str, dict[str, str]]) -
     always did."""
     engine = body.workflow.engine
     remote = central(request)
+    if remote and body.config_file is not None:  # read from the server's own disk (api §5.7)
+        raise Invalid("config_file", "not supported on a central server")
     location, revision, source = _location(body.workflow, remote)
     chosen = _choose(request, body)
     if body.engine_version is not None:

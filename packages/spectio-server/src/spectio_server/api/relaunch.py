@@ -483,6 +483,7 @@ def _module_again(request: Request, location: str, target: RunTarget) -> RunTarg
         if target.name != location:
             raise Invalid("workflow.location", "differs from the run's module")
         return target.model_copy(update={"hash": None, "checksum_changed": None})
+    remote_pipeline.refuse(request, location, "workflow.location")
     found = local_module(request.app.state.files, location).target
     return target.model_copy(update={"hash": found.hash, "version": found.version})
 
@@ -596,8 +597,14 @@ def writable_by_others(path: str) -> bool:
 
 
 def code_loading(
-    location: str, local: bool, params: dict[str, Any], engine: str, extra: list[str]
+    location: str,
+    local: bool,
+    params: dict[str, Any],
+    engine: str,
+    extra: list[str],
+    stat: bool = True,
 ) -> list[dict[str, Any]]:
+    """`stat` false (central mode): the paths are the runner's, never looked up on this disk."""
     values = [("workflow.location", location)] if local else []
     values += [(f"params.{k}", params[k]) for k in CONFIG_PARAMS if isinstance(params.get(k), str)]
     options = CONFIG_OPTIONS.get(engine, ())
@@ -606,7 +613,7 @@ def code_loading(
         {
             "field": field,
             "value": value,
-            "writable_by_others": value.startswith("/") and writable_by_others(value),
+            "writable_by_others": stat and value.startswith("/") and writable_by_others(value),
         }
         for field, value in values
     ]
@@ -624,6 +631,7 @@ def launch_template(request: Request, run_id: str) -> dict[str, Any]:
     # a Copy keeps a module's version (§5.10)
     module = target if target is not None and target.kind == "module" else None
     own_test = _own_test(settings.runs_root, run_id, payload)
+    stat = not central(request)
     template: dict[str, Any] = {
         # a module's version is the target's, not a revision
         "workflow": {
@@ -652,33 +660,50 @@ def launch_template(request: Request, run_id: str) -> dict[str, Any]:
         extra = settings.engines.extra_args.get("nextflow", [])
         files = request.app.state.files
         loading = pooled(
-            files, lambda: code_loading(row.location, local, params, "nextflow", extra)
+            files, lambda: code_loading(row.location, local, params, "nextflow", extra, stat)
         )
         return {**template, "non_default": list(params), "code_loading": loading}
+    runner_path = not stat and row.location.startswith("/")
+    schema: dict[str, Any] | None = None
     try:
-        resolved = resolve(settings.data_dir, row.location, row.revision)
-        found = inspect_dir(
-            resolved.directory,
-            resolved.default_name,
-            git_name=resolved.git_name,
-            revision=resolved.revision,
-        )
+        source_of: AbstractContextManager[tuple[Resolved, str | None]]
+        if runner_path:  # the caller's own runner reads it (api §5.2), never this server
+            source_of = remote_pipeline.fetched(
+                request.app,
+                request.state.principal.id,
+                row.location,
+                {"main_script": row.main_script},
+            )
+        else:
+            source_of = nullcontext((resolve(settings.data_dir, row.location, row.revision), None))
+        with source_of as (resolved, _):
+            found = inspect_dir(
+                resolved.directory,
+                resolved.default_name,
+                git_name=resolved.git_name,
+                revision=resolved.revision,
+            )
+            schema = found.schema if found.schema_source != "inferred" else None
     except Invalid as exc:
-        raise exc.under("workflow") from None
-    defaults = schema_defaults(found.schema if found.schema_source != "inferred" else None)
+        if not runner_path:
+            raise exc.under("workflow") from None
+    except Problem:  # the runner is away: every value of the run then counts as set
+        if not runner_path:
+            raise
+    defaults = schema_defaults(schema)
     extra = settings.engines.extra_args.get(row.engine, [])
-    local = resolved.source == "local"
+    local = row.location.startswith("/")
     config = _recorded(row.config_file)
     path = None if config is None else config["path"]
 
     def loads() -> list[dict[str, Any]]:
-        found = code_loading(row.location, local, params, row.engine, extra)
+        found = code_loading(row.location, local, params, row.engine, extra, stat)
         if path is not None:  # api §5.7, code_loading
             found.append(
                 {
                     "field": "config_file",
                     "value": path,
-                    "writable_by_others": writable_by_others(path),
+                    "writable_by_others": stat and writable_by_others(path),
                 }
             )
         return found

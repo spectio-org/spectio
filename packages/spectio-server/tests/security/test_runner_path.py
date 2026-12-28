@@ -16,7 +16,14 @@ import pytest
 from sqlalchemy import select, update
 
 from spectio.runner import channel, pipeline, resume
-from spectio_server.api import relaunch, runs_write
+from spectio_server.api import (
+    configpreview,
+    graph,
+    relaunch,
+    remote_pipeline,
+    runs_write,
+    workflows,
+)
 from spectio_server.store.schema import launches, runner_commands, runs
 
 from ..api.conftest import SYNTHETIC, settled
@@ -65,7 +72,14 @@ def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     def server_opens(*args: Any, **kwargs: Any) -> Any:
         raise AssertionError("the server opened a folder of the runner's")
 
-    for module, name in ((runs_write, "local_dir"), (runs_write, "resolve"), (relaunch, "resolve")):
+    for module, name in (
+        (runs_write, "local_dir"),
+        (runs_write, "resolve"),
+        (relaunch, "resolve"),
+        (workflows, "resolve"),
+        (graph, "resolve"),
+        (configpreview, "resolve"),
+    ):
         monkeypatch.setattr(module, name, server_opens)
     monkeypatch.setattr(relaunch, "check_dirs", server_opens)
     monkeypatch.setattr(resume, "processes_in", lambda directory: [])  # /proc: Linux only
@@ -97,6 +111,13 @@ def test_a_folder_of_the_runners_launches_and_resumes(
     (command,) = rows(central, select(runner_commands))
     assert command.payload["location"] == str(folder)
     assert not list(central.settings.data_dir.glob("runner-*"))  # the copy is gone
+    with runner(central, alice, allowed) as asked:
+        template = alice.browser.get(f"{RUNS}/{run_id}:launch-template")
+    assert template.status_code == 200, template.text
+    assert asked.count("pipeline") == 1
+    monkeypatch.setattr(remote_pipeline, "TIMEOUT_S", 0.1)
+    away = alice.browser.get(f"{RUNS}/{run_id}:launch-template")  # the runner stopped polling
+    assert away.status_code == 200, away.text
 
     settings = runner_of(tmp_path, allowed)
     (spec,) = tick(central, settings, monkeypatch).specs
@@ -180,6 +201,109 @@ def test_an_extra_config_file_is_refused(
         response = post(alice, RUNS, launch(folder, config_file="extra.config"))
     assert response.status_code == 422, response.text
     assert response.json()["errors"][0]["field"] == "config_file"
+
+
+def inspect(person: Any, location: Path, **more: Any) -> Any:
+    query = {"location": str(location), **more}
+    return person.browser.get("/api/v1/workflows:inspect", params=query)
+
+
+def test_inspect_of_a_runners_folder_answers_its_engine_and_params(
+    central: SimpleNamespace,  # noqa: F811
+    folder: Path,
+) -> None:
+    (folder / "p.yaml").write_text("outdir: /srv/out\n")
+    alice = central.alice
+    alice.connect()
+    with runner(central, alice, [str(folder.parent)]) as asked:
+        response = inspect(alice, folder, params_file="p.yaml", config_file="/etc/x.config")
+    assert response.status_code == 200, response.text
+    found = response.json()
+    assert asked == ["pipeline"]
+    assert (found["location"], found["engine"]) == (str(folder), "nextflow")
+    assert found["schema"] is not None
+    assert found["params_file"]["values"] == {"outdir": "/srv/out"}
+    assert found["defaults"]["outdir"] == {"value": "/srv/out", "source": "params_file"}
+    assert found["defaults_complete"] is False
+    assert found["config_file"]["error"] == "not supported on a central server"
+    assert found["check"] is None
+    loading = found["params_file"]["code_loading"]
+    assert [i["value"] for i in loading if i["field"] == "params_file"] == [f"{folder}/p.yaml"]
+    assert not any(i["writable_by_others"] for i in loading)
+    assert not list(central.settings.data_dir.glob("runner-*"))
+
+
+def test_inspect_asks_only_the_callers_runner(
+    central: SimpleNamespace,  # noqa: F811
+    folder: Path,
+) -> None:
+    alice, bob = central.alice, central.bob
+    alice.connect()
+    bob.connect()
+    with runner(central, bob, [str(folder.parent)]) as asked:
+        response = inspect(alice, folder)
+    assert response.status_code == 503, response.text
+    assert "pipeline" not in asked
+
+
+def test_inspect_is_refused_outside_allowed_locations(
+    central: SimpleNamespace,  # noqa: F811
+    folder: Path,
+) -> None:
+    alice = central.alice
+    alice.connect()
+    with runner(central, alice, [str(folder.parent / "elsewhere")]):
+        response = inspect(alice, folder)
+    assert response.status_code == 422, response.text
+    assert response.json()["errors"][0]["field"] == "location"
+
+
+@pytest.mark.parametrize("route", ["workflows:graph", "workflows:source", "targets:inspect"])
+def test_the_server_reads_no_folder_elsewhere(
+    central: SimpleNamespace,  # noqa: F811
+    folder: Path,
+    route: str,
+) -> None:
+    alice = central.alice
+    alice.connect()
+    url = f"/api/v1/{route}"
+    if route == "targets:inspect":
+        central.settings.features.single_target = True
+        body = {"engine": "nextflow", "location": str(folder)}
+        response = alice.browser.post(url, json=body)
+    else:
+        response = alice.browser.get(url, params={"location": str(folder), "name": "x"})
+    assert response.status_code == 422, response.text
+    assert "your runner reads" in response.text
+
+
+@pytest.mark.parametrize("engine", ["nextflow", "snakemake"])
+def test_the_config_preview_does_not_open_the_folder(
+    central: SimpleNamespace,  # noqa: F811
+    folder: Path,
+    engine: str,
+) -> None:
+    alice = central.alice
+    alice.connect()
+    with runner(central, alice, [str(folder.parent)]):
+        body = {"pipeline": str(folder), "engine": engine}
+        response = alice.browser.post("/api/v1/launch:config-preview", json=body)
+    assert response.status_code == 200, response.text
+    assert "pipeline" not in [layer["id"] for layer in response.json()["layers"]]
+
+
+def test_a_git_launch_reads_no_config_file_of_the_servers(
+    central: SimpleNamespace,  # noqa: F811
+    folder: Path,
+) -> None:
+    alice = central.alice
+    alice.connect()
+    workflow = {"location": "https://example.org/org/repo", "engine": "nextflow", "revision": "1.0"}
+    with runner(central, alice, [str(folder.parent)]):
+        response = post(alice, RUNS, {"workflow": workflow, "config_file": "/etc/x.config"})
+    assert response.status_code == 422, response.text
+    assert response.json()["errors"][0]["field"] == "config_file"
+    assert rows(central, select(runs)) == []
 
 
 def test_the_runner_sends_only_the_files_a_launch_reads(folder: Path) -> None:

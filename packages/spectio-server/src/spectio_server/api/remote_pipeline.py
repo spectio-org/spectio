@@ -11,13 +11,13 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from pydantic import BaseModel, Field, ValidationError
 
 from spectio import locations
 from spectio.runner.pipeline import MAX_FILE, MAX_TOTAL
 from spectio_server.api.problems import Invalid, Problem
-from spectio_server.api.runner_computes import online_runner
+from spectio_server.api.runner_computes import central, online_runner
 from spectio_server.api.workflows import COMMIT, Resolved
 from spectio_server.files.channel import offline
 
@@ -53,6 +53,12 @@ def _ask(app: FastAPI, owner_id: str, args: dict[str, Any], field: str) -> dict[
     return dict(answer.get("result") or {})
 
 
+def refuse(request: Request, location: str, field: str) -> None:
+    """Central mode, a path: a route that would read the server's own disk refuses it."""
+    if central(request) and location.startswith("/"):
+        raise Invalid(field, "not supported for a folder that your runner reads")
+
+
 def check(app: FastAPI, owner_id: str, path: str) -> None:
     """The launch's synchronous check of a folder: nothing is read."""
     _ask(app, owner_id, {"path": path, "files": False}, "workflow.location")
@@ -81,14 +87,18 @@ def _write(target: Path, found: _Snapshot) -> None:
 
 @contextmanager
 def fetched(
-    app: FastAPI, owner_id: str, path: str, wanted: dict[str, str | None]
+    app: FastAPI,
+    owner_id: str,
+    path: str,
+    wanted: dict[str, str | None],
+    field: str = "workflow.location",
 ) -> Iterator[tuple[Resolved, str | None]]:
     """The folder `path` of the owner's runner as a `Resolved` whose `directory` is the server's
     copy, and its commit. `wanted`: the launch's `params_file`, `main_script`, `workdir` and
     `workflow_profile`."""
     args = {"path": path, **{k: v for k, v in wanted.items() if v is not None}}
     try:
-        found = _Snapshot.model_validate(_ask(app, owner_id, args, "workflow.location"))
+        found = _Snapshot.model_validate(_ask(app, owner_id, args, field))
     except ValidationError:
         raise _unreadable() from None
     with tempfile.TemporaryDirectory(prefix="runner-", dir=app.state.settings.data_dir) as tmp:

@@ -379,8 +379,10 @@ def launch_rule(given: TargetIn) -> RunTarget:
 def inspect(body: InspectIn, request: Request) -> dict[str, Any]:
     settings: Settings = request.app.state.settings
     require_flag(settings)
+    from spectio_server.api import remote_pipeline
     from spectio_server.api.workflows import resolve  # the launch's own rules
 
+    remote_pipeline.refuse(request, body.location, "location")
     engine: Engine = request.app.state.target_engine
     files: FilePool = request.app.state.files
     if body.engine == "nextflow":
