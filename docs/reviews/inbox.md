@@ -3429,6 +3429,7 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Update (steer, 2026-12-27 13:35):** the VPN is down, so round 22 has not started. The candidate lists are ready (61 Nextflow, 48 Snakemake) and the launch plans are being written meanwhile. The room for files on `/scratch` is a second limit: #277.
 - **Update (steer, 2026-12-27 20:40):** `login1` answers again. Nextflow is at 67, Snakemake at 55, with part of round 22 still running. Missing: 33 and 45. 61 new Nextflow pipelines are ready to launch; the Snakemake side has 48 new ones and what is left of round 22, so 100 is unlikely there by 4 January.
 - **Update (steer, 2026-12-28 03:30):** Nextflow is at 90 after round 23, with 31 pipelines ready for the last 10. Snakemake is still at 55: the rest of round 22 is not read yet, and 40 new ones are planned for the 45 missing. *Assumed: steering:* the order of the rounds stays, and a search for 25 to 40 more Snakemake pipelines starts now.
+- **Update (steer, 2026-12-28 09:00):** Nextflow 90, Snakemake 60. The cluster is reserved from 1 to 7 January, so nothing can run between 31 December and 4 January: the real deadline is 31 December. Snakemake has 41 new pipelines and about 20 second tries for the 40 missing, so 100 is very unlikely. Nextflow needs 10 more, and its 22 pipelines not launched yet come last, as you asked. **Options:** (a) keep that order; (b) run the Nextflow round before the last Snakemake one (round 27), if it has not started by the evening of 30 December; (c) judge the 100 and 100 on 12 January. **Recommendation:** (b) and (c). *Applied until you answer:* (a), since the order is yours.
 - **Also assumed:** G3 and G4 are drifting for the second review in a row, and the steering rule would pause their tracks. They go on, because you queued these rounds yourself today.
 - **State:** open.
 
@@ -3503,3 +3504,10 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Recommendation:** (a). The code part is queued as the proposed lot `G3-EMPTY-IMAGE`; the file waits for your OK.
 - **Update (steer, 2026-12-28 03:30):** the code lot is admitted, *assumed: steering*. The file is not touched: until you answer, the corpus server keeps its current code (the new code would replace the file by itself) and `genomeassembler` is not run again.
 - **State:** open (deletion reserved to you).
+
+### #285 · `/scratch` is 98 % full: your older files may be deleted by the cluster (steer, 2026-12-28)
+
+- **What:** lot G6-PILOT-DEFAULT-TIME read `df` on `login1` on 2026-12-28: `/scratch` is 98 % full for everyone (24 TB free of 1.1 PB). The [cluster's policy](https://wiki.embl.de/cluster/Env) (read 2026-12-25) says that above 75 % it deletes, without warning, what was not accessed for 3 months. Spectio's own files there are recent. Whether a deletion is planned now is **[to be validated]**.
+- **Options:** (a) you check whether something of yours on `/scratch/tweber` is older than 3 months and must be kept, and copy it elsewhere; (b) nothing.
+- **Recommendation:** (a). The autopilot does not look at or move your own data. New runs may also fail if the space runs out; the rounds clean Spectio's files as decided in #277.
+- **State:** open.

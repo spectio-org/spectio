@@ -1,6 +1,6 @@
 lots:
   - id: G3-R22-LEFT
-    status: proposed
+    status: rejected  # steer 2026-12-28 09:00: merged into G3-R25-RUN (clean-up) and G3-RED-SMK-2 (rows)
     proposed_by: G3-R22-READ
     track: T1
     goal: G3

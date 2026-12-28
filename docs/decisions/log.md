@@ -2360,3 +2360,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-SMK-CAND-MORE (candidates and plan of a round 28) and G3-EMPTY-IMAGE (code only). The reading of round 22 ends with a clean-up of `/scratch`. Rounds run at most 7 pipelines at once. Round 26 stops once Nextflow is at 100. The order of the rounds does not change.
 - **Why.** Nextflow is at 90 with 31 rows ready; Snakemake is at 55 with 40 new rows for 45 missing. The 11.4 million files leave room for the modules or for round 24, not both. Ten runs at once reached the thread limit of `login1`.
 - **Where.** [Steering review 2026-12-28 03:30](../reviews/steering-2026-12-28-0330.md), inbox #276, #277 and #284.
+
+## 2026-12-28 — Steering 09:00: clean between the modules and round 24, and round 30 for the new Snakemake rows (assumed: steering)
+
+- **Decided.** No new lot. G3-R22-LEFT is merged: its clean-up of `/scratch` goes to the end of G3-R25-RUN, its two pipelines to G3-RED-SMK-2. G3-SMK-CAND-MORE plans round 30 instead of 28. The order Thomas set on 2026-12-28 does not change.
+- **Why.** G3-SMK-CAND-MORE and G3-RED-SMK-2 both wrote `tests/pipelines/real/r28/`. A clean-up needs a moment with no run active, and the 11.4 million files leave room for the modules but not for round 24 after them. The cluster is reserved from 1 to 7 January, so a separate cluster lot would cost time the rounds need.
+- **Where.** [Steering review 2026-12-28 09:00](../reviews/steering-2026-12-28-0900.md), inbox #276 and #285.
