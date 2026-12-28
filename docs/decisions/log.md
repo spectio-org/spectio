@@ -2366,3 +2366,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** No new lot. G3-R22-LEFT is merged: its clean-up of `/scratch` goes to the end of G3-R25-RUN, its two pipelines to G3-RED-SMK-2. G3-SMK-CAND-MORE plans round 30 instead of 28. The order Thomas set on 2026-12-28 does not change.
 - **Why.** G3-SMK-CAND-MORE and G3-RED-SMK-2 both wrote `tests/pipelines/real/r28/`. A clean-up needs a moment with no run active, and the 11.4 million files leave room for the modules but not for round 24 after them. The cluster is reserved from 1 to 7 January, so a separate cluster lot would cost time the rounds need.
 - **Where.** [Steering review 2026-12-28 09:00](../reviews/steering-2026-12-28-0900.md), inbox #276 and #285.
+
+## 2026-12-28 — Steering 16:30: the plans of the next rounds while the cluster is out of reach (assumed: steering)
+
+- **Decided.** Four lots admitted: G3-SMK-PREFLIGHT, G3-R28-PLAN and G3-R29-PLAN, which need no cluster, and G3-R30-RUN after round 29. Round 24 first reads the last outcomes of round 25, stops its server and cleans `/scratch`. The order Thomas set on 2026-12-28 does not change, and no round waits for the new lots.
+- **Why.** The Mac has had no route to `login1` since about 13:30, so no lot was ready. No run may start after 31 December, 12:00. Round 26 lost most of its rows to launch values, sites and fetches, part of which can be checked before a launch. Rounds 28 and 29 had no plan file.
+- **Where.** [Steering review 2026-12-28 16:30](../reviews/steering-2026-12-28-1630.md), inbox #276 and #286.

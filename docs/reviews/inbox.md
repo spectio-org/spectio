@@ -3431,6 +3431,7 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Update (steer, 2026-12-28 03:30):** Nextflow is at 90 after round 23, with 31 pipelines ready for the last 10. Snakemake is still at 55: the rest of round 22 is not read yet, and 40 new ones are planned for the 45 missing. *Assumed: steering:* the order of the rounds stays, and a search for 25 to 40 more Snakemake pipelines starts now.
 - **Update (steer, 2026-12-28 09:00):** Nextflow 90, Snakemake 60. The cluster is reserved from 1 to 7 January, so nothing can run between 31 December and 4 January: the real deadline is 31 December. Snakemake has 41 new pipelines and about 20 second tries for the 40 missing, so 100 is very unlikely. Nextflow needs 10 more, and its 22 pipelines not launched yet come last, as you asked. **Options:** (a) keep that order; (b) run the Nextflow round before the last Snakemake one (round 27), if it has not started by the evening of 30 December; (c) judge the 100 and 100 on 12 January. **Recommendation:** (b) and (c). *Applied until you answer:* (a), since the order is yours.
 - **Also assumed:** G3 and G4 are drifting for the second review in a row, and the steering rule would pause their tracks. They go on, because you queued these rounds yourself today.
+- **Update (steer, 2026-12-28 16:30):** still 90 and 60. The single modules reached their target (113 and 85). The Mac lost `login1` at about 13:30 and five rounds wait for it, with 67 hours left before the last allowed launch (31 December, 12:00). **What helps most: reconnect the VPN and keep it up.** Meanwhile the rows left are checked and planned without the cluster. *Assumed: steering:* the order stays 24, 28, 27, 29, then 30; option (b) above is still yours to choose.
 - **State:** open.
 
 ### #277 · May the corpus rounds clean up after themselves on `/scratch`? (steer, 2026-12-27)
@@ -3517,4 +3518,5 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **What:** a `spectio init` run without `SPECTIO_CONFIG` replaced your file of 2026-11-25. It was restored from the `/home` snapshot of 2026-12-28 09:05 and compared byte for byte. The lost connection left the tmux session `spectio-r25` (the module server) running on `login1`, and no clean-up was done.
 - **Options:** (a) the next corpus round stops that session and cleans first; (b) you do it.
 - **Recommendation:** (a), *assumed*.
+- **Update (steer, 2026-12-28 16:30):** (a) is written in round 24's brief, first step. The shared brief now asks every round to set `SPECTIO_CONFIG` before any `spectio` command.
 - **State:** assumed.
