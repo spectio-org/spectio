@@ -1,0 +1,310 @@
+# Round 31: the red off-catalog pipelines that no other round retries (lot G4-OFFCATALOG-REST, 2026-12-28).
+# Read by rounds/drive_plan.py (--data, --checkouts). Nothing here was run: fixes come from the recorded
+# causes and from the files of each pipeline at its revision, read with `gh api`. No pipeline repository
+# changes: only launch values, own inputs outside the checkout and engine-side packages.
+# Order of work for the run lot: the `server:` list, then each row's `prepare`, then launch. Rows are
+# ordered surest and shortest first. No run between 2026-12-31 and 2027-01-01 (maintenance).
+# Commands marked [to be validated] were not tried. $DATA = a folder under /scratch/tweber/spectio-t1/r31,
+# $CHECKOUT = the pipeline's checkout.
+server:
+- 'The Snakemake 9.16.1 environment of round 28 (r28/plan.yaml, server) listed in computes.toml [to be validated]'
+- 'In that environment `pip show pandas` must give 2.3.x; if not, `pip install pandas==2.3.2` there (row 505) [to be validated]'
+- 'Into that environment, for row 508: `pip install --no-deps git+https://github.com/vanheeringen-lab/seq2science@v1.2.6` [to be validated]'
+plan:
+- n: 501
+  wave: 31
+  kind: pipeline
+  engine: snakemake
+  location: baerlachlan/smk-rnaseq-counts
+  version: v1.3.9
+  confidence: medium
+  red_key: snakemake/baerlachlan/smk-rnaseq-counts
+  software: conda
+  directory: .
+  args: --sdm conda --cores 2 --configfile .test/config_se/config.yaml --workflow-profile workflow/profiles/test
+  default_mem_mib: 8192
+  params:
+    ref:
+      merge_with:
+        gtf: $DATA/smk-rnaseq-counts/ercc.gtf
+  prepare:
+  - mkdir -p $DATA/smk-rnaseq-counts
+  - "awk -F'\\t' 'BEGIN{OFS=\"\\t\"} $5>540{$5=540}1' $CHECKOUT/.test/data/ercc.gtf > $DATA/smk-rnaseq-counts/ercc.gtf"
+  why: >-
+    Cause (run_01MA8Q20M1TD6XC7FD9TSKBEGP): gffread stops, `.test/data/ercc.gtf` has one exon
+    (ERCC-00002, 1 to 1045) longer than the 540 bases of `.test/data/ercc.fa`. Fix: an own copy of that
+    GTF with the end clipped, given as `ref.merge_with.gtf`. The zebrafish reference is downloaded from
+    Ensembl by the jobs (workflow/rules/refs.smk), node access [to be validated]. Confidence medium.
+- n: 502
+  wave: 31
+  kind: pipeline
+  engine: nextflow
+  location: PGScatalog/pgsc_calc
+  version: v2.3.0
+  confidence: medium
+  red_key: nextflow/PGScatalog/pgsc_calc
+  software: apptainer
+  test_profile: test,apptainer
+  config: "process {\n    withName: 'MATCH_VARIANTS|MATCH_COMBINE' {\n        scratch = '/tmp'\n    }\n}\n"
+  why: >-
+    Cause: OSError [Errno 16] in MATCH_VARIANTS, also with `scratch = true`. PGScatalog/pgsc_calc issue
+    383 reports it on BeeGFS, which refuses to rename an open file, and a user solved it with
+    `scratch = '/tmp'`. `scratch = true` follows TMPDIR, which is probably on the shared file system
+    here [to be validated]. Free space in /tmp on the nodes [to be validated]. Confidence medium.
+- n: 503
+  wave: 31
+  kind: pipeline
+  engine: snakemake
+  location: akcorut/kGWASflow
+  version: v1.3.0
+  confidence: medium
+  red_key: snakemake/akcorut/kGWASflow
+  software: conda
+  args: --sdm conda --cores 2 --configfile .test/config_test/config.yaml
+  default_mem_mib: 8192
+  params:
+    samples: $DATA/kgwasflow/samples.tsv
+    phenotypes: $DATA/kgwasflow/phenos.tsv
+    ref:
+      fasta: $CHECKOUT/.test/data/test_ref/test_genome.fasta
+  prepare:
+  - mkdir -p $DATA/kgwasflow
+  - "sed \"s#test/data/#$CHECKOUT/.test/data/#g\" $CHECKOUT/.test/config_test/samples.tsv > $DATA/kgwasflow/samples.tsv"
+  - "sed \"s#test/data/#$CHECKOUT/.test/data/#g\" $CHECKOUT/.test/config_test/phenos.tsv > $DATA/kgwasflow/phenos.tsv"
+  why: >-
+    Cause (run_01MA8Z1VXYQ1084XA2C1C4Q7SX): the configs and sheets name `test/...`, the data are in
+    `.test/`. Fix: the pipeline's own small test (.test/config_test, reads and genome shipped) with own
+    copies of its two sheets that name `.test/`. Other `test/` paths may remain in that config
+    [to be validated]. Confidence medium.
+- n: 504
+  wave: 31
+  kind: pipeline
+  engine: snakemake
+  engine_version: '9.16.1'
+  location: WEHISCORE/CELSeq-pipeline
+  version: v0.2.2
+  confidence: medium
+  red_key: snakemake/WEHISCORE/CELSeq-pipeline
+  software: conda
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  default_mem_mib: 8192
+  prepare:
+  - 'cd $CHECKOUT/.test && bash download_test_data.sh, in the checkout the run uses; then check that metadata/barcode_anno.csv and fastq/*_R1.fastq.gz exist before the launch'
+  why: >-
+    Cause (run_01MAHEWKVTV3AQ3E179MRA8ZR5): succeeded with no job, "Neither barcode file or sample sheet
+    was found": the test data script had not reached the run's folder. workflow/rules/common.smk:75 and
+    :86 look for fastq/*_R1.fastq.gz and metadata/barcode_anno.csv. create_sce asks biomaRt, node access
+    [to be validated]. Confidence medium.
+- n: 505
+  wave: 31
+  kind: pipeline
+  engine: snakemake
+  engine_version: '9.16.1'
+  location: MPUSP/snakemake-bacterial-rnaseq-deseq
+  version: v2.2.3
+  confidence: low
+  red_key: snakemake/MPUSP/snakemake-bacterial-rnaseq-deseq
+  software: conda
+  directory: .test
+  args: --snakefile workflow/Snakefile --sdm conda --cores 2
+  default_mem_mib: 8192
+  why: >-
+    Cause (run_01MABE9PWMSFTWZTK17EJW631K): process_merge_counts, NotImplementedError while reading
+    `snakemake.params`. The rule's environment pins pandas 2.3.2 (snakemake-bacterial-rnaseq-processing
+    v2.0.0, workflow/envs/quantify_biotypes.yml) and scripts/merge_counts.py reads a pandas Index
+    pickled by the engine, probably a newer pandas [inference, to be validated]. Fix: an engine
+    environment with pandas 2.3.x (server list; engine_packages cannot do it, the engine's own pandas
+    wins). Confidence low.
+- n: 506
+  wave: 31
+  kind: pipeline
+  engine: snakemake
+  engine_version: '9.16.1'
+  location: kdm9/Acanthophis
+  version: 1.1.0
+  confidence: medium
+  red_key: snakemake/kdm9/Acanthophis
+  software: conda
+  directory: tests
+  args: --snakefile acanthophis/template/workflow/Snakefile --configfile tests/.config_quick.yml --sdm conda --cores 2
+  default_mem_mib: 8192
+  engine_packages:
+  - natsort==8.4.0
+  prepare:
+  - 'cd $CHECKOUT/tests && snakemake -s Snakefile.generate-rawdata --sdm conda --cores 2 (downloads the NCBI taxdump and small kaiju and kraken databases) [to be validated]'
+  why: >-
+    Cause (run_01MAX8GEX8TRHXSFP9D5F8Q9TZ): base.rules calls int() on a Snakemake `Resource` object.
+    resources.py has that class at v9.27.2 and not at v9.0.0 to v9.16.1. Fix: run on 9.16.1
+    [to be validated]. Confidence medium.
+- n: 507
+  wave: 31
+  kind: pipeline
+  engine: snakemake
+  engine_version: '9.16.1'
+  location: mywanuo/snakemake-qiaseq-mirna
+  version: fa6eb2b80443d79fd8f50c25446f35aea6956e24
+  confidence: low
+  red_key: snakemake/mywanuo/snakemake-qiaseq-mirna
+  software: conda
+  directory: .test
+  args: --configfile .test/config.yaml
+  params:
+    fasta:
+      mature_mirna: file://$DATA/qiaseq/mature.fa.gz
+      hairpin_mirna: file://$DATA/qiaseq/hairpin.fa.gz
+      pirna: file://$DATA/qiaseq/pirna.fa.gz
+  prepare:
+  - mkdir -p $DATA/qiaseq
+  - 'curl -fsSL https://www.mirbase.org/download/mature.fa | gzip > $DATA/qiaseq/mature.fa.gz; same for hairpin.fa (both answered 200 on 2026-12-28)'
+  - 'curl -fsSL -o $DATA/qiaseq/pirna.fa.gz http://bigdata.ibp.ac.cn/piRBase/download/v3.0/fasta/hsa.v3.0.fa.gz, or another human piRNA FASTA (this one did not answer from a laptop on 2026-12-28) [to be validated]'
+  why: >-
+    Cause (run_01MAWHPSRJMJXME0TE1PTHV711): the three reference URLs of the config give nothing
+    (check-agreement 2026-12-21 section 12.1). They are plain config values that curl reads
+    (workflow/rules/resources.smk), so own files are given as file:// URLs. Confidence low: a piRNA
+    source is still to be found.
+- n: 508
+  wave: 31
+  kind: pipeline
+  engine: snakemake
+  engine_version: '9.16.1'
+  location: vanheeringen-lab/seq2science
+  version: v1.2.6
+  confidence: low
+  red_key: snakemake/vanheeringen-lab/seq2science
+  software: conda
+  directory: .
+  args: --snakefile seq2science/workflows/alignment/Snakefile --configfile tests/alignment/default_config.yaml --sdm conda --cores 2
+  default_mem_mib: 8192
+  engine_packages:
+  - xdg==6.0.0
+  - filelock==3.10.7
+  - pandas_schema==0.3.5
+  - genomepy==0.16.4
+  - pysradb==2.0.1
+  - trackhub==0.2.4
+  - biopython==1.81
+  - matplotlib==3.7.1
+  - tabulate==0.9.0
+  - argcomplete==3.0.5
+  params:
+    samples: $CHECKOUT/tests/alignment/alignment_sample.tsv
+    genome_dir: $DATA/s2s-inputs/genomes
+    fastq_dir: $DATA/s2s-inputs/fastq
+    result_dir: results
+    rule_dir: $DATA/s2s/rules
+    no_config_log: true
+  prepare:
+  - 'mkdir -p $DATA/s2s/envs $DATA/s2s-inputs/genomes/tinydata $DATA/s2s-inputs/fastq'
+  - 'link every entry of $CHECKOUT/seq2science except envs into $DATA/s2s (ln -s), and every file of $CHECKOUT/seq2science/envs into $DATA/s2s/envs'
+  - "printf 'dependencies: []\\n' > $DATA/s2s/envs/seq2science_requirements.yaml"
+  - 'cp $CHECKOUT/tests/tinydata/tinydata.* $DATA/s2s-inputs/genomes/tinydata/'
+  - 'write $DATA/s2s-inputs/fastq/T1_1.fastq.gz: a few thousand 100-base reads cut from tinydata.fa, with constant qualities'
+  why: >-
+    Cause (run_01MA8CZ6P6E8PGSJFYNW5CAPFV): ModuleNotFoundError xdg. Fix in four parts: the imports as
+    engine_packages; the package itself, not on PyPI, installed
+    in the engine environment (server list); `no_config_log`,
+    because configuration_logging.smk:177 reads `workflow.scheduler_type`, gone in Snakemake 9; and
+    `rule_dir` (a config value, schemas/config/general.schema.yaml) on a folder of links, because
+    util.py assert_versions demands Snakemake 7.25.0 and reads its list beside `rule_dir`. This turns
+    the pipeline's version check off, on an engine it does not support: note it with the result. Later
+    Snakemake 7 to 9 breaks are possible [to be validated]. Confidence low.
+- n: 509
+  wave: 31
+  kind: pipeline
+  engine: snakemake
+  engine_version: '9.16.1'
+  location: dbespiatykh/TBvar
+  version: v1.1.5
+  confidence: low
+  red_key: snakemake/dbespiatykh/TBvar
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp --configfile .test/config/config.yml
+  default_mem_mib: 8192
+  why: >-
+    Recorded cause: KeyError 'L1.srt' in bwa_mem_mapping (run_01MA8YYCVDEVK7EB5ZQMQ4FJPW). Snakemake
+    only warns on such an input function error when another rule can make the file (dag.py file2jobs at
+    v9.27.1), and upstream CI passes: the message is probably not what stopped the run [to be
+    validated]. Fix: run again on 9.16.1 and read the first failed job in the log. Confidence low.
+- n: 510
+  wave: 31
+  kind: pipeline
+  engine: snakemake
+  location: majssssa/ParaChrSNP
+  version: v0.2.0
+  confidence: low
+  red_key: snakemake/majssssa/ParaChrSNP
+  software: apptainer
+  args: --snakefile Snakefile_1 --configfile config.test.yaml
+  default_mem_mib: 16384
+  driver_timeout_s: 28800
+  params:
+    container:
+      image: $DATA/parachrsnp/ParaChrSNP.sif
+    reference: $DATA/parachrsnp/Arabidopsis_thaliana.fasta
+    samples:
+      ERR16804307: $DATA/parachrsnp/raw_fastq/ERR16804307
+      ERR16805220: $DATA/parachrsnp/raw_fastq/ERR16805220
+      ERR16805679: $DATA/parachrsnp/raw_fastq/ERR16805679
+      ERR16806713: $DATA/parachrsnp/raw_fastq/ERR16806713
+  prepare:
+  - 'apptainer pull $DATA/parachrsnp/ParaChrSNP.sif oras://ghcr.io/majssssa/parachrsnp:0.1.2 (docs/source/installation)'
+  - 'download the four runs from ENA; keep the first million read pairs; name them <run>.1.fq.gz and <run>.2.fq.gz (rules/clean_reads.rules)'
+  - 'download the TAIR10 RefSeq genome (chromosomes NC_003070.9 to NC_003076.8) from NCBI, unzipped, as Arabidopsis_thaliana.fasta'
+  why: >-
+    Cause: the root `Snakefile` is a link (refused) and the inputs are not in the tree. Fix: main script
+    Snakefile_1, the image from its registry, the accessions of config.test.yaml downloaded. Java heap
+    sizes of the config and the relative `scripts/glnexus_cli` may still stop it [to be validated].
+    Confidence low.
+- n: 511
+  wave: 31
+  kind: pipeline
+  engine: snakemake
+  location: shandley/hecatomb
+  version: v.1.3.4
+  confidence: low
+  red_key: snakemake/shandley/hecatomb
+  software: conda
+  directory: .
+  args: --snakefile hecatomb/snakemake/workflow/Hecatomb.smk --configfile hecatomb/test_data/test_config.yaml --sdm conda --cores 8
+  default_mem_mib: 32768
+  driver_timeout_s: 43200
+  engine_packages:
+  - hecatomb==1.3.4
+  params:
+    resources:
+      big: {mem: 64000, cpu: 8}
+      med: {mem: 16000, cpu: 8}
+    hecatomb:
+      args:
+        reads: $CHECKOUT/hecatomb/test_data
+        databases: $DATA/hecatomb/databases
+        output: hecatomb.out
+        log: hecatomb.log
+        search: fast
+        host: human
+        trim: fastp
+        assembly: merged
+        longreads: false
+        fastqc: false
+        simulate: false
+        custom_aa: null
+        custom_nt: null
+        profile: null
+  prepare:
+  - 'download the 70 files of hecatomb/snakemake/config/dbFiles.yaml (55 GB by HEAD requests on 2026-12-28) from its mirror1 into $DATA/hecatomb/databases, in a SLURM job; count the files first (/scratch rule)'
+  why: >-
+    Cause (run_01MAVSJ15NYW8CDBWX5C1DF3KT): TypeError at Hecatomb.smk:30, `config['args']['host']` is
+    None: the pipeline's launcher fills `hecatomb.args`. Fix: give the launcher's defaults as params and
+    its databases. `simulate` (empty databases) does not count. Other arguments may be asked for
+    [to be validated]. Confidence low: large download and memory.
+left_out:
+- location: genomic-medicine-sweden/nallo
+  reason: >-
+    No setting from outside: run_01MA8BDM1PX1HJPJ10JFZWZC01 stops with "String too long ... 79185 ...
+    maximum of 65535". The workflow block `workflow NALLO` (workflows/nallo.nf lines 92 to 1534 at
+    0.13.0, the same size at 0.13.1) is kept as one string constant by both Nextflow parsers
+    (NextflowDSLImpl.groovy lines 819 and 842; WorkflowToGroovyVisitor.getSourceText), and its manifest
+    refuses Nextflow before 26.10.3. The limit is Groovy's (nextflow-io/nextflow issue 4689): the
+    pipeline has to split the block, or Nextflow has to change.
