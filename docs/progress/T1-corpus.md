@@ -1528,3 +1528,35 @@ Round 22 final greens: NF 90, SMK 60
 - **Cause not found:** `rangeland`, `UNTAR_DEM` exits 126 with `.command.run: Permission denied`.
 
 Round 23 greens: NF 90, SMK 55
+
+### Round 26 results
+
+!!! info "2026-12-28 · `login1`, partition `htc-el10`, account `datasci` · server unchanged since round 23 (commit `7bb8ca6b`) · Nextflow 26.10.4 · rows of `r26/plan.yaml`, driver `rounds/drive_plan.py`, at most 7 runs, round 22's `PopGLen` among them"
+    New whole Nextflow pipelines, 08:10 to about 08:50 CET. The round was ended early at 08:20 (Thomas: Snakemake and the modules first): 9 of the 31 rows were launched, none was rerun, 22 were not launched. Every try is in `tests/pipelines/real/r26/results.jsonl`. Rows were launched in an order of expected success, not in plan order. Entries under `/scratch/tweber`: 11,383,659 before, 11,402,285 after (limit 13 million). Nothing deleted.
+
+| n | pipeline | tries | result | min | last run |
+|---|---|---|---|---|---|
+| 345 | phac-nml/legiovue 0.4.2 | 1 | failed | 5 | `run_01MAXQS03Z7TVD8HYRQRKDKH8Q` |
+| 346 | phac-nml/vira 2.0.0 | 1 | failed | 5 | `run_01MAXQSKHR6PMVJCPEARXR7JSF` |
+| 347 | sanger-tol/busco 0.3.5 | 1 | failed | 35 | `run_01MAXQTTQPNKT4KF6J1RZ5YYNC` |
+| 348 | sanger-tol/sequencecomposition 1.3.0 | 1 | failed | 25 | `run_01MAXQWNET5GGVD813SNRZ8SBB` |
+| 349 | sanger-tol/ensembldownload 3.0.0 | 1 | failed | 26 | `run_01MAXQWT2F9MS3TDC0W5MPSFQZ` |
+| 350 | genomic-medicine-sweden/nallorefs 0.5.1 | 1 | failed | 9 | `run_01MAXQWYVSQ4GH4PTBBNVYXVRY` |
+| 351 | genomic-medicine-sweden/metaval 1.0.0 | 1 | failed | 35 | `run_01MAXR2P7NJD5DPCY5YHK0TB29` |
+| 352 | rki-mf1/omnifluss v0.4.1 | 1 | failed | 3 | `run_01MAXR2SHDB1QWNYK3GHJ8N5P5` |
+| 354 | CDCgov/mva v2.5.0 | 1 | failed | 14 | `run_01MAXR86KFY91EH7KXM0WY7SJ9` |
+
+**Greens.** None.
+
+**Why they failed, and the next try.**
+
+- **Spectio's fetch limit:** `legiovue` and `vira`, `location: not fetched: timed out after 300 s`. A second try, or a longer fetch limit; which of the two is enough is [to be validated].
+- **Cluster:** `sequencecomposition` and `ensembldownload`, a SLURM job ended `NODE_FAIL`. A plain second try.
+- **Site:** `busco`, `Cannot reach https://busco-data2.ezlab.org` from a compute node. Give BUSCO a lineage folder downloaded beforehand [to be validated].
+- **Our launch values:** `omnifluss`, `input` is required and its `test` profile sets none: give the input of the pipeline's own test data [to be validated]. `mva`, `--platform` is required and its `test` profile does not set it: add the parameter.
+- **Too large for a test:** `nallorefs` downloads human reference files (gnomAD and others); one download also stopped with `.command.run: Permission denied`, cause [to be validated].
+- **Pipeline code or its data:** `metaval`, `EOFException` when `countFastq` reads a read file at `workflows/metaval.nf` line 298 (an empty or cut gzip file [to be validated]).
+
+**Not launched.** 341 viralintegration, 342 circdna, 343 hgtseq, 344 hicar, 353 omnifluss_downstream, 355 mycosnp-nf, 356 tick_surveillance, 357 walkercreek, 358 createpanelofnormals, 359 rnadeseq, 360 ear, 361 curationpretext, 362 genomenote, 363 blobtoolkit, 364 genomeassembly, 365 metagenomeassembly, 366 raw-reads-analysis-pipeline, 367 mgnifams, 368 CHAMPAGNE, 369 genepal, 370 fetchdatairidanext, 371 ngsqi-spores. Their values in `r26/plan.yaml` stand.
+
+Round 26 greens: NF 90, SMK 60
