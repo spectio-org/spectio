@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-28T17:43:57Z",
+  "updated_at": "2026-12-28T17:45:14Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2970,10 +2970,10 @@
     },
     "G3-CHECK-NOTES-UI": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-28T17:43:57Z",
-      "finished_at": null,
+      "finished_at": "2026-12-28T17:45:14Z",
       "outputs": [],
       "notes": ""
     }
