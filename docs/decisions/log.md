@@ -2378,3 +2378,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Three lots admitted, none needing the cluster: G3-ROUNDS-SETUP (new), G6-RUNNER-PATH and G3-SMK-VERSION-PROPOSAL (proposed earlier). G3-SET-RESOURCES-RESUME is rejected: already built. The order of the rounds does not change, and no round waits for these lots.
 - **Why.** `login1` is still out of reach, so nothing was ready. The five plans hold 29 preparation steps and several server settings written as prose; done by hand, they would take hours from the runs, which must all start before 31 December, 12:00.
 - **Where.** [Steering review 2026-12-28 17:05](../reviews/steering-2026-12-28-1705.md), inbox #276.
+
+## 2026-12-28 — Steering 18:00: a plan for the 12 off-catalog pipelines no round retries, and three product gaps (assumed: steering)
+
+- **Decided.** Four lots admitted, none needing the cluster: G4-OFFCATALOG-REST and G4-SHORT-COMMIT (new), G6-RUNNER-INSPECT and G3-CHECK-NOTES-UI (proposed earlier). The order of the rounds does not change, and no round waits for these lots.
+- **Why.** `login1` is still out of reach, so nothing was ready. Round 28 retries 8 of the 20 red off-catalog pipelines; the other 12 were in no plan, so G4's 100 % could not be reached. A launch from an abbreviated commit fails, as read in the code by G3-ROUNDS-SETUP.
+- **Where.** [Steering review 2026-12-28 18:00](../reviews/steering-2026-12-28-1800.md), inbox #276.
