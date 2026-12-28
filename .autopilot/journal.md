@@ -1425,3 +1425,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-28 18:01 lot steer (opus): steer (nothing ready), cost $1.9765862000000003
 - 2026-12-28 18:12 lot G4-OFFCATALOG-REST (sonnet): done, cost $2.4411606
 - 2026-12-28 18:17 lot G4-SHORT-COMMIT (sonnet): done, cost $0.6565723
+- 2026-12-28 18:43 lot G6-RUNNER-INSPECT (sonnet): done, cost $1.8514683
