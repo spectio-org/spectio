@@ -1428,3 +1428,58 @@ Round 21 follow-up greens: NF 67, SMK 52
 **Limits.** For about ten minutes the server had 8 runs, above the limit of 5: two drivers counted only heads, and a run that prepares its environments has none. The three newest were cancelled and relaunched, and the driver now counts active runs from the API. Files on `/scratch`: 7,429,121 before the first launch and 7,921,692 halfway, both under 10 million.
 
 Round 22 greens: NF 67, SMK 55
+
+### Round 23 results
+
+!!! info "2026-12-27 to 2026-12-28 · `login1`, partition `htc-el10`, account `datasci` · server at commit `7bb8ca6b` · Nextflow 26.10.4 · the 30 rows of `r23/plan.yaml`, driver `rounds/drive_plan.py`, at most 10 runs at once"
+    New whole Nextflow pipelines. 21:06 to 03:19 CET (6 h 13 min), reruns included. Entries under `/scratch/tweber`: 9,628,569 before, 10,623,972 halfway, 11,379,209 after (limit 13 million). Every try is in `tests/pipelines/real/r23/results.jsonl`: the driver's lines, plus one line built from the server's API for each of the rows 301, 302, 303, 305 and 306, whose successful run has no driver line. Jobs counts the tasks submitted by the last run.
+
+| n | pipeline | tries | result | min | jobs | last run | note |
+|---|---|---|---|---|---|---|---|
+| 301 | phac-nml/typingQC 1.0.3 | 2 | **succeeded** | 1 | 10 | `run_01MAWJ66BZPYG5DSWSSZHYSV5E` |  |
+| 302 | phac-nml/arboratornf 0.9.2 | 2 | **succeeded** | 1 | 9 | `run_01MAWJ8V1DWT0ZZZK2BME04T02` |  |
+| 303 | phac-nml/gasnomenclature 0.9.2 | 2 | **succeeded** | 2 | 10 | `run_01MAWJ8XZE52PM134PX9209607` |  |
+| 304 | phac-nml/fastmatchirida 0.6.0 | 1 | **succeeded** | 11 | 9 | `run_01MAWJKY49AQZS0CWW3GEP44FY` |  |
+| 305 | phac-nml/metadatatransformation 1.4.2 | 1 | **succeeded** | 0 | 2 | `run_01MAWJ11V7PJ1JK6RJ7FHT5FF2` |  |
+| 306 | phac-nml/speciesabundance 2.3.0 | 1 | **succeeded** | 2 | 24 | `run_01MAWJ14QEZ6BXRBAQN0PE3ASG` |  |
+| 307 | phac-nml/staramrnf 0.4.1 | 1 | **succeeded** | 13 | 11 | `run_01MAWJMKBFSGM1W8NM5EFX0HZZ` |  |
+| 308 | qbic-pipelines/vcftocounts 2.1.0 | 1 | **succeeded** | 15 | 6 | `run_01MAWJQMZTQGNTE9R350CJB3G8` |  |
+| 309 | qbic-pipelines/variantconsensus 1.0.0 | 1 | **succeeded** | 14 | 9 | `run_01MAWJSNJ1T9FG5YF73GSMGMHR` |  |
+| 310 | qbic-pipelines/vcftomaf 1.2.1 | 1 | **succeeded** | 18 | 8 | `run_01MAWJSQH8KXB5TKC2C6EJJFHX` |  |
+| 311 | phac-nml/cditoxins v0.1.0 | 3 | failed | 3 | 0 | `run_01MAX32NYASGHQ0SM2CBDWSREM` | test profile and samplesheet |
+| 312 | sanger-tol/nfmicrofinder 1.0.1 | 1 | **succeeded** | 17 | 4 | `run_01MAWJZZQNZJ52CTZH3M56868Q` |  |
+| 313 | sanger-tol/variantcomposition 1.0.1 | 1 | **succeeded** | 17 | 74 | `run_01MAWK7PJ64X9NDDTFV6QS97DS` |  |
+| 314 | nf-core/funcprofiler 1.0.0 | 2 | **succeeded** | 15 | 13 | `run_01MAWQZ2MSNAJDNRDK2Z96ZF36` | config stub added |
+| 315 | nf-core/rnastructurome 1.1.0 | 1 | **succeeded** | 24 | 52 | `run_01MAWKGR7NHHHXZ37CE4H0WR9B` |  |
+| 316 | nf-core/proteinannotator 1.2.0 | 2 | **succeeded** | 12 | 47 | `run_01MAWR8YYW4RAMQM1K2BQ800NT` | config stub added |
+| 317 | nf-core/variantbenchmarking 1.6.1 | 1 | failed | 7 | 0 | `run_01MAWKKEVKEZ2N48Z11QQY48Q3` | plan values |
+| 318 | nf-core/diseasemodulediscovery 1.0.0 | 3 | failed | 10 | 16 | `run_01MAWTQSWC6JTV3AQ571Y2F08M` | `NXF_SYNTAX_PARSER: v2` |
+| 319 | nf-core/createtaxdb 3.2.0 | 2 | **succeeded** | 18 | 32 | `run_01MAWRZ92ZTAWDGMK1XD8P83TJ` | config stub added |
+| 320 | nf-core/viralmetagenome 1.2.0 | 3 | **succeeded** | 18 | 288 | `run_01MAX60Q5JY99NXH63C98MDDTF` | rerun alone after the head hung on the thread limit |
+| 321 | nf-core/longraredisease 1.0.0 | 2 | **succeeded** | 45 | 46 | `run_01MAWSPFGF5JK6SBHBC77C8MHW` | config stub added |
+| 322 | nf-core/genomeassembler 2.0.1 | 3 | failed | 6 | 22 | `run_01MAX3KCKMWHV6XM0DX8E4N1WH` | config stub added, then a plain rerun |
+| 323 | nf-core/variantprioritization 1.0.0 | 1 | **succeeded** | 43 | 19 | `run_01MAWNT0GK2NC9JDSNBQ0X2AS4` |  |
+| 324 | nf-core/tumourevo 1.0.0 | 1 | failed | 42 | 66 | `run_01MAWNTAVHPTD6RH6GXP2XK7XQ` |  |
+| 325 | nf-core/hadge 1.0.0 | 1 | **succeeded** | 21 | 103 | `run_01MAWQ6C7H7EG4RB72JC1ZCJHB` |  |
+| 326 | nf-core/references 0.1 | 2 | failed | 7 | 0 | `run_01MAWWQ3D5WF07TJ1GPC5A2K7K` | `NXF_SYNTAX_PARSER: v2` |
+| 327 | nf-core/rnadnavar 1.0.0 | 2 | **succeeded** | 30 | 120 | `run_01MAWX4GAFKFFTGVMN76WBTT0T` | config stub added |
+| 328 | nf-core/drop 1.0.0 | 2 | **succeeded** | 32 | 134 | `run_01MAX0DGQPAYKVHQYPPX0G720C` | plain rerun |
+| 329 | nf-core/rangeland 1.0.0 | 1 | failed | 13 | 5 | `run_01MAWT09FWJ1D5Z2M42NGQNBCS` |  |
+| 330 | nf-core/raredisease 4.0.0 | 1 | **succeeded** | 121 | 719 | `run_01MAWW94XXPY8V54RYN67KZGB1` |  |
+
+**What the round shows.**
+
+- 23 of 30 rows ended `succeeded`. In each, the engine's log shows submitted tasks, more than `MultiQC`, and no ignored error. Nextflow whole-pipeline greens go from 67 to 90.
+- **`login1` caps the threads of one user** (`pids.max` read as 1,000 during the round). With 10 Nextflow heads alive, JVMs failed with `pthread_create failed (EAGAIN)`: `drop` (green on a rerun), `diseasemodulediscovery`, and `viralmetagenome`, whose head then hung without exiting (cancelled, green on a rerun). Run fewer than 10 heads at once, or watch the thread count.
+- **A 0-byte image in the cache is reused.** See `genomeassembler` below and the inbox.
+- **Faults of the round's own setup**, each rerun: a config folder writable by group, missing per-pipeline files under `custom_config_base`.
+
+**Why the others failed.**
+
+- **Needs a change upstream:** `cditoxins`, the test profile and its samplesheet use paths relative to the launch folder.
+- **Site or Spectio:** `genomeassembler`, `FLYE_HIFI` exit 255, `could not open image`: the cached SIF of its container is 0 bytes (dated 2026-12-10). `diseasemodulediscovery`, last try stopped by the thread limit after a missing config stub and a parser error; three tries used.
+- **Settings, next try:** `variantbenchmarking`, `params.fasta` and `params.fai` are required; its test names a genome (GRCh37) and the two were not filled.
+- **Cause in the pipeline's or a tool's code, not fixed here:** `tumourevo`, `SPARSE_SIGNATURES` stops in R (`if (K < 2)`: missing value). `references`, `Invalid workflow publish statement` with the default parser, then `nextflow config -flat` fails with parser `v2`.
+- **Cause not found:** `rangeland`, `UNTAR_DEM` exits 126 with `.command.run: Permission denied`.
+
+Round 23 greens: NF 90, SMK 55

@@ -3462,3 +3462,10 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Options:** (a) replace them with neutral names in the demo and the tests, and leave the dated notes and the history; (b) leave everything.
 - **Recommendation:** (a), one small lot, no behaviour change.
 - **State:** open.
+
+### #281 · A 0-byte image in the cache is reused by every later run (lot G3-R23-RUN, 2026-12-28)
+
+- **What:** round 23's `genomeassembler` failed three times in `FLYE_HIFI` with `could not open image`. The SIF of that container under the image cache on `/scratch` is 0 bytes, dated 2026-12-10, so every run that asks for it fails the same way. It was not deleted: deleting on `/scratch` needs your OK.
+- **Options:** (a) let a small lot make the pre-pull treat an empty cached image as absent and pull it again, and delete this one file now; (b) only delete the file; (c) leave it.
+- **Recommendation:** (a). The code part is queued as the proposed lot `G3-EMPTY-IMAGE`; the file waits for your OK.
+- **State:** open (deletion reserved to you).
