@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-28T02:27:07Z",
+  "updated_at": "2026-12-28T02:27:13Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2817,10 +2817,10 @@
     },
     "G3-CLASSIFY-KIND": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-27T19:50:22Z",
-      "finished_at": null,
+      "finished_at": "2026-12-28T02:27:13Z",
       "outputs": [],
       "notes": ""
     }
