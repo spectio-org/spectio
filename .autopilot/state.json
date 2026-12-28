@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-28T14:35:09Z",
+  "updated_at": "2026-12-28T14:35:26Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2875,6 +2875,15 @@
       "attempts": 0,
       "started_at": "2026-12-28T08:04:02Z",
       "finished_at": "2026-12-28T14:35:09Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-SMK-CAND-MORE": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-28T14:35:26Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
