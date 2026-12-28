@@ -1,0 +1,427 @@
+# Launch plan of corpus round 29, the Nextflow rows round 26 left (G3-R29-PLAN, 2026-12-28). Plan only; nothing ran.
+# Same n as r26/plan.yaml: the 22 rows not launched and the second tries 345-349, 352, 354. Order: ready and short, then fixed, then risky.
+# Checked 2026-12-28 with `gh api` and `curl`: nextflow_schema.json required params, the test profile, the URLs it and its samplesheets
+# name (first 25 per sheet). Image tags were not asked again: r26/plan.yaml asked each registry on 2026-12-27.
+# No per-pipeline file under custom_config_base is needed (the include is commented out where it exists); the driver writes nfcore_custom.config.
+# Run with --data /scratch/tweber/spectio-t1/r29/data, `umask 022`, after each row's `prepare`. Commands marked [to be validated] were not tried.
+# Stop at 100 Nextflow greens. Rows marked long (363, 364, 365, 369) follow the maintenance rule of hundred-rules.md.
+server:
+- 'engine Nextflow 25.10.4 installed beside the default on the corpus server, for row 353 (handoff-G3-R26-RUN: the dist is on the server); no restart if computes.toml already lists it [to be validated]'
+plan:
+- n: 370
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: phac-nml/fetchdatairidanext
+  version: 1.3.4
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  params:
+    max_memory: 4.GB
+    max_time: 2.h
+  source: https://github.com/phac-nml/fetchdatairidanext/blob/1.3.4/conf/test.config
+  why: 3 small downloads of public reads; params already raise the 1 GB cap [ready]
+- n: 359
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: qbic-pipelines/rnadeseq
+  version: '2.6'
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/qbic-pipelines/rnadeseq/blob/2.6/conf/test.config
+  why: DESeq2 report from a counts table, 3 processes; the 9 test files answer [ready]
+- n: 358
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: qbic-pipelines/createpanelofnormals
+  version: 1.1.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/qbic-pipelines/createpanelofnormals/blob/1.1.0/conf/test.config
+  why: Mutect2 on chr21 CRAMs named in the repository samplesheet, all URLs answer [ready]
+- n: 349
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/ensembldownload
+  version: 3.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/sanger-tol/ensembldownload/blob/3.0.0/conf/test.config
+  why: 'second try: the first ended with SLURM NODE_FAIL; plain rerun [ready]'
+- n: 348
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/sequencecomposition
+  version: 1.3.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/sanger-tol/sequencecomposition/blob/1.3.0/conf/test.config
+  why: 'second try: the first ended with SLURM NODE_FAIL; plain rerun [ready]'
+- n: 341
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/viralintegration
+  version: 0.1.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/nf-core/viralintegration/blob/0.1.1/conf/test.config
+  why: chr18 reference and HPV16; samplesheet and reads answer [ready]
+- n: 343
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/hgtseq
+  version: 1.1.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    apptainer.registry = 'quay.io'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/nf-core/hgtseq/blob/1.1.0/conf/test.config
+  why: sarscov2 Kraken database, small human reference; quay.io registry set in the overlay [ready]
+- n: 356
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: CDCgov/tick_surveillance
+  version: v2.0.15
+  software: apptainer
+  test_profile: test,singularity
+  config: |
+    apptainer.pullTimeout = '2h'
+    singularity.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/CDCgov/tick_surveillance/blob/v2.0.15/conf/test.config
+  why: FASTQ and metadata table in the repository [ready]
+- n: 361
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/curationpretext
+  version: 1.6.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 10.GB, time: 2.h ]
+  source: https://github.com/sanger-tol/curationpretext/blob/1.6.1/conf/test.config
+  why: subset CRAM and reads from the Sanger test store, all answer [ready]
+- n: 342
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/circdna
+  version: 1.1.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/nf-core/circdna/blob/1.1.0/conf/test.config
+  why: small genome and FASTQ, all URLs answer; long chain of tools [ready]
+- n: 344
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: nf-core/hicar
+  version: 1.0.0
+  software: apptainer
+  test_profile: test,singularity
+  config: |
+    apptainer.pullTimeout = '2h'
+    singularity.pullTimeout = '2h'
+    process { withName: '.*GUNZIP.*' { container = 'https://depot.galaxyproject.org/singularity/ubuntu:20.04' } }
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/nf-core/hicar/blob/1.0.0/conf/test.config
+  why: chr22 test data, all URLs answer; long chain, GUNZIP image replaced in the overlay [ready]
+- n: 367
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: EBI-Metagenomics/mgnifams
+  version: 4.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 32.GB, time: 2.h ]
+  source: https://github.com/EBI-Metagenomics/mgnifams/blob/4.0.0/conf/test.config
+  why: 60 processes on a small FASTA; steps ask up to 26 GB, within the 32 GB cap of the row [ready]
+- n: 366
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: EBI-Metagenomics/raw-reads-analysis-pipeline
+  version: v6.0.0
+  software: apptainer
+  test_profile: test,singularity
+  config: |
+    apptainer.pullTimeout = '2h'
+    singularity.pullTimeout = '2h'
+  source: https://github.com/EBI-Metagenomics/raw-reads-analysis-pipeline/blob/v6.0.0/conf/test.config
+  why: mini databases are in the repository (83 MB tree) [ready]
+- n: 363
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/blobtoolkit
+  version: 0.11.3
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  source: https://github.com/sanger-tol/blobtoolkit/blob/0.11.3/conf/test.config
+  why: subset assembly; databases from the Sanger test store, all answer; long [ready]
+- n: 364
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/genomeassembly
+  version: 1.2.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  source: https://github.com/sanger-tol/genomeassembly/blob/1.2.1/conf/test.config
+  why: small beetle set, all URLs answer; long, 6 h cap [ready]
+- n: 365
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/metagenomeassembly
+  version: 2.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/sanger-tol/metagenomeassembly/blob/2.0.0/conf/test.config
+  why: test databases from the Sanger store; long [ready]
+- n: 354
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: CDCgov/mva
+  version: v2.5.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/CDCgov/mva/blob/v2.5.0/conf/test.config
+  params:
+    platform: illumina
+  why: 'second try: --platform is required and the test profile leaves it empty; the test reads are Illumina [fixed: params.platform=illumina]'
+- n: 352
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: rki-mf1/omnifluss
+  version: v0.4.1
+  software: apptainer
+  test_profile: INV_test_default,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/rki-mf1/omnifluss/blob/v0.4.1/tests/default.nf.test
+  params:
+    input: https://github.com/rki-mf1/omnifluss_data/raw/INV_illumina/samplesheets/sample_sheet.ENA.csv
+    fastp_adapter_fasta: https://github.com/rki-mf1/omnifluss_data/raw/INV_illumina/NexteraTransposase.fasta
+    reference_selection: kma
+    reference_selection_db: $DATA/omnifluss/segment_db
+    consensus_mincov: 5
+    skip_taxonomic_filtering: true
+    skip_report: false
+    reporting_additional_information: https://github.com/rki-mf1/omnifluss_data/raw/INV_illumina/json/valid_reporting_additional_info.json
+  prepare:
+  - 'mkdir -p /scratch/tweber/spectio-t1/r29/data/omnifluss && curl -fsSL --retry 5 https://github.com/rki-mf1/omnifluss_data/raw/INV_illumina/databases/segment_db/ena_segment_db.tar.gz | tar xzf - -C /scratch/tweber/spectio-t1/r29/data/omnifluss && ls /scratch/tweber/spectio-t1/r29/data/omnifluss/segment_db [to be validated: the folder name is the one the test uses]'
+  why: 'second try: the test profile sets no input and assets/samplesheet.csv holds placeholders; values are those of tests/default.nf.test (profile INV_test_default) [fixed: the pipeline''s own test input, profile and segment database]'
+- n: 347
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/busco
+  version: 0.3.5
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/sanger-tol/busco/blob/0.3.5/conf/test.config
+  params:
+    busco_db: $DATA/busco_db
+  prepare:
+  - mkdir -p /scratch/tweber/spectio-t1/r29/data/busco_db/lineages && curl -fsSL --retry 5 https://busco-data.ezlab.org/v5/data/lineages/lepidoptera_odb12.2026-05-22.tar.gz | tar xzf - -C /scratch/tweber/spectio-t1/r29/data/busco_db/lineages (360 MB; answered 200 from the Mac, from login1 [to be validated])
+  why: 'second try: a compute node does not reach the BUSCO data host; taxid 988087, mode latest, odb12 gives lepidoptera_odb12 [to be validated in the GETLINEAGEODBS log], given beforehand through busco_db (offline) [fixed: lineage downloaded beforehand, params.busco_db]'
+- n: 362
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/genomenote
+  version: 3.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  source: https://github.com/sanger-tol/genomenote/blob/3.0.0/conf/test.config
+  why: 'public assembly and reads answer; calls web APIs (BlobToolKit, ENA and others) from compute nodes [risky: web APIs reached from a compute node]'
+- n: 353
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: rki-mf1/omnifluss_downstream
+  version: v0.3.3
+  software: apptainer
+  test_profile: test,apptainer,CVD
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+    process { withName: '.*NEXTCLADE_POSTPROCESSING.*' { container = 'quay.io/biocontainers/pandas:2.2.1' } }
+  engine_version: 25.10.4
+  source: https://github.com/rki-mf1/omnifluss_downstream/blob/v0.3.3/conf/test.config
+  params:
+    input: $DATA/omnifluss_downstream/samplesheet.csv
+  prepare:
+  - mkdir -p /scratch/tweber/spectio-t1/r29/data/omnifluss_downstream && cd /scratch/tweber/spectio-t1/r29/data/omnifluss_downstream && curl -fsSLO https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/genomics/sarscov2/genome/genome.fasta && printf 'sample,fasta\nMT192765,%s\n' "$PWD/genome.fasta" > samplesheet.csv [to be validated]
+  why: 'the test profile points at a FASTQ samplesheet but the input schema wants sample,fasta, and no pathogen is chosen: one SARS-CoV-2 genome of test-datasets and the CVD profile; needs Nextflow below 26.04.6 [risky: our own one-genome samplesheet; Nextclade dataset downloaded at run time]'
+- n: 345
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: phac-nml/legiovue
+  version: 0.4.2
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+  source: https://github.com/phac-nml/legiovue/blob/0.4.2/conf/test.config
+  prepare:
+  - 'POST once; if it fails again with ''not fetched: timed out after 300 s'', fill the server''s cache by hand and POST again: `(umask 077; mkdir -p <server data dir>/pipelines/github.com/phac-nml/legiovue; git clone --depth 1 --branch 0.4.2 -- https://github.com/phac-nml/legiovue.git <server data dir>/pipelines/github.com/phac-nml/legiovue/0.4.2)` [to be validated]'
+  why: 'second try: the fetch of the repository (186 MB of files) passed 300 s; reads and Kraken database are in it [risky: fetch limit]'
+- n: 346
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: phac-nml/vira
+  version: 2.0.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 2, memory: 8.GB, time: 2.h ]
+  source: https://github.com/phac-nml/vira/blob/2.0.0/conf/test.config
+  prepare:
+  - 'POST once; if it fails again with ''not fetched: timed out after 300 s'', fill the server''s cache by hand and POST again: `(umask 077; mkdir -p <server data dir>/pipelines/github.com/phac-nml/vira; git clone --depth 1 --branch 2.0.0 -- https://github.com/phac-nml/vira.git <server data dir>/pipelines/github.com/phac-nml/vira/2.0.0)` [to be validated]'
+  why: 'second try: the fetch of the repository (112 MB of files) passed 300 s; reads, model and reference are in it [risky: fetch limit]'
+- n: 357
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: UPHL-BioNGS/walkercreek
+  version: v.4.1.0
+  software: apptainer
+  test_profile: test,singularity
+  config: |
+    apptainer.pullTimeout = '2h'
+    singularity.pullTimeout = '2h'
+  source: https://github.com/UPHL-BioNGS/walkercreek/blob/v.4.1.0/conf/test.config
+  prepare:
+  - 'POST once; if it fails again with ''not fetched: timed out after 300 s'', fill the server''s cache by hand and POST again: `(umask 077; mkdir -p <server data dir>/pipelines/github.com/UPHL-BioNGS/walkercreek; git clone --depth 1 --branch v.4.1.0 -- https://github.com/UPHL-BioNGS/walkercreek.git <server data dir>/pipelines/github.com/UPHL-BioNGS/walkercreek/v.4.1.0)` [to be validated]'
+  why: 'influenza reads named by SRA accession (bin/sra_test.csv), downloaded at run time; 141 MB of files to fetch [risky: SRA download; fetch may pass 300 s]'
+- n: 355
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: CDCgov/mycosnp-nf
+  version: v1.6.3
+  software: apptainer
+  test_profile: test,singularity
+  config: |
+    apptainer.pullTimeout = '2h'
+    singularity.pullTimeout = '2h'
+  env:
+    NXF_SYNTAX_PARSER: v1
+  source: https://github.com/CDCgov/mycosnp-nf/blob/v1.6.3/conf/test.config
+  prepare:
+  - 'POST once; if it fails again with ''not fetched: timed out after 300 s'', fill the server''s cache by hand and POST again: `(umask 077; mkdir -p <server data dir>/pipelines/github.com/CDCgov/mycosnp-nf; git clone --depth 1 --branch v1.6.3 -- https://github.com/CDCgov/mycosnp-nf.git <server data dir>/pipelines/github.com/CDCgov/mycosnp-nf/v1.6.3)` [to be validated]'
+  why: 'bacterial-sized reference, all URLs answer; 932 MB of files to fetch [risky: fetch limit]'
+- n: 368
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: CCBR/CHAMPAGNE
+  version: v0.7.2
+  software: apptainer
+  test_profile: test,singularity
+  config: |
+    apptainer.pullTimeout = '2h'
+    singularity.pullTimeout = '2h'
+  source: https://github.com/CCBR/CHAMPAGNE/blob/v0.7.2/conf/test.config
+  why: 'yeast ChIP-seq, all URLs answer; its own template, not nf-core: the parser and the site configs are untried [risky: non-nf-core template]'
+- n: 369
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: Plant-Food-Research-Open/genepal
+  version: 1.0.1
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 15.GB, time: 2.h ]
+  source: https://github.com/Plant-Food-Research-Open/genepal/blob/1.0.1/conf/test.config
+  why: 'minimal assembly, URLs answer; BRAKER is heavy [risky: BRAKER heavy and long]'
+- n: 360
+  wave: 29
+  kind: pipeline
+  engine: nextflow
+  location: sanger-tol/ear
+  version: 0.8.0
+  software: apptainer
+  test_profile: test,apptainer
+  config: |
+    apptainer.pullTimeout = '2h'
+    process.resourceLimits = [ cpus: 4, memory: 10.GB, time: 2.h ]
+  source: https://github.com/sanger-tol/ear/blob/0.8.0/.github/workflows/ci.yml
+  params:
+    input: $DATA/ear/test.yaml
+  prepare:
+  - mkdir -p /scratch/tweber/spectio-t1/r29/data/ear && cd /scratch/tweber/spectio-t1/r29/data/ear && curl -fsSL --retry 5 https://tolit.cog.sanger.ac.uk/test-data/resources/treeval/TreeValTinyData.tar.gz | tar xzf - && for s in hap all_hap; do cp TreeValTinyData/assembly/draft/grTriPseu1.fa TreeValTinyData/assembly/draft/grTriPseu1-$s.fa; done && curl -fsSL --retry 5 https://tolit.cog.sanger.ac.uk/test-data/resources/ear/EAR_merquryfk_input.tar.gz | tar xzf - && mv EAR_merquryfk_input TreeValTinyData/genomic_data/pacbio/ [to be validated]
+  - curl -fsSL https://raw.githubusercontent.com/sanger-tol/ear/0.8.0/assets/test.yaml | sed 's#/home/runner/work/ear/ear#/scratch/tweber/spectio-t1/r29/data/ear#g' > /scratch/tweber/spectio-t1/r29/data/ear/test.yaml; check that no /home/runner path is left [to be validated]
+  why: 'assets/test.yaml holds paths of the GitHub runner: the data the CI downloads is fetched and the paths rewritten; it then runs two pipelines inside tasks [risky: nested Nextflow runs; 1.7 GB of test data]'
+left_out:
+- location: CDCgov/ngsqi-spores
+  reason: the test profile reads two FASTQ files under /scicomp on the CDC cluster (assets/samplesheets/read_samplesheet.csv), none is in the repository, and input_check stops when one is missing; reference_samplesheet_local.csv names /scicomp paths too. Green needs test data from upstream.
