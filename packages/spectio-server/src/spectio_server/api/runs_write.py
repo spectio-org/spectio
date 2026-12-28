@@ -242,6 +242,11 @@ def check_engine_version(request: Request, chosen: Chosen, engine: str, version:
     if version not in offered:
         listed = ", ".join(offered) or "none"
         raise Invalid("engine_version", f"the compute offers {engine} {listed}, not {version}")
+    if engine == "snakemake" and version != installed and not chosen.runs_snakemake(version):
+        raise Invalid(
+            "engine_version",
+            f"the compute names no command for Snakemake {version}, which is not the installed one",
+        )
     numbers = re.match(r"(\d+)\.(\d+)", version)
     if numbers is None or tuple(map(int, numbers.groups())) < ENGINE_FLOORS[engine]:
         floor = ".".join(map(str, ENGINE_FLOORS[engine]))

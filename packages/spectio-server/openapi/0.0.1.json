@@ -993,6 +993,36 @@
         "title": "Compute",
         "type": "object"
       },
+      "ComputeEngineVersions": {
+        "properties": {
+          "nextflow": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nextflow",
+            "type": "array"
+          },
+          "snakemake": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Snakemake",
+            "type": "array"
+          },
+          "snakemake_cmds": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Snakemake Cmds",
+            "type": "object"
+          }
+        },
+        "title": "ComputeEngineVersions",
+        "type": "object"
+      },
       "ComputeItem": {
         "description": "One compute of `GET /computes` (#408, api \u00a75.13): a built-in or one of the file's;\n`usable: false` with its reason, such as a SLURM one on a local server.",
         "properties": {
@@ -1007,25 +1037,12 @@
           "engine_versions": {
             "anyOf": [
               {
-                "additionalProperties": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                "propertyNames": {
-                  "enum": [
-                    "nextflow",
-                    "snakemake"
-                  ]
-                },
-                "type": "object"
+                "$ref": "#/components/schemas/ComputeEngineVersions"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Engine Versions"
+            ]
           },
           "etag": {
             "title": "Etag",

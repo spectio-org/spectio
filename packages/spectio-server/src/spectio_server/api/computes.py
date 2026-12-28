@@ -65,6 +65,11 @@ class Chosen:
         listed = getattr(self.compute.engine_versions, engine, []) if self.compute else []
         return list(dict.fromkeys([v for v in (installed, *(listed or [])) if v]))
 
+    def runs_snakemake(self, version: str) -> bool:
+        """Whether the compute has a command of its own for this Snakemake version."""
+        versions = self.compute.engine_versions if self.compute else None
+        return versions is not None and version in versions.snakemake_cmds
+
 
 # --- Migration of environments.toml, on the first read ---------------------------------------
 

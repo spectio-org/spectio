@@ -83,24 +83,46 @@ def _rule_texts(root: Path) -> Iterator[str]:
                     return
 
 
-def propose_engine_version(root: Path, installed: str, offered: Sequence[str]) -> str | None:
-    """The Snakemake version the pipeline at `root` parses on, when the installed one is not such
-    a version: the newest of `offered` that satisfies what the rule files ask (`min_version`,
-    and the known incompatibility above). None when the installed one will do, or none does."""
+@dataclass(frozen=True)
+class Needs:
+    """What a pipeline's rule files ask of Snakemake: `min_version`, and the known
+    incompatibility above."""
+
+    low: tuple[int, ...] = ()
+    high: tuple[int, ...] | None = None
+
+    def parses(self, version: str) -> bool:
+        number = _numbers(version)
+        return number >= self.low and (self.high is None or number <= self.high)
+
+    def words(self) -> str:
+        def dotted(numbers: tuple[int, ...]) -> str:
+            return ".".join(map(str, numbers))
+
+        said = [f"{dotted(self.low)} or later"] if self.low else []
+        if self.high is not None:
+            said.append(f"{dotted(self.high)} or older")
+        return " and ".join(said)
+
+
+def snakemake_needs(root: Path) -> Needs:
     low: tuple[int, ...] = ()
     high: tuple[int, ...] | None = None
     for text in _rule_texts(root):
         low = max([low, *(_numbers(v) for v in _MIN_VERSION.findall(text))])
         if _OWN_RESOURCES.search(text):
             high = _LAST_OWN_RESOURCES
+    return Needs(low, high)
 
-    def parses(version: str) -> bool:
-        number = _numbers(version)
-        return number >= low and (high is None or number <= high)
 
-    if parses(installed):
+def propose_engine_version(root: Path, installed: str, offered: Sequence[str]) -> str | None:
+    """The Snakemake version the pipeline at `root` parses on, when the installed one is not such
+    a version: the newest of `offered` that satisfies what the rule files ask. None when the
+    installed one will do, or none does."""
+    needs = snakemake_needs(root)
+    if needs.parses(installed):
         return None
-    return max((v for v in offered if parses(v)), key=_numbers, default=None)
+    return max((v for v in offered if needs.parses(v)), key=_numbers, default=None)
 
 
 def check_engine(engine: str, cmd: str | None = None) -> EngineInfo:

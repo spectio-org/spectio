@@ -46,7 +46,12 @@ from spectio.config import Settings
 from spectio.environments import PROFILE
 from spectio.gitfetch import GIT_TIMEOUT_S, OutputTooLarge
 from spectio.gitfetch import head_commit as head_commit  # re-exported: launch and Resume
-from spectio.runner.engines import EngineError, check_engine
+from spectio.runner.engines import (
+    EngineError,
+    check_engine,
+    propose_engine_version,
+    snakemake_needs,
+)
 from spectio.runner.rundir import MAIN_SCRIPT, private_dir
 from spectio_server.api import git_guard
 from spectio_server.api.inputs import detect as detect_inputs
@@ -761,6 +766,29 @@ def check_of(root: Path, engine_version: str | None) -> dict[str, Any] | None:
     return report
 
 
+def engine_proposal(request: Request, root: Path) -> dict[str, Any] | None:
+    """Inspect's `engine_proposal` (api §5.14): when the installed Snakemake does not parse the
+    pipeline, what it needs and, for each usable compute, the newest version that compute runs
+    which does (null: it runs none). None when the installed one parses it, or is unknown."""
+    from spectio_server.api.computes import computes_view  # computes imports this module
+
+    installed = request.app.state.engine_versions().get("snakemake")
+    needs = _optional(snakemake_needs, root)
+    if installed is None or needs is None or needs.parses(installed):
+        return None
+    try:
+        entries = computes_view(request)[1]
+    except Problem:  # the computes are unreachable: advice only, never a refusal
+        return None
+    found: dict[str, str | None] = {}
+    for compute, _, usable, _ in entries:
+        if usable:
+            versions = compute.engine_versions
+            runs = list(versions.snakemake_cmds) if versions else []
+            found[compute.name] = propose_engine_version(root, installed, runs)
+    return {"needs": needs.words(), "computes": found}
+
+
 def readme_of(root: Path) -> str | None:
     """The pipeline's README at its root, as text, when it is at most MAX_README bytes."""
     for name in README_NAMES:
@@ -1146,6 +1174,7 @@ def inspect(
         "version_source": found.version_source,  # #400
         "engine_version": versions.get(found.engine) if found.engine else None,
         "engine_versions": versions,
+        "engine_proposal": engine_proposal(request, resolved.directory) if smk else None,
         # next-wave T4: the versions the pipeline declares it supports, as it writes them
         "engine_requirement": declared,
         # T1 review §7: the same in words — `!>=25.10.4` reads as `25.10.4 or later`
