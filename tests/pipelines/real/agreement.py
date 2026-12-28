@@ -88,11 +88,14 @@ def judge(verdict: str, result: str, cls: str) -> tuple[str, str]:
 
 
 def history_rows(path: Path) -> list[dict]:
-    """The rows of every record of a JSON-lines history file, in file order."""
+    """The rows of every record of a JSON-lines history file, in file order; module rows are
+    left out: their key names a module, not a whole pipeline."""
     rows: list[dict] = []
     for line in path.read_text().splitlines():
         record = json.loads(line)
         for r in record.get("rows", []):
+            if r.get("kind") == "module":
+                continue
             engine, _, name = r["key"].partition("/")
             rows.append({"engine": engine, "pipeline": name, "result": r.get("result", ""),
                          "class": r.get("class", ""), "at": record.get("at", "")})

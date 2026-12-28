@@ -3,12 +3,17 @@
 
   python3 collect_runs.py --server ... --json RUN... > rows.json
   python3 classify.py rows.json                 # classes, signatures, green rate
-  python3 classify.py rows.json --append        # also append one line to history.jsonl
+  python3 classify.py results.jsonl --append    # a round's results.jsonl as it is
   python3 classify.py rows.json --append --at 2026-12-15T08:01:00+01:00   # date it by the round
   python3 classify.py --table                   # Markdown table of the whole history
 
 Input is the row list `collect_runs.py --json` prints (keys used: engine, pipeline, result,
-failure, class, run_id). Classes: env (site, resources), container, spectio, pipeline, data;
+failure, class, run_id) or one round's results.jsonl (keys used: engine, state, location,
+failure, run_id, kind, module, wave, n, try): several lines of one row give one history row,
+the last one in the file. A module row keeps `"kind": "module"` in the history and its key names
+the module (`nextflow/<module>`, or
+`snakemake/snakemake/snakemake-wrappers/<wrapper>`); greens.py and `--table` count whole
+pipelines only. Classes: env (site, resources), container, spectio, pipeline, data;
 anything the rules do not match is `unclassified`. A class set by hand on the row wins.
 `--append` adds one line per collection to history.jsonl and prints `REGRESSION <pipeline>` for
 each pipeline that was green in the last collection that held it and is not green now.
@@ -92,28 +97,49 @@ def green_rate(rows: list[dict]) -> float:
     return sum(r.get("result") == "succeeded" for r in rows) / len(rows) if rows else 0.0
 
 
+def read_jsonl(path: Path) -> list[dict]:
+    """One round's results.jsonl as rows: `state` is the result, `location` the pipeline; several
+    lines of one row (same `wave` and `n`) give one row, the last line in the file; a module row
+    is named by its `module`."""
+    last: dict[tuple, dict] = {}
+    for line in path.read_text().splitlines():
+        if line.strip():
+            r = json.loads(line)
+            last[(r["wave"], r["n"])] = r
+    rows = []
+    for r in last.values():
+        row = {"engine": r["engine"], "pipeline": r["location"], "result": r.get("state"),
+               "failure": r.get("failure"), "run_id": r.get("run_id")}
+        if r.get("kind") == "module":
+            # a wrapper is keyed under its repository (the line's location), a module by its own name
+            repo = f"{r['location']}/" if r["engine"] == "snakemake" else ""
+            row["pipeline"], row["kind"] = repo + r["module"], "module"
+        rows.append(row)
+    return rows
+
+
+def _history_row(r: dict) -> dict:
+    """One row of a history line; a module row keeps its kind."""
+    out = {"key": f"{r.get('engine')}/{r.get('pipeline')}", "result": r.get("result"),
+           "class": classify(r), "signature": signature(r.get("failure")), "run_id": r.get("run_id")}
+    if r.get("kind") == "module":
+        out["kind"] = "module"
+    return out
+
+
 def entry_of(rows: list[dict], at: str | None = None) -> dict:
     """One history line: when, the green rate, and the classified rows."""
     return {
         "at": at or datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "green_rate": round(green_rate(rows), 3),
-        "rows": [
-            {
-                "key": f"{r.get('engine')}/{r.get('pipeline')}",
-                "result": r.get("result"),
-                "class": classify(r),
-                "signature": signature(r.get("failure")),
-                "run_id": r.get("run_id"),
-            }
-            for r in rows
-        ],
+        "rows": [_history_row(r) for r in rows],
     }
 
 
-def _greens(entry: dict) -> dict[str, bool]:
+def _greens(rows: list[dict]) -> dict[str, bool]:
     """Per pipeline: green when any of its rows in this collection succeeded."""
     out: dict[str, bool] = {}
-    for r in entry["rows"]:
+    for r in rows:
         out[r["key"]] = out.get(r["key"], False) or r["result"] == "succeeded"
     return out
 
@@ -122,27 +148,29 @@ def regressions(history: list[dict], new: dict) -> list[str]:
     """Pipelines green in the last earlier collection that held them and not green in `new`."""
     last: dict[str, bool] = {}
     for entry in history:
-        last.update(_greens(entry))
-    return sorted(k for k, green in _greens(new).items() if last.get(k) and not green)
+        last.update(_greens(entry["rows"]))
+    return sorted(k for k, green in _greens(new["rows"]).items() if last.get(k) and not green)
 
 
 def table(history: list[dict]) -> str:
     """Markdown table of the history: per collection, green pipelines by engine, failed runs by class.
 
     A pipeline is green when any of its rows succeeded; a cancelled run is not a failure.
+    Module rows are not whole pipelines: the table leaves them out of every count.
     """
     lines = [
         "| Date | Nextflow green | Snakemake green | Failed runs by class |",
         "|---|---|---|---|",
     ]
     for entry in history:
-        greens = _greens(entry)
+        rows = [r for r in entry["rows"] if r.get("kind") != "module"]
+        greens = _greens(rows)
         cells = []
         for engine in ("nextflow", "snakemake"):
             keys = [k for k in greens if k.split("/", 1)[0] == engine]
             cells.append(f"{sum(greens[k] for k in keys)}/{len(keys)}")
         counts: dict[str, int] = defaultdict(int)
-        for r in entry["rows"]:
+        for r in rows:
             if r["result"] == "failed":
                 counts[r["class"]] += 1
         by_class = ", ".join(f"{c} {counts[c]}" for c in (*CLASSES, "unclassified") if counts[c])
@@ -158,7 +186,8 @@ def read_history(path: Path) -> list[dict]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("rows", type=Path, nargs="?", help="JSON list printed by collect_runs.py --json")
+    ap.add_argument("rows", type=Path, nargs="?",
+                    help="the JSON list printed by collect_runs.py --json, or a round's results.jsonl")
     ap.add_argument("--history", type=Path, default=HISTORY)
     ap.add_argument("--append", action="store_true", help="append this collection to the history")
     ap.add_argument("--at", help="date of the collection (ISO 8601), default now")
@@ -169,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.rows is None:
         ap.error("rows is required unless --table is given")
-    rows = json.loads(args.rows.read_text())
+    rows = read_jsonl(args.rows) if args.rows.suffix == ".jsonl" else json.loads(args.rows.read_text())
     new = entry_of(rows, args.at)
     for row, out in zip(rows, new["rows"]):
         print(f"{out['key']}\t{row.get('result')}\t{out['class'] or '-'}\t{out['signature'] or '-'}")
