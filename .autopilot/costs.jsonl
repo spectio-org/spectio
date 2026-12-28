@@ -524,3 +524,4 @@
 {"at": 1798477017.176348, "usd": 0.8083492999999998, "kind": "lot", "step": "G3-SMK-VERSION-PROPOSAL"}
 {"at": 1798477279.275906, "usd": 1.9765862000000003, "kind": "steer", "step": "steer"}
 {"at": 1798477940.922584, "usd": 2.4411606, "kind": "lot", "step": "G4-OFFCATALOG-REST"}
+{"at": 1798478251.5063722, "usd": 0.6565723, "kind": "lot", "step": "G4-SHORT-COMMIT"}
