@@ -1,0 +1,66 @@
+# Preflight of r24, r27 and r30 (lot G3-SMK-PREFLIGHT, 2026-12-28): each row read at its revision with `gh api` against the
+# causes seen in rounds 22, 23 and 26. Nothing ran. `length` is a judgement from the test data and the environments.
+rows:
+- {n: 381, verdict: ready, length: short, note: '80 kB test data in repo, 5 conda envs; no cause found (contaminants download is not used with .test config)'}
+- {n: 382, verdict: ready, length: short, note: 'CI passed this month; 3 pinned envs; no cause found'}
+- {n: 383, verdict: ready, length: long, note: 'CI passed 2026-09; kraken decontamination downloads a viral DB (about 500 MB) from AWS, address answers'}
+- {n: 384, verdict: ready, length: long, note: 'CI passed this month; inputs laid out by prepare (by hand); 9 envs, threads 16'}
+- {n: 385, verdict: ready, length: long, note: 'CI passed 2026-09; test/mini data in repo (gaps.bed is 0 bytes by design [to be validated]); 8 envs'}
+- {n: 386, verdict: ready, length: long, note: 'CI passed 2026-07; 9 envs, two list the defaults channel'}
+- {n: 387, verdict: ready, length: short, note: 'CI passed 2026-06; 5 envs list the defaults channel'}
+- {n: 388, verdict: ready, length: short, note: 'CI passed 2026-07; example data in repo; numpy unpinned in environment.yml'}
+- {n: 389, verdict: ready, length: short, note: '.test sample sheet and reads resolve inside .test; the github() module and NCBI datasets need network in the head and jobs'}
+- {n: 390, verdict: risky, length: short, note: 'CI runs it with uv, never with conda; 5 small envs'}
+- {n: 391, verdict: ready, length: short, note: '10x test matrix answers a GET with a wget agent (HEAD is refused); CI passed 2026-10'}
+- {n: 392, verdict: ready, length: short, note: 'data simulated by SLiM; numpy is already in the engine environment'}
+- {n: 393, verdict: ready, length: long, note: 'PARTRIDGE submodule is fetched by Spectio; yeast genome over NCBI https answers (4 MB); 6 envs'}
+- {n: 394, verdict: ready, length: short, note: 'rules run in the engine environment with the engine packages of the row (pins [to be validated])'}
+- {n: 395, verdict: risky, length: short, note: 'Snakefile imports the repo''s own package (found from the Snakefile folder [to be validated]); prepare trains the models by hand'}
+- {n: 396, verdict: ready, length: short, note: 'engine packages set; test profile simulates genomes, so amrfinder and other tools are not needed'}
+- {n: 397, verdict: ready, length: short, note: 'one env, data in repo; old CI, defaults channel'}
+- {n: 398, verdict: ready, length: long, note: 'wrappers and 5 envs (defaults channel); db_dir already moved; no recent full CI run'}
+- {n: 399, verdict: ready, length: short, note: 'adapter file in the config is unused (do_adapter_removal false); no recent CI run'}
+- {n: 400, verdict: ready, length: long, note: 'db_dir already moved; BLAST DB downloaded at run time; no recent CI run'}
+- {n: 401, verdict: risky, length: long, note: 'kraken viral DB download; no recent CI run; freyja env uses defaults'}
+- {n: 402, verdict: risky, length: long, note: '8 envs; downloads nextclade, pangolin and kraken data; no recent CI run'}
+- {n: 403, verdict: ready, length: short, note: 'qc_rmarkdown (no conda) is not in the default target; no recent CI run'}
+- {n: 421, verdict: ready, length: short, note: 'all dependencies pinned, 2 MB data; 4 envs list defaults'}
+- {n: 422, verdict: ready, length: short, note: '6 MB data; the Wildcards import is in slurm/slurm_utils.py, which the workflow does not load'}
+- {n: 423, verdict: ready, length: short, note: 'genome over NCBI https answers (4 MB); reads simulated by rules'}
+- {n: 424, verdict: ready, length: short, note: 'CI pins snakemake below 9, no removed API found; one large env (mantid)'}
+- {n: 425, verdict: ready, length: short, note: '22 MB data in repo; 5 pinned envs; no recent CI run'}
+- {n: 426, verdict: ready, length: long, note: 'one env with pandas 1.3.4 pinned (scripts use pandas 1 APIs); threads 32; 107 MB data'}
+- {n: 427, verdict: ready, length: short, note: '3 envs (defaults channel); hisat2_index asks 36 threads; no recent CI run'}
+- {n: 428, verdict: ready, length: short, note: 'all dependencies pinned; no recent CI run'}
+- {n: 429, verdict: risky, length: long, note: 'test data is a submodule (fetched); indexes built by hand in prepare; 9 envs; no recent CI run'}
+- {n: 430, verdict: risky, length: long, note: '7 envs, loose pins and defaults channel; no recent CI run'}
+- {n: 431, verdict: risky, length: long, note: 'old iva env on the defaults channel; dummy human genome in repo; no recent CI run'}
+- {n: 432, verdict: risky, length: short, note: 'loose pins; no recent CI run'}
+- {n: 433, verdict: risky, length: long, note: '9 envs; grapetree env is python 3.6; schemas downloaded with curl; no recent CI run'}
+- {n: 434, verdict: risky, length: short, note: 'one loose env on defaults; no recent CI run'}
+- {n: 435, verdict: ready, length: long, note: 'CI passed this month; 230 MB data and 13 envs (many files on scratch)'}
+- {n: 436, verdict: risky, length: long, note: 'CI sets conda channel_priority flexible; 80 MB genome from Ensembl Metazoa answers; unpinned numpy in one env; rich import is optional'}
+- {n: 437, verdict: risky, length: long, note: '8 envs all on the defaults channel; pandas and numpy only bounded below; CI passed 2026-08'}
+- {n: 441, verdict: ready, length: short, note: 'CI passed 2026-12; synthetic data in repo'}
+- {n: 442, verdict: ready, length: long, note: 'CI passed 2026-12; src/ is added to the path by the rules; 7 envs'}
+- {n: 443, verdict: ready, length: short, note: 'prepare clones nf-core/test-datasets (answers) by hand; CI passed 2026-06'}
+- {n: 444, verdict: ready, length: short, note: 'prepare simulates .test/data by hand; CI passed 2026-11'}
+- {n: 445, verdict: ready, length: long, note: 'CI passed 2026-11; data in .test/data; 6 envs'}
+- {n: 446, verdict: ready, length: long, note: 'CI passed 2026-12; efetch and NCBI datasets over https; 6 envs'}
+- {n: 447, verdict: fixed, length: short, note: 'added engine package namedtuple_table==0.1.0 (Snakefile imports it; CI installs it with pip from snakemake.yml)'}
+- {n: 448, verdict: ready, length: short, note: 'CI passed 2026-12; data/ in repo'}
+- {n: 449, verdict: ready, length: short, note: 'prepare makes tiny inputs by hand; scripts/ is added to the path by the Snakefile'}
+- {n: 450, verdict: ready, length: short, note: 'prepare makes test data by hand (needs requirements.txt packages); CI passed 2026-12'}
+- {n: 451, verdict: fixed, length: short, note: 'set_resources lowers prep_env_stack, gf_snp_pvalues, gf_predict and plot_gf from 16-48 GB to 8 GB; unpinned pandas and numpy, CI passed 2026-11'}
+- {n: 452, verdict: ready, length: long, note: 'prepare downloads the TempO-Seq set (37 MB, answers) by hand; the 40 GB rule is in the DrugSeq module only [to be validated]'}
+- {n: 453, verdict: risky, length: short, note: 'prepare needs R with packages by hand [to be validated]; the GDC download rules are not needed with synthetic data'}
+- {n: 454, verdict: risky, length: long, note: 'CI pins snakemake below 9; 13 envs; prepare makes the data by hand'}
+- {n: 455, verdict: fixed, length: short, note: 'set_resources lowers the 30-60 GB rules to 8 GB (dummy data); CI passed 2026-10'}
+- {n: 456, verdict: ready, length: short, note: 'prepare builds the toy folder by hand; CI passed 2026-12'}
+- {n: 457, verdict: risky, length: short, note: 'queries NCBI Entrez live; pandas only bounded below (engine packages pin 2.3.3)'}
+- {n: 458, verdict: fixed, length: long, note: 'set_resources lowers star_index and star_align from 16 GB to 8 GB (synthetic data); CI pins snakemake below 9; 9 envs'}
+- {n: 459, verdict: risky, length: long, note: 'CI pins snakemake below 9; 32 envs, some on defaults with unpinned pandas'}
+- {n: 460, verdict: risky, length: long, note: 'no recent CI run; 6 envs'}
+- {n: 461, verdict: risky, length: short, note: 'rules call `conda create` inside their shell, so conda must be on the job PATH [to be validated]; no recent CI run'}
+- {n: 462, verdict: risky, length: long, note: 'no recent CI run; 137 MB reads; reference from NCBI datasets'}
+- {n: 463, verdict: risky, length: short, note: 'no CI; transcriptome downloaded from Ensembl at run time [to be validated]; ../test_data resolves from snakemake/'}
