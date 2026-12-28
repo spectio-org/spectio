@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-28T07:58:53Z",
+  "updated_at": "2026-12-28T08:04:02Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2857,6 +2857,24 @@
       "attempts": 0,
       "started_at": "2026-12-28T07:07:28Z",
       "finished_at": "2026-12-28T07:58:53Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R25-RUN": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-28T08:03:59Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-EMPTY-IMAGE": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-28T08:04:02Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
