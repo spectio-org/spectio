@@ -1529,6 +1529,33 @@ Round 22 final greens: NF 90, SMK 60
 
 Round 23 greens: NF 90, SMK 55
 
+### Round 25 results
+
+!!! info "2026-12-28 · `login1`, partition `htc-el10`, account `datasci` · rows of `r25/plan.yaml`: 92 nf-core modules on Nextflow and 92 snakemake-wrappers (v9.20.1), driver `rounds/drive_plan.py`, the Snakemake half on its own Spectio server"
+    Single modules, not whole pipelines. Every recorded try is in `tests/pipelines/real/r25/results.jsonl`. A green module ran at least one task with success (driver logs; row 120 from its Snakemake log). The connection from the Mac to the cluster was lost at about 13:30 CET: the rows marked below as not read were still running or just rerun. Entries under `/scratch/tweber`: 11,402,285 before, 12,450,453 during the Snakemake half (limit 13 million). **Nothing was cleaned**, and no count was taken after.
+
+**Greens.** Nextflow 90 of 92, Snakemake 85 of 92.
+
+| n | module | result | cause |
+|---|---|---|---|
+| 3 | nf-core/goleft/indexsplit | failed | module code: `--split` is a Boolean parameter and receives `10`; not rerun |
+| 177 | nf-core/mcroni | failed | stopped with an error that names no task; head output not read [to be validated] |
+| 8 | bio/paladin/prepare | cancelled by us | its test downloads the whole Swiss-Prot and was still running after 25 minutes |
+| 32 | bio/sambamba/sort | failed | the tool: `sambamba sort` ends with a floating point exception (8 threads) |
+| 96 | bio/mageckflute/fluterra | failed | network: the ExperimentHub download stops before its end |
+| 102 | bio/galah | failed | out of memory, also on the rerun with 16,000 MiB |
+| 148 | bio/benchmark/chm-eval | failed, rerun not read | our setup: the sparse copy of the wrappers lacked `chm-eval-kit`; added, then rerun |
+| 152 | bio/last/lastdb | not read | still running at the last look |
+| 182 | bio/taxonkit | not read | still running at the last look |
+
+**Fixed by our launch values, green on the second try.** Row 68 (a target that no rule makes was asked for), 163 (`genome_size` was empty), 67 and 101 (image pull timed out; the image was downloaded beforehand), 2 and 4 (the wrappers repository was not fetched in 300 s; the cache was filled beforehand).
+
+**Failures we caused.** Two drivers ran side by side for a while, so some rows ran twice; the second copy of rows 6, 10 and 102 met `prefix already exists` or a missing output. Rows 6 and 10 count their first, green run.
+
+Round 25 modules: NF 113, SMK 85
+
+Round 25 greens: NF 90, SMK 60
+
 ### Round 26 results
 
 !!! info "2026-12-28 · `login1`, partition `htc-el10`, account `datasci` · server unchanged since round 23 (commit `7bb8ca6b`) · Nextflow 26.10.4 · rows of `r26/plan.yaml`, driver `rounds/drive_plan.py`, at most 7 runs, round 22's `PopGLen` among them"

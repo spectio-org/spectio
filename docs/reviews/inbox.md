@@ -3511,3 +3511,10 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Options:** (a) you check whether something of yours on `/scratch/tweber` is older than 3 months and must be kept, and copy it elsewhere; (b) nothing.
 - **Recommendation:** (a). The autopilot does not look at or move your own data. New runs may also fail if the space runs out; the rounds clean Spectio's files as decided in #277.
 - **State:** open.
+
+### #286 · Round 25 overwrote your `~/.spectio/spectio.toml` on `login1`, now restored; things left on the cluster (lot G3-R25-RUN, 2026-12-28)
+
+- **What:** a `spectio init` run without `SPECTIO_CONFIG` replaced your file of 2026-11-25. It was restored from the `/home` snapshot of 2026-12-28 09:05 and compared byte for byte. The lost connection left the tmux session `spectio-r25` (the module server) running on `login1`, and no clean-up was done.
+- **Options:** (a) the next corpus round stops that session and cleans first; (b) you do it.
+- **Recommendation:** (a), *assumed*.
+- **State:** assumed.
