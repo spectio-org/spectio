@@ -1415,3 +1415,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-28 15:35 lot G3-EMPTY-IMAGE (refract): done, cost $0.32542509999999997
 - 2026-12-28 16:30 lot G3-SMK-CAND-MORE (sonnet): done, cost $2.1915982
 - 2026-12-28 16:34 lot steer (opus): steer (nothing ready), cost $1.8128893999999995
+- 2026-12-28 16:40 lot G3-SMK-PREFLIGHT (sonnet): done, cost $1.2847684
