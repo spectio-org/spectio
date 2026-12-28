@@ -1,0 +1,435 @@
+# Round 28: second try of the red Snakemake pipelines (lot G3-R28-PLAN, 2026-12-28).
+# Read by rounds/drive_plan.py. Nothing here was run: fixes come from the recorded causes and from the
+# files of each pipeline at its revision, read with `gh api`.
+# Order of work for the run lot: the `server:` list in ONE restart, then each row's `prepare`, then launch.
+# Rows are ordered shortest and surest first. All runs must end by 2026-12-31 evening (maintenance):
+# from 30 December lower the long `driver_timeout_s`; launch nothing after 2026-12-31 12:00.
+# "Three tries" is counted from round 22 (the red campaign). Counted over the whole history, loco-pipe,
+# NanoASV, variantfoldrna, chipseq and varlociraptor would be out, against the brief's list of rows.
+# Commands marked [to be validated] were not tried. $R = /scratch/tweber/spectio-t1/r28
+server:
+- 'One new engine environment for Snakemake 9.16.1 under $R/smk-9.16.1, Python 3.11; keep the old one. `$MAMBA create -y -p $R/smk-9.16.1 -c conda-forge python=3.11 pip` (MAMBA = the conda the server already uses), then `<old 9.16.1 venv>/bin/pip freeze > $R/old-freeze.txt`, `$R/smk-9.16.1/bin/pip install -r $R/old-freeze.txt "snakemake==9.16.1" "numpy<2" "snakemake-executor-plugin-slurm>=2.8.0"` [to be validated]'
+- 'Into the same environment: `$R/smk-9.16.1/bin/pip install --no-deps variantfoldrna==1.2.3 git+https://github.com/metagenlab/MeSS@v0.12.0` and `$R/smk-9.16.1/bin/pip install pandas biopython attrmap "numpy<2"` [to be validated]'
+- 'computes.toml, the compute used by the round: `engine_versions.snakemake` includes "9.16.1" and `engine_versions.snakemake_cmds."9.16.1" = "/scratch/tweber/spectio-t1/r28/smk-9.16.1/bin/snakemake"` (api spec section 5.7) [to be validated]'
+- 'spectio.toml (copy it to $R/spectio.toml.bak first): `[engines] extra_args.snakemake = ["--cores", "16"]` (varlociraptor needs a pipe group of 10 cores; a SLURM run gets --cores 8 otherwise) [to be validated]'
+- 'git-lfs on the corpus server PATH (CDR-Finder): `$MAMBA create -y -p $R/tools/git-lfs -c conda-forge git-lfs` [to be validated]'
+- 'Tools for jobs, appended at the END of the jobs PATH: `$MAMBA create -y -p $R/tools/bamutil -c bioconda -c conda-forge bamutil`; `$MAMBA create -y -p $R/tools/ucsc -c bioconda -c conda-forge ucsc-fasize ucsc-gff3togenepred ucsc-genepredtobiggenepred ucsc-bedtobigbed`; Chromium and its libraries in $R/tools/chromium as in round 22 [to be validated]'
+- 'NanoASV tools, appended at the END of the jobs PATH: `$MAMBA create -y -p $R/tools/nanoasv -c conda-forge -c bioconda bash=5.3 bioconductor-phyloseq=1.54.2 chopper=0.15.0 cowpy=1.1.5 fasttree=2.2.0 gawk=5.4 mafft=7.526 minimap2=2.31 porechop_abi=0.5.1 python=3.12 r-ape=5.8_1 r-base=4.5.3 samtools=1.25 tree=2.3.2 vsearch=2.32.0` (pins from pixi.toml at v2.0.0) [to be validated]'
+- 'ecell only, a second restart with no run active: `extra_args.snakemake = ["--cores", "16", "--conda-prefix", "../.snakemake/conda"]`, then restore the value above [to be validated]'
+plan:
+- n: 228
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: genomika-lt/qualigo
+  version: 9137971679358eadbd37add01d35fa2d3c78216c
+  confidence: medium
+  red_key: snakemake/genomika-lt/qualigo
+  software: conda
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+  why: 'MultiQC plot export found no Chromium. Fix: Chromium on the jobs PATH (server list).'
+- n: 216
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: tdayris/fair_bowtie2_mapping
+  version: 4.4.1
+  confidence: medium
+  red_key: snakemake/tdayris/fair_bowtie2_mapping
+  software: conda
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.16.1
+  environment: slurm-conda
+  why: 'Parse error of the genome indexer module on 9.27.2; the pipeline needs the older engine. Fix: 9.16.1, same EL8 environment. In round 16 sambamba died of a float exception on 9.16.1: read the traceback if it returns.'
+- n: 219
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: tdayris/fair_macs2_calling
+  version: 3.2.2
+  confidence: low
+  red_key: snakemake/tdayris/fair_macs2_calling
+  software: conda
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.16.1
+  environment: slurm-conda
+  why: 'Same cause as fair_bowtie2_mapping, after a longer chain of modules. Fix: 9.16.1.'
+- n: 215
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: tdayris/fair_rnaseq_salmon_quant
+  version: 1.3.1
+  confidence: medium
+  red_key: snakemake/tdayris/fair_rnaseq_salmon_quant
+  software: conda
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.16.1
+  why: 'SyntaxError in the f-string of a `wrapper:` line of fair_genome_indexer. Fix: the 9.16.1 engine on Python 3.11 (server list) [to be validated].'
+- n: 218
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: tdayris/fair_gatk_mutect2
+  version: 1.5.4
+  confidence: medium
+  red_key: snakemake/tdayris/fair_gatk_mutect2
+  software: conda
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.16.1
+  why: 'Same SyntaxError as fair_rnaseq_salmon_quant. Fix: 9.16.1 on Python 3.11 (server list) [to be validated].'
+- n: 114
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: MathiasEskildsen/ONT-AmpSeq
+  version: v1.1.2
+  confidence: medium
+  red_key: snakemake/MathiasEskildsen/ONT-AmpSeq
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 3 --all-temp
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  why: 'fix_tax_blast imports the numpy of the engine into an older rule environment (numpy._core._multiarray_umath). Fix: the 9.16.1 engine with numpy < 2 (server list).'
+- n: 258
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: mbilal-OU/PathogenPhyloFlow
+  version: v0.1.0
+  confidence: high
+  red_key: snakemake/mbilal-OU/PathogenPhyloFlow
+  software: conda
+  directory: .
+  args: --configfile examples/ecoli_o157/ci_config.yaml
+  engine_version: 9.27.2
+  set_resources: {prokka_sample: {time_min: 720}}
+  driver_timeout_s: 43200
+  why: '22 of 23 jobs done; prokka_sample declares no runtime and hit the default time. Fix: 12 h for that rule and for the driver.'
+- n: 244
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: b-brankovics/bwa-gatk-fasttree-smkwf
+  version: bcb839f16b81c5b9334878bfa2b83b8e6bb06d45
+  confidence: high
+  red_key: snakemake/b-brankovics/bwa-gatk-fasttree-smkwf
+  software: conda
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  set_resources: {genotype_gvcfs: {time_min: 240}, genomics_db_import: {time_min: 240, mem_mib: 4000}}
+  driver_timeout_s: 28800
+  why: '35 of 36 jobs done; genomics_db_import asks memory from the input size only and has no runtime. Fix: 240 min and 4000 MiB for it.'
+- n: 238
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: aryazand/genome_browser_workflow
+  version: ee4a7ee504efc8f7d6598d3490b07f7e425695ef
+  confidence: medium
+  red_key: snakemake/aryazand/genome_browser_workflow
+  software: conda
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+  environment: ds-conda-el10
+  why: 'faSize not found: rules name only a container. Fix: faSize, gff3ToGenePred, genePredToBigGenePred and bedToBigBed on the jobs PATH (server list). ucsc_trackhub.py may need more [to be validated].'
+- n: 206
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: deleopemipo001-yachty/snakemake-rnaseq-de
+  version: v1.0.0
+  confidence: medium
+  red_key: snakemake/deleopemipo001-yachty/snakemake-rnaseq-de
+  software: conda
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+  prepare:
+  - 'Check that no environment of computes.toml sets CONDA_PKGS_DIRS (Spectio then gives each job its own package cache) [to be validated].'
+  why: 'deseq2.yaml did not build: SafetyError and post-link error in the shared package cache. Fix: package cache per job. Read the new error before any third launch.'
+- n: 39
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/cut_and_run
+  version: v0.7.0
+  confidence: low
+  red_key: snakemake/niekwit/cut_and_run
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp
+  prepare:
+  - 'Read the last run''s log for the first real error of workflow/envs/R.yaml; the SafetyError on r-bh may be a warning only [to be validated].'
+  - 'If the half-built environment of R.yaml is still in the server''s conda prefix, rename it: `mv <env dir> <env dir>.broken-r28` (no deletion) [to be validated].'
+  why: 'workflow/envs/R.yaml did not build (SafetyError on a damaged r-bh in the shared cache). Fix: package cache per job, and a fresh environment.'
+- n: 14
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: ImagoXV/NanoASV
+  version: v2.0.0
+  confidence: medium
+  red_key: snakemake/ImagoXV/NanoASV
+  software: conda
+  directory: .
+  args: --snakefile workflow/snakefile --sdm conda --cores 2
+  default_mem_mib: 8192
+  config:
+    QUAL: 8
+    MINL: 1300
+    MAXL: 1700
+    ID: 0.7
+    NUM_PROCESSES: 1
+    R_CLEANING: 1
+    MINAB: 5
+    SUBSAMPLING: 200000
+    TREE: 1
+    INPUT_DIR: $CHECKOUT/config/MOCK
+    OUT: nanoasv_out
+    METADATA: $CHECKOUT/config/MOCK
+    DATABASE: $CHECKOUT/config/MOCK/mock_references/complete-reference.fasta
+    NANOASV_PATH: $CHECKOUT
+    MOD: map-ont
+    FASTTREE_MOD: fastest
+    SAMQ: 0
+  why: 'minimap2 not found: the rules have no conda environment; the repository declares its tools in pixi.toml. Fix: those tools on the jobs PATH (server list).'
+- n: 34
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: The-Bevilacqua-Lab/variantfoldrna
+  version: v1.2.3
+  confidence: medium
+  red_key: snakemake/The-Bevilacqua-Lab/variantfoldrna
+  software: conda
+  directory: .
+  args: --snakefile src/variantfoldrna/workflow/Snakefile --sdm conda --cores 2
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  config:
+    tmp_dir: none
+    out_dir: none
+    chunks: -1
+    vcf: $CHECKOUT/tests/test_data/pipeline_input/saccharomyces_cerevisiae_subset.vcf
+    gff: $CHECKOUT/tests/test_data/pipeline_input/yeast_gene_model.gff3
+    ref_genome: $CHECKOUT/tests/test_data/pipeline_input/yeast_ref_genome.fa
+    csv: none
+    flank_len: 50
+    spliced: false
+    canonical: false
+    variant_annotation_type: All
+    temperature: '37.0'
+    temp_step: 5
+    chromosome: none
+    ribosnitch_prediction_tool: SNPfold
+    riprap_min_window: 3
+  why: 'FileNotFoundError: the workflow looks for its environment files at snakemake/../variantfoldrna/, and engine_packages installs elsewhere (inbox #273). Fix: the package in the engine''s own environment, no engine_packages (server list) [to be validated].'
+- n: 132
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/chipseq
+  version: 1345df8a53e59772486dcd9a6dde4437a97ae6ed
+  confidence: low
+  red_key: snakemake/snakemake-workflows/chipseq
+  software: conda
+  directory: .test
+  args: --configfile .test/config_single_end_reduced/config.yaml
+  engine_version: 9.16.1
+  prepare:
+  - 'Find the bwa_mem wrapper environment named in the last run''s log and rename it: `mv <env dir> <env dir>.broken-r28` (no deletion), so it is built again [to be validated].'
+  why: 'The Python of the cached bwa_mem wrapper environment reports "No module named __future__" (6 jobs failed, 23 done). Fix: a fresh environment.'
+- n: 6
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: TurakhiaLab/ROADIES
+  version: v0.2.0
+  confidence: low
+  red_key: snakemake/TurakhiaLab/ROADIES
+  software: conda
+  directory: .
+  args: --snakefile workflow/Snakefile --configfile test/test_config.yaml --sdm conda --cores 2
+  default_mem_mib: 8192
+  config:
+    config_path: test/test_config.yaml
+    GENOMES: /scratch/tweber/spectio-t1/r28/roadies_genomes
+  driver_timeout_s: 43200
+  prepare:
+  - 'mkdir -p /scratch/tweber/spectio-t1/r28/roadies_genomes && cd /scratch/tweber/spectio-t1/r28/roadies_genomes && for g in droAna2 droEre2 droGri2 droMoj3 droPer1 dp4 droSec1 droSim1 droVir3 droWil1 droYak2; do curl -fsSO https://hgdownload2.soe.ucsc.edu/goldenPath/$g/bigZips/$g.fa.gz; done [to be validated; names as in test/input_genome_links.txt, which wins if it differs]'
+  why: 'The test config points to test/test_data, which holds no genomes. Fix: the 11 genomes of test/input_genome_links.txt, and GENOMES set to their folder.'
+- n: 113
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/dna-seq-varlociraptor
+  version: v6.13.1
+  confidence: medium
+  red_key: snakemake/snakemake-workflows/dna-seq-varlociraptor
+  software: conda
+  directory: .test
+  args: --configfile .test/config-simple/config.yaml
+  needs_cores: 16
+  set_resources: {recalibrate_base_qualities: {time_min: 240}}
+  driver_timeout_s: 43200
+  why: 'A pipe group needs 10 cores and the run had 8. Fix: --cores 16 in the server extra_args (server list); 12 h for the driver.'
+- n: 266
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/dna-seq-short-read-circle-map
+  version: v1.3.0
+  confidence: high
+  red_key: snakemake/snakemake-workflows/dna-seq-short-read-circle-map
+  software: conda
+  directory: .test
+  args: --snakefile .test/Snakefile
+  engine_version: 9.27.2
+  set_resources: {bwa_index: {mem_mib: 32000}}
+  driver_timeout_s: 43200
+  why: 'Cut at the driver''s 3 h limit with 17 of 22 jobs done. Fix: 12 h.'
+- n: 237
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: EichlerLab/CDR-Finder
+  version: v1.0.5
+  confidence: medium
+  red_key: snakemake/EichlerLab/CDR-Finder
+  software: conda
+  directory: .
+  args: --configfile test/config/config.yaml
+  engine_version: 9.27.2
+  set_resources: {subset_fasta: {time_min: 240, mem_mib: 8192}, get_methylation_bed: {time_min: 240, mem_mib: 8192}}
+  driver_timeout_s: 43200
+  why: 'Two rules declare mem and hrs, not runtime, so they got the default time. Fix: 240 min and 8192 MiB for both; git-lfs on the server PATH.'
+- n: 26
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: metagenlab/MeSS
+  version: v0.12.0
+  confidence: low
+  red_key: snakemake/metagenlab/MeSS
+  software: conda
+  directory: .
+  args: --snakefile mess/workflow/simulate.smk --configfile mess/config/config.yaml --sdm conda --cores 2
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  config:
+    args:
+      input: $CHECKOUT/mess/test_data/simulate_test.tsv
+      fasta: $CHECKOUT/mess/test_data/fastas
+      output: mess_out
+      threads: 1
+      log: mess.log
+      taxonkit: /scratch/tweber/spectio-t1/r28/taxonkit
+      tech: illumina
+      paired: true
+      tool: art
+      error: HS25
+      custom_err: null
+      art_args: ''
+      errfree: false
+      replicates: 1
+      rep_sd: 0
+      dist: none
+      mu: 1
+      sigma: 0
+      bases: 1G
+      model: null
+      ratio: '6:55:39'
+      accuracy: 0.99
+      passes: 1
+      min_len: 100
+      max_len: 1000000
+      sd_len: 7000
+      mean_len: 150
+      frag_len: 200
+      frag_sd: 10
+      bam: false
+      tax: false
+      custom_tax: null
+      ranks: superkingdom,phylum,class,order,family,genus,species,strain
+      seed: 1
+      amp: false
+      primers: null
+      fw: null
+      rv: null
+      mismatch: 10
+      amp_minlen: 0
+      amp_maxlen: 3000
+      cut: false
+      keep_orient: false
+      skip_shuffle: false
+      rotate: 1
+  prepare:
+  - 'config.smk loads <snakefile dir>/config/config.yaml, absent from the tree. If the run stops on it, copy mess/config/config.yaml there in the checkout (mkdir mess/workflow/config) [to be validated].'
+  why: 'ModuleNotFoundError: the package `mess` is conda only, and its CLI builds config.args. Fix: mess in the engine environment (server list), the simulate workflow, and the CLI defaults as config [to be validated].'
+- n: 236
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: fsu-schubert-battery/snakemake-ecell-workflow
+  version: v0.1.0
+  confidence: low
+  red_key: snakemake/fsu-schubert-battery/snakemake-ecell-workflow
+  software: conda
+  directory: .test
+  args: --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+  driver_timeout_s: 28800
+  prepare:
+  - 'Launch with the ecell restart of the server list, no other run active (drive_plan --only, or the last row); restore spectio.toml after it.'
+  why: 'bat.yaml installs a tarball by a path relative to the environment folder. Fix: conda prefix two levels under the checkout. In round 20 the 1 h cap of the environment build was hit during bat.yaml; its pip step may still fail [to be validated].'
+- n: 33
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: zjnolen/PopGLen
+  version: v0.4.4
+  confidence: low
+  red_key: snakemake/zjnolen/PopGLen
+  software: conda
+  directory: .test
+  args: --directory .test --configfile .test/config/config.yaml --sdm conda --cores 2 --default-resources mem_mb=8192
+  set_resources: {repeatmodeler: {time_min: 1440}}
+  driver_timeout_s: 43200
+  prepare:
+  - 'Read /scratch/tweber/spectio-t1/r22/results-9.jsonl first. Launch only if a 24 h repeatmodeler job ends before 2026-12-31 evening; else after 2027-01-07.'
+  why: 'bam_clipoverlap: `bam: command not found` (container-only rule), and repeatmodeler asks 7 days. Fix: bamUtil on the jobs PATH, 8 GiB default memory (1 GB killed fastp), 24 h for repeatmodeler [to be validated: it is in a rule group].'
+- n: 2
+  wave: 28
+  kind: pipeline
+  engine: snakemake
+  location: sudmantlab/loco-pipe
+  version: v0.1.0
+  confidence: low
+  red_key: snakemake/sudmantlab/loco-pipe
+  software: conda
+  directory: .
+  args: --snakefile workflow/pipelines/loco-pipe.smk --configfile $DATA/loco/config.yaml --sdm conda --cores 2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  prepare:
+  - 'Copy config.yaml, sample_table.tsv and chr_table.tsv to $DATA/loco, /path/to/loco-pipe replaced by the checkout; touch index files older than their FASTA (as in round 20).'
+  - 'In a SLURM job: CONDA_PKGS_DIRS=/scratch/tweber/spectio-t1/r28/pkgs $MAMBA create -y -n lostruct_lcpipe -c conda-forge r-essentials=4.2 r-tidyverse=2.0.0 r-devtools=2.4.5 r-cowplot=1.1.1, in the conda root where pcangsd_lcpipe was built, so `conda activate` finds it [to be validated].'
+  why: 'lostruct_lcpipe was not built: two empty conda downloads. Fix: build it with its own package cache; pcangsd_lcpipe already exists.'
+left_out:
+- location: snakemake-workflows/rna-longseq-de-isoform
+  reason: 'needs a change upstream: past the submodule, `salmon quant --ont` is refused because workflow/envs/salmon.yml pins `salmon>=1.10.3` only and salmon 2 has no --ont (run_01M9B80RNKZT0GADTD5RWYJY7C)'
+- location: niekwit/rna-seq-star-tetranscripts
+  reason: 'needs a change upstream: star_index declares Log.out inside the index folder, where STAR does not write it [to be validated]; already tried on 9.27.2, 9.16.1 and in round 22'
+- location: tdayris/fair_star_mapping
+  reason: 'needs a change upstream: a ruleorder names a rule that does not exist'
