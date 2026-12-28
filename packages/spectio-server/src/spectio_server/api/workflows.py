@@ -72,6 +72,7 @@ VERSIONS_TTL_S = 300.0  # how long the engines' versions are kept (FU-P3-109)
 VERSIONS_FAILED_TTL_S = 10.0  # the same, when an engine was not found (CR-P3FU109-03)
 MAX_LOCATION = locations.MAX_LOCATION
 COMMIT = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+SHORT_COMMIT = re.compile(r"[0-9a-f]{7,39}")  # an abbreviation, as a web page shows it
 # What a fetch failure says when the revision, not the repository, is wrong.
 NO_REVISION = re.compile(r"Remote branch .* not found|couldn't find remote ref|not our ref", re.I)
 ENTRY_FILES: dict[str, tuple[str, ...]] = {
@@ -291,6 +292,32 @@ def _submodules(directory: Path) -> None:
         raise NotFetched(exc.field, exc.message) from None
 
 
+def _full_commit(into: Path, url: str, short: str, pins: list[str], *, isolated: bool) -> str:
+    """The one commit of `url` that `short` abbreviates. No server resolves an abbreviation, so
+    the history is cloned into `into`, without files (`--filter=blob:none`; a server with no
+    filter sends them all, and git only warns). The clone is then read with no transport."""
+    _git(
+        *pins,
+        "clone",
+        "--filter=blob:none",
+        "--no-checkout",
+        "--",
+        url,
+        str(into),
+        isolated=isolated,
+    )
+    argv = ["git", "-c", "protocol.allow=never", "-C", str(into)]
+    argv += ["rev-parse", "--verify", "--quiet", f"{short}^{{commit}}"]
+    out = run_git(argv, isolated=isolated, max_out=4096)
+    found = out.stdout.strip()
+    if out.returncode != 0 or not COMMIT.fullmatch(found):
+        raise NotFetched(
+            "revision",
+            f"{short} names no branch, no tag and no single commit: give the full commit",
+        )
+    return found
+
+
 def fetch(data_dir: Path, url: str, parts: tuple[str, ...], revision: str) -> Path:
     """`<data dir>/pipelines/<parts…>/<revision>`, fetched once: into a temporary name, then
     renamed, so that a fetch cut short is never taken for a whole one. The submodules are
@@ -316,23 +343,31 @@ def fetch(data_dir: Path, url: str, parts: tuple[str, ...], revision: str) -> Pa
         return target
     pins = _pins(url)  # central mode: checked before any git call (git_guard)
     tmp = parent / f".{target.name}.{secrets.token_hex(6)}"
+    scan = parent / f".{target.name}.{secrets.token_hex(6)}"  # an abbreviation's history
     try:
-        if COMMIT.fullmatch(revision):
-            isolated = git_guard.GUARD is not None
-            gitfetch.fetch_commit(_git, tmp, url, revision, pins, isolated=isolated)
-        else:
-            _git(
-                *pins,
-                "clone",
-                "--depth",
-                "1",
-                "--branch",
-                revision,
-                "--",
-                url,
-                str(tmp),
-                isolated=git_guard.GUARD is not None,
-            )
+        isolated = git_guard.GUARD is not None
+        commit = revision if COMMIT.fullmatch(revision) else None
+        if commit is None:
+            try:
+                _git(
+                    *pins,
+                    "clone",
+                    "--depth",
+                    "1",
+                    "--branch",
+                    revision,
+                    "--",
+                    url,
+                    str(tmp),
+                    isolated=isolated,
+                )
+            except NotFetched as exc:
+                if exc.errors[0]["field"] != "revision" or not SHORT_COMMIT.fullmatch(revision):
+                    raise
+                shutil.rmtree(tmp, ignore_errors=True)
+                commit = _full_commit(scan, url, revision, pins, isolated=isolated)
+        if commit is not None:
+            gitfetch.fetch_commit(_git, tmp, url, commit, pins, isolated=isolated)
         _submodules(tmp)
         try:
             tmp.rename(target)
@@ -341,6 +376,7 @@ def fetch(data_dir: Path, url: str, parts: tuple[str, ...], revision: str) -> Pa
                 raise
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+        shutil.rmtree(scan, ignore_errors=True)
     return target
 
 
