@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-28T02:33:39Z",
+  "updated_at": "2026-12-28T07:06:25Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2826,10 +2826,10 @@
     },
     "G6-PILOT-DEFAULT-TIME": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-28T02:33:37Z",
-      "finished_at": null,
+      "finished_at": "2026-12-28T07:06:25Z",
       "outputs": [],
       "notes": ""
     },
