@@ -1407,3 +1407,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-28 03:27 lot G3-CLASSIFY-KIND (refract): done, cost $0.35120479999999993
 - 2026-12-28 03:32 lot steer (opus): steer (every 4 lots), cost $1.9790903999999998
 - 2026-12-28 08:06 lot G6-PILOT-DEFAULT-TIME (sonnet): done, cost $0.5663509999999999
+- 2026-12-28 08:07 lot G3-R22-READ (sonnet): done, cost $2.6663251999999997
