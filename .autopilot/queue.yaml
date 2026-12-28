@@ -718,3 +718,10 @@ lots:
   - {id: G4-BUILD-CAPABILITIES, status: rejected, reason: 'built by the UI redesign session on 2026-12-27 (89f532de)', proposed_by: G4-BOARD-CAPABILITIES, track: T3, goal: G4, brief: lots/g4-build-capabilities.md, route: sonnet, needs: [], max_usd: 1, max_turns: 10,
      writes: [web/**],
      exit_check: "false"}
+  # steer, 2026-12-28 03:30: Nextflow is at 90, Snakemake needs more rows
+  - {id: G3-EMPTY-IMAGE, status: admitted, proposed_by: G3-R23-RUN, track: T9, goal: G3, brief: lots/g3-empty-image.md, route: refract-box, needs: [], max_usd: 1.5, max_turns: 40,
+     writes: [packages/spectio/src/spectio/runner/prepull.py, packages/spectio/tests/test_prepull.py, .autopilot/queue.d/G3-EMPTY-IMAGE.yaml],
+     exit_check: "grep -q 'def test_an_empty_cached_image_is_pulled_again' packages/spectio/tests/test_prepull.py && uv run -q --locked pytest -q packages/spectio/tests/test_prepull.py -k empty"}
+  - {id: G3-SMK-CAND-MORE, status: admitted, proposed_by: steer, track: T2, goal: G3, brief: lots/g3-smk-cand-more.md, route: sonnet, needs: [], max_usd: 6, max_turns: 200,
+     writes: [tests/pipelines/real/r28/**, .autopilot/queue.d/G3-SMK-CAND-MORE.yaml],
+     exit_check: "uv run -q --no-project --with pyyaml python3 tests/pipelines/real/rounds/drive_plan.py --plan tests/pipelines/real/r28/plan.yaml --dry-run > /dev/null && uv run -q --no-project --with pyyaml python3 -c \"import yaml,sys,glob;R='tests/pipelines/real/';L=lambda f:yaml.safe_load(open(f));c=L(R+'r28/candidates.yaml')['candidates'];p=L(R+'r28/plan.yaml')['plan'];h=open(R+'history.jsonl').read();old={x.get('location') for f in glob.glob(R+'r*/candidates.yaml') if '/r28/' not in f for k in ('candidates','rejected') for x in L(f).get(k) or []};new={x['location'] for x in p};sys.exit(len(new)<20 or len({x['n'] for x in p})!=len(p) or not new<={x['location'] for x in c} or bool(new&old) or any(x['engine']!='snakemake' or x['n']<441 or 'off_catalog' in x or ('snakemake/'+x['location']+chr(34)) in h for x in p))\""}

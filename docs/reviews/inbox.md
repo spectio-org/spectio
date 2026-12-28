@@ -3426,6 +3426,7 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Recommendation:** (a), and (b) if round 22 ends after 30 December. *Assumed: steering:* (a).
 - **Update (steer, 2026-12-27 13:35):** the VPN is down, so round 22 has not started. The candidate lists are ready (61 Nextflow, 48 Snakemake) and the launch plans are being written meanwhile. The room for files on `/scratch` is a second limit: #277.
 - **Update (steer, 2026-12-27 20:40):** `login1` answers again. Nextflow is at 67, Snakemake at 55, with part of round 22 still running. Missing: 33 and 45. 61 new Nextflow pipelines are ready to launch; the Snakemake side has 48 new ones and what is left of round 22, so 100 is unlikely there by 4 January.
+- **Update (steer, 2026-12-28 03:30):** Nextflow is at 90 after round 23, with 31 pipelines ready for the last 10. Snakemake is still at 55: the rest of round 22 is not read yet, and 40 new ones are planned for the 45 missing. *Assumed: steering:* the order of the rounds stays, and a search for 25 to 40 more Snakemake pipelines starts now.
 - **Also assumed:** G3 and G4 are drifting for the second review in a row, and the steering rule would pause their tracks. They go on, because you queued these rounds yourself today.
 - **State:** open.
 
@@ -3498,4 +3499,5 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **What:** round 23's `genomeassembler` failed three times in `FLYE_HIFI` with `could not open image`. The SIF of that container under the image cache on `/scratch` is 0 bytes, dated 2026-12-10, so every run that asks for it fails the same way. It was not deleted: deleting on `/scratch` needs your OK.
 - **Options:** (a) let a small lot make the pre-pull treat an empty cached image as absent and pull it again, and delete this one file now; (b) only delete the file; (c) leave it.
 - **Recommendation:** (a). The code part is queued as the proposed lot `G3-EMPTY-IMAGE`; the file waits for your OK.
+- **Update (steer, 2026-12-28 03:30):** the code lot is admitted, *assumed: steering*. The file is not touched: until you answer, the corpus server keeps its current code (the new code would replace the file by itself) and `genomeassembler` is not run again.
 - **State:** open (deletion reserved to you).

@@ -2354,3 +2354,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-DRIVER-COUNT, G3-R22-READ and G3-AGREEMENT-R22. Round 23 waits for the first; round 22's remaining rows run next to it, and are read before round 25. Five page builds are rejected as already built by the UI redesign session.
 - **Why.** Two drivers on one server do not see each other's runs, which took round 22 over the limit for ten minutes. Snakemake has the larger gap (55 of 100), so its remaining rows keep their slots.
 - **Where.** [Steering review 2026-12-27 20:40](../reviews/steering-2026-12-27-2040.md), inbox #276 and #277.
+
+## 2026-12-28 — Steering 03:30: more Snakemake rows, and a clean-up before the next rounds (assumed: steering)
+
+- **Decided.** Admitted G3-SMK-CAND-MORE (candidates and plan of a round 28) and G3-EMPTY-IMAGE (code only). The reading of round 22 ends with a clean-up of `/scratch`. Rounds run at most 7 pipelines at once. Round 26 stops once Nextflow is at 100. The order of the rounds does not change.
+- **Why.** Nextflow is at 90 with 31 rows ready; Snakemake is at 55 with 40 new rows for 45 missing. The 11.4 million files leave room for the modules or for round 24, not both. Ten runs at once reached the thread limit of `login1`.
+- **Where.** [Steering review 2026-12-28 03:30](../reviews/steering-2026-12-28-0330.md), inbox #276, #277 and #284.
