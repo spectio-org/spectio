@@ -3521,3 +3521,11 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Recommendation:** (a), *assumed*.
 - **Update (steer, 2026-12-28 16:30):** (a) is written in round 24's brief, first step. The shared brief now asks every round to set `SPECTIO_CONFIG` before any `spectio` command.
 - **State:** assumed.
+
+### #287 · Central launch of a cluster folder: what the server cannot check (lot G6-RUNNER-PATH, 2026-12-28)
+
+- **What:** the server does not see the folder, and it must not run `nextflow config` on a user's files. So it cannot check the admin's config rules, read an extra `config_file`, or compute the config's defaults for such a launch. A Git location is not concerned.
+- **Options:** (a) refuse the launch (and Resume) while a config rule applies to the compute, refuse `config_file`, and leave the config's defaults to the engine; (b) let the runner resolve the config and send it back, a later lot; (c) launch without checking the rules.
+- **Recommendation:** (a) now, (b) if pilots need rules with cluster folders. *Assumed (a).*
+- **State:** assumed.
+

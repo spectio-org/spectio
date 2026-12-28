@@ -25,10 +25,11 @@ from sqlalchemy import insert, update
 
 from spectio.computes import runner_view
 from spectio.config import Settings
+from spectio.runner.pipeline import snapshot
 from spectio.runner.rundir import RunManifest, Workflow
 from spectio.runner.spool import read_spool
 from spectio_server import app as app_mod
-from spectio_server.api import computes, runner_computes
+from spectio_server.api import computes, remote_pipeline, runner_computes
 from spectio_server.app import create_app
 from spectio_server.auth.middleware import cookie_name
 from spectio_server.projector.ingest import ingest
@@ -374,6 +375,10 @@ def central(settings: Settings, writer: Writer, monkeypatch: pytest.MonkeyPatch)
         return runner_computes._parse(runner_view(settings))
 
     monkeypatch.setattr(computes, "runner_files", stand_in)
+    # and for a launch's folder (api §5.2), read on this machine
+    monkeypatch.setattr(
+        remote_pipeline, "_ask", lambda app, owner, args, field: snapshot(args, None)
+    )
     origin = f"http://127.0.0.1:{settings.port}"
     cookie = cookie_name(f"127.0.0.1:{settings.port}")
     ids: dict[str, str] = {}

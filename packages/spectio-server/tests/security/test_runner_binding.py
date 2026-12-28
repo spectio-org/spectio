@@ -76,6 +76,10 @@ class Person:
                         answer = {"ok": True, "result": view}
                     elif request.op == "cluster" and self.cluster is not None:
                         answer = {"ok": True, "result": self.cluster}
+                    elif request.op in ("pipeline", "prove"):  # the runner's own answer
+                        body = {"op": request.op, "run_id": request.run_id, "args": request.args}
+                        runs_root = self.central.settings.runs_root
+                        answer = channel.answer_request(runs_root, body)
                     channel_.answer(self.runner_id, request.id, answer)
                 stop.wait(0.01)
 

@@ -26,6 +26,7 @@ import os
 import re
 import shutil
 import stat
+from contextlib import AbstractContextManager, nullcontext
 from datetime import UTC, datetime
 from itertools import pairwise
 from pathlib import Path
@@ -47,15 +48,23 @@ from spectio.runner.rundir import (
 )
 from spectio_sdk.targets import RunTarget
 from spectio_server import authz, gates
-from spectio_server.api import models
+from spectio_server.api import models, remote_pipeline
 from spectio_server.api.computes import profiles_view
 from spectio_server.api.extras import check_resources, read_kept
 from spectio_server.api.problems import Invalid, Problem, not_found
+from spectio_server.api.remote_pipeline import TIMEOUT_S
+from spectio_server.api.runner_computes import central, online_runner
 from spectio_server.api.runs_read import context, read, refs_of, run_detail, run_row
-from spectio_server.api.runs_write import enforce_rules, extras_payload, payload_location
+from spectio_server.api.runs_write import (
+    check_runner_rules,
+    enforce_rules,
+    extras_payload,
+    payload_location,
+)
 from spectio_server.api.taskfiles import HEADERS, TEXT_CSP
 from spectio_server.api.workflows import (
     MAX_DEPTH,
+    Resolved,
     check_in_pipeline,
     check_main_script,
     depth,
@@ -65,6 +74,7 @@ from spectio_server.api.workflows import (
     schema_defaults,
 )
 from spectio_server.failure import dir_run_id
+from spectio_server.files.channel import offline
 from spectio_server.files.pool import READ_TIMEOUT_S, Stalled
 from spectio_server.ids import new_id
 from spectio_server.resume import check_dirs, launch_payload, row_refusal
@@ -275,10 +285,14 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         raise _conflict("profiles_unknown", "The run's profiles cannot be read from its manifest.")
     if patch:  # Resume with changes (next-wave T4): `null` takes a value out
         params = {k: v for k, v in (params | patch).items() if v is not None}
-    try:
-        device, inode = check_dirs(ctx, parent)
-    except NotResumable as exc:
-        raise _conflict(exc.reason, str(exc)) from None
+    remote = central(request)  # the folders are the runner's, never this server's
+    if remote:
+        device, inode = _runner_proves(request, parent)
+    else:
+        try:
+            device, inode = check_dirs(ctx, parent)
+        except NotResumable as exc:
+            raise _conflict(exc.reason, str(exc)) from None
     target = None if parent.target is None else RunTarget.model_validate(parent.target)
     own_test = _own_test(settings.runs_root, run_id, launched)
     if target is not None:
@@ -290,36 +304,46 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
         directory = None
         commit = None
     else:
-        try:
-            resolved = resolve(settings.data_dir, parent.location, parent.revision)
-        except Invalid as exc:
-            raise exc.under("workflow") from None
-        if parent.main_script is not None:  # checked again, as Launch does (SEC-ENTRY-02)
-            if parent.engine == "snakemake":  # a Snakefile's path (T1 issue 2)
-                check_in_pipeline(
-                    resolved.directory, parent.main_script, "workflow.main_script", "file"
-                )
-            else:
-                check_main_script(resolved.directory, parent.main_script, "workflow.main_script")
-        kinds = {"workdir": "directory", "params_file": "file", "workflow_profile": "directory"}
-        for field, kind in kinds.items():
-            if field in own_test:  # checked again, as Launch does (T1 issue 1, the scenarios)
-                check_in_pipeline(resolved.directory, own_test[field], f"workflow.{field}", kind)
-        location, source = str(resolved.directory), resolved.source
+        runner_path = remote and parent.location.startswith("/")
+        source_of: AbstractContextManager[tuple[Resolved, str | None]]
+        if runner_path:  # the runner's copy of the folder, as Launch reads it
+            wanted = {name: own_test.get(name) for name in ("params_file", "workdir")}
+            wanted["workflow_profile"] = own_test.get("workflow_profile")
+            wanted["main_script"] = parent.main_script
+            source_of = remote_pipeline.fetched(
+                request.app, request.state.principal.id, parent.location, wanted
+            )
+        else:
+            try:
+                resolved = resolve(settings.data_dir, parent.location, parent.revision)
+            except Invalid as exc:
+                raise exc.under("workflow") from None
+            source_of = nullcontext((resolved, None))
+        with source_of as (resolved, runner_commit):
+            _check_again(parent, own_test, resolved.directory)
+            # what the child runs, read now: not the parent's, the files may have changed
+            commit = (
+                runner_commit
+                if runner_path
+                else head_commit(resolved.directory, clean=resolved.source == "local")
+            )
+        source = resolved.source
+        location = resolved.location if runner_path else str(resolved.directory)
         default_name = resolved.default_name
         directory = resolved.directory
-        # what the child runs, read now: not the parent's, the files may have changed
-        commit = head_commit(resolved.directory, clean=resolved.source == "local")
 
     # api §5.14: the rules as they are now, on the layers the parent ran with
-    enforce_rules(
-        request,
-        parent.engine,
-        environment.get("compute"),
-        directory,
-        profiles,
-        environment.get("config_layers") or [],
-    )
+    if remote and parent.location.startswith("/"):
+        check_runner_rules(request, parent.engine, environment.get("compute"), "workflow.location")
+    else:
+        enforce_rules(
+            request,
+            parent.engine,
+            environment.get("compute"),
+            directory,
+            profiles,
+            environment.get("config_layers") or [],
+        )
     resources, config, config_bytes = _parent_extras(request, parent)
     if "resources" in body.model_fields_set:  # Resume with changes: `{}` or null, none
         resources = _resources(body.resources, parent.engine, profiles, snap)
@@ -354,7 +378,6 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
     )
     pinned: dict[str, str] = {}
     if directory is not None:  # a module has no checkout (api §5.10)
-        remote = request.app.state.auth_mode == authz.CENTRAL
         try:
             payload_at, pinned = payload_location(remote, resolved, commit)
         except Invalid as exc:
@@ -409,6 +432,46 @@ def relaunch(body: RelaunchIn, request: Request, run_id: str, response: Response
     response.headers["Location"] = f"/api/v1/runs/{child_id}"
     with read(request) as conn:
         return run_detail(conn, child_id, ctx)
+
+
+PROOF_REFUSED = {  # `prove`'s reasons, in words: the runner sends the reason only
+    "running": "The run's head may still be running on the cluster.",
+    "head_unverified": "The run's head cannot be checked from your runner.",
+    "launch_dir_refused": "Your runner refuses the run's launch directory.",
+}
+
+
+def _runner_proves(request: Request, parent: Any) -> tuple[int, int]:
+    """`prove` on the caller's runner: the launch directory's device and inode, which the lease
+    of the child compares again. Refused as on this disk (api §5.4, Resume)."""
+    runner_id = online_runner(request.app.state, request.state.principal.id)
+    if runner_id is None:
+        raise offline("Your runner is not connected.")
+    args = {"run_id": dir_run_id(parent), "parent_run_id": parent.id}
+    answer = request.app.state.channel.call(runner_id, "", "prove", args, TIMEOUT_S)
+    if answer.get("ok"):
+        found = answer.get("result") or {}
+        device, inode = found.get("device"), found.get("inode")
+        if type(device) is int and type(inode) is int:
+            return device, inode
+    reason = str(answer.get("error"))
+    if reason in PROOF_REFUSED:
+        raise _conflict(reason, PROOF_REFUSED[reason])
+    detail = "Your runner could not check the run's folders: update it, then connect it again."
+    raise Problem(502, "runner-error", "Runner error", detail)
+
+
+def _check_again(parent: Any, own_test: dict[str, Any], directory: Path) -> None:
+    """The entry script and the pipeline's own test, checked again as Launch does."""
+    if parent.main_script is not None:  # SEC-ENTRY-02
+        if parent.engine == "snakemake":  # a Snakefile's path (T1 issue 2)
+            check_in_pipeline(directory, parent.main_script, "workflow.main_script", "file")
+        else:
+            check_main_script(directory, parent.main_script, "workflow.main_script")
+    kinds = {"workdir": "directory", "params_file": "file", "workflow_profile": "directory"}
+    for field, kind in kinds.items():
+        if field in own_test:  # T1 issue 1, the scenarios
+            check_in_pipeline(directory, own_test[field], f"workflow.{field}", kind)
 
 
 def _module_again(request: Request, location: str, target: RunTarget) -> RunTarget:
