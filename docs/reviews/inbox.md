@@ -3461,9 +3461,39 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **What:** the repository is public and site details belong in the site overlays. `web/src/demo/server.ts` and `web/src/demo/config.ts` carry a real site's name, partition names, an account name and folder paths; some tests and research notes carry the partition names. They were there before this redesign, so they are already in the public history.
 - **Options:** (a) replace them with neutral names in the demo and the tests, and leave the dated notes and the history; (b) leave everything.
 - **Recommendation:** (a), one small lot, no behaviour change.
-- **State:** open.
+- **State:** decided (Thomas, 2026-12-27: « suis tes reco »): (a), done the same day for the demo and the tests. Kept: the About page's attribution, dated audit comments in server tests, and the history.
 
-### #281 · A 0-byte image in the cache is reused by every later run (lot G3-R23-RUN, 2026-12-28)
+### #281 · UI redesign, lot 1: what a real local server showed, and what only a deployment can show (2026-12-27)
+
+- **How:** local mode needs Linux (inbox #73), so `spectio serve` ran in a throwaway Linux container on the Mac, from the worktree's code, with four tiny Nextflow and Snakemake runs; container and data removed after. No image was pulled. **Assumed:** this is "a local run" of the brief.
+- **Fixed:** a reload or a link to `/performance` or `/admin/health` answered 404; a task too short to be sampled showed "0 B" of memory (schedulers §3.6, note of 2026-12-27).
+- **Checked:** migration `0030` on a new database, the measures of a Nextflow run, both Performance screens, Compute, access tokens (read-only token refused a launch, revoked token refused), sign-out, Health (the server's own checks; only the multi-user mode was faked in the browser).
+- **Seen, not changed (assumed: expected):** a Snakemake run on a local compute has no measured job without a `benchmark:`; Health has no page on a one-user server, though `GET /admin/health` answers there.
+- **Only a deployment can show** (yours: nothing was deployed):
+  1. migration `0030` on the existing database, with its backfill of older runs;
+  2. Health and Administration with real sign-in: the runners section, a runner offline;
+  3. measures of jobs on SLURM, and their partitions in both Performance screens;
+  4. "Partitions its profiles use" and "idle nodes" on a SLURM compute, and "Can it run here?" against it;
+  5. access tokens and sign-out behind the identity provider and the ingress;
+  6. both Performance screens with hundreds of jobs: speed and length.
+- **State:** open (the list).
+
+### #282 · UI redesign, lot 2: the UX review of the pages of 2026-12-27, and what was not applied (2026-12-27)
+
+- **Review:** `ux-reviewer`, one pass: no blocker, 8 majors, 14 minors. Applied: UX-G7-01 to 05, 07 to 12, 15, 16, 18 to 22, the alignment of 14 and the order of 17 (with the panel of the other lists).
+- **UX-G7-06, not applied (assumed):** a failed run whose Resume is refused would make Copy to a new launch the main button. ui-spec §4.4 keeps Resume primary, disabled with its reason, and tests hold it. Recommendation: keep the spec; if the dead button on the phone bothers you, say so and the phone bar alone changes.
+- **UX-G7-13, 14, not applied:** the colours of the rule bars on a rule-target run on the phone, and dropping the rule cards under the steps chain there. Recommendation: a small lot with a look at the screen.
+- **Users cannot be enabled again (yours):** the API has `:disable` only, and inviting the same email answers 409. The dialogs now say it, and your own row has no Disable. Recommendation: build `POST /admin/users/{id}:enable` (one small lot). *Assumed:* not built in this redesign.
+- **State:** assumed, applied.
+
+### #283 · UI redesign, server lots and names: what stays to check (2026-12-27)
+
+- **End-of-run `sacct` sweep:** built (lot 4, schedulers §3.7 note); never run against a real `slurmdbd`, which only a deployment on a SLURM site can show.
+- **`tests/e2e/skeleton.spec.ts`:** edited for the Account page and the neutral names, **not run**: it needs a local server (Linux, #73) and the e2e packages on one machine. The next milestone run of `e2e-local` is the first to run it. **Assumed:** acceptable until then.
+- **CI on integration PRs:** `lint` (three long lines in `headscript.py` and two tests), `pr-body` and the three security jobs are red on #545 to #549 alike; the promotion to `main` will need them green.
+- **State:** open (nothing to decide now).
+
+### #284 · A 0-byte image in the cache is reused by every later run (lot G3-R23-RUN, 2026-12-28)
 
 - **What:** round 23's `genomeassembler` failed three times in `FLYE_HIFI` with `could not open image`. The SIF of that container under the image cache on `/scratch` is 0 bytes, dated 2026-12-10, so every run that asks for it fails the same way. It was not deleted: deleting on `/scratch` needs your OK.
 - **Options:** (a) let a small lot make the pre-pull treat an empty cached image as absent and pull it again, and delete this one file now; (b) only delete the file; (c) leave it.

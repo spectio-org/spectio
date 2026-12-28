@@ -5,13 +5,18 @@ Alice on `slurm` reaches her runner with a SLURM snapshot, and an offline or mis
 refused. The server's own files are never used."""
 
 from collections.abc import Iterator
+from datetime import datetime
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Literal
 
 import pytest
 
+from spectio.cluster import Facts
+from spectio.cluster import runner_view as runner_view_of_cluster
 from spectio.computes import COMPUTES, PROFILES, runner_view
 from spectio.config import Settings
+from spectio.runner.channel import ChannelSink
 
 from ..api.conftest import SYNTHETIC, settled
 from .test_runner_binding import RUNS, central, command_of  # noqa: F401 - `central` is a fixture
@@ -178,3 +183,46 @@ def test_writes_are_refused_and_the_servers_files_are_left_alone(
 def test_only_an_admin_writes_the_shared_config_layers(two: SimpleNamespace, route: str) -> None:
     answer = two.alice.browser.put(f"{API}/{route}", json={}, headers={"If-Match": '"x"'})
     assert answer.status_code == 403, answer.text
+
+
+def test_each_user_gets_the_cluster_and_runs_folder_of_their_own_runner(
+    two: SimpleNamespace, settings: Settings
+) -> None:
+    for name in ("alice", "bob"):
+        person = getattr(two, name)
+        facts = Facts(settings)
+        facts.run = lambda tool, args: None  # no SLURM on the test machine
+        person.cluster = runner_view_of_cluster(facts, settings.runs_root / name)
+        with person.answering():
+            answer = person.browser.get(f"{API}/cluster/facts")
+        assert answer.status_code == 200, answer.text
+        body = answer.json()
+        assert body["runner"] == {"id": person.runner_id, "host": "login1"}
+        assert body["runs"]["path"] == str(settings.runs_root / name)
+        assert body["runs"]["free_bytes"] > 0
+        assert body["scheduler"] is None
+
+
+def test_a_runner_that_cannot_say_its_cluster_is_502(two: SimpleNamespace) -> None:
+    with two.alice.answering():  # an older runner refuses the unknown request
+        answer = two.alice.browser.get(f"{API}/cluster/facts")
+    assert answer.status_code == 502
+    assert answer.json()["type"] == "/problems/runner-error"
+
+
+def test_cluster_facts_of_an_offline_or_absent_runner(two: SimpleNamespace) -> None:
+    two.app.state.channel._seen.clear()
+    assert two.alice.browser.get(f"{API}/cluster/facts").status_code == 503
+    assert two.carol.browser.get(f"{API}/cluster/facts").status_code == 409
+
+
+def test_a_runners_last_contact_is_listed(two: SimpleNamespace) -> None:
+    (listed,) = two.alice.browser.get(f"{API}/runners").json()["runners"]
+    assert datetime.fromisoformat(listed["last_seen_at"]).tzinfo is not None
+
+
+def test_the_runner_answers_the_cluster_request(tmp_path: Path) -> None:
+    sink = ChannelSink(None, tmp_path, cluster=lambda: {"scheduler": None})  # type: ignore[arg-type]
+    assert sink._answer({"op": "cluster"}) == {"ok": True, "result": {"scheduler": None}}
+    old = ChannelSink(None, tmp_path)  # type: ignore[arg-type]
+    assert old._answer({"op": "cluster", "run_id": "", "args": {}})["ok"] is False

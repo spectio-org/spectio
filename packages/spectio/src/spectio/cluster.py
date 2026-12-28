@@ -280,3 +280,23 @@ def _user() -> str | None:
     except KeyError:
         return None
     return name if _NAME.fullmatch(name) else None
+
+
+def runner_view(facts: "Facts", runs_root: Path) -> dict[str, Any]:
+    """What a runner answers for its own machine (api §5.13): the cluster's facts, and its runs
+    folder with the free space of that folder's disk, or of the first folder above it that
+    exists; null sizes when the disk does not answer."""
+    free = total = None
+    for folder in (runs_root, *runs_root.parents):
+        try:
+            usage = shutil.disk_usage(folder)
+        except FileNotFoundError:
+            continue
+        except OSError:
+            break
+        free, total = usage.free, usage.total
+        break
+    return {
+        **facts.get(),
+        "runs": {"path": str(runs_root), "free_bytes": free, "total_bytes": total},
+    }

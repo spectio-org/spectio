@@ -259,7 +259,8 @@ def test_computes_and_cluster_serve_the_callers_own_runner(
 
     central.writer.submit(give).result()
     assert c["alice"].get("/api/v1/computes").status_code == 200
-    assert c["alice"].get("/api/v1/cluster/facts").status_code == 200
+    # her runner answers for its cluster, and this one never polled: offline
+    assert c["alice"].get("/api/v1/cluster/facts").status_code == 503
     assert c["bob"].get("/api/v1/computes").status_code == 409
 
 

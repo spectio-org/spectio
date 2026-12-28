@@ -9,9 +9,9 @@ import { VERSION, app, json, serve, stubStream } from "../testing";
 beforeEach(stubStream);
 afterEach(() => vi.unstubAllGlobals());
 
-const COMPUTE = { name: "embl", label: "EMBL cluster", executor: "slurm", slurm: { account: "demo-lab" }, local: null, software: ["apptainer"], apptainer_args: "", builtin: false, usable: true, unusable_reason: null, etag: '"c"' };
+const COMPUTE = { name: "embl", label: "HPC cluster", executor: "slurm", slurm: { account: "demo-lab" }, local: null, software: ["apptainer"], apptainer_args: "", builtin: false, usable: true, unusable_reason: null, etag: '"c"' };
 const NONE = { items: [], file: { path: "~/.spectio/execution-profiles.toml", state: "ok", detail: null } };
-const TEXT = { mode: "text", text: "process {\n    queue = 'htc-el8'\n}\n", path: null, snapshot_sha: null, snapshot_at: null, etag: '"nf-1"' };
+const TEXT = { mode: "text", text: "process {\n    queue = 'standard'\n}\n", path: null, snapshot_sha: null, snapshot_at: null, etag: '"nf-1"' };
 const SHA = "3f2a91c07e4b81d059c07e43f2a91b81d059c07e43f2a91b81d059c07e43f2a9";
 const PATH = { mode: "path", text: "", path: "/g/lab/smk/config.yaml", snapshot_sha: SHA, snapshot_at: "2026-12-01T16:42:00Z", etag: '"smk-1"' };
 const ROUTE = "/api/v1/computes/embl/engine-settings";
@@ -39,7 +39,7 @@ function page(answers: { nextflow?: unknown; snakemake?: unknown; put?: (body: R
 }
 
 const card = () => screen.findByRole("region", { name: /Engine settings · / });
-const editor = (name = "Nextflow settings of EMBL cluster, 1-engine.config") => screen.findByRole("textbox", { name });
+const editor = (name = "Nextflow settings of HPC cluster, 1-engine.config") => screen.findByRole("textbox", { name });
 function typeOver(box: HTMLElement, text: string) {
   const view = EditorView.findFromDOM(box)!;
   act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }));

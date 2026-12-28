@@ -69,7 +69,7 @@ export function AuditPage() {
           <TextInput label="Action" placeholder="group.created" value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.currentTarget.value })} />
           <Button type="submit">Apply filters</Button>
         </form>
-        {error ? (
+        {error && !rows ? (
           <ErrorPanel onRetry={() => read(null)}>The audit log could not be read. {error}</ErrorPanel>
         ) : !rows ? (
           <SkeletonRows />
@@ -103,6 +103,7 @@ export function AuditPage() {
             />
             {next && (
               <div className="sp-admin-more">
+                {error && <p role="alert" className="sp-admin-problem">The older entries could not be read. {error}</p>}
                 <Button variant="default" loading={more} onClick={() => (setMore(true), read(next))}>
                   Load older entries
                 </Button>

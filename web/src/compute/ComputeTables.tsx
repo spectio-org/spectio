@@ -141,7 +141,6 @@ export function ComputeTable({ computes, profileCount, idle, waitsFor, query, on
   );
   return (
     <AdminTable
-      bare
       hideCount
       className="sp-ctable"
       label="Computes"
@@ -298,7 +297,6 @@ export function ProfileTable({ profiles, computes, defaultName, showCompute, emp
   const shownColumns = useMemo(() => (showCompute ? columns : columns.filter((c) => c.key !== "compute")), [columns, showCompute]);
   return (
     <AdminTable
-      bare
       hideCount
       className="sp-ctable"
       label="Execution profiles"

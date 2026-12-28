@@ -289,6 +289,7 @@ class _CachedRow(BaseModel):
     account: str | None = Field(None, pattern=r"^[A-Za-z0-9_.,:+-]{1,128}$")
     qos: str | None = Field(None, pattern=r"^[A-Za-z0-9_.,:+-]{1,128}$")
     alloc_tres: str | None = Field(None, pattern=r"^[A-Za-z0-9_.,:/=+-]{1,1024}$")
+    wait_s: int | None = Field(None, ge=0, le=_MAX)  # absent before the sweep
 
 
 class Poller(Protocol):

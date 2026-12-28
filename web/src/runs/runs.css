@@ -2845,6 +2845,9 @@ ol.sp-steps > li + li::before {
   }
 }
 .sp-step-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
   font-size: var(--mantine-font-size-xs);
   color: var(--sp-text-secondary);
 }

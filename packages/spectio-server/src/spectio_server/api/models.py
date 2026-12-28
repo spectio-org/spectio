@@ -965,9 +965,27 @@ class ClusterPartition(BaseModel):
     groups: list[NodeGroup]
 
 
+class RunsFolder(BaseModel):
+    """A runner's runs folder and the free space of its disk (api §5.13)."""
+
+    path: str = Field(max_length=4096)
+    free_bytes: int | None = Field(ge=0)
+    total_bytes: int | None = Field(ge=0)
+
+
+class RunnerRef(BaseModel):
+    id: str
+    host: str | None
+
+
 class ClusterFacts(BaseModel):
     """`GET /cluster/facts` (#401): what SLURM says of its partitions, nodes and the user's
-    accounts, for the environment form. `scheduler` is null when this host has no SLURM."""
+    accounts, for the environment form. `scheduler` is null when this host has no SLURM. With
+    several users they are the facts of the caller's runner, which `runner` names, and `runs`
+    is its runs folder; both are null with one user."""
+
+    runner: RunnerRef | None = Field(default=None, exclude_if=lambda v: v is None)
+    runs: RunsFolder | None = Field(default=None, exclude_if=lambda v: v is None)
 
     scheduler: Literal["slurm"] | None
     fetched_at: str | None

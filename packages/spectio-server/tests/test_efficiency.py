@@ -643,3 +643,15 @@ def test_req15_late_sweep_skips_what_the_last_one_read(
     measured_soon(client, 3)
     time.sleep(0.2)
     assert sorted(opened) == [f"benchmarks/S{i}.tsv" for i in range(3)]  # each opened once
+
+
+def test_a_job_that_ended_before_the_first_sample_is_not_measured() -> None:
+    """Nextflow gives 0 bytes and 0 % for a task it never sampled: not a measure of zero."""
+    none = {"cpus": 1, "memory_bytes": 100, "realtime_s": 0.008, "cpu_percent": 0.0}
+    found = efficiency.engine_measure("trace", {**none, "peak_rss_bytes": 0})
+    assert (found["cpu"], found["mem"], found["peak_rss_bytes"]) == (None, None, None)
+    assert found["elapsed_s"] == 0.008
+    idle = efficiency.engine_measure("trace", {**none, "peak_rss_bytes": 50})
+    assert (idle["cpu"], idle["mem"]) == (0.0, 0.5)  # a job that only waited is measured
+    short = efficiency.engine_measure("trace", {**none, "cpu_percent": 87.5, "peak_rss_bytes": 0})
+    assert (short["cpu"], short["mem"], short["peak_rss_bytes"]) == (0.875, None, None)

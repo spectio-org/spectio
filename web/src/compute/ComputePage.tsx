@@ -62,7 +62,7 @@ export function ComputePage() {
   const who = useWho();
   const { central } = who;
   const mine_ = useMyRunners(central);
-  const online = mine_.runners?.some((r) => r.online);
+  const online = !!mine_.runners?.some((r) => r.online);
   const [said, setSaid] = useState("");
   const [query, setQuery] = useState("");
   const [asking, setAsking] = useState<{ kind: Pick<Kind<Item>, "noun" | "remove" | "deleteNote">; item: Item; compute: boolean } | null>(null);
@@ -86,8 +86,9 @@ export function ComputePage() {
     was.current = online;
   }, [online, load]);
   const items = data?.computes.items ?? [];
-  // the facts are the server's own cluster's: asked only with one user, and only for a SLURM compute
-  const cluster = useClusterFacts(who.ready && !central && items.some((i) => i.executor === "slurm"));
+  // the facts are those of where the runs start (the server, or the runner while it is online)
+  const slurmHere = who.ready && (!central || online) && items.some((i) => i.executor === "slurm");
+  const cluster = useClusterFacts(slurmHere);
   // Every change of the page's search keeps the rest of it: the view and the segment
   const go = (patch: { view?: "table" | "cards"; show?: "profiles" }, replace = false) =>
     navigate({ to: "/compute", search: (prev: Record<string, unknown>) => Object.fromEntries(Object.entries({ ...computeSearch(prev), c: undefined, on: undefined, ...patch }).filter(([, v]) => v !== undefined)), replace });
@@ -104,10 +105,11 @@ export function ComputePage() {
   const profilesOf = (name: string) => allProfiles.filter((p) => p.compute === name);
   const idle = cluster.facts && pData ? (c: Compute) => (c.executor === "slurm" ? idleNow(cluster.facts, profilesOf(c.name)) : null) : undefined;
   // the column shows from the start where it can be filled, a dash until the facts are known
-  const idleColumn = who.ready && !central && items.some((i) => i.executor === "slurm") ? (idle ?? (() => null)) : undefined;
+  // (a table keeps the columns it first had, so one learnt later, the mode or a runner, adds none)
+  const idleColumn = items.some((i) => i.executor === "slurm") ? (idle ?? (() => null)) : undefined;
   const host = mine_.runners?.find((r) => r.online);
   const q = query.trim().toLowerCase();
-  const shown = items.filter((i) => !q || [i.name, i.label ?? "", i.executor].some((t) => t.toLowerCase().includes(q)));
+  const shown = items.filter((i) => !q || [i.name, i.label ?? "", i.executor].some((t) => t.toLowerCase().includes(q))).sort((a, b) => (a.label ?? a.name).localeCompare(b.label ?? b.name));
   const countOf = (name: string) => (pData ? allProfiles.filter((p) => p.compute === name).length : null);
   // A new profile from here starts on the compute the server runs on, else the first one that works
   const first = items.find((c) => c.usable && c.name === server?.executor) ?? items.find((c) => c.usable) ?? items[0];

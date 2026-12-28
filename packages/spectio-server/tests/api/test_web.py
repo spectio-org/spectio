@@ -110,10 +110,10 @@ def test_environments_pages_are_screens(web: TestClient) -> None:
 
 def test_compute_and_profile_pages_are_screens(web: TestClient) -> None:
     """The Compute and Profiles pages of #408 answer the screens."""
-    paths = ("/compute", "/compute/new", "/compute/embl-slurm", "/profiles", "/profiles/new")
+    paths = ("/compute", "/compute/new", "/compute/hpc-slurm", "/profiles", "/profiles/new")
     below = (
-        "/compute/embl-slurm/profiles/new",
-        "/compute/embl-slurm/profiles/gpu-h100",
+        "/compute/hpc-slurm/profiles/new",
+        "/compute/hpc-slurm/profiles/gpu-h100",
         "/compute/profiles/gpu-h100",
     )
     for path in (*paths, *below, "/profiles/gpu-h100"):

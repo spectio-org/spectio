@@ -14,7 +14,7 @@ const SINGLE_ME = { principal: { user: "amartin", uid: 1000, display_name: "amar
 const central = (role: "admin" | "user") => ({
   "/api/v1/auth/config": { mode: "central", methods: ["oidc"], providers: [] },
   [ME_URL]: {
-    principal: { user: "svc", uid: 1000, id: "prn_1", email: "anna.martin@embl.de", display_name: "Anna Martin", role, groups: [] },
+    principal: { user: "svc", uid: 1000, id: "prn_1", email: "anna.martin@example.org", display_name: "Anna Martin", role, groups: [] },
     session: SESSION,
     paths: PATHS,
   },
@@ -31,7 +31,7 @@ const sidebar = () => screen.findByRole("navigation", { name: "Main" });
 
 test("initials: two letters from a name, a dotted email or a single word", () => {
   expect(initialsOf("Anna Martin")).toBe("AM");
-  expect(initialsOf("anna.martin@embl.de")).toBe("AM");
+  expect(initialsOf("anna.martin@example.org")).toBe("AM");
   expect(initialsOf("amartin")).toBe("AM");
   expect(initialsOf("x")).toBe("X");
   expect(initialsOf("")).toBe("?");

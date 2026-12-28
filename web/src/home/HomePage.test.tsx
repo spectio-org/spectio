@@ -18,7 +18,7 @@ const ended = run({
   created_at: before(5),
   started_at: before(5),
   ended_at: before(4),
-  workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/g/demo-lab/pipelines/plate-qc", name: "plate-qc", version: null },
+  workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/shared/demo-lab/pipelines/plate-qc", name: "plate-qc", version: null },
   summary: { tasks: { done: 12, total: 12, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" },
 });
 const active = run({ created_at: before(2), started_at: before(2) });
@@ -71,8 +71,8 @@ test("Home shows the count cards, the runs running now with their bar and proces
   const quick = screen.getByRole("region", { name: "Quick launch" });
   // the pipeline launched last comes first
   const launches = within(quick).getAllByRole("link", { name: /^Launch / });
-  expect(launches.map((l) => l.getAttribute("aria-label"))).toEqual(["Launch nf-core/rnaseq, /g/demo-lab/pipelines/rnaseq", "Launch plate-qc, /g/demo-lab/pipelines/plate-qc"]);
-  expect(launches[1]).toHaveAttribute("href", "/launch?location=%2Fg%2Fdemo-lab%2Fpipelines%2Fplate-qc");
+  expect(launches.map((l) => l.getAttribute("aria-label"))).toEqual(["Launch nf-core/rnaseq, /shared/demo-lab/pipelines/rnaseq", "Launch plate-qc, /shared/demo-lab/pipelines/plate-qc"]);
+  expect(launches[1]).toHaveAttribute("href", "/launch?location=%2Fshared%2Fdemo-lab%2Fpipelines%2Fplate-qc");
   expect(within(quick).getByRole("link", { name: "Launchpad" })).toHaveAttribute("href", "/catalog");
   expect(screen.getByRole("link", { name: "Launch a workflow" })).toHaveAttribute("href", "/launch");
 });
@@ -96,7 +96,7 @@ const failed = run({
   state: "failed",
   created_at: before(5),
   ended_at: before(3),
-  workflow: { engine: "nextflow", engine_version: "26.10.4", location: "/g/demo-lab/pipelines/atacseq", name: "nf-core/atacseq", version: "2.1.2" },
+  workflow: { engine: "nextflow", engine_version: "26.10.4", location: "/shared/demo-lab/pipelines/atacseq", name: "nf-core/atacseq", version: "2.1.2" },
   failure: { class: "out_of_memory", message: "Process exceeded its memory", task_id: "tsk_9", attempt_n: 1 },
   summary: { tasks: { done: 87, total: 112, failed: 1, cached: 0 }, last_failure: null, stage_mode: "quarters" },
 });
@@ -195,7 +195,7 @@ test("Quick launch: a run's pipeline that is in the Launchpad launches the entry
   home({
     "/api/v1/catalog": {
       items: [
-        { name: "rnaseq", label: "RNA-seq", engine: "nextflow", location: "/g/demo-lab/pipelines/rnaseq", revision: null, profile: null, params_file: null, etag: '"r"' },
+        { name: "rnaseq", label: "RNA-seq", engine: "nextflow", location: "/shared/demo-lab/pipelines/rnaseq", revision: null, profile: null, params_file: null, etag: '"r"' },
         { name: "sarek", label: null, engine: "nextflow", location: "nf-core/sarek", revision: "3.5.0", profile: null, params_file: null, etag: '"s"' },
       ],
       file: { path: "~/.spectio/catalog.toml", state: "ok", detail: null },
@@ -206,7 +206,7 @@ test("Quick launch: a run's pipeline that is in the Launchpad launches the entry
   const entry = await within(quick).findByRole("link", { name: "Launch RNA-seq" });
   expect(entry).toHaveAttribute("href", "/launch?pipeline=rnaseq");
   const launches = within(quick).getAllByRole("link", { name: /^Launch / }).map((l) => l.getAttribute("aria-label"));
-  expect(launches).toEqual(["Launch RNA-seq", "Launch plate-qc, /g/demo-lab/pipelines/plate-qc", "Launch sarek"]);
+  expect(launches).toEqual(["Launch RNA-seq", "Launch plate-qc, /shared/demo-lab/pipelines/plate-qc", "Launch sarek"]);
 });
 
 test("an older refresh that lands last does not overwrite a newer one", async () => {
@@ -258,7 +258,7 @@ test("UX-PAR-11/12/13: subtitle words, linked cards with a detail line, a run fr
   expect(within(quick).getAllByRole("link", { name: /^Launch / })).toHaveLength(3);
 
   const where = screen.getByRole("region", { name: "Where your runs go" });
-  expect(await within(where).findByText("/scratch/amartin/spectio-runs")).toBeInTheDocument();
+  expect(await within(where).findByText("/scratch/alice/spectio-runs")).toBeInTheDocument();
   expect(within(where).getByText("login1")).toBeInTheDocument();
   expect(within(where).getByText("as amartin")).toBeInTheDocument();
   // The executor and node are in the status popover, not in the sidebar's foot (Thomas, 2026-12-01).

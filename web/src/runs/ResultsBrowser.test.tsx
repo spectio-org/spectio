@@ -12,7 +12,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const ID = "run_01JBC6Q4ZK7M8N2P3R5S7T9V1W";
 const URL_ = `/api/v1/runs/${ID}`;
-const ROOT = "/g/demo-lab/rnaseq/2026-10-25";
+const ROOT = "/shared/demo-lab/rnaseq/2026-10-25";
 const T1 = "2026-10-31T08:00:00+00:00";
 const T2 = "2026-10-31T09:00:00+00:00";
 

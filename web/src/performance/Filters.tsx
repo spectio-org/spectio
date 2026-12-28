@@ -1,5 +1,6 @@
 // The Performance page's filters (ui-spec §4.12): native controls in one wrapping row, their values
 // from GET /performance/facets; on the phone the same controls in a bottom sheet with Apply.
+import { Icon } from "../icons";
 import { Button } from "@mantine/core";
 import { type ReactNode, useId, useState } from "react";
 import type { PerfFacetValue, PerfFacets, RunState } from "../api";
@@ -61,7 +62,8 @@ function Checks({ label, any, value = [], options, onChange }: { label: string; 
       >
         <summary className="sp-pf-input" aria-label={`${label}: ${summary}`}>
           {summary}
-        </summary>
+        <Icon name="chevronDown" />
+      </summary>
         <fieldset>
           <legend className="sp-sr">{label}</legend>
           {all.length === 0 && <span className="sp-muted">None in this range</span>}

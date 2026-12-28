@@ -264,11 +264,11 @@ REGISTRY: dict[str, Shot] = {
              "0.0.1, live: an OME-TIFF of three channels in the Viv viewer with the channel list, headless Chromium with software WebGL 2; the breadcrumb ends with the file name",
              themes=("light", "dark"), live=("wait:Channels", "wait:Reset contrast")),
         Shot("app-profile", "/", 1440, 900,
-             "0.0.1, live: the Profile page in single-user mode, opened from the avatar (a direct visit to /profile is a 404, DW-P3B14-01): who the server runs as, this session, the config paths and the theme",
-             themes=("light", "dark"), live=("link:Profile", "wait:Config paths")),
+             "0.0.1, live: the Account page in single-user mode, opened from the avatar: who the server runs as, this session, the preferences",
+             themes=("light", "dark"), live=("link:Account", "wait:Who you are signed in as")),
         Shot("app-profile-phone", "/", 390, 844,
-             "0.0.1, live: the Profile page on a phone, opened from the avatar",
-             themes=("light", "dark"), live=("link:Profile", "wait:Config paths")),
+             "0.0.1, live: the Account page on a phone, opened from the avatar",
+             themes=("light", "dark"), live=("link:Account", "wait:Who you are signed in as")),
         # Batch P3-B15 (FU-P3-89, 113, 115b, 110d), from `tools/media/b15_demo.py` (it sets the environment itself): a catalog
         # of three entries, environments.toml with two-cores (the default, 2 CPUs and 4 GiB), seven run records (one pinned)
         # and `rnaseq-tuned`, launched with default resources and an extra config file.

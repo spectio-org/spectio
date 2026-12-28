@@ -1216,8 +1216,8 @@ button.sp-tab[aria-current="page"] {
   color: var(--sp-text-faint);
   transition: transform 0.15s;
 }
-.sp-foldsec[data-open="true"] > .sp-fold-head .sp-fold-chev {
-  transform: rotate(180deg);
+.sp-foldsec[data-open="false"] > .sp-fold-head .sp-fold-chev {
+  transform: rotate(-90deg);
 }
 .sp-fold-body {
   padding-top: var(--mantine-spacing-sm);

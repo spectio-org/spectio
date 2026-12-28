@@ -33,6 +33,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from spectio import envfile
 from spectio.catalog import KIND as CATALOG
 from spectio.catalog import catalog_path
+from spectio.cluster import Facts
 from spectio.computes import COMPUTES, PROFILES
 from spectio.config import Settings
 from spectio.configlayers import ENGINE_SETTINGS, RULES, RUN_SETTINGS
@@ -88,7 +89,6 @@ from spectio_server.auth.central import Central
 from spectio_server.auth.oidc import Oidc
 from spectio_server.auth.runner_credentials import RunnerCredentials
 from spectio_server.auth.secrets import ServerKey, SessionStore, TicketStore
-from spectio_server.cluster import Facts
 from spectio_server.depictio import ByRunner, Depictio, Sent
 from spectio_server.failure import Accounting, Measures
 from spectio_server.files.channel import ChannelFiles

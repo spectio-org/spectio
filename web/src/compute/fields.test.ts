@@ -2,8 +2,8 @@ import { expect, test } from "vitest";
 import type { Compute, ExecutionProfile } from "../api";
 import { EMPTY_COMPUTE, EMPTY_PROFILE, type ComputeDraft, type ProfileDraft, computeFromItem, profileFromItem, toComputeBody, toProfileBody } from "./fields";
 
-const profile = (over: Partial<ProfileDraft> = {}): ProfileDraft => ({ ...EMPTY_PROFILE, name: "gpu-h100", compute: "embl-slurm", ...over });
-const compute = (over: Partial<ComputeDraft> = {}): ComputeDraft => ({ ...EMPTY_COMPUTE, name: "embl-slurm", ...over });
+const profile = (over: Partial<ProfileDraft> = {}): ProfileDraft => ({ ...EMPTY_PROFILE, name: "gpu-h100", compute: "hpc-slurm", ...over });
+const compute = (over: Partial<ComputeDraft> = {}): ComputeDraft => ({ ...EMPTY_COMPUTE, name: "hpc-slurm", ...over });
 const onSlurm = (d: ProfileDraft) => toProfileBody(d, "slurm");
 
 test("hours and minutes become time_min; both empty is unset; 0 and 0 is an error", () => {
@@ -41,14 +41,14 @@ test("the profile's rules: name, built-in names, compute, partition, CPUs, engin
 });
 
 test("a valid profile is the POST body; a local compute sends no partition, constraint or GRES", () => {
-  const typed = profile({ label: "One H100", partition: "gpu-el10", constraint: "avx512", gres: "gpu:H100:1", hours: "4", mem: "64", cpus: "8", nextflow: "singularity", software: ["apptainer"] });
+  const typed = profile({ label: "One H100", partition: "gpu-new", constraint: "avx512", gres: "gpu:H100:1", hours: "4", mem: "64", cpus: "8", nextflow: "singularity", software: ["apptainer"] });
   const { body, errors } = onSlurm(typed);
   expect(errors).toEqual({});
   expect(body).toEqual({
     name: "gpu-h100",
     label: "One H100",
-    compute: "embl-slurm",
-    resources: { partition: "gpu-el10", constraint: "avx512", gres: "gpu:H100:1", time_min: 240, mem_mib: 65536, cpus: 8 },
+    compute: "hpc-slurm",
+    resources: { partition: "gpu-new", constraint: "avx512", gres: "gpu:H100:1", time_min: 240, mem_mib: 65536, cpus: 8 },
     software: ["apptainer"],
     engine_profiles: { nextflow: "singularity", snakemake: null },
   });
@@ -58,7 +58,7 @@ test("a valid profile is the POST body; a local compute sends no partition, cons
 const stored = (over: Partial<ExecutionProfile> = {}): ExecutionProfile => ({
   name: "gpu-h100",
   label: null,
-  compute: "embl-slurm",
+  compute: "hpc-slurm",
   resources: { partition: "gpu", constraint: null, gres: "gpu:H100:1", time_min: 150, mem_mib: 1536, cpus: 4 },
   software: ["apptainer"],
   engine_profiles: { nextflow: null, snakemake: "slurm-prof" },
@@ -79,7 +79,7 @@ test("a compute: SLURM sends its account, local its caps; software and Apptainer
   const slurm = toComputeBody(compute({ account: "lab-a", software: ["apptainer"], apptainerArgs: "--bind /g" }));
   expect(slurm.errors).toEqual({});
   expect(slurm.body).toEqual({
-    ...{ name: "embl-slurm", label: null, executor: "slurm", slurm: { account: "lab-a" }, local: null },
+    ...{ name: "hpc-slurm", label: null, executor: "slurm", slurm: { account: "lab-a" }, local: null },
     ...{ software: ["apptainer"], apptainer_args: "--bind /g" },
   });
   const local = toComputeBody(compute({ executor: "local", cpus: "2", localMem: "8" }));
@@ -92,7 +92,7 @@ test("a compute: SLURM sends its account, local its caps; software and Apptainer
 
 test("a compute reads back into the form; one without the software field keeps both methods", () => {
   const item: Compute = {
-    ...{ name: "embl-slurm", label: "EMBL", executor: "slurm", slurm: { account: "lab-a" }, local: null },
+    ...{ name: "hpc-slurm", label: "EMBL", executor: "slurm", slurm: { account: "lab-a" }, local: null },
     ...{ software: ["conda"], apptainer_args: "--bind /g", builtin: false, usable: true, unusable_reason: null, etag: '"c"' },
   };
   const back = computeFromItem(item);

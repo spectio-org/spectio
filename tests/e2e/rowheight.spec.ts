@@ -17,7 +17,7 @@ function run(n: number, over: Record<string, unknown> = {}) {
   return {
     id: `run_01JBC6Q4ZK7M8N2P3R5S7T9V${String(n).padStart(2, '0')}`, name: `run-${n}`, state: 'running', origin: 'ui',
     created_at: ago(n * 60), started_at: ago(n * 60), ended_at: null,
-    workflow: { engine: 'nextflow', engine_version: '26.10.4', location: '/g/demo-lab/pipelines/rnaseq', name: 'nf-core/rnaseq', version: '3.27.0', main_script: null },
+    workflow: { engine: 'nextflow', engine_version: '26.10.4', location: '/shared/demo-lab/pipelines/rnaseq', name: 'nf-core/rnaseq', version: '3.27.0', main_script: null },
     profiles: ['test'], failure: null, target: null,
     head: { session: null, node: 'login1', alive: true, exit_code: null, checked: true },
     task_counts: { succeeded: 24, running: 3 },

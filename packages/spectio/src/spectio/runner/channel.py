@@ -506,10 +506,12 @@ class ChannelSink:
         allowed_locations: list[str] | None = None,
         sends: depictio.Sends | None = None,
         computes: Callable[[], dict[str, Any]] | None = None,
+        cluster: Callable[[], dict[str, Any]] | None = None,
     ) -> None:
         self.sends = sends or depictio.Sends(DepictioOpts())
         self.http = http_
         self.computes = computes  # `spectio.computes.runner_view` of this runner's settings
+        self.cluster = cluster  # `spectio.cluster.runner_view`
         self.runs_root = runs_root
         self.allowed_locations = allowed_locations  # a root of Browse (`browse.roots`)
         self._commands: deque[Command] = deque()
@@ -545,6 +547,8 @@ class ChannelSink:
                 return {"ok": True, "result": self.computes()}
             except OSError:
                 return {"ok": False, "error": "io-error"}
+        if request.get("op") == "cluster" and self.cluster is not None:
+            return {"ok": True, "result": self.cluster()}
         if request.get("op") == "depictio":
             allowed = browse.roots(self.runs_root, self.allowed_locations)
             return start_depictio(self.sends, request, allowed)

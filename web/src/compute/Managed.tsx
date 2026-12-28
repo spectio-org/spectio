@@ -85,7 +85,7 @@ export const profileNewSearch = (search: Record<string, unknown>): { from?: stri
 
 /** A built-in stays read only: its Duplicate is "Duplicate to edit". */
 export const duplicateWords = (item: Pick<Item, "builtin">) => (item.builtin ? "Duplicate to edit" : "Duplicate");
-/** A row's button label, naming the row: "Edit embl-slurm", "Delete profile gpu-h100". */
+/** A row's button label, naming the row: "Edit hpc-slurm", "Delete profile gpu-h100". */
 export const rowLabel = (kind: Pick<Kind<Item>, "tag">, verb: string, name: string) => `${verb} ${kind.tag}${name}`;
 
 export const FILE_LINES: Record<string, (noun: string, path: string, detail: string) => string> = {

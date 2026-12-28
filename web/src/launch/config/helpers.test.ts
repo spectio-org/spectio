@@ -112,9 +112,9 @@ test("Snakemake set-threads: the rule's count is replaced; a new rule is added t
 });
 
 test("Snakemake on an empty text: the sections are added, set-resources then set-threads", () => {
-  const change = { target: "star_align", memory_mb: 61440, time_min: 960, cpus: 8, partition: "htc-el8" };
+  const change = { target: "star_align", memory_mb: 61440, time_min: 960, cpus: 8, partition: "standard" };
   const out = insertResource("snakemake", "", change);
-  expect(out).toBe("set-resources:\n  star_align: {mem_mb: 61440, runtime: 960, slurm_partition: htc-el8}\nset-threads:\n  star_align: 8\n");
+  expect(out).toBe("set-resources:\n  star_align: {mem_mb: 61440, runtime: 960, slurm_partition: standard}\nset-threads:\n  star_align: 8\n");
   expect(insertResource("snakemake", out, change)).toBe(out);
 });
 

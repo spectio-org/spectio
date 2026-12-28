@@ -60,7 +60,7 @@ test("a compute's page: its runner, runs folder and disk, its partitions, and th
   const details = await card("Details");
   await waitFor(() => expect(details).toHaveTextContent("Free on that disk1.9 TiB of 4.0 TiB"));
   expect(details).toHaveTextContent("Runnerlogin1 · built into this server Online");
-  expect(details).toHaveTextContent("Runs folder/scratch/amartin/spectio-runs");
+  expect(details).toHaveTextContent("Runs folder/scratch/alice/spectio-runs");
   const parts = await card("Partitions its profiles use");
   const table = await within(parts).findByRole("table", { name: "Partitions" });
   expect(parts).toHaveTextContent("Asked from SLURM 4 min ago");
@@ -103,7 +103,7 @@ const CENTRAL = {
 const refused = (status: number, slug: string) => () => json(status, { type: `/problems/${slug}`, title: slug });
 const runner = (over: Record<string, unknown> = {}) => ({ id: "rnr_1", host: "login1", version: "0.0.2", status: "connected", online: true, ...over });
 
-test("several users: no write is offered, no cluster facts are asked, and the page says why", async () => {
+test("several users: no write is offered, the cluster is the runner's, and the page says why", async () => {
   const mock = serve({ ...API, ...CENTRAL, "/api/v1/runners": { runners: [runner()] } });
   app("/compute");
   const table = await screen.findByRole("table", { name: "Computes" });
@@ -111,10 +111,18 @@ test("several users: no write is offered, no cluster facts are asked, and the pa
   expect(screen.queryByRole("link", { name: "New compute" })).toBeNull();
   expect(within(table).queryByRole("button", { name: /^Actions for/ })).toBeNull();
   expect(within(table).queryByRole("link", { name: /^Edit/ })).toBeNull();
-  expect(screen.queryByRole("columnheader", { name: /Idle nodes/ })).toBeNull();
+  expect(await screen.findByRole("columnheader", { name: /Idle nodes/ })).toBeInTheDocument();
   const yours = await card("Your runner");
   expect(within(yours).getByRole("status", { name: "Your runners" })).toHaveTextContent("login1Onlineversion 0.0.2");
-  expect(fetched(mock).some((u) => u.includes("/cluster/facts") || u.includes("/admin/health"))).toBe(false);
+  expect(fetched(mock).some((u) => u.includes("/admin/health"))).toBe(false);
+});
+
+test("several users: a compute says the runner's runs folder, its free space and partitions", async () => {
+  serve({ ...API, ...CENTRAL, "/api/v1/runners": { runners: [runner()] }, "/api/v1/cluster/facts": { ...FACTS, runner: { id: "rnr_1", host: "login1" }, runs: { path: "/scratch/ada/runs", free_bytes: 2 * 1024 ** 4, total_bytes: 4 * 1024 ** 4 } } });
+  app("/compute/cluster");
+  expect(await screen.findByText("/scratch/ada/runs")).toBeInTheDocument();
+  expect(screen.getByText("2.0 TiB of 4.0 TiB")).toBeInTheDocument();
+  expect(await card("Partitions its profiles use")).toBeInTheDocument();
 });
 
 test("several users, no runner: the connect steps, the command and its token shown once", async () => {

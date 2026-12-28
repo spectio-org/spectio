@@ -174,7 +174,7 @@ test("UX-PAR-01, inbox #91 (b): each row shows its pipeline's mark: nf-core for 
   const snake = run({
     id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V4Z",
     name: "plate-qc-a",
-    workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/g/demo-lab/pipelines/plate-qc", name: "plate-qc", version: null },
+    workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/shared/demo-lab/pipelines/plate-qc", name: "plate-qc", version: null },
     summary: { tasks: { done: 31, total: 96, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" },
   });
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), snake], next: null } });
@@ -453,7 +453,7 @@ test("FU-P3-115b: the Delete sheet lists the runs and sends directories only whe
   const again = await screen.findByRole("dialog", { name: "Delete 1 run?" });
   // one run: the sheet's words are singular (FU-P3-116)
   expect(again).toHaveTextContent("Spectio forgets this run: it leaves the list, the counts and Home. Its files stay where they are.");
-  expect(again).toHaveTextContent("Removes /scratch/amartin/spectio-runs/<run ID> of the run:");
+  expect(again).toHaveTextContent("Removes /scratch/alice/spectio-runs/<run ID> of the run:");
   expect(again).not.toHaveTextContent(/these runs|each run/);
   await userEvent.click(within(again).getByRole("checkbox", { name: "Also delete its run directory" }));
   await userEvent.click(within(again).getByRole("button", { name: "Delete" }));
@@ -804,11 +804,11 @@ test("a live row opens its logs and cancels after asking; an ended one is copied
 });
 
 test("Where is the environment's label over its partition", async () => {
-  const on = run({ environment: { name: "slurm", label: "EMBL SLURM", executor: "slurm", slurm: { partition: "htc", account: null, time_min: null, mem_mib: null }, local: null, software: null, apptainer_args: null, compute: null, execution_profile: null, state: "recorded" } });
+  const on = run({ environment: { name: "slurm", label: "HPC SLURM", executor: "slurm", slurm: { partition: "htc", account: null, time_min: null, mem_mib: null }, local: null, software: null, apptainer_args: null, compute: null, execution_profile: null, state: "recorded" } });
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [on], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
-  expect(within(table).getByText("EMBL SLURM")).toBeInTheDocument();
+  expect(within(table).getByText("HPC SLURM")).toBeInTheDocument();
   expect(within(table).getByText("htc")).toBeInTheDocument();
 });
 
@@ -909,7 +909,7 @@ test("#353: the arrow keys to a Workflow or a Run cell open its tooltip; the cel
   const cell = (col: string) => table.querySelector(`.ag-row [col-id="${col}"]`) as HTMLElement;
   // the clamp is CSS only: the cell's text holds all of it, and the warning stays visible in the cell
   for (const part of ["nf-core/rnaseq", "3.27.0", "qc_report", "checksum changed"]) expect(cell("workflow")).toHaveTextContent(part);
-  expect(within(cell("workflow")).getByText("checksum changed")).toHaveClass("sp-tag");
+  expect(within(cell("workflow")).getByText("checksum changed").closest(".sp-tag")).not.toBeNull();
   // from the State cell, as a user: the arrow keys (AG Grid never focuses a cell's own link or text)
   await userEvent.click(cell("state"));
   await userEvent.keyboard("{ArrowRight}");

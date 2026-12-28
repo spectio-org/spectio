@@ -29,9 +29,20 @@ def _measure(
     return {"cpu": cpu, "mem": mem, "elapsed_s": elapsed, "peak_rss_bytes": peak}
 
 
+def sampled(values: dict[str, Any]) -> dict[str, Any]:
+    """`values` without the figures the engine never sampled: a job that ends before Nextflow's
+    first sample has 0 bytes, and no process uses no memory. Its 0 % CPU is then no measure
+    either; a figure above 0 is kept."""
+    if values.get("peak_rss_bytes") != 0:
+        return values
+    cpu = values.get("cpu_percent") or None
+    return {**values, "cpu_percent": cpu, "peak_rss_bytes": None, "peak_vmem_bytes": None}
+
+
 def engine_measure(source: str, values: dict[str, Any]) -> dict[str, Any]:
     """The engine's own measure of a job from its `resources`: the trace's `%cpu` / (100 *
     `cpus`), or the benchmark's `cpu_time` / (`s` * `threads`); `peak_rss` / the request."""
+    values = sampled(values)
     cpus, wall = values.get("cpus"), values.get("realtime_s")
     if source == "trace":
         cpu = ratio(values.get("cpu_percent"), None if cpus is None else 100 * cpus)

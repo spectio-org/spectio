@@ -15,7 +15,7 @@ afterEach(() => vi.unstubAllGlobals());
 const ID = "run_01JBC6Q4ZK7M8N2P3R5S7T9V1W";
 const URL_ = `/api/v1/runs/${ID}`;
 const PROCESS = "NFCORE:RNASEQ:SUBREAD_FEATURECOUNTS";
-const WORK = "/scratch/amartin/spectio-runs/run_01JBC6Q4ZK7M8N2P3R5S7T9V1W/work/9d/77c2140f5be3a1c96e04d2b88a7f13";
+const WORK = "/scratch/alice/spectio-runs/run_01JBC6Q4ZK7M8N2P3R5S7T9V1W/work/9d/77c2140f5be3a1c96e04d2b88a7f13";
 const GIB = 1024 ** 3;
 const RESOURCES = { cpus: 6, memory_bytes: 8 * GIB, time_s: 8 * 3600, realtime_s: 360, cpu_percent: 412, peak_rss_bytes: 8 * GIB, source: "trace" };
 const TASK = {
@@ -241,7 +241,7 @@ test("Snakemake: the launch directory, the SLURM log first, and no job script", 
     file(".snakemake/slurm_logs/rule_bwa_mem/WGS-07/48731209.log", "slurm_log"),
     file("logs/bwa_mem/WGS-07.log", "rule_log"),
   ];
-  const launchDir = "/scratch/amartin/spectio-runs/run_01JBC6Q4ZK7M8N2P3R5S7T9V1W/launch";
+  const launchDir = "/scratch/alice/spectio-runs/run_01JBC6Q4ZK7M8N2P3R5S7T9V1W/launch";
   const mock = detail(
     {
       [`${FILES}/2/files/`]: text("[M::mem_process_seqs] Processed\n"),

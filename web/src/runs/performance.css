@@ -21,7 +21,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  margin-right: var(--mantine-spacing-lg);
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -31,7 +32,7 @@
 }
 .sp-perf-radios legend {
   float: left;
-  margin-right: var(--mantine-spacing-md);
+  margin-right: var(--mantine-spacing-xs);
   padding: 0;
   font-weight: 600;
 }

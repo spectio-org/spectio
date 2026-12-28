@@ -215,6 +215,8 @@ Added 2026-11-07 (Thomas, 2026-11-07, "je veux voir efficiency + params slurm pa
 | Nextflow trace | `%cpu` / (100 × `cpus`); `%cpu` is "relative to a single CPU" ([`trace` config](https://docs.seqera.io/nextflow/reference/config/trace)) | `peak_rss` / `memory` | at `onTaskComplete` |
 | Snakemake benchmark | `cpu_time` / (`s` × `threads`) | `max_rss` (MiB) / `mem_mb` | when the job has ended and its benchmark file is read (`benchmark.py:28-40`, Snakemake 9.27.1) |
 
+*Note 2026-12-27 (seen on Nextflow 26.10.4, local tasks of under 0.1 s):* a task that ends before the trace samples it has a `peak_rss` of 0, sometimes a `%cpu` of 0 too. No process uses no memory, so a `peak_rss` of 0 reads as not measured (memory and virtual memory), and a `%cpu` of 0 beside it too; a `%cpu` above 0 is kept.
+
 - `TotalCPU` "may not include CPU time of child processes" for steps stopped by a signal, a time-out or `scancel` ([`sacct(1)`](https://slurm.schedmd.com/sacct.html)): a timed-out job's CPU efficiency is marked "may be low (stopped job)".
 - `ReqMem` is "only from the job allocation, not the step" (same page); a Snakemake job with `mem_mb_per_cpu` has its request per CPU.
 - The `batch` and `extern` rows count in the sum, as `seff` does; the SLURM plugin's own report drops them (`efficiency_report.py`, 2.8.0). On a job that runs its tool in the batch step (Nextflow, Snakemake's job step) the values match **[to be validated]** on `slurm-mini`.
@@ -267,6 +269,8 @@ Sources: the trace fields and their meanings, [Nextflow trace reference](https:/
 - **A run started from a terminal** has the engine's own measures (the Nextflow trace when `nf-spectio` is loaded, the Snakemake benchmark files the logger plugin names) and no sweep: Spectio did not launch it and holds no launch window *(assumed — inbox #139)*.
 - **Local runs** have the engine's measure only, as §3.6 says.
 - **When values change.** A row is written at the attempt's end with the engine's measure (the screens say "accounting at run end" for a SLURM job meanwhile), then updated once by the sweep, the source following §3.6's order. Values already stored are never re-read from SLURM.
+
+*Note 2026-12-27 (the sweep built):* the server's measures task makes the sweep (`spectio_server/metrics_fill.py`), through the same `Accounting` as a run's page, once the run has ended: for a run on SLURM launched by Spectio that ended less than 24 h ago (`GIVE_UP_S`), so that an upgraded server asks nothing of its history. `Start` is now in the `--format`, and the wait is `Start` − `Submit`. Two differences from the text above: `-E` is `now`, as §3.8 has it for every call, not the run's end + 5 min; and a server stopped between a run's end and the answer asks again only when the run is opened. Not yet tried against a real `slurmdbd` **[to be validated]**.
 
 ### 3.8 SLURM query budget
 

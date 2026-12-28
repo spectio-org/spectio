@@ -1481,6 +1481,9 @@ export const deleteExecutionProfile = (name: string, etag: string): Promise<null
 
 /** `GET /cluster/facts` (#401): what the SLURM scheduler offers; `scheduler` null when the host has none. */
 export interface ClusterFacts {
+  /** With several users: the runner that answered, and its runs folder. Absent with one user. */
+  runner?: { id: string; host: string | null };
+  runs?: { path: string; free_bytes: number | null; total_bytes: number | null };
   scheduler: "slurm" | null;
   fetched_at: string | null;
   partitions: {
@@ -1955,6 +1958,8 @@ export interface RunnerRow {
   version: string | null;
   status: string;
   online: boolean;
+  /** Its last contact, written at most every minute; absent from an older server. */
+  last_seen_at?: string | null;
 }
 export const listRunners = (signal?: AbortSignal): Promise<{ runners: RunnerRow[] }> => call("/runners", { signal });
 /** Every user's runner, each with its owner (`GET /admin/runners`, an instance admin's). */

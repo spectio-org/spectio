@@ -12,7 +12,7 @@ afterEach(() => vi.unstubAllGlobals());
 const ID = "run_01JBC6Q4ZK7M8N2P3R5S7T9V1W";
 const URL_ = `/api/v1/runs/${ID}`;
 const INSPECTED = {
-  location: "/g/demo-lab/pipelines/rnaseq",
+  location: "/shared/demo-lab/pipelines/rnaseq",
   revision: null,
   engine: "nextflow",
   engine_files: ["main.nf"],
@@ -27,7 +27,7 @@ const INSPECTED = {
   profiles: [],
 };
 const TEMPLATE = {
-  workflow: { location: "/g/demo-lab/pipelines/rnaseq", revision: null, engine: "nextflow" },
+  workflow: { location: "/shared/demo-lab/pipelines/rnaseq", revision: null, engine: "nextflow" },
   profiles: [],
   params: { input: "a.csv", depth: 3 },
   non_default: ["input"],

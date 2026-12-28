@@ -16,8 +16,9 @@ import { profileTo } from "./search";
 // partitions, the free space of the runs folder and the last week's runs. Each is read on its own, so
 // that nothing of the page waits for it.
 
-/** `GET /cluster/facts`, read once (no polling: the server keeps them ten minutes, and `fetched_at`
- * says their age). It describes the server's own host, so only a one-user server is asked. */
+/** `GET /cluster/facts`, read once (no polling: they are kept ten minutes, and `fetched_at` says
+ * their age). With one user they are the server's own host's; with several, the caller's runner's.
+ * A host with no SLURM is `failed` for the partitions, and still says its runs folder. */
 export function useClusterFacts(enabled: boolean) {
   const [state, setState] = useState<{ facts: ClusterFacts | null; failed: boolean }>({ facts: null, failed: false });
   const [round, setRound] = useState(0);
@@ -26,13 +27,17 @@ export function useClusterFacts(enabled: boolean) {
     let live = true;
     setState({ facts: null, failed: false });
     getClusterFacts().then(
-      (facts) => live && setState(facts.scheduler ? { facts, failed: false } : { facts: null, failed: true }),
+      (facts) => live && setState({ facts, failed: !facts.scheduler }),
       () => live && setState({ facts: null, failed: true }),
     );
     return () => void (live = false);
   }, [enabled, round]);
   return { ...state, retry: useCallback(() => setRound((r) => r + 1), []) };
 }
+
+const bytes = (n: number) => (n >= 1024 ** 4 ? `${(n / 1024 ** 4).toFixed(1)} TiB` : `${(n / 1024 ** 3).toFixed(1)} GiB`);
+export const freeOf = (runs: ClusterFacts["runs"]) =>
+  runs && runs.free_bytes !== null && runs.total_bytes !== null ? `${bytes(runs.free_bytes)} of ${bytes(runs.total_bytes)}` : null;
 
 /** The free space of the runs folder's disk as the server's health check says it, or null: refused,
  * absent and unreadable all say nothing. */

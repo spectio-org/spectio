@@ -82,7 +82,7 @@ const SUB = "People, activity and runners of this instance";
 
 /** The shell, and the one card of the section (or the page's own `cards`): its title names the page in the crumbs and the tab. */
 export function AdminPage({ title, sub, icon, cards, children }: { title: string; sub?: string; icon: IconName; /** The page draws its own cards. */ cards?: boolean; children: ReactNode }) {
-  const { ready } = useWho();
+  const { ready, central } = useWho();
   const admin = useIsAdmin();
   const phone = usePhone();
   usePageCrumb(title);
@@ -95,7 +95,9 @@ export function AdminPage({ title, sub, icon, cards, children }: { title: string
       {!ready ? (
         <SkeletonRows />
       ) : !admin ? (
-        <EmptyState icon="person">Administration is for instance admins of a multi-user server.</EmptyState>
+        <EmptyState icon="shield" action={<Link to="/account">Go to Account</Link>}>
+          {central ? "Administration is for instance admins." : "This server has one user: there is nothing to administer."}
+        </EmptyState>
       ) : (
         <div className="sp-admin-layout">
           <AdminNav />

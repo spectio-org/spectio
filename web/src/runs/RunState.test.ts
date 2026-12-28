@@ -16,8 +16,8 @@ describe("shortFailure", () => {
   });
 
   test("a path in the run's launch directory is made relative to the pipeline in it", () => {
-    const message = `KeyError in file "/scratch/amartin/spectio-runs/run_1/launch/workflow/rules/common.smk", line 8: 'sample_sheet'`;
-    expect(shortFailure(message, "/scratch/amartin/spectio-runs/run_1/launch")).toBe(
+    const message = `KeyError in file "/scratch/alice/spectio-runs/run_1/launch/workflow/rules/common.smk", line 8: 'sample_sheet'`;
+    expect(shortFailure(message, "/scratch/alice/spectio-runs/run_1/launch")).toBe(
       "KeyError 'sample_sheet' · workflow/rules/common.smk:8",
     );
   });

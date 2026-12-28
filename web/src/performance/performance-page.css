@@ -55,6 +55,8 @@
 .sp-pf-checks summary {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
   max-width: 16rem;
   overflow: hidden;
   white-space: nowrap;

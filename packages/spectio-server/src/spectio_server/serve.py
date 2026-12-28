@@ -422,7 +422,9 @@ def started(
         gate_thread.start()  # T12: it opens the gate of each launch that stopped at one
         stack.callback(gate_thread.join)
         # api §5.5: past runs' performance measures, then each run's once it has ended
-        filler = Filler(booted.writer, settings.runs_root, booted.files)
+        filler = Filler(
+            booted.writer, settings.runs_root, booted.files, api.state.accounting, settings
+        )
         fill_thread = threading.Thread(target=filler.run, args=(server.stop,), name="spectio-fill")
         fill_thread.start()
         stack.callback(fill_thread.join)

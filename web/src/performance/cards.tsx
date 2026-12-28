@@ -93,7 +93,7 @@ export function Distribution({ summary, metric, byPipeline, phone, view, onView,
   // largest first as answered; one pipeline reads in its own order
   let processes = summary.groups.map(asProcess);
   if (byPipeline) processes = [...processes].sort((a, b) => a.pipeline_order - b.pipeline_order);
-  const most = byPipeline ? BOXES : TOP;
+  const most = phone ? 8 : byPipeline ? BOXES : TOP;
   const shown = all ? processes : processes.slice(0, most);
   const sources = sourceSummary(processes);
   const measured = shown.some((p) => p.stats[metric]);

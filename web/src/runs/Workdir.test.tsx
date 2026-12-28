@@ -10,7 +10,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const ID = "run_01JBC6Q4ZK7M8N2P3R5S7T9V1W";
 const URL_ = `/api/v1/runs/${ID}`;
-const WORK = "/scratch/amartin/spectio-runs/run_01JBC6Q4ZK7M8N2P3R5S7T9V1W/work/9d/77c2140f5be3a1c96e04d2b88a7f13";
+const WORK = "/scratch/alice/spectio-runs/run_01JBC6Q4ZK7M8N2P3R5S7T9V1W/work/9d/77c2140f5be3a1c96e04d2b88a7f13";
 const API = "/api/v1/tasks/tsk_19/attempts/2/workdir";
 const T = "2026-10-31T08:47:00+00:00";
 const TASK = { id: "tsk_19", process: "NFCORE:RNASEQ:SUBREAD_FEATURECOUNTS", tag: "S19", name: "SUBREAD_FEATURECOUNTS (S19)", state: "succeeded", stage_id: null, attempt_n: 2, resources: null };
@@ -124,11 +124,11 @@ test("the file page: a text file read from the workdir text route; a dot name or
 });
 
 test.each([
-  [409, "The run's directory is not reachable", "the runs root /scratch/amartin/spectio-runs is not there"],
+  [409, "The run's directory is not reachable", "the runs root /scratch/alice/spectio-runs is not there"],
   [503, "Spectio cannot read the cluster's files right now", null],
 ])("CR-P3FU85E-03: the folder page answered %i says '%s', with Retry", async (status, title, detail) => {
   let calls = 0;
-  work({ [API]: () => (++calls === 1 ? json(status, { title: "No", detail: "the runs root /scratch/amartin/spectio-runs is not there" }) : json(200, ROOT_LISTING)) });
+  work({ [API]: () => (++calls === 1 ? json(status, { title: "No", detail: "the runs root /scratch/alice/spectio-runs is not there" }) : json(200, ROOT_LISTING)) });
   app(`/runs/${ID}/workdir?task=tsk_19&attempt=2`);
   const alert = await screen.findByRole("alert");
   expect(within(alert).getByText(title)).toBeInTheDocument();
