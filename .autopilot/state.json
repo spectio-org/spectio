@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-28T02:27:13Z",
+  "updated_at": "2026-12-28T02:33:39Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2821,6 +2821,24 @@
       "attempts": 0,
       "started_at": "2026-12-27T19:50:22Z",
       "finished_at": "2026-12-28T02:27:13Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-PILOT-DEFAULT-TIME": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-28T02:33:37Z",
+      "finished_at": null,
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R22-READ": {
+      "wave": "queue",
+      "status": "running",
+      "attempts": 0,
+      "started_at": "2026-12-28T02:33:39Z",
+      "finished_at": null,
       "outputs": [],
       "notes": ""
     }
