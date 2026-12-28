@@ -4,6 +4,7 @@ folder against its `allowed_locations` and reads it; the server never opens it.
 The runner here has its own data and runs directories and its own `allowed_locations`; the
 server's ways to open a folder are made to fail."""
 
+import json
 import shutil
 import threading
 from collections.abc import Iterator
@@ -315,3 +316,53 @@ def test_the_runner_sends_only_the_files_a_launch_reads(folder: Path) -> None:
     assert "main.nf" in found["files"]
     assert not {"secret.txt", "nextflow_schema.json"} & set(found["files"])
     assert pipeline.snapshot({"path": str(folder), "files": False}, allowed) == {}
+
+
+def test_inspect_of_a_runners_folder_answers_its_samplesheet_and_readme(
+    central: SimpleNamespace,  # noqa: F811
+    folder: Path,
+) -> None:
+    sheet = {"type": "array", "items": {"properties": {"sample": {}, "fastq_1": {}}}}
+    (folder / "assets").mkdir(exist_ok=True)
+    (folder / "assets" / "schema_input.json").write_text(json.dumps(sheet))
+    prop = {"type": "string", "format": "file-path", "schema": "assets/schema_input.json"}
+    (folder / "nextflow_schema.json").write_text(json.dumps({"properties": {"input": prop}}))
+    (folder / "README.md").write_text("# Pilot\n")
+    alice = central.alice
+    alice.connect()
+    with runner(central, alice, [str(folder.parent)]):
+        response = inspect(alice, folder)
+    assert response.status_code == 200, response.text
+    found = response.json()
+    assert found["samplesheets"] == {"input": sheet}
+    assert found["readme"] == "# Pilot\n"
+
+
+@pytest.mark.parametrize(
+    "how", ["up", "absolute", "a-link", "a-linked-dir", "not-a-schema", "deep", "too-large"]
+)
+def test_the_runner_sends_no_samplesheet_schema_from_elsewhere(folder: Path, how: str) -> None:
+    outside = folder.parent / "outside"
+    outside.mkdir()
+    (outside / "s.json").write_text("{}")
+    (folder / "secret.txt").write_text("not for the server")
+    rel = {
+        "up": "../outside/s.json",
+        "absolute": str(outside / "s.json"),
+        "a-link": "link.json",
+        "a-linked-dir": "linked/s.json",
+        "not-a-schema": "secret.txt",
+        "deep": "s.json",
+        "too-large": "s.json",
+    }[how]
+    (folder / "link.json").symlink_to(outside / "s.json")
+    (folder / "linked").symlink_to(outside)
+    text = json.dumps({"properties": {"input": {"format": "file-path", "schema": rel}}})
+    if how == "deep":
+        text = "[" * 100_000
+    if how == "too-large":  # left out: the folder is still sent
+        (folder / "s.json").write_bytes(b" " * (pipeline.MAX_FILE + 1))
+    (folder / "nextflow_schema.json").write_text(text)
+    found = pipeline.snapshot({"path": str(folder)}, [str(folder.parent)])
+    assert "main.nf" in found["files"]
+    assert not {rel, "secret.txt", "s.json"} & set(found["files"])
