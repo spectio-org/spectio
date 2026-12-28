@@ -2384,3 +2384,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Four lots admitted, none needing the cluster: G4-OFFCATALOG-REST and G4-SHORT-COMMIT (new), G6-RUNNER-INSPECT and G3-CHECK-NOTES-UI (proposed earlier). The order of the rounds does not change, and no round waits for these lots.
 - **Why.** `login1` is still out of reach, so nothing was ready. Round 28 retries 8 of the 20 red off-catalog pipelines; the other 12 were in no plan, so G4's 100 % could not be reached. A launch from an abbreviated commit fails, as read in the code by G3-ROUNDS-SETUP.
 - **Where.** [Steering review 2026-12-28 18:00](../reviews/steering-2026-12-28-1800.md), inbox #276.
+
+## 2026-12-28 — Steering 18:50: a plan for the 51 red pipelines no round retries, and the run of round 31 (assumed: steering)
+
+- **Decided.** Four lots admitted: G6-RUNNER-SHEETS (proposed earlier), G3-RED-SMK-REST and G3-R33-PLAN (new, plans of rounds 32 and 33), and G4-R31-RUN (proposed earlier, needs the cluster). The order of the rounds does not change: 24, 28, 27, 29, 30, then 31; rounds 32 and 33 come after 7 January.
+- **Why.** `login1` is still out of reach, so nothing was ready. 35 red Snakemake pipelines and 16 red Nextflow ones were in no plan, so 100 green pipelines per engine had few candidates left after round 30. Round 31 had a plan and no lot to run it.
+- **Where.** [Steering review 2026-12-28 18:50](../reviews/steering-2026-12-28-1850.md), inbox #276.
