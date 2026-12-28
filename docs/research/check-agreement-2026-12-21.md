@@ -345,3 +345,95 @@ The third figure builds on the first. None of the four rows is run-only or from 
 - 22 `overlay` rows still disagree for another or an untraced cause. Most are path, config or code errors that the overlay item does not name (§9.2).
 - hybracter and MeSS also need their own package in the engine environment. `check` leaves a pipeline's own folders out of the module list, so it does not name it.
 - The third figure does not say that the run would have succeeded with the item supplied. It only says the first failure was the named one.
+
+## 12. Disagreements after round 22 (2026-12-28)
+
+Lot G3-AGREEMENT-R22. No `check` rule and no verdict changed. No run, no clone, no cluster; files were read at the pipeline's tag with `gh api`. It covers the history of this branch, up to the record of 2026-12-28T06:58.
+
+Before this lot the second figure was 130/168 (77.4 %), with 38 rows that disagree: 1 Nextflow, 37 Snakemake. Causes come from the round tables of [T1](../progress/T1-corpus.md) and from `tests/pipelines/real/red/plan.yaml`. "R22 row 45" is round 22, row 45.
+
+| Group | Rows |
+|---|---|
+| 1. Only a run shows it (listed now) | 4 |
+| 2. A file shows it | 12 |
+| 3. Our side: settings, time limit, engine environment or site | 13 |
+| Not traced, or unsure: counted | 9 |
+
+### 12.1 Only a run shows it
+
+Added to `agreement-run-only.yaml`.
+
+| Pipeline | Round, row | Evidence |
+|---|---|---|
+| DavideBrex/SpikeFlow | R22 45 | `workflow/envs/qc.yaml` pins no version; fastqc 0.13.0 rejects `-o` |
+| PathoGenOmics-Lab/VIPERA | R22 55 | `freyja==2.0.1` and `pangolin==4.3.1` are pinned; their dependencies clarabel and gofasta are not, and reject an option |
+| sanjaynagi/rna-seq-pop | R13 111 | `GenomeInfoDb` does not load; no environment file pins it. Which rule's environment is **[to be validated]** |
+| mywanuo/snakemake-qiaseq-mirna | R22 262 | the URLs of `config.yaml` lines 15 to 17 give nothing from a compute node, and timed out from a laptop on 2026-12-28 |
+
+### 12.2 A file shows it
+
+"Rows" counts rows of this group that the rule would turn into agreements. It is read from the causes; no rule was run.
+
+| Pipeline | File and line | Rule | Rows |
+|---|---|---|---|
+| TurakhiaLab/ROADIES | `workflow/Snakefile` 13: `glob_wildcards(config["GENOMES"] …)`, a folder not in the tree | an input the tree does not have | 3, with the next two |
+| Javannio/aedes-variant-calling | `workflow/Snakefile` 30: BWA index files not in the tree | the same | |
+| benson1231/snakemake-rnaseq | `workflow/rules/quantification.smk` 5 asks for the index of `rules/ref.smk`, which `workflow/Snakefile` 32 to 34 do not include | the same | |
+| tdayris/fair_bowtie2_mapping | `workflow/rules/common.smk` 168: `snakemake.io.Wildcards` | that name on 9.27 | 2, but see below |
+| tdayris/fair_macs2_calling | `workflow/rules/common.smk` 171: the same | the same | |
+| snakemake-workflows/dna-seq-gatk-variant-calling | `workflow/rules/common.smk` 44: `pd.read_table(…, squeeze=True)` | `squeeze=` in a rule file | 1 |
+| tdayris/fair_star_mapping | `workflow/Snakefile` 28: `ruleorder` names a missing rule | §10, not written | 1 |
+| genomic-medicine-sweden/nallo | `workflows/nallo.nf`: a `workflow` block over 65535 bytes | §10, dropped on a false alarm | 1 |
+| kdm9/Acanthophis | `base.rules` 227: `int()` on a resource | `int(resources.…)` on Snakemake 9 | 1 |
+| bheimbu/annoSnake | `workflow/rules/envs/environment.yaml` 540: a `defaults` build, `xz=5.2.10=h5eee18b_1` | a build pin conda-forge lacks | 1 |
+| altintasali/GTFforge | `samples.smk` 110: an empty cell of the sample sheet read as a number | none | 0 |
+| shandley/hecatomb | `Hecatomb.smk` 30: `config['args']['host']` is None | a config key with no value (§4.2, false alarms) | 1 |
+
+No rule qualifies for a successor lot (three rows or more, no green pipeline flagged):
+
+- **Input not in the tree (3 rows).** They are three mechanisms: a folder named by the config, an index list in the Snakefile, and a rule file that is not included. Finding all three means resolving the rule graph, which a text rule does not do.
+- **`snakemake.io.Wildcards` (2 rows).** `tdayris/fair_fastqc_multiqc` 2.5.1 has the same expression (`common.smk` 171 and 190) and ran green on 9.27.2 (R16 row 214). A rule on the name would flag it. Why it runs and the other two fail is **[to be validated]**. §7.3 found no `from snakemake.io import` because the files use the full name.
+
+### 12.3 Our side
+
+| Pipeline | What is wrong | Retried by |
+|---|---|---|
+| snakemake-workflows/dna-seq-varlociraptor | a pipe group asks for 10 cores, the run gives 8 | no lot queued |
+| snakemake-workflows/dna-seq-mtb | 2 h SLURM limit, twice | no lot queued |
+| snakemake-workflows/dna-seq-short-read-circle-map | cut at the 3 h limit | no lot queued |
+| EichlerLab/CDR-Finder | SLURM time limit in two rules | no lot queued |
+| mbilal-OU/PathogenPhyloFlow | SLURM time limit in `prokka_sample` | no lot queued |
+| MPUSP/snakemake-ms-proteomics | `fragpipe_setup` fails, not read; `wget` added since | no lot queued |
+| niekwit/cut_and_run | a conda environment does not build; the shared package cache was damaged **[to be validated]** | no lot queued (G4-CONDA-PKGS-JOBS changed the cache) |
+| deleopemipo001-yachty/snakemake-rnaseq-de | the same | no lot queued |
+| snakemake-workflows/chipseq | a job's Python cannot import `__future__`, not read | no lot queued |
+| snakemake-workflows/rna-longseq-de-isoform | `.test/ngs-test-data` is a git submodule, absent from the checkout | no lot queued |
+| fsu-schubert-battery/snakemake-ecell-workflow | a relative `pip` path breaks with the shared conda prefix | no lot queued |
+| metagenlab/MeSS | its own package is not installed (`preflight/config.smk` 2) | no lot queued |
+| vanheeringen-lab/seq2science | `xdg` is not installed, and its package is not on PyPI | no lot queued |
+
+"No lot queued" means none was found in the queue or the briefs for this row.
+
+### 12.4 Not traced, or unsure
+
+| Pipeline | Why it stays counted |
+|---|---|
+| MPUSP/snakemake-bacterial-rnaseq-processing | `merge_counts` raises `NotImplementedError`. `red/plan.yaml` says the pandas is unpinned, but `workflow/envs/quantify_biotypes.yml` pins `pandas=2.3.2`; the script was not traced **[to be validated]** |
+| MPUSP/snakemake-bacterial-rnaseq-deseq | `NotImplementedError` in `process_merge_counts`; no rule file read has that name (§9) |
+| snakemake-workflows/rna-seq-xengsort | the pinned xengsort 2.2.2 writes no `-sites` output; whether a file could show it is unsure |
+| snakemake-workflows/effect-size-estimation | script and a package disagree; which package is **[to be validated]** |
+| MPUSP/snakemake-ont-bacterial-variants | `multiqc` report missing, cause not isolated |
+| magwenelab/WeavePop | `zip()` error in the pipeline's code |
+| dbespiatykh/TBvar | `KeyError: 'L1.srt'`, a reading of the tree (§2) |
+| MarieRiisgaard/snakemake_usearch_primertrim_and_subset | a shell pipe hangs |
+| milesroberts-123/snake-mk | what `degenotate` needs from the test annotation was not read |
+
+### 12.5 `unsupported` rows that succeeded
+
+`niekwit/methyl-seq` (R16 row 11) and `niekwit/rna-seq-salmon-deseq2` (R16 row 21) ran green on **Snakemake 9.16.1**. `check` was given no version, so it judged 9.27, where their own `Resources` class fails. The verdict already names the version: its reason says the engine runs such a file only up to 9.16.1, and with an engine of 9.16.1 or older named, it is a note and not `unsupported` (`check.py`, `own_resources`). No change is needed. Both rows stay out of the second figure as runs of another version.
+
+### 12.6 The figure
+
+`agreement.py --history` on this branch, after the four additions:
+
+Check agreement without run-only failures: 130/164 (79.3 %)
