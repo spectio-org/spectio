@@ -1,0 +1,482 @@
+# Round 30 Snakemake candidates, best chance first (lot G3-SMK-CAND-MORE).
+# Read with `gh api` only on 2026-12-28: nothing was cloned or run. [to be validated] marks what was not read.
+# `version` is the latest release tag, else the commit of the default branch on 2026-12-28 (exceptions in `why`).
+# `environments` counts the environment files in the tree, an upper bound of what a test builds.
+# "passed <date>" in `why` is the last successful run of a test workflow, which may be on a later commit than `version`.
+# Sources: the whole workflow catalog, GitHub code and repository search, pytest- and Makefile-driven CI.
+# They are used up for recent whole-test CI: fewer than the 25 rows asked.
+candidates:
+- engine: snakemake
+  location: MasterChief1O7/snakemake_pro-cap_pipeline
+  version: 25e699fa
+  software: conda
+  directory: .test
+  args: --snakefile workflow/Snakefile --directory .test --software-deployment-method conda --cores 2
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/MasterChief1O7/snakemake_pro-cap_pipeline/blob/25e699fa/.github/workflows/ci.yaml
+  - https://github.com/MasterChief1O7/snakemake_pro-cap_pipeline/blob/25e699fa/.test/config/config.yaml
+  - https://github.com/MasterChief1O7/snakemake_pro-cap_pipeline/blob/25e699fa/workflow/Snakefile
+  why: CI runs the whole workflow on .test; synthetic bigWig data in the repo; 11 of 12 rules have conda (passed 2026-12-11).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 1
+- engine: snakemake
+  location: die-lab/SmithHunter2
+  version: 30b3c4ad
+  software: conda
+  directory: .test
+  args: --snakefile ../workflow/Snakefile --software-deployment-method conda --cores 2
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/die-lab/SmithHunter2/blob/30b3c4ad/.github/workflows/ci.yml
+  - https://github.com/die-lab/SmithHunter2/blob/30b3c4ad/.test/config/config.yaml
+  - https://github.com/die-lab/SmithHunter2/blob/30b3c4ad/workflow/Snakefile
+  why: CI runs the whole workflow in .test; data in .test/data; 21 of 27 rules have conda (passed 2026-12-18).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 6
+- engine: snakemake
+  location: AnandPadmarajan/Faba-Bean-RNAseq-Snakemake
+  version: 465c55bb
+  software: conda
+  directory: .
+  args: --cores 2 --use-conda
+  configfile: config.yaml
+  evidence:
+  - https://github.com/AnandPadmarajan/Faba-Bean-RNAseq-Snakemake/blob/465c55bb/.github/workflows/ci.yaml
+  - https://github.com/AnandPadmarajan/Faba-Bean-RNAseq-Snakemake/blob/465c55bb/config.yaml
+  - https://github.com/AnandPadmarajan/Faba-Bean-RNAseq-Snakemake/blob/465c55bb/Snakefile
+  why: CI fetches a subset of nf-core/test-datasets and runs the default target (passed 2026-06-27).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 5
+- engine: snakemake
+  location: NIBIL401/ngs-variant-calling-pipeline
+  version: 01a5b870
+  software: conda
+  directory: .
+  args: --software-deployment-method conda --cores 2 --configfile .test/config.yaml
+  configfile: .test/config.yaml
+  evidence:
+  - https://github.com/NIBIL401/ngs-variant-calling-pipeline/blob/01a5b870/.github/workflows/ci.yml
+  - https://github.com/NIBIL401/ngs-variant-calling-pipeline/blob/01a5b870/.test/config.yaml
+  - https://github.com/NIBIL401/ngs-variant-calling-pipeline/blob/01a5b870/workflow/Snakefile
+  why: CI simulates its data and runs the whole workflow; 11 of 12 rules have conda (passed 2026-11-09).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 3
+- engine: snakemake
+  location: dlagunasantof/nanopore-rnaseq-snakemake
+  version: ee0f5d17
+  software: conda
+  directory: .test
+  args: --snakefile workflow/Snakefile --directory .test --sdm conda --cores 2
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/dlagunasantof/nanopore-rnaseq-snakemake/blob/ee0f5d17/.github/workflows/ci.yml
+  - https://github.com/dlagunasantof/nanopore-rnaseq-snakemake/blob/ee0f5d17/.test/config/config.yaml
+  - https://github.com/dlagunasantof/nanopore-rnaseq-snakemake/blob/ee0f5d17/workflow/Snakefile
+  why: CI runs the whole workflow on .test; data in .test/data (passed 2026-11-11).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 6
+- engine: snakemake
+  location: aryazand/snakemake-reference-genomes
+  version: ca66e097
+  software: conda
+  directory: .test
+  args: --directory .test --cores 1 --sdm conda
+  configfile: .test/config/config.yml
+  evidence:
+  - https://github.com/aryazand/snakemake-reference-genomes/blob/ca66e097/.github/workflows/linting_and_testing.yaml
+  - https://github.com/aryazand/snakemake-reference-genomes/blob/ca66e097/.test/config/config.yml
+  - https://github.com/aryazand/snakemake-reference-genomes/blob/ca66e097/workflow/Snakefile
+  why: CI runs the whole workflow in .test; downloads one small NCBI record (KF297339.1) and uses a local chromosome (passed 2026-12-16).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 6
+- engine: snakemake
+  location: ajjackson/tosca_slice_workflow
+  version: v0.1.0
+  software: conda
+  directory: .
+  args: -c 4 --sdm conda
+  configfile: config/config.yaml
+  evidence:
+  - https://github.com/ajjackson/tosca_slice_workflow/blob/v0.1.0/.github/workflows/test.yml
+  - https://github.com/ajjackson/tosca_slice_workflow/blob/v0.1.0/config/config.yaml
+  - https://github.com/ajjackson/tosca_slice_workflow/blob/v0.1.0/workflow/Snakefile
+  why: CI runs the default target; input file in data/; 4 rules; not biology (passed 2026-05-22).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 1
+- engine: snakemake
+  location: spectrseq/spectrseqtools-evaluation
+  version: v1.2.0
+  software: conda
+  directory: .
+  args: --sdm conda -j 10
+  configfile: config/config.yaml
+  evidence:
+  - https://github.com/spectrseq/spectrseqtools-evaluation/blob/v1.2.0/.github/workflows/ci.yml
+  - https://github.com/spectrseq/spectrseqtools-evaluation/blob/v1.2.0/config/config.yaml
+  - https://github.com/spectrseq/spectrseqtools-evaluation/blob/v1.2.0/workflow/Snakefile
+  why: CI runs the default target with its data/ folder; 24 of 33 rules have conda (passed 2026-12-07).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 2
+- engine: snakemake
+  location: challagandla/oracle-scrna-seq
+  version: 13c84a74
+  software: conda
+  directory: .
+  args: --snakefile workflow/Snakefile --configfile tests/fixtures/smoke_config.yaml --cores 2 --software-deployment-method conda
+  configfile: tests/fixtures/smoke_config.yaml
+  evidence:
+  - https://github.com/challagandla/oracle-scrna-seq/blob/13c84a74/.github/workflows/ci.yml
+  - https://github.com/challagandla/oracle-scrna-seq/blob/13c84a74/tests/fixtures/smoke_config.yaml
+  - https://github.com/challagandla/oracle-scrna-seq/blob/13c84a74/workflow/Snakefile
+  why: CI makes tiny inputs and runs the workflow; 15 of 18 rules have conda (passed 2026-08-17).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 3
+- engine: snakemake
+  location: genellejenkins1/genomics-ngs-pipeline
+  version: c5c17418
+  software: conda
+  directory: .
+  args: --cores 2 --use-conda
+  configfile: config/config.yaml
+  evidence:
+  - https://github.com/genellejenkins1/genomics-ngs-pipeline/blob/c5c17418/config/config.yaml
+  - https://github.com/genellejenkins1/genomics-ngs-pipeline/blob/c5c17418/workflow/Snakefile
+  why: CI makes test data and runs the whole workflow; 8 of 10 rules have conda (passed 2026-12-17).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 3
+- engine: snakemake
+  location: adamfreedman/GradientForestMultiSpecies
+  version: d22040af
+  software: conda
+  directory: .
+  args: --use-conda --cores 4 --configfile .test/config/config.yaml
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/adamfreedman/GradientForestMultiSpecies/blob/d22040af/.github/workflows/tests.yml
+  - https://github.com/adamfreedman/GradientForestMultiSpecies/blob/d22040af/.test/config/config.yaml
+  - https://github.com/adamfreedman/GradientForestMultiSpecies/blob/d22040af/workflow/Snakefile
+  why: CI runs the whole workflow on .test; 28 of 29 rules have conda; some rules ask for up to 48 GB (passed 2026-11-30).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 3
+- engine: snakemake
+  location: R-ODAF/R-ODAF_Health_Canada
+  version: 8a56ccd4
+  software: conda
+  directory: .
+  args: --cores 8 --use-conda
+  configfile: inputs/config/config.default.yaml
+  evidence:
+  - https://github.com/R-ODAF/R-ODAF_Health_Canada/blob/8a56ccd4/.github/workflows/rnatests.yml
+  - https://github.com/R-ODAF/R-ODAF_Health_Canada/blob/8a56ccd4/.github/workflows/temposeqtests.yml
+  - https://github.com/R-ODAF/R-ODAF_Health_Canada/blob/8a56ccd4/inputs/config/config.default.yaml
+  - https://github.com/R-ODAF/R-ODAF_Health_Canada/blob/8a56ccd4/workflow/Snakefile
+  why: CI downloads its TempO-Seq test set and runs the whole workflow; 26 of 38 rules have conda; one rule asks for 40 GB (passed 2026-12-10).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 5
+- engine: snakemake
+  location: Kipchumba-ke/ProstaGene
+  version: 1b087bf1
+  software: conda
+  directory: .
+  args: --cores 2 --use-conda
+  configfile: config/config.yaml
+  evidence:
+  - https://github.com/Kipchumba-ke/ProstaGene/blob/1b087bf1/.github/workflows/ci.yml
+  - https://github.com/Kipchumba-ke/ProstaGene/blob/1b087bf1/config/config.yaml
+  - https://github.com/Kipchumba-ke/ProstaGene/blob/1b087bf1/workflow/Snakefile
+  why: CI makes synthetic data with R and runs the workflow; 13 of 16 rules have conda (passed 2026-11-03).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 1
+- engine: snakemake
+  location: BDB-Genomics/bdb-rnaseq
+  version: 2035bd80
+  software: conda
+  directory: .
+  args: --use-conda --profile profiles/test --cores 4 --latency-wait 60
+  configfile: profiles/test/config_test.yaml
+  evidence:
+  - https://github.com/BDB-Genomics/bdb-rnaseq/blob/2035bd80/.github/workflows/lint.yml
+  - https://github.com/BDB-Genomics/bdb-rnaseq/blob/2035bd80/.github/workflows/test.yml
+  - https://github.com/BDB-Genomics/bdb-rnaseq/blob/2035bd80/profiles/test/config_test.yaml
+  - https://github.com/BDB-Genomics/bdb-rnaseq/blob/2035bd80/Snakefile
+  why: CI makes paired-end test data and runs the whole workflow; CI pins snakemake <9 [to be validated on 9] (passed 2026-07-14).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 13
+- engine: snakemake
+  location: kpj/GeneticRiskAndTADs
+  version: bf6fdf88
+  software: conda
+  directory: .
+  args: --config experiment=test_dummy --jobs 1 --software-deployment-method conda --scheduler greedy --resources hdf5_lock=1
+  configfile: config/experiments/test_dummy.yaml
+  evidence:
+  - https://github.com/kpj/GeneticRiskAndTADs/blob/bf6fdf88/.github/workflows/ci.yaml
+  - https://github.com/kpj/GeneticRiskAndTADs/blob/bf6fdf88/config/experiments/test_dummy.yaml
+  - https://github.com/kpj/GeneticRiskAndTADs/blob/bf6fdf88/workflow/Snakefile
+  why: CI runs tests/run.sh, the whole workflow on dummy data in tests/data; rules ask for up to 30 GB (passed 2026-10-07).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 2
+- engine: snakemake
+  location: hasibulhossainsau-netizen/Let_it_flow
+  version: db674234
+  software: conda
+  directory: toy
+  args: --cores 1 --use-conda
+  configfile: tests/data/toy/config.yaml
+  evidence:
+  - https://github.com/hasibulhossainsau-netizen/Let_it_flow/blob/db674234/.github/workflows/ci.yml
+  - https://github.com/hasibulhossainsau-netizen/Let_it_flow/blob/db674234/tests/data/toy/config.yaml
+  - https://github.com/hasibulhossainsau-netizen/Let_it_flow/blob/db674234/workflow/Snakefile
+  why: CI integration test builds a toy work directory and runs it with conda; version is the tested commit (release v0.1.0 has no toy test) (passed 2026-12-01).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 2
+- engine: snakemake
+  location: ljudevitluka/ReCuBD
+  version: aeffab12
+  software: conda
+  directory: .
+  args: --cores 1 --configfile config/config.test.yaml
+  configfile: config/config.test.yaml
+  evidence:
+  - https://github.com/ljudevitluka/ReCuBD/blob/aeffab12/.github/workflows/ci.yml
+  - https://github.com/ljudevitluka/ReCuBD/blob/aeffab12/config/config.test.yaml
+  - https://github.com/ljudevitluka/ReCuBD/blob/aeffab12/workflow/Snakefile
+  why: CI runs the whole workflow on the test config; queries NCBI Entrez live; 11 of 13 rules have conda (passed 2026-09-28).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 1
+- engine: snakemake
+  location: youcef-benmohammed/rnaseq.analysis
+  version: ad0683f6
+  software: conda
+  directory: .test
+  args: --directory .test --sdm conda --cores 4
+  configfile: .test/config/config.yaml
+  evidence:
+  - https://github.com/youcef-benmohammed/rnaseq.analysis/blob/ad0683f6/.github/workflows/ci.yml
+  - https://github.com/youcef-benmohammed/rnaseq.analysis/blob/ad0683f6/.test/config/config.yaml
+  - https://github.com/youcef-benmohammed/rnaseq.analysis/blob/ad0683f6/workflow/Snakefile
+  why: CI runs the whole workflow on .test; 12 of 13 rules have conda; more than 5 environments (passed 2026-10-02).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 9
+- engine: snakemake
+  location: BDB-Genomics/bdb-atacseq
+  version: d5c10719
+  software: conda
+  directory: .
+  args: --deployment-method conda --profile profiles/test --cores 4
+  configfile: profiles/test/config_test.yaml
+  evidence:
+  - https://github.com/BDB-Genomics/bdb-atacseq/blob/d5c10719/.github/workflows/lint.yml
+  - https://github.com/BDB-Genomics/bdb-atacseq/blob/d5c10719/profiles/test/config_test.yaml
+  - https://github.com/BDB-Genomics/bdb-atacseq/blob/d5c10719/Snakefile
+  why: CI makes test data and runs the whole workflow; 21 of 22 rules have conda; many environments; CI pins snakemake <9 [to be validated on 9]; version is main (release v3.0.0 has no profiles/test) (passed 2026-07-15).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 32
+- engine: snakemake
+  location: julianzaugg/korv-subtyping-pipeline
+  version: 1884084a
+  software: conda
+  directory: .
+  args: --cores 2 --configfile .test/config.yaml
+  configfile: .test/config.yaml
+  evidence:
+  - https://github.com/julianzaugg/korv-subtyping-pipeline/blob/1884084a/.github/workflows/test.yml
+  - https://github.com/julianzaugg/korv-subtyping-pipeline/blob/1884084a/.test/config.yaml
+  - https://github.com/julianzaugg/korv-subtyping-pipeline/blob/1884084a/workflow/Snakefile
+  why: No recent CI run; its test workflow runs this command; reads in .test/data. No recent CI run [to be validated].
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 5
+- engine: snakemake
+  location: jma1991/arrays
+  version: 9dadb218
+  software: conda
+  directory: .tests/integration
+  args: --directory .tests/integration --cores 1 --use-conda
+  configfile: .tests/integration/config/config.yaml
+  evidence:
+  - https://github.com/jma1991/arrays/blob/9dadb218/.github/workflows/main.yml
+  - https://github.com/jma1991/arrays/blob/9dadb218/.tests/integration/config/config.yaml
+  - https://github.com/jma1991/arrays/blob/9dadb218/workflow/Snakefile
+  why: No recent CI run; its workflow runs this command; CEL files in the repo (about 11 MB each); Bioconductor environment. No recent CI run [to be validated].
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 1
+- engine: snakemake
+  location: dbespiatykh/TBGenoPipe
+  version: 8f71e674
+  software: conda
+  directory: .
+  args: --use-conda --cores 4 --all-temp
+  configfile: config/config.yaml
+  evidence:
+  - https://github.com/dbespiatykh/TBGenoPipe/blob/8f71e674/.github/workflows/main.yml
+  - https://github.com/dbespiatykh/TBGenoPipe/blob/8f71e674/config/config.yaml
+  - https://github.com/dbespiatykh/TBGenoPipe/blob/8f71e674/workflow/Snakefile
+  why: No recent CI run; reads in test_data/ (137 MB); downloads the reference from NCBI. No recent CI run [to be validated].
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 1
+- engine: snakemake
+  location: GoekeLab/bioinformatics-workflows
+  version: v1.0.0
+  software: conda
+  directory: snakemake
+  args: --directory snakemake --use-conda --cores 2
+  configfile: snakemake/config/config.yaml
+  evidence:
+  - https://github.com/GoekeLab/bioinformatics-workflows/blob/v1.0.0/.github/workflows/scipipe.yml
+  - https://github.com/GoekeLab/bioinformatics-workflows/blob/v1.0.0/snakemake/config/config.yaml
+  - https://github.com/GoekeLab/bioinformatics-workflows/blob/v1.0.0/snakemake/workflow/Snakefile
+  why: No recent CI run; small demo workflow of 6 rules with data in test_data/. No recent CI run [to be validated].
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 3
+- engine: snakemake
+  location: lyrasheu21/qtl-pipeline
+  version: 95c93d0b
+  software: conda
+  directory: .
+  args: --cores 4 --sdm conda --configfile tests/configs/cage.yaml tests/configs/real_qtltools.yaml
+  configfile: tests/configs/cage.yaml
+  evidence:
+  - https://github.com/lyrasheu21/qtl-pipeline/blob/95c93d0b/.github/workflows/ci.yml
+  - https://github.com/lyrasheu21/qtl-pipeline/blob/95c93d0b/tests/configs/cage.yaml
+  - https://github.com/lyrasheu21/qtl-pipeline/blob/95c93d0b/workflow/Snakefile
+  why: CI runs a toy data set; needs QTLtools built from source outside conda (passed 2026-11-03).
+  engine_version: 9.27.2
+  engine_why: snakemake 9.27.2; recent workflow, or CI installs a current Snakemake
+  environments: 2
+rejected:
+- location: hydra-genetics/snv_indels
+  reason: requirements pin snakemake below 8; the server needs 9 or later
+- location: hydra-genetics/cnv_sv
+  reason: requirements pin snakemake below 8; the server needs 9 or later
+- location: hydra-genetics/alignment
+  reason: requirements pin snakemake below 8; the server needs 9 or later
+- location: hydra-genetics/prealignment
+  reason: requirements pin snakemake below 8; the server needs 9 or later
+- location: hydra-genetics/filtering
+  reason: requirements pin snakemake below 8; the server needs 9 or later
+- location: hydra-genetics/annotation
+  reason: requirements pin snakemake below 8; the server needs 9 or later
+- location: hydra-genetics/qc
+  reason: requirements pin snakemake below 8; the server needs 9 or later
+- location: hydra-genetics/misc
+  reason: requirements pin snakemake below 8; the server needs 9 or later
+- location: hydra-genetics/mitochondrial
+  reason: requirements pin snakemake below 8; the server needs 9 or later
+- location: hydra-genetics/compression
+  reason: requirements pin snakemake below 8; the server needs 9 or later
+- location: hydra-genetics/verification
+  reason: requirements pin snakemake below 8; the server needs 9 or later
+- location: genomic-medicine-sweden/pgx
+  reason: requirements pin snakemake below 8; the server needs 9 or later
+- location: clinical-genomics-uppsala/fada
+  reason: requirements pin snakemake below 8; the server needs 9 or later
+- location: clinical-genomics-uppsala/poppy_uppsala
+  reason: same family as the pipelines pinned below snakemake 8 [pin to be validated]
+- location: clinical-genomics-uppsala/neville_mx_amplicon
+  reason: same family as the pipelines pinned below snakemake 8 [pin to be validated]
+- location: clinical-genomics-uppsala/marple_rd_tc
+  reason: same family as the pipelines pinned below snakemake 8 [pin to be validated]
+- location: genomic-medicine-sweden/poppy
+  reason: same family as the pipelines pinned below snakemake 8 [pin to be validated]
+- location: Yggdrasil1984/pgx-ont
+  reason: copy of genomic-medicine-sweden/pgx
+- location: bol7asan/chipseq-workflow
+  reason: CI only dry-runs
+- location: bol7asan/rnaseq-workflow
+  reason: CI only dry-runs
+- location: Bonney96/dafseq-smk
+  reason: CI only dry-runs
+- location: khushalsingh999267/chipseq-analysis-pipeline
+  reason: CI only dry-runs
+- location: challagandla/oracle-mirna-seq
+  reason: CI only dry-runs
+- location: lukbio/mitogenome-pipeline
+  reason: CI only dry-runs
+- location: milesroberts-123/custom-rag-cli
+  reason: CI only dry-runs
+- location: shabrozkhanbaloch/arabidopsis-flowering-rnaseq
+  reason: CI only dry-runs
+- location: shikha24-coder/single-cell
+  reason: CI only dry-runs
+- location: PhageTAILor
+  reason: CI only dry-runs
+- location: highRES-model/highRES-Europe-WF
+  reason: needs a GAMS licence
+- location: vipinmenon1989/CINDEL
+  reason: a one-step workflow
+- location: anjalianjali1234/scatac-snakemake
+  reason: CI installs the tools itself and runs without conda
+- location: sarisiknil/tumor-profiler
+  reason: CI installs the tools itself and runs without conda
+- location: trianglegrrl/yallHap
+  reason: needs its own package built outside conda
+- location: mtariqi/autoimmune-multiomics-ai
+  reason: needs its own package built outside conda
+- location: brain-tools/esce
+  reason: needs its own package built outside conda
+- location: kumarvaishnavi1217-cmd/sarscov2-surveillance-pipeline
+  reason: CI runs inside the repository own container image
+- location: sev-rz/9p21-breast-immune
+  reason: CI runs inside the repository own container image
+- location: alexis-catherine/popsomatic
+  reason: CI replaces the tools with shims
+- location: vhgauto/sameep
+  reason: fetches live data, not a fixed test
+- location: JuanCarlosBio/tiempo_canarias_noaa
+  reason: fetches live data, not a fixed test
+- location: pommevilla/drought_index
+  reason: fetches live data, not a fixed test
+- location: varfish-org/mehari-data-tx
+  reason: downloads several GB
+- location: pypsa-meets-earth/pypsa-earth
+  reason: downloads several GB
+- location: nautel/pypsa-vn-pdp8
+  reason: copy of pypsa-earth
+- location: Emre-Yorat89/merged-dist
+  reason: copy of pypsa-earth
+- location: caoyhCAS/sheep-worldwide-wgs
+  reason: test config runs only a demo module
+- location: racng/snakemake-ont-10x-vdj
+  reason: test config points to the author's own cluster paths
+- location: Xavster838/downstream_isoseq_process
+  reason: test config points to the author's own cluster paths
+- location: niaid/NCF1_variant_calling
+  reason: the .test folder is absent
+- location: alhenry/cvd1-hf
+  reason: the .test folder is absent
+- location: liangyong1991/SingleCell_snakemake_test
+  reason: copy of an old template that needs biomart
+- location: Cesconlab/ExomeSeq_temp
+  reason: variant of ExomeSeq, left out in round 24 (site modules)
+- location: elsamah/ExomeSeq_wNorm
+  reason: variant of ExomeSeq, left out in round 24 (site modules)
+- location: MethyleneBlues/Snake
+  reason: template example, not a distinct pipeline
+- location: mdondrup/mytemplate_wf
+  reason: template example, not a distinct pipeline
+- location: byee4/snakemake-project-template
+  reason: template example, not a distinct pipeline
