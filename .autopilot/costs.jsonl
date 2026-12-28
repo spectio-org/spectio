@@ -528,3 +528,4 @@
 {"at": 1798479320.991489, "usd": 0.9170494, "kind": "lot", "step": "G6-RUNNER-INSPECT"}
 {"at": 1798479791.608787, "usd": 0.9344189, "kind": "lot", "step": "G6-RUNNER-INSPECT"}
 {"at": 1798479897.94919, "usd": 0.2689772, "kind": "lot", "step": "G3-CHECK-NOTES-UI"}
+{"at": 1798480316.0291572, "usd": 2.9872112, "kind": "steer", "step": "steer"}
