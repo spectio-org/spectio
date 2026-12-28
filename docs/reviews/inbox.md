@@ -3531,3 +3531,10 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Recommendation:** (a) now, (b) if pilots need rules with cluster folders. *Assumed (a).*
 - **State:** assumed.
 
+
+### #288 · Round 32: may a corpus row set conda pins on the server? (lot G3-RED-SMK-REST, 2026-12-28)
+
+- **What:** seven rows of `tests/pipelines/real/r32/plan.yaml` (mikropml, SpikeFlow, VIPERA, mirflowz, rna-seq-xengsort, rna-seq-kallisto-sleuth, pod5_by_pore) pin a package from the server's side (`CONDARC` or `CONDA_PINNED_PACKAGES`), so their environments solve to other versions. No file of the pipeline changes. That conda honours the pins is [to be validated].
+- **Options:** (a) count such a green and write the pins in its results row; (b) do not count it, and list the pipeline as "needs a change upstream".
+- **Recommendation:** (a): it is an engine-side setting, like `engine_packages`. *Assumed (a).*
+- **State:** assumed.

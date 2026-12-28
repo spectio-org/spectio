@@ -1,0 +1,700 @@
+# Round 32: the red Snakemake pipelines that no round retried (lot G3-RED-SMK-REST, 2026-12-28).
+# Read by rounds/drive_plan.py (--data, --checkouts). Nothing here was run: fixes come from the recorded
+# causes and from the files of each pipeline at its revision, read with `gh api`. No pipeline repository
+# changes: only launch values, own inputs, and engine-side settings and packages.
+# Order of work for the run lot: the `server:` list, then each row's `prepare`, then launch. Rows are
+# ordered surest and shortest first. The run waits for the end of the maintenance (2027-01-07).
+# Commands marked [to be validated] were not tried. $DATA = a folder under /scratch/tweber/spectio-t1/r32.
+server:
+- >-
+  Compute profile `ds-conda-pins-el10` (copy of ds-conda-el10, own CONDARC with conda pins, empty conda
+  prefix): mikropml, SpikeFlow, VIPERA; the pins are in the mikropml row [to be validated]
+- >-
+  The Snakemake 9.16.1 engine environment with pandas 2.3.x (as for r31 row 505): GTFforge, bacterial-rnaseq-processing
+  [to be validated]
+- >-
+  R packages in that engine environment for benson1231, and git-lfs on the server PATH for 3t-seq (see
+  the rows) [to be validated]
+- >-
+  Servers started with CONDA_PINNED_PACKAGES and a fresh conda prefix, one per pin: mirflowz, rna-seq-xengsort,
+  rna-seq-kallisto-sleuth, pod5_by_pore [to be validated]
+- >-
+  Server with KRAKEN2_USE_FTP=1 for species-quantification; rna-seq-pop needs its R environment rebuilt
+  and checked before the launch [to be validated]
+plan:
+- n: 521
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  engine_version: 9.27.2
+  location: Javannio/aedes-variant-calling
+  version: v0.1.3
+  confidence: high
+  red_key: snakemake/Javannio/aedes-variant-calling
+  software: conda
+  directory: .
+  args: --sdm conda --cores 2 --configfile config/config.ci.yaml
+  params:
+    reference:
+      fasta: $DATA/aedes/tiny.fa
+      index_prefix: $DATA/aedes/tiny.fa
+  prepare:
+  - >-
+    cp $CHECKOUT/test/ref/tiny.fa $DATA/aedes/ && bwa index $DATA/aedes/tiny.fa && samtools faidx $DATA/aedes/tiny.fa
+    (bwa 0.7.17, samtools 1.19, as .github/workflows/ci.yml:31-32 does) [to be validated]
+  why: >-
+    Cause: MissingInputException in align_and_markdup: the BWA index files (workflow/Snakefile:30) are
+    not committed and no rule builds them; upstream CI runs `bwa index` first (ci.yml:31). Fix: index
+    a copy of the test reference under $DATA and point reference.fasta and index_prefix at it. Confidence
+    high.
+- n: 522
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  engine_version: 9.16.1
+  location: altintasali/GTFforge
+  version: v0.1.0
+  confidence: high
+  red_key: snakemake/altintasali/GTFforge
+  software: conda
+  directory: .
+  args: --sdm conda --cores 2 --configfile config/test.yaml
+  prepare:
+  - >-
+    SERVER: the 9.16.1 engine environment must have pandas 2.3.x (`pip show pandas`), as for r31 row 505
+    [to be validated]
+  why: >-
+    Cause: TypeError at samples.smk:110. workflow/rules/common/samples.smk:30 turns NaN into None, but
+    the frame rebuilt from those rows gets NaN back with pandas 3 (string inference), so an empty gtf/bam
+    cell reaches os.path.exists [inference, to be validated]. Fix: engine environment with pandas 2.3.x.
+    Confidence high.
+- n: 523
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: SchlossLab/mikropml-snakemake-workflow
+  version: v1.3.0
+  confidence: high
+  red_key: snakemake/SchlossLab/mikropml-snakemake-workflow
+  software: conda
+  environment: ds-conda-pins-el10
+  directory: .
+  args: --sdm conda --cores 2 --all-temp --configfile config/test.yaml
+  default_mem_mib: 8192
+  prepare:
+  - >-
+    SERVER (shared with the other ds-conda-pins-el10 rows): a compute profile ds-conda-pins-el10, a copy
+    of ds-conda-el10 with env CONDARC=$DATA/condarc-pins. The file holds `default_channels: [https://conda.anaconda.org/conda-forge]`
+    (Spectio writes none when CONDARC is set, api §5.6) and `pinned_packages: ["fastqc<0.13", "clarabel>=0.10",
+    "gofasta<2", "r-schtools==0.4.0"]`. Use an empty conda prefix for this profile, else the environments
+    already built from the same files are reused [to be validated]
+  - >-
+    Check with `conda env create --dry-run` that the pins are honoured by the server conda [to be validated]
+  why: >-
+    Cause: run_ml inner_join on incompatible column types (workflow/scripts/train_ml.R:25). Wildcards
+    come from schtools::get_wildcards_tbl (:21): r-schtools 0.4.0 casts seed to numeric (R/snakemake.R),
+    0.4.1 no longer does. workflow/envs/mikropml.yml:18 allows >=0.4.0. Fix: conda pin r-schtools==0.4.0
+    (on conda-forge). Confidence high.
+- n: 524
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  engine_version: 9.16.1
+  location: MPUSP/snakemake-bacterial-rnaseq-processing
+  version: v2.1.0
+  confidence: medium
+  red_key: snakemake/MPUSP/snakemake-bacterial-rnaseq-processing
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --configfile .test/config/config.yml
+  prepare:
+  - 'SERVER: the 9.16.1 engine environment must have pandas 2.3.x, as for r31 row 505 [to be validated]'
+  why: >-
+    Cause: merge_counts NotImplementedError after 57 of 62 jobs. The rule environment already pins pandas
+    2.3.2 (workflow/envs/quantify_biotypes.yml:7), so the recorded "pin pandas upstream" is not the fix;
+    scripts/merge_counts.py:13 reads snakemake.params pickled by the engine's newer pandas [inference,
+    to be validated; same as r31 row 505]. Fix: engine pandas 2.3.x. Confidence medium.
+- n: 525
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: DavideBrex/SpikeFlow
+  version: v1.3.2
+  confidence: medium
+  red_key: snakemake/DavideBrex/SpikeFlow
+  software: conda
+  environment: ds-conda-pins-el10
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp
+  prepare:
+  - 'SERVER: the ds-conda-pins-el10 profile of the mikropml row'
+  why: >-
+    Cause: fastqc 0.13.0 "unrecognized arguments: -o"; workflow/envs/qc.yaml:6 leaves fastqc unpinned
+    and bioconda has 0.13.0 above 0.12.1. Never tried: conda pin fastqc<0.13. Confidence medium.
+- n: 526
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: PathoGenOmics-Lab/VIPERA
+  version: v1.3.1
+  confidence: medium
+  red_key: snakemake/PathoGenOmics-Lab/VIPERA
+  software: conda
+  environment: ds-conda-pins-el10
+  directory: .
+  args: >-
+    --snakefile .test/Snakefile --configfile $DATA/vipera/config.yaml --sdm conda --cores 2 --keep-going
+    --notemp
+  prepare:
+  - >-
+    write $DATA/vipera/config.yaml: config/config.yaml, then overridden by the keys of .test/targets.yaml
+    (OUTPUT_NAME: test among them)
+  - 'SERVER: the ds-conda-pins-el10 profile of the mikropml row'
+  why: >-
+    Cause: (1) freyja demix "unrecognized solver setting max_threads": workflow/envs/freyja.yaml:5 pins
+    only freyja==2.0.1 and Clarabel has that setting from 0.10.0; (2) pangolin_report "gofasta: unknown
+    shorthand flag t": workflow/envs/pangolin.yaml:5 pins only pangolin==4.3.1, which calls `gofasta sam
+    toMultiAlign -t`; gofasta 1.2.x has -t, 2.0.0 is the newer release. Fix: conda pins clarabel>=0.10
+    and gofasta<2 [to be validated]. Confidence medium.
+- n: 527
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: tucca-cellag/tucca-rna-seq
+  version: v1.0.1
+  confidence: medium
+  red_key: snakemake/tucca-cellag/tucca-rna-seq
+  software: conda
+  directory: .
+  args: --sdm conda --cores 2 --configfile $DATA/tucca/config.yaml
+  default_mem_mib: 8192
+  prepare:
+  - mkdir -p $DATA/tucca/reads
+  - cp $CHECKOUT/.test/data/ngs-test-data/reads/*.fq $DATA/tucca/reads/
+  - cd $DATA/tucca/reads && for f in *.fq; do md5sum "$f" > "$f.md5"; done
+  - cp $CHECKOUT/.test/local_reads/ensembl/config_basic/samples.tsv $DATA/tucca/samples.tsv
+  - sed "s#\.test/data/ngs-test-data/reads/#$DATA/tucca/reads/#g" $CHECKOUT/.test/local_reads/ensembl/config_basic/units.tsv
+    > $DATA/tucca/units.tsv
+  - >-
+    write $DATA/tucca/config.yaml as in round 22: config/config.yaml with samples: $DATA/tucca/samples.tsv
+    and units: $DATA/tucca/units.tsv
+  why: >-
+    Cause (run_01MAVYP7XYWEFYTXTEZEXKR6EC): validate_checksum needs `<read>.md5` next to each read (workflow/rules/common.smk:232-243,
+    checksum.smk:9-22) and the ngs-test-data reads have none. Fix: unchanged copies of the reads with
+    their md5 files under $DATA, and own units.tsv pointing to them. Later steps were never reached [to
+    be validated]. Confidence medium.
+- n: 528
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/dna-seq-gatk-variant-calling
+  version: v2.1.1
+  confidence: medium
+  red_key: snakemake/snakemake-workflows/dna-seq-gatk-variant-calling
+  software: conda
+  engine_version: 9.16.1
+  directory: .test
+  args: --sdm conda --cores 2
+  default_mem_mib: 8192
+  engine_packages:
+  - pandas==1.5.3
+  why: >-
+    Cause (run_01MAWM9KE37NRE27P7JA8TA4WG): `read_table() got an unexpected keyword argument 'squeeze'`.
+    It is in engine-side code, get_contigs (workflow/rules/common.smk:41-44), so the engine's pandas decides,
+    not a rule environment. Fix: pandas below 2 in the engine environment, keeping 9.16.1. pandas 1.5.3
+    needs an engine Python of 3.11 or older [to be validated]. Confidence medium.
+- n: 529
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: niekwit/smallRNA-seq
+  version: 1487bc63f08dd810cca41e105a720ed513e20d19
+  confidence: medium
+  red_key: snakemake/niekwit/smallRNA-seq
+  software: conda
+  engine_version: 9.16.1
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  params:
+    tesmall:
+      dbfolder: $DATA/smallrna/TEsmall_db/
+  set_resources:
+    te_small:
+      mem_mib: 32000
+      time_min: 360
+  why: >-
+    Cause (run_01MAFKQN9PJH7DYXZZ8FTYXGAM): te_small cannot open KO_1.genome.bam. The test config puts
+    the TEsmall database in node-local /tmp/TEsmall_db/ (.test/config/config.yaml, tesmall.dbfolder);
+    that this is the cause is [to be validated]. Fix, never tried: a shared dbfolder under $DATA, and
+    the newer upstream commit that installs the database in its own rule (workflow/rules/te_small.smk,
+    install_te_small_db). Whole workflow, not one rule. Confidence medium.
+- n: 530
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/cyrcular-calling
+  version: v2.1.1
+  confidence: medium
+  red_key: snakemake/snakemake-workflows/cyrcular-calling
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --configfile .test/config/config.yaml
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  params:
+    reference:
+      repeat_masker_download_link: https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.fa.out.gz
+  why: >-
+    Cause (run_01MABAXSCZA384MNSJ8W21VWHS): download_repeatmasker_annotation gets 404. The address is
+    a config value (workflow/rules/ref.smk:73-84, .test/config/config.yaml). Fix: repoint it to the UCSC
+    RepeatMasker file (HTTP 200 on 2026-12-28, 180 MB). Caveat: UCSC names chromosomes chr1, Ensembl 1,
+    so repeat annotations may match nothing [to be validated]. Confidence medium.
+- n: 531
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/species-quantification
+  version: v1.0.0
+  confidence: medium
+  red_key: snakemake/snakemake-workflows/species-quantification
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2
+  default_mem_mib: 8192
+  driver_timeout_s: 86400
+  params:
+    dbtype: --use-ftp --download-library protozoa
+  set_resources:
+    kraken2_build:
+      mem_mib: 64000
+      time_min: 720
+  why: >-
+    Cause (run_01MAVVHNGF30NSQ4MPR05PQE37): kraken2_build, rsync from NCBI fails with `error in socket
+    IO` (workflow/rules/abundances.smk:2-20). Fix: server with KRAKEN2_USE_FTP=1, which kraken2 2.1.1
+    keeps (scripts/kraken2-build lines 78 and 185) and which also covers --download-taxonomy; params dbtype
+    adds --use-ftp to the library download. wget comes from the server wrapper (#252). Variable reaching
+    the job, and FTP from a compute node, are [to be validated]. Confidence medium.
+- n: 532
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/rna-seq-xengsort
+  version: v1.2.0
+  confidence: medium
+  red_key: snakemake/snakemake-workflows/rna-seq-xengsort
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2
+  default_mem_mib: 8192
+  set_resources:
+    xengsort_index:
+      mem_mib: 32000
+  why: >-
+    Cause (run_01MAVXNDJMGX5WZ70V0WGM069R and the red row): xengsort 2.2.2 writes none of the declared
+    `-sites` outputs (workflow/rules/xengsort.smk, xengsort_classify_*). The pin is loose, workflow/envs/xengsort.yaml
+    `xengsort=2.2`, and bioconda also has 2.2.0 and 2.2.1. Fix: server with CONDA_PINNED_PACKAGES="xengsort
+    2.2.0" and a fresh conda prefix. That 2.2.0 writes the sites files is [to be validated]. Confidence
+    medium.
+- n: 533
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: zavolanlab/mirflowz
+  version: v0.10.0
+  confidence: medium
+  red_key: snakemake/zavolanlab/mirflowz
+  software: conda
+  directory: test
+  args: --snakefile workflow/Snakefile --configfile test/config.yaml --sdm conda --cores 2
+  default_mem_mib: 8192
+  set_resources:
+    create_per_run_ascii_pileups:
+      mem_mib: 20480
+    filter_by_indels:
+      mem_mib: 19456
+    generate_segemehl_index_genome:
+      mem_mib: 65536
+      time_min: 360
+    generate_segemehl_index_transcriptome:
+      mem_mib: 13312
+      time_min: 360
+    map_genome_oligomap:
+      mem_mib: 64512
+      time_min: 360
+    map_genome_segemehl:
+      mem_mib: 64512
+      time_min: 720
+    map_transcriptome_oligomap:
+      mem_mib: 13312
+      time_min: 360
+    map_transcriptome_segemehl:
+      mem_mib: 13312
+      time_min: 720
+    remove_inferiors:
+      mem_mib: 19456
+  why: >-
+    Cause (round 14, row 13): merge_tables.R stops on `"pri-mir_counts_" is not a valid option`. The script
+    declares --prefix as store_true with type character (workflow/scripts/merge_tables.R:55-62) and workflow/envs/r.yaml
+    leaves r-optparse unpinned. Fix: server started with CONDA_PINNED_PACKAGES="r-optparse 1.7.*" and
+    a fresh conda prefix. That an older optparse accepts this declaration is [to be validated]. --no-hooks
+    and --rerun-incomplete are removed because the driver cannot map them. Confidence medium.
+- n: 534
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: dbespiatykh/RDscan
+  version: v1.0.5
+  confidence: medium
+  red_key: snakemake/dbespiatykh/RDscan
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp
+  default_mem_mib: 8192
+  prepare:
+  - >-
+    mkdir -p $CHECKOUT/.test/resources/ref && curl -sS --fail -o $CHECKOUT/.test/resources/ref/NC_000962.3.fa
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=NC_000962.3&rettype=fasta&retmode=text"
+    [to be validated: that the run's working folder is this checkout]
+  why: >-
+    Cause: download_genome hangs until the time limit (4 rounds). workflow/rules/reference.smk:13 pipes
+    esearch into efetch from entrez-direct 16.2; its output resources/ref/NC_000962.3.fa (:3) has no input.
+    Never tried: provide that file beforehand, the same accession by plain HTTPS, so the rule is not run.
+    Confidence medium. The `prepare` writes untracked data files into $CHECKOUT: that the run works in
+    that folder is [to be validated]; if not, leave the row out.
+- n: 535
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  engine_version: 9.16.1
+  location: isaacvock/PROseq_etal
+  version: v1.0.0
+  confidence: low
+  red_key: snakemake/isaacvock/PROseq_etal
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --configfile .test/config_ChIP/config_bowtie2.yaml
+  why: >-
+    Cause: TypeError "... not Namedlist" in align.smk with config_ChIP/config.yaml (aligner bwa-mem2,
+    align.smk:1-35). Never tried: the pipeline's own second test config, config_bowtie2.yaml:40 (aligner
+    bowtie2), which takes the other branch (align.smk:37-82) with other wrappers, same data. The full
+    error was not read. Confidence low.
+- n: 536
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: boulardlab/3t-seq
+  version: v2.0.0
+  confidence: low
+  red_key: snakemake/boulardlab/3t-seq
+  software: apptainer
+  environment: ds-apptainer-el10
+  directory: .tests/integration
+  args: >-
+    --sdm apptainer --cores 2 --configfile configs/local-references.yaml --snakefile ../../workflow/Snakefile
+  params:
+    tRNA_quantification:
+      method: standard
+  prepare:
+  - >-
+    SERVER: git-lfs on the PATH of the server (.gitattributes keeps *.fa, *.fastq, *.gz, *.bam, *.gtf,
+    *.gff3 in LFS)
+  why: >-
+    Cause: refused at launch, 'tRNA_quantification.method' is required. workflow/schemas/config.schema.yaml:179-206
+    gives the object a default of {} and requires method, and the test config has no such key. Never tried:
+    send method=standard (the schema's default) as a launch value. Confidence low (nothing has run yet).
+- n: 537
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: logsdon-lab/Snakemake-NucFlag
+  version: v0.2.3.1
+  confidence: low
+  red_key: snakemake/logsdon-lab/Snakemake-NucFlag
+  software: conda
+  engine_version: 9.27.2
+  directory: .
+  args: --sdm conda --cores 2 --configfile $DATA/nucflag/config.yaml
+  default_mem_mib: 8192
+  set_resources:
+    merge_asm_files:
+      mem_mib: 32000
+      time_min: 240
+  prepare:
+  - mkdir -p $DATA/nucflag/reads
+  - >-
+    curl -fL -o $DATA/nucflag/reads/hg002.bam https://raw.githubusercontent.com/logsdon-lab/NucFlag/347037d21fde24fd8d764e119591273d28fff947/test/call/input/HG002_chr1_MATERNAL_1-500000.bam
+  - >-
+    curl -fL https://raw.githubusercontent.com/logsdon-lab/NucFlag/347037d21fde24fd8d764e119591273d28fff947/test/call/input/HG002_chr1_MATERNAL_1-500000.fa.gz
+    | gunzip > $DATA/nucflag/asm.fa
+  - |
+    cat > $DATA/nucflag/config.yaml <<CFG
+    samples:
+      - name: hg002
+        asm_fa: $DATA/nucflag/asm.fa
+        read_dir: $DATA/nucflag/reads
+        read_rgx: ".*\\\\.bam$"
+    output_dir: "results/nucflag"
+    output_coverage: true
+    logs_dir: "logs/nucflag"
+    benchmarks_dir: "benchmarks/nucflag"
+    threads_aln: 8
+    mem_aln: 30G
+    processes_nucflag: 12
+    mem_nucflag: 50G
+    samtools_view_flag: 2308
+    CFG
+  why: >-
+    Cause (run_01MAVSN34GT3F3E39RCE0SK4SJ): every test FASTA and BAM of the repository is 0 bytes (git
+    tree, also at v0.3.0). Fix: own input, the real HG002 500 kb BAM and assembly from the test folder
+    of the NucFlag tool (logsdon-lab/NucFlag, test/call/input), with own sample config shaped as test/config.yaml.
+    That the aligner takes this aligned BAM is [to be validated]. Confidence low.
+- n: 538
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: milesroberts-123/snake-mk
+  version: e332aec5d83dff9d2a5f8f49c2a06ce9d8d62300
+  confidence: low
+  red_key: snakemake/milesroberts-123/snake-mk
+  software: conda
+  engine_version: 9.27.2
+  directory: .test
+  args: --sdm conda --cores 2 --configfile .test/config/config.yaml
+  default_mem_mib: 8192
+  params:
+    species:
+      ingroup:
+        gff3: $DATA/snake-mk/ingroup.gff3
+      outgroup:
+        gff3: $DATA/snake-mk/outgroup.gff3
+  prepare:
+  - mkdir -p $DATA/snake-mk
+  - |
+    for g in ingroup outgroup; do awk -F'\t' 'BEGIN{OFS="\t"} /^#/{print;next} {L[++m]=$0} $3=="CDS"{split($9,a,"Parent=");t=a[2]; if(!(t in s)){o[++n]=t;s[t]=$4+0;e[t]=$5+0;c[t]=$1;d[t]=$7} if($4+0<s[t])s[t]=$4+0; if($5+0>e[t])e[t]=$5+0} END{for(i=1;i<=n;i++){t=o[i];g=t;sub(/\.t[0-9]+$/,"",g); print c[t],"own","gene",s[t],e[t],".",d[t],".","ID=" g; print c[t],"own","mRNA",s[t],e[t],".",d[t],".","ID=" t ";Parent=" g} for(i=1;i<=m;i++)print L[i]}' $CHECKOUT/.test/data/$g.gff3 > $DATA/snake-mk/$g.gff3; done
+  why: >-
+    Cause (run_01MAH9W5RAAYQ9EKRWM7Y7BK42): degenotate finds no CDS exon. The test GFF3 has CDS lines
+    with a Parent but no gene or mRNA line (.test/data/ingroup.gff3; outgroup not read). Fix: own copies
+    with those parent lines added, CDS unchanged, run with workflow/Snakefile (rule degenotate in workflow/rules/mk.smk),
+    not .test/Snakefile. That this is what degenotate misses, and that the synthetic genes give orthogroups,
+    are [to be validated]. Confidence low.
+- n: 539
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: magwenelab/WeavePop
+  version: v1.0.0
+  confidence: low
+  red_key: snakemake/magwenelab/WeavePop
+  software: conda
+  engine_version: 9.16.1
+  directory: .
+  args: --sdm conda --cores 2 --configfile test/config/config.yaml
+  default_mem_mib: 8192
+  engine_packages:
+  - pandas==2.3.1
+  why: >-
+    Cause (run_01MAB67SCG8XD4J63NQTHPYV33): `ValueError: zip() argument 2 is longer than argument 1`;
+    where it is raised was not found. Fix, never tried: the engine side upstream declares (workflow/envs/snakemake.yaml:
+    snakemake-minimal 9.8.1, pandas 2.3.1), here 9.16.1 with that pandas (min_version 8.30.0, workflow/Snakefile:10).
+    Confidence low.
+- n: 540
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/rna-seq-kallisto-sleuth
+  version: v4.1.1
+  confidence: low
+  red_key: snakemake/snakemake-workflows/rna-seq-kallisto-sleuth
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp
+  default_mem_mib: 8192
+  why: >-
+    Cause (run_01MA8ZCV4E6SP07CCEBPBJFFB0): goatools_go_enrichment fails on a statsmodels import. workflow/envs/goatools.yaml
+    pins goatools 1.6.4 and matplotlib 3 only. Fix: server with CONDA_PINNED_PACKAGES="scipy <1.16" and
+    a fresh conda prefix. That the import error is the statsmodels and newer scipy mismatch is [to be
+    validated]; read the log first. Confidence low.
+- n: 541
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: tbooth/pod5_by_pore
+  version: 1c5f7ef9fa96637e20083686c5624e9164c4c7f4
+  confidence: low
+  red_key: snakemake/tbooth/pod5_by_pore
+  software: conda
+  engine_version: 9.27.2
+  directory: .
+  args: --configfile tests/integration.yaml
+  default_mem_mib: 8192
+  why: >-
+    Cause (run_01MAH86K2MEGZZDR7910E1R805): pip dependency conflict while building workflow/envs/pod5.yaml,
+    which pins neither python nor pod5. Fix: a server of its own with CONDA_PINNED_PACKAGES="python 3.12.*"
+    and a fresh conda prefix. That a too new Python causes the conflict is [to be validated]. Confidence
+    low.
+- n: 542
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  engine_version: 9.16.1
+  location: benson1231/snakemake-rnaseq
+  version: v1.4.0
+  confidence: low
+  red_key: snakemake/benson1231/snakemake-rnaseq
+  software: conda
+  directory: workflow
+  args: --sdm conda --cores 2 --configfile .test/config/config.yaml
+  default_mem_mib: 16384
+  params:
+    references_dir: $DATA/benson1231/references
+  prepare:
+  - >-
+    $DATA/benson1231/references: transcriptome.idx made with kallisto 0.46.2 (the pinned version) from
+    the Ensembl 113 human cDNA, transcripts_to_genes.txt, and transcript_annotations_113.csv and gene_annotations_113.csv
+    made with workflow/scripts/parse_gtf.R in workflow/envs/ref.yaml, as workflow/rules/ref.smk does [to
+    be validated]
+  - >-
+    SERVER: edger.smk and gsea.smk have no conda environment, so the 9.16.1 engine environment the jobs
+    use needs R with edgeR, tximport, tidyverse, readxl, openxlsx, flextable, ComplexHeatmap, EnhancedVolcano,
+    RColorBrewer, magrittr, reshape2, clusterProfiler, enrichplot, cowplot, DOSE, biomaRt, ReactomePA,
+    pathview (scripts/edger.R, gsea.R) [to be validated]
+  why: >-
+    Cause: MissingInputException in run_kallisto: workflow/Snakefile:32-37 never includes rules/ref.smk,
+    so nothing builds transcriptome.idx. Fix: references made beforehand under $DATA (references_dir is
+    a config key) and the R packages on the engine side. gsea.R uses online services. Confidence low.
+- n: 543
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: IKIM-Essen/RiboSnake
+  version: v0.11.0
+  confidence: low
+  red_key: snakemake/IKIM-Essen/RiboSnake
+  software: conda
+  directory: .tests
+  args: --sdm conda --cores 2
+  default_mem_mib: 8192
+  params:
+    database:
+      kraken-db: https://raw.githubusercontent.com/IKIM-Essen/RiboSnake/v0.11.0/.tests/resources/small_db.tgz
+  prepare:
+  - >-
+    Stage the pipeline's documented test reads into $CHECKOUT/.tests/data/2022-03-17, exactly as .github/workflows/main.yaml:83-105
+    does (qiime2 2022.2 casava-18-paired-end-demultiplexed.zip, same files removed); config/pep/sample_info.txt
+    names these paths [to be validated: the URL, and that the run sees this folder]
+  why: >-
+    Cause: the whole-pipeline run of 2026-12-19 failed on data (log not reread). The reads that .tests/config/pep/sample_info.txt
+    names are not in the repository; upstream CI downloads them (main.yaml:86). workflow/rules/preprocessing.smk:7
+    takes the Kraken database from database.kraken-db: point it at the repository's own small_db.tgz,
+    which CI uses, instead of the 8 GB one. Upstream CI is a dry run only. Confidence low. The `prepare`
+    writes untracked data files into $CHECKOUT: that the run works in that folder is [to be validated];
+    if not, leave the row out.
+- n: 544
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: sanjaynagi/rna-seq-pop
+  version: v2.4.0
+  confidence: low
+  red_key: snakemake/sanjaynagi/rna-seq-pop
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --configfile .test/config/config_paired_end.yaml
+  default_mem_mib: 8192
+  prepare:
+  - >-
+    use a fresh conda prefix and build the environments where bioconductor.org is reachable; then, in
+    the diffexp environment, run Rscript -e "library(GenomeInfoDb)" and read the post-link messages [to
+    be validated]
+  why: >-
+    Cause (run_01MABB3QW9SQAA7J8TWM5GA10Q): `package 'GenomeInfoDb' could not be loaded` in the R environment
+    (workflow/envs/diffexp.yaml: r-base 4.0.3, deseq2 1.30.1). Likely, not verified: the post-link download
+    of bioconductor-genomeinfodbdata failed. Fix, never tried: rebuild that environment with network and
+    check it before launch. Confidence low.
+- n: 545
+  wave: 32
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/dna-seq-mtb
+  version: v1.15.0
+  confidence: low
+  red_key: snakemake/snakemake-workflows/dna-seq-mtb
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp --configfile $DATA/mtb/config.yaml
+  default_mem_mib: 8192
+  driver_timeout_s: 172800
+  set_resources:
+    recalibrate_base_qualities:
+      mem_mib: 32000
+      time_min: 1440
+    apply_bqsr:
+      mem_mib: 16000
+      time_min: 720
+  prepare:
+  - mkdir -p $DATA/mtb
+  - sed '/^ *- REVEL *$/d' $CHECKOUT/.test/config-tumor_normal/config.yaml > $DATA/mtb/config.yaml
+  why: >-
+    Cause (run_01MAX8GEW8RD220M0EH26234G1): BaseRecalibrator, tumour and normal, hit the 2 h limit twice,
+    30 of 1944 steps done. Fix, never tried: set_resources on recalibrate_base_qualities and apply_bqsr
+    (dna-seq-varlociraptor v6.12.1, workflow/rules/mapping.smk:206-237), with REVEL off as in that run
+    (.test/config-tumor_normal/config.yaml:72). Partition limit of 24 h and later steps are [to be validated].
+    Confidence low.
+left_out:
+- location: marieriisgaard/snakemake_usearch_primertrim_and_subset
+  reason: >-
+    Needs a change upstream. subsample_reads takes a glob of tmp/02-denoise/{sample}/*.fastq (rules/03-subsample.smk:4-11)
+    that no rule produces; it is empty when the DAG is built, so `gunzip -cdfq` (:32) reads stdin and
+    hangs. rule all (Snakefile:38-44) asks only for these, so preparing files would skip the real work.
+- location: MPUSP/snakemake-ms-proteomics
+  reason: >-
+    fragpipe_setup ends by running the FragPipe launcher with no argument (rule shell `{output.executable}`),
+    which probably starts the GUI and fails on a node without a display [to be validated]. The headless
+    search also needs FragPipe's separately licensed tools (MSFragger and others), which need a registration
+    by a person [to be validated]. Upstream CI is a dry run.
+- location: MPUSP/snakemake-ont-bacterial-variants
+  reason: >-
+    Cause not isolated: MultiQC (multiqc=1.19 pinned) wrote no report and the rule's `cp` failed (rules/quality_control.smk,
+    rule multiqc). No named fix. First read results/qc/multiqc/multiqc.log of run_01MA7STAMQ987ZAF45CAAFKR02.
+- location: bheimbu/annoSnake
+  reason: >-
+    environment.yaml, mags.yaml, microbeannotator.yaml and others pin exact builds of the Anaconda defaults
+    channel, which conda-forge does not have. Only a mirror of defaults would solve them; repo.anaconda.com
+    is blocked and going round it (terms of use) is a decision for Thomas, not a row. Otherwise needs
+    a change upstream.
+- location: epigen/scrnaseq_processing_seurat
+  reason: >-
+    The repository's test set is incomplete: test/data/Lee2020NatGenet holds barcodes.tsv, features.tsv
+    and metadata but no count matrix, and the gene_lists/*.txt its config names are absent. Own gene lists
+    could not replace the missing counts. Needs the data upstream, or a matrix rebuilt from GEO [to be
+    validated].
+- location: friendsofstrandseq/mosaicatcher-pipeline
+  reason: >-
+    Already counted green (run of 2026-12-10, key snakemake/mosaicatcher-pipeline), and 9 entries under
+    this key; no new fix found. If the red key must be closed, first check that the server checkout holds
+    the workflow/data submodule.
+- location: hzi-bifo/snakemake-workflow-univec-removal
+  reason: >-
+    No fix yet: the inputs bwa_mem needs are tracked in git (.test/results/trimmed/test/1.1.fastq and
+    1.2.fastq, units test/1), yet the run reported them or the index missing. The missing path was not
+    recorded. Read the log of the run: if .test/results was absent from the run's working folder, the
+    fault is on Spectio's side [to be validated].
+- location: plycrsk/rna-seq-star-deseq2
+  reason: >-
+    workflow/rules/common.smk:4 and :7 use snakemake.remote FTP, removed in Snakemake 8, and HEAD (3 commits
+    ahead) still does. No launch value or engine package restores it [to be validated]. Needs a change
+    upstream: port to storage plugins.
+- location: rdenise/hhsuite_workflow
+  reason: >-
+    workflow/rules/common.smk (about line 86) reads workflow.config_args, which the engines that Spectio
+    can follow do not have (AttributeError on 9.16.1 and 9.27.2). The one newer commit touches only a
+    script. Needs a change upstream.
+- location: snakemake-workflows/effect-size-estimation
+  reason: >-
+    plot_distributions.py:206 reads snakemake.input.comparisons, which is [] without a datasets/<name>/comparisons
+    key (workflow/rules/plotting.smk). The .test datasets are built by workflow/rules/testing.smk without
+    that key and overwrite any config entry. Needs a change upstream. Running the root config/config.yaml
+    example with an own comparisons file may work, but it drops the 101 test datasets, so it is an easier
+    target [to be validated; Thomas's call].

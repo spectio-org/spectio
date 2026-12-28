@@ -1,0 +1,21 @@
+lots:
+  - id: G3-R32-RUN
+    status: proposed
+    proposed_by: G3-RED-SMK-REST
+    track: T1
+    goal: G3
+    brief: lots/g3-r32-run.md
+    route: sonnet
+    needs: [cluster]
+    depends_on: [G4-R31-RUN]
+    max_usd: 9
+    max_turns: 250
+    writes:
+      - tests/pipelines/real/r32/**
+      - tests/pipelines/real/history.jsonl
+      - tests/pipelines/real/greens.py
+      - docs/progress/T1-corpus.md
+      - docs/reviews/inbox.md
+      - .autopilot/queue.d/G3-R32-RUN.yaml
+    exit_check: >-
+      test -s tests/pipelines/real/r32/results.jsonl && grep -q '### Round 32 results' docs/progress/T1-corpus.md && grep -q "Round 32 greens: $(python3 tests/pipelines/real/greens.py)" docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py
