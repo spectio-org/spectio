@@ -76,6 +76,8 @@ def live(run, recorded):
     if ended(run) or os.path.basename(run) in recorded:
         return False
     out = run + "/launch/.spectio/head.out"
+    if not os.path.isdir(run + "/launch") and time.time() - started(run) > 3600:
+        return False  # it failed before its start: nothing to run was ever written
     last = max(started(run), os.path.getmtime(out) if os.path.exists(out) else 0)
     return time.time() - last < LIVE_H * 3600
 

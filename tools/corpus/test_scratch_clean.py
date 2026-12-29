@@ -76,6 +76,11 @@ def test_an_old_or_recorded_run_without_exit_file_does_not_block(root):
     assert left(root) == [A, C, D] and os.path.exists(f"{root}/runs/{RUNS['B']}/work")
 
 
+def test_a_run_that_failed_before_its_start_does_not_block(root):
+    os.makedirs(f"{root}/runs/run_01MAWHXNEKVP2BQG0QZ37RB2GM/.spectio")  # 2026-12-27, no launch folder
+    assert not s.live(f"{root}/runs/run_01MAWHXNEKVP2BQG0QZ37RB2GM", {})
+
+
 def test_the_run_id_gives_the_start():
     assert datetime.date.fromtimestamp(s.started("run_01MAWEPDKP46VBRRPM8Q8FEJ3W")) == datetime.date(2026, 12, 27)
 
