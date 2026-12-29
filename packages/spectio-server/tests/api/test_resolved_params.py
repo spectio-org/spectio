@@ -2,7 +2,6 @@
 config from the spool, or the merge of the config files at an index rebuild."""
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -94,7 +93,11 @@ def test_merge_in_snakemake_s_order(tmp_path: Path) -> None:
 
     assert content == {
         "source": "files",
-        "values": {"genome": "hg38", "ref": {"release": 114, "species": "human"}, "samples": "s.tsv"},
+        "values": {
+            "genome": "hg38",
+            "ref": {"release": 114, "species": "human"},
+            "samples": "s.tsv",
+        },
         "origins": {"genome": "config_file", "samples": "config_file", "ref": "launch"},
     }
 
@@ -141,7 +144,10 @@ def test_an_index_rebuild_fills_from_the_files_and_marks_it(
     )
     write_run_manifest(paths.run_dir, manifest)
     own = paths.launch_dir / ".spectio"
-    for name, text in (("params.json", '{"ref": {"release": 114}}'), ("head.pid", f"7 7 7 {BOOT} h\n")):
+    for name, text in (
+        ("params.json", '{"ref": {"release": 114}}'),
+        ("head.pid", f"7 7 7 {BOOT} h\n"),
+    ):
         (own / name).write_text(text)
         (own / name).chmod(0o600)
 
