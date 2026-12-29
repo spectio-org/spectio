@@ -52,13 +52,13 @@ from spectio_sdk.targets import REGISTRY_NAME, RULE, VERSION, RunTarget
 
 ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 APPTAINER_SET = re.compile(r"\bapptainer\s*(?:\.\s*|\{[^{}]*?\b)enabled\s*=")
-# Snakemake 9 refuses to run without --cores (local) or --jobs (remote executors):
-# CR-P3T09-04, verified on 9.27.1 (docs/reviews/code/P3-t09.md). With no workflow profile and
-# no such option in extra_args (on SLURM: no `--jobs` or `-j`), the head passes `--cores all` (as rna-seq-kallisto-sleuth's CI
-# does, docs/research/corpus-and-ci-2026-10-26.md) or `--jobs SLURM_JOBS`: Spectio's own cap on
-# the jobs in the queue at once, twice the synthetic profile's `jobs: 50`
-# (tests/pipelines/synthetic/snakemake/profiles/slurm/config.yaml); whether sites' per-user
-# limits (MaxSubmitJobs) want less is [to be validated].
+# Snakemake 9 refuses to run without --cores (local) or --jobs (remote executors): CR-P3T09-04,
+# verified on 9.27.1 (docs/reviews/code/P3-t09.md). With no workflow profile and no such option in
+# extra_args (on SLURM: no `--jobs` or `-j`), the head passes `--cores all` (as
+# rna-seq-kallisto-sleuth's CI does, docs/research/corpus-and-ci-2026-10-26.md) or `--jobs
+# SLURM_JOBS`: Spectio's own cap on the jobs in the queue at once, twice the synthetic profile's
+# `jobs: 50` (tests/pipelines/synthetic/snakemake/profiles/slurm/config.yaml); whether sites'
+# per-user limits (MaxSubmitJobs) want less is [to be validated].
 SLURM_JOBS = 100
 # The cores of local rules on a SLURM launch: else every core of the login node (Snakemake
 # 9.27.1 `cli.py:586`; SEC-PRE-FU86-R1-02).
