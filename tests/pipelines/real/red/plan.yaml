@@ -270,9 +270,9 @@ pipelines:
 - key: snakemake/EichlerLab/CDR-Finder
   engine: snakemake
   version: v1.0.5
-  last_run: run_01MAW7D59D96H89NTC9DE59DZ4
+  last_run: run_01MB1H971SJJCHNR9MN1RWBBWC
   result: failed
-  cause: "SLURM TIMEOUT in subset_fasta and get_methylation_bed (second reading of round 22, 2026-12-28). Next try: a longer runtime for those rules."
+  cause: "First try: sbatch 'Unable to open file assigned'. Second: two jobs NODE_FAIL, then the same sbatch refusal of the retry (--exclude of the node 'None assigned')."
   family: node-tool
   fix: Put git-lfs on the corpus server's PATH.
   fixable: settings
@@ -292,9 +292,9 @@ pipelines:
 - key: snakemake/ImagoXV/NanoASV
   engine: snakemake
   version: v2.0.0
-  last_run: run_01MAVVQA572JNCVEH27JZZ7JM8
-  result: failed
-  cause: "'minimap2: command not found': the rules have no conda environment. Needs their environment.yml on the engine's side."
+  last_run: run_01MB1DCAMKV75T1FHAK224SV89
+  result: succeeded
+  cause: "none: green in round 28."
   family: launch-values
   fix: Launch parameters with the keys of the pipeline's default config.
   fixable: settings
@@ -406,8 +406,8 @@ pipelines:
 - key: snakemake/The-Bevilacqua-Lab/variantfoldrna
   engine: snakemake
   version: v1.2.3
-  last_run: run_01MA8CVTFB977V9JN4ZJ87D1T7
-  cause: KeyError in workflow/Snakefile line 21 (config key out_dir)
+  last_run: run_01MB1FTXRSKDJSW0XD7B9SKH05
+  cause: "vep: Can't locate List/MoreUtils.pm in the VEP environment, 9 of 18 steps."
   family: launch-values
   fix: Launch parameters out_dir and the other keys the pipeline documents.
   fixable: settings
@@ -416,8 +416,8 @@ pipelines:
 - key: snakemake/TurakhiaLab/ROADIES
   engine: snakemake
   version: v0.2.0
-  last_run: run_01MA7X991T4J9FYNJEFXHQPW9C
-  cause: IndexError in workflow/Snakefile line 14
+  last_run: run_01MB1J0NKRVBRM7DGQZVMHG6CW
+  cause: "snakemake --list-rules fails: ModuleNotFoundError: No module named 'snakemake'; not investigated."
   family: launch-values
   fix: Pass the config values run_roadies.py passes, as launch parameters.
   fixable: settings
@@ -446,9 +446,9 @@ pipelines:
 - key: snakemake/aryazand/genome_browser_workflow
   engine: snakemake
   version: ee4a7ee504efc8f7d6598d3490b07f7e425695ef
-  last_run: run_01MAWEPDKP46VBRRPM8Q8FEJ3W
+  last_run: run_01MB1DAB3BC3ZEAYAHER0GZ28R
   result: failed
-  cause: "get_chrom_sizes: 'faSize: command not found'; needs faSize (UCSC) on the engine's side, or an environment on the rule upstream."
+  cause: "ucsc_trackhub: ImportError, cannot import name 'snakemake' from 'snakemake.script', 5 of 6 steps."
   family: engine-version
   fix: Run with the conda environment only (ds-conda-el10, no apptainer).
   fixable: settings
@@ -540,9 +540,9 @@ pipelines:
 - key: snakemake/deleopemipo001-yachty/snakemake-rnaseq-de
   engine: snakemake
   version: v1.0.0
-  last_run: run_01MAWF2D9RWEB407EPAXNV8HGG
+  last_run: run_01MB1H712C10FW7ZN2MQDG4GK2
   result: failed
-  cause: "conda env create fails for deseq2.yaml (channels: defaults, bioconda). The log also shows a SafetyError on a corrupted r-bh in the shared package cache; whether it is the cause is [to be validated]."
+  cause: "deseq2.yaml environment does not build from the shared package cache: r-bh SafetyError, post-link LinkError of bioconductor-genomeinfodbdata (twice)."
   family: conda
   fix: 'Rerun on current Spectio (G4-CONDA-PKGS-JOBS: one package cache per job).'
   fixable: settings
@@ -687,8 +687,8 @@ pipelines:
 - key: snakemake/metagenlab/MeSS
   engine: snakemake
   version: v0.12.0
-  last_run: run_01MA8C1HD24TKJJ0YWQWWJNRA9
-  cause: ModuleNotFoundError in preflight/config.smk line 2 (the pipeline's own package mess)
+  last_run: run_01MB1GFKYRKWQZ5VGKGHVJEJ3A
+  cause: "none: green in round 28."
   family: engine-package
   fix: 'Spectio: extra engine packages per environment or run; mess at the same tag.'
   fixable: spectio
@@ -729,9 +729,9 @@ pipelines:
 - key: snakemake/niekwit/cut_and_run
   engine: snakemake
   version: v0.7.0
-  last_run: run_01MAWKV2JA0T85G6TPJCF97B8C
+  last_run: run_01MB1DV09BB82VM0VNW8P0Q05T
   result: failed
-  cause: "conda env create fails for R.yaml. The log also shows a SafetyError on a corrupted r-bh in the shared package cache; whether it is the cause is [to be validated]."
+  cause: "create_annotation_file TIMEOUT at 20 min and bowtie2_build failed with 1000 MB, 24 of 76 steps. Second try with 240 min and 32000 MiB still running at the end of the round."
   family: conda
   fix: 'Rerun on current Spectio: its CONDARC maps default_channels to conda-forge.'
   fixable: settings
@@ -803,9 +803,9 @@ pipelines:
 - key: snakemake/snakemake-workflows/chipseq
   engine: snakemake
   version: 1345df8a53e59772486dcd9a6dde4437a97ae6ed
-  last_run: run_01MAWR7RTRXDWVMRE7RE65MBSG
+  last_run: run_01MB1GT74CAWPWEWV203DMHGR3
   result: failed
-  cause: "bwa_mem: python in the job's conda environment raises 'No module named __future__'; why the environment is broken is not read."
+  cause: "bwa_mem: python -c 'from __future__ ...' raises ImportError: No module named __future__, again with a fresh environment."
   family: conda
   fix: Read the wrapper environment's python; rerun with a fresh environment on 9.16.1.
   fixable: settings
@@ -857,9 +857,9 @@ pipelines:
 - key: snakemake/snakemake-workflows/dna-seq-varlociraptor
   engine: snakemake
   version: v6.13.1
-  last_run: run_01MAWM04KZR2ZYYVYQSWZXYQA3
+  last_run: run_01MB1HKVJFXD5BA7KZYX4D430P
   result: failed
-  cause: "A pipe group asks for 10 cores and the run gives 8 (_cores: 10/8). Next try: more cores."
+  cause: "ganon_build_groups out of memory; with 64000 MiB the grouped pipe jobs of fastp_pe and merge_trimmed_fastqs failed with empty tool logs."
   family: resources
   fix: set_resources time_min 240 on that rule; --cores 16; driver wait 8 h.
   fixable: settings
@@ -944,8 +944,8 @@ pipelines:
 - key: snakemake/sudmantlab/loco-pipe
   engine: snakemake
   version: v0.1.0
-  last_run: run_01MA8BCCYFHXYX4HA6CA0A9KFE
-  cause: 'No such file or directory: ''/path/to/loco-pipe/toyfish/docs/chr_table.tsv'''
+  last_run: run_01MB1JDFPFCJ26NA562RVRS2N8
+  cause: "Refused: workflow.params_file is a path inside the pipeline; the row's --configfile is outside it."
   family: launch-values
   fix: Launch parameters with the real paths of the toyfish example.
   fixable: settings
@@ -964,9 +964,9 @@ pipelines:
 - key: snakemake/tdayris/fair_bowtie2_mapping
   engine: snakemake
   version: 4.4.1
-  last_run: run_01MAWM41G4S3Q01AD2ETKTAKJ1
+  last_run: run_01MB1DGTDVBTSA0G83FRA91ASR
   result: failed
-  cause: "common.smk uses snakemake.io.Wildcards, which Snakemake 9.27 does not have; the compute offers 9.27.2 only (9.16.1 refused with HTTP 422)."
+  cause: "sambamba sort: floating point exception on the node."
   family: node-tool
   fix: Run in the conda-apptainer environment, whose older libc sambamba was built for [to be validated].
   fixable: settings
@@ -975,8 +975,8 @@ pipelines:
 - key: snakemake/tdayris/fair_gatk_mutect2
   engine: snakemake
   version: 1.5.4
-  last_run: run_01MAFS06TKB24BATNGFS7FS4CE
-  cause: SyntaxError in fair_genome_indexer 3.8.1 bcftools_filter_dbsnp.smk line 81
+  last_run: run_01MB1EQ4Y65D5ZWPF3WW9MWF8Y
+  cause: "snpeff_download_reference: the database download from snpeff.blob.core.windows.net fails, 22 of 85 steps."
   family: engine-version
   fix: An older Snakemake 9 that parses the rule file [to be validated].
   fixable: settings
@@ -985,9 +985,9 @@ pipelines:
 - key: snakemake/tdayris/fair_macs2_calling
   engine: snakemake
   version: 3.2.2
-  last_run: run_01MAWM60NEM56QR0YENTHVQX2E
+  last_run: run_01MB1DRDFVZ4B9CH7HPK8FF03D
   result: failed
-  cause: "common.smk uses snakemake.io.Wildcards, which Snakemake 9.27 does not have; the compute offers 9.27.2 only (9.16.1 refused with HTTP 422)."
+  cause: "sambamba sort: floating point exception on the node."
   family: node-tool
   fix: Same as fair_bowtie2_mapping.
   fixable: settings
@@ -996,8 +996,8 @@ pipelines:
 - key: snakemake/tdayris/fair_rnaseq_salmon_quant
   engine: snakemake
   version: 1.3.1
-  last_run: run_01MAFRYGJ9VQJB91R54EJWBVM1
-  cause: SyntaxError in fair_genome_indexer 3.9.2 bcftools_filter_dbsnp.smk line 81
+  last_run: run_01MB1EGVFXG6RDHVY8VZX0GRH7
+  cause: "salmon: '--libType is required but missing' (the environment's salmon is newer than the command)."
   family: engine-version
   fix: An older Snakemake 9 that parses the rule file [to be validated].
   fixable: settings
@@ -1037,10 +1037,21 @@ pipelines:
 - key: snakemake/zjnolen/PopGLen
   engine: snakemake
   version: v0.4.4
-  last_run: run_01MA7SS3H9XWV3YR07A4JR26F7
-  cause: 'bam_clipoverlap: /usr/bin/bash: line 2: bam: command not found'
+  last_run: run_01MB1DCYJPFTY7Y5TBJ79CJAJ4
+  cause: "genmap, RepeatModeler BuildDatabase and bam clipoverlap not found (exit 127): rules with a container only."
   family: node-tool
   fix: bamUtil on the jobs' PATH (engine side); then read the other failing rules.
   fixable: settings
   confidence: low
   batch: smk-1
+- key: snakemake/snakemake-workflows/dna-seq-short-read-circle-map
+  engine: snakemake
+  version: v1.3.0
+  last_run: run_01MB1DCMQWZM6EQW51DVKM9XXE
+  result: failed
+  cause: "recalibrate_base_qualities TIMEOUT at 120 min and circle_map_realign OUT_OF_MEMORY, 17 of 22 steps (round 28)."
+  family: launch-values
+  fix: 'set_resources for recalibrate_base_qualities (time_min) and circle_map_realign (mem_mib) [to be validated].'
+  fixable: settings
+  confidence: medium
+  batch: smk-2

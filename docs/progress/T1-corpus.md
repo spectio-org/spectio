@@ -1611,3 +1611,25 @@ Each green was checked in its run's `.spectio/head.out` (all steps done). Causes
 **Worth a second try:** 384 and 387 (once the run folder gets the prepared and linked files), 394 (the job needs `PYTHONPATH`), 400 and 403 (an engine environment with the `jsonschema` and `pandas` of their time).
 
 Round 24 greens: NF 90, SMK 69
+
+### Round 28 results
+
+!!! info "2026-12-29 · `login1`, partition `htc-el10`, account `datasci` · Snakemake 9.27.2 and 9.16.1 · rows of `r28/plan.yaml`, driver `rounds/drive_plan.py`, 10 workers"
+    Second tries of red Snakemake pipelines with a known fix. 19 of 22 rows were started; every ended try (20) is in `tests/pipelines/real/r28/results.jsonl`. No pipeline code was changed. Server settings changed for the round: a new engine environment with Snakemake 9.16.1 on Python 3.11, and `OPENBLAS_NUM_THREADS=1` for the engine. Files under `/scratch/tweber` at the start: 6,245,262 (limit 14 million).
+
+**Green (2):** 14 `ImagoXV/NanoASV` (22 of 22 steps) and 26 `metagenlab/MeSS` (23 of 23 steps). Both were checked in the run's output.
+
+Causes of the reds:
+
+- **Tool not there:** 33, rules that have a container only (`genmap`, RepeatModeler, `bam clipoverlap`); 34, the VEP environment lacks `List::MoreUtils`; 238, `cannot import name 'snakemake'` from `snakemake.script`; 6, `No module named 'snakemake'` in `--list-rules` (not investigated).
+- **Environment:** 206, `deseq2.yaml` does not build from the shared package cache, twice; 132, `__future__` cannot be imported by `bwa_mem`, again with a fresh environment; 215, `salmon` is newer than the command (`--libType`).
+- **Tool crash on the node:** 216 and 219, `sambamba sort` floating point exception.
+- **Cluster or outside service:** 237, `sbatch: Unable to open file assigned`, then two `NODE_FAIL` jobs; 218, the snpEff database download fails.
+- **Resources:** 113, out of memory in `ganon_build_groups`, then failing piped group jobs; 266, a time limit and an out of memory; 39, a time limit and a failed index build at 1000 MB.
+- **Refused launch (Spectio):** 2, a parameters file inside the pipeline.
+
+**Not ended when the round was closed (about 22:15 CET).** 39 (second try, 68 of 76 steps), 244 (36 of 50) and 258 (18 of 26). Their drivers write to `r28/` on the cluster; round 27 records them. They are not counted.
+
+**Not launched.** 114 (needs `numpy<2`, which the SLURM executor plugin excludes), 228 (needs Chromium), 236 (needs a separate server restart).
+
+Round 28 greens: NF 90, SMK 71

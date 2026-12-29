@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-29T14:42:19Z",
+  "updated_at": "2026-12-29T21:13:47Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -3001,6 +3001,15 @@
       "attempts": 0,
       "started_at": "2026-12-29T07:33:24Z",
       "finished_at": "2026-12-29T14:42:19Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-RED-SMK-2": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 1,
+      "started_at": "2026-12-29T17:14:25Z",
+      "finished_at": "2026-12-29T21:13:47Z",
       "outputs": [],
       "notes": ""
     }
