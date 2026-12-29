@@ -1,4 +1,5 @@
 import datetime
+import json
 import os
 import re
 import sys
@@ -79,6 +80,15 @@ def test_an_old_or_recorded_run_without_exit_file_does_not_block(root):
 def test_a_run_that_failed_before_its_start_does_not_block(root):
     os.makedirs(f"{root}/runs/run_01MAWHXNEKVP2BQG0QZ37RB2GM/.spectio")  # 2026-12-27, no launch folder
     assert not s.live(f"{root}/runs/run_01MAWHXNEKVP2BQG0QZ37RB2GM", {})
+
+
+@pytest.mark.parametrize(("location", "goes"), [("x/bad.git", True), ("x/Good.git", False), ("", False), (None, False)])
+def test_an_unrecorded_run_is_known_by_its_own_record(root, location, goes):
+    os.makedirs(f"{root}/runs/{RUNS['X']}/.spectio")
+    with open(f"{root}/runs/{RUNS['X']}/.spectio/run.json", "w") as f:
+        json.dump({"workflow": {"location": location}}, f)
+    s.clean(root, M, True, DAY)
+    assert (C not in left(root)) == goes
 
 
 def test_the_run_id_gives_the_start():
