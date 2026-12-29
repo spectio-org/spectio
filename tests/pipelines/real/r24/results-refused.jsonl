@@ -1,0 +1,1 @@
+{"wave": 23, "n": 304, "kind": "pipeline", "engine": "nextflow", "location": "phac-nml/fastmatchirida", "version": "0.6.0", "run_id": "run_01MAWHXNEKVP2BQG0QZ37RB2GM", "state": "failed", "failure": "input_check: config_file: the directory is writable by group or others (refused before launch, read from the server 2026-12-29)", "seconds": 106}

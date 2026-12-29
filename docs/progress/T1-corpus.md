@@ -1544,9 +1544,9 @@ Round 23 greens: NF 90, SMK 55
 | 32 | bio/sambamba/sort | failed | the tool: `sambamba sort` ends with a floating point exception (8 threads) |
 | 96 | bio/mageckflute/fluterra | failed | network: the ExperimentHub download stops before its end |
 | 102 | bio/galah | failed | out of memory, also on the rerun with 16,000 MiB |
-| 148 | bio/benchmark/chm-eval | failed, rerun not read | our setup: the sparse copy of the wrappers lacked `chm-eval-kit`; added, then rerun |
-| 152 | bio/last/lastdb | not read | still running at the last look |
-| 182 | bio/taxonkit | not read | still running at the last look |
+| 148 | bio/benchmark/chm-eval | failed | our setup: the sparse copy of the wrappers lacked `chm-eval-kit`; added, then rerun. The rerun was stopped by the driver's time limit after 1 h (read 2026-12-29) |
+| 152 | bio/last/lastdb | failed | stopped by the driver's time limit after 1 h 32 min, its two SLURM jobs not finished (read 2026-12-29) |
+| 182 | bio/taxonkit | failed | stopped by the driver's time limit after 1 h 30 min, at 8 of 10 steps (read 2026-12-29) |
 
 **Fixed by our launch values, green on the second try.** Row 68 (a target that no rule makes was asked for), 163 (`genome_size` was empty), 67 and 101 (image pull timed out; the image was downloaded beforehand), 2 and 4 (the wrappers repository was not fetched in 300 s; the cache was filled beforehand).
 
@@ -1587,3 +1587,27 @@ Round 25 greens: NF 90, SMK 60
 **Not launched.** 341 viralintegration, 342 circdna, 343 hgtseq, 344 hicar, 353 omnifluss_downstream, 355 mycosnp-nf, 356 tick_surveillance, 357 walkercreek, 358 createpanelofnormals, 359 rnadeseq, 360 ear, 361 curationpretext, 362 genomenote, 363 blobtoolkit, 364 genomeassembly, 365 metagenomeassembly, 366 raw-reads-analysis-pipeline, 367 mgnifams, 368 CHAMPAGNE, 369 genepal, 370 fetchdatairidanext, 371 ngsqi-spores. Their values in `r26/plan.yaml` stand.
 
 Round 26 greens: NF 90, SMK 60
+
+### Round 24 results
+
+!!! info "2026-12-29 · `login1`, partition `htc-el10`, account `datasci` · Snakemake 9.27.2 and 9.16.1 · rows of `r24/plan.yaml`, driver `rounds/drive_plan.py`, 10 workers, 12 h per row"
+    New whole Snakemake pipelines, from about 09:00 CET. Every try is in `tests/pipelines/real/r24/results.jsonl`. Server settings changed before the round: `--cores 16` added to the Snakemake arguments, and `git-lfs`, `bamutil`, UCSC tools and `nanoasv` put on the server's `PATH`. Entries under `/scratch/tweber`: 13,344,131 at the count, 13,451,935 after cleaning (20 work folders, 15 environments, with `scratch_clean.py`), 13,860,069 before 401 was launched (limit 14 million). Package lists are pinned per row in `engine_packages` where the unpinned ones had no wheel for Python 3.14.
+
+
+Each green was checked in its run's `.spectio/head.out` (all steps done). Causes of the reds:
+
+- **Tool crash on the node:** 385, `bcftools isec` segmentation fault (`compare_to_ctrl`); 397, `sambamba markdup` floating point exception (as row 32 of round 25); 399, `sambamba index`, the same exception, 66 of 141 steps (first try: `peppy` missing).
+- **Libraries newer than the pipeline expects:** 388, notebooks fail with `AttributeError` (`starmap`, `_resolve_method_with_cache`); 400, `AttributeError` inside `jsonschema` when the config is validated, twice (the pin in `engine_packages` did not reach the engine's own `jsonschema`); 403, `snakemake.utils.validate` raises "Update not allowed with duplicate indexes" (the pipeline pins `pandas` 1.3.3).
+- **What the run folder does not get (Spectio):** 384, the config is validated without the defaults that `common.smk` loads, and with them given as parameters the files prepared in the checkout's `resources/` are not in the run folder; 387, the parameters file, `.test/workflow` and the other symlinks are not carried over, then `MissingInputException`; 394, `PYTHONPATH=src` set by the Snakefile does not reach the job (`No module named 'agentic_clinical'`).
+- **Stale test configuration:** 393, `KeyError 'genome'`.
+- **Output written beside the code:** 396, the script writes under its own folder in the checkout, not in the working directory.
+- **Memory, then a hang:** 389, `genomics_db_import` out of memory at 200 MB; with 8000 MiB, `GenotypeGVCFs` made no progress for about 40 minutes and the run was cancelled.
+- **No classified result:** 386, RepeatModeler found 59 families but wrote no `consensi.fa.classified`, which the rule requires.
+
+**Not ended.** 402 was at 36 of 49 steps, building the `pangolin` environment, at about 14:45 CET, when `login1` could no longer be reached from the driver's machine. It is not counted.
+
+**Not launched.** None: all 23 rows were started. A count before 402 and a second cleaning (7 work folders, 11 environments, none failed) kept the files under the limit.
+
+**Worth a second try:** 384 and 387 (once the run folder gets the prepared and linked files), 394 (the job needs `PYTHONPATH`), 400 and 403 (an engine environment with the `jsonschema` and `pandas` of their time).
+
+Round 24 greens: NF 90, SMK 69
