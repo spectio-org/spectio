@@ -292,6 +292,15 @@ class NextflowFlowComplete(NextflowEvent):
         return None if value is None else value[:MAX_MESSAGE_CHARS]
 
 
+class NextflowParams(NextflowEvent):
+    """`nextflow.params`: not a hook, but the plugin's own, at `onFlowBegin`: the `params` the run
+    uses (api §14.1). Untrusted text of the pipeline; the writer caps it at 48 KiB and 4000
+    values, and says `omitted` when it cannot."""
+
+    values: dict[str, JsonValue] = {}
+    omitted: Literal["too_large", "unreadable"] | None = None
+
+
 class NextflowProcess(NextflowEvent):
     process: str | None = None
     processId: Int64 | None = None
@@ -488,6 +497,7 @@ DATA_MODELS: dict[str, type[_Data]] = {
     "nextflow.onFlowBegin": NextflowFlowBegin,
     "nextflow.onFlowComplete": NextflowFlowComplete,
     "nextflow.onFlowError": NextflowTask,
+    "nextflow.params": NextflowParams,
     "nextflow.onProcessCreate": NextflowProcess,
     "nextflow.onProcessTerminate": NextflowProcess,
     **{f"nextflow.{hook}": NextflowTask for hook in _TASK_HOOKS},
