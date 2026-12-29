@@ -1987,7 +1987,7 @@ export const registerRunnerToken = (): Promise<{ command: string; expires_at: st
   call("/runners:register-token", sendJson("POST", {}));
 
 /** The users of the instance, invite-only (P4 §2, §4 `admin/users`). Contract assumed by the pages:
- * `GET /admin/users`, `POST /admin/users` with `{ email }`, `POST /admin/users/{id}:disable`. */
+ * `GET /admin/users`, `POST /admin/users` with `{ email }`, `POST /admin/users/{id}:disable` and `:enable`. */
 export interface AdminUser {
   principal_id: string;
   email: string | null;
@@ -1998,3 +1998,4 @@ export interface AdminUser {
 export const listUsers = (): Promise<{ items: AdminUser[] }> => call("/admin/users");
 export const inviteUser = (email: string): Promise<AdminUser> => call("/admin/users", sendJson("POST", { email }));
 export const disableUser = (id: string): Promise<null> => call(`/admin/users/${encodeURIComponent(id)}:disable`, { method: "POST" });
+export const enableUser = (id: string): Promise<null> => call(`/admin/users/${encodeURIComponent(id)}:enable`, { method: "POST" });

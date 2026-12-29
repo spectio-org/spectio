@@ -4,7 +4,8 @@ identity yet, exactly what `auth.provision` matches at the person's first sign-i
 instance admin invites (`authz.check_admin`); nobody signs up.
 
 Disabling a user ends their access: the session middleware refuses a disabled user's next
-request, and `provision` their next sign-in. Their runs stay, as everything they made. In
+request, and `provision` their next sign-in. Their runs stay, as everything they made.
+Enabling the user again lets them sign in; what they held before does not come back. In
 single mode the implicit user is the admin, as everywhere, and the routes answer on the same
 tables.
 """
@@ -15,13 +16,20 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import Connection, Row, func, insert, select, update
+from sqlalchemy import Connection, Row, delete, func, insert, select, update
 
 from spectio_server import audit, authz
 from spectio_server.api import models
 from spectio_server.api.problems import Problem, not_found
 from spectio_server.ids import new_id
-from spectio_server.store.schema import principals, users
+from spectio_server.store.schema import (
+    personal_access_tokens,
+    principals,
+    runner_credentials,
+    runners,
+    sessions,
+    users,
+)
 from spectio_server.store.writer import Writer
 
 router = APIRouter(dependencies=[Depends(authz.check_admin)])  # P4 §4: one check for the family
@@ -140,6 +148,54 @@ def disable(request: Request, principal_id: str) -> Response:
                 {"email": email},
             )
             log.info("user %s disabled", principal_id)
+
+    writer.submit(change).result()
+    return Response(status_code=204)
+
+
+@router.post("/admin/users/{principal_id}:enable", status_code=204)
+def enable(request: Request, principal_id: str) -> Response:
+    """Let a disabled user sign in again; enabling an active one changes nothing. Their sessions,
+    access tokens and runner credentials are revoked: whatever was held when they were disabled
+    stays refused (authentication spec §3)."""
+    principal = request.state.principal
+    writer: Writer = request.app.state.writer
+
+    def change(conn: Connection) -> None:
+        email = _email(conn, principal_id)
+        back = conn.execute(
+            update(users)
+            .where(users.c.principal_id == principal_id, users.c.disabled_at.is_not(None))
+            .values(disabled_at=None)
+        )
+        if not back.rowcount:
+            return
+        now = datetime.now(UTC)
+        conn.execute(delete(sessions).where(sessions.c.principal_id == principal_id))
+        conn.execute(
+            update(personal_access_tokens)
+            .where(
+                personal_access_tokens.c.user_id == principal_id,
+                personal_access_tokens.c.revoked_at.is_(None),
+            )
+            .values(revoked_at=now)
+        )
+        theirs = select(runners.c.id).where(runners.c.owner_principal_id == principal_id)
+        conn.execute(
+            update(runner_credentials)
+            .where(
+                runner_credentials.c.runner_id.in_(theirs),
+                runner_credentials.c.revoked_at.is_(None),
+            )
+            .values(revoked_at=now)
+        )
+        conn.execute(
+            update(runners)
+            .where(runners.c.owner_principal_id == principal_id)
+            .values(status="revoked")
+        )
+        audit.record(conn, principal.id, "user.enabled", ("user", principal_id), {"email": email})
+        log.info("user %s enabled", principal_id)
 
     writer.submit(change).result()
     return Response(status_code=204)

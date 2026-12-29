@@ -402,3 +402,21 @@ test("Health: a failed read says why and is retried", async () => {
   await user.click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByText("1 failing")).toBeInTheDocument();
 });
+
+test("Users: enable a disabled user after confirming", async () => {
+  let items = [USER({ principal_id: "usr_cy", email: "cy@example.org", disabled_at: "2026-11-02T08:00:00+00:00" })];
+  const mock = admin({
+    "/api/v1/admin/users": () => json(200, { items }),
+    "/api/v1/admin/users/usr_cy:enable": () => {
+      items = [USER({ principal_id: "usr_cy", email: "cy@example.org" })];
+      return new Response(null, { status: 204 });
+    },
+  });
+  const user = userEvent.setup();
+  app("/admin/users");
+  await user.click(await screen.findByRole("button", { name: "Enable cy@example.org" }));
+  const dialog = await screen.findByRole("dialog", { name: "Enable this user?" });
+  await user.click(within(dialog).getByRole("button", { name: "Enable" }));
+  await waitFor(() => expect(fetched(mock)).toContain("/api/v1/admin/users/usr_cy:enable"));
+  expect(await screen.findByRole("button", { name: "Disable cy@example.org" })).toBeInTheDocument();
+});

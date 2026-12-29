@@ -3546,3 +3546,10 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
   1. **SAST:** two findings in `spikes/ood-batch-connect/*standin.py`, which run a command through `bash -c` on purpose and are never packaged. (a) add `--exclude spikes` to the semgrep line of `tools/ci/security.sh`; (b) delete the two stand-ins, the spike's note staying in `docs/research/`; (c) rewrite them. **Recommendation:** (a).
   2. **Dependency audit:** `docutils` 0.22.4 (GHSA-c3cf-rq9c-2hg9, GHSA-v94f-35v7-v735), in the Snakemake plugin's `uv.lock`, comes only from the dev dependency `snakemake==9.27.1`, which requires `docutils<0.23`; the fix is 0.23.1. (a) an `osv-scanner.toml` beside that lockfile, two entries with `ignoreUntil = 2027-02-28`; (b) move the Snakemake pin, which is more work and changes what is tested. **Recommendation:** (a).
 - **State:** open (waiting for you).
+
+### #290 · Enabling a user again: what comes back (UI redesign session, 2026-12-29)
+
+- **What:** lot 2 builds `POST /admin/users/{id}:enable` and its button (#282). `:disable` only marks the user, so their sessions, access tokens and runner credentials would work again as soon as they are enabled.
+- **Options:** (a) revoke all three on enable: they sign in again and register their runner again; (b) revoke sessions and tokens, keep the runner connected; (c) restore everything.
+- **Recommendation:** (a), since a user may be disabled because a secret leaked, and loosening later is easy.
+- **State:** assumed, applied (authentication §3).
