@@ -8,7 +8,7 @@ import { Toolbar, ToolbarSearch } from "../shell/Toolbar";
 import { IconChip, Tag } from "../shell/ui";
 import { CopyButton, useCopyStatus } from "./CopyMenu";
 import { plural } from "./stateWord";
-import { MASKED, isMap, leaves, paramCount, usedValues, valueAt } from "./usedParams";
+import { MASKED, TOO_LARGE, isMap, leaves, paramCount, usedValues, valueAt } from "./usedParams";
 import "./params.css";
 
 // The run's Parameters tab (ui-spec §12.6, §12.7; UI-10; board Proposal-Params-I): the schema's
@@ -215,7 +215,8 @@ function Group({ group, open, onToggle, schema, used }: { group: ParamGroup; ope
 function Copies({ run }: { run: RunDetail }) {
   const [said, copy] = useCopyStatus();
   const snake = run.workflow.engine === "snakemake";
-  const values = usedValues(run);
+  // a value that was not recorded is left out, not copied as its placeholder
+  const values = Object.fromEntries(Object.entries(usedValues(run)).filter(([, v]) => v !== TOO_LARGE));
   const json = snake ? "config.json" : "params.json";
   const yaml = snake ? "--configfile YAML" : "-params-file YAML";
   return (
