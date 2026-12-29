@@ -436,6 +436,7 @@ export interface RunDetail extends Run {
   external_refs?: { ref: string; role: LinkRole | null; name: string | null; url: string | null }[];
   /** Why declared stages were not applied: two matching overlays, overlapping globs. */
   stages_note: string | null;
+  stages_basis?: string[];
   /** Tasks held as running whose SLURM jobs are gone from squeue and sacct (FU-P3-126). */
   stall: { tasks: number; since: string } | null;
   /** The failed tasks' last attempts, in the order their last attempts were created, at most

@@ -84,6 +84,22 @@ const LOGS: { source: LogSource; label: string }[] = [
 ];
 
 /** The run's log sources: Head errors only when its head wrote head.err (FU-P3-124). */
+const STAGE_BASIS: Record<string, string> = {
+  subworkflows: "subworkflows",
+  files: "rule files",
+  module: "module names",
+  prefix: "shared name prefixes",
+  headers: "the Snakefile's section comments",
+  folders: "output folders",
+};
+
+/** What the detected stages were grouped by (ui-spec §5.1.1); nothing to say for declared ones. */
+function stagesBasis(basis: string[] | undefined, groups: string): string | null {
+  if (basis?.includes("all")) return `Nothing here groups the ${groups}, so they are all in one stage. `;
+  const by = (basis ?? []).flatMap((b) => STAGE_BASIS[b] ?? []);
+  return by.length ? `Detected from ${by.join(", ")}. ` : null;
+}
+
 const logsOf = (run: RunDetail) => LOGS.filter((l) => l.source !== "head-err" || run.head_logs.includes("head-err"));
 
 const TABS = ["summary", "results", "tasks", "performance", "parameters", "logs", "graph", "history"] as const;
@@ -441,6 +457,7 @@ function StagesOrProcesses({
         {plural(stages.length, "stage", "stages")}, in order, each with its {w.groups} in the order {engine} first reported
         them. Open a stage to see its {w.groups}. A stage declared in <span className="sp-mono">spectio.yml</span> shows
         Declared; a detected one shows Detected and is for display only.{" "}
+        {stagesBasis(run.stages_basis, w.groups)}
         <button type="button" className="sp-link-button" onClick={onTasks}>
           All {w.units} <Icon name="arrowRight" />
         </button>
