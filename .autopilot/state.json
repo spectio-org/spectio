@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-29T17:13:59Z",
+  "updated_at": "2026-12-29T17:14:25Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -3006,12 +3006,12 @@
     },
     "G3-RED-SMK-2": {
       "wave": "queue",
-      "status": "failed",
+      "status": "running",
       "attempts": 1,
-      "started_at": "2026-12-29T17:11:00Z",
+      "started_at": "2026-12-29T17:14:25Z",
       "finished_at": null,
       "outputs": [],
-      "notes": "FAIL exit_check: 'test -s tests/pipelines/real/r28/results.jsonl && grep -q '### Round 28 results' docs/progress/T1-corpus.md && grep -q \"Round 28 greens: $(python3 tests/pipelines/real/greens.py)\" docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261229T171049Z-G3-RED-SMK-2.check.log)"
+      "notes": ""
     }
   }
 }
