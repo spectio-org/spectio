@@ -126,13 +126,21 @@ That is the second launch, with a time limit of 60 minutes per job (`--time-min 
 
 | What failed | Why | Now |
 |---|---|---|
-| First launch: the four `fastqc` jobs ran out of time, and so did their retries | the built-in `slurm` compute sets no time limit, so each job got the site's default (5 minutes here); in the second launch each of these jobs took about 8 minutes | a limit set at launch avoids it; a default is not set (inbox #272) |
+| First launch: the four `fastqc` jobs ran out of time, and so did their retries | the built-in `slurm` compute sets no time limit, so each job got the site's default (5 minutes here); in the second launch each of these jobs took about 8 minutes | a limit set at launch avoids it; since then the built-in compute gives a default ([Default time](#default-time)) |
 
 Also seen:
 
 - Every job was slow to start working: the shortest took 2 min 19 s, for a pipeline on a few thousand simulated reads. The environments sit on the shared file system; how much of the time is their activation was not measured **[to be validated]**.
 - The runner warned that no `sacct` path was recorded (`spectio init` does that, and a runner machine does not run it), and logged `spool of run_… refused` once, as before. Neither stopped a run.
 - A launch from the web page was not tried; its Launch page has a time field **[to be validated]**.
+
+## Default time
+
+2026-12-28, the same login node. The [Git install](#git-install) of `autopilot/integration` (commit `22fe0215`) in a new folder, then the launch of [Snakemake](#snakemake) with no `--time-min`. The runner was that install; the server ran the sources of the same commit. The conda environments were the corpus's.
+
+Default time: nothing set at launch: succeeded. Job limit in `sacct`: `02:00:00` (120 minutes), on all 9 jobs.
+
+All 10 steps passed, in about 8 minutes from launch to end. No job took more than 1 min 7 s this time, so this run would also have fit the site's 5 minutes: what shows the default is the limit in `sacct`, not the success. Why the `fastqc` jobs took about 8 minutes on 2026-12-26 was not looked for **[to be validated]**.
 
 ## Launch start-up
 

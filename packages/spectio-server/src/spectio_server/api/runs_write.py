@@ -26,7 +26,7 @@ import logging
 import os
 import re
 import shutil
-from contextlib import suppress
+from contextlib import AbstractContextManager, nullcontext, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
@@ -77,6 +77,7 @@ from spectio.runner.rundir import (
 from spectio.runner.types import MAX_SHEET_BYTES, LaunchSpec, sheet_file
 from spectio_sdk.targets import RunTarget
 from spectio_server import authz, configeffective, gates
+from spectio_server.api import remote_pipeline
 from spectio_server.api.computes import Chosen, choose
 from spectio_server.api.environments import Store, offline
 from spectio_server.api.extras import (
@@ -241,6 +242,11 @@ def check_engine_version(request: Request, chosen: Chosen, engine: str, version:
     if version not in offered:
         listed = ", ".join(offered) or "none"
         raise Invalid("engine_version", f"the compute offers {engine} {listed}, not {version}")
+    if engine == "snakemake" and version != installed and not chosen.runs_snakemake(version):
+        raise Invalid(
+            "engine_version",
+            f"the compute names no command for Snakemake {version}, which is not the installed one",
+        )
     numbers = re.match(r"(\d+)\.(\d+)", version)
     if numbers is None or tuple(map(int, numbers.groups())) < ENGINE_FLOORS[engine]:
         floor = ".".join(map(str, ENGINE_FLOORS[engine]))
@@ -376,6 +382,8 @@ def create_run(body: LaunchIn, request: Request, response: Response) -> dict[str
             raise Invalid("target.kind", "a Nextflow run targets a module, not a rule")
     sheets = _sheets(body)  # before the params are checked: each names its file
     plan = _plan(request, body, sheets)
+    if plan.runner_path:
+        _check_runner_path(request, body, plan)
     return _create_preparing(body, request, response, plan)
 
 
@@ -408,6 +416,29 @@ class Plan:
     target: RunTarget | None
     sheets: dict[str, dict[str, str]]
     entry: str | None
+    runner_path: bool = False  # a folder only the runner opens
+
+
+def _check_runner_path(request: Request, body: LaunchIn, plan: Plan) -> None:
+    """A central launch of a folder (api §5.2): what only the server's own disk could answer is
+    refused, then the caller's runner checks the folder (`503 runner-offline`, `422`)."""
+    check_runner_rules(
+        request, plan.workflow.engine, plan.chosen.profile.compute, "workflow.location"
+    )
+    remote_pipeline.check(request.app, request.state.principal.id, plan.location)
+
+
+def check_runner_rules(request: Request, engine: str, compute: str | None, field: str) -> None:
+    """Config rules are checked on the config the engine resolves, which the server cannot do for
+    a folder it does not see: refused while a rule applies (fail closed)."""
+    if compute is None:
+        return
+    if any(rule.mode != "free" for rule in rules_of(request, compute, engine)):
+        raise Invalid(
+            field,
+            "config rules apply to this compute, and they cannot be checked for a folder that "
+            "only your runner reads: launch a Git repository",
+        )
 
 
 def _plan(request: Request, body: LaunchIn, sheets: dict[str, dict[str, str]]) -> Plan:
@@ -416,7 +447,10 @@ def _plan(request: Request, body: LaunchIn, sheets: dict[str, dict[str, str]]) -
     resources against the caps, the catalog entry and the config layers. Raises the `422` it
     always did."""
     engine = body.workflow.engine
-    location, revision, source = _location(body.workflow)
+    remote = central(request)
+    if remote and body.config_file is not None:  # read from the server's own disk (api §5.7)
+        raise Invalid("config_file", "not supported on a central server")
+    location, revision, source = _location(body.workflow, remote)
     chosen = _choose(request, body)
     if body.engine_version is not None:
         check_engine_version(request, chosen, engine, body.engine_version)
@@ -460,20 +494,23 @@ def _plan(request: Request, body: LaunchIn, sheets: dict[str, dict[str, str]]) -
         target=target,
         sheets=sheets,
         entry=entry,
+        runner_path=remote and source == "local",
     )
 
 
-def _location(workflow: WorkflowIn) -> tuple[str, str | None, str]:
+def _location(workflow: WorkflowIn, remote: bool = False) -> tuple[str, str | None, str]:
     """The location and revision a run keeps, and its source: the checks of `workflows.resolve`
     that need no checkout (the location's grammar, a revision, a local directory's
-    readability). The fetch of a Git location is the preparation's (api §5.16)."""
+    readability). The fetch of a Git location is the preparation's (api §5.16). `remote`
+    (central mode): a directory is on the runner's file system, checked and read by the runner
+    (`remote_pipeline`), never opened here."""
     location = workflow.location
     if len(location) > MAX_LOCATION:
         raise Invalid("workflow.location", f"longer than {MAX_LOCATION} characters")
     if location.startswith("/"):
         try:
             refuse_control("location", location)
-            directory = local_dir(location)
+            directory = Path(location) if remote else local_dir(location)
         except Invalid as exc:
             raise exc.under("workflow") from None
         return str(directory), None, "local"
@@ -682,104 +719,142 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
                 request.state.runner_payload = payload
             plan = _plan(request, body, _sheets(body))
         engine = plan.workflow.engine
-        try:
-            resolved = resolve(
-                app.state.settings.data_dir, body.workflow.location, body.workflow.revision
+        source: AbstractContextManager[tuple[Resolved, str | None]]
+        if plan.runner_path:  # the runner's copy, for as long as these checks last
+            with app.state.writer.engine.connect() as conn:
+                owner = conn.execute(
+                    select(runs.c.owner_principal_id).where(runs.c.id == run_id)
+                ).scalar_one()
+            wanted = ("params_file", "main_script", "workdir", "workflow_profile")
+            source = remote_pipeline.fetched(
+                app, owner, plan.location, {k: getattr(body.workflow, k) for k in wanted}
             )
-        except NotFetched:
-            raise
-        except Invalid as exc:
-            raise exc.under("workflow") from None
-        files = ENTRY_FILES[engine]
-        present = entry_files(resolved.directory)
-        scripts = main_scripts(resolved.directory)  # read once, inspect_dir reuses them
-        # a Snakefile named by `main_script` proves the engine as `main.nf` does: `_main_script`
-        # then checks that it is a regular file of the pipeline (G3-SMK-LAUNCH, round 9)
-        named = engine == "snakemake" and body.workflow.main_script is not None
-        if not set(files) & set(present) and not named and not (engine == "nextflow" and scripts):
-            names = " or ".join(files)
-            raise Invalid("workflow.engine", f"no {names} in this pipeline: is it a {engine} one?")
-        main_script = _main_script(body.workflow, resolved.directory, "main.nf" in present, scripts)
-        own_values = _own_test(body, resolved.directory)
-        try:
-            found = inspect_dir(
-                resolved.directory,
-                resolved.default_name,
-                scripts,
-                git_name=resolved.git_name,
-                revision=resolved.revision,
+        else:
+            try:
+                resolved = resolve(
+                    app.state.settings.data_dir, body.workflow.location, body.workflow.revision
+                )
+            except NotFetched:
+                raise
+            except Invalid as exc:
+                raise exc.under("workflow") from None
+            source = nullcontext((resolved, None))
+        with source as (resolved, runner_commit):
+            files = ENTRY_FILES[engine]
+            present = entry_files(resolved.directory)
+            scripts = main_scripts(resolved.directory)  # read once, inspect_dir reuses them
+            # a Snakefile named by `main_script` proves the engine as `main.nf` does: `_main_script`
+            # then checks that it is a regular file of the pipeline (G3-SMK-LAUNCH, round 9)
+            named = engine == "snakemake" and body.workflow.main_script is not None
+            if (
+                not set(files) & set(present)
+                and not named
+                and not (engine == "nextflow" and scripts)
+            ):
+                names = " or ".join(files)
+                raise Invalid(
+                    "workflow.engine", f"no {names} in this pipeline: is it a {engine} one?"
+                )
+            main_script = _main_script(
+                body.workflow, resolved.directory, "main.nf" in present, scripts
             )
-        except Invalid as exc:
-            raise exc.under("workflow") from None
-        preparing.step(run_id, "reading its config")
-        # the effective parameters (api §5.12): the sources' defaults under the form's values;
-        # only when the schema is usable, `_check_params` has nothing to validate against
-        # otherwise, and `nextflow config` would start the JVM for nothing (CR-03). A `required`
-        # miss with a source unread stays a warning (as it was, unshown: the body has no place).
-        if found.schema is not None and found.schema_source != "inferred":
-            defaults, complete = effective_defaults(
+            own_values = _own_test(body, resolved.directory)
+            try:
+                found = inspect_dir(
+                    resolved.directory,
+                    resolved.default_name,
+                    scripts,
+                    git_name=resolved.git_name,
+                    revision=resolved.revision,
+                )
+            except Invalid as exc:
+                raise exc.under("workflow") from None
+            preparing.step(run_id, "reading its config")
+            # the effective parameters (api §5.12): the sources' defaults under the form's values;
+            # only when the schema is usable, `_check_params` has nothing to validate against
+            # otherwise, and `nextflow config` would start the JVM for nothing (CR-03). A `required`
+            # miss with a source unread stays a warning (as it was, unshown: the body has no place).
+            if found.schema is not None and found.schema_source != "inferred":
+                # `nextflow config` never runs here on a folder of the runner's user
+                defaults, complete = (
+                    ({}, False)
+                    if plan.runner_path
+                    else effective_defaults(
+                        resolved.directory,
+                        app.state.target_engine,
+                        engine,
+                        body.profiles,
+                        found.schema,
+                    )
+                )
+                merged = {key: given["value"] for key, given in defaults.items()} | own_values
+                if plan.runner_path:  # the schema's own defaults only, `complete` False
+                    merged = schema_defaults(found.schema) | own_values
+                merged |= body.params
+                _check_params(found, merged, complete, frozenset(own_values) | set(body.params))
+            if body.engine_version is not None:
+                check_engine_version(request, plan.chosen, engine, body.engine_version)
+            config_file, config_bytes = _config_file(request, body, resolved)
+            preparing.step(run_id, "checking the parameters")
+            if plan.runner_path:
+                _check_mounts(request, body, plan.chosen.env, Path(resolved.location))
+                check_runner_rules(
+                    request, engine, plan.chosen.profile.compute, "workflow.location"
+                )
+            else:
+                _check_mounts(request, body, plan.chosen.env, resolved.directory)
+                enforce_rules(
+                    request,
+                    engine,
+                    plan.chosen.profile.compute,
+                    resolved.directory,
+                    body.profiles,
+                    plan.layers,
+                )
+            # T12: the run's gates, frozen now; a gate this version cannot hold fails the launch
+            gate_plan = gates.plan_of(
+                app.state.settings.data_dir / "overlays",
                 resolved.directory,
-                app.state.target_engine,
                 engine,
-                body.profiles,
-                found.schema,
+                found.name if engine == "nextflow" else resolved.default_name,
+                found.version,
+                whole=plan.target is None,
+                remote=app.state.auth_mode == authz.CENTRAL,
             )
-            merged = {key: given["value"] for key, given in defaults.items()} | own_values
-            merged |= body.params
-            _check_params(found, merged, complete, frozenset(own_values) | set(body.params))
-        if body.engine_version is not None:
-            check_engine_version(request, plan.chosen, engine, body.engine_version)
-        config_file, config_bytes = _config_file(request, body, resolved)
-        preparing.step(run_id, "checking the parameters")
-        _check_mounts(request, body, plan.chosen.env, resolved.directory)
-        enforce_rules(
-            request,
-            engine,
-            plan.chosen.profile.compute,
-            resolved.directory,
-            body.profiles,
-            plan.layers,
-        )
-        # T12: the run's gates, frozen now; a gate this version cannot hold fails the launch
-        gate_plan = gates.plan_of(
-            app.state.settings.data_dir / "overlays",
-            resolved.directory,
-            engine,
-            found.name if engine == "nextflow" else resolved.default_name,
-            found.version,
-            whole=plan.target is None,
-            remote=app.state.auth_mode == authz.CENTRAL,
-        )
-        commit = head_commit(resolved.directory, clean=resolved.source == "local")
-        # the run's name is the pipeline's when the body gave none (with the provisional one
-        # `202` answered: the checkout names it); then the workflow version, the launch command
-        # and `queued` are one transaction
-        runs_root = app.state.settings.runs_root
-        name = body.name or f"{found.name}-{run_id[-6:]}"
-        manifest = read_run_manifest(run_paths(runs_root, run_id).run_dir)
-        manifest = manifest.model_copy(
-            update={"name": name, "config_file": config_file, "commit": commit}
-        )
-        write_run_manifest(run_paths(runs_root, run_id).run_dir, manifest)
-        app.state.writer.submit(
-            lambda conn: _finish(
-                conn,
-                run_id,
-                body,
-                plan,
-                found,
-                resolved,
-                main_script,
-                config_file,
-                config_bytes,
-                name,
-                datetime.now(UTC),
-                runs_root,
-                gate_plan,
-                commit,
-                app.state.auth_mode == authz.CENTRAL,
+            commit = (
+                runner_commit
+                if plan.runner_path
+                else head_commit(resolved.directory, clean=resolved.source == "local")
             )
-        ).result()
+            # the run's name is the pipeline's when the body gave none (with the provisional one
+            # `202` answered: the checkout names it); then the workflow version, the launch command
+            # and `queued` are one transaction
+            runs_root = app.state.settings.runs_root
+            name = body.name or f"{found.name}-{run_id[-6:]}"
+            manifest = read_run_manifest(run_paths(runs_root, run_id).run_dir)
+            manifest = manifest.model_copy(
+                update={"name": name, "config_file": config_file, "commit": commit}
+            )
+            write_run_manifest(run_paths(runs_root, run_id).run_dir, manifest)
+            app.state.writer.submit(
+                lambda conn: _finish(
+                    conn,
+                    run_id,
+                    body,
+                    plan,
+                    found,
+                    resolved,
+                    main_script,
+                    config_file,
+                    config_bytes,
+                    name,
+                    datetime.now(UTC),
+                    runs_root,
+                    gate_plan,
+                    commit,
+                    app.state.auth_mode == authz.CENTRAL,
+                )
+            ).result()
     except NotFetched as exc:
         _fail_with(app, run_id, "launch_error", _message(exc))
     except Invalid as exc:
@@ -942,7 +1017,9 @@ def resume_preparing(app: FastAPI) -> int:
             _fail_with(app, run_id, "launch_error", "the launch's record is gone: launch it again")
             continue
         try:
-            location, revision, _source = _location(body.workflow)
+            location, revision, _source = _location(
+                body.workflow, app.state.auth_mode == authz.CENTRAL
+            )
         except Invalid:
             location, revision = body.workflow.location, body.workflow.revision
         app.state.preparing.submit(
@@ -1075,8 +1152,10 @@ def payload_location(
     """Where the runner finds the pipeline: the checkout or the directory, on a file system it
     shares with the server. In central mode (`remote`) a Git pipeline is its URL and the
     resolved commit, which the runner fetches itself (api §5.2)."""
-    if not remote or resolved.source != "git":
+    if not remote:
         return str(resolved.directory), {}
+    if resolved.source != "git":  # a folder of the runner's: `directory` may be a copy
+        return resolved.location, {}
     if commit is None:
         raise NotFetched("location", "not fetched: the commit of the checkout cannot be read")
     return resolved.location, {"commit": commit}

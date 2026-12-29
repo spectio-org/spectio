@@ -325,13 +325,23 @@ def effective_defaults(
     (`"config"`, or `"profile"` for a value a chosen profile changed), the params file. `schema`
     is the pipeline's, as `inspect_dir` read it; `params_file` the chosen file's values."""
     values, complete = (cache or CACHE).lookup(directory, engine, name, profiles)
+    return declared_defaults(schema, params_file, values), complete
+
+
+def declared_defaults(
+    schema: dict[str, Any] | None,
+    params_file: dict[str, Any] | None,
+    config: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """`effective_defaults` without an engine: the schema's `default`s under `config` (the
+    resolved config's entries, none for a folder only a runner reads) and the params file."""
     # a `"default": null` is "no default" (nf-core/hic: `restriction_site`, type string): no value
     defaults = {
         k: {"value": v, "source": "schema"}
         for k, v in schema_defaults(schema).items()
         if v is not None
     }
-    defaults.update(values)
+    defaults.update(config or {})
     for k, v in (params_file or {}).items():
         defaults[k] = {"value": v, "source": "params_file"}
-    return defaults, complete
+    return defaults

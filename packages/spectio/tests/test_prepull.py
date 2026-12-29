@@ -96,6 +96,28 @@ def test_prepull_skips_a_cached_image_and_pulls_the_missing(
     assert not [e for e in entries(cache) if e.name.startswith(".")]  # no temporary file
 
 
+def test_an_empty_cached_image_is_pulled_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A cached image file of size 0 counts as absent and is pulled again; an entry that is
+    a directory, or a file with bytes, stays cached."""
+    fake_apptainer(tmp_path / "bin")
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (cache / simple_name(FASTQC)).write_text("")  # a file of size 0: no image in it
+    (cache / simple_name(MULTIQC)).write_text("there")
+    (cache / simple_name(SALMON)).mkdir()
+    inspect = write_inspect(tmp_path / "inspect.json", [FASTQC, MULTIQC, SALMON])
+    done = run_prepull(inspect, cache)
+    assert done.returncode == 0, done.stderr
+    assert f"spectio: image pulled: {FASTQC}" in done.stdout
+    assert (cache / simple_name(FASTQC)).read_text() == f"fake image of {FASTQC}"
+    assert done.stdout.count(f"spectio: image cached: {MULTIQC}") == 1
+    assert f"spectio: image cached: {SALMON}" in done.stdout
+    assert (cache / simple_name(SALMON)).is_dir()  # no pull onto a directory
+
+
 def test_prepull_leaves_a_failed_image_to_the_engine_and_goes_on(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

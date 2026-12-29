@@ -1,0 +1,380 @@
+# Corpus round 30 (lot G3-SMK-CAND-MORE, 2026-12-28): launch values for Snakemake pipelines never tried
+# (r30/candidates.yaml, same order). Plan only; nothing ran or was cloned.
+# Keys of r24/plan.yaml. The number of environments of a row ends its `why`, to add up the files on /scratch.
+server:
+- the server at a commit with `engine_packages` (ReCuBD, tosca_slice_workflow)
+- each row's `prepare` done by hand in the run's copy before the launch
+plan:
+- n: 441
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: MasterChief1O7/snakemake_pro-cap_pipeline
+  version: 25e699fa
+  software: conda
+  directory: .test
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/MasterChief1O7/snakemake_pro-cap_pipeline/tree/25e699fa
+  why: CI runs the whole workflow on .test; synthetic bigWig data in the repo; 11 of 12 rules have conda (passed 2026-12-11). 1 environments.
+- n: 442
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: die-lab/SmithHunter2
+  version: 30b3c4ad
+  software: conda
+  directory: .test
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/die-lab/SmithHunter2/tree/30b3c4ad
+  why: CI runs the whole workflow in .test; data in .test/data; 21 of 27 rules have conda (passed 2026-12-18). 6 environments.
+- n: 443
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: AnandPadmarajan/Faba-Bean-RNAseq-Snakemake
+  version: 465c55bb
+  software: conda
+  directory: .
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/AnandPadmarajan/Faba-Bean-RNAseq-Snakemake/tree/465c55bb
+  prepare: bash scripts/fetch_test_data.sh
+  why: CI fetches a subset of nf-core/test-datasets and runs the default target (passed 2026-06-27). 5 environments.
+- n: 444
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: NIBIL401/ngs-variant-calling-pipeline
+  version: 01a5b870
+  software: conda
+  directory: .
+  args: --sdm conda --configfile .test/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/NIBIL401/ngs-variant-calling-pipeline/tree/01a5b870
+  prepare: python .test/simulate.py .test/data
+  why: CI simulates its data and runs the whole workflow; 11 of 12 rules have conda (passed 2026-11-09). 3 environments.
+- n: 445
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: dlagunasantof/nanopore-rnaseq-snakemake
+  version: ee0f5d17
+  software: conda
+  directory: .test
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/dlagunasantof/nanopore-rnaseq-snakemake/tree/ee0f5d17
+  why: CI runs the whole workflow on .test; data in .test/data (passed 2026-11-11). 6 environments.
+- n: 446
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: aryazand/snakemake-reference-genomes
+  version: ca66e097
+  software: conda
+  directory: .test
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/aryazand/snakemake-reference-genomes/tree/ca66e097
+  why: CI runs the whole workflow in .test; downloads one small NCBI record (KF297339.1) and uses a local chromosome (passed 2026-12-16). 6 environments.
+- n: 447
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: ajjackson/tosca_slice_workflow
+  version: v0.1.0
+  software: conda
+  directory: .
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  engine_packages:
+  - namedtuple_table==0.1.0
+  source: https://github.com/ajjackson/tosca_slice_workflow/tree/v0.1.0
+  why: CI runs the default target; input file in data/; 4 rules; not biology (passed 2026-05-22). 1 environments.
+- n: 448
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: spectrseq/spectrseqtools-evaluation
+  version: v1.2.0
+  software: conda
+  directory: .
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/spectrseq/spectrseqtools-evaluation/tree/v1.2.0
+  why: CI runs the default target with its data/ folder; 24 of 33 rules have conda (passed 2026-12-07). 2 environments.
+- n: 449
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: challagandla/oracle-scrna-seq
+  version: 13c84a74
+  software: conda
+  directory: .
+  args: --sdm conda --configfile tests/fixtures/smoke_config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/challagandla/oracle-scrna-seq/tree/13c84a74
+  prepare: python tests/create_tiny_inputs.py --out .test/data
+  why: CI makes tiny inputs and runs the workflow; 15 of 18 rules have conda (passed 2026-08-17). 3 environments.
+- n: 450
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: genellejenkins1/genomics-ngs-pipeline
+  version: c5c17418
+  software: conda
+  directory: .
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/genellejenkins1/genomics-ngs-pipeline/tree/c5c17418
+  prepare: python workflow/scripts/make_test_data.py (in an environment with the requirements.txt packages)
+  why: CI makes test data and runs the whole workflow; 8 of 10 rules have conda (passed 2026-12-17). 3 environments.
+- n: 451
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: adamfreedman/GradientForestMultiSpecies
+  version: d22040af
+  software: conda
+  directory: .
+  args: --sdm conda --configfile .test/config/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  set_resources:
+    prep_env_stack:
+      mem_mib: 8000
+    gf_snp_pvalues:
+      mem_mib: 8000
+    gf_predict:
+      mem_mib: 8000
+    plot_gf:
+      mem_mib: 8000
+  source: https://github.com/adamfreedman/GradientForestMultiSpecies/tree/d22040af
+  why: CI runs the whole workflow on .test; 28 of 29 rules have conda; some rules ask for up to 48 GB (passed 2026-11-30). 3 environments.
+- n: 452
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: R-ODAF/R-ODAF_Health_Canada
+  version: 8a56ccd4
+  software: conda
+  directory: .
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/R-ODAF/R-ODAF_Health_Canada/tree/8a56ccd4
+  prepare: wget https://github.com/EHSRB-BSRSE-Bioinformatics/test-data/releases/latest/download/temposeq.tar.gz && tar -xzf temposeq.tar.gz && mv temposeq/inputs .; wget https://github.com/EHSRB-BSRSE-Bioinformatics/unify_temposeq_manifests/raw/main/output_manifests/Human_S1500_1.2_standardized.csv
+  why: CI downloads its TempO-Seq test set and runs the whole workflow; 26 of 38 rules have conda; one rule asks for 40 GB (passed 2026-12-10). 5 environments.
+- n: 453
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: Kipchumba-ke/ProstaGene
+  version: 1b087bf1
+  software: conda
+  directory: .
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/Kipchumba-ke/ProstaGene/tree/1b087bf1
+  prepare: Rscript tests/make_synthetic_data.R (R from a conda environment; its packages [to be validated])
+  why: CI makes synthetic data with R and runs the workflow; 13 of 16 rules have conda (passed 2026-11-03). 1 environments.
+- n: 454
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: BDB-Genomics/bdb-rnaseq
+  version: 2035bd80
+  software: conda
+  directory: .
+  args: --sdm conda --configfile profiles/test/config_test.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/BDB-Genomics/bdb-rnaseq/tree/2035bd80
+  prepare: python3 rules/scripts/generate_test_data.py --mode pe
+  why: CI makes paired-end test data and runs the whole workflow; CI pins snakemake <9 [to be validated on 9] (passed 2026-07-14). 13 environments.
+- n: 455
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: kpj/GeneticRiskAndTADs
+  version: bf6fdf88
+  software: conda
+  directory: .
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  set_resources:
+    compute_tads:
+      mem_mib: 8000
+    aggregate_results:
+      mem_mib: 8000
+    compute_database_statistics:
+      mem_mib: 8000
+    multi_run_post_analysis:
+      mem_mib: 8000
+    publication_figures:
+      mem_mib: 8000
+    supplementary_tadplots_multidataset:
+      mem_mib: 8000
+    supplementary_tadplots_multiwindowsize:
+      mem_mib: 8000
+    visualize_count_matrix:
+      mem_mib: 8000
+  source: https://github.com/kpj/GeneticRiskAndTADs/tree/bf6fdf88
+  config:
+    experiment: test_dummy
+  why: CI runs tests/run.sh, the whole workflow on dummy data in tests/data; rules ask for up to 30 GB (passed 2026-10-07). 2 environments.
+- n: 456
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: hasibulhossainsau-netizen/Let_it_flow
+  version: db674234
+  software: conda
+  directory: toy
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/hasibulhossainsau-netizen/Let_it_flow/tree/db674234
+  prepare: python tests/toy_workdir.py toy
+  why: CI integration test builds a toy work directory and runs it with conda; version is the tested commit (release v0.1.0 has no toy test) (passed 2026-12-01). 2 environments.
+- n: 457
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: ljudevitluka/ReCuBD
+  version: aeffab12
+  software: conda
+  directory: .
+  args: --sdm conda --configfile config/config.test.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/ljudevitluka/ReCuBD/tree/aeffab12
+  engine_packages:
+  - pandas==2.3.3
+  - matplotlib==3.10.7
+  - tabulate==0.9.0
+  why: CI runs the whole workflow on the test config; queries NCBI Entrez live; 11 of 13 rules have conda (passed 2026-09-28). 1 environments.
+- n: 458
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: youcef-benmohammed/rnaseq.analysis
+  version: ad0683f6
+  software: conda
+  directory: .test
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  set_resources:
+    star_index:
+      mem_mib: 8000
+    star_align:
+      mem_mib: 8000
+  source: https://github.com/youcef-benmohammed/rnaseq.analysis/tree/ad0683f6
+  why: CI runs the whole workflow on .test; 12 of 13 rules have conda; more than 5 environments (passed 2026-10-02). 9 environments.
+- n: 459
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: BDB-Genomics/bdb-atacseq
+  version: d5c10719
+  software: conda
+  directory: .
+  args: --sdm conda --configfile profiles/test/config_test.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/BDB-Genomics/bdb-atacseq/tree/d5c10719
+  prepare: python3 rules/scripts/generate_test_data.py
+  why: CI makes test data and runs the whole workflow; 21 of 22 rules have conda; many environments; CI pins snakemake <9 [to be validated on 9]; version is main (release v3.0.0 has no profiles/test) (passed 2026-07-15). 32 environments.
+- n: 460
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: julianzaugg/korv-subtyping-pipeline
+  version: 1884084a
+  software: conda
+  directory: .
+  args: --sdm conda --configfile .test/config.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/julianzaugg/korv-subtyping-pipeline/tree/1884084a
+  why: No recent CI run; its test workflow runs this command; reads in .test/data. No recent CI run [to be validated]. 5 environments.
+- n: 461
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: jma1991/arrays
+  version: 9dadb218
+  software: conda
+  directory: .tests/integration
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/jma1991/arrays/tree/9dadb218
+  why: No recent CI run; its workflow runs this command; CEL files in the repo (about 11 MB each); Bioconductor environment. No recent CI run [to be validated]. 1 environments.
+- n: 462
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: dbespiatykh/TBGenoPipe
+  version: 8f71e674
+  software: conda
+  directory: .
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/dbespiatykh/TBGenoPipe/tree/8f71e674
+  why: No recent CI run; reads in test_data/ (137 MB); downloads the reference from NCBI. No recent CI run [to be validated]. 1 environments.
+- n: 463
+  wave: 30
+  kind: pipeline
+  engine: snakemake
+  location: GoekeLab/bioinformatics-workflows
+  version: v1.0.0
+  software: conda
+  directory: snakemake
+  args: --sdm conda --snakefile snakemake/workflow/Snakefile
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  source: https://github.com/GoekeLab/bioinformatics-workflows/tree/v1.0.0
+  why: No recent CI run; small demo workflow of 6 rules with data in test_data/. No recent CI run [to be validated]. 3 environments.
+left_out:
+- location: lyrasheu21/qtl-pipeline
+  reason: needs QTLtools built from source (htslib, R mathlib, system development libraries) outside conda

@@ -1428,3 +1428,162 @@ Round 21 follow-up greens: NF 67, SMK 52
 **Limits.** For about ten minutes the server had 8 runs, above the limit of 5: two drivers counted only heads, and a run that prepares its environments has none. The three newest were cancelled and relaunched, and the driver now counts active runs from the API. Files on `/scratch`: 7,429,121 before the first launch and 7,921,692 halfway, both under 10 million.
 
 Round 22 greens: NF 67, SMK 55
+
+### Round 22 results, second reading
+
+!!! info "2026-12-28 · `login1`, partition `htc-el10` · Snakemake 9.27.2 · the rows the drivers ran after the first reading"
+    Read from the drivers' `results-*.jsonl`, the server's API and each run's engine log. Every try is in `tests/pipelines/real/r22/results.jsonl`; the cause of each red is in `tests/pipelines/real/red/plan.yaml`.
+
+| n | pipeline | try | result | min | jobs ok | last run |
+|---|---|---|---|---|---|---|
+| 34 | 3t-seq | 1 | failed | 1 | 0 | `run_01MAWMWTPZ0AA835JDPP6078XX` |
+| 34 | 3t-seq | 2 | failed | 0 | 0 | `run_01MAWR7HWZZ7PFPGM8AZA8C0PC` |
+| 34 | 3t-seq | 3 | failed | 0 | 0 | `run_01MAWRT904ZP96XDVKDJ9GG2BN` |
+| 39 | cut_and_run | 1 | failed | 114 | 0 | `run_01MAWKV2JA0T85G6TPJCF97B8C` |
+| 42 | rna-seq-star-tetranscripts | 1 | failed | 147 | 18 | `run_01MAWNFKN31C4N1RR96QZHDC2K` |
+| 51 | rna-longseq-de-isoform | 1 | failed | 3 | 0 | `run_01MAWRT9E2SM8YBZ01FGEMZMX3` |
+| 61 | atac-seq | 1 | **succeeded** | 266 | 335 | `run_01MAWKTH6ASDTC165H5YHKY0X2` |
+| 69 | dna-seq-benchmark | 2 | **succeeded** | 79 | 333 | `run_01MAWVDKK062RNB4MP8N6HZ69Z` |
+| 105 | eCLIP | 1 | **succeeded** | 57 | 130 | `run_01MAWKYPPYPGFX5FEG6X1JCBQ0` |
+| 109 | dna-seq-gatk-variant-calling | 1 | failed | 147 | 8 | `run_01MAWM9KE37NRE27P7JA8TA4WG` |
+| 113 | dna-seq-varlociraptor | 1 | failed | 100 | 0 | `run_01MAWM04KZR2ZYYVYQSWZXYQA3` |
+| 132 | chipseq | 1 | failed | 175 | 23 | `run_01MAWR7RTRXDWVMRE7RE65MBSG` |
+| 206 | snakemake-rnaseq-de | 1 | failed | 84 | 0 | `run_01MAWF2D9RWEB407EPAXNV8HGG` |
+| 216 | fair_bowtie2_mapping | 1 | failed | 3 | 0 | `run_01MAWM41G4S3Q01AD2ETKTAKJ1` |
+| 219 | fair_macs2_calling | 1 | failed | 2 | 0 | `run_01MAWM60NEM56QR0YENTHVQX2E` |
+| 222 | snakemake_project_template | 1 | **succeeded** | 9 | 7 | `run_01MAWHMYS7H6VJP56V4Q7Y5B94` |
+| 237 | CDR-Finder | 2 | failed | 281 | 0 | `run_01MAW7D59D96H89NTC9DE59DZ4` |
+| 255 | Snakemake-srf | 1 | **succeeded** | 11 | 8 | `run_01MAWHNJ6YY9K3XBT3DK0F9257` |
+| 262 | snakemake-qiaseq-mirna | 1 | failed | 18 | 9 | `run_01MAWHPSRJMJXME0TE1PTHV711` |
+| 263 | ERMA | 1 | **succeeded** | 100 | 35 | `run_01MAWCHZQMA9GTEW3GXDR1HNQM` |
+| 295 | snakemake-ms-proteomics | 1 | failed | 88 | 4 | `run_01MAWDSAEH4WF601KN3T4VC41Q` |
+
+**Greens.** `ERMA` (35 steps), `snakemake_project_template` (7), `Snakemake-srf` (8), `atac-seq` (335), `eCLIP` (130) and `dna-seq-benchmark` (333). In each, the engine log shows every step done and real analysis rules, not a report alone.
+
+**Why the others failed.**
+
+- **Needs a change upstream** (not counted): `dna-seq-gatk-variant-calling`, pin `pandas` below 2. `fair_bowtie2_mapping` and `fair_macs2_calling`, they use `snakemake.io.Wildcards`, absent from 9.27, and the compute refuses 9.16.1.
+- **Settings, next try:** `dna-seq-varlociraptor`, more than 8 cores for its pipe group. `CDR-Finder`, a longer runtime for two rules. `3t-seq`, our launch values (two reruns used, stopped).
+- **Software or data:** `cut_and_run`, `snakemake-rnaseq-de` and `rna-seq-star-tetranscripts`, a conda environment does not build. The shared package cache on the cluster holds a corrupted `r-bh` (a header of size 0); whether this is the cause is [to be validated]. `chipseq`, a job's Python cannot import `__future__`. `rna-longseq-de-isoform`, no test reads in the checkout. `ms-proteomics`, the FragPipe setup step fails. `qiaseq-mirna`, its download URLs give nothing from a compute node. `rna-seq-star-tetranscripts` also misses a declared `Log.out` of STAR.
+
+Launched or ended later the same night: `PathogenPhyloFlow` failed (`prokka_sample` passed its time limit). `Acanthophis`, run from its checkout with `natsort`, failed before any job: `base.rules` calls `int()` on a Snakemake 9 resource (needs a change upstream). `loco-pipe` was not launched: its `lostruct_lcpipe` environment failed twice on empty conda downloads.
+
+`dna-seq-mtb`, third and last try with REVEL off, got past the REVEL step and failed: `recalibrate_base_qualities` (tumour and normal) hit its 2 h SLURM limit twice, after 30 of 1944 steps. The logs stopped growing long before the limit, so a longer one may not help [to be validated].
+
+Not read: `PopGLen` was still running, with its `repeatmodeler` job (7 days asked) pending behind a maintenance reservation; the driver cancels it after 12 hours and writes its row to `r22/results-9.jsonl`. `snakemake-ecell-workflow` was not launched: it needs a server restart, which a running run forbids.
+
+Round 22 final greens: NF 90, SMK 60
+
+### Round 23 results
+
+!!! info "2026-12-27 to 2026-12-28 · `login1`, partition `htc-el10`, account `datasci` · server at commit `7bb8ca6b` · Nextflow 26.10.4 · the 30 rows of `r23/plan.yaml`, driver `rounds/drive_plan.py`, at most 10 runs at once"
+    New whole Nextflow pipelines. 21:06 to 03:19 CET (6 h 13 min), reruns included. Entries under `/scratch/tweber`: 9,628,569 before, 10,623,972 halfway, 11,379,209 after (limit 13 million). Every try is in `tests/pipelines/real/r23/results.jsonl`: the driver's lines, plus one line built from the server's API for each of the rows 301, 302, 303, 305 and 306, whose successful run has no driver line. Jobs counts the tasks submitted by the last run.
+
+| n | pipeline | tries | result | min | jobs | last run | note |
+|---|---|---|---|---|---|---|---|
+| 301 | phac-nml/typingQC 1.0.3 | 2 | **succeeded** | 1 | 10 | `run_01MAWJ66BZPYG5DSWSSZHYSV5E` |  |
+| 302 | phac-nml/arboratornf 0.9.2 | 2 | **succeeded** | 1 | 9 | `run_01MAWJ8V1DWT0ZZZK2BME04T02` |  |
+| 303 | phac-nml/gasnomenclature 0.9.2 | 2 | **succeeded** | 2 | 10 | `run_01MAWJ8XZE52PM134PX9209607` |  |
+| 304 | phac-nml/fastmatchirida 0.6.0 | 1 | **succeeded** | 11 | 9 | `run_01MAWJKY49AQZS0CWW3GEP44FY` |  |
+| 305 | phac-nml/metadatatransformation 1.4.2 | 1 | **succeeded** | 0 | 2 | `run_01MAWJ11V7PJ1JK6RJ7FHT5FF2` |  |
+| 306 | phac-nml/speciesabundance 2.3.0 | 1 | **succeeded** | 2 | 24 | `run_01MAWJ14QEZ6BXRBAQN0PE3ASG` |  |
+| 307 | phac-nml/staramrnf 0.4.1 | 1 | **succeeded** | 13 | 11 | `run_01MAWJMKBFSGM1W8NM5EFX0HZZ` |  |
+| 308 | qbic-pipelines/vcftocounts 2.1.0 | 1 | **succeeded** | 15 | 6 | `run_01MAWJQMZTQGNTE9R350CJB3G8` |  |
+| 309 | qbic-pipelines/variantconsensus 1.0.0 | 1 | **succeeded** | 14 | 9 | `run_01MAWJSNJ1T9FG5YF73GSMGMHR` |  |
+| 310 | qbic-pipelines/vcftomaf 1.2.1 | 1 | **succeeded** | 18 | 8 | `run_01MAWJSQH8KXB5TKC2C6EJJFHX` |  |
+| 311 | phac-nml/cditoxins v0.1.0 | 3 | failed | 3 | 0 | `run_01MAX32NYASGHQ0SM2CBDWSREM` | test profile and samplesheet |
+| 312 | sanger-tol/nfmicrofinder 1.0.1 | 1 | **succeeded** | 17 | 4 | `run_01MAWJZZQNZJ52CTZH3M56868Q` |  |
+| 313 | sanger-tol/variantcomposition 1.0.1 | 1 | **succeeded** | 17 | 74 | `run_01MAWK7PJ64X9NDDTFV6QS97DS` |  |
+| 314 | nf-core/funcprofiler 1.0.0 | 2 | **succeeded** | 15 | 13 | `run_01MAWQZ2MSNAJDNRDK2Z96ZF36` | config stub added |
+| 315 | nf-core/rnastructurome 1.1.0 | 1 | **succeeded** | 24 | 52 | `run_01MAWKGR7NHHHXZ37CE4H0WR9B` |  |
+| 316 | nf-core/proteinannotator 1.2.0 | 2 | **succeeded** | 12 | 47 | `run_01MAWR8YYW4RAMQM1K2BQ800NT` | config stub added |
+| 317 | nf-core/variantbenchmarking 1.6.1 | 1 | failed | 7 | 0 | `run_01MAWKKEVKEZ2N48Z11QQY48Q3` | plan values |
+| 318 | nf-core/diseasemodulediscovery 1.0.0 | 3 | failed | 10 | 16 | `run_01MAWTQSWC6JTV3AQ571Y2F08M` | `NXF_SYNTAX_PARSER: v2` |
+| 319 | nf-core/createtaxdb 3.2.0 | 2 | **succeeded** | 18 | 32 | `run_01MAWRZ92ZTAWDGMK1XD8P83TJ` | config stub added |
+| 320 | nf-core/viralmetagenome 1.2.0 | 3 | **succeeded** | 18 | 288 | `run_01MAX60Q5JY99NXH63C98MDDTF` | rerun alone after the head hung on the thread limit |
+| 321 | nf-core/longraredisease 1.0.0 | 2 | **succeeded** | 45 | 46 | `run_01MAWSPFGF5JK6SBHBC77C8MHW` | config stub added |
+| 322 | nf-core/genomeassembler 2.0.1 | 3 | failed | 6 | 22 | `run_01MAX3KCKMWHV6XM0DX8E4N1WH` | config stub added, then a plain rerun |
+| 323 | nf-core/variantprioritization 1.0.0 | 1 | **succeeded** | 43 | 19 | `run_01MAWNT0GK2NC9JDSNBQ0X2AS4` |  |
+| 324 | nf-core/tumourevo 1.0.0 | 1 | failed | 42 | 66 | `run_01MAWNTAVHPTD6RH6GXP2XK7XQ` |  |
+| 325 | nf-core/hadge 1.0.0 | 1 | **succeeded** | 21 | 103 | `run_01MAWQ6C7H7EG4RB72JC1ZCJHB` |  |
+| 326 | nf-core/references 0.1 | 2 | failed | 7 | 0 | `run_01MAWWQ3D5WF07TJ1GPC5A2K7K` | `NXF_SYNTAX_PARSER: v2` |
+| 327 | nf-core/rnadnavar 1.0.0 | 2 | **succeeded** | 30 | 120 | `run_01MAWX4GAFKFFTGVMN76WBTT0T` | config stub added |
+| 328 | nf-core/drop 1.0.0 | 2 | **succeeded** | 32 | 134 | `run_01MAX0DGQPAYKVHQYPPX0G720C` | plain rerun |
+| 329 | nf-core/rangeland 1.0.0 | 1 | failed | 13 | 5 | `run_01MAWT09FWJ1D5Z2M42NGQNBCS` |  |
+| 330 | nf-core/raredisease 4.0.0 | 1 | **succeeded** | 121 | 719 | `run_01MAWW94XXPY8V54RYN67KZGB1` |  |
+
+**What the round shows.**
+
+- 23 of 30 rows ended `succeeded`. In each, the engine's log shows submitted tasks, more than `MultiQC`, and no ignored error. Nextflow whole-pipeline greens go from 67 to 90.
+- **`login1` caps the threads of one user** (`pids.max` read as 1,000 during the round). With 10 Nextflow heads alive, JVMs failed with `pthread_create failed (EAGAIN)`: `drop` (green on a rerun), `diseasemodulediscovery`, and `viralmetagenome`, whose head then hung without exiting (cancelled, green on a rerun). Run fewer than 10 heads at once, or watch the thread count.
+- **A 0-byte image in the cache is reused.** See `genomeassembler` below and the inbox.
+- **Faults of the round's own setup**, each rerun: a config folder writable by group, missing per-pipeline files under `custom_config_base`.
+
+**Why the others failed.**
+
+- **Needs a change upstream:** `cditoxins`, the test profile and its samplesheet use paths relative to the launch folder.
+- **Site or Spectio:** `genomeassembler`, `FLYE_HIFI` exit 255, `could not open image`: the cached SIF of its container is 0 bytes (dated 2026-12-10). `diseasemodulediscovery`, last try stopped by the thread limit after a missing config stub and a parser error; three tries used.
+- **Settings, next try:** `variantbenchmarking`, `params.fasta` and `params.fai` are required; its test names a genome (GRCh37) and the two were not filled.
+- **Cause in the pipeline's or a tool's code, not fixed here:** `tumourevo`, `SPARSE_SIGNATURES` stops in R (`if (K < 2)`: missing value). `references`, `Invalid workflow publish statement` with the default parser, then `nextflow config -flat` fails with parser `v2`.
+- **Cause not found:** `rangeland`, `UNTAR_DEM` exits 126 with `.command.run: Permission denied`.
+
+Round 23 greens: NF 90, SMK 55
+
+### Round 25 results
+
+!!! info "2026-12-28 · `login1`, partition `htc-el10`, account `datasci` · rows of `r25/plan.yaml`: 92 nf-core modules on Nextflow and 92 snakemake-wrappers (v9.20.1), driver `rounds/drive_plan.py`, the Snakemake half on its own Spectio server"
+    Single modules, not whole pipelines. Every recorded try is in `tests/pipelines/real/r25/results.jsonl`. A green module ran at least one task with success (driver logs; row 120 from its Snakemake log). The connection from the Mac to the cluster was lost at about 13:30 CET: the rows marked below as not read were still running or just rerun. Entries under `/scratch/tweber`: 11,402,285 before, 12,450,453 during the Snakemake half (limit 13 million). **Nothing was cleaned**, and no count was taken after.
+
+**Greens.** Nextflow 90 of 92, Snakemake 85 of 92.
+
+| n | module | result | cause |
+|---|---|---|---|
+| 3 | nf-core/goleft/indexsplit | failed | module code: `--split` is a Boolean parameter and receives `10`; not rerun |
+| 177 | nf-core/mcroni | failed | stopped with an error that names no task; head output not read [to be validated] |
+| 8 | bio/paladin/prepare | cancelled by us | its test downloads the whole Swiss-Prot and was still running after 25 minutes |
+| 32 | bio/sambamba/sort | failed | the tool: `sambamba sort` ends with a floating point exception (8 threads) |
+| 96 | bio/mageckflute/fluterra | failed | network: the ExperimentHub download stops before its end |
+| 102 | bio/galah | failed | out of memory, also on the rerun with 16,000 MiB |
+| 148 | bio/benchmark/chm-eval | failed, rerun not read | our setup: the sparse copy of the wrappers lacked `chm-eval-kit`; added, then rerun |
+| 152 | bio/last/lastdb | not read | still running at the last look |
+| 182 | bio/taxonkit | not read | still running at the last look |
+
+**Fixed by our launch values, green on the second try.** Row 68 (a target that no rule makes was asked for), 163 (`genome_size` was empty), 67 and 101 (image pull timed out; the image was downloaded beforehand), 2 and 4 (the wrappers repository was not fetched in 300 s; the cache was filled beforehand).
+
+**Failures we caused.** Two drivers ran side by side for a while, so some rows ran twice; the second copy of rows 6, 10 and 102 met `prefix already exists` or a missing output. Rows 6 and 10 count their first, green run.
+
+Round 25 modules: NF 113, SMK 85
+
+Round 25 greens: NF 90, SMK 60
+
+### Round 26 results
+
+!!! info "2026-12-28 · `login1`, partition `htc-el10`, account `datasci` · server unchanged since round 23 (commit `7bb8ca6b`) · Nextflow 26.10.4 · rows of `r26/plan.yaml`, driver `rounds/drive_plan.py`, at most 7 runs, round 22's `PopGLen` among them"
+    New whole Nextflow pipelines, 08:10 to about 08:50 CET. The round was ended early at 08:20 (Thomas: Snakemake and the modules first): 9 of the 31 rows were launched, none was rerun, 22 were not launched. Every try is in `tests/pipelines/real/r26/results.jsonl`. Rows were launched in an order of expected success, not in plan order. Entries under `/scratch/tweber`: 11,383,659 before, 11,402,285 after (limit 13 million). Nothing deleted.
+
+| n | pipeline | tries | result | min | last run |
+|---|---|---|---|---|---|
+| 345 | phac-nml/legiovue 0.4.2 | 1 | failed | 5 | `run_01MAXQS03Z7TVD8HYRQRKDKH8Q` |
+| 346 | phac-nml/vira 2.0.0 | 1 | failed | 5 | `run_01MAXQSKHR6PMVJCPEARXR7JSF` |
+| 347 | sanger-tol/busco 0.3.5 | 1 | failed | 35 | `run_01MAXQTTQPNKT4KF6J1RZ5YYNC` |
+| 348 | sanger-tol/sequencecomposition 1.3.0 | 1 | failed | 25 | `run_01MAXQWNET5GGVD813SNRZ8SBB` |
+| 349 | sanger-tol/ensembldownload 3.0.0 | 1 | failed | 26 | `run_01MAXQWT2F9MS3TDC0W5MPSFQZ` |
+| 350 | genomic-medicine-sweden/nallorefs 0.5.1 | 1 | failed | 9 | `run_01MAXQWYVSQ4GH4PTBBNVYXVRY` |
+| 351 | genomic-medicine-sweden/metaval 1.0.0 | 1 | failed | 35 | `run_01MAXR2P7NJD5DPCY5YHK0TB29` |
+| 352 | rki-mf1/omnifluss v0.4.1 | 1 | failed | 3 | `run_01MAXR2SHDB1QWNYK3GHJ8N5P5` |
+| 354 | CDCgov/mva v2.5.0 | 1 | failed | 14 | `run_01MAXR86KFY91EH7KXM0WY7SJ9` |
+
+**Greens.** None.
+
+**Why they failed, and the next try.**
+
+- **Spectio's fetch limit:** `legiovue` and `vira`, `location: not fetched: timed out after 300 s`. A second try, or a longer fetch limit; which of the two is enough is [to be validated].
+- **Cluster:** `sequencecomposition` and `ensembldownload`, a SLURM job ended `NODE_FAIL`. A plain second try.
+- **Site:** `busco`, `Cannot reach https://busco-data2.ezlab.org` from a compute node. Give BUSCO a lineage folder downloaded beforehand [to be validated].
+- **Our launch values:** `omnifluss`, `input` is required and its `test` profile sets none: give the input of the pipeline's own test data [to be validated]. `mva`, `--platform` is required and its `test` profile does not set it: add the parameter.
+- **Too large for a test:** `nallorefs` downloads human reference files (gnomAD and others); one download also stopped with `.command.run: Permission denied`, cause [to be validated].
+- **Pipeline code or its data:** `metaval`, `EOFException` when `countFastq` reads a read file at `workflows/metaval.nf` line 298 (an empty or cut gzip file [to be validated]).
+
+**Not launched.** 341 viralintegration, 342 circdna, 343 hgtseq, 344 hicar, 353 omnifluss_downstream, 355 mycosnp-nf, 356 tick_surveillance, 357 walkercreek, 358 createpanelofnormals, 359 rnadeseq, 360 ear, 361 curationpretext, 362 genomenote, 363 blobtoolkit, 364 genomeassembly, 365 metagenomeassembly, 366 raw-reads-analysis-pipeline, 367 mgnifams, 368 CHAMPAGNE, 369 genepal, 370 fetchdatairidanext, 371 ngsqi-spores. Their values in `r26/plan.yaml` stand.
+
+Round 26 greens: NF 90, SMK 60

@@ -1,0 +1,15 @@
+lots:
+- id: G3-EMPTY-IMAGE
+  status: proposed
+  proposed_by: G3-R23-RUN
+  track: T1
+  goal: G3
+  brief: lots/g3-empty-image.md
+  route: sonnet
+  needs: []
+  exit_check: uv run pytest -q packages/spectio/tests/test_prepull.py -k empty
+  max_usd: 2
+  max_turns: 30
+  writes:
+  - packages/spectio/src/spectio/runner/prepull.py
+  - packages/spectio/tests/test_prepull.py

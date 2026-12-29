@@ -270,8 +270,9 @@ pipelines:
 - key: snakemake/EichlerLab/CDR-Finder
   engine: snakemake
   version: v1.0.5
-  last_run: run_01MAFJGEFBVEEWN3HZ51JH9RR8
-  cause: the clone needs git-lfs, which the server host does not have
+  last_run: run_01MAW7D59D96H89NTC9DE59DZ4
+  result: failed
+  cause: "SLURM TIMEOUT in subset_fasta and get_methylation_bed (second reading of round 22, 2026-12-28). Next try: a longer runtime for those rules."
   family: node-tool
   fix: Put git-lfs on the corpus server's PATH.
   fixable: settings
@@ -280,8 +281,9 @@ pipelines:
 - key: snakemake/IKIM-Essen/ERMA
   engine: snakemake
   version: v1.0.0
-  last_run: run_01MAHFB7Y3FVRSHHXZ9RGGJ3Q6
-  cause: cut at the driver's 3 h limit, 35 of 37 steps done
+  last_run: run_01MAWCHZQMA9GTEW3GXDR1HNQM
+  result: succeeded
+  cause: "Green in round 22, 35 of 35 steps."
   family: launch-values
   fix: 'Test setting: driver wait of 8 h.'
   fixable: settings
@@ -342,8 +344,9 @@ pipelines:
 - key: snakemake/MPUSP/snakemake-ms-proteomics
   engine: snakemake
   version: v1.1.1
-  last_run: run_01MABRVHY9HPAY1R63EZSVF7SS
-  cause: 'fragpipe_setup: wget: command not found'
+  last_run: run_01MAWDSAEH4WF601KN3T4VC41Q
+  result: failed
+  cause: "fragpipe_setup exits non-zero after unzipping FragPipe 24.0 (both attempts); the reason is not read."
   family: node-tool
   fix: 'Rerun: the server''s wrapper now carries wget (#252).'
   fixable: settings
@@ -495,8 +498,9 @@ pipelines:
 - key: snakemake/boulardlab/3t-seq
   engine: snakemake
   version: v2.0.0
-  last_run: run_01MA6Y7V0XS8W1RJQS18YZJTN4
-  cause: Clone succeeded, but checkout failed
+  last_run: run_01MAWRT904ZP96XDVKDJ9GG2BN
+  result: failed
+  cause: "Refused at launch three times on our launch values (params file, main script, then 'tRNA_quantification.method' is required). Two reruns used."
   family: node-tool
   fix: Check whether the tag needs git-lfs; put git-lfs on the server's PATH.
   fixable: settings
@@ -505,8 +509,9 @@ pipelines:
 - key: snakemake/cmc-aau/snakemake_project_template
   engine: snakemake
   version: d3cc59620cdcc231833c82d78d5f5dd8420eb0fb
-  last_run: run_01MAFBNJH0XP5YBP4CMVY080Z5
-  cause: KeyError in workflow/rules/map2db.smk line 12 (the test config has no db_path)
+  last_run: run_01MAWHMYS7H6VJP56V4Q7Y5B94
+  result: succeeded
+  cause: "Green in round 22, 7 of 7 steps."
   family: launch-values
   fix: Launch parameter db_path, if the pipeline documents a test database.
   fixable: settings
@@ -535,8 +540,9 @@ pipelines:
 - key: snakemake/deleopemipo001-yachty/snakemake-rnaseq-de
   engine: snakemake
   version: v1.0.0
-  last_run: run_01MAERAFJJG80122GHXSYCAWGQ
-  cause: SafetyError and post-link error in the shared conda package cache
+  last_run: run_01MAWF2D9RWEB407EPAXNV8HGG
+  result: failed
+  cause: "conda env create fails for deseq2.yaml (channels: defaults, bioconda). The log also shows a SafetyError on a corrupted r-bh in the shared package cache; whether it is the cause is [to be validated]."
   family: conda
   fix: 'Rerun on current Spectio (G4-CONDA-PKGS-JOBS: one package cache per job).'
   fixable: settings
@@ -617,8 +623,9 @@ pipelines:
 - key: snakemake/kdm9/Acanthophis
   engine: snakemake
   version: 1.1.0
-  last_run: run_01MA8CQ67JDFA85S5H0HKH2KC1
-  cause: ModuleNotFoundError in base.rules line 38 (natsort)
+  last_run: run_01MAX8GEX8TRHXSFP9D5F8Q9TZ
+  result: failed
+  cause: "base.rules line 227 calls int() on a Snakemake 9 Resource object, before any job. Needs a change upstream. The test data step also fails to download the kaiju database (its URL returns no gzip), which the quick config does not use."
   family: engine-package
   fix: 'Spectio: extra engine packages per environment or run; natsort.'
   fixable: spectio
@@ -638,8 +645,9 @@ pipelines:
 - key: snakemake/logsdon-lab/Snakemake-srf
   engine: snakemake
   version: 718567d15c2716dd35e81f87bc7a15f41dcb5692
-  last_run: run_01MAHA3TQTDX61V33B79VSK4N4
-  cause: 'srf.c:6:10: fatal error: zlib.h: No such file or directory'
+  last_run: run_01MAWHNJ6YY9K3XBT3DK0F9257
+  result: succeeded
+  cause: "Green in round 22, 8 of 8 steps."
   family: node-tool
   fix: Put zlib headers and libz on the jobs' CPATH and LIBRARY_PATH (libcompat).
   fixable: settings
@@ -668,8 +676,9 @@ pipelines:
 - key: snakemake/mbilal-OU/PathogenPhyloFlow
   engine: snakemake
   version: v0.1.0
-  last_run: run_01MAHBP2H3J4R32NM0ZJ4KHHW6
-  cause: cut at the driver's 3 h limit, 22 of 26 steps done
+  last_run: run_01MAWF72A6X2GRPP0G342KB0ZW
+  result: failed
+  cause: "prokka_sample hit its SLURM time limit (TIMEOUT). Next try: a longer runtime for prokka_sample."
   family: launch-values
   fix: 'Test setting: driver wait of 8 h.'
   fixable: settings
@@ -698,8 +707,9 @@ pipelines:
 - key: snakemake/mywanuo/snakemake-qiaseq-mirna
   engine: snakemake
   version: fa6eb2b80443d79fd8f50c25446f35aea6956e24
-  last_run: run_01MAHEY9RDC5WHTFGQRPE36J1A
-  cause: Error in rule get_pirna_sequences / get_mirna_sequences (download rules)
+  last_run: run_01MAWHPSRJMJXME0TE1PTHV711
+  result: failed
+  cause: "get_pirna_sequences and get_mirna_sequences: curl of the upstream URLs (regulatoryrna.org, mirbase.org FTP) from a compute node returns no usable file."
   family: node-tool
   fix: Read the rule log; rerun with the server's wget (#252).
   fixable: settings
@@ -708,8 +718,9 @@ pipelines:
 - key: snakemake/niekwit/atac-seq
   engine: snakemake
   version: v0.4.0
-  last_run: run_01MA74M5NB5RATQ2HQ2M8WCKVX
-  cause: 'CondaHTTPError: HTTP 000 CONNECTION FAILED for url <https://repo.anaconda.com/...>'
+  last_run: run_01MAWKTH6ASDTC165H5YHKY0X2
+  result: succeeded
+  cause: "Green in round 22, 335 of 335 steps."
   family: conda
   fix: 'Rerun on current Spectio: its CONDARC maps default_channels to conda-forge.'
   fixable: settings
@@ -718,8 +729,9 @@ pipelines:
 - key: snakemake/niekwit/cut_and_run
   engine: snakemake
   version: v0.7.0
-  last_run: run_01MA6ZT3TJ9WM8R6BMCTFQ1M96
-  cause: 'CondaHTTPError: HTTP 000 CONNECTION FAILED for url <https://repo.anaconda.com/...>'
+  last_run: run_01MAWKV2JA0T85G6TPJCF97B8C
+  result: failed
+  cause: "conda env create fails for R.yaml. The log also shows a SafetyError on a corrupted r-bh in the shared package cache; whether it is the cause is [to be validated]."
   family: conda
   fix: 'Rerun on current Spectio: its CONDARC maps default_channels to conda-forge.'
   fixable: settings
@@ -728,8 +740,9 @@ pipelines:
 - key: snakemake/niekwit/eCLIP
   engine: snakemake
   version: v0.2.0
-  last_run: run_01MAB74GYSJ8DJK61Q4GJ8YA12
-  cause: 'CreateCondaEnvironmentException: No such file or directory: ''/tmp/spectio-conda.EsmYns/star-2.7.11b-h5814d7d_9.conda'''
+  last_run: run_01MAWKYPPYPGFX5FEG6X1JCBQ0
+  result: succeeded
+  cause: "Green in round 22, 130 of 130 steps."
   family: conda
   fix: Rerun on current Spectio (G4-CONDA-PKGS-JOBS).
   fixable: settings
@@ -738,8 +751,9 @@ pipelines:
 - key: snakemake/niekwit/rna-seq-star-tetranscripts
   engine: snakemake
   version: v0.9.0
-  last_run: run_01MAFVYT0JXEGKXENBRXZC3D79
-  cause: 'star_index: WARNING: Could not move Log.out file from ./Log.out into resources/test_113_index_star/Log.out'
+  last_run: run_01MAWNFKN31C4N1RR96QZHDC2K
+  result: failed
+  cause: "star_index ends well but its declared output Log.out is missing (MissingOutputException); rtracklayer.yml also failed to install GenomeInfoDbData."
   family: engine-version
   fix: Rerun on Snakemake 9.16.1 with libcompat and read the rule log; the declared Log.out may never appear.
   fixable: settings
@@ -789,8 +803,9 @@ pipelines:
 - key: snakemake/snakemake-workflows/chipseq
   engine: snakemake
   version: 1345df8a53e59772486dcd9a6dde4437a97ae6ed
-  last_run: run_01MAEXA0SCZD2DTWVV12VCCMKW
-  cause: 'bwa_mem: ImportError: No module named __future__'
+  last_run: run_01MAWR7RTRXDWVMRE7RE65MBSG
+  result: failed
+  cause: "bwa_mem: python in the job's conda environment raises 'No module named __future__'; why the environment is broken is not read."
   family: conda
   fix: Read the wrapper environment's python; rerun with a fresh environment on 9.16.1.
   fixable: settings
@@ -809,9 +824,9 @@ pipelines:
 - key: snakemake/snakemake-workflows/dna-seq-benchmark
   engine: snakemake
   version: v1.17.0
-  last_run: run_01MAVSN801X87TE1PSYSY287R0
-  result: failed
-  cause: "rtg java killed (memory, no default_mem_mib) after 135 jobs; a rerun with 8192 is queued, not read."
+  last_run: run_01MAWVDKK062RNB4MP8N6HZ69Z
+  result: succeeded
+  cause: "Green on the second try of round 22 (mosdepth resources), 333 of 333 steps."
   family: resources
   fix: set_resources mosdepth mem_mb 8000.
   fixable: settings
@@ -820,8 +835,9 @@ pipelines:
 - key: snakemake/snakemake-workflows/dna-seq-gatk-variant-calling
   engine: snakemake
   version: v2.1.1
-  last_run: run_01MAB7EWPYQFCBMP5NRXETW28C
-  cause: 'get_vep_cache: TypeError: unsupported operand type(s) for |: ''NoneType'' and ''type'''
+  last_run: run_01MAWM9KE37NRE27P7JA8TA4WG
+  result: failed
+  cause: "merge_variants: read_table() got an unexpected keyword argument 'squeeze' (newer pandas). Needs a change upstream: pin pandas below 2."
   family: engine-version
   fix: Run on Snakemake 9.16.1, whose script preamble an older wrapper Python reads [to be validated].
   fixable: settings
@@ -830,9 +846,9 @@ pipelines:
 - key: snakemake/snakemake-workflows/dna-seq-mtb
   engine: snakemake
   version: v1.15.0
-  last_run: run_01MAVYTHPK3G62AWHY87SYMAFP
+  last_run: run_01MAX8GEW8RD220M0EH26234G1
   result: failed
-  cause: "process_revel_scores: REVEL annotation only for GRCh37 or GRCh38, not the test genome (31 jobs done, the libcrypt failure is gone). Next: turn REVEL off in the launch parameters."
+  cause: "Third try, with REVEL off: BaseRecalibrator (tumour and normal) hit the 2 h SLURM limit, twice; 30 of 1944 steps done"
   family: node-tool
   fix: Rerun with libcompat (#252); then read process_revel_scores.
   fixable: settings
@@ -841,8 +857,9 @@ pipelines:
 - key: snakemake/snakemake-workflows/dna-seq-varlociraptor
   engine: snakemake
   version: v6.13.1
-  last_run: run_01MAFZFZJE55KVDMEXJ0BZ770V
-  cause: cut at 2 h in recalibrate_base_qualities and cancelled
+  last_run: run_01MAWM04KZR2ZYYVYQSWZXYQA3
+  result: failed
+  cause: "A pipe group asks for 10 cores and the run gives 8 (_cores: 10/8). Next try: more cores."
   family: resources
   fix: set_resources time_min 240 on that rule; --cores 16; driver wait 8 h.
   fixable: settings
@@ -873,8 +890,9 @@ pipelines:
 - key: snakemake/snakemake-workflows/rna-longseq-de-isoform
   engine: snakemake
   version: v2.6.0
-  last_run: run_01MA70ZY9GNMXA2T8MYCKM9KWJ
-  cause: 'WorkflowError in commons.smk line 134: no valid samples found'
+  last_run: run_01MAWRT9E2SM8YBZ01FGEMZMX3
+  result: failed
+  cause: "No valid samples found under .test/raw in the run folder: the test reads are not in the checkout."
   family: spectio
   fix: Rerun on current Spectio (a workdir mirror of real directories, T1 issue 8); salmon unpinned may fail next.
   fixable: settings
@@ -946,8 +964,9 @@ pipelines:
 - key: snakemake/tdayris/fair_bowtie2_mapping
   engine: snakemake
   version: 4.4.1
-  last_run: run_01MAFRZ43BJ76JGV21BJER6JFY
-  cause: Floating point exception(core dumped) sambamba sort
+  last_run: run_01MAWM41G4S3Q01AD2ETKTAKJ1
+  result: failed
+  cause: "common.smk uses snakemake.io.Wildcards, which Snakemake 9.27 does not have; the compute offers 9.27.2 only (9.16.1 refused with HTTP 422)."
   family: node-tool
   fix: Run in the conda-apptainer environment, whose older libc sambamba was built for [to be validated].
   fixable: settings
@@ -966,8 +985,9 @@ pipelines:
 - key: snakemake/tdayris/fair_macs2_calling
   engine: snakemake
   version: 3.2.2
-  last_run: run_01MAFS0B5ENG806N6GWMK38F27
-  cause: 'fair_bowtie2_mapping_sambamba_sort fails (sambamba: Floating point exception)'
+  last_run: run_01MAWM60NEM56QR0YENTHVQX2E
+  result: failed
+  cause: "common.smk uses snakemake.io.Wildcards, which Snakemake 9.27 does not have; the compute offers 9.27.2 only (9.16.1 refused with HTTP 422)."
   family: node-tool
   fix: Same as fair_bowtie2_mapping.
   fixable: settings

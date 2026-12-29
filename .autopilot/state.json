@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-27T19:50:12Z",
+  "updated_at": "2026-12-28T18:06:18Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -2803,6 +2803,195 @@
       "attempts": 0,
       "started_at": "2026-12-27T19:39:12Z",
       "finished_at": "2026-12-27T19:50:12Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R23-RUN": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-27T19:50:20Z",
+      "finished_at": "2026-12-28T02:27:07Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-CLASSIFY-KIND": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-27T19:50:22Z",
+      "finished_at": "2026-12-28T02:27:13Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-PILOT-DEFAULT-TIME": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T02:33:37Z",
+      "finished_at": "2026-12-28T07:06:25Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R22-READ": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T02:33:39Z",
+      "finished_at": "2026-12-28T07:07:18Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R26-RUN": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T07:07:26Z",
+      "finished_at": "2026-12-28T07:57:53Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-AGREEMENT-R22": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T07:07:28Z",
+      "finished_at": "2026-12-28T07:58:53Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R25-RUN": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T08:03:59Z",
+      "finished_at": "2026-12-28T14:35:02Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-EMPTY-IMAGE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T08:04:02Z",
+      "finished_at": "2026-12-28T14:35:09Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-SMK-CAND-MORE": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T14:35:26Z",
+      "finished_at": "2026-12-28T15:30:16Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-SMK-PREFLIGHT": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T15:34:44Z",
+      "finished_at": "2026-12-28T15:40:18Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R28-PLAN": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T15:40:26Z",
+      "finished_at": "2026-12-28T15:48:32Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-R29-PLAN": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T15:48:40Z",
+      "finished_at": "2026-12-28T15:54:04Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-ROUNDS-SETUP": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T15:58:31Z",
+      "finished_at": "2026-12-28T16:09:02Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-RUNNER-PATH": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T16:09:14Z",
+      "finished_at": "2026-12-28T16:51:31Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-SMK-VERSION-PROPOSAL": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T16:51:40Z",
+      "finished_at": "2026-12-28T16:57:13Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-OFFCATALOG-REST": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T17:01:25Z",
+      "finished_at": "2026-12-28T17:12:23Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G4-SHORT-COMMIT": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T17:12:30Z",
+      "finished_at": "2026-12-28T17:17:53Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-RUNNER-INSPECT": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T17:18:01Z",
+      "finished_at": "2026-12-28T17:43:49Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-CHECK-NOTES-UI": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T17:43:57Z",
+      "finished_at": "2026-12-28T17:45:14Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G6-RUNNER-SHEETS": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T17:52:03Z",
+      "finished_at": "2026-12-28T17:56:32Z",
+      "outputs": [],
+      "notes": ""
+    },
+    "G3-RED-SMK-REST": {
+      "wave": "queue",
+      "status": "done",
+      "attempts": 0,
+      "started_at": "2026-12-28T17:56:43Z",
+      "finished_at": "2026-12-28T18:06:18Z",
       "outputs": [],
       "notes": ""
     }

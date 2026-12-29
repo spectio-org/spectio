@@ -8,3 +8,8 @@
 - {engine: snakemake, pipeline: snakemake-workflows/rna-seq-kallisto-sleuth, reason: "statsmodels import error in an unpinned environment (T1 R12 row 108)"}
 - {engine: snakemake, pipeline: SchlossLab/mikropml-snakemake-workflow, reason: "dplyr join error from unpinned R packages (T1 R11 row 104)"}
 - {engine: snakemake, pipeline: zavolanlab/mirflowz, reason: "merge_tables.R rejects an option while the job runs (T1 R14 row 13)"}
+# Added from "Disagreements after round 22" in the same note.
+- {engine: snakemake, pipeline: DavideBrex/SpikeFlow, reason: "the unpinned fastqc 0.13.0 rejects the rule's -o (T1 R22 row 45)"}
+- {engine: snakemake, pipeline: PathoGenOmics-Lab/VIPERA, reason: "unpinned dependencies of pinned tools broke: clarabel under freyja, gofasta under pangolin (T1 R22 row 55)"}
+- {engine: snakemake, pipeline: sanjaynagi/rna-seq-pop, reason: "R package GenomeInfoDb, not pinned by the pipeline, does not load (T1 R13 row 111)"}
+- {engine: snakemake, pipeline: mywanuo/snakemake-qiaseq-mirna, reason: "the miRBase and piRNA download URLs give nothing (T1 R22 second reading, row 262)"}

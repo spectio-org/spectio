@@ -13,10 +13,19 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import classify as c  # noqa: E402
+import greens  # noqa: E402
 
 
 def row(failure: str | None, result: str = "failed", pipeline: str = "p", **kw) -> dict:
     return {"engine": "nextflow", "pipeline": pipeline, "result": result, "failure": failure, **kw}
+
+
+def jline(n: int, state: str, *, kind: str = "pipeline", location: str = "p",
+          module: str | None = None, engine: str = "nextflow", try_: int = 1, failure: str | None = None) -> str:
+    """One results.jsonl line as the round driver writes it."""
+    return json.dumps({"wave": 21, "try": try_, "n": n, "kind": kind, "engine": engine,
+                       "location": location, "run_id": f"r{n}.{try_}", "state": state,
+                       "failure": failure, **({"module": module} if module else {})})
 
 
 @pytest.mark.parametrize(
@@ -127,3 +136,51 @@ def test_table_counts_green_pipelines_and_failed_runs_by_class(tmp_path: Path, c
     assert c.main(["--history", str(hist), "--table"]) == 0
     out = capsys.readouterr().out.splitlines()
     assert out[-1] == "| 2026-12-15 | 1/4 | 1/1 | env 1, pipeline 2 |"
+
+
+def test_a_module_row_keeps_its_kind(tmp_path: Path) -> None:
+    hist = tmp_path / "history.jsonl"
+    results = tmp_path / "results.jsonl"
+    results.write_text("\n".join([
+        jline(27, "succeeded", location="sanger-tol/insdcdownload"),
+        jline(28, "succeeded", kind="module", location="nf-core/modules", module="nf-core/multiqc"),
+        jline(29, "succeeded", kind="module", engine="snakemake",
+              location="snakemake/snakemake-wrappers", module="bio/clustalo"),
+    ]) + "\n")
+    assert c.main([str(results), "--history", str(hist), "--append"]) == 0
+    rows = json.loads(hist.read_text())["rows"]
+    assert rows[0] == {"key": "nextflow/sanger-tol/insdcdownload", "result": "succeeded",
+                       "class": "", "signature": "", "run_id": "r27.1"}
+    assert rows[1]["key"] == "nextflow/nf-core/multiqc"  # named by the module
+    assert rows[1]["kind"] == "module" and "kind" not in rows[0]
+    assert greens.greens(hist)["nextflow"] == ["sanger-tol/insdcdownload"]
+    assert greens.modules(hist)["nextflow"] == ["nf-core/multiqc"]
+    assert greens.modules(hist)["snakemake"] == ["snakemake/snakemake-wrappers/bio/clustalo"]
+    assert greens.greens(hist)["snakemake"] == []
+
+
+def test_jsonl_input_takes_the_last_try_of_a_row(tmp_path: Path) -> None:
+    hist = tmp_path / "history.jsonl"
+    results = tmp_path / "results.jsonl"
+    results.write_text("\n".join([
+        jline(27, "failed", location="sanger-tol/insdcdownload", failure="main.nf Script compilation failed"),
+        jline(27, "succeeded", location="sanger-tol/insdcdownload", try_=2),
+    ]) + "\n")
+    assert c.main([str(results), "--history", str(hist), "--append"]) == 0
+    rows = json.loads(hist.read_text())["rows"]
+    assert rows == [{"key": "nextflow/sanger-tol/insdcdownload", "result": "succeeded",
+                     "class": "", "signature": "", "run_id": "r27.2"}]
+
+
+def test_table_ignores_module_rows(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
+    hist = tmp_path / "history.jsonl"
+    rows = tmp_path / "rows.json"
+    rows.write_text(json.dumps([
+        row(None, "succeeded", pipeline="a"),
+        row("PROKKA exit 2", pipeline="b"),
+        row("boom", pipeline="nf-core/multiqc", kind="module"),  # class env, but not a pipeline
+    ]))
+    assert c.main([str(rows), "--history", str(hist), "--append", "--at", "2026-12-15T08:01:00+01:00"]) == 0
+    capsys.readouterr()
+    assert c.main(["--history", str(hist), "--table"]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == "| 2026-12-15 | 1/2 | 0/0 | pipeline 1 |"

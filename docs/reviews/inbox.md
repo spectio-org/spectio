@@ -3418,6 +3418,8 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Options:** (a) you allow their deletion, by full path, in a SLURM job; (b) keep them until the next inventory asks for room (7.4 M entries today, limit 10 M).
 - **Recommendation:** (b): nothing is short yet, and a later lot reads the failed runs. *Assumed:* (b); nothing deleted.
 - **State:** assumed.
+- **Update (G3-R22-READ, 2026-12-28): round 22 leftovers, listed only, nothing deleted.** Under `/scratch/tweber/spectio-t1`, made by Spectio (entries, size): `r22tools/` (61, 44 M), `r22z/` (9, 390 K), `r22envs/` (16 284, 1.3 G), `r22src/` (6 334, 5.4 G), `r22acenv/` (23 146, 476 M), and the `work/` of the round's ended runs (run ids in `tests/pipelines/real/r22/results.jsonl`). `work/` and conda environments go by `scratch_clean.py`; the other folders wait for your OK. The clean-up did not run: `run_01MAWTBX0J8TS6EXX3QE189Z5C` (`PopGLen`) was still active. Last count: 11 383 659 entries under `/scratch/tweber` (2026-12-28, job 705770).
+- **Also seen:** your shared conda package cache `/g/korbel2/weber/conda_pkgs` holds a corrupted `r-bh-1.87.0_1-r43hc72bb7e_0`; conda environments of three round 22 pipelines failed to build (link [to be validated]). Not touched.
 
 ### #276 · 100 green pipelines per engine before 4 January: the pace, and the VPN (steer, 2026-12-27)
 
@@ -3426,7 +3428,13 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Recommendation:** (a), and (b) if round 22 ends after 30 December. *Assumed: steering:* (a).
 - **Update (steer, 2026-12-27 13:35):** the VPN is down, so round 22 has not started. The candidate lists are ready (61 Nextflow, 48 Snakemake) and the launch plans are being written meanwhile. The room for files on `/scratch` is a second limit: #277.
 - **Update (steer, 2026-12-27 20:40):** `login1` answers again. Nextflow is at 67, Snakemake at 55, with part of round 22 still running. Missing: 33 and 45. 61 new Nextflow pipelines are ready to launch; the Snakemake side has 48 new ones and what is left of round 22, so 100 is unlikely there by 4 January.
+- **Update (steer, 2026-12-28 03:30):** Nextflow is at 90 after round 23, with 31 pipelines ready for the last 10. Snakemake is still at 55: the rest of round 22 is not read yet, and 40 new ones are planned for the 45 missing. *Assumed: steering:* the order of the rounds stays, and a search for 25 to 40 more Snakemake pipelines starts now.
+- **Update (steer, 2026-12-28 09:00):** Nextflow 90, Snakemake 60. The cluster is reserved from 1 to 7 January, so nothing can run between 31 December and 4 January: the real deadline is 31 December. Snakemake has 41 new pipelines and about 20 second tries for the 40 missing, so 100 is very unlikely. Nextflow needs 10 more, and its 22 pipelines not launched yet come last, as you asked. **Options:** (a) keep that order; (b) run the Nextflow round before the last Snakemake one (round 27), if it has not started by the evening of 30 December; (c) judge the 100 and 100 on 12 January. **Recommendation:** (b) and (c). *Applied until you answer:* (a), since the order is yours.
 - **Also assumed:** G3 and G4 are drifting for the second review in a row, and the steering rule would pause their tracks. They go on, because you queued these rounds yourself today.
+- **Update (steer, 2026-12-28 16:30):** still 90 and 60. The single modules reached their target (113 and 85). The Mac lost `login1` at about 13:30 and five rounds wait for it, with 67 hours left before the last allowed launch (31 December, 12:00). **What helps most: reconnect the VPN and keep it up.** Meanwhile the rows left are checked and planned without the cluster. *Assumed: steering:* the order stays 24, 28, 27, 29, then 30; option (b) above is still yours to choose.
+- **Update (steer, 2026-12-28 17:05):** `login1` is still out of reach, and the last allowed launch is 67 hours away. All five rounds have a checked plan now; for Nextflow, 19 rows look ready for the 10 missing. **Still what helps most: reconnect the VPN.** Meanwhile one lot scripts the set-up of the rounds. *Assumed: steering:* the order does not change; option (b) is still yours to choose.
+- **Update (steer, 2026-12-28 18:00):** `login1` is still out of reach, with 66 hours left before the last allowed launch. The set-up of the rounds is scripted, not yet tried on the cluster. **Still what helps most: reconnect the VPN.** *Assumed: steering:* the order does not change; option (b) is still yours to choose.
+- **Update (steer, 2026-12-28 18:50):** `login1` is still out of reach, with 65 hours left before the last allowed launch. **This autopilot run is about to stop on its budget (about one more lot). What helps most, in this order: reconnect the VPN, then start a new run with a new budget;** without both, no round starts before 31 December, 12:00. Round 24 is first in the queue. 35 red Snakemake pipelines and 16 red Nextflow ones were in no round; two lots now plan them, for after 7 January. *Assumed: steering:* the order does not change; option (b) is still yours to choose.
 - **State:** open.
 
 ### #277 · May the corpus rounds clean up after themselves on `/scratch`? (steer, 2026-12-27)
@@ -3493,3 +3501,40 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **CI on integration PRs:** `lint` (three long lines in `headscript.py` and two tests), `pr-body` and the three security jobs are red on #545 to #549 alike; the promotion to `main` will need them green.
 - **State:** open (nothing to decide now).
 
+### #284 · A 0-byte image in the cache is reused by every later run (lot G3-R23-RUN, 2026-12-28)
+
+- **What:** round 23's `genomeassembler` failed three times in `FLYE_HIFI` with `could not open image`. The SIF of that container under the image cache on `/scratch` is 0 bytes, dated 2026-12-10, so every run that asks for it fails the same way. It was not deleted: deleting on `/scratch` needs your OK.
+- **Options:** (a) let a small lot make the pre-pull treat an empty cached image as absent and pull it again, and delete this one file now; (b) only delete the file; (c) leave it.
+- **Recommendation:** (a). The code part is queued as the proposed lot `G3-EMPTY-IMAGE`; the file waits for your OK.
+- **Update (steer, 2026-12-28 03:30):** the code lot is admitted, *assumed: steering*. The file is not touched: until you answer, the corpus server keeps its current code (the new code would replace the file by itself) and `genomeassembler` is not run again.
+- **State:** open (deletion reserved to you).
+
+### #285 · `/scratch` is 98 % full: your older files may be deleted by the cluster (steer, 2026-12-28)
+
+- **What:** lot G6-PILOT-DEFAULT-TIME read `df` on `login1` on 2026-12-28: `/scratch` is 98 % full for everyone (24 TB free of 1.1 PB). The [cluster's policy](https://wiki.embl.de/cluster/Env) (read 2026-12-25) says that above 75 % it deletes, without warning, what was not accessed for 3 months. Spectio's own files there are recent. Whether a deletion is planned now is **[to be validated]**.
+- **Options:** (a) you check whether something of yours on `/scratch/tweber` is older than 3 months and must be kept, and copy it elsewhere; (b) nothing.
+- **Recommendation:** (a). The autopilot does not look at or move your own data. New runs may also fail if the space runs out; the rounds clean Spectio's files as decided in #277.
+- **State:** open.
+
+### #286 · Round 25 overwrote your `~/.spectio/spectio.toml` on `login1`, now restored; things left on the cluster (lot G3-R25-RUN, 2026-12-28)
+
+- **What:** a `spectio init` run without `SPECTIO_CONFIG` replaced your file of 2026-11-25. It was restored from the `/home` snapshot of 2026-12-28 09:05 and compared byte for byte. The lost connection left the tmux session `spectio-r25` (the module server) running on `login1`, and no clean-up was done.
+- **Options:** (a) the next corpus round stops that session and cleans first; (b) you do it.
+- **Recommendation:** (a), *assumed*.
+- **Update (steer, 2026-12-28 16:30):** (a) is written in round 24's brief, first step. The shared brief now asks every round to set `SPECTIO_CONFIG` before any `spectio` command.
+- **State:** assumed.
+
+### #287 · Central launch of a cluster folder: what the server cannot check (lot G6-RUNNER-PATH, 2026-12-28)
+
+- **What:** the server does not see the folder, and it must not run `nextflow config` on a user's files. So it cannot check the admin's config rules, read an extra `config_file`, or compute the config's defaults for such a launch. A Git location is not concerned.
+- **Options:** (a) refuse the launch (and Resume) while a config rule applies to the compute, refuse `config_file`, and leave the config's defaults to the engine; (b) let the runner resolve the config and send it back, a later lot; (c) launch without checking the rules.
+- **Recommendation:** (a) now, (b) if pilots need rules with cluster folders. *Assumed (a).*
+- **State:** assumed.
+
+
+### #288 · Round 32: may a corpus row set conda pins on the server? (lot G3-RED-SMK-REST, 2026-12-28)
+
+- **What:** seven rows of `tests/pipelines/real/r32/plan.yaml` (mikropml, SpikeFlow, VIPERA, mirflowz, rna-seq-xengsort, rna-seq-kallisto-sleuth, pod5_by_pore) pin a package from the server's side (`CONDARC` or `CONDA_PINNED_PACKAGES`), so their environments solve to other versions. No file of the pipeline changes. That conda honours the pins is [to be validated].
+- **Options:** (a) count such a green and write the pins in its results row; (b) do not count it, and list the pipeline as "needs a change upstream".
+- **Recommendation:** (a): it is an engine-side setting, like `engine_packages`. *Assumed (a).*
+- **State:** assumed.

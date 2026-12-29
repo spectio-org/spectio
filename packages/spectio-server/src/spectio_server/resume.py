@@ -58,7 +58,8 @@ def check_dirs(ctx: Context, row: Row[Any]) -> tuple[int, int]:
 
 def resume_refusal(conn: Connection, row: Row[Any], ctx: Context) -> str | None:
     reason = row_refusal(conn, row)
-    if reason is None:
+    # a runner's launch directory is not on this disk: the runner proves it (`:relaunch`, lease)
+    if reason is None and ctx.remote is None:
         try:
             check_dirs(ctx, row)
         except NotResumable as exc:

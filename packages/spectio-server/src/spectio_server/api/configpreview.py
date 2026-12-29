@@ -10,6 +10,7 @@ layer kept as a path is read by the runner at launch: the preview names it and s
 in the resolved config.
 """
 
+from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Request
@@ -21,6 +22,7 @@ from spectio.environments import Name
 from spectio_server import authz, configeffective
 from spectio_server.api import models
 from spectio_server.api.problems import Invalid
+from spectio_server.api.runner_computes import central
 from spectio_server.api.runs_read import read
 from spectio_server.api.runs_write import (
     LaunchIn,
@@ -134,7 +136,7 @@ def _fixed(engine: str, directory: Any) -> list[dict[str, Any]]:
         }
 
     if engine == "nextflow":
-        return [
+        home = [
             view(
                 "home",
                 "~/.nextflow/config",
@@ -142,7 +144,12 @@ def _fixed(engine: str, directory: Any) -> list[dict[str, Any]]:
                 "your Nextflow config",
                 "read by Nextflow on the cluster; never edited",
                 path="~/.nextflow/config",
-            ),
+            )
+        ]
+        if directory is None:  # only the runner reads the pipeline's own config
+            return home
+        return [
+            *home,
             view(
                 "pipeline",
                 "nextflow.config",
@@ -152,6 +159,8 @@ def _fixed(engine: str, directory: Any) -> list[dict[str, Any]]:
                 text=_shown(directory / "nextflow.config"),
             ),
         ]
+    if directory is None:
+        return []
     default = directory / "profiles" / "default" / "config.yaml"
     if not default.is_file():
         return []
@@ -184,19 +193,25 @@ def _command(engine: str, location: str, profiles: list[str], layers: list[dict[
 @router.post("/launch:config-preview", response_model=models.ConfigPreview)
 def config_preview(body: PreviewIn, request: Request) -> dict[str, Any]:
     """The layers weakest first, what the engine will use, the conflicts and what blocks."""
-    try:
-        resolved = resolve(request.app.state.settings.data_dir, body.pipeline, body.revision)
-    except Invalid as exc:
-        raise exc.under("pipeline") from None
+    # central mode, a path (api §5.2): the folder is the runner's, this server never opens it
+    runner_path = central(request) and body.pipeline.startswith("/")
+    directory: Path | None = None
+    location = str(Path(body.pipeline)) if runner_path else body.pipeline
+    if not runner_path:
+        try:
+            resolved = resolve(request.app.state.settings.data_dir, body.pipeline, body.revision)
+        except Invalid as exc:
+            raise exc.under("pipeline") from None
+        directory, location = resolved.directory, resolved.location
     launch = LaunchIn(
-        workflow=WorkflowIn(location=resolved.location, engine=body.engine),
+        workflow=WorkflowIn(location=location, engine=body.engine),
         profiles=body.profiles,
         execution_profile=body.execution_profile,
         run_settings=body.run_settings,
         config_text=body.config_text,
     )
     chosen = _choose(request, launch)
-    entry = _catalog_entry(request, resolved.location)
+    entry = _catalog_entry(request, location)
     layers = spectio_layers(
         request,
         body.engine,
@@ -206,12 +221,15 @@ def config_preview(body: PreviewIn, request: Request) -> dict[str, Any]:
         body.config_text,
         _resources(launch, chosen),
     )
-    if body.engine == "nextflow":
+    if runner_path:
+        unread = "the folder is read by your runner: its config is not resolved here"
+        found = configeffective.Effective(None, "Spectio", unread)
+    elif body.engine == "nextflow":
         found = configeffective.nextflow(
-            request.app.state.target_engine, resolved.directory, body.profiles, layers
+            request.app.state.target_engine, directory, body.profiles, layers
         )
     else:
-        found = configeffective.snakemake(resolved.directory, layers)
+        found = configeffective.snakemake(directory, layers)
     rules = rules_of(request, chosen.profile.compute, body.engine)
     config = found.config or {}
     violations = configeffective.check(body.engine, config, rules, layers) if found.config else []
@@ -227,7 +245,7 @@ def config_preview(body: PreviewIn, request: Request) -> dict[str, Any]:
                 }
             )
     compute = chosen.profile.compute
-    last = _last_shas(request, resolved.location, body.engine)
+    last = _last_shas(request, location, body.engine)
     origins = {
         "0-spectio": f"Spectio · {compute}",
         "1-engine": f"Engine settings · {compute}",
@@ -237,7 +255,7 @@ def config_preview(body: PreviewIn, request: Request) -> dict[str, Any]:
     blocking = found.config is None and any(r.mode != "free" for r in rules)
     return {
         "engine": body.engine,
-        "layers": _fixed(body.engine, resolved.directory)
+        "layers": _fixed(body.engine, directory)
         + [_layer_view(layer, origins[layer["id"]], last) for layer in layers],
         "summary": configeffective.summary(body.engine, config, rules, layers),
         "conflicts": conflicts,
@@ -248,5 +266,5 @@ def config_preview(body: PreviewIn, request: Request) -> dict[str, Any]:
             "produced_by": found.produced_by,
             "error": found.error,
         },
-        "command": _command(body.engine, resolved.location, body.profiles, layers),
+        "command": _command(body.engine, location, body.profiles, layers),
     }

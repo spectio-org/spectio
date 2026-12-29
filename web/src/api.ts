@@ -54,6 +54,9 @@ export interface Inspected {
   version: string | null;
   engine_version: string | null;
   engine_versions: Partial<Record<Engine, string | null>>;
+  /** api §5.14: when the installed Snakemake does not parse the pipeline, what it needs and, by
+   * compute, the newest version it runs which does (null: none). */
+  engine_proposal?: { needs: string; computes: Record<string, string | null> } | null;
   /** next-wave T4: the engine versions the pipeline declares, as written (`!>=25.04.0`, `>=8.0`). */
   engine_requirement?: string | null;
   /** T1 review §7: the same in words — `!>=25.10.4` reads as "25.10.4 or later"; null with none. */
@@ -1415,7 +1418,7 @@ export interface Compute {
   software: ("conda" | "apptainer")[];
   apptainer_args: string;
   /** next-wave T4: the engine versions offered besides the installed one. */
-  engine_versions?: Partial<Record<Engine, string[]>> | null;
+  engine_versions?: (Partial<Record<Engine, string[]>> & { snakemake_cmds?: Record<string, string> }) | null;
   builtin: boolean;
   usable: boolean;
   unusable_reason: string | null;

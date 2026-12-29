@@ -1403,3 +1403,30 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-27 20:39 lot steer (opus): steer (every 4 lots), cost $1.8549554
 - 2026-12-27 20:50 lot G3-DRIVER-COUNT (refract): done, cost $0.7360281
 - 2026-12-27 20:50 lot G3-R24-PLAN (sonnet): done, cost $1.6624598
+- 2026-12-28 03:27 lot G3-R23-RUN (sonnet): done, cost $2.4915262999999994
+- 2026-12-28 03:27 lot G3-CLASSIFY-KIND (refract): done, cost $0.35120479999999993
+- 2026-12-28 03:32 lot steer (opus): steer (every 4 lots), cost $1.9790903999999998
+- 2026-12-28 08:06 lot G6-PILOT-DEFAULT-TIME (sonnet): done, cost $0.5663509999999999
+- 2026-12-28 08:07 lot G3-R22-READ (sonnet): done, cost $2.6663251999999997
+- 2026-12-28 08:57 lot G3-R26-RUN (sonnet): done, cost $0.9598506
+- 2026-12-28 08:58 lot G3-AGREEMENT-R22 (sonnet): done, cost $1.0772808999999999
+- 2026-12-28 09:03 lot steer (opus): steer (every 4 lots), cost $1.6552766
+- 2026-12-28 15:35 lot G3-R25-RUN (sonnet): done, cost $2.9878313999999992
+- 2026-12-28 15:35 lot G3-EMPTY-IMAGE (refract): done, cost $0.32542509999999997
+- 2026-12-28 16:30 lot G3-SMK-CAND-MORE (sonnet): done, cost $2.1915982
+- 2026-12-28 16:34 lot steer (opus): steer (nothing ready), cost $1.8128893999999995
+- 2026-12-28 16:40 lot G3-SMK-PREFLIGHT (sonnet): done, cost $1.2847684
+- 2026-12-28 16:48 lot G3-R28-PLAN (sonnet): done, cost $2.1319768000000003
+- 2026-12-28 16:54 lot G3-R29-PLAN (sonnet): done, cost $1.2061967000000002
+- 2026-12-28 16:58 lot steer (opus): steer (nothing ready), cost $1.6578137999999998
+- 2026-12-28 17:09 lot G3-ROUNDS-SETUP (sonnet): done, cost $1.9234093
+- 2026-12-28 17:51 lot G6-RUNNER-PATH (sonnet): done, cost $2.4901850000000008
+- 2026-12-28 17:57 lot G3-SMK-VERSION-PROPOSAL (sonnet): done, cost $0.8083492999999998
+- 2026-12-28 18:01 lot steer (opus): steer (nothing ready), cost $1.9765862000000003
+- 2026-12-28 18:12 lot G4-OFFCATALOG-REST (sonnet): done, cost $2.4411606
+- 2026-12-28 18:17 lot G4-SHORT-COMMIT (sonnet): done, cost $0.6565723
+- 2026-12-28 18:43 lot G6-RUNNER-INSPECT (sonnet): done, cost $1.8514683
+- 2026-12-28 18:45 lot G3-CHECK-NOTES-UI (refract→sonnet: vpn down): done, cost $0.2689772
+- 2026-12-28 18:51 lot steer (opus): steer (every 4 lots), cost $2.9872112
+- 2026-12-28 18:56 lot G6-RUNNER-SHEETS (sonnet): done, cost $0.4361995000000001
+- 2026-12-28 19:06 lot G3-RED-SMK-REST (sonnet): done, cost $3.028946

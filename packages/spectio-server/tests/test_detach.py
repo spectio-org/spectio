@@ -96,6 +96,8 @@ def _alive(pid: int) -> bool:
 @pytest.fixture
 def tmux(settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Tmux]:
     """The fake tmux first on PATH, its state in `$TMUX_TMPDIR`; every pane stopped at the end."""
+    if not Path("/proc/self/stat").exists():  # macOS: live panes read as dead, and each one leaked
+        pytest.skip("needs /proc (Linux)")
     state = tmp_path / "tmux"
     state.mkdir()
     bindir = tmp_path / "tmuxbin"

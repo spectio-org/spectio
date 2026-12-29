@@ -57,6 +57,7 @@ These rules hold in every session, without being repeated. The hook and the sett
 - **Context.**
   - Re-read at most 1 or 2 screenshots per lot.
   - Never poll: wait for notifications. One until-loop in the background with a timeout is fine when a stop must be confirmed.
+  - Local load (Thomas, 2026-12-28): one autopilot lot at a time (`--slots 1`); never start colima, docker or kind without asking; at most one local Spectio server and one vite over all sessions, stopped when done; one focused test run at a time, vitest with at most 2 workers. Heavy work goes to the cluster or CI.
   - Keep command output short (`tail`, `grep`).
 - **Cluster (login1)** (Thomas, 2026-12-15). Open only inside a dated `cluster_ok: <from> → <to>` span in `docs/reviews/inbox.md` (now 2026-12-16 → 2027-01-12); outside a span, Thomas's OK on the day. Before each lot, shell checks: login-node load below the threshold, at most 5 Spectio runs and 3 pre-pulls (Thomas, 2026-12-19; was 3 and 2), `/scratch/tweber` only. Heavy batches at night and at weekends. Never touch his own jobs.
 - **`/scratch` files** (Thomas, 2026-12-25). The cluster mails anyone with more than 15 million files on `/scratch`, or 79 TB, every day until it is fixed; above 90 million files or 75 % full for everyone, it deletes what was not accessed for 3 months, without warning ([policy](https://wiki.embl.de/cluster/Env), read 2026-12-25). The number of files is the limit we meet.

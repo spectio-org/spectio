@@ -170,6 +170,12 @@ class ComputeSlurm(BaseModel):
     account: str | None
 
 
+class ComputeEngineVersions(BaseModel):
+    nextflow: list[str] = []
+    snakemake: list[str] = []
+    snakemake_cmds: dict[str, str] = {}  # version -> the command that runs it (api §5.14)
+
+
 class ComputeItem(BaseModel):
     """One compute of `GET /computes` (#408, api §5.13): a built-in or one of the file's;
     `usable: false` with its reason, such as a SLURM one on a local server."""
@@ -182,7 +188,7 @@ class ComputeItem(BaseModel):
     software: list[Literal["conda", "apptainer"]]  # the methods available on this backend
     apptainer_args: str
     # the engine versions offered besides the installed one (next-wave T4); null: none listed
-    engine_versions: dict[Literal["nextflow", "snakemake"], list[str]] | None = None
+    engine_versions: ComputeEngineVersions | None = None
     builtin: bool
     usable: bool
     unusable_reason: str | None

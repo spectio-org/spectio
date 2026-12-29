@@ -2354,3 +2354,39 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Admitted G3-DRIVER-COUNT, G3-R22-READ and G3-AGREEMENT-R22. Round 23 waits for the first; round 22's remaining rows run next to it, and are read before round 25. Five page builds are rejected as already built by the UI redesign session.
 - **Why.** Two drivers on one server do not see each other's runs, which took round 22 over the limit for ten minutes. Snakemake has the larger gap (55 of 100), so its remaining rows keep their slots.
 - **Where.** [Steering review 2026-12-27 20:40](../reviews/steering-2026-12-27-2040.md), inbox #276 and #277.
+
+## 2026-12-28 — Steering 03:30: more Snakemake rows, and a clean-up before the next rounds (assumed: steering)
+
+- **Decided.** Admitted G3-SMK-CAND-MORE (candidates and plan of a round 28) and G3-EMPTY-IMAGE (code only). The reading of round 22 ends with a clean-up of `/scratch`. Rounds run at most 7 pipelines at once. Round 26 stops once Nextflow is at 100. The order of the rounds does not change.
+- **Why.** Nextflow is at 90 with 31 rows ready; Snakemake is at 55 with 40 new rows for 45 missing. The 11.4 million files leave room for the modules or for round 24, not both. Ten runs at once reached the thread limit of `login1`.
+- **Where.** [Steering review 2026-12-28 03:30](../reviews/steering-2026-12-28-0330.md), inbox #276, #277 and #284.
+
+## 2026-12-28 — Steering 09:00: clean between the modules and round 24, and round 30 for the new Snakemake rows (assumed: steering)
+
+- **Decided.** No new lot. G3-R22-LEFT is merged: its clean-up of `/scratch` goes to the end of G3-R25-RUN, its two pipelines to G3-RED-SMK-2. G3-SMK-CAND-MORE plans round 30 instead of 28. The order Thomas set on 2026-12-28 does not change.
+- **Why.** G3-SMK-CAND-MORE and G3-RED-SMK-2 both wrote `tests/pipelines/real/r28/`. A clean-up needs a moment with no run active, and the 11.4 million files leave room for the modules but not for round 24 after them. The cluster is reserved from 1 to 7 January, so a separate cluster lot would cost time the rounds need.
+- **Where.** [Steering review 2026-12-28 09:00](../reviews/steering-2026-12-28-0900.md), inbox #276 and #285.
+
+## 2026-12-28 — Steering 16:30: the plans of the next rounds while the cluster is out of reach (assumed: steering)
+
+- **Decided.** Four lots admitted: G3-SMK-PREFLIGHT, G3-R28-PLAN and G3-R29-PLAN, which need no cluster, and G3-R30-RUN after round 29. Round 24 first reads the last outcomes of round 25, stops its server and cleans `/scratch`. The order Thomas set on 2026-12-28 does not change, and no round waits for the new lots.
+- **Why.** The Mac has had no route to `login1` since about 13:30, so no lot was ready. No run may start after 31 December, 12:00. Round 26 lost most of its rows to launch values, sites and fetches, part of which can be checked before a launch. Rounds 28 and 29 had no plan file.
+- **Where.** [Steering review 2026-12-28 16:30](../reviews/steering-2026-12-28-1630.md), inbox #276 and #286.
+
+## 2026-12-28 — Steering 17:05: script the set-up of the rounds, and two product lots while the cluster is out of reach (assumed: steering)
+
+- **Decided.** Three lots admitted, none needing the cluster: G3-ROUNDS-SETUP (new), G6-RUNNER-PATH and G3-SMK-VERSION-PROPOSAL (proposed earlier). G3-SET-RESOURCES-RESUME is rejected: already built. The order of the rounds does not change, and no round waits for these lots.
+- **Why.** `login1` is still out of reach, so nothing was ready. The five plans hold 29 preparation steps and several server settings written as prose; done by hand, they would take hours from the runs, which must all start before 31 December, 12:00.
+- **Where.** [Steering review 2026-12-28 17:05](../reviews/steering-2026-12-28-1705.md), inbox #276.
+
+## 2026-12-28 — Steering 18:00: a plan for the 12 off-catalog pipelines no round retries, and three product gaps (assumed: steering)
+
+- **Decided.** Four lots admitted, none needing the cluster: G4-OFFCATALOG-REST and G4-SHORT-COMMIT (new), G6-RUNNER-INSPECT and G3-CHECK-NOTES-UI (proposed earlier). The order of the rounds does not change, and no round waits for these lots.
+- **Why.** `login1` is still out of reach, so nothing was ready. Round 28 retries 8 of the 20 red off-catalog pipelines; the other 12 were in no plan, so G4's 100 % could not be reached. A launch from an abbreviated commit fails, as read in the code by G3-ROUNDS-SETUP.
+- **Where.** [Steering review 2026-12-28 18:00](../reviews/steering-2026-12-28-1800.md), inbox #276.
+
+## 2026-12-28 — Steering 18:50: a plan for the 51 red pipelines no round retries, and the run of round 31 (assumed: steering)
+
+- **Decided.** Four lots admitted: G6-RUNNER-SHEETS (proposed earlier), G3-RED-SMK-REST and G3-R33-PLAN (new, plans of rounds 32 and 33), and G4-R31-RUN (proposed earlier, needs the cluster). The order of the rounds does not change: 24, 28, 27, 29, 30, then 31; rounds 32 and 33 come after 7 January.
+- **Why.** `login1` is still out of reach, so nothing was ready. 35 red Snakemake pipelines and 16 red Nextflow ones were in no plan, so 100 green pipelines per engine had few candidates left after round 30. Round 31 had a plan and no lot to run it.
+- **Where.** [Steering review 2026-12-28 18:50](../reviews/steering-2026-12-28-1850.md), inbox #276.

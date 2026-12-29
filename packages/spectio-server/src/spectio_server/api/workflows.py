@@ -32,6 +32,7 @@ import threading
 import time
 from collections import OrderedDict
 from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -44,8 +45,14 @@ from spectio import check as pipeline_check
 from spectio import envfile, gitfetch, locations
 from spectio.config import Settings
 from spectio.environments import PROFILE
-from spectio.gitfetch import GIT_TIMEOUT_S, OutputTooLarge, run_capped
-from spectio.runner.engines import EngineError, check_engine
+from spectio.gitfetch import GIT_TIMEOUT_S, OutputTooLarge
+from spectio.gitfetch import head_commit as head_commit  # re-exported: launch and Resume
+from spectio.runner.engines import (
+    EngineError,
+    check_engine,
+    propose_engine_version,
+    snakemake_needs,
+)
 from spectio.runner.rundir import MAIN_SCRIPT, private_dir
 from spectio_server.api import git_guard
 from spectio_server.api.inputs import detect as detect_inputs
@@ -66,6 +73,7 @@ VERSIONS_TTL_S = 300.0  # how long the engines' versions are kept (FU-P3-109)
 VERSIONS_FAILED_TTL_S = 10.0  # the same, when an engine was not found (CR-P3FU109-03)
 MAX_LOCATION = locations.MAX_LOCATION
 COMMIT = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+SHORT_COMMIT = re.compile(r"[0-9a-f]{7,39}")  # an abbreviation, as a web page shows it
 # What a fetch failure says when the revision, not the repository, is wrong.
 NO_REVISION = re.compile(r"Remote branch .* not found|couldn't find remote ref|not our ref", re.I)
 ENTRY_FILES: dict[str, tuple[str, ...]] = {
@@ -194,51 +202,6 @@ def local_dir(location: str) -> Path:
     return directory
 
 
-# What would make `git status` run a command or fetch from a remote, in a repository's own config
-_UNSAFE_CONFIG = r"^(filter\.|protocol\.|extensions\.partialclone|remote\..*\.promisor)"
-COMMIT_TIMEOUT_S = 30
-MAX_GIT_LISTING = 16 * 1048576
-
-
-def head_commit(directory: Path, *, clean: bool) -> str | None:
-    """The commit checked out in `directory`, the top of a Git work tree, or None: never an
-    error, so that it never fails a launch. With `clean` (a local directory), also None unless
-    nothing is uncommitted. A local repository is somebody's own: its config must run no command
-    here (no fsmonitor, no hook, no filter) and reach no remote; submodules, and files Git is
-    told not to look at, cannot be vouched for, so they give None too."""
-
-    def git(*args: str) -> subprocess.CompletedProcess[str]:
-        argv = ["git", "-c", "protocol.allow=never", "-c", "core.fsmonitor=false"]
-        argv += ["-c", f"core.hooksPath={os.devnull}", "--no-optional-locks", "-C", str(directory)]
-        return run_capped([*argv, *args], _git_env(True), COMMIT_TIMEOUT_S, MAX_GIT_LISTING)
-
-    try:
-        head = git("rev-parse", "--show-toplevel", "HEAD")
-        lines = head.stdout.splitlines()
-        if head.returncode != 0 or len(lines) != 2 or not COMMIT.fullmatch(lines[1]):
-            return None
-        if not os.path.samefile(lines[0], directory):  # a directory inside another work tree
-            return None
-        if not clean:
-            return lines[1]
-        config = git("config", "--show-scope", "--name-only", "--get-regexp", _UNSAFE_CONFIG)
-        # exit 1: no such key; "command" is our own `-c`, the rest is the repository's
-        if config.returncode not in (0, 1) or any(
-            not line.startswith("command\t") for line in config.stdout.splitlines()
-        ):
-            return None
-        index = git("ls-files", "--stage", "-v", "-z")
-        entries = index.stdout.split("\0")[:-1]
-        if index.returncode != 0 or not all(
-            e.startswith("H ") and not e.startswith("H 160000 ") for e in entries
-        ):
-            return None
-        status = git("status", "--porcelain", "-z", "--untracked-files=all")
-        return lines[1] if status.returncode == 0 and not status.stdout else None
-    except (OSError, ValueError, OutputTooLarge):
-        return None
-
-
 def _git_env(isolated: bool) -> dict[str, str]:
     # a proxy resolves the host itself: the guard's pin would not hold
     return gitfetch.git_env(isolated, drop_proxy=git_guard.GUARD is not None)
@@ -330,6 +293,32 @@ def _submodules(directory: Path) -> None:
         raise NotFetched(exc.field, exc.message) from None
 
 
+def _full_commit(into: Path, url: str, short: str, pins: list[str], *, isolated: bool) -> str:
+    """The one commit of `url` that `short` abbreviates. No server resolves an abbreviation, so
+    the history is cloned into `into`, without files (`--filter=blob:none`; a server with no
+    filter sends them all, and git only warns). The clone is then read with no transport."""
+    _git(
+        *pins,
+        "clone",
+        "--filter=blob:none",
+        "--no-checkout",
+        "--",
+        url,
+        str(into),
+        isolated=isolated,
+    )
+    argv = ["git", "-c", "protocol.allow=never", "-C", str(into)]
+    argv += ["rev-parse", "--verify", "--quiet", f"{short}^{{commit}}"]
+    out = run_git(argv, isolated=isolated, max_out=4096)
+    found = out.stdout.strip()
+    if out.returncode != 0 or not COMMIT.fullmatch(found):
+        raise NotFetched(
+            "revision",
+            f"{short} names no branch, no tag and no single commit: give the full commit",
+        )
+    return found
+
+
 def fetch(data_dir: Path, url: str, parts: tuple[str, ...], revision: str) -> Path:
     """`<data dir>/pipelines/<parts…>/<revision>`, fetched once: into a temporary name, then
     renamed, so that a fetch cut short is never taken for a whole one. The submodules are
@@ -355,23 +344,31 @@ def fetch(data_dir: Path, url: str, parts: tuple[str, ...], revision: str) -> Pa
         return target
     pins = _pins(url)  # central mode: checked before any git call (git_guard)
     tmp = parent / f".{target.name}.{secrets.token_hex(6)}"
+    scan = parent / f".{target.name}.{secrets.token_hex(6)}"  # an abbreviation's history
     try:
-        if COMMIT.fullmatch(revision):
-            isolated = git_guard.GUARD is not None
-            gitfetch.fetch_commit(_git, tmp, url, revision, pins, isolated=isolated)
-        else:
-            _git(
-                *pins,
-                "clone",
-                "--depth",
-                "1",
-                "--branch",
-                revision,
-                "--",
-                url,
-                str(tmp),
-                isolated=git_guard.GUARD is not None,
-            )
+        isolated = git_guard.GUARD is not None
+        commit = revision if COMMIT.fullmatch(revision) else None
+        if commit is None:
+            try:
+                _git(
+                    *pins,
+                    "clone",
+                    "--depth",
+                    "1",
+                    "--branch",
+                    revision,
+                    "--",
+                    url,
+                    str(tmp),
+                    isolated=isolated,
+                )
+            except NotFetched as exc:
+                if exc.errors[0]["field"] != "revision" or not SHORT_COMMIT.fullmatch(revision):
+                    raise
+                shutil.rmtree(tmp, ignore_errors=True)
+                commit = _full_commit(scan, url, revision, pins, isolated=isolated)
+        if commit is not None:
+            gitfetch.fetch_commit(_git, tmp, url, commit, pins, isolated=isolated)
         _submodules(tmp)
         try:
             tmp.rename(target)
@@ -380,6 +377,7 @@ def fetch(data_dir: Path, url: str, parts: tuple[str, ...], revision: str) -> Pa
                 raise
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+        shutil.rmtree(scan, ignore_errors=True)
     return target
 
 
@@ -805,6 +803,29 @@ def check_of(root: Path, engine_version: str | None) -> dict[str, Any] | None:
     return report
 
 
+def engine_proposal(request: Request, root: Path) -> dict[str, Any] | None:
+    """Inspect's `engine_proposal` (api §5.14): when the installed Snakemake does not parse the
+    pipeline, what it needs and, for each usable compute, the newest version that compute runs
+    which does (null: it runs none). None when the installed one parses it, or is unknown."""
+    from spectio_server.api.computes import computes_view  # computes imports this module
+
+    installed = request.app.state.engine_versions().get("snakemake")
+    needs = _optional(snakemake_needs, root)
+    if installed is None or needs is None or needs.parses(installed):
+        return None
+    try:
+        entries = computes_view(request)[1]
+    except Problem:  # the computes are unreachable: advice only, never a refusal
+        return None
+    found: dict[str, str | None] = {}
+    for compute, _, usable, _ in entries:
+        if usable:
+            versions = compute.engine_versions
+            runs = list(versions.snakemake_cmds) if versions else []
+            found[compute.name] = propose_engine_version(root, installed, runs)
+    return {"needs": needs.words(), "computes": found}
+
+
 def readme_of(root: Path) -> str | None:
     """The pipeline's README at its root, as text, when it is at most MAX_README bytes."""
     for name in README_NAMES:
@@ -1070,7 +1091,9 @@ class EngineVersions:
         return dict(kept[1]) if kept else dict.fromkeys(ENTRY_FILES)
 
 
-def _params(request: Request, resolved: Resolved, engine: str | None, rel: str) -> Any:
+def _params(
+    request: Request, resolved: Resolved, engine: str | None, rel: str, central: bool
+) -> Any:
     """Inspect's `params_file` (api §5.6): every top-level key of the file in `values`, or
     `values: null` and an `error` in words whatever went wrong, never a refusal; and what in it,
     or the file itself, loads code (SEC-PRE-FU87-01)."""
@@ -1084,16 +1107,19 @@ def _params(request: Request, resolved: Resolved, engine: str | None, rel: str) 
     except ValueError as exc:
         error = envfile._clean(str(exc))  # at most 200 characters, no control one
     local = resolved.source == "local"
-    file = str(resolved.directory / rel)
+    # `location` is the directory, or the runner's folder of which `directory` is a copy
+    file = f"{resolved.location}/{rel}" if local else str(resolved.directory / rel)
 
     def flagged() -> list[dict[str, Any]]:
-        found = code_loading(resolved.location, local, values or {}, engine or "", [])
+        found = code_loading(
+            resolved.location, local, values or {}, engine or "", [], stat=not central
+        )
         if local:
             found.append(
                 {
                     "field": "params_file",
                     "value": file,
-                    "writable_by_others": writable_by_others(file),
+                    "writable_by_others": not central and writable_by_others(file),
                 }
             )
         return found
@@ -1145,29 +1171,91 @@ def inspect(
     if params_file is not None:  # before anything is fetched (SEC-PRE-FU87-04)
         with _as_invalid("params_file"):
             locations.check_params_file(params_file)
-    resolved = resolve(settings.data_dir, location, revision)
+    # these two import this module
+    from spectio_server.api import remote_pipeline
+    from spectio_server.api.runner_computes import central
+
+    remote = central(request)
+    runner_path = remote and location.startswith("/")
+    source: AbstractContextManager[tuple[Resolved, str | None]]
+    if runner_path:  # api §5.2: the caller's runner reads the folder, this server never
+        if len(location) > MAX_LOCATION:
+            raise Invalid("location", f"longer than {MAX_LOCATION} characters")
+        refuse_control("location", location)
+        source = remote_pipeline.fetched(
+            request.app,
+            request.state.principal.id,
+            str(Path(location)),
+            {"params_file": params_file},
+            "location",
+        )
+    else:
+        source = nullcontext((resolve(settings.data_dir, location, revision), None))
+    with source as (resolved, _):
+        return _inspected(
+            request,
+            resolved,
+            location,
+            params_file,
+            config_file,
+            engine,
+            chosen,
+            catalog,
+            central=remote,
+            runner_path=runner_path,
+        )
+
+
+def _inspected(
+    request: Request,
+    resolved: Resolved,
+    location: str,
+    params_file: str | None,
+    config_file: str | None,
+    engine: str | None,
+    chosen: list[str],
+    catalog: str | None,
+    *,
+    central: bool,
+    runner_path: bool,
+) -> dict[str, Any]:
+    """Inspect's answer for a checked location. `runner_path`: `resolved.directory` holds only
+    the files a launch reads, so no engine runs on it and nothing is judged from the whole tree."""
     found = inspect_dir(
         resolved.directory,
         resolved.default_name,
         git_name=resolved.git_name,
         revision=resolved.revision,
     )
-    params = None if params_file is None else _params(request, resolved, found.engine, params_file)
+    params = (
+        None
+        if params_file is None
+        else _params(request, resolved, found.engine, params_file, central)
+    )
     # defaults imports targets, which imports this module
-    from spectio_server.defaults import effective_defaults
+    from spectio_server.defaults import declared_defaults, effective_defaults
 
     file_values = None if params is None else params.get("values")
-    defaults, complete = effective_defaults(
-        resolved.directory,
-        request.app.state.target_engine,
-        found.engine,
-        chosen,
-        found.schema,
-        file_values if isinstance(file_values, dict) else None,
-    )
+    if not isinstance(file_values, dict):
+        file_values = None
+    if runner_path:  # no `nextflow config` on a user's files: the sources count as unread
+        defaults, complete = declared_defaults(found.schema, file_values), False
+    else:
+        defaults, complete = effective_defaults(
+            resolved.directory,
+            request.app.state.target_engine,
+            found.engine,
+            chosen,
+            found.schema,
+            file_values,
+        )
     config = None
     if config_file is not None:
-        config = _config_check(request, resolved, config_file, engine or found.engine)
+        if central:  # it would be read from the server's own disk
+            error = "not supported on a central server"
+            config = {"path": config_file, "error": error}
+        else:
+            config = _config_check(request, resolved, config_file, engine or found.engine)
     versions = request.app.state.engine_versions()
     sheets = samplesheets_of(resolved.directory, found.schema, found.engine)
     # inputs K: the catalog entry's descriptor, when the launch comes from one
@@ -1190,6 +1278,10 @@ def inspect(
         "version_source": found.version_source,  # #400
         "engine_version": versions.get(found.engine) if found.engine else None,
         "engine_versions": versions,
+        # a partial copy (`runner_path`) would give wrong advice: none
+        "engine_proposal": engine_proposal(request, resolved.directory)
+        if smk and not runner_path
+        else None,
         # next-wave T4: the versions the pipeline declares it supports, as it writes them
         "engine_requirement": declared,
         # T1 review §7: the same in words — `!>=25.10.4` reads as `25.10.4 or later`
@@ -1206,10 +1298,12 @@ def inspect(
         "readme": readme_of(resolved.directory),
         # inputs K: the main input, its alternatives, references and output, for the cards
         "inputs": detect_inputs(found.schema, found.engine, defaults, sheets, descriptor),
-        "tests": scenarios_of(resolved.directory) if smk else [],
-        "software": software_of(resolved.directory) if smk else None,
+        "tests": scenarios_of(resolved.directory) if smk and not runner_path else [],
+        "software": software_of(resolved.directory) if smk and not runner_path else None,
         # cli §7.5: the static capability report; advice, never a refusal
-        "check": check_of(resolved.directory, versions.get(found.engine) if found.engine else None),
+        "check": None
+        if runner_path
+        else check_of(resolved.directory, versions.get(found.engine) if found.engine else None),
     }
 
 

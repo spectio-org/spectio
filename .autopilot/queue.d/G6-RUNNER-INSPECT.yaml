@@ -1,0 +1,4 @@
+lots:
+  - {id: G6-RUNNER-SHEETS, status: proposed, proposed_by: G6-RUNNER-INSPECT, track: T5, goal: G6, brief: lots/g6-runner-sheets.md, route: sonnet, needs: [], max_usd: 6, max_turns: 100,
+     writes: [packages/spectio/src/spectio/**, packages/spectio-server/src/spectio_server/**, packages/spectio-server/tests/**, docs/specs/api-and-data-model.md],
+     exit_check: "grep -Eq 'def test_.*samplesheet' packages/spectio-server/tests/security/test_runner_path.py && uv run -q --locked pytest -q packages/spectio-server/tests/security/test_runner_path.py"}

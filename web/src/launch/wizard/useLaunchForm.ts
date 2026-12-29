@@ -214,15 +214,27 @@ export function useLaunchForm({
   // entry's pin is preselected when the compute offers it; a mismatch with what the pipeline
   // declares is a warning, not a blocker
   const installedVersion = engine ? (loaded?.engine_versions[engine] ?? null) : null;
-  const computeVersions = (engine && computes.find((c) => c.name === chosen?.compute)?.engine_versions?.[engine]) || [];
+  const listedVersions = computes.find((c) => c.name === chosen?.compute)?.engine_versions;
+  // Snakemake has no version switch: a listed version runs only where the compute names its command
+  const computeVersions = ((engine && listedVersions?.[engine]) || []).filter((v) => engine !== "snakemake" || !!listedVersions?.snakemake_cmds?.[v]);
   const offeredVersions = [...new Set([installedVersion, ...computeVersions].filter((v): v is string => !!v))];
   const entryVersion = fromEntry?.engine_version ?? null;
-  const pinnedVersion = engineVersion ?? (entryVersion && offeredVersions.includes(entryVersion) ? entryVersion : "");
+  // api §5.14: set only when the installed Snakemake does not parse the pipeline
+  const proposal = engine === "snakemake" ? (loaded?.engine_proposal ?? null) : null;
+  const proposed = (chosen && proposal?.computes[chosen.compute]) || null;
+  const pinnedVersion = engineVersion ?? (entryVersion && offeredVersions.includes(entryVersion) ? entryVersion : proposed && offeredVersions.includes(proposed) ? proposed : "");
   const versionNote =
     engineVersion === null && entryVersion && !offeredVersions.includes(entryVersion)
-      ? `The Launchpad pins ${entryVersion}, which this compute does not offer: ${installedVersion ? `${installedVersion}, the installed one,` : "the installed version"} runs.`
+      ? `The Launchpad pins ${entryVersion}, which this compute does not offer: ${proposed ? `${proposed} is proposed instead.` : installedVersion ? `${installedVersion}, the installed one, runs.` : "the installed version runs."}`
+      : proposed && pinnedVersion === proposed
+        ? `Proposed: this pipeline parses on Snakemake ${proposal!.needs} only.`
+        : null;
+  const unparsed = proposal && (pinnedVersion || installedVersion) === installedVersion;
+  const versionWarning = unparsed
+    ? `This pipeline needs Snakemake ${proposal.needs}, ${proposed ? `not ${installedVersion}` : "which this compute does not offer"}.`
+    : engine
+      ? mismatch(loaded?.engine_requirement, pinnedVersion || installedVersion, engine)
       : null;
-  const versionWarning = engine ? mismatch(loaded?.engine_requirement, pinnedVersion || installedVersion, engine) : null;
   /** Why the software of the chosen profile is what it is, when the pipeline declares one. */
   const softwareNote = !declared?.length || !chosen
     ? null

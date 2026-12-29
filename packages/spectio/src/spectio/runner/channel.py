@@ -40,9 +40,10 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from spectio.config import DepictioOpts
-from spectio.runner import browse, depictio, sheetread, wire
+from spectio.runner import browse, depictio, pipeline, sheetread, wire
 from spectio.runner.observed import ObservedRun
-from spectio.runner.rundir import private_dir, read_small, run_paths, write_file
+from spectio.runner.resume import NotResumable, prove
+from spectio.runner.rundir import RUN_ID, private_dir, read_small, run_paths, write_file
 from spectio.runner.types import Command, HeadReport, LaunchRef, SpoolBatch
 
 log = logging.getLogger(__name__)
@@ -302,6 +303,17 @@ def answer_request(
                 raise TypeError("columns")
             found = sheetread.read_sheet(str(args["path"]), allowed, [str(c) for c in columns])
             return {"ok": True, "result": found}
+        if request["op"] == "pipeline":  # a central launch of a folder here (api §5.2)
+            return {"ok": True, "result": pipeline.snapshot(args, allowed_locations)}
+        if request["op"] == "prove":  # Resume: the parent's directories, on this machine
+            ids = [str(args["run_id"]), str(args["parent_run_id"])]
+            if not all(RUN_ID.fullmatch(i) for i in ids):
+                raise Refused("not-allowed")
+            try:
+                device, inode = prove(runs_root, ids[0], ids[1])
+            except NotResumable as exc:
+                return {"ok": False, "error": exc.reason}
+            return {"ok": True, "result": {"device": device, "inode": inode}}
         run_id = str(request["run_id"])
         if request["op"] == "read":
             result = read_confined(
