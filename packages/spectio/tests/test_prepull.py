@@ -58,7 +58,7 @@ def run_prepull(inspect: Path, cache: Path) -> subprocess.CompletedProcess[str]:
 
 
 def entries(cache: Path) -> list[Path]:
-    """What the cache holds, but for its hidden entries (the pull slots' locks, the touch files of `.used`)."""
+    """What the cache holds, but for its hidden entries (pull slots' locks, `.used` touch files)."""
     return [e for e in cache.iterdir() if e.name not in (".locks", ".used")]
 
 

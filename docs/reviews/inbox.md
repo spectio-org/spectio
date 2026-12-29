@@ -3538,3 +3538,11 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Options:** (a) count such a green and write the pins in its results row; (b) do not count it, and list the pipeline as "needs a change upstream".
 - **Recommendation:** (a): it is an engine-side setting, like `engine_packages`. *Assumed (a).*
 - **State:** assumed.
+
+### #289 · CI on integration: two red checks need an exception only you can give (UI redesign session, 2026-12-29)
+
+- **Fixed:** `lint` (three long lines and one in a docstring), `pr-body` (the bodies of #545 to #550 did not follow the template; from this PR on they do), the semgrep finding in `runner/prepull.py` (a false positive; the path is now quoted where it is read), zizmor on `milestone.yml` (same reviewed reason as `ci.yml`), and in the dependency audit `vite` 7.3.8, `parse5` 8.1.1, `semver` 6.3.2 (the obsolete picomatch exception is removed).
+- **Still red, reserved to you** (security posture, triage-policy), both needed green before a promotion to `main`:
+  1. **SAST:** two findings in `spikes/ood-batch-connect/*standin.py`, which run a command through `bash -c` on purpose and are never packaged. (a) add `--exclude spikes` to the semgrep line of `tools/ci/security.sh`; (b) delete the two stand-ins, the spike's note staying in `docs/research/`; (c) rewrite them. **Recommendation:** (a).
+  2. **Dependency audit:** `docutils` 0.22.4 (GHSA-c3cf-rq9c-2hg9, GHSA-v94f-35v7-v735), in the Snakemake plugin's `uv.lock`, comes only from the dev dependency `snakemake==9.27.1`, which requires `docutils<0.23`; the fix is 0.23.1. (a) an `osv-scanner.toml` beside that lockfile, two entries with `ignoreUntil = 2027-02-28`; (b) move the Snakemake pin, which is more work and changes what is tested. **Recommendation:** (a).
+- **State:** open (waiting for you).

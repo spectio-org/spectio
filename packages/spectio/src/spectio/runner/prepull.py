@@ -346,14 +346,14 @@ NODE_TMP = "/tmp"  # noqa: S108 - a compute node's own disk; SPECTIO_PULL_NODE_T
 
 
 def _in_node_tmp(command: str, node_tmp: str) -> str:
-    """`command` (shell text) run with `$TMPDIR` a fresh directory under `node_tmp`, removed when
-    the job ends, killed by its time limit included (SLURM's SIGTERM). A node whose `node_tmp`
-    cannot be written to keeps the job's own `$TMPDIR`. The default `$TMPDIR` of the job is
-    on the shared `/scratch` there (login1, 2026-12-18), where layers and squashfs files are
-    written over the network."""
-    if not node_tmp:
+    """`command` (shell text) run with `$TMPDIR` a fresh directory under `node_tmp` (a shell word,
+    already quoted), removed when the job ends, killed by its time limit included (SLURM's SIGTERM).
+    A node whose `node_tmp` cannot be written to keeps the job's own `$TMPDIR`. The default
+    `$TMPDIR` of the job is on the shared `/scratch` there (login1, 2026-12-18), where layers and
+    squashfs files are written over the network."""
+    if node_tmp == shlex.quote(""):
         return command
-    made = f"d=$(mktemp -d {shlex.quote(node_tmp.rstrip('/'))}/spectio-pull.XXXXXX 2>/dev/null)"
+    made = f"d=$(mktemp -d {node_tmp}/spectio-pull.XXXXXX 2>/dev/null)"
     return (
         f"{made} || exec {command}; trap 'rm -rf \"$d\"' EXIT; trap 'exit 143' TERM INT; "
         f'TMPDIR="$d" {command}; exit $?'
@@ -457,7 +457,7 @@ def pull_job(sbatch: str, name: str, out: Path, options: Sequence[str], args: Se
     numorph_analyze killed under 8G)."""
     wrapped = _in_node_tmp(
         shlex.join([sys.executable, "-m", "spectio.runner.prepull", *args]),
-        os.environ.get("SPECTIO_PULL_NODE_TMP", NODE_TMP),
+        shlex.quote(os.environ.get("SPECTIO_PULL_NODE_TMP", NODE_TMP).rstrip("/")),
     )
     ident = out.with_name(out.name + ".jobid")  # `--parsable` prints the job ID once, on submit
     # mksquashfs takes 25% of the node's memory for its caches (`-mem-percent`, squashfs-tools
