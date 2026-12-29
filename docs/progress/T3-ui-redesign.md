@@ -59,3 +59,8 @@ One row per §4.x page of ui-spec §4; "yes" means built from a chosen board —
     - 4.13 — 4 grids use AG Grid; 15 plain `<table>` elements and 6 Mantine `Table` uses do not (the list is in [UI pages](../plans/ui-pages.md), section "Tables not in AG Grid"); the conversion waits for the 4.13 milestone or a board.
     - 4.14 — `ux-reviewer` once, with Run detail.
 - Picks open (Thomas chooses): 4.3 Runs (#180), 4.12 Performance (#194), 4.15 Target (#195); boards A and B are drawn for each. Order of the next boards to draw (6 or fewer a week, Thomas chooses): 4.9 Administration, 4.8 Environments (decide the owner first), 4.10 Profile.
+
+## RQ-1: the parameters a run used (2026-12-29)
+
+- The Parameters tab of a Snakemake run shows the configuration Snakemake used, not only what the launch form changed; with none recorded it says why. Built and covered by focused tests with a local Snakemake 9.27.1; not yet seen on a cluster run.
+- Measured on the 2026-12-29 snapshot with `coverage.py`: Snakemake parameters 4 of 68. Run on the snapshot's text copy, the merge of the files would fill 53 of 68; the other 15 have a computed or conditional `configfile:` or include.
