@@ -426,6 +426,11 @@ export interface RunDetail extends Run {
   /** The run's last gate (T12); null when it met none. Absent from a server without gates. */
   gate?: { id: string; title: string; state: GateState; verdict: GateVerdict | null; justification: string | null } | null;
   params: { [key: string]: Json };
+  /** The configuration the run used (ui-spec §4.4): the engine's own, or merged from its files at an
+   * index rebuild; a key `origins` does not name comes from the pipeline. Absent from an older server. */
+  params_resolved?: { source: "engine" | "files"; values: { [key: string]: Json }; origins: { [key: string]: "launch" | "config_file" } } | null;
+  /** Why there is no `params_resolved`. */
+  params_reason?: string | null;
   /** Records of other tools, `<source>:<type>/<id>` (api §7): the caller's word, no proof. `url` comes from
    * the instance's configuration, null when it has none. Absent from an older server. */
   external_refs?: { ref: string; role: LinkRole | null; name: string | null; url: string | null }[];

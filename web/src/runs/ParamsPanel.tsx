@@ -15,6 +15,8 @@ import "./params.css";
 // first, their default beside them, struck. "Changed only" (a switch, on by default when anything
 // changed) hides the defaults. Values are typed: on/off chips, an enum as a chip, a path in mono
 // with Copy, a number right-aligned. A value no field holds goes to "Not in the schema".
+// The values are those the run used (`params_resolved`), the ones changed at launch first; when
+// none was recorded, those set at launch, and the reason.
 
 export type ParamKind = "boolean" | "number" | "enum" | "path" | "text" | "json" | "unset";
 
@@ -27,6 +29,8 @@ export interface ParamRow {
   changed: boolean;
   /** The effective default; absent when the field has none, or the schema does not know it. */
   default?: unknown;
+  /** A used value that the run's `--configfile` set, not the launch form. */
+  fromFile?: boolean;
 }
 
 export interface ParamGroup {
@@ -58,26 +62,48 @@ export function paramKind(value: unknown, field?: Pick<Field, "type" | "format">
   return "json";
 }
 
+const isMap = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
+/** The values of `value` under `path` that no field of `fields` holds, by dotted key. */
+function unheld(value: unknown, path: string[], fields: Set<string>): [string, unknown][] {
+  const key = path.join(".");
+  if (fields.has(key)) return [];
+  const prefix = `${key}.`;
+  if (![...fields].some((f) => f.startsWith(prefix)) || !isMap(value)) return [[key, value]];
+  return Object.entries(value).flatMap(([k, v]) => unheld(v, [...path, k], fields));
+}
+
 /** The run's parameters in the schema's groups (Launch's sections), changed values first in each.
- * A value no field holds goes to "Not in the schema"; without a schema, one group of every value
- * set at launch, where nothing is called changed or a default. */
-export function paramGroups(params: RunDetail["params"], sections: Section[], defaults?: Inspected["defaults"]): ParamGroup[] {
-  const set = Object.entries(params).map(([key, value]): ParamRow => ({ key, value, kind: paramKind(value), changed: false }));
-  if (!sections.length) return set.length ? [{ id: "set", title: "Parameters", icon: "sliders", rows: set, outside: true }] : [];
+ * A value no field holds goes to "Not in the schema"; without a schema, one group of every value.
+ * `params` are those set at launch; `used`, when recorded, the whole configuration the run used. */
+export function paramGroups(params: RunDetail["params"], sections: Section[], defaults?: Inspected["defaults"], used?: RunDetail["params_resolved"]): ParamGroup[] {
+  const values: Record<string, unknown> = used?.values ?? params;
+  const fromFile = (key: string) => (used?.origins[key.split(".")[0]] === "config_file" ? { fromFile: true } : {});
+  const first = (rows: ParamRow[]) => [...rows.filter((r) => r.changed), ...rows.filter((r) => !r.changed)];
+  // without a field, nothing is a default: "changed" is only what was set at launch among the used
+  const loose = (key: string, value: unknown): ParamRow => ({ key, value, kind: paramKind(value), changed: !!used && valueAt(params, key.split(".")) !== undefined, ...fromFile(key) });
+  const all = first(Object.entries(values).map(([key, value]) => loose(key, value)));
+  if (!sections.length) return all.length ? [{ id: "set", title: "Parameters", icon: "sliders", rows: all, outside: true }] : [];
+  const fields = new Set(sections.flatMap((s) => s.fields.map((f) => f.path.join("."))));
   const held = new Set(sections.flatMap((s) => s.fields.map((f) => f.path[0])));
   const groups: ParamGroup[] = sections.map((section, i) => {
     const rows = section.fields.map((field): ParamRow => {
-      const value = valueAt(params, field.path);
+      const set = valueAt(params, field.path);
+      const value = used ? (valueAt(values, field.path) ?? set) : set;
       const fallback = effectiveDefault(field, defaults);
-      const changed = value !== undefined && !same(value, fallback?.value);
+      const changed = set !== undefined && !same(set, fallback?.value);
       const shown = value === undefined ? fallback?.value : value;
-      return { key: field.key, value: shown, kind: paramKind(shown, field), changed, ...(fallback ? { default: fallback.value } : {}) };
+      return { key: field.key, value: shown, kind: paramKind(shown, field), changed, ...(fallback ? { default: fallback.value } : {}), ...(value === undefined ? {} : fromFile(field.key)) };
     });
-    return { id: `g${i}`, title: section.title, icon: groupIcon(section.icon), rows: [...rows.filter((r) => r.changed), ...rows.filter((r) => !r.changed)] };
+    return { id: `g${i}`, title: section.title, icon: groupIcon(section.icon), rows: first(rows) };
   });
-  const outside = set.filter((row) => !held.has(row.key));
+  const outside = first(
+    Object.entries(values).flatMap(([key, value]) => {
+      if (!held.has(key)) return [loose(key, value)];
+      return used ? unheld(value, [key], fields).map(([k, v]) => loose(k, v)) : [];
+    }),
+  );
   if (outside.length) groups.push({ id: "outside", title: NOT_IN_SCHEMA, icon: "alert", rows: outside, outside: true });
   return groups;
 }
@@ -96,7 +122,6 @@ function yamlScalar(value: unknown): string {
   const plain = PLAIN_TEXT.test(value) && !value.endsWith(" ") && !YAML_WORDS.test(value) && !NUMBERISH.test(value);
   return plain ? value : JSON.stringify(value); // a JSON string is a YAML double-quoted scalar
 }
-const isMap = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const empty = (v: unknown) => (Array.isArray(v) ? v.length === 0 : isMap(v) && Object.keys(v).length === 0);
 
 function yamlLines(value: unknown, pad: string): string[] {
@@ -130,7 +155,7 @@ function Value({ row }: { row: ParamRow }) {
 
 /** A changed value's default, struck: "default 5", "default off", "no default". */
 function Default({ row }: { row: ParamRow }) {
-  if (!row.changed) return null;
+  if (!row.changed) return row.fromFile ? <span className="sp-muted">from a config file</span> : null;
   if (row.default === undefined || row.default === null || row.default === "") return <span className="sp-muted">no default</span>;
   return (
     <>
@@ -164,7 +189,7 @@ function ParamRows({ rows, schema }: { rows: ParamRow[]; schema: boolean }) {
 
 /** One group, a folding section: its icon, title and "n changed"; open by default when it holds a
  * change, or while filtering. */
-function Group({ group, open, onToggle, schema }: { group: ParamGroup; open: boolean; onToggle: () => void; schema: boolean }) {
+function Group({ group, open, onToggle, schema, used }: { group: ParamGroup; open: boolean; onToggle: () => void; schema: boolean; used: boolean }) {
   const id = useId();
   const changed = group.rows.filter((r) => r.changed).length;
   const rest = group.rows.length - changed;
@@ -178,11 +203,11 @@ function Group({ group, open, onToggle, schema }: { group: ParamGroup; open: boo
           </span>{" "}
           <span className="sp-prm-count">
             {group.outside ? (
-              `${rest} set at launch`
+              used ? plural(group.rows.length, "value", "values") : `${rest} set at launch`
             ) : (
               <>
                 {changed > 0 ? <Tag tone="brand">{changed} changed</Tag> : <span>0 changed</span>}
-                {rest > 0 && <span>{plural(rest, "default", "defaults")}</span>}
+                {rest > 0 && <span>{used ? plural(rest, "other", "others") : plural(rest, "default", "defaults")}</span>}
               </>
             )}
           </span>
@@ -202,14 +227,15 @@ function Group({ group, open, onToggle, schema }: { group: ParamGroup; open: boo
 function Copies({ run }: { run: RunDetail }) {
   const [said, copy] = useCopyStatus();
   const snake = run.workflow.engine === "snakemake";
+  const values = run.params_resolved?.values ?? run.params;
   const json = snake ? "config.json" : "params.json";
   const yaml = snake ? "--configfile YAML" : "-params-file YAML";
   return (
     <span className="sp-actions">
-      <Button variant="default" size="xs" leftSection={<Icon name="copy" size="button" />} onClick={() => copy({ label: json, what: `the parameters as ${json}`, text: paramsJson(run.params) })}>
+      <Button variant="default" size="xs" leftSection={<Icon name="copy" size="button" />} onClick={() => copy({ label: json, what: `the parameters as ${json}`, text: paramsJson(values) })}>
         Copy as {json}
       </Button>
-      <Button variant="default" size="xs" leftSection={<Icon name="copy" size="button" />} onClick={() => copy({ label: yaml, what: `the parameters as ${yaml}`, text: paramsYaml(run.params) })}>
+      <Button variant="default" size="xs" leftSection={<Icon name="copy" size="button" />} onClick={() => copy({ label: yaml, what: `the parameters as ${yaml}`, text: paramsYaml(values) })}>
         Copy as {yaml}
       </Button>
       <span role="status" className="sp-muted">
@@ -226,14 +252,29 @@ export function ParamsView({ run, sections, defaults }: { run: RunDetail; sectio
   const [query, setQuery] = useState("");
   const [changedOnly, setChangedOnly] = useState<boolean | null>(null);
   const [opened, setOpened] = useState<Record<string, boolean>>({});
-  const groups = paramGroups(run.params, sections, defaults);
-  if (groups.length === 0) return <EmptyState icon="sliders">No parameters were set at launch.</EmptyState>;
+  const resolved = run.params_resolved;
+  const used = !!resolved;
+  const groups = paramGroups(run.params, sections, defaults, resolved);
+  const note =
+    resolved?.source === "files"
+      ? "Merged from the run's config files when the index was rebuilt: what the Snakefile changes in code is not included."
+      : used
+        ? null
+        : run.params_reason;
+  if (groups.length === 0)
+    return (
+      <EmptyState icon="sliders">
+        {used ? "The run used no parameter." : "No parameters were set at launch."} {note}
+      </EmptyState>
+    );
 
   const schema = sections.length > 0;
   const rows = groups.flatMap((g) => g.rows);
   const changed = rows.filter((r) => r.changed).length;
-  const outside = groups.find((g) => g.outside && schema)?.rows.length ?? 0;
-  const defaultsCount = rows.length - changed - outside;
+  const outsideRows = groups.find((g) => g.outside && schema)?.rows ?? [];
+  const outside = outsideRows.length;
+  const defaultsCount = rows.length - changed - outsideRows.filter((r) => !r.changed).length;
+  const others = (n: number) => (used ? plural(n, "other value", "other values") : plural(n, "default", "defaults"));
   const onlyChanged = schema && (changedOnly ?? changed > 0);
   const needle = query.trim().toLowerCase();
   const shown = groups
@@ -244,8 +285,10 @@ export function ParamsView({ run, sections, defaults }: { run: RunDetail; sectio
   const meta = needle
     ? `${count} of ${rows.length}`
     : !schema
-      ? `${rows.length} set at launch`
-      : [`${changed} changed`, outside ? `${outside} not in the schema` : null, `${plural(defaultsCount, "default", "defaults")}${onlyChanged ? " hidden" : ""}`].filter(Boolean).join(" · ");
+      ? used
+        ? `${plural(rows.length, "value", "values")} used · ${changed} set at launch`
+        : `${rows.length} set at launch`
+      : [`${changed} changed`, outside ? `${outside} not in the schema` : null, `${others(defaultsCount)}${onlyChanged ? " hidden" : ""}`].filter(Boolean).join(" · ");
   const isOpen = (g: ParamGroup) => opened[g.id] ?? (!!needle || onlyChanged || !schema || g.outside || g.rows.some((r) => r.changed));
 
   return (
@@ -271,17 +314,18 @@ export function ParamsView({ run, sections, defaults }: { run: RunDetail; sectio
           </span>
           <span className="sp-muted">{meta}</span>
         </header>
+        {note && <p className="sp-prm-hidden sp-muted">{note}</p>}
         {shown.length === 0 ? (
-          <EmptyState icon="search">{needle ? "No parameter matches this filter." : "Nothing changed: every value is the pipeline's default."}</EmptyState>
+          <EmptyState icon="search">{needle ? "No parameter matches this filter." : used ? "Nothing was changed at launch." : "Nothing changed: every value is the pipeline's default."}</EmptyState>
         ) : schema ? (
-          shown.map((g) => <Group key={g.id} group={g} schema open={isOpen(g)} onToggle={() => setOpened({ ...opened, [g.id]: !isOpen(g) })} />)
+          shown.map((g) => <Group key={g.id} group={g} used={used} schema open={isOpen(g)} onToggle={() => setOpened({ ...opened, [g.id]: !isOpen(g) })} />)
         ) : (
           <ParamRows rows={shown[0].rows} schema={false} />
         )}
         {onlyChanged && !needle && hiddenGroups + defaultsCount > 0 && (
           <p className="sp-prm-hidden sp-muted">
             {hiddenGroups > 0 ? `${plural(hiddenGroups, "group", "groups")} with nothing changed and ` : ""}
-            {plural(defaultsCount, "default", "defaults")} are hidden.{" "}
+            {others(defaultsCount)} are hidden.{" "}
             <button type="button" className="sp-link-button" onClick={() => setChangedOnly(false)}>
               Show all
             </button>

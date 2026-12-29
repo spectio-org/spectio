@@ -120,3 +120,36 @@ test("a Snakemake run copies as config.json and --configfile YAML", () => {
   expect(screen.getByRole("button", { name: "Copy as --configfile YAML" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Copy as config.json" })).toBeInTheDocument();
 });
+
+test("the values the run used: launch changes first, a config file's marked, a key the schema lacks listed", () => {
+  const used = { source: "engine" as const, values: { min_mapped_reads: 10, aligner: "star_rsem", ref: { release: 114 } }, origins: { aligner: "config_file" as const } };
+  const groups = paramGroups({ min_mapped_reads: 10 }, sections, {}, used);
+  expect(groups[1].rows.slice(0, 2)).toMatchObject([{ key: "min_mapped_reads", changed: true }, { key: "aligner", value: "star_rsem", changed: false, fromFile: true }]);
+  expect(groups[2].rows).toMatchObject([{ key: "ref", value: { release: 114 }, changed: false }]);
+});
+
+test("without a schema, the used values with those set at launch first", () => {
+  const used = { source: "engine" as const, values: { a: 1, b: 2 }, origins: {} };
+  expect(paramGroups({ b: 2 }, [], {}, used)[0].rows.map((r) => [r.key, r.changed])).toEqual([["b", true], ["a", false]]);
+});
+
+test("no recorded values: the reason is said, never an empty box", () => {
+  const detail = { ...DETAIL, ...run(), params: {}, params_resolved: null, params_reason: "Not recorded: an old run." } as unknown as RunDetail;
+  render(
+    <MantineProvider {...providerProps}>
+      <ParamsView run={detail} sections={[]} />
+    </MantineProvider>,
+  );
+  expect(screen.getByText(/Not recorded: an old run\./)).toBeInTheDocument();
+});
+
+test("rebuilt values say they were merged from the files", () => {
+  const detail = { ...DETAIL, ...run(), params: {}, params_resolved: { source: "files", values: { genome: "hg38" }, origins: {} } } as unknown as RunDetail;
+  render(
+    <MantineProvider {...providerProps}>
+      <ParamsView run={detail} sections={[]} />
+    </MantineProvider>,
+  );
+  expect(screen.getByText(/Merged from the run's config files/)).toBeInTheDocument();
+  expect(screen.getByText("genome")).toBeInTheDocument();
+});
