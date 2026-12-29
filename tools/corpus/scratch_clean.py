@@ -30,6 +30,7 @@ UNTIL = datetime.date(2027, 1, 12)
 ROOT = re.compile(r"/scratch/[a-z0-9_]+/spectio-[A-Za-z0-9_-]+")
 RUN = re.compile(r"run_[0-9A-Z]{26}")
 ENV = re.compile(r"software-cache/conda/([0-9a-f]{32}_)")
+MODULES = "snakemake-wrappers"
 LIVE_H = 48  # hours without a sign of life after which a run with no exit file is over
 
 
@@ -47,7 +48,7 @@ def own_name(run):
         return None
 
 
-def manifest(real, keep_plans):
+def manifest(real, keep_plans, free_greens=False):
     runs = {}
     for f in sorted(glob.glob(real + "/r*/results*.jsonl")):
         for line in open(f):
@@ -64,7 +65,10 @@ def manifest(real, keep_plans):
 
         with open(p) as f:
             keep |= {name(r["location"]) for r in yaml.safe_load(f)["plan"]}
-    return {"runs": runs, "green": sorted({name(x) for v in greens.greens().values() for x in v}), "keep": sorted(keep)}
+    green = {name(x) for v in greens.greens().values() for x in v}
+    if free_greens:
+        keep -= {name(x) for x in greens.greens()["snakemake"]}
+    return {"runs": runs, "green": sorted(green), "keep": sorted(keep), "free_greens": free_greens}
 
 
 def ended(run):
@@ -106,13 +110,15 @@ def envs_named(run):
 
 def choose(root, m):
     """(work folders, environments) that may go, and the live runs."""
-    protected = set(m["green"]) | set(m["keep"])
+    protected = set(m["keep"]) | {MODULES} | (set() if m.get("free_greens") else set(m["green"]))
     runs = [r for r in sorted(glob.glob(root + "/runs/run_*")) if RUN.fullmatch(os.path.basename(r))]
     active = [os.path.basename(r) for r in runs if live(r, m["runs"])]
     work = [r + "/work" for r in runs if ended(r) and os.path.basename(r) in m["runs"] and os.path.isdir(r + "/work")]
     with ThreadPoolExecutor(12) as ex:
         used = dict(zip(runs, ex.map(envs_named, runs)))
-    free, needed = set(), set()
+        modules = glob.glob(root + "/r*/runs/run_*")  # a module server's own runs: they only protect
+        module_envs = set().union(*ex.map(envs_named, modules))
+    free, needed = set(), module_envs
     for r, e in used.items():
         pipeline = m["runs"].get(os.path.basename(r)) or own_name(r)
         (needed if pipeline is None or pipeline in protected else free).update(e)
@@ -187,13 +193,14 @@ def main():
     a = sub.add_parser("manifest")
     a.add_argument("--real", default="tests/pipelines/real")
     a.add_argument("--keep-plan", action="append", default=[])
+    a.add_argument("--free-greens", action="store_true", help="green Snakemake pipelines too (Thomas, 2026-12-29)")
     c = sub.add_parser("clean")
     c.add_argument("root")
     c.add_argument("manifest")
     c.add_argument("--apply", action="store_true")
     o = ap.parse_args()
     if o.cmd == "manifest":
-        json.dump(manifest(o.real, o.keep_plan), sys.stdout, indent=1)
+        json.dump(manifest(o.real, o.keep_plan, o.free_greens), sys.stdout, indent=1)
         return 0
     if o.cmd != "clean":
         ap.error("manifest or clean")

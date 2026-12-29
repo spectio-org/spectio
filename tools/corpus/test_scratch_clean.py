@@ -91,6 +91,17 @@ def test_an_unrecorded_run_is_known_by_its_own_record(root, location, goes):
     assert (C not in left(root)) == goes
 
 
+def test_free_greens_spares_planned_pipelines_and_modules(root):
+    s.clean(root, dict(M, free_greens=True, keep=["bad"]), True, DAY)
+    assert left(root) == [A, B, C, D]  # A is shared with a planned pipeline
+    d = f"{root}/r25/runs/{RUNS['B']}/launch/.spectio"
+    os.makedirs(d)
+    with open(d + "/head.out", "w") as f:
+        f.write(f"software-cache/conda/{B}\n")
+    s.clean(root, dict(M, free_greens=True), True, DAY)
+    assert left(root) == [B, C, D]
+
+
 def test_the_run_id_gives_the_start():
     assert datetime.date.fromtimestamp(s.started("run_01MAWEPDKP46VBRRPM8Q8FEJ3W")) == datetime.date(2026, 12, 27)
 
