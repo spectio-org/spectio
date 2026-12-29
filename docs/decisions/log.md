@@ -2390,3 +2390,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Four lots admitted: G6-RUNNER-SHEETS (proposed earlier), G3-RED-SMK-REST and G3-R33-PLAN (new, plans of rounds 32 and 33), and G4-R31-RUN (proposed earlier, needs the cluster). The order of the rounds does not change: 24, 28, 27, 29, 30, then 31; rounds 32 and 33 come after 7 January.
 - **Why.** `login1` is still out of reach, so nothing was ready. 35 red Snakemake pipelines and 16 red Nextflow ones were in no plan, so 100 green pipelines per engine had few candidates left after round 30. Round 31 had a plan and no lot to run it.
 - **Where.** [Steering review 2026-12-28 18:50](../reviews/steering-2026-12-28-1850.md), inbox #276.
+
+## 2026-12-29 — Steering 15:50: the engine environment of round 28, second tries for round 24, and 45 pipelines without a `check` verdict (assumed: steering)
+
+- **Decided.** Three lots admitted, none needing the cluster: G3-ENV-9161, G3-R34-PLAN and G3-AGREEMENT-UNJUDGED-2 (all new). The order of the rounds does not change: 28, 27, 29, 30, then 31. G3-R32-RUN stays proposed: it cannot run before 7 January.
+- **Why.** `login1` is out of reach again. The Snakemake 9.16.1 environment failed to build in round 24, and 21 rows of rounds 28, 31 and 32 need it. The 13 reds of round 24 were in no plan. 45 whole pipelines run since round 21 have no `check` verdict, so the agreement figure leaves them out.
+- **Where.** [Steering review 2026-12-29 15:50](../reviews/steering-2026-12-29-1550.md), inbox #276.
