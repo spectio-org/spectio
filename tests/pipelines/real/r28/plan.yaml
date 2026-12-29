@@ -169,6 +169,11 @@ plan:
   software: conda
   directory: .test
   args: --sdm conda --cores 2 --all-temp
+  set_resources:
+    create_annotation_file:
+      time_min: 240
+    bowtie2_build:
+      mem_mib: 32000
   prepare:
   - 'Read the last run''s log for the first real error of workflow/envs/R.yaml; the SafetyError on r-bh may be a warning only [to be validated].'
   - 'If the half-built environment of R.yaml is still in the server''s conda prefix, rename it: `mv <env dir> <env dir>.broken-r28` (no deletion) [to be validated].'
@@ -281,7 +286,7 @@ plan:
   directory: .test
   args: --configfile .test/config-simple/config.yaml
   needs_cores: 16
-  set_resources: {recalibrate_base_qualities: {time_min: 240}}
+  set_resources: {recalibrate_base_qualities: {time_min: 240}, ganon_build_groups: {mem_mib: 64000}}
   driver_timeout_s: 43200
   why: 'A pipe group needs 10 cores and the run had 8. Fix: --cores 16 in the server extra_args (server list); 12 h for the driver.'
 - n: 266
