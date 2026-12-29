@@ -2408,3 +2408,10 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **What.** Detection goes on where it gave up: module and `name__` prefixes, then for a short pipeline its ruled-off section comments or output folders, then "Other steps"; with nothing meaningful, one stage "All steps" (Nextflow too). Names first seen after the freeze get a detected stage. Declared stages do not change, so no gate can name a detected one.
 - **Why.** Thomas, 2026-12-29: 24 of 68 Snakemake and 20 of 90 Nextflow green pipelines had no stage, and 9 more had tasks outside one. A wrong name is worse than "All steps", hence ordinary comments and generic folders group nothing.
 - **Where.** ui-spec §5.1.1, api §7.
+
+## 2026-12-29: a green says what it shows (RQ-3)
+
+- **What.** An ended run lists what it does not record, and why (`not_recorded`); the RO-Crate names the parameters used; a late name never adds a ninth stage; an order number is not part of a stage name. `coverage.py --api` and `greens.py --complete` count apart the greens that show everything, "All steps" counting as no grouping, and each corpus round reports both figures and runs `greens.py --complete <db copy> --since <greens before>`. CI replays one recorded run per pipeline shape.
+- **Why.** Thomas, 2026-12-29: "a green must also show every task in a stage, the parameters really used, the exact commit, the graph, the results, the provenance", and a gap must not come back unseen.
+- **Left.** Nextflow sends no configuration, so no Nextflow run is complete; a DAG too large for one event is dropped.
+- **Where.** ui-spec §4.4 and §5.1.1, api §5 and §7.
