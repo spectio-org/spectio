@@ -1,0 +1,25 @@
+configfile: "config.yaml"
+
+rule all:
+    input: "results/calls.txt"
+
+
+rule qc__make:
+    output: "results/reads.txt"
+    shell: "echo qc__make > {output}"
+
+rule qc__trim:
+    input: "results/reads.txt"
+    output: "results/trimmed.txt"
+    shell: "echo qc__trim > {output}"
+
+rule map__align:
+    input: "results/trimmed.txt"
+    output: "results/aligned.txt"
+    shell: "echo map__align > {output}"
+
+rule map__call:
+    input: "results/aligned.txt"
+    output: "results/calls.txt"
+    shell: "echo map__call > {output}"
+

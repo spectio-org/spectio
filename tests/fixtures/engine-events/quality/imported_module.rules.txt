@@ -1,0 +1,5 @@
+all
+make_reads
+stats_count
+stats_plot
+trim_reads

@@ -2,6 +2,11 @@
 """Count the whole pipelines that have ended green at least once, per engine, from history.jsonl.
 
   python3 tests/pipelines/real/greens.py [--json | --names | --modules]
+  uv run -q --locked python tests/pipelines/real/greens.py --complete <db> [--since before.json]
+
+--complete reads a copy of the server's database (`coverage.py --api`): the greens, those that show
+everything on their run page, and each hole with its cause. A round reports both figures; `--since`
+(the `--names` of before the round) lists only the new greens' holes.
 
 The target counts whole pipelines only (Thomas, 2026-12-20). history.jsonl does not say whether a row was a
 whole pipeline, so the partial ones are named here. When one of them ends green as a whole, delete its line.
@@ -52,7 +57,21 @@ def modules(path: Path = HISTORY) -> dict[str, list[str]]:
     return _by_engine({r["key"] for r in _succeeded(path) if r.get("kind") == "module" or r["key"] in old})
 
 
+def complete(db: Path, since: Path | None = None) -> None:
+    from coverage import coverage, report
+
+    g = greens()
+    found = coverage(db, g, api=True)
+    print(f"NF {len(g['nextflow'])}, SMK {len(g['snakemake'])}; complete "
+          f"NF {len(found['nextflow']['complete'])}, SMK {len(found['snakemake']['complete'])}")
+    report(found, json.loads(since.read_text()) if since else None)
+
+
 if __name__ == "__main__":
+    if "--complete" in sys.argv:
+        after = lambda flag: Path(sys.argv[sys.argv.index(flag) + 1])  # noqa: E731
+        complete(after("--complete"), after("--since") if "--since" in sys.argv else None)
+        sys.exit()
     g = modules() if "--modules" in sys.argv else greens()
     if "--json" in sys.argv:
         print(json.dumps({e: len(v) for e, v in g.items()}))

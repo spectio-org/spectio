@@ -1,0 +1,25 @@
+configfile: "config.yaml"
+
+rule all:
+    input: "results/counts/counts.txt"
+
+
+rule make_reads:
+    output: "results/reads/reads.txt"
+    shell: "echo make_reads > {output}"
+
+rule trim_reads:
+    input: "results/reads/reads.txt"
+    output: "results/reads/trimmed.txt"
+    shell: "echo trim_reads > {output}"
+
+rule align:
+    input: "results/reads/trimmed.txt"
+    output: "results/counts/aligned.txt"
+    shell: "echo align > {output}"
+
+rule count:
+    input: "results/counts/aligned.txt"
+    output: "results/counts/counts.txt"
+    shell: "echo count > {output}"
+

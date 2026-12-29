@@ -1,0 +1,28 @@
+# A single file, grouped by its ruled-off comments.
+configfile: "config.yaml"
+
+rule all:
+    input: "results/summary.txt"
+
+
+##### Reads #####
+rule make_reads:
+    output: "results/reads.txt"
+    shell: "echo make_reads > {output}"
+
+rule trim_reads:
+    input: "results/reads.txt"
+    output: "results/trimmed.txt"
+    shell: "echo trim_reads > {output}"
+
+##### Analysis #####
+rule align:
+    input: "results/trimmed.txt"
+    output: "results/aligned.txt"
+    shell: "echo align > {output}"
+
+rule summarise:
+    input: "results/aligned.txt"
+    output: "results/summary.txt"
+    shell: "echo summarise > {output}"
+

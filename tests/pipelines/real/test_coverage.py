@@ -13,7 +13,7 @@ CREATE TABLE workflows (id, engine, location);
 CREATE TABLE workflow_versions (id, workflow_id, "commit");
 CREATE TABLE runs (id, workflow_version_id, state, deleted_at, target, engine_version,
                    results_dir, created_at);
-CREATE TABLE run_stages (run_id);
+CREATE TABLE run_stages (run_id, name);
 CREATE TABLE tasks (id, run_id, stage_id);
 CREATE TABLE attempts (task_id, resources);
 CREATE TABLE run_inputs (run_id, kind, version, content);
@@ -30,7 +30,7 @@ def database(path: Path) -> Path:
         conn.execute(
             "INSERT INTO runs VALUES (?, ?, ?, NULL, 'null', '9', '/r', ?)", (n, n, state, at)
         )
-        conn.execute("INSERT INTO run_stages VALUES (?)", (n,))
+        conn.execute("INSERT INTO run_stages VALUES (?, ?)", (n, "All steps" if n == "b" else "QC"))
         conn.execute("INSERT INTO tasks VALUES (?, ?, ?)", (n, n, stage))
         conn.execute("INSERT INTO attempts VALUES (?, ?)", (n, '{"cpus": 1}'))
         conn.execute("INSERT INTO run_inputs VALUES (?, 'params', 1, '{}')", (n,))
@@ -54,5 +54,6 @@ def test_the_latest_succeeded_run_of_each_green_pipeline(tmp_path: Path) -> None
     assert found["no run"] == ["lab/none"]
     assert found["items"]["parameters used"] == {"have": 1, "missing": ["lab/b"]}
     assert found["items"]["all tasks in a stage"] == {"have": 1, "missing": ["lab/b"]}
+    assert found["items"]["meaningful grouping"] == {"have": 1, "missing": ["lab/b"]}
     assert found["items"]["commit"]["have"] == 1
     assert found["items"]["resources"]["have"] == 2
