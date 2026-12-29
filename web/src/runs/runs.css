@@ -2837,6 +2837,12 @@ ol.sp-steps > li + li::before {
     gap: var(--mantine-spacing-xl);
     padding-left: 0;
   }
+  /* a step that opens its rule: the whole box is the target */
+  .sp-steps .sp-open::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
   ol.sp-steps > li + li::before {
     content: "↓" / "";
     left: 50%;
@@ -3240,12 +3246,14 @@ ol.sp-steps > li + li::before {
   width: 100%;
 }
 .sp-grid-runs .sp-prog-cell .sp-bar > span,
-.sp-run-card .sp-bar > span {
+.sp-run-card .sp-bar > span,
+.sp-row-card[data-tone] .sp-bar > span {
   flex: none;
   background: var(--tone);
 }
 .sp-grid-runs .sp-prog-cell[data-tone="failed"] .sp-bar > span,
-.sp-run-card[data-tone="failed"] .sp-bar > span {
+.sp-run-card[data-tone="failed"] .sp-bar > span,
+.sp-row-card[data-tone="failed"] .sp-bar > span {
   background: var(--sp-text-faint);
 }
 .sp-grid-runs .sp-prog-cell[data-tone="failed"] .sp-bar > .sp-bar-failed,

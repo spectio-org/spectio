@@ -203,9 +203,11 @@ function ProcessTable({ processes, ended, open, label, w, onOpen, selected, onSe
 
 /** A Snakemake target run as the chain Launch showed (ui-spec §4.15): the rules it runs in pipeline
  * order, each with its jobs done and its state's tone, the target last; then the rules it does not
- * need, dimmed. The process table below keeps the counts. */
-function TargetSteps({ run, steps, outside, ended, open }: { run: RunDetail; steps: Process[]; outside: string[]; ended: boolean; open: string[] }) {
+ * need, dimmed. The process table below keeps the counts; a phone has no table without stages, so
+ * there each step's name opens its rule and shows its retries. */
+function TargetSteps({ run, steps, outside, ended, open, onOpen }: { run: RunDetail; steps: Process[]; outside: string[]; ended: boolean; open: string[]; onOpen?: (d: Detail) => void }) {
   const target = run.target?.name;
+  const w = words(run.workflow.engine);
   return (
     <div className="sp-target-steps">
       <ol className="sp-steps" aria-label="Steps to the target">
@@ -216,10 +218,11 @@ function TargetSteps({ run, steps, outside, ended, open }: { run: RunDetail; ste
             const done = sum(p.counts, "succeeded", "cached", "stored");
             return (
               <li key={p.process} className="sp-step" data-tone={tone(state)} data-target={p.process === target || undefined}>
-                <ProcessName name={p.process} />
+                {onOpen ? <NameCell p={p} w={w} onOpen={onOpen} /> : <ProcessName name={p.process} />}
                 <span className="sp-step-count">
                   <Word state={state} word={word} /> <Progress done={done} total={total(p.counts)} lower={p.lower_bound} />
                   {p.process === target && " · target"}
+                  {onOpen && p.retries > 0 && ` · ${p.retries} retried`}
                 </span>
               </li>
             );
@@ -384,7 +387,9 @@ function StagesOrProcesses({
     );
   const pick = { selected: focus?.process, onSelect };
   const oneRule = !!run.target && run.target.kind !== "module";
-  const chain = oneRule && listed.length > 0 && <TargetSteps run={run} steps={listed} outside={outside} ended={ended} open={open} />;
+  // without stages the phone's cards would repeat the chain: the chain alone, its names opening the rules
+  const chainOnly = phone && !stages.length && oneRule && listed.length > 0;
+  const chain = oneRule && listed.length > 0 && <TargetSteps run={run} steps={listed} outside={outside} ended={ended} open={open} onOpen={chainOnly ? onOpen : undefined} />;
   if (unread || !stages.length) {
     return (
       <FoldSection
@@ -416,7 +421,7 @@ function StagesOrProcesses({
             {note}
             {!run.target && <p className="sp-muted">No stages for this pipeline: {w.groups} as the engine reports them.</p>}
             {chain}
-            {master(<ProcessTable processes={listed} ended={ended} open={open} label={w.Groups} w={w} onOpen={onOpen} {...pick} />)}
+            {master(chainOnly ? null : <ProcessTable processes={listed} ended={ended} open={open} label={w.Groups} w={w} onOpen={onOpen} {...pick} />)}
             {legendBox}
           </>
         )}

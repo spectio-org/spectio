@@ -3553,3 +3553,11 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Options:** (a) revoke all three on enable: they sign in again and register their runner again; (b) revoke sessions and tokens, keep the runner connected; (c) restore everything.
 - **Recommendation:** (a), since a user may be disabled because a secret leaked, and loosening later is easy.
 - **State:** assumed, applied (authentication §3).
+
+### #291 · What the UI redesign follow-up left (UI redesign session, 2026-12-29)
+
+- **Built:** `ui-redesign-after.md`, its three lots: the red checks on integration (#551), enabling a user (#552), the rule-target run on the phone (UX-G7-13 and 14).
+- **Applied on the session's own recommendation:** on a rule-target run with no stages, the phone shows the steps alone; each step is a button that opens its rule and says "· n retried". With stages, the chain and the stage list stay. The bars of every phone process card (not only a rule target's) take their state's colour, as on the Runs list.
+- **Seen on the in-page demo and a headless browser, not in a deployment.** A deployment adds to the list of #281: enabling a user with real sign-in, then signing in again and registering the runner again.
+- **Yours:** #289 (two red checks), deployment (#281, #283).
+- **State:** assumed, applied.
