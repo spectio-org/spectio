@@ -1395,7 +1395,8 @@ for a in "$@"; do
   if [ "$a" = --list-rules ]; then
     printf '%s\\0' "$@" > list-argv.out
     [ -n "$LIST_FAILS" ] && { echo partial; echo 'Building DAG of jobs...' >&2
-      printf "KeyError in file Snakefile, line 3:\\n  'samples'\\t\\033[31mred\\033[0m\\n" >&2; exit 1; }
+      printf "KeyError in file Snakefile, line 3:\\n  'samples'\\t\\033[31mred\\033[0m\\n" >&2;
+      exit 1; }
     [ -n "$LIST_SLEEPS" ] && "$LIST_SLEEPS" 30
     printf 'all\\ncount_reads (Count reads)\\n'; exit 0
   fi
