@@ -29,6 +29,7 @@ from sqlalchemy import insert, select, update
 
 from spectio.environments import executor_of
 from spectio_sdk.events import (
+    SnakemakeConfig,
     SnakemakeJobError,
     SnakemakeJobFinished,
     SnakemakeJobInfo,
@@ -38,6 +39,7 @@ from spectio_sdk.events import (
     SnakemakeSlurmSubmitted,
     SnakemakeWorkflowStarted,
 )
+from spectio_server import resolved
 from spectio_server.failure import (
     SchedulerInfo,
     parse_smk_slurm_message,
@@ -82,6 +84,9 @@ def project(p: Projection, data: BaseModel, kind: str = "") -> None:
         # before the freeze: a target run has no stages
         targets.capture(p, data.target, "snakemake")
         freeze.freeze(p, data.snakefile_main)
+    elif isinstance(data, SnakemakeConfig):
+        sent = data.model_dump(exclude_defaults=True)
+        resolved.record(p.conn, p.run_id, {"source": "engine", **sent})
     elif isinstance(data, SnakemakeRunInfo):
         freeze.plan_jobs(p, data.stats)
     elif isinstance(data, SnakemakeProgress):  # the total grows past each checkpoint

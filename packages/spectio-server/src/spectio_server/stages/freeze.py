@@ -8,8 +8,11 @@ event, so it happens once. Where they come from, first that applies: a lab overl
 run detail says so), the workflow's own `spectio.yml`, then detection. A declared file whose
 globs overlap on this run's names is refused, and detection is used.
 
-Every process or rule seen before the freeze takes the stage whose `match` matches it; one first
-seen after it has none (`tasks.stage_id` null). The files read are the server user's: overlays
+When detection groups nothing, one detected stage "All steps" holds everything. Every process or
+rule seen before the freeze takes the stage whose `match` matches it. One first seen after it takes
+none when the stages are declared (`tasks.stage_id` null); when they are detected, `refresh` puts it
+in its rule file's stage, else in "Other steps", so every task is in a stage.
+The files read are the server user's: overlays
 and their directory must be its own and not writable by others (`read_small`), at most
 `MAX_SPEC_BYTES` and parsed with `yaml.safe_load`, an overlay or a `spectio.yml` with no alias
 (SEC-P3T27-02); the pipeline's directory is the one the launch ran in, and its files go through
@@ -26,7 +29,7 @@ import logging
 import os
 import re
 import stat
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -45,7 +48,13 @@ from spectio_server.files.pool import FilePool, Stalled
 from spectio_server.ids import new_id
 from spectio_server.projector.runs import IN_CHUNK, Projection
 from spectio_server.projector.targets import target_of
-from spectio_server.stages.assign import Overlap, StageDef, assign
+from spectio_server.stages.assign import (
+    ALL_STEPS,
+    OTHER_STEPS,
+    Overlap,
+    StageDef,
+    assign,
+)
 from spectio_server.stages.detect_nf import detect_nextflow
 from spectio_server.stages.detect_smk import (
     Unsafe,
@@ -351,6 +360,8 @@ def freeze(p: "Projection", snakefile_main: str | None = None) -> None:
         note = "The stage sources were not read in time (the file system did not answer)."
     if target is not None:  # one module or one rule: no stages, no gates (api §5.10)
         stages, source, note = [], None, stages_note(target)
+    elif not stages:  # nothing groups them meaningfully (ui-spec §5.1.1)
+        stages = [StageDef("detected:1", ALL_STEPS, "detected", None, ("*",), "all")]
     for n, stage in enumerate(stages, 1):
         p.conn.execute(
             insert(run_stages).values(
@@ -399,7 +410,10 @@ def freeze(p: "Projection", snakefile_main: str | None = None) -> None:
     )
     p.conn.execute(update(tasks).where(tasks.c.run_id == p.run_id).values(stage_id=of_task))
     mode = stages[0].source if stages else "none"
-    p.log(FROZEN, {"mode": mode, "source": source, "note": note}, source="projector")
+    basis = list(dict.fromkeys(s.basis for s in stages if s.basis))
+    late = {name: s.id for s in stages for name in s.unlisted}  # for `_gather`
+    payload = {"mode": mode, "source": source, "note": note, "basis": basis, "late": late}
+    p.log(FROZEN, payload, source="projector")
 
 
 _Found = tuple[list[str], list[StageDef], str | None, str | None, list[str]]
@@ -509,10 +523,10 @@ def _snakemake(
     main = _main_snakefile(run, snakefile_main)
     if main is None:
         return defined or [], [], []
-    detected = detect_snakemake(main, defined)
+    detected = detect_snakemake(main, defined, top=run.root)
     universe = [r for s in detected for r in s.match]
     try:
-        files = rule_files(main)
+        files = rule_files(main, run.root)
     except Unsafe:
         files = []
     declared = [r for f in files for r in f.rules]
@@ -565,6 +579,8 @@ def refresh(p: "Projection") -> None:
     rows = p.conn.execute(select(run_stages).where(run_stages.c.run_id == p.run_id)).all()
     if not rows:
         return
+    if rows[0].source == "detected" and _gather(p, rows):
+        rows = p.conn.execute(select(run_stages).where(run_stages.c.run_id == p.run_id)).all()
     mine = tasks.c.run_id == p.run_id
     counts: dict[str, dict[str, int]] = {}
     for stage_id, state, n in p.conn.execute(
@@ -599,6 +615,58 @@ def refresh(p: "Projection") -> None:
             values["ended_at"] = None  # more jobs past a checkpoint
         if values:
             p.conn.execute(update(run_stages).where(run_stages.c.id == row.id).values(**values))
+
+
+def _gather(p: "Projection", rows: Sequence[Row[Any]]) -> bool:
+    """Put the processes and rules first seen after the freeze in a detected stage: the one of
+    their rule file (`late` of the freeze), else "All steps" or "Other steps", added when the run
+    has neither. True when it added it. Never for declared stages, which gates refer to."""
+    mine = run_processes.c.run_id == p.run_id
+    loose = list(
+        p.conn.execute(
+            select(run_processes.c.name).where(mine, run_processes.c.stage_id.is_(None))
+        ).scalars()
+    )
+    if not loose:
+        return False
+    frozen_as = p.conn.execute(
+        select(events.c.payload).where(events.c.run_id == p.run_id, events.c.type == FROZEN)
+    ).scalar()
+    late = (frozen_as or {}).get("late") or {}
+    rest = next((r.stage_id for r in rows if r.name in (ALL_STEPS, OTHER_STEPS)), None)
+    added = rest is None and any(name not in late for name in loose)
+    if added:
+        rest = "detected:other"
+        p.conn.execute(
+            insert(run_stages).values(
+                id=new_id("stg"),
+                created_at=p.now,
+                run_id=p.run_id,
+                stage_id=rest,
+                position=max(r.position for r in rows) + 1,
+                name=OTHER_STEPS,
+                source="detected",
+                state="not_started",
+                task_counts={},
+            )
+        )
+    by_stage: dict[str, list[str]] = {}
+    for name in loose:
+        by_stage.setdefault(late.get(name) or str(rest), []).append(name)
+    for stage_id, names in by_stage.items():
+        for i in range(0, len(names), IN_CHUNK):
+            chunk = names[i : i + IN_CHUNK]
+            p.conn.execute(
+                update(run_processes)
+                .where(mine, run_processes.c.name.in_(chunk))
+                .values(stage_id=stage_id)
+            )
+            p.conn.execute(
+                update(tasks)
+                .where(tasks.c.run_id == p.run_id, tasks.c.process_or_rule.in_(chunk))
+                .values(stage_id=stage_id)
+            )
+    return added
 
 
 def _ended(

@@ -527,7 +527,7 @@ def test_req13_freeze_reads_off_the_writer(
     writer: Writer, settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The freeze's sources (overlays, spectio.yml, rules.txt, Snakemake files) are read in
-    the file pool too: a stalled one gives no stages after the timeout (SEC-P3T27-03)."""
+    the file pool too: a stalled one gives nothing detected after the timeout (SEC-P3T27-03)."""
     launch_id = add_run(writer, settings, RUN, "nf", "running")
     release = threading.Event()
 
@@ -545,7 +545,8 @@ def test_req13_freeze_reads_off_the_writer(
     release.set()
     with writer.engine.connect() as conn:
         assert conn.execute(select(runs.c.state)).scalar_one() == "running"
-        assert conn.execute(select(run_stages.c.id)).all() == []  # no stages (CR-P3T28-05 r2)
+        # nothing detected (CR-P3T28-05 r2): "All steps" only (ui-spec §5.1.1)
+        assert conn.execute(select(run_stages.c.name)).scalars().all() == ["All steps"]
         frozen = conn.execute(
             select(events.c.payload).where(events.c.type == freeze.FROZEN)
         ).scalar_one()

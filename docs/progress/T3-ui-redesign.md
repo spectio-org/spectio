@@ -41,6 +41,19 @@ One row per §4.x page of ui-spec §4; "yes" means built from a chosen board —
 - **Performance (#194).** A is one card stack in the spec's order with the Runs-list filter row, no spec edit, about 2 web lots on top of the server routes of api §5.5; B is depictio dashboard tiles, needs a §4.12 edit and about 2½ web lots. Recommendation (a). The boards found api §5.5 gaps (no `pipeline_order` or `sources` in the summary groups, no `run_id` on `min_task`/`max_task`, no `sort=mem_eff|cpu_eff`, no facet counts); check that #194 is still unique when it merges (#176 collided before).
 - **Target (#195).** A is a named group of kit Tags after depictio's Template cell, no spec edit, about a third of a web lot (a restyle of the built screen); B moves version, source and checksum into Facts and needs a §4.15 edit, cheaper to build. Recommendation (a). Check that #195 is still unique when it merges.
 
+## Run quality: every task in a stage (RQ-2, 2026-12-29)
+
+Detection only, on the corpus snapshot of 2026-12-29 (latest green run of each pipeline), before and after:
+
+| | Nextflow, of 90 | Snakemake, of 68 |
+|---|---|---|
+| Runs with stages | 70, then 90 | 44, then 68 |
+| All tasks in a stage | 70, then 90 | 35, then 68 |
+| Of which "All steps" only | 18 | 16 |
+| With "Other steps" | 0 | 7 |
+
+The rules are in [ui-spec §5.1.1](../specs/ui-spec.md). The measure replays detection on the files' text; no run was launched.
+
 ## Next
 
 - Thomas picks an option for #180 (Runs), #194 (Performance) and #195 (Target); all three are open, A recommended in each.
@@ -59,3 +72,8 @@ One row per §4.x page of ui-spec §4; "yes" means built from a chosen board —
     - 4.13 — 4 grids use AG Grid; 15 plain `<table>` elements and 6 Mantine `Table` uses do not (the list is in [UI pages](../plans/ui-pages.md), section "Tables not in AG Grid"); the conversion waits for the 4.13 milestone or a board.
     - 4.14 — `ux-reviewer` once, with Run detail.
 - Picks open (Thomas chooses): 4.3 Runs (#180), 4.12 Performance (#194), 4.15 Target (#195); boards A and B are drawn for each. Order of the next boards to draw (6 or fewer a week, Thomas chooses): 4.9 Administration, 4.8 Environments (decide the owner first), 4.10 Profile.
+
+## RQ-1: the parameters a run used (2026-12-29)
+
+- The Parameters tab of a Snakemake run shows the configuration Snakemake used, not only what the launch form changed; with none recorded it says why. Built and covered by focused tests with a local Snakemake 9.27.1; not yet seen on a cluster run.
+- Measured on the 2026-12-29 snapshot with `coverage.py`: Snakemake parameters 4 of 68. Run on the snapshot's text copy, the merge of the files would fill 53 of 68; the other 15 have a computed or conditional `configfile:` or include.

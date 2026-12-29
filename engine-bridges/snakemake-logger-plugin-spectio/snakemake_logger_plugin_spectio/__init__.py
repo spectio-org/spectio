@@ -30,6 +30,8 @@ Stdlib and the interface only.
 """
 
 import contextlib
+import gc
+import itertools
 import json
 import logging
 import os
@@ -64,6 +66,7 @@ MAX_TEXT_CHARS = 4096  # one string (PATH_MAX on Linux)
 MAX_ITEMS = 512  # items of one list, keys of one map
 MAX_DEPTH = 8  # nesting; deeper values become their text
 MAX_ERROR_LINES = 100  # lines in bridge.err
+MAX_CONFIG_BYTES = 49152  # the resolved configuration as JSON: below MAX_LINE_BYTES
 
 _DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
 _RUN_ID = re.compile(r"run_[0-7][0-9A-HJKMNP-TV-Z]{25}")
@@ -366,6 +369,77 @@ def to_events(record: logging.LogRecord) -> list[tuple[str, dict[str, Any]]]:
     return found
 
 
+# --- The configuration the run uses ----------------------------------------------------------
+
+# A key is secret by its whole words, split at `_`, `-` and camelCase: `tokenizer` and
+# `max_tokens` are not.
+_KEY_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+")
+_SECRET_WORDS = {"password", "passwd", "secret", "token", "apikey", "credential", "credentials"}
+_SECRET_PAIRS = {("api", "key"), ("access", "key"), ("private", "key")}
+_URL_LOGIN = re.compile(r"(?<=://)[^/\s?#:@]*:[^/\s?#]*@")  # `user:password@` of a URL
+
+
+def _secret(key: str) -> bool:
+    words = [w.lower() for w in _KEY_WORD.findall(key)]
+    pairs = itertools.pairwise(words)
+    return any(w in _SECRET_WORDS for w in words) or any(p in _SECRET_PAIRS for p in pairs)
+
+
+def _masked(value: Any) -> Any:
+    """`value` (JSON) with `***` for each secret key's value, at any depth, and for the login of
+    a URL. The server masks again (`resolved.py`)."""
+    if isinstance(value, dict):
+        return {k: "***" if _secret(k) else _masked(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_masked(v) for v in value]
+    return _URL_LOGIN.sub("***@", value) if isinstance(value, str) else value
+
+
+def _workflow() -> Any:
+    """Snakemake's Workflow object. No record carries it, and `emit` runs on another thread than
+    the one that logs, so it is found among the live objects (snakemake 9.27.1 `workflow.py`)."""
+    for found in gc.get_objects():
+        cls = type(found)
+        if cls.__name__ == "Workflow" and cls.__module__ == "snakemake.workflow":
+            return found
+    return None
+
+
+def _config_origins(workflow: Any, own: Path) -> dict[str, str]:
+    """Which top-level keys the command line set: `launch` for the form's `params.json` in
+    `own` (`.spectio/`) and for `--config`, `config_file` for another `--configfile` file.
+    A key not named comes from the pipeline's own `configfile:`."""
+    from snakemake.common.configfile import load_configfile
+
+    origins: dict[str, str] = {}
+    settings = workflow.config_settings
+    form = own / "params.json"
+    for path in settings.configfiles or ():
+        if Path(path) != form:
+            origins.update(dict.fromkeys(map(str, load_configfile(path)), "config_file"))
+    if form in map(Path, settings.configfiles or ()):
+        origins.update(dict.fromkeys(map(str, load_configfile(form)), "launch"))
+    origins.update(dict.fromkeys(map(str, settings.config or {}), "launch"))
+    return origins
+
+
+def resolved_config(own: Path) -> dict[str, Any]:
+    """`snakemake.config`: the merged `config` of the workflow as JSON, exactly or not at all
+    (`omitted`: too large, or it cannot be read), and the origin of its top-level keys."""
+    try:
+        workflow = _workflow()
+        text = json.dumps(workflow.config, default=str)
+        data = {
+            "values": _masked(json.loads(text, parse_constant=str)),  # NaN, Infinity as words
+            "origins": _config_origins(workflow, own),
+        }
+        if len(json.dumps(data, ensure_ascii=False).encode()) > MAX_CONFIG_BYTES:
+            return {"omitted": "too_large"}
+    except Exception:  # never into Snakemake
+        return {"omitted": "unreadable"}
+    return data
+
+
 # --- The spool -----------------------------------------------------------------------------
 
 
@@ -654,6 +728,9 @@ class LogHandler(LogHandlerBase):
                     if len(self.temp_removed) < MAX_TEMP_PATHS:
                         self.temp_removed.add(data["path"])
                 spool.write(type_, data, record.created)
+                if type_ == "snakemake.workflow_started":
+                    config = resolved_config(spool.directory.parent)
+                    spool.write("snakemake.config", config, record.created)
         except Exception as e:  # never into Snakemake: a lost event, not a lost run
             spool.error(f"record not written: {type(e).__name__}: {e}")
 

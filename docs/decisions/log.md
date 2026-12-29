@@ -2396,3 +2396,15 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Three lots admitted, none needing the cluster: G3-ENV-9161, G3-R34-PLAN and G3-AGREEMENT-UNJUDGED-2 (all new). The order of the rounds does not change: 28, 27, 29, 30, then 31. G3-R32-RUN stays proposed: it cannot run before 7 January.
 - **Why.** `login1` is out of reach again. The Snakemake 9.16.1 environment failed to build in round 24, and 21 rows of rounds 28, 31 and 32 need it. The 13 reds of round 24 were in no plan. 45 whole pipelines run since round 21 have no `check` verdict, so the agreement figure leaves them out.
 - **Where.** [Steering review 2026-12-29 15:50](../reviews/steering-2026-12-29-1550.md), inbox #276.
+
+## 2026-12-29: the parameters a run really used (RQ-1)
+
+- **What.** A Snakemake run records its resolved configuration as `run_inputs.kind = params_resolved`, from the engine itself (`snakemake.config`, sent by the logger plugin); a rebuilt index merges the config files and marks the result `files`. `tests/pipelines/real/coverage.py` counts, per engine, what each green pipeline's run page can show.
+- **Why.** Thomas, 2026-12-29: a large gap for Snakemake (4 of 68 runs showed parameters). The engine's own `config` is exact, costs no extra parse and cannot hold back or fail a run; a spool event, unlike a file next to `rules.txt`, also reaches a central server and is replayed by the index rebuild. Nextflow waits: the head cannot export the script's and config's defaults as cheaply.
+- **Where.** api §7 and §14.1, ui-spec §4.4.
+
+## 2026-12-29: every task of a run is in a stage (RQ-2)
+
+- **What.** Detection goes on where it gave up: module and `name__` prefixes, then for a short pipeline its ruled-off section comments or output folders, then "Other steps"; with nothing meaningful, one stage "All steps" (Nextflow too). Names first seen after the freeze get a detected stage. Declared stages do not change, so no gate can name a detected one.
+- **Why.** Thomas, 2026-12-29: 24 of 68 Snakemake and 20 of 90 Nextflow green pipelines had no stage, and 9 more had tasks outside one. A wrong name is worse than "All steps", hence ordinary comments and generic folders group nothing.
+- **Where.** ui-spec §5.1.1, api §7.

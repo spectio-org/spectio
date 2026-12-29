@@ -7366,6 +7366,44 @@
         "title": "Resolution",
         "type": "object"
       },
+      "ResolvedParams": {
+        "description": "The configuration a run used. `source`: the engine's own, or merged from the run's files\nat an index rebuild. A key `origins` does not name comes from the pipeline.",
+        "properties": {
+          "origins": {
+            "additionalProperties": {
+              "enum": [
+                "launch",
+                "config_file"
+              ],
+              "type": "string"
+            },
+            "title": "Origins",
+            "type": "object"
+          },
+          "source": {
+            "enum": [
+              "engine",
+              "files"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "source",
+          "values",
+          "origins"
+        ],
+        "title": "ResolvedParams",
+        "type": "object"
+      },
       "Resources-Input": {
         "additionalProperties": false,
         "description": "What a run asks for; null is the engine's or SLURM's default.",
@@ -8666,6 +8704,27 @@
             "title": "Params",
             "type": "object"
           },
+          "params_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Params Reason"
+          },
+          "params_resolved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedParams"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "parent_run_id": {
             "anyOf": [
               {
@@ -8757,6 +8816,14 @@
               }
             ],
             "title": "Set Resources"
+          },
+          "stages_basis": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Stages Basis",
+            "type": "array"
           },
           "stages_note": {
             "anyOf": [
