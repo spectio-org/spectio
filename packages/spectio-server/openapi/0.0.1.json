@@ -4582,6 +4582,31 @@
         "title": "NodeGroup",
         "type": "object"
       },
+      "NotRecorded": {
+        "properties": {
+          "item": {
+            "enum": [
+              "commit",
+              "parameters",
+              "stages",
+              "graph",
+              "results"
+            ],
+            "title": "Item",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "reason"
+        ],
+        "title": "NotRecorded",
+        "type": "object"
+      },
       "Notification": {
         "properties": {
           "at": {
@@ -8667,6 +8692,14 @@
               }
             ],
             "title": "Name"
+          },
+          "not_recorded": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NotRecorded"
+            },
+            "title": "Not Recorded",
+            "type": "array"
           },
           "origin": {
             "anyOf": [

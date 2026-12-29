@@ -135,3 +135,14 @@ def test_nextflow_subworkflow_that_holds_most_processes_is_a_stage() -> None:
     names.insert(5, "NFCORE_X:X:REP:D")
     stages = detect_nextflow(names, "x", {})
     assert [s.name for s in stages] == ["Align, Sort", "Rep"]  # PLOT, a lone process, joins
+
+
+def test_order_numbers_are_not_part_of_a_name(tmp_path: Path) -> None:
+    main = pipeline(
+        tmp_path,
+        Snakefile='include: "rules/01_trim.smk"\ninclude: "rules/02.mapping.smk"\n'
+        'include: "rules/16s.smk"\n',
+        **{"rules__01_trim": rules("cut"), "rules__02.mapping": rules("map")},
+        rules__16s=rules("ssu"),
+    )
+    assert [name for name, _, _ in found(main)] == ["Trim", "Mapping", "16s"]

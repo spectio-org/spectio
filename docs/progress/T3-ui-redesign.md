@@ -77,3 +77,34 @@ The rules are in [ui-spec §5.1.1](../specs/ui-spec.md). The measure replays det
 
 - The Parameters tab of a Snakemake run shows the configuration Snakemake used, not only what the launch form changed; with none recorded it says why. Built and covered by focused tests with a local Snakemake 9.27.1; not yet seen on a cluster run.
 - Measured on the 2026-12-29 snapshot with `coverage.py`: Snakemake parameters 4 of 68. Run on the snapshot's text copy, the merge of the files would fill 53 of 68; the other 15 have a computed or conditional `configfile:` or include.
+
+## RQ-3: a green says what it shows (2026-12-29)
+
+- The run page lists in one line what an ended run does not record; the RO-Crate names the parameters; CI replays seven small runs (six Snakemake shapes, one Nextflow) and fails if one of them loses an item.
+- `coverage.py --api` on the 2026-12-29 snapshot, stages detected again with this code and Snakemake parameters merged from the text copy (a simulation of what a new run records), of 90 Nextflow and 68 Snakemake greens: all tasks in a stage 90 and 68; meaningful grouping 72 and 52; parameters used 0 and 50; commit 38 and 19 (every run since 2026-12-26 has it); graph 87 and 67; results folder recorded 90 and 68; provenance 3 and 11; complete 0 and 9.
+- Still missing: Nextflow configuration and large DAGs (product); inputs that are directories, inline values or absent (pipeline); older runs without commit or recorded parameters (history).
+
+Ten runs per engine, from the API's answers on that copy. **Nobody looked at the pages**, and the snapshot has no result files.
+
+| Pipeline | Overview | Stages (first three) | Graph nodes/edges | Parameters | Provenance |
+|---|---|---|---|---|---|
+| nf-core/atacseq | succeeded, 265 | 8: Prepare genome + Input…, Fastq align bwa…, Merged library filter… | 75/240 | 1 at launch | no commit |
+| nf-core/deepmutscan | succeeded, 67 | 4: a list of 17 process names, Calculate fitness, Report | 28/84 | 2 at launch | no commit |
+| nf-core/hic | succeeded, 24 | 6: Prepare genome, Hicpro, Cooler | 24/31 | 1 at launch | no commit |
+| nf-core/phaseimpute | succeeded, 36 | 7: Chrcheck…, Gl glimpse1, Vcf impute glimpse1 | 22/43 | 2 at launch | commit |
+| nf-core/rnavar | succeeded, 43 | 3: Prepare genome, Rnavar, Report | 51/77 | 2 at launch | no commit |
+| nf-core/variantprioritization | succeeded, 19 | 5: Reference data, Input preprocessing, Prepare somatic | 13/14 | 2 at launch | commit |
+| phac-nml/gasclustering | succeeded, 8 | All steps | 9/14 | 1 at launch | no commit |
+| phac-nml/gasnomenclature | succeeded, 10 | All steps | 11/19 | 4 at launch | commit |
+| phac-nml/mikrokondo | succeeded, 18 | 4: Input check, Clean assemble reads, Post assembly | 46/148 | 1 at launch | no commit |
+| phac-nml/typingQC | succeeded, 6 | All steps | 7/5 | 4 at launch | commit |
+| IKIM-Essen/ERMA | succeeded, 35 | 8: Load db, Preprocess, Postprocess | 31/44 | 19 | commit |
+| MPUSP/snakemake-simple-mapping | succeeded, 28 | 8: Process reads, Bowtie2 + Bwamem2, Star + Minimap2 | 37/45 | 9 | no commit |
+| arog-bioinfo/MeeW-Assembly | succeeded, 6 | 3: Assembly, Qc, Final targets | 9/8 | 10 | no commit |
+| dlaehnemann/create-ecdna-testing-data | succeeded, 169 | 6: Reference, Create circle sequences, Simulate reads | 20/27 | 4 | no commit |
+| modelblocks-org/module_geo_boundaries | succeeded, 14 | All steps | 14/7 | none | no commit |
+| niekwit/rna-seq-salmon-deseq2 | succeeded, 32 | 7: Fastqc, Trimming, Resources | 16/18 | 8 | no commit |
+| snakemake-workflows/microsatellite-instability-detection-with-msisensor-pro | succeeded, 9 | 6: Utils, Reference, Msisensor pro panel of normals | 12/8 | none | commit |
+| snakemake-workflows/rna-seq-star-deseq2 | succeeded, 51 | 6: Ref, Trim, Qc | 25/38 | 8 | commit |
+| vollgerlab/StainedGlass | succeeded, 18 | All steps | 26/14 | 7 | no commit |
+| zavolanlab/zarp | succeeded, 72 | 3: Paired end, Single end, Main workflow | 38/67 | none | no commit |

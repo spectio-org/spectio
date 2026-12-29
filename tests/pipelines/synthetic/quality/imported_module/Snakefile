@@ -1,0 +1,13 @@
+configfile: "config.yaml"
+
+
+rule all:
+    input: "results/plot.txt"
+
+
+include: "rules/reads.smk"
+
+module stats:
+    snakefile: "modules/stats/Snakefile"
+
+use rule * from stats as stats_*

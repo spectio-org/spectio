@@ -1,0 +1,5 @@
+align
+all
+make_reads
+summarise
+trim_reads

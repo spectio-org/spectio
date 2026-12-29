@@ -1,0 +1,10 @@
+rule count:
+    input: "results/trimmed.txt"
+    output: "results/counts.txt"
+    shell: "echo count > {output}"
+
+rule plot:
+    input: "results/counts.txt"
+    output: "results/plot.txt"
+    shell: "echo plot > {output}"
+

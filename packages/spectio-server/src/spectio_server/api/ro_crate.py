@@ -3,7 +3,8 @@ profile), JSON-LD, read only.
 
 The crate has the metadata file descriptor, a root `Dataset` that conforms to the profile and
 mentions the run's one `CreateAction` (its status, times and result), and the workflow as its
-instrument. Times are set only when the run set them, the `result` only when Spectio serves
+instrument; the parameters the run used are its `object`, one `PropertyValue` each, secrets
+masked. Times are set only when the run set them, the `result` only when Spectio serves
 the run's files, and the workflow's `version` only when the run knows one. No `@id` leaks what
 the server alone should know: URL userinfo (a git token) is stripped from the workflow's
 location, and the result is the results directory relative to the run's own directory.
@@ -12,12 +13,12 @@ location, and the result is the results directory relative to the run's own dire
 import json
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import quote, urlsplit, urlunsplit
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
 
-from spectio_server import authz
+from spectio_server import authz, resolved
 from spectio_server.api.runs_read import read, results_of, run_row
 from spectio_server.api.taskfiles import HEADERS
 
@@ -31,6 +32,7 @@ def run_ro_crate(request: Request, run_id: str) -> Response:
     """The run as a WRROC 0.5 process profile crate, `application/ld+json`."""
     with read(request) as conn:
         row = run_row(conn, run_id)
+        params = resolved.used(conn, run_id)
     location = _without_userinfo(row.location)
     action: dict[str, Any] = {
         "@id": f"#run-{row.id}",
@@ -47,6 +49,19 @@ def run_ro_crate(request: Request, run_id: str) -> Response:
         action["result"] = [
             {"@id": _relative(found, request.app.state.settings.runs_root / row.id)}
         ]
+    values = [
+        {
+            "@id": f"#param-{quote(str(name), safe='')}",
+            "@type": "PropertyValue",
+            "name": str(name),
+            "value": value
+            if isinstance(value, str | int | float | bool)
+            else json.dumps(value, ensure_ascii=False),
+        }
+        for name, value in params.items()
+    ]
+    if values:
+        action["object"] = [{"@id": v["@id"]} for v in values]
     workflow: dict[str, Any] = {
         "@id": location,
         "@type": "SoftwareApplication",
@@ -76,6 +91,7 @@ def run_ro_crate(request: Request, run_id: str) -> Response:
         workflow,
         action,
         *commit,
+        *values,
     ]
     body = {"@context": "https://w3id.org/ro/crate/1.1/context", "@graph": graph}
     return Response(json.dumps(body), media_type="application/ld+json", headers=HEADERS)

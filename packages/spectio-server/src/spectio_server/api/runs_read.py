@@ -39,6 +39,7 @@ from spectio_server.files.pool import READ_TIMEOUT_S, Stalled
 from spectio_server.files.taskfiles import head_logs
 from spectio_server.metrics import newest_attempt
 from spectio_server.resume import command, resume_refusal, resumed_as
+from spectio_server.stages.assign import ALL_STEPS
 from spectio_server.stages.freeze import FROZEN as STAGES_FROZEN
 from spectio_server.stages.state import RunFacts, checkpoint_open, process_status
 from spectio_server.stall import run_stall
@@ -367,13 +368,15 @@ def run_detail(
     reason = resume_refusal(conn, row, ctx)
     refs = refs_of(conn, run_id)
     sends = ctx.depictio if results_of(row) else None
+    used = _resolved(conn, run_id, row)
     return {
         **found,
+        "not_recorded": _not_recorded(conn, row, used["params_reason"]),
         "depictio": sends.state(run_id, row.state, refs) if sends else None,  # api §13.3
         "owner_principal_id": row.owner_principal_id,  # P4 §1: the one who may share the run
         "gate": gates.of_run(conn, run_id),  # T12
         "params": params or {},
-        **_resolved(conn, run_id, row),
+        **used,
         "external_refs": refs_json(refs, ctx.settings.sources),
         "stages_note": note if isinstance(note, str) else None,
         "stages_basis": basis if isinstance(basis, list) else [],
@@ -426,6 +429,59 @@ def _resolved(conn: Connection, run_id: str, row: Any) -> dict[str, Any]:
             "starting the workflow."
         )
     return {"params_resolved": None, "params_reason": why}
+
+
+def _not_recorded(conn: Connection, row: Any, params_reason: str | None) -> list[dict[str, str]]:
+    """What an ended run should show and does not, and why, for the run page's one line
+    (ui-spec §4.4) and `coverage.py`."""
+    if row.state not in ("succeeded", "failed", "cancelled"):
+        return []
+    found: list[tuple[str, str]] = []
+    if row.workflow_commit is None:
+        found.append(
+            ("commit", "no clean Git checkout at launch, or launched before Spectio kept it")
+        )
+    if params_reason is not None:
+        why = (
+            "only the values set at launch, not the pipeline's configuration"
+            if row.engine != "snakemake"
+            else params_reason.removeprefix("Not recorded: ").rstrip(".")
+        )
+        found.append(("parameters", why))
+    if row.target is None:  # one module or one rule has no stages (api §5.10)
+        stages = list(
+            conn.execute(select(run_stages.c.name).where(run_stages.c.run_id == row.id)).scalars()
+        )
+        outside = conn.execute(
+            select(func.count())
+            .select_from(tasks)
+            .where(tasks.c.run_id == row.id, tasks.c.stage_id.is_(None))
+        ).scalar_one()
+        if not stages:
+            found.append(("stages", "no stage was recorded"))
+        elif stages == [ALL_STEPS]:
+            found.append(("stages", "nothing in the pipeline groups its steps"))
+        elif outside:
+            found.append(("stages", f"{outside} task(s) in no declared stage"))
+    if not _has_graph(conn, row):
+        found.append(("graph", "the engine sent none, or one too large to send"))
+    if results_of(row) is None:
+        found.append(("results", "no results folder is known"))
+    return [{"item": item, "reason": reason} for item, reason in found]
+
+
+def _has_graph(conn: Connection, row: Any) -> bool:
+    """Whether the engine sent its DAG: a Snakemake rule graph, or `onFlowBegin`'s `dag`."""
+    mine = events.c.run_id == row.id
+    if row.engine == "snakemake":
+        query = select(events.c.id).where(mine, events.c.type == RULEGRAPH)
+    else:
+        query = select(events.c.id).where(
+            mine,
+            events.c.type == "spectio.engine.nextflow.onFlowBegin",
+            func.json_extract(events.c.payload, "$.dag.processes").is_not(None),
+        )
+    return conn.execute(query.limit(1)).first() is not None
 
 
 def _floor_notes(conn: Connection, run_id: str) -> list[str]:

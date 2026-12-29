@@ -1,0 +1,9 @@
+configfile: "config.yaml"
+
+include: "rules/reads.smk"
+include: "rules/calls.smk"
+
+rule all:
+    input: "results/calls.txt"
+
+

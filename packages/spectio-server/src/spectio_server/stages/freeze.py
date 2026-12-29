@@ -50,6 +50,7 @@ from spectio_server.projector.runs import IN_CHUNK, Projection
 from spectio_server.projector.targets import target_of
 from spectio_server.stages.assign import (
     ALL_STEPS,
+    MAX_STAGES,
     OTHER_STEPS,
     Overlap,
     StageDef,
@@ -633,9 +634,23 @@ def _gather(p: "Projection", rows: Sequence[Row[Any]]) -> bool:
         select(events.c.payload).where(events.c.run_id == p.run_id, events.c.type == FROZEN)
     ).scalar()
     late = (frozen_as or {}).get("late") or {}
-    rest = next((r.stage_id for r in rows if r.name in (ALL_STEPS, OTHER_STEPS)), None)
-    added = rest is None and any(name not in late for name in loose)
-    if added:
+    rest = next(
+        (r.stage_id for r in rows if r.name == ALL_STEPS or r.name.endswith(OTHER_STEPS)), None
+    )
+    added = False
+    if rest is None and any(name not in late for name in loose) and len(rows) >= MAX_STAGES:
+        # no room for one more (ui-spec §3.2): the last stage that is about the work takes them
+        work = [r for r in rows if r.name not in ("Final targets", "Report")] or list(rows)
+        last = max(work, key=lambda r: r.position)
+        rest = last.stage_id
+        p.conn.execute(
+            update(run_stages)
+            .where(run_stages.c.id == last.id)
+            .values(name=f"{last.name} + {OTHER_STEPS}")
+        )
+        added = True
+    elif rest is None and any(name not in late for name in loose):
+        added = True
         rest = "detected:other"
         p.conn.execute(
             insert(run_stages).values(

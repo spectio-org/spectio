@@ -1,0 +1,5 @@
+align
+all
+count
+make_reads
+trim_reads
