@@ -35,6 +35,7 @@ def detect_nextflow(
     manifest_name: str | None,
     meta: Mapping[str, str],
     cap: int = MAX_STAGES,
+    fallback: bool = True,
 ) -> list[StageDef]:
     """The detected stages, at most `cap`; none for a flat pipeline or fewer than 2 groups.
     `meta` maps a subworkflow's name (`PREPARE_GENOME`) to its `meta.yml` description."""
@@ -55,7 +56,7 @@ def detect_nextflow(
         for s in split:
             if len(s) > depth + 1:
                 counts[s[depth]] = counts.get(s[depth], 0) + 1
-        top = max(counts, key=lambda k: counts[k]) if counts else None
+        top = max(counts, key=lambda k: counts[k]) if counts and fallback else None
         pipeline = top if top is not None and counts[top] * 2 > len(split) else None
 
     # 2. Groups, in creation order.
@@ -140,6 +141,10 @@ def detect_nextflow(
 
     # 7. A flat pipeline, or fewer than 2 groups: no detected stages.
     if len(groups) < 2 or not any(g.sub for g in groups):
+        # Once more without taking the largest scope for the pipeline's: when the wrappers
+        # skipped above already hold the pipeline's, that scope is a subworkflow to keep.
+        if fallback:
+            return detect_nextflow(process_names, manifest_name, meta, cap, fallback=False)
         return []
 
     # 6. Names and descriptions.
@@ -151,5 +156,9 @@ def detect_nextflow(
             name = (" + " if g.sub else ", ").join(humanise(h) for h in g.heads)
         found = [meta[h] for h in g.heads if meta.get(h)]
         description = " / ".join(found) or None
-        stages.append(StageDef(f"detected:{n}", name, "detected", description, tuple(g.processes)))
+        stages.append(
+            StageDef(
+                f"detected:{n}", name, "detected", description, tuple(g.processes), "subworkflows"
+            )
+        )
     return stages

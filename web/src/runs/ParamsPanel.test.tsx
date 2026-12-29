@@ -9,6 +9,8 @@ import { schemaFields } from "../launch/schemaFields";
 import { providerProps } from "../shell/theme";
 import { DETAIL, run } from "../testing";
 import { NOT_IN_SCHEMA, ParamsView, paramGroups, paramKind, paramsJson, paramsYaml } from "./ParamsPanel";
+import { copyItems } from "./RunHeader";
+import { paramCount } from "./usedParams";
 
 const SCHEMA = {
   $defs: {
@@ -119,4 +121,54 @@ test("a Snakemake run copies as config.json and --configfile YAML", () => {
   show(PARAMS, true, "snakemake");
   expect(screen.getByRole("button", { name: "Copy as --configfile YAML" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Copy as config.json" })).toBeInTheDocument();
+});
+
+test("the values the run used: launch changes first, a config file's marked, a key the schema lacks listed", () => {
+  const used = { source: "engine" as const, values: { min_mapped_reads: 10, aligner: "star_rsem", ref: { release: 114 } }, origins: { aligner: "config_file" as const } };
+  const groups = paramGroups({ min_mapped_reads: 10 }, sections, {}, used);
+  expect(groups[0].rows).toMatchObject([{ key: "min_mapped_reads", changed: true }, { key: "aligner", value: "star_rsem", changed: false, fromFile: true }]);
+  expect(groups.at(-1)?.rows).toMatchObject([{ key: "ref.release", value: 114, changed: false }]);
+});
+
+test("without a schema, the used values with those set at launch first", () => {
+  const used = { source: "engine" as const, values: { a: 1, b: 2 }, origins: {} };
+  expect(paramGroups({ b: 2 }, [], {}, used)[0].rows.map((r) => [r.key, r.changed])).toEqual([["b", true], ["a", false]]);
+});
+
+test("no recorded values: the reason is said, never an empty box", () => {
+  const detail = { ...DETAIL, ...run(), params: {}, params_resolved: null, params_reason: "Not recorded: an old run." } as unknown as RunDetail;
+  render(
+    <MantineProvider {...providerProps}>
+      <ParamsView run={detail} sections={[]} />
+    </MantineProvider>,
+  );
+  expect(screen.getByText(/Not recorded: an old run\./)).toBeInTheDocument();
+});
+
+test("rebuilt values say they were merged from the files", () => {
+  const detail = { ...DETAIL, ...run(), params: {}, params_resolved: { source: "files", values: { genome: "hg38" }, origins: {} } } as unknown as RunDetail;
+  render(
+    <MantineProvider {...providerProps}>
+      <ParamsView run={detail} sections={[]} />
+    </MantineProvider>,
+  );
+  expect(screen.getByText(/Merged from the run's config files/)).toBeInTheDocument();
+  expect(screen.getByText("genome")).toBeInTheDocument();
+});
+
+test("a masked value says so", () => {
+  const detail = { ...DETAIL, ...run(), params: {}, params_resolved: { source: "engine", values: { email: "***" }, origins: {} } } as unknown as RunDetail;
+  render(
+    <MantineProvider {...providerProps}>
+      <ParamsView run={detail} sections={[]} />
+    </MantineProvider>,
+  );
+  expect(screen.getByText("*** masked")).toBeInTheDocument();
+});
+
+test("the tab's label, the Summary and Copy config count and copy the values used", () => {
+  const detail = { ...DETAIL, ...run(), params: { ref: { release: 114 } }, params_resolved: { source: "engine", values: { ref: { release: 114, species: "h" }, genome: "g" }, origins: {} } } as unknown as RunDetail;
+  expect(paramCount(detail)).toBe("3 used · 1 changed at launch");
+  expect(copyItems(detail, null).find((i) => i.label.startsWith("Copy config"))?.text).toContain("genome");
+  expect(paramCount({ ...detail, params_resolved: null })).toBe("1 set at launch");
 });

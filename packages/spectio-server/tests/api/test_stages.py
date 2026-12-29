@@ -454,10 +454,10 @@ def test_stages_frozen_at_flow_begin(replayed: Replayed) -> None:
         {"hook": "onFlowBegin"},  # a second one never refreezes
     )
     rows = replayed.stages()
-    assert [s.stage_id for s in rows] == [f"detected:{n}" for n in range(1, 9)]
-    assert [s.name for s in rows][-1] == "Report"
-    assert {s.state for s in rows} == {"not_started"}
-    assert replayed.stage_of() == {late: None}
+    ids = [f"detected:{n}" for n in range(1, 9)]
+    assert [s.stage_id for s in rows] == [*ids, "detected:other"]  # never refrozen
+    assert [s.name for s in rows][-2:] == ["Report", "Other steps"]
+    assert replayed.stage_of() == {late: "detected:other"}
 
 
 def test_stage_states(replayed: Replayed) -> None:
@@ -788,7 +788,7 @@ def test_snakemake_main_outside_pipeline(
     settings: Settings, writer: Writer, overlays: Path, tmp_path: Path
 ) -> None:
     """`snakefile_main` is untrusted (a run from a terminal): outside the run's pipeline
-    directory, no detected stages."""
+    directory, nothing is detected: "All steps" only."""
     run_id = "run_01K8T27SNAKE00000000000001"
     launch_id = add_run(writer, settings, run_id, "mosaic", "running", engine="snakemake")
     main = mosaicatcher_tree(tmp_path)  # the run's location stays /pipelines/snakemake
@@ -803,7 +803,7 @@ def test_snakemake_main_outside_pipeline(
     rows = writer.submit(
         lambda c: c.execute(select(run_stages).where(run_stages.c.run_id == run_id)).all()
     ).result()
-    assert rows == []
+    assert [(r.name, r.source) for r in rows] == [("All steps", "detected")]
 
 
 @pytest.mark.parametrize(
@@ -876,7 +876,7 @@ def test_git_copy_name_too_long(
     settings: Settings, writer: Writer, overlays: Path, tmp_path: Path
 ) -> None:
     """A rebuilt Git run whose revision makes the copy's path too long for the file system:
-    the start event is still projected, with no stages (`is_dir()` raises ENAMETOOLONG)."""
+    the start event is still projected, with nothing detected (`is_dir()` raises ENAMETOOLONG)."""
     run_id = "run_01K8T27G1TNAME" + "0" * 12
     launch_id = add_run(writer, settings, run_id, "mosaic", "running", engine="snakemake")
 
@@ -909,7 +909,7 @@ def test_git_copy_name_too_long(
     rows = writer.submit(
         lambda c: c.execute(select(run_stages).where(run_stages.c.run_id == run_id)).all()
     ).result()
-    assert rows == []
+    assert [(r.name, r.source) for r in rows] == [("All steps", "detected")]
 
 
 # --- An older database -----------------------------------------------------------------------
@@ -932,3 +932,49 @@ def test_old_database_opens(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
         assert "run_processes" in inspect(conn).get_table_names()
     assert new is False
     engine.dispose()
+
+
+def test_late_rules_join_their_stage_or_other_steps(
+    settings: Settings, writer: Writer, overlays: Path, tmp_path: Path
+) -> None:
+    """A rule first seen after the freeze: the stage of its rule file when the listing left it
+    out, else "Other steps", so every task is in a stage (ui-spec §5.1.1)."""
+    run_id = "run_01K8T27SNAKE00000000000001"
+    launch_id = add_run(writer, settings, run_id, "mosaic", "running", engine="snakemake")
+    root = tmp_path / "pipelines" / "mosaic"
+    (root / "rules").mkdir(parents=True)
+    (root / "Snakefile").write_text('include: "rules/a.smk"\ninclude: "rules/b.smk"\n')
+    (root / "rules" / "a.smk").write_text("rule count:\n    shell: 'true'\n")
+    (root / "rules" / "b.smk").write_text("rule report:\n    shell: 'true'\n")
+    writer.submit(
+        lambda c: c.execute(
+            text("UPDATE workflows SET location = :p, source = 'local'"), {"p": str(root)}
+        )
+    ).result()
+    events = [
+        smk_event(1, run_id, "workflow_started", {"snakefile_main": str(root / "Snakefile")}),
+        smk_event(2, run_id, "job_info", {"jobid": 1, "rule_name": "unheard_of"}),
+    ]
+    run = partial(
+        ingest,
+        launch_id=launch_id,
+        batch=SpoolBatch(events, {}, Counter()),
+        sources=StageSources(overlays, settings.runs_root),
+    )
+    writer.submit(run).result()
+    rows = writer.submit(
+        lambda c: c.execute(
+            select(run_stages.c.stage_id, run_stages.c.name, run_stages.c.state)
+            .where(run_stages.c.run_id == run_id)
+            .order_by(run_stages.c.position)
+        ).all()
+    ).result()
+    assert [tuple(r) for r in rows] == [
+        ("detected:1", "A", "not_started"),
+        ("detected:2", "B", "not_started"),
+        ("detected:other", "Other steps", "running"),
+    ]
+    of_task = writer.submit(
+        lambda c: c.execute(select(tasks.c.stage_id).where(tasks.c.run_id == run_id)).scalar_one()
+    ).result()
+    assert of_task == "detected:other"

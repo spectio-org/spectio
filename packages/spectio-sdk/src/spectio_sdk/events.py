@@ -8,7 +8,7 @@ allow-listed model of its type: keys outside the allow-list are dropped, so `scr
 import math
 import re
 from datetime import UTC, datetime
-from typing import Annotated, Any, ClassVar, Self
+from typing import Annotated, Any, ClassVar, Literal, Self
 
 from pydantic import (
     AwareDatetime,
@@ -337,6 +337,16 @@ class SnakemakeWorkflowStarted(_Data):
     _target = field_validator("target", mode="wrap")(_lenient_target)
 
 
+class SnakemakeConfig(_Data):
+    """`snakemake.config`: not a Snakemake event, but the logger plugin's own, after
+    `workflow_started`: the configuration the run uses (api §14.1). Untrusted text of the
+    pipeline; the writer caps it at 48 KiB and says `omitted` past it."""
+
+    values: dict[str, JsonValue] = {}
+    origins: dict[str, Literal["launch", "config_file"]] = {}
+    omitted: Literal["too_large", "unreadable"] | None = None
+
+
 class SnakemakeRunInfo(_Data):
     stats: dict[str, Int64] = {}
 
@@ -484,6 +494,7 @@ DATA_MODELS: dict[str, type[_Data]] = {
     "nextflow.onFilePublish": NextflowFilePublish,
     "snakemake.log": SnakemakeLog,
     "snakemake.workflow_started": SnakemakeWorkflowStarted,
+    "snakemake.config": SnakemakeConfig,
     "snakemake.run_info": SnakemakeRunInfo,
     "snakemake.resources_info": SnakemakeResourcesInfo,
     "snakemake.rulegraph": SnakemakeRulegraph,

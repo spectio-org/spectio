@@ -20,6 +20,7 @@ import { ShareButton, SharedWith, useOwns, useShares } from "./RunSharing";
 import { Progress, StateWord, runName } from "./RunState";
 import { SegBar } from "./RunVisuals";
 import { TargetLine } from "./target";
+import { usedValues } from "./usedParams";
 import { duration, engineName, executorLabel, isTerminal, plural, runWord, shortId, stagesLine, sum, tone, words } from "./stateWord";
 
 // The run header that every tab of the run shares (ui-spec §4.4 run tools note; LiteRunDetail;
@@ -60,11 +61,12 @@ export function runDirectory(run: RunDetail, server: ServerVersion | null): stri
 export function copyItems(run: RunDetail, server: ServerVersion | null): CopyItem[] {
   const items: CopyItem[] = [];
   if (run.command) items.push({ label: "Copy command", what: "the command", text: run.command.text });
-  if (Object.keys(run.params).length) {
+  const values = usedValues(run); // the values used when recorded, else those set at launch
+  if (Object.keys(values).length) {
     items.push(
       run.workflow.engine === "snakemake"
-        ? { label: "Copy config (config.yaml)", what: "the config", text: toYaml(run.params) }
-        : { label: "Copy config (params.json)", what: "the params", text: `${JSON.stringify(run.params, null, 2)}\n` },
+        ? { label: "Copy config (config.yaml)", what: "the config", text: toYaml(values) }
+        : { label: "Copy config (params.json)", what: "the params", text: `${JSON.stringify(values, null, 2)}\n` },
     );
   }
   const directory = runDirectory(run, server);

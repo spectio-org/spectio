@@ -169,6 +169,15 @@ test("the stages note over detected stages", async () => {
   expect(screen.getByText("Detected")).toBeInTheDocument();
 });
 
+test("the Stages card says what detected stages were grouped by (ui-spec §5.1.1)", async () => {
+  detail({}, {
+    [URL_]: { ...DETAIL, ...run(), stages_basis: ["files", "prefix", "other"] },
+    [`${URL_}/stages`]: { items: [{ id: "detected:1", position: 1, name: "QC", source: "detected", state: "running", task_counts: {} }] },
+  });
+  app(`/runs/${ID}`);
+  expect(await screen.findByText(/Detected from rule files, shared name prefixes\./)).toBeInTheDocument();
+});
+
 test("a note says what the SLURM memory floor raised at launch (api §5.7)", async () => {
   detail({}, { [URL_]: { ...DETAIL, ...run(), resource_notes: ["memory raised from 512 to 1024 MiB"] } });
   app(`/runs/${ID}`);
