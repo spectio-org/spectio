@@ -1432,3 +1432,4 @@ FU-P3-104 built the breadcrumb (a file page ends with the name from `stat`) and 
 - 2026-12-28 19:06 lot G3-RED-SMK-REST (sonnet): done, cost $3.028946
 - 2026-12-29 15:42 lot G3-R24-RUN (sonnet): done, cost $4.2628359
 - 2026-12-29 15:47 lot steer (opus): steer (nothing ready), cost $2.2051206
+- 2026-12-29 18:14 lot G3-RED-SMK-2 (sonnet): failed, cost $0.25852820000000004; FAIL exit_check: 'test -s tests/pipelines/real/r28/results.jsonl && grep -q '### Round 28 results' docs/progress/T1-corpus.md && grep -q "Round 28 greens: $(python3 tests/pipelines/real/greens.py)" docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261229T171049Z-G3-RED-SMK-2.check.log)
